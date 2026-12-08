@@ -267,9 +267,9 @@ if let flag = arguments.firstIndex(of: "--poi-test"), arguments.count > flag + 2
     do {
         let t = try GPXLoader.load(url: URL(fileURLWithPath: arguments[flag + 1]))
         let samples = SurfaceLoader.samples(for: t)
-        print("stretches=\(t.stretches.count) samples=\(samples.count)")
+        print("stretches=\(t.stretchCount) samples=\(samples.count)")
         let done = DispatchSemaphore(value: 0)
-        let count = t.stretches.count
+        let count = t.stretchCount
         Task.detached {
             do {
                 let started = Date()

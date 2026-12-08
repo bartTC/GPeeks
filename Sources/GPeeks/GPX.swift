@@ -140,6 +140,9 @@ struct GPXTrack {
     let settings: FileSettings?
 
     var hasElevation: Bool { minElevation != nil }
+    /// How many stretches of about 100 m the track has, whether or not it has heights: what
+    /// needs no heights, as the surface, is worked out for these too.
+    var stretchCount: Int { max(1, min(20_000, Int(totalDistance / 100))) }
     var fullRange: ClosedRange<Double> { 0...totalDistance }
 
     /// Index of the track point nearest to a distance along the track.
@@ -261,8 +264,7 @@ enum GPXLoader {
     static func track(_ track: GPXTrack, withElevations heights: [Double]) -> GPXTrack {
         guard heights.count == track.points.count else { return track }
         let points = zip(track.points, heights).map { TrackPoint(coordinate: $0.coordinate, elevation: $1, distance: $0.distance) }
-        let stretchCount = max(1, min(20_000, Int(track.totalDistance / 100)))
-        let stretches = gradeSegments(points, from: 0, to: track.totalDistance, count: stretchCount)
+        let stretches = gradeSegments(points, from: 0, to: track.totalDistance, count: track.stretchCount)
         let (ascent, descent) = climb(heights)
         return GPXTrack(
             name: track.name, segments: track.segments, points: points, totalDistance: track.totalDistance,

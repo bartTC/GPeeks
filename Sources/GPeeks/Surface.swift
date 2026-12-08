@@ -112,8 +112,8 @@ enum SurfaceLoader {
 
     /// Three places per stretch of the track, in riding order.
     static func samples(for track: GPXTrack) -> [Sample] {
-        let count = track.stretches.count * samplesPerStretch
-        guard count > 0 else { return [] }
+        let count = track.stretchCount * samplesPerStretch
+        guard count > 0, track.totalDistance > 0 else { return [] }
         let step = track.totalDistance / Double(count)
         return (0..<count).map { index in
             let distance = (Double(index) + 0.5) * step
@@ -226,7 +226,7 @@ enum SurfaceLoader {
     static func cached(for track: GPXTrack) -> [SurfaceKind]? {
         guard let url = cacheURL(for: track), let data = try? Data(contentsOf: url),
               let kinds = try? JSONDecoder().decode([SurfaceKind].self, from: data),
-              kinds.count == track.stretches.count else { return nil }
+              kinds.count == track.stretchCount else { return nil }
         return kinds
     }
 

@@ -664,7 +664,7 @@ final class ViewerModel: ObservableObject {
     /// Works out the surface if the user wants it shown and it is not there yet. Map data
     /// that is missing is only downloaded once the user has agreed (download).
     func updateSurface(retry: Bool = false, download: Bool = false) {
-        guard UserDefaults.standard.bool(forKey: Self.showSurfaceKey), let track, !track.stretches.isEmpty,
+        guard UserDefaults.standard.bool(forKey: Self.showSurfaceKey), let track, track.totalDistance > 0,
               surface.isEmpty else { return }
         switch surfaceState {
         case .loading: return
@@ -678,7 +678,7 @@ final class ViewerModel: ObservableObject {
             return
         }
         let samples = SurfaceLoader.samples(for: track)
-        let count = track.stretches.count, load = loadCount
+        let count = track.stretchCount, load = loadCount
         guard !samples.isEmpty else { return }
         startSurfacePhase(L("Looking up the region …"), at: 0)
         surfaceTask = Task { [weak self] in
