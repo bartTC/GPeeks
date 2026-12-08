@@ -17,7 +17,7 @@ enum TrackColors {
     }
 
     private static let offWhite: UInt32 = 0xE4E7EA
-    private static let anthracite: UInt32 = 0x30343A
+    private static let blue: UInt32 = 0x2B6FF2
     private static let red: UInt32 = 0xF23340
 
     //                                    flat        text on it        plain
@@ -30,11 +30,12 @@ enum TrackColors {
                      dark: Entry(flat: offWhite, flatIsDark: false, plain: red)),
         .hybrid: (light: Entry(flat: offWhite, flatIsDark: false, plain: red),
                   dark: Entry(flat: offWhite, flatIsDark: false, plain: red)),
-        // The tiles of OpenStreetMap are light in both modes; off-white is lost among their roads.
-        .osm: (light: Entry(flat: anthracite, flatIsDark: true, plain: red),
-               dark: Entry(flat: anthracite, flatIsDark: true, plain: red)),
-        .cyclosm: (light: Entry(flat: anthracite, flatIsDark: true, plain: red),
-                   dark: Entry(flat: anthracite, flatIsDark: true, plain: red)),
+        // The tiles of OpenStreetMap are light in both modes; off-white is lost among their roads,
+        // and anthracite made a heavy black line. Blue is what routes on these maps usually have.
+        .osm: (light: Entry(flat: blue, flatIsDark: true, plain: red),
+               dark: Entry(flat: blue, flatIsDark: true, plain: red)),
+        .cyclosm: (light: Entry(flat: blue, flatIsDark: true, plain: red),
+                   dark: Entry(flat: blue, flatIsDark: true, plain: red)),
     ]
 
     static func entry(for kind: MapKind, dark: Bool) -> Entry {
