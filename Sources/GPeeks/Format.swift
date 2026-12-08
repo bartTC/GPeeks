@@ -97,6 +97,14 @@ enum Format {
         return style
     }
 
+    /// How far a zone is from UTC at a moment, summer time included: "UTC−5", "UTC+5:30", "UTC".
+    static func offset(of zone: TimeZone, at date: Date) -> String {
+        let minutes = zone.secondsFromGMT(for: date) / 60
+        guard minutes != 0 else { return "UTC" }
+        let hours = abs(minutes) / 60, rest = abs(minutes) % 60
+        return "UTC" + (minutes < 0 ? "−" : "+") + String(hours) + (rest == 0 ? "" : String(format: ":%02d", rest))
+    }
+
     /// Weekday and time of day, e.g. "So. 03:12", in the track's time zone.
     static func clock(_ date: Date, in zone: TimeZone = timeZone) -> String {
         date.formatted(style(.dateTime.weekday(.abbreviated).hour().minute(), zone))

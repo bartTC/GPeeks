@@ -327,6 +327,10 @@ struct ContentView: View {
                             .environment(\.timeZone, model.timeZone)
                             .environment(\.calendar, model.calendar)
                             .controlSize(.small)
+                        // Not to choose: it is the zone of the place where the track starts.
+                        Text(Format.offset(of: model.timeZone, at: startDate.wrappedValue))
+                            .font(.caption)
+                            .help(model.timeZone.identifier)
                     }
                         .help("Planned start: gives the times of day and the sections ridden in the dark")
                 }
