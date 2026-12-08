@@ -109,7 +109,7 @@ struct StageTable: View {
         return rows.enumerated().sorted { ($0.element.time, $0.offset) < ($1.element.time, $1.offset) }.map(\.element)
     }
 
-    /// A planned stop: a slim row like those of the sun, with how long it is and where.
+    /// A planned stop: a row like those of the sun, with how long it is and where.
     private func row(stop waypoint: Waypoint) -> some View {
         HStack(spacing: 7) {
             Image(systemName: "pause.fill")
@@ -118,18 +118,18 @@ struct StageTable: View {
             Text(String(format: L("Stop %@"), Format.stop(waypoint.stop ?? 0)) + " · " + waypoint.name)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .font(.caption)
+        .font(.callout)
         .monospacedDigit()
         .lineLimit(1)
         .padding(.horizontal, 8)
-        .padding(.vertical, 3)
+        .padding(.vertical, 5)
         .background(model.activeWaypoint == waypoint.id ? Color.accentColor.opacity(0.18) : Color.black.opacity(0.14))
         .contentShape(Rectangle())
         .onTapGesture { model.mark(waypoint: waypoint.id) }
         .contextMenu { Button(L("Edit")) { model.edit(waypoint: waypoint.id) } }
     }
 
-    /// A sunset or sunrise: a slim row with the time of day where the stages have their arrival.
+    /// A sunset or sunrise: a row on a darker ground with the time of day where the stages have their arrival.
     private func row(_ event: SunEvent) -> some View {
         HStack(spacing: 0) {
             HStack(spacing: 7) {
@@ -144,11 +144,11 @@ struct StageTable: View {
                     .frame(width: Self.columns[index].width, alignment: .trailing)
             }
         }
-        .font(.caption)
+        .font(.callout)
         .monospacedDigit()
         .lineLimit(1)
         .padding(.horizontal, 8)
-        .padding(.vertical, 3)
+        .padding(.vertical, 5)
         // Set off from the stages by a darker ground, in light and in dark mode.
         .background(Color.black.opacity(0.14))
     }
