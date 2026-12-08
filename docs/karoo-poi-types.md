@@ -46,7 +46,7 @@ The 35 types the Hammerhead dashboard offers for a waypoint (POI) when editing a
 
 - **Value** is the entry's `data-value`, the name the dashboard uses internally. **Shown as** is the text in the menu.
 - **A GPX waypoint with this name arrives as:** what the dashboard shows after importing a GPX file in which a waypoint has the menu's text in `<sym>` and `<type>` (test of 8 December 2026, below). "Dropped" means the waypoint is not there at all after the import.
-- **GPeeks reads it as:** the kind that `WaypointMapping` (`Sources/GPeeks/WaypointMapping.swift`) makes of this word in a file's `<sym>` or `<type>`. Whether a Karoo export writes these words is not known: the only export seen so far, a route without waypoints, had none.
+- **GPeeks reads it as:** the kind that `WaypointMapping` (`Sources/GPeeks/WaypointMapping.swift`) makes of this word in a file's `<sym>` or `<type>`. A Karoo export never has them, since it has no waypoints at all (see below); they can come from other programs.
 
 ## What the import keeps
 
@@ -75,7 +75,13 @@ What GPeeks writes into `<sym>` and `<type>` for the Karoo (`WaypointKind.gpxNam
 
 Control would suit a checkpoint better, Restroom a toilet and Convenience Store a shop, but the import drops them.
 
+## What the Karoo exports
+
+The dashboard's GPX export has no waypoints, whatever their type. Test of 8 December 2026: a straight 10 km line of 201 track points with 35 waypoints, imported, each waypoint given another type from the menu, saved and exported again. The exported file had the name and two track points, the ends of the line: no `<wpt>`, no `<ele>`, and the points in between simplified away.
+
+So nothing set in the dashboard comes back to GPeeks through GPX, and a file should not be passed through the Karoo and back: waypoints, heights and track points are lost.
+
 ## Open
 
 - Whether the import takes the internal values (`control`, `aid_station`, `restroom` …) where it drops the menu's texts. A test file is ready: `_gpx_samples/karoo-type-test-values.gpx`.
-- What a Karoo export writes for a waypoint whose type was set in the dashboard.
+- Whether the dashboard has another export that keeps the waypoints.
