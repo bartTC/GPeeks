@@ -1,6 +1,6 @@
 ---
 name: gpeeks-waypoints
-description: Add or edit waypoints in a GPX file so that GPeeks (Martin's macOS GPX viewer for ultracycling) and a Hammerhead Karoo read them - food, water, lodging, checkpoints, with cut-off times, planned stops and a lock against moving them. Also covers the settings GPeeks keeps in the file itself (start time, day and night, rider and bike for the time estimate). Use when asked to put waypoints, checkpoints, cut-offs, sleep or meal stops from a road book, event manual, list or table into a GPX route, to set the start time of an event in a GPX file, or to explain or check the GPeeks file format.
+description: Add or edit waypoints in a GPX file so that GPeeks (Martin's macOS GPX viewer for ultracycling) and a Hammerhead Karoo read them - food, water, lodging, checkpoints, with cut-off times, planned stops and a lock against moving them. Also sets the settings GPeeks keeps in the file itself - the start time of the event, day and night, and what the time estimate assumes about rider and bike (power, weight, bike, breaks, fatigue) - and works out the power from an average speed the rider expects ("I will ride about 30 km/h at 100 kg"). Use when asked to put waypoints, checkpoints, cut-offs, sleep or meal stops from a road book, event manual, list or table into a GPX route, to set the start time, speed, pace, power or weight for a GPX file, or to explain or check the GPeeks file format.
 ---
 
 # GPeeks waypoints in a GPX file
@@ -151,5 +151,63 @@ element in the `<extensions>` of `<metadata>`, in the same namespace.
   `bike` (`road`, `gravel`, `loaded`, `mountain`), `maxspeed` (km/h downhill), `pause`
   (minutes stopped per hour of riding), `fatigue` (per cent of power lost per hour).
 - An attribute that is missing leaves that setting as the app has it.
-- `add_waypoints.py` leaves this element alone. Keep it when editing a file by hand; set
-  `start` there when the user gives the start time of the event.
+- `add_waypoints.py` leaves this element alone. Keep it when editing a file by hand.
+
+### Use `set_settings.py` for them
+
+`set_settings.py` (next to this file) reads and writes this element and runs the same
+time estimate as GPeeks. Prefer it to editing the XML by hand.
+
+```bash
+python3 -I <this directory>/set_settings.py route.gpx                      # only show what the file has
+python3 -I <this directory>/set_settings.py route.gpx --start 2027-01-05T10:00:00+01:00
+python3 -I <this directory>/set_settings.py route.gpx --speed 30 --mass 100 --bike gravel
+python3 -I <this directory>/set_settings.py route.gpx --power 170 --pause 8
+# -> route-settings.gpx;  --out FILE or --in-place to choose
+```
+
+| option | meaning |
+|---|---|
+| `--start` | planned start, ISO 8601 **with UTC offset** of the place and date; turns day and night on |
+| `--daynight on\|off` | whether day and night are shown (needs a start) |
+| `--power` | average power while riding, in watts, at the start of the ride |
+| `--speed` | instead of `--power`: the average **while riding**, in km/h, that the rider expects; the power is worked out |
+| `--mass` | system weight in kg: rider, bike and luggage together |
+| `--bike` | `road`, `gravel`, `loaded` (touring bike, bikepacking), `mountain`: sets air drag and rolling resistance |
+| `--maxspeed` | fastest the rider lets the bike run downhill, km/h (beyond −8 % GPeeks takes 70 % of it) |
+| `--pause` | minutes stopped per hour of riding, on top of the stops planned at waypoints |
+| `--fatigue` | per cent of the starting power lost per hour of riding, down to 60 % at most |
+
+What it does not get stays as the file has it. It prints the track, the settings the
+estimate ran on, the riding time, the average and the watts per kilo. Read that back to the
+user.
+
+### From what the user says to the options
+
+The user rarely knows their power; they know a speed and a weight. Work backwards:
+
+- "About a 30 average at 100 kg system weight" → `--speed 30 --mass 100`. The script finds
+  the power that gives exactly this average **on this route**, hills included, and writes it.
+- A weight without "system" is usually the rider alone: add the bike and luggage (road bike
+  about 8–9 kg, gravel 10–11 kg, loaded for bikepacking 15–25 kg), or ask.
+- Take the bike from the route and the event (road race → `road`, gravel event → `gravel`,
+  self-supported multi-day with bags → `loaded`). It changes the result a lot; say which one
+  you took.
+- "Average" normally means the moving average, which is what `--speed` wants. If the user
+  means the overall average including breaks, either set `--pause` to their breaks and give
+  the moving speed, or work it out: moving = overall × (1 + pause / 60).
+- `--speed` writes all six numbers of the estimate, because a worked-out power only holds
+  for the numbers it was worked out with. With fatigue above 0 the power written is the one
+  at the **start**; it fades from there, so it is higher than the average power of the ride.
+  If the user gave a speed for the whole ride and nothing about fading, keep the file's
+  fatigue and say what it is; `--fatigue 0` makes the written power the average power.
+- Check the result for sense before reporting it, by the watts per kilo of system weight
+  the script prints: below about 1.5 W/kg is an easy touring pace, 1.5–2.5 W/kg a trained
+  amateur over many hours, above 3 W/kg for hours is racing level. If the speed asks for
+  more than the user can plausibly hold for the length of this ride, say so and name the
+  likely cause (wrong bike kind, an average meant for a flat route, fatigue set high)
+  instead of silently writing it.
+- If the script says the speed is out of reach, the downhill limit (`--maxspeed`) or the
+  fading power is in the way; tell the user rather than raising them on your own.
+- A start time is given in the local time of the start; write the offset of that place and
+  date. Setting the start does not move cut-offs; those are absolute times of their own.

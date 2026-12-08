@@ -1,0 +1,281 @@
+#!/usr/bin/env python3
+"""Set the settings GPeeks keeps in a GPX file: the planned start and what the time estimate assumes.
+
+Usage: set_settings.py ROUTE.gpx [--out OUT.gpx | --in-place]
+                       [--start 2027-07-23T06:00:00+02:00] [--daynight on|off]
+                       [--power WATTS | --speed KMH] [--mass KG] [--bike road|gravel|loaded|mountain]
+                       [--maxspeed KMH] [--pause MINUTES] [--fatigue PERCENT]
+
+Without any of the settings it only prints what the file has and the riding time that gives.
+
+--speed is the average speed while riding (stops not counted) that the rider expects. The
+script then finds the power that gives this average on this route, with the mass, bike and the
+other settings as given, and writes that power. It uses the same model as GPeeks.
+
+The track and the waypoints are not changed; only GPeeks' own element in <metadata> is written.
+Only the standard library is used.
+"""
+import argparse, math, re, sys
+from datetime import datetime
+
+NAMESPACE = "urn:gpeeks:gpx:1"
+# Drag area in m2 and rolling resistance, as in GPeeks (TimeEstimate.swift).
+BIKES = {"road": (0.32, 0.005), "gravel": (0.38, 0.007), "loaded": (0.50, 0.008), "mountain": (0.48, 0.012)}
+# What GPeeks assumes when neither the file nor the user has said anything.
+DEFAULTS = {"power": 150.0, "mass": 90.0, "bike": "gravel", "maxspeed": 45.0, "pause": 0.0, "fatigue": 1.0}
+ORDER = ["start", "daynight", "power", "mass", "bike", "maxspeed", "pause", "fatigue"]
+OWN = re.compile(r"[ \t]*<[A-Za-z0-9_]+:settings\b[^>]*" + re.escape(NAMESPACE) + r"[^>]*/>[ \t]*\r?\n?")
+
+
+def haversine(a, b):
+    lat1, lon1, lat2, lon2 = map(math.radians, (a[0], a[1], b[0], b[1]))
+    h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
+    return 6371008.8 * 2 * math.asin(math.sqrt(h))
+
+
+def profile(text):
+    """(metres from the start, elevation or None) for every track point; segments are not joined."""
+    starts = [m.start() for m in re.finditer(r"<(?:trkseg|rte)\b", text)]
+    result, distance, previous, segment = [], 0.0, None, -1
+    for m in re.finditer(r"<(trkpt|rtept)\b([^>]*?)(?:/>|>(.*?)</\1\s*>)", text, re.S):
+        lat = re.search(r'\blat="([^"]+)"', m.group(2))
+        lon = re.search(r'\blon="([^"]+)"', m.group(2))
+        if not (lat and lon):
+            continue
+        here = sum(1 for s in starts if s < m.start())
+        if here != segment:
+            segment, previous = here, None
+        place = (float(lat.group(1)), float(lon.group(1)))
+        if previous:
+            distance += haversine(previous, place)
+        previous = place
+        ele = re.search(r"<ele>\s*([^<\s]+)\s*</ele>", m.group(3) or "")
+        try:
+            height = float(ele.group(1)) if ele else None
+        except ValueError:
+            height = None
+        result.append((distance, height))
+    return result
+
+
+def grades(points):
+    """Gradient in per cent of every stretch of about 100 m, as GPeeks cuts the track up."""
+    total = points[-1][0]
+    known = [(d, e) for d, e in points if e is not None]
+    if len(known) < 2 or total <= 0:
+        return [], 0.0
+    count = max(1, min(20000, int(total / 100)))
+    step = total / count
+    index = 0
+
+    def elevation(distance):
+        nonlocal index
+        while index < len(known) - 2 and known[index + 1][0] < distance:
+            index += 1
+        (d1, e1), (d2, e2) = known[index], known[index + 1]
+        if d2 <= d1:
+            return e1
+        return e1 + (e2 - e1) * min(1, max(0, (distance - d1) / (d2 - d1)))
+
+    result, before = [], elevation(0)
+    for i in range(count):
+        after = elevation((i + 1) * step)
+        result.append((after - before) / step * 100)
+        before = after
+    return result, step
+
+
+def ascent(points, threshold=3):
+    heights = [e for _, e in points if e is not None]
+    if not heights:
+        return 0.0
+    up, reference = 0.0, heights[0]
+    for e in heights:
+        if abs(e - reference) >= threshold:
+            if e > reference:
+                up += e - reference
+            reference = e
+    return up
+
+
+def speed(grade, power, s):
+    """Metres per second on a gradient: where the power balances gravity, rolling and air."""
+    area, rolling = BIKES[s["bike"]]
+    slope = grade / 100
+    drag = 0.5 * 1.2 * area
+    resist = s["mass"] * 9.81 * (slope + rolling) / math.sqrt(1 + slope * slope)
+    power *= 0.97
+    lo, hi = 0.0, 40.0
+    for _ in range(40):
+        v = (lo + hi) / 2
+        if drag * v ** 3 + resist * v - power < 0:
+            lo = v
+        else:
+            hi = v
+    if grade >= 0:
+        return max(1.0, lo)
+    return max(1.0, min(lo, s["maxspeed"] / 3.6 * (0.7 if grade < -8 else 1)))
+
+
+def riding_seconds(stretches, step, s):
+    seconds = 0.0
+    for grade in stretches:
+        left = max(0.6, 1 - s["fatigue"] / 100 * seconds / 3600)
+        seconds += step / speed(grade, s["power"] * left, s)
+    return seconds
+
+
+def hours(seconds):
+    minutes = int(round(seconds / 60))
+    return "%d:%02d h" % (minutes // 60, minutes % 60)
+
+
+def number(value):
+    return str(int(value)) if value == int(value) else ("%.2f" % value).rstrip("0")
+
+
+def put(text, element):
+    """The text of the file with GPeeks' element in its <metadata>, in place of the one it had."""
+    text = OWN.sub("", text)
+    own = "      " + element + "\n"
+    block = "    <extensions>\n" + own + "    </extensions>\n"
+    metadata = re.search(r"<metadata\b[^>/]*>.*?</metadata\s*>", text, re.S)
+    if metadata:
+        inner = text[metadata.start():metadata.end()]
+        opened = re.search(r"<extensions\b[^>/]*>[ \t]*\r?\n?", inner)
+        if opened:
+            at = metadata.start() + opened.end()
+            return text[:at] + own + text[at:]
+        close = re.search(r"[ \t]*</metadata", inner)
+        at = metadata.start() + close.start()
+        return text[:at] + ("" if at == 0 or text[at - 1] == "\n" else "\n") + block + text[at:]
+    empty = re.search(r"<metadata\s*/>", text)
+    if empty:
+        return text[:empty.start()] + "<metadata>\n" + block + "  </metadata>" + text[empty.end():]
+    root = re.search(r"<gpx\b[^>]*>[ \t]*\r?\n?", text)
+    if not root:
+        sys.exit("not a GPX document")
+    at = root.end()
+    return text[:at] + ("" if text[at - 1] == "\n" else "\n") + "  <metadata>\n" + block + "  </metadata>\n" + text[at:]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("route")
+    parser.add_argument("--out")
+    parser.add_argument("--in-place", action="store_true")
+    parser.add_argument("--start", help="planned start, ISO 8601 with UTC offset")
+    parser.add_argument("--daynight", choices=["on", "off"], help="show day and night (needs a start)")
+    parser.add_argument("--power", type=float, help="average power while riding, in watts")
+    parser.add_argument("--speed", type=float, help="expected average while riding, in km/h: the power is worked out")
+    parser.add_argument("--mass", type=float, help="rider, bike and luggage, in kg")
+    parser.add_argument("--bike", choices=sorted(BIKES))
+    parser.add_argument("--maxspeed", type=float, help="fastest downhill, in km/h")
+    parser.add_argument("--pause", type=float, help="minutes stopped per hour of riding")
+    parser.add_argument("--fatigue", type=float, help="per cent of the power lost per hour of riding")
+    args = parser.parse_args()
+    if args.power is not None and args.speed is not None:
+        sys.exit("give --power or --speed, not both")
+    for name, least in (("power", 1), ("speed", 1), ("mass", 1), ("maxspeed", 1), ("pause", 0), ("fatigue", 0)):
+        value = getattr(args, name)
+        if value is not None and value < least:
+            sys.exit("--%s must be at least %d" % (name, least))
+
+    with open(args.route, encoding="utf-8") as f:
+        text = f.read()
+    points = profile(text)
+    if len(points) < 2:
+        sys.exit("no track in %s" % args.route)
+
+    # What the file says now.
+    found = OWN.search(text)
+    stored = dict(re.findall(r'\b([A-Za-z]+)="([^"]*)"', found.group(0))) if found else {}
+    stored = {k: v for k, v in stored.items() if k != "gpeeks"}
+    new = dict(stored)
+
+    if args.start:
+        when = datetime.fromisoformat(args.start.replace("Z", "+00:00"))
+        if when.tzinfo is None:
+            sys.exit("--start needs a UTC offset, e.g. 2027-07-23T06:00:00+02:00")
+        new["start"] = when.replace(microsecond=0).isoformat().replace("+00:00", "Z")
+        new["daynight"] = "true"
+    if args.daynight:
+        if args.daynight == "on" and "start" not in new:
+            sys.exit("--daynight on needs a start: give --start")
+        new["daynight"] = "true" if args.daynight == "on" else "false"
+    for name in ("power", "mass", "maxspeed", "pause", "fatigue"):
+        if getattr(args, name) is not None:
+            new[name] = number(getattr(args, name))
+    if args.bike:
+        new["bike"] = args.bike
+
+    # The numbers the estimate runs on: the file's, else GPeeks' defaults.
+    assumed = []
+    ride = {}
+    for name, fallback in DEFAULTS.items():
+        if name in new:
+            ride[name] = new[name] if name == "bike" else float(new[name])
+        else:
+            ride[name] = fallback
+            assumed.append(name)
+    if ride["bike"] not in BIKES:
+        sys.exit("unknown bike %r in the file; one of: %s" % (ride["bike"], ", ".join(sorted(BIKES))))
+
+    total = points[-1][0]
+    stretches, step = grades(points)
+    print("track     %.1f km, %d m of climbing" % (total / 1000, round(ascent(points))))
+
+    if args.speed is not None:
+        if not stretches:
+            sys.exit("the track has no elevation data: the power cannot be worked out from a speed")
+
+        def average(power):
+            return total / riding_seconds(stretches, step, dict(ride, power=power)) * 3.6
+
+        lo, hi = 20.0, 1500.0
+        if average(hi) < args.speed:
+            sys.exit("%.1f km/h is out of reach on this route with these settings (%.1f km/h at most): "
+                     "raise --maxspeed or lower --fatigue" % (args.speed, average(hi)))
+        if average(lo) > args.speed:
+            sys.exit("%.1f km/h is slower than 20 W give on this route (%.1f km/h)" % (args.speed, average(lo)))
+        for _ in range(50):
+            mid = (lo + hi) / 2
+            if average(mid) < args.speed:
+                lo = mid
+            else:
+                hi = mid
+        ride["power"] = float(round(hi))
+        # A worked-out power only means something with the numbers it was worked out for: all are written.
+        for name in DEFAULTS:
+            new[name] = ride[name] if name == "bike" else number(ride[name])
+        assumed = []
+
+    print("settings  " + ", ".join(
+        "%s %s%s" % (name, ride[name] if name == "bike" else number(ride[name]), " (GPeeks default)" if name in assumed else "")
+        for name in DEFAULTS))
+    if "start" in new:
+        print("start     %s, day and night %s" % (new["start"], "on" if new.get("daynight") == "true" else "off"))
+    if stretches:
+        seconds = riding_seconds(stretches, step, ride)
+        print("estimate  %s riding, %.1f km/h on average; %s with the breaks of the settings (stops at waypoints not counted)"
+              % (hours(seconds), total / seconds * 3.6, hours(seconds * (1 + ride["pause"] / 60))))
+        print("          %.2f W/kg at the start" % (ride["power"] / ride["mass"]))
+    else:
+        print("estimate  none: the track has no elevation data")
+    if assumed:
+        print("note      not in the file: %s. GPeeks uses what the app has set for these, which may differ from its defaults."
+              % ", ".join(assumed))
+
+    if new == stored:
+        print("nothing to write")
+        return
+    names = [n for n in ORDER if n in new] + [n for n in new if n not in ORDER]
+    element = '<gpeeks:settings xmlns:gpeeks="%s" ' % NAMESPACE + " ".join('%s="%s"' % (n, new[n]) for n in names) + "/>"
+    out = args.route if args.in_place else (args.out or re.sub(r"\.gpx$", "", args.route, flags=re.I) + "-settings.gpx")
+    with open(out, "w", encoding="utf-8") as f:
+        f.write(put(text, element))
+    print("wrote the settings to %s" % out)
+
+
+if __name__ == "__main__":
+    main()
