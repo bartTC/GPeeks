@@ -98,19 +98,26 @@ struct SidePanel: View {
             case .climbs:
                 Toggle("Color climbs", isOn: $colorClimbs)
                     .disabled(showSurface || !colorByGrade)
-                    .help("The colours of the climbs on the map and in the profile. Only with the colours set to Grade.")
+                    .help(
+                        "The colours of the climbs on the map and in the profile. Only with the colours set to Grade.")
                 Toggle("Color by the climb's average", isOn: $climbAverage)
                     .disabled(showSurface || !colorByGrade || !colorClimbs)
-                    .help("Off: each 100 m of a climb in the colour of its own gradient. On: the whole climb in the one colour of its average gradient. Only with the colours set to Grade.")
+                    .help(
+                        "Off: each 100 m of a climb in the colour of its own gradient. On: the whole climb in the one colour of its average gradient. Only with the colours set to Grade."
+                    )
                 Toggle("Mark climbs", isOn: $showClimbPins)
                     .help("The numbered labels on the map and above the profile.")
             case .descents:
                 Toggle("Color descents", isOn: $colorDescents)
                     .disabled(showSurface || !colorByGrade)
-                    .help("The blue colours of the descents on the map and in the profile. Only with the colours set to Grade.")
+                    .help(
+                        "The blue colours of the descents on the map and in the profile. Only with the colours set to Grade."
+                    )
                 Toggle("Color by the descent's average", isOn: $descentAverage)
                     .disabled(showSurface || !colorByGrade || !colorDescents)
-                    .help("Off: each 100 m of a descent in the colour of its own gradient. On: the whole descent in the one colour of its average gradient. Only with the colours set to Grade.")
+                    .help(
+                        "Off: each 100 m of a descent in the colour of its own gradient. On: the whole descent in the one colour of its average gradient. Only with the colours set to Grade."
+                    )
                 Toggle("Mark descents", isOn: $showDescentPins)
                     .help("The numbered labels on the map and above the profile.")
             }
@@ -146,7 +153,9 @@ struct SidePanel: View {
                 }
                 .onAppear {
                     // The click that made this list appear.
-                    if let reveal = model.listReveal, reveal.at.timeIntervalSinceNow > -1 { scroll.scrollTo(reveal.key, anchor: .center) }
+                    if let reveal = model.listReveal, reveal.at.timeIntervalSinceNow > -1 {
+                        scroll.scrollTo(reveal.key, anchor: .center)
+                    }
                 }
             }
         }
@@ -186,7 +195,11 @@ struct SidePanel: View {
         }
         .buttonStyle(.plain)
         .onContinuousHover { phase in
-            if case .active = phase { model.hover(climb: climb.key, inside: true) } else { model.hover(climb: climb.key, inside: false) }
+            if case .active = phase {
+                model.hover(climb: climb.key, inside: true)
+            } else {
+                model.hover(climb: climb.key, inside: false)
+            }
         }
         // A click marks, a double click zooms: on the map, above the profile and here.
         .simultaneousGesture(TapGesture(count: 2).onEnded { model.zoom(to: climb) })
@@ -208,7 +221,9 @@ struct SidePanel: View {
         var parts = [String(format: L("from %@"), Format.position(climb.startDistance))]
         if let time = model.clockTime(at: climb.startDistance) { parts.append(model.clock(time)) }
         parts.append(Format.height(climb.startElevation) + " → " + Format.metres(climb.endElevation))
-        if let first = climb.sameAs { parts.append(String(format: L("same as %@"), Climb.label(first, descent: climb.isDescent))) }
+        if let first = climb.sameAs {
+            parts.append(String(format: L("same as %@"), Climb.label(first, descent: climb.isDescent)))
+        }
         return parts.joined(separator: " · ")
     }
 
@@ -251,7 +266,9 @@ struct SidePanel: View {
                     }
                     .onAppear {
                         // The click that made this list appear.
-                        if let reveal = model.listReveal, reveal.at.timeIntervalSinceNow > -1, let id = Self.waypointID(reveal) {
+                        if let reveal = model.listReveal, reveal.at.timeIntervalSinceNow > -1,
+                            let id = Self.waypointID(reveal)
+                        {
                             scroll.scrollTo(id, anchor: .center)
                         }
                     }
@@ -300,7 +317,9 @@ struct SidePanel: View {
                             .foregroundStyle(.primary)
                         Text(place(waypoint))
                         if let cutoff = waypoint.cutoff { cutoffLine(cutoff, waypoint) }
-                        if let stop = waypoint.stop, stop > 0 { Text(stopLine(stop, waypoint)).foregroundStyle(Color.blue) }
+                        if let stop = waypoint.stop, stop > 0 {
+                            Text(stopLine(stop, waypoint)).foregroundStyle(Color.blue)
+                        }
                         if let note = waypoint.note, !note.isEmpty { Text(note).lineLimit(3) }
                     }
                     .monospacedDigit()
@@ -328,29 +347,43 @@ struct SidePanel: View {
             .padding(.top, 3)
             .onContinuousHover { phase in
                 if case .active = phase {
-                    if !model.scrolling, model.hoveredWaypointIcon != waypoint.id { model.hoveredWaypointIcon = waypoint.id }
+                    if !model.scrolling, model.hoveredWaypointIcon != waypoint.id {
+                        model.hoveredWaypointIcon = waypoint.id
+                    }
                 } else if model.hoveredWaypointIcon == waypoint.id {
                     model.hoveredWaypointIcon = nil
                 }
             }
-            .help(waypoint.hidden ? "Hidden. Click to show the waypoint on the map and in the profile again. With ⌥: all waypoints."
-                  : "Hide the waypoint on the map and in the profile. With ⌥: all waypoints.")
+            .help(
+                waypoint.hidden
+                    ? "Hidden. Click to show the waypoint on the map and in the profile again. With ⌥: all waypoints."
+                    : "Hide the waypoint on the map and in the profile. With ⌥: all waypoints."
+            )
             .accessibilityLabel(waypoint.hidden ? "Show waypoint" : "Hide waypoint")
         }
-        .background(model.activeWaypoint == waypoint.id ? Color.accentColor.opacity(0.18)
-                    : model.hoveredWaypoint == waypoint.id ? Color.primary.opacity(0.08) : .clear)
+        .background(
+            model.activeWaypoint == waypoint.id
+                ? Color.accentColor.opacity(0.18)
+                : model.hoveredWaypoint == waypoint.id ? Color.primary.opacity(0.08) : .clear
+        )
         .contextMenu {
             // The same two first as in the table of stages.
             Button(L("Edit")) {
                 if model.editingWaypoint != waypoint.id { model.editingWaypoint = waypoint.id }
             }
-            Button(waypoint.hidden ? L("Show") : L("Hide")) { model.setHidden(!waypoint.hidden) { $0.id == waypoint.id } }
+            Button(waypoint.hidden ? L("Show") : L("Hide")) {
+                model.setHidden(!waypoint.hidden) { $0.id == waypoint.id }
+            }
             Divider()
             if model.waypoints.contains(where: { $0.kind == waypoint.kind && !$0.hidden }) {
-                Button(String(format: L("Hide All “%@”"), waypoint.kind.title)) { model.setHidden(true) { $0.kind == waypoint.kind } }
+                Button(String(format: L("Hide All “%@”"), waypoint.kind.title)) {
+                    model.setHidden(true) { $0.kind == waypoint.kind }
+                }
             }
             if model.waypoints.contains(where: { $0.kind == waypoint.kind && $0.hidden }) {
-                Button(String(format: L("Show All “%@”"), waypoint.kind.title)) { model.setHidden(false) { $0.kind == waypoint.kind } }
+                Button(String(format: L("Show All “%@”"), waypoint.kind.title)) {
+                    model.setHidden(false) { $0.kind == waypoint.kind }
+                }
             }
             Button(L("Hide All Others")) { model.setHidden(true) { $0.id != waypoint.id } }
                 .disabled(!model.waypoints.contains { $0.id != waypoint.id && !$0.hidden })
@@ -371,9 +404,10 @@ struct SidePanel: View {
             }
         }
         // The editor opens beside the row, so the list stays where it is.
-        .background(StayingPopover(isPresented: model.editingWaypoint == waypoint.id) {
-            WaypointEditor(model: model, id: waypoint.id)
-        })
+        .background(
+            StayingPopover(isPresented: model.editingWaypoint == waypoint.id) {
+                WaypointEditor(model: model, id: waypoint.id)
+            })
     }
 
     /// The cut-off, and how much time the estimate leaves before it.
@@ -382,7 +416,10 @@ struct SidePanel: View {
         let buffer = reserve?.seconds
         var text = String(format: L("Cut-off %@"), model.clock(cutoff))
         if let buffer {
-            text += buffer >= 0 ? " · " + String(format: L("%@ buffer"), Format.duration(buffer)) : " · " + String(format: L("%@ late"), Format.duration(-buffer))
+            text +=
+                buffer >= 0
+                ? " · " + String(format: L("%@ buffer"), Format.duration(buffer))
+                : " · " + String(format: L("%@ late"), Format.duration(-buffer))
         }
         return Text(text)
             .foregroundStyle(reserve?.state.color ?? Color.secondary)
@@ -421,7 +458,8 @@ private struct WaypointEditor: View {
     @ObservedObject var model: ViewerModel
     let id: Int
 
-    private static let stopChoices: [Double] = [0, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 300, 360, 420, 480].map { $0 * 60 }
+    private static let stopChoices: [Double] = [0, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 300, 360, 420, 480].map
+    { $0 * 60 }
 
     /// Whether this editor was opened for a waypoint that is still to be named; asked once.
     private func takeFocus() -> Bool {
@@ -433,7 +471,9 @@ private struct WaypointEditor: View {
     /// As wide as the widest label of the editor, in the language shown.
     private static let labelWidth: CGFloat = {
         let font = NSFont.systemFont(ofSize: NSFont.systemFontSize)
-        let widths = ["Name", "Kind", "Note", "Position", "Stop"].map { (L($0) as NSString).size(withAttributes: [.font: font]).width }
+        let widths = ["Name", "Kind", "Note", "Position", "Stop"].map {
+            (L($0) as NSString).size(withAttributes: [.font: font]).width
+        }
         return ceil(widths.max() ?? 0) + 1
     }()
 
@@ -468,9 +508,10 @@ private struct WaypointEditor: View {
                     HStack(alignment: .top, spacing: 8) {
                         // At the first line of a note of several lines, not at its middle.
                         label("Note").padding(.top, 4)
-                        NoteBox(text: Binding(
-                            get: { waypoint.note ?? "" },
-                            set: { model.binding(id, \.note, default: nil).wrappedValue = $0.isEmpty ? nil : $0 }))
+                        NoteBox(
+                            text: Binding(
+                                get: { waypoint.note ?? "" },
+                                set: { model.binding(id, \.note, default: nil).wrappedValue = $0.isEmpty ? nil : $0 }))
                     }
                     Divider()
                     // Where it is along the track, as a number: the same place as its marker, which
@@ -479,25 +520,29 @@ private struct WaypointEditor: View {
                         label("Position")
                         HStack(spacing: 4) {
                             let shown = ((waypoint.distance ?? 0) / Units.current.distance * 10).rounded() / 10
-                            StepField(value: Binding(
-                                get: { shown },
-                                set: { typed in
-                                    // Leaving the field without a change moves nothing.
-                                    if waypoint.distance == nil || abs(typed - shown) >= 0.05 {
-                                        model.moveWaypoint(id, toDistance: typed * Units.current.distance)
-                                    }
-                                }), step: 0.1, blank: waypoint.distance == nil)
-                                .frame(width: 100)
+                            StepField(
+                                value: Binding(
+                                    get: { shown },
+                                    set: { typed in
+                                        // Leaving the field without a change moves nothing.
+                                        if waypoint.distance == nil || abs(typed - shown) >= 0.05 {
+                                            model.moveWaypoint(id, toDistance: typed * Units.current.distance)
+                                        }
+                                    }), step: 0.1, blank: waypoint.distance == nil
+                            )
+                            .frame(width: 100)
                             Text(verbatim: Units.current.distanceName)
                         }
                     }
                     HStack(spacing: 8) {
                         label("Stop")
-                        StopField(value: Binding(
-                            get: { waypoint.stop ?? 0 },
-                            set: { model.binding(id, \.stop, default: nil).wrappedValue = $0 > 0 ? $0 : nil }),
-                            choices: Self.stopChoices)
-                            .frame(width: 100)
+                        StopField(
+                            value: Binding(
+                                get: { waypoint.stop ?? 0 },
+                                set: { model.binding(id, \.stop, default: nil).wrappedValue = $0 > 0 ? $0 : nil }),
+                            choices: Self.stopChoices
+                        )
+                        .frame(width: 100)
                     }
                     .help("Time planned here, for a meal or a sleep. It is added to all later times of day.")
                     Divider()
@@ -505,35 +550,49 @@ private struct WaypointEditor: View {
                     HStack(spacing: 8) {
                         label("")
                         // What the kind says, until it is set here; set back to that, it follows the kind again.
-                        Toggle("Ends a stage", isOn: Binding(
-                            get: { waypoint.endsStage },
-                            set: { on in
-                                model.binding(id, \.stageEnd, default: nil).wrappedValue = on == Waypoint.stageKinds.contains(waypoint.kind) ? nil : on
-                            }))
-                            .help("The table of stages below the map has a row that ends here. On by itself for checkpoints, food and lodging.")
+                        Toggle(
+                            "Ends a stage",
+                            isOn: Binding(
+                                get: { waypoint.endsStage },
+                                set: { on in
+                                    model.binding(id, \.stageEnd, default: nil).wrappedValue =
+                                        on == Waypoint.stageKinds.contains(waypoint.kind) ? nil : on
+                                })
+                        )
+                        .help(
+                            "The table of stages below the map has a row that ends here. On by itself for checkpoints, food and lodging."
+                        )
                     }
                     HStack(alignment: .top, spacing: 8) {
                         label("")
                         VStack(alignment: .leading, spacing: 6) {
-                            Toggle("Cut-off time", isOn: Binding(
-                                get: { waypoint.cutoff != nil },
-                                set: { on in
-                                    model.binding(id, \.cutoff, default: nil).wrappedValue = on ? model.proposedCutoff(for: waypoint) : nil
-                                }))
+                            Toggle(
+                                "Cut-off time",
+                                isOn: Binding(
+                                    get: { waypoint.cutoff != nil },
+                                    set: { on in
+                                        model.binding(id, \.cutoff, default: nil).wrappedValue =
+                                            on ? model.proposedCutoff(for: waypoint) : nil
+                                    }))
                             if let cutoff = waypoint.cutoff {
-                                DatePicker("Cut-off", selection: Binding(
-                                    get: { cutoff },
-                                    set: { model.binding(id, \.cutoff, default: nil).wrappedValue = $0 }),
-                                    displayedComponents: [.date, .hourAndMinute])
-                                    .labelsHidden()
-                                    .environment(\.timeZone, model.timeZone)
-                                    .environment(\.calendar, model.calendar)
-                                    .padding(.leading, 18)
+                                DatePicker(
+                                    "Cut-off",
+                                    selection: Binding(
+                                        get: { cutoff },
+                                        set: { model.binding(id, \.cutoff, default: nil).wrappedValue = $0 }),
+                                    displayedComponents: [.date, .hourAndMinute]
+                                )
+                                .labelsHidden()
+                                .environment(\.timeZone, model.timeZone)
+                                .environment(\.calendar, model.calendar)
+                                .padding(.leading, 18)
                                 if model.startDate == nil {
-                                    Text("With a start time (left: Start), the buffer to the estimated arrival is shown.")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                        .fixedSize(horizontal: false, vertical: true)
+                                    Text(
+                                        "With a start time (left: Start), the buffer to the estimated arrival is shown."
+                                    )
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
                                 }
                             }
                         }
@@ -640,7 +699,9 @@ private struct NoteBox: View {
             .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 7))
             .overlay(RoundedRectangle(cornerRadius: 7).stroke(Color.primary.opacity(0.15), lineWidth: 0.5))
             .overlay {
-                if focused { RoundedRectangle(cornerRadius: 8).stroke(Color.accentColor.opacity(0.6), lineWidth: 3).padding(-1.5) }
+                if focused {
+                    RoundedRectangle(cornerRadius: 8).stroke(Color.accentColor.opacity(0.6), lineWidth: 3).padding(-1.5)
+                }
             }
     }
 }
@@ -768,9 +829,9 @@ private struct StayingPopover<Content: View>: NSViewRepresentable {
     }
 }
 
-private extension View {
+extension View {
     /// Layout of a list row: first line as given, further lines small and grey.
-    func rowStyle(selected: Bool) -> some View {
+    fileprivate func rowStyle(selected: Bool) -> some View {
         self
             .font(.caption)
             .foregroundStyle(.secondary)

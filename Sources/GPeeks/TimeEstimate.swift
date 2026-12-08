@@ -37,9 +37,11 @@ struct ClimbSettings: Equatable {
 
     static var current: ClimbSettings {
         let d = UserDefaults.standard
-        let gain = d.integer(forKey: minGainKey), grade = d.integer(forKey: minGradeKey)
-        return ClimbSettings(minGain: Double(gain > 0 ? gain : defaultMinGain),
-                             minGrade: Double(grade > 0 ? grade : defaultMinGrade))
+        let gain = d.integer(forKey: minGainKey)
+        let grade = d.integer(forKey: minGradeKey)
+        return ClimbSettings(
+            minGain: Double(gain > 0 ? gain : defaultMinGain),
+            minGrade: Double(grade > 0 ? grade : defaultMinGrade))
     }
 }
 
@@ -87,9 +89,11 @@ struct RideSettings: Equatable {
 
     /// These with the defaults in place of what cannot be: no power, no weight, no speed.
     var checked: RideSettings {
-        RideSettings(power: power > 0 ? power : Self.defaultPower, mass: mass > 0 ? mass : Self.defaultMass, bike: bike,
-                     maxSpeed: maxSpeed > 0 ? maxSpeed : Self.defaultMaxSpeed, pauseMinutes: max(0, pauseMinutes), fatigue: max(0, fatigue),
-                     offset: offset)
+        RideSettings(
+            power: power > 0 ? power : Self.defaultPower, mass: mass > 0 ? mass : Self.defaultMass, bike: bike,
+            maxSpeed: maxSpeed > 0 ? maxSpeed : Self.defaultMaxSpeed, pauseMinutes: max(0, pauseMinutes),
+            fatigue: max(0, fatigue),
+            offset: offset)
     }
 
     /// The settings last used in any file.
@@ -130,8 +134,9 @@ struct TimeEstimate {
         for (index, stretch) in track.stretches.enumerated() {
             // Power fades with the hours ridden, but not below a share of what the rider started with.
             let remaining = max(RideModel.fatigueFloor, 1 - settings.fatigue / 100 * seconds.last! / 3600)
-            let speed = Self.speed(grade: stretch.grade, settings: settings, power: settings.power * remaining,
-                                   surface: known ? surface[index] : .unknown)
+            let speed = Self.speed(
+                grade: stretch.grade, settings: settings, power: settings.power * remaining,
+                surface: known ? surface[index] : .unknown)
             seconds.append(seconds.last! + step / speed)
         }
         cumulative = seconds
@@ -158,7 +163,9 @@ struct TimeEstimate {
     func elapsedTime(at distance: Double) -> Double { withPauses(ridingTime(at: distance)) }
 
     /// Speed in m/s on a gradient given in per cent, at the settings' power or the one given.
-    static func speed(grade: Double, settings: RideSettings, power: Double? = nil, surface: SurfaceKind = .unknown) -> Double {
+    static func speed(grade: Double, settings: RideSettings, power: Double? = nil, surface: SurfaceKind = .unknown)
+        -> Double
+    {
         let slope = grade / 100
         let norm = (1 + slope * slope).squareRoot()
         let drag = 0.5 * RideModel.airDensity * settings.bike.dragArea
@@ -167,7 +174,8 @@ struct TimeEstimate {
         let power = (power ?? settings.power) * RideModel.drivetrain
 
         // drag·v³ + resist·v − power rises through zero exactly once for v > 0.
-        var lo = 0.0, hi = RideModel.fastest
+        var lo = 0.0
+        var hi = RideModel.fastest
         for _ in 0..<40 {
             let v = (lo + hi) / 2
             if drag * v * v * v + resist * v - power < 0 { lo = v } else { hi = v }

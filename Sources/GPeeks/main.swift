@@ -134,8 +134,10 @@ struct FileCommands: Commands {
             // toolbar's own entry, each named for what choosing it does.
             Button(showSidePanel ? "Hide Side Panel" : "Show Side Panel") { showSidePanel.toggle() }
                 .keyboardShortcut("i", modifiers: [.command, .control])
-            Button(showProfilePanel ? "Hide Profile and Stages" : "Show Profile and Stages") { showProfilePanel.toggle() }
-                .keyboardShortcut("p", modifiers: [.command, .option])
+            Button(showProfilePanel ? "Hide Profile and Stages" : "Show Profile and Stages") {
+                showProfilePanel.toggle()
+            }
+            .keyboardShortcut("p", modifiers: [.command, .option])
             Divider()
         }
         CommandGroup(replacing: .saveItem) {
@@ -189,9 +191,13 @@ struct GPeeksApp: App {
 // `GPeeks --stats file.gpx` prints what the parser found, without opening a window.
 // Settings stored by earlier versions under their German names.
 let renamedSettings: [String: [String: String]] = [
-    "mapKind": ["Karte": "standard", "Satellit": "satellite", "Hybrid": "hybrid", "OpenStreetMap": "osm", "CyclOSM": "cyclosm"],
+    "mapKind": [
+        "Karte": "standard", "Satellit": "satellite", "Hybrid": "hybrid", "OpenStreetMap": "osm", "CyclOSM": "cyclosm",
+    ],
     "sidePanelTab": ["Anstiege": "climbs", "Abfahrten": "descents", "Wegpunkte": "waypoints"],
-    "rideBike": ["Rennrad": "road", "Gravelbike": "gravel", "Reiserad / Bikepacking": "loaded", "Mountainbike": "mountain"],
+    "rideBike": [
+        "Rennrad": "road", "Gravelbike": "gravel", "Reiserad / Bikepacking": "loaded", "Mountainbike": "mountain",
+    ],
 ]
 for (key, names) in renamedSettings {
     if let old = UserDefaults.standard.string(forKey: key), let new = names[old] {
@@ -210,10 +216,12 @@ if let flag = arguments.firstIndex(of: "--poi-test"), arguments.count > flag + 2
         let kinds = WaypointKind.allCases
         for (index, kind) in kinds.enumerated() {
             let distance = t.totalDistance * Double(index + 1) / Double(kinds.count + 1)
-            waypoints.append(Waypoint(id: 1000 + index, name: kind.title, kind: kind, symbol: nil,
-                                      coordinate: t.coordinate(at: distance), distance: distance,
-                                      cutoff: kind == .checkpoint ? Date(timeIntervalSince1970: 1_800_000_000) : nil,
-                                      stop: kind == .lodging ? 4 * 3600 : nil))
+            waypoints.append(
+                Waypoint(
+                    id: 1000 + index, name: kind.title, kind: kind, symbol: nil,
+                    coordinate: t.coordinate(at: distance), distance: distance,
+                    cutoff: kind == .checkpoint ? Date(timeIntervalSince1970: 1_800_000_000) : nil,
+                    stop: kind == .lodging ? 4 * 3600 : nil))
         }
         waypoints.sort { ($0.distance ?? .infinity) < ($1.distance ?? .infinity) }
         try GPXWriter.write(waypoints, source: source, to: URL(fileURLWithPath: arguments[flag + 2]))
@@ -229,7 +237,10 @@ if let flag = arguments.firstIndex(of: "--poi-test"), arguments.count > flag + 2
     do {
         let source = URL(fileURLWithPath: arguments[flag + 1])
         var waypoints = try GPXLoader.load(url: source).waypoints
-        guard !waypoints.isEmpty else { print("no waypoints"); exit(1) }
+        guard !waypoints.isEmpty else {
+            print("no waypoints")
+            exit(1)
+        }
         waypoints[0].name += " (edited)"
         waypoints[0].cutoff = Date(timeIntervalSince1970: 1_800_000_000)
         waypoints[0].stop = 1800
@@ -242,9 +253,14 @@ if let flag = arguments.firstIndex(of: "--poi-test"), arguments.count > flag + 2
         print("wrote \(waypoints.count) waypoints")
         let back = try GPXLoader.load(url: target).waypoints
         func told(_ list: [Waypoint]) -> [String] {
-            list.map { "\($0.name)|\($0.kind.rawValue)|\($0.hidden)|\($0.note ?? "")|\($0.cutoff?.timeIntervalSince1970 ?? 0)|\($0.stop ?? 0)|\(String(format: "%.6f %.6f %.1f", $0.coordinate.latitude, $0.coordinate.longitude, $0.elevation ?? -1))|\(String(describing: $0.stageEnd))" }.sorted()
+            list.map {
+                "\($0.name)|\($0.kind.rawValue)|\($0.hidden)|\($0.note ?? "")|\($0.cutoff?.timeIntervalSince1970 ?? 0)|\($0.stop ?? 0)|\(String(format: "%.6f %.6f %.1f", $0.coordinate.latitude, $0.coordinate.longitude, $0.elevation ?? -1))|\(String(describing: $0.stageEnd))"
+            }.sorted()
         }
-        print(told(back) == told(waypoints) ? "same waypoints read back, \(back.filter(\.hidden).count) hidden" : "DIFFERENT:\n\(told(waypoints))\n\(told(back))")
+        print(
+            told(back) == told(waypoints)
+                ? "same waypoints read back, \(back.filter(\.hidden).count) hidden"
+                : "DIFFERENT:\n\(told(waypoints))\n\(told(back))")
     } catch {
         print("error: \(error.localizedDescription)")
         exit(1)
@@ -253,9 +269,11 @@ if let flag = arguments.firstIndex(of: "--poi-test"), arguments.count > flag + 2
     // `GPeeks --settings-test in.gpx out.gpx` writes the file with fixed settings in its
     // <metadata> and prints what reading it back gives: a check of FileSettings in the file.
     do {
-        let source = URL(fileURLWithPath: arguments[flag + 1]), target = URL(fileURLWithPath: arguments[flag + 2])
-        let settings = FileSettings(start: Date(timeIntervalSince1970: 1_800_000_000), dayNight: true,
-                                    ride: RideSettings(power: 180, mass: 82.5, bike: .road, maxSpeed: 50, pauseMinutes: 5, fatigue: 1.5))
+        let source = URL(fileURLWithPath: arguments[flag + 1])
+        let target = URL(fileURLWithPath: arguments[flag + 2])
+        let settings = FileSettings(
+            start: Date(timeIntervalSince1970: 1_800_000_000), dayNight: true,
+            ride: RideSettings(power: 180, mass: 82.5, bike: .road, maxSpeed: 50, pauseMinutes: 5, fatigue: 1.5))
         try GPXWriter.write(try GPXLoader.load(url: source).waypoints, settings: settings, source: source, to: target)
         let back = try GPXLoader.load(url: target)
         print(back.settings == settings ? "same settings read back" : "DIFFERENT: \(String(describing: back.settings))")
@@ -268,17 +286,22 @@ if let flag = arguments.firstIndex(of: "--poi-test"), arguments.count > flag + 2
     // `GPeeks --elevation-test in.gpx out.gpx` fetches heights for a file without any, writes
     // them into a copy and prints what reading that back gives.
     do {
-        let source = URL(fileURLWithPath: arguments[flag + 1]), target = URL(fileURLWithPath: arguments[flag + 2])
+        let source = URL(fileURLWithPath: arguments[flag + 1])
+        let target = URL(fileURLWithPath: arguments[flag + 2])
         let t = try GPXLoader.load(url: source)
         let done = DispatchSemaphore(value: 0)
         Task.detached {
             do {
-                let heights = try await ElevationLoader.load(t.points.map(\.coordinate), distances: t.points.map(\.distance)) { _ in }
+                let heights = try await ElevationLoader.load(
+                    t.points.map(\.coordinate), distances: t.points.map(\.distance)
+                ) { _ in }
                 try GPXWriter.write(t.waypoints, elevations: heights, source: source, to: target)
                 let back = try GPXLoader.load(url: target)
-                print("points=\(back.points.count) with height=\(back.points.filter { $0.elevation != nil }.count)",
-                      String(format: "up=%.0f down=%.0f", back.ascent, back.descent),
-                      "ele=\(back.minElevation.map { String(Int($0)) } ?? "-")..\(back.maxElevation.map { String(Int($0)) } ?? "-")")
+                print(
+                    "points=\(back.points.count) with height=\(back.points.filter { $0.elevation != nil }.count)",
+                    String(format: "up=%.0f down=%.0f", back.ascent, back.descent),
+                    "ele=\(back.minElevation.map { String(Int($0)) } ?? "-")..\(back.maxElevation.map { String(Int($0)) } ?? "-")"
+                )
             } catch {
                 print("error: \(error.localizedDescription)")
             }
@@ -300,7 +323,9 @@ if let flag = arguments.firstIndex(of: "--poi-test"), arguments.count > flag + 2
         Task.detached {
             do {
                 let started = Date()
-                let places = stride(from: 0, to: samples.count, by: 30).map { (latitude: samples[$0].latitude, longitude: samples[$0].longitude) }
+                let places = stride(from: 0, to: samples.count, by: 30).map {
+                    (latitude: samples[$0].latitude, longitude: samples[$0].longitude)
+                }
                 let extracts = try await OSMExtracts.covering(places)
                 print("extracts:", extracts.map { "\($0.name) [\($0.id)] \($0.isDownloaded ? "on disk" : "missing")" })
                 for extract in extracts where !extract.isDownloaded {
@@ -309,7 +334,9 @@ if let flag = arguments.firstIndex(of: "--poi-test"), arguments.count > flag + 2
                 }
                 print(String(format: "ready after %.1f s", Date().timeIntervalSince(started)))
                 let reading = Date()
-                let kinds = try await SurfaceLoader.load(samples: samples, stretchCount: count, files: extracts.map(\.file)) { _ in }
+                let kinds = try await SurfaceLoader.load(
+                    samples: samples, stretchCount: count, files: extracts.map(\.file)
+                ) { _ in }
                 print(String(format: "read in %.1f s", Date().timeIntervalSince(reading)))
                 SurfaceLoader.store(kinds, for: t)
                 for kind in SurfaceKind.allCases {
@@ -335,7 +362,11 @@ if let flag = arguments.firstIndex(of: "--poi-test"), arguments.count > flag + 2
         // 4 January 2027 is a Monday.
         let monday = calendar.date(from: DateComponents(year: 2027, month: 1, day: 4))!
         for (day, name) in ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].enumerated() {
-            let row = (0..<48).map { hours.isOpen(at: monday.addingTimeInterval(Double(day) * 86400 + Double($0) * 1800 + 60), in: calendar.timeZone) ? "#" : "." }
+            let row = (0..<48).map {
+                hours.isOpen(
+                    at: monday.addingTimeInterval(Double(day) * 86400 + Double($0) * 1800 + 60), in: calendar.timeZone)
+                    ? "#" : "."
+            }
             print(name, row.joined())
         }
     } else {
@@ -346,27 +377,44 @@ if let flag = arguments.firstIndex(of: "--poi-test"), arguments.count > flag + 2
     // data on disk and prints how many of each kind, and those the panel's defaults choose.
     do {
         let t = try GPXLoader.load(url: URL(fileURLWithPath: arguments[flag + 1]))
-        let points: [SupplyLoader.TrackPlace] = t.points.map { ($0.coordinate.latitude, $0.coordinate.longitude, $0.distance) }
+        let points: [SupplyLoader.TrackPlace] = t.points.map {
+            ($0.coordinate.latitude, $0.coordinate.longitude, $0.distance)
+        }
         let done = DispatchSemaphore(value: 0)
         Task.detached {
             do {
-                let places = stride(from: 0, to: points.count, by: max(1, points.count / 600)).map { (latitude: points[$0].latitude, longitude: points[$0].longitude) }
+                let places = stride(from: 0, to: points.count, by: max(1, points.count / 600)).map {
+                    (latitude: points[$0].latitude, longitude: points[$0].longitude)
+                }
                 let extracts = try await OSMExtracts.covering(places)
                 print("extracts:", extracts.map { "\($0.name) \($0.isDownloaded ? "on disk" : "missing")" })
                 let started = Date()
-                let found = try await SupplyLoader.load(points: points, files: extracts.filter(\.isDownloaded).map(\.file)) { _ in }
-                print(String(format: "read in %.1f s: %d places within %.0f m", Date().timeIntervalSince(started), found.count, SupplyLoader.reach))
+                let found = try await SupplyLoader.load(
+                    points: points, files: extracts.filter(\.isDownloaded).map(\.file)
+                ) { _ in }
+                print(
+                    String(
+                        format: "read in %.1f s: %d places within %.0f m", Date().timeIntervalSince(started),
+                        found.count, SupplyLoader.reach))
                 for kind in SupplyLoader.kinds {
                     let all = found.filter { $0.kind == kind }
-                    print("  \(kind.rawValue): \(all.count), with opening hours \(all.filter { $0.hours != nil }.count), named \(all.filter { !$0.name.isEmpty }.count)")
+                    print(
+                        "  \(kind.rawValue): \(all.count), with opening hours \(all.filter { $0.hours != nil }.count), named \(all.filter { !$0.name.isEmpty }.count)"
+                    )
                 }
                 let withHours = found.compactMap(\.hours)
                 print("opening hours read: \(withHours.filter { OpeningHours($0) != nil }.count) of \(withHours.count)")
-                for text in Set(withHours.filter { OpeningHours($0) == nil }).prefix(15) { print("  not read: \(text)") }
-                let chosen = SupplyLoader.chosen(from: found, kinds: Set(SupplyLoader.defaultKinds), reach: SupplyLoader.defaultReach)
+                for text in Set(withHours.filter { OpeningHours($0) == nil }).prefix(15) {
+                    print("  not read: \(text)")
+                }
+                let chosen = SupplyLoader.chosen(
+                    from: found, kinds: Set(SupplyLoader.defaultKinds), reach: SupplyLoader.defaultReach)
                 print("chosen with the defaults: \(chosen.count)")
                 for place in chosen.prefix(40) {
-                    print(String(format: "  km %6.1f  %4.0f m  %@  %@  %@", place.distance / 1000, place.offset, place.kind.rawValue + " \(place.rank)", place.title, place.hours ?? "-"))
+                    print(
+                        String(
+                            format: "  km %6.1f  %4.0f m  %@  %@  %@", place.distance / 1000, place.offset,
+                            place.kind.rawValue + " \(place.rank)", place.title, place.hours ?? "-"))
                 }
             } catch {
                 print("error: \(error.localizedDescription)")
@@ -381,24 +429,41 @@ if let flag = arguments.firstIndex(of: "--poi-test"), arguments.count > flag + 2
 } else if let flag = arguments.firstIndex(of: "--stats"), arguments.count > flag + 1 {
     do {
         let t = try GPXLoader.load(url: URL(fileURLWithPath: arguments[flag + 1]))
-        print("name=\(t.name) segments=\(t.segments.count) points=\(t.points.count)",
-              String(format: "km=%.2f up=%.0f down=%.0f", t.totalDistance / 1000, t.ascent, t.descent),
-              "ele=\(t.minElevation.map { String(Int($0)) } ?? "-")..\(t.maxElevation.map { String(Int($0)) } ?? "-")")
+        print(
+            "name=\(t.name) segments=\(t.segments.count) points=\(t.points.count)",
+            String(format: "km=%.2f up=%.0f down=%.0f", t.totalDistance / 1000, t.ascent, t.descent),
+            "ele=\(t.minElevation.map { String(Int($0)) } ?? "-")..\(t.maxElevation.map { String(Int($0)) } ?? "-")")
         let limits = ClimbSettings.current
         let climbs = GPXLoader.detectClimbs(t.stretches, minGain: limits.minGain, minGrade: limits.minGrade)
         let estimate = TimeEstimate(track: t, settings: (t.settings ?? .defaults).ride.checked)
-        let descents = GPXLoader.detectClimbs(t.stretches, minGain: limits.minGain, minGrade: limits.minGrade, descents: true)
-        print("climbs=\(climbs.count) descents=\(descents.count) waypoints=\(t.waypoints.count) riding=\(estimate.map { Format.duration($0.ridingTime) } ?? "-")")
+        let descents = GPXLoader.detectClimbs(
+            t.stretches, minGain: limits.minGain, minGrade: limits.minGrade, descents: true)
+        print(
+            "climbs=\(climbs.count) descents=\(descents.count) waypoints=\(t.waypoints.count) riding=\(estimate.map { Format.duration($0.ridingTime) } ?? "-")"
+        )
         // With the surface, where it was found before: what rougher ground adds.
         if let surface = SurfaceLoader.cached(for: t),
-           let rough = TimeEstimate(track: t, settings: (t.settings ?? .defaults).ride.checked, surface: surface) {
-            let shares = SurfaceKind.allCases.map { kind in "\(kind) \(Int((Double(surface.filter { $0 == kind }.count) / Double(max(1, surface.count)) * 100).rounded())) %" }
+            let rough = TimeEstimate(track: t, settings: (t.settings ?? .defaults).ride.checked, surface: surface)
+        {
+            let shares = SurfaceKind.allCases.map { kind in
+                "\(kind) \(Int((Double(surface.filter { $0 == kind }.count) / Double(max(1, surface.count)) * 100).rounded())) %"
+            }
             print("riding with surface=\(Format.duration(rough.ridingTime)) (\(shares.joined(separator: ", ")))")
         }
-        for w in t.waypoints.prefix(8) { print("  wpt \(w.name) km=\(w.distance.map { Format.km($0) } ?? "off") sym=\(w.symbol ?? "-") kind=\(w.kind.rawValue) cutoff=\(w.cutoff.map { Format.clock($0) } ?? "-") source=\(w.source.map(String.init) ?? "-")") }
-        for d in descents.prefix(4) { print("  descent \(d.id): km \(Format.km(d.startDistance)) \(Format.gain(d.gain)) avg \(Format.percent(d.averageGrade))") }
+        for w in t.waypoints.prefix(8) {
+            print(
+                "  wpt \(w.name) km=\(w.distance.map { Format.km($0) } ?? "off") sym=\(w.symbol ?? "-") kind=\(w.kind.rawValue) cutoff=\(w.cutoff.map { Format.clock($0) } ?? "-") source=\(w.source.map(String.init) ?? "-")"
+            )
+        }
+        for d in descents.prefix(4) {
+            print(
+                "  descent \(d.id): km \(Format.km(d.startDistance)) \(Format.gain(d.gain)) avg \(Format.percent(d.averageGrade))"
+            )
+        }
         for c in climbs {
-            print("  \(c.id): km \(Format.km(c.startDistance)) +\(Format.km(c.length)) \(Format.gain(c.gain)) avg \(Format.percent(c.averageGrade)) max \(Format.percent(c.maxGrade))")
+            print(
+                "  \(c.id): km \(Format.km(c.startDistance)) +\(Format.km(c.length)) \(Format.gain(c.gain)) avg \(Format.percent(c.averageGrade)) max \(Format.percent(c.maxGrade))"
+            )
         }
     } catch {
         print("error: \(error.localizedDescription)")

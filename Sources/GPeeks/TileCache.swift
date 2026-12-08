@@ -17,7 +17,7 @@ final class TileCache: ObservableObject {
     @Published private(set) var tileCount = 0
 
     private let queue = DispatchQueue(label: "tiles.cache", qos: .utility)
-    private var storedSincePrune = 0   // only touched on queue
+    private var storedSincePrune = 0  // only touched on queue
 
     private var limitBytes: Int64 {
         let megabytes = UserDefaults.standard.integer(forKey: Self.limitKey)
@@ -57,13 +57,17 @@ final class TileCache: ObservableObject {
 
     private func scanAndPrune() {
         storedSincePrune = 0
-        let keys: Set<URLResourceKey> = [.isRegularFileKey, .totalFileAllocatedSizeKey,
-                                         .contentAccessDateKey, .contentModificationDateKey]
+        let keys: Set<URLResourceKey> = [
+            .isRegularFileKey, .totalFileAllocatedSizeKey,
+            .contentAccessDateKey, .contentModificationDateKey,
+        ]
         var files: [(url: URL, size: Int64, used: Date)] = []
         var total: Int64 = 0
         if let enumerator = FileManager.default.enumerator(at: directory, includingPropertiesForKeys: Array(keys)) {
             for case let url as URL in enumerator {
-                guard let values = try? url.resourceValues(forKeys: keys), values.isRegularFile == true else { continue }
+                guard let values = try? url.resourceValues(forKeys: keys), values.isRegularFile == true else {
+                    continue
+                }
                 let size = Int64(values.totalFileAllocatedSize ?? 0)
                 let used = values.contentAccessDate ?? values.contentModificationDate ?? .distantPast
                 files.append((url, size, used))

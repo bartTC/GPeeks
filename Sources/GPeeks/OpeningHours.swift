@@ -21,19 +21,26 @@ struct OpeningHours {
         var text = text.lowercased().trimmingCharacters(in: .whitespaces)
         guard !text.isEmpty, !text.contains("\""), !text.contains("||") else { return nil }
         // A comma after a time and before a day starts a rule that adds to the others.
-        text = text.replacingOccurrences(of: #"(?<=\d|off|closed)\s*,\s*(?=(mo|tu|we|th|fr|sa|su|ph)\b)"#, with: ";+", options: .regularExpression)
-        for var part in text.split(separator: ";").map({ $0.trimmingCharacters(in: .whitespaces) }) where !part.isEmpty {
+        text = text.replacingOccurrences(
+            of: #"(?<=\d|off|closed)\s*,\s*(?=(mo|tu|we|th|fr|sa|su|ph)\b)"#, with: ";+", options: .regularExpression)
+        for var part in text.split(separator: ";").map({ $0.trimmingCharacters(in: .whitespaces) }) where !part.isEmpty
+        {
             let additional = part.hasPrefix("+")
             if additional { part = String(part.dropFirst()).trimmingCharacters(in: .whitespaces) }
             var days: Set<Int>?
             var holidaysOnly = false
-            if let match = part.range(of: #"^(mo|tu|we|th|fr|sa|su|ph)(\s*[-,]\s*(mo|tu|we|th|fr|sa|su|ph))*(?![a-z])"#, options: .regularExpression) {
+            if let match = part.range(
+                of: #"^(mo|tu|we|th|fr|sa|su|ph)(\s*[-,]\s*(mo|tu|we|th|fr|sa|su|ph))*(?![a-z])"#,
+                options: .regularExpression)
+            {
                 var found = Set<Int>()
                 for piece in part[match].split(separator: ",").map({ $0.trimmingCharacters(in: .whitespaces) }) {
                     let ends = piece.split(separator: "-").map { $0.trimmingCharacters(in: .whitespaces) }
                     if ends.count == 1 {
                         if let day = Self.dayNames.firstIndex(of: ends[0]) { found.insert(day) }
-                    } else if ends.count == 2, let from = Self.dayNames.firstIndex(of: ends[0]), let to = Self.dayNames.firstIndex(of: ends[1]) {
+                    } else if ends.count == 2, let from = Self.dayNames.firstIndex(of: ends[0]),
+                        let to = Self.dayNames.firstIndex(of: ends[1])
+                    {
                         var day = from
                         while true {
                             found.insert(day)
@@ -55,9 +62,11 @@ struct OpeningHours {
             case "", "open", "24/7", "00:00-24:00": spans = [(0, 1440)]
             default:
                 for piece in part.split(separator: ",").map({ $0.trimmingCharacters(in: .whitespaces) }) {
-                    guard piece.range(of: #"^\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2}$"#, options: .regularExpression) != nil else { return nil }
+                    guard piece.range(of: #"^\d{1,2}:\d{2}\s*-\s*\d{1,2}:\d{2}$"#, options: .regularExpression) != nil
+                    else { return nil }
                     let numbers = piece.split(whereSeparator: { !$0.isNumber }).compactMap { Int($0) }
-                    guard numbers.count == 4, numbers[0] <= 24, numbers[2] <= 24, numbers[1] < 60, numbers[3] < 60 else { return nil }
+                    guard numbers.count == 4, numbers[0] <= 24, numbers[2] <= 24, numbers[1] < 60, numbers[3] < 60
+                    else { return nil }
                     let from = numbers[0] * 60 + numbers[1]
                     var to = numbers[2] * 60 + numbers[3]
                     if to <= from { to += 1440 }

@@ -11,13 +11,17 @@ struct RidePanel: View {
     /// The limit downhill is kept in km/h and shown in the units chosen.
     private var shownMaxSpeed: Binding<Double> {
         let perUnit = Units.current.distance / 1000
-        return Binding(get: { (model.fileSettings.ride.maxSpeed / perUnit * 10).rounded() / 10 }, set: { model.fileSettings.ride.maxSpeed = $0 * perUnit })
+        return Binding(
+            get: { (model.fileSettings.ride.maxSpeed / perUnit * 10).rounded() / 10 },
+            set: { model.fileSettings.ride.maxSpeed = $0 * perUnit })
     }
 
     /// The correction is kept in km/h too.
     private var shownOffset: Binding<Double> {
         let perUnit = Units.current.distance / 1000
-        return Binding(get: { (model.fileSettings.ride.offset / perUnit * 10).rounded() / 10 }, set: { model.fileSettings.ride.offset = $0 * perUnit })
+        return Binding(
+            get: { (model.fileSettings.ride.offset / perUnit * 10).rounded() / 10 },
+            set: { model.fileSettings.ride.offset = $0 * perUnit })
     }
 
     var body: some View {
@@ -43,12 +47,15 @@ struct RidePanel: View {
             }
         }
         .controlSize(.small)
-        .help("Riding time is calculated for every 100 m stretch from power, grade, rolling resistance and drag. System weight is rider, bike and luggage together. Power drops by the power loss, down to no less than 60 % of the starting value. Rougher ground rolls harder, by a factor for each surface. Wind is not taken into account. The speed offset is added to the speed on every stretch: your own correction, faster or slower.")
+        .help(
+            "Riding time is calculated for every 100 m stretch from power, grade, rolling resistance and drag. System weight is rider, bike and luggage together. Power drops by the power loss, down to no less than 60 % of the starting value. Rougher ground rolls harder, by a factor for each surface. Wind is not taken into account. The speed offset is added to the speed on every stretch: your own correction, faster or slower."
+        )
     }
 
-    private static let text = Color(nsColor: NSColor(name: nil) {
-        $0.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? .white : .black
-    })
+    private static let text = Color(
+        nsColor: NSColor(name: nil) {
+            $0.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? .white : .black
+        })
 
     private func row<Content: View>(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
         HStack(spacing: 6) {
@@ -60,7 +67,9 @@ struct RidePanel: View {
         }
     }
 
-    private func number(_ title: LocalizedStringKey, value: Binding<Double>, unit: String, minimum: Double = 0) -> some View {
+    private func number(_ title: LocalizedStringKey, value: Binding<Double>, unit: String, minimum: Double = 0)
+        -> some View
+    {
         row(title) {
             StepField(value: value, minimum: minimum)
                 .frame(width: 54)

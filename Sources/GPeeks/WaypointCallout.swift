@@ -10,7 +10,8 @@ struct WaypointCallout: View {
     static func cutoffText(_ waypoint: Waypoint, model: ViewerModel) -> (time: String, reserve: String, color: Color)? {
         guard let cutoff = waypoint.cutoff else { return nil }
         guard let reserve = model.cutoffReserve(for: waypoint) else { return (model.clock(cutoff), "", .secondary) }
-        let text = reserve.seconds >= 0 ? "+" + Format.duration(reserve.seconds) : "−" + Format.duration(-reserve.seconds)
+        let text =
+            reserve.seconds >= 0 ? "+" + Format.duration(reserve.seconds) : "−" + Format.duration(-reserve.seconds)
         return (model.clock(cutoff), text, reserve.state.color)
     }
 

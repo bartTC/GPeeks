@@ -15,7 +15,9 @@ struct OSMExtract: Equatable {
 /// Finds and downloads the extracts a track needs.
 enum OSMExtracts {
     static var directory: URL {
-        let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first ?? FileManager.default.temporaryDirectory
+        let caches =
+            FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
         return caches.appendingPathComponent("GPeeks/osm", isDirectory: true)
     }
 
@@ -42,7 +44,8 @@ enum OSMExtracts {
             var inside = false
             var j = ring.count - 1
             for i in ring.indices {
-                let (xi, yi) = ring[i], (xj, yj) = ring[j]
+                let (xi, yi) = ring[i]
+                let (xj, yj) = ring[j]
                 if (yi > y) != (yj > y), x < (xj - xi) * (y - yi) / (yj - yi) + xi { inside.toggle() }
                 j = i
             }
@@ -67,7 +70,8 @@ enum OSMExtracts {
         let file = directory.appendingPathComponent("index-v1.json")
         var data: Data?
         if let modified = (try? FileManager.default.attributesOfItem(atPath: file.path))?[.modificationDate] as? Date,
-           modified.timeIntervalSinceNow > -30 * 86_400 {
+            modified.timeIntervalSinceNow > -30 * 86_400
+        {
             data = try? Data(contentsOf: file)
         }
         if data == nil {
@@ -82,16 +86,22 @@ enum OSMExtracts {
             data = fetched
         }
         guard let data, let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let features = root["features"] as? [[String: Any]] else {
+            let features = root["features"] as? [[String: Any]]
+        else {
             throw SurfaceError(errorDescription: L("The list of map regions could not be read."))
         }
         return features.compactMap { feature -> Region? in
             guard let properties = feature["properties"] as? [String: Any], let id = properties["id"] as? String,
-                  let urls = properties["urls"] as? [String: Any], let pbf = (urls["pbf"] as? String).flatMap(URL.init(string:)),
-                  let geometry = feature["geometry"] as? [String: Any], let coordinates = geometry["coordinates"] as? [Any] else { return nil }
+                let urls = properties["urls"] as? [String: Any],
+                let pbf = (urls["pbf"] as? String).flatMap(URL.init(string:)),
+                let geometry = feature["geometry"] as? [String: Any],
+                let coordinates = geometry["coordinates"] as? [Any]
+            else { return nil }
             func ring(_ raw: Any) -> [(Double, Double)] {
                 (raw as? [[Any]] ?? []).compactMap { point in
-                    guard point.count >= 2, let x = (point[0] as? NSNumber)?.doubleValue, let y = (point[1] as? NSNumber)?.doubleValue else { return nil }
+                    guard point.count >= 2, let x = (point[0] as? NSNumber)?.doubleValue,
+                        let y = (point[1] as? NSNumber)?.doubleValue
+                    else { return nil }
                     return (x, y)
                 }
             }
@@ -103,9 +113,13 @@ enum OSMExtracts {
             }
             let all = polygons.flatMap { $0.first ?? [] }
             guard !all.isEmpty else { return nil }
-            let xs = all.map(\.0), ys = all.map(\.1)
-            return Region(extract: OSMExtract(id: id.replacingOccurrences(of: "/", with: "_"), name: properties["name"] as? String ?? id, url: pbf),
-                          west: xs.min()!, south: ys.min()!, east: xs.max()!, north: ys.max()!, polygons: polygons)
+            let xs = all.map(\.0)
+            let ys = all.map(\.1)
+            return Region(
+                extract: OSMExtract(
+                    id: id.replacingOccurrences(of: "/", with: "_"), name: properties["name"] as? String ?? id, url: pbf
+                ),
+                west: xs.min()!, south: ys.min()!, east: xs.max()!, north: ys.max()!, polygons: polygons)
         }
     }
 
@@ -115,7 +129,8 @@ enum OSMExtracts {
         request.httpMethod = "HEAD"
         request.setValue("GPeeks/0.1 (macOS GPX viewer)", forHTTPHeaderField: "User-Agent")
         guard let (_, response) = try? await URLSession.shared.data(for: request, delegate: ProgressWatcher { _ in }),
-              response.expectedContentLength > 0 else { return nil }
+            response.expectedContentLength > 0
+        else { return nil }
         return response.expectedContentLength
     }
 
@@ -126,10 +141,14 @@ enum OSMExtracts {
         init(report: @escaping @Sendable (Double) -> Void) { self.report = report }
 
         /// Geofabrik redirects to the dated file over plain http; ask for it over https.
-        func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
-                        newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+        func urlSession(
+            _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+            newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void
+        ) {
             var secure = request
-            if let url = request.url, url.scheme == "http", var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) {
+            if let url = request.url, url.scheme == "http",
+                var parts = URLComponents(url: url, resolvingAgainstBaseURL: false)
+            {
                 parts.scheme = "https"
                 secure.url = parts.url
             }
@@ -138,7 +157,8 @@ enum OSMExtracts {
 
         func urlSession(_ session: URLSession, didCreateTask task: URLSessionTask) {
             let report = self.report
-            observation = task.progress.observe(\.fractionCompleted) { progress, _ in report(progress.fractionCompleted) }
+            observation = task.progress.observe(\.fractionCompleted) { progress, _ in report(progress.fractionCompleted)
+            }
         }
     }
 
@@ -157,30 +177,42 @@ enum OSMExtracts {
         }
 
         /// Geofabrik redirects to the dated file over plain http; ask for it over https.
-        func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
-                        newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+        func urlSession(
+            _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+            newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void
+        ) {
             var secure = request
-            if let url = request.url, url.scheme == "http", var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) {
+            if let url = request.url, url.scheme == "http",
+                var parts = URLComponents(url: url, resolvingAgainstBaseURL: false)
+            {
                 parts.scheme = "https"
                 secure.url = parts.url
             }
             completionHandler(secure)
         }
 
-        func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64,
-                        totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
+        func urlSession(
+            _ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64,
+            totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64
+        ) {
             // Ten times a second is plenty for a progress bar.
             let now = Date()
-            guard now.timeIntervalSince(lastReport) >= 0.1 || totalBytesWritten == totalBytesExpectedToWrite else { return }
+            guard now.timeIntervalSince(lastReport) >= 0.1 || totalBytesWritten == totalBytesExpectedToWrite else {
+                return
+            }
             lastReport = now
             progress(totalBytesWritten, totalBytesExpectedToWrite)
         }
 
         /// The file is gone when this returns, so it is moved to its place here.
-        func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
+        func urlSession(
+            _ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL
+        ) {
             do {
                 guard (downloadTask.response as? HTTPURLResponse)?.statusCode == 200 else {
-                    throw SurfaceError(errorDescription: String(format: L("The map data for %@ could not be downloaded."), extract.name))
+                    throw SurfaceError(
+                        errorDescription: String(
+                            format: L("The map data for %@ could not be downloaded."), extract.name))
                 }
                 try FileManager.default.createDirectory(at: OSMExtracts.directory, withIntermediateDirectories: true)
                 try? FileManager.default.removeItem(at: extract.file)
@@ -239,7 +271,8 @@ enum OSMFile {
         var atEnd: Bool { position >= end }
 
         mutating func varint() -> UInt64 {
-            var value: UInt64 = 0, shift: UInt64 = 0
+            var value: UInt64 = 0
+            var shift: UInt64 = 0
             while position < end {
                 let byte = bytes[position]
                 position += 1
@@ -285,12 +318,15 @@ enum OSMFile {
     private static let cellSize = 0.005
 
     /// The pieces of the roads and paths that lie within some hundred metres of the samples.
-    static func segments(in file: URL, near samples: [SurfaceLoader.Sample],
-                         progress: @escaping @Sendable (Double) -> Void) throws -> [SurfaceLoader.Segment] {
+    static func segments(
+        in file: URL, near samples: [SurfaceLoader.Sample],
+        progress: @escaping @Sendable (Double) -> Void
+    ) throws -> [SurfaceLoader.Segment] {
         // The corridor around the track, as a set of grid cells.
         var corridor = Set<Cell>()
         for sample in samples {
-            let x = Int32((sample.longitude / cellSize).rounded(.down)), y = Int32((sample.latitude / cellSize).rounded(.down))
+            let x = Int32((sample.longitude / cellSize).rounded(.down))
+            let y = Int32((sample.latitude / cellSize).rounded(.down))
             for dx in Int32(-2)...2 { for dy in Int32(-2)...2 { corridor.insert(Cell(x: x + dx, y: y + dy)) } }
         }
 
@@ -317,7 +353,9 @@ enum OSMFile {
             var unreadable = 0
             DispatchQueue.concurrentPerform(iterations: blobs.count) { index in
                 guard let block = inflate(bytes, blobs[index]) else {
-                    lock.lock(); unreadable += 1; lock.unlock()
+                    lock.lock()
+                    unreadable += 1
+                    lock.unlock()
                     return
                 }
                 var found: [(Int64, Double, Double)] = []
@@ -332,10 +370,13 @@ enum OSMFile {
             finished = 0
             var segments: [SurfaceLoader.Segment] = []
             let wayCount = max(1, wayBlobs.count)
-            let frozenNodes = nodes, frozenWays = wayBlobs
+            let frozenNodes = nodes
+            let frozenWays = wayBlobs
             DispatchQueue.concurrentPerform(iterations: frozenWays.count) { index in
                 guard let block = inflate(bytes, blobs[frozenWays[index]]) else {
-                    lock.lock(); unreadable += 1; lock.unlock()
+                    lock.lock()
+                    unreadable += 1
+                    lock.unlock()
                     return
                 }
                 var found: [SurfaceLoader.Segment] = []
@@ -345,7 +386,9 @@ enum OSMFile {
                 lock.unlock()
                 step(of: wayCount, offset: 0.5)
             }
-            guard unreadable == 0 else { throw SurfaceError(errorDescription: L("The map data file could not be read.")) }
+            guard unreadable == 0 else {
+                throw SurfaceError(errorDescription: L("The map data file could not be read."))
+            }
             return segments
         }
     }
@@ -355,7 +398,9 @@ enum OSMFile {
         var blobs: [(from: Int, to: Int)] = []
         var position = 0
         while position + 4 <= bytes.count {
-            let headerLength = Int(bytes[position]) << 24 | Int(bytes[position + 1]) << 16 | Int(bytes[position + 2]) << 8 | Int(bytes[position + 3])
+            let headerLength =
+                Int(bytes[position]) << 24 | Int(bytes[position + 1]) << 16 | Int(bytes[position + 2]) << 8
+                | Int(bytes[position + 3])
             var header = Reader(bytes, from: position + 4, to: min(bytes.count, position + 4 + headerLength))
             var isData = false
             var size = 0
@@ -363,7 +408,8 @@ enum OSMFile {
                 let (number, wire) = header.field()
                 if number == 1, wire == 2 {
                     let (from, to) = header.range()
-                    isData = String(decoding: UnsafeRawBufferPointer(rebasing: bytes[from..<to]), as: UTF8.self) == "OSMData"
+                    isData =
+                        String(decoding: UnsafeRawBufferPointer(rebasing: bytes[from..<to]), as: UTF8.self) == "OSMData"
                 } else if number == 3, wire == 0 {
                     size = Int(header.varint())
                 } else {
@@ -395,15 +441,18 @@ enum OSMFile {
     }
 
     /// The keys read from a node or way to tell what it is.
-    private static let placeKeys: Set<String> = ["amenity", "shop", "tourism", "man_made", "natural", "drinking_water",
-                                                  "access", "name", "brand", "operator", "opening_hours"]
+    private static let placeKeys: Set<String> = [
+        "amenity", "shop", "tourism", "man_made", "natural", "drinking_water",
+        "access", "name", "brand", "operator", "opening_hours",
+    ]
     /// Without one of these it is no place to look at further.
     private static let placeMainKeys: Set<String> = ["amenity", "shop", "tourism", "man_made", "natural"]
 
     /// Where the keys that matter are in a block's string table.
     private static func placeKeyIndexes(_ block: Block, _ bytes: UnsafeRawBufferPointer) -> [Int: String] {
         var wanted: [Int: String] = [:]
-        for (index, range) in block.strings.enumerated() where range.to - range.from <= 14 && range.to - range.from >= 4 {
+        for (index, range) in block.strings.enumerated() where range.to - range.from <= 14 && range.to - range.from >= 4
+        {
             let key = String(decoding: UnsafeRawBufferPointer(rebasing: bytes[range.from..<range.to]), as: UTF8.self)
             if placeKeys.contains(key) { wanted[index] = key }
         }
@@ -412,11 +461,14 @@ enum OSMFile {
 
     /// The places for supply (SupplyLoader.kind) within reach metres of the points, which are
     /// places along a track about as close together as the reach.
-    static func places(in file: URL, near points: [(latitude: Double, longitude: Double)], reach: Double,
-                       progress: @escaping @Sendable (Double) -> Void) throws -> [Place] {
+    static func places(
+        in file: URL, near points: [(latitude: Double, longitude: Double)], reach: Double,
+        progress: @escaping @Sendable (Double) -> Void
+    ) throws -> [Place] {
         var corridor = Set<Cell>()
         for point in points {
-            let x = Int32((point.longitude / cellSize).rounded(.down)), y = Int32((point.latitude / cellSize).rounded(.down))
+            let x = Int32((point.longitude / cellSize).rounded(.down))
+            let y = Int32((point.latitude / cellSize).rounded(.down))
             let ny = Int32((reach / (cellSize * 111_195)).rounded(.up))
             let nx = Int32((reach / (cellSize * 111_195 * max(0.2, cos(point.latitude * .pi / 180)))).rounded(.up))
             for dx in -nx...nx { for dy in -ny...ny { corridor.insert(Cell(x: x + dx, y: y + dy)) } }
@@ -441,12 +493,16 @@ enum OSMFile {
             var unreadable = 0
             DispatchQueue.concurrentPerform(iterations: blobs.count) { index in
                 guard let block = inflate(bytes, blobs[index]) else {
-                    lock.lock(); unreadable += 1; lock.unlock()
+                    lock.lock()
+                    unreadable += 1
+                    lock.unlock()
                     return
                 }
                 var found: [(Int64, Double, Double)] = []
                 var foundPlaces: [Place] = []
-                let hasWays = block.withUnsafeBytes { readPlaceNodes($0, corridor: corridor, into: &found, places: &foundPlaces) }
+                let hasWays = block.withUnsafeBytes {
+                    readPlaceNodes($0, corridor: corridor, into: &found, places: &foundPlaces)
+                }
                 lock.lock()
                 for (id, latitude, longitude) in found { nodes[id] = (latitude, longitude) }
                 places += foundPlaces
@@ -456,10 +512,13 @@ enum OSMFile {
             }
             finished = 0
             let wayCount = max(1, wayBlobs.count)
-            let frozenNodes = nodes, frozenWays = wayBlobs
+            let frozenNodes = nodes
+            let frozenWays = wayBlobs
             DispatchQueue.concurrentPerform(iterations: frozenWays.count) { index in
                 guard let block = inflate(bytes, blobs[frozenWays[index]]) else {
-                    lock.lock(); unreadable += 1; lock.unlock()
+                    lock.lock()
+                    unreadable += 1
+                    lock.unlock()
                     return
                 }
                 var found: [Place] = []
@@ -469,21 +528,26 @@ enum OSMFile {
                 lock.unlock()
                 step(of: wayCount, offset: 0.5)
             }
-            guard unreadable == 0 else { throw SurfaceError(errorDescription: L("The map data file could not be read.")) }
+            guard unreadable == 0 else {
+                throw SurfaceError(errorDescription: L("The map data file could not be read."))
+            }
             return places
         }
     }
 
     private static func place(id: Int64, tags: [String: String], latitude: Double, longitude: Double) -> Place? {
         guard let kind = SupplyLoader.kind(tags: tags) else { return nil }
-        return Place(id: id, kind: kind, name: tags["name"] ?? tags["brand"] ?? tags["operator"] ?? "",
-                     hours: tags["opening_hours"], rank: SupplyLoader.rank(tags: tags), latitude: latitude, longitude: longitude)
+        return Place(
+            id: id, kind: kind, name: tags["name"] ?? tags["brand"] ?? tags["operator"] ?? "",
+            hours: tags["opening_hours"], rank: SupplyLoader.rank(tags: tags), latitude: latitude, longitude: longitude)
     }
 
     /// Collects the block's nodes in the corridor, and those of them that are places. True if
     /// the block holds ways.
-    private static func readPlaceNodes(_ bytes: UnsafeRawBufferPointer, corridor: Set<Cell>,
-                                       into found: inout [(Int64, Double, Double)], places: inout [Place]) -> Bool {
+    private static func readPlaceNodes(
+        _ bytes: UnsafeRawBufferPointer, corridor: Set<Cell>,
+        into found: inout [(Int64, Double, Double)], places: inout [Place]
+    ) -> Bool {
         let block = Block(bytes, withStrings: true)
         let wanted = placeKeyIndexes(block, bytes)
         func text(_ index: Int) -> String {
@@ -503,7 +567,10 @@ enum OSMFile {
                 }
                 let (from, to) = reader.range()
                 var dense = Reader(bytes, from: from, to: to)
-                var ids: (from: Int, to: Int)?, latitudes: (from: Int, to: Int)?, longitudes: (from: Int, to: Int)?, keysValues: (from: Int, to: Int)?
+                var ids: (from: Int, to: Int)?
+                var latitudes: (from: Int, to: Int)?
+                var longitudes: (from: Int, to: Int)?
+                var keysValues: (from: Int, to: Int)?
                 while !dense.atEnd {
                     let (n, w) = dense.field()
                     switch (n, w) {
@@ -520,7 +587,9 @@ enum OSMFile {
                 var longitudeReader = Reader(bytes, from: longitudes.from, to: longitudes.to)
                 // The tags of all nodes in one list: key, value, key, value, 0 for each node.
                 var tagReader = keysValues.map { Reader(bytes, from: $0.from, to: $0.to) }
-                var id: Int64 = 0, rawLatitude: Int64 = 0, rawLongitude: Int64 = 0
+                var id: Int64 = 0
+                var rawLatitude: Int64 = 0
+                var rawLongitude: Int64 = 0
                 var tags: [String: String] = [:]
                 while !idReader.atEnd, !latitudeReader.atEnd, !longitudeReader.atEnd {
                     id += idReader.signed()
@@ -528,7 +597,8 @@ enum OSMFile {
                     rawLongitude += longitudeReader.signed()
                     let latitude = 1e-9 * Double(block.latitudeOffset + block.granularity * rawLatitude)
                     let longitude = 1e-9 * Double(block.longitudeOffset + block.granularity * rawLongitude)
-                    let cell = Cell(x: Int32((longitude / cellSize).rounded(.down)), y: Int32((latitude / cellSize).rounded(.down)))
+                    let cell = Cell(
+                        x: Int32((longitude / cellSize).rounded(.down)), y: Int32((latitude / cellSize).rounded(.down)))
                     let inside = corridor.contains(cell)
                     if inside { found.append((id, latitude, longitude)) }
                     guard tagReader != nil else { continue }
@@ -540,7 +610,8 @@ enum OSMFile {
                         if inside, !wanted.isEmpty, let name = wanted[key] { tags[name] = text(value) }
                     }
                     if inside, !tags.isEmpty, !placeMainKeys.isDisjoint(with: tags.keys),
-                       let place = place(id: id, tags: tags, latitude: latitude, longitude: longitude) {
+                        let place = place(id: id, tags: tags, latitude: latitude, longitude: longitude)
+                    {
                         places.append(place)
                     }
                 }
@@ -550,7 +621,9 @@ enum OSMFile {
     }
 
     /// Collects the block's ways that are places, each at the middle of its nodes that are known.
-    private static func readPlaceWays(_ bytes: UnsafeRawBufferPointer, nodes: [Int64: (Double, Double)], into found: inout [Place]) {
+    private static func readPlaceWays(
+        _ bytes: UnsafeRawBufferPointer, nodes: [Int64: (Double, Double)], into found: inout [Place]
+    ) {
         let block = Block(bytes, withStrings: true)
         let wanted = placeKeyIndexes(block, bytes)
         guard !placeMainKeys.isDisjoint(with: wanted.values) else { return }
@@ -570,7 +643,9 @@ enum OSMFile {
                 let (from, to) = reader.range()
                 var way = Reader(bytes, from: from, to: to)
                 var wayID: Int64 = 0
-                var keys: (from: Int, to: Int)?, values: (from: Int, to: Int)?, refs: (from: Int, to: Int)?
+                var keys: (from: Int, to: Int)?
+                var values: (from: Int, to: Int)?
+                var refs: (from: Int, to: Int)?
                 while !way.atEnd {
                     let (n, w) = way.field()
                     switch (n, w) {
@@ -583,15 +658,20 @@ enum OSMFile {
                 }
                 guard let keys, let values, let refs else { continue }
                 var tags: [String: String] = [:]
-                var keyReader = Reader(bytes, from: keys.from, to: keys.to), valueReader = Reader(bytes, from: values.from, to: values.to)
+                var keyReader = Reader(bytes, from: keys.from, to: keys.to)
+                var valueReader = Reader(bytes, from: values.from, to: values.to)
                 while !keyReader.atEnd, !valueReader.atEnd {
-                    let key = Int(keyReader.varint()), value = Int(valueReader.varint())
+                    let key = Int(keyReader.varint())
+                    let value = Int(valueReader.varint())
                     if let name = wanted[key] { tags[name] = text(value) }
                 }
-                guard !tags.isEmpty, !placeMainKeys.isDisjoint(with: tags.keys), SupplyLoader.kind(tags: tags) != nil else { continue }
+                guard !tags.isEmpty, !placeMainKeys.isDisjoint(with: tags.keys), SupplyLoader.kind(tags: tags) != nil
+                else { continue }
                 var refReader = Reader(bytes, from: refs.from, to: refs.to)
                 var id: Int64 = 0
-                var latitude = 0.0, longitude = 0.0, count = 0.0
+                var latitude = 0.0
+                var longitude = 0.0
+                var count = 0.0
                 while !refReader.atEnd {
                     id += refReader.signed()
                     if let here = nodes[id] {
@@ -600,7 +680,9 @@ enum OSMFile {
                         count += 1
                     }
                 }
-                guard count > 0, let place = place(id: -wayID, tags: tags, latitude: latitude / count, longitude: longitude / count) else { continue }
+                guard count > 0,
+                    let place = place(id: -wayID, tags: tags, latitude: latitude / count, longitude: longitude / count)
+                else { continue }
                 found.append(place)
             }
         }
@@ -626,9 +708,10 @@ enum OSMFile {
         guard let zlib, rawSize > 0, zlib.to - zlib.from > 6, let base = bytes.baseAddress else { return nil }
         var output = [UInt8](repeating: 0, count: rawSize)
         let written = output.withUnsafeMutableBytes { target in
-            compression_decode_buffer(target.bindMemory(to: UInt8.self).baseAddress!, rawSize,
-                                      base.advanced(by: zlib.from + 2).assumingMemoryBound(to: UInt8.self), zlib.to - zlib.from - 2,
-                                      nil, COMPRESSION_ZLIB)
+            compression_decode_buffer(
+                target.bindMemory(to: UInt8.self).baseAddress!, rawSize,
+                base.advanced(by: zlib.from + 2).assumingMemoryBound(to: UInt8.self), zlib.to - zlib.from - 2,
+                nil, COMPRESSION_ZLIB)
         }
         return written == rawSize ? output : nil
     }
@@ -664,7 +747,9 @@ enum OSMFile {
     }
 
     /// Collects the block's nodes that lie in the corridor. True if the block holds ways.
-    private static func readNodes(_ bytes: UnsafeRawBufferPointer, corridor: Set<Cell>, into found: inout [(Int64, Double, Double)]) -> Bool {
+    private static func readNodes(
+        _ bytes: UnsafeRawBufferPointer, corridor: Set<Cell>, into found: inout [(Int64, Double, Double)]
+    ) -> Bool {
         let block = Block(bytes, withStrings: false)
         var hasWays = false
         for group in block.groups {
@@ -679,7 +764,9 @@ enum OSMFile {
                 // Dense nodes: ids, latitudes and longitudes as three packed lists of differences.
                 let (from, to) = reader.range()
                 var dense = Reader(bytes, from: from, to: to)
-                var ids: (from: Int, to: Int)?, latitudes: (from: Int, to: Int)?, longitudes: (from: Int, to: Int)?
+                var ids: (from: Int, to: Int)?
+                var latitudes: (from: Int, to: Int)?
+                var longitudes: (from: Int, to: Int)?
                 while !dense.atEnd {
                     let (n, w) = dense.field()
                     switch (n, w) {
@@ -693,14 +780,17 @@ enum OSMFile {
                 var idReader = Reader(bytes, from: ids.from, to: ids.to)
                 var latitudeReader = Reader(bytes, from: latitudes.from, to: latitudes.to)
                 var longitudeReader = Reader(bytes, from: longitudes.from, to: longitudes.to)
-                var id: Int64 = 0, rawLatitude: Int64 = 0, rawLongitude: Int64 = 0
+                var id: Int64 = 0
+                var rawLatitude: Int64 = 0
+                var rawLongitude: Int64 = 0
                 while !idReader.atEnd, !latitudeReader.atEnd, !longitudeReader.atEnd {
                     id += idReader.signed()
                     rawLatitude += latitudeReader.signed()
                     rawLongitude += longitudeReader.signed()
                     let latitude = 1e-9 * Double(block.latitudeOffset + block.granularity * rawLatitude)
                     let longitude = 1e-9 * Double(block.longitudeOffset + block.granularity * rawLongitude)
-                    let cell = Cell(x: Int32((longitude / cellSize).rounded(.down)), y: Int32((latitude / cellSize).rounded(.down)))
+                    let cell = Cell(
+                        x: Int32((longitude / cellSize).rounded(.down)), y: Int32((latitude / cellSize).rounded(.down)))
                     if corridor.contains(cell) { found.append((id, latitude, longitude)) }
                 }
             }
@@ -709,7 +799,9 @@ enum OSMFile {
     }
 
     /// Collects the pieces of the block's roads and paths whose two ends are known nodes.
-    private static func readWays(_ bytes: UnsafeRawBufferPointer, nodes: [Int64: (Double, Double)], into found: inout [SurfaceLoader.Segment]) {
+    private static func readWays(
+        _ bytes: UnsafeRawBufferPointer, nodes: [Int64: (Double, Double)], into found: inout [SurfaceLoader.Segment]
+    ) {
         let block = Block(bytes, withStrings: true)
         func text(_ index: Int) -> String {
             guard block.strings.indices.contains(index) else { return "" }
@@ -734,7 +826,9 @@ enum OSMFile {
                 }
                 let (from, to) = reader.range()
                 var way = Reader(bytes, from: from, to: to)
-                var keys: (from: Int, to: Int)?, values: (from: Int, to: Int)?, refs: (from: Int, to: Int)?
+                var keys: (from: Int, to: Int)?
+                var values: (from: Int, to: Int)?
+                var refs: (from: Int, to: Int)?
                 while !way.atEnd {
                     let (n, w) = way.field()
                     switch (n, w) {
@@ -746,12 +840,16 @@ enum OSMFile {
                 }
                 guard let keys, let values, let refs else { continue }
                 var tags: [String: String] = [:]
-                var keyReader = Reader(bytes, from: keys.from, to: keys.to), valueReader = Reader(bytes, from: values.from, to: values.to)
+                var keyReader = Reader(bytes, from: keys.from, to: keys.to)
+                var valueReader = Reader(bytes, from: values.from, to: values.to)
                 while !keyReader.atEnd, !valueReader.atEnd {
-                    let key = Int(keyReader.varint()), value = Int(valueReader.varint())
+                    let key = Int(keyReader.varint())
+                    let value = Int(valueReader.varint())
                     if let name = wanted[key] { tags[name] = text(value) }
                 }
-                guard let highway = tags["highway"], !SurfaceLoader.ignoredHighways.contains(highway), tags["area"] != "yes" else { continue }
+                guard let highway = tags["highway"], !SurfaceLoader.ignoredHighways.contains(highway),
+                    tags["area"] != "yes"
+                else { continue }
                 let kind = SurfaceKind(tags: tags)
                 let penalty = highway == "footway" || highway == "pedestrian" ? 8.0 : 0
 
@@ -762,7 +860,9 @@ enum OSMFile {
                     id += refReader.signed()
                     let here = nodes[id]
                     if let previous, let here {
-                        found.append(SurfaceLoader.Segment(ax: previous.1, ay: previous.0, bx: here.1, by: here.0, kind: kind, penalty: penalty))
+                        found.append(
+                            SurfaceLoader.Segment(
+                                ax: previous.1, ay: previous.0, bx: here.1, by: here.0, kind: kind, penalty: penalty))
                     }
                     previous = here
                 }
@@ -780,11 +880,16 @@ final class SurfaceStore: ObservableObject {
     @Published private(set) var regionCount = 0
 
     private var directories: [URL] {
-        [OSMExtracts.directory] + ["surface", "supply"].map { OSMExtracts.directory.deletingLastPathComponent().appendingPathComponent($0, isDirectory: true) }
+        [OSMExtracts.directory]
+            + ["surface", "supply"].map {
+                OSMExtracts.directory.deletingLastPathComponent().appendingPathComponent($0, isDirectory: true)
+            }
     }
 
     private func files() -> [URL] {
-        directories.flatMap { (try? FileManager.default.contentsOfDirectory(at: $0, includingPropertiesForKeys: [.fileSizeKey])) ?? [] }
+        directories.flatMap {
+            (try? FileManager.default.contentsOfDirectory(at: $0, includingPropertiesForKeys: [.fileSizeKey])) ?? []
+        }
     }
 
     func refresh() {

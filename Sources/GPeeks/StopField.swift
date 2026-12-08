@@ -76,7 +76,8 @@ struct StopField: NSViewRepresentable {
 
         func comboBoxSelectionDidChange(_ notification: Notification) {
             // The field's text is not yet that of the chosen row.
-            guard let box = notification.object as? NSComboBox, parent.choices.indices.contains(box.indexOfSelectedItem) else { return }
+            guard let box = notification.object as? NSComboBox, parent.choices.indices.contains(box.indexOfSelectedItem)
+            else { return }
             let seconds = parent.choices[box.indexOfSelectedItem]
             if seconds != parent.value { parent.value = seconds }
         }

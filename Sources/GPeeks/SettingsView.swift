@@ -70,13 +70,21 @@ struct SettingsView: View {
                     Picker("Waypoints for the device", selection: $export) {
                         ForEach(WaypointExport.allCases) { Text($0.title).tag($0.rawValue) }
                     }
-                    .help("Which waypoints a bike computer finds in the file. Hidden waypoints stay in the file either way. Applies from the next save.")
+                    .help(
+                        "Which waypoints a bike computer finds in the file. Hidden waypoints stay in the file either way. Applies from the next save."
+                    )
                     Picker("Off the track beyond", selection: $offTrack) {
                         ForEach(GPXLoader.offTrackChoices, id: \.self) { metres in
-                            Text(metres < 1000 ? Format.metres(metres) : Format.km(metres, digits: units == Units.metric.rawValue ? 0 : 1)).tag(metres)
+                            Text(
+                                metres < 1000
+                                    ? Format.metres(metres)
+                                    : Format.km(metres, digits: units == Units.metric.rawValue ? 0 : 1)
+                            ).tag(metres)
                         }
                     }
-                    .help("A waypoint further from the track than this has no kilometre and no times, and is not shown in the elevation profile.")
+                    .help(
+                        "A waypoint further from the track than this has no kilometre and no times, and is not shown in the elevation profile."
+                    )
                 }
             }
             .formStyle(.grouped)
@@ -100,8 +108,10 @@ struct SettingsView: View {
                 }
                 Section {
                     LabeledContent("Used") {
-                        Text(ByteCountFormatter.string(fromByteCount: surface.usedBytes, countStyle: .file) + " · "
-                             + String(format: L("%d regions"), surface.regionCount)).monospacedDigit()
+                        Text(
+                            ByteCountFormatter.string(fromByteCount: surface.usedBytes, countStyle: .file) + " · "
+                                + String(format: L("%d regions"), surface.regionCount)
+                        ).monospacedDigit()
                     }
                     LabeledContent("Delete map data for the surface") {
                         Button("Delete") { surface.clear() }
@@ -120,7 +130,6 @@ struct SettingsView: View {
         .onAppear { cache.prune() }
         .onChange(of: limitMB) { cache.prune() }
     }
-
 
     private var usage: String {
         let size = ByteCountFormatter.string(fromByteCount: cache.usedBytes, countStyle: .file)

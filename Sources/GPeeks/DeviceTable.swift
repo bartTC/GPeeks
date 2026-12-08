@@ -55,7 +55,8 @@ extension WaypointTarget {
     /// When it was last tried what the device makes of a file; nil where it never was.
     var tested: Date? {
         switch self {
-        case .karoo: return DateComponents(calendar: Calendar(identifier: .gregorian), year: 2026, month: 12, day: 8).date
+        case .karoo:
+            return DateComponents(calendar: Calendar(identifier: .gregorian), year: 2026, month: 12, day: 8).date
         case .plain: return nil
         }
     }
@@ -114,12 +115,14 @@ struct DeviceTable: View {
         } else {
             VStack(spacing: 0) {
                 if target == .karoo {
-                    Text("The Karoo knows fewer waypoint types than this app. The table shows how each waypoint arrives on the device. Those marked yellow get a substitute type, which you can change in the Hammerhead dashboard after the import.")
-                        .font(.callout)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 8)
-                        .padding(.bottom, 12)
+                    Text(
+                        "The Karoo knows fewer waypoint types than this app. The table shows how each waypoint arrives on the device. Those marked yellow get a substitute type, which you can change in the Hammerhead dashboard after the import."
+                    )
+                    .font(.callout)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 8)
+                    .padding(.bottom, 12)
                 }
                 HStack(spacing: 0) {
                     Text("Waypoint").frame(maxWidth: .infinity, alignment: .leading)
@@ -142,12 +145,14 @@ struct DeviceTable: View {
                     }
                 }
                 // Muted and last: a note on where this comes from, not part of the preview.
-                Text(String(format: L("%@ is currently set as the target for waypoints in the settings."), target.title))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 8)
-                    .padding(.top, 10)
+                Text(
+                    String(format: L("%@ is currently set as the target for waypoints in the settings."), target.title)
+                )
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 8)
+                .padding(.top, 10)
             }
         }
     }
@@ -195,7 +200,9 @@ struct DeviceTable: View {
         .simultaneousGesture(TapGesture(count: 2).onEnded { model.show(waypoint: waypoint) })
         .contextMenu {
             Button(L("Edit")) { model.edit(waypoint: waypoint.id) }
-            Button(waypoint.hidden ? L("Show") : L("Hide")) { model.setHidden(!waypoint.hidden) { $0.id == waypoint.id } }
+            Button(waypoint.hidden ? L("Show") : L("Hide")) {
+                model.setHidden(!waypoint.hidden) { $0.id == waypoint.id }
+            }
         }
     }
 
@@ -227,7 +234,9 @@ struct DeviceTable: View {
         case .notWritten: return L("Not on the device: hidden")
         case .untried: text = L("Written; not tried on a device")
         case .unsaved:
-            text = fate.inFile.map { String(format: L("Not saved: the file has “%@”"), $0) } ?? L("Not saved: no type in the file")
+            text =
+                fate.inFile.map { String(format: L("Not saved: the file has “%@”"), $0) }
+                ?? L("Not saved: no type in the file")
         }
         // Hidden here, and still written for the device (WaypointExport.all).
         if hidden { text += " " + L("(hidden here)") }

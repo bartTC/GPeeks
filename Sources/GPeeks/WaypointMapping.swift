@@ -32,8 +32,13 @@ enum WaypointMapping {
     /// Ride with GPS, for one, marks road crossings with the type "stop" and says what is
     /// meant only in the name ("CAUTION – ROAD CROSSING").
     static let names: [(kind: WaypointKind, words: [String])] = [
-        (.danger, ["caution", "danger", "warning", "hazard", "crossing",
-                   "achtung", "vorsicht", "gefahr", "kreuzung", "bahnübergang"]),
+        (
+            .danger,
+            [
+                "caution", "danger", "warning", "hazard", "crossing",
+                "achtung", "vorsicht", "gefahr", "kreuzung", "bahnübergang",
+            ]
+        )
     ]
 
     static func kind(hints: [String], name: String) -> WaypointKind {

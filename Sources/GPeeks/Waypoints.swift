@@ -203,7 +203,8 @@ struct FileSettings: Equatable {
         if let start { element += " start=\"\(GPXWriter.text(for: start))\"" }
         element += " daynight=\"\(dayNight && start != nil)\""
         element += " power=\"\(text(ride.power))\" mass=\"\(text(ride.mass))\" bike=\"\(ride.bike.rawValue)\""
-        element += " maxspeed=\"\(text(ride.maxSpeed))\" pause=\"\(text(ride.pauseMinutes))\" fatigue=\"\(text(ride.fatigue))\""
+        element +=
+            " maxspeed=\"\(text(ride.maxSpeed))\" pause=\"\(text(ride.pauseMinutes))\" fatigue=\"\(text(ride.fatigue))\""
         if ride.offset != 0 { element += " offset=\"\(text(ride.offset))\"" }
         return element + "/>"
     }
@@ -273,7 +274,9 @@ enum GPXWriter {
     /// <metadata>, in place of those of that name it had.
     private static func text(_ original: String, own name: String, elements: [String]) -> String {
         var text = original
-        let old = "[ \\t]*<[A-Za-z0-9_]+:\(name)\\b[^>]*" + NSRegularExpression.escapedPattern(for: namespace) + "[^>]*/>[ \\t]*\\r?\\n?"
+        let old =
+            "[ \\t]*<[A-Za-z0-9_]+:\(name)\\b[^>]*" + NSRegularExpression.escapedPattern(for: namespace)
+            + "[^>]*/>[ \\t]*\\r?\\n?"
         // Looked for in <metadata> only, where they are: over the whole of a long recorded
         // ride this pattern, tried at every line, took seconds.
         var had = false
@@ -285,8 +288,12 @@ enum GPXWriter {
         }
         guard !elements.isEmpty else {
             // Nothing of ours left there: no empty <extensions> stays behind.
-            if had, let metadata = text.range(of: "(?s)<metadata\\b[^>/]*>.*?</metadata\\s*>", options: .regularExpression),
-               let empty = text.range(of: "[ \\t]*<extensions>\\s*</extensions>[ \\t]*\\r?\\n?", options: .regularExpression, range: metadata) {
+            if had,
+                let metadata = text.range(of: "(?s)<metadata\\b[^>/]*>.*?</metadata\\s*>", options: .regularExpression),
+                let empty = text.range(
+                    of: "[ \\t]*<extensions>\\s*</extensions>[ \\t]*\\r?\\n?", options: .regularExpression,
+                    range: metadata)
+            {
                 text.removeSubrange(empty)
             }
             return text
@@ -294,11 +301,14 @@ enum GPXWriter {
         let own = elements.map { "      " + $0 + "\n" }.joined()
         let block = "    <extensions>\n" + own + "    </extensions>\n"
         if let metadata = text.range(of: "(?s)<metadata\\b[^>/]*>.*?</metadata\\s*>", options: .regularExpression) {
-            if let open = text.range(of: "<extensions\\b[^>/]*>[ \\t]*\\r?\\n?", options: .regularExpression, range: metadata) {
+            if let open = text.range(
+                of: "<extensions\\b[^>/]*>[ \\t]*\\r?\\n?", options: .regularExpression, range: metadata)
+            {
                 text.insert(contentsOf: own, at: open.upperBound)
             } else if let close = text.range(of: "[ \\t]*</metadata", options: .regularExpression, range: metadata) {
                 // <extensions> is the last thing GPX allows in <metadata>.
-                let lineStart = close.lowerBound == text.startIndex || text[text.index(before: close.lowerBound)] == "\n"
+                let lineStart =
+                    close.lowerBound == text.startIndex || text[text.index(before: close.lowerBound)] == "\n"
                 text.insert(contentsOf: (lineStart ? "" : "\n") + block, at: close.lowerBound)
             }
         } else if let empty = text.range(of: "<metadata\\s*/>", options: .regularExpression) {
@@ -306,7 +316,8 @@ enum GPXWriter {
         } else if let root = text.range(of: "<gpx\\b[^>]*>[ \\t]*\\r?\\n?", options: .regularExpression) {
             // <metadata> is the first thing in a GPX file.
             let lineEnd = text[text.index(before: root.upperBound)] == "\n"
-            text.insert(contentsOf: (lineEnd ? "" : "\n") + "  <metadata>\n" + block + "  </metadata>\n", at: root.upperBound)
+            text.insert(
+                contentsOf: (lineEnd ? "" : "\n") + "  <metadata>\n" + block + "  </metadata>\n", at: root.upperBound)
         }
         return text
     }
@@ -347,7 +358,8 @@ enum GPXWriter {
                 .replacingOccurrences(of: "\n", with: "&#10;").replacingOccurrences(of: "\t", with: "&#9;")
         }
         var text = "<gpeeks:hidden xmlns:gpeeks=\"\(namespace)\""
-        text += String(format: " lat=\"%.6f\" lon=\"%.6f\"", waypoint.coordinate.latitude, waypoint.coordinate.longitude)
+        text += String(
+            format: " lat=\"%.6f\" lon=\"%.6f\"", waypoint.coordinate.latitude, waypoint.coordinate.longitude)
         if let elevation = waypoint.elevation { text += String(format: " ele=\"%.1f\"", elevation) }
         text += " name=\"\(attribute(waypoint.name))\""
         if let note = waypoint.note, !note.isEmpty { text += " desc=\"\(attribute(note))\"" }
@@ -392,8 +404,11 @@ enum GPXWriter {
         if let open = text.range(of: "<wpt\\b[^>]*>", options: .regularExpression) {
             var tag = String(text[open])
             func set(_ name: String, _ value: Double) {
-                guard let found = tag.range(of: "\\b\(name)\\s*=\\s*[\"'][^\"']*[\"']", options: .regularExpression) else { return }
-                let old = tag[found].split(whereSeparator: { $0 == "\"" || $0 == "'" }).dropFirst().first.flatMap { Double($0) }
+                guard let found = tag.range(of: "\\b\(name)\\s*=\\s*[\"'][^\"']*[\"']", options: .regularExpression)
+                else { return }
+                let old = tag[found].split(whereSeparator: { $0 == "\"" || $0 == "'" }).dropFirst().first.flatMap {
+                    Double($0)
+                }
                 if let old, abs(old - value) < 5e-7 { return }
                 tag.replaceSubrange(found, with: String(format: "\(name)=\"%.6f\"", value))
             }
@@ -402,47 +417,61 @@ enum GPXWriter {
             text.replaceSubrange(open, with: tag)
         }
         // The height: that of the new place, or none for a waypoint moved off the track.
-        if let found = text.range(of: "[ \\t]*<ele\\b[^>]*>[^<]*</ele\\s*>[ \\t]*\\r?\\n?", options: .regularExpression) {
+        if let found = text.range(of: "[ \\t]*<ele\\b[^>]*>[^<]*</ele\\s*>[ \\t]*\\r?\\n?", options: .regularExpression)
+        {
             if let elevation = waypoint.elevation {
-                if let old = Double(content(text[found])), abs(old - elevation) < 0.05 {} else {
+                if let old = Double(content(text[found])), abs(old - elevation) < 0.05 {
+                } else {
                     text.replaceSubrange(found, with: String(format: "    <ele>%.1f</ele>\n", elevation))
                 }
             } else {
                 text.removeSubrange(found)
             }
-        } else if let elevation = waypoint.elevation, let open = text.range(of: "<wpt\\b[^>]*>", options: .regularExpression) {
+        } else if let elevation = waypoint.elevation,
+            let open = text.range(of: "<wpt\\b[^>]*>", options: .regularExpression)
+        {
             text.insert(contentsOf: String(format: "\n    <ele>%.1f</ele>", elevation), at: open.upperBound)
         }
         strip("[ \\t]*<sym\\b[^>]*>[^<]*</sym\\s*>[ \\t]*\\r?\\n?")
         strip("[ \\t]*<type\\b[^>]*>[^<]*</type\\s*>[ \\t]*\\r?\\n?")
-        strip("[ \\t]*<[A-Za-z0-9_]+:waypoint\\b[^>]*" + NSRegularExpression.escapedPattern(for: namespace) + "[^>]*/>[ \\t]*\\r?\\n?")
+        strip(
+            "[ \\t]*<[A-Za-z0-9_]+:waypoint\\b[^>]*" + NSRegularExpression.escapedPattern(for: namespace)
+                + "[^>]*/>[ \\t]*\\r?\\n?")
         strip("[ \\t]*<extensions>\\s*</extensions>[ \\t]*\\r?\\n?")
 
         // The name with what the device is to show with it. An escaped replacement: $ and \ in
         // a name must not be read as references by the regular expression.
         let title = NSRegularExpression.escapedTemplate(for: escape(waypoint.name + (label(for: waypoint) ?? "")))
-        text = text.replacingOccurrences(of: "<name>[^<]*</name>", with: "<name>\(title)</name>", options: .regularExpression)
+        text = text.replacingOccurrences(
+            of: "<name>[^<]*</name>", with: "<name>\(title)</name>", options: .regularExpression)
         // Cut-off and stop as text in <cmt>, as element(for:) writes them. A comment that is
         // not ours is somebody's text and stays.
         let comment = commentText(for: waypoint).map { "    <cmt>\($0)</cmt>\n" } ?? ""
-        if let found = text.range(of: "[ \\t]*<cmt\\b[^>]*>[^<]*</cmt\\s*>[ \\t]*\\r?\\n?", options: .regularExpression) {
+        if let found = text.range(of: "[ \\t]*<cmt\\b[^>]*>[^<]*</cmt\\s*>[ \\t]*\\r?\\n?", options: .regularExpression)
+        {
             let old = parts(of: content(text[found]))
             let ours = !old.isEmpty && old.allSatisfy { $0.hasPrefix(cutoffPrefix) || $0.hasPrefix(stopPrefix) }
             if ours { text.replaceSubrange(found, with: comment) }
-        } else if !comment.isEmpty, let name = text.range(of: "</name\\s*>[ \\t]*\\r?\\n?", options: .regularExpression) {
+        } else if !comment.isEmpty, let name = text.range(of: "</name\\s*>[ \\t]*\\r?\\n?", options: .regularExpression)
+        {
             // GPX wants <cmt> right after the name.
             let lineEnd = text[text.index(before: name.upperBound)] == "\n"
             text.insert(contentsOf: (lineEnd ? "" : "\n") + comment, at: name.upperBound)
         }
         let name = escape(waypoint.kind.gpxName(for: .current))
         // GPX wants <sym> and <type> before these.
-        if let next = text.range(of: "[ \\t]*<(fix|sat|hdop|vdop|pdop|ageofdgpsdata|dgpsid|extensions)\\b|[ \\t]*</wpt", options: .regularExpression) {
+        if let next = text.range(
+            of: "[ \\t]*<(fix|sat|hdop|vdop|pdop|ageofdgpsdata|dgpsid|extensions)\\b|[ \\t]*</wpt",
+            options: .regularExpression)
+        {
             text.insert(contentsOf: "    <sym>\(name)</sym>\n    <type>\(name)</type>\n", at: next.lowerBound)
         }
         if let open = text.range(of: "<extensions>[ \\t]*\\r?\\n?", options: .regularExpression) {
             text.insert(contentsOf: "      \(ownElement(for: waypoint))\n", at: open.upperBound)
         } else if let close = text.range(of: "[ \\t]*</wpt", options: .regularExpression) {
-            text.insert(contentsOf: "    <extensions>\n      \(ownElement(for: waypoint))\n    </extensions>\n", at: close.lowerBound)
+            text.insert(
+                contentsOf: "    <extensions>\n      \(ownElement(for: waypoint))\n    </extensions>\n",
+                at: close.lowerBound)
         }
         return text
     }
@@ -472,13 +501,16 @@ enum GPXWriter {
     /// The planned stop in a waypoint's <cmt>, in seconds.
     static func stop(fromComment comment: String) -> Double? {
         guard let text = parts(of: comment).first(where: { $0.hasPrefix(stopPrefix) && $0.hasSuffix(" min") }),
-              let minutes = Double(text.dropFirst(stopPrefix.count).dropLast(4)), minutes > 0 else { return nil }
+            let minutes = Double(text.dropFirst(stopPrefix.count).dropLast(4)), minutes > 0
+        else { return nil }
         return minutes * 60
     }
 
     /// Without settings, those the file has stay as they are.
     /// elevations: a height for each of the file's track and route points, which have none.
-    static func write(_ waypoints: [Waypoint], settings: FileSettings? = nil, elevations: [Double]? = nil, source: URL, to target: URL) throws {
+    static func write(
+        _ waypoints: [Waypoint], settings: FileSettings? = nil, elevations: [Double]? = nil, source: URL, to target: URL
+    ) throws {
         let data = try Data(contentsOf: source)
         guard var text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) else {
             throw GPXError.unreadable(L("unknown text encoding"))
@@ -486,7 +518,8 @@ enum GPXWriter {
         if let elevations { text = try Self.text(text, withElevations: elevations) }
         // Hidden waypoints are kept where no device looks for waypoints.
         let export = WaypointExport.current
-        text = Self.text(text, own: "hidden", elements: waypoints.filter { !export.includes($0) }.map(hiddenElement(for:)))
+        text = Self.text(
+            text, own: "hidden", elements: waypoints.filter { !export.includes($0) }.map(hiddenElement(for:)))
         if let settings { text = Self.text(text, with: settings) }
         // The file's own <wpt> elements, in file order, with the whitespace around them. The
         // pattern starts at the tag and not at the indent before it: with the indent first it
@@ -500,7 +533,9 @@ enum GPXWriter {
         for match in matches.reversed() {
             guard let range = Range(match.range, in: text) else { continue }
             var start = range.lowerBound
-            while start > text.startIndex, case let before = text.index(before: start), text[before] == " " || text[before] == "\t" {
+            while start > text.startIndex, case let before = text.index(before: start),
+                text[before] == " " || text[before] == "\t"
+            {
                 start = before
             }
             text.removeSubrange(start..<range.upperBound)
@@ -508,7 +543,9 @@ enum GPXWriter {
 
         let elements = waypoints.filter(export.includes).map { waypoint -> String in
             // A waypoint from the file keeps everything the file said about it.
-            if let index = waypoint.source, originals.indices.contains(index) { return patched(originals[index], for: waypoint) }
+            if let index = waypoint.source, originals.indices.contains(index) {
+                return patched(originals[index], for: waypoint)
+            }
             return element(for: waypoint)
         }
         let block = elements.map { "  " + $0 + "\n" }.joined()
@@ -517,7 +554,8 @@ enum GPXWriter {
         let anchor = try NSRegularExpression(pattern: "[ \\t]*<(trk|rte)\\b")
         let at: String.Index
         if let first = anchor.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
-           let range = Range(first.range, in: text) {
+            let range = Range(first.range, in: text)
+        {
             at = range.lowerBound
         } else if let end = text.range(of: "</gpx", options: .backwards) {
             at = end.lowerBound
@@ -544,8 +582,12 @@ enum GPXWriter {
             let height = String(format: "<ele>%.1f</ele>", elevation)
             if match.range(at: 2).length > 0 {
                 // <trkpt … />: it gets an end tag of its own.
-                let tag = source.substring(with: NSRange(location: match.range.location, length: match.range(at: 2).location - match.range.location))
-                result += tag.trimmingCharacters(in: .whitespaces) + ">" + height + "</" + source.substring(with: match.range(at: 1)) + ">"
+                let tag = source.substring(
+                    with: NSRange(
+                        location: match.range.location, length: match.range(at: 2).location - match.range.location))
+                result +=
+                    tag.trimmingCharacters(in: .whitespaces) + ">" + height + "</"
+                    + source.substring(with: match.range(at: 1)) + ">"
             } else {
                 result += source.substring(with: match.range) + height
             }
@@ -556,7 +598,10 @@ enum GPXWriter {
     }
 
     static func element(for waypoint: Waypoint) -> String {
-        var lines = [String(format: "<wpt lat=\"%.6f\" lon=\"%.6f\">", waypoint.coordinate.latitude, waypoint.coordinate.longitude)]
+        var lines = [
+            String(
+                format: "<wpt lat=\"%.6f\" lon=\"%.6f\">", waypoint.coordinate.latitude, waypoint.coordinate.longitude)
+        ]
         if let elevation = waypoint.elevation { lines.append(String(format: "    <ele>%.1f</ele>", elevation)) }
         lines.append("    <name>\(escape(waypoint.name + (label(for: waypoint) ?? "")))</name>")
         if let comment = commentText(for: waypoint) { lines.append("    <cmt>\(comment)</cmt>") }

@@ -29,15 +29,17 @@ enum MapKind: String, CaseIterable, Identifiable {
     var tileSource: TileSource? {
         switch self {
         case .osm:
-            return TileSource(urlTemplate: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-                              maximumZ: 19,
-                              attribution: L("© OpenStreetMap contributors"),
-                              cacheName: "osm")
+            return TileSource(
+                urlTemplate: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+                maximumZ: 19,
+                attribution: L("© OpenStreetMap contributors"),
+                cacheName: "osm")
         case .cyclosm:
-            return TileSource(urlTemplate: "https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png",
-                              maximumZ: 19,
-                              attribution: L("© OpenStreetMap contributors · Map style: CyclOSM"),
-                              cacheName: "cyclosm")
+            return TileSource(
+                urlTemplate: "https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png",
+                maximumZ: 19,
+                attribution: L("© OpenStreetMap contributors · Map style: CyclOSM"),
+                cacheName: "cyclosm")
         case .standard, .satellite, .hybrid:
             return nil
         }
@@ -60,7 +62,8 @@ private final class TileOverlay: MKTileOverlay {
 
     override func url(forTilePath path: MKTileOverlayPath) -> URL {
         let subdomain = ["a", "b", "c"][abs(path.x + path.y) % 3]
-        let string = template
+        let string =
+            template
             .replacingOccurrences(of: "{s}", with: subdomain)
             .replacingOccurrences(of: "{z}", with: String(path.z))
             .replacingOccurrences(of: "{x}", with: String(path.x))
@@ -89,7 +92,7 @@ private final class TileRenderer: MKOverlayRenderer {
         return URLSession(configuration: config)
     }()
 
-    private static let worldSize = MKMapSize.world.width   // 256 * 2^20 map points
+    private static let worldSize = MKMapSize.world.width  // 256 * 2^20 map points
     private static let placeholder = CGColor(red: 0.93, green: 0.92, blue: 0.90, alpha: 1)
     /// Tiles on disk older than this are fetched again; the map data changes slowly.
     private static let maxAge: TimeInterval = 30 * 24 * 3600
@@ -111,8 +114,8 @@ private final class TileRenderer: MKOverlayRenderer {
 
     // All of these are guarded by lock.
     private let lock = NSLock()
-    private var checking: Set<Tile> = []                                    // disk lookup running
-    private var queued: [Tile: Request] = [:]                               // waiting for a download slot
+    private var checking: Set<Tile> = []  // disk lookup running
+    private var queued: [Tile: Request] = [:]  // waiting for a download slot
     private var active: [Tile: (task: URLSessionDataTask, request: Request)] = [:]
     private var failures: [Tile: (date: Date, count: Int)] = [:]
     private var focus = MKMapRect.world
@@ -158,10 +161,12 @@ private final class TileRenderer: MKOverlayRenderer {
                         let ancestor = Tile(z: z - dz, x: x >> dz, y: y >> dz)
                         if images.object(forKey: ancestor.key) == nil {
                             let side = size * Double(1 << dz)
-                            request(ancestor,
-                                    mapRect: MKMapRect(x: Double(ancestor.x) * side, y: Double(ancestor.y) * side,
-                                                       width: side, height: side),
-                                    coarse: true)
+                            request(
+                                ancestor,
+                                mapRect: MKMapRect(
+                                    x: Double(ancestor.x) * side, y: Double(ancestor.y) * side,
+                                    width: side, height: side),
+                                coarse: true)
                         }
                     }
                 }
@@ -175,9 +180,10 @@ private final class TileRenderer: MKOverlayRenderer {
             let ancestor = Tile(z: tile.z - dz, x: tile.x >> dz, y: tile.y >> dz)
             guard let image = images.object(forKey: ancestor.key) else { continue }
             let side = Double(image.width) / Double(1 << dz)
-            let crop = CGRect(x: Double(tile.x - (ancestor.x << dz)) * side,
-                              y: Double(tile.y - (ancestor.y << dz)) * side,
-                              width: side, height: side)
+            let crop = CGRect(
+                x: Double(tile.x - (ancestor.x << dz)) * side,
+                y: Double(tile.y - (ancestor.y << dz)) * side,
+                width: side, height: side)
             if let piece = image.cropping(to: crop) {
                 draw(piece, in: rect, context: context)
                 return
@@ -190,9 +196,10 @@ private final class TileRenderer: MKOverlayRenderer {
             for dy in 0...1 {
                 let child = Tile(z: tile.z + 1, x: tile.x * 2 + dx, y: tile.y * 2 + dy)
                 guard let image = images.object(forKey: child.key) else { continue }
-                let quarter = CGRect(x: rect.minX + CGFloat(dx) * rect.width / 2,
-                                     y: rect.minY + CGFloat(dy) * rect.height / 2,
-                                     width: rect.width / 2, height: rect.height / 2)
+                let quarter = CGRect(
+                    x: rect.minX + CGFloat(dx) * rect.width / 2,
+                    y: rect.minY + CGFloat(dy) * rect.height / 2,
+                    width: rect.width / 2, height: rect.height / 2)
                 draw(image, in: quarter, context: context)
             }
         }
@@ -290,10 +297,13 @@ private final class TileRenderer: MKOverlayRenderer {
         while active.count < Self.maxActive, !queued.isEmpty {
             func cost(_ tile: Tile, _ request: Request) -> Double {
                 if request.coarse { return -1 }
-                let dx = request.mapRect.midX - centre.x, dy = request.mapRect.midY - centre.y
+                let dx = request.mapRect.midX - centre.x
+                let dy = request.mapRect.midY - centre.y
                 return (tile.z == latestZ ? 0 : 1e30) + dx * dx + dy * dy
             }
-            guard let (tile, request) = queued.min(by: { cost($0.key, $0.value) < cost($1.key, $1.value) }) else { break }
+            guard let (tile, request) = queued.min(by: { cost($0.key, $0.value) < cost($1.key, $1.value) }) else {
+                break
+            }
             queued[tile] = nil
             let url = tiles.url(forTilePath: MKTileOverlayPath(x: tile.x, y: tile.y, z: tile.z, contentScaleFactor: 1))
             let task = Self.session.dataTask(with: url) { [weak self] data, response, error in
@@ -311,8 +321,9 @@ private final class TileRenderer: MKOverlayRenderer {
         var image: CGImage?
         if let data, (response as? HTTPURLResponse)?.statusCode == 200, let decoded = Self.decode(data) {
             image = decoded
-            try? FileManager.default.createDirectory(at: request.file.deletingLastPathComponent(),
-                                                     withIntermediateDirectories: true)
+            try? FileManager.default.createDirectory(
+                at: request.file.deletingLastPathComponent(),
+                withIntermediateDirectories: true)
             try? data.write(to: request.file, options: .atomic)
             TileCache.shared.noteStored()
         }
@@ -397,10 +408,13 @@ private final class ClimbAnnotation: LabelAnnotation {
 /// A waypoint on the map: its symbol on its colour in a rounded pill, followed by the cut-off
 /// time and the planned stop if it has them. A pointer and a line straight down end in a dot
 /// on the place. Unlike a climb's label the line is vertical and the box is round.
-private func waypointPill(symbol: String, symbolColor: NSColor, text: NSAttributedString?, color: NSColor,
-                          active: Bool = false) -> NSImage {
+private func waypointPill(
+    symbol: String, symbolColor: NSColor, text: NSAttributedString?, color: NSColor,
+    active: Bool = false
+) -> NSImage {
     let textSize = text?.size() ?? .zero
-    let stem: CGFloat = 36, height: CGFloat = 27
+    let stem: CGFloat = 36
+    let height: CGFloat = 27
     let size = NSSize(width: text == nil ? height : 3.5 + 20 + 5 + textSize.width + 10, height: height + stem)
     return NSImage(size: size, flipped: false) { _ in
         let middle = size.width / 2
@@ -444,8 +458,10 @@ private func waypointPill(symbol: String, symbolColor: NSColor, text: NSAttribut
         let look = NSImage.SymbolConfiguration(pointSize: 10.5, weight: .semibold)
             .applying(NSImage.SymbolConfiguration(paletteColors: [.white]))
         if let glyph = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?.withSymbolConfiguration(look) {
-            glyph.draw(in: NSRect(x: disc.midX - glyph.size.width / 2, y: disc.midY - glyph.size.height / 2,
-                                  width: glyph.size.width, height: glyph.size.height))
+            glyph.draw(
+                in: NSRect(
+                    x: disc.midX - glyph.size.width / 2, y: disc.midY - glyph.size.height / 2,
+                    width: glyph.size.width, height: glyph.size.height))
         }
         text?.draw(at: NSPoint(x: disc.maxX + 5, y: body.midY - textSize.height / 2))
         return true
@@ -453,29 +469,33 @@ private func waypointPill(symbol: String, symbolColor: NSColor, text: NSAttribut
 }
 
 #if TESTHOOKS
-/// Only in builds made with `./build.sh --test-hooks`, never in a normal one.
-/// For measuring how smoothly the map draws, without touching mouse or keyboard:
-/// a distributed notification named local.gpeeks.viewer.zoomtest makes the map zoom in and out by itself.
-enum ZoomTest {
-    private static var observer: NSObjectProtocol?
-    private static weak var map: MKMapView?
+    /// Only in builds made with `./build.sh --test-hooks`, never in a normal one.
+    /// For measuring how smoothly the map draws, without touching mouse or keyboard:
+    /// a distributed notification named local.gpeeks.viewer.zoomtest makes the map zoom in and out by itself.
+    enum ZoomTest {
+        private static var observer: NSObjectProtocol?
+        private static weak var map: MKMapView?
 
-    static func install(_ map: MKMapView) {
-        self.map = map
-        guard observer == nil else { return }
-        observer = DistributedNotificationCenter.default().addObserver(
-            forName: Notification.Name("local.gpeeks.viewer.zoomtest"), object: nil, queue: .main) { _ in run(step: 0) }
-    }
+        static func install(_ map: MKMapView) {
+            self.map = map
+            guard observer == nil else { return }
+            observer = DistributedNotificationCenter.default().addObserver(
+                forName: Notification.Name("local.gpeeks.viewer.zoomtest"), object: nil, queue: .main
+            ) { _ in run(step: 0) }
+        }
 
-    private static func run(step: Int) {
-        guard let map, step < 10 else { return }
-        let rect = map.visibleMapRect
-        let factor = step % 2 == 0 ? 0.35 : 1 / 0.35
-        let width = rect.size.width * factor, height = rect.size.height * factor
-        map.setVisibleMapRect(MKMapRect(x: rect.midX - width / 2, y: rect.midY - height / 2, width: width, height: height), animated: true)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { run(step: step + 1) }
+        private static func run(step: Int) {
+            guard let map, step < 10 else { return }
+            let rect = map.visibleMapRect
+            let factor = step % 2 == 0 ? 0.35 : 1 / 0.35
+            let width = rect.size.width * factor
+            let height = rect.size.height * factor
+            map.setVisibleMapRect(
+                MKMapRect(x: rect.midX - width / 2, y: rect.midY - height / 2, width: width, height: height),
+                animated: true)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { run(step: step + 1) }
+        }
     }
-}
 #endif
 
 /// What sets off a part of the track on the map: the climb or the stage under the mouse.
@@ -498,7 +518,8 @@ private final class WaypointAnnotation: MKPointAnnotation {
     /// All that the marker shows and where: a marker whose signature stays the same is left on the map.
     let signature: String
     lazy var pill = waypointPill(symbol: kind.systemImage, symbolColor: kind.nsColor, text: note, color: noteColor)
-    lazy var activePill = waypointPill(symbol: kind.systemImage, symbolColor: kind.nsColor, text: note, color: noteColor, active: true)
+    lazy var activePill = waypointPill(
+        symbol: kind.systemImage, symbolColor: kind.nsColor, text: note, color: noteColor, active: true)
 
     init(_ waypoint: Waypoint, zone: TimeZone) {
         id = waypoint.id
@@ -511,15 +532,23 @@ private final class WaypointAnnotation: MKPointAnnotation {
         if parts.isEmpty {
             note = nil
         } else {
-            let text = NSMutableAttributedString(string: parts.joined(separator: "  "), attributes: [
-                .font: NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .semibold), .foregroundColor: NSColor.black])
+            let text = NSMutableAttributedString(
+                string: parts.joined(separator: "  "),
+                attributes: [
+                    .font: NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .semibold),
+                    .foregroundColor: NSColor.black,
+                ])
             for glyph in ["⏸", "⚑"] {
                 let range = (text.string as NSString).range(of: glyph)
-                if range.location != NSNotFound { text.addAttribute(.foregroundColor, value: glyph == "⚑" ? NSColor.darkGray : NSColor.systemBlue, range: range) }
+                if range.location != NSNotFound {
+                    text.addAttribute(
+                        .foregroundColor, value: glyph == "⚑" ? NSColor.darkGray : NSColor.systemBlue, range: range)
+                }
             }
             note = text
         }
-        signature = "\(waypoint.id)|\(waypoint.kind.rawValue)|\(parts.joined(separator: "|"))|\(waypoint.coordinate.latitude),\(waypoint.coordinate.longitude)|\(waypoint.name)"
+        signature =
+            "\(waypoint.id)|\(waypoint.kind.rawValue)|\(parts.joined(separator: "|"))|\(waypoint.coordinate.latitude),\(waypoint.coordinate.longitude)|\(waypoint.name)"
         super.init()
         coordinate = waypoint.coordinate
         title = waypoint.name
@@ -539,7 +568,9 @@ private final class SupplyAnnotation: MKPointAnnotation {
         title = place.title
         var facts = place.name.isEmpty ? [] : [place.kind.title]
         facts.append(Format.position(place.distance))
-        if place.offset >= 50 { facts.append(String(format: L("%@ off the track"), Format.metres((place.offset / 10).rounded() * 10))) }
+        if place.offset >= 50 {
+            facts.append(String(format: L("%@ off the track"), Format.metres((place.offset / 10).rounded() * 10)))
+        }
         where_ = facts.joined(separator: " · ")
         if let arrival = place.arrival {
             let time = Format.weekday(arrival, in: zone) + " " + Format.clock(arrival, in: zone)
@@ -566,7 +597,8 @@ private final class SupplyAnnotation: MKPointAnnotation {
             field.preferredMaxLayoutWidth = 260
             return field
         }
-        let symbol = NSImageView(image: NSImage(systemSymbolName: place.kind.systemImage, accessibilityDescription: nil) ?? NSImage())
+        let symbol = NSImageView(
+            image: NSImage(systemSymbolName: place.kind.systemImage, accessibilityDescription: nil) ?? NSImage())
         symbol.contentTintColor = place.open == false ? NSColor(white: 0.45, alpha: 1) : place.kind.nsColor
         symbol.symbolConfiguration = .init(pointSize: 12, weight: .semibold)
         let header = NSStackView(views: [symbol, label(place.title, weight: .bold)])
@@ -574,13 +606,17 @@ private final class SupplyAnnotation: MKPointAnnotation {
         header.spacing = 5
         var rows: [NSView] = [header, label(where_)]
         if let hours = place.hours {
-            let rules = hours.split(separator: ";").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+            let rules = hours.split(separator: ";").map { $0.trimmingCharacters(in: .whitespaces) }.filter {
+                !$0.isEmpty
+            }
             rows.append(label(rules.joined(separator: "\n"), weight: .semibold))
         } else {
             rows.append(label(L("No opening hours")))
         }
         if let arrivalText {
-            let color: NSColor = place.open == true ? NSColor(red: 0.05, green: 0.5, blue: 0.15, alpha: 1)
+            let color: NSColor =
+                place.open == true
+                ? NSColor(red: 0.05, green: 0.5, blue: 0.15, alpha: 1)
                 : place.open == false ? NSColor(red: 0.7, green: 0.1, blue: 0.1, alpha: 1) : .labelColor
             rows.append(label(arrivalText, weight: .semibold, color: color))
         }
@@ -613,8 +649,11 @@ private final class SupplyAnnotation: MKPointAnnotation {
     var flag: (number: NSAttributedString, text: NSAttributedString, color: NSColor) {
         let closed = place.open == false
         let number: NSAttributedString
-        let configuration = NSImage.SymbolConfiguration(pointSize: 10, weight: .semibold).applying(.init(paletteColors: [.white]))
-        if let symbol = NSImage(systemSymbolName: place.kind.systemImage, accessibilityDescription: nil)?.withSymbolConfiguration(configuration) {
+        let configuration = NSImage.SymbolConfiguration(pointSize: 10, weight: .semibold).applying(
+            .init(paletteColors: [.white]))
+        if let symbol = NSImage(systemSymbolName: place.kind.systemImage, accessibilityDescription: nil)?
+            .withSymbolConfiguration(configuration)
+        {
             let attachment = NSTextAttachment()
             attachment.image = symbol
             number = NSAttributedString(attachment: attachment)
@@ -623,9 +662,12 @@ private final class SupplyAnnotation: MKPointAnnotation {
         }
         var name = place.title
         if name.count > 24 { name = name.prefix(23).trimmingCharacters(in: .whitespaces) + "…" }
-        let text = NSAttributedString(string: name, attributes: [
-            .font: NSFont.systemFont(ofSize: 11, weight: .medium),
-            .foregroundColor: closed ? NSColor(red: 0.7, green: 0.1, blue: 0.1, alpha: 1) : NSColor.black])
+        let text = NSAttributedString(
+            string: name,
+            attributes: [
+                .font: NSFont.systemFont(ofSize: 11, weight: .medium),
+                .foregroundColor: closed ? NSColor(red: 0.7, green: 0.1, blue: 0.1, alpha: 1) : NSColor.black,
+            ])
         return (number, text, closed ? NSColor(white: 0.45, alpha: 1) : place.kind.nsColor)
     }
 }
@@ -663,15 +705,17 @@ private final class SupplyFlagView: MKAnnotationView {
         if expanded, let (adopt, maps) = makeButtons?() {
             let stack = supply.details(adopt: adopt, maps: maps)
             let fitting = stack.fittingSize
-            image = draw(flag.number, flag.text, flag.color,
-                         NSSize(width: fitting.width + 2 * Self.inset, height: fitting.height + 2 * Self.inset))
+            image = draw(
+                flag.number, flag.text, flag.color,
+                NSSize(width: fitting.width + 2 * Self.inset, height: fitting.height + 2 * Self.inset))
             // The card is the image's upper left part, above the leader line. Placed by its
             // frame: constraints to this view, whose frame MapKit sets, do not come to rest.
             let height = image?.size.height ?? fitting.height
             stack.translatesAutoresizingMaskIntoConstraints = true
             stack.autoresizingMask = []
-            stack.frame = NSRect(x: Self.inset, y: isFlipped ? Self.inset : height - Self.inset - fitting.height,
-                                 width: fitting.width, height: fitting.height)
+            stack.frame = NSRect(
+                x: Self.inset, y: isFlipped ? Self.inset : height - Self.inset - fitting.height,
+                width: fitting.width, height: fitting.height)
             addSubview(stack)
             card = stack
         } else {
@@ -768,9 +812,11 @@ final class MapContainer: NSView {
         // More room at the top: a waypoint's pin stands 63 points above its place on the track.
         // A map rect is seen from straight above and with north at the top: the tilt and the
         // turn the user has given the map are put back, about the same centre and from as far.
-        let pitch = map.camera.pitch, heading = map.camera.heading
-        map.setVisibleMapRect(rect, edgePadding: NSEdgeInsets(top: 85, left: 50 + leftInset, bottom: 50, right: 50),
-                              animated: false)
+        let pitch = map.camera.pitch
+        let heading = map.camera.heading
+        map.setVisibleMapRect(
+            rect, edgePadding: NSEdgeInsets(top: 85, left: 50 + leftInset, bottom: 50, right: 50),
+            animated: false)
         if pitch != 0 || heading != 0, let camera = map.camera.copy() as? MKMapCamera {
             camera.pitch = pitch
             camera.heading = heading
@@ -861,20 +907,22 @@ struct TrackMapView: NSViewRepresentable {
         let container = MapContainer()
         let map = container.map
         map.delegate = context.coordinator
-        let click = NSClickGestureRecognizer(target: context.coordinator,
-                                             action: #selector(Coordinator.secondaryClick(_:)))
+        let click = NSClickGestureRecognizer(
+            target: context.coordinator,
+            action: #selector(Coordinator.secondaryClick(_:)))
         click.buttonMask = 0x2
         map.addGestureRecognizer(click)
         // A double click on a label zooms to what it stands for. It sits on the map, not on the
         // label: the map's own double click, which zooms in a step, would win over one there.
-        let twice = NSClickGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.doubleClick(_:)))
+        let twice = NSClickGestureRecognizer(
+            target: context.coordinator, action: #selector(Coordinator.doubleClick(_:)))
         twice.numberOfClicksRequired = 2
         twice.delaysPrimaryMouseButtonEvents = false
         twice.delegate = context.coordinator
         map.addGestureRecognizer(twice)
         context.coordinator.labelDoubleClick = twice
         #if TESTHOOKS
-        ZoomTest.install(map)
+            ZoomTest.install(map)
         #endif
         return container
     }
@@ -896,14 +944,23 @@ struct TrackMapView: NSViewRepresentable {
             state.loadCount = loadCount
             showTrack(in: container, state: state)
         }
-        let surfaceKey = surfaceSpans.count * 100_003 + Int(surfaceSpans.reduce(0) { $0 + $1.range.lowerBound * Double($1.kind.rawValue + 1) }.truncatingRemainder(dividingBy: 1e9))
-        let gradeKey = colorByGrade ? gradeSpans.reduce(gradeSpans.count) { ($0 &* 31 &+ $1.band &+ Int($1.range.upperBound)) % 1_000_000_007 } : 0
+        let surfaceKey =
+            surfaceSpans.count * 100_003
+            + Int(
+                surfaceSpans.reduce(0) { $0 + $1.range.lowerBound * Double($1.kind.rawValue + 1) }.truncatingRemainder(
+                    dividingBy: 1e9))
+        let gradeKey =
+            colorByGrade
+            ? gradeSpans.reduce(gradeSpans.count) { ($0 &* 31 &+ $1.band &+ Int($1.range.upperBound)) % 1_000_000_007 }
+            : 0
         // Some colours depend on the kind of map and on light or dark mode.
         let look = kind.rawValue + (darkMode ? "-dark" : "-light")
         let widthChanged = state.lineWidth != lineWidth || state.look != look
         state.lineWidth = lineWidth
         state.look = look
-        if newTrack || widthChanged || state.colorByGrade != colorByGrade || state.surfaceKey != surfaceKey || state.gradeKey != gradeKey {
+        if newTrack || widthChanged || state.colorByGrade != colorByGrade || state.surfaceKey != surfaceKey
+            || state.gradeKey != gradeKey
+        {
             state.gradeKey = gradeKey
             state.surfaceKey = surfaceKey
             state.colorByGrade = colorByGrade
@@ -947,7 +1004,10 @@ struct TrackMapView: NSViewRepresentable {
         // A climb ridden several times gets one label, at its first time.
         let climbs = climbs.filter { $0.sameAs == nil }
         // The labels carry the height gained, in metres or feet.
-        let climbKey = climbs.flatMap { [$0.startDistance, $0.endDistance, Double($0.groupLabel?.count ?? 0)] } + [units == .metric ? 0.0 : 1.0]
+        let climbKey =
+            climbs.flatMap { [$0.startDistance, $0.endDistance, Double($0.groupLabel?.count ?? 0)] } + [
+                units == .metric ? 0.0 : 1.0
+            ]
         if newTrack || state.climbKey != climbKey {
             state.climbKey = climbKey
             map.removeAnnotations(state.climbAnnotations)
@@ -972,8 +1032,10 @@ struct TrackMapView: NSViewRepresentable {
         if newTrack || state.waypointKey != waypointKey {
             state.waypointKey = waypointKey
             // Only the markers that changed are taken off and put on: replacing all of them flickers.
-            var old = Dictionary(state.waypointAnnotations.map { ($0.signature, $0) }, uniquingKeysWith: { first, _ in first })
-            var all: [WaypointAnnotation] = [], added: [WaypointAnnotation] = []
+            var old = Dictionary(
+                state.waypointAnnotations.map { ($0.signature, $0) }, uniquingKeysWith: { first, _ in first })
+            var all: [WaypointAnnotation] = []
+            var added: [WaypointAnnotation] = []
             for annotation in waypoints.map({ WaypointAnnotation($0, zone: timeZone) }) {
                 if let same = old.removeValue(forKey: annotation.signature) {
                     all.append(same)
@@ -1009,10 +1071,14 @@ struct TrackMapView: NSViewRepresentable {
         if newTrack || widthChanged || state.highlight != highlight {
             state.highlight = highlight
             // A band under the track, in a colour that stands out.
-            state.highlightLines = highlight.map { highlight in
-                let coordinates = [track.coordinate(at: highlight.lowerBound)] + track.coordinates(in: highlight) + [track.coordinate(at: highlight.upperBound)]
-                return [SideLine.Line(points: coordinates.map(MKMapPoint.init), color: SideLine.signal)]
-            } ?? []
+            state.highlightLines =
+                highlight.map { highlight in
+                    let coordinates =
+                        [track.coordinate(at: highlight.lowerBound)] + track.coordinates(in: highlight) + [
+                            track.coordinate(at: highlight.upperBound)
+                        ]
+                    return [SideLine.Line(points: coordinates.map(MKMapPoint.init), color: SideLine.signal)]
+                } ?? []
             state.layoutSideLines(on: map)
         }
     }
@@ -1060,8 +1126,10 @@ struct TrackMapView: NSViewRepresentable {
         state.kmAnnotations = []
         state.endAnnotations = []
         if let first = track.points.first, let last = track.points.last {
-            state.endAnnotations = [EndAnnotation(isStart: true, coordinate: first.coordinate),
-                                    EndAnnotation(isStart: false, coordinate: last.coordinate)]
+            state.endAnnotations = [
+                EndAnnotation(isStart: true, coordinate: first.coordinate),
+                EndAnnotation(isStart: false, coordinate: last.coordinate),
+            ]
             map.addAnnotations(state.endAnnotations)
             map.addAnnotation(DotAnnotation(kind: .end, coordinate: last.coordinate))
             map.addAnnotation(DotAnnotation(kind: .start, coordinate: first.coordinate))
@@ -1075,7 +1143,10 @@ struct TrackMapView: NSViewRepresentable {
     /// A part of the track as a line that reaches exactly to the part's ends, so that
     /// neighbouring parts join.
     private func line(for range: ClosedRange<Double>) -> MKPolyline {
-        let coordinates = [track.coordinate(at: range.lowerBound)] + track.coordinates(in: range) + [track.coordinate(at: range.upperBound)]
+        let coordinates =
+            [track.coordinate(at: range.lowerBound)] + track.coordinates(in: range) + [
+                track.coordinate(at: range.upperBound)
+            ]
         return MKPolyline(coordinates: coordinates, count: coordinates.count)
     }
 
@@ -1097,7 +1168,9 @@ struct TrackMapView: NSViewRepresentable {
             }
         } else if !colorByGrade || gradeSpans.isEmpty {
             let line = MKMultiPolyline(track.segments.map { MKPolyline(coordinates: $0, count: $0.count) })
-            state.lineStyles[ObjectIdentifier(line)] = (NSColor(Color(hex: TrackColors.entry(for: kind, dark: darkMode).plain)), lineWidth)
+            state.lineStyles[ObjectIdentifier(line)] = (
+                NSColor(Color(hex: TrackColors.entry(for: kind, dark: darkMode).plain)), lineWidth
+            )
             state.polylines.append(line)
         } else {
             // One overlay per gradient band, descents first, so climbs lie on top.
@@ -1105,7 +1178,11 @@ struct TrackMapView: NSViewRepresentable {
             for band in byBand.keys.sorted() {
                 let lines = byBand[band]!.map { line(for: $0.range) }
                 let overlay = MKMultiPolyline(lines)
-                state.lineStyles[ObjectIdentifier(overlay)] = (GradePalette.all.indices.contains(band) ? NSColor(GradePalette.all[band].color) : NSColor(Color(hex: TrackColors.entry(for: kind, dark: darkMode).flat)), lineWidth)
+                state.lineStyles[ObjectIdentifier(overlay)] = (
+                    GradePalette.all.indices.contains(band)
+                        ? NSColor(GradePalette.all[band].color)
+                        : NSColor(Color(hex: TrackColors.entry(for: kind, dark: darkMode).flat)), lineWidth
+                )
                 state.polylines.append(overlay)
             }
         }
@@ -1166,7 +1243,8 @@ struct TrackMapView: NSViewRepresentable {
         private func snapped(_ place: CLLocationCoordinate2D, on map: MKMapView) -> CLLocationCoordinate2D {
             guard let track, let hit = GPXLoader.nearest(to: place, in: track.points) else { return place }
             let onTrack = track.points[hit.index].coordinate
-            let here = map.convert(place, toPointTo: map), there = map.convert(onTrack, toPointTo: map)
+            let here = map.convert(place, toPointTo: map)
+            let there = map.convert(onTrack, toPointTo: map)
             return hypot(there.x - here.x, there.y - here.y) <= 25 ? onTrack : place
         }
 
@@ -1187,7 +1265,8 @@ struct TrackMapView: NSViewRepresentable {
         }
 
         @objc private func draggedWaypoint(_ drag: NSPanGestureRecognizer) {
-            guard let view = drag.view as? MKAnnotationView, let waypoint = view.annotation as? WaypointAnnotation else { return }
+            guard let view = drag.view as? MKAnnotationView, let waypoint = view.annotation as? WaypointAnnotation
+            else { return }
             var above = view.superview
             while let candidate = above, !(candidate is MKMapView) { above = candidate.superview }
             guard let map = above as? MKMapView else { return }
@@ -1198,7 +1277,8 @@ struct TrackMapView: NSViewRepresentable {
                 dragStart = (waypoint.coordinate, CGPoint(x: location.x - place.x, y: location.y - place.y))
             case .changed:
                 guard let start = dragStart else { return }
-                waypoint.coordinate = map.convert(CGPoint(x: location.x - start.offset.x, y: location.y - start.offset.y), toCoordinateFrom: map)
+                waypoint.coordinate = map.convert(
+                    CGPoint(x: location.x - start.offset.x, y: location.y - start.offset.y), toCoordinateFrom: map)
             case .ended:
                 guard dragStart != nil else { return }
                 dragStart = nil
@@ -1216,7 +1296,8 @@ struct TrackMapView: NSViewRepresentable {
 
         /// The marker's picture: the active look for the waypoint that is being edited.
         fileprivate func style(_ view: MKAnnotationView, for waypoint: WaypointAnnotation) {
-            view.image = waypoint.id == activeWaypoint || waypoint.id == hoveredWaypoint ? waypoint.activePill : waypoint.pill
+            view.image =
+                waypoint.id == activeWaypoint || waypoint.id == hoveredWaypoint ? waypoint.activePill : waypoint.pill
             // In front of plain markers nearby, which would cut through its text.
             if view.zPriority.rawValue != 600 { view.zPriority = .init(rawValue: 600) }
         }
@@ -1236,10 +1317,12 @@ struct TrackMapView: NSViewRepresentable {
                 kmInterval = nil
                 return
             }
-            let metresPerPoint = MKMetersPerMapPointAtLatitude(map.centerCoordinate.latitude)
+            let metresPerPoint =
+                MKMetersPerMapPointAtLatitude(map.centerCoordinate.latitude)
                 * map.visibleMapRect.width / Double(map.bounds.width)
             let unit = units.distance
-            let interval = [1, 2, 5, 10, 20, 50, 100, 200, 500].first { Double($0) * unit / metresPerPoint >= 80 } ?? 1000
+            let interval =
+                [1, 2, 5, 10, 20, 50, 100, 200, 500].first { Double($0) * unit / metresPerPoint >= 80 } ?? 1000
             guard interval != kmInterval else { return }
             kmInterval = interval
             map.removeAnnotations(kmAnnotations)
@@ -1278,8 +1361,10 @@ struct TrackMapView: NSViewRepresentable {
             // Start and finish first: they are always shown. Too close together on screen for
             // two labels, they share one.
             if endAnnotations.count == 2 {
-                let start = endAnnotations[0], end = endAnnotations[1]
-                let a = map.convert(start.coordinate, toPointTo: map), b = map.convert(end.coordinate, toPointTo: map)
+                let start = endAnnotations[0]
+                let end = endAnnotations[1]
+                let a = map.convert(start.coordinate, toPointTo: map)
+                let b = map.convert(end.coordinate, toPointTo: map)
                 start.merged = false
                 var separate = hypot(a.x - b.x, a.y - b.y) >= 30
                 if separate {
@@ -1301,8 +1386,10 @@ struct TrackMapView: NSViewRepresentable {
             for marker in waypointAnnotations {
                 let point = map.convert(marker.coordinate, toPointTo: map)
                 let size = marker.pill.size
-                taken.append(CGRect(x: point.x - size.width / 2, y: map.isFlipped ? point.y - size.height : point.y,
-                                    width: size.width, height: size.height))
+                taken.append(
+                    CGRect(
+                        x: point.x - size.width / 2, y: map.isFlipped ? point.y - size.height : point.y,
+                        width: size.width, height: size.height))
             }
 
             for annotation in climbAnnotations.sorted(by: { $0.strength > $1.strength }) {
@@ -1317,7 +1404,9 @@ struct TrackMapView: NSViewRepresentable {
         private static func apply(_ annotation: LabelAnnotation, to view: MKAnnotationView) {
             // The map calls for this with every step of a pan or zoom. Drawing the label is
             // only needed when it changed sides; drawing all of them each time makes the map stutter.
-            let drawn = (annotation.right ? 1 : 0) + (annotation.up ? 2 : 0) + ((annotation as? EndAnnotation)?.merged == true ? 4 : 0)
+            let drawn =
+                (annotation.right ? 1 : 0) + (annotation.up ? 2 : 0)
+                + ((annotation as? EndAnnotation)?.merged == true ? 4 : 0)
             if annotation.drawn == drawn, let image = annotation.drawnImage, view.image === image {
                 if view.isHidden != annotation.crowdedOut { view.isHidden = annotation.crowdedOut }
                 return
@@ -1335,7 +1424,8 @@ struct TrackMapView: NSViewRepresentable {
             view.image = image
             annotation.drawnImage = image
             // The corner of the image where the leader line starts sits on the track.
-            let dx = image.size.width / 2 - 3, dy = image.size.height / 2 - 3
+            let dx = image.size.width / 2 - 3
+            let dy = image.size.height / 2 - 3
             view.centerOffset = CGPoint(x: annotation.right ? dx : -dx, y: annotation.up ? -dy : dy)
             view.isHidden = annotation.crowdedOut
         }
@@ -1352,8 +1442,10 @@ struct TrackMapView: NSViewRepresentable {
             if let hit {
                 let menu = NSMenu(title: L("Waypoint"))
                 // Deleting last and set apart, as in the side panel's list: not next to hiding.
-                for (title, action) in [(L("Edit"), #selector(editWaypoint(_:))), (L("Hide"), #selector(hideWaypoint(_:))),
-                                        ("", nil), (L("Delete"), #selector(deleteWaypoint(_:)))] {
+                for (title, action) in [
+                    (L("Edit"), #selector(editWaypoint(_:))), (L("Hide"), #selector(hideWaypoint(_:))),
+                    ("", nil), (L("Delete"), #selector(deleteWaypoint(_:))),
+                ] {
                     guard let action else {
                         menu.addItem(.separator())
                         continue
@@ -1395,7 +1487,9 @@ struct TrackMapView: NSViewRepresentable {
         }
 
         @objc private func addWaypoint(_ item: NSMenuItem) {
-            guard let place = menuCoordinate, let kind = (item.representedObject as? String).flatMap(WaypointKind.init(rawValue:)) else { return }
+            guard let place = menuCoordinate,
+                let kind = (item.representedObject as? String).flatMap(WaypointKind.init(rawValue:))
+            else { return }
             onAddWaypoint?(place, kind)
         }
 
@@ -1452,7 +1546,8 @@ struct TrackMapView: NSViewRepresentable {
             override func updateTrackingAreas() {
                 super.updateTrackingAreas()
                 if let area { removeTrackingArea(area) }
-                let area = NSTrackingArea(rect: bounds, options: [.mouseEnteredAndExited, .mouseMoved, .activeInKeyWindow], owner: self)
+                let area = NSTrackingArea(
+                    rect: bounds, options: [.mouseEnteredAndExited, .mouseMoved, .activeInKeyWindow], owner: self)
                 addTrackingArea(area)
                 self.area = area
             }
@@ -1498,7 +1593,8 @@ struct TrackMapView: NSViewRepresentable {
         }
 
         @objc func doubleClick(_ click: NSClickGestureRecognizer) {
-            guard let map = click.view as? MKMapView, let annotation = label(at: click.location(in: map), on: map) else { return }
+            guard let map = click.view as? MKMapView, let annotation = label(at: click.location(in: map), on: map)
+            else { return }
             if let waypoint = annotation as? WaypointAnnotation {
                 onZoomWaypoint?(waypoint.id)
             } else if let climb = annotation as? ClimbAnnotation {
@@ -1510,7 +1606,9 @@ struct TrackMapView: NSViewRepresentable {
         func gestureRecognizerShouldBegin(_ recognizer: NSGestureRecognizer) -> Bool {
             // Only the waypoint that is being edited can be moved: no other one by accident.
             if recognizer is WaypointDrag {
-                guard let waypoint = (recognizer.view as? MKAnnotationView)?.annotation as? WaypointAnnotation else { return false }
+                guard let waypoint = (recognizer.view as? MKAnnotationView)?.annotation as? WaypointAnnotation else {
+                    return false
+                }
                 return waypoint.id == activeWaypoint
             }
             guard recognizer === labelDoubleClick, let map = recognizer.view as? MKMapView else { return true }
@@ -1519,7 +1617,9 @@ struct TrackMapView: NSViewRepresentable {
 
         /// The map's own recognizers wait for the double click on a label to fail. The single
         /// click on a label does not: it acts at once, and a double click then selects and zooms.
-        func gestureRecognizer(_ recognizer: NSGestureRecognizer, shouldBeRequiredToFailBy other: NSGestureRecognizer) -> Bool {
+        func gestureRecognizer(_ recognizer: NSGestureRecognizer, shouldBeRequiredToFailBy other: NSGestureRecognizer)
+            -> Bool
+        {
             // Nor does the map move while a marker is dragged.
             (recognizer === labelDoubleClick || recognizer is WaypointDrag) && !(other is LabelClick)
         }
@@ -1539,7 +1639,8 @@ struct TrackMapView: NSViewRepresentable {
             guard let view = click.view as? SupplyFlagView else { return }
             // A click on one of the card's buttons presses it, at once.
             let point = click.location(in: view)
-            if let button = AdoptButton.all(in: view).first(where: { $0.convert($0.bounds, to: view).contains(point) }) {
+            if let button = AdoptButton.all(in: view).first(where: { $0.convert($0.bounds, to: view).contains(point) })
+            {
                 button.performClick(nil)
                 return
             }
@@ -1567,7 +1668,8 @@ struct TrackMapView: NSViewRepresentable {
                         return event
                     }
                     // Another flag closes this one itself, when it opens.
-                    let hit = event.window === view.window ? view.window?.contentView?.hitTest(event.locationInWindow) : nil
+                    let hit =
+                        event.window === view.window ? view.window?.contentView?.hitTest(event.locationInWindow) : nil
                     var above = hit
                     while let here = above, !(here is SupplyFlagView) { above = here.superview }
                     if above == nil {
@@ -1699,12 +1801,15 @@ struct TrackMapView: NSViewRepresentable {
                 click.delaysPrimaryMouseButtonEvents = false
                 view.addGestureRecognizer(click)
                 view.draw = { number, text, color, card in
-                    Self.callout(number: number, text: text, color: color, right: false, up: true, dashed: true, card: card)
+                    Self.callout(
+                        number: number, text: text, color: color, right: false, up: true, dashed: true, card: card)
                 }
                 view.makeButtons = { [weak self] in
-                    let adopt = AdoptButton(title: L("Add as waypoint"), target: self, action: #selector(Coordinator.adoptSupply(_:)))
+                    let adopt = AdoptButton(
+                        title: L("Add as waypoint"), target: self, action: #selector(Coordinator.adoptSupply(_:)))
                     adopt.place = supply.place
-                    let maps = AdoptButton(title: "Google Maps", target: self, action: #selector(Coordinator.openSupplyInMaps(_:)))
+                    let maps = AdoptButton(
+                        title: "Google Maps", target: self, action: #selector(Coordinator.openSupplyInMaps(_:)))
                     maps.url = supply.mapsURL
                     for button in [adopt, maps] {
                         button.bezelStyle = .rounded
@@ -1741,21 +1846,33 @@ struct TrackMapView: NSViewRepresentable {
         /// Longer for stops and cut-offs: their label has to clear the waypoint's marker.
         private static let noteLead: CGFloat = 32
 
-        private static func calloutTexts(for climb: Climb) -> (number: NSAttributedString, text: NSAttributedString, band: GradePalette.Band?) {
+        private static func calloutTexts(for climb: Climb) -> (
+            number: NSAttributedString, text: NSAttributedString, band: GradePalette.Band?
+        ) {
             let band: GradePalette.Band? = GradePalette.band(forAverage: climb.averageGrade)
             let font = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .semibold)
-            let number = NSAttributedString(string: climb.groupLabel ?? climb.label, attributes: [
-                .font: font, .foregroundColor: band?.darkBackground == false ? NSColor.black : NSColor.white])
-            let text = NSAttributedString(string: Format.gain(abs(climb.gain)) + " · " + Format.percent(abs(climb.averageGrade)),
-                                          attributes: [.font: font, .foregroundColor: NSColor.black])
+            let number = NSAttributedString(
+                string: climb.groupLabel ?? climb.label,
+                attributes: [
+                    .font: font, .foregroundColor: band?.darkBackground == false ? NSColor.black : NSColor.white,
+                ])
+            let text = NSAttributedString(
+                string: Format.gain(abs(climb.gain)) + " · " + Format.percent(abs(climb.averageGrade)),
+                attributes: [.font: font, .foregroundColor: NSColor.black])
             return (number, text, band)
         }
 
         /// Badge and text of the start's or the finish's label.
-        private static func endTexts(for end: EndAnnotation) -> (number: NSAttributedString, text: NSAttributedString, color: NSColor) {
+        private static func endTexts(for end: EndAnnotation) -> (
+            number: NSAttributedString, text: NSAttributedString, color: NSColor
+        ) {
             let font = NSFont.systemFont(ofSize: 11, weight: .semibold)
-            let number = NSAttributedString(string: end.isStart ? "▶" : "⚑", attributes: [
-                .font: NSFont.systemFont(ofSize: end.isStart ? 9 : 12, weight: .semibold), .foregroundColor: NSColor.white])
+            let number = NSAttributedString(
+                string: end.isStart ? "▶" : "⚑",
+                attributes: [
+                    .font: NSFont.systemFont(ofSize: end.isStart ? 9 : 12, weight: .semibold),
+                    .foregroundColor: NSColor.white,
+                ])
             let title = end.merged ? L("Start/Finish") : (end.isStart ? L("Start") : L("Finish"))
             let text = NSAttributedString(string: title, attributes: [.font: font, .foregroundColor: NSColor.black])
             return (number, text, end.isStart ? NSColor(red: 0.1, green: 0.55, blue: 0.23, alpha: 1) : .black)
@@ -1771,7 +1888,9 @@ struct TrackMapView: NSViewRepresentable {
             return calloutSize(number: number, text: text)
         }
 
-        private static func calloutSize(number: NSAttributedString, text: NSAttributedString, lead: CGFloat = calloutLead) -> NSSize {
+        private static func calloutSize(
+            number: NSAttributedString, text: NSAttributedString, lead: CGFloat = calloutLead
+        ) -> NSSize {
             let badgeWidth = max(18, number.size().width + 8)
             return NSSize(width: lead + badgeWidth + 5 + text.size().width + 7 + 1, height: lead + 20 + 1)
         }
@@ -1781,20 +1900,26 @@ struct TrackMapView: NSViewRepresentable {
         /// to the right or left of and above or below the point on the track.
         private static func callout(for climb: Climb, right: Bool, up: Bool) -> NSImage {
             let (number, text, band) = calloutTexts(for: climb)
-            return callout(number: number, text: text, color: band.map { NSColor($0.color) } ?? .gray, right: right, up: up)
+            return callout(
+                number: number, text: text, color: band.map { NSColor($0.color) } ?? .gray, right: right, up: up)
         }
 
         /// A label on a leader line: a badge on a colour, then a text.
-        private static func callout(number: NSAttributedString, text: NSAttributedString, color: NSColor,
-                                    right: Bool, up: Bool, lead: CGFloat = calloutLead, dashed: Bool = false,
-                                    card: NSSize? = nil) -> NSImage {
-            let numberSize = number.size(), textSize = text.size()
+        private static func callout(
+            number: NSAttributedString, text: NSAttributedString, color: NSColor,
+            right: Bool, up: Bool, lead: CGFloat = calloutLead, dashed: Bool = false,
+            card: NSSize? = nil
+        ) -> NSImage {
+            let numberSize = number.size()
+            let textSize = text.size()
             let badgeWidth = max(18, numberSize.width + 8)
             // With a card the box is that big and empty: views are laid over it (SupplyFlagView).
-            let size = card.map { NSSize(width: lead + $0.width + 1, height: lead + $0.height + 1) }
+            let size =
+                card.map { NSSize(width: lead + $0.width + 1, height: lead + $0.height + 1) }
                 ?? calloutSize(number: number, text: text, lead: lead)
-            let box = NSRect(x: right ? lead : 0, y: up ? lead : 0,
-                             width: size.width - lead - 1, height: size.height - lead - 1)
+            let box = NSRect(
+                x: right ? lead : 0, y: up ? lead : 0,
+                width: size.width - lead - 1, height: size.height - lead - 1)
 
             return NSImage(size: size, flipped: false) { _ in
                 let anchor = NSPoint(x: right ? 3 : size.width - 3, y: up ? 3 : size.height - 3)
@@ -1834,8 +1959,12 @@ struct TrackMapView: NSViewRepresentable {
         }
 
         private static func kmLabel(_ km: Int) -> NSImage {
-            let text = NSAttributedString(string: "\(km)", attributes: [
-                .font: NSFont.monospacedDigitSystemFont(ofSize: 10, weight: .semibold), .foregroundColor: NSColor.black])
+            let text = NSAttributedString(
+                string: "\(km)",
+                attributes: [
+                    .font: NSFont.monospacedDigitSystemFont(ofSize: 10, weight: .semibold),
+                    .foregroundColor: NSColor.black,
+                ])
             let textSize = text.size()
             let size = NSSize(width: max(18, textSize.width + 8), height: 15)
             return NSImage(size: size, flipped: false) { rect in

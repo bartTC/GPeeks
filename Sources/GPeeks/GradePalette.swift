@@ -21,17 +21,19 @@ enum GradePalette {
 
     /// From the steepest descent to the steepest climb.
     static let all: [Band] = [
-        Band(threshold: -.infinity, color: Color(hex: 0x104F89), darkBackground: true, label: "−10"),   // navy
-        Band(threshold: -10, color: Color(hex: 0x1A74B3), darkBackground: true, label: "−6"),            // blue
-        Band(threshold: -6, color: Color(hex: 0x3298C4), darkBackground: true, label: "−2"),             // azure
-        Band(threshold: -2, color: Color(hex: 0x8CC6E2), darkBackground: false, label: ""),              // light blue: gentle descent
-        Band(threshold: 0, color: Color(hex: 0x1F9D55), darkBackground: true, label: "0"),               // dark green: nearly flat, within a climb
-        Band(threshold: 2, color: Color(hex: 0x40D078), darkBackground: false, label: "2"),              // mint green
-        Band(threshold: 5, color: Color(hex: 0xF0D800), darkBackground: false, label: "5"),              // yellow
-        Band(threshold: 8, color: Color(hex: 0xF08868), darkBackground: false, label: "8"),              // salmon
-        Band(threshold: 11, color: Color(hex: 0xF06020), darkBackground: true, label: "11"),             // orange
-        Band(threshold: 14, color: Color(hex: 0xD01020), darkBackground: true, label: "14"),             // red
-        Band(threshold: 20, color: Color(hex: 0x9020A0), darkBackground: true, label: "20+"),            // purple
+        Band(threshold: -.infinity, color: Color(hex: 0x104F89), darkBackground: true, label: "−10"),  // navy
+        Band(threshold: -10, color: Color(hex: 0x1A74B3), darkBackground: true, label: "−6"),  // blue
+        Band(threshold: -6, color: Color(hex: 0x3298C4), darkBackground: true, label: "−2"),  // azure
+        // A gentle descent.
+        Band(threshold: -2, color: Color(hex: 0x8CC6E2), darkBackground: false, label: ""),  // light blue
+        // Nearly flat, within a climb.
+        Band(threshold: 0, color: Color(hex: 0x1F9D55), darkBackground: true, label: "0"),  // dark green
+        Band(threshold: 2, color: Color(hex: 0x40D078), darkBackground: false, label: "2"),  // mint green
+        Band(threshold: 5, color: Color(hex: 0xF0D800), darkBackground: false, label: "5"),  // yellow
+        Band(threshold: 8, color: Color(hex: 0xF08868), darkBackground: false, label: "8"),  // salmon
+        Band(threshold: 11, color: Color(hex: 0xF06020), darkBackground: true, label: "11"),  // orange
+        Band(threshold: 14, color: Color(hex: 0xD01020), darkBackground: true, label: "14"),  // red
+        Band(threshold: 20, color: Color(hex: 0x9020A0), darkBackground: true, label: "20+"),  // purple
     ]
 
     /// Index into all of the band a gradient falls into.
@@ -54,8 +56,9 @@ enum GradePalette {
 
 extension Color {
     init(hex: UInt32) {
-        self.init(red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255,
-                  blue: Double(hex & 0xFF) / 255)
+        self.init(
+            red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255,
+            blue: Double(hex & 0xFF) / 255)
     }
 }
 

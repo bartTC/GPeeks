@@ -24,7 +24,9 @@ extension ViewerModel {
             stages.append(Stage(id: waypoint.id, range: from...to, waypoint: waypoint))
             from = to
         }
-        if track.totalDistance - from >= 50 { stages.append(Stage(id: -1, range: from...track.totalDistance, waypoint: nil)) }
+        if track.totalDistance - from >= 50 {
+            stages.append(Stage(id: -1, range: from...track.totalDistance, waypoint: nil))
+        }
         return stages
     }
 }
@@ -36,7 +38,8 @@ struct StageTable: View {
     @EnvironmentObject private var model: ViewerModel
 
     private static let columns: [(title: LocalizedStringKey, width: CGFloat)] = [
-        ("Length", 84), ("Ascent", 76), ("Riding time", 84), ("Riding time at night", 130), ("Arrival", 96), ("Departure", 96), ("Buffer", 84),
+        ("Length", 84), ("Ascent", 76), ("Riding time", 84), ("Riding time at night", 130), ("Arrival", 96),
+        ("Departure", 96), ("Buffer", 84),
     ]
 
     var body: some View {
@@ -110,7 +113,9 @@ struct StageTable: View {
             rows.append(Line(id: "p\(waypoint.id)", time: time(distance), content: .stop(waypoint)))
         }
         if model.fileSettings.dayNight, let start = model.startDate {
-            rows += model.sunEvents.map { Line(id: "u\($0.time.timeIntervalSince1970)", time: $0.time.timeIntervalSince(start), content: .sun($0)) }
+            rows += model.sunEvents.map {
+                Line(id: "u\($0.time.timeIntervalSince1970)", time: $0.time.timeIntervalSince(start), content: .sun($0))
+            }
         }
         // Stable: at the same moment the stage comes first, then the stop at its end.
         return rows.enumerated().sorted { ($0.element.time, $0.offset) < ($1.element.time, $1.offset) }.map(\.element)
@@ -227,8 +232,11 @@ struct StageTable: View {
         .lineLimit(1)
         .padding(.horizontal, 8)
         .padding(.vertical, 5)
-        .background(stage.waypoint != nil && model.activeWaypoint == stage.waypoint?.id ? Color.accentColor.opacity(0.18)
-                    : model.hoveredStage == stage.range ? Color.primary.opacity(0.08) : .clear)
+        .background(
+            stage.waypoint != nil && model.activeWaypoint == stage.waypoint?.id
+                ? Color.accentColor.opacity(0.18)
+                : model.hoveredStage == stage.range ? Color.primary.opacity(0.08) : .clear
+        )
         .contentShape(Rectangle())
         // The stage under the mouse is set off on the map; not while the table scrolls.
         .onContinuousHover { phase in
@@ -239,7 +247,11 @@ struct StageTable: View {
             }
             // The waypoint the stage ends at is set off as under the mouse anywhere else.
             if let id = stage.waypoint?.id {
-                if case .active = phase { model.hover(waypoint: id, from: .stages, inside: true) } else { model.hover(waypoint: id, from: .stages, inside: false) }
+                if case .active = phase {
+                    model.hover(waypoint: id, from: .stages, inside: true)
+                } else {
+                    model.hover(waypoint: id, from: .stages, inside: false)
+                }
             }
         }
         // A click sets off the waypoint the stage ends at, here, in the side panel and on the
@@ -274,7 +286,9 @@ struct StageTable: View {
     /// after: seconds stayed there, for the time the ride goes on.
     private func arrival(at distance: Double, after stop: Double = 0) -> String {
         if let time = model.clockTime(at: distance) { return model.clock(time.addingTimeInterval(stop)) }
-        if let elapsed = model.elapsed(at: distance) { return String(format: L("after %@"), Format.duration(elapsed + stop)) }
+        if let elapsed = model.elapsed(at: distance) {
+            return String(format: L("after %@"), Format.duration(elapsed + stop))
+        }
         return ""
     }
 
@@ -282,7 +296,8 @@ struct StageTable: View {
     private func buffer(_ waypoint: Waypoint?) -> (text: String, color: Color) {
         guard let waypoint, let cutoff = waypoint.cutoff else { return ("", .primary) }
         guard let reserve = model.cutoffReserve(for: waypoint) else { return (model.clock(cutoff), .primary) }
-        let text = reserve.seconds >= 0 ? "+" + Format.duration(reserve.seconds) : "−" + Format.duration(-reserve.seconds)
+        let text =
+            reserve.seconds >= 0 ? "+" + Format.duration(reserve.seconds) : "−" + Format.duration(-reserve.seconds)
         return (text, reserve.state.color)
     }
 }

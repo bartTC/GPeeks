@@ -241,8 +241,9 @@ final class ViewerModel: ObservableObject {
         }
         // High enough for the waypoints there are, within reason.
         let height = min(560, max(240, CGFloat(waypoints.count) * 29 + 175))
-        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 860, height: height),
-                            styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
+        let panel = NSPanel(
+            contentRect: NSRect(x: 0, y: 0, width: 860, height: height),
+            styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
         panel.isReleasedWhenClosed = false
         panel.hidesOnDeactivate = false
         panel.isFloatingPanel = false
@@ -365,14 +366,17 @@ final class ViewerModel: ObservableObject {
 
     /// The colour of a place on the track: within a climb or descent that of its own gradient
     /// (detail) or of the average gradient of the whole climb, and grey outside of them.
-    func gradeBand(at distance: Double, grade: Double, detail: Bool, descentDetail: Bool, climbs colourClimbs: Bool, descents: Bool) -> Int {
+    func gradeBand(
+        at distance: Double, grade: Double, detail: Bool, descentDetail: Bool, climbs colourClimbs: Bool, descents: Bool
+    ) -> Int {
         // Only the climbs and descents that the settings let through are coloured: what is
         // too small to count as a climb stays plain.
         if colourClimbs, let climb = climbs.first(where: { $0.range.contains(distance) }) {
             return GradePalette.bandIndex(forGrade: detail ? grade : climb.averageGrade)
         }
         if descents, let descent = self.descents.first(where: { $0.range.contains(distance) }) {
-            return descentDetail ? GradePalette.bandIndex(forGrade: grade) : GradePalette.bandIndex(forAverage: descent.averageGrade)
+            return descentDetail
+                ? GradePalette.bandIndex(forGrade: grade) : GradePalette.bandIndex(forAverage: descent.averageGrade)
         }
         // Outside of them the track has no colour of the scale: a gentle rise within a climb
         // is green, the same rise elsewhere is not.
@@ -389,13 +393,18 @@ final class ViewerModel: ObservableObject {
     func gradeSpans(detail: Bool, descentDetail: Bool, climbs: Bool, descents: Bool) -> [GradeSpan] {
         guard let track, !track.stretches.isEmpty else { return [] }
         let bands = track.stretches.map {
-            gradeBand(at: ($0.startKm + $0.endKm) * 500, grade: $0.grade, detail: detail, descentDetail: descentDetail, climbs: climbs, descents: descents)
+            gradeBand(
+                at: ($0.startKm + $0.endKm) * 500, grade: $0.grade, detail: detail, descentDetail: descentDetail,
+                climbs: climbs, descents: descents)
         }
         var spans: [GradeSpan] = []
         var start = 0
         for index in 1...bands.count where index == bands.count || bands[index] != bands[start] {
-            spans.append(GradeSpan(id: spans.count, range: (track.stretches[start].startKm * 1000)...(track.stretches[index - 1].endKm * 1000),
-                                   band: bands[start]))
+            spans.append(
+                GradeSpan(
+                    id: spans.count,
+                    range: (track.stretches[start].startKm * 1000)...(track.stretches[index - 1].endKm * 1000),
+                    band: bands[start]))
             start = index
         }
         return spans
@@ -512,7 +521,8 @@ final class ViewerModel: ObservableObject {
 
     private func checkFile() {
         guard UserDefaults.standard.bool(forKey: Self.autoreloadKey), track != nil, let url = fileURL,
-              let stamp = Self.stamp(of: url), stamp != knownStamp else {
+            let stamp = Self.stamp(of: url), stamp != knownStamp
+        else {
             pendingStamp = nil
             return
         }
@@ -533,7 +543,8 @@ final class ViewerModel: ObservableObject {
         if hasUnsavedChanges {
             let alert = NSAlert()
             alert.messageText = L("The file was changed by another program")
-            alert.informativeText = L("You have unsaved changes to waypoints or settings. Reloading the file discards them.")
+            alert.informativeText = L(
+                "You have unsaved changes to waypoints or settings. Reloading the file discards them.")
             alert.addButton(withTitle: L("Reload"))
             alert.addButton(withTitle: L("Keep My Changes"))
             guard alert.runModal() == .alertFirstButtonReturn else { return }
@@ -545,10 +556,12 @@ final class ViewerModel: ObservableObject {
     /// view stays as it is: zoom, map section and the waypoint being edited.
     private func reload(_ loaded: GPXTrack, from url: URL) {
         guard let track else { return }
-        let sameRoute = track.points.count == loaded.points.count && zip(track.points, loaded.points).allSatisfy {
-            $0.coordinate.latitude == $1.coordinate.latitude && $0.coordinate.longitude == $1.coordinate.longitude
-                && $0.elevation == $1.elevation
-        }
+        let sameRoute =
+            track.points.count == loaded.points.count
+            && zip(track.points, loaded.points).allSatisfy {
+                $0.coordinate.latitude == $1.coordinate.latitude && $0.coordinate.longitude == $1.coordinate.longitude
+                    && $0.elevation == $1.elevation
+            }
         guard sameRoute else {
             show(loaded, waypoints: loaded.waypoints, from: url)
             return
@@ -601,7 +614,8 @@ final class ViewerModel: ObservableObject {
         }
         if timeZone != .current { timeZone = .current }
         geocoder.cancelGeocode()
-        geocoder.reverseGeocodeLocation(CLLocation(latitude: start.latitude, longitude: start.longitude)) { [weak self] places, _ in
+        geocoder.reverseGeocodeLocation(CLLocation(latitude: start.latitude, longitude: start.longitude)) {
+            [weak self] places, _ in
             guard let self, let zone = places?.first?.timeZone else { return }
             var known = UserDefaults.standard.dictionary(forKey: "trackTimeZones") as? [String: String] ?? [:]
             known[key] = zone.identifier
@@ -665,7 +679,8 @@ final class ViewerModel: ObservableObject {
         guard track != nil else { return }
         let panel = NSOpenPanel()
         panel.title = L("Replace Track")
-        panel.message = L("Choose the GPX file with the new route. The waypoints of the open file are kept and put onto it.")
+        panel.message = L(
+            "Choose the GPX file with the new route. The waypoints of the open file are kept and put onto it.")
         panel.prompt = L("Replace")
         panel.allowedContentTypes = [UTType(filenameExtension: "gpx") ?? .xml]
         panel.allowsMultipleSelection = false
@@ -706,7 +721,8 @@ final class ViewerModel: ObservableObject {
                 let here = CLLocation(latitude: other.coordinate.latitude, longitude: other.coordinate.longitude)
                 let known = kept.prefix(carried).contains {
                     $0.name == other.name
-                        && CLLocation(latitude: $0.coordinate.latitude, longitude: $0.coordinate.longitude).distance(from: here) < 100
+                        && CLLocation(latitude: $0.coordinate.latitude, longitude: $0.coordinate.longitude).distance(
+                            from: here) < 100
                 }
                 if known { continue }
                 nextID += 1
@@ -716,13 +732,15 @@ final class ViewerModel: ObservableObject {
             kept.sort { ($0.distance ?? .infinity) < ($1.distance ?? .infinity) }
             // Only the route is taken from the other file: start time and ride settings stay ours.
             show(loaded, waypoints: kept, from: url, keepSettings: true)
-            if carried > 0 { waypointsChanged() }      // they are not in the new file yet
-            if fileSettings != savedSettings { fileChanged() }      // nor are our settings
+            if carried > 0 { waypointsChanged() }  // they are not in the new file yet
+            if fileSettings != savedSettings { fileChanged() }  // nor are our settings
 
             if astray > 0 {
                 let alert = NSAlert()
                 alert.messageText = L("Track replaced")
-                alert.informativeText = String(format: L("%d of the %d waypoints are now more than 100 m from the route. Check their places."), astray, carried)
+                alert.informativeText = String(
+                    format: L("%d of the %d waypoints are now more than 100 m from the route. Check their places."),
+                    astray, carried)
                 alert.runModal()
             }
         } catch {
@@ -793,8 +811,9 @@ final class ViewerModel: ObservableObject {
         supplyFileWork = nil
         guard SupplySettings.file, SupplySettings.shown, supplyLoaded, track != nil, let gpx = fileURL else { return }
         let chosen = SupplySettings.kinds
-        let data = SupplyFile.data(places: shownSupply, track: gpx.lastPathComponent, kinds: SupplyLoader.kinds.filter(chosen.contains),
-                                   reach: SupplySettings.reach, start: startDate, timeZone: timeZone)
+        let data = SupplyFile.data(
+            places: shownSupply, track: gpx.lastPathComponent, kinds: SupplyLoader.kinds.filter(chosen.contains),
+            reach: SupplySettings.reach, start: startDate, timeZone: timeZone)
         let url = SupplyFile.url(for: gpx)
         // Not written again as it is: a folder that is synced would send it each time.
         if let old = try? Data(contentsOf: url), old == data { return }
@@ -827,7 +846,9 @@ final class ViewerModel: ObservableObject {
             supplyFileChanged()
             return
         }
-        let points: [SupplyLoader.TrackPlace] = track.points.map { ($0.coordinate.latitude, $0.coordinate.longitude, $0.distance) }
+        let points: [SupplyLoader.TrackPlace] = track.points.map {
+            ($0.coordinate.latitude, $0.coordinate.longitude, $0.distance)
+        }
         let load = loadCount
         supplyState = .loading
         startSupplyPhase(L("Looking up the region …"), at: 0)
@@ -858,10 +879,14 @@ final class ViewerModel: ObservableObject {
                     self.startSupplyPhase(label, at: Double(number) / Double(missing.count))
                     try await OSMExtracts.download(extract) { written, total in
                         let megabytes = { (bytes: Int64) in Format.whole(Double(bytes) / 1_000_000) }
-                        let text = total > 0 ? label + " " + megabytes(written) + " / " + megabytes(total) + " MB"
+                        let text =
+                            total > 0
+                            ? label + " " + megabytes(written) + " / " + megabytes(total) + " MB"
                             : label + " " + megabytes(written) + " MB"
                         let value = total > 0 ? Double(written) / Double(total) : 0
-                        Task { @MainActor in self.setSupplyProgress(label, text, (Double(number) + value) / Double(missing.count), load) }
+                        Task { @MainActor in
+                            self.setSupplyProgress(label, text, (Double(number) + value) / Double(missing.count), load)
+                        }
                     }
                     guard self.loadCount == load else { return }
                 }
@@ -896,7 +921,9 @@ final class ViewerModel: ObservableObject {
     }
 
     private func setSupplyProgress(_ phase: String, _ text: String, _ value: Double, _ load: Int) {
-        guard loadCount == load, supplyPhase == phase, supplyState == .loading, value >= supplyProgress.value else { return }
+        guard loadCount == load, supplyPhase == phase, supplyState == .loading, value >= supplyProgress.value else {
+            return
+        }
         supplyProgress.text = text
         supplyProgress.value = value
     }
@@ -918,7 +945,8 @@ final class ViewerModel: ObservableObject {
     }
 
     var mapDataProgress: SurfaceProgress {
-        UserDefaults.standard.bool(forKey: Self.showSurfaceKey) && surfaceState != .idle ? surfaceProgress : supplyProgress
+        UserDefaults.standard.bool(forKey: Self.showSurfaceKey) && surfaceState != .idle
+            ? surfaceProgress : supplyProgress
     }
 
     /// The user agreed to the download, or wants another try. Only one of the two fetches
@@ -935,17 +963,21 @@ final class ViewerModel: ObservableObject {
     /// without what is a waypoint already.
     var shownSupply: [SupplyPlace] {
         guard SupplySettings.shown, !supply.isEmpty else { return [] }
-        let kinds = SupplySettings.kinds, reach = SupplySettings.reach
+        let kinds = SupplySettings.kinds
+        let reach = SupplySettings.reach
         let openOnly = SupplySettings.openOnly && startDate != nil
         // The arrivals follow the start, the tempo and the stops.
-        let plan = "\(startDate?.timeIntervalSince1970 ?? 0)|\(elapsed(at: track?.totalDistance ?? 0) ?? 0)|\(timeZone.identifier)"
+        let plan =
+            "\(startDate?.timeIntervalSince1970 ?? 0)|\(elapsed(at: track?.totalDistance ?? 0) ?? 0)|\(timeZone.identifier)"
         let key = "\(kinds.map(\.rawValue).sorted())|\(reach)|\(waypointVersion)|\(supply.count)|\(openOnly)|\(plan)"
         if let supplyMemo, supplyMemo.key == key { return supplyMemo.places }
         let own = waypoints.map(\.coordinate)
         // About 50 m: a place taken over as a waypoint is no suggestion any more.
         var free = supply.filter { place in
             kinds.contains(place.kind) && place.offset <= reach
-                && !own.contains { abs($0.latitude - place.latitude) < 0.00045 && abs($0.longitude - place.longitude) < 0.0007 }
+                && !own.contains {
+                    abs($0.latitude - place.latitude) < 0.00045 && abs($0.longitude - place.longitude) < 0.0007
+                }
         }
         if startDate != nil {
             for index in free.indices {
@@ -980,8 +1012,9 @@ final class ViewerModel: ObservableObject {
         guard let track else { return }
         let id = max(lastWaypointID, waypoints.map(\.id).max() ?? 0) + 1
         lastWaypointID = id
-        var waypoint = Waypoint(id: id, name: place.title, kind: place.kind, symbol: nil, coordinate: place.coordinate,
-                                distance: place.offset <= GPXLoader.offTrack ? place.distance : nil)
+        var waypoint = Waypoint(
+            id: id, name: place.title, kind: place.kind, symbol: nil, coordinate: place.coordinate,
+            distance: place.offset <= GPXLoader.offTrack ? place.distance : nil)
         if let distance = waypoint.distance {
             waypoint.elevation = track.points[track.pointIndex(at: distance)].elevation
         }
@@ -999,7 +1032,8 @@ final class ViewerModel: ObservableObject {
     /// that is missing is only downloaded once the user has agreed (download).
     func updateSurface(retry: Bool = false, download: Bool = false) {
         guard UserDefaults.standard.bool(forKey: Self.showSurfaceKey), let track, track.totalDistance > 0,
-              surface.isEmpty else { return }
+            surface.isEmpty
+        else { return }
         switch surfaceState {
         case .loading: return
         case .failed where !retry: return
@@ -1012,7 +1046,8 @@ final class ViewerModel: ObservableObject {
             return
         }
         let samples = SurfaceLoader.samples(for: track)
-        let count = track.stretchCount, load = loadCount
+        let count = track.stretchCount
+        let load = loadCount
         guard !samples.isEmpty else { return }
         startSurfacePhase(L("Looking up the region …"), at: 0)
         surfaceTask = Task { [weak self] in
@@ -1039,16 +1074,22 @@ final class ViewerModel: ObservableObject {
                     self.startSurfacePhase(label, at: Double(number) / Double(missing.count))
                     try await OSMExtracts.download(extract) { written, total in
                         let megabytes = { (bytes: Int64) in Format.whole(Double(bytes) / 1_000_000) }
-                        let text = total > 0 ? label + " " + megabytes(written) + " / " + megabytes(total) + " MB"
+                        let text =
+                            total > 0
+                            ? label + " " + megabytes(written) + " / " + megabytes(total) + " MB"
                             : label + " " + megabytes(written) + " MB"
                         let value = total > 0 ? Double(written) / Double(total) : 0
-                        Task { @MainActor in self.setSurfaceProgress(label, text, (Double(number) + value) / Double(missing.count), load) }
+                        Task { @MainActor in
+                            self.setSurfaceProgress(label, text, (Double(number) + value) / Double(missing.count), load)
+                        }
                     }
                     guard self.loadCount == load else { return }
                 }
                 let label = L("Reading the map data …")
                 self.startSurfacePhase(label, at: 0)
-                let kinds = try await SurfaceLoader.load(samples: samples, stretchCount: count, files: extracts.map(\.file)) { value in
+                let kinds = try await SurfaceLoader.load(
+                    samples: samples, stretchCount: count, files: extracts.map(\.file)
+                ) { value in
                     Task { @MainActor in self.setSurfaceProgress(label, label, value, load) }
                 }
                 guard self.loadCount == load, let track = self.track else { return }
@@ -1073,7 +1114,8 @@ final class ViewerModel: ObservableObject {
 
     private func setSurfaceProgress(_ phase: String, _ text: String, _ value: Double, _ load: Int) {
         // Reports can overtake each other: the bar never goes back.
-        guard loadCount == load, surfacePhase == phase, case .loading = surfaceState, value >= surfaceProgress.value else { return }
+        guard loadCount == load, surfacePhase == phase, case .loading = surfaceState, value >= surfaceProgress.value
+        else { return }
         surfaceProgress.text = text
         surfaceProgress.value = value
     }
@@ -1103,7 +1145,9 @@ final class ViewerModel: ObservableObject {
         var spans: [SurfaceSpan] = []
         var start = 0
         for index in 1...kinds.count where index == kinds.count || kinds[index] != kinds[start] {
-            spans.append(SurfaceSpan(id: spans.count, range: (Double(start) * step)...(Double(index) * step), kind: kinds[start]))
+            spans.append(
+                SurfaceSpan(id: spans.count, range: (Double(start) * step)...(Double(index) * step), kind: kinds[start])
+            )
             start = index
         }
         surfaceSpans = spans
@@ -1119,7 +1163,8 @@ final class ViewerModel: ObservableObject {
     func surfaceShares(in range: ClosedRange<Double>) -> [(kind: SurfaceKind, share: Double)] {
         var metres: [SurfaceKind: Double] = [:]
         for span in surfaceSpans {
-            let lower = max(range.lowerBound, span.range.lowerBound), upper = min(range.upperBound, span.range.upperBound)
+            let lower = max(range.lowerBound, span.range.lowerBound)
+            let upper = min(range.upperBound, span.range.upperBound)
             if upper > lower { metres[span.kind, default: 0] += upper - lower }
         }
         let total = metres.values.reduce(0, +)
@@ -1149,7 +1194,8 @@ final class ViewerModel: ObservableObject {
     /// Adds a summit at the highest point of a climb, ready to be named.
     func addSummit(of climb: Climb) {
         guard let track else { return }
-        let first = track.pointIndex(at: climb.startDistance), last = track.pointIndex(at: climb.endDistance)
+        let first = track.pointIndex(at: climb.startDistance)
+        let last = track.pointIndex(at: climb.endDistance)
         guard first <= last else { return }
         let top = track.points[first...last].max { ($0.elevation ?? -.infinity) < ($1.elevation ?? -.infinity) }
         guard let top else { return }
@@ -1164,8 +1210,9 @@ final class ViewerModel: ObservableObject {
         // Never an id that a deleted waypoint had: undoing brings that one back.
         let id = max(lastWaypointID, waypoints.map(\.id).max() ?? 0) + 1
         lastWaypointID = id
-        var waypoint = Waypoint(id: id, name: kind.title, kind: kind, symbol: nil, coordinate: coordinate,
-                                distance: known ?? GPXLoader.distance(of: coordinate, along: track.points))
+        var waypoint = Waypoint(
+            id: id, name: kind.title, kind: kind, symbol: nil, coordinate: coordinate,
+            distance: known ?? GPXLoader.distance(of: coordinate, along: track.points))
         if let distance = waypoint.distance {
             waypoint.elevation = track.points[track.pointIndex(at: distance)].elevation
         }
@@ -1186,7 +1233,9 @@ final class ViewerModel: ObservableObject {
         guard let track, let index = waypoints.firstIndex(where: { $0.id == id }) else { return }
         waypoints[index].coordinate = coordinate
         waypoints[index].distance = GPXLoader.distance(of: coordinate, along: track.points)
-        waypoints[index].elevation = waypoints[index].distance.flatMap { track.points[track.pointIndex(at: $0)].elevation }
+        waypoints[index].elevation = waypoints[index].distance.flatMap {
+            track.points[track.pointIndex(at: $0)].elevation
+        }
         waypoints.sort { ($0.distance ?? .infinity) < ($1.distance ?? .infinity) }
         record(L("Move Waypoint"))
         waypointsChanged()
@@ -1233,10 +1282,13 @@ final class ViewerModel: ObservableObject {
                 // A field that only takes the focus writes its value back unchanged; that is no
                 // change, and must not redraw the map's markers or write the file.
                 guard let index = self.waypoints.firstIndex(where: { $0.id == id }),
-                      self.waypoints[index][keyPath: keyPath] != value else { return }
+                    self.waypoints[index][keyPath: keyPath] != value
+                else { return }
                 self.waypoints[index][keyPath: keyPath] = value
                 // Typing a name is one step, not one for each letter.
-                self.record(L(keyPath == \Waypoint.name ? "Rename Waypoint" : "Change Waypoint"), key: [AnyHashable(id), AnyHashable(keyPath)])
+                self.record(
+                    L(keyPath == \Waypoint.name ? "Rename Waypoint" : "Change Waypoint"),
+                    key: [AnyHashable(id), AnyHashable(keyPath)])
                 self.waypointsChanged()
             })
     }
@@ -1270,7 +1322,8 @@ final class ViewerModel: ObservableObject {
     /// What the share button hands on: the file as saving would write it now.
     var shared: SharedGPX? {
         guard track != nil, let source = fileURL else { return nil }
-        return SharedGPX(source: source, waypoints: waypoints, settings: fileSettings, elevations: loadedElevations, zone: timeZone)
+        return SharedGPX(
+            source: source, waypoints: waypoints, settings: fileSettings, elevations: loadedElevations, zone: timeZone)
     }
 
     private func resetElevation() {
@@ -1287,7 +1340,8 @@ final class ViewerModel: ObservableObject {
         if case .loading = elevationState { return }
         let load = loadCount
         elevationState = .loading(0)
-        let places = track.points.map(\.coordinate), distances = track.points.map(\.distance)
+        let places = track.points.map(\.coordinate)
+        let distances = track.points.map(\.distance)
         elevationTask = Task { [weak self] in
             do {
                 let heights = try await ElevationLoader.load(places, distances: distances) { value in
@@ -1380,7 +1434,9 @@ final class ViewerModel: ObservableObject {
             recorded = Snapshot(waypoints: waypoints, settings: fileSettings)
             lastChange = key.map { ($0, now) }
         }
-        if let key, let last = lastChange, last.key == key, now.timeIntervalSince(last.at) < 1.5, !undoStack.isEmpty { return }
+        if let key, let last = lastChange, last.key == key, now.timeIntervalSince(last.at) < 1.5, !undoStack.isEmpty {
+            return
+        }
         undoStack.append(Step(before: recorded, name: name))
         if undoStack.count > Self.historyLimit { undoStack.removeFirst() }
         if !redoStack.isEmpty { redoStack = [] }
@@ -1469,7 +1525,7 @@ final class ViewerModel: ObservableObject {
     }
 
     private func waypointsChanged() {
-        updateDaylight()      // stops shift the times of day
+        updateDaylight()  // stops shift the times of day
         waypointVersion += 1
         fileChanged()
     }
@@ -1491,7 +1547,8 @@ final class ViewerModel: ObservableObject {
     /// chosen in the settings: false for a file from elsewhere that was only opened, and
     /// after another device was chosen.
     private var writtenForDevice: Bool {
-        let target = WaypointTarget.current, export = WaypointExport.current
+        let target = WaypointTarget.current
+        let export = WaypointExport.current
         return waypoints.allSatisfy { waypoint in
             guard export.includes(waypoint) else { return waypoint.fileTypes.isEmpty }
             let type = waypoint.kind.gpxName(for: target)
@@ -1519,7 +1576,8 @@ final class ViewerModel: ObservableObject {
         do {
             // Cut-offs are written with the offset of the track's time zone.
             Format.timeZone = timeZone
-            try GPXWriter.write(waypoints, settings: fileSettings, elevations: loadedElevations, source: source, to: target)
+            try GPXWriter.write(
+                waypoints, settings: fileSettings, elevations: loadedElevations, source: source, to: target)
             loadedElevations = nil
             savedSettings = fileSettings
             noteSources()
@@ -1568,7 +1626,8 @@ final class ViewerModel: ObservableObject {
         do {
             // Cut-offs are written with the offset of the track's time zone.
             Format.timeZone = timeZone
-            try GPXWriter.write(waypoints, settings: fileSettings, elevations: loadedElevations, source: source, to: target)
+            try GPXWriter.write(
+                waypoints, settings: fileSettings, elevations: loadedElevations, source: source, to: target)
             loadedElevations = nil
             savedSettings = fileSettings
             noteSources()
@@ -1630,7 +1689,8 @@ final class ViewerModel: ObservableObject {
         guard let track else { return }
         var clamped: ClosedRange<Double>?
         if let range {
-            let lower = max(0, range.lowerBound), upper = min(track.totalDistance, range.upperBound)
+            let lower = max(0, range.lowerBound)
+            let upper = min(track.totalDistance, range.upperBound)
             if upper - lower >= 50, upper - lower < track.totalDistance { clamped = lower...upper }
         }
         zoom = clamped
@@ -1664,7 +1724,9 @@ final class ViewerModel: ObservableObject {
         if (defaults.string(forKey: "sidePanelTab") ?? tab) != tab { defaults.set(tab, forKey: "sidePanelTab") }
         // The list that has it: the climbs or the descents.
         let filter = (climb.isDescent ? SidePanel.Filter.descents : SidePanel.Filter.climbs).rawValue
-        if SidePanel.Filter(rawValue: defaults.string(forKey: "sectionFilter") ?? "") ?? .climbs != SidePanel.Filter(rawValue: filter) {
+        if SidePanel.Filter(rawValue: defaults.string(forKey: "sectionFilter") ?? "") ?? .climbs
+            != SidePanel.Filter(rawValue: filter)
+        {
             defaults.set(filter, forKey: "sectionFilter")
         }
         revealInList(climb.key)
@@ -1680,7 +1742,9 @@ final class ViewerModel: ObservableObject {
         guard defaults.object(forKey: "showClimbList") as? Bool ?? true else { return }
         // Settings are only written when they change: every write makes settingsChanged run.
         let tab = SidePanel.Tab.waypoints.rawValue
-        if (defaults.string(forKey: "sidePanelTab") ?? SidePanel.Tab.climbs.rawValue) != tab { defaults.set(tab, forKey: "sidePanelTab") }
+        if (defaults.string(forKey: "sidePanelTab") ?? SidePanel.Tab.climbs.rawValue) != tab {
+            defaults.set(tab, forKey: "sidePanelTab")
+        }
         revealInList("w\(id)")
     }
 
@@ -1690,7 +1754,9 @@ final class ViewerModel: ObservableObject {
         let defaults = UserDefaults.standard
         if !(defaults.object(forKey: "showClimbList") as? Bool ?? true) { defaults.set(true, forKey: "showClimbList") }
         let tab = SidePanel.Tab.waypoints.rawValue
-        if (defaults.string(forKey: "sidePanelTab") ?? SidePanel.Tab.climbs.rawValue) != tab { defaults.set(tab, forKey: "sidePanelTab") }
+        if (defaults.string(forKey: "sidePanelTab") ?? SidePanel.Tab.climbs.rawValue) != tab {
+            defaults.set(tab, forKey: "sidePanelTab")
+        }
         if editingWaypoint != id { editingWaypoint = id }
         revealInList("w\(id)")
     }
@@ -1722,7 +1788,9 @@ final class ViewerModel: ObservableObject {
     /// counts from its waypoint on, not at it: arriving there, it is still to come.
     func stopTime(from lower: Double = -.infinity, before upper: Double) -> Double {
         waypoints.reduce(0) { sum, waypoint in
-            guard let distance = waypoint.distance, let stop = waypoint.stop, distance >= lower, distance < upper else { return sum }
+            guard let distance = waypoint.distance, let stop = waypoint.stop, distance >= lower, distance < upper else {
+                return sum
+            }
             return sum + stop
         }
     }
@@ -1743,7 +1811,8 @@ final class ViewerModel: ObservableObject {
     /// there, so being a tenth slower than planned would miss it; never less than 15 minutes.
     func cutoffReserve(for waypoint: Waypoint) -> (seconds: Double, state: CutoffState)? {
         guard let cutoff = waypoint.cutoff, let distance = waypoint.distance,
-              let elapsed = elapsed(at: distance), let arrival = clockTime(at: distance) else { return nil }
+            let elapsed = elapsed(at: distance), let arrival = clockTime(at: distance)
+        else { return nil }
         let reserve = cutoff.timeIntervalSince(arrival)
         if reserve < 0 { return (reserve, .late) }
         return (reserve, reserve < max(900, elapsed * 0.1) ? .tight : .ok)
@@ -1753,7 +1822,8 @@ final class ViewerModel: ObservableObject {
     func nightRidingTime(in range: ClosedRange<Double>) -> Double {
         guard let estimate else { return 0 }
         return darkSpans.filter(\.isNight).reduce(0) { sum, span in
-            let lower = max(range.lowerBound, span.range.lowerBound), upper = min(range.upperBound, span.range.upperBound)
+            let lower = max(range.lowerBound, span.range.lowerBound)
+            let upper = min(range.upperBound, span.range.upperBound)
             return upper > lower ? sum + estimate.ridingTime(in: lower...upper) : sum
         }
     }
@@ -1764,9 +1834,13 @@ final class ViewerModel: ObservableObject {
             descents = []
             return
         }
-        climbs = markRepeats(GPXLoader.detectClimbs(track.stretches, minGain: climbSettings.minGain, minGrade: climbSettings.minGrade), on: track)
-        descents = markRepeats(GPXLoader.detectClimbs(track.stretches, minGain: climbSettings.minGain,
-                                                      minGrade: climbSettings.minGrade, descents: true), on: track)
+        climbs = markRepeats(
+            GPXLoader.detectClimbs(track.stretches, minGain: climbSettings.minGain, minGrade: climbSettings.minGrade),
+            on: track)
+        descents = markRepeats(
+            GPXLoader.detectClimbs(
+                track.stretches, minGain: climbSettings.minGain,
+                minGrade: climbSettings.minGrade, descents: true), on: track)
     }
 
     /// Finds climbs that are the same road ridden again, as on a track of several laps: most
@@ -1793,7 +1867,8 @@ final class ViewerModel: ObservableObject {
                 ids.append(result[later].id)
             }
             if ids.count > 1 {
-                result[first].groupLabel = (result[first].isDescent ? "↓" : "") + ids.map(String.init).joined(separator: "·")
+                result[first].groupLabel =
+                    (result[first].isDescent ? "↓" : "") + ids.map(String.init).joined(separator: "·")
             }
         }
         return result
@@ -1813,9 +1888,10 @@ final class ViewerModel: ObservableObject {
             let place = track.coordinate(at: middle)
             let time = startDate.addingTimeInterval(estimate.elapsedTime(at: middle) + stopTime(before: middle))
             let height = Sun.elevation(at: time, latitude: place.latitude, longitude: place.longitude)
-            guard height < -0.833 else { continue }                  // sun's upper edge below the horizon
-            let isNight = height < -6                                // end of civil twilight
-            let from = Double(index) * step, to = Double(index + 1) * step
+            guard height < -0.833 else { continue }  // sun's upper edge below the horizon
+            let isNight = height < -6  // end of civil twilight
+            let from = Double(index) * step
+            let to = Double(index + 1) * step
             if let last = spans.last, last.isNight == isNight, abs(last.range.upperBound - from) < 1 {
                 spans[spans.count - 1] = DarkSpan(range: last.range.lowerBound...to, isNight: isNight)
             } else {
@@ -1835,7 +1911,8 @@ final class ViewerModel: ObservableObject {
             let place = track.coordinate(at: distance)
             return Sun.elevation(at: time, latitude: place.latitude, longitude: place.longitude) + 0.833
         }
-        var lastTime = startDate, lastDistance = 0.0
+        var lastTime = startDate
+        var lastDistance = 0.0
         var lastHeight = sun(lastTime, 0)
         for index in 1...track.stretches.count {
             let distance = Double(index) * step
@@ -1849,7 +1926,8 @@ final class ViewerModel: ObservableObject {
                 let height = sun(time, place)
                 if (height < 0) != (lastHeight < 0), height != lastHeight {
                     let before = time.addingTimeInterval(-arrival.timeIntervalSince(lastTime) / Double(parts))
-                    let crossing = before.addingTimeInterval(time.timeIntervalSince(before) * lastHeight / (lastHeight - height))
+                    let crossing = before.addingTimeInterval(
+                        time.timeIntervalSince(before) * lastHeight / (lastHeight - height))
                     events.append(SunEvent(rising: height >= 0, time: crossing, distance: place))
                 }
                 lastHeight = height
@@ -1889,7 +1967,7 @@ final class ViewerModel: ObservableObject {
                 place(&waypoints)
                 // And in what undoing would bring back.
                 changeSnapshots { place(&$0.waypoints) }
-                updateDaylight()      // stops shift the times of day
+                updateDaylight()  // stops shift the times of day
                 waypointVersion += 1
             }
         }
@@ -1901,7 +1979,7 @@ final class ViewerModel: ObservableObject {
         if currentClimbs != climbSettings {
             climbSettings = currentClimbs
             detectClimbs()
-            selectedSection = nil      // the numbering has changed
+            selectedSection = nil  // the numbering has changed
         }
     }
 }

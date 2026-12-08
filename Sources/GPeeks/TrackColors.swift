@@ -23,19 +23,29 @@ enum TrackColors {
     //                                    flat        text on it        plain
     private static let table: [MapKind: (light: Entry, dark: Entry)] = [
         // Apple's map follows the system's appearance.
-        .standard: (light: Entry(flat: offWhite, flatIsDark: false, plain: red),
-                    dark: Entry(flat: offWhite, flatIsDark: false, plain: red)),
+        .standard: (
+            light: Entry(flat: offWhite, flatIsDark: false, plain: red),
+            dark: Entry(flat: offWhite, flatIsDark: false, plain: red)
+        ),
         // Aerial pictures look the same in both modes.
-        .satellite: (light: Entry(flat: offWhite, flatIsDark: false, plain: red),
-                     dark: Entry(flat: offWhite, flatIsDark: false, plain: red)),
-        .hybrid: (light: Entry(flat: offWhite, flatIsDark: false, plain: red),
-                  dark: Entry(flat: offWhite, flatIsDark: false, plain: red)),
+        .satellite: (
+            light: Entry(flat: offWhite, flatIsDark: false, plain: red),
+            dark: Entry(flat: offWhite, flatIsDark: false, plain: red)
+        ),
+        .hybrid: (
+            light: Entry(flat: offWhite, flatIsDark: false, plain: red),
+            dark: Entry(flat: offWhite, flatIsDark: false, plain: red)
+        ),
         // The tiles of OpenStreetMap are light in both modes; off-white is lost among their roads,
         // and anthracite made a heavy black line. Blue is what routes on these maps usually have.
-        .osm: (light: Entry(flat: blue, flatIsDark: true, plain: red),
-               dark: Entry(flat: blue, flatIsDark: true, plain: red)),
-        .cyclosm: (light: Entry(flat: blue, flatIsDark: true, plain: red),
-                   dark: Entry(flat: blue, flatIsDark: true, plain: red)),
+        .osm: (
+            light: Entry(flat: blue, flatIsDark: true, plain: red),
+            dark: Entry(flat: blue, flatIsDark: true, plain: red)
+        ),
+        .cyclosm: (
+            light: Entry(flat: blue, flatIsDark: true, plain: red),
+            dark: Entry(flat: blue, flatIsDark: true, plain: red)
+        ),
     ]
 
     static func entry(for kind: MapKind, dark: Bool) -> Entry {

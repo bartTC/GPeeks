@@ -40,7 +40,7 @@ enum SurfaceKind: Int, CaseIterable, Identifiable, Codable {
             case "asphalt", "concrete", "paved", "chipseal", "metal", "wood":
                 self = .asphalt
             case "sett", "cobblestone", "unhewn_cobblestone", "paving_stones", "bricks", "brick",
-                 "concrete:plates", "concrete:lanes", "grass_paver":
+                "concrete:plates", "concrete:lanes", "grass_paver":
                 self = .cobbles
             case "compacted", "fine_gravel":
                 self = .compacted
@@ -54,16 +54,24 @@ enum SurfaceKind: Int, CaseIterable, Identifiable, Codable {
             return
         }
         switch tags["tracktype"] {
-        case "grade1": self = .asphalt; return
-        case "grade2": self = .compacted; return
-        case "grade3": self = .gravel; return
-        case "grade4", "grade5": self = .natural; return
+        case "grade1":
+            self = .asphalt
+            return
+        case "grade2":
+            self = .compacted
+            return
+        case "grade3":
+            self = .gravel
+            return
+        case "grade4", "grade5":
+            self = .natural
+            return
         default: break
         }
         switch tags["highway"] ?? "" {
         case "motorway", "motorway_link", "trunk", "trunk_link", "primary", "primary_link", "secondary",
-             "secondary_link", "tertiary", "tertiary_link", "unclassified", "residential", "living_street",
-             "service", "cycleway", "road":
+            "secondary_link", "tertiary", "tertiary_link", "unclassified", "residential", "living_street",
+            "service", "cycleway", "road":
             self = .asphalt
         case "track":
             self = .gravel
@@ -118,18 +126,24 @@ enum SurfaceLoader {
         return (0..<count).map { index in
             let distance = (Double(index) + 0.5) * step
             let here = track.coordinate(at: distance)
-            let before = track.coordinate(at: max(0, distance - 15)), after = track.coordinate(at: min(track.totalDistance, distance + 15))
-            let east = (after.longitude - before.longitude) * cos(here.latitude * .pi / 180), north = after.latitude - before.latitude
+            let before = track.coordinate(at: max(0, distance - 15))
+            let after = track.coordinate(at: min(track.totalDistance, distance + 15))
+            let east = (after.longitude - before.longitude) * cos(here.latitude * .pi / 180)
+            let north = after.latitude - before.latitude
             let length = max(hypot(east, north), 1e-12)
-            return Sample(latitude: here.latitude, longitude: here.longitude, east: east / length, north: north / length)
+            return Sample(
+                latitude: here.latitude, longitude: here.longitude, east: east / length, north: north / length)
         }
     }
 
     /// The surface of every stretch, from the extracts' files. Reports progress from 0 to 1.
-    static func load(samples: [Sample], stretchCount: Int, files: [URL],
-                     progress: @escaping @Sendable (Double) -> Void) async throws -> [SurfaceKind] {
+    static func load(
+        samples: [Sample], stretchCount: Int, files: [URL],
+        progress: @escaping @Sendable (Double) -> Void
+    ) async throws -> [SurfaceKind] {
         // Keeps macOS from slowing the app down while it is in the background.
-        let activity = ProcessInfo.processInfo.beginActivity(options: .userInitiated, reason: "Reading the surface along the track")
+        let activity = ProcessInfo.processInfo.beginActivity(
+            options: .userInitiated, reason: "Reading the surface along the track")
         defer { ProcessInfo.processInfo.endActivity(activity) }
 
         var segments: [Segment] = []
@@ -150,20 +164,24 @@ enum SurfaceLoader {
                 if index < found.count { votes[found[index], default: 0] += 1 }
             }
             let known = votes.filter { $0.key != .unknown }
-            return (known.isEmpty ? votes : known).max { ($0.value, -$0.key.rawValue) < ($1.value, -$1.key.rawValue) }?.key ?? .unknown
+            return (known.isEmpty ? votes : known).max { ($0.value, -$0.key.rawValue) < ($1.value, -$1.key.rawValue) }?
+                .key ?? .unknown
         }
         // A single stretch that differs from the same surface before and after it is most
         // likely a crossing or a path alongside.
         if kinds.count > 2 {
-            for index in 1..<(kinds.count - 1) where kinds[index - 1] == kinds[index + 1] && kinds[index] != kinds[index - 1] {
+            for index in 1..<(kinds.count - 1)
+            where kinds[index - 1] == kinds[index + 1] && kinds[index] != kinds[index - 1] {
                 kinds[index] = kinds[index - 1]
             }
         }
         return kinds
     }
 
-    static let ignoredHighways: Set<String> = ["proposed", "construction", "platform", "steps", "corridor",
-                                               "elevator", "bus_stop", "rest_area", "services", "raceway"]
+    static let ignoredHighways: Set<String> = [
+        "proposed", "construction", "platform", "steps", "corridor",
+        "elevator", "bus_stop", "rest_area", "services", "raceway",
+    ]
 
     /// Segments sorted into a grid, for finding the ones near a place.
     private struct Grid {
@@ -176,8 +194,10 @@ enum SurfaceLoader {
         init(segments: [Segment]) {
             self.segments = segments
             for (number, s) in segments.enumerated() {
-                let x0 = Int32((min(s.ax, s.bx) / Self.size).rounded(.down)), x1 = Int32((max(s.ax, s.bx) / Self.size).rounded(.down))
-                let y0 = Int32((min(s.ay, s.by) / Self.size).rounded(.down)), y1 = Int32((max(s.ay, s.by) / Self.size).rounded(.down))
+                let x0 = Int32((min(s.ax, s.bx) / Self.size).rounded(.down))
+                let x1 = Int32((max(s.ax, s.bx) / Self.size).rounded(.down))
+                let y0 = Int32((min(s.ay, s.by) / Self.size).rounded(.down))
+                let y1 = Int32((max(s.ay, s.by) / Self.size).rounded(.down))
                 for x in x0...x1 { for y in y0...y1 { cells[Cell(x: x, y: y), default: []].append(Int32(number)) } }
             }
         }
@@ -185,16 +205,20 @@ enum SurfaceLoader {
         /// The surface of the way within 30 m that is nearest and runs most like the track.
         func match(_ sample: Sample) -> SurfaceKind? {
             let scale = cos(sample.latitude * .pi / 180) * SurfaceLoader.metresPerDegree
-            let cx = Int32((sample.longitude / Self.size).rounded(.down)), cy = Int32((sample.latitude / Self.size).rounded(.down))
+            let cx = Int32((sample.longitude / Self.size).rounded(.down))
+            let cy = Int32((sample.latitude / Self.size).rounded(.down))
             var best = Double.infinity
             var kind: SurfaceKind?
             for x in (cx - 1)...(cx + 1) {
                 for y in (cy - 1)...(cy + 1) {
                     for number in cells[Cell(x: x, y: y)] ?? [] {
                         let s = segments[Int(number)]
-                        let ax = (s.ax - sample.longitude) * scale, ay = (s.ay - sample.latitude) * SurfaceLoader.metresPerDegree
-                        let bx = (s.bx - sample.longitude) * scale, by = (s.by - sample.latitude) * SurfaceLoader.metresPerDegree
-                        let dx = bx - ax, dy = by - ay
+                        let ax = (s.ax - sample.longitude) * scale
+                        let ay = (s.ay - sample.latitude) * SurfaceLoader.metresPerDegree
+                        let bx = (s.bx - sample.longitude) * scale
+                        let by = (s.by - sample.latitude) * SurfaceLoader.metresPerDegree
+                        let dx = bx - ax
+                        let dy = by - ay
                         let length2 = dx * dx + dy * dy
                         let t = length2 > 0 ? max(0, min(1, -(ax * dx + ay * dy) / length2)) : 0
                         let distance = hypot(ax + t * dx, ay + t * dy)
@@ -218,16 +242,20 @@ enum SurfaceLoader {
     /// folder: "surface", or that of another thing found along a track and kept the same way.
     static func cacheURL(for track: GPXTrack, folder: String = "surface") -> URL? {
         guard let first = track.points.first, let last = track.points.last,
-              let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return nil }
-        let name = String(format: "%d-%.0f-%.5f-%.5f-%.5f-%.5f", track.points.count, track.totalDistance,
-                          first.coordinate.latitude, first.coordinate.longitude, last.coordinate.latitude, last.coordinate.longitude)
-        return caches.appendingPathComponent("GPeeks/" + folder, isDirectory: true).appendingPathComponent(name + ".json")
+            let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
+        else { return nil }
+        let name = String(
+            format: "%d-%.0f-%.5f-%.5f-%.5f-%.5f", track.points.count, track.totalDistance,
+            first.coordinate.latitude, first.coordinate.longitude, last.coordinate.latitude, last.coordinate.longitude)
+        return caches.appendingPathComponent("GPeeks/" + folder, isDirectory: true).appendingPathComponent(
+            name + ".json")
     }
 
     static func cached(for track: GPXTrack) -> [SurfaceKind]? {
         guard let url = cacheURL(for: track), let data = try? Data(contentsOf: url),
-              let kinds = try? JSONDecoder().decode([SurfaceKind].self, from: data),
-              kinds.count == track.stretchCount else { return nil }
+            let kinds = try? JSONDecoder().decode([SurfaceKind].self, from: data),
+            kinds.count == track.stretchCount
+        else { return nil }
         return kinds
     }
 

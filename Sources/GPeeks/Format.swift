@@ -41,7 +41,8 @@ enum Format {
     /// A distance given in metres, in kilometres or miles.
     static func km(_ metres: Double, digits: Int = 1) -> String {
         let units = Units.current
-        return (metres / units.distance).formatted(.number.precision(.fractionLength(digits))) + " " + units.distanceName
+        return (metres / units.distance).formatted(.number.precision(.fractionLength(digits))) + " "
+            + units.distanceName
     }
 
     /// A place along the track: "km 12.3" or "mi 7.6".
@@ -56,7 +57,8 @@ enum Format {
     /// A speed given in metres per second.
     static func speed(_ metresPerSecond: Double) -> String {
         let units = Units.current
-        return (metresPerSecond * 3600 / units.distance).formatted(.number.precision(.fractionLength(1))) + " " + units.speedName
+        return (metresPerSecond * 3600 / units.distance).formatted(.number.precision(.fractionLength(1))) + " "
+            + units.speedName
     }
 
     /// A whole number with the thousands separator of the user's system settings.
@@ -101,7 +103,8 @@ enum Format {
     static func offset(of zone: TimeZone, at date: Date) -> String {
         let minutes = zone.secondsFromGMT(for: date) / 60
         guard minutes != 0 else { return "UTC" }
-        let hours = abs(minutes) / 60, rest = abs(minutes) % 60
+        let hours = abs(minutes) / 60
+        let rest = abs(minutes) % 60
         return "UTC" + (minutes < 0 ? "−" : "+") + String(hours) + (rest == 0 ? "" : String(format: ":%02d", rest))
     }
 

@@ -50,7 +50,8 @@ struct ElevationPanel: View {
 
     /// The distance that is reached at a position on the time axis.
     private func metres(atHours hours: Double) -> Double {
-        var lower = range.lowerBound, upper = range.upperBound
+        var lower = range.lowerBound
+        var upper = range.upperBound
         for _ in 0..<30 {
             let middle = (lower + upper) / 2
             if xa(middle) < hours { lower = middle } else { upper = middle }
@@ -68,7 +69,8 @@ struct ElevationPanel: View {
     /// a mark of its own, which is always shown.
     private func ticks(_ lower: Double, _ upper: Double) -> [Double] {
         let span = upper - lower
-        let steps: [Double] = axis == .distance
+        let steps: [Double] =
+            axis == .distance
             ? [0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000]
             : [0.25, 0.5, 1, 2, 3, 6, 12, 24, 48]
         let step = steps.first { span / $0 <= 9 } ?? (steps.last ?? 1) * 2
@@ -91,7 +93,9 @@ struct ElevationPanel: View {
     private func endLabel(_ upper: Double) -> String {
         switch axis {
         // The unit stands here, not in a line of its own below the axis.
-        case .distance: return upper.formatted(.number.precision(.fractionLength(upper < 100 ? 1 : 0))) + " " + Units.current.distanceName
+        case .distance:
+            return upper.formatted(.number.precision(.fractionLength(upper < 100 ? 1 : 0))) + " "
+                + Units.current.distanceName
         case .elapsed: return Format.duration(upper * 3600)
         case .clock: return model.startDate.map { model.clock($0.addingTimeInterval(upper * 3600)) } ?? ""
         }
@@ -165,16 +169,20 @@ struct ElevationPanel: View {
                             // Day and night are a matter of this panel: the veil over the profile and
                             // the lines of sunset and sunrise in the stages. The start time they
                             // need is in the side panel, with what else the times are worked out from.
-                            Toggle(isOn: Binding(
-                                get: { model.fileSettings.dayNight && model.startDate != nil },
-                                set: { model.fileSettings.dayNight = $0 })) {
+                            Toggle(
+                                isOn: Binding(
+                                    get: { model.fileSettings.dayNight && model.startDate != nil },
+                                    set: { model.fileSettings.dayNight = $0 })
+                            ) {
                                 Label("Day/Night", systemImage: "moon.fill")
                             }
                             .toggleStyle(.button)
                             .controlSize(.small)
                             .fixedSize()
                             .disabled(model.startDate == nil)
-                            .help("Dusk, night and dawn as a veil over the profile, and sunset and sunrise in the stages (needs a start time)")
+                            .help(
+                                "Dusk, night and dawn as a veil over the profile, and sunset and sunrise in the stages (needs a start time)"
+                            )
                         }
                         if track.hasElevation, model.estimate != nil, !showStages {
                             Toggle(isOn: $showSpeed) {
@@ -183,12 +191,17 @@ struct ElevationPanel: View {
                             .toggleStyle(.button)
                             .controlSize(.small)
                             .fixedSize()
-                            .help("A red line across the elevation profile: the speed the time estimate assumes, with its scale on the left.")
+                            .help(
+                                "A red line across the elevation profile: the speed the time estimate assumes, with its scale on the left."
+                            )
                             // Without a start time there are no times of day: that choice is greyed out,
                             // and where it was made before, the duration is the one shown as chosen.
-                            Picker("Axis", selection: Binding(
-                                get: { axisChoice == "clock" && model.startDate == nil ? "elapsed" : axisChoice },
-                                set: { axisChoice = $0 })) {
+                            Picker(
+                                "Axis",
+                                selection: Binding(
+                                    get: { axisChoice == "clock" && model.startDate == nil ? "elapsed" : axisChoice },
+                                    set: { axisChoice = $0 })
+                            ) {
                                 Text(verbatim: Units.current.distanceName).tag("km")
                                 Text("Duration").tag("elapsed")
                                 Text("Time of day").tag("clock").selectionDisabled(model.startDate == nil)
@@ -197,7 +210,9 @@ struct ElevationPanel: View {
                             .labelsHidden()
                             .controlSize(.small)
                             .fixedSize()
-                            .help("What runs along the profile: distance, time since the start, or time of day (needs a start time)")
+                            .help(
+                                "What runs along the profile: distance, time since the start, or time of day (needs a start time)"
+                            )
                         }
                     }
                     .frame(maxWidth: .infinity)
@@ -217,9 +232,11 @@ struct ElevationPanel: View {
                         .font(.title)
                     Text("This file has no elevation data.")
                         .font(.headline)
-                    Text("Its track points have a place but no height. Without heights there is no elevation profile, no climbs and descents, no gradient colours and no time estimate.")
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: 460)
+                    Text(
+                        "Its track points have a place but no height. Without heights there is no elevation profile, no climbs and descents, no gradient colours and no time estimate."
+                    )
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 460)
                     switch model.elevationState {
                     case .loading(let value):
                         ProgressView(value: value) { Text("Loading elevation data …") }
@@ -233,7 +250,9 @@ struct ElevationPanel: View {
                         }
                         Button("Load Elevation Data") { model.loadElevation() }
                             .padding(.top, 6)
-                            .help("Fetches a height for every point of the track from Mapzen's terrain tiles, hosted by Amazon. Saving writes the heights into the file.")
+                            .help(
+                                "Fetches a height for every point of the track from Mapzen's terrain tiles, hosted by Amazon. Saving writes the heights into the file."
+                            )
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -279,13 +298,18 @@ struct ElevationPanel: View {
                 }
                 .controlSize(.small)
                 .help("Leave the section and show the whole track")
-                stat(LocalizedStringKey(Units.current.distanceName), (range.lowerBound / Units.current.distance).formatted(.number.precision(.fractionLength(1)))
-                     + "–" + (range.upperBound / Units.current.distance).formatted(.number.precision(.fractionLength(1))))
-                figures(distance: section.distance, ascent: section.ascent, descent: section.descent,
-                        low: nil, high: nil, detail: detail)
+                stat(
+                    LocalizedStringKey(Units.current.distanceName),
+                    (range.lowerBound / Units.current.distance).formatted(.number.precision(.fractionLength(1)))
+                        + "–"
+                        + (range.upperBound / Units.current.distance).formatted(.number.precision(.fractionLength(1))))
+                figures(
+                    distance: section.distance, ascent: section.ascent, descent: section.descent,
+                    low: nil, high: nil, detail: detail)
             } else {
-                figures(distance: track.totalDistance, ascent: track.ascent, descent: track.descent,
-                        low: track.minElevation, high: track.maxElevation, detail: detail)
+                figures(
+                    distance: track.totalDistance, ascent: track.ascent, descent: track.descent,
+                    low: track.minElevation, high: track.maxElevation, detail: detail)
             }
         }
         .font(.callout)
@@ -294,8 +318,10 @@ struct ElevationPanel: View {
     }
 
     @ViewBuilder
-    private func figures(distance: Double, ascent: Double, descent: Double, low: Double?, high: Double?,
-                         detail: Int) -> some View {
+    private func figures(
+        distance: Double, ascent: Double, descent: Double, low: Double?, high: Double?,
+        detail: Int
+    ) -> some View {
         stat("Distance", Format.km(distance))
         if track.hasElevation {
             stat("Ascent", Format.metres(ascent))
@@ -306,11 +332,21 @@ struct ElevationPanel: View {
         }
         if let estimate = model.estimate {
             let riding = estimate.ridingTime(in: range)
-            stat("Riding time", detail == 2
-                 ? Format.duration(riding) + " (" + String(format: L("%@ with breaks"), Format.duration(estimate.withPauses(riding) + model.stopTime(from: range.lowerBound, before: range.upperBound))) + ")"
-                 : Format.duration(riding))
-                .help("Estimated riding time. Power, weight, bike, breaks and fatigue are set under “Speed” on the map.")
-            if detail >= 1, let from = model.clockTime(at: range.lowerBound), let to = model.clockTime(at: range.upperBound) {
+            stat(
+                "Riding time",
+                detail == 2
+                    ? Format.duration(riding) + " ("
+                        + String(
+                            format: L("%@ with breaks"),
+                            Format.duration(
+                                estimate.withPauses(riding)
+                                    + model.stopTime(from: range.lowerBound, before: range.upperBound))) + ")"
+                    : Format.duration(riding)
+            )
+            .help("Estimated riding time. Power, weight, bike, breaks and fatigue are set under “Speed” on the map.")
+            if detail >= 1, let from = model.clockTime(at: range.lowerBound),
+                let to = model.clockTime(at: range.upperBound)
+            {
                 if model.zoom == nil {
                     stat("Arrival", model.clock(to))
                 } else {
@@ -366,186 +402,215 @@ struct ElevationPanel: View {
         let high = points.map(\.elevation).max() ?? 0
         let padding = max(10, (high - low) * 0.08)
         let floor = low - padding
-        let climbs = ((showClimbs ? model.climbs : []) + (showDescents ? model.descents : [])).filter { $0.range.overlaps(range) }
+        let climbs = ((showClimbs ? model.climbs : []) + (showDescents ? model.descents : [])).filter {
+            $0.range.overlaps(range)
+        }
         // Room above the profile for the climb numbers.
         let headroom = climbs.isEmpty ? padding : padding + (high - low) * 0.2
         let lowerKm = xa(range.lowerBound)
         let upperKm = max(xa(range.upperBound), lowerKm + 0.001)
         let speeds = showSpeed ? speedLine(floor: floor, top: high + headroom) : nil
 
-        return withAxis(Chart {
-            if colorBySurface {
-                areas(surfaceRuns, floor: floor, fading: true) { SurfaceKind(rawValue: $0)?.color }
-            } else if colorByGrade {
-                areas(gradeRuns, floor: floor) { GradePalette.all.indices.contains($0) ? GradePalette.all[$0].color : nil }
-            } else {
-                plainArea(points, floor: floor)
-            }
-            if let hovered = model.hoveredClimbRange, hovered.overlaps(range) {
-                // The climb or descent under the mouse: from where to where it goes.
-                RectangleMark(xStart: .value("From", xd(max(hovered.lowerBound, range.lowerBound))),
-                              xEnd: .value("To", xa(min(hovered.upperBound, range.upperBound))))
-                    .foregroundStyle(Color(nsColor: SideLine.signal).opacity(0.3))
-            }
-            outlineMarks(points)
-            if let speeds { speedMarks(speeds) }
-            pauseMarks(upTo: upperKm)
-            darkMarks
-            waypointMarks
-            cutoffMarks
-            climbMarks(climbs, lift: padding * 0.6)
-            markers
-        }
-        .chartXScale(domain: lowerKm...upperKm)
-        .chartYScale(domain: floor...(high + headroom))
-        .chartYAxis {
-            // The scale of the speed line, on the other side and in its colour.
-            AxisMarks(position: .leading, values: speeds?.ticks.map(\.y) ?? []) { value in
-                AxisTick().foregroundStyle(Self.speedColor)
-                AxisValueLabel {
-                    if let y = value.as(Double.self), let tick = speeds?.ticks.first(where: { abs($0.y - y) < 1e-6 }) {
-                        Text(tick.label).foregroundStyle(Self.speedColor)
+        return withAxis(
+            Chart {
+                if colorBySurface {
+                    areas(surfaceRuns, floor: floor, fading: true) { SurfaceKind(rawValue: $0)?.color }
+                } else if colorByGrade {
+                    areas(gradeRuns, floor: floor) {
+                        GradePalette.all.indices.contains($0) ? GradePalette.all[$0].color : nil
                     }
+                } else {
+                    plainArea(points, floor: floor)
                 }
-            }
-            // Marks at round numbers of metres or of feet; the profile itself is in metres.
-            AxisMarks(values: heightTicks(floor, high + headroom)) { value in
-                AxisGridLine()
-                AxisTick()
-                AxisValueLabel {
-                    if let metres = value.as(Double.self) { Text(Format.height(metres)) }
-                }
-            }
-        }
-        .chartYAxisLabel(Units.current.heightName)
-        .chartOverlay { proxy in
-            GeometryReader { geometry in
-                Rectangle()
-                    .fill(.clear)
-                    .contentShape(Rectangle())
-                    .onContinuousHover { phase in
-                        switch phase {
-                        case .active(let location):
-                            if let metres = metres(atX: location.x, proxy: proxy, geometry: geometry) {
-                                model.hoverIndex = track.pointIndex(at: metres)
-                                model.profileMenuIndex = model.hoverIndex
-                            }
-                        case .ended:
-                            model.hoverIndex = nil
-                        }
-                    }
-                    .gesture(
-                        DragGesture(minimumDistance: 4)
-                            .onChanged { drag in
-                                guard let a = metres(atX: drag.startLocation.x, proxy: proxy, geometry: geometry),
-                                      let b = metres(atX: drag.location.x, proxy: proxy, geometry: geometry) else { return }
-                                model.dragSelection = min(a, b)...max(a, b)
-                            }
-                            .onEnded { _ in model.commitDragSelection() }
+                if let hovered = model.hoveredClimbRange, hovered.overlaps(range) {
+                    // The climb or descent under the mouse: from where to where it goes.
+                    RectangleMark(
+                        xStart: .value("From", xd(max(hovered.lowerBound, range.lowerBound))),
+                        xEnd: .value("To", xa(min(hovered.upperBound, range.upperBound)))
                     )
-                    .onTapGesture(count: 2) { model.setZoom(nil) }
-                    .contextMenu {
-                        Section("Add Waypoint") {
-                            ForEach(WaypointKind.allCases, id: \.self) { kind in
-                                Button {
-                                    model.addWaypointFromProfile(kind: kind)
-                                } label: {
-                                    Label(kind.title, systemImage: kind.systemImage)
-                                }
-                            }
+                    .foregroundStyle(Color(nsColor: SideLine.signal).opacity(0.3))
+                }
+                outlineMarks(points)
+                if let speeds { speedMarks(speeds) }
+                pauseMarks(upTo: upperKm)
+                darkMarks
+                waypointMarks
+                cutoffMarks
+                climbMarks(climbs, lift: padding * 0.6)
+                markers
+            }
+            .chartXScale(domain: lowerKm...upperKm)
+            .chartYScale(domain: floor...(high + headroom))
+            .chartYAxis {
+                // The scale of the speed line, on the other side and in its colour.
+                AxisMarks(position: .leading, values: speeds?.ticks.map(\.y) ?? []) { value in
+                    AxisTick().foregroundStyle(Self.speedColor)
+                    AxisValueLabel {
+                        if let y = value.as(Double.self),
+                            let tick = speeds?.ticks.first(where: { abs($0.y - y) < 1e-6 })
+                        {
+                            Text(tick.label).foregroundStyle(Self.speedColor)
                         }
                     }
-                if let frame = proxy.plotFrame {
-                    let plot = geometry[frame]
-                    let labels = labelPlaces(proxy: proxy, geometry: geometry)
-                    // The line of a cut-off or stop that had to move up goes on to its label.
-                    ForEach(labels.filter(\.lifted)) { label in
-                        if let x = proxy.position(forX: xa(label.waypoint.distance ?? 0)) {
-                            Path { path in
-                                path.move(to: CGPoint(x: plot.minX + x, y: plot.minY))
-                                path.addLine(to: CGPoint(x: plot.minX + x, y: plot.minY - Self.labelRow))
-                            }
-                            .stroke(flagColor(label.waypoint), lineWidth: (label.waypoint.stop ?? 0) > 0 ? 2 : 1)
-                            .allowsHitTesting(false)
-                        }
-                    }
-                    // A line from each symbol down to its place on the profile.
-                    Path { path in
-                        for label in labels where label.iconOnly {
-                            let distance = label.waypoint.distance ?? 0
-                            let elevation = track.points[track.pointIndex(at: distance)].elevation ?? 0
-                            guard let x = proxy.position(forX: xa(distance)), let y = proxy.position(forY: elevation) else { continue }
-                            path.move(to: CGPoint(x: label.center, y: plot.minY + label.y))
-                            path.addLine(to: CGPoint(x: plot.minX + x, y: plot.minY + y))
-                        }
-                    }
-                    .stroke(Color.primary.opacity(0.55), lineWidth: 1)
-                    .allowsHitTesting(false)
-                    ForEach(labels) { label in
-                        Group {
-                            if label.iconOnly { waypointIcon(label.waypoint) } else { cutoffLabel(label.waypoint, stopInside: label.inside != nil) }
-                        }
-                        .padding(2)
-                        .zIndex(model.editingWaypoint == label.id ? 1 : 0)
-                        .onHover { inside in model.hover(waypoint: label.id, from: .profile, inside: inside) }
-                        // The menu its stage and its row in the list have.
-                        .contextMenu {
-                            Button(L("Edit")) { model.edit(waypoint: label.id) }
-                            Button(L("Hide")) { model.setHidden(true) { $0.id == label.id } }
-                        }
-                        // A click sets the waypoint off and shows it in the side panel's list, as on the map.
-                        .onTapGesture { model.mark(waypoint: label.id) }
-                        // Beside the click, not instead of it: a click then does not wait for a second one.
-                        .simultaneousGesture(TapGesture(count: 2).onEnded { model.show(waypoint: label.waypoint) })
-                        .position(x: label.center, y: plot.minY + (label.iconOnly ? label.y : -11 - (label.lifted ? Self.labelRow : 0)))
-                    }
-                    // The length of a stop that is wide enough for it, within the stop.
-                    ForEach(labels.filter { $0.inside != nil }) { label in
-                        if let place = label.inside {
-                            Text(stopText(label.waypoint))
-                                .font(.caption.weight(.semibold))
-                                .monospacedDigit()
-                                .foregroundStyle(.white)
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 2)
-                                .background(Color.blue, in: RoundedRectangle(cornerRadius: 4))
-                                .fixedSize()
-                                .onTapGesture { model.mark(waypoint: label.id) }
-                                .position(x: plot.minX + place.x, y: plot.minY + place.y)
-                        }
-                    }
-                    // The numbers of the climbs and descents take clicks here: the chart's own
-                    // marks lie below this overlay and get none.
-                    ForEach(climbs, id: \.key) { climb in
-                        let from = xd(max(climb.startDistance, range.lowerBound))
-                        let to = xa(min(climb.endDistance, range.upperBound))
-                        let top = max(climb.startElevation, climb.endElevation) + padding * 0.6
-                        if let x = proxy.position(forX: (from + to) / 2), let y = proxy.position(forY: top) {
-                            Color.clear
-                                .frame(width: 26, height: 20)
-                                .contentShape(Rectangle())
-                                .onContinuousHover { phase in
-                                    if case .active = phase { model.hover(climb: climb.key, inside: true) } else { model.hover(climb: climb.key, inside: false) }
-                                }
-                                .onTapGesture { model.clicked(climb: climb) }
-                                .simultaneousGesture(TapGesture(count: 2).onEnded { model.zoom(to: climb) })
-                                .position(x: plot.minX + x, y: plot.minY + y - 10)
-                        }
-                    }
-                    // The callout is where the mouse is: here only for a symbol of the profile.
-                    if model.hoveredWaypointPlace == .profile, let hovered = labels.first(where: { $0.id == model.hoveredWaypoint }) {
-                        // Below what the mouse is on, whatever its height, so that it never lies
-                        // over it; above a symbol in the lower half, where it would leave the panel.
-                        let y = hovered.iconOnly ? plot.minY + hovered.y : -11 - (hovered.lifted ? Self.labelRow : 0) + plot.minY
-                        let above = hovered.iconOnly && hovered.y > plot.height / 2
-                        WaypointCallout(model: model, waypoint: hovered.waypoint)
-                            .fixedSize()
-                            .frame(width: 0, height: 0, alignment: above ? .bottom : .top)
-                            .position(x: min(plot.maxX - 130, max(plot.minX + 130, hovered.center)), y: y + (above ? -16 : 16))
+                }
+                // Marks at round numbers of metres or of feet; the profile itself is in metres.
+                AxisMarks(values: heightTicks(floor, high + headroom)) { value in
+                    AxisGridLine()
+                    AxisTick()
+                    AxisValueLabel {
+                        if let metres = value.as(Double.self) { Text(Format.height(metres)) }
                     }
                 }
             }
-        }, lower: lowerKm, upper: upperKm)
+            .chartYAxisLabel(Units.current.heightName)
+            .chartOverlay { proxy in
+                GeometryReader { geometry in
+                    Rectangle()
+                        .fill(.clear)
+                        .contentShape(Rectangle())
+                        .onContinuousHover { phase in
+                            switch phase {
+                            case .active(let location):
+                                if let metres = metres(atX: location.x, proxy: proxy, geometry: geometry) {
+                                    model.hoverIndex = track.pointIndex(at: metres)
+                                    model.profileMenuIndex = model.hoverIndex
+                                }
+                            case .ended:
+                                model.hoverIndex = nil
+                            }
+                        }
+                        .gesture(
+                            DragGesture(minimumDistance: 4)
+                                .onChanged { drag in
+                                    guard let a = metres(atX: drag.startLocation.x, proxy: proxy, geometry: geometry),
+                                        let b = metres(atX: drag.location.x, proxy: proxy, geometry: geometry)
+                                    else { return }
+                                    model.dragSelection = min(a, b)...max(a, b)
+                                }
+                                .onEnded { _ in model.commitDragSelection() }
+                        )
+                        .onTapGesture(count: 2) { model.setZoom(nil) }
+                        .contextMenu {
+                            Section("Add Waypoint") {
+                                ForEach(WaypointKind.allCases, id: \.self) { kind in
+                                    Button {
+                                        model.addWaypointFromProfile(kind: kind)
+                                    } label: {
+                                        Label(kind.title, systemImage: kind.systemImage)
+                                    }
+                                }
+                            }
+                        }
+                    if let frame = proxy.plotFrame {
+                        let plot = geometry[frame]
+                        let labels = labelPlaces(proxy: proxy, geometry: geometry)
+                        // The line of a cut-off or stop that had to move up goes on to its label.
+                        ForEach(labels.filter(\.lifted)) { label in
+                            if let x = proxy.position(forX: xa(label.waypoint.distance ?? 0)) {
+                                Path { path in
+                                    path.move(to: CGPoint(x: plot.minX + x, y: plot.minY))
+                                    path.addLine(to: CGPoint(x: plot.minX + x, y: plot.minY - Self.labelRow))
+                                }
+                                .stroke(flagColor(label.waypoint), lineWidth: (label.waypoint.stop ?? 0) > 0 ? 2 : 1)
+                                .allowsHitTesting(false)
+                            }
+                        }
+                        // A line from each symbol down to its place on the profile.
+                        Path { path in
+                            for label in labels where label.iconOnly {
+                                let distance = label.waypoint.distance ?? 0
+                                let elevation = track.points[track.pointIndex(at: distance)].elevation ?? 0
+                                guard let x = proxy.position(forX: xa(distance)),
+                                    let y = proxy.position(forY: elevation)
+                                else { continue }
+                                path.move(to: CGPoint(x: label.center, y: plot.minY + label.y))
+                                path.addLine(to: CGPoint(x: plot.minX + x, y: plot.minY + y))
+                            }
+                        }
+                        .stroke(Color.primary.opacity(0.55), lineWidth: 1)
+                        .allowsHitTesting(false)
+                        ForEach(labels) { label in
+                            Group {
+                                if label.iconOnly {
+                                    waypointIcon(label.waypoint)
+                                } else {
+                                    cutoffLabel(label.waypoint, stopInside: label.inside != nil)
+                                }
+                            }
+                            .padding(2)
+                            .zIndex(model.editingWaypoint == label.id ? 1 : 0)
+                            .onHover { inside in model.hover(waypoint: label.id, from: .profile, inside: inside) }
+                            // The menu its stage and its row in the list have.
+                            .contextMenu {
+                                Button(L("Edit")) { model.edit(waypoint: label.id) }
+                                Button(L("Hide")) { model.setHidden(true) { $0.id == label.id } }
+                            }
+                            // A click sets the waypoint off and shows it in the side panel's list, as on the map.
+                            .onTapGesture { model.mark(waypoint: label.id) }
+                            // Beside the click, not instead of it: a click then does not wait for a second one.
+                            .simultaneousGesture(TapGesture(count: 2).onEnded { model.show(waypoint: label.waypoint) })
+                            .position(
+                                x: label.center,
+                                y: plot.minY + (label.iconOnly ? label.y : -11 - (label.lifted ? Self.labelRow : 0)))
+                        }
+                        // The length of a stop that is wide enough for it, within the stop.
+                        ForEach(labels.filter { $0.inside != nil }) { label in
+                            if let place = label.inside {
+                                Text(stopText(label.waypoint))
+                                    .font(.caption.weight(.semibold))
+                                    .monospacedDigit()
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(Color.blue, in: RoundedRectangle(cornerRadius: 4))
+                                    .fixedSize()
+                                    .onTapGesture { model.mark(waypoint: label.id) }
+                                    .position(x: plot.minX + place.x, y: plot.minY + place.y)
+                            }
+                        }
+                        // The numbers of the climbs and descents take clicks here: the chart's own
+                        // marks lie below this overlay and get none.
+                        ForEach(climbs, id: \.key) { climb in
+                            let from = xd(max(climb.startDistance, range.lowerBound))
+                            let to = xa(min(climb.endDistance, range.upperBound))
+                            let top = max(climb.startElevation, climb.endElevation) + padding * 0.6
+                            if let x = proxy.position(forX: (from + to) / 2), let y = proxy.position(forY: top) {
+                                Color.clear
+                                    .frame(width: 26, height: 20)
+                                    .contentShape(Rectangle())
+                                    .onContinuousHover { phase in
+                                        if case .active = phase {
+                                            model.hover(climb: climb.key, inside: true)
+                                        } else {
+                                            model.hover(climb: climb.key, inside: false)
+                                        }
+                                    }
+                                    .onTapGesture { model.clicked(climb: climb) }
+                                    .simultaneousGesture(TapGesture(count: 2).onEnded { model.zoom(to: climb) })
+                                    .position(x: plot.minX + x, y: plot.minY + y - 10)
+                            }
+                        }
+                        // The callout is where the mouse is: here only for a symbol of the profile.
+                        if model.hoveredWaypointPlace == .profile,
+                            let hovered = labels.first(where: { $0.id == model.hoveredWaypoint })
+                        {
+                            // Below what the mouse is on, whatever its height, so that it never lies
+                            // over it; above a symbol in the lower half, where it would leave the panel.
+                            let y =
+                                hovered.iconOnly
+                                ? plot.minY + hovered.y : -11 - (hovered.lifted ? Self.labelRow : 0) + plot.minY
+                            let above = hovered.iconOnly && hovered.y > plot.height / 2
+                            WaypointCallout(model: model, waypoint: hovered.waypoint)
+                                .fixedSize()
+                                .frame(width: 0, height: 0, alignment: above ? .bottom : .top)
+                                .position(
+                                    x: min(plot.maxX - 130, max(plot.minX + 130, hovered.center)),
+                                    y: y + (above ? -16 : 16))
+                        }
+                    }
+                }
+            }, lower: lowerKm, upper: upperKm
+        )
         // Room above the chart for the labels of cut-offs and stops: one row, and a second one
         // while a label has to make way for a waypoint's symbol.
         .padding(.top, Self.labelRow + (model.profileLabelLift ? Self.labelRow : 0))
@@ -565,7 +630,9 @@ struct ElevationPanel: View {
         var runs: [GradeRun] = []
         for g in model.visibleGrades {
             let middle = (g.startKm + g.endKm) * 500
-            let band = model.gradeBand(at: middle, grade: g.grade, detail: !climbAverage, descentDetail: !descentAverage, climbs: colorClimbs, descents: colorDescents)
+            let band = model.gradeBand(
+                at: middle, grade: g.grade, detail: !climbAverage, descentDetail: !descentAverage, climbs: colorClimbs,
+                descents: colorDescents)
             // What is no climb or descent (or one whose colour is switched off) gets no gradient
             // colour, but the plain look of the profile.
             let plain = !model.isColoured(at: middle, climbs: colorClimbs, descents: colorDescents)
@@ -574,8 +641,10 @@ struct ElevationPanel: View {
             } else {
                 runs.append(GradeRun(id: g.id, band: band, plain: plain, points: []))
             }
-            runs[runs.count - 1].points.append(ProfilePoint(id: g.id * 2, km: xd(g.startKm * 1000), elevation: g.startElevation))
-            runs[runs.count - 1].points.append(ProfilePoint(id: g.id * 2 + 1, km: xa(g.endKm * 1000), elevation: g.endElevation))
+            runs[runs.count - 1].points.append(
+                ProfilePoint(id: g.id * 2, km: xd(g.startKm * 1000), elevation: g.startElevation))
+            runs[runs.count - 1].points.append(
+                ProfilePoint(id: g.id * 2 + 1, km: xa(g.endKm * 1000), elevation: g.endElevation))
         }
         return runs
     }
@@ -594,8 +663,10 @@ struct ElevationPanel: View {
             } else {
                 runs.append(GradeRun(id: g.id, band: kind.rawValue, plain: false, points: []))
             }
-            runs[runs.count - 1].points.append(ProfilePoint(id: g.id * 2, km: xd(g.startKm * 1000), elevation: g.startElevation))
-            runs[runs.count - 1].points.append(ProfilePoint(id: g.id * 2 + 1, km: xa(g.endKm * 1000), elevation: g.endElevation))
+            runs[runs.count - 1].points.append(
+                ProfilePoint(id: g.id * 2, km: xd(g.startKm * 1000), elevation: g.startElevation))
+            runs[runs.count - 1].points.append(
+                ProfilePoint(id: g.id * 2 + 1, km: xa(g.endKm * 1000), elevation: g.endElevation))
         }
         return runs
     }
@@ -603,22 +674,31 @@ struct ElevationPanel: View {
     /// The profile filled in the colours of the gradient or of the surface: each run in the
     /// colour of its band, and plain where it has none.
     @ChartContentBuilder
-    private func areas(_ runs: [GradeRun], floor: Double, fading: Bool = false, color: @escaping (Int) -> Color?) -> some ChartContent {
+    private func areas(_ runs: [GradeRun], floor: Double, fading: Bool = false, color: @escaping (Int) -> Color?)
+        -> some ChartContent
+    {
         ForEach(runs) { run in
             // fading: the colour thins out towards the bottom, as the plain look of the profile does.
-            let style = (run.plain ? nil : color(run.band)).map {
-                fading ? AnyShapeStyle(LinearGradient(colors: [$0, $0.opacity(0.3)], startPoint: .top, endPoint: .bottom)) : AnyShapeStyle($0)
-            } ?? AnyShapeStyle(Self.plainFill)
+            let style =
+                (run.plain ? nil : color(run.band)).map {
+                    fading
+                        ? AnyShapeStyle(
+                            LinearGradient(colors: [$0, $0.opacity(0.3)], startPoint: .top, endPoint: .bottom))
+                        : AnyShapeStyle($0)
+                } ?? AnyShapeStyle(Self.plainFill)
             ForEach(run.points) { p in
-                AreaMark(x: .value("Distance", p.km), yStart: .value("Base", floor),
-                         yEnd: .value("Elevation", p.elevation), series: .value("Section", run.id))
-                    .foregroundStyle(style)
+                AreaMark(
+                    x: .value("Distance", p.km), yStart: .value("Base", floor),
+                    yEnd: .value("Elevation", p.elevation), series: .value("Section", run.id)
+                )
+                .foregroundStyle(style)
             }
         }
     }
 
-    private static let plainFill = LinearGradient(colors: [.accentColor.opacity(0.45), .accentColor.opacity(0.05)],
-                                                  startPoint: .top, endPoint: .bottom)
+    private static let plainFill = LinearGradient(
+        colors: [.accentColor.opacity(0.45), .accentColor.opacity(0.05)],
+        startPoint: .top, endPoint: .bottom)
 
     @ChartContentBuilder
     private func plainArea(_ points: [ProfilePoint], floor: Double) -> some ChartContent {
@@ -646,7 +726,8 @@ struct ElevationPanel: View {
     private func speed(at distance: Double) -> Double? {
         guard let estimate = model.estimate else { return nil }
         let half = max(300, (range.upperBound - range.lowerBound) / 50) / 2
-        let from = max(0, distance - half), to = min(track.totalDistance, distance + half)
+        let from = max(0, distance - half)
+        let to = min(track.totalDistance, distance + half)
         let time = estimate.ridingTime(in: from...to)
         return time > 0 ? (to - from) / time : nil
     }
@@ -667,7 +748,10 @@ struct ElevationPanel: View {
         let step = full <= 50 ? 10.0 : 20.0
         let marks = Array(stride(from: 0, through: full, by: step))
         return SpeedLine(
-            points: samples.enumerated().map { ProfilePoint(id: $0.offset, km: xa($0.element.metres), elevation: y($0.element.speed * 3600 / unit.distance)) },
+            points: samples.enumerated().map {
+                ProfilePoint(
+                    id: $0.offset, km: xa($0.element.metres), elevation: y($0.element.speed * 3600 / unit.distance))
+            },
             ticks: marks.map { (y($0), $0 == marks.last ? "\(Int($0)) \(unit.speedName)" : String(Int($0))) })
     }
 
@@ -711,9 +795,11 @@ struct ElevationPanel: View {
     @ChartContentBuilder
     private var darkMarks: some ChartContent {
         ForEach(model.fileSettings.dayNight ? model.darkSpans.filter { $0.range.overlaps(range) } : []) { span in
-            RectangleMark(xStart: .value("From", xa(max(span.range.lowerBound, range.lowerBound))),
-                          xEnd: .value("To", xa(min(span.range.upperBound, range.upperBound))))
-                .foregroundStyle(veil(night: span.isNight))
+            RectangleMark(
+                xStart: .value("From", xa(max(span.range.lowerBound, range.lowerBound))),
+                xEnd: .value("To", xa(min(span.range.upperBound, range.upperBound)))
+            )
+            .foregroundStyle(veil(night: span.isNight))
         }
     }
 
@@ -723,11 +809,13 @@ struct ElevationPanel: View {
         if showWaypoints {
             ForEach(model.shownWaypoints.filter { $0.distance.map(range.contains) ?? false }) { waypoint in
                 let distance = waypoint.distance ?? 0
-                PointMark(x: .value("Distance", xa(distance)),
-                          y: .value("Elevation", track.points[track.pointIndex(at: distance)].elevation ?? 0))
-                    .symbol(.diamond)
-                    .symbolSize(55)
-                    .foregroundStyle(waypoint.kind.color)
+                PointMark(
+                    x: .value("Distance", xa(distance)),
+                    y: .value("Elevation", track.points[track.pointIndex(at: distance)].elevation ?? 0)
+                )
+                .symbol(.diamond)
+                .symbolSize(55)
+                .foregroundStyle(waypoint.kind.color)
             }
         }
     }
@@ -740,20 +828,26 @@ struct ElevationPanel: View {
             RuleMark(x: .value("Distance", xa(waypoint.distance ?? 0)))
                 .foregroundStyle(flagColor(waypoint))
                 // On a time axis a stop has a width; its edges are dotted.
-                .lineStyle(StrokeStyle(lineWidth: (waypoint.stop ?? 0) > 0 ? 2 : 1, dash: axis != .distance && (waypoint.stop ?? 0) > 0 ? [2, 4] : []))
+                .lineStyle(
+                    StrokeStyle(
+                        lineWidth: (waypoint.stop ?? 0) > 0 ? 2 : 1,
+                        dash: axis != .distance && (waypoint.stop ?? 0) > 0 ? [2, 4] : []))
         }
     }
 
     /// The colour of the line of a stop or a cut-off.
     private func flagColor(_ waypoint: Waypoint) -> Color {
-        (waypoint.stop ?? 0) > 0 ? Color.blue : (model.cutoffReserve(for: waypoint)?.state.color ?? Color.secondary).opacity(0.8)
+        (waypoint.stop ?? 0) > 0
+            ? Color.blue : (model.cutoffReserve(for: waypoint)?.state.color ?? Color.secondary).opacity(0.8)
     }
 
     /// The height of a row of labels above the chart.
     private static let labelRow: CGFloat = 22
 
     private var flagged: [Waypoint] {
-        model.shownWaypoints.filter { ($0.cutoff != nil || ($0.stop ?? 0) > 0) && ($0.distance.map(range.contains) ?? false) }
+        model.shownWaypoints.filter {
+            ($0.cutoff != nil || ($0.stop ?? 0) > 0) && ($0.distance.map(range.contains) ?? false)
+        }
     }
 
     private struct PlacedLabel: Identifiable {
@@ -777,15 +871,18 @@ struct ElevationPanel: View {
     private func labelPlaces(proxy: ChartProxy, geometry: GeometryProxy) -> [PlacedLabel] {
         guard let frame = proxy.plotFrame else { return [] }
         let plot = geometry[frame]
-        let font = NSFont.monospacedDigitSystemFont(ofSize: NSFont.preferredFont(forTextStyle: .caption1).pointSize, weight: .semibold)
+        let font = NSFont.monospacedDigitSystemFont(
+            ofSize: NSFont.preferredFont(forTextStyle: .caption1).pointSize, weight: .semibold)
         func measure(_ text: String) -> CGFloat { (text as NSString).size(withAttributes: [.font: font]).width }
         // Stops whose time on the axis is wide enough to hold their length.
         var insides: [Int: CGPoint] = [:]
         if axis != .distance {
             for waypoint in flagged {
                 guard let stop = waypoint.stop, stop > 0, let distance = waypoint.distance,
-                      let from = proxy.position(forX: xa(distance)), let end = proxy.position(forX: xa(distance) + stop / 3600),
-                      let line = proxy.position(forY: track.points[track.pointIndex(at: distance)].elevation ?? 0) else { continue }
+                    let from = proxy.position(forX: xa(distance)),
+                    let end = proxy.position(forX: xa(distance) + stop / 3600),
+                    let line = proxy.position(forY: track.points[track.pointIndex(at: distance)].elevation ?? 0)
+                else { continue }
                 let to = min(end, plot.width)
                 guard to - from >= measure(stopText(waypoint)) + 28 else { continue }
                 // Below the line; above it where the line is too near the bottom of the plot.
@@ -814,7 +911,11 @@ struct ElevationPanel: View {
             lefts[index] = min(lefts[index], limit - items[index].width)
             limit = lefts[index] - 4
         }
-        var placed = items.indices.map { PlacedLabel(waypoint: items[$0].waypoint, center: lefts[$0] + items[$0].width / 2, inside: insides[items[$0].waypoint.id]) }
+        var placed = items.indices.map {
+            PlacedLabel(
+                waypoint: items[$0].waypoint, center: lefts[$0] + items[$0].width / 2,
+                inside: insides[items[$0].waypoint.id])
+        }
         guard showWaypoints else { return placed }
 
         // The other waypoints show their symbol a little above their place on the profile, on a
@@ -826,8 +927,9 @@ struct ElevationPanel: View {
         let stretch = plot.height > 0 && model.profileLabelLift ? (plot.height + Self.labelRow) / plot.height : 1
         for waypoint in model.shownWaypoints where waypoint.cutoff == nil && (waypoint.stop ?? 0) <= 0 {
             guard let distance = waypoint.distance, range.contains(distance),
-                  let x = proxy.position(forX: xa(distance)),
-                  let y = proxy.position(forY: track.points[track.pointIndex(at: distance)].elevation ?? 0) else { continue }
+                let x = proxy.position(forX: xa(distance)),
+                let y = proxy.position(forY: track.points[track.pointIndex(at: distance)].elevation ?? 0)
+            else { continue }
             let center = min(plot.maxX - half, max(plot.minX + half, plot.minX + x))
             // Near the top of the profile the line is shorter: the symbol stays within the row above the plot.
             let middle = max(half - Self.labelRow, y - 2 * half - 8)
@@ -837,7 +939,8 @@ struct ElevationPanel: View {
             placed.append(PlacedLabel(waypoint: waypoint, center: center, iconOnly: true, y: middle))
             // A symbol that reaches above the plot is where the labels are: those in its way move up.
             if max(half - Self.labelRow, y * stretch - 2 * half - 8) - half < 0 {
-                for index in items.indices where lefts[index] - 2 < center + half && lefts[index] + items[index].width + 2 > center - half {
+                for index in items.indices
+                where lefts[index] - 2 < center + half && lefts[index] + items[index].width + 2 > center - half {
                     placed[index].lifted = true
                 }
             }
@@ -918,7 +1021,8 @@ struct ElevationPanel: View {
     @ChartContentBuilder
     private func pauseMarks(upTo limit: Double) -> some ChartContent {
         if axis != .distance {
-            ForEach(model.shownWaypoints.filter { ($0.stop ?? 0) > 0 && ($0.distance.map(range.contains) ?? false) }) { waypoint in
+            ForEach(model.shownWaypoints.filter { ($0.stop ?? 0) > 0 && ($0.distance.map(range.contains) ?? false) }) {
+                waypoint in
                 let distance = waypoint.distance ?? 0
                 let from = xa(distance)
                 let to = min(limit, from + (waypoint.stop ?? 0) / 3600)
@@ -926,8 +1030,10 @@ struct ElevationPanel: View {
                 RectangleMark(xStart: .value("From", from), xEnd: .value("To", to))
                     .foregroundStyle(BackgroundStyle())
                 ForEach(darkness(during: waypoint, from: from, to: to)) { span in
-                    RectangleMark(xStart: .value("From", span.range.lowerBound), xEnd: .value("To", span.range.upperBound))
-                        .foregroundStyle(veil(night: span.isNight))
+                    RectangleMark(
+                        xStart: .value("From", span.range.lowerBound), xEnd: .value("To", span.range.upperBound)
+                    )
+                    .foregroundStyle(veil(night: span.isNight))
                 }
                 RuleMark(xStart: .value("From", from), xEnd: .value("To", to), y: .value("Elevation", elevation))
                     .foregroundStyle(Color.blue)
@@ -954,7 +1060,8 @@ struct ElevationPanel: View {
         while hour < to {
             let end = min(to, hour + step)
             let time = start.addingTimeInterval((hour + end) / 2 * 3600)
-            let height = Sun.elevation(at: time, latitude: waypoint.coordinate.latitude, longitude: waypoint.coordinate.longitude)
+            let height = Sun.elevation(
+                at: time, latitude: waypoint.coordinate.latitude, longitude: waypoint.coordinate.longitude)
             if height < -0.833 {
                 let isNight = height < -6
                 if let last = spans.last, last.isNight == isNight, abs(last.range.upperBound - hour) < 1e-9 {
@@ -972,10 +1079,14 @@ struct ElevationPanel: View {
     @ChartContentBuilder
     private var markers: some ChartContent {
         if let selection = model.dragSelection {
-            RectangleMark(xStart: .value("From", xa(selection.lowerBound)), xEnd: .value("To", xa(selection.upperBound)))
-                .foregroundStyle(Color.accentColor.opacity(0.25))
+            RectangleMark(
+                xStart: .value("From", xa(selection.lowerBound)), xEnd: .value("To", xa(selection.upperBound))
+            )
+            .foregroundStyle(Color.accentColor.opacity(0.25))
         }
-        if let index = model.hoverIndex, track.points.indices.contains(index), range.contains(track.points[index].distance) {
+        if let index = model.hoverIndex, track.points.indices.contains(index),
+            range.contains(track.points[index].distance)
+        {
             RuleMark(x: .value("Distance", xa(track.points[index].distance)))
                 .foregroundStyle(.secondary)
                 .lineStyle(StrokeStyle(lineWidth: 1))
@@ -986,6 +1097,8 @@ struct ElevationPanel: View {
     private func metres(atX x: CGFloat, proxy: ChartProxy, geometry: GeometryProxy) -> Double? {
         guard let frame = proxy.plotFrame else { return nil }
         guard let value: Double = proxy.value(atX: x - geometry[frame].origin.x) else { return nil }
-        return min(range.upperBound, max(range.lowerBound, axis == .distance ? value * Units.current.distance : metres(atHours: value)))
+        return min(
+            range.upperBound,
+            max(range.lowerBound, axis == .distance ? value * Units.current.distance : metres(atHours: value)))
     }
 }

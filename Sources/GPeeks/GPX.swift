@@ -149,7 +149,8 @@ struct GPXTrack {
     /// Index of the track point nearest to a distance along the track.
     func pointIndex(at distance: Double) -> Int {
         guard points.count > 1 else { return 0 }
-        var lo = 0, hi = points.count - 1
+        var lo = 0
+        var hi = points.count - 1
         while lo < hi {
             let mid = (lo + hi) / 2
             if points[mid].distance < distance { lo = mid + 1 } else { hi = mid }
@@ -161,21 +162,25 @@ struct GPXTrack {
     /// The position at a distance along the track, interpolated between track points.
     func coordinate(at distance: Double) -> CLLocationCoordinate2D {
         guard let first = points.first else { return CLLocationCoordinate2D() }
-        var lo = 0, hi = points.count - 1
+        var lo = 0
+        var hi = points.count - 1
         while lo < hi {
             let mid = (lo + hi) / 2
             if points[mid].distance < distance { lo = mid + 1 } else { hi = mid }
         }
         guard lo > 0 else { return first.coordinate }
-        let a = points[lo - 1], b = points[lo]
+        let a = points[lo - 1]
+        let b = points[lo]
         guard b.distance > a.distance else { return b.coordinate }
         let t = min(1, max(0, (distance - a.distance) / (b.distance - a.distance)))
-        return CLLocationCoordinate2D(latitude: a.coordinate.latitude + (b.coordinate.latitude - a.coordinate.latitude) * t,
-                                      longitude: a.coordinate.longitude + (b.coordinate.longitude - a.coordinate.longitude) * t)
+        return CLLocationCoordinate2D(
+            latitude: a.coordinate.latitude + (b.coordinate.latitude - a.coordinate.latitude) * t,
+            longitude: a.coordinate.longitude + (b.coordinate.longitude - a.coordinate.longitude) * t)
     }
 
     func coordinates(in range: ClosedRange<Double>) -> [CLLocationCoordinate2D] {
-        let a = pointIndex(at: range.lowerBound), b = pointIndex(at: range.upperBound)
+        let a = pointIndex(at: range.lowerBound)
+        let b = pointIndex(at: range.upperBound)
         return points[a...max(a, b)].map(\.coordinate)
     }
 
@@ -195,11 +200,13 @@ struct GPXTrack {
     }
 
     func stats(in range: ClosedRange<Double>) -> SectionStats {
-        let a = pointIndex(at: range.lowerBound), b = pointIndex(at: range.upperBound)
+        let a = pointIndex(at: range.lowerBound)
+        let b = pointIndex(at: range.upperBound)
         let elevations = points[a...max(a, b)].compactMap(\.elevation)
         let (up, down) = GPXLoader.climb(elevations)
-        return SectionStats(distance: range.upperBound - range.lowerBound, ascent: up, descent: down,
-                            minElevation: elevations.min(), maxElevation: elevations.max())
+        return SectionStats(
+            distance: range.upperBound - range.lowerBound, ascent: up, descent: down,
+            minElevation: elevations.min(), maxElevation: elevations.max())
     }
 }
 
@@ -264,14 +271,18 @@ enum GPXLoader {
     /// heights were found elsewhere (ElevationLoader).
     static func track(_ track: GPXTrack, withElevations heights: [Double]) -> GPXTrack {
         guard heights.count == track.points.count else { return track }
-        let points = zip(track.points, heights).map { TrackPoint(coordinate: $0.coordinate, elevation: $1, distance: $0.distance) }
+        let points = zip(track.points, heights).map {
+            TrackPoint(coordinate: $0.coordinate, elevation: $1, distance: $0.distance)
+        }
         let stretches = gradeSegments(points, from: 0, to: track.totalDistance, count: track.stretchCount)
         let (ascent, descent) = climb(heights)
         return GPXTrack(
             name: track.name, segments: track.segments, points: points, totalDistance: track.totalDistance,
             ascent: ascent, descent: descent, minElevation: heights.min(), maxElevation: heights.max(),
             stretches: stretches,
-            runs: runs(points, segmentLengths: track.segments.map(\.count), grades: stretches, totalDistance: track.totalDistance),
+            runs: runs(
+                points, segmentLengths: track.segments.map(\.count), grades: stretches,
+                totalDistance: track.totalDistance),
             waypoints: track.waypoints, settings: track.settings)
     }
 
@@ -311,7 +322,8 @@ enum GPXLoader {
     /// Finds each waypoint's place along the track.
     fileprivate static func waypoints(_ raw: [ParserDelegate.RawWaypoint], along points: [TrackPoint]) -> [Waypoint] {
         let located = raw.map { ($0, distance(of: $0.coordinate, along: points)) }
-        return located
+        return
+            located
             .sorted { ($0.1 ?? .infinity) < ($1.1 ?? .infinity) }
             .enumerated()
             .map { index, entry in
@@ -321,23 +333,27 @@ enum GPXLoader {
                     name = String(name.dropLast(label.count))
                 }
                 let note = entry.0.note?.trimmingCharacters(in: .whitespacesAndNewlines)
-                return Waypoint(id: index + 1, name: name.isEmpty ? String(format: L("Waypoint %d"), index + 1) : name,
-                                kind: entry.0.own?["kind"].flatMap(WaypointKind.init(rawValue:))
-                                    ?? WaypointMapping.kind(hints: entry.0.hints, name: name),
-                                symbol: entry.0.own?["sym"] ?? entry.0.symbol,
-                                coordinate: entry.0.coordinate, distance: entry.1,
-                                cutoff: entry.0.own?["cutoff"].flatMap(GPXWriter.date(from:)) ?? entry.0.comment.flatMap(GPXWriter.cutoff(fromComment:)),
-                                stop: entry.0.own?["stop"].flatMap(Double.init).map { $0 * 60 } ?? entry.0.comment.flatMap(GPXWriter.stop(fromComment:)),
-                                elevation: entry.0.elevation, note: note?.isEmpty == false ? note : nil,
-                                source: entry.0.index, hidden: entry.0.own?["hidden"] == "true",
-                                stageEnd: entry.0.own?["stage"].flatMap { $0 == "true" ? true : $0 == "false" ? false : nil },
-                                fileTypes: entry.0.hints)
+                return Waypoint(
+                    id: index + 1, name: name.isEmpty ? String(format: L("Waypoint %d"), index + 1) : name,
+                    kind: entry.0.own?["kind"].flatMap(WaypointKind.init(rawValue:))
+                        ?? WaypointMapping.kind(hints: entry.0.hints, name: name),
+                    symbol: entry.0.own?["sym"] ?? entry.0.symbol,
+                    coordinate: entry.0.coordinate, distance: entry.1,
+                    cutoff: entry.0.own?["cutoff"].flatMap(GPXWriter.date(from:))
+                        ?? entry.0.comment.flatMap(GPXWriter.cutoff(fromComment:)),
+                    stop: entry.0.own?["stop"].flatMap(Double.init).map { $0 * 60 }
+                        ?? entry.0.comment.flatMap(GPXWriter.stop(fromComment:)),
+                    elevation: entry.0.elevation, note: note?.isEmpty == false ? note : nil,
+                    source: entry.0.index, hidden: entry.0.own?["hidden"] == "true",
+                    stageEnd: entry.0.own?["stage"].flatMap { $0 == "true" ? true : $0 == "false" ? false : nil },
+                    fileTypes: entry.0.hints)
             }
     }
 
     private static func haversine(_ a: CLLocationCoordinate2D, _ b: CLLocationCoordinate2D) -> Double {
         let r = 6_371_000.0
-        let lat1 = a.latitude * .pi / 180, lat2 = b.latitude * .pi / 180
+        let lat1 = a.latitude * .pi / 180
+        let lat2 = b.latitude * .pi / 180
         let dLat = lat2 - lat1
         let dLon = (b.longitude - a.longitude) * .pi / 180
         let h = sin(dLat / 2) * sin(dLat / 2) + cos(lat1) * cos(lat2) * sin(dLon / 2) * sin(dLon / 2)
@@ -354,7 +370,8 @@ enum GPXLoader {
         var index = 0
         func elevation(at distance: Double) -> Double {
             while index < profile.count - 2, profile[index + 1].distance < distance { index += 1 }
-            let a = profile[index], b = profile[index + 1]
+            let a = profile[index]
+            let b = profile[index + 1]
             guard b.distance > a.distance else { return a.elevation }
             let t = min(1, max(0, (distance - a.distance) / (b.distance - a.distance)))
             return a.elevation + (b.elevation - a.elevation) * t
@@ -366,8 +383,10 @@ enum GPXLoader {
         for i in 0..<count {
             let end = from + Double(i + 1) * step
             let next = elevation(at: end)
-            segments.append(GradeSegment(id: i, startKm: (from + Double(i) * step) / 1000, endKm: end / 1000,
-                                         startElevation: previous, endElevation: next))
+            segments.append(
+                GradeSegment(
+                    id: i, startKm: (from + Double(i) * step) / 1000, endKm: end / 1000,
+                    startElevation: previous, endElevation: next))
             previous = next
         }
         return segments
@@ -375,8 +394,10 @@ enum GPXLoader {
 
     /// Joins neighbouring points into runs of one gradient band. A run starts with the last
     /// point of the run before it, so the coloured line has no gaps.
-    private static func runs(_ points: [TrackPoint], segmentLengths: [Int], grades: [GradeSegment],
-                             totalDistance: Double) -> [TrackRun] {
+    private static func runs(
+        _ points: [TrackPoint], segmentLengths: [Int], grades: [GradeSegment],
+        totalDistance: Double
+    ) -> [TrackRun] {
         guard !grades.isEmpty, totalDistance > 0 else { return [] }
         let step = totalDistance / Double(grades.count)
         var result: [TrackRun] = []
@@ -384,15 +405,18 @@ enum GPXLoader {
         for length in segmentLengths {
             defer { offset += length }
             guard length >= 2 else { continue }
-            var band: Int?                   // nil: no run started yet
+            var band: Int?  // nil: no run started yet
             var coordinates: [CLLocationCoordinate2D] = []
             for i in offset + 1..<offset + length {
-                let a = points[i - 1], b = points[i]
+                let a = points[i - 1]
+                let b = points[i]
                 let middle = (a.distance + b.distance) / 2
                 let grade = grades[min(grades.count - 1, Int(middle / step))].grade
                 let next = GradePalette.bandIndex(forGrade: grade)
                 if band != next {
-                    if let band, coordinates.count >= 2 { result.append(TrackRun(band: band, coordinates: coordinates)) }
+                    if let band, coordinates.count >= 2 {
+                        result.append(TrackRun(band: band, coordinates: coordinates))
+                    }
                     band = next
                     coordinates = [a.coordinate]
                 }
@@ -411,8 +435,10 @@ enum GPXLoader {
     /// climb when it is at least 500 m long and reaches the given height gain (metres) and
     /// average gradient (per cent). With descents set, the same search runs on the profile
     /// turned upside down and returns the descents.
-    static func detectClimbs(_ stretches: [GradeSegment], minGain: Double, minGrade: Double,
-                             descents: Bool = false) -> [Climb] {
+    static func detectClimbs(
+        _ stretches: [GradeSegment], minGain: Double, minGrade: Double,
+        descents: Bool = false
+    ) -> [Climb] {
         guard let first = stretches.first, let last = stretches.last else { return [] }
         let step = (first.endKm - first.startKm) * 1000
         let origin = first.startKm * 1000
@@ -427,7 +453,10 @@ enum GPXLoader {
                 if e[j] > e[peak] {
                     peak = j
                 } else if peak == start {
-                    if e[j] <= e[start] { start = j; peak = j }     // still going down: move the low point along
+                    if e[j] <= e[start] {
+                        start = j
+                        peak = j
+                    }  // still going down: move the low point along
                 } else if e[peak] - e[j] > max(10, min(50, (e[peak] - e[start]) * 0.2)) {
                     break
                 }
@@ -445,7 +474,10 @@ enum GPXLoader {
             var best = -Double.infinity
             for s in stride(from: peak - 1, through: start, by: -1) {
                 let excess = e[peak] - e[s] - floor * Double(peak - s)
-                if excess > best { best = excess; low = s }
+                if excess > best {
+                    best = excess
+                    low = s
+                }
             }
             // What was cut off may hold climbs of its own.
             ranges.append(contentsOf: steepParts(e, from: start, to: low, floor: floor))
@@ -463,10 +495,12 @@ enum GPXLoader {
                 let end = min(peak, k + 2)
                 steepest = max(steepest, (e[end] - e[k]) / (Double(end - k) * step) * 100)
             }
-            climbs.append(Climb(id: climbs.count + 1,
-                                startDistance: origin + Double(low) * step, endDistance: origin + Double(peak) * step,
-                                startElevation: e[low] * sign, endElevation: e[peak] * sign,
-                                maxGrade: steepest * sign))
+            climbs.append(
+                Climb(
+                    id: climbs.count + 1,
+                    startDistance: origin + Double(low) * step, endDistance: origin + Double(peak) * step,
+                    startElevation: e[low] * sign, endElevation: e[peak] * sign,
+                    maxGrade: steepest * sign))
         }
         return climbs
     }
@@ -476,12 +510,22 @@ enum GPXLoader {
     /// for what lies before and after it.
     private static func steepParts(_ e: [Double], from: Int, to: Int, floor: Double) -> [(low: Int, peak: Int)] {
         guard to - from >= 2 else { return [] }
-        var best = 0.0, bestLow = from, bestPeak = from
-        var sum = 0.0, low = from
+        var best = 0.0
+        var bestLow = from
+        var bestPeak = from
+        var sum = 0.0
+        var low = from
         for k in from..<to {
-            if sum <= 0 { sum = 0; low = k }
+            if sum <= 0 {
+                sum = 0
+                low = k
+            }
             sum += e[k + 1] - e[k] - floor
-            if sum > best { best = sum; bestLow = low; bestPeak = k + 1 }
+            if sum > best {
+                best = sum
+                bestLow = low
+                bestPeak = k + 1
+            }
         }
         guard bestPeak > bestLow else { return [] }
         return steepParts(e, from: from, to: bestLow, floor: floor) + [(bestLow, bestPeak)]
@@ -492,7 +536,8 @@ enum GPXLoader {
     /// GPS noise on flat ground does not add up to hundreds of metres.
     static func climb(_ elevations: [Double], threshold: Double = 3) -> (Double, Double) {
         guard var reference = elevations.first else { return (0, 0) }
-        var up = 0.0, down = 0.0
+        var up = 0.0
+        var down = 0.0
         for e in elevations {
             let delta = e - reference
             if delta >= threshold {
@@ -541,8 +586,10 @@ private final class ParserDelegate: NSObject, XMLParserDelegate {
     private var text = ""
     private var current: RawPoint?
 
-    func parser(_ parser: XMLParser, didStartElement element: String, namespaceURI: String?,
-                qualifiedName: String?, attributes: [String: String] = [:]) {
+    func parser(
+        _ parser: XMLParser, didStartElement element: String, namespaceURI: String?,
+        qualifiedName: String?, attributes: [String: String] = [:]
+    ) {
         path.append(element)
         text = ""
         switch element {
@@ -554,17 +601,22 @@ private final class ParserDelegate: NSObject, XMLParserDelegate {
             }
         case "wpt":
             if let lat = attributes["lat"].flatMap(Double.init), let lon = attributes["lon"].flatMap(Double.init) {
-                waypoint = RawWaypoint(coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lon),
-                                       index: waypointCount)
+                waypoint = RawWaypoint(
+                    coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lon),
+                    index: waypointCount)
             }
             waypointCount += 1
         default:
             if waypoint != nil, element.hasSuffix(":waypoint"), attributes.values.contains(GPXWriter.namespace) {
                 waypoint?.own = attributes
-            } else if path.contains("metadata"), element.hasSuffix(":settings"), attributes.values.contains(GPXWriter.namespace) {
+            } else if path.contains("metadata"), element.hasSuffix(":settings"),
+                attributes.values.contains(GPXWriter.namespace)
+            {
                 settings = attributes
-            } else if path.contains("metadata"), element.hasSuffix(":hidden"), attributes.values.contains(GPXWriter.namespace),
-                      let lat = attributes["lat"].flatMap(Double.init), let lon = attributes["lon"].flatMap(Double.init) {
+            } else if path.contains("metadata"), element.hasSuffix(":hidden"),
+                attributes.values.contains(GPXWriter.namespace),
+                let lat = attributes["lat"].flatMap(Double.init), let lon = attributes["lon"].flatMap(Double.init)
+            {
                 // A hidden waypoint, see GPXWriter.hiddenElement(for:).
                 var hidden = RawWaypoint(coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lon), index: nil)
                 hidden.name = attributes["name"] ?? ""
@@ -580,8 +632,10 @@ private final class ParserDelegate: NSObject, XMLParserDelegate {
         text += string
     }
 
-    func parser(_ parser: XMLParser, didEndElement element: String, namespaceURI: String?,
-                qualifiedName: String?) {
+    func parser(
+        _ parser: XMLParser, didEndElement element: String, namespaceURI: String?,
+        qualifiedName: String?
+    ) {
         defer { path.removeLast() }
         let parent = path.dropLast().last
         switch element {

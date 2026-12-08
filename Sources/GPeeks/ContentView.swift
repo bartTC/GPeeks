@@ -38,41 +38,44 @@ struct ContentView: View {
             if let track = model.track {
                 HStack(spacing: 0) {
                     GeometryReader { space in
-                    // Never so high that nothing is left of the map.
-                    let most = max(160, space.size.height - 140)
-                    VStack(spacing: 0) {
-                        mapView(track)
-                            .overlay { markerCallout }
-                            .overlay(alignment: .topTrailing) {
-                                VStack(alignment: .trailing, spacing: 0) {
-                                    legends(track)
-                                    attribution
-                                }
-                            }
-                            .overlay(alignment: .topLeading) { displayPanel(track) }
-                        if showProfilePanel {
-                        // The edge between map and panel is dragged to make the panel higher or lower;
-                        // a double click gives it its first height again.
-                        Divider()
-                            .overlay {
-                                EdgeHandle(height: min(profileHeight, most)) { height in
-                                    // Dragged down to the bottom, the panel goes; the menu and the
-                                    // toolbar bring it back at the height it had.
-                                    if let height, height < 80 {
-                                        showProfilePanel = false
-                                    } else {
-                                        profileHeight = height.map { min(most, max(160, $0)) } ?? Self.defaultProfileHeight
+                        // Never so high that nothing is left of the map.
+                        let most = max(160, space.size.height - 140)
+                        VStack(spacing: 0) {
+                            mapView(track)
+                                .overlay { markerCallout }
+                                .overlay(alignment: .topTrailing) {
+                                    VStack(alignment: .trailing, spacing: 0) {
+                                        legends(track)
+                                        attribution
                                     }
                                 }
-                                .frame(height: 9)
+                                .overlay(alignment: .topLeading) { displayPanel(track) }
+                            if showProfilePanel {
+                                // The edge between map and panel is dragged to make the panel higher or lower;
+                                // a double click gives it its first height again.
+                                Divider()
+                                    .overlay {
+                                        EdgeHandle(height: min(profileHeight, most)) { height in
+                                            // Dragged down to the bottom, the panel goes; the menu and the
+                                            // toolbar bring it back at the height it had.
+                                            if let height, height < 80 {
+                                                showProfilePanel = false
+                                            } else {
+                                                profileHeight =
+                                                    height.map { min(most, max(160, $0)) } ?? Self.defaultProfileHeight
+                                            }
+                                        }
+                                        .frame(height: 9)
+                                    }
+                                    .zIndex(1)
+                                ElevationPanel(
+                                    track: track, colorByGrade: colorMode(track) == 1, showClimbs: showClimbPins,
+                                    showDescents: showDescentPins,
+                                    showWaypoints: showWaypoints
+                                )
+                                .frame(height: min(most, max(160, profileHeight)))
                             }
-                            .zIndex(1)
-                        ElevationPanel(track: track, colorByGrade: colorMode(track) == 1, showClimbs: showClimbPins,
-                                       showDescents: showDescentPins,
-                                       showWaypoints: showWaypoints)
-                            .frame(height: min(most, max(160, profileHeight)))
                         }
-                    }
                     }
                     if showClimbList {
                         Divider()
@@ -138,12 +141,17 @@ struct ContentView: View {
             ToolbarItem(id: "colors") {
                 // What the colours of the track and of the profile show. Its first choice
                 // says what the switch is about; "Off" alone did not.
-                Picker("Colors", selection: Binding(get: { colorMode(hasElevation: model.track?.hasElevation ?? false) }, set: { mode in
-                    colorByGrade = mode == 1
-                    showSurface = mode == 2
-                    // Grade with neither climbs nor descents coloured would show nothing.
-                    if mode == 1, !colorClimbs, !colorDescents { colorClimbs = true }
-                })) {
+                Picker(
+                    "Colors",
+                    selection: Binding(
+                        get: { colorMode(hasElevation: model.track?.hasElevation ?? false) },
+                        set: { mode in
+                            colorByGrade = mode == 1
+                            showSurface = mode == 2
+                            // Grade with neither climbs nor descents coloured would show nothing.
+                            if mode == 1, !colorClimbs, !colorDescents { colorClimbs = true }
+                        })
+                ) {
                     Text("No Colors").tag(0)
                     if model.track?.hasElevation ?? true { Text("Grade").tag(1) }
                     Text("Surface").tag(2)
@@ -233,10 +241,13 @@ struct ContentView: View {
             }
             .customizationBehavior(.disabled)
         }
-        .alert("Error", isPresented: Binding(
-            get: { model.errorMessage != nil },
-            set: { if !$0 { model.errorMessage = nil } }
-        )) {
+        .alert(
+            "Error",
+            isPresented: Binding(
+                get: { model.errorMessage != nil },
+                set: { if !$0 { model.errorMessage = nil } }
+            )
+        ) {
             Button("OK", role: .cancel) {}
         } message: {
             Text(model.errorMessage ?? "")
@@ -250,22 +261,29 @@ struct ContentView: View {
             }
             .help("Share the GPX file")
         } else {
-            Button {} label: { Label("Share", systemImage: "square.and.arrow.up") }
-                .disabled(true)
+            Button {
+            } label: {
+                Label("Share", systemImage: "square.and.arrow.up")
+            }
+            .disabled(true)
         }
     }
 
     /// The callout of the waypoint whose marker the mouse is on: above the marker, or below
     /// it where there is no room above, and within the map.
     @ViewBuilder private var markerCallout: some View {
-        if model.hoveredWaypointPlace == .map, let waypoint = model.waypoints.first(where: { $0.id == model.hoveredWaypoint }) {
+        if model.hoveredWaypointPlace == .map,
+            let waypoint = model.waypoints.first(where: { $0.id == model.hoveredWaypoint })
+        {
             GeometryReader { space in
                 let marker = model.hoveredMarkerFrame
                 let above = marker.minY > 120
                 WaypointCallout(model: model, waypoint: waypoint)
                     .fixedSize()
                     .frame(width: 0, height: 0, alignment: above ? .bottom : .top)
-                    .position(x: min(max(140, space.size.width - 140), max(140, marker.midX)), y: above ? marker.minY - 6 : marker.maxY + 6)
+                    .position(
+                        x: min(max(140, space.size.width - 140), max(140, marker.midX)),
+                        y: above ? marker.minY - 6 : marker.maxY + 6)
             }
             .allowsHitTesting(false)
         }
@@ -273,7 +291,9 @@ struct ContentView: View {
 
     private func mapView(_ track: GPXTrack) -> TrackMapView {
         let selectClimb: (String) -> Void = { key in
-            if let climb = (model.climbs + model.descents).first(where: { $0.key == key }) { model.clicked(climb: climb) }
+            if let climb = (model.climbs + model.descents).first(where: { $0.key == key }) {
+                model.clicked(climb: climb)
+            }
         }
         let zoomClimb: (String) -> Void = { key in
             if let climb = (model.climbs + model.descents).first(where: { $0.key == key }) { model.zoom(to: climb) }
@@ -291,33 +311,42 @@ struct ContentView: View {
         // Read here, so that the map is made again the moment the supply's panel changes one:
         // the model reads the same values from the defaults.
         _ = (supplyKinds, supplyReach, supplyOpenOnly)
-        return TrackMapView(track: track, loadCount: model.loadCount, fitCount: model.fitCount, kind: mapKind, units: model.units, timeZone: model.timeZone,
-                            colorByGrade: colorMode(track) == 1,
-                            gradeSpans: colorMode(track) == 1 && (colorClimbs || colorDescents) ? model.gradeSpans(detail: !climbAverage, descentDetail: !descentAverage, climbs: colorClimbs, descents: colorDescents) : [],
-                            surfaceSpans: showSurface ? model.surfaceSpans : [],
-                            climbs: (showClimbPins ? model.climbs : []) + (showDescentPins ? model.descents : []),
-                            waypoints: showWaypoints ? model.shownWaypoints : [],
-                            waypointVersion: model.waypointVersion,
-                            activeWaypoint: model.activeWaypoint,
-                            hoveredWaypoint: model.hoveredWaypoint,
-                            showKmMarkers: showKmMarkers, zoom: model.zoom, hoverIndex: model.hoverIndex,
-                            lineWidth: lineWidth, darkMode: colorScheme == .dark, highlight: model.hoveredClimbRange,
-                            onHoverClimb: { key in
-                                if let key { model.hover(climb: key, inside: true) } else if model.hoveredClimb != nil { model.hoveredClimb = nil }
-                            },
-                            onHoverWaypoint: { id, frame in
-                                model.hover(waypoint: id, from: .map, inside: frame != nil, frame: frame ?? .zero)
-                            },
-                            onSelectClimb: selectClimb, onZoomClimb: zoomClimb, onZoomWaypoint: zoomWaypoint,
-                            onSelectWaypoint: selectWaypoint, onAddWaypoint: addWaypoint,
-                            onMoveWaypoint: moveWaypoint,
-                            onEditWaypoint: { model.edit(waypoint: $0) },
-                            onHideWaypoint: { id in model.setHidden(true) { $0.id == id } },
-                            onDeleteWaypoint: { id in model.deleteWaypoint(id) },
-                            // The panel's 282 points, its padding and the gap to the window's edge.
-                            panelInset: mapPanelTab.isEmpty ? 0 : 282 + 20 + 10,
-                            supply: showSupply ? model.shownSupply : [],
-                            onAdoptSupply: { model.adoptSupply($0) })
+        return TrackMapView(
+            track: track, loadCount: model.loadCount, fitCount: model.fitCount, kind: mapKind, units: model.units,
+            timeZone: model.timeZone,
+            colorByGrade: colorMode(track) == 1,
+            gradeSpans: colorMode(track) == 1 && (colorClimbs || colorDescents)
+                ? model.gradeSpans(
+                    detail: !climbAverage, descentDetail: !descentAverage, climbs: colorClimbs, descents: colorDescents)
+                : [],
+            surfaceSpans: showSurface ? model.surfaceSpans : [],
+            climbs: (showClimbPins ? model.climbs : []) + (showDescentPins ? model.descents : []),
+            waypoints: showWaypoints ? model.shownWaypoints : [],
+            waypointVersion: model.waypointVersion,
+            activeWaypoint: model.activeWaypoint,
+            hoveredWaypoint: model.hoveredWaypoint,
+            showKmMarkers: showKmMarkers, zoom: model.zoom, hoverIndex: model.hoverIndex,
+            lineWidth: lineWidth, darkMode: colorScheme == .dark, highlight: model.hoveredClimbRange,
+            onHoverClimb: { key in
+                if let key {
+                    model.hover(climb: key, inside: true)
+                } else if model.hoveredClimb != nil {
+                    model.hoveredClimb = nil
+                }
+            },
+            onHoverWaypoint: { id, frame in
+                model.hover(waypoint: id, from: .map, inside: frame != nil, frame: frame ?? .zero)
+            },
+            onSelectClimb: selectClimb, onZoomClimb: zoomClimb, onZoomWaypoint: zoomWaypoint,
+            onSelectWaypoint: selectWaypoint, onAddWaypoint: addWaypoint,
+            onMoveWaypoint: moveWaypoint,
+            onEditWaypoint: { model.edit(waypoint: $0) },
+            onHideWaypoint: { id in model.setHidden(true) { $0.id == id } },
+            onDeleteWaypoint: { id in model.deleteWaypoint(id) },
+            // The panel's 282 points, its padding and the gap to the window's edge.
+            panelInset: mapPanelTab.isEmpty ? 0 : 282 + 20 + 10,
+            supply: showSupply ? model.shownSupply : [],
+            onAdoptSupply: { model.adoptSupply($0) })
     }
 
     /// Floats over the map, below the scale: tabs for what is drawn on the map and in the
@@ -332,7 +361,9 @@ struct ContentView: View {
             }
             if mapPanelTab == "speed", track.hasElevation {
                 RidePanel().frame(width: 282)
-            } else if mapPanelTab == "display" || mapPanelTab == "grade" || (mapPanelTab == "speed" && !track.hasElevation) {
+            } else if mapPanelTab == "display" || mapPanelTab == "grade"
+                || (mapPanelTab == "speed" && !track.hasElevation)
+            {
                 displayOptions(track).frame(width: 282)
             }
         }
@@ -352,8 +383,10 @@ struct ContentView: View {
             Label(title, systemImage: systemImage)
                 .padding(.horizontal, 8)
                 .padding(.vertical, 3)
-                .background(mapPanelTab == id ? Color.accentColor.opacity(0.3) : Color.primary.opacity(0.08),
-                            in: RoundedRectangle(cornerRadius: 5))
+                .background(
+                    mapPanelTab == id ? Color.accentColor.opacity(0.3) : Color.primary.opacity(0.08),
+                    in: RoundedRectangle(cornerRadius: 5)
+                )
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -425,7 +458,8 @@ struct ContentView: View {
     @ViewBuilder
     private func legends(_ track: GPXTrack) -> some View {
         let grade = colorMode(track) == 1 && (colorClimbs || colorDescents)
-        let shares = showSurface && model.surfaceState == .idle ? model.surfaceShares(in: model.zoom ?? track.fullRange) : []
+        let shares =
+            showSurface && model.surfaceState == .idle ? model.surfaceShares(in: model.zoom ?? track.fullRange) : []
         // Until the surface is there, its place is taken by what is going on with the map data:
         // the question for the download, the progress, a failure.
         let fetching = showSurface && model.surfaceState != .idle
@@ -447,7 +481,8 @@ struct ContentView: View {
                                 RoundedRectangle(cornerRadius: 2).fill(entry.kind.color).frame(width: 14, height: 8)
                                 Text(entry.kind.title)
                                 Spacer(minLength: 12)
-                                Text((entry.share * 100).formatted(.number.precision(.fractionLength(0))) + " %").monospacedDigit()
+                                Text((entry.share * 100).formatted(.number.precision(.fractionLength(0))) + " %")
+                                    .monospacedDigit()
                             }
                         }
                         Text("© OpenStreetMap").font(.caption2)
@@ -506,9 +541,12 @@ struct MapDataStatus: View {
         switch model.mapDataState {
         case .needsData(let names, let bytes):
             VStack(alignment: .leading, spacing: 4) {
-                Text(String(format: L("Map data needed: %@"), names)
-                     + (bytes > 0 ? " (" + ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file) + ")" : ""))
-                    .fixedSize(horizontal: false, vertical: true)
+                Text(
+                    String(format: L("Map data needed: %@"), names)
+                        + (bytes > 0
+                            ? " (" + ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file) + ")" : "")
+                )
+                .fixedSize(horizontal: false, vertical: true)
                 Button("Download") { model.fetchMapData() }.controlSize(.small)
             }
             .font(.caption)
@@ -564,7 +602,8 @@ private struct EdgeHandle: NSViewRepresentable {
         override func updateTrackingAreas() {
             super.updateTrackingAreas()
             if let area { removeTrackingArea(area) }
-            let area = NSTrackingArea(rect: bounds, options: [.cursorUpdate, .mouseEnteredAndExited, .activeInKeyWindow], owner: self)
+            let area = NSTrackingArea(
+                rect: bounds, options: [.cursorUpdate, .mouseEnteredAndExited, .activeInKeyWindow], owner: self)
             addTrackingArea(area)
             self.area = area
         }

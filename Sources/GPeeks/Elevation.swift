@@ -25,7 +25,9 @@ enum ElevationLoader {
     }
 
     /// The height at each of the places, in metres. progress runs from 0 to 1.
-    static func load(_ places: [CLLocationCoordinate2D], distances: [Double], progress: @escaping @Sendable (Double) -> Void) async throws -> [Double] {
+    static func load(
+        _ places: [CLLocationCoordinate2D], distances: [Double], progress: @escaping @Sendable (Double) -> Void
+    ) async throws -> [Double] {
         let positions = places.map(position)
         let needed = Array(Set(positions.map { Tile(x: Int($0.x), y: Int($0.y)) }))
         var tiles: [Tile: [Float]] = [:]
@@ -48,9 +50,12 @@ enum ElevationLoader {
             let tile = Tile(x: Int(position.x), y: Int(position.y))
             guard let heights = tiles[tile] else { return 0 }
             // Between the centres of the four pixels around the place; at a tile's edge its last pixel counts.
-            let px = (position.x - Double(tile.x)) * Double(size) - 0.5, py = (position.y - Double(tile.y)) * Double(size) - 0.5
-            let x0 = Int(px.rounded(.down)), y0 = Int(py.rounded(.down))
-            let fx = px - Double(x0), fy = py - Double(y0)
+            let px = (position.x - Double(tile.x)) * Double(size) - 0.5
+            let py = (position.y - Double(tile.y)) * Double(size) - 0.5
+            let x0 = Int(px.rounded(.down))
+            let y0 = Int(py.rounded(.down))
+            let fx = px - Double(x0)
+            let fy = py - Double(y0)
             func at(_ x: Int, _ y: Int) -> Double {
                 Double(heights[max(0, min(size - 1, y)) * size + max(0, min(size - 1, x))])
             }
@@ -69,7 +74,8 @@ enum ElevationLoader {
         var sums = [0.0]
         for height in heights { sums.append(sums[sums.count - 1] + height) }
         var result = heights
-        var low = 0, high = 0
+        var low = 0
+        var high = 0
         for index in heights.indices {
             while distances[index] - distances[low] > 50 { low += 1 }
             while high + 1 < heights.count, distances[high + 1] - distances[index] <= 50 { high += 1 }
@@ -80,7 +86,10 @@ enum ElevationLoader {
     }
 
     private static func heights(of tile: Tile) async throws -> [Float] {
-        guard let url = URL(string: "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/\(zoom)/\(tile.x)/\(tile.y).png") else {
+        guard
+            let url = URL(
+                string: "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/\(zoom)/\(tile.x)/\(tile.y).png")
+        else {
             throw URLError(.badURL)
         }
         var request = URLRequest(url: url)
@@ -89,9 +98,10 @@ enum ElevationLoader {
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
         // The bytes as the PNG has them: drawn into a context, colour matching could change them.
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-              let image = CGImageSourceCreateImageAtIndex(source, 0, nil),
-              image.width == size, image.height == size, image.bitsPerComponent == 8,
-              let pixels = image.dataProvider?.data, let bytes = CFDataGetBytePtr(pixels) else {
+            let image = CGImageSourceCreateImageAtIndex(source, 0, nil),
+            image.width == size, image.height == size, image.bitsPerComponent == 8,
+            let pixels = image.dataProvider?.data, let bytes = CFDataGetBytePtr(pixels)
+        else {
             throw URLError(.cannotDecodeContentData)
         }
         let step = image.bitsPerPixel / 8
@@ -106,7 +116,8 @@ enum ElevationLoader {
         for y in 0..<size {
             for x in 0..<size {
                 let at = y * image.bytesPerRow + x * step + offset
-                heights[y * size + x] = Float(bytes[at]) * 256 + Float(bytes[at + 1]) + Float(bytes[at + 2]) / 256 - 32768
+                heights[y * size + x] =
+                    Float(bytes[at]) * 256 + Float(bytes[at + 1]) + Float(bytes[at + 2]) / 256 - 32768
             }
         }
         return heights

@@ -24,7 +24,9 @@ struct SupplyPlace: Identifiable, Codable, Equatable {
     var arrival: Date? = nil
     var open: Bool? = nil
 
-    private enum CodingKeys: String, CodingKey { case id, kind, name, hours, rank, latitude, longitude, distance, offset }
+    private enum CodingKeys: String, CodingKey {
+        case id, kind, name, hours, rank, latitude, longitude, distance, offset
+    }
 
     var coordinate: CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: latitude, longitude: longitude) }
     var title: String { name.isEmpty ? kind.title : name }
@@ -64,7 +66,9 @@ enum SupplyLoader {
         default: break
         }
         if tags["man_made"] == "water_tap", tags["drinking_water"] != "no" { return .water }
-        if tags["natural"] == "spring" || tags["man_made"] == "water_well", tags["drinking_water"] == "yes" { return .water }
+        if tags["natural"] == "spring" || tags["man_made"] == "water_well", tags["drinking_water"] == "yes" {
+            return .water
+        }
         return nil
     }
 
@@ -90,8 +94,11 @@ enum SupplyLoader {
     typealias TrackPlace = (latitude: Double, longitude: Double, distance: Double)
 
     /// All places within reach of the track, in riding order. Reports progress from 0 to 1.
-    static func load(points: [TrackPlace], files: [URL], progress: @escaping @Sendable (Double) -> Void) async throws -> [SupplyPlace] {
-        let activity = ProcessInfo.processInfo.beginActivity(options: .userInitiated, reason: "Reading the places along the track")
+    static func load(points: [TrackPlace], files: [URL], progress: @escaping @Sendable (Double) -> Void) async throws
+        -> [SupplyPlace]
+    {
+        let activity = ProcessInfo.processInfo.beginActivity(
+            options: .userInitiated, reason: "Reading the places along the track")
         defer { ProcessInfo.processInfo.endActivity(activity) }
         guard !points.isEmpty else { return [] }
 
@@ -115,13 +122,18 @@ enum SupplyLoader {
         let size = 0.01
         var grid: [Cell: [Int32]] = [:]
         for (index, point) in points.enumerated() {
-            grid[Cell(x: Int32((point.longitude / size).rounded(.down)), y: Int32((point.latitude / size).rounded(.down))), default: []].append(Int32(index))
+            grid[
+                Cell(
+                    x: Int32((point.longitude / size).rounded(.down)), y: Int32((point.latitude / size).rounded(.down))),
+                default: []
+            ].append(Int32(index))
         }
         var seen = Set<Int64>()
         var places: [SupplyPlace] = []
         for place in raw where seen.insert(place.id).inserted {
             let scale = cos(place.latitude * .pi / 180)
-            let cx = Int32((place.longitude / size).rounded(.down)), cy = Int32((place.latitude / size).rounded(.down))
+            let cx = Int32((place.longitude / size).rounded(.down))
+            let cy = Int32((place.latitude / size).rounded(.down))
             let nx = Int32((reach / (size * 111_195 * max(0.2, scale))).rounded(.up))
             var best = Double.infinity
             var nearest = -1
@@ -129,7 +141,8 @@ enum SupplyLoader {
                 for y in (cy - 1)...(cy + 1) {
                     for index in grid[Cell(x: x, y: y)] ?? [] {
                         let point = points[Int(index)]
-                        let dLat = point.latitude - place.latitude, dLon = (point.longitude - place.longitude) * scale
+                        let dLat = point.latitude - place.latitude
+                        let dLon = (point.longitude - place.longitude) * scale
                         let d = dLat * dLat + dLon * dLon
                         if d < best {
                             best = d
@@ -140,9 +153,11 @@ enum SupplyLoader {
             }
             let offset = best.squareRoot() * 111_195
             guard nearest >= 0, offset <= reach else { continue }
-            places.append(SupplyPlace(id: place.id, kind: place.kind, name: place.name, hours: place.hours, rank: place.rank,
-                                      latitude: place.latitude, longitude: place.longitude,
-                                      distance: points[nearest].distance, offset: offset))
+            places.append(
+                SupplyPlace(
+                    id: place.id, kind: place.kind, name: place.name, hours: place.hours, rank: place.rank,
+                    latitude: place.latitude, longitude: place.longitude,
+                    distance: points[nearest].distance, offset: offset))
         }
         return places.sorted { ($0.distance, $0.offset) < ($1.distance, $1.offset) }
     }
@@ -155,12 +170,15 @@ enum SupplyLoader {
     // MARK: Results kept on disk
 
     static func cached(for track: GPXTrack) -> [SupplyPlace]? {
-        guard let url = SurfaceLoader.cacheURL(for: track, folder: "supply"), let data = try? Data(contentsOf: url) else { return nil }
+        guard let url = SurfaceLoader.cacheURL(for: track, folder: "supply"), let data = try? Data(contentsOf: url)
+        else { return nil }
         return try? JSONDecoder().decode([SupplyPlace].self, from: data)
     }
 
     static func store(_ places: [SupplyPlace], for track: GPXTrack) {
-        guard let url = SurfaceLoader.cacheURL(for: track, folder: "supply"), let data = try? JSONEncoder().encode(places) else { return }
+        guard let url = SurfaceLoader.cacheURL(for: track, folder: "supply"),
+            let data = try? JSONEncoder().encode(places)
+        else { return }
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? data.write(to: url, options: .atomic)
     }
@@ -196,16 +214,20 @@ enum SupplySettings {
 enum SupplyFile {
     /// route.gpx has route-supply.json.
     static func url(for gpx: URL) -> URL {
-        gpx.deletingLastPathComponent().appendingPathComponent(gpx.deletingPathExtension().lastPathComponent + "-supply.json")
+        gpx.deletingLastPathComponent().appendingPathComponent(
+            gpx.deletingPathExtension().lastPathComponent + "-supply.json")
     }
 
     /// One place per line, in riding order. Times of day carry the offset of the track's time zone.
-    static func data(places: [SupplyPlace], track: String, kinds: [WaypointKind], reach: Double, start: Date?, timeZone: TimeZone) -> Data {
+    static func data(
+        places: [SupplyPlace], track: String, kinds: [WaypointKind], reach: Double, start: Date?, timeZone: TimeZone
+    ) -> Data {
         let dates = ISO8601DateFormatter()
         dates.formatOptions = [.withInternetDateTime]
         dates.timeZone = timeZone
         func quoted(_ text: String) -> String {
-            let data = try? JSONSerialization.data(withJSONObject: text, options: [.fragmentsAllowed, .withoutEscapingSlashes])
+            let data = try? JSONSerialization.data(
+                withJSONObject: text, options: [.fragmentsAllowed, .withoutEscapingSlashes])
             return data.flatMap { String(data: $0, encoding: .utf8) } ?? "\"\""
         }
         var text = "{\n\"track\": " + quoted(track)
@@ -214,9 +236,12 @@ enum SupplyFile {
         if let start { text += ",\n\"start\": " + quoted(dates.string(from: start)) }
         text += ",\n\"places\": ["
         let lines = places.map { place in
-            var line = String(format: "{\"km\": %.2f, \"offset\": %.0f, \"kind\": ", place.distance / 1000, place.offset) + quoted(place.kind.rawValue)
+            var line =
+                String(format: "{\"km\": %.2f, \"offset\": %.0f, \"kind\": ", place.distance / 1000, place.offset)
+                + quoted(place.kind.rawValue)
             if !place.name.isEmpty { line += ", \"name\": " + quoted(place.name) }
-            line += String(format: ", \"lat\": %.6f, \"lon\": %.6f, \"rank\": %d", place.latitude, place.longitude, place.rank)
+            line += String(
+                format: ", \"lat\": %.6f, \"lon\": %.6f, \"rank\": %d", place.latitude, place.longitude, place.rank)
             if let hours = place.hours { line += ", \"hours\": " + quoted(hours) }
             if let arrival = place.arrival { line += ", \"arrival\": " + quoted(dates.string(from: arrival)) }
             if let open = place.open { line += ", \"open\": " + (open ? "true" : "false") }
@@ -244,14 +269,21 @@ struct SupplyPanel: View {
                 ForEach(0..<(SupplyLoader.kinds.count + 1) / 2, id: \.self) { row in
                     GridRow {
                         ForEach(SupplyLoader.kinds.dropFirst(row * 2).prefix(2)) { kind in
-                            Toggle(isOn: Binding(
-                                get: { SupplySettings.kinds(kinds).contains(kind) },
-                                set: { on in
-                                    var chosen = SupplySettings.kinds(kinds)
-                                    if on { chosen.insert(kind) } else { chosen.remove(kind) }
-                                    kinds = SupplyLoader.kinds.filter(chosen.contains).map(\.rawValue).joined(separator: ",")
-                                })) {
-                                Label { Text(kind.title) } icon: { Image(systemName: kind.systemImage).foregroundStyle(kind.color) }
+                            Toggle(
+                                isOn: Binding(
+                                    get: { SupplySettings.kinds(kinds).contains(kind) },
+                                    set: { on in
+                                        var chosen = SupplySettings.kinds(kinds)
+                                        if on { chosen.insert(kind) } else { chosen.remove(kind) }
+                                        kinds = SupplyLoader.kinds.filter(chosen.contains).map(\.rawValue).joined(
+                                            separator: ",")
+                                    })
+                            ) {
+                                Label {
+                                    Text(kind.title)
+                                } icon: {
+                                    Image(systemName: kind.systemImage).foregroundStyle(kind.color)
+                                }
                             }
                         }
                     }
@@ -279,8 +311,11 @@ struct SupplyPanel: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(String(format: L("%d suggestions"), found.count)).fontWeight(.medium)
                 if model.startDate != nil, !found.isEmpty {
-                    Text(String(format: L("%d open on arrival, %d closed, %d unknown"),
-                                found.filter { $0.open == true }.count, found.filter { $0.open == false }.count, found.filter { $0.open == nil }.count))
+                    Text(
+                        String(
+                            format: L("%d open on arrival, %d closed, %d unknown"),
+                            found.filter { $0.open == true }.count, found.filter { $0.open == false }.count,
+                            found.filter { $0.open == nil }.count))
                 }
                 if let gap = model.supplyGap {
                     Text(String(format: L("Longest gap %@"), Format.km(gap.upperBound - gap.lowerBound)))
@@ -297,7 +332,9 @@ struct SupplyPanel: View {
     /// Where the gap is, and with a start time when the rider is in it.
     private func gapPlace(_ gap: ClosedRange<Double>) -> String {
         let units = Units.current
-        func number(_ metres: Double) -> String { (metres / units.distance).formatted(.number.precision(.fractionLength(0))) }
+        func number(_ metres: Double) -> String {
+            (metres / units.distance).formatted(.number.precision(.fractionLength(0)))
+        }
         var text = units.distanceName + " " + number(gap.lowerBound) + "–" + number(gap.upperBound)
         if let from = model.clockTime(at: gap.lowerBound), let to = model.clockTime(at: gap.upperBound) {
             text += " · " + model.clock(from) + " – " + model.clock(to)

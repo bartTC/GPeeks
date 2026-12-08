@@ -24,8 +24,11 @@ struct RecentSummary {
         start = track.settings?.start
 
         let all = track.segments.flatMap { $0 }
-        let lats = all.map(\.latitude), lons = all.map(\.longitude)
-        let south = lats.min() ?? 0, north = lats.max() ?? 0, west = lons.min() ?? 0
+        let lats = all.map(\.latitude)
+        let lons = all.map(\.longitude)
+        let south = lats.min() ?? 0
+        let north = lats.max() ?? 0
+        let west = lons.min() ?? 0
         let squeeze = cos((south + north) / 2 * .pi / 180)
         let step = max(1, all.count / 500)
         var lines: [[CGPoint]] = []
@@ -68,7 +71,8 @@ final class RecentStore: ObservableObject {
     func load(_ urls: [URL]) {
         for url in urls {
             guard let modified = Self.modified(url), summaries[url.path]?.modified != modified,
-                  !loading.contains(url.path) else { continue }
+                !loading.contains(url.path)
+            else { continue }
             loading.insert(url.path)
             DispatchQueue.global(qos: .userInitiated).async {
                 let summary = (try? GPXLoader.load(url: url)).map { RecentSummary(track: $0, modified: modified) }
@@ -101,9 +105,14 @@ struct Dashboard: View {
     /// Grouped by when they were last edited, as the Finder does; by name there is one group without a title.
     private var groups: [(title: String, entries: [Entry])] {
         if sort == "name" {
-            return [("", entries.sorted {
-                name($0).localizedStandardCompare(name($1)) == .orderedAscending
-            })]
+            return [
+                (
+                    "",
+                    entries.sorted {
+                        name($0).localizedStandardCompare(name($1)) == .orderedAscending
+                    }
+                )
+            ]
         }
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: Date())
@@ -146,8 +155,10 @@ struct Dashboard: View {
                         if !group.title.isEmpty {
                             Text(group.title).font(.headline)
                         }
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 240, maximum: 320), spacing: 16, alignment: .top)],
-                                  alignment: .leading, spacing: 16) {
+                        LazyVGrid(
+                            columns: [GridItem(.adaptive(minimum: 240, maximum: 320), spacing: 16, alignment: .top)],
+                            alignment: .leading, spacing: 16
+                        ) {
                             ForEach(group.entries) { entry in card(entry) }
                         }
                     }
@@ -176,8 +187,9 @@ struct Dashboard: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(name(entry)).font(.headline).lineLimit(1)
                     if let summary {
-                        Text(Format.km(summary.distance, digits: 0)
-                             + (summary.ascent.map { " · ↑ " + Format.metres($0) } ?? ""))
+                        Text(
+                            Format.km(summary.distance, digits: 0)
+                                + (summary.ascent.map { " · ↑ " + Format.metres($0) } ?? ""))
                         if let start = summary.start {
                             Text(String(format: L("Start %@"), start.formatted(date: .abbreviated, time: .shortened)))
                         }
@@ -217,15 +229,19 @@ private struct TrackPreview: View {
             guard let summary else { return }
             let hasProfile = !summary.profile.isEmpty
             let profileHeight = hasProfile ? 26.0 : 0
-            let box = CGRect(x: 14, y: 12, width: size.width - 28, height: size.height - 24 - profileHeight - (hasProfile ? 8 : 0))
-            let w = max(summary.outlineSize.width, 1e-9), h = max(summary.outlineSize.height, 1e-9)
+            let box = CGRect(
+                x: 14, y: 12, width: size.width - 28, height: size.height - 24 - profileHeight - (hasProfile ? 8 : 0))
+            let w = max(summary.outlineSize.width, 1e-9)
+            let h = max(summary.outlineSize.height, 1e-9)
             let scale = min(box.width / w, box.height / h)
-            let dx = box.midX - w * scale / 2, dy = box.midY - h * scale / 2
+            let dx = box.midX - w * scale / 2
+            let dy = box.midY - h * scale / 2
             var line = Path()
             for segment in summary.outline {
                 line.addLines(segment.map { CGPoint(x: dx + $0.x * scale, y: dy + $0.y * scale) })
             }
-            context.stroke(line, with: .color(.white), style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
+            context.stroke(
+                line, with: .color(.white), style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
 
             guard hasProfile else { return }
             let base = size.height
@@ -254,24 +270,32 @@ private struct ContourBackground: View {
 
     var body: some View {
         Canvas(rendersAsynchronously: true) { context, size in
-            let cell = 8.0, interval = 0.16
-            let columns = Int(size.width / cell) + 2, rows = Int(size.height / cell) + 2
+            let cell = 8.0
+            let interval = 0.16
+            let columns = Int(size.width / cell) + 2
+            let rows = Int(size.height / cell) + 2
             var heights = [Double](repeating: 0, count: columns * rows)
             for row in 0..<rows {
                 for column in 0..<columns {
                     heights[row * columns + column] = Self.height(Double(column) * cell, Double(row) * cell)
                 }
             }
-            var thin = Path(), thick = Path()
+            var thin = Path()
+            var thick = Path()
             // Marching squares: where a level crosses the edges of a cell, a short line joins the crossings.
             for row in 0..<(rows - 1) {
                 for column in 0..<(columns - 1) {
-                    let a = heights[row * columns + column], b = heights[row * columns + column + 1]
-                    let c = heights[(row + 1) * columns + column + 1], e = heights[(row + 1) * columns + column]
-                    let low = min(a, b, c, e), high = max(a, b, c, e)
-                    let first = Int((low / interval).rounded(.up)), last = Int((high / interval).rounded(.down))
+                    let a = heights[row * columns + column]
+                    let b = heights[row * columns + column + 1]
+                    let c = heights[(row + 1) * columns + column + 1]
+                    let e = heights[(row + 1) * columns + column]
+                    let low = min(a, b, c, e)
+                    let high = max(a, b, c, e)
+                    let first = Int((low / interval).rounded(.up))
+                    let last = Int((high / interval).rounded(.down))
                     guard first <= last else { continue }
-                    let x = Double(column) * cell, y = Double(row) * cell
+                    let x = Double(column) * cell
+                    let y = Double(row) * cell
                     for step in first...last {
                         let level = Double(step) * interval
                         var crossings: [CGPoint] = []
@@ -286,24 +310,34 @@ private struct ContourBackground: View {
                         cross(a, e, CGPoint(x: x, y: y), CGPoint(x: x, y: y + cell))
                         guard crossings.count >= 2 else { continue }
                         if step % 5 == 0 {
-                            thick.move(to: crossings[0]); thick.addLine(to: crossings[1])
-                            if crossings.count == 4 { thick.move(to: crossings[2]); thick.addLine(to: crossings[3]) }
+                            thick.move(to: crossings[0])
+                            thick.addLine(to: crossings[1])
+                            if crossings.count == 4 {
+                                thick.move(to: crossings[2])
+                                thick.addLine(to: crossings[3])
+                            }
                         } else {
-                            thin.move(to: crossings[0]); thin.addLine(to: crossings[1])
-                            if crossings.count == 4 { thin.move(to: crossings[2]); thin.addLine(to: crossings[3]) }
+                            thin.move(to: crossings[0])
+                            thin.addLine(to: crossings[1])
+                            if crossings.count == 4 {
+                                thin.move(to: crossings[2])
+                                thin.addLine(to: crossings[3])
+                            }
                         }
                     }
                 }
             }
             context.stroke(thin, with: .color(.white.opacity(0.055)), style: StrokeStyle(lineWidth: 1, lineCap: .round))
-            context.stroke(thick, with: .color(.white.opacity(0.11)), style: StrokeStyle(lineWidth: 1.2, lineCap: .round))
+            context.stroke(
+                thick, with: .color(.white.opacity(0.11)), style: StrokeStyle(lineWidth: 1.2, lineCap: .round))
         }
         .background {
             // A faint glow from the upper left, so that the window is not one flat colour.
             GeometryReader { proxy in
-                RadialGradient(colors: [GradePalette.dashboardProfile.opacity(0.13), .clear],
-                               center: UnitPoint(x: 0.25, y: 0.1), startRadius: 0,
-                               endRadius: max(proxy.size.width, proxy.size.height) * 0.85)
+                RadialGradient(
+                    colors: [GradePalette.dashboardProfile.opacity(0.13), .clear],
+                    center: UnitPoint(x: 0.25, y: 0.1), startRadius: 0,
+                    endRadius: max(proxy.size.width, proxy.size.height) * 0.85)
             }
         }
         .allowsHitTesting(false)
