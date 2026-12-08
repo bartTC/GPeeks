@@ -8,7 +8,6 @@ Konkrete offene Punkte am jetzigen Stand: Prüfungen, bekannte Schwächen und En
 
 ### Prüfen
 
-- [ ] Untergrund im Fenster durchspielen: Auswahl „Farben" auf „Untergrund", Nachfrage mit Größe, Download mit Fortschritt. Geprüft sind der Kommandozeilenlauf (`GPeeks --surface datei.gpx`) und die Anzeige eines fertigen Ergebnisses.
 
 - [ ] Manuelle Wegpunkte von Hand durchspielen: Rechtsklick-Menü auf der Karte, Editor im Reiter „Wegpunkte", Sichern (⌘S) und die Nachfrage bei ungesicherten Änderungen. Automatisch geprüft sind nur Liste, Kartenmarken und das Schreiben der Datei. Das Ziehen der Marke des aktiven Wegpunkts ist von Hand geprüft (7.12.2026).
 - [ ] Sperre eines Wegpunkts (Schloss im Editor) durchspielen: gesperrt lässt sich die Marke nicht ziehen, und die Sperre steht nach dem Sichern und erneuten Öffnen noch in der Datei (`locked="true"`).
@@ -21,7 +20,6 @@ Konkrete offene Punkte am jetzigen Stand: Prüfungen, bekannte Schwächen und En
 
 ### Bekannte Schwächen
 
-- [ ] Untergrund: Die heruntergeladenen OSM-Auszüge (`~/Library/Caches/GPeeks/osm`, je Region 100 MB bis über 1 GB) werden nie aktualisiert und lassen sich in der App nicht löschen. Es fehlt eine Verwaltung in den Einstellungen.
 - [ ] Untergrund: Zuordnung über den nächsten, gleich laufenden Weg innerhalb von 30 m; an Kreuzungen und bei Radweg neben Straße kann sie danebenliegen. Wege ohne `surface`-Angabe werden nach Straßentyp geschätzt (Straße = Asphalt, `track` = Schotter, `path` = Naturweg).
 - [ ] Untergrund: fließt nicht in die Zeitschätzung ein.
 - [ ] Höhenprofil: Die Symbole der Wegpunkte weichen den Nummern der Anstiege nicht aus und können sie überdecken.
