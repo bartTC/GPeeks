@@ -88,6 +88,7 @@
 "Finish" = "Ziel";
 "Start/Finish" = "Start/Ziel";
 "Add Waypoint" = "Wegpunkt hinzufügen";
+"Add Waypoint at Highest Point" = "Wegpunkt am höchsten Punkt erstellen";
 "Waypoint" = "Wegpunkt";
 "Average power" = "Durchschnittsleistung";
 "System weight" = "Systemgewicht";

@@ -188,6 +188,11 @@ struct SidePanel: View {
         }
         // A click marks, a double click zooms: on the map, above the profile and here.
         .simultaneousGesture(TapGesture(count: 2).onEnded { model.zoom(to: climb) })
+        .contextMenu {
+            if !climb.isDescent {
+                Button(L("Add Waypoint at Highest Point")) { model.addSummit(of: climb) }
+            }
+        }
     }
 
     private func details(_ climb: Climb) -> String {
@@ -420,11 +425,18 @@ private struct WaypointEditor: View {
 
     private static let stopChoices: [Double] = [0, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 300, 360, 420, 480].map { $0 * 60 }
 
+    /// Whether this editor was opened for a waypoint that is still to be named; asked once.
+    private func takeFocus() -> Bool {
+        guard model.waypointToName == id else { return false }
+        model.waypointToName = nil
+        return true
+    }
+
     var body: some View {
         if let waypoint = model.waypoints.first(where: { $0.id == id }) {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 6) {
-                    NameField(text: model.binding(id, \.name, default: ""))
+                    NameField(text: model.binding(id, \.name, default: ""), takesFocus: takeFocus())
                     // Locked, the waypoint stays where it is: its marker cannot be dragged.
                     Button {
                         model.binding(id, \.locked, default: false).wrappedValue = !waypoint.locked
@@ -488,11 +500,31 @@ private struct WaypointEditor: View {
 /// with the cursor in the popover, so the end of a long name could not be reached.
 private struct NameField: NSViewRepresentable {
     @Binding var text: String
+    /// The field takes the keyboard as soon as it is shown, with its text selected.
+    var takesFocus = false
 
     func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
 
+    /// A text field that can take the keyboard by itself once it is in its window.
+    final class Field: NSTextField {
+        var takesFocus = false
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            guard takesFocus, window != nil else { return }
+            takesFocus = false
+            // After the popover is on screen: before that its window does not take the keyboard.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+                guard let self, let window = self.window else { return }
+                window.makeKey()
+                window.makeFirstResponder(self)
+            }
+        }
+    }
+
     func makeNSView(context: Context) -> NSTextField {
-        let field = NSTextField(string: text)
+        let field = Field(string: text)
+        if takesFocus { field.takesFocus = true }
         field.placeholderString = L("Name")
         field.bezelStyle = .roundedBezel
         field.controlSize = .small

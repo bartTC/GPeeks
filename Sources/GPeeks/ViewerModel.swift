@@ -623,6 +623,22 @@ final class ViewerModel: ObservableObject {
         addWaypoint(at: point.coordinate, kind: kind, distance: point.distance)
     }
 
+    /// The waypoint whose editor is to open with the cursor in the name, all of it selected,
+    /// so that typing gives the new waypoint its name. The editor's name field takes it from here.
+    var waypointToName: Int?
+
+    /// Adds a summit at the highest point of a climb, ready to be named.
+    func addSummit(of climb: Climb) {
+        guard let track else { return }
+        let first = track.pointIndex(at: climb.startDistance), last = track.pointIndex(at: climb.endDistance)
+        guard first <= last else { return }
+        let top = track.points[first...last].max { ($0.elevation ?? -.infinity) < ($1.elevation ?? -.infinity) }
+        guard let top else { return }
+        addWaypoint(at: top.coordinate, kind: .summit, distance: top.distance)
+        waypointToName = editingWaypoint
+        if let id = editingWaypoint { revealInList("w\(id)") }
+    }
+
     /// Adds a waypoint at a place and opens it in the editor.
     func addWaypoint(at coordinate: CLLocationCoordinate2D, kind: WaypointKind, distance known: Double? = nil) {
         guard let track else { return }
