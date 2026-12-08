@@ -171,12 +171,11 @@ struct StageTable: View {
         .contextMenu { Button(L("Edit")) { model.edit(waypoint: waypoint.id) } }
     }
 
-    /// A sunset or sunrise: a thick golden line through the table, with a pill at its right
+    /// A sunset or sunrise: a thick golden line through the table, with a pill at its left
     /// end that says which and when.
     private func row(_ event: SunEvent) -> some View {
-        let gold = Color(red: 0.95, green: 0.72, blue: 0.2)
+        let gold = Color(red: 0.74, green: 0.58, blue: 0.22)
         return HStack(spacing: 0) {
-            Rectangle().fill(gold).frame(height: 3)
             HStack(spacing: 5) {
                 Image(systemName: event.rising ? "sunrise.fill" : "sunset.fill")
                 Text((event.rising ? L("Sunrise") : L("Sunset")) + " " + model.clock(event.time))
@@ -189,6 +188,7 @@ struct StageTable: View {
             .padding(.horizontal, 9)
             .padding(.vertical, 2)
             .background(gold, in: Capsule())
+            Rectangle().fill(gold).frame(height: 3)
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
