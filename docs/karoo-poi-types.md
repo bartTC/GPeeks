@@ -46,6 +46,10 @@ Die Typen, die das Hammerhead-Dashboard beim Bearbeiten einer Strecke für einen
 - **GPeeks liest ihn als:** die Art, die `WaypointMapping` (`Sources/GPeeks/WaypointMapping.swift`) aus diesem Wort in `<sym>` oder `<type>` macht. Ob der Karoo beim Export genau diese Wörter schreibt, ist nicht geprüft: Der bisher einzige Export vom Karoo (eine Route ohne Wegpunkte) enthielt keine.
 - **Im GPX-Import bestätigt:** Beim Test am 7. Dezember 2026 zeigte das Dashboard importierte Wegpunkte nur, wenn `<sym>` und `<type>` einer von neun Namen waren: Food, Water, Parking, Camping, Lodging, Geocache, Summit, Generic, Danger. Acht davon stehen in dieser Liste. „Danger" steht nicht im Dropdown; dort heißt der Eintrag „Caution".
 
+## Test des Imports (8. Dezember 2026)
+
+Eine Datei mit je einem Wegpunkt pro Typ, der Anzeigetext in `<sym>` und `<type>` („Aid Station", „Control" …), ins Dashboard importiert: Angekommen sind nur die acht schon bekannten, jeder mit seinem Symbol: Camping, Food, Generic, Geocache, Lodging, Parking, Summit, Water. Die anderen 27 fehlen, auch Caution, Control, Aid Station, Restroom und Convenience Store. Mit „Danger" aus dem früheren Test bleibt es bei neun Namen, die der Import annimmt.
+
 ## Offen
 
 - Ob der GPX-Import auch die übrigen Typen annimmt, etwa Control, Aid Station, Restroom, Convenience Store, Gas Station, Caution. Dann könnte GPeeks für den Karoo genauer schreiben: Checkpoint als Control statt Generic, Toilette als Restroom, Laden als Convenience Store statt Food (`WaypointKind.gpxName(for:)` in `Sources/GPeeks/Waypoints.swift`).
