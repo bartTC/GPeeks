@@ -298,6 +298,14 @@ private struct ContourBackground: View {
             context.stroke(thin, with: .color(.white.opacity(0.055)), style: StrokeStyle(lineWidth: 1, lineCap: .round))
             context.stroke(thick, with: .color(.white.opacity(0.11)), style: StrokeStyle(lineWidth: 1.2, lineCap: .round))
         }
+        .background {
+            // A faint glow from the upper left, so that the window is not one flat colour.
+            GeometryReader { proxy in
+                RadialGradient(colors: [GradePalette.dashboardProfile.opacity(0.13), .clear],
+                               center: UnitPoint(x: 0.25, y: 0.1), startRadius: 0,
+                               endRadius: max(proxy.size.width, proxy.size.height) * 0.85)
+            }
+        }
         .allowsHitTesting(false)
     }
 }
