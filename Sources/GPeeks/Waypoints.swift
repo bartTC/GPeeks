@@ -391,7 +391,7 @@ enum GPXWriter {
         let comment = commentText(for: waypoint).map { "    <cmt>\($0)</cmt>\n" } ?? ""
         if let found = text.range(of: "[ \\t]*<cmt\\b[^>]*>[^<]*</cmt\\s*>[ \\t]*\\r?\\n?", options: .regularExpression) {
             let old = parts(of: content(text[found]))
-            let ours = !old.isEmpty && old.allSatisfy { $0.hasPrefix(cutoffPrefix) || $0.hasPrefix(stopPrefix) || $0.hasPrefix(kindPrefix) }
+            let ours = !old.isEmpty && old.allSatisfy { $0.hasPrefix(cutoffPrefix) || $0.hasPrefix(stopPrefix) }
             if ours { text.replaceSubrange(found, with: comment) }
         } else if !comment.isEmpty, let name = text.range(of: "</name\\s*>[ \\t]*\\r?\\n?", options: .regularExpression) {
             // GPX wants <cmt> right after the name.
@@ -420,13 +420,6 @@ enum GPXWriter {
     }
 
     private static let stopPrefix = "Stop "
-    private static let kindPrefix = "Kind "
-
-    /// The kind in a waypoint's <cmt>, written where <sym> and <type> cannot tell it.
-    static func kind(fromComment comment: String) -> WaypointKind? {
-        guard let text = parts(of: comment).first(where: { $0.hasPrefix(kindPrefix) }) else { return nil }
-        return WaypointKind(rawValue: String(text.dropFirst(kindPrefix.count)))
-    }
 
     /// The parts of a waypoint's <cmt> as written by element(for:), e.g.
     /// "Cut-off 2027-01-15T08:00:00Z; Stop 240 min".

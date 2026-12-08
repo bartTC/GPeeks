@@ -125,8 +125,7 @@ and the Karoo drops the waypoint on import (tested December 2026).
   "Pause 30 min"; from an hour on as h:mm). For a target other than the Karoo there is no
   suffix and no `label`.
 - `<cmt>` repeats cut-off and stop as text ("Cut-off <ISO>; Stop <n> min"). GPeeks reads
-  each of them from there only when the extension does not give it. It also reads a part
-  "Kind <kind>" there, which files of older versions carry; do not write it.
+  each of them from there only when the extension does not give it.
 - GPeeks works out kilometre, arrival time and buffer itself from the position; none of
   that is stored. A stop shifts all later times of day.
 - To change a waypoint by hand, change the attribute **and** the name suffix, `label` and
@@ -163,9 +162,8 @@ GPeeks' own with all of it in attributes. Devices and other programs do not see 
   What another program had added to the `<wpt>` (links, times, its own extensions) is not
   carried along.
 - GPeeks has a setting to write all waypoints for the device ("Waypoints for the device":
-  "All, the hidden ones too"; the default is only the shown ones). Then, and in files of
-  older versions, a hidden waypoint is a `<wpt>` with `hidden="true"` in `gpeeks:waypoint`,
-  and devices show it. GPeeks reads both forms and writes the one its setting says on its
+  "All, the hidden ones too"; the default is only the shown ones). Then a hidden waypoint
+  is a `<wpt>` with `hidden="true"` in `gpeeks:waypoint`, and devices show it. GPeeks reads both forms and writes the one its setting says on its
   next save. Do not write this form unless the user wants hidden waypoints on the device.
 - With `add_waypoints.py`, `"hidden": true` writes this element.
 
