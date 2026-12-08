@@ -334,18 +334,12 @@ struct ContentView: View {
             if !model.waypoints.isEmpty {
                 option("Waypoints", isOn: $showWaypoints)
             }
-            if track.hasElevation {                option("Show day/night", isOn: Binding(
-                    get: { model.fileSettings.dayNight },
-                    set: { on in
-                        // The first time, take the proposed start so that it takes effect.
-                        var settings = model.fileSettings
-                        if on, settings.start == nil { settings.start = startDate.wrappedValue }
-                        settings.dayNight = on
-                        model.fileSettings = settings
-                    }))
-                if model.fileSettings.dayNight {
-                    HStack(spacing: 6) {
-                        Text("Start")
+            if track.hasElevation {
+                // Always there: the times of day everywhere come from it. Whether day and
+                // night are shown is switched in the panel below, where they are shown.
+                HStack(spacing: 6) {
+                    Text("Start")
+                    if model.fileSettings.start != nil {
                         DatePicker("Start", selection: startDate, displayedComponents: [.date, .hourAndMinute])
                             .labelsHidden()
                             // The time at the event, wherever the Mac is.
@@ -356,9 +350,30 @@ struct ContentView: View {
                         Text(Format.offset(of: model.timeZone, at: startDate.wrappedValue))
                             .font(.caption)
                             .help(model.timeZone.identifier)
+                        Spacer(minLength: 0)
+                        Button {
+                            var settings = model.fileSettings
+                            settings.start = nil
+                            settings.dayNight = false
+                            model.fileSettings = settings
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                        }
+                        .buttonStyle(.plain)
+                        .help("Remove the start time")
+                    } else {
+                        Spacer(minLength: 0)
+                        Button("Set Start Time") {
+                            // Tomorrow at six, to be changed; day and night come on with it.
+                            var settings = model.fileSettings
+                            settings.start = startDate.wrappedValue
+                            settings.dayNight = true
+                            model.fileSettings = settings
+                        }
+                        .controlSize(.small)
                     }
-                        .help("Planned start: gives the times of day and the sections ridden in the dark")
                 }
+                .help("Planned start: gives the times of day and the sections ridden in the dark")
             }
         }
         .toggleStyle(.switch)

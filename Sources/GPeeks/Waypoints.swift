@@ -161,7 +161,7 @@ enum WaypointKind: String, CaseIterable, Identifiable {
 /// <gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" start="2027-07-23T06:00:00+02:00"
 ///     daynight="true" power="150" mass="90" bike="gravel" maxspeed="45" pause="5" fatigue="1" offset="-1"/>
 struct FileSettings: Equatable {
-    /// The planned start, whether or not day and night are shown.
+    /// The planned start; nil until one is set.
     var start: Date?
     var dayNight: Bool
     var ride: RideSettings
@@ -170,8 +170,8 @@ struct FileSettings: Equatable {
     /// they were last set in any file.
     static var defaults: FileSettings { FileSettings(start: nil, dayNight: false, ride: .lastUsed) }
 
-    /// The start that times of day are worked out from: none while day and night are off.
-    var shownStart: Date? { dayNight ? start : nil }
+    /// The start that times of day are worked out from, whether or not day and night are shaded.
+    var shownStart: Date? { start }
 
     init(start: Date?, dayNight: Bool, ride: RideSettings) {
         self.start = start

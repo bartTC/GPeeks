@@ -161,6 +161,21 @@ struct ElevationPanel: View {
             }
             HStack(spacing: 10) {
                 stats
+                if track.hasElevation, model.estimate != nil {
+                    // Day and night are a matter of this panel: the veil over the profile and
+                    // the lines of sunset and sunrise in the stages. The start time they
+                    // need is in the side panel, with what else the times are worked out from.
+                    Toggle(isOn: Binding(
+                        get: { model.fileSettings.dayNight && model.startDate != nil },
+                        set: { model.fileSettings.dayNight = $0 })) {
+                        Label("Day/Night", systemImage: "moon.fill")
+                    }
+                    .toggleStyle(.button)
+                    .controlSize(.small)
+                    .fixedSize()
+                    .disabled(model.startDate == nil)
+                    .help("Dusk, night and dawn as a veil over the profile, and sunset and sunrise in the stages (needs a start time)")
+                }
                 if track.hasElevation, model.estimate != nil, !showStages {
                     Toggle(isOn: $showSpeed) {
                         Label("Speed", systemImage: "speedometer")
@@ -694,7 +709,7 @@ struct ElevationPanel: View {
     /// Dusk, dawn and night, as far as the rider is on the road then: a veil over the profile.
     @ChartContentBuilder
     private var darkMarks: some ChartContent {
-        ForEach(model.darkSpans.filter { $0.range.overlaps(range) }) { span in
+        ForEach(model.fileSettings.dayNight ? model.darkSpans.filter { $0.range.overlaps(range) } : []) { span in
             RectangleMark(xStart: .value("From", xa(max(span.range.lowerBound, range.lowerBound))),
                           xEnd: .value("To", xa(min(span.range.upperBound, range.upperBound))))
                 .foregroundStyle(veil(night: span.isNight))
@@ -971,7 +986,7 @@ struct ElevationPanel: View {
 
     /// Dusk, dawn and night while the rider stays at a waypoint, in hours on the time axis.
     private func darkness(during waypoint: Waypoint, from: Double, to: Double) -> [DarkSpan] {
-        guard let start = model.startDate, to > from else { return [] }
+        guard model.fileSettings.dayNight, let start = model.startDate, to > from else { return [] }
         // Steps of at most five minutes, and no more than 400 of them for a very long stop.
         let step = max(1.0 / 12, (to - from) / 400)
         var spans: [DarkSpan] = []

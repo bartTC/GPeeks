@@ -493,7 +493,7 @@ private struct WaypointEditor: View {
                         .environment(\.timeZone, model.timeZone)
                         .environment(\.calendar, model.calendar)
                     if model.startDate == nil {
-                        Text("With a start time (left: Show day/night), the buffer to the estimated arrival is shown.")
+                        Text("With a start time (left: Start), the buffer to the estimated arrival is shown.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)

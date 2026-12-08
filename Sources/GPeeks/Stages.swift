@@ -109,7 +109,7 @@ struct StageTable: View {
             }
             rows.append(Line(id: "p\(waypoint.id)", time: time(distance), content: .stop(waypoint)))
         }
-        if let start = model.startDate {
+        if model.fileSettings.dayNight, let start = model.startDate {
             rows += model.sunEvents.map { Line(id: "u\($0.time.timeIntervalSince1970)", time: $0.time.timeIntervalSince(start), content: .sun($0)) }
         }
         // Stable: at the same moment the stage comes first, then the stop at its end.

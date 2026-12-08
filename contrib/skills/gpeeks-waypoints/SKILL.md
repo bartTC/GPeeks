@@ -187,7 +187,7 @@ element in the `<extensions>` of `<metadata>`, in the same namespace.
 </metadata>
 ```
 
-- `start`: the planned start, ISO 8601 with offset; `daynight`: whether day and night are shown.
+- `start`: the planned start, ISO 8601 with offset; `daynight`: whether day and night are shaded in the profile (the times of day need only the start).
 - What the time estimate assumes: `power` (W), `mass` (kg, rider with bike and luggage),
   `bike` (`road`, `gravel`, `loaded`, `mountain`), `maxspeed` (km/h downhill), `pause`
   (minutes stopped per hour of riding), `fatigue` (per cent of power lost per hour), `offset`
@@ -214,7 +214,7 @@ python3 -I <this directory>/set_settings.py route.gpx --power 170 --pause 8
 | option | meaning |
 |---|---|
 | `--start` | planned start, ISO 8601 **with UTC offset** of the place and date; turns day and night on |
-| `--daynight on\|off` | whether day and night are shown (needs a start) |
+| `--daynight on\|off` | whether day and night are shaded in the profile (needs a start) |
 | `--power` | average power while riding, in watts, at the start of the ride |
 | `--speed` | instead of `--power`: the average **while riding**, in km/h, that the rider expects; the power is worked out |
 | `--mass` | system weight in kg: rider, bike and luggage together |

@@ -29,7 +29,7 @@
 "%@ late" = "%@ zu spät";
 "Kind" = "Art";
 "Cut-off time" = "Cut-off-Zeit";
-"With a start time (left: Show day/night), the buffer to the estimated arrival is shown." = "Mit einer Startzeit (links: Tag/Nacht anzeigen) wird der Puffer zur geschätzten Ankunft angezeigt.";
+"With a start time (left: Start), the buffer to the estimated arrival is shown." = "Mit einer Startzeit (links: Start) wird der Puffer zur geschätzten Ankunft angezeigt.";
 "Delete" = "Löschen";
 "Done" = "Fertig";
 "off the track" = "abseits der Strecke";
@@ -49,7 +49,10 @@
 "Error" = "Fehler";
 "Mark climbs" = "Anstiege markieren";
 "Kilometre markers" = "Kilometermarken";
-"Show day/night" = "Tag/Nacht anzeigen";
+"Day/Night" = "Tag/Nacht";
+"Dusk, night and dawn as a veil over the profile, and sunset and sunrise in the stages (needs a start time)" = "Dämmerung und Nacht als Schleier über dem Profil, Sonnenuntergang und -aufgang in den Etappen (braucht eine Startzeit)";
+"Set Start Time" = "Startzeit setzen";
+"Remove the start time" = "Startzeit entfernen";
 "Planned start: gives the times of day and the sections ridden in the dark" = "Geplanter Start: daraus ergeben sich Uhrzeiten und die Abschnitte bei Dunkelheit";
 "Start" = "Start";
 "OK" = "OK";
