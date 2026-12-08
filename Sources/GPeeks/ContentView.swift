@@ -183,9 +183,9 @@ struct ContentView: View {
                 ToolbarSpacer(.fixed)
             }
             ToolbarItem(id: "supply") {
-                Button {
-                    model.showSupplyPanel.toggle()
-                } label: {
+                // A switch to look at, a button to click: it is lit while supply points are
+                // suggested, and a click opens the panel, where that is switched.
+                Toggle(isOn: Binding(get: { showSupply }, set: { _ in model.showSupplyPanel.toggle() })) {
                     Label("Supply", systemImage: "cart.badge.plus")
                 }
                 .help("Suggest water, shops and other places for supply along the track, from OpenStreetMap")
