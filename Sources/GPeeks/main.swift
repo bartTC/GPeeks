@@ -32,6 +32,7 @@ struct GPeeksApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @StateObject private var model = ViewerModel.shared
     @AppStorage("showProfilePanel") private var showProfilePanel = true
+    @AppStorage("showClimbList") private var showSidePanel = true
 
     var body: some Scene {
         Window("GPeeks", id: "main") {
@@ -60,10 +61,11 @@ struct GPeeksApp: App {
                     .keyboardShortcut("0")
                     .disabled(model.track == nil)
                 Divider()
-            }
-            // In the Window menu: what parts of the window are there.
-            CommandGroup(before: .windowSize) {
-                Toggle("Profile and Stages", isOn: $showProfilePanel)
+                // The parts of the window, where the Mac has them: in the View menu, beside the
+                // toolbar's own entry, each named for what choosing it does.
+                Button(showSidePanel ? "Hide Side Panel" : "Show Side Panel") { showSidePanel.toggle() }
+                    .keyboardShortcut("i", modifiers: [.command, .control])
+                Button(showProfilePanel ? "Hide Profile and Stages" : "Show Profile and Stages") { showProfilePanel.toggle() }
                     .keyboardShortcut("p", modifiers: [.command, .option])
                 Divider()
             }
