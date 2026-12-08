@@ -1,10 +1,5 @@
 import SwiftUI
 
-extension GradePalette {
-    /// The fill of the small profiles in the start window: the green of flat ground.
-    static let dashboardProfile = Color(red: 0x1F / 255.0, green: 0x9D / 255.0, blue: 0x55 / 255.0).opacity(0.75)
-}
-
 /// Colours for gradients. Climbs use the Karoo palette, as in Barberfish; descents use the
 /// blues of the Barberfish house palette. Each band starts at its threshold (in per cent)
 /// and runs up to the next one.
@@ -52,6 +47,11 @@ enum GradePalette {
     static func band(forAverage grade: Double) -> Band { all[bandIndex(forAverage: grade)] }
 
     static func color(forGrade grade: Double) -> Color { band(forGrade: grade).color }
+}
+
+extension GradePalette {
+    /// The fill of the small profiles in the start window: the green of flat ground.
+    static let dashboardProfile = Color(red: 0x1F / 255.0, green: 0x9D / 255.0, blue: 0x55 / 255.0).opacity(0.75)
 }
 
 extension Color {
