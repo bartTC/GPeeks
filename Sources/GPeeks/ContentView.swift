@@ -486,7 +486,22 @@ private struct EdgeHandle: NSViewRepresentable {
         var onChange: ((Double?) -> Void)?
         private var start: (height: Double, y: CGFloat)?
 
-        override func resetCursorRects() { addCursorRect(bounds, cursor: .resizeUpDown) }
+        // The cursor follows the mouse over this view by a tracking area, not by a cursor
+        // rectangle: the window's rectangles go stale when the app comes back from another
+        // one, and the arrow for dragging then stayed all over the window.
+        private var area: NSTrackingArea?
+
+        override func updateTrackingAreas() {
+            super.updateTrackingAreas()
+            if let area { removeTrackingArea(area) }
+            let area = NSTrackingArea(rect: bounds, options: [.cursorUpdate, .mouseEnteredAndExited, .activeInKeyWindow], owner: self)
+            addTrackingArea(area)
+            self.area = area
+        }
+
+        override func cursorUpdate(with event: NSEvent) { NSCursor.resizeUpDown.set() }
+        override func mouseEntered(with event: NSEvent) { NSCursor.resizeUpDown.set() }
+        override func mouseExited(with event: NSEvent) { if start == nil { NSCursor.arrow.set() } }
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
         override var mouseDownCanMoveWindow: Bool { false }
 
@@ -504,6 +519,10 @@ private struct EdgeHandle: NSViewRepresentable {
             if let start { onChange?(start.height + Double(event.locationInWindow.y - start.y)) }
         }
 
-        override func mouseUp(with event: NSEvent) { start = nil }
+        override func mouseUp(with event: NSEvent) {
+            start = nil
+            // The drag may have ended away from the edge.
+            if !bounds.contains(convert(event.locationInWindow, from: nil)) { NSCursor.arrow.set() }
+        }
     }
 }
