@@ -746,6 +746,9 @@ final class MapContainer: NSView {
     required init?(coder: NSCoder) { fatalError() }
 
     private var pendingFit: MKMapRect?
+    /// Room to keep free at the left when the track is fitted in: the width of the panel that
+    /// floats over the map there, while it is open.
+    var leftInset: CGFloat = 0
 
     /// Zooms so that rect fills the visible part. Before the first layout the view has no size
     /// and MapKit cannot compute a zoom level, so the request is kept until there is one.
@@ -756,7 +759,7 @@ final class MapContainer: NSView {
         }
         // The safe area insets set for the margin are already taken into account by MapKit.
         // More room at the top: a waypoint's pin stands 63 points above its place on the track.
-        map.setVisibleMapRect(rect, edgePadding: NSEdgeInsets(top: 85, left: 50, bottom: 50, right: 50),
+        map.setVisibleMapRect(rect, edgePadding: NSEdgeInsets(top: 85, left: 50 + leftInset, bottom: 50, right: 50),
                               animated: false)
     }
 
@@ -827,6 +830,8 @@ struct TrackMapView: NSViewRepresentable {
     /// From the menu of a right click on a waypoint's symbol.
     let onEditWaypoint: (Int) -> Void
     let onHideWaypoint: (Int) -> Void
+    /// The width of the panel that floats over the map at the left, 0 while it is closed.
+    var panelInset: CGFloat = 0
     /// Suggested places for supply, see SupplyPlace.
     var supply: [SupplyPlace] = []
     var onAdoptSupply: (SupplyPlace) -> Void = { _ in }
@@ -857,6 +862,8 @@ struct TrackMapView: NSViewRepresentable {
 
     func updateNSView(_ container: MapContainer, context: Context) {
         let map = container.map
+        // Only for the next fitting: opening or closing the panel does not move the map.
+        container.leftInset = panelInset
         let state = context.coordinator
         if state.kind != kind {
             state.kind = kind
