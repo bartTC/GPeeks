@@ -593,7 +593,8 @@ final class MapContainer: NSView {
             return
         }
         // The safe area insets set for the margin are already taken into account by MapKit.
-        map.setVisibleMapRect(rect, edgePadding: NSEdgeInsets(top: 50, left: 50, bottom: 50, right: 50),
+        // More room at the top: a waypoint's pin stands 63 points above its place on the track.
+        map.setVisibleMapRect(rect, edgePadding: NSEdgeInsets(top: 85, left: 50, bottom: 50, right: 50),
                               animated: false)
     }
 
