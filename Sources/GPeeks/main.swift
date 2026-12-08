@@ -9,11 +9,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.activate(ignoringOtherApps: true)
         TileCache.shared.prune()
-        // A file passed at launch (Finder "Open With", drag onto the Dock icon) arrives
-        // around the same time; only ask for a file when none did.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-            if ViewerModel.shared.track == nil { ViewerModel.shared.showOpenPanel() }
-        }
+        // No panel that asks for a file: the empty window offers to open one, and lists the
+        // files opened last.
         // For test runs: -replaceWith <file> replaces the track once the first file is open.
         if let path = UserDefaults.standard.string(forKey: "replaceWith") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
