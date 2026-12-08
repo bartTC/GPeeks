@@ -3,9 +3,7 @@
 "Climbs" = "Anstiege";
 "Descents" = "Abfahrten";
 "Climbs & Descents" = "Anstiege & Abfahrten";
-"All" = "Alle";
 "Show" = "Anzeigen";
-"No climbs or descents above the threshold." = "Keine Anstiege oder Abfahrten über der Schwelle.";
 "Flags" = "Fähnchen";
 "Color climbs" = "Anstiege einfärben";
 "Mark descents" = "Abfahrten markieren";

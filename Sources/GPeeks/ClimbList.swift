@@ -4,7 +4,7 @@ import SwiftUI
 /// Clicking an entry zooms the map and the profile to it.
 struct SidePanel: View {
     enum Tab: String, CaseIterable, Identifiable {
-        /// Climbs and descents in one list.
+        /// Climbs and descents share a tab; Filter says which of them it lists.
         case climbs, waypoints
         var id: String { rawValue }
         var title: String {
@@ -17,11 +17,10 @@ struct SidePanel: View {
 
     /// Which of climbs and descents the list shows.
     enum Filter: String, CaseIterable, Identifiable {
-        case all, climbs, descents
+        case climbs, descents
         var id: String { rawValue }
         var title: String {
             switch self {
-            case .all: return L("All")
             case .climbs: return L("Climbs")
             case .descents: return L("Descents")
             }
@@ -31,7 +30,7 @@ struct SidePanel: View {
     let track: GPXTrack
     @EnvironmentObject private var model: ViewerModel
     @AppStorage("sidePanelTab") private var tab: Tab = .climbs
-    @AppStorage("sectionFilter") private var filter: Filter = .all
+    @AppStorage("sectionFilter") private var filter: Filter = .climbs
     @AppStorage(ClimbSettings.minGainKey) private var minGain = ClimbSettings.defaultMinGain
     @AppStorage(ClimbSettings.minGradeKey) private var minGrade = ClimbSettings.defaultMinGrade
     @AppStorage("showClimbPins") private var showClimbPins = true
@@ -58,9 +57,6 @@ struct SidePanel: View {
             switch tab {
             case .climbs:
                 switch filter {
-                case .all:
-                    sections((model.climbs + model.descents).sorted { $0.startDistance < $1.startDistance },
-                             empty: "No climbs or descents above the threshold.")
                 case .climbs:
                     sections(model.climbs, empty: "No climbs above the threshold.")
                 case .descents:
@@ -98,7 +94,8 @@ struct SidePanel: View {
             .help("A climb or descent only counts from this gain and average grade")
             // How the climbs, or the descents, are shown on the map and in the profile: each
             // with the list of its own.
-            if filter == .climbs {
+            switch filter {
+            case .climbs:
                 Toggle("Color climbs", isOn: $colorClimbs)
                     .disabled(showSurface || !colorByGrade)
                     .help("The colours of the climbs on the map and in the profile. Only with the colours set to Grade.")
@@ -107,7 +104,7 @@ struct SidePanel: View {
                     .help("Off: each 100 m of a climb in the colour of its own gradient. On: the whole climb in the one colour of its average gradient. Only with the colours set to Grade.")
                 Toggle("Mark climbs", isOn: $showClimbPins)
                     .help("The numbered labels on the map and above the profile.")
-            } else if filter == .descents {
+            case .descents:
                 Toggle("Color descents", isOn: $colorDescents)
                     .disabled(showSurface || !colorByGrade)
                     .help("The blue colours of the descents on the map and in the profile. Only with the colours set to Grade.")

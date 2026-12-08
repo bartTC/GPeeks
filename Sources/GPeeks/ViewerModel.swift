@@ -1622,10 +1622,10 @@ final class ViewerModel: ObservableObject {
         // Settings are only written when they change: every write makes settingsChanged run.
         let tab = SidePanel.Tab.climbs.rawValue
         if (defaults.string(forKey: "sidePanelTab") ?? tab) != tab { defaults.set(tab, forKey: "sidePanelTab") }
-        let all = SidePanel.Filter.all.rawValue
-        let shown = defaults.string(forKey: "sectionFilter") ?? all
-        if shown != all, shown != (climb.isDescent ? SidePanel.Filter.descents : SidePanel.Filter.climbs).rawValue {
-            defaults.set(all, forKey: "sectionFilter")
+        // The list that has it: the climbs or the descents.
+        let filter = (climb.isDescent ? SidePanel.Filter.descents : SidePanel.Filter.climbs).rawValue
+        if SidePanel.Filter(rawValue: defaults.string(forKey: "sectionFilter") ?? "") ?? .climbs != SidePanel.Filter(rawValue: filter) {
+            defaults.set(filter, forKey: "sectionFilter")
         }
         revealInList(climb.key)
     }
