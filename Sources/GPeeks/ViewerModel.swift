@@ -740,7 +740,7 @@ final class ViewerModel: ObservableObject {
         do {
             try GPXWriter.write(waypoints, settings: .current, source: source, to: target)
             savedSettings = .current
-            for index in waypoints.indices { waypoints[index].source = index }
+            for (index, source) in GPXWriter.sources(of: waypoints).enumerated() { waypoints[index].source = source }
             fileURL = target
             saveURL = target
             hasUnsavedChanges = false
@@ -781,8 +781,8 @@ final class ViewerModel: ObservableObject {
         do {
             try GPXWriter.write(waypoints, settings: .current, source: source, to: target)
             savedSettings = .current
-            // The file now holds the waypoints in this order.
-            for index in waypoints.indices { waypoints[index].source = index }
+            // The file now holds the shown waypoints in this order.
+            for (index, source) in GPXWriter.sources(of: waypoints).enumerated() { waypoints[index].source = source }
             fileURL = target
             saveURL = target
             hasUnsavedChanges = false

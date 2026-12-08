@@ -11,13 +11,15 @@ WAYPOINTS.json is a list of objects:
 Give either km (distance along the track; the waypoint is put on the track there) or
 lat and lon (kept as given). stop is in minutes. cutoff is ISO 8601 with a UTC offset.
 "locked": true keeps the waypoint from being dragged to another place in GPeeks.
-"hidden": true keeps it off the map and the elevation profile in GPeeks; it stays in the list.
+"hidden": true keeps it off the map and the elevation profile in GPeeks, and off any device:
+it stays in GPeeks' list, but is written as an element of GPeeks' own in <metadata>, not as a <wpt>.
 "stage": true or false says whether a stage of GPeeks' table of stages ends there; without
 it checkpoints, food and lodging end a stage and the other kinds do not. A hidden waypoint
 ends no stage.
 
 The track is not changed; the text of the file is copied and the <wpt> elements are
-inserted before the first <trk> or <rte>. Only the standard library is used.
+inserted before the first <trk> or <rte>, the hidden waypoints into the <extensions> of
+<metadata>. Only the standard library is used.
 """
 import argparse, json, math, re, sys
 from datetime import datetime
@@ -53,7 +55,62 @@ def track_points(text):
 
 
 def attribute(value):
-    return escape(value, {'"': "&quot;"})
+    # A line break written as it is would be read back as a space.
+    return escape(value, {'"': "&quot;", "\n": "&#10;", "\r": "&#13;", "\t": "&#9;"})
+
+
+def times(wp):
+    """The cut-off as text and as a time, and the stop in minutes."""
+    cutoff = wp.get("cutoff")
+    when = None
+    if cutoff:
+        when = datetime.fromisoformat(cutoff.replace("Z", "+00:00"))
+        if when.tzinfo is None:
+            sys.exit("cutoff needs a UTC offset: %s" % cutoff)
+        cutoff = when.replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    return cutoff, when, int(round(wp.get("stop") or 0))
+
+
+def hidden_element(wp, lat, lon):
+    """A hidden waypoint: no <wpt>, which a device would show, but one element with all of it in attributes."""
+    cutoff, _, stop = times(wp)
+    own = '<gpeeks:hidden xmlns:gpeeks="%s" lat="%.6f" lon="%.6f" name="%s"' % (NAMESPACE, lat, lon, attribute(wp["name"]))
+    if wp.get("note"):
+        own += ' desc="%s"' % attribute(wp["note"])
+    own += ' kind="%s"' % wp.get("kind", "other")
+    if cutoff:
+        own += ' cutoff="%s"' % cutoff
+    if stop > 0:
+        own += ' stop="%d"' % stop
+    if wp.get("locked") is True:
+        own += ' locked="true"'
+    if isinstance(wp.get("stage"), bool):
+        own += ' stage="%s"' % ("true" if wp["stage"] else "false")
+    return own + "/>"
+
+
+def put(text, elements):
+    """The text of the file with the elements added to the <extensions> of its <metadata>."""
+    own = "".join("      " + element + "\n" for element in elements)
+    block = "    <extensions>\n" + own + "    </extensions>\n"
+    metadata = re.search(r"<metadata\b[^>/]*>.*?</metadata\s*>", text, re.S)
+    if metadata:
+        inner = text[metadata.start():metadata.end()]
+        opened = re.search(r"<extensions\b[^>/]*>[ \t]*\r?\n?", inner)
+        if opened:
+            at = metadata.start() + opened.end()
+            return text[:at] + own + text[at:]
+        close = re.search(r"[ \t]*</metadata", inner)
+        at = metadata.start() + close.start()
+        return text[:at] + ("" if at == 0 or text[at - 1] == "\n" else "\n") + block + text[at:]
+    empty = re.search(r"<metadata\s*/>", text)
+    if empty:
+        return text[:empty.start()] + "<metadata>\n" + block + "  </metadata>" + text[empty.end():]
+    root = re.search(r"<gpx\b[^>]*>[ \t]*\r?\n?", text)
+    if not root:
+        sys.exit("not a GPX document")
+    at = root.end()
+    return text[:at] + ("" if text[at - 1] == "\n" else "\n") + "  <metadata>\n" + block + "  </metadata>\n" + text[at:]
 
 
 def stop_text(minutes):
@@ -62,14 +119,9 @@ def stop_text(minutes):
 
 def element(wp, lat, lon, target, lang):
     kind = wp.get("kind", "other")
-    cutoff = wp.get("cutoff")
-    stop = int(round(wp.get("stop") or 0))
+    cutoff, when, stop = times(wp)
     parts = []
     if cutoff:
-        when = datetime.fromisoformat(cutoff.replace("Z", "+00:00"))
-        if when.tzinfo is None:
-            sys.exit("cutoff needs a UTC offset: %s" % cutoff)
-        cutoff = when.replace(microsecond=0).isoformat().replace("+00:00", "Z")
         parts.append(WORDS[lang][0] % ("%s %s" % (DAYS[lang][when.weekday()], when.strftime("%H:%M"))))
     if stop > 0:
         parts.append(WORDS[lang][1] % stop_text(stop))
@@ -97,8 +149,6 @@ def element(wp, lat, lon, target, lang):
         own += ' stop="%d"' % stop
     if wp.get("locked") is True:
         own += ' locked="true"'
-    if wp.get("hidden") is True:
-        own += ' hidden="true"'
     if isinstance(wp.get("stage"), bool):
         own += ' stage="%s"' % ("true" if wp["stage"] else "false")
     if label:
@@ -128,7 +178,7 @@ def main():
     for a, b in zip(points, points[1:]):
         along.append(along[-1] + haversine(a, b))
 
-    blocks = []
+    blocks, hidden = [], []
     for wp in wanted:
         if not wp.get("name"):
             sys.exit("a waypoint has no name: %r" % wp)
@@ -158,9 +208,15 @@ def main():
             note = "  MORE THAN 1 km OFF THE TRACK: GPeeks lists it without a distance"
         elif off > 100:
             note = "  %d m off the track" % off
+        if wp.get("hidden") is True:
+            note += "  hidden"
+            hidden.append(hidden_element(wp, lat, lon))
+        else:
+            blocks.append("  " + element(wp, lat, lon, args.target, args.lang) + "\n")
         print("%-34s km %7.1f%s" % (wp["name"][:34], along[index] / 1000, note))
-        blocks.append("  " + element(wp, lat, lon, args.target, args.lang) + "\n")
 
+    if hidden:
+        text = put(text, hidden)
     anchor = re.search(r"[ \t]*<(trk|rte)\b", text)
     at = anchor.start() if anchor else text.rfind("</gpx")
     if at < 0:
@@ -168,7 +224,7 @@ def main():
     out = args.route if args.in_place else (args.out or re.sub(r"\.gpx$", "", args.route, flags=re.I) + "-waypoints.gpx")
     with open(out, "w", encoding="utf-8") as f:
         f.write(text[:at] + "".join(blocks) + text[at:])
-    print("wrote %d waypoints to %s" % (len(blocks), out))
+    print("wrote %d waypoints to %s" % (len(blocks) + len(hidden), out))
 
 
 if __name__ == "__main__":

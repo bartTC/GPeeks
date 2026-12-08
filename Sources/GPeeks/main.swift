@@ -134,9 +134,16 @@ if let flag = arguments.firstIndex(of: "--poi-test"), arguments.count > flag + 2
         waypoints[0].stop = 1800
         waypoints[0].coordinate.latitude += 0.001
         waypoints[0].elevation = 1234.5
-        waypoints[0].hidden = true
-        try GPXWriter.write(waypoints, source: source, to: URL(fileURLWithPath: arguments[flag + 2]))
+        // The last one is hidden: it leaves the <wpt> elements for GPeeks' own in <metadata>.
+        waypoints[waypoints.count - 1].hidden = true
+        let target = URL(fileURLWithPath: arguments[flag + 2])
+        try GPXWriter.write(waypoints, source: source, to: target)
         print("wrote \(waypoints.count) waypoints")
+        let back = try GPXLoader.load(url: target).waypoints
+        func told(_ list: [Waypoint]) -> [String] {
+            list.map { "\($0.name)|\($0.kind.rawValue)|\($0.hidden)|\($0.locked)|\($0.note ?? "")|\($0.cutoff?.timeIntervalSince1970 ?? 0)|\($0.stop ?? 0)|\(String(format: "%.6f %.6f %.1f", $0.coordinate.latitude, $0.coordinate.longitude, $0.elevation ?? -1))|\(String(describing: $0.stageEnd))" }.sorted()
+        }
+        print(told(back) == told(waypoints) ? "same waypoints read back, \(back.filter(\.hidden).count) hidden" : "DIFFERENT:\n\(told(waypoints))\n\(told(back))")
     } catch {
         print("error: \(error.localizedDescription)")
         exit(1)

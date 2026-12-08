@@ -38,7 +38,7 @@ the XML by hand.
    | `stop` | planned stay in **minutes** (sleep, meal) |
    | `note` | free text, goes to `<desc>` |
    | `locked` | `true`: GPeeks does not let the waypoint be dragged to another place until it is unlocked there; default `false` |
-   | `hidden` | `true`: GPeeks lists the waypoint greyed and does not draw it on the map or in the elevation profile, and no stage ends at it; default `false` |
+   | `hidden` | `true`: GPeeks lists the waypoint greyed and does not draw it on the map or in the elevation profile, and no stage ends at it. It is not written as a `<wpt>`, so no device shows it (see "Hidden waypoints"); default `false` |
    | `stage` | `true` or `false`: whether a row of GPeeks' table of stages ends here. Leave it out to go by the kind: checkpoints, food and lodging end a stage, the others do not. A hidden waypoint ends no stage, whatever `stage` says |
 
 2. Run it. It never changes the track and by default writes a new file next to the route:
@@ -114,14 +114,9 @@ and the Karoo drops the waypoint on import (tested December 2026).
   - `stop`: whole minutes.
   - `locked`: `"true"` when the waypoint is locked: in GPeeks its marker cannot be dragged
     until the lock in its editor is opened. Left out when not locked. Devices ignore it.
-  - `hidden`: `"true"` when the waypoint is hidden in GPeeks: it stays in the list, greyed,
-    but is not drawn on the map or in the elevation profile, and it ends no stage: its row
-    goes from the table of stages, and the stage runs on to the next waypoint that ends one.
-    Left out when shown. Devices ignore it and show the waypoint.
   - `stage`: `"true"` or `"false"`: whether a stage ends at the waypoint in GPeeks' table of
     stages. Left out when the kind decides: `checkpoint`, `food` and `lodging` end a stage,
-    the other kinds do not. While the waypoint is hidden, no stage ends at it either way; the
-    attribute stays in the file and counts again once the waypoint is shown. Devices ignore it.
+    the other kinds do not. Devices ignore it.
   - `label`: exactly what was appended to `<name>`, including the leading " · ". GPeeks
     removes it from the name on opening. Without `label`, the name is taken as it stands.
   - `sym`: the original symbol of a waypoint that came from another program.
@@ -137,6 +132,39 @@ and the Karoo drops the waypoint on import (tested December 2026).
 - To change a waypoint by hand, change the attribute **and** the name suffix, `label` and
   `<cmt>` together, or remove suffix and `label` both: GPeeks writes them again on its next save.
 - Escape `&`, `<`, `>` in text and also `"` in attributes.
+
+## Hidden waypoints
+
+A waypoint hidden in GPeeks stays in its list, greyed, but is not drawn on the map or in the
+elevation profile, and it ends no stage: its row goes from the table of stages, and the stage
+runs on to the next waypoint that ends one.
+
+A device shows every `<wpt>` of a file; GPX has nothing to switch one off. So a hidden
+waypoint is no `<wpt>`: it stands in the `<extensions>` of `<metadata>`, as one element of
+GPeeks' own with all of it in attributes. Devices and other programs do not see it.
+
+```xml
+<metadata>
+  <extensions>
+    <gpeeks:hidden xmlns:gpeeks="urn:gpeeks:gpx:1" lat="47.265400" lon="11.392800" ele="574.0"
+        name="Hotel Post" desc="back entrance" kind="lodging" stop="240"/>
+  </extensions>
+</metadata>
+```
+
+- `lat`, `lon`, `name` and `kind` are required; `ele` and `desc` stand for `<ele>` and `<desc>`.
+- `cutoff`, `stop`, `locked`, `stage` and `sym` are as in `gpeeks:waypoint`. `stage` is kept
+  and counts again once the waypoint is shown.
+- The name is the plain one: no suffix, no `label`, and there is no `<cmt>`.
+- In an attribute, also write a line break as `&#10;`.
+- One element per hidden waypoint, each on one line and closed with `/>`.
+- To hide a waypoint by hand, replace its `<wpt>` by such an element; to show it, the other
+  way round. GPeeks does this when the waypoint is hidden or shown there and the file saved.
+  What another program had added to the `<wpt>` (links, times, its own extensions) is not
+  carried along.
+- Files of older versions have hidden waypoints as a `<wpt>` with `hidden="true"` in
+  `gpeeks:waypoint`. GPeeks still reads that and moves them on its next save; do not write it.
+- With `add_waypoints.py`, `"hidden": true` writes this element.
 
 ## The file's own settings
 
@@ -157,7 +185,8 @@ element in the `<extensions>` of `<metadata>`, in the same namespace.
   `bike` (`road`, `gravel`, `loaded`, `mountain`), `maxspeed` (km/h downhill), `pause`
   (minutes stopped per hour of riding), `fatigue` (per cent of power lost per hour).
 - An attribute that is missing leaves that setting as the app has it.
-- `add_waypoints.py` leaves this element alone. Keep it when editing a file by hand.
+- `add_waypoints.py` leaves this element alone. Keep it, and the `gpeeks:hidden` elements
+  next to it, when editing a file by hand.
 
 ### Use `set_settings.py` for them
 

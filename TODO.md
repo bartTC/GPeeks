@@ -11,9 +11,9 @@ Konkrete offene Punkte am jetzigen Stand: Prüfungen, bekannte Schwächen und En
 
 - [ ] Manuelle Wegpunkte von Hand durchspielen: Rechtsklick-Menü auf der Karte, Editor im Reiter „Wegpunkte", Sichern (⌘S) und die Nachfrage bei ungesicherten Änderungen. Automatisch geprüft sind nur Liste, Kartenmarken und das Schreiben der Datei. Das Ziehen der Marke des aktiven Wegpunkts ist von Hand geprüft (7.12.2026).
 - [ ] Sperre eines Wegpunkts (Schloss im Editor) durchspielen: gesperrt lässt sich die Marke nicht ziehen, und die Sperre steht nach dem Sichern und erneuten Öffnen noch in der Datei (`locked="true"`).
-- [ ] Ausblenden eines Wegpunkts durchspielen: Auge beim Überfahren des Symbols in der Liste, Wischen in der Liste, ausgegraute Zeile, Marke auf Karte und im Höhenprofil weg. Geprüft ist nur, dass `hidden="true"` in die Datei geschrieben wird (`GPeeks --edit-test`).
+- [ ] Ausblenden eines Wegpunkts durchspielen: Auge beim Überfahren des Symbols in der Liste, Wischen in der Liste, ausgegraute Zeile, Marke auf Karte und im Höhenprofil weg. Geprüft ist nur das Schreiben und Zurücklesen: Ein ausgeblendeter Wegpunkt steht nicht als `<wpt>` in der Datei, sondern als `gpeeks:hidden` in den `<extensions>` von `<metadata>` (`GPeeks --edit-test`).
 - [ ] Karoo: ob eine Datei mit dem Attribut `locked` in `gpeeks:waypoint` genauso importiert wird wie bisher.
-- [ ] Karoo: ob eine Datei mit `gpeeks:settings` in den `<extensions>` von `<metadata>` importiert wird.
+- [ ] Karoo: ob eine Datei mit `gpeeks:settings` und `gpeeks:hidden` in den `<extensions>` von `<metadata>` importiert wird, und ob die ausgeblendeten Wegpunkte dort wirklich fehlen.
 - [ ] Einstellungen in der Datei im Fenster durchspielen: Startzeit und Annahmen der Zeitschätzung ändern, sichern, andere Datei öffnen, zurückkehren. Geprüft ist nur das Schreiben und Zurücklesen per Kommandozeile (`GPeeks --settings-test ein.gpx aus.gpx`).
 - [x] Karoo-Test (7.12.2026): Das Hammerhead-Dashboard zeigt GPX-Wegpunkte nur, wenn `<sym>` und `<type>` genau einer der neun Typen sind (Food, Water, Parking, Camping, Lodging, Geocache, Summit, Generic, Danger); andere Namen werden verworfen. Unsere `<extensions>`-Zeile (`gpeeks:waypoint`) stört den Import nicht. Offen: ob der Karoo `<cmt>` (Cut-off, Pause) irgendwo anzeigt.
 - [ ] Drag-and-drop einer Datei ins Fenster ausprobieren.
@@ -26,6 +26,7 @@ Konkrete offene Punkte am jetzigen Stand: Prüfungen, bekannte Schwächen und En
 - [ ] Höhenprofil: Die Symbole der Wegpunkte weichen den Nummern der Anstiege nicht aus und können sie überdecken.
 - [ ] Höhenprofil: Muss ein Cut-off oder eine Pause einem Wegpunkt-Symbol nach oben ausweichen, kommt eine zweite Zeile dazu und das Profil wird 22 Punkte niedriger; beim Zoomen kann es dadurch springen.
 
+- [ ] Ausblenden: Der Wegpunkt wird beim Sichern aus seinem `<wpt>` in ein eigenes Element umgeschrieben. Was andere Programme an ihm ergänzt hatten (Links, Zeitstempel, fremde Extensions), geht dabei verloren, auch wenn er später wieder eingeblendet wird. Andere Programme sehen ausgeblendete Wegpunkte nicht; sichern sie die Datei neu, können sie fehlen.
 - [ ] „Strecke ersetzen": Die übernommenen Wegpunkte werden in der neuen Datei neu geschrieben. Was andere Programme in der alten Datei an ihnen ergänzt hatten (Links, Zeitstempel, fremde Extensions), geht dabei verloren.
 - [ ] Uhrzeiten gelten in der Zeitzone des Macs, nicht in der des Streckenpunkts.
 - [ ] Ist das Fenster vollständig verdeckt oder der Bildschirm gesperrt, zeichnet MapKit weder Karte noch Track (nur die Marken erscheinen). Zweimal beobachtet; ob sich das Fenster von selbst erholt, sobald es sichtbar wird, ist nicht geprüft.

@@ -186,7 +186,7 @@ struct FileSettings: Equatable {
 
 /// Writes the waypoints, and the file's settings, into a GPX file. The rest of the file (track,
 /// metadata, extensions) is copied from the source as it is; only its <wpt> elements and
-/// GPeeks' own element in <metadata> are replaced.
+/// GPeeks' own elements in <metadata> are replaced: the settings and the hidden waypoints.
 enum GPXWriter {
     private static let cutoffPrefix = "Cut-off "
 
@@ -200,7 +200,7 @@ enum GPXWriter {
     /// The namespace of GPeeks' own element in a waypoint's <extensions>:
     /// <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="toilet" cutoff="…" stop="240" locked="true" sym="…"/>.
     /// It says what the waypoint is to GPeeks, whatever <sym> and <type> had to become for a
-    /// device. stop is in minutes; locked keeps the waypoint from being dragged; hidden="true" keeps it off the map and the profile;
+    /// device. stop is in minutes; locked keeps the waypoint from being dragged;
     /// stage says whether a stage ends there, where that is not what its kind says; sym is the
     /// symbol a file from elsewhere came with.
     static let namespace = "urn:gpeeks:gpx:1"
@@ -210,11 +210,25 @@ enum GPXWriter {
 
     /// The text of a file with the settings put into its <metadata>, in place of those it had.
     static func text(_ original: String, with settings: FileSettings) -> String {
+        text(original, own: "settings", elements: [settings.element])
+    }
+
+    /// The text of a file with elements of GPeeks' own put into the <extensions> of its
+    /// <metadata>, in place of those of that name it had.
+    private static func text(_ original: String, own name: String, elements: [String]) -> String {
         var text = original
-        text = text.replacingOccurrences(
-            of: "[ \\t]*<[A-Za-z0-9_]+:settings\\b[^>]*" + NSRegularExpression.escapedPattern(for: namespace) + "[^>]*/>[ \\t]*\\r?\\n?",
-            with: "", options: .regularExpression)
-        let own = "      " + settings.element + "\n"
+        let old = "[ \\t]*<[A-Za-z0-9_]+:\(name)\\b[^>]*" + NSRegularExpression.escapedPattern(for: namespace) + "[^>]*/>[ \\t]*\\r?\\n?"
+        let had = text.range(of: old, options: .regularExpression) != nil
+        text = text.replacingOccurrences(of: old, with: "", options: .regularExpression)
+        guard !elements.isEmpty else {
+            // Nothing of ours left there: no empty <extensions> stays behind.
+            if had, let metadata = text.range(of: "(?s)<metadata\\b[^>/]*>.*?</metadata\\s*>", options: .regularExpression),
+               let empty = text.range(of: "[ \\t]*<extensions>\\s*</extensions>[ \\t]*\\r?\\n?", options: .regularExpression, range: metadata) {
+                text.removeSubrange(empty)
+            }
+            return text
+        }
+        let own = elements.map { "      " + $0 + "\n" }.joined()
         let block = "    <extensions>\n" + own + "    </extensions>\n"
         if let metadata = text.range(of: "(?s)<metadata\\b[^>/]*>.*?</metadata\\s*>", options: .regularExpression) {
             if let open = text.range(of: "<extensions\\b[^>/]*>[ \\t]*\\r?\\n?", options: .regularExpression, range: metadata) {
@@ -251,11 +265,45 @@ enum GPXWriter {
         if let cutoff = waypoint.cutoff { text += " cutoff=\"\(cutoffFormatter.string(from: cutoff))\"" }
         if let stop = waypoint.stop, stop > 0 { text += " stop=\"\(Int((stop / 60).rounded()))\"" }
         if waypoint.locked { text += " locked=\"true\"" }
-        if waypoint.hidden { text += " hidden=\"true\"" }
         if let stage = waypoint.stageEnd { text += " stage=\"\(stage)\"" }
         if let symbol = waypoint.symbol, !symbol.isEmpty { text += " sym=\"\(attribute(symbol))\"" }
         if let label = label(for: waypoint) { text += " label=\"\(attribute(label))\"" }
         return text + "/>"
+    }
+
+    /// A hidden waypoint as it stands in the file: not a <wpt>, which a device would show, but an
+    /// element of GPeeks' own in the <extensions> of <metadata>, with all of it in attributes:
+    /// <gpeeks:hidden xmlns:gpeeks="urn:gpeeks:gpx:1" lat="…" lon="…" ele="…" name="…" desc="…" kind="…" …/>.
+    /// The other attributes are those of ownElement(for:).
+    static func hiddenElement(for waypoint: Waypoint) -> String {
+        func attribute(_ text: String) -> String {
+            // A line break written as it is would be read back as a space.
+            escape(text).replacingOccurrences(of: "\"", with: "&quot;").replacingOccurrences(of: "\r", with: "&#13;")
+                .replacingOccurrences(of: "\n", with: "&#10;").replacingOccurrences(of: "\t", with: "&#9;")
+        }
+        var text = "<gpeeks:hidden xmlns:gpeeks=\"\(namespace)\""
+        text += String(format: " lat=\"%.6f\" lon=\"%.6f\"", waypoint.coordinate.latitude, waypoint.coordinate.longitude)
+        if let elevation = waypoint.elevation { text += String(format: " ele=\"%.1f\"", elevation) }
+        text += " name=\"\(attribute(waypoint.name))\""
+        if let note = waypoint.note, !note.isEmpty { text += " desc=\"\(attribute(note))\"" }
+        text += " kind=\"\(waypoint.kind.rawValue)\""
+        if let cutoff = waypoint.cutoff { text += " cutoff=\"\(cutoffFormatter.string(from: cutoff))\"" }
+        if let stop = waypoint.stop, stop > 0 { text += " stop=\"\(Int((stop / 60).rounded()))\"" }
+        if waypoint.locked { text += " locked=\"true\"" }
+        if let stage = waypoint.stageEnd { text += " stage=\"\(stage)\"" }
+        if let symbol = waypoint.symbol, !symbol.isEmpty { text += " sym=\"\(attribute(symbol))\"" }
+        return text + "/>"
+    }
+
+    /// Which of the file's <wpt> elements each waypoint is once the file is written: the
+    /// shown ones in their order; a hidden one is none of them.
+    static func sources(of waypoints: [Waypoint]) -> [Int?] {
+        var next = 0
+        return waypoints.map { waypoint in
+            if waypoint.hidden { return nil }
+            next += 1
+            return next - 1
+        }
     }
 
     /// A waypoint from the file keeps the text the file had for it, with everything this app
@@ -376,6 +424,8 @@ enum GPXWriter {
         guard var text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) else {
             throw GPXError.unreadable(L("unknown text encoding"))
         }
+        // Hidden waypoints are kept where no device looks for waypoints.
+        text = Self.text(text, own: "hidden", elements: waypoints.filter(\.hidden).map(hiddenElement(for:)))
         if let settings { text = Self.text(text, with: settings) }
         // The file's own <wpt> elements, in file order, with the whitespace around them.
         let pattern = try NSRegularExpression(
@@ -388,7 +438,7 @@ enum GPXWriter {
             if let range = Range(match.range, in: text) { text.removeSubrange(range) }
         }
 
-        let elements = waypoints.map { waypoint -> String in
+        let elements = waypoints.filter { !$0.hidden }.map { waypoint -> String in
             // A waypoint from the file keeps everything the file said about it.
             if let index = waypoint.source, originals.indices.contains(index) { return patched(originals[index], for: waypoint) }
             return element(for: waypoint)

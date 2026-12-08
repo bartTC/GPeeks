@@ -55,7 +55,8 @@ struct Waypoint: Identifiable {
     /// Kept where it is: the waypoint cannot be dragged to another place until it is unlocked.
     var locked = false
     /// Not drawn on the map nor in the elevation profile; it stays in the list, greyed, and still counts
-    /// for the time estimate.
+    /// for the time estimate. In the file it is no <wpt>, which a device would show, but an
+    /// element of GPeeks' own in <metadata> (GPXWriter.hiddenElement).
     var hidden = false
     /// Whether a stage ends here (see Stage), where that was set by hand; nil goes by the kind.
     var stageEnd: Bool?
@@ -494,8 +495,8 @@ private final class ParserDelegate: NSObject, XMLParserDelegate {
 
     struct RawWaypoint {
         let coordinate: CLLocationCoordinate2D
-        /// Position among the file's <wpt> elements.
-        let index: Int
+        /// Position among the file's <wpt> elements; nil for a hidden waypoint, which is none of them.
+        let index: Int?
         var name = ""
         var symbol: String?
         /// The texts of <sym> and <type>.
@@ -542,6 +543,15 @@ private final class ParserDelegate: NSObject, XMLParserDelegate {
                 waypoint?.own = attributes
             } else if path.contains("metadata"), element.hasSuffix(":settings"), attributes.values.contains(GPXWriter.namespace) {
                 settings = attributes
+            } else if path.contains("metadata"), element.hasSuffix(":hidden"), attributes.values.contains(GPXWriter.namespace),
+                      let lat = attributes["lat"].flatMap(Double.init), let lon = attributes["lon"].flatMap(Double.init) {
+                // A hidden waypoint, see GPXWriter.hiddenElement(for:).
+                var hidden = RawWaypoint(coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lon), index: nil)
+                hidden.name = attributes["name"] ?? ""
+                hidden.note = attributes["desc"]
+                hidden.elevation = attributes["ele"].flatMap(Double.init)
+                hidden.own = attributes.merging(["hidden": "true"]) { $1 }
+                waypoints.append(hidden)
             }
         }
     }
