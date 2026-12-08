@@ -849,10 +849,6 @@ struct TrackMapView: NSViewRepresentable {
         twice.delegate = context.coordinator
         map.addGestureRecognizer(twice)
         context.coordinator.labelDoubleClick = twice
-        let anywhere = Coordinator.MapClick(target: context.coordinator, action: #selector(Coordinator.clickedMap(_:)))
-        anywhere.delaysPrimaryMouseButtonEvents = false
-        anywhere.delegate = context.coordinator
-        map.addGestureRecognizer(anywhere)
         #if TESTHOOKS
         ZoomTest.install(map)
         #endif
@@ -1373,8 +1369,6 @@ struct TrackMapView: NSViewRepresentable {
 
         /// The single click on a label, told apart from MapKit's own recognizers.
         private final class LabelClick: NSClickGestureRecognizer {}
-        /// A click anywhere on the map, which goes along with whatever else the click does.
-        final class MapClick: NSClickGestureRecognizer {}
 
         /// The label that was clicked last and when, so that MapKit's late report of the same
         /// click is not acted on again.
@@ -1453,19 +1447,41 @@ struct TrackMapView: NSViewRepresentable {
             if openSupply !== view { openSupply?.show(expanded: false) }
             view.show(expanded: open)
             openSupply = open ? view : nil
+            watchClicks(open)
         }
 
-        /// A click anywhere else on the map closes the open card.
-        @objc func clickedMap(_ click: NSClickGestureRecognizer) {
-            guard let view = openSupply, let map = click.view else { return }
-            if !view.convert(view.bounds, to: map).contains(click.location(in: map)) {
-                view.show(expanded: false)
-                openSupply = nil
+        /// Watches the mouse while a card is open: pressing it anywhere outside the card closes
+        /// the card at once. A recognizer on the map would hear of the click only after the
+        /// map's own ones have made up their mind, which takes seconds.
+        private var supplyMonitor: Any?
+
+        private func watchClicks(_ on: Bool) {
+            if let supplyMonitor, !on {
+                NSEvent.removeMonitor(supplyMonitor)
+                self.supplyMonitor = nil
+            } else if on, supplyMonitor == nil {
+                supplyMonitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) { [weak self] event in
+                    guard let self else { return event }
+                    guard let view = self.openSupply, view.window != nil else {
+                        self.watchClicks(false)
+                        return event
+                    }
+                    // Another flag closes this one itself, when it opens.
+                    let hit = event.window === view.window ? view.window?.contentView?.hitTest(event.locationInWindow) : nil
+                    var above = hit
+                    while let here = above, !(here is SupplyFlagView) { above = here.superview }
+                    if above == nil {
+                        view.show(expanded: false)
+                        self.openSupply = nil
+                        self.watchClicks(false)
+                    }
+                    return event
+                }
             }
         }
 
-        func gestureRecognizer(_ recognizer: NSGestureRecognizer, shouldRecognizeSimultaneouslyWith other: NSGestureRecognizer) -> Bool {
-            recognizer is MapClick || other is MapClick
+        deinit {
+            if let supplyMonitor { NSEvent.removeMonitor(supplyMonitor) }
         }
 
         @objc fileprivate func openSupplyInMaps(_ sender: AdoptButton) {
