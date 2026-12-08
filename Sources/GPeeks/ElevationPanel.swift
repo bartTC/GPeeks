@@ -833,7 +833,15 @@ struct ElevationPanel: View {
                     .monospacedDigit()
             }
             if let note = waypoint.note, !note.isEmpty {
-                Text(note).foregroundStyle(.secondary).lineLimit(4)
+                // A long note is given its width: left to find it, the text is measured as one
+                // line and then wrapped into several, which ran out of the callout's ground.
+                if note.count > 36 {
+                    Text(note).foregroundStyle(.secondary).lineLimit(4)
+                        .frame(width: 244, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Text(note).foregroundStyle(.secondary).lineLimit(1)
+                }
             }
         }
         .font(.callout)
