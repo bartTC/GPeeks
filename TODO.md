@@ -16,6 +16,8 @@ Konkrete offene Punkte am jetzigen Stand: Prüfungen, bekannte Schwächen und En
 - [ ] Karoo: ob eine Datei mit `gpeeks:settings` und `gpeeks:hidden` in den `<extensions>` von `<metadata>` importiert wird, und ob die ausgeblendeten Wegpunkte dort wirklich fehlen.
 - [ ] Einstellungen in der Datei im Fenster durchspielen: Startzeit und Annahmen der Zeitschätzung ändern, sichern, andere Datei öffnen, zurückkehren. Geprüft ist nur das Schreiben und Zurücklesen per Kommandozeile (`GPeeks --settings-test ein.gpx aus.gpx`).
 - [x] Karoo-Test (7.12.2026): Das Hammerhead-Dashboard zeigt GPX-Wegpunkte nur, wenn `<sym>` und `<type>` genau einer der neun Typen sind (Food, Water, Parking, Camping, Lodging, Geocache, Summit, Generic, Danger); andere Namen werden verworfen. Unsere `<extensions>`-Zeile (`gpeeks:waypoint`) stört den Import nicht. Offen: ob der Karoo `<cmt>` (Cut-off, Pause) irgendwo anzeigt.
+- [ ] Mehrere Fenster durchspielen: „Neues Fenster" (⌘N), Datei aufs Dock-Symbol bei offener Datei (neues Fenster) und bei leerem Fenster (geht dort hinein), dieselbe Datei ein zweites Mal öffnen (ihr Fenster kommt nach vorn), „Datei schließen" (⇧⌘W, zurück zur Liste), ⌘W und roter Knopf mit ungesicherten Änderungen (Nachfrage), Sichern im richtigen Fenster nach Fensterwechsel, Beenden mit ungesicherten Änderungen in zwei Fenstern. Geprüft ist nur, dass die App startet und die übergebene Datei in einem Fenster öffnet.
+- [ ] Zwei Dateien mit verschiedenen Startzeiten und Fahreinstellungen nebeneinander: Eine Änderung in einem Fenster darf das andere nicht neu rechnen.
 - [ ] Drag-and-drop einer Datei ins Fenster ausprobieren.
 - [ ] Menü „Zuletzt geöffnet" ausprobieren.
 

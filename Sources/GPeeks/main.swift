@@ -3,7 +3,7 @@ import SwiftUI
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func application(_ application: NSApplication, open urls: [URL]) {
-        if let url = urls.first { ViewerModel.shared.open(url: url) }
+        urls.forEach(ViewerModel.openFromOutside)
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -16,67 +16,132 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // For test runs: -replaceWith <file> replaces the track once the first file is open.
         if let path = UserDefaults.standard.string(forKey: "replaceWith") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
-                ViewerModel.shared.replaceTrack(with: URL(fileURLWithPath: path))
+                ViewerModel.all.first?.replaceTrack(with: URL(fileURLWithPath: path))
             }
         }
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        ViewerModel.shared.confirmDiscard() ? .terminateNow : .terminateCancel
+        // Each window with unsaved changes asks for itself.
+        for model in ViewerModel.all where model.hasUnsavedChanges {
+            model.window?.makeKeyAndOrderFront(nil)
+            if !model.confirmDiscard() { return .terminateCancel }
+        }
+        return .terminateNow
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 }
 
-struct GPeeksApp: App {
-    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
-    @StateObject private var model = ViewerModel.shared
+/// Tells which window a view is in, once it is in one.
+private struct WindowFinder: NSViewRepresentable {
+    let found: (NSWindow) -> Void
+
+    final class Probe: NSView {
+        var found: ((NSWindow) -> Void)?
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if let window { found?(window) }
+        }
+    }
+
+    func makeNSView(context: Context) -> Probe {
+        let probe = Probe()
+        probe.found = found
+        return probe
+    }
+
+    func updateNSView(_ probe: Probe, context: Context) { probe.found = found }
+}
+
+/// What a window shows: each window has a model of its own, and so a file of its own.
+struct WindowRoot: View {
+    @StateObject private var model = ViewerModel()
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        ContentView()
+            .environmentObject(model)
+            // The menus show what holds for the window in front.
+            .focusedSceneObject(model)
+            .background(WindowFinder { model.attach(to: $0) })
+            .onAppear { ViewerModel.newWindow = { openWindow(id: "main") } }
+    }
+}
+
+/// The menu entries that concern a file. What they show (names, whether they can be chosen)
+/// follows the window in front as SwiftUI reports it; what they do goes to the window that is
+/// in front when they are chosen (ViewerModel.front).
+struct FileCommands: Commands {
+    @FocusedObject private var focused: ViewerModel?
+    @Environment(\.openWindow) private var openWindow
     @AppStorage("showProfilePanel") private var showProfilePanel = true
     @AppStorage("showClimbList") private var showSidePanel = true
 
+    private var recentFiles: [URL] { (focused ?? ViewerModel.all.first)?.recentFiles ?? [] }
+
+    var body: some Commands {
+        CommandGroup(replacing: .newItem) {
+            Button("New Window") { openWindow(id: "main") }
+                .keyboardShortcut("n")
+            Button("Open…") { ViewerModel.front?.showOpenPanel() }
+                .keyboardShortcut("o")
+            Menu("Open Recent") {
+                ForEach(recentFiles, id: \.self) { url in
+                    Button(url.lastPathComponent) { ViewerModel.front?.open(url: url) }
+                }
+            }
+            .disabled(recentFiles.isEmpty)
+            Divider()
+            Button("Replace Track…") { ViewerModel.front?.showReplacePanel() }
+                .keyboardShortcut("o", modifiers: [.command, .shift])
+                .disabled(focused?.track == nil)
+        }
+        CommandGroup(before: .toolbar) {
+            Button("Show Whole Track") { ViewerModel.front?.showWholeTrack() }
+                .keyboardShortcut("0")
+                .disabled(focused?.track == nil)
+            Divider()
+            // The parts of the window, where the Mac has them: in the View menu, beside the
+            // toolbar's own entry, each named for what choosing it does.
+            Button(showSidePanel ? "Hide Side Panel" : "Show Side Panel") { showSidePanel.toggle() }
+                .keyboardShortcut("i", modifiers: [.command, .control])
+            Button(showProfilePanel ? "Hide Profile and Stages" : "Show Profile and Stages") { showProfilePanel.toggle() }
+                .keyboardShortcut("p", modifiers: [.command, .option])
+            Divider()
+        }
+        CommandGroup(replacing: .saveItem) {
+            Button("Close Window") { ViewerModel.closeFrontWindow() }
+                .keyboardShortcut("w")
+            // Back to the list of files, in the same window.
+            Button("Close File") { ViewerModel.front?.closeFile() }
+                .keyboardShortcut("w", modifiers: [.command, .shift])
+                .disabled(focused?.track == nil)
+            Divider()
+            Button("Save") { ViewerModel.front?.save() }
+                .keyboardShortcut("s")
+                .disabled(focused?.track == nil || focused?.hasUnsavedChanges != true)
+            Button("Save As…") { ViewerModel.front?.save(choosingFile: true) }
+                .keyboardShortcut("s", modifiers: [.command, .shift])
+                .disabled(focused?.track == nil)
+        }
+    }
+}
+
+struct GPeeksApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+
     var body: some Scene {
-        Window("GPeeks", id: "main") {
-            ContentView()
-                .environmentObject(model)
+        WindowGroup("GPeeks", id: "main") {
+            WindowRoot()
         }
         .defaultSize(width: 1100, height: 800)
+        // Files from outside are handed out by ViewerModel.openFromOutside, not by SwiftUI,
+        // which would open a window for each.
+        .handlesExternalEvents(matching: [])
         .commands {
             ToolbarCommands()
-            CommandGroup(replacing: .newItem) {
-                Button("Open…") { model.showOpenPanel() }
-                    .keyboardShortcut("o")
-                Menu("Open Recent") {
-                    ForEach(model.recentFiles, id: \.self) { url in
-                        Button(url.lastPathComponent) { model.open(url: url) }
-                    }
-                }
-                .disabled(model.recentFiles.isEmpty)
-                Divider()
-                Button("Replace Track…") { model.showReplacePanel() }
-                    .keyboardShortcut("o", modifiers: [.command, .shift])
-                    .disabled(model.track == nil)
-            }
-            CommandGroup(before: .toolbar) {
-                Button("Show Whole Track") { model.showWholeTrack() }
-                    .keyboardShortcut("0")
-                    .disabled(model.track == nil)
-                Divider()
-                // The parts of the window, where the Mac has them: in the View menu, beside the
-                // toolbar's own entry, each named for what choosing it does.
-                Button(showSidePanel ? "Hide Side Panel" : "Show Side Panel") { showSidePanel.toggle() }
-                    .keyboardShortcut("i", modifiers: [.command, .control])
-                Button(showProfilePanel ? "Hide Profile and Stages" : "Show Profile and Stages") { showProfilePanel.toggle() }
-                    .keyboardShortcut("p", modifiers: [.command, .option])
-                Divider()
-            }
-            CommandGroup(replacing: .saveItem) {
-                Button("Save") { model.save() }
-                    .keyboardShortcut("s")
-                    .disabled(model.track == nil || !model.hasUnsavedChanges)
-                Button("Save As…") { model.save(choosingFile: true) }
-                    .keyboardShortcut("s", modifiers: [.command, .shift])
-                    .disabled(model.track == nil)
-            }
+            FileCommands()
         }
 
         Settings {

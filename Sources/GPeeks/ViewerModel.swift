@@ -28,7 +28,135 @@ enum CutoffState {
 
 @MainActor
 final class ViewerModel: ObservableObject {
-    static let shared = ViewerModel()
+    /// The models of the open windows: each window has one, and with it a file of its own.
+    private(set) static var all: [ViewerModel] = []
+    /// Files asked for from outside before there was a window to take them.
+    static var pending: [URL] = []
+    /// Opens another window; set by the windows as they appear.
+    static var newWindow: (() -> Void)?
+
+    /// The model of the window in front, which the menus act on.
+    static var front: ViewerModel? {
+        for window in [NSApp.keyWindow, NSApp.mainWindow] {
+            if let window, let model = all.first(where: { $0.window === window }) { return model }
+        }
+        return all.first
+    }
+
+    /// The window that has a file open, if any does: no file is open in two windows, where
+    /// each would overwrite what the other saved.
+    static func holder(of url: URL, except: ViewerModel? = nil) -> ViewerModel? {
+        let path = url.standardizedFileURL.path
+        return all.first { $0 !== except && $0.track != nil && $0.fileURL?.standardizedFileURL.path == path }
+    }
+
+    /// A file from outside, from the Finder or dropped on the Dock: its window comes to the
+    /// front if it is open already; else it goes to a window without a file, else to a new one.
+    static func openFromOutside(_ url: URL) {
+        if let model = holder(of: url) {
+            model.window?.makeKeyAndOrderFront(nil)
+        } else if let empty = ([front].compactMap { $0 } + all).first(where: { $0.track == nil }) {
+            empty.window?.makeKeyAndOrderFront(nil)
+            empty.open(url: url)
+        } else {
+            // The new window's model takes it, see init.
+            pending.append(url)
+            newWindow?()
+        }
+    }
+
+    /// ⌘W: the window in front, after asking about unsaved changes if it is one of ours.
+    static func closeFrontWindow() {
+        if let key = NSApp.keyWindow, let model = all.first(where: { $0.window === key }) {
+            model.closeWindow()
+        } else {
+            NSApp.keyWindow?.performClose(nil)
+        }
+    }
+
+    private(set) weak var window: NSWindow?
+    private var closeObserver: NSObjectProtocol?
+    private var scrollMonitor: Any?
+
+    /// The red button calls this object instead of closing the window at once.
+    private final class Closer: NSObject {
+        weak var model: ViewerModel?
+        @MainActor @objc func close() { model?.closeWindow() }
+    }
+    private let closer = Closer()
+
+    /// Called once the window of this model's views is known.
+    func attach(to window: NSWindow) {
+        guard self.window !== window else { return }
+        self.window = window
+        closer.model = self
+        // Closing asks about unsaved changes first; SwiftUI offers no place for that.
+        let button = window.standardWindowButton(.closeButton)
+        button?.target = closer
+        button?.action = #selector(Closer.close)
+        if let closeObserver { NotificationCenter.default.removeObserver(closeObserver) }
+        closeObserver = NotificationCenter.default.addObserver(
+            forName: NSWindow.willCloseNotification, object: window, queue: .main
+        ) { [weak self] _ in
+            DispatchQueue.main.async { self?.windowClosed() }
+        }
+    }
+
+    func closeWindow() {
+        window?.makeKeyAndOrderFront(nil)
+        guard confirmDiscard() else { return }
+        window?.close()
+    }
+
+    private func windowClosed() {
+        Self.all.removeAll { $0 === self }
+        watcher?.invalidate()
+        watcher = nil
+        autosave?.cancel()
+        if let closeObserver { NotificationCenter.default.removeObserver(closeObserver) }
+        if let settingsObserver { NotificationCenter.default.removeObserver(settingsObserver) }
+        if let scrollMonitor { NSEvent.removeMonitor(scrollMonitor) }
+        closeObserver = nil
+        settingsObserver = nil
+        scrollMonitor = nil
+    }
+
+    /// Back to the window without a file, with the list of the files opened last.
+    func closeFile() {
+        guard track != nil, confirmDiscard() else { return }
+        autosave?.cancel()
+        autosave = nil
+        surfaceTask?.cancel()
+        setSurface([])
+        surfaceState = .idle
+        track = nil
+        waypoints = []
+        waypointVersion += 1
+        fileURL = nil
+        saveURL = nil
+        hasUnsavedChanges = false
+        autosaveFailed = false
+        editingWaypoint = nil
+        markedWaypoint = nil
+        hoverIndex = nil
+        hoveredClimb = nil
+        hoveredStage = nil
+        zoom = nil
+        selectedSection = nil
+        dragSelection = nil
+        visibleGrades = []
+        sectionStats = nil
+        estimate = nil
+        climbs = []
+        descents = []
+        savedSettings = .defaults
+        fileSettings = .defaults
+        startDate = nil
+        darkSpans = []
+        sunEvents = []
+        knownStamp = nil
+        pendingStamp = nil
+    }
 
     private static let recentKey = "recentFiles"
 
@@ -261,7 +389,7 @@ final class ViewerModel: ObservableObject {
     init() {
         // Scrolling moves a label or a row away from under the mouse without the mouse
         // leaving it, so nothing says that it is no longer pointed at.
-        NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+        scrollMonitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
             self?.lastScroll = Date()
             if let self, self.hoveredClimb != nil { self.hoveredClimb = nil }
             if let self, self.hoveredWaypointIcon != nil { self.hoveredWaypointIcon = nil }
@@ -280,6 +408,11 @@ final class ViewerModel: ObservableObject {
         timer.tolerance = 0.3
         RunLoop.main.add(timer, forMode: .common)
         watcher = timer
+        Self.all.append(self)
+        if !Self.pending.isEmpty {
+            let url = Self.pending.removeFirst()
+            DispatchQueue.main.async { self.open(url: url) }
+        }
     }
 
     private static func stamp(of url: URL) -> Date? {
@@ -355,6 +488,10 @@ final class ViewerModel: ObservableObject {
     }
 
     func open(url: URL) {
+        if let other = Self.holder(of: url, except: self) {
+            other.window?.makeKeyAndOrderFront(nil)
+            return
+        }
         guard confirmDiscard() else { return }
         autosaveFailed = false
         do {
@@ -451,6 +588,11 @@ final class ViewerModel: ObservableObject {
     /// waypoints it has itself are added unless they are among ours already.
     func replaceTrack(with url: URL) {
         guard track != nil else { return }
+        // The other file becomes the open one here.
+        if Self.holder(of: url, except: self) != nil {
+            errorMessage = L("This file is open in another window.")
+            return
+        }
         if autosaveOn { saveNow() }
         do {
             let loaded = try GPXLoader.load(url: url)
@@ -499,13 +641,16 @@ final class ViewerModel: ObservableObject {
     private func noteRecent(_ url: URL) {
         // Test runs are started with -skipRecents YES, so they leave the list alone.
         if UserDefaults.standard.bool(forKey: "skipRecents") { return }
-        recentFiles = Array(([url] + recentFiles.filter { $0.path != url.path }).prefix(12))
-        UserDefaults.standard.set(recentFiles.map(\.path), forKey: Self.recentKey)
+        let list = Array(([url] + recentFiles.filter { $0.path != url.path }).prefix(12))
+        UserDefaults.standard.set(list.map(\.path), forKey: Self.recentKey)
+        // Every window lists the same files.
+        for model in Self.all { model.recentFiles = list }
     }
 
     func removeRecent(_ url: URL) {
-        recentFiles.removeAll { $0.path == url.path }
-        UserDefaults.standard.set(recentFiles.map(\.path), forKey: Self.recentKey)
+        let list = recentFiles.filter { $0.path != url.path }
+        UserDefaults.standard.set(list.map(\.path), forKey: Self.recentKey)
+        for model in Self.all { model.recentFiles = list }
     }
 
     // MARK: Surface
@@ -788,6 +933,10 @@ final class ViewerModel: ObservableObject {
             panel.directoryURL = source.deletingLastPathComponent()
             panel.nameFieldStringValue = source.lastPathComponent
             guard panel.runModal() == .OK, let url = panel.url else { return }
+            if Self.holder(of: url, except: self) != nil {
+                errorMessage = L("This file is open in another window.")
+                return
+            }
             target = url
         }
         guard let target else { return }
