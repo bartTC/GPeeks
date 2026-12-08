@@ -10,6 +10,8 @@ struct ElevationPanel: View {
     let showDescents: Bool
     let showWaypoints: Bool
     @AppStorage(ViewerModel.showSurfaceKey) private var showSurface = false
+    @AppStorage(ElevationPanel.showSpeedKey) private var showSpeed = false
+    static let showSpeedKey = "showSpeedLine"
     @AppStorage(ViewerModel.climbAverageKey) private var climbAverage = false
     @AppStorage(ViewerModel.descentAverageKey) private var descentAverage = false
     @AppStorage(ViewerModel.colorDescentsKey) private var colorDescents = false
@@ -147,6 +149,13 @@ struct ElevationPanel: View {
             HStack(spacing: 10) {
                 stats
                 if track.hasElevation, model.estimate != nil {
+                    Toggle(isOn: $showSpeed) {
+                        Label("Speed", systemImage: "speedometer")
+                    }
+                    .toggleStyle(.button)
+                    .controlSize(.small)
+                    .fixedSize()
+                    .help("A red line across the elevation profile: the speed the time estimate assumes, with its scale on the left.")
                     Picker("Axis", selection: $axisChoice) {
                         Text(verbatim: Units.current.distanceName).tag("km")
                         Text("Duration").tag("elapsed")
@@ -280,6 +289,7 @@ struct ElevationPanel: View {
         if let elevation = p.elevation { parts.append(Format.metres(elevation)) }
         if let grade = track.grade(at: p.distance) { parts.append(Format.percent(grade, signed: true)) }
         if showSurface, let kind = model.surfaceKind(at: p.distance), kind != .unknown { parts.append(kind.title) }
+        if showSpeed, let speed = speed(at: p.distance) { parts.append(Format.speed(speed)) }
         if axis == .elapsed, let elapsed = model.elapsed(at: p.distance) {
             parts.append(String(format: L("after %@"), Format.duration(elapsed)))
         } else if let time = model.clockTime(at: p.distance) {
@@ -303,6 +313,7 @@ struct ElevationPanel: View {
         let headroom = climbs.isEmpty ? padding : padding + (high - low) * 0.2
         let lowerKm = xa(range.lowerBound)
         let upperKm = max(xa(range.upperBound), lowerKm + 0.001)
+        let speeds = showSpeed ? speedLine(floor: floor, top: high + headroom) : nil
 
         return withAxis(Chart {
             if colorBySurface {
@@ -319,6 +330,7 @@ struct ElevationPanel: View {
                     .foregroundStyle(Color(nsColor: SideLine.signal).opacity(0.3))
             }
             outlineMarks(points)
+            if let speeds { speedMarks(speeds) }
             pauseMarks(upTo: upperKm)
             darkMarks
             waypointMarks
@@ -329,6 +341,15 @@ struct ElevationPanel: View {
         .chartXScale(domain: lowerKm...upperKm)
         .chartYScale(domain: floor...(high + headroom))
         .chartYAxis {
+            // The scale of the speed line, on the other side and in its colour.
+            AxisMarks(position: .leading, values: speeds?.ticks.map(\.y) ?? []) { value in
+                AxisTick().foregroundStyle(Self.speedColor)
+                AxisValueLabel {
+                    if let y = value.as(Double.self), let tick = speeds?.ticks.first(where: { abs($0.y - y) < 1e-6 }) {
+                        Text(tick.label).foregroundStyle(Self.speedColor)
+                    }
+                }
+            }
             // Marks at round numbers of metres or of feet; the profile itself is in metres.
             AxisMarks(values: heightTicks(floor, high + headroom)) { value in
                 AxisGridLine()
@@ -533,6 +554,59 @@ struct ElevationPanel: View {
         ForEach(points) { p in
             AreaMark(x: .value("Distance", p.km), yStart: .value("Base", floor), yEnd: .value("Elevation", p.elevation))
                 .foregroundStyle(Self.plainFill)
+        }
+    }
+
+    // MARK: Speed
+
+    private static let speedColor = Color.red
+
+    /// The estimated speed over the visible part of the track, as a line across the profile.
+    /// The chart has one scale, that of the heights: the speeds are put onto it, from standing
+    /// still at the bottom to a round speed at the top, and have marks of their own on the left.
+    private struct SpeedLine {
+        let points: [ProfilePoint]
+        let ticks: [(y: Double, label: String)]
+    }
+
+    /// The estimated riding speed around a place, in m/s: the average over a piece of road
+    /// that grows with the part of the track on show, so that the line swings instead of
+    /// jumping with every 100 m.
+    private func speed(at distance: Double) -> Double? {
+        guard let estimate = model.estimate else { return nil }
+        let half = max(300, (range.upperBound - range.lowerBound) / 50) / 2
+        let from = max(0, distance - half), to = min(track.totalDistance, distance + half)
+        let time = estimate.ridingTime(in: from...to)
+        return time > 0 ? (to - from) / time : nil
+    }
+
+    private func speedLine(floor: Double, top: Double) -> SpeedLine? {
+        let count = 160
+        let span = range.upperBound - range.lowerBound
+        let samples: [(metres: Double, speed: Double)] = (0..<count).compactMap { index in
+            let metres = range.lowerBound + span * Double(index) / Double(count - 1)
+            return speed(at: metres).map { (metres, $0) }
+        }
+        guard samples.count > 1, top > floor else { return nil }
+        // In the unit on show, up to the next ten.
+        let unit = Units.current
+        let fastest = (samples.map(\.speed).max() ?? 0) * 3600 / unit.distance
+        let full = max(10, (fastest / 10).rounded(.up) * 10)
+        func y(_ shown: Double) -> Double { floor + shown / full * (top - floor) }
+        let step = full <= 50 ? 10.0 : 20.0
+        let marks = Array(stride(from: 0, through: full, by: step))
+        return SpeedLine(
+            points: samples.enumerated().map { ProfilePoint(id: $0.offset, km: xa($0.element.metres), elevation: y($0.element.speed * 3600 / unit.distance)) },
+            ticks: marks.map { (y($0), $0 == marks.last ? "\(Int($0)) \(unit.speedName)" : String(Int($0))) })
+    }
+
+    @ChartContentBuilder
+    private func speedMarks(_ line: SpeedLine) -> some ChartContent {
+        ForEach(line.points) { p in
+            LineMark(x: .value("Distance", p.km), y: .value("Speed", p.elevation), series: .value("Line", "speed"))
+                .foregroundStyle(Self.speedColor)
+                .lineStyle(StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
+                .interpolationMethod(.catmullRom)
         }
     }
 

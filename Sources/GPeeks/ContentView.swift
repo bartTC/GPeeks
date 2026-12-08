@@ -259,8 +259,7 @@ struct ContentView: View {
             if !model.waypoints.isEmpty {
                 option("Waypoints", isOn: $showWaypoints)
             }
-            if track.hasElevation {
-                option("Show day/night", isOn: Binding(
+            if track.hasElevation {                option("Show day/night", isOn: Binding(
                     get: { useStartTime },
                     set: { on in
                         // The first time, store the proposed start so that it takes effect.

@@ -88,6 +88,7 @@
 "Finish" = "Ziel";
 "Start/Finish" = "Start/Ziel";
 "Add Waypoint" = "Wegpunkt hinzufügen";
+"A red line across the elevation profile: the speed the time estimate assumes, with its scale on the left." = "Eine rote Linie über dem Höhenprofil: die Geschwindigkeit, mit der die Zeitschätzung rechnet, mit ihrer Skala links.";
 "Add Waypoint at Highest Point" = "Wegpunkt am höchsten Punkt erstellen";
 "Waypoint" = "Wegpunkt";
 "Average power" = "Durchschnittsleistung";
