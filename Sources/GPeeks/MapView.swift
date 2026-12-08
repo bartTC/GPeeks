@@ -1,4 +1,3 @@
-import CoreImage
 import MapKit
 import SwiftUI
 
@@ -91,7 +90,7 @@ private final class TileRenderer: MKOverlayRenderer {
     }()
 
     private static let worldSize = MKMapSize.world.width   // 256 * 2^20 map points
-    private static let placeholder = CGColor(red: 0.13, green: 0.14, blue: 0.16, alpha: 1)
+    private static let placeholder = CGColor(red: 0.93, green: 0.92, blue: 0.90, alpha: 1)
     /// Tiles on disk older than this are fetched again; the map data changes slowly.
     private static let maxAge: TimeInterval = 30 * 24 * 3600
     private static let diskQueue = DispatchQueue(label: "tiles.disk", qos: .userInitiated, attributes: .concurrent)
@@ -348,25 +347,8 @@ private final class TileRenderer: MKOverlayRenderer {
         DispatchQueue.main.async { self.setNeedsDisplay(mapRect) }
     }
 
-    /// The tile as it is drawn: in the dark look (see darkened). The file on disk stays as the
-    /// server sent it.
     private static func decode(_ data: Data) -> CGImage? {
-        CGImageSourceCreateWithData(data as CFData, nil).flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }.map(darkened)
-    }
-
-    private static let filters = CIContext(options: [.cacheIntermediates: false])
-
-    /// The tiles of OpenStreetMap are made for a light page; the app is dark. Light and dark
-    /// change places while the colours stay what they are (water blue, woods green): the
-    /// picture is inverted and its hues are turned half a circle back. Then a little less
-    /// contrast and colour, so that the map stays behind the track.
-    private static func darkened(_ image: CGImage) -> CGImage {
-        let source = CIImage(cgImage: image)
-        let result = source
-            .applyingFilter("CIColorInvert")
-            .applyingFilter("CIHueAdjust", parameters: [kCIInputAngleKey: Double.pi])
-            .applyingFilter("CIColorControls", parameters: [kCIInputBrightnessKey: 0.07, kCIInputContrastKey: 0.82, kCIInputSaturationKey: 0.75])
-        return filters.createCGImage(result, from: source.extent) ?? image
+        CGImageSourceCreateWithData(data as CFData, nil).flatMap { CGImageSourceCreateImageAtIndex($0, 0, nil) }
     }
 }
 
