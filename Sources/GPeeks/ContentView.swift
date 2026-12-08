@@ -53,7 +53,13 @@ struct ContentView: View {
                         Divider()
                             .overlay {
                                 EdgeHandle(height: min(profileHeight, most)) { height in
-                                    profileHeight = height.map { min(most, max(160, $0)) } ?? Self.defaultProfileHeight
+                                    // Dragged down to the bottom, the panel goes; the menu and the
+                                    // toolbar bring it back at the height it had.
+                                    if let height, height < 80 {
+                                        showProfilePanel = false
+                                    } else {
+                                        profileHeight = height.map { min(most, max(160, $0)) } ?? Self.defaultProfileHeight
+                                    }
                                 }
                                 .frame(height: 9)
                             }

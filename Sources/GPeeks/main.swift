@@ -31,6 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 struct GPeeksApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @StateObject private var model = ViewerModel.shared
+    @AppStorage("showProfilePanel") private var showProfilePanel = true
 
     var body: some Scene {
         Window("GPeeks", id: "main") {
@@ -58,6 +59,12 @@ struct GPeeksApp: App {
                 Button("Show Whole Track") { model.showWholeTrack() }
                     .keyboardShortcut("0")
                     .disabled(model.track == nil)
+                Divider()
+            }
+            // In the Window menu: what parts of the window are there.
+            CommandGroup(before: .windowSize) {
+                Toggle("Profile and Stages", isOn: $showProfilePanel)
+                    .keyboardShortcut("p", modifiers: [.command, .option])
                 Divider()
             }
             CommandGroup(replacing: .saveItem) {
