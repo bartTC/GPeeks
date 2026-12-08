@@ -633,8 +633,10 @@ private final class SupplyAnnotation: MKPointAnnotation {
     }
 }
 
-/// The flag of a suggestion. Selected, the flag itself grows into a card with all there is
-/// to say about the place and the two buttons; it is a flag again when something else is clicked.
+/// The flag of a suggestion. Clicked, the flag itself grows into a card with all there is
+/// to say about the place and the two buttons; it is a flag again when it or something else
+/// is clicked. MapKit's own selection is not used for it: that comes after a pause and moves
+/// the view about.
 private final class SupplyFlagView: MKAnnotationView {
     /// Draws the flag, or with a size the empty card of that size.
     var draw: ((NSAttributedString, NSAttributedString, NSColor, NSSize?) -> NSImage)?
@@ -642,13 +644,22 @@ private final class SupplyFlagView: MKAnnotationView {
     private var card: NSView?
     private static let inset: CGFloat = 9
 
-    override func setSelected(_ selected: Bool, animated: Bool) {
-        super.setSelected(selected, animated: animated)
-        show(expanded: selected)
-    }
+    private(set) var expanded = false
 
     func show(expanded: Bool) {
         guard let supply = annotation as? SupplyAnnotation, let draw else { return }
+        self.expanded = expanded
+        // At once: the flag is not to slide to its new size and place.
+        NSAnimationContext.beginGrouping()
+        NSAnimationContext.current.duration = 0
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer {
+            CATransaction.commit()
+            NSAnimationContext.endGrouping()
+        }
+        // The open card lies on everything else.
+        zPriority = expanded ? .max : MKAnnotationViewZPriority(rawValue: Float(supply.place.rank))
         card?.removeFromSuperview()
         card = nil
         let flag = supply.flag
@@ -838,6 +849,10 @@ struct TrackMapView: NSViewRepresentable {
         twice.delegate = context.coordinator
         map.addGestureRecognizer(twice)
         context.coordinator.labelDoubleClick = twice
+        let anywhere = Coordinator.MapClick(target: context.coordinator, action: #selector(Coordinator.clickedMap(_:)))
+        anywhere.delaysPrimaryMouseButtonEvents = false
+        anywhere.delegate = context.coordinator
+        map.addGestureRecognizer(anywhere)
         #if TESTHOOKS
         ZoomTest.install(map)
         #endif
@@ -1358,6 +1373,8 @@ struct TrackMapView: NSViewRepresentable {
 
         /// The single click on a label, told apart from MapKit's own recognizers.
         private final class LabelClick: NSClickGestureRecognizer {}
+        /// A click anywhere on the map, which goes along with whatever else the click does.
+        final class MapClick: NSClickGestureRecognizer {}
 
         /// The label that was clicked last and when, so that MapKit's late report of the same
         /// click is not acted on again.
@@ -1423,6 +1440,32 @@ struct TrackMapView: NSViewRepresentable {
 
         @objc fileprivate func adoptSupply(_ sender: AdoptButton) {
             if let place = sender.place { onAdoptSupply?(place) }
+        }
+
+        private weak var openSupply: SupplyFlagView?
+
+        /// A click on a suggestion's flag opens its card, one on the open card closes it.
+        @objc private func clickedSupply(_ click: NSClickGestureRecognizer) {
+            guard let view = click.view as? SupplyFlagView else { return }
+            // The card's buttons act by themselves.
+            if view.hitTest(view.superview?.convert(click.location(in: view), from: view) ?? .zero) is NSButton { return }
+            let open = !view.expanded
+            if openSupply !== view { openSupply?.show(expanded: false) }
+            view.show(expanded: open)
+            openSupply = open ? view : nil
+        }
+
+        /// A click anywhere else on the map closes the open card.
+        @objc func clickedMap(_ click: NSClickGestureRecognizer) {
+            guard let view = openSupply, let map = click.view else { return }
+            if !view.convert(view.bounds, to: map).contains(click.location(in: map)) {
+                view.show(expanded: false)
+                openSupply = nil
+            }
+        }
+
+        func gestureRecognizer(_ recognizer: NSGestureRecognizer, shouldRecognizeSimultaneouslyWith other: NSGestureRecognizer) -> Bool {
+            recognizer is MapClick || other is MapClick
         }
 
         @objc fileprivate func openSupplyInMaps(_ sender: AdoptButton) {
@@ -1535,7 +1578,10 @@ struct TrackMapView: NSViewRepresentable {
                 let view = SupplyFlagView(annotation: supply, reuseIdentifier: nil)
                 // Every one is shown, the bigger places on top, and all of them below the waypoints.
                 view.displayPriority = .required
-                view.zPriority = MKAnnotationViewZPriority(rawValue: Float(supply.place.rank))
+                view.isEnabled = false
+                let click = LabelClick(target: self, action: #selector(clickedSupply(_:)))
+                click.delaysPrimaryMouseButtonEvents = false
+                view.addGestureRecognizer(click)
                 view.draw = { number, text, color, card in
                     Self.callout(number: number, text: text, color: color, right: false, up: true, dashed: true, card: card)
                 }
