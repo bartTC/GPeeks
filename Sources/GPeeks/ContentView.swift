@@ -175,6 +175,7 @@ struct ContentView: View {
                             waypoints: showWaypoints ? model.shownWaypoints : [],
                             waypointVersion: model.waypointVersion,
                             activeWaypoint: model.editingWaypoint,
+                            hoveredWaypoint: model.hoveredWaypoint,
                             showKmMarkers: showKmMarkers, zoom: model.zoom, hoverIndex: model.hoverIndex,
                             lineWidth: lineWidth, darkMode: colorScheme == .dark, highlight: model.hoveredClimbRange,
                             onHoverClimb: { key in

@@ -229,6 +229,7 @@ final class ViewerModel: ObservableObject {
         NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
             if let self, self.hoveredClimb != nil { self.hoveredClimb = nil }
             if let self, self.hoveredWaypointIcon != nil { self.hoveredWaypointIcon = nil }
+            if let self, self.hoveredWaypoint != nil { self.hoveredWaypoint = nil }
             return event
         }
         startDate = Self.storedStartDate

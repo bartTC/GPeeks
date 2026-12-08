@@ -668,6 +668,8 @@ struct TrackMapView: NSViewRepresentable {
     let waypointVersion: Int
     /// Id of the waypoint that is being edited; its marker is drawn as the active one.
     let activeWaypoint: Int?
+    /// Id of the waypoint under the mouse in the list or the profile; its marker is drawn as active too.
+    let hoveredWaypoint: Int?
     let showKmMarkers: Bool
     /// The part of the track to show, in metres from the start; nil for all of it.
     let zoom: ClosedRange<Double>?
@@ -770,10 +772,11 @@ struct TrackMapView: NSViewRepresentable {
             state.layoutClimbLabels(on: map)
         }
         let waypointKey = waypoints.isEmpty ? -1 : waypointVersion
-        if state.activeWaypoint != activeWaypoint {
-            // Only the two markers that change are redrawn: touching all of them flickers.
-            let changed = [state.activeWaypoint, activeWaypoint]
+        if state.activeWaypoint != activeWaypoint || state.hoveredWaypoint != hoveredWaypoint {
+            // Only the markers that change are redrawn: touching all of them flickers.
+            let changed = [state.activeWaypoint, activeWaypoint, state.hoveredWaypoint, hoveredWaypoint]
             state.activeWaypoint = activeWaypoint
+            state.hoveredWaypoint = hoveredWaypoint
             for annotation in state.waypointAnnotations where changed.contains(annotation.id) {
                 if let view = map.view(for: annotation) { state.style(view, for: annotation) }
             }
@@ -990,10 +993,11 @@ struct TrackMapView: NSViewRepresentable {
         }
         fileprivate var waypointAnnotations: [WaypointAnnotation] = []
         var activeWaypoint: Int?
+        var hoveredWaypoint: Int?
 
         /// The marker's picture: the active look for the waypoint that is being edited.
         fileprivate func style(_ view: MKAnnotationView, for waypoint: WaypointAnnotation) {
-            view.image = waypoint.id == activeWaypoint ? waypoint.activePill : waypoint.pill
+            view.image = waypoint.id == activeWaypoint || waypoint.id == hoveredWaypoint ? waypoint.activePill : waypoint.pill
             // In front of plain markers nearby, which would cut through its text.
             if view.zPriority.rawValue != 600 { view.zPriority = .init(rawValue: 600) }
         }

@@ -336,7 +336,16 @@ struct SidePanel: View {
                   : "Hide the waypoint on the map and in the profile.")
             .accessibilityLabel(waypoint.hidden ? "Show waypoint" : "Hide waypoint")
         }
-        .background(model.editingWaypoint == waypoint.id ? Color.accentColor.opacity(0.18) : .clear)
+        .background(model.editingWaypoint == waypoint.id ? Color.accentColor.opacity(0.18)
+                    : model.hoveredWaypoint == waypoint.id ? Color.primary.opacity(0.08) : .clear)
+        // The waypoint under the mouse is set off here, on the map and in the profile.
+        .onHover { inside in
+            if inside {
+                if model.hoveredWaypoint != waypoint.id { model.hoveredWaypoint = waypoint.id }
+            } else if model.hoveredWaypoint == waypoint.id {
+                model.hoveredWaypoint = nil
+            }
+        }
         // The editor opens beside the row, so the list stays where it is.
         .background(StayingPopover(isPresented: model.editingWaypoint == waypoint.id) {
             WaypointEditor(model: model, id: waypoint.id)
