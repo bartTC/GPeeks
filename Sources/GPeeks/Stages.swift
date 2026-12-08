@@ -10,10 +10,11 @@ struct Stage: Identifiable {
 }
 
 extension ViewerModel {
-    /// The track cut at the waypoints that end a stage. Empty when it has none of them.
+    /// The track cut at the waypoints that end a stage. A hidden waypoint ends none: its stage
+    /// goes on to the next. Empty when no waypoint ends a stage.
     var stages: [Stage] {
         guard let track else { return [] }
-        let ends = waypoints.filter { $0.endsStage && $0.distance != nil }
+        let ends = waypoints.filter { $0.endsStage && !$0.hidden && $0.distance != nil }
         guard !ends.isEmpty else { return [] }
         var stages: [Stage] = []
         var from = 0.0
