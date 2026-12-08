@@ -1432,7 +1432,7 @@ struct TrackMapView: NSViewRepresentable {
             if let supply = annotation as? SupplyAnnotation {
                 let view = MKAnnotationView(annotation: supply, reuseIdentifier: nil)
                 let flag = supply.flag
-                let image = Self.callout(number: flag.number, text: flag.text, color: flag.color, right: false, up: true)
+                let image = Self.callout(number: flag.number, text: flag.text, color: flag.color, right: false, up: true, dashed: true)
                 view.image = image
                 // The corner of the image where the leader line starts sits on the place.
                 view.centerOffset = CGPoint(x: -(image.size.width / 2 - 3), y: -(image.size.height / 2 - 3))
@@ -1520,7 +1520,7 @@ struct TrackMapView: NSViewRepresentable {
 
         /// A label on a leader line: a badge on a colour, then a text.
         private static func callout(number: NSAttributedString, text: NSAttributedString, color: NSColor,
-                                    right: Bool, up: Bool, lead: CGFloat = calloutLead) -> NSImage {
+                                    right: Bool, up: Bool, lead: CGFloat = calloutLead, dashed: Bool = false) -> NSImage {
             let numberSize = number.size(), textSize = text.size()
             let badgeWidth = max(18, numberSize.width + 8)
             let size = calloutSize(number: number, text: text, lead: lead)
@@ -1548,8 +1548,10 @@ struct TrackMapView: NSViewRepresentable {
                 let frame = NSBezierPath(roundedRect: box.insetBy(dx: 0.5, dy: 0.5), xRadius: 5, yRadius: 5)
                 NSColor(white: 0.98, alpha: 0.96).setFill()
                 frame.fill()
-                NSColor.black.withAlphaComponent(0.55).setStroke()
+                // A dashed frame for what is only suggested.
+                NSColor.black.withAlphaComponent(dashed ? 0.8 : 0.55).setStroke()
                 frame.lineWidth = 1
+                if dashed { frame.setLineDash([3, 2.5], count: 2, phase: 0) }
                 frame.stroke()
 
                 let badge = NSRect(x: box.minX + 2, y: box.minY + 2, width: badgeWidth - 2, height: box.height - 4)
