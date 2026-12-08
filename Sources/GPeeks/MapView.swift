@@ -638,13 +638,7 @@ private final class SupplyAnnotation: MKPointAnnotation {
 
     /// The place in Google Maps: a search for its name around it, or the spot itself where
     /// it has no name.
-    var mapsURL: URL? {
-        let spot = String(format: "%.6f,%.6f", place.latitude, place.longitude)
-        if !place.name.isEmpty, let name = place.name.addingPercentEncoding(withAllowedCharacters: .alphanumerics) {
-            return URL(string: "https://www.google.com/maps/search/\(name)/@\(spot),17z")
-        }
-        return URL(string: "https://www.google.com/maps/search/?api=1&query=\(spot)")
-    }
+    var mapsURL: URL? { GoogleMaps.url(latitude: place.latitude, longitude: place.longitude, name: place.name) }
 
     /// The flag's badge and text: the kind's symbol on its colour, then the name. A place
     /// that is closed when the rider gets there has a grey badge and its name in red.
@@ -1446,6 +1440,7 @@ struct TrackMapView: NSViewRepresentable {
                 // Deleting last and set apart, as in the side panel's list: not next to hiding.
                 for (title, action) in [
                     (L("Edit"), #selector(editWaypoint(_:))), (L("Hide"), #selector(hideWaypoint(_:))),
+                    (L("Open in Google Maps"), #selector(openWaypointInMaps(_:))),
                     ("", nil), (L("Delete"), #selector(deleteWaypoint(_:))),
                 ] {
                     guard let action else {
@@ -1482,6 +1477,14 @@ struct TrackMapView: NSViewRepresentable {
 
         @objc private func hideWaypoint(_ item: NSMenuItem) {
             if let id = item.representedObject as? Int { onHideWaypoint?(id) }
+        }
+
+        @objc private func openWaypointInMaps(_ item: NSMenuItem) {
+            guard let id = item.representedObject as? Int,
+                let place = waypointAnnotations.first(where: { $0.id == id })?.coordinate,
+                let url = GoogleMaps.url(latitude: place.latitude, longitude: place.longitude)
+            else { return }
+            NSWorkspace.shared.open(url)
         }
 
         @objc private func deleteWaypoint(_ item: NSMenuItem) {

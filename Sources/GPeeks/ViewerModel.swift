@@ -1757,6 +1757,11 @@ final class ViewerModel: ObservableObject {
         revealInList("w\(id)")
     }
 
+    /// “Open in Google Maps” in the menu of a waypoint, wherever it is shown.
+    func openInMaps(waypoint id: Int) {
+        if let url = waypoints.first(where: { $0.id == id })?.mapsURL { NSWorkspace.shared.open(url) }
+    }
+
     /// “Edit” in the menu of a waypoint, wherever it is shown: opens its editor, which is in
     /// the list of the side panel; a closed side panel opens for it.
     func edit(waypoint id: Int) {

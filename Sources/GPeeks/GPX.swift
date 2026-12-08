@@ -68,6 +68,22 @@ struct Waypoint: Identifiable {
     static let stageKinds: Set<WaypointKind> = [.checkpoint, .lodging, .food]
 
     var endsStage: Bool { stageEnd ?? Self.stageKinds.contains(kind) }
+
+    /// The spot in Google Maps. Not a search for the name, as for a suggested place: the name
+    /// is the rider's own and need not be what the place is called.
+    var mapsURL: URL? { GoogleMaps.url(latitude: coordinate.latitude, longitude: coordinate.longitude) }
+}
+
+/// Links into Google Maps.
+enum GoogleMaps {
+    /// A place: a search for its name around it, or the spot itself where no name is given.
+    static func url(latitude: Double, longitude: Double, name: String = "") -> URL? {
+        let spot = String(format: "%.6f,%.6f", latitude, longitude)
+        if !name.isEmpty, let name = name.addingPercentEncoding(withAllowedCharacters: .alphanumerics) {
+            return URL(string: "https://www.google.com/maps/search/\(name)/@\(spot),17z")
+        }
+        return URL(string: "https://www.google.com/maps/search/?api=1&query=\(spot)")
+    }
 }
 
 /// A climb or descent found by GPXLoader.detectClimbs. Distances in metres from the start of

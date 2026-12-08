@@ -145,7 +145,10 @@ struct StageTable: View {
         .background(model.activeWaypoint == waypoint.id ? Color.accentColor.opacity(0.18) : .clear)
         .contentShape(Rectangle())
         .onTapGesture { model.mark(waypoint: waypoint.id) }
-        .contextMenu { Button(L("Edit")) { model.edit(waypoint: waypoint.id) } }
+        .contextMenu {
+            Button(L("Edit")) { model.edit(waypoint: waypoint.id) }
+            Button(L("Open in Google Maps")) { model.openInMaps(waypoint: waypoint.id) }
+        }
     }
 
     /// A planned stop: a row on a darker ground below that of its waypoint, with how long it
@@ -173,7 +176,10 @@ struct StageTable: View {
         .background(model.activeWaypoint == waypoint.id ? Color.accentColor.opacity(0.18) : Color.black.opacity(0.14))
         .contentShape(Rectangle())
         .onTapGesture { model.mark(waypoint: waypoint.id) }
-        .contextMenu { Button(L("Edit")) { model.edit(waypoint: waypoint.id) } }
+        .contextMenu {
+            Button(L("Edit")) { model.edit(waypoint: waypoint.id) }
+            Button(L("Open in Google Maps")) { model.openInMaps(waypoint: waypoint.id) }
+        }
     }
 
     /// A sunset or sunrise: a thick golden line through the table, with a pill at its left
@@ -264,6 +270,7 @@ struct StageTable: View {
                 Button(L("Edit")) { model.edit(waypoint: id) }
                 // Hidden, the waypoint ends no stage: its row goes, and the stage runs on to the next.
                 Button(L("Hide")) { model.setHidden(true) { $0.id == id } }
+                Button(L("Open in Google Maps")) { model.openInMaps(waypoint: id) }
             }
         }
         // A double click zooms the map, and the profile behind this table, to the stage.

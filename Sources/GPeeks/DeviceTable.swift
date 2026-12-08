@@ -203,6 +203,7 @@ struct DeviceTable: View {
             Button(waypoint.hidden ? L("Show") : L("Hide")) {
                 model.setHidden(!waypoint.hidden) { $0.id == waypoint.id }
             }
+            Button(L("Open in Google Maps")) { model.openInMaps(waypoint: waypoint.id) }
         }
     }
 

@@ -547,6 +547,7 @@ struct ElevationPanel: View {
                             .contextMenu {
                                 Button(L("Edit")) { model.edit(waypoint: label.id) }
                                 Button(L("Hide")) { model.setHidden(true) { $0.id == label.id } }
+                                Button(L("Open in Google Maps")) { model.openInMaps(waypoint: label.id) }
                             }
                             // A click sets the waypoint off and shows it in the side panel's list, as on the map.
                             .onTapGesture { model.mark(waypoint: label.id) }
