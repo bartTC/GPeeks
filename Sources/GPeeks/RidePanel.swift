@@ -43,7 +43,7 @@ struct RidePanel: View {
             }
         }
         .controlSize(.small)
-        .help("Riding time is calculated for every 100 m stretch from power, grade, rolling resistance and drag. System weight is rider, bike and luggage together. Power drops by the power loss, down to no less than 60 % of the starting value. Wind and surface are not taken into account. The speed offset is added to the speed on every stretch: your own correction, faster or slower.")
+        .help("Riding time is calculated for every 100 m stretch from power, grade, rolling resistance and drag. System weight is rider, bike and luggage together. Power drops by the power loss, down to no less than 60 % of the starting value. Rougher ground rolls harder, by a factor for each surface. Wind is not taken into account. The speed offset is added to the speed on every stretch: your own correction, faster or slower.")
     }
 
     private static let text = Color(nsColor: NSColor(name: nil) {

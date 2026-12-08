@@ -2,10 +2,6 @@
 
 What GPeeks is known to get wrong or to leave out, as of 8 December 2026. An issue is taken off this list when it is fixed.
 
-## Time estimate
-
-- **The help text of the ride settings is out of date.** It says that the surface is not taken into account. It is: the rolling resistance has a factor for each surface (see `time-estimate.md`). The text is in `Sources/GPeeks/RidePanel.swift`.
-
 ## Surface
 
 - **The surface of a stretch can be that of a neighbouring way.** A stretch gets the surface of the nearest way of OpenStreetMap that runs the same direction within 30 m. At crossings, and where a cycle path runs beside a road, that can be the wrong way.
