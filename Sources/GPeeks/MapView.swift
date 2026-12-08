@@ -1022,6 +1022,14 @@ struct TrackMapView: NSViewRepresentable {
         case .hybrid: map.preferredConfiguration = MKHybridMapConfiguration(elevationStyle: .flat)
         case .osm, .cyclosm: map.preferredConfiguration = MKStandardMapConfiguration(elevationStyle: .flat)
         }
+        // Tilting, with MapKit's own control for it, where the map has a relief to look at.
+        let relief = kind == .standard || kind == .satellite
+        map.showsPitchControl = relief
+        map.isPitchEnabled = relief
+        if !relief, map.camera.pitch != 0, let camera = map.camera.copy() as? MKMapCamera {
+            camera.pitch = 0
+            map.camera = camera
+        }
         if let source = kind.tileSource {
             let overlay = TileOverlay(source: source)
             map.insertOverlay(overlay, at: 0, level: .aboveLabels)
