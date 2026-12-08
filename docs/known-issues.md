@@ -1,0 +1,27 @@
+# Known issues
+
+What GPeeks is known to get wrong or to leave out, as of 8 December 2026. An issue is taken off this list when it is fixed.
+
+## Time estimate
+
+- **The help text of the ride settings is out of date.** It says that the surface is not taken into account. It is: the rolling resistance has a factor for each surface (see `time-estimate.md`). The text is in `Sources/GPeeks/RidePanel.swift`.
+
+## Surface
+
+- **The surface of a stretch can be that of a neighbouring way.** A stretch gets the surface of the nearest way of OpenStreetMap that runs the same direction within 30 m. At crossings, and where a cycle path runs beside a road, that can be the wrong way.
+- **A way without a `surface` tag is guessed from its kind:** a road is taken as asphalt, a `track` as gravel, a `path` as ground.
+
+## Elevation profile
+
+- **Waypoint symbols can cover the numbers of the climbs.** The symbols above the profile keep clear of each other and of the labels of cut-offs and stops, but not of the climbs' numbers.
+
+## Map
+
+- **Climb labels can cover place names, kilometre marks and the track.** They keep clear of each other and of the waypoint markers only.
+- **A fully covered window draws neither map nor track.** While the window is completely behind others, or the screen is locked, MapKit draws neither the map nor the track; only the markers appear. Seen twice. Whether the window recovers by itself once it is visible again has not been checked.
+
+## Waypoints and the file
+
+- **Hiding a waypoint drops what other programs added to it.** When the file is saved, a hidden waypoint is moved from its `<wpt>` into an element of GPeeks' own (`gpeeks:hidden` in the `<extensions>` of `<metadata>`). Links, time stamps and other programs' extensions of that waypoint are lost, and do not come back when it is shown again.
+- **Other programs do not see hidden waypoints.** A file saved again by another program may no longer have them.
+- **Replace Track writes the waypoints anew.** The waypoints taken over into the new file are written by GPeeks. What other programs had added to them in the old file (links, time stamps, their own extensions) is lost.
