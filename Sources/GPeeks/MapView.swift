@@ -816,8 +816,8 @@ struct TrackMapView: NSViewRepresentable {
             state.updateKmMarkers(on: map)
         }
         if !newTrack, state.zoom != zoom || state.fitCount != fitCount {
-            // The map now moves by itself, to what was asked for.
-            state.userMoving = false
+            // The map now moves by itself, to what was asked for: the profile does not follow that.
+            state.ownMoveUntil = Date().addingTimeInterval(1.2)
             let coordinates = zoom.map(track.coordinates(in:)) ?? track.points.map(\.coordinate)
             let rect = coordinates.reduce(MKMapRect.null) {
                 $0.union(MKMapRect(origin: MKMapPoint($1), size: MKMapSize(width: 0, height: 0)))
@@ -949,19 +949,20 @@ struct TrackMapView: NSViewRepresentable {
         var gradeKey = 0
         var track: GPXTrack?
         var onFollow: ((ClosedRange<Double>) -> ClosedRange<Double>?)?
-        /// The user is moving the map, or it still glides on from that.
-        var userMoving = false
+        /// Until then the map moves by itself, to a section that was asked for.
+        var ownMoveUntil = Date.distantPast
+        private var lastFollow = Date.distantPast
 
         /// While zoomed into a section: moves the section along the track to where the middle of the
         /// map is, at the same length. Only for what the user does to the map, not for the map's own moves.
         func follow(_ map: MKMapView, ended: Bool) {
-            if let type = NSApp.currentEvent?.type, [.leftMouseDragged, .scrollWheel, .magnify, .swipe].contains(type),
-               NSApp.currentEvent?.window === map.window {
-                userMoving = true
-            }
-            guard userMoving else { return }
-            if ended { userMoving = false }
+            let now = Date()
+            // Every move of the map counts, however it is made (dragging, scrolling, turning), but
+            // not the map's own. While it moves the profile is brought along a few times a second
+            // only, since drawing it anew takes time; when the map has come to rest, once more.
+            guard now > ownMoveUntil, ended || now.timeIntervalSince(lastFollow) > 0.2 else { return }
             guard let onFollow, let track, let zoom, track.points.count > 1 else { return }
+            lastFollow = now
             let length = zoom.upperBound - zoom.lowerBound
             // The nearest point of the track is looked for around the section only: a track that
             // comes by here a second time does not make the profile jump there.
