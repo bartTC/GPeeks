@@ -1,6 +1,7 @@
 import AppKit
 import CoreLocation
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Which waypoints a file has as <wpt>, where a device finds and shows them.
 enum WaypointExport: String, CaseIterable, Identifiable {
@@ -195,6 +196,37 @@ struct FileSettings: Equatable {
         element += " maxspeed=\"\(text(ride.maxSpeed))\" pause=\"\(text(ride.pauseMinutes))\" fatigue=\"\(text(ride.fatigue))\""
         if ride.offset != 0 { element += " offset=\"\(text(ride.offset))\"" }
         return element + "/>"
+    }
+}
+
+/// The open file for the share button: not the file on disk, which is only rewritten when
+/// something changes, but a copy written at that moment for the device chosen in the settings.
+/// So a file that was only opened leaves with the types the device takes, and not with those
+/// it came with.
+struct SharedGPX: Transferable {
+    let source: URL
+    let waypoints: [Waypoint]
+    let settings: FileSettings
+    let elevations: [Double]?
+    let zone: TimeZone
+
+    static var transferRepresentation: some TransferRepresentation {
+        FileRepresentation(exportedContentType: UTType(filenameExtension: "gpx") ?? .xml) { item in
+            SentTransferredFile(try await MainActor.run { try item.written() })
+        }
+    }
+
+    /// The copy, under the file's own name in a folder of its own.
+    private func written() throws -> URL {
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("GPeeks-share", isDirectory: true)
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let target = folder.appendingPathComponent(source.lastPathComponent)
+        // Cut-offs are written with the offset of the track's time zone.
+        Format.timeZone = zone
+        try GPXWriter.write(waypoints, settings: settings, elevations: elevations, source: source, to: target)
+        return target
     }
 }
 

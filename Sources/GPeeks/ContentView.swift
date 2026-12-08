@@ -187,8 +187,8 @@ struct ContentView: View {
     }
 
     @ViewBuilder private var shareButton: some View {
-        if let url = model.fileURL {
-            ShareLink(item: url) {
+        if let shared = model.shared {
+            ShareLink(item: shared, preview: SharePreview(shared.source.lastPathComponent)) {
                 Label("Share", systemImage: "square.and.arrow.up")
             }
             .help("Share the GPX file")

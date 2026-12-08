@@ -941,6 +941,12 @@ final class ViewerModel: ObservableObject {
     /// The heights that were fetched and are not in the file yet: saving writes them.
     private var loadedElevations: [Double]?
 
+    /// What the share button hands on: the file as saving would write it now.
+    var shared: SharedGPX? {
+        guard track != nil, let source = fileURL else { return nil }
+        return SharedGPX(source: source, waypoints: waypoints, settings: fileSettings, elevations: loadedElevations, zone: timeZone)
+    }
+
     private func resetElevation() {
         elevationTask?.cancel()
         elevationTask = nil
