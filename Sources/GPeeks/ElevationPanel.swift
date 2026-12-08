@@ -473,8 +473,7 @@ struct ElevationPanel: View {
     /// colours show and it is known.
     private var colorBySurface: Bool { showSurface && !model.surfaceSpans.isEmpty }
 
-    /// The same for the surface; band is the kind of surface. Asphalt is the rule and keeps
-    /// the plain look of the profile.
+    /// The same for the surface; band is the kind of surface.
     private var surfaceRuns: [GradeRun] {
         var runs: [GradeRun] = []
         for g in model.visibleGrades {
@@ -482,7 +481,7 @@ struct ElevationPanel: View {
             if let last = runs.last, last.band == kind.rawValue {
                 runs[runs.count - 1].points.removeLast()
             } else {
-                runs.append(GradeRun(id: g.id, band: kind.rawValue, plain: kind == .asphalt, points: []))
+                runs.append(GradeRun(id: g.id, band: kind.rawValue, plain: false, points: []))
             }
             runs[runs.count - 1].points.append(ProfilePoint(id: g.id * 2, km: xd(g.startKm * 1000), elevation: g.startElevation))
             runs[runs.count - 1].points.append(ProfilePoint(id: g.id * 2 + 1, km: xa(g.endKm * 1000), elevation: g.endElevation))

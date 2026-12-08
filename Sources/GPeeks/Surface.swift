@@ -21,22 +21,15 @@ enum SurfaceKind: Int, CaseIterable, Identifiable, Codable {
 
     var color: Color {
         switch self {
-        // Asphalt is the rule and has no colour of its own: the track shows it in the neutral
-        // colour of the map (see color(on:dark:)), the profile in its plain look. The others
-        // are sand and browns, pink and grey.
-        case .asphalt: return Color.clear
+        // Asphalt is the rule and a neutral grey; the others are sand and browns, pink and a
+        // lighter grey.
+        case .asphalt: return Color(white: 0.5)
         case .cobbles: return Color(red: 0.96, green: 0.50, blue: 0.76)
         case .compacted: return Color(red: 0.87, green: 0.78, blue: 0.60)
         case .gravel: return Color(red: 0.64, green: 0.42, blue: 0.22)
         case .natural: return Color(red: 0.33, green: 0.22, blue: 0.14)
         case .unknown: return Color(white: 0.72)
         }
-    }
-
-    /// The colour of the track on a kind of map: asphalt in a neutral grey, the others in
-    /// their own.
-    func color(on kind: MapKind, dark: Bool) -> Color {
-        self == .asphalt ? Color(white: 0.5) : color
     }
 
     /// Reads a way's OpenStreetMap tags: its surface if given, else what its track grade or

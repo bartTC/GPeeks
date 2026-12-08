@@ -872,7 +872,7 @@ struct TrackMapView: NSViewRepresentable {
             let byKind = Dictionary(grouping: surfaceSpans) { $0.kind }
             for surface in byKind.keys.sorted(by: { $0.rawValue < $1.rawValue }) {
                 let overlay = MKMultiPolyline(byKind[surface]!.map { line(for: $0.range) })
-                state.lineStyles[ObjectIdentifier(overlay)] = (NSColor(surface.color(on: kind, dark: darkMode)), lineWidth)
+                state.lineStyles[ObjectIdentifier(overlay)] = (NSColor(surface.color), lineWidth)
                 state.polylines.append(overlay)
             }
         } else if !colorByGrade || gradeSpans.isEmpty {

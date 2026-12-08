@@ -325,7 +325,7 @@ struct ContentView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         ForEach(shares, id: \.kind) { entry in
                             HStack(spacing: 6) {
-                                RoundedRectangle(cornerRadius: 2).fill(entry.kind.color(on: mapKind, dark: colorScheme == .dark)).frame(width: 14, height: 8)
+                                RoundedRectangle(cornerRadius: 2).fill(entry.kind.color).frame(width: 14, height: 8)
                                 Text(entry.kind.title)
                                 Spacer(minLength: 12)
                                 Text((entry.share * 100).formatted(.number.precision(.fractionLength(0))) + " %").monospacedDigit()
