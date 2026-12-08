@@ -478,9 +478,7 @@ enum ZoomTest {
 }
 #endif
 
-/// Lines beside the track rather than on it: the climb under the mouse. They are ordinary lines, as wide as the track, moved to one side by
-/// a distance that is fixed on screen, so they are worked out anew as the map is zoomed.
-/// (Drawn by a renderer of our own they would be scaled with the map between two zoom steps.)
+/// What sets off a part of the track on the map: the climb or the stage under the mouse.
 enum SideLine {
     /// The colour of what the mouse points at, on the map and in the profile.
     static let signal = NSColor(red: 1, green: 0.1, blue: 0.7, alpha: 1)
@@ -488,42 +486,6 @@ enum SideLine {
     struct Line {
         let points: [MKMapPoint]
         let color: NSColor
-        /// 1 for the right of the track in riding direction, -1 for the left.
-        let side: Double
-    }
-
-    /// The points moved sideways by a distance in map points; points closer together than
-    /// least are dropped first, since they only make the shifted line jagged.
-    static func shifted(_ points: [MKMapPoint], by distance: Double, least: Double) -> [MKMapPoint] {
-        var kept: [MKMapPoint] = []
-        for point in points {
-            if let last = kept.last, abs(point.x - last.x) < least, abs(point.y - last.y) < least { continue }
-            kept.append(point)
-        }
-        if let last = points.last, let end = kept.last, last.x != end.x || last.y != end.y { kept.append(last) }
-        guard kept.count > 1 else { return [] }
-        // To the right of each piece (y grows to the south), and at a bend along the middle
-        // between the two pieces.
-        var normals: [(x: Double, y: Double)] = []
-        for index in 0..<(kept.count - 1) {
-            let dx = kept[index + 1].x - kept[index].x, dy = kept[index + 1].y - kept[index].y
-            let length = max((dx * dx + dy * dy).squareRoot(), 1e-9)
-            normals.append((-dy / length, dx / length))
-        }
-        return kept.indices.map { index in
-            let before = normals[max(0, index - 1)], after = normals[min(normals.count - 1, index)]
-            var x = before.x + after.x, y = before.y + after.y
-            let length = (x * x + y * y).squareRoot()
-            if length < 0.3 {
-                // Nearly back the way it came: no middle to speak of.
-                x = after.x; y = after.y
-            } else {
-                // Further out at a bend, so that the line keeps its distance on both sides of it.
-                let stretch = min(2, 2 / length) / length
-                x *= stretch; y *= stretch
-            }
-            return MKMapPoint(x: kept[index].x + x * distance, y: kept[index].y + y * distance)
-        }
     }
 }
 
@@ -828,12 +790,12 @@ struct TrackMapView: NSViewRepresentable {
         updateHover(on: map, state: state)
         if newTrack || widthChanged || state.highlight != highlight {
             state.highlight = highlight
-            // A line beside the track, in a colour that stands out.
+            // A band under the track, in a colour that stands out.
             state.highlightLines = highlight.map { highlight in
                 let coordinates = [track.coordinate(at: highlight.lowerBound)] + track.coordinates(in: highlight) + [track.coordinate(at: highlight.upperBound)]
-                return [SideLine.Line(points: coordinates.map(MKMapPoint.init), color: SideLine.signal, side: -1)]
+                return [SideLine.Line(points: coordinates.map(MKMapPoint.init), color: SideLine.signal)]
             } ?? []
-            state.layoutSideLines(on: map, force: true)
+            state.layoutSideLines(on: map)
         }
     }
 
@@ -919,7 +881,7 @@ struct TrackMapView: NSViewRepresentable {
             }
         }
         map.addOverlays(state.polylines, level: .aboveLabels)
-        state.layoutSideLines(on: map, force: true)
+        state.layoutSideLines(on: map)
     }
 
     private func updateHover(on map: MKMapView, state: Coordinator) {
@@ -1311,49 +1273,25 @@ struct TrackMapView: NSViewRepresentable {
         var polylines: [MKMultiPolyline] = []
         var highlightLines: [SideLine.Line] = []
         private var sideOverlays: [MKMultiPolyline] = []
-        /// Screen points per map point when the side lines were last worked out.
-        private var sideScale = 0.0
 
-        /// Puts the lines beside the track at their distance for the map's present scale.
-        /// Without force, only once the scale has changed enough to be seen.
-        func layoutSideLines(on map: MKMapView, force: Bool) {
+        /// Sets the highlighted part of the track off by a wide band under the track, which shows
+        /// on both sides of it.
+        func layoutSideLines(on map: MKMapView) {
             let lines = highlightLines
             guard !lines.isEmpty || !sideOverlays.isEmpty else { return }
-            let visible = map.visibleMapRect
-            guard visible.size.width > 0, map.bounds.width > 0 else { return }
-            let scale = Double(map.bounds.width) / visible.size.width
-            if !force, sideScale > 0, abs(scale / sideScale - 1) < 0.06 { return }
-            sideScale = scale
             map.removeOverlays(sideOverlays)
             sideOverlays.forEach { lineStyles[ObjectIdentifier($0)] = nil }
             sideOverlays = []
             guard !lines.isEmpty else { return }
-            // From the middle of the track to the middle of the line: half of the track's
-            // casing (its width and 3) and half of the line.
-            let distance = Double(lineWidth + 1.5) / scale, least = 1.5 / scale
-            var edges: [MKPolyline] = []
-            var byColor: [(color: NSColor, lines: [MKPolyline])] = []
-            for line in lines {
-                let points = SideLine.shifted(line.points, by: distance * line.side, least: least)
-                guard points.count > 1 else { continue }
-                let polyline = MKPolyline(points: points, count: points.count)
-                edges.append(MKPolyline(points: points, count: points.count))
-                if let index = byColor.firstIndex(where: { $0.color == line.color }) {
-                    byColor[index].lines.append(polyline)
-                } else {
-                    byColor.append((line.color, [polyline]))
-                }
+            let band = MKMultiPolyline(lines.map { MKPolyline(points: $0.points, count: $0.points.count) })
+            // The track's casing (its width and 3) and 4.5 points of the colour on either side.
+            lineStyles[ObjectIdentifier(band)] = (lines[0].color, lineWidth + 12)
+            sideOverlays.append(band)
+            if let track = polylines.first {
+                map.insertOverlay(band, below: track)
+            } else {
+                map.addOverlay(band, level: .aboveLabels)
             }
-            // A dark edge, as the track has one, keeps light colours readable on any map.
-            let edge = MKMultiPolyline(edges)
-            lineStyles[ObjectIdentifier(edge)] = (NSColor.black.withAlphaComponent(0.55), lineWidth + 1.5)
-            sideOverlays.append(edge)
-            for group in byColor {
-                let overlay = MKMultiPolyline(group.lines)
-                lineStyles[ObjectIdentifier(overlay)] = (group.color, lineWidth)
-                sideOverlays.append(overlay)
-            }
-            map.addOverlays(sideOverlays, level: .aboveLabels)
         }
         var lineStyles: [ObjectIdentifier: (color: NSColor, width: CGFloat)] = [:]
         fileprivate var hover: DotAnnotation?
@@ -1379,7 +1317,6 @@ struct TrackMapView: NSViewRepresentable {
 
         func mapViewDidChangeVisibleRegion(_ mapView: MKMapView) {
             layoutClimbLabels(on: mapView)
-            layoutSideLines(on: mapView, force: false)
             tileRenderer?.focusChanged(to: mapView.visibleMapRect)
         }
 
