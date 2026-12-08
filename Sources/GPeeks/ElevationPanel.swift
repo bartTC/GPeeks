@@ -16,6 +16,10 @@ struct ElevationPanel: View {
     @AppStorage(ViewerModel.colorClimbsKey) private var colorClimbs = true
     @AppStorage(ElevationPanel.nightShadeKey) private var nightShade = ElevationPanel.defaultNightShade
     static let nightShadeKey = "nightShade"
+    /// Whether the section shown moves along the track with the map. Off unless asked for: where the
+    /// track runs close to itself, or in laps, the map does not say which part is meant.
+    static let followKey = "profileFollowsMap"
+    @AppStorage(ElevationPanel.followKey) private var followsMap = false
     static let defaultNightShade = 0.5
     @AppStorage("profileAxis") private var axisChoice = "km"
     @AppStorage("sidePanelTab") private var sidePanelTab = SidePanel.Tab.climbs.rawValue
@@ -207,6 +211,17 @@ struct ElevationPanel: View {
                 }
                 .controlSize(.small)
                 .help("Leave the section and show the whole track")
+                Button {
+                    followsMap.toggle()
+                } label: {
+                    Image(systemName: followsMap ? "lock.fill" : "lock.open")
+                        .frame(width: 14)
+                }
+                .controlSize(.small)
+                .foregroundStyle(followsMap ? Color.accentColor : Color.primary)
+                .help(followsMap ? "The profile follows the map: moving the map moves the section along the track. Click to keep the section where it is."
+                      : "The section stays where it is when the map is moved. Click to let the profile follow the map.")
+                .accessibilityLabel(followsMap ? "Stop following the map" : "Follow the map")
                 stat(LocalizedStringKey(Units.current.distanceName), (range.lowerBound / Units.current.distance).formatted(.number.precision(.fractionLength(1)))
                      + "–" + (range.upperBound / Units.current.distance).formatted(.number.precision(.fractionLength(1))))
                 figures(distance: section.distance, ascent: section.ascent, descent: section.descent,

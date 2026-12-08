@@ -254,3 +254,7 @@
 "Show All “%@”" = "Alle „%@“ zeigen";
 "Hide All Others" = "Alle anderen ausblenden";
 "Show All" = "Alle zeigen";
+"The profile follows the map: moving the map moves the section along the track. Click to keep the section where it is." = "Das Höhenprofil folgt der Karte: Beim Verschieben der Karte wandert der Abschnitt auf der Strecke mit. Klicken, um den Abschnitt festzuhalten.";
+"The section stays where it is when the map is moved. Click to let the profile follow the map." = "Der Abschnitt bleibt beim Verschieben der Karte stehen. Klicken, damit das Höhenprofil der Karte folgt.";
+"Stop following the map" = "Der Karte nicht mehr folgen";
+"Follow the map" = "Der Karte folgen";

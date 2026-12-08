@@ -15,6 +15,7 @@ struct ContentView: View {
     @AppStorage(ViewerModel.lineWidthKey) private var lineWidth = ViewerModel.defaultLineWidth
     @AppStorage("showClimbList") private var showClimbList = true
     @AppStorage("showWaypoints") private var showWaypoints = true
+    @AppStorage(ElevationPanel.followKey) private var profileFollowsMap = false
     /// Which tab of the panel on the map is open: "display", "speed", or "" for none.
     @AppStorage("mapPanelTab") private var mapPanelTab = "display"
     @AppStorage(ViewerModel.showSurfaceKey) private var showSurface = false
@@ -183,7 +184,11 @@ struct ContentView: View {
                             },
                             onSelectClimb: selectClimb, onZoomClimb: zoomClimb, onZoomWaypoint: zoomWaypoint,
                             onSelectWaypoint: selectWaypoint, onAddWaypoint: addWaypoint,
-                            onMoveWaypoint: moveWaypoint)
+                            onMoveWaypoint: moveWaypoint,
+                            onFollow: profileFollowsMap ? { range in
+                                model.setZoom(range)
+                                return model.zoom
+                            } : nil)
     }
 
     /// Floats over the map, below the scale: tabs for what is drawn on the map and in the
