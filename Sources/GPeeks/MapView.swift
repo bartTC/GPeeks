@@ -997,7 +997,10 @@ struct TrackMapView: NSViewRepresentable {
         switch kind {
         case .standard: map.preferredConfiguration = MKStandardMapConfiguration(elevationStyle: .realistic)
         case .satellite: map.preferredConfiguration = MKImageryMapConfiguration(elevationStyle: .realistic)
-        case .hybrid: map.preferredConfiguration = MKHybridMapConfiguration(elevationStyle: .realistic)
+        // Flat: with the relief, MapKit lays the track onto the ground as a picture and stretches
+        // that with the zoom, so that the line is broad and blurred when zoomed out. The plain
+        // satellite picture has the same fault but keeps its relief: flat, it does not zoom at all.
+        case .hybrid: map.preferredConfiguration = MKHybridMapConfiguration(elevationStyle: .flat)
         case .osm, .cyclosm: map.preferredConfiguration = MKStandardMapConfiguration(elevationStyle: .flat)
         }
         if let source = kind.tileSource {
