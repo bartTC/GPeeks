@@ -223,3 +223,9 @@
 "Save the changes to the file?" = "Änderungen in der Datei sichern?";
 "The changes to waypoints and settings will be lost otherwise." = "Die Änderungen an Wegpunkten und Einstellungen gehen sonst verloren.";
 "You have unsaved changes to waypoints or settings. Reloading the file discards them." = "Du hast ungesicherte Änderungen an Wegpunkten oder Einstellungen. Beim Neuladen der Datei gehen sie verloren.";
+"Units" = "Einheiten";
+"Metric (km, m)" = "Metrisch (km, m)";
+"Imperial (mi, ft)" = "Imperial (mi, ft)";
+"How distances, heights and speeds are shown. Weights stay in kilograms." = "Wie Strecken, Höhen und Geschwindigkeiten angezeigt werden. Gewichte bleiben in Kilogramm.";
+"Mile markers" = "Meilenmarken";
+"from %@" = "ab %@";

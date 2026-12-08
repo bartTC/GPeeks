@@ -6,10 +6,57 @@ func L(_ english: String) -> String {
     NSLocalizedString(english, comment: "")
 }
 
-/// Number formatting for the interface, in the user's locale.
+/// Kilometres and metres, or miles and feet. Chosen in the settings; until then it is what
+/// the region of the system uses. Everything is kept and calculated in metres: the units
+/// only say how a number is shown.
+enum Units: String, CaseIterable, Identifiable {
+    case metric, imperial
+
+    static let key = "units"
+    static var current: Units {
+        UserDefaults.standard.string(forKey: key).flatMap(Units.init(rawValue:))
+            ?? (Locale.current.measurementSystem == .metric ? .metric : .imperial)
+    }
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .metric: return L("Metric (km, m)")
+        case .imperial: return L("Imperial (mi, ft)")
+        }
+    }
+
+    /// Metres in a kilometre or in a mile.
+    var distance: Double { self == .metric ? 1000 : 1609.344 }
+    var distanceName: String { self == .metric ? "km" : "mi" }
+    /// Metres in a metre or in a foot.
+    var height: Double { self == .metric ? 1 : 0.3048 }
+    var heightName: String { self == .metric ? "m" : "ft" }
+    var speedName: String { self == .metric ? "km/h" : "mph" }
+}
+
+/// Number formatting for the interface, in the user's locale and units.
 enum Format {
+    /// A distance given in metres, in kilometres or miles.
     static func km(_ metres: Double, digits: Int = 1) -> String {
-        (metres / 1000).formatted(.number.precision(.fractionLength(digits))) + " km"
+        let units = Units.current
+        return (metres / units.distance).formatted(.number.precision(.fractionLength(digits))) + " " + units.distanceName
+    }
+
+    /// A place along the track: "km 12.3" or "mi 7.6".
+    static func position(_ metres: Double) -> String {
+        let units = Units.current
+        return units.distanceName + " " + (metres / units.distance).formatted(.number.precision(.fractionLength(1)))
+    }
+
+    /// A height given in metres as a number of metres or feet, without the unit.
+    static func height(_ metres: Double) -> String { whole(metres / Units.current.height) }
+
+    /// A speed given in metres per second.
+    static func speed(_ metresPerSecond: Double) -> String {
+        let units = Units.current
+        return (metresPerSecond * 3600 / units.distance).formatted(.number.precision(.fractionLength(1))) + " " + units.speedName
     }
 
     /// A whole number with the thousands separator of the user's system settings.
@@ -17,11 +64,13 @@ enum Format {
         value.rounded().formatted(.number.precision(.fractionLength(0)))
     }
 
-    static func metres(_ value: Double) -> String { whole(value) + " m" }
+    /// A height given in metres, in metres or feet.
+    static func metres(_ value: Double) -> String { height(value) + " " + Units.current.heightName }
 
-    /// Metres of climbing; German has a unit of its own for them ("Hm").
+    /// Metres of climbing; German has a unit of its own for them ("Hm"). In feet they are feet.
     static func gain(_ value: Double) -> String {
-        whole(value) + " " + NSLocalizedString("gain.unit", value: "m", comment: "unit of metres climbed")
+        guard Units.current == .metric else { return metres(value) }
+        return whole(value) + " " + NSLocalizedString("gain.unit", value: "m", comment: "unit of metres climbed")
     }
 
     static func percent(_ value: Double, signed: Bool = false) -> String {

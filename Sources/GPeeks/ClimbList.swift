@@ -198,9 +198,9 @@ struct SidePanel: View {
     }
 
     private func place(_ climb: Climb) -> String {
-        var parts = [String(format: L("from km %@"), (climb.startDistance / 1000).formatted(.number.precision(.fractionLength(1))))]
+        var parts = [String(format: L("from %@"), Format.position(climb.startDistance))]
         if let time = model.clockTime(at: climb.startDistance) { parts.append(Format.clock(time)) }
-        parts.append(Format.whole(climb.startElevation) + " → " + Format.metres(climb.endElevation))
+        parts.append(Format.height(climb.startElevation) + " → " + Format.metres(climb.endElevation))
         if let first = climb.sameAs { parts.append(String(format: L("same as %@"), Climb.label(first, descent: climb.isDescent))) }
         return parts.joined(separator: " · ")
     }
@@ -328,7 +328,7 @@ struct SidePanel: View {
 
     private func place(_ waypoint: Waypoint) -> String {
         guard let distance = waypoint.distance else { return L("off the track") }
-        var parts = ["km " + (distance / 1000).formatted(.number.precision(.fractionLength(1)))]
+        var parts = [Format.position(distance)]
         if let time = model.clockTime(at: distance) {
             parts.append(Format.clock(time))
         } else if let elapsed = model.elapsed(at: distance) {

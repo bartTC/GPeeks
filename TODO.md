@@ -31,10 +31,6 @@ Konkrete offene Punkte am jetzigen Stand: Prüfungen, bekannte Schwächen und En
 - [ ] Anstiegs-Etiketten weichen nur einander aus und können Ortsnamen, Kilometermarken und den Track verdecken.
 - [ ] Kacheln von OpenStreetMap und CyclOSM werden auf Retina-Displays in einfacher Auflösung gezeichnet.
 
-### Geplant
-
-- [ ] Einheiten umschaltbar: metrisch (km, m, km/h) oder imperial (mi, ft, mph), Voreinstellung nach der Region des Systems. Betrifft Statuszeile, Höhenprofil-Achsen, Kilometermarken, Anstiegsliste und -schwellen, Wegpunkte und die Einstellungen.
-
 ### Entscheidungen
 
 

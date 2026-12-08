@@ -51,6 +51,9 @@ final class ViewerModel: ObservableObject {
     @Published private(set) var sectionStats: SectionStats?
     /// The range being dragged out in the elevation profile, in metres.
     @Published var dragSelection: ClosedRange<Double>?
+    /// Kilometres and metres, or miles and feet; published so that everything showing a number
+    /// is drawn anew when the setting changes.
+    @Published private(set) var units = Units.current
     /// Whether the profile has a second row of labels above it: set by the profile itself, when
     /// a cut-off or stop has to move up out of the way of a waypoint's symbol.
     @Published var profileLabelLift = false
@@ -982,6 +985,8 @@ final class ViewerModel: ObservableObject {
                 waypointVersion += 1
             }
         }
+
+        if units != Units.current { units = Units.current }
 
         let currentClimbs = ClimbSettings.current
         if currentClimbs != climbSettings {

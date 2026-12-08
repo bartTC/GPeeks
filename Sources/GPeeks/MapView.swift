@@ -652,6 +652,8 @@ struct TrackMapView: NSViewRepresentable {
     /// Changes when the map is to go back to the part of the track that is shown.
     var fitCount = 0
     let kind: MapKind
+    /// Kilometres or miles for the markers along the track, metres or feet on the climbs' labels.
+    var units = Units.metric
     /// Whether the track line shows the gradient colours; else those of the surface or plain red.
     let colorByGrade: Bool
     /// The track in parts of one gradient colour each; used when colorByGrade is set.
@@ -754,7 +756,8 @@ struct TrackMapView: NSViewRepresentable {
 
         // A climb ridden several times gets one label, at its first time.
         let climbs = climbs.filter { $0.sameAs == nil }
-        let climbKey = climbs.flatMap { [$0.startDistance, $0.endDistance, Double($0.groupLabel?.count ?? 0)] }
+        // The labels carry the height gained, in metres or feet.
+        let climbKey = climbs.flatMap { [$0.startDistance, $0.endDistance, Double($0.groupLabel?.count ?? 0)] } + [units == .metric ? 0.0 : 1.0]
         if newTrack || state.climbKey != climbKey {
             state.climbKey = climbKey
             map.removeAnnotations(state.climbAnnotations)
@@ -782,8 +785,9 @@ struct TrackMapView: NSViewRepresentable {
             map.addAnnotations(state.waypointAnnotations)
             state.layoutClimbLabels(on: map)
         }
-        if newTrack || state.showKm != showKmMarkers {
+        if newTrack || state.showKm != showKmMarkers || state.units != units {
             state.showKm = showKmMarkers
+            state.units = units
             state.kmInterval = nil
             state.updateKmMarkers(on: map)
         }
@@ -994,13 +998,14 @@ struct TrackMapView: NSViewRepresentable {
             if view.zPriority.rawValue != 600 { view.zPriority = .init(rawValue: 600) }
         }
         var showKm = false
-        /// Kilometres between two markers at the current zoom; nil when none are shown.
+        var units = Units.metric
+        /// Kilometres, or miles, between two markers at the current zoom; nil when none are shown.
         var kmInterval: Int?
         fileprivate var kmAnnotations: [KmAnnotation] = []
         /// Start, then finish.
         fileprivate var endAnnotations: [EndAnnotation] = []
 
-        /// Puts a marker every few kilometres, as many as fit without crowding at this zoom.
+        /// Puts a marker every few kilometres or miles, as many as fit without crowding at this zoom.
         func updateKmMarkers(on map: MKMapView) {
             guard showKm, let track, map.bounds.width > 0 else {
                 map.removeAnnotations(kmAnnotations)
@@ -1010,13 +1015,14 @@ struct TrackMapView: NSViewRepresentable {
             }
             let metresPerPoint = MKMetersPerMapPointAtLatitude(map.centerCoordinate.latitude)
                 * map.visibleMapRect.width / Double(map.bounds.width)
-            let interval = [1, 2, 5, 10, 20, 50, 100, 200, 500].first { Double($0) * 1000 / metresPerPoint >= 80 } ?? 1000
+            let unit = units.distance
+            let interval = [1, 2, 5, 10, 20, 50, 100, 200, 500].first { Double($0) * unit / metresPerPoint >= 80 } ?? 1000
             guard interval != kmInterval else { return }
             kmInterval = interval
             map.removeAnnotations(kmAnnotations)
-            kmAnnotations = stride(from: interval, to: Int(track.totalDistance / 1000) + 1, by: interval)
-                .filter { Double($0) * 1000 < track.totalDistance }
-                .map { KmAnnotation(km: $0, coordinate: track.coordinate(at: Double($0) * 1000)) }
+            kmAnnotations = stride(from: interval, to: Int(track.totalDistance / unit) + 1, by: interval)
+                .filter { Double($0) * unit < track.totalDistance }
+                .map { KmAnnotation(km: $0, coordinate: track.coordinate(at: Double($0) * unit)) }
             map.addAnnotations(kmAnnotations)
         }
 

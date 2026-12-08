@@ -34,15 +34,15 @@ struct ElevationPanel: View {
         }
     }
 
-    /// Where a distance along the track lies on the x axis on reaching it: in kilometres, or in
-    /// hours since the start with breaks and planned stops.
+    /// Where a distance along the track lies on the x axis on reaching it: in kilometres or
+    /// miles, or in hours since the start with breaks and planned stops.
     private func xa(_ metres: Double) -> Double {
-        axis == .distance ? metres / 1000 : (model.elapsed(at: metres) ?? 0) / 3600
+        axis == .distance ? metres / Units.current.distance : (model.elapsed(at: metres) ?? 0) / 3600
     }
 
     /// The same on leaving the place: after a stop planned right there.
     private func xd(_ metres: Double) -> Double {
-        axis == .distance ? metres / 1000 : xa(metres + 0.01)
+        axis == .distance ? metres / Units.current.distance : xa(metres + 0.01)
     }
 
     /// The distance that is reached at a position on the time axis.
@@ -75,11 +75,20 @@ struct ElevationPanel: View {
         return stride(from: first, through: upper, by: step).filter { $0 < upper - margin }
     }
 
+    /// Heights for the marks of the y axis, in metres: at round numbers of the unit on show.
+    private func heightTicks(_ lower: Double, _ upper: Double) -> [Double] {
+        let unit = Units.current.height
+        let span = (upper - lower) / unit
+        let step = [10.0, 20, 50, 100, 200, 500, 1000, 2000, 5000].first { span / $0 <= 5 } ?? 10_000
+        let first = (lower / unit / step).rounded(.up) * step
+        return stride(from: first, through: upper / unit, by: step).map { $0 * unit }
+    }
+
     /// What stands at the end of the axis: the distance, the time needed or the time of arrival.
     private func endLabel(_ upper: Double) -> String {
         switch axis {
         // The unit stands here, not in a line of its own below the axis.
-        case .distance: return upper.formatted(.number.precision(.fractionLength(upper < 100 ? 1 : 0))) + " km"
+        case .distance: return upper.formatted(.number.precision(.fractionLength(upper < 100 ? 1 : 0))) + " " + Units.current.distanceName
         case .elapsed: return Format.duration(upper * 3600)
         case .clock: return model.startDate.map { Format.clock($0.addingTimeInterval(upper * 3600)) } ?? ""
         }
@@ -139,7 +148,7 @@ struct ElevationPanel: View {
                 stats
                 if track.hasElevation, model.estimate != nil {
                     Picker("Axis", selection: $axisChoice) {
-                        Text("km").tag("km")
+                        Text(verbatim: Units.current.distanceName).tag("km")
                         Text("Duration").tag("elapsed")
                         Text("Time of day").tag("clock")
                     }
@@ -198,8 +207,8 @@ struct ElevationPanel: View {
                 }
                 .controlSize(.small)
                 .help("Leave the section and show the whole track")
-                stat("km", (range.lowerBound / 1000).formatted(.number.precision(.fractionLength(1)))
-                     + "–" + (range.upperBound / 1000).formatted(.number.precision(.fractionLength(1))))
+                stat(LocalizedStringKey(Units.current.distanceName), (range.lowerBound / Units.current.distance).formatted(.number.precision(.fractionLength(1)))
+                     + "–" + (range.upperBound / Units.current.distance).formatted(.number.precision(.fractionLength(1))))
                 figures(distance: section.distance, ascent: section.ascent, descent: section.descent,
                         low: nil, high: nil, detail: detail)
             } else {
@@ -220,7 +229,7 @@ struct ElevationPanel: View {
             stat("Ascent", Format.metres(ascent))
             if detail >= 1 { stat("Descent", Format.metres(descent)) }
             if detail == 2, let low, let high {
-                stat("Elevation", Format.whole(low) + "–" + Format.metres(high))
+                stat("Elevation", Format.height(low) + "–" + Format.metres(high))
             }
         }
         if let estimate = model.estimate {
@@ -319,7 +328,17 @@ struct ElevationPanel: View {
         }
         .chartXScale(domain: lowerKm...upperKm)
         .chartYScale(domain: floor...(high + headroom))
-        .chartYAxisLabel("m")
+        .chartYAxis {
+            // Marks at round numbers of metres or of feet; the profile itself is in metres.
+            AxisMarks(values: heightTicks(floor, high + headroom)) { value in
+                AxisGridLine()
+                AxisTick()
+                AxisValueLabel {
+                    if let metres = value.as(Double.self) { Text(Format.height(metres)) }
+                }
+            }
+        }
+        .chartYAxisLabel(Units.current.heightName)
         .chartOverlay { proxy in
             GeometryReader { geometry in
                 Rectangle()
@@ -690,7 +709,7 @@ struct ElevationPanel: View {
     private func waypointCallout(_ waypoint: Waypoint) -> some View {
         var facts: [String] = []
         if let distance = waypoint.distance {
-            facts.append("km " + (distance / 1000).formatted(.number.precision(.fractionLength(1))))
+            facts.append(Format.position(distance))
             if let time = model.clockTime(at: distance) { facts.append(Format.clock(time)) }
         }
         facts.append(waypoint.kind.title)
@@ -835,6 +854,6 @@ struct ElevationPanel: View {
     private func metres(atX x: CGFloat, proxy: ChartProxy, geometry: GeometryProxy) -> Double? {
         guard let frame = proxy.plotFrame else { return nil }
         guard let value: Double = proxy.value(atX: x - geometry[frame].origin.x) else { return nil }
-        return min(range.upperBound, max(range.lowerBound, axis == .distance ? value * 1000 : metres(atHours: value)))
+        return min(range.upperBound, max(range.lowerBound, axis == .distance ? value * Units.current.distance : metres(atHours: value)))
     }
 }

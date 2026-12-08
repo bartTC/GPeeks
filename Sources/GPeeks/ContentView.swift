@@ -169,7 +169,7 @@ struct ContentView: View {
         let moveWaypoint: (Int, CLLocationCoordinate2D) -> Void = { id, place in
             model.moveWaypoint(id, to: place)
         }
-        return TrackMapView(track: track, loadCount: model.loadCount, fitCount: model.fitCount, kind: mapKind,
+        return TrackMapView(track: track, loadCount: model.loadCount, fitCount: model.fitCount, kind: mapKind, units: model.units,
                             colorByGrade: colorMode(track) == 1,
                             gradeSpans: colorMode(track) == 1 && (colorClimbs || colorDescents) ? model.gradeSpans(detail: !climbAverage, descentDetail: !descentAverage, climbs: colorClimbs, descents: colorDescents) : [],
                             surfaceSpans: showSurface ? model.surfaceSpans : [],
@@ -256,7 +256,7 @@ struct ContentView: View {
             colorPicker(track)
             if colorMode(track) == 2 { surfaceLegend(track) }
             Divider()
-            option("Kilometre markers", isOn: $showKmMarkers)
+            option(model.units == .metric ? "Kilometre markers" : "Mile markers", isOn: $showKmMarkers)
             if !model.waypoints.isEmpty {
                 option("Waypoints", isOn: $showWaypoints)
             }

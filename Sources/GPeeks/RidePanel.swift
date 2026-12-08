@@ -9,6 +9,14 @@ struct RidePanel: View {
     @AppStorage(RideSettings.maxSpeedKey) private var maxSpeed = RideSettings.defaultMaxSpeed
     @AppStorage(RideSettings.pauseKey) private var pauseMinutes = RideSettings.defaultPause
     @AppStorage(RideSettings.fatigueKey) private var fatigue = RideSettings.defaultFatigue
+    /// Read so that the panel is drawn anew when the units change.
+    @AppStorage(Units.key) private var unitsName = ""
+
+    /// The limit downhill is kept in km/h and shown in the units chosen.
+    private var shownMaxSpeed: Binding<Double> {
+        let perUnit = Units.current.distance / 1000
+        return Binding(get: { (maxSpeed / perUnit * 10).rounded() / 10 }, set: { maxSpeed = $0 * perUnit })
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -23,7 +31,7 @@ struct RidePanel: View {
                 // Ends where the number fields end; the column of the units stays free.
                 Color.clear.frame(width: 32, height: 1)
             }
-            number("Max speed downhill", value: $maxSpeed, unit: "km/h")
+            number("Max speed downhill", value: shownMaxSpeed, unit: Units.current.speedName)
             number("Stopped time per hour", value: $pauseMinutes, unit: "min")
             number("Power loss per hour", value: $fatigue, unit: "%")
             Divider()
@@ -60,8 +68,7 @@ struct RidePanel: View {
 
     private var flatSpeed: String {
         // Reading the stored values makes the view update when one of them changes.
-        _ = (power, mass, bike, maxSpeed)
-        let speed = TimeEstimate.speed(grade: 0, settings: RideSettings.current) * 3.6
-        return speed.formatted(.number.precision(.fractionLength(1))) + " km/h"
+        _ = (power, mass, bike, maxSpeed, unitsName)
+        return Format.speed(TimeEstimate.speed(grade: 0, settings: RideSettings.current))
     }
 }

@@ -8,6 +8,7 @@ struct SettingsView: View {
     @AppStorage(WaypointTarget.key) private var target = WaypointTarget.karoo.rawValue
     @AppStorage(ViewerModel.lineWidthKey) private var lineWidth = ViewerModel.defaultLineWidth
     @AppStorage(GPXLoader.offTrackKey) private var offTrack = GPXLoader.defaultOffTrack
+    @AppStorage(Units.key) private var units = Units.current.rawValue
     @ObservedObject private var cache = TileCache.shared
     @ObservedObject private var surface = SurfaceStore.shared
 
@@ -15,6 +16,14 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
+            Section {
+                Picker("Units", selection: $units) {
+                    ForEach(Units.allCases) { Text($0.title).tag($0.rawValue) }
+                }
+                .help("How distances, heights and speeds are shown. Weights stay in kilograms.")
+            } header: {
+                Text("Display")
+            }
             Section {
                 Toggle("Save all changes to the GPX file immediately", isOn: $autosave)
                 Toggle("Reload the file when another program changes it", isOn: $autoreload)
@@ -27,7 +36,7 @@ struct SettingsView: View {
             Section {
                 Picker("Off the track beyond", selection: $offTrack) {
                     ForEach(GPXLoader.offTrackChoices, id: \.self) { metres in
-                        Text(metres < 1000 ? Format.metres(metres) : Format.km(metres, digits: 0)).tag(metres)
+                        Text(metres < 1000 ? Format.metres(metres) : Format.km(metres, digits: units == Units.metric.rawValue ? 0 : 1)).tag(metres)
                     }
                 }
                 .help("A waypoint further from the track than this has no kilometre and no times, and is not shown in the elevation profile.")
