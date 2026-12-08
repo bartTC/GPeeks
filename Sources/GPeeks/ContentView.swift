@@ -133,8 +133,24 @@ struct ContentView: View {
                 }
                 .help("Map style (⌘1 to ⌘5)")
             }
+            ToolbarItem(id: "colors", placement: .primaryAction) {
+                // What the colours of the track and of the profile show. Up here, beside the
+                // kind of map: like that it changes the whole picture, and it is one click.
+                Picker("Colors", selection: Binding(get: { colorMode(hasElevation: model.track?.hasElevation ?? false) }, set: { mode in
+                    colorByGrade = mode == 1
+                    showSurface = mode == 2
+                })) {
+                    Text("Off").tag(0)
+                    if model.track?.hasElevation ?? true { Text("Grade").tag(1) }
+                    Text("Surface").tag(2)
+                }
+                .pickerStyle(.segmented)
+                .help("What the colours of the track and of the profile show: the gradient, the surface, or nothing.")
+                .disabled(model.track == nil)
+            }
+            // The two that say what the map looks like stand apart from the buttons.
             if #available(macOS 26.0, *) {
-                ToolbarSpacer(.fixed, placement: .primaryAction)
+                ToolbarSpacer(.flexible, placement: .primaryAction)
             }
             ToolbarItem(id: "fit", placement: .primaryAction) {
                 Button {
@@ -305,33 +321,14 @@ struct ContentView: View {
 
     /// What the colours of the track and of the profile show: 0 nothing, 1 the gradient, 2 the
     /// surface. Only ever one of them; kept in the two settings there were before.
-    private func colorMode(_ track: GPXTrack) -> Int {
-        showSurface ? 2 : (colorByGrade && track.hasElevation ? 1 : 0)
-    }
+    private func colorMode(_ track: GPXTrack) -> Int { colorMode(hasElevation: track.hasElevation) }
 
-    private func colorPicker(_ track: GPXTrack) -> some View {
-        HStack(spacing: 8) {
-            Text("Colors")
-            Picker("Colors", selection: Binding(get: { colorMode(track) }, set: { mode in
-                colorByGrade = mode == 1
-                showSurface = mode == 2
-            })) {
-                Text("Off").tag(0)
-                if track.hasElevation { Text("Grade").tag(1) }
-                Text("Surface").tag(2)
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .controlSize(.small)
-        }
-        .help("What the colours of the track and of the profile show: the gradient, the surface, or nothing.")
+    private func colorMode(hasElevation: Bool) -> Int {
+        showSurface ? 2 : (colorByGrade && hasElevation ? 1 : 0)
     }
 
     private func displayOptions(_ track: GPXTrack) -> some View {
         VStack(alignment: .leading, spacing: 7) {
-            colorPicker(track)
-            if colorMode(track) == 2 { MapDataStatus() }
-            Divider()
             option(model.units == .metric ? "Kilometre markers" : "Mile markers", isOn: $showKmMarkers)
             if !model.waypoints.isEmpty {
                 option("Waypoints", isOn: $showWaypoints)
@@ -388,7 +385,18 @@ struct ContentView: View {
     private func legends(_ track: GPXTrack) -> some View {
         let grade = colorMode(track) == 1 && (colorClimbs || colorDescents)
         let shares = showSurface && model.surfaceState == .idle ? model.surfaceShares(in: model.zoom ?? track.fullRange) : []
-        if grade || !shares.isEmpty {
+        // Until the surface is there, its place is taken by what is going on with the map data:
+        // the question for the download, the progress, a failure.
+        let fetching = showSurface && model.surfaceState != .idle
+        if fetching {
+            MapDataStatus()
+                .frame(width: 230, alignment: .leading)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 8)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
+                .shadow(color: .black.opacity(0.2), radius: 3, y: 1)
+                .padding([.top, .trailing], 10)
+        } else if grade || !shares.isEmpty {
             VStack(alignment: .trailing, spacing: 4) {
                 if grade { GradeLegend() }
                 if !shares.isEmpty {
