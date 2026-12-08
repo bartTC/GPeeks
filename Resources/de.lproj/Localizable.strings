@@ -313,6 +313,8 @@
 "Not on the device: hidden" = "Nicht auf dem Gerät: ausgeblendet";
 "Written; not tried on a device" = "Geschrieben; auf keinem Gerät ausprobiert";
 "(hidden here)" = "(hier ausgeblendet)";
+"Not saved: the file has “%@”" = "Nicht gesichert: Datei hat „%@“";
+"Not saved: no type in the file" = "Nicht gesichert: kein Typ in der Datei";
 "On the Device" = "Auf dem Gerät";
 "What the bike computer shows of each waypoint, and which it does not get" = "Was der Radcomputer von jedem Wegpunkt zeigt und welche er nicht bekommt";
 "%@ is currently set as the target for waypoints in the settings." = "Im Moment ist %@ in den Einstellungen als Ziel für Wegpunkte gesetzt.";

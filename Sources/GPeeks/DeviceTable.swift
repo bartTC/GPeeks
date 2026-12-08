@@ -13,6 +13,9 @@ struct DeviceFate {
         case notWritten
         /// Written, but what a device makes of the name was never tried.
         case untried
+        /// The file on disk does not have this type yet: it was not saved since it was opened,
+        /// or since the device was chosen. A device gets what the file has.
+        case unsaved
     }
 
     let outcome: Outcome
@@ -22,6 +25,8 @@ struct DeviceFate {
     let type: String?
     /// The symbol the device shows for the type, as near as the system's symbols come to it.
     let symbol: String?
+    /// What the file on disk has in place of the type, where it is not saved yet.
+    var inFile: String?
 
     init(_ waypoint: Waypoint, target: WaypointTarget, export: WaypointExport, zone: TimeZone) {
         name = waypoint.name + (GPXWriter.label(for: waypoint, in: zone) ?? "")
@@ -34,7 +39,11 @@ struct DeviceFate {
         let written = waypoint.kind.gpxName(for: target)
         type = written
         symbol = target.symbol(for: written)
-        if target.tested == nil {
+        if waypoint.fileTypes != [written, written] {
+            // The Karoo wants both <sym> and <type>, so one of them alone is not it either.
+            outcome = .unsaved
+            inFile = waypoint.fileTypes.first { $0 != written } ?? waypoint.fileTypes.first
+        } else if target.tested == nil {
             outcome = .untried
         } else {
             outcome = target.own(waypoint.kind) ? .same : .other
@@ -196,6 +205,7 @@ struct DeviceTable: View {
         case .other: return "arrow.triangle.swap"
         case .notWritten: return "eye.slash.fill"
         case .untried: return "questionmark.circle.fill"
+        case .unsaved: return "exclamationmark.triangle.fill"
         }
     }
 
@@ -205,6 +215,7 @@ struct DeviceTable: View {
         case .other: return CutoffState.tight.color
         case .notWritten: return CutoffState.late.color
         case .untried: return .primary
+        case .unsaved: return CutoffState.late.color
         }
     }
 
@@ -215,6 +226,8 @@ struct DeviceTable: View {
         case .other: text = String(format: L("Arrives as %@: no type of its own"), fate.type ?? "")
         case .notWritten: return L("Not on the device: hidden")
         case .untried: text = L("Written; not tried on a device")
+        case .unsaved:
+            text = fate.inFile.map { String(format: L("Not saved: the file has “%@”"), $0) } ?? L("Not saved: no type in the file")
         }
         // Hidden here, and still written for the device (WaypointExport.all).
         if hidden { text += " " + L("(hidden here)") }

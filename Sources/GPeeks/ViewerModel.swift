@@ -1063,11 +1063,18 @@ final class ViewerModel: ObservableObject {
     /// The file was written: each waypoint is now the <wpt> the writer made of it, also in the
     /// states that undoing would bring back. One that is not in the file is written anew.
     private func noteSources() {
-        for (index, source) in GPXWriter.sources(of: waypoints).enumerated() { waypoints[index].source = source }
-        let sources = Dictionary(waypoints.map { ($0.id, $0.source) }) { first, _ in first }
+        for (index, source) in GPXWriter.sources(of: waypoints).enumerated() {
+            waypoints[index].source = source
+            // What the writer has just put into <sym> and <type>.
+            let type = waypoints[index].kind.gpxName(for: .current)
+            waypoints[index].fileTypes = source == nil ? [] : [type, type]
+        }
+        let written = Dictionary(waypoints.map { ($0.id, $0) }) { first, _ in first }
         changeSnapshots { snapshot in
             for index in snapshot.waypoints.indices {
-                snapshot.waypoints[index].source = sources[snapshot.waypoints[index].id] ?? nil
+                let now = written[snapshot.waypoints[index].id]
+                snapshot.waypoints[index].source = now?.source
+                snapshot.waypoints[index].fileTypes = now?.fileTypes ?? []
             }
         }
     }

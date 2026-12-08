@@ -60,6 +60,9 @@ struct Waypoint: Identifiable {
     var hidden = false
     /// Whether a stage ends here (see Stage), where that was set by hand; nil goes by the kind.
     var stageEnd: Bool?
+    /// The texts of <sym> and <type> as the file on disk has them now, which is what a device
+    /// gets: not what the next save would write. Empty for a waypoint that is no <wpt> there.
+    var fileTypes: [String] = []
 
     /// The kinds of waypoint a stage ends at unless the waypoint says otherwise: where the
     /// rider has to be by some time, eats or stays for long. Water, shops and warnings are on the way.
@@ -329,7 +332,8 @@ enum GPXLoader {
                                 stop: entry.0.own?["stop"].flatMap(Double.init).map { $0 * 60 } ?? entry.0.comment.flatMap(GPXWriter.stop(fromComment:)),
                                 elevation: entry.0.elevation, note: note?.isEmpty == false ? note : nil,
                                 source: entry.0.index, locked: entry.0.own?["locked"] == "true", hidden: entry.0.own?["hidden"] == "true",
-                                stageEnd: entry.0.own?["stage"].flatMap { $0 == "true" ? true : $0 == "false" ? false : nil })
+                                stageEnd: entry.0.own?["stage"].flatMap { $0 == "true" ? true : $0 == "false" ? false : nil },
+                                fileTypes: entry.0.hints)
             }
     }
 
