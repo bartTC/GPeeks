@@ -1,73 +1,81 @@
-# Hammerhead Karoo: Typen von Wegpunkten
+# Hammerhead Karoo: waypoint types
 
-Die Typen, die das Hammerhead-Dashboard beim Bearbeiten einer Strecke für einen Wegpunkt (POI) anbietet: die Werte des Dropdowns „Type", abgelesen am 8. Dezember 2026 aus dem HTML der Seite. 35 Einträge, in der Reihenfolge des Dropdowns.
+How waypoint types travel between GPeeks and a Hammerhead Karoo: what the Hammerhead dashboard offers, what its GPX import keeps, and what GPeeks reads and writes.
 
-| Wert | Anzeige | GPeeks liest ihn als | Im GPX-Import bestätigt |
+## The dashboard's types
+
+The 35 types the Hammerhead dashboard offers for a waypoint (POI) when editing a route: the entries of its "Type" menu, taken from the page's HTML on 8 December 2026, in the menu's order.
+
+| Value | Shown as | A GPX waypoint with this name arrives as | GPeeks reads it as |
 | --- | --- | --- | --- |
-| `aid_station` | Aid Station | Checkpoint |  |
-| `atm` | ATM | Sonstiges |  |
-| `auto_lap` | Auto Lap | Sonstiges |  |
-| `bar` | Bar | Verpflegung |  |
-| `bike_parking` | Bike Parking | Parkplatz |  |
-| `bike_share` | Bike Share | Sonstiges |  |
-| `bike_shop` | Bike Shop | Laden |  |
-| `camping` | Camping | Camping | ja |
-| `caution` | Caution | Gefahr |  |
-| `coffee` | Coffee | Verpflegung |  |
-| `control` | Control | Checkpoint |  |
-| `convenience_store` | Convenience Store | Laden |  |
-| `ferry` | Ferry | Sonstiges |  |
-| `first_aid` | First Aid | Checkpoint |  |
-| `food` | Food | Verpflegung | ja |
-| `gas_station` | Gas Station | Laden |  |
-| `generic` | Generic | Sonstiges | ja |
-| `geocache` | Geocache | Sonstiges | ja |
-| `hospital` | Hospital | Sonstiges |  |
-| `library` | Library | Sonstiges |  |
-| `lodging` | Lodging | Unterkunft | ja |
-| `monument` | Monument | Sonstiges |  |
-| `park` | Park | Sonstiges |  |
-| `parking` | Parking | Parkplatz | ja |
-| `rest_stop` | Rest Stop | Verpflegung |  |
-| `restroom` | Restroom | Toilette |  |
-| `shopping` | Shopping | Laden |  |
-| `shower` | Shower | Sonstiges |  |
-| `summit` | Summit | Gipfel | ja |
-| `swimming` | Swimming | Sonstiges |  |
-| `trailhead` | Trailhead | Sonstiges |  |
-| `transit_center` | Transit Center | Sonstiges |  |
-| `viewpoint` | Viewpoint | Sonstiges |  |
-| `water` | Water | Wasser | ja |
-| `winery` | Winery | Verpflegung |  |
+| `aid_station` | Aid Station | dropped | Checkpoint |
+| `atm` | ATM | dropped | Other |
+| `auto_lap` | Auto Lap | dropped | Other |
+| `bar` | Bar | dropped | Food |
+| `bike_parking` | Bike Parking | dropped | Parking |
+| `bike_share` | Bike Share | dropped | Other |
+| `bike_shop` | Bike Shop | dropped | Shop |
+| `camping` | Camping | Camping (tent) | Camping |
+| `caution` | Caution | dropped | Danger |
+| `coffee` | Coffee | dropped | Food |
+| `control` | Control | dropped | Checkpoint |
+| `convenience_store` | Convenience Store | dropped | Shop |
+| `ferry` | Ferry | dropped | Other |
+| `first_aid` | First Aid | dropped | Checkpoint |
+| `food` | Food | Food (knife and fork) | Food |
+| `gas_station` | Gas Station | dropped | Shop |
+| `generic` | Generic | Generic (dot) | Other |
+| `geocache` | Geocache | Geocache (box) | Other |
+| `hospital` | Hospital | dropped | Other |
+| `library` | Library | dropped | Other |
+| `lodging` | Lodging | Lodging (bed) | Lodging |
+| `monument` | Monument | dropped | Other |
+| `park` | Park | dropped | Other |
+| `parking` | Parking | Parking (car) | Parking |
+| `rest_stop` | Rest Stop | dropped | Food |
+| `restroom` | Restroom | dropped | Toilet |
+| `shopping` | Shopping | dropped | Shop |
+| `shower` | Shower | dropped | Other |
+| `summit` | Summit | Summit (peak with flag) | Summit |
+| `swimming` | Swimming | dropped | Other |
+| `trailhead` | Trailhead | dropped | Other |
+| `transit_center` | Transit Center | dropped | Other |
+| `viewpoint` | Viewpoint | dropped | Other |
+| `water` | Water | Water (bottle) | Water |
+| `winery` | Winery | dropped | Food |
 
-## Was die Spalten sagen
+- **Value** is the entry's `data-value`, the name the dashboard uses internally. **Shown as** is the text in the menu.
+- **A GPX waypoint with this name arrives as:** what the dashboard shows after importing a GPX file in which a waypoint has the menu's text in `<sym>` and `<type>` (test of 8 December 2026, below). "Dropped" means the waypoint is not there at all after the import.
+- **GPeeks reads it as:** the kind that `WaypointMapping` (`Sources/GPeeks/WaypointMapping.swift`) makes of this word in a file's `<sym>` or `<type>`. Whether a Karoo export writes these words is not known: the only export seen so far, a route without waypoints, had none.
 
-- **Wert** ist das `data-value` des Eintrags, wie das Dashboard ihn intern führt; **Anzeige** ist der Text im Dropdown.
-- **GPeeks liest ihn als:** die Art, die `WaypointMapping` (`Sources/GPeeks/WaypointMapping.swift`) aus diesem Wort in `<sym>` oder `<type>` macht. Ob der Karoo beim Export genau diese Wörter schreibt, ist nicht geprüft: Der bisher einzige Export vom Karoo (eine Route ohne Wegpunkte) enthielt keine.
-- **Im GPX-Import bestätigt:** Beim Test am 7. Dezember 2026 zeigte das Dashboard importierte Wegpunkte nur, wenn `<sym>` und `<type>` einer von neun Namen waren: Food, Water, Parking, Camping, Lodging, Geocache, Summit, Generic, Danger. Acht davon stehen in dieser Liste. „Danger" steht nicht im Dropdown; dort heißt der Eintrag „Caution".
+## What the import keeps
 
-## Von GPeeks zum Karoo
+The dashboard's GPX import keeps a waypoint only if its `<sym>` and `<type>` are one of nine names: Food, Water, Parking, Camping, Lodging, Geocache, Summit, Generic, Danger. A waypoint with any other name is dropped.
 
-Was GPeeks für den Karoo in `<sym>` und `<type>` schreibt (`WaypointKind.gpxName(for:)` in `Sources/GPeeks/Waypoints.swift`). Nur Namen, die der Import annimmt: Ein Wegpunkt mit einem anderen Namen kommt auf dem Gerät gar nicht an. Die Art selbst steht daneben in `gpeeks:waypoint` und geht beim Zurücklesen nicht verloren.
+- 7 December 2026: first test; these nine names found. "Danger" is not in the menu, where the entry is "Caution", but the import takes it.
+- 8 December 2026: a file with one waypoint for each of the 35 types, the menu's text in `<sym>` and `<type>` ("Aid Station", "Control" …). Eight arrived, each with its symbol: Camping, Food, Generic, Geocache, Lodging, Parking, Summit, Water. The other 27 were dropped, among them Caution, Control, Aid Station, Restroom and Convenience Store.
 
-| GPeeks | Karoo |
+## From GPeeks to the Karoo
+
+What GPeeks writes into `<sym>` and `<type>` for the Karoo (`WaypointKind.gpxName(for:)` in `Sources/GPeeks/Waypoints.swift`), and so what arrives on the device. Only names the import keeps are used. The kind itself is written beside it in `gpeeks:waypoint`, so GPeeks gets it back when it reads the file again.
+
+| GPeeks kind | Written and shown on the Karoo as |
 | --- | --- |
-| Verpflegung, Laden | Food |
-| Wasser | Water |
-| Unterkunft | Lodging |
+| Food | Food |
+| Shop | Food |
+| Water | Water |
+| Lodging | Lodging |
 | Camping | Camping |
-| Gipfel | Summit |
-| Gefahr | Danger |
-| Parkplatz | Parking |
-| Checkpoint, Toilette, Sonstiges | Generic |
+| Summit | Summit |
+| Danger | Danger |
+| Parking | Parking |
+| Checkpoint | Generic |
+| Toilet | Generic |
+| Other | Generic |
 
-Passender wären Control für den Checkpoint, Restroom für die Toilette und Convenience Store für den Laden; der Import verwirft sie (siehe Test).
+Control would suit a checkpoint better, Restroom a toilet and Convenience Store a shop, but the import drops them.
 
-## Test des Imports (8. Dezember 2026)
+## Open
 
-Eine Datei mit je einem Wegpunkt pro Typ, der Anzeigetext in `<sym>` und `<type>` („Aid Station", „Control" …), ins Dashboard importiert: Angekommen sind nur die acht schon bekannten, jeder mit seinem Symbol: Camping, Food, Generic, Geocache, Lodging, Parking, Summit, Water. Die anderen 27 fehlen, auch Caution, Control, Aid Station, Restroom und Convenience Store. Mit „Danger" aus dem früheren Test bleibt es bei neun Namen, die der Import annimmt.
-
-## Offen
-
-- Ob der GPX-Import auch die übrigen Typen annimmt, etwa Control, Aid Station, Restroom, Convenience Store, Gas Station, Caution. Dann könnte GPeeks für den Karoo genauer schreiben: Checkpoint als Control statt Generic, Toilette als Restroom, Laden als Convenience Store statt Food (`WaypointKind.gpxName(for:)` in `Sources/GPeeks/Waypoints.swift`).
-- In welcher Schreibweise der Import die Namen erwartet: wie die Anzeige („Aid Station") oder wie der Wert (`aid_station`).
+- Whether the import takes the internal values (`control`, `aid_station`, `restroom` …) where it drops the menu's texts. A test file is ready: `_gpx_samples/karoo-type-test-values.gpx`.
+- What a Karoo export writes for a waypoint whose type was set in the dashboard.
