@@ -169,10 +169,14 @@ struct ElevationPanel: View {
                     .controlSize(.small)
                     .fixedSize()
                     .help("A red line across the elevation profile: the speed the time estimate assumes, with its scale on the left.")
-                    Picker("Axis", selection: $axisChoice) {
+                    // Without a start time there are no times of day: that choice is greyed out,
+                    // and where it was made before, the duration is the one shown as chosen.
+                    Picker("Axis", selection: Binding(
+                        get: { axisChoice == "clock" && model.startDate == nil ? "elapsed" : axisChoice },
+                        set: { axisChoice = $0 })) {
                         Text(verbatim: Units.current.distanceName).tag("km")
                         Text("Duration").tag("elapsed")
-                        Text("Time of day").tag("clock")
+                        Text("Time of day").tag("clock").selectionDisabled(model.startDate == nil)
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
