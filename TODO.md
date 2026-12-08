@@ -28,12 +28,9 @@ Mögliche Funktionen, noch nicht begonnen.
 
 - **Tag/Nacht auf der Karte:** Nachtabschnitte bisher nur im Profil.
 
-### Bedienung
-
-
 ### Ausgabe
 
-- **Export:** Profil mit Anstiegen als Bild oder PDF; Anstiegstabelle zum Ausdrucken für den Vorbau.
+- **Export:** Profil mit Anstiegen und die Tabelle der Anstiege oder Etappen so ausgeben, dass sie sich unterwegs ansehen lassen: eher in Apple Notes oder Ähnliches als auf Papier.
 
 ### Karten
 
