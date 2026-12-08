@@ -12,6 +12,8 @@ Give either km (distance along the track; the waypoint is put on the track there
 lat and lon (kept as given). stop is in minutes. cutoff is ISO 8601 with a UTC offset.
 "locked": true keeps the waypoint from being dragged to another place in GPeeks.
 "hidden": true keeps it off the map and the elevation profile in GPeeks; it stays in the list.
+"stage": true or false says whether a stage of GPeeks' table of stages ends there; without
+it checkpoints, food and lodging end a stage and the other kinds do not.
 
 The track is not changed; the text of the file is copied and the <wpt> elements are
 inserted before the first <trk> or <rte>. Only the standard library is used.
@@ -96,6 +98,8 @@ def element(wp, lat, lon, target, lang):
         own += ' locked="true"'
     if wp.get("hidden") is True:
         own += ' hidden="true"'
+    if isinstance(wp.get("stage"), bool):
+        own += ' stage="%s"' % ("true" if wp["stage"] else "false")
     if label:
         own += ' label="%s"' % attribute(label)
     lines += ["    <extensions>", "      " + own + "/>", "    </extensions>", "  </wpt>"]
@@ -133,6 +137,8 @@ def main():
             sys.exit("%s: locked is true or false" % wp["name"])
         if not isinstance(wp.get("hidden", False), bool):
             sys.exit("%s: hidden is true or false" % wp["name"])
+        if not isinstance(wp.get("stage", False), bool):
+            sys.exit("%s: stage is true or false" % wp["name"])
         if "km" in wp:
             metres = wp["km"] * 1000
             if not 0 <= metres <= along[-1] + 1:

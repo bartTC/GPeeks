@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// A part of the track that ends at a checkpoint or at a place to sleep, or at the finish.
+/// A part of the track that ends at a waypoint marked as the end of a stage (by its kind:
+/// checkpoint, food, lodging; or by hand in its editor), or at the finish.
 struct Stage: Identifiable {
     let id: Int
     let range: ClosedRange<Double>
@@ -9,14 +10,10 @@ struct Stage: Identifiable {
 }
 
 extension ViewerModel {
-    /// The kinds of waypoint a stage ends at: where the rider has to be by some time, or stays
-    /// for long. Water, shops and warnings are on the way, not the end of anything.
-    static let stageKinds: Set<WaypointKind> = [.checkpoint, .lodging, .camping]
-
-    /// The track cut at its checkpoints and places to sleep. Empty when it has none of them.
+    /// The track cut at the waypoints that end a stage. Empty when it has none of them.
     var stages: [Stage] {
         guard let track else { return [] }
-        let ends = waypoints.filter { Self.stageKinds.contains($0.kind) && $0.distance != nil }
+        let ends = waypoints.filter { $0.endsStage && $0.distance != nil }
         guard !ends.isEmpty else { return [] }
         var stages: [Stage] = []
         var from = 0.0
@@ -44,7 +41,7 @@ struct StageTable: View {
     var body: some View {
         let stages = model.stages
         if stages.isEmpty {
-            Text("No stages yet. A stage ends at a checkpoint, a lodging or a campsite.")
+            Text("No stages yet. A stage ends at a checkpoint, a food stop or a lodging, or at any waypoint with “Ends a stage” set.")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             VStack(spacing: 0) {

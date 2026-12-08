@@ -462,6 +462,13 @@ private struct WaypointEditor: View {
                     }
                 }
                 .help("Time planned here, for a meal or a sleep. It is added to all later times of day.")
+                // What the kind says, until it is set here; set back to that, it follows the kind again.
+                Toggle("Ends a stage", isOn: Binding(
+                    get: { waypoint.endsStage },
+                    set: { on in
+                        model.binding(id, \.stageEnd, default: nil).wrappedValue = on == Waypoint.stageKinds.contains(waypoint.kind) ? nil : on
+                    }))
+                    .help("The table of stages below the map has a row that ends here. On by itself for checkpoints, food and lodging.")
                 Toggle("Cut-off time", isOn: Binding(
                     get: { waypoint.cutoff != nil },
                     set: { on in
