@@ -34,8 +34,6 @@ extension ViewerModel {
 struct StageTable: View {
     let track: GPXTrack
     @EnvironmentObject private var model: ViewerModel
-    @AppStorage("sidePanelTab") private var sidePanelTab = SidePanel.Tab.climbs.rawValue
-    @AppStorage("showClimbList") private var showSidePanel = true
 
     private static let columns: [(title: LocalizedStringKey, width: CGFloat)] = [
         ("Length", 84), ("Ascent", 76), ("Riding time", 84), ("Riding time at night", 130), ("Arrival", 96), ("Stop", 76), ("Buffer", 84),
@@ -172,13 +170,7 @@ struct StageTable: View {
         }
         .contextMenu {
             if let id = stage.waypoint?.id {
-                // The editor is in the side panel, which opens for it.
-                Button(L("Edit")) {
-                    if !showSidePanel { showSidePanel = true }
-                    if sidePanelTab != SidePanel.Tab.waypoints.rawValue { sidePanelTab = SidePanel.Tab.waypoints.rawValue }
-                    if model.editingWaypoint != id { model.editingWaypoint = id }
-                    model.revealInList("w\(id)")
-                }
+                Button(L("Edit")) { model.edit(waypoint: id) }
                 // Hidden, the waypoint ends no stage: its row goes, and the stage runs on to the next.
                 Button(L("Hide")) { model.setHidden(true) { $0.id == id } }
             }

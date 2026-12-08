@@ -210,7 +210,9 @@ struct ContentView: View {
                             },
                             onSelectClimb: selectClimb, onZoomClimb: zoomClimb, onZoomWaypoint: zoomWaypoint,
                             onSelectWaypoint: selectWaypoint, onAddWaypoint: addWaypoint,
-                            onMoveWaypoint: moveWaypoint)
+                            onMoveWaypoint: moveWaypoint,
+                            onEditWaypoint: { model.edit(waypoint: $0) },
+                            onHideWaypoint: { id in model.setHidden(true) { $0.id == id } })
     }
 
     /// Floats over the map, below the scale: tabs for what is drawn on the map and in the

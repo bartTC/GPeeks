@@ -446,6 +446,11 @@ struct ElevationPanel: View {
                                 model.hoveredWaypoint = nil
                             }
                         }
+                        // The menu its stage and its row in the list have.
+                        .contextMenu {
+                            Button(L("Edit")) { model.edit(waypoint: label.id) }
+                            Button(L("Hide")) { model.setHidden(true) { $0.id == label.id } }
+                        }
                         // A click sets the waypoint off and shows it in the side panel's list, as on the map.
                         .onTapGesture { model.mark(waypoint: label.id) }
                         // Beside the click, not instead of it: a click then does not wait for a second one.

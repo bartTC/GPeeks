@@ -697,6 +697,9 @@ struct TrackMapView: NSViewRepresentable {
     let onAddWaypoint: (CLLocationCoordinate2D, WaypointKind) -> Void
     /// Called when a waypoint's marker was dragged to a new place.
     let onMoveWaypoint: (Int, CLLocationCoordinate2D) -> Void
+    /// From the menu of a right click on a waypoint's symbol.
+    let onEditWaypoint: (Int) -> Void
+    let onHideWaypoint: (Int) -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -758,6 +761,8 @@ struct TrackMapView: NSViewRepresentable {
         state.onSelectWaypoint = onSelectWaypoint
         state.onAddWaypoint = onAddWaypoint
         state.onMoveWaypoint = onMoveWaypoint
+        state.onEditWaypoint = onEditWaypoint
+        state.onHideWaypoint = onHideWaypoint
 
         // A climb ridden several times gets one label, at its first time.
         let climbs = climbs.filter { $0.sameAs == nil }
@@ -957,6 +962,8 @@ struct TrackMapView: NSViewRepresentable {
         var onSelectWaypoint: ((Int) -> Void)?
         var onAddWaypoint: ((CLLocationCoordinate2D, WaypointKind) -> Void)?
         var onMoveWaypoint: ((Int, CLLocationCoordinate2D) -> Void)?
+        var onEditWaypoint: ((Int) -> Void)?
+        var onHideWaypoint: ((Int) -> Void)?
         private var menuCoordinate: CLLocationCoordinate2D?
 
         /// The place on the track if the coordinate is within 25 points of the line on screen,
@@ -1138,10 +1145,26 @@ struct TrackMapView: NSViewRepresentable {
             view.isHidden = annotation.crowdedOut
         }
 
-        /// Right click on the map: a menu of the kinds of waypoint to put there.
+        /// Right click on the map: a menu of the kinds of waypoint to put there. On a waypoint's
+        /// symbol: the menu its stage and its row in the list have, to edit or hide it.
         @objc func secondaryClick(_ recognizer: NSClickGestureRecognizer) {
             guard let map = recognizer.view as? MKMapView, track != nil else { return }
             let point = recognizer.location(in: map)
+            let hit = waypointAnnotations.first { annotation in
+                guard let view = map.view(for: annotation), !view.isHidden else { return false }
+                return view.convert(view.bounds, to: map).contains(point)
+            }
+            if let hit {
+                let menu = NSMenu(title: L("Waypoint"))
+                for (title, action) in [(L("Edit"), #selector(editWaypoint(_:))), (L("Hide"), #selector(hideWaypoint(_:)))] {
+                    let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
+                    item.target = self
+                    item.representedObject = hit.id
+                    menu.addItem(item)
+                }
+                menu.popUp(positioning: nil, at: point, in: map)
+                return
+            }
             // Close to the line, the waypoint goes onto the track itself.
             menuCoordinate = snapped(map.convert(point, toCoordinateFrom: map), on: map)
             let menu = NSMenu(title: L("Waypoint"))
@@ -1156,6 +1179,14 @@ struct TrackMapView: NSViewRepresentable {
                 menu.addItem(item)
             }
             menu.popUp(positioning: nil, at: point, in: map)
+        }
+
+        @objc private func editWaypoint(_ item: NSMenuItem) {
+            if let id = item.representedObject as? Int { onEditWaypoint?(id) }
+        }
+
+        @objc private func hideWaypoint(_ item: NSMenuItem) {
+            if let id = item.representedObject as? Int { onHideWaypoint?(id) }
         }
 
         @objc private func addWaypoint(_ item: NSMenuItem) {

@@ -894,6 +894,17 @@ final class ViewerModel: ObservableObject {
         revealInList("w\(id)")
     }
 
+    /// “Edit” in the menu of a waypoint, wherever it is shown: opens its editor, which is in
+    /// the list of the side panel; a closed side panel opens for it.
+    func edit(waypoint id: Int) {
+        let defaults = UserDefaults.standard
+        if !(defaults.object(forKey: "showClimbList") as? Bool ?? true) { defaults.set(true, forKey: "showClimbList") }
+        let tab = SidePanel.Tab.waypoints.rawValue
+        if (defaults.string(forKey: "sidePanelTab") ?? SidePanel.Tab.climbs.rawValue) != tab { defaults.set(tab, forKey: "sidePanelTab") }
+        if editingWaypoint != id { editingWaypoint = id }
+        revealInList("w\(id)")
+    }
+
     /// Zooms to a few kilometres around a waypoint on the track.
     func show(waypoint: Waypoint) {
         // In the list, the double click that asks for this began with a click, which opened the
