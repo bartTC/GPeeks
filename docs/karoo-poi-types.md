@@ -56,6 +56,16 @@ The dashboard's GPX import keeps a waypoint only if its `<sym>` and `<type>` are
 - 8 December 2026: a file with one waypoint for each of the 35 types, the menu's text in `<sym>` and `<type>` ("Aid Station", "Control" …). Eight arrived, each with its symbol: Camping, Food, Generic, Geocache, Lodging, Parking, Summit, Water. The other 27 were dropped, among them Caution, Control, Aid Station, Restroom and Convenience Store.
 - 8 December 2026: the same with the internal values in `<sym>` and `<type>` (`aid_station`, `control` …, all lower case). None of the 35 arrived, not even `food` or `generic`: the import wants the nine names exactly as written above, with the capital letter.
 
+## What others found
+
+The thread "Feature request: POI import by any .gpx file" in Hammerhead's community forum (<https://support.hammerhead.io/hc/en-us/community/posts/360038374193?page=2>, read on 8 December 2026) has the same result from other users, found around July 2026. Hammerhead itself has not confirmed a list.
+
+- Krzysztof: the dashboard imports `<wpt>` only if both `<type>` and `<sym>` are present and are one of the types, case-sensitive. His list had eight; Marcin Gryszkalis added Water, which makes the nine above.
+- Marcin Gryszkalis: the value in `<sym>` need not be the same as in `<type>`; it "can be Generic". Not tried here: whether `<sym>` may be any text, and so whether only `<type>` decides.
+- Routes synced from Ride with GPS bring their POIs, by a way of their own and not through GPX; one user reports the same for Strava (a water POI arrived). The dashboard's 35 types look like those of Ride with GPS.
+- Karoo software 1.579.2220 gave extensions the POIs along a route.
+- Tools that rewrite a GPX file for the import: <https://mendalka.github.io/gpx-poi-karoo-app/> (maps some 65 names of other planners to the nine) and the `--karoo` option of KomootGPX (<https://github.com/timschneeb/KomootGPX/pull/31>).
+
 ## From GPeeks to the Karoo
 
 What GPeeks writes into `<sym>` and `<type>` for the Karoo (`WaypointKind.gpxName(for:)` in `Sources/GPeeks/Waypoints.swift`), and so what arrives on the device. Only names the import keeps are used. The kind itself is written beside it in `gpeeks:waypoint`, so GPeeks gets it back when it reads the file again.
