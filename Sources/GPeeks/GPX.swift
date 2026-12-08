@@ -49,8 +49,8 @@ struct Waypoint: Identifiable {
     var elevation: Double?
     /// The file's <desc>.
     var note: String?
-    /// Which of the file's <wpt> elements this is, counted from 0; nil for a waypoint that
-    /// was added or changed here, which is written anew on saving.
+    /// Which of the file's <wpt> elements this is, counted from 0: on saving, that element is
+    /// kept and brought up to date. Nil for a waypoint that was added here, which is written anew.
     var source: Int?
     /// Kept where it is: the waypoint cannot be dragged to another place until it is unlocked.
     var locked = false

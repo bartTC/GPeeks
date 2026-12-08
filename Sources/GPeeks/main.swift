@@ -113,6 +113,25 @@ if let flag = arguments.firstIndex(of: "--poi-test"), arguments.count > flag + 2
         print("error: \(error.localizedDescription)")
         exit(1)
     }
+} else if let flag = arguments.firstIndex(of: "--edit-test"), arguments.count > flag + 2 {
+    // `GPeeks --edit-test in.gpx out.gpx` changes the file's first waypoint as the editor and
+    // a drag would (name, cut-off, stop, place) and writes the file: a check that the rest of
+    // what the file says about the waypoint is kept.
+    do {
+        let source = URL(fileURLWithPath: arguments[flag + 1])
+        var waypoints = try GPXLoader.load(url: source).waypoints
+        guard !waypoints.isEmpty else { print("no waypoints"); exit(1) }
+        waypoints[0].name += " (edited)"
+        waypoints[0].cutoff = Date(timeIntervalSince1970: 1_800_000_000)
+        waypoints[0].stop = 1800
+        waypoints[0].coordinate.latitude += 0.001
+        waypoints[0].elevation = 1234.5
+        try GPXWriter.write(waypoints, source: source, to: URL(fileURLWithPath: arguments[flag + 2]))
+        print("wrote \(waypoints.count) waypoints")
+    } catch {
+        print("error: \(error.localizedDescription)")
+        exit(1)
+    }
 } else if let flag = arguments.firstIndex(of: "--settings-test"), arguments.count > flag + 2 {
     // `GPeeks --settings-test in.gpx out.gpx` writes the file with fixed settings in its
     // <metadata> and prints what reading it back gives: a check of FileSettings in the file.

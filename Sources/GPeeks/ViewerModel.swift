@@ -622,7 +622,6 @@ final class ViewerModel: ObservableObject {
         waypoints[index].coordinate = coordinate
         waypoints[index].distance = GPXLoader.distance(of: coordinate, along: track.points)
         waypoints[index].elevation = waypoints[index].distance.flatMap { track.points[track.pointIndex(at: $0)].elevation }
-        waypoints[index].source = nil
         waypoints.sort { ($0.distance ?? .infinity) < ($1.distance ?? .infinity) }
         waypointsChanged()
     }
@@ -643,7 +642,6 @@ final class ViewerModel: ObservableObject {
                 guard let index = self.waypoints.firstIndex(where: { $0.id == id }),
                       self.waypoints[index][keyPath: keyPath] != value else { return }
                 self.waypoints[index][keyPath: keyPath] = value
-                self.waypoints[index].source = nil
                 self.waypointsChanged()
             })
     }

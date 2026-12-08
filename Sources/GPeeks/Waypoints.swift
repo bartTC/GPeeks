@@ -272,13 +272,47 @@ enum GPXWriter {
         return text + "/>"
     }
 
-    /// A waypoint that was not changed here keeps the text the file had for it, except for
-    /// what depends on the device: <sym>, <type> and GPeeks' own element are written anew.
+    /// A waypoint from the file keeps the text the file had for it, with everything this app
+    /// does not know: links, times, other programs' extensions. Only what GPeeks itself sets
+    /// is brought up to date in it: the place, the height, the name, cut-off and stop in
+    /// <cmt>, and what depends on the device (<sym>, <type> and GPeeks' own element).
     static func patched(_ original: String, for waypoint: Waypoint) -> String {
         guard original.contains("</wpt") else { return element(for: waypoint) }
         var text = original
         func strip(_ pattern: String) {
             text = text.replacingOccurrences(of: pattern, with: "", options: .regularExpression)
+        }
+        /// The text between an element's tags.
+        func content(_ element: Substring) -> String {
+            element.replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+
+        // The place, if the waypoint was moved: a number that still stands for the same place
+        // keeps the digits the file gave it.
+        if let open = text.range(of: "<wpt\\b[^>]*>", options: .regularExpression) {
+            var tag = String(text[open])
+            func set(_ name: String, _ value: Double) {
+                guard let found = tag.range(of: "\\b\(name)\\s*=\\s*[\"'][^\"']*[\"']", options: .regularExpression) else { return }
+                let old = tag[found].split(whereSeparator: { $0 == "\"" || $0 == "'" }).dropFirst().first.flatMap { Double($0) }
+                if let old, abs(old - value) < 5e-7 { return }
+                tag.replaceSubrange(found, with: String(format: "\(name)=\"%.6f\"", value))
+            }
+            set("lat", waypoint.coordinate.latitude)
+            set("lon", waypoint.coordinate.longitude)
+            text.replaceSubrange(open, with: tag)
+        }
+        // The height: that of the new place, or none for a waypoint moved off the track.
+        if let found = text.range(of: "[ \\t]*<ele\\b[^>]*>[^<]*</ele\\s*>[ \\t]*\\r?\\n?", options: .regularExpression) {
+            if let elevation = waypoint.elevation {
+                if let old = Double(content(text[found])), abs(old - elevation) < 0.05 {} else {
+                    text.replaceSubrange(found, with: String(format: "    <ele>%.1f</ele>\n", elevation))
+                }
+            } else {
+                text.removeSubrange(found)
+            }
+        } else if let elevation = waypoint.elevation, let open = text.range(of: "<wpt\\b[^>]*>", options: .regularExpression) {
+            text.insert(contentsOf: String(format: "\n    <ele>%.1f</ele>", elevation), at: open.upperBound)
         }
         strip("[ \\t]*<sym\\b[^>]*>[^<]*</sym\\s*>[ \\t]*\\r?\\n?")
         strip("[ \\t]*<type\\b[^>]*>[^<]*</type\\s*>[ \\t]*\\r?\\n?")
@@ -289,6 +323,18 @@ enum GPXWriter {
         // a name must not be read as references by the regular expression.
         let title = NSRegularExpression.escapedTemplate(for: escape(waypoint.name + (label(for: waypoint) ?? "")))
         text = text.replacingOccurrences(of: "<name>[^<]*</name>", with: "<name>\(title)</name>", options: .regularExpression)
+        // Cut-off and stop as text in <cmt>, as element(for:) writes them. A comment that is
+        // not ours is somebody's text and stays.
+        let comment = commentText(for: waypoint).map { "    <cmt>\($0)</cmt>\n" } ?? ""
+        if let found = text.range(of: "[ \\t]*<cmt\\b[^>]*>[^<]*</cmt\\s*>[ \\t]*\\r?\\n?", options: .regularExpression) {
+            let old = parts(of: content(text[found]))
+            let ours = !old.isEmpty && old.allSatisfy { $0.hasPrefix(cutoffPrefix) || $0.hasPrefix(stopPrefix) || $0.hasPrefix(kindPrefix) }
+            if ours { text.replaceSubrange(found, with: comment) }
+        } else if !comment.isEmpty, let name = text.range(of: "</name\\s*>[ \\t]*\\r?\\n?", options: .regularExpression) {
+            // GPX wants <cmt> right after the name.
+            let lineEnd = text[text.index(before: name.upperBound)] == "\n"
+            text.insert(contentsOf: (lineEnd ? "" : "\n") + comment, at: name.upperBound)
+        }
         let name = escape(waypoint.kind.gpxName(for: .current))
         // GPX wants <sym> and <type> before these.
         if let next = text.range(of: "[ \\t]*<(fix|sat|hdop|vdop|pdop|ageofdgpsdata|dgpsid|extensions)\\b|[ \\t]*</wpt", options: .regularExpression) {
@@ -300,6 +346,14 @@ enum GPXWriter {
             text.insert(contentsOf: "    <extensions>\n      \(ownElement(for: waypoint))\n    </extensions>\n", at: close.lowerBound)
         }
         return text
+    }
+
+    /// Cut-off and stop as the text of a waypoint's <cmt>; nil when it has neither.
+    private static func commentText(for waypoint: Waypoint) -> String? {
+        var comment: [String] = []
+        if let cutoff = waypoint.cutoff { comment.append(cutoffPrefix + cutoffFormatter.string(from: cutoff)) }
+        if let stop = waypoint.stop, stop > 0 { comment.append("\(stopPrefix)\(Int((stop / 60).rounded())) min") }
+        return comment.isEmpty ? nil : comment.joined(separator: "; ")
     }
 
     private static let stopPrefix = "Stop "
@@ -349,7 +403,7 @@ enum GPXWriter {
         }
 
         let elements = waypoints.map { waypoint -> String in
-            // An untouched waypoint keeps everything the file said about it.
+            // A waypoint from the file keeps everything the file said about it.
             if let index = waypoint.source, originals.indices.contains(index) { return patched(originals[index], for: waypoint) }
             return element(for: waypoint)
         }
@@ -374,10 +428,7 @@ enum GPXWriter {
         var lines = [String(format: "<wpt lat=\"%.6f\" lon=\"%.6f\">", waypoint.coordinate.latitude, waypoint.coordinate.longitude)]
         if let elevation = waypoint.elevation { lines.append(String(format: "    <ele>%.1f</ele>", elevation)) }
         lines.append("    <name>\(escape(waypoint.name + (label(for: waypoint) ?? "")))</name>")
-        var comment: [String] = []
-        if let cutoff = waypoint.cutoff { comment.append(cutoffPrefix + cutoffFormatter.string(from: cutoff)) }
-        if let stop = waypoint.stop, stop > 0 { comment.append("\(stopPrefix)\(Int((stop / 60).rounded())) min") }
-        if !comment.isEmpty { lines.append("    <cmt>\(comment.joined(separator: "; "))</cmt>") }
+        if let comment = commentText(for: waypoint) { lines.append("    <cmt>\(comment)</cmt>") }
         if let note = waypoint.note, !note.isEmpty { lines.append("    <desc>\(escape(note))</desc>") }
         let name = escape(waypoint.kind.gpxName(for: .current))
         lines.append("    <sym>\(name)</sym>")
