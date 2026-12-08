@@ -34,7 +34,6 @@ Mögliche Funktionen, noch nicht begonnen.
 
 ### Karten
 
-- **OpenTopoMap:** Kein Key nötig, wenige Zeilen.
 - **Kacheln vorab laden:** Kacheln entlang der Route in den Cache holen. Bei CyclOSM wegen des langsamen Servers nur für kurze Abschnitte vertretbar.
 
 ## Verworfen
