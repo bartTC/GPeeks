@@ -20,6 +20,7 @@ Konkrete offene Punkte am jetzigen Stand: Prüfungen, bekannte Schwächen und En
 - [ ] Zwei Dateien mit verschiedenen Startzeiten und Fahreinstellungen nebeneinander: Eine Änderung in einem Fenster darf das andere nicht neu rechnen.
 - [ ] Widerrufen und Wiederholen (⌘Z, ⇧⌘Z) durchspielen: Wegpunkt hinzufügen, verschieben, umbenennen (ein Schritt je Name, nicht je Buchstabe), löschen, aus- und einblenden, Startzeit und Fahreinstellungen. Nach dem Sichern weiter zurückgehen und erneut sichern: Die Datei muss die Wegpunkte richtig enthalten. ⌘Z in den Einstellungen und im Sichern-Dialog gilt dem getippten Text. Nichts davon ist im Fenster geprüft.
 - [ ] „Höhendaten nachladen" im Fenster durchspielen (Datei ohne `<ele>`, z. B. Routen-Export vom Karoo): Fortschritt, danach Profil, Anstiege, Farben und Zeitschätzung; sichern, neu öffnen. Geprüft ist nur per Kommandozeile (`GPeeks --elevation-test ein.gpx aus.gpx`): Laden, Schreiben, Zurücklesen. Gegen eine gemessene Fahrt (Morning_Ride, 83 km) ergeben die geladenen Höhen 1108 statt 1224 Hm.
+- [ ] Fenster „Hammerhead Karoo Check" (Knopf mit Checkliste in der Symbolleiste) mit den anderen Fällen durchspielen: ausgeblendete Wegpunkte bei beiden Einstellungen von „Wegpunkte für das Gerät", „Einfache Namen" als Ziel, Datei schließen bei offenem Fenster.
 - [ ] Drag-and-drop einer Datei ins Fenster ausprobieren.
 - [ ] Menü „Zuletzt geöffnet" ausprobieren.
 

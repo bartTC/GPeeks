@@ -265,10 +265,10 @@ enum GPXWriter {
     /// What is added to a waypoint's name in the file: the Karoo shows the name of an imported
     /// waypoint and nothing else of it, so the cut-off and the stop go there. GPeeks' own
     /// element says what was added (label), and reading the file takes it off again.
-    static func label(for waypoint: Waypoint) -> String? {
+    static func label(for waypoint: Waypoint, in zone: TimeZone = Format.timeZone) -> String? {
         guard WaypointTarget.current == .karoo else { return nil }
         var parts: [String] = []
-        if let cutoff = waypoint.cutoff { parts.append(String(format: L("by %@"), Format.clock(cutoff))) }
+        if let cutoff = waypoint.cutoff { parts.append(String(format: L("by %@"), Format.clock(cutoff, in: zone))) }
         if let stop = waypoint.stop, stop > 0 { parts.append(String(format: L("Stop %@"), Format.stop(stop))) }
         return parts.isEmpty ? nil : " · " + parts.joined(separator: " · ")
     }

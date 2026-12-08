@@ -1,0 +1,223 @@
+import SwiftUI
+
+/// What becomes of a waypoint on the device the file is written for: what is written, and what
+/// the device shows of it. Not read from a device: worked out from what was found by trying
+/// (docs/karoo-poi-types.md), so it is only as good as the last trial.
+struct DeviceFate {
+    enum Outcome {
+        /// The device has a type for this kind.
+        case same
+        /// It arrives, as another type: the device has none for this kind.
+        case other
+        /// Not written as a waypoint, so the device never sees it.
+        case notWritten
+        /// Written, but what a device makes of the name was never tried.
+        case untried
+    }
+
+    let outcome: Outcome
+    /// The name as the file has it, with what GPeeks adds for the device.
+    let name: String
+    /// What stands in <sym> and <type>; nil for a waypoint that is not written.
+    let type: String?
+    /// The symbol the device shows for the type, as near as the system's symbols come to it.
+    let symbol: String?
+
+    init(_ waypoint: Waypoint, target: WaypointTarget, export: WaypointExport, zone: TimeZone) {
+        name = waypoint.name + (GPXWriter.label(for: waypoint, in: zone) ?? "")
+        guard export.includes(waypoint) else {
+            outcome = .notWritten
+            type = nil
+            symbol = nil
+            return
+        }
+        let written = waypoint.kind.gpxName(for: target)
+        type = written
+        symbol = target.symbol(for: written)
+        if target.tested == nil {
+            outcome = .untried
+        } else {
+            outcome = target.own(waypoint.kind) ? .same : .other
+        }
+    }
+}
+
+extension WaypointTarget {
+    /// When it was last tried what the device makes of a file; nil where it never was.
+    var tested: Date? {
+        switch self {
+        case .karoo: return DateComponents(calendar: Calendar(identifier: .gregorian), year: 2026, month: 12, day: 8).date
+        case .plain: return nil
+        }
+    }
+
+    /// Whether the device has a type that means this kind, and not just one to stand in for it.
+    func own(_ kind: WaypointKind) -> Bool {
+        switch self {
+        case .karoo: return ![.shop, .toilet, .checkpoint].contains(kind)
+        case .plain: return true
+        }
+    }
+
+    /// The Karoo's symbol for each of the types GPeeks writes, as seen in the Hammerhead dashboard.
+    func symbol(for type: String) -> String? {
+        guard self == .karoo else { return nil }
+        switch type {
+        case "Food": return "fork.knife"
+        case "Water": return "waterbottle.fill"
+        case "Lodging": return "bed.double.fill"
+        case "Camping": return "tent.fill"
+        case "Summit": return "mountain.2.fill"
+        case "Danger": return "exclamationmark.triangle.fill"
+        case "Parking": return "car.fill"
+        default: return "circle.fill"
+        }
+    }
+}
+
+/// The waypoints as a table, in a window of its own opened from the toolbar: what the file says about each for
+/// the device chosen in the settings, and whether and how the device shows it. About the
+/// file, not about the ride, so it has no place among profile and stages.
+struct DeviceTable: View {
+    @EnvironmentObject private var model: ViewerModel
+    @AppStorage(WaypointTarget.key) private var targetName = WaypointTarget.karoo.rawValue
+    @AppStorage(WaypointExport.key) private var exportName = WaypointExport.shown.rawValue
+
+    private var target: WaypointTarget { WaypointTarget(rawValue: targetName) ?? .karoo }
+    private var export: WaypointExport { WaypointExport(rawValue: exportName) ?? .shown }
+
+    private static let positionWidth: CGFloat = 84, typeWidth: CGFloat = 150, statusWidth: CGFloat = 250
+
+    var body: some View {
+        table
+            .padding(.horizontal, 8)
+            .padding(.vertical, 12)
+            .frame(minWidth: 760, maxWidth: .infinity, minHeight: 200, maxHeight: .infinity)
+    }
+
+    @ViewBuilder private var table: some View {
+        if model.waypoints.isEmpty {
+            VStack(spacing: 4) {
+                Text("No waypoints").font(.headline)
+                Text("Add one with a right click on the map or on the profile.")
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+            VStack(spacing: 0) {
+                if target == .karoo {
+                    Text("The Karoo knows fewer waypoint types than this app. The table shows how each waypoint arrives on the device. Those marked yellow get a substitute type, which you can change in the Hammerhead dashboard after the import.")
+                        .font(.callout)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 8)
+                        .padding(.bottom, 12)
+                }
+                HStack(spacing: 0) {
+                    Text("Waypoint").frame(maxWidth: .infinity, alignment: .leading)
+                    Text("Position").frame(width: Self.positionWidth, alignment: .trailing)
+                    Text("Name in the file").frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 16)
+                    Text("Type on the device").frame(width: Self.typeWidth, alignment: .leading)
+                    Text("Outcome").frame(width: Self.statusWidth, alignment: .leading)
+                }
+                .font(.callout.weight(.semibold))
+                .lineLimit(1)
+                .padding(.horizontal, 8)
+                .padding(.bottom, 4)
+                Divider()
+                ScrollView {
+                    LazyVStack(spacing: 0) {
+                        ForEach(model.waypoints) { waypoint in
+                            row(waypoint)
+                            Divider()
+                        }
+                    }
+                }
+                // Muted and last: a note on where this comes from, not part of the preview.
+                Text(String(format: L("%@ is currently set as the target for waypoints in the settings."), target.title))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 8)
+                    .padding(.top, 10)
+            }
+        }
+    }
+
+    private func row(_ waypoint: Waypoint) -> some View {
+        let fate = DeviceFate(waypoint, target: target, export: export, zone: model.timeZone)
+        return HStack(spacing: 0) {
+            HStack(spacing: 7) {
+                Image(systemName: waypoint.kind.systemImage)
+                    .foregroundStyle(waypoint.kind.color)
+                    .frame(width: 20)
+                Text(waypoint.name).fontWeight(.medium)
+                Text(waypoint.kind.title)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(waypoint.distance.map { Format.km($0) } ?? L("off the track"))
+                .frame(width: Self.positionWidth, alignment: .trailing)
+            Text(fate.type == nil ? "" : fate.name)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.leading, 16)
+            HStack(spacing: 7) {
+                if let symbol = fate.symbol {
+                    Image(systemName: symbol).frame(width: 20)
+                }
+                Text(fate.type ?? "")
+            }
+            .frame(width: Self.typeWidth, alignment: .leading)
+            HStack(spacing: 6) {
+                Image(systemName: icon(fate.outcome))
+                    .foregroundStyle(color(fate.outcome))
+                    .frame(width: 18)
+                Text(text(fate, hidden: waypoint.hidden))
+            }
+            .frame(width: Self.statusWidth, alignment: .leading)
+        }
+        .font(.callout)
+        .monospacedDigit()
+        .lineLimit(1)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 5)
+        .background(model.activeWaypoint == waypoint.id ? Color.accentColor.opacity(0.18) : .clear)
+        .contentShape(Rectangle())
+        // As in the table of stages: a click sets the waypoint off everywhere, without its editor.
+        .onTapGesture { model.mark(waypoint: waypoint.id) }
+        .simultaneousGesture(TapGesture(count: 2).onEnded { model.show(waypoint: waypoint) })
+        .contextMenu {
+            Button(L("Edit")) { model.edit(waypoint: waypoint.id) }
+            Button(waypoint.hidden ? L("Show") : L("Hide")) { model.setHidden(!waypoint.hidden) { $0.id == waypoint.id } }
+        }
+    }
+
+    private func icon(_ outcome: DeviceFate.Outcome) -> String {
+        switch outcome {
+        case .same: return "checkmark.circle.fill"
+        case .other: return "arrow.triangle.swap"
+        case .notWritten: return "eye.slash.fill"
+        case .untried: return "questionmark.circle.fill"
+        }
+    }
+
+    private func color(_ outcome: DeviceFate.Outcome) -> Color {
+        switch outcome {
+        case .same: return CutoffState.ok.color
+        case .other: return CutoffState.tight.color
+        case .notWritten: return CutoffState.late.color
+        case .untried: return .primary
+        }
+    }
+
+    private func text(_ fate: DeviceFate, hidden: Bool) -> String {
+        var text: String
+        switch fate.outcome {
+        case .same: text = L("Arrives with its own type")
+        case .other: text = String(format: L("Arrives as %@: no type of its own"), fate.type ?? "")
+        case .notWritten: return L("Not on the device: hidden")
+        case .untried: text = L("Written; not tried on a device")
+        }
+        // Hidden here, and still written for the device (WaypointExport.all).
+        if hidden { text += " " + L("(hidden here)") }
+        return text
+    }
+}

@@ -110,6 +110,7 @@ final class ViewerModel: ObservableObject {
 
     private func windowClosed() {
         Self.all.removeAll { $0 === self }
+        closeDeviceWindow()
         watcher?.invalidate()
         watcher = nil
         autosave?.cancel()
@@ -124,6 +125,7 @@ final class ViewerModel: ObservableObject {
     /// Back to the window without a file, with the list of the files opened last.
     func closeFile() {
         guard track != nil, confirmDiscard() else { return }
+        closeDeviceWindow()
         autosave?.cancel()
         autosave = nil
         surfaceTask?.cancel()
@@ -223,6 +225,45 @@ final class ViewerModel: ObservableObject {
     @Published var markedWaypoint: Int?
     /// The waypoint that is set off: the one being edited, or else the marked one.
     var activeWaypoint: Int? { editingWaypoint ?? markedWaypoint }
+    /// The window that tells what the device shows of each waypoint (DeviceTable). A panel:
+    /// it does not become the main window, so the menus go on acting on the file's window.
+    private var deviceWindow: NSPanel?
+
+    /// Opens that window, or brings it to the front.
+    func showDeviceTable() {
+        guard track != nil else { return }
+        if let deviceWindow {
+            deviceWindow.makeKeyAndOrderFront(nil)
+            return
+        }
+        // High enough for the waypoints there are, within reason.
+        let height = min(560, max(240, CGFloat(waypoints.count) * 29 + 175))
+        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 860, height: height),
+                            styleMask: [.titled, .closable, .resizable], backing: .buffered, defer: false)
+        panel.isReleasedWhenClosed = false
+        panel.hidesOnDeactivate = false
+        panel.isFloatingPanel = false
+        panel.contentView = NSHostingView(rootView: DeviceTable().environmentObject(self))
+        // Over the middle of the file's window.
+        if let frame = window?.frame {
+            panel.setFrameOrigin(NSPoint(x: frame.midX - 430, y: frame.midY - height / 2))
+        } else {
+            panel.center()
+        }
+        deviceWindow = panel
+        titleDeviceWindow()
+        panel.makeKeyAndOrderFront(nil)
+    }
+
+    private func titleDeviceWindow() {
+        // The device the file is written for, which the table is about.
+        deviceWindow?.title = WaypointTarget.current.title + " Check"
+    }
+
+    private func closeDeviceWindow() {
+        deviceWindow?.close()
+        deviceWindow = nil
+    }
     /// Id of the waypoint whose symbol above the profile the mouse is on.
     @Published var hoveredWaypoint: Int?
     /// The waypoint whose symbol in the list is under the mouse: it shows the eye that hides it.
@@ -573,6 +614,7 @@ final class ViewerModel: ObservableObject {
         noteRecent(url)
         noteStamp()
         resetHistory()
+        titleDeviceWindow()
     }
 
     func showReplacePanel() {
@@ -1483,6 +1525,7 @@ final class ViewerModel: ObservableObject {
         }
 
         if units != Units.current { units = Units.current }
+        titleDeviceWindow()
 
         let currentClimbs = ClimbSettings.current
         if currentClimbs != climbSettings {

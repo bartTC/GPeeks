@@ -149,6 +149,18 @@ struct ContentView: View {
             if #available(macOS 26.0, *) {
                 ToolbarSpacer(.fixed, placement: .primaryAction)
             }
+            ToolbarItem(id: "device", placement: .primaryAction) {
+                Button {
+                    model.showDeviceTable()
+                } label: {
+                    Label("On the Device", systemImage: "checklist")
+                }
+                .help("What the bike computer shows of each waypoint, and which it does not get")
+                .disabled(model.track == nil)
+            }
+            if #available(macOS 26.0, *) {
+                ToolbarSpacer(.fixed, placement: .primaryAction)
+            }
             ToolbarItem(id: "bottomPanel", placement: .primaryAction) {
                 Toggle(isOn: $showProfilePanel) {
                     Label("Bottom panel", systemImage: "rectangle.bottomthird.inset.filled")
