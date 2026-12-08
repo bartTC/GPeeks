@@ -569,7 +569,11 @@ private struct StayingPopover<Content: View>: NSViewRepresentable {
         let coordinator = context.coordinator
         coordinator.wanted = isPresented
         guard isPresented else {
-            coordinator.close()
+            // Not within this update: closing makes AppKit ask SwiftUI for what can take the
+            // focus, and asked in the middle of an update that never ends (the app hung).
+            if coordinator.popover != nil {
+                DispatchQueue.main.async { if !coordinator.wanted { coordinator.close() } }
+            }
             return
         }
         if coordinator.host == nil {
