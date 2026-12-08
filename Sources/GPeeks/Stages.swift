@@ -42,7 +42,7 @@ struct StageTable: View {
     var body: some View {
         let stages = model.stages
         if stages.isEmpty {
-            Text("No stages yet. A stage ends at a checkpoint, a food stop or a lodging, or at any waypoint with “Ends a stage” set.")
+            Text("No stages set up.")
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             VStack(spacing: 0) {
