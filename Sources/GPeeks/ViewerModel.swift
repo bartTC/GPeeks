@@ -812,9 +812,13 @@ final class ViewerModel: ObservableObject {
         let key = "\(kinds.map(\.rawValue).sorted())|\(reach)|\(waypointVersion)|\(supply.count)|\(openOnly)|\(plan)"
         if let supplyMemo, supplyMemo.key == key { return supplyMemo.places }
         let own = waypoints.map(\.coordinate)
+        // Where the file has a waypoint of a kind, no other place of that kind is suggested
+        // around it: taking one over is not to bring up the next one beside it.
+        let covered = waypoints.compactMap { waypoint in waypoint.distance.map { (waypoint.kind, $0) } }
         // About 50 m: a place taken over as a waypoint is no suggestion any more.
         var free = supply.filter { place in
             kinds.contains(place.kind) && place.offset <= reach
+                && !covered.contains { $0.0 == place.kind && abs($0.1 - place.distance) < SupplyLoader.thinning / 2 }
                 && !own.contains { abs($0.latitude - place.latitude) < 0.00045 && abs($0.longitude - place.longitude) < 0.0007 }
         }
         if startDate != nil {

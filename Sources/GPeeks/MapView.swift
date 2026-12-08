@@ -529,7 +529,8 @@ private final class WaypointAnnotation: MKPointAnnotation {
     }
 }
 
-/// A suggested place for supply: a small round symbol, paler than a waypoint's marker. Its
+/// A suggested place for supply: a flag like a climb's, but always to the left of its place,
+/// where a climb's goes to the right first. Its
 /// callout says what it is and has the button that makes a waypoint of it.
 private final class SupplyAnnotation: MKPointAnnotation {
     let place: SupplyPlace
@@ -554,23 +555,25 @@ private final class SupplyAnnotation: MKPointAnnotation {
         subtitle = facts.joined(separator: " · ")
     }
 
-    /// Grey with a red rim for a place that is closed when the rider gets there.
-    static func image(for kind: WaypointKind, closed: Bool) -> NSImage {
-        let size = NSSize(width: 18, height: 18)
-        return NSImage(size: size, flipped: false) { _ in
-            let circle = NSBezierPath(ovalIn: NSRect(x: 1, y: 1, width: 16, height: 16))
-            (closed ? NSColor.systemGray.withAlphaComponent(0.75) : kind.nsColor.withAlphaComponent(0.6)).setFill()
-            circle.fill()
-            (closed ? NSColor.systemRed : NSColor.white.withAlphaComponent(0.85)).setStroke()
-            circle.lineWidth = closed ? 1.5 : 1
-            circle.stroke()
-            let configuration = NSImage.SymbolConfiguration(pointSize: 8.5, weight: .semibold).applying(.init(paletteColors: [.white]))
-            if let symbol = NSImage(systemSymbolName: kind.systemImage, accessibilityDescription: nil)?.withSymbolConfiguration(configuration) {
-                let s = symbol.size
-                symbol.draw(in: NSRect(x: (size.width - s.width) / 2, y: (size.height - s.height) / 2, width: s.width, height: s.height))
-            }
-            return true
+    /// The flag's badge and text: the kind's symbol on its colour, then the name. A place
+    /// that is closed when the rider gets there has a grey badge and its name in red.
+    var flag: (number: NSAttributedString, text: NSAttributedString, color: NSColor) {
+        let closed = place.open == false
+        let number: NSAttributedString
+        let configuration = NSImage.SymbolConfiguration(pointSize: 10, weight: .semibold).applying(.init(paletteColors: [.white]))
+        if let symbol = NSImage(systemSymbolName: place.kind.systemImage, accessibilityDescription: nil)?.withSymbolConfiguration(configuration) {
+            let attachment = NSTextAttachment()
+            attachment.image = symbol
+            number = NSAttributedString(attachment: attachment)
+        } else {
+            number = NSAttributedString(string: "•", attributes: [.foregroundColor: NSColor.white])
         }
+        var name = place.title
+        if name.count > 24 { name = name.prefix(23).trimmingCharacters(in: .whitespaces) + "…" }
+        let text = NSAttributedString(string: name, attributes: [
+            .font: NSFont.systemFont(ofSize: 11, weight: .medium),
+            .foregroundColor: closed ? NSColor(red: 0.7, green: 0.1, blue: 0.1, alpha: 1) : NSColor.black])
+        return (number, text, closed ? NSColor(white: 0.45, alpha: 1) : place.kind.nsColor)
     }
 }
 
@@ -1428,10 +1431,14 @@ struct TrackMapView: NSViewRepresentable {
             }
             if let supply = annotation as? SupplyAnnotation {
                 let view = MKAnnotationView(annotation: supply, reuseIdentifier: nil)
-                view.image = SupplyAnnotation.image(for: supply.place.kind, closed: supply.place.open == false)
+                let flag = supply.flag
+                let image = Self.callout(number: flag.number, text: flag.text, color: flag.color, right: false, up: true)
+                view.image = image
+                // The corner of the image where the leader line starts sits on the place.
+                view.centerOffset = CGPoint(x: -(image.size.width / 2 - 3), y: -(image.size.height / 2 - 3))
                 // In a town they give way to each other, and all of them to the waypoints.
                 view.displayPriority = .defaultHigh
-                view.collisionMode = .circle
+                view.collisionMode = .rectangle
                 view.zPriority = .min
                 view.canShowCallout = true
                 let button = AdoptButton(image: NSImage(systemSymbolName: "plus.circle.fill", accessibilityDescription: L("Add as waypoint")) ?? NSImage(),
