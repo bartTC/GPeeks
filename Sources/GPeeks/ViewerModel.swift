@@ -530,6 +530,7 @@ final class ViewerModel: ObservableObject {
         updateDaylight()
         waypointVersion += 1
         resetHistory()
+        writeForDevice()
     }
 
     func open(url: URL) {
@@ -615,6 +616,7 @@ final class ViewerModel: ObservableObject {
         noteStamp()
         resetHistory()
         titleDeviceWindow()
+        writeForDevice()
     }
 
     func showReplacePanel() {
@@ -1159,6 +1161,26 @@ final class ViewerModel: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: work)
     }
 
+    /// Whether the file on disk has its waypoints as saving would write them for the device
+    /// chosen in the settings: false for a file from elsewhere that was only opened, and
+    /// after another device was chosen.
+    private var writtenForDevice: Bool {
+        let target = WaypointTarget.current, export = WaypointExport.current
+        return waypoints.allSatisfy { waypoint in
+            guard export.includes(waypoint) else { return waypoint.fileTypes.isEmpty }
+            let type = waypoint.kind.gpxName(for: target)
+            return waypoint.fileTypes == [type, type]
+        }
+    }
+
+    /// Where every change goes to the file right away, so does what the device needs: the
+    /// file on disk is what the window shows and what is uploaded by hand. Without that
+    /// the file stays as it is until it is saved, and the device's window says so.
+    private func writeForDevice() {
+        guard autosaveOn, track != nil, !writtenForDevice else { return }
+        fileChanged()
+    }
+
     /// Writes pending changes to the file without asking.
     func saveNow() {
         autosave?.cancel()
@@ -1516,6 +1538,8 @@ final class ViewerModel: ObservableObject {
             autosaveOn = auto
             if auto { saveNow() }
         }
+        // Another device, or other waypoints for it.
+        writeForDevice()
         updateSurface()
 
         // What counts as off the track has changed: every waypoint finds its place anew. Nothing
