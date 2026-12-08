@@ -741,6 +741,44 @@ final class ViewerModel: ObservableObject {
         supplyLoaded = false
         supplyState = .idle
         supplyMemo = nil
+        supplyFileWork?.cancel()
+        supplyFileWork = nil
+    }
+
+    private var supplyFileWork: DispatchWorkItem?
+    private var supplyFileFailed = false
+
+    /// What the supply's file holds may have changed: the places, what the panel chooses of
+    /// them, the plan as saved, or the file's name. Writes it after a moment, where the
+    /// setting asks for it.
+    private func supplyFileChanged() {
+        supplyFileWork?.cancel()
+        supplyFileWork = nil
+        guard SupplySettings.file, SupplySettings.shown, supplyLoaded, track != nil, fileURL != nil else { return }
+        let work = DispatchWorkItem { [weak self] in self?.writeSupplyFile() }
+        supplyFileWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: work)
+    }
+
+    private func writeSupplyFile() {
+        supplyFileWork = nil
+        guard SupplySettings.file, SupplySettings.shown, supplyLoaded, track != nil, let gpx = fileURL else { return }
+        let chosen = SupplySettings.kinds
+        let data = SupplyFile.data(places: shownSupply, track: gpx.lastPathComponent, kinds: SupplyLoader.kinds.filter(chosen.contains),
+                                   reach: SupplySettings.reach, start: startDate, timeZone: timeZone)
+        let url = SupplyFile.url(for: gpx)
+        // Not written again as it is: a folder that is synced would send it each time.
+        if let old = try? Data(contentsOf: url), old == data { return }
+        do {
+            try data.write(to: url, options: .atomic)
+            supplyFileFailed = false
+        } catch {
+            // Tell once, not on every further change.
+            if !supplyFileFailed {
+                errorMessage = String(format: L("Saving failed: %@"), error.localizedDescription)
+            }
+            supplyFileFailed = true
+        }
     }
 
     /// Finds the places along the track if the user wants them suggested and they are not
@@ -757,6 +795,7 @@ final class ViewerModel: ObservableObject {
             supply = cached
             supplyLoaded = true
             supplyState = .idle
+            supplyFileChanged()
             return
         }
         let points: [SupplyLoader.TrackPlace] = track.points.map { ($0.coordinate.latitude, $0.coordinate.longitude, $0.distance) }
@@ -807,6 +846,7 @@ final class ViewerModel: ObservableObject {
                 self.supply = found
                 self.supplyLoaded = true
                 self.supplyState = .idle
+                self.supplyFileChanged()
                 // The surface was waiting for the same map data.
                 if case .needsData = self.surfaceState { self.updateSurface(download: true) }
             } catch {
@@ -1448,6 +1488,7 @@ final class ViewerModel: ObservableObject {
             hasUnsavedChanges = false
             autosaveFailed = false
             noteStamp()
+            supplyFileChanged()
         } catch {
             // Tell once, not on every further change.
             if !autosaveFailed {
@@ -1497,6 +1538,7 @@ final class ViewerModel: ObservableObject {
             autosaveFailed = false
             noteStamp()
             noteRecent(target)
+            supplyFileChanged()
         } catch {
             errorMessage = String(format: L("Saving failed: %@"), error.localizedDescription)
         }
@@ -1791,6 +1833,7 @@ final class ViewerModel: ObservableObject {
         writeForDevice()
         updateSurface()
         updateSupply()
+        supplyFileChanged()
 
         // What counts as off the track has changed: every waypoint finds its place anew. Nothing
         // of that is in the file, so this is no change to save.

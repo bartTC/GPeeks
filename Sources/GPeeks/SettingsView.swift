@@ -4,6 +4,7 @@ struct SettingsView: View {
     @AppStorage(TileCache.limitKey) private var limitMB = TileCache.defaultLimitMB
     @AppStorage(ViewerModel.autosaveKey) private var autosave = false
     @AppStorage(ViewerModel.autoreloadKey) private var autoreload = false
+    @AppStorage(SupplySettings.fileKey) private var supplyFile = false
     @AppStorage(ElevationPanel.nightShadeKey) private var nightShade = ElevationPanel.defaultNightShade
     @AppStorage(WaypointTarget.key) private var target = WaypointTarget.karoo.rawValue
     @AppStorage(WaypointExport.key) private var export = WaypointExport.shown.rawValue
@@ -27,6 +28,8 @@ struct SettingsView: View {
                 Section {
                     Toggle("Save all changes to the GPX file immediately", isOn: $autosave)
                     Toggle("Reload the file when another program changes it", isOn: $autoreload)
+                    Toggle("Write the suggested supply points to a file next to the GPX file", isOn: $supplyFile)
+                        .help("The suggestions on show, as a JSON file named after the GPX file and ending in -supply")
                 } header: {
                     Text("Saving")
                 }

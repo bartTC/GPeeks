@@ -1,6 +1,6 @@
 ---
 name: gpeeks-waypoints
-description: Add or edit waypoints in a GPX file so that GPeeks (Martin's macOS GPX viewer for ultracycling) and a Hammerhead Karoo read them - food, water, lodging, checkpoints, with cut-off times, planned stops and a lock against moving them. Also sets the settings GPeeks keeps in the file itself - the start time of the event, day and night, and what the time estimate assumes about rider and bike (power, weight, bike, breaks, fatigue) - and works out the power from an average speed the rider expects ("I will ride about 30 km/h at 100 kg"). Use when asked to put waypoints, checkpoints, cut-offs, sleep or meal stops from a road book, event manual, list or table into a GPX route, to set the start time, speed, pace, power or weight for a GPX file, or to explain or check the GPeeks file format.
+description: Add or edit waypoints in a GPX file so that GPeeks (Martin's macOS GPX viewer for ultracycling) and a Hammerhead Karoo read them - food, water, lodging, checkpoints, with cut-off times, planned stops and a lock against moving them. Also sets the settings GPeeks keeps in the file itself - the start time of the event, day and night, and what the time estimate assumes about rider and bike (power, weight, bike, breaks, fatigue) - and works out the power from an average speed the rider expects ("I will ride about 30 km/h at 100 kg"). Picks places of supply along the route (water, shops, petrol stations, food, lodging) from the file of suggestions GPeeks writes next to the route. Use when asked to put waypoints, checkpoints, cut-offs, sleep or meal stops from a road book, event manual, list or table into a GPX route, to find water, shops or places to eat and sleep along a GPX route, to set the start time, speed, pace, power or weight for a GPX file, or to explain or check the GPeeks file format.
 ---
 
 # GPeeks waypoints in a GPX file
@@ -172,6 +172,68 @@ GPeeks' own with all of it in attributes. Devices and other programs do not see 
   is a `<wpt>` with `hidden="true"` in `gpeeks:waypoint`, and devices show it. GPeeks reads both forms and writes the one its setting says on its
   next save. Do not write this form unless the user wants hidden waypoints on the device.
 - With `add_waypoints.py`, `"hidden": true` writes this element.
+
+## Suggested supply points
+
+GPeeks finds water, shops, petrol stations, food, lodging and toilets along a track in
+OpenStreetMap and shows them as suggestions. With its setting "Write the suggested supply
+points to a file next to the GPX file" (Settings › General › Saving, off by default) it also
+keeps them in a file next to the route: `route.gpx` has `route-supply.json`.
+
+When the user asks for places of supply along the route ("where do I get water", "a shop
+about every 80 km", "what is open in the night"):
+
+1. Look for the file: next to the GPX file, or among the files attached to the chat.
+2. If it is there, plan with it. It has every place with its kilometre, and nothing has to
+   be looked up.
+3. If it is not there, say once that GPeeks can write it: switch on "Suggest supply points"
+   in the toolbar with the kinds wanted, and the setting above; the file then appears next
+   to the route. Offer to look the places up on the web or a map instead, and do what the
+   user chooses.
+
+Do not mention the file or the setting when the user did not ask for places found along the
+route, for example when they bring their own list or a road book.
+
+```json
+{
+"track": "route.gpx",
+"kinds": ["water", "shop", "fuel"],
+"reach": 300,
+"start": "2027-07-23T06:00:00+02:00",
+"places": [
+{"km": 41.87, "offset": 35, "kind": "shop", "name": "Spar", "lat": 47.265400, "lon": 11.392800, "rank": 4, "hours": "Mo-Sa 07:00-19:00", "arrival": "2027-07-23T07:52:00+02:00", "open": true, "osm": "node/123456"}
+]
+}
+```
+
+| key | meaning |
+|---|---|
+| `track` | the GPX file the places were found for |
+| `kinds`, `reach` | what GPeeks was set to show: the kinds, and how many metres from the track at most |
+| `start` | the planned start; left out when the file has none |
+| `km` | kilometres along the track to the point nearest to the place |
+| `offset` | metres from that point to the place: the detour one way, as the crow flies |
+| `kind` | one of the kinds above |
+| `name` | left out where OpenStreetMap has none (many taps and toilets) |
+| `rank` | 1 to 4, how much there is to get: a supermarket of a chain is 4, a kiosk 1 |
+| `hours` | OpenStreetMap's `opening_hours`, as written there; left out when unknown |
+| `arrival`, `open` | when the rider is there by GPeeks' estimate, and whether it is open then; only with a start, and `open` only where the hours say |
+| `osm` | the object in OpenStreetMap: `https://www.openstreetmap.org/<osm>` |
+
+- The places stand in riding order, one per line. A long route has thousands: read the file
+  with a script and filter there; do not print it whole.
+- The file holds what GPeeks showed when it was written: only the `kinds` and `reach` chosen
+  there, without the places that are waypoints already, and with arrivals as of the plan
+  saved then. If the user asks for a kind that `kinds` does not have, say that it has to be
+  switched on in GPeeks, or look those up yourself.
+- If `track` is not the route at hand, the kilometres may not fit; say so.
+- Do not add all of them. Pick by what the user asks for: the gaps between places, a higher
+  `rank`, a small `offset`, `open` true. Where `open` is missing the hours are not known;
+  say so for a stop the plan depends on, such as the last water before a long gap.
+- Add the picked ones with `add_waypoints.py`: `lat` and `lon` (not `km`), the `kind`, the
+  `name` (without one, a plain word for the kind, such as "Water"), and the `hours` as
+  `note`. That is what GPeeks does when a suggestion is taken over there.
+- OpenStreetMap can be out of date. For a stop that must not fail, tell the user to check it.
 
 ## The file's own settings
 
