@@ -535,6 +535,8 @@ private final class WaypointAnnotation: MKPointAnnotation {
     /// The cut-off time and the planned stop, if the waypoint has them; they follow its symbol.
     let note: NSAttributedString?
     let noteColor: NSColor
+    /// All that the marker shows and where: a marker whose signature stays the same is left on the map.
+    let signature: String
     lazy var pill = waypointPill(symbol: kind.systemImage, symbolColor: kind.nsColor, text: note, color: noteColor)
     lazy var activePill = waypointPill(symbol: kind.systemImage, symbolColor: kind.nsColor, text: note, color: noteColor, active: true)
 
@@ -558,6 +560,7 @@ private final class WaypointAnnotation: MKPointAnnotation {
             }
             note = text
         }
+        signature = "\(waypoint.id)|\(waypoint.kind.rawValue)|\(waypoint.locked)|\(parts.joined(separator: "|"))|\(waypoint.coordinate.latitude),\(waypoint.coordinate.longitude)|\(waypoint.name)"
         super.init()
         coordinate = waypoint.coordinate
         title = waypoint.name
@@ -783,10 +786,24 @@ struct TrackMapView: NSViewRepresentable {
         }
         if newTrack || state.waypointKey != waypointKey {
             state.waypointKey = waypointKey
-            map.removeAnnotations(state.waypointAnnotations)
-            state.waypointAnnotations = waypoints.map(WaypointAnnotation.init)
-            map.addAnnotations(state.waypointAnnotations)
-            state.layoutClimbLabels(on: map)
+            // Only the markers that changed are taken off and put on: replacing all of them flickers.
+            var old = Dictionary(state.waypointAnnotations.map { ($0.signature, $0) }, uniquingKeysWith: { first, _ in first })
+            var all: [WaypointAnnotation] = [], added: [WaypointAnnotation] = []
+            for annotation in waypoints.map(WaypointAnnotation.init) {
+                if let same = old.removeValue(forKey: annotation.signature) {
+                    all.append(same)
+                } else {
+                    all.append(annotation)
+                    added.append(annotation)
+                }
+            }
+            let gone = state.waypointAnnotations.filter { annotation in !all.contains { $0 === annotation } }
+            state.waypointAnnotations = all
+            if !gone.isEmpty || !added.isEmpty {
+                map.removeAnnotations(gone)
+                map.addAnnotations(added)
+                state.layoutClimbLabels(on: map)
+            }
         }
         if newTrack || state.showKm != showKmMarkers || state.units != units {
             state.showKm = showKmMarkers
