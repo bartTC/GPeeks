@@ -58,8 +58,11 @@ struct StageTable: View {
                 Divider()
                 ScrollView {
                     LazyVStack(spacing: 0) {
-                        ForEach(stages) { stage in
-                            row(stage)
+                        ForEach(lines(stages)) { line in
+                            switch line.content {
+                            case .stage(let stage): row(stage)
+                            case .sun(let event): row(event)
+                            }
                             Divider()
                         }
                     }
@@ -68,6 +71,55 @@ struct StageTable: View {
             .onDisappear { model.hoveredStage = nil }
         }
     }
+
+    /// A row of the table: a stage, or between and within the stages the sun going down or coming up.
+    private struct Line: Identifiable {
+        enum Content {
+            case stage(Stage)
+            case sun(SunEvent)
+        }
+        let id: String
+        let time: Date
+        let content: Content
+    }
+
+    /// The stages with the sunsets and sunrises put among them by time: a stage stands where
+    /// the rider arrives at its end, so a sunset on the way there comes before it.
+    private func lines(_ stages: [Stage]) -> [Line] {
+        guard model.startDate != nil, !model.sunEvents.isEmpty else {
+            return stages.map { Line(id: "s\($0.id)", time: .distantPast, content: .stage($0)) }
+        }
+        let rows = stages.map { Line(id: "s\($0.id)", time: model.clockTime(at: $0.range.upperBound) ?? .distantFuture, content: .stage($0)) }
+            + model.sunEvents.map { Line(id: "u\($0.time.timeIntervalSince1970)", time: $0.time, content: .sun($0)) }
+        // Stable: at the same moment the stage comes first.
+        return rows.enumerated().sorted { ($0.element.time, $0.offset) < ($1.element.time, $1.offset) }.map(\.element)
+    }
+
+    /// A sunset or sunrise: a slim row with the time of day where the stages have their arrival.
+    private func row(_ event: SunEvent) -> some View {
+        HStack(spacing: 0) {
+            HStack(spacing: 7) {
+                Image(systemName: event.rising ? "sunrise.fill" : "sunset.fill")
+                    .foregroundStyle(Color.orange)
+                    .frame(width: 20)
+                Text((event.rising ? L("Sunrise") : L("Sunset")) + " · " + Format.position(event.distance))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            ForEach(Self.columns.indices, id: \.self) { index in
+                Text(index == Self.arrivalColumn ? Format.clock(event.time) : "")
+                    .frame(width: Self.columns[index].width, alignment: .trailing)
+            }
+        }
+        .font(.caption)
+        .monospacedDigit()
+        .lineLimit(1)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 3)
+        // Set off from the stages by a darker ground, in light and in dark mode.
+        .background(Color.black.opacity(0.14))
+    }
+
+    private static let arrivalColumn = 4
 
     private func row(_ stage: Stage) -> some View {
         let end = stage.range.upperBound

@@ -20,6 +20,16 @@ enum Sun {
     }
 }
 
+/// The sun going down or coming up while the rider is under way, at a stop too: when, and how
+/// far along the track the rider is then.
+struct SunEvent: Identifiable {
+    let rising: Bool
+    let time: Date
+    /// Metres from the start of the track.
+    let distance: Double
+    var id: Date { time }
+}
+
 /// A part of the track ridden without daylight, given the start time and the time estimate.
 struct DarkSpan: Identifiable {
     /// Metres from the start of the track.

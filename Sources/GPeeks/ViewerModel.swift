@@ -67,6 +67,8 @@ final class ViewerModel: ObservableObject {
     @Published private(set) var startDate: Date?
     /// The parts of the track ridden at dusk, dawn or night; empty without a start time.
     @Published private(set) var darkSpans: [DarkSpan] = []
+    /// Every sunset and sunrise between start and finish, in order; empty without a start time.
+    @Published private(set) var sunEvents: [SunEvent] = []
     /// Most recently opened first.
     @Published private(set) var recentFiles: [URL] = []
 
@@ -972,6 +974,7 @@ final class ViewerModel: ObservableObject {
     private func updateDaylight() {
         guard let track, let estimate, let startDate, !track.stretches.isEmpty else {
             darkSpans = []
+            sunEvents = []
             return
         }
         let step = track.totalDistance / Double(track.stretches.count)
@@ -991,6 +994,41 @@ final class ViewerModel: ObservableObject {
             }
         }
         darkSpans = spans
+
+        // Sunsets and sunrises: where the sun's upper edge passes the horizon along the rider's
+        // way through place and time. Looked at every five minutes at least, so that a night
+        // slept through at a stop has its sunset and its sunrise.
+        var events: [SunEvent] = []
+        func moment(_ distance: Double) -> Date {
+            startDate.addingTimeInterval(estimate.elapsedTime(at: distance) + stopTime(before: distance))
+        }
+        func sun(_ time: Date, _ distance: Double) -> Double {
+            let place = track.coordinate(at: distance)
+            return Sun.elevation(at: time, latitude: place.latitude, longitude: place.longitude) + 0.833
+        }
+        var lastTime = startDate, lastDistance = 0.0
+        var lastHeight = sun(lastTime, 0)
+        for index in 1...track.stretches.count {
+            let distance = Double(index) * step
+            let arrival = moment(distance)
+            let parts = max(1, Int((arrival.timeIntervalSince(lastTime) / 300).rounded(.up)))
+            for part in 1...parts {
+                // Riding, the place moves with the time; in a stop, which is where a step takes long, it hardly does.
+                let share = Double(part) / Double(parts)
+                let time = lastTime.addingTimeInterval(arrival.timeIntervalSince(lastTime) * share)
+                let place = lastDistance + (distance - lastDistance) * share
+                let height = sun(time, place)
+                if (height < 0) != (lastHeight < 0), height != lastHeight {
+                    let before = time.addingTimeInterval(-arrival.timeIntervalSince(lastTime) / Double(parts))
+                    let crossing = before.addingTimeInterval(time.timeIntervalSince(before) * lastHeight / (lastHeight - height))
+                    events.append(SunEvent(rising: height >= 0, time: crossing, distance: place))
+                }
+                lastHeight = height
+            }
+            lastTime = arrival
+            lastDistance = distance
+        }
+        sunEvents = events
     }
 
     /// The limit the waypoints were last placed with.
