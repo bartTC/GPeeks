@@ -786,7 +786,8 @@ final class ViewerModel: ObservableObject {
 
     /// Zooms to a climb or descent with some road before and after it.
     func zoom(to climb: Climb) {
-        let margin = max(300, climb.length * 0.15)
+        // The climb takes about three fifths of the width: enough around it to see where it lies.
+        let margin = max(1000, climb.length * 0.35)
         setZoom((climb.startDistance - margin)...(climb.endDistance + margin), section: climb.key)
     }
 
