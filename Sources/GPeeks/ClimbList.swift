@@ -29,17 +29,20 @@ struct SidePanel: View {
 
     let track: GPXTrack
     @EnvironmentObject private var model: ViewerModel
-    @AppStorage("sidePanelTab") private var tab: Tab = .climbs
-    @AppStorage("sectionFilter") private var filter: Filter = .climbs
+    static let showKey = "showClimbList"
+    static let tabKey = "sidePanelTab"
+    static let filterKey = "sectionFilter"
+    @AppStorage(SidePanel.tabKey) private var tab: Tab = .climbs
+    @AppStorage(SidePanel.filterKey) private var filter: Filter = .climbs
     @AppStorage(ClimbSettings.minGainKey) private var minGain = ClimbSettings.defaultMinGain
     @AppStorage(ClimbSettings.minGradeKey) private var minGrade = ClimbSettings.defaultMinGrade
-    @AppStorage("showClimbPins") private var showClimbPins = true
+    @AppStorage(ViewerModel.showClimbsKey) private var showClimbPins = true
     @AppStorage(ViewerModel.showDescentsKey) private var showDescentPins = false
     @AppStorage(ViewerModel.climbAverageKey) private var climbAverage = false
     @AppStorage(ViewerModel.descentAverageKey) private var descentAverage = false
     @AppStorage(ViewerModel.colorDescentsKey) private var colorDescents = false
     @AppStorage(ViewerModel.colorClimbsKey) private var colorClimbs = true
-    @AppStorage("colorByGrade") private var colorByGrade = true
+    @AppStorage(ViewerModel.colorByGradeKey) private var colorByGrade = true
     @AppStorage(ViewerModel.showSurfaceKey) private var showSurface = false
 
     var body: some View {

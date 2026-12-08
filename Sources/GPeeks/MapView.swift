@@ -14,6 +14,8 @@ struct TileSource {
 enum MapKind: String, CaseIterable, Identifiable {
     case standard, satellite, hybrid, osm, cyclosm
 
+    static let key = "mapKind"
+
     var title: String {
         switch self {
         case .standard: return L("Map")
@@ -571,7 +573,7 @@ private final class SupplyAnnotation: MKPointAnnotation {
         if place.offset >= 50 {
             facts.append(String(format: L("%@ off the track"), Format.metres((place.offset / 10).rounded() * 10)))
         }
-        where_ = facts.joined(separator: " · ")
+        placeText = facts.joined(separator: " · ")
         if let arrival = place.arrival {
             let time = Format.weekday(arrival, in: zone) + " " + Format.clock(arrival, in: zone)
             switch place.open {
@@ -583,7 +585,7 @@ private final class SupplyAnnotation: MKPointAnnotation {
     }
 
     /// Kind, position along the track and distance from it.
-    private var where_ = ""
+    private var placeText = ""
     private var arrivalText: String?
 
     /// What the callout shows below the name, a line each: where the place is, its opening
@@ -604,7 +606,7 @@ private final class SupplyAnnotation: MKPointAnnotation {
         let header = NSStackView(views: [symbol, label(place.title, weight: .bold)])
         header.orientation = .horizontal
         header.spacing = 5
-        var rows: [NSView] = [header, label(where_)]
+        var rows: [NSView] = [header, label(placeText)]
         if let hours = place.hours {
             let rules = hours.split(separator: ";").map { $0.trimmingCharacters(in: .whitespaces) }.filter {
                 !$0.isEmpty

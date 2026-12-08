@@ -6,17 +6,17 @@ import UniformTypeIdentifiers
 // with full Xcode, not with the command line tools. View state lives in ViewerModel or @AppStorage.
 struct ContentView: View {
     @EnvironmentObject private var model: ViewerModel
-    @AppStorage("mapKind") private var mapKind: MapKind = .standard
+    @AppStorage(MapKind.key) private var mapKind: MapKind = .standard
     @Environment(\.colorScheme) private var colorScheme
-    @AppStorage("colorByGrade") private var colorByGrade = true
-    @AppStorage("showClimbPins") private var showClimbPins = true
+    @AppStorage(ViewerModel.colorByGradeKey) private var colorByGrade = true
+    @AppStorage(ViewerModel.showClimbsKey) private var showClimbPins = true
     @AppStorage(ViewerModel.showDescentsKey) private var showDescentPins = false
     @AppStorage("showKmMarkers") private var showKmMarkers = true
     @AppStorage(ViewerModel.lineWidthKey) private var lineWidth = ViewerModel.defaultLineWidth
-    @AppStorage("showClimbList") private var showClimbList = true
-    @AppStorage("showWaypoints") private var showWaypoints = true
+    @AppStorage(SidePanel.showKey) private var showClimbList = true
+    @AppStorage(ViewerModel.showWaypointsKey) private var showWaypoints = true
     /// Whether the panel below the map, with profile and stages, is there at all.
-    @AppStorage("showProfilePanel") private var showProfilePanel = true
+    @AppStorage(ElevationPanel.showKey) private var showProfilePanel = true
     /// Which tab of the panel on the map is open: "display", "speed", or "" for none.
     @AppStorage("mapPanelTab") private var mapPanelTab = "display"
     @AppStorage(ViewerModel.showSurfaceKey) private var showSurface = false

@@ -345,6 +345,9 @@ final class ViewerModel: ObservableObject {
     /// Settings of the gradient colours: a whole climb, or a whole descent, in the one colour of
     /// its average instead of every stretch in its own; and whether descents are coloured at
     /// all, and whether they have flags; the same for climbs.
+    static let colorByGradeKey = "colorByGrade"
+    static let showClimbsKey = "showClimbPins"
+    static let showWaypointsKey = "showWaypoints"
     static let colorClimbsKey = "showClimbColors"
     static let climbAverageKey = "climbAverageColor"
     static let descentAverageKey = "descentAverageColor"
@@ -601,13 +604,15 @@ final class ViewerModel: ObservableObject {
         }
     }
 
+    private nonisolated static let timeZonesKey = "trackTimeZones"
+
     /// Finds the time zone at the start of the track: from what was found before for a place
     /// nearby, else by asking Apple's geocoder (needs the network).
     private func findTimeZone(for loaded: GPXTrack) {
         guard let start = loaded.points.first?.coordinate else { return }
         // Half a degree is well within one time zone almost everywhere.
         let key = "\((start.latitude * 2).rounded() / 2),\((start.longitude * 2).rounded() / 2)"
-        let known = UserDefaults.standard.dictionary(forKey: "trackTimeZones") as? [String: String] ?? [:]
+        let known = UserDefaults.standard.dictionary(forKey: Self.timeZonesKey) as? [String: String] ?? [:]
         if let zone = known[key].flatMap(TimeZone.init(identifier:)) {
             if zone != timeZone { timeZone = zone }
             return
@@ -617,9 +622,9 @@ final class ViewerModel: ObservableObject {
         geocoder.reverseGeocodeLocation(CLLocation(latitude: start.latitude, longitude: start.longitude)) {
             [weak self] places, _ in
             guard let self, let zone = places?.first?.timeZone else { return }
-            var known = UserDefaults.standard.dictionary(forKey: "trackTimeZones") as? [String: String] ?? [:]
+            var known = UserDefaults.standard.dictionary(forKey: Self.timeZonesKey) as? [String: String] ?? [:]
             known[key] = zone.identifier
-            UserDefaults.standard.set(known, forKey: "trackTimeZones")
+            UserDefaults.standard.set(known, forKey: Self.timeZonesKey)
             // Still the same track?
             guard self.track?.points.first?.coordinate.latitude == start.latitude else { return }
             if zone != self.timeZone {
@@ -1023,7 +1028,7 @@ final class ViewerModel: ObservableObject {
         waypoints.sort { ($0.distance ?? .infinity) < ($1.distance ?? .infinity) }
         record(L("Add Waypoint"))
         waypointsChanged()
-        UserDefaults.standard.set(true, forKey: "showWaypoints")
+        UserDefaults.standard.set(true, forKey: Self.showWaypointsKey)
     }
 
     // MARK: Surface
@@ -1223,9 +1228,9 @@ final class ViewerModel: ObservableObject {
         editingWaypoint = id
         // Show the result: the waypoints on the map and their list with the editor.
         let defaults = UserDefaults.standard
-        defaults.set(true, forKey: "showWaypoints")
-        defaults.set(true, forKey: "showClimbList")
-        defaults.set(SidePanel.Tab.waypoints.rawValue, forKey: "sidePanelTab")
+        defaults.set(true, forKey: Self.showWaypointsKey)
+        defaults.set(true, forKey: SidePanel.showKey)
+        defaults.set(SidePanel.Tab.waypoints.rawValue, forKey: SidePanel.tabKey)
     }
 
     /// Puts a waypoint somewhere else and finds its new place along the track.
@@ -1718,16 +1723,16 @@ final class ViewerModel: ObservableObject {
     func clicked(climb: Climb) {
         mark(climb: climb)
         let defaults = UserDefaults.standard
-        guard defaults.object(forKey: "showClimbList") as? Bool ?? true else { return }
+        guard defaults.object(forKey: SidePanel.showKey) as? Bool ?? true else { return }
         // Settings are only written when they change: every write makes settingsChanged run.
         let tab = SidePanel.Tab.climbs.rawValue
-        if (defaults.string(forKey: "sidePanelTab") ?? tab) != tab { defaults.set(tab, forKey: "sidePanelTab") }
+        if (defaults.string(forKey: SidePanel.tabKey) ?? tab) != tab { defaults.set(tab, forKey: SidePanel.tabKey) }
         // The list that has it: the climbs or the descents.
         let filter = (climb.isDescent ? SidePanel.Filter.descents : SidePanel.Filter.climbs).rawValue
-        if SidePanel.Filter(rawValue: defaults.string(forKey: "sectionFilter") ?? "") ?? .climbs
+        if SidePanel.Filter(rawValue: defaults.string(forKey: SidePanel.filterKey) ?? "") ?? .climbs
             != SidePanel.Filter(rawValue: filter)
         {
-            defaults.set(filter, forKey: "sectionFilter")
+            defaults.set(filter, forKey: SidePanel.filterKey)
         }
         revealInList(climb.key)
     }
@@ -1739,11 +1744,11 @@ final class ViewerModel: ObservableObject {
         if editingWaypoint != nil { editingWaypoint = nil }
         if markedWaypoint != id { markedWaypoint = id }
         let defaults = UserDefaults.standard
-        guard defaults.object(forKey: "showClimbList") as? Bool ?? true else { return }
+        guard defaults.object(forKey: SidePanel.showKey) as? Bool ?? true else { return }
         // Settings are only written when they change: every write makes settingsChanged run.
         let tab = SidePanel.Tab.waypoints.rawValue
-        if (defaults.string(forKey: "sidePanelTab") ?? SidePanel.Tab.climbs.rawValue) != tab {
-            defaults.set(tab, forKey: "sidePanelTab")
+        if (defaults.string(forKey: SidePanel.tabKey) ?? SidePanel.Tab.climbs.rawValue) != tab {
+            defaults.set(tab, forKey: SidePanel.tabKey)
         }
         revealInList("w\(id)")
     }
@@ -1752,10 +1757,12 @@ final class ViewerModel: ObservableObject {
     /// the list of the side panel; a closed side panel opens for it.
     func edit(waypoint id: Int) {
         let defaults = UserDefaults.standard
-        if !(defaults.object(forKey: "showClimbList") as? Bool ?? true) { defaults.set(true, forKey: "showClimbList") }
+        if !(defaults.object(forKey: SidePanel.showKey) as? Bool ?? true) {
+            defaults.set(true, forKey: SidePanel.showKey)
+        }
         let tab = SidePanel.Tab.waypoints.rawValue
-        if (defaults.string(forKey: "sidePanelTab") ?? SidePanel.Tab.climbs.rawValue) != tab {
-            defaults.set(tab, forKey: "sidePanelTab")
+        if (defaults.string(forKey: SidePanel.tabKey) ?? SidePanel.Tab.climbs.rawValue) != tab {
+            defaults.set(tab, forKey: SidePanel.tabKey)
         }
         if editingWaypoint != id { editingWaypoint = id }
         revealInList("w\(id)")

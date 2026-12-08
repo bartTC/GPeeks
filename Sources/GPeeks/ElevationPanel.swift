@@ -9,6 +9,7 @@ struct ElevationPanel: View {
     let showClimbs: Bool
     let showDescents: Bool
     let showWaypoints: Bool
+    static let showKey = "showProfilePanel"
     @AppStorage(ViewerModel.showSurfaceKey) private var showSurface = false
     @AppStorage(ElevationPanel.showSpeedKey) private var showSpeed = false
     static let showSpeedKey = "showSpeedLine"

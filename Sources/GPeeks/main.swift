@@ -75,9 +75,9 @@ struct WindowRoot: View {
 struct FileCommands: Commands {
     @FocusedObject private var focused: ViewerModel?
     @Environment(\.openWindow) private var openWindow
-    @AppStorage("showProfilePanel") private var showProfilePanel = true
-    @AppStorage("showClimbList") private var showSidePanel = true
-    @AppStorage("mapKind") private var mapKind: MapKind = .standard
+    @AppStorage(ElevationPanel.showKey) private var showProfilePanel = true
+    @AppStorage(SidePanel.showKey) private var showSidePanel = true
+    @AppStorage(MapKind.key) private var mapKind: MapKind = .standard
     @AppStorage(SupplySettings.showKey) private var showSupply = false
 
     private var recentFiles: [URL] { (focused ?? ViewerModel.all.first)?.recentFiles ?? [] }
