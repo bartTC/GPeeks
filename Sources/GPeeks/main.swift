@@ -190,22 +190,6 @@ struct GPeeksApp: App {
 }
 
 // `GPeeks --stats file.gpx` prints what the parser found, without opening a window.
-// Settings stored by earlier versions under their German names.
-let renamedSettings: [String: [String: String]] = [
-    "mapKind": [
-        "Karte": "standard", "Satellit": "satellite", "Hybrid": "hybrid", "OpenStreetMap": "osm", "CyclOSM": "cyclosm",
-    ],
-    "sidePanelTab": ["Anstiege": "climbs", "Abfahrten": "descents", "Wegpunkte": "waypoints"],
-    "rideBike": [
-        "Rennrad": "road", "Gravelbike": "gravel", "Reiserad / Bikepacking": "loaded", "Mountainbike": "mountain",
-    ],
-]
-for (key, names) in renamedSettings {
-    if let old = UserDefaults.standard.string(forKey: key), let new = names[old] {
-        UserDefaults.standard.set(new, forKey: key)
-    }
-}
-
 let arguments = CommandLine.arguments
 if let flag = arguments.firstIndex(of: "--poi-test"), arguments.count > flag + 2 {
     // `GPeeks --poi-test in.gpx out.gpx` adds one waypoint of every kind, spread along the
