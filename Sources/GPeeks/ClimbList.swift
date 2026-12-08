@@ -35,6 +35,7 @@ struct SidePanel: View {
     @AppStorage(ClimbSettings.minGainKey) private var minGain = ClimbSettings.defaultMinGain
     @AppStorage(ClimbSettings.minGradeKey) private var minGrade = ClimbSettings.defaultMinGrade
     @AppStorage("showClimbPins") private var showClimbPins = true
+    @AppStorage("showWaypoints") private var showWaypoints = true
     @AppStorage(ViewerModel.showDescentsKey) private var showDescentPins = false
     @AppStorage(ViewerModel.climbAverageKey) private var climbAverage = false
     @AppStorage(ViewerModel.descentAverageKey) private var descentAverage = false
@@ -54,6 +55,13 @@ struct SidePanel: View {
             .padding(.top, 9)
             .padding(.bottom, 7)
             if tab != .waypoints, track.hasElevation { thresholds }
+            if tab == .waypoints {
+                // All of them at once, for a moment: what each waypoint has set for itself stays.
+                Toggle("Show waypoints", isOn: $showWaypoints)
+                    .help("All waypoints on the map and in the profile, on or off at once. Waypoints hidden one by one stay hidden.")
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 8)
+            }
             Divider()
             switch tab {
             case .climbs:

@@ -250,3 +250,5 @@
 "Show waypoint" = "Wegpunkt zeigen";
 "Hide waypoint" = "Wegpunkt ausblenden";
 "Hide" = "Ausblenden";
+"Show waypoints" = "Wegpunkte zeigen";
+"All waypoints on the map and in the profile, on or off at once. Waypoints hidden one by one stay hidden." = "Alle Wegpunkte auf der Karte und im Höhenprofil auf einmal ein- oder ausblenden. Einzeln ausgeblendete Wegpunkte bleiben ausgeblendet.";
