@@ -896,9 +896,24 @@ struct TrackMapView: NSViewRepresentable {
         state.onAdoptSupply = onAdoptSupply
         if newTrack || state.supplyKey != supply {
             state.supplyKey = supply
-            map.removeAnnotations(state.supplyAnnotations)
-            state.supplyAnnotations = supply.map { SupplyAnnotation($0, zone: timeZone) }
-            map.addAnnotations(state.supplyAnnotations)
+            // Only what has gone is taken off and only what is new is put on: the flags that
+            // stay are not drawn again, which would make all of them flicker.
+            var kept: [Int64: SupplyAnnotation] = [:]
+            if !newTrack {
+                for annotation in state.supplyAnnotations { kept[annotation.place.id] = annotation }
+            }
+            var added: [SupplyAnnotation] = []
+            state.supplyAnnotations = supply.map { place in
+                if let same = kept[place.id], same.place == place {
+                    kept[place.id] = nil
+                    return same
+                }
+                let annotation = SupplyAnnotation(place, zone: timeZone)
+                added.append(annotation)
+                return annotation
+            }
+            if !newTrack { map.removeAnnotations(Array(kept.values)) }
+            map.addAnnotations(added)
         }
 
         // A climb ridden several times gets one label, at its first time.
