@@ -30,7 +30,6 @@ Mögliche Funktionen, noch nicht begonnen.
 
 ### Bedienung
 
-- **Feste Markierungen:** Klick im Profil oder auf dem Track setzt einen Punkt. Zwischen zwei Punkten Distanz, Höhenmeter und Zeit anzeigen.
 - **„Wegpunkt hierher":** Rechtsklick auf die Karte versetzt den aktiven Wegpunkt an diese Stelle.
 - **Sortierung der Anstiegs-Etiketten** wahlweise rein nach Höhenmetern (bisher Höhenmeter × Durchschnittssteigung).
 
