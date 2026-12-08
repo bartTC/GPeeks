@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Add waypoints to a GPX file the way GPeeks writes them.
 
-Usage: add_waypoints.py ROUTE.gpx WAYPOINTS.json [--out OUT.gpx | --in-place]
+Usage: add_waypoints.py ROUTE.gpx WAYPOINTS.json [--out COPY.gpx]
                         [--target karoo|plain] [--lang de|en]
 
 WAYPOINTS.json is a list of objects:
@@ -17,7 +17,8 @@ it stays in GPeeks' list, but is written as an element of GPeeks' own in <metada
 it checkpoints, food and lodging end a stage and the other kinds do not. A hidden waypoint
 ends no stage.
 
-The track is not changed; the text of the file is copied and the <wpt> elements are
+The waypoints are written into ROUTE.gpx itself; with --out into a copy, and ROUTE.gpx is
+left alone. The track is not changed; the text of the file is kept and the <wpt> elements are
 inserted before the first <trk> or <rte>, the hidden waypoints into the <extensions> of
 <metadata>. Only the standard library is used.
 """
@@ -161,8 +162,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("route")
     parser.add_argument("waypoints")
-    parser.add_argument("--out")
-    parser.add_argument("--in-place", action="store_true")
+    parser.add_argument("--out", help="write a copy there and leave the route as it is")
     parser.add_argument("--target", choices=["karoo", "plain"], default="karoo")
     parser.add_argument("--lang", choices=["de", "en"], default="de")
     args = parser.parse_args()
@@ -221,7 +221,7 @@ def main():
     at = anchor.start() if anchor else text.rfind("</gpx")
     if at < 0:
         sys.exit("not a GPX document")
-    out = args.route if args.in_place else (args.out or re.sub(r"\.gpx$", "", args.route, flags=re.I) + "-waypoints.gpx")
+    out = args.out or args.route
     with open(out, "w", encoding="utf-8") as f:
         f.write(text[:at] + "".join(blocks) + text[at:])
     print("wrote %d waypoints to %s" % (len(blocks) + len(hidden), out))

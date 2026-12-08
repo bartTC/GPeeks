@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Set the settings GPeeks keeps in a GPX file: the planned start and what the time estimate assumes.
 
-Usage: set_settings.py ROUTE.gpx [--out OUT.gpx | --in-place]
+Usage: set_settings.py ROUTE.gpx [--out COPY.gpx]
                        [--start 2027-07-23T06:00:00+02:00] [--daynight on|off]
                        [--power WATTS | --speed KMH] [--mass KG] [--bike road|gravel|loaded|mountain]
                        [--maxspeed KMH] [--pause MINUTES] [--fatigue PERCENT] [--offset KMH]
@@ -13,7 +13,8 @@ script then finds the power that gives this average on this route, with the mass
 other settings as given, and writes that power. It uses the same model as GPeeks,
 but without the surface: on gravel and dirt GPeeks itself rides slower than this.
 
-The track and the waypoints are not changed; only GPeeks' own element in <metadata> is written.
+The settings are written into ROUTE.gpx itself; with --out into a copy, and ROUTE.gpx is left
+alone. The track and the waypoints are not changed; only GPeeks' own element in <metadata> is written.
 Only the standard library is used.
 """
 import argparse, math, re, sys
@@ -167,8 +168,7 @@ def put(text, element):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("route")
-    parser.add_argument("--out")
-    parser.add_argument("--in-place", action="store_true")
+    parser.add_argument("--out", help="write a copy there and leave the route as it is")
     parser.add_argument("--start", help="planned start, ISO 8601 with UTC offset")
     parser.add_argument("--daynight", choices=["on", "off"], help="show day and night (needs a start)")
     parser.add_argument("--power", type=float, help="average power while riding, in watts")
@@ -277,7 +277,7 @@ def main():
         return
     names = [n for n in ORDER if n in new] + [n for n in new if n not in ORDER]
     element = '<gpeeks:settings xmlns:gpeeks="%s" ' % NAMESPACE + " ".join('%s="%s"' % (n, new[n]) for n in names) + "/>"
-    out = args.route if args.in_place else (args.out or re.sub(r"\.gpx$", "", args.route, flags=re.I) + "-settings.gpx")
+    out = args.out or args.route
     with open(out, "w", encoding="utf-8") as f:
         f.write(put(text, element))
     print("wrote the settings to %s" % out)

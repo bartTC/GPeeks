@@ -41,11 +41,12 @@ the XML by hand.
    | `hidden` | `true`: GPeeks lists the waypoint greyed and does not draw it on the map or in the elevation profile, and no stage ends at it. It is not written as a `<wpt>`, so no device shows it (see "Hidden waypoints"); default `false` |
    | `stage` | `true` or `false`: whether a row of GPeeks' table of stages ends here. Leave it out to go by the kind: checkpoints, food and lodging end a stage, the others do not. A hidden waypoint ends no stage, whatever `stage` says |
 
-2. Run it. It never changes the track and by default writes a new file next to the route:
+2. Run it. It writes the waypoints into the route file itself and changes nothing else of
+   it: the track, the waypoints it has and GPeeks' settings stay as they are.
 
    ```bash
    python3 -I <this directory>/add_waypoints.py route.gpx waypoints.json
-   # -> route-waypoints.gpx;  --out FILE or --in-place to choose;  --target plain, --lang en
+   # --out FILE writes a copy instead and leaves route.gpx alone;  --target plain, --lang en
    ```
 
 3. Read its output: each waypoint with the kilometre it landed on. A waypoint more than
@@ -53,11 +54,19 @@ the XML by hand.
    ("abseits der Strecke") without distance or times. (1 km is GPeeks' default; the user
    can lower the limit in its settings.) Fix the coordinates rather than leaving those.
 
-4. Check the result with `xmllint --noout`, and tell the user which file to open.
+4. Check the result with `xmllint --noout`, and tell the user that the waypoints are in
+   their route file.
 
 Working rules:
 
-- Do not overwrite the user's route unless they ask (`--in-place`); keep the original.
+- "Add … to my route" means the user's own GPX file: write into it. Do not make a copy next
+  to it (`--out`) unless the user asks for one; they open their route, do not find the
+  waypoints, and have a second file to clear away. Do not ask which of the two they want.
+- The route may be open in GPeeks. With its setting "Reload the file when another program
+  changes it" (Settings › General › Saving, off by default) the waypoints appear there by
+  themselves. Without it the window still shows the file as it was, and saving from it
+  writes over the new waypoints. So say once, when reporting: if the route is open in
+  GPeeks and the waypoints do not show, close it without saving and open it again.
 - The script adds waypoints; it does not remove or merge. If the file already has some of
   them, say so instead of adding duplicates.
 - Take cut-off times from the source in the event's local time and write the offset of
@@ -270,7 +279,7 @@ python3 -I <this directory>/set_settings.py route.gpx                      # onl
 python3 -I <this directory>/set_settings.py route.gpx --start 2027-01-05T10:00:00+01:00
 python3 -I <this directory>/set_settings.py route.gpx --speed 30 --mass 100 --bike gravel
 python3 -I <this directory>/set_settings.py route.gpx --power 170 --pause 8
-# -> route-settings.gpx;  --out FILE or --in-place to choose
+# written into route.gpx itself;  --out FILE writes a copy instead
 ```
 
 | option | meaning |
@@ -286,7 +295,8 @@ python3 -I <this directory>/set_settings.py route.gpx --power 170 --pause 8
 | `--fatigue` | per cent of the starting power lost per hour of riding, down to 60 % at most |
 | `--offset` | km/h added to the speed on every stretch, e.g. `-1` when the estimate runs a little fast; `--offset=-1` for a negative one |
 
-What it does not get stays as the file has it. It prints the track, the settings the
+What it does not get stays as the file has it; as with the waypoints, the user's own file
+is written, and what is said there about a route open in GPeeks holds here too. It prints the track, the settings the
 estimate ran on, the riding time, the average and the watts per kilo. Read that back to the
 user.
 
