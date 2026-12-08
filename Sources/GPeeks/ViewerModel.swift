@@ -1,0 +1,964 @@
+import AppKit
+import CoreLocation
+import SwiftUI
+import UniformTypeIdentifiers
+
+final class SurfaceProgress: ObservableObject {
+    @Published var text = ""
+    @Published var value = 0.0
+}
+
+/// Whether the estimate reaches a cut-off: in time, only just, or not.
+enum CutoffState {
+    case ok, tight, late
+
+    /// Dark enough to read as text on white, light enough on black; the system green and
+    /// yellow are too light for text on white.
+    var color: Color {
+        func dynamic(_ dark: NSColor, _ light: NSColor) -> Color {
+            Color(nsColor: NSColor(name: nil) { $0.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light })
+        }
+        switch self {
+        case .ok: return dynamic(.systemGreen, NSColor(red: 0.05, green: 0.45, blue: 0.15, alpha: 1))
+        case .tight: return dynamic(.systemYellow, NSColor(red: 0.62, green: 0.42, blue: 0, alpha: 1))
+        case .late: return Color.red
+        }
+    }
+}
+
+@MainActor
+final class ViewerModel: ObservableObject {
+    static let shared = ViewerModel()
+
+    /// UserDefaults keys of the planned start: whether one is set, and when (seconds since 1970).
+    static let useStartKey = "useStartTime"
+    static let startKey = "startTime"
+    private static let recentKey = "recentFiles"
+
+    @Published var track: GPXTrack?
+    @Published var errorMessage: String?
+    /// Index into track.points of the point under the mouse in the elevation profile.
+    @Published var hoverIndex: Int?
+    /// Changes whenever a new file is loaded, so the map can zoom to the new track.
+    @Published var loadCount = 0
+
+    /// The part of the track shown in the elevation profile and on the map, in metres from the
+    /// start; nil for the whole track.
+    @Published private(set) var zoom: ClosedRange<Double>?
+    /// The elevation profile's stretches for the current zoom.
+    @Published private(set) var visibleGrades: [GradeSegment] = []
+    /// Figures for the zoomed part; nil when the whole track is shown.
+    @Published private(set) var sectionStats: SectionStats?
+    /// The range being dragged out in the elevation profile, in metres.
+    @Published var dragSelection: ClosedRange<Double>?
+    /// Whether the profile has a second row of labels above it: set by the profile itself, when
+    /// a cut-off or stop has to move up out of the way of a waypoint's symbol.
+    @Published var profileLabelLift = false
+    /// Climb.key of the climb or descent the zoom was set to, if any.
+    @Published private(set) var selectedSection: String?
+    @Published private(set) var estimate: TimeEstimate?
+    /// The climbs and descents of the track under the current ClimbSettings, in riding order.
+    @Published private(set) var climbs: [Climb] = []
+    @Published private(set) var descents: [Climb] = []
+    /// The planned start, if the user has set one. Makes times of day and daylight available.
+    @Published private(set) var startDate: Date?
+    /// The parts of the track ridden at dusk, dawn or night; empty without a start time.
+    @Published private(set) var darkSpans: [DarkSpan] = []
+    /// Most recently opened first.
+    @Published private(set) var recentFiles: [URL] = []
+
+    /// The file's waypoints and those added here, in riding order; off the track last.
+    @Published private(set) var waypoints: [Waypoint] = []
+    /// The time zone at the start of the track; until it is known, the Mac's.
+    @Published private(set) var timeZone = TimeZone.current {
+        didSet { Format.timeZone = timeZone }
+    }
+    private let geocoder = CLGeocoder()
+
+    /// Changes with every change to the waypoints, so the map can redraw them.
+    @Published private(set) var waypointVersion = 0
+    @Published private(set) var hasUnsavedChanges = false
+    /// Id of the waypoint shown in the editor of the side panel.
+    @Published var editingWaypoint: Int?
+    /// Id of the waypoint whose symbol above the profile the mouse is on.
+    @Published var hoveredWaypoint: Int?
+    /// Key of the climb or descent whose label, number or row is under the mouse; its part
+    /// of the track is set off on the map and in the profile.
+    @Published var hoveredClimb: String?
+
+    var hoveredClimbRange: ClosedRange<Double>? {
+        guard let key = hoveredClimb else { return nil }
+        return (climbs + descents).first { $0.key == key }?.range
+    }
+
+    func hover(climb key: String, inside: Bool) {
+        if inside {
+            if hoveredClimb != key { hoveredClimb = key }
+        } else if hoveredClimb == key {
+            hoveredClimb = nil
+        }
+    }
+
+    /// A request to the side panel's list to bring an entry into view: the key of a climb or
+    /// descent, or "w" and the id of a waypoint. Made by clicks on the map and the profile,
+    /// not by clicks in the list itself, which would make the list jump.
+    struct ListReveal: Equatable {
+        let key: String
+        let count: Int
+        let at: Date
+    }
+    @Published private(set) var listReveal: ListReveal?
+
+    func revealInList(_ key: String) {
+        listReveal = ListReveal(key: key, count: (listReveal?.count ?? 0) + 1, at: Date())
+    }
+    /// Settings of the gradient colours: a whole climb, or a whole descent, in the one colour of
+    /// its average instead of every stretch in its own; and whether descents are coloured at
+    /// all, and whether they have flags; the same for climbs.
+    static let colorClimbsKey = "showClimbColors"
+    static let climbAverageKey = "climbAverageColor"
+    static let descentAverageKey = "descentAverageColor"
+    static let colorDescentsKey = "colorDescents"
+    static let showDescentsKey = "showDescentPins"
+    static let lineWidthKey = "trackLineWidth"
+    static let defaultLineWidth = 3.5
+
+    /// A part of the track drawn in one gradient colour (index into GradePalette.all).
+    struct GradeSpan: Identifiable {
+        let id: Int
+        let range: ClosedRange<Double>
+        let band: Int
+    }
+
+    /// What is not to be coloured: no band of the palette. The map draws it in its neutral
+    /// colour (TrackColors), the profile plain.
+    static let neutralBand = -1
+
+    /// The colour of a place on the track: within a climb or descent that of its own gradient
+    /// (detail) or of the average gradient of the whole climb, and grey outside of them.
+    func gradeBand(at distance: Double, grade: Double, detail: Bool, descentDetail: Bool, climbs colourClimbs: Bool, descents: Bool) -> Int {
+        // Only the climbs and descents that the settings let through are coloured: what is
+        // too small to count as a climb stays plain.
+        if colourClimbs, let climb = climbs.first(where: { $0.range.contains(distance) }) {
+            return GradePalette.bandIndex(forGrade: detail ? grade : climb.averageGrade)
+        }
+        if descents, let descent = self.descents.first(where: { $0.range.contains(distance) }) {
+            return descentDetail ? GradePalette.bandIndex(forGrade: grade) : GradePalette.bandIndex(forAverage: descent.averageGrade)
+        }
+        // Outside of them the track has no colour of the scale: a gentle rise within a climb
+        // is green, the same rise elsewhere is not.
+        return Self.neutralBand
+    }
+
+    /// Whether a place lies in a climb or a descent, as far as those are coloured.
+    func isColoured(at distance: Double, climbs colourClimbs: Bool, descents: Bool) -> Bool {
+        (colourClimbs && climbs.contains { $0.range.contains(distance) })
+            || (descents && self.descents.contains { $0.range.contains(distance) })
+    }
+
+    /// The whole track cut into parts of one colour, for the line on the map.
+    func gradeSpans(detail: Bool, descentDetail: Bool, climbs: Bool, descents: Bool) -> [GradeSpan] {
+        guard let track, !track.stretches.isEmpty else { return [] }
+        let bands = track.stretches.map {
+            gradeBand(at: ($0.startKm + $0.endKm) * 500, grade: $0.grade, detail: detail, descentDetail: descentDetail, climbs: climbs, descents: descents)
+        }
+        var spans: [GradeSpan] = []
+        var start = 0
+        for index in 1...bands.count where index == bands.count || bands[index] != bands[start] {
+            spans.append(GradeSpan(id: spans.count, range: (track.stretches[start].startKm * 1000)...(track.stretches[index - 1].endKm * 1000),
+                                   band: bands[start]))
+            start = index
+        }
+        return spans
+    }
+
+    enum SurfaceState: Equatable {
+        case idle
+        /// Map data has to be downloaded first: the regions' names and the size in bytes
+        /// (0 if unknown).
+        case needsData(String, Int64)
+        /// At work: what is being done, and progress from 0 to 1.
+        case loading(String, Double)
+        case failed(String)
+    }
+
+    static let showSurfaceKey = "showSurface"
+    /// The surface along the track, once fetched; empty before.
+    @Published private(set) var surfaceSpans: [SurfaceSpan] = []
+    @Published private(set) var surfaceState = SurfaceState.idle
+    private var surface: [SurfaceKind] = []
+    private var surfaceTask: Task<Void, Never>?
+
+    /// The file the track came from, or was last saved to.
+    @Published private(set) var fileURL: URL?
+    /// True while a change could not be written to the file.
+    @Published private(set) var autosaveFailed = false
+    private var autosave: DispatchWorkItem?
+    static let autosaveKey = "autosave"
+    /// The setting: write every change to the GPX file right away instead of asking.
+    @Published private(set) var autosaveOn = UserDefaults.standard.bool(forKey: ViewerModel.autosaveKey)
+    /// Set once the user has chosen where to save; saving again then goes there without asking.
+    private var saveURL: URL?
+
+    static let autoreloadKey = "autoreload"
+    /// Looks once a second whether another program has written the open file.
+    private var watcher: Timer?
+    /// The file's modification date as this app last read or wrote it.
+    private var knownStamp: Date?
+    /// A newer date seen on the last look: the file is read once it has stayed the same for
+    /// one more look, so that a program still writing is not caught half way.
+    private var pendingStamp: Date?
+
+    private var settings = RideSettings.current
+    private var climbSettings = ClimbSettings.current
+    private var settingsObserver: NSObjectProtocol?
+
+    init() {
+        // Scrolling moves a label or a row away from under the mouse without the mouse
+        // leaving it, so nothing says that it is no longer pointed at.
+        NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+            if let self, self.hoveredClimb != nil { self.hoveredClimb = nil }
+            return event
+        }
+        startDate = Self.storedStartDate
+        recentFiles = (UserDefaults.standard.stringArray(forKey: Self.recentKey) ?? [])
+            .map { URL(fileURLWithPath: $0) }
+            .filter { FileManager.default.fileExists(atPath: $0.path) }
+        settingsObserver = NotificationCenter.default.addObserver(
+            forName: UserDefaults.didChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            DispatchQueue.main.async { self?.settingsChanged() }
+        }
+        let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.checkFile() }
+        timer.tolerance = 0.3
+        RunLoop.main.add(timer, forMode: .common)
+        watcher = timer
+    }
+
+    private static func stamp(of url: URL) -> Date? {
+        (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
+    }
+
+    /// Remembers the file as it is now, so that our own reading and writing is not taken for
+    /// a change from outside.
+    private func noteStamp() {
+        knownStamp = fileURL.flatMap(Self.stamp(of:))
+        pendingStamp = nil
+    }
+
+    private func checkFile() {
+        guard UserDefaults.standard.bool(forKey: Self.autoreloadKey), track != nil, let url = fileURL,
+              let stamp = Self.stamp(of: url), stamp != knownStamp else {
+            pendingStamp = nil
+            return
+        }
+        guard stamp == pendingStamp else {
+            pendingStamp = stamp
+            return
+        }
+        // A save of our own is on its way and settles the matter.
+        if autosave != nil { return }
+        // A file that cannot be read is most likely not finished; the next change tries again.
+        guard let loaded = try? GPXLoader.load(url: url) else {
+            knownStamp = stamp
+            pendingStamp = nil
+            return
+        }
+        knownStamp = stamp
+        pendingStamp = nil
+        if hasUnsavedChanges {
+            let alert = NSAlert()
+            alert.messageText = L("The file was changed by another program")
+            alert.informativeText = L("You have unsaved changes to the waypoints. Reloading the file discards them.")
+            alert.addButton(withTitle: L("Reload"))
+            alert.addButton(withTitle: L("Keep My Changes"))
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+        }
+        reload(loaded, from: url)
+    }
+
+    /// Takes over the file as another program left it. When only the waypoints differ, the
+    /// view stays as it is: zoom, map section and the waypoint being edited.
+    private func reload(_ loaded: GPXTrack, from url: URL) {
+        guard let track else { return }
+        let sameRoute = track.points.count == loaded.points.count && zip(track.points, loaded.points).allSatisfy {
+            $0.coordinate.latitude == $1.coordinate.latitude && $0.coordinate.longitude == $1.coordinate.longitude
+                && $0.elevation == $1.elevation
+        }
+        guard sameRoute else {
+            show(loaded, waypoints: loaded.waypoints, from: url)
+            return
+        }
+        let edited = waypoints.first { $0.id == editingWaypoint }
+        waypoints = loaded.waypoints
+        editingWaypoint = edited.flatMap { old in
+            waypoints.first {
+                $0.name == old.name && abs($0.coordinate.latitude - old.coordinate.latitude) < 1e-6
+                    && abs($0.coordinate.longitude - old.coordinate.longitude) < 1e-6
+            }?.id
+        }
+        hoveredWaypoint = nil
+        hasUnsavedChanges = false
+        autosaveFailed = false
+        saveURL = saveURL == nil ? nil : url
+        updateDaylight()
+        waypointVersion += 1
+    }
+
+    private static var storedStartDate: Date? {
+        let d = UserDefaults.standard
+        let seconds = d.double(forKey: startKey)
+        return d.bool(forKey: useStartKey) && seconds > 0 ? Date(timeIntervalSince1970: seconds) : nil
+    }
+
+    func open(url: URL) {
+        guard confirmDiscard() else { return }
+        autosaveFailed = false
+        do {
+            let loaded = try GPXLoader.load(url: url)
+            show(loaded, waypoints: loaded.waypoints, from: url)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    /// Finds the time zone at the start of the track: from what was found before for a place
+    /// nearby, else by asking Apple's geocoder (needs the network).
+    private func findTimeZone(for loaded: GPXTrack) {
+        guard let start = loaded.points.first?.coordinate else { return }
+        // Half a degree is well within one time zone almost everywhere.
+        let key = "\((start.latitude * 2).rounded() / 2),\((start.longitude * 2).rounded() / 2)"
+        let known = UserDefaults.standard.dictionary(forKey: "trackTimeZones") as? [String: String] ?? [:]
+        if let zone = known[key].flatMap(TimeZone.init(identifier:)) {
+            if zone != timeZone { timeZone = zone }
+            return
+        }
+        if timeZone != .current { timeZone = .current }
+        geocoder.cancelGeocode()
+        geocoder.reverseGeocodeLocation(CLLocation(latitude: start.latitude, longitude: start.longitude)) { [weak self] places, _ in
+            guard let self, let zone = places?.first?.timeZone else { return }
+            var known = UserDefaults.standard.dictionary(forKey: "trackTimeZones") as? [String: String] ?? [:]
+            known[key] = zone.identifier
+            UserDefaults.standard.set(known, forKey: "trackTimeZones")
+            // Still the same track?
+            guard self.track?.points.first?.coordinate.latitude == start.latitude else { return }
+            if zone != self.timeZone {
+                self.timeZone = zone
+                // The labels on the map carry times of day.
+                self.waypointVersion += 1
+            }
+        }
+    }
+
+    private func show(_ loaded: GPXTrack, waypoints list: [Waypoint], from url: URL) {
+        findTimeZone(for: loaded)
+        track = loaded
+        waypoints = list
+        waypointVersion += 1
+        hasUnsavedChanges = false
+        editingWaypoint = nil
+        fileURL = url
+        saveURL = nil
+        hoverIndex = nil
+        estimate = TimeEstimate(track: loaded, settings: settings)
+        detectClimbs()
+        updateDaylight()
+        setZoom(nil)
+        loadCount += 1
+        surfaceTask?.cancel()
+        setSurface([])
+        surfaceState = .idle
+        updateSurface()
+        noteRecent(url)
+        noteStamp()
+    }
+
+    func showReplacePanel() {
+        guard track != nil else { return }
+        let panel = NSOpenPanel()
+        panel.title = L("Replace Track")
+        panel.message = L("Choose the GPX file with the new route. The waypoints of the open file are kept and put onto it.")
+        panel.prompt = L("Replace")
+        panel.allowedContentTypes = [UTType(filenameExtension: "gpx") ?? .xml]
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        if panel.runModal() == .OK, let url = panel.url {
+            replaceTrack(with: url)
+        }
+    }
+
+    /// Takes the route from another file and keeps the waypoints: for a route that was changed
+    /// in another program, which may have dropped them. The other file becomes the open one;
+    /// waypoints it has itself are added unless they are among ours already.
+    func replaceTrack(with url: URL) {
+        guard track != nil else { return }
+        if autosaveOn { saveNow() }
+        do {
+            let loaded = try GPXLoader.load(url: url)
+            var kept = waypoints
+            var astray = 0
+            for index in kept.indices {
+                // The file is another one: nothing of its text belongs to these waypoints.
+                kept[index].source = nil
+                let hit = GPXLoader.nearest(to: kept[index].coordinate, in: loaded.points)
+                kept[index].distance = GPXLoader.distance(of: kept[index].coordinate, along: loaded.points)
+                if let distance = kept[index].distance {
+                    kept[index].elevation = loaded.points[loaded.pointIndex(at: distance)].elevation
+                }
+                if (hit?.metres ?? .infinity) > 100 { astray += 1 }
+            }
+            let carried = kept.count
+            var nextID = kept.map(\.id).max() ?? 0
+            for var other in loaded.waypoints {
+                let here = CLLocation(latitude: other.coordinate.latitude, longitude: other.coordinate.longitude)
+                let known = kept.prefix(carried).contains {
+                    $0.name == other.name
+                        && CLLocation(latitude: $0.coordinate.latitude, longitude: $0.coordinate.longitude).distance(from: here) < 100
+                }
+                if known { continue }
+                nextID += 1
+                other.id = nextID
+                kept.append(other)
+            }
+            kept.sort { ($0.distance ?? .infinity) < ($1.distance ?? .infinity) }
+            show(loaded, waypoints: kept, from: url)
+            if carried > 0 { waypointsChanged() }      // they are not in the new file yet
+
+            if astray > 0 {
+                let alert = NSAlert()
+                alert.messageText = L("Track replaced")
+                alert.informativeText = String(format: L("%d of the %d waypoints are now more than 100 m from the route. Check their places."), astray, carried)
+                alert.runModal()
+            }
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func noteRecent(_ url: URL) {
+        // Test runs are started with -skipRecents YES, so they leave the list alone.
+        if UserDefaults.standard.bool(forKey: "skipRecents") { return }
+        recentFiles = Array(([url] + recentFiles.filter { $0.path != url.path }).prefix(10))
+        UserDefaults.standard.set(recentFiles.map(\.path), forKey: Self.recentKey)
+    }
+
+    // MARK: Surface
+
+    /// Works out the surface if the user wants it shown and it is not there yet. Map data
+    /// that is missing is only downloaded once the user has agreed (download).
+    func updateSurface(retry: Bool = false, download: Bool = false) {
+        guard UserDefaults.standard.bool(forKey: Self.showSurfaceKey), let track, !track.stretches.isEmpty,
+              surface.isEmpty else { return }
+        switch surfaceState {
+        case .loading: return
+        case .failed where !retry: return
+        case .needsData where !download: return
+        default: break
+        }
+        if let kinds = SurfaceLoader.cached(for: track) {
+            setSurface(kinds)
+            surfaceState = .idle
+            return
+        }
+        let samples = SurfaceLoader.samples(for: track)
+        let count = track.stretches.count, load = loadCount
+        guard !samples.isEmpty else { return }
+        startSurfacePhase(L("Looking up the region …"), at: 0)
+        surfaceTask = Task { [weak self] in
+            do {
+                // One place per kilometre or so is enough to tell the regions.
+                let places = stride(from: 0, to: samples.count, by: 30).map {
+                    (latitude: samples[$0].latitude, longitude: samples[$0].longitude)
+                }
+                let extracts = try await OSMExtracts.covering(places)
+                guard !extracts.isEmpty else {
+                    throw SurfaceError(errorDescription: L("No map data is available for this region."))
+                }
+                let missing = extracts.filter { !$0.isDownloaded }
+                guard let self, self.loadCount == load else { return }
+                if !missing.isEmpty, !download {
+                    var total: Int64 = 0
+                    for extract in missing { total += await OSMExtracts.downloadSize(of: extract) ?? 0 }
+                    guard self.loadCount == load else { return }
+                    self.surfaceState = .needsData(missing.map(\.name).joined(separator: ", "), total)
+                    return
+                }
+                for (number, extract) in missing.enumerated() {
+                    let label = String(format: L("Downloading %@ …"), extract.name)
+                    self.startSurfacePhase(label, at: Double(number) / Double(missing.count))
+                    try await OSMExtracts.download(extract) { written, total in
+                        let megabytes = { (bytes: Int64) in Format.whole(Double(bytes) / 1_000_000) }
+                        let text = total > 0 ? label + " " + megabytes(written) + " / " + megabytes(total) + " MB"
+                            : label + " " + megabytes(written) + " MB"
+                        let value = total > 0 ? Double(written) / Double(total) : 0
+                        Task { @MainActor in self.setSurfaceProgress(label, text, (Double(number) + value) / Double(missing.count), load) }
+                    }
+                    guard self.loadCount == load else { return }
+                }
+                let label = L("Reading the map data …")
+                self.startSurfacePhase(label, at: 0)
+                let kinds = try await SurfaceLoader.load(samples: samples, stretchCount: count, files: extracts.map(\.file)) { value in
+                    Task { @MainActor in self.setSurfaceProgress(label, label, value, load) }
+                }
+                guard self.loadCount == load, let track = self.track else { return }
+                SurfaceLoader.store(kinds, for: track)
+                self.setSurface(kinds)
+                self.surfaceState = .idle
+            } catch {
+                guard let self, self.loadCount == load, !(error is CancellationError) else { return }
+                self.surfaceState = .failed(error.localizedDescription)
+            }
+        }
+    }
+
+    /// The step of loading the surface that is under way; reports of an earlier one are late.
+    private var surfacePhase = ""
+
+    /// How far loading the surface is. An object of its own: only the progress bar watches
+    /// it. As part of the model, every step would redraw map and profile, many times a second.
+    let surfaceProgress = SurfaceProgress()
+
+    private func setSurfaceProgress(_ phase: String, _ text: String, _ value: Double, _ load: Int) {
+        // Reports can overtake each other: the bar never goes back.
+        guard loadCount == load, surfacePhase == phase, case .loading = surfaceState, value >= surfaceProgress.value else { return }
+        surfaceProgress.text = text
+        surfaceProgress.value = value
+    }
+
+    /// A step of loading the surface begins.
+    private func startSurfacePhase(_ label: String, at value: Double) {
+        surfacePhase = label
+        surfaceProgress.text = label
+        surfaceProgress.value = value
+        surfaceState = .loading(label, value)
+    }
+
+    private func setSurface(_ kinds: [SurfaceKind]) {
+        surface = kinds
+        guard let track, !kinds.isEmpty else {
+            surfaceSpans = []
+            return
+        }
+        let step = track.totalDistance / Double(kinds.count)
+        var spans: [SurfaceSpan] = []
+        var start = 0
+        for index in 1...kinds.count where index == kinds.count || kinds[index] != kinds[start] {
+            spans.append(SurfaceSpan(id: spans.count, range: (Double(start) * step)...(Double(index) * step), kind: kinds[start]))
+            start = index
+        }
+        surfaceSpans = spans
+    }
+
+    func surfaceKind(at distance: Double) -> SurfaceKind? {
+        guard let track, !surface.isEmpty, track.totalDistance > 0 else { return nil }
+        let index = Int(distance / track.totalDistance * Double(surface.count))
+        return surface[max(0, min(surface.count - 1, index))]
+    }
+
+    /// How much of a part of the track has which surface, largest share first.
+    func surfaceShares(in range: ClosedRange<Double>) -> [(kind: SurfaceKind, share: Double)] {
+        var metres: [SurfaceKind: Double] = [:]
+        for span in surfaceSpans {
+            let lower = max(range.lowerBound, span.range.lowerBound), upper = min(range.upperBound, span.range.upperBound)
+            if upper > lower { metres[span.kind, default: 0] += upper - lower }
+        }
+        let total = metres.values.reduce(0, +)
+        guard total > 0 else { return [] }
+        return metres.map { ($0.key, $0.value / total) }.sorted { $0.1 > $1.1 }
+    }
+
+    // MARK: Waypoints
+
+    /// The track point the pointer was last over in the profile; unlike hoverIndex it stays
+    /// when the pointer leaves, so that the menu of a right click knows the place.
+    var profileMenuIndex: Int?
+
+    /// Adds a waypoint on the track where the profile was right-clicked.
+    func addWaypointFromProfile(kind: WaypointKind) {
+        guard let track, let index = profileMenuIndex, track.points.indices.contains(index) else { return }
+        let point = track.points[index]
+        // The place along the track is known: on a route of several laps the nearest point
+        // of the line could be on another lap.
+        addWaypoint(at: point.coordinate, kind: kind, distance: point.distance)
+    }
+
+    /// Adds a waypoint at a place and opens it in the editor.
+    func addWaypoint(at coordinate: CLLocationCoordinate2D, kind: WaypointKind, distance known: Double? = nil) {
+        guard let track else { return }
+        let id = (waypoints.map(\.id).max() ?? 0) + 1
+        var waypoint = Waypoint(id: id, name: kind.title, kind: kind, symbol: nil, coordinate: coordinate,
+                                distance: known ?? GPXLoader.distance(of: coordinate, along: track.points))
+        if let distance = waypoint.distance {
+            waypoint.elevation = track.points[track.pointIndex(at: distance)].elevation
+        }
+        waypoints.append(waypoint)
+        waypoints.sort { ($0.distance ?? .infinity) < ($1.distance ?? .infinity) }
+        waypointsChanged()
+        editingWaypoint = id
+        // Show the result: the waypoints on the map and their list with the editor.
+        let defaults = UserDefaults.standard
+        defaults.set(true, forKey: "showWaypoints")
+        defaults.set(true, forKey: "showClimbList")
+        defaults.set(SidePanel.Tab.waypoints.rawValue, forKey: "sidePanelTab")
+    }
+
+    /// Puts a waypoint somewhere else and finds its new place along the track.
+    func moveWaypoint(_ id: Int, to coordinate: CLLocationCoordinate2D) {
+        guard let track, let index = waypoints.firstIndex(where: { $0.id == id }), !waypoints[index].locked else { return }
+        waypoints[index].coordinate = coordinate
+        waypoints[index].distance = GPXLoader.distance(of: coordinate, along: track.points)
+        waypoints[index].elevation = waypoints[index].distance.flatMap { track.points[track.pointIndex(at: $0)].elevation }
+        waypoints[index].source = nil
+        waypoints.sort { ($0.distance ?? .infinity) < ($1.distance ?? .infinity) }
+        waypointsChanged()
+    }
+
+    func deleteWaypoint(_ id: Int) {
+        waypoints.removeAll { $0.id == id }
+        if editingWaypoint == id { editingWaypoint = nil }
+        waypointsChanged()
+    }
+
+    /// For the editor: one property of a waypoint, read and written through the model.
+    func binding<T: Equatable>(_ id: Int, _ keyPath: WritableKeyPath<Waypoint, T>, default fallback: T) -> Binding<T> {
+        Binding(
+            get: { self.waypoints.first { $0.id == id }?[keyPath: keyPath] ?? fallback },
+            set: { value in
+                // A field that only takes the focus writes its value back unchanged; that is no
+                // change, and must not redraw the map's markers or write the file.
+                guard let index = self.waypoints.firstIndex(where: { $0.id == id }),
+                      self.waypoints[index][keyPath: keyPath] != value else { return }
+                self.waypoints[index][keyPath: keyPath] = value
+                self.waypoints[index].source = nil
+                self.waypointsChanged()
+            })
+    }
+
+    private func waypointsChanged() {
+        updateDaylight()      // stops shift the times of day
+        waypointVersion += 1
+        hasUnsavedChanges = true
+        // Every change goes to the file right away; the short wait gathers keystrokes and drags.
+        autosave?.cancel()
+        guard autosaveOn else { return }
+        let work = DispatchWorkItem { [weak self] in self?.saveNow() }
+        autosave = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: work)
+    }
+
+    /// Writes pending changes to the file without asking.
+    func saveNow() {
+        autosave?.cancel()
+        autosave = nil
+        guard hasUnsavedChanges, track != nil, let source = fileURL else { return }
+        let target = saveURL ?? source
+        do {
+            try GPXWriter.write(waypoints, source: source, to: target)
+            for index in waypoints.indices { waypoints[index].source = index }
+            fileURL = target
+            saveURL = target
+            hasUnsavedChanges = false
+            autosaveFailed = false
+            noteStamp()
+        } catch {
+            // Tell once, not on every further change.
+            if !autosaveFailed {
+                errorMessage = String(format: L("Saving failed: %@"), error.localizedDescription)
+            }
+            autosaveFailed = true
+        }
+    }
+
+    /// A cut-off to start from when the user switches one on: a little after the estimated arrival.
+    func proposedCutoff(for waypoint: Waypoint) -> Date {
+        let arrival = waypoint.distance.flatMap(clockTime(at:)) ?? startDate ?? Date().addingTimeInterval(86_400)
+        let halfHour = 1800.0
+        return Date(timeIntervalSince1970: ((arrival.timeIntervalSince1970 + 3600) / halfHour).rounded(.up) * halfHour)
+    }
+
+    /// Writes the track with the current waypoints to a GPX file. Asks where the first time,
+    /// so the original is only overwritten if the user chooses it.
+    func save(choosingFile: Bool = false) {
+        guard track != nil, let source = fileURL else { return }
+        autosave?.cancel()
+        var target = saveURL
+        if target == nil || choosingFile {
+            let panel = NSSavePanel()
+            panel.title = L("Save GPX File")
+            panel.allowedContentTypes = [UTType(filenameExtension: "gpx") ?? .xml]
+            panel.directoryURL = source.deletingLastPathComponent()
+            panel.nameFieldStringValue = source.lastPathComponent
+            guard panel.runModal() == .OK, let url = panel.url else { return }
+            target = url
+        }
+        guard let target else { return }
+        do {
+            try GPXWriter.write(waypoints, source: source, to: target)
+            // The file now holds the waypoints in this order.
+            for index in waypoints.indices { waypoints[index].source = index }
+            fileURL = target
+            saveURL = target
+            hasUnsavedChanges = false
+            autosaveFailed = false
+            noteStamp()
+            noteRecent(target)
+        } catch {
+            errorMessage = String(format: L("Saving failed: %@"), error.localizedDescription)
+        }
+    }
+
+    /// Asks what to do with unsaved waypoints. False if the user wants to stay.
+    func confirmDiscard() -> Bool {
+        if autosaveOn { saveNow() }
+        guard hasUnsavedChanges else { return true }
+        let alert = NSAlert()
+        alert.messageText = L("Save changed waypoints?")
+        alert.informativeText = L("The changes to the waypoints will be lost otherwise.")
+        alert.addButton(withTitle: L("Save…"))
+        alert.addButton(withTitle: L("Cancel"))
+        alert.addButton(withTitle: L("Don't Save"))
+        switch alert.runModal() {
+        case .alertFirstButtonReturn:
+            save()
+            return !hasUnsavedChanges
+        case .alertThirdButtonReturn:
+            return true
+        default:
+            return false
+        }
+    }
+
+    func showOpenPanel() {
+        let panel = NSOpenPanel()
+        panel.title = L("Open GPX File")
+        panel.allowedContentTypes = [UTType(filenameExtension: "gpx") ?? .xml]
+        panel.allowsMultipleSelection = false
+        panel.canChooseDirectories = false
+        if panel.runModal() == .OK, let url = panel.url {
+            open(url: url)
+        }
+    }
+
+    /// Shows a part of the track, or all of it for nil.
+    /// Changes when the map is to show the whole track again, however the user has moved it.
+    @Published private(set) var fitCount = 0
+
+    /// Back to the whole track, in the profile and on the map.
+    func showWholeTrack() {
+        setZoom(nil)
+        fitCount += 1
+    }
+
+    func setZoom(_ range: ClosedRange<Double>?, section: String? = nil) {
+        guard let track else { return }
+        var clamped: ClosedRange<Double>?
+        if let range {
+            let lower = max(0, range.lowerBound), upper = min(track.totalDistance, range.upperBound)
+            if upper - lower >= 50, upper - lower < track.totalDistance { clamped = lower...upper }
+        }
+        zoom = clamped
+        selectedSection = clamped == nil ? nil : section
+        dragSelection = nil
+        visibleGrades = track.grades(in: clamped ?? track.fullRange)
+        sectionStats = clamped.map(track.stats)
+    }
+
+    /// Zooms to a climb or descent with some road before and after it.
+    func zoom(to climb: Climb) {
+        let margin = max(300, climb.length * 0.15)
+        setZoom((climb.startDistance - margin)...(climb.endDistance + margin), section: climb.key)
+    }
+
+    /// Marks a climb or descent as the selected one, without zooming.
+    func mark(climb: Climb) {
+        if selectedSection != climb.key { selectedSection = climb.key }
+    }
+
+    /// A click on a climb's or descent's label on the map or above the profile: marks it
+    /// and shows it in the list of an open side panel; a closed one stays closed. A double
+    /// click zooms to it (zoom(to:)).
+    func clicked(climb: Climb) {
+        mark(climb: climb)
+        let defaults = UserDefaults.standard
+        guard defaults.object(forKey: "showClimbList") as? Bool ?? true else { return }
+        // Settings are only written when they change: every write makes settingsChanged run.
+        let tab = SidePanel.Tab.climbs.rawValue
+        if (defaults.string(forKey: "sidePanelTab") ?? tab) != tab { defaults.set(tab, forKey: "sidePanelTab") }
+        let all = SidePanel.Filter.all.rawValue
+        let shown = defaults.string(forKey: "sectionFilter") ?? all
+        if shown != all, shown != (climb.isDescent ? SidePanel.Filter.descents : SidePanel.Filter.climbs).rawValue {
+            defaults.set(all, forKey: "sectionFilter")
+        }
+        revealInList(climb.key)
+    }
+
+    /// Zooms to a few kilometres around a waypoint on the track.
+    func show(waypoint: Waypoint) {
+        guard let distance = waypoint.distance else { return }
+        setZoom((distance - 2500)...(distance + 2500))
+    }
+
+    /// Turns the range dragged out in the profile into the zoom, unless it is tiny.
+    func commitDragSelection() {
+        guard let track, let selection = dragSelection else { return }
+        let visible = zoom ?? track.fullRange
+        let smallest = max(100, (visible.upperBound - visible.lowerBound) * 0.01)
+        if selection.upperBound - selection.lowerBound >= smallest {
+            setZoom(selection)
+        } else {
+            dragSelection = nil
+        }
+    }
+
+    /// Seconds spent at the planned stops of the waypoints in a part of the track. A stop
+    /// counts from its waypoint on, not at it: arriving there, it is still to come.
+    func stopTime(from lower: Double = -.infinity, before upper: Double) -> Double {
+        waypoints.reduce(0) { sum, waypoint in
+            guard let distance = waypoint.distance, let stop = waypoint.stop, distance >= lower, distance < upper else { return sum }
+            return sum + stop
+        }
+    }
+
+    /// Seconds from the start to reaching a distance: riding, breaks and planned stops.
+    func elapsed(at distance: Double) -> Double? {
+        estimate.map { $0.elapsedTime(at: distance) + stopTime(before: distance) }
+    }
+
+    /// Time of day on reaching a distance along the track; nil without a start time.
+    func clockTime(at distance: Double) -> Date? {
+        guard let startDate, let elapsed = elapsed(at: distance) else { return nil }
+        return startDate.addingTimeInterval(elapsed)
+    }
+
+    /// How much time the estimate leaves before a waypoint's cut-off (negative: too late), and
+    /// how that is to be read. Tight is a reserve under a tenth of the time on the road until
+    /// there, so being a tenth slower than planned would miss it; never less than 15 minutes.
+    func cutoffReserve(for waypoint: Waypoint) -> (seconds: Double, state: CutoffState)? {
+        guard let cutoff = waypoint.cutoff, let distance = waypoint.distance,
+              let elapsed = elapsed(at: distance), let arrival = clockTime(at: distance) else { return nil }
+        let reserve = cutoff.timeIntervalSince(arrival)
+        if reserve < 0 { return (reserve, .late) }
+        return (reserve, reserve < max(900, elapsed * 0.1) ? .tight : .ok)
+    }
+
+    /// Seconds of riding at night within a part of the track.
+    func nightRidingTime(in range: ClosedRange<Double>) -> Double {
+        guard let estimate else { return 0 }
+        return darkSpans.filter(\.isNight).reduce(0) { sum, span in
+            let lower = max(range.lowerBound, span.range.lowerBound), upper = min(range.upperBound, span.range.upperBound)
+            return upper > lower ? sum + estimate.ridingTime(in: lower...upper) : sum
+        }
+    }
+
+    private func detectClimbs() {
+        guard let track else {
+            climbs = []
+            descents = []
+            return
+        }
+        climbs = markRepeats(GPXLoader.detectClimbs(track.stretches, minGain: climbSettings.minGain, minGrade: climbSettings.minGrade), on: track)
+        descents = markRepeats(GPXLoader.detectClimbs(track.stretches, minGain: climbSettings.minGain,
+                                                      minGrade: climbSettings.minGrade, descents: true), on: track)
+    }
+
+    /// Finds climbs that are the same road ridden again, as on a track of several laps: most
+    /// of the shorter one lies within 80 m of the other, and they are of similar length.
+    private func markRepeats(_ list: [Climb], on track: GPXTrack) -> [Climb] {
+        var result = list
+        let paths = list.map { climb in
+            track.coordinates(in: climb.range).map { CLLocation(latitude: $0.latitude, longitude: $0.longitude) }
+        }
+        func same(_ a: Int, _ b: Int) -> Bool {
+            let (short, long) = result[a].length <= result[b].length ? (a, b) : (b, a)
+            guard result[short].length >= 0.6 * result[long].length, !paths[long].isEmpty else { return false }
+            for fraction in [0.1, 0.3, 0.5, 0.7, 0.9] {
+                let place = track.coordinate(at: result[short].startDistance + fraction * result[short].length)
+                let here = CLLocation(latitude: place.latitude, longitude: place.longitude)
+                if !paths[long].contains(where: { $0.distance(from: here) < 80 }) { return false }
+            }
+            return true
+        }
+        for first in result.indices where result[first].sameAs == nil {
+            var ids = [result[first].id]
+            for later in result.indices where later > first && result[later].sameAs == nil && same(first, later) {
+                result[later].sameAs = result[first].id
+                ids.append(result[later].id)
+            }
+            if ids.count > 1 {
+                result[first].groupLabel = (result[first].isDescent ? "↓" : "") + ids.map(String.init).joined(separator: "·")
+            }
+        }
+        return result
+    }
+
+    /// Works out where along the track it is dark when the rider gets there.
+    private func updateDaylight() {
+        guard let track, let estimate, let startDate, !track.stretches.isEmpty else {
+            darkSpans = []
+            return
+        }
+        let step = track.totalDistance / Double(track.stretches.count)
+        var spans: [DarkSpan] = []
+        for index in track.stretches.indices {
+            let middle = (Double(index) + 0.5) * step
+            let place = track.coordinate(at: middle)
+            let time = startDate.addingTimeInterval(estimate.elapsedTime(at: middle) + stopTime(before: middle))
+            let height = Sun.elevation(at: time, latitude: place.latitude, longitude: place.longitude)
+            guard height < -0.833 else { continue }                  // sun's upper edge below the horizon
+            let isNight = height < -6                                // end of civil twilight
+            let from = Double(index) * step, to = Double(index + 1) * step
+            if let last = spans.last, last.isNight == isNight, abs(last.range.upperBound - from) < 1 {
+                spans[spans.count - 1] = DarkSpan(range: last.range.lowerBound...to, isNight: isNight)
+            } else {
+                spans.append(DarkSpan(range: from...to, isNight: isNight))
+            }
+        }
+        darkSpans = spans
+    }
+
+    /// The limit the waypoints were last placed with.
+    private var offTrack = GPXLoader.offTrack
+
+    private func settingsChanged() {
+        let auto = UserDefaults.standard.bool(forKey: Self.autosaveKey)
+        if auto != autosaveOn {
+            autosaveOn = auto
+            if auto { saveNow() }
+        }
+        var timesChanged = false
+        let current = RideSettings.current
+        if current != settings {
+            settings = current
+            estimate = track.flatMap { TimeEstimate(track: $0, settings: current) }
+            timesChanged = true
+        }
+        let start = Self.storedStartDate
+        if start != startDate {
+            startDate = start
+            timesChanged = true
+        }
+        if timesChanged { updateDaylight() }
+        updateSurface()
+
+        // What counts as off the track has changed: every waypoint finds its place anew. Nothing
+        // of that is in the file, so this is no change to save.
+        if offTrack != GPXLoader.offTrack {
+            offTrack = GPXLoader.offTrack
+            if let track, !waypoints.isEmpty {
+                for index in waypoints.indices {
+                    waypoints[index].distance = GPXLoader.distance(of: waypoints[index].coordinate, along: track.points)
+                }
+                waypoints.sort { ($0.distance ?? .infinity) < ($1.distance ?? .infinity) }
+                updateDaylight()      // stops shift the times of day
+                waypointVersion += 1
+            }
+        }
+
+        let currentClimbs = ClimbSettings.current
+        if currentClimbs != climbSettings {
+            climbSettings = currentClimbs
+            detectClimbs()
+            selectedSection = nil      // the numbering has changed
+        }
+    }
+}

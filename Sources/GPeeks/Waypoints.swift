@@ -1,0 +1,300 @@
+import AppKit
+import CoreLocation
+import SwiftUI
+
+/// The device a file is written for. Each has its own names for the kinds of waypoint, and
+/// some drop a waypoint whose name they do not know.
+enum WaypointTarget: String, CaseIterable, Identifiable {
+    /// The nine POI types of the Hammerhead Karoo: Food, Water, Parking, Camping, Lodging,
+    /// Geocache, Summit, Generic, Danger. Its import drops a waypoint whose <sym> and <type>
+    /// are not both exactly one of these (tried in December 2026).
+    case karoo
+    /// A plain English name for every kind, for programs that show the text.
+    case plain
+
+    static let key = "waypointTarget"
+    static var current: WaypointTarget {
+        UserDefaults.standard.string(forKey: key).flatMap(WaypointTarget.init(rawValue:)) ?? .karoo
+    }
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .karoo: return "Hammerhead Karoo"
+        case .plain: return L("Plain names")
+        }
+    }
+}
+
+/// What a waypoint is, for its icon and colour here. The file keeps the kind itself in an
+/// extension (see GPXWriter); <sym> and <type> carry what the chosen device makes of it.
+enum WaypointKind: String, CaseIterable, Identifiable {
+    case food, water, shop, toilet, lodging, camping, checkpoint, summit, danger, parking, other
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .food: return L("Food")
+        case .water: return L("Water")
+        case .shop: return L("Shop")
+        case .toilet: return L("Toilet")
+        case .lodging: return L("Lodging")
+        case .camping: return L("Camping")
+        case .checkpoint: return L("Checkpoint")
+        case .summit: return L("Summit")
+        case .danger: return L("Danger")
+        case .parking: return L("Parking")
+        case .other: return L("Other")
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .food: return "fork.knife"
+        case .water: return "drop.fill"
+        case .shop: return "cart.fill"
+        case .toilet: return "toilet.fill"
+        case .lodging: return "bed.double.fill"
+        case .camping: return "tent.fill"
+        case .checkpoint: return "flag.checkered"
+        case .summit: return "mountain.2.fill"
+        case .danger: return "exclamationmark.triangle.fill"
+        case .parking: return "parkingsign"
+        case .other: return "mappin"
+        }
+    }
+
+    var nsColor: NSColor {
+        switch self {
+        case .food: return .systemOrange
+        case .water: return .systemBlue
+        case .shop: return .systemGreen
+        case .toilet: return .systemBrown
+        case .lodging: return .systemPurple
+        case .camping: return .systemTeal
+        case .checkpoint: return .systemRed
+        case .summit: return .systemIndigo
+        case .danger: return NSColor(red: 0.85, green: 0.55, blue: 0, alpha: 1)
+        case .parking: return NSColor(red: 0.15, green: 0.4, blue: 0.75, alpha: 1)
+        case .other: return .systemGray
+        }
+    }
+
+    var color: Color { Color(nsColor: nsColor) }
+
+    /// The name written as <sym> and <type> for a device. Kinds a device does not have go to
+    /// the nearest of its types.
+    func gpxName(for target: WaypointTarget) -> String {
+        switch target {
+        case .karoo:
+            switch self {
+            case .food, .shop: return "Food"
+            case .water: return "Water"
+            case .lodging: return "Lodging"
+            case .camping: return "Camping"
+            case .summit: return "Summit"
+            case .danger: return "Danger"
+            case .parking: return "Parking"
+            case .toilet, .checkpoint, .other: return "Generic"
+            }
+        case .plain:
+            switch self {
+            case .food: return "Food"
+            case .water: return "Water"
+            case .shop: return "Convenience Store"
+            case .toilet: return "Restroom"
+            case .lodging: return "Lodging"
+            case .camping: return "Campground"
+            case .checkpoint: return "Control"
+            case .summit: return "Summit"
+            case .danger: return "Danger"
+            case .parking: return "Parking"
+            case .other: return "Generic"
+            }
+        }
+    }
+
+    /// Guesses the kind from a file's <sym> and <type> texts.
+    init(hints: [String]) {
+        let text = hints.joined(separator: " ").lowercased()
+        func has(_ words: String...) -> Bool { words.contains { text.contains($0) } }
+        if has("restroom", "toilet", "wc") { self = .toilet }
+        else if has("water", "wasser", "drinking") { self = .water }
+        else if has("control", "checkpoint", "kontroll") { self = .checkpoint }
+        else if has("danger", "alert", "warning", "hazard", "gefahr") { self = .danger }
+        else if has("camp", "zelt") { self = .camping }
+        else if has("lodging", "hotel", "shelter", "unterkunft") { self = .lodging }
+        else if has("parking", "parkplatz") { self = .parking }
+        else if has("summit", "peak", "gipfel") { self = .summit }
+        else if has("store", "shop", "supermarket", "laden") { self = .shop }
+        else if has("food", "restaurant", "aid station", "verpflegung", "feed", "cafe", "coffee") { self = .food }
+        else { self = .other }
+    }
+}
+
+/// Writes the waypoints into a GPX file. The rest of the file (track, metadata, extensions) is
+/// copied from the source as it is; only its <wpt> elements are replaced.
+enum GPXWriter {
+    private static let cutoffPrefix = "Cut-off "
+
+    private static var cutoffFormatter: ISO8601DateFormatter {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime]
+        f.timeZone = Format.timeZone
+        return f
+    }
+
+    /// The namespace of GPeeks' own element in a waypoint's <extensions>:
+    /// <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="toilet" cutoff="…" stop="240" locked="true" sym="…"/>.
+    /// It says what the waypoint is to GPeeks, whatever <sym> and <type> had to become for a
+    /// device. stop is in minutes; locked keeps the waypoint from being dragged; sym is the
+    /// symbol a file from elsewhere came with.
+    static let namespace = "urn:gpeeks:gpx:1"
+
+    static func date(from text: String) -> Date? { cutoffFormatter.date(from: text) }
+
+    /// What is added to a waypoint's name in the file: the Karoo shows the name of an imported
+    /// waypoint and nothing else of it, so the cut-off and the stop go there. GPeeks' own
+    /// element says what was added (label), and reading the file takes it off again.
+    static func label(for waypoint: Waypoint) -> String? {
+        guard WaypointTarget.current == .karoo else { return nil }
+        var parts: [String] = []
+        if let cutoff = waypoint.cutoff { parts.append(String(format: L("by %@"), Format.clock(cutoff))) }
+        if let stop = waypoint.stop, stop > 0 { parts.append(String(format: L("Stop %@"), Format.stop(stop))) }
+        return parts.isEmpty ? nil : " · " + parts.joined(separator: " · ")
+    }
+
+    static func ownElement(for waypoint: Waypoint) -> String {
+        func attribute(_ text: String) -> String { escape(text).replacingOccurrences(of: "\"", with: "&quot;") }
+        var text = "<gpeeks:waypoint xmlns:gpeeks=\"\(namespace)\" kind=\"\(waypoint.kind.rawValue)\""
+        if let cutoff = waypoint.cutoff { text += " cutoff=\"\(cutoffFormatter.string(from: cutoff))\"" }
+        if let stop = waypoint.stop, stop > 0 { text += " stop=\"\(Int((stop / 60).rounded()))\"" }
+        if waypoint.locked { text += " locked=\"true\"" }
+        if let symbol = waypoint.symbol, !symbol.isEmpty { text += " sym=\"\(attribute(symbol))\"" }
+        if let label = label(for: waypoint) { text += " label=\"\(attribute(label))\"" }
+        return text + "/>"
+    }
+
+    /// A waypoint that was not changed here keeps the text the file had for it, except for
+    /// what depends on the device: <sym>, <type> and GPeeks' own element are written anew.
+    static func patched(_ original: String, for waypoint: Waypoint) -> String {
+        guard original.contains("</wpt") else { return element(for: waypoint) }
+        var text = original
+        func strip(_ pattern: String) {
+            text = text.replacingOccurrences(of: pattern, with: "", options: .regularExpression)
+        }
+        strip("[ \\t]*<sym\\b[^>]*>[^<]*</sym\\s*>[ \\t]*\\r?\\n?")
+        strip("[ \\t]*<type\\b[^>]*>[^<]*</type\\s*>[ \\t]*\\r?\\n?")
+        strip("[ \\t]*<[A-Za-z0-9_]+:waypoint\\b[^>]*" + NSRegularExpression.escapedPattern(for: namespace) + "[^>]*/>[ \\t]*\\r?\\n?")
+        strip("[ \\t]*<extensions>\\s*</extensions>[ \\t]*\\r?\\n?")
+
+        // The name with what the device is to show with it. An escaped replacement: $ and \ in
+        // a name must not be read as references by the regular expression.
+        let title = NSRegularExpression.escapedTemplate(for: escape(waypoint.name + (label(for: waypoint) ?? "")))
+        text = text.replacingOccurrences(of: "<name>[^<]*</name>", with: "<name>\(title)</name>", options: .regularExpression)
+        let name = escape(waypoint.kind.gpxName(for: .current))
+        // GPX wants <sym> and <type> before these.
+        if let next = text.range(of: "[ \\t]*<(fix|sat|hdop|vdop|pdop|ageofdgpsdata|dgpsid|extensions)\\b|[ \\t]*</wpt", options: .regularExpression) {
+            text.insert(contentsOf: "    <sym>\(name)</sym>\n    <type>\(name)</type>\n", at: next.lowerBound)
+        }
+        if let open = text.range(of: "<extensions>[ \\t]*\\r?\\n?", options: .regularExpression) {
+            text.insert(contentsOf: "      \(ownElement(for: waypoint))\n", at: open.upperBound)
+        } else if let close = text.range(of: "[ \\t]*</wpt", options: .regularExpression) {
+            text.insert(contentsOf: "    <extensions>\n      \(ownElement(for: waypoint))\n    </extensions>\n", at: close.lowerBound)
+        }
+        return text
+    }
+
+    private static let stopPrefix = "Stop "
+    private static let kindPrefix = "Kind "
+
+    /// The kind in a waypoint's <cmt>, written where <sym> and <type> cannot tell it.
+    static func kind(fromComment comment: String) -> WaypointKind? {
+        guard let text = parts(of: comment).first(where: { $0.hasPrefix(kindPrefix) }) else { return nil }
+        return WaypointKind(rawValue: String(text.dropFirst(kindPrefix.count)))
+    }
+
+    /// The parts of a waypoint's <cmt> as written by element(for:), e.g.
+    /// "Cut-off 2027-01-15T08:00:00Z; Stop 240 min".
+    private static func parts(of comment: String) -> [String] {
+        comment.split(separator: ";").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+    }
+
+    /// The cut-off time in a waypoint's <cmt>, if it was written by element(for:).
+    static func cutoff(fromComment comment: String) -> Date? {
+        guard let text = parts(of: comment).first(where: { $0.hasPrefix(cutoffPrefix) }) else { return nil }
+        return cutoffFormatter.date(from: String(text.dropFirst(cutoffPrefix.count)))
+    }
+
+    /// The planned stop in a waypoint's <cmt>, in seconds.
+    static func stop(fromComment comment: String) -> Double? {
+        guard let text = parts(of: comment).first(where: { $0.hasPrefix(stopPrefix) && $0.hasSuffix(" min") }),
+              let minutes = Double(text.dropFirst(stopPrefix.count).dropLast(4)), minutes > 0 else { return nil }
+        return minutes * 60
+    }
+
+    static func write(_ waypoints: [Waypoint], source: URL, to target: URL) throws {
+        let data = try Data(contentsOf: source)
+        guard var text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) else {
+            throw GPXError.unreadable(L("unknown text encoding"))
+        }
+        // The file's own <wpt> elements, in file order, with the whitespace around them.
+        let pattern = try NSRegularExpression(
+            pattern: "[ \\t]*(<wpt\\b[^>]*?/>|<wpt\\b[^>]*>.*?</wpt\\s*>)[ \\t]*\\r?\\n?",
+            options: [.dotMatchesLineSeparators])
+        let whole = NSRange(text.startIndex..., in: text)
+        let matches = pattern.matches(in: text, range: whole)
+        let originals = matches.compactMap { Range($0.range(at: 1), in: text).map { String(text[$0]) } }
+        for match in matches.reversed() {
+            if let range = Range(match.range, in: text) { text.removeSubrange(range) }
+        }
+
+        let elements = waypoints.map { waypoint -> String in
+            // An untouched waypoint keeps everything the file said about it.
+            if let index = waypoint.source, originals.indices.contains(index) { return patched(originals[index], for: waypoint) }
+            return element(for: waypoint)
+        }
+        let block = elements.map { "  " + $0 + "\n" }.joined()
+
+        // GPX wants waypoints before routes and tracks.
+        let anchor = try NSRegularExpression(pattern: "[ \\t]*<(trk|rte)\\b")
+        let at: String.Index
+        if let first = anchor.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+           let range = Range(first.range, in: text) {
+            at = range.lowerBound
+        } else if let end = text.range(of: "</gpx", options: .backwards) {
+            at = end.lowerBound
+        } else {
+            throw GPXError.unreadable(L("not a GPX document"))
+        }
+        text.insert(contentsOf: block, at: at)
+        try Data(text.utf8).write(to: target, options: .atomic)
+    }
+
+    static func element(for waypoint: Waypoint) -> String {
+        var lines = [String(format: "<wpt lat=\"%.6f\" lon=\"%.6f\">", waypoint.coordinate.latitude, waypoint.coordinate.longitude)]
+        if let elevation = waypoint.elevation { lines.append(String(format: "    <ele>%.1f</ele>", elevation)) }
+        lines.append("    <name>\(escape(waypoint.name + (label(for: waypoint) ?? "")))</name>")
+        var comment: [String] = []
+        if let cutoff = waypoint.cutoff { comment.append(cutoffPrefix + cutoffFormatter.string(from: cutoff)) }
+        if let stop = waypoint.stop, stop > 0 { comment.append("\(stopPrefix)\(Int((stop / 60).rounded())) min") }
+        if !comment.isEmpty { lines.append("    <cmt>\(comment.joined(separator: "; "))</cmt>") }
+        if let note = waypoint.note, !note.isEmpty { lines.append("    <desc>\(escape(note))</desc>") }
+        let name = escape(waypoint.kind.gpxName(for: .current))
+        lines.append("    <sym>\(name)</sym>")
+        lines.append("    <type>\(name)</type>")
+        lines.append("    <extensions>")
+        lines.append("      \(ownElement(for: waypoint))")
+        lines.append("    </extensions>")
+        lines.append("  </wpt>")
+        return lines.joined(separator: "\n")
+    }
+
+    private static func escape(_ text: String) -> String {
+        text.replacingOccurrences(of: "&", with: "&amp;")
+            .replacingOccurrences(of: "<", with: "&lt;")
+            .replacingOccurrences(of: ">", with: "&gt;")
+    }
+}

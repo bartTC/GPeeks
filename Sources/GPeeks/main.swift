@@ -1,0 +1,175 @@
+import AppKit
+import SwiftUI
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func application(_ application: NSApplication, open urls: [URL]) {
+        if let url = urls.first { ViewerModel.shared.open(url: url) }
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.activate(ignoringOtherApps: true)
+        TileCache.shared.prune()
+        // A file passed at launch (Finder "Open With", drag onto the Dock icon) arrives
+        // around the same time; only ask for a file when none did.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            if ViewerModel.shared.track == nil { ViewerModel.shared.showOpenPanel() }
+        }
+        // For test runs: -replaceWith <file> replaces the track once the first file is open.
+        if let path = UserDefaults.standard.string(forKey: "replaceWith") {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                ViewerModel.shared.replaceTrack(with: URL(fileURLWithPath: path))
+            }
+        }
+    }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        ViewerModel.shared.confirmDiscard() ? .terminateNow : .terminateCancel
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+}
+
+struct GPeeksApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    @StateObject private var model = ViewerModel.shared
+
+    var body: some Scene {
+        Window("GPeeks", id: "main") {
+            ContentView()
+                .environmentObject(model)
+        }
+        .defaultSize(width: 1100, height: 800)
+        .commands {
+            ToolbarCommands()
+            CommandGroup(replacing: .newItem) {
+                Button("Open…") { model.showOpenPanel() }
+                    .keyboardShortcut("o")
+                Menu("Open Recent") {
+                    ForEach(model.recentFiles, id: \.self) { url in
+                        Button(url.lastPathComponent) { model.open(url: url) }
+                    }
+                }
+                .disabled(model.recentFiles.isEmpty)
+                Divider()
+                Button("Replace Track…") { model.showReplacePanel() }
+                    .keyboardShortcut("o", modifiers: [.command, .shift])
+                    .disabled(model.track == nil)
+            }
+            CommandGroup(before: .toolbar) {
+                Button("Show Whole Track") { model.showWholeTrack() }
+                    .keyboardShortcut("0")
+                    .disabled(model.track == nil)
+                Divider()
+            }
+            CommandGroup(replacing: .saveItem) {
+                Button("Save") { model.save() }
+                    .keyboardShortcut("s")
+                    .disabled(model.track == nil || !model.hasUnsavedChanges)
+                Button("Save As…") { model.save(choosingFile: true) }
+                    .keyboardShortcut("s", modifiers: [.command, .shift])
+                    .disabled(model.track == nil)
+            }
+        }
+
+        Settings {
+            SettingsView()
+        }
+    }
+}
+
+// `GPeeks --stats file.gpx` prints what the parser found, without opening a window.
+// Settings stored by earlier versions under their German names.
+let renamedSettings: [String: [String: String]] = [
+    "mapKind": ["Karte": "standard", "Satellit": "satellite", "Hybrid": "hybrid", "OpenStreetMap": "osm", "CyclOSM": "cyclosm"],
+    "sidePanelTab": ["Anstiege": "climbs", "Abfahrten": "descents", "Wegpunkte": "waypoints"],
+    "rideBike": ["Rennrad": "road", "Gravelbike": "gravel", "Reiserad / Bikepacking": "loaded", "Mountainbike": "mountain"],
+]
+for (key, names) in renamedSettings {
+    if let old = UserDefaults.standard.string(forKey: key), let new = names[old] {
+        UserDefaults.standard.set(new, forKey: key)
+    }
+}
+
+let arguments = CommandLine.arguments
+if let flag = arguments.firstIndex(of: "--poi-test"), arguments.count > flag + 2 {
+    // `GPeeks --poi-test in.gpx out.gpx` adds one waypoint of every kind, spread along the
+    // track: a file for trying out what a bike computer makes of them.
+    do {
+        let source = URL(fileURLWithPath: arguments[flag + 1])
+        let t = try GPXLoader.load(url: source)
+        var waypoints = t.waypoints
+        let kinds = WaypointKind.allCases
+        for (index, kind) in kinds.enumerated() {
+            let distance = t.totalDistance * Double(index + 1) / Double(kinds.count + 1)
+            waypoints.append(Waypoint(id: 1000 + index, name: kind.title, kind: kind, symbol: nil,
+                                      coordinate: t.coordinate(at: distance), distance: distance,
+                                      cutoff: kind == .checkpoint ? Date(timeIntervalSince1970: 1_800_000_000) : nil,
+                                      stop: kind == .lodging ? 4 * 3600 : nil))
+        }
+        waypoints.sort { ($0.distance ?? .infinity) < ($1.distance ?? .infinity) }
+        try GPXWriter.write(waypoints, source: source, to: URL(fileURLWithPath: arguments[flag + 2]))
+        print("wrote \(waypoints.count) waypoints")
+    } catch {
+        print("error: \(error.localizedDescription)")
+        exit(1)
+    }
+} else if let flag = arguments.firstIndex(of: "--surface"), arguments.count > flag + 1 {
+    // `GPeeks --surface file.gpx` fetches the surface along the track and prints the shares.
+    do {
+        let t = try GPXLoader.load(url: URL(fileURLWithPath: arguments[flag + 1]))
+        let samples = SurfaceLoader.samples(for: t)
+        print("stretches=\(t.stretches.count) samples=\(samples.count)")
+        let done = DispatchSemaphore(value: 0)
+        let count = t.stretches.count
+        Task.detached {
+            do {
+                let started = Date()
+                let places = stride(from: 0, to: samples.count, by: 30).map { (latitude: samples[$0].latitude, longitude: samples[$0].longitude) }
+                let extracts = try await OSMExtracts.covering(places)
+                print("extracts:", extracts.map { "\($0.name) [\($0.id)] \($0.isDownloaded ? "on disk" : "missing")" })
+                for extract in extracts where !extract.isDownloaded {
+                    print("downloading \(extract.url) size=\(await OSMExtracts.downloadSize(of: extract) ?? 0)")
+                    try await OSMExtracts.download(extract) { _, _ in }
+                }
+                print(String(format: "ready after %.1f s", Date().timeIntervalSince(started)))
+                let reading = Date()
+                let kinds = try await SurfaceLoader.load(samples: samples, stretchCount: count, files: extracts.map(\.file)) { _ in }
+                print(String(format: "read in %.1f s", Date().timeIntervalSince(reading)))
+                SurfaceLoader.store(kinds, for: t)
+                for kind in SurfaceKind.allCases {
+                    let n = kinds.filter { $0 == kind }.count
+                    print(String(format: "%5.1f %%  ", Double(n) / Double(max(1, kinds.count)) * 100) + "\(kind)")
+                }
+            } catch {
+                print("error: \(error.localizedDescription)")
+            }
+            done.signal()
+        }
+        done.wait()
+    } catch {
+        print("error: \(error.localizedDescription)")
+        exit(1)
+    }
+} else if let flag = arguments.firstIndex(of: "--stats"), arguments.count > flag + 1 {
+    do {
+        let t = try GPXLoader.load(url: URL(fileURLWithPath: arguments[flag + 1]))
+        print("name=\(t.name) segments=\(t.segments.count) points=\(t.points.count)",
+              String(format: "km=%.2f up=%.0f down=%.0f", t.totalDistance / 1000, t.ascent, t.descent),
+              "ele=\(t.minElevation.map { String(Int($0)) } ?? "-")..\(t.maxElevation.map { String(Int($0)) } ?? "-")")
+        let limits = ClimbSettings.current
+        let climbs = GPXLoader.detectClimbs(t.stretches, minGain: limits.minGain, minGrade: limits.minGrade)
+        let estimate = TimeEstimate(track: t, settings: .current)
+        let descents = GPXLoader.detectClimbs(t.stretches, minGain: limits.minGain, minGrade: limits.minGrade, descents: true)
+        print("climbs=\(climbs.count) descents=\(descents.count) waypoints=\(t.waypoints.count) riding=\(estimate.map { Format.duration($0.ridingTime) } ?? "-")")
+        for w in t.waypoints.prefix(8) { print("  wpt \(w.name) km=\(w.distance.map { Format.km($0) } ?? "off") sym=\(w.symbol ?? "-") kind=\(w.kind.rawValue) cutoff=\(w.cutoff.map { Format.clock($0) } ?? "-") source=\(w.source.map(String.init) ?? "-")") }
+        for d in descents.prefix(4) { print("  descent \(d.id): km \(Format.km(d.startDistance)) \(Format.gain(d.gain)) avg \(Format.percent(d.averageGrade))") }
+        for c in climbs {
+            print("  \(c.id): km \(Format.km(c.startDistance)) +\(Format.km(c.length)) \(Format.gain(c.gain)) avg \(Format.percent(c.averageGrade)) max \(Format.percent(c.maxGrade))")
+        }
+    } catch {
+        print("error: \(error.localizedDescription)")
+        exit(1)
+    }
+} else {
+    GPeeksApp.main()
+}

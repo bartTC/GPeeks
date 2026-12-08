@@ -1,0 +1,101 @@
+import SwiftUI
+
+struct SettingsView: View {
+    @AppStorage(TileCache.limitKey) private var limitMB = TileCache.defaultLimitMB
+    @AppStorage(ViewerModel.autosaveKey) private var autosave = false
+    @AppStorage(ViewerModel.autoreloadKey) private var autoreload = false
+    @AppStorage(ElevationPanel.nightShadeKey) private var nightShade = ElevationPanel.defaultNightShade
+    @AppStorage(WaypointTarget.key) private var target = WaypointTarget.karoo.rawValue
+    @AppStorage(ViewerModel.lineWidthKey) private var lineWidth = ViewerModel.defaultLineWidth
+    @AppStorage(GPXLoader.offTrackKey) private var offTrack = GPXLoader.defaultOffTrack
+    @ObservedObject private var cache = TileCache.shared
+    @ObservedObject private var surface = SurfaceStore.shared
+
+    private static let limits = [250, 500, 1024, 2048, 5120]
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Save all changes to the GPX file immediately", isOn: $autosave)
+                Toggle("Reload the file when another program changes it", isOn: $autoreload)
+                Picker("Waypoint symbols for", selection: $target) {
+                    ForEach(WaypointTarget.allCases) { Text($0.title).tag($0.rawValue) }
+                }
+            } header: {
+                Text("Saving")
+            }
+            Section {
+                Picker("Off the track beyond", selection: $offTrack) {
+                    ForEach(GPXLoader.offTrackChoices, id: \.self) { metres in
+                        Text(metres < 1000 ? Format.metres(metres) : Format.km(metres, digits: 0)).tag(metres)
+                    }
+                }
+                .help("A waypoint further from the track than this has no kilometre and no times, and is not shown in the elevation profile.")
+            } header: {
+                Text("Waypoints")
+            }
+            Section {
+                Slider(value: $lineWidth, in: 2...9, step: 0.5) {
+                    Text("Width of the track")
+                } minimumValueLabel: {
+                    Image(systemName: "line.diagonal").imageScale(.small)
+                } maximumValueLabel: {
+                    Image(systemName: "line.diagonal").imageScale(.large)
+                }
+            } header: {
+                Text("Map")
+            }
+            Section {
+                Slider(value: $nightShade, in: 0.05...0.8) {
+                    Text("Shading of the night")
+                } minimumValueLabel: {
+                    Image(systemName: "sun.max")
+                } maximumValueLabel: {
+                    Image(systemName: "moon.fill")
+                }
+            } header: {
+                Text("Elevation profile")
+            }
+            Section {
+                Picker("Maximum size", selection: $limitMB) {
+                    ForEach(Self.limits, id: \.self) { megabytes in
+                        Text(megabytes < 1024 ? "\(megabytes) MB" : "\(megabytes / 1024) GB").tag(megabytes)
+                    }
+                }
+                LabeledContent("Used") {
+                    Text(usage).monospacedDigit()
+                }
+                LabeledContent("Delete stored tiles") {
+                    Button("Clear Cache") { cache.clear() }
+                        .disabled(cache.tileCount == 0)
+                }
+            } header: {
+                Text("Tile cache")
+            }
+            Section {
+                LabeledContent("Used") {
+                    Text(ByteCountFormatter.string(fromByteCount: surface.usedBytes, countStyle: .file) + " · "
+                         + String(format: L("%d regions"), surface.regionCount)).monospacedDigit()
+                }
+                LabeledContent("Delete map data for the surface") {
+                    Button("Delete") { surface.clear() }
+                        .disabled(surface.usedBytes == 0)
+                }
+            } header: {
+                Text("Surface cache")
+            }
+        }
+        .formStyle(.grouped)
+        .onAppear { surface.refresh() }
+        .frame(width: 480)
+        .fixedSize(horizontal: false, vertical: true)
+        .onAppear { cache.prune() }
+        .onChange(of: limitMB) { cache.prune() }
+    }
+
+
+    private var usage: String {
+        let size = ByteCountFormatter.string(fromByteCount: cache.usedBytes, countStyle: .file)
+        return size + " · " + String(format: L("%@ tiles"), cache.tileCount.formatted())
+    }
+}

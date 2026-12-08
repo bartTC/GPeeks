@@ -1,0 +1,568 @@
+import Compression
+import Foundation
+
+/// An OpenStreetMap extract of a region, as offered for download by Geofabrik.
+struct OSMExtract: Equatable {
+    let id: String
+    let name: String
+    let url: URL
+
+    /// Where the downloaded file is kept.
+    var file: URL { OSMExtracts.directory.appendingPathComponent(id + ".osm.pbf") }
+    var isDownloaded: Bool { FileManager.default.fileExists(atPath: file.path) }
+}
+
+/// Finds and downloads the extracts a track needs.
+enum OSMExtracts {
+    static var directory: URL {
+        let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first ?? FileManager.default.temporaryDirectory
+        return caches.appendingPathComponent("GPeeks/osm", isDirectory: true)
+    }
+
+    private static let indexURL = URL(string: "https://download.geofabrik.de/index-v1.json")!
+
+    private struct Region {
+        let extract: OSMExtract
+        let west: Double, south: Double, east: Double, north: Double
+        /// Polygons of rings of (longitude, latitude); a polygon's first ring is its outline,
+        /// the others are holes.
+        let polygons: [[[(Double, Double)]]]
+
+        var boxArea: Double { (east - west) * (north - south) }
+
+        func contains(latitude: Double, longitude: Double) -> Bool {
+            guard longitude >= west, longitude <= east, latitude >= south, latitude <= north else { return false }
+            return polygons.contains { rings in
+                guard let outline = rings.first, Self.inside(outline, longitude, latitude) else { return false }
+                return !rings.dropFirst().contains { Self.inside($0, longitude, latitude) }
+            }
+        }
+
+        private static func inside(_ ring: [(Double, Double)], _ x: Double, _ y: Double) -> Bool {
+            var inside = false
+            var j = ring.count - 1
+            for i in ring.indices {
+                let (xi, yi) = ring[i], (xj, yj) = ring[j]
+                if (yi > y) != (yj > y), x < (xj - xi) * (y - yi) / (yj - yi) + xi { inside.toggle() }
+                j = i
+            }
+            return inside
+        }
+    }
+
+    /// The smallest extracts that together cover the places. Only the list of regions is
+    /// fetched for this; it is kept for a month.
+    static func covering(_ places: [(latitude: Double, longitude: Double)]) async throws -> [OSMExtract] {
+        let regions = try await regions()
+        var chosen: [OSMExtract] = []
+        for place in places {
+            let best = regions.filter { $0.contains(latitude: place.latitude, longitude: place.longitude) }
+                .min { $0.boxArea < $1.boxArea }
+            if let best, !chosen.contains(best.extract) { chosen.append(best.extract) }
+        }
+        return chosen
+    }
+
+    private static func regions() async throws -> [Region] {
+        let file = directory.appendingPathComponent("index-v1.json")
+        var data: Data?
+        if let modified = (try? FileManager.default.attributesOfItem(atPath: file.path))?[.modificationDate] as? Date,
+           modified.timeIntervalSinceNow > -30 * 86_400 {
+            data = try? Data(contentsOf: file)
+        }
+        if data == nil {
+            var request = URLRequest(url: indexURL)
+            request.setValue("GPeeks/0.1 (macOS GPX viewer)", forHTTPHeaderField: "User-Agent")
+            let (fetched, response) = try await URLSession.shared.data(for: request)
+            guard (response as? HTTPURLResponse)?.statusCode == 200 else {
+                throw SurfaceError(errorDescription: L("The list of map regions could not be loaded."))
+            }
+            try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            try? fetched.write(to: file, options: .atomic)
+            data = fetched
+        }
+        guard let data, let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let features = root["features"] as? [[String: Any]] else {
+            throw SurfaceError(errorDescription: L("The list of map regions could not be read."))
+        }
+        return features.compactMap { feature -> Region? in
+            guard let properties = feature["properties"] as? [String: Any], let id = properties["id"] as? String,
+                  let urls = properties["urls"] as? [String: Any], let pbf = (urls["pbf"] as? String).flatMap(URL.init(string:)),
+                  let geometry = feature["geometry"] as? [String: Any], let coordinates = geometry["coordinates"] as? [Any] else { return nil }
+            func ring(_ raw: Any) -> [(Double, Double)] {
+                (raw as? [[Any]] ?? []).compactMap { point in
+                    guard point.count >= 2, let x = (point[0] as? NSNumber)?.doubleValue, let y = (point[1] as? NSNumber)?.doubleValue else { return nil }
+                    return (x, y)
+                }
+            }
+            let polygons: [[[(Double, Double)]]]
+            if geometry["type"] as? String == "Polygon" {
+                polygons = [coordinates.map(ring)]
+            } else {
+                polygons = coordinates.map { ($0 as? [Any] ?? []).map(ring) }
+            }
+            let all = polygons.flatMap { $0.first ?? [] }
+            guard !all.isEmpty else { return nil }
+            let xs = all.map(\.0), ys = all.map(\.1)
+            return Region(extract: OSMExtract(id: id.replacingOccurrences(of: "/", with: "_"), name: properties["name"] as? String ?? id, url: pbf),
+                          west: xs.min()!, south: ys.min()!, east: xs.max()!, north: ys.max()!, polygons: polygons)
+        }
+    }
+
+    /// The size of an extract's download in bytes, if the server tells.
+    static func downloadSize(of extract: OSMExtract) async -> Int64? {
+        var request = URLRequest(url: extract.url)
+        request.httpMethod = "HEAD"
+        request.setValue("GPeeks/0.1 (macOS GPX viewer)", forHTTPHeaderField: "User-Agent")
+        guard let (_, response) = try? await URLSession.shared.data(for: request, delegate: ProgressWatcher { _ in }),
+              response.expectedContentLength > 0 else { return nil }
+        return response.expectedContentLength
+    }
+
+    private final class ProgressWatcher: NSObject, URLSessionTaskDelegate {
+        let report: @Sendable (Double) -> Void
+        var observation: NSKeyValueObservation?
+
+        init(report: @escaping @Sendable (Double) -> Void) { self.report = report }
+
+        /// Geofabrik redirects to the dated file over plain http; ask for it over https.
+        func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                        newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+            var secure = request
+            if let url = request.url, url.scheme == "http", var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) {
+                parts.scheme = "https"
+                secure.url = parts.url
+            }
+            completionHandler(secure)
+        }
+
+        func urlSession(_ session: URLSession, didCreateTask task: URLSessionTask) {
+            let report = self.report
+            observation = task.progress.observe(\.fractionCompleted) { progress, _ in report(progress.fractionCompleted) }
+        }
+    }
+
+    /// A download that tells how far it is with every piece that arrives. The async download
+    /// of URLSession reports its progress only in a few large steps.
+    private final class Download: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
+        let extract: OSMExtract
+        let progress: @Sendable (Int64, Int64) -> Void
+        var continuation: CheckedContinuation<Void, Error>?
+        var failure: Error?
+        var lastReport = Date.distantPast
+
+        init(extract: OSMExtract, progress: @escaping @Sendable (Int64, Int64) -> Void) {
+            self.extract = extract
+            self.progress = progress
+        }
+
+        /// Geofabrik redirects to the dated file over plain http; ask for it over https.
+        func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                        newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+            var secure = request
+            if let url = request.url, url.scheme == "http", var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) {
+                parts.scheme = "https"
+                secure.url = parts.url
+            }
+            completionHandler(secure)
+        }
+
+        func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64,
+                        totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
+            // Ten times a second is plenty for a progress bar.
+            let now = Date()
+            guard now.timeIntervalSince(lastReport) >= 0.1 || totalBytesWritten == totalBytesExpectedToWrite else { return }
+            lastReport = now
+            progress(totalBytesWritten, totalBytesExpectedToWrite)
+        }
+
+        /// The file is gone when this returns, so it is moved to its place here.
+        func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
+            do {
+                guard (downloadTask.response as? HTTPURLResponse)?.statusCode == 200 else {
+                    throw SurfaceError(errorDescription: String(format: L("The map data for %@ could not be downloaded."), extract.name))
+                }
+                try FileManager.default.createDirectory(at: OSMExtracts.directory, withIntermediateDirectories: true)
+                try? FileManager.default.removeItem(at: extract.file)
+                try FileManager.default.moveItem(at: location, to: extract.file)
+            } catch {
+                failure = error
+            }
+        }
+
+        func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+            if let error = error ?? failure { continuation?.resume(throwing: error) } else { continuation?.resume() }
+            continuation = nil
+            session.finishTasksAndInvalidate()
+        }
+    }
+
+    /// Downloads an extract; progress gets the bytes that have arrived and the bytes in all
+    /// (0 or less if the server does not tell).
+    static func download(_ extract: OSMExtract, progress: @escaping @Sendable (Int64, Int64) -> Void) async throws {
+        var request = URLRequest(url: extract.url)
+        request.setValue("GPeeks/0.1 (macOS GPX viewer)", forHTTPHeaderField: "User-Agent")
+        let download = Download(extract: extract, progress: progress)
+        // One queue for the delegate, so its calls come one after the other.
+        let queue = OperationQueue()
+        queue.maxConcurrentOperationCount = 1
+        let session = URLSession(configuration: .default, delegate: download, delegateQueue: queue)
+        let task = session.downloadTask(with: request)
+        try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+                queue.addOperation {
+                    download.continuation = continuation
+                    task.resume()
+                }
+            }
+        } onCancel: {
+            task.cancel()
+        }
+    }
+}
+
+/// Reads an OpenStreetMap file in PBF format: just enough of it to get the roads and paths
+/// near a track.
+enum OSMFile {
+    /// A reader for the protocol buffer encoding the format is built on.
+    private struct Reader {
+        let bytes: UnsafeRawBufferPointer
+        var position: Int
+        let end: Int
+
+        init(_ bytes: UnsafeRawBufferPointer, from: Int, to: Int) {
+            self.bytes = bytes
+            position = from
+            end = to
+        }
+
+        var atEnd: Bool { position >= end }
+
+        mutating func varint() -> UInt64 {
+            var value: UInt64 = 0, shift: UInt64 = 0
+            while position < end {
+                let byte = bytes[position]
+                position += 1
+                value |= UInt64(byte & 0x7F) << shift
+                if byte & 0x80 == 0 { break }
+                shift += 7
+                if shift > 63 { break }
+            }
+            return value
+        }
+
+        mutating func signed() -> Int64 {
+            let value = varint()
+            return Int64(bitPattern: (value >> 1) ^ (0 &- (value & 1)))
+        }
+
+        /// The next field's number and wire type.
+        mutating func field() -> (number: Int, wire: Int) {
+            let key = varint()
+            return (Int(key >> 3), Int(key & 7))
+        }
+
+        /// The byte range of a length-delimited field.
+        mutating func range() -> (from: Int, to: Int) {
+            let length = Int(varint())
+            let from = position
+            position = min(end, position + length)
+            return (from, position)
+        }
+
+        mutating func skip(wire: Int) {
+            switch wire {
+            case 0: _ = varint()
+            case 1: position += 8
+            case 2: _ = range()
+            case 5: position += 4
+            default: position = end
+            }
+        }
+    }
+
+    private struct Cell: Hashable { let x: Int32, y: Int32 }
+    private static let cellSize = 0.005
+
+    /// The pieces of the roads and paths that lie within some hundred metres of the samples.
+    static func segments(in file: URL, near samples: [SurfaceLoader.Sample],
+                         progress: @escaping @Sendable (Double) -> Void) throws -> [SurfaceLoader.Segment] {
+        // The corridor around the track, as a set of grid cells.
+        var corridor = Set<Cell>()
+        for sample in samples {
+            let x = Int32((sample.longitude / cellSize).rounded(.down)), y = Int32((sample.latitude / cellSize).rounded(.down))
+            for dx in Int32(-2)...2 { for dy in Int32(-2)...2 { corridor.insert(Cell(x: x + dx, y: y + dy)) } }
+        }
+
+        let data = try Data(contentsOf: file, options: .mappedIfSafe)
+        return try data.withUnsafeBytes { (bytes: UnsafeRawBufferPointer) -> [SurfaceLoader.Segment] in
+            // The file is a sequence of blobs, each with a small header in front.
+            var blobs: [(from: Int, to: Int)] = []
+            var position = 0
+            while position + 4 <= bytes.count {
+                let headerLength = Int(bytes[position]) << 24 | Int(bytes[position + 1]) << 16 | Int(bytes[position + 2]) << 8 | Int(bytes[position + 3])
+                var header = Reader(bytes, from: position + 4, to: min(bytes.count, position + 4 + headerLength))
+                var isData = false
+                var size = 0
+                while !header.atEnd {
+                    let (number, wire) = header.field()
+                    if number == 1, wire == 2 {
+                        let (from, to) = header.range()
+                        isData = String(decoding: UnsafeRawBufferPointer(rebasing: bytes[from..<to]), as: UTF8.self) == "OSMData"
+                    } else if number == 3, wire == 0 {
+                        size = Int(header.varint())
+                    } else {
+                        header.skip(wire: wire)
+                    }
+                }
+                let from = position + 4 + headerLength
+                guard size > 0, from + size <= bytes.count else { break }
+                if isData { blobs.append((from, from + size)) }
+                position = from + size
+            }
+            guard !blobs.isEmpty else { throw SurfaceError(errorDescription: L("The map data file could not be read.")) }
+
+            let lock = NSLock()
+            var finished = 0
+            func step(of total: Int, offset: Double) {
+                lock.lock()
+                finished += 1
+                let value = offset + 0.5 * Double(finished) / Double(total)
+                lock.unlock()
+                progress(value)
+            }
+
+            // First the nodes inside the corridor, then the ways that run through them. Nodes
+            // come before ways in the file, so blobs with ways are noted for the second round.
+            var nodes: [Int64: (Double, Double)] = [:]
+            var wayBlobs: [Int] = []
+            // A part that cannot be unpacked would leave roads out without a word, and the
+            // track would be matched to whatever lies next to them.
+            var unreadable = 0
+            DispatchQueue.concurrentPerform(iterations: blobs.count) { index in
+                guard let block = inflate(bytes, blobs[index]) else {
+                    lock.lock(); unreadable += 1; lock.unlock()
+                    return
+                }
+                var found: [(Int64, Double, Double)] = []
+                let hasWays = block.withUnsafeBytes { readNodes($0, corridor: corridor, into: &found) }
+                lock.lock()
+                for (id, latitude, longitude) in found { nodes[id] = (latitude, longitude) }
+                if hasWays { wayBlobs.append(index) }
+                lock.unlock()
+                step(of: blobs.count, offset: 0)
+            }
+
+            finished = 0
+            var segments: [SurfaceLoader.Segment] = []
+            let wayCount = max(1, wayBlobs.count)
+            let frozenNodes = nodes, frozenWays = wayBlobs
+            DispatchQueue.concurrentPerform(iterations: frozenWays.count) { index in
+                guard let block = inflate(bytes, blobs[frozenWays[index]]) else {
+                    lock.lock(); unreadable += 1; lock.unlock()
+                    return
+                }
+                var found: [SurfaceLoader.Segment] = []
+                block.withUnsafeBytes { readWays($0, nodes: frozenNodes, into: &found) }
+                lock.lock()
+                segments += found
+                lock.unlock()
+                step(of: wayCount, offset: 0.5)
+            }
+            guard unreadable == 0 else { throw SurfaceError(errorDescription: L("The map data file could not be read.")) }
+            return segments
+        }
+    }
+
+    /// The uncompressed content of a blob.
+    private static func inflate(_ bytes: UnsafeRawBufferPointer, _ blob: (from: Int, to: Int)) -> [UInt8]? {
+        var reader = Reader(bytes, from: blob.from, to: blob.to)
+        var rawSize = 0
+        var raw: (from: Int, to: Int)?
+        var zlib: (from: Int, to: Int)?
+        while !reader.atEnd {
+            let (number, wire) = reader.field()
+            switch (number, wire) {
+            case (1, 2): raw = reader.range()
+            case (2, 0): rawSize = Int(reader.varint())
+            case (3, 2): zlib = reader.range()
+            default: reader.skip(wire: wire)
+            }
+        }
+        if let raw { return Array(UnsafeRawBufferPointer(rebasing: bytes[raw.from..<raw.to])) }
+        // zlib data: two bytes of header, then a deflate stream.
+        guard let zlib, rawSize > 0, zlib.to - zlib.from > 6, let base = bytes.baseAddress else { return nil }
+        var output = [UInt8](repeating: 0, count: rawSize)
+        let written = output.withUnsafeMutableBytes { target in
+            compression_decode_buffer(target.bindMemory(to: UInt8.self).baseAddress!, rawSize,
+                                      base.advanced(by: zlib.from + 2).assumingMemoryBound(to: UInt8.self), zlib.to - zlib.from - 2,
+                                      nil, COMPRESSION_ZLIB)
+        }
+        return written == rawSize ? output : nil
+    }
+
+    private struct Block {
+        var strings: [(from: Int, to: Int)] = []
+        var groups: [(from: Int, to: Int)] = []
+        var granularity: Int64 = 100
+        var latitudeOffset: Int64 = 0
+        var longitudeOffset: Int64 = 0
+
+        init(_ bytes: UnsafeRawBufferPointer, withStrings: Bool) {
+            var reader = Reader(bytes, from: 0, to: bytes.count)
+            while !reader.atEnd {
+                let (number, wire) = reader.field()
+                switch (number, wire) {
+                case (1, 2):
+                    let (from, to) = reader.range()
+                    guard withStrings else { continue }
+                    var table = Reader(bytes, from: from, to: to)
+                    while !table.atEnd {
+                        let (n, w) = table.field()
+                        if n == 1, w == 2 { strings.append(table.range()) } else { table.skip(wire: w) }
+                    }
+                case (2, 2): groups.append(reader.range())
+                case (17, 0): granularity = Int64(reader.varint())
+                case (19, 0): latitudeOffset = Int64(bitPattern: reader.varint())
+                case (20, 0): longitudeOffset = Int64(bitPattern: reader.varint())
+                default: reader.skip(wire: wire)
+                }
+            }
+        }
+    }
+
+    /// Collects the block's nodes that lie in the corridor. True if the block holds ways.
+    private static func readNodes(_ bytes: UnsafeRawBufferPointer, corridor: Set<Cell>, into found: inout [(Int64, Double, Double)]) -> Bool {
+        let block = Block(bytes, withStrings: false)
+        var hasWays = false
+        for group in block.groups {
+            var reader = Reader(bytes, from: group.from, to: group.to)
+            while !reader.atEnd {
+                let (number, wire) = reader.field()
+                if number == 3 { hasWays = true }
+                guard number == 2, wire == 2 else {
+                    reader.skip(wire: wire)
+                    continue
+                }
+                // Dense nodes: ids, latitudes and longitudes as three packed lists of differences.
+                let (from, to) = reader.range()
+                var dense = Reader(bytes, from: from, to: to)
+                var ids: (from: Int, to: Int)?, latitudes: (from: Int, to: Int)?, longitudes: (from: Int, to: Int)?
+                while !dense.atEnd {
+                    let (n, w) = dense.field()
+                    switch (n, w) {
+                    case (1, 2): ids = dense.range()
+                    case (8, 2): latitudes = dense.range()
+                    case (9, 2): longitudes = dense.range()
+                    default: dense.skip(wire: w)
+                    }
+                }
+                guard let ids, let latitudes, let longitudes else { continue }
+                var idReader = Reader(bytes, from: ids.from, to: ids.to)
+                var latitudeReader = Reader(bytes, from: latitudes.from, to: latitudes.to)
+                var longitudeReader = Reader(bytes, from: longitudes.from, to: longitudes.to)
+                var id: Int64 = 0, rawLatitude: Int64 = 0, rawLongitude: Int64 = 0
+                while !idReader.atEnd, !latitudeReader.atEnd, !longitudeReader.atEnd {
+                    id += idReader.signed()
+                    rawLatitude += latitudeReader.signed()
+                    rawLongitude += longitudeReader.signed()
+                    let latitude = 1e-9 * Double(block.latitudeOffset + block.granularity * rawLatitude)
+                    let longitude = 1e-9 * Double(block.longitudeOffset + block.granularity * rawLongitude)
+                    let cell = Cell(x: Int32((longitude / cellSize).rounded(.down)), y: Int32((latitude / cellSize).rounded(.down)))
+                    if corridor.contains(cell) { found.append((id, latitude, longitude)) }
+                }
+            }
+        }
+        return hasWays
+    }
+
+    /// Collects the pieces of the block's roads and paths whose two ends are known nodes.
+    private static func readWays(_ bytes: UnsafeRawBufferPointer, nodes: [Int64: (Double, Double)], into found: inout [SurfaceLoader.Segment]) {
+        let block = Block(bytes, withStrings: true)
+        func text(_ index: Int) -> String {
+            guard block.strings.indices.contains(index) else { return "" }
+            let range = block.strings[index]
+            return String(decoding: UnsafeRawBufferPointer(rebasing: bytes[range.from..<range.to]), as: UTF8.self)
+        }
+        // Where the keys that matter are in this block's string table.
+        var wanted: [Int: String] = [:]
+        for (index, range) in block.strings.enumerated() where range.to - range.from <= 9 {
+            let key = text(index)
+            if key == "highway" || key == "surface" || key == "tracktype" || key == "area" { wanted[index] = key }
+        }
+        guard wanted.values.contains("highway") else { return }
+
+        for group in block.groups {
+            var reader = Reader(bytes, from: group.from, to: group.to)
+            while !reader.atEnd {
+                let (number, wire) = reader.field()
+                guard number == 3, wire == 2 else {
+                    reader.skip(wire: wire)
+                    continue
+                }
+                let (from, to) = reader.range()
+                var way = Reader(bytes, from: from, to: to)
+                var keys: (from: Int, to: Int)?, values: (from: Int, to: Int)?, refs: (from: Int, to: Int)?
+                while !way.atEnd {
+                    let (n, w) = way.field()
+                    switch (n, w) {
+                    case (2, 2): keys = way.range()
+                    case (3, 2): values = way.range()
+                    case (8, 2): refs = way.range()
+                    default: way.skip(wire: w)
+                    }
+                }
+                guard let keys, let values, let refs else { continue }
+                var tags: [String: String] = [:]
+                var keyReader = Reader(bytes, from: keys.from, to: keys.to), valueReader = Reader(bytes, from: values.from, to: values.to)
+                while !keyReader.atEnd, !valueReader.atEnd {
+                    let key = Int(keyReader.varint()), value = Int(valueReader.varint())
+                    if let name = wanted[key] { tags[name] = text(value) }
+                }
+                guard let highway = tags["highway"], !SurfaceLoader.ignoredHighways.contains(highway), tags["area"] != "yes" else { continue }
+                let kind = SurfaceKind(tags: tags)
+                let penalty = highway == "footway" || highway == "pedestrian" ? 8.0 : 0
+
+                var refReader = Reader(bytes, from: refs.from, to: refs.to)
+                var id: Int64 = 0
+                var previous: (Double, Double)?
+                while !refReader.atEnd {
+                    id += refReader.signed()
+                    let here = nodes[id]
+                    if let previous, let here {
+                        found.append(SurfaceLoader.Segment(ax: previous.1, ay: previous.0, bx: here.1, by: here.0, kind: kind, penalty: penalty))
+                    }
+                    previous = here
+                }
+            }
+        }
+    }
+}
+
+/// What the surface feature keeps on disk: the regions' map data and the surfaces found for
+/// the tracks. For the settings window, which shows its size and can delete it.
+final class SurfaceStore: ObservableObject {
+    static let shared = SurfaceStore()
+
+    @Published private(set) var usedBytes: Int64 = 0
+    @Published private(set) var regionCount = 0
+
+    private var directories: [URL] {
+        [OSMExtracts.directory, OSMExtracts.directory.deletingLastPathComponent().appendingPathComponent("surface", isDirectory: true)]
+    }
+
+    private func files() -> [URL] {
+        directories.flatMap { (try? FileManager.default.contentsOfDirectory(at: $0, includingPropertiesForKeys: [.fileSizeKey])) ?? [] }
+    }
+
+    func refresh() {
+        let all = files()
+        usedBytes = all.reduce(0) { $0 + Int64((try? $1.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0) }
+        regionCount = all.filter { $0.pathExtension == "pbf" }.count
+    }
+
+    func clear() {
+        for file in files() { try? FileManager.default.removeItem(at: file) }
+        refresh()
+    }
+}

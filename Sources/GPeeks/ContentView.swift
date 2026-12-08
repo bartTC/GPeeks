@@ -1,0 +1,388 @@
+import CoreLocation
+import SwiftUI
+import UniformTypeIdentifiers
+
+// No @State in this app: it is a macro in the macOS 27 SDK, and its compiler plugin ships only
+// with full Xcode, not with the command line tools. View state lives in ViewerModel or @AppStorage.
+struct ContentView: View {
+    @EnvironmentObject private var model: ViewerModel
+    @AppStorage("mapKind") private var mapKind: MapKind = .standard
+    @Environment(\.colorScheme) private var colorScheme
+    @AppStorage("colorByGrade") private var colorByGrade = true
+    @AppStorage("showClimbPins") private var showClimbPins = true
+    @AppStorage(ViewerModel.showDescentsKey) private var showDescentPins = false
+    @AppStorage("showKmMarkers") private var showKmMarkers = true
+    @AppStorage(ViewerModel.lineWidthKey) private var lineWidth = ViewerModel.defaultLineWidth
+    @AppStorage("showClimbList") private var showClimbList = true
+    @AppStorage("showWaypoints") private var showWaypoints = true
+    /// Which tab of the panel on the map is open: "display", "speed", or "" for none.
+    @AppStorage("mapPanelTab") private var mapPanelTab = "display"
+    @AppStorage(ViewerModel.showSurfaceKey) private var showSurface = false
+    @AppStorage(ViewerModel.climbAverageKey) private var climbAverage = false
+    @AppStorage(ViewerModel.descentAverageKey) private var descentAverage = false
+    @AppStorage(ViewerModel.colorDescentsKey) private var colorDescents = false
+    @AppStorage(ViewerModel.colorClimbsKey) private var colorClimbs = true
+    @AppStorage("sidePanelTab") private var sidePanelTab = SidePanel.Tab.climbs.rawValue
+    @AppStorage(ViewerModel.useStartKey) private var useStartTime = false
+    @AppStorage(ViewerModel.startKey) private var startTime = 0.0
+
+    var body: some View {
+        Group {
+            if let track = model.track {
+                HStack(spacing: 0) {
+                    VStack(spacing: 0) {
+                        mapView(track)
+                            .overlay(alignment: .topTrailing) {
+                                VStack(alignment: .trailing, spacing: 0) {
+                                    legends(track)
+                                    attribution
+                                }
+                            }
+                            .overlay(alignment: .topLeading) { displayPanel(track) }
+                        Divider()
+                        ElevationPanel(track: track, colorByGrade: colorMode(track) == 1, showClimbs: showClimbPins,
+                                       showDescents: showDescentPins,
+                                       showWaypoints: showWaypoints)
+                            .frame(height: 232)
+                    }
+                    if showClimbList {
+                        Divider()
+                        SidePanel(track: track)
+                    }
+                }
+            } else {
+                ContentUnavailableView {
+                    Label("No File Open", systemImage: "map")
+                } description: {
+                    Text("Open a GPX file or drop one onto the window.")
+                } actions: {
+                    Button("Open GPX File…") { model.showOpenPanel() }
+                    ForEach(model.recentFiles.prefix(5), id: \.self) { url in
+                        Button(url.deletingPathExtension().lastPathComponent) { model.open(url: url) }
+                            .buttonStyle(.link)
+                    }
+                }
+            }
+        }
+        .frame(minWidth: 940, minHeight: 520)
+        .navigationTitle(model.track?.name ?? "GPeeks")
+        .onDrop(of: [.fileURL], isTargeted: nil) { providers in
+            guard let provider = providers.first else { return false }
+            _ = provider.loadObject(ofClass: URL.self) { url, _ in
+                if let url { DispatchQueue.main.async { model.open(url: url) } }
+            }
+            return true
+        }
+        .toolbar(id: "main") {
+            ToolbarItem(id: "open", placement: .navigation) {
+                Button {
+                    model.showOpenPanel()
+                } label: {
+                    Label("Open", systemImage: "folder")
+                }
+                .help("Open a GPX file")
+            }
+            ToolbarItem(id: "map", placement: .primaryAction) {
+                // A menu with the choice as its title: a picker in menu style starts out
+                // without a title in the toolbar, until something is chosen.
+                Menu {
+                    Picker("Map", selection: $mapKind) {
+                        ForEach(MapKind.allCases) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.inline)
+                    .labelsHidden()
+                } label: {
+                    Text(mapKind.title)
+                }
+                .help("Map style")
+            }
+            if #available(macOS 26.0, *) {
+                ToolbarSpacer(.fixed, placement: .primaryAction)
+            }
+            ToolbarItem(id: "fit", placement: .primaryAction) {
+                Button {
+                    model.showWholeTrack()
+                } label: {
+                    Label("Whole Track", systemImage: "arrow.up.left.and.arrow.down.right")
+                }
+                .help("Show the whole track on the map and in the profile (⌘0)")
+                .disabled(model.track == nil)
+            }
+            if #available(macOS 26.0, *) {
+                ToolbarSpacer(.fixed, placement: .primaryAction)
+            }
+            ToolbarItem(id: "share", placement: .primaryAction) {
+                shareButton
+            }
+            if #available(macOS 26.0, *) {
+                ToolbarSpacer(.fixed, placement: .primaryAction)
+            }
+            ToolbarItem(id: "panel", placement: .primaryAction) {
+                Toggle(isOn: $showClimbList) {
+                    Label("Side panel", systemImage: "sidebar.right")
+                }
+                .help("Show or hide the side panel")
+            }
+            .customizationBehavior(.disabled)
+        }
+        .alert("Error", isPresented: Binding(
+            get: { model.errorMessage != nil },
+            set: { if !$0 { model.errorMessage = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(model.errorMessage ?? "")
+        }
+    }
+
+    @ViewBuilder private var shareButton: some View {
+        if let url = model.fileURL {
+            ShareLink(item: url) {
+                Label("Share", systemImage: "square.and.arrow.up")
+            }
+            .help("Share the GPX file")
+        } else {
+            Button {} label: { Label("Share", systemImage: "square.and.arrow.up") }
+                .disabled(true)
+        }
+    }
+
+    private func mapView(_ track: GPXTrack) -> TrackMapView {
+        let selectClimb: (String) -> Void = { key in
+            if let climb = (model.climbs + model.descents).first(where: { $0.key == key }) { model.clicked(climb: climb) }
+        }
+        let zoomClimb: (String) -> Void = { key in
+            if let climb = (model.climbs + model.descents).first(where: { $0.key == key }) { model.zoom(to: climb) }
+        }
+        let zoomWaypoint: (Int) -> Void = { id in
+            if let waypoint = model.waypoints.first(where: { $0.id == id }) { model.show(waypoint: waypoint) }
+        }
+        let selectWaypoint: (Int) -> Void = { id in
+            guard showClimbList else { return }
+            if model.editingWaypoint != id { model.editingWaypoint = id }
+            if sidePanelTab != SidePanel.Tab.waypoints.rawValue { sidePanelTab = SidePanel.Tab.waypoints.rawValue }
+            model.revealInList("w\(id)")
+        }
+        let addWaypoint: (CLLocationCoordinate2D, WaypointKind) -> Void = { place, kind in
+            model.addWaypoint(at: place, kind: kind)
+        }
+        let moveWaypoint: (Int, CLLocationCoordinate2D) -> Void = { id, place in
+            model.moveWaypoint(id, to: place)
+        }
+        return TrackMapView(track: track, loadCount: model.loadCount, fitCount: model.fitCount, kind: mapKind,
+                            colorByGrade: colorMode(track) == 1,
+                            gradeSpans: colorMode(track) == 1 && (colorClimbs || colorDescents) ? model.gradeSpans(detail: !climbAverage, descentDetail: !descentAverage, climbs: colorClimbs, descents: colorDescents) : [],
+                            surfaceSpans: showSurface ? model.surfaceSpans : [],
+                            climbs: (showClimbPins ? model.climbs : []) + (showDescentPins ? model.descents : []),
+                            waypoints: showWaypoints ? model.waypoints : [],
+                            waypointVersion: model.waypointVersion,
+                            activeWaypoint: model.editingWaypoint,
+                            showKmMarkers: showKmMarkers, zoom: model.zoom, hoverIndex: model.hoverIndex,
+                            lineWidth: lineWidth, darkMode: colorScheme == .dark, highlight: model.hoveredClimbRange,
+                            onHoverClimb: { key in
+                                if let key { model.hover(climb: key, inside: true) } else if model.hoveredClimb != nil { model.hoveredClimb = nil }
+                            },
+                            onSelectClimb: selectClimb, onZoomClimb: zoomClimb, onZoomWaypoint: zoomWaypoint,
+                            onSelectWaypoint: selectWaypoint, onAddWaypoint: addWaypoint,
+                            onMoveWaypoint: moveWaypoint)
+    }
+
+    /// Floats over the map, below the scale: tabs for what is drawn on the map and in the
+    /// profile, and for what the time estimate assumes. Clicking the open tab closes the panel.
+    private func displayPanel(_ track: GPXTrack) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 4) {
+                panelTab("display", "Display", systemImage: "eye")
+                if track.hasElevation {
+                    panelTab("speed", "Speed", systemImage: "speedometer")
+                }
+            }
+            if mapPanelTab == "speed", track.hasElevation {
+                RidePanel().frame(width: 282)
+            } else if mapPanelTab == "display" || mapPanelTab == "grade" || (mapPanelTab == "speed" && !track.hasElevation) {
+                displayOptions(track).frame(width: 282)
+            }
+        }
+        .font(.callout)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))
+        .shadow(color: .black.opacity(0.2), radius: 3, y: 1)
+        .padding(.leading, 10)
+        .padding(.top, 46)
+    }
+
+    private func panelTab(_ id: String, _ title: LocalizedStringKey, systemImage: String) -> some View {
+        Button {
+            mapPanelTab = mapPanelTab == id ? "" : id
+        } label: {
+            Label(title, systemImage: systemImage)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 3)
+                .background(mapPanelTab == id ? Color.accentColor.opacity(0.3) : Color.primary.opacity(0.08),
+                            in: RoundedRectangle(cornerRadius: 5))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help("Show or hide this part of the panel")
+    }
+
+    /// What the colours of the track and of the profile show: 0 nothing, 1 the gradient, 2 the
+    /// surface. Only ever one of them; kept in the two settings there were before.
+    private func colorMode(_ track: GPXTrack) -> Int {
+        showSurface ? 2 : (colorByGrade && track.hasElevation ? 1 : 0)
+    }
+
+    private func colorPicker(_ track: GPXTrack) -> some View {
+        HStack(spacing: 8) {
+            Text("Colors")
+            Picker("Colors", selection: Binding(get: { colorMode(track) }, set: { mode in
+                colorByGrade = mode == 1
+                showSurface = mode == 2
+            })) {
+                Text("Off").tag(0)
+                if track.hasElevation { Text("Grade").tag(1) }
+                Text("Surface").tag(2)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .controlSize(.small)
+        }
+        .help("What the colours of the track and of the profile show: the gradient, the surface, or nothing.")
+    }
+
+    private func displayOptions(_ track: GPXTrack) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            colorPicker(track)
+            if colorMode(track) == 2 { surfaceLegend(track) }
+            Divider()
+            option("Kilometre markers", isOn: $showKmMarkers)
+            if !model.waypoints.isEmpty {
+                option("Waypoints", isOn: $showWaypoints)
+            }
+            if track.hasElevation {
+                option("Show day/night", isOn: Binding(
+                    get: { useStartTime },
+                    set: { on in
+                        // The first time, store the proposed start so that it takes effect.
+                        if on, startTime <= 0 { startTime = startDate.wrappedValue.timeIntervalSince1970 }
+                        useStartTime = on
+                    }))
+                if useStartTime {
+                    HStack(spacing: 6) {
+                        Text("Start")
+                        DatePicker("Start", selection: startDate, displayedComponents: [.date, .hourAndMinute])
+                            .labelsHidden()
+                            // The time at the event, wherever the Mac is.
+                            .environment(\.timeZone, model.timeZone)
+                            .environment(\.calendar, Format.calendar)
+                            .controlSize(.small)
+                    }
+                        .help("Planned start: gives the times of day and the sections ridden in the dark")
+                }
+            }
+        }
+        .toggleStyle(.switch)
+        .controlSize(.mini)
+    }
+
+    /// State of the surface data, and once it is there, the legend with each surface's share
+    /// of the part of the track on show.
+    @ViewBuilder
+    private func surfaceLegend(_ track: GPXTrack) -> some View {
+        switch model.surfaceState {
+        case .needsData(let names, let bytes):
+            VStack(alignment: .leading, spacing: 4) {
+                Text(String(format: L("Map data needed: %@"), names)
+                     + (bytes > 0 ? " (" + ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file) + ")" : ""))
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Download") { model.updateSurface(download: true) }.controlSize(.small)
+            }
+            .font(.caption)
+        case .loading:
+            SurfaceProgressBar(progress: model.surfaceProgress)
+        case .failed(let message):
+            HStack(alignment: .top) {
+                Text(message).font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+                Spacer()
+                Button("Try Again") { model.updateSurface(retry: true) }.controlSize(.small)
+            }
+        case .idle:
+            EmptyView()
+        }
+    }
+
+    /// What the colours mean, at the top right of the map: the scale of the gradient, or the
+    /// surfaces with their share of the part of the track on show. Never both.
+    @ViewBuilder
+    private func legends(_ track: GPXTrack) -> some View {
+        let grade = colorMode(track) == 1 && (colorClimbs || colorDescents)
+        let shares = showSurface && model.surfaceState == .idle ? model.surfaceShares(in: model.zoom ?? track.fullRange) : []
+        if grade || !shares.isEmpty {
+            VStack(alignment: .trailing, spacing: 4) {
+                if grade { GradeLegend() }
+                if !shares.isEmpty {
+                    VStack(alignment: .leading, spacing: 2) {
+                        ForEach(shares, id: \.kind) { entry in
+                            HStack(spacing: 6) {
+                                RoundedRectangle(cornerRadius: 2).fill(entry.kind.color(on: mapKind, dark: colorScheme == .dark)).frame(width: 14, height: 8)
+                                Text(entry.kind.title)
+                                Spacer(minLength: 12)
+                                Text((entry.share * 100).formatted(.number.precision(.fractionLength(0))) + " %").monospacedDigit()
+                            }
+                        }
+                        Text("© OpenStreetMap").font(.caption2)
+                    }
+                    .font(.caption)
+                    .frame(width: 170)
+                }
+            }
+            // Straight on the map, without a box; a halo in the colour of the background keeps
+            // the text readable on whatever lies under it.
+            .shadow(color: Color(nsColor: .textBackgroundColor), radius: 1.5)
+            .shadow(color: Color(nsColor: .textBackgroundColor), radius: 1.5)
+            .padding([.top, .trailing], 10)
+        }
+    }
+
+    /// The planned start as a Date; until one is chosen, tomorrow at six in the morning.
+    private var startDate: Binding<Date> {
+        Binding(
+            get: {
+                if startTime > 0 { return Date(timeIntervalSince1970: startTime) }
+                let calendar = Format.calendar
+                let tomorrow = calendar.date(byAdding: .day, value: 1, to: Date()) ?? Date()
+                return calendar.date(bySettingHour: 6, minute: 0, second: 0, of: tomorrow) ?? tomorrow
+            },
+            set: { startTime = $0.timeIntervalSince1970 }
+        )
+    }
+
+    private func option(_ title: LocalizedStringKey, isOn: Binding<Bool>) -> some View {
+        Toggle(isOn: isOn) {
+            Text(title).frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    /// OSM-based tiles may only be shown with a visible credit.
+    @ViewBuilder private var attribution: some View {
+        if let source = mapKind.tileSource {
+            Text(source.attribution)
+                .font(.caption2)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 2)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 4))
+                .padding(6)
+        }
+    }
+}
+
+/// The bar that shows how far loading the surface is; it alone is redrawn with every step.
+private struct SurfaceProgressBar: View {
+    @ObservedObject var progress: SurfaceProgress
+
+    var body: some View {
+        ProgressView(value: progress.value) { Text(progress.text).font(.caption).monospacedDigit() }
+            .controlSize(.small)
+    }
+}

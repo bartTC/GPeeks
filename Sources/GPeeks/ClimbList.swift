@@ -1,0 +1,548 @@
+import SwiftUI
+
+/// The panel on the right: the track's climbs, descents and waypoints in riding order.
+/// Clicking an entry zooms the map and the profile to it.
+struct SidePanel: View {
+    enum Tab: String, CaseIterable, Identifiable {
+        /// Climbs and descents in one list.
+        case climbs, waypoints
+        var id: String { rawValue }
+        var title: String {
+            switch self {
+            case .climbs: return L("Climbs & Descents")
+            case .waypoints: return L("Waypoints")
+            }
+        }
+    }
+
+    /// Which of climbs and descents the list shows.
+    enum Filter: String, CaseIterable, Identifiable {
+        case all, climbs, descents
+        var id: String { rawValue }
+        var title: String {
+            switch self {
+            case .all: return L("All")
+            case .climbs: return L("Climbs")
+            case .descents: return L("Descents")
+            }
+        }
+    }
+
+    let track: GPXTrack
+    @EnvironmentObject private var model: ViewerModel
+    @AppStorage("sidePanelTab") private var tab: Tab = .climbs
+    @AppStorage("sectionFilter") private var filter: Filter = .all
+    @AppStorage(ClimbSettings.minGainKey) private var minGain = ClimbSettings.defaultMinGain
+    @AppStorage(ClimbSettings.minGradeKey) private var minGrade = ClimbSettings.defaultMinGrade
+    @AppStorage("showClimbPins") private var showClimbPins = true
+    @AppStorage(ViewerModel.showDescentsKey) private var showDescentPins = false
+    @AppStorage(ViewerModel.climbAverageKey) private var climbAverage = false
+    @AppStorage(ViewerModel.descentAverageKey) private var descentAverage = false
+    @AppStorage(ViewerModel.colorDescentsKey) private var colorDescents = false
+    @AppStorage(ViewerModel.colorClimbsKey) private var colorClimbs = true
+    @AppStorage("colorByGrade") private var colorByGrade = true
+    @AppStorage(ViewerModel.showSurfaceKey) private var showSurface = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Picker("List", selection: $tab) {
+                ForEach(Tab.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .padding(.horizontal, 10)
+            .padding(.top, 9)
+            .padding(.bottom, 7)
+            if tab != .waypoints, track.hasElevation { thresholds }
+            Divider()
+            switch tab {
+            case .climbs:
+                switch filter {
+                case .all:
+                    sections((model.climbs + model.descents).sorted { $0.startDistance < $1.startDistance },
+                             empty: "No climbs or descents above the threshold.")
+                case .climbs:
+                    sections(model.climbs, empty: "No climbs above the threshold.")
+                case .descents:
+                    sections(model.descents, empty: "No descents above the threshold.")
+                }
+            case .waypoints:
+                waypoints
+            }
+        }
+        .frame(width: 270)
+        .background(.background)
+    }
+
+    /// What counts as a climb or descent; applies to the lists, the map and the profile.
+    private var thresholds: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Picker("Show", selection: $filter) {
+                ForEach(Filter.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            HStack(spacing: 4) {
+                Text("from")
+                Picker("Minimum gain", selection: $minGain) {
+                    ForEach(ClimbSettings.gainChoices, id: \.self) { Text(Format.gain(Double($0))).tag($0) }
+                }
+                Text("and")
+                Picker("Minimum grade", selection: $minGrade) {
+                    ForEach(ClimbSettings.gradeChoices, id: \.self) { Text(verbatim: "⌀ \($0) %").tag($0) }
+                }
+            }
+            .labelsHidden()
+            .fixedSize()
+            .font(.callout)
+            .help("A climb or descent only counts from this gain and average grade")
+            // How the climbs, or the descents, are shown on the map and in the profile: each
+            // with the list of its own.
+            if filter == .climbs {
+                Toggle("Color climbs", isOn: $colorClimbs)
+                    .disabled(showSurface || !colorByGrade)
+                    .help("The colours of the climbs on the map and in the profile. Only with the colours set to Grade.")
+                Toggle("Color by the climb's average", isOn: $climbAverage)
+                    .disabled(showSurface || !colorByGrade || !colorClimbs)
+                    .help("Off: each 100 m of a climb in the colour of its own gradient. On: the whole climb in the one colour of its average gradient. Only with the colours set to Grade.")
+                Toggle("Mark climbs", isOn: $showClimbPins)
+                    .help("The numbered labels on the map and above the profile.")
+            } else if filter == .descents {
+                Toggle("Color descents", isOn: $colorDescents)
+                    .disabled(showSurface || !colorByGrade)
+                    .help("The blue colours of the descents on the map and in the profile. Only with the colours set to Grade.")
+                Toggle("Color by the descent's average", isOn: $descentAverage)
+                    .disabled(showSurface || !colorByGrade || !colorDescents)
+                    .help("Off: each 100 m of a descent in the colour of its own gradient. On: the whole descent in the one colour of its average gradient. Only with the colours set to Grade.")
+                Toggle("Mark descents", isOn: $showDescentPins)
+                    .help("The numbered labels on the map and above the profile.")
+            }
+        }
+        .font(.callout)
+        .controlSize(.small)
+        .padding(.horizontal, 10)
+        .padding(.bottom, 9)
+    }
+
+    @ViewBuilder
+    private func sections(_ list: [Climb], empty: LocalizedStringKey) -> some View {
+        if list.isEmpty {
+            note(track.hasElevation ? empty : "This file has no elevation data.")
+        } else {
+            ScrollViewReader { scroll in
+                ScrollView {
+                    LazyVStack(spacing: 0) {
+                        ForEach(list, id: \.key) { climb in
+                            row(climb)
+                            Divider().padding(.leading, 46)
+                        }
+                    }
+                }
+                // What was clicked on the map comes into view.
+                .onChange(of: model.listReveal) { _, reveal in
+                    if let reveal { scroll.scrollTo(reveal.key, anchor: .center) }
+                }
+                .onAppear {
+                    // The click that made this list appear.
+                    if let reveal = model.listReveal, reveal.at.timeIntervalSinceNow > -1 { scroll.scrollTo(reveal.key, anchor: .center) }
+                }
+            }
+        }
+    }
+
+    private func note(_ text: LocalizedStringKey) -> some View {
+        VStack {
+            Text(text)
+                .foregroundStyle(.secondary)
+                .font(.callout)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(12)
+            Spacer()
+        }
+    }
+
+    private func row(_ climb: Climb) -> some View {
+        Button {
+            model.mark(climb: climb)
+        } label: {
+            HStack(alignment: .top, spacing: 10) {
+                ClimbBadge(climb: climb)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack {
+                        Text(Format.gain(abs(climb.gain))).fontWeight(.semibold)
+                        Spacer()
+                        Text("⌀ " + Format.percent(abs(climb.averageGrade))).fontWeight(.semibold)
+                    }
+                    .font(.body)
+                    .foregroundStyle(.primary)
+                    Text(details(climb))
+                    Text(place(climb))
+                }
+                .monospacedDigit()
+            }
+            .rowStyle(selected: model.selectedSection == climb.key)
+        }
+        .buttonStyle(.plain)
+        .onContinuousHover { phase in
+            if case .active = phase { model.hover(climb: climb.key, inside: true) } else { model.hover(climb: climb.key, inside: false) }
+        }
+        // A click marks, a double click zooms: on the map, above the profile and here.
+        .simultaneousGesture(TapGesture(count: 2).onEnded { model.zoom(to: climb) })
+    }
+
+    private func details(_ climb: Climb) -> String {
+        var parts = [Format.km(climb.length), String(format: L("max %@"), Format.percent(abs(climb.maxGrade)))]
+        if let estimate = model.estimate { parts.append(Format.duration(estimate.ridingTime(in: climb.range))) }
+        if let category = climb.category { parts.append(category == 0 ? "HC" : String(format: L("Cat. %d"), category)) }
+        return parts.joined(separator: " · ")
+    }
+
+    private func place(_ climb: Climb) -> String {
+        var parts = [String(format: L("from km %@"), (climb.startDistance / 1000).formatted(.number.precision(.fractionLength(1))))]
+        if let time = model.clockTime(at: climb.startDistance) { parts.append(Format.clock(time)) }
+        parts.append(Format.whole(climb.startElevation) + " → " + Format.metres(climb.endElevation))
+        if let first = climb.sameAs { parts.append(String(format: L("same as %@"), Climb.label(first, descent: climb.isDescent))) }
+        return parts.joined(separator: " · ")
+    }
+
+    private var waypoints: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if model.waypoints.isEmpty {
+                note("No waypoints yet. Right-click the map to add one.")
+            } else {
+                ScrollViewReader { scroll in
+                    // A List, for its swipe to delete.
+                    List {
+                        ForEach(model.waypoints) { waypoint in
+                            VStack(spacing: 0) {
+                                row(waypoint)
+                                Divider().padding(.leading, 46)
+                            }
+                            // A plain List still keeps its rows 8 points from its edges.
+                            .padding(.horizontal, -8)
+                            .listRowInsets(EdgeInsets())
+                            .listRowSeparator(.hidden)
+                            .listRowBackground(Color.clear)
+                            .swipeActions(edge: .trailing) {
+                                Button("Delete", role: .destructive) { model.deleteWaypoint(waypoint.id) }
+                            }
+                        }
+                    }
+                    .listStyle(.plain)
+                    .scrollContentBackground(.hidden)
+                    .environment(\.defaultMinListRowHeight, 0)
+                    // The waypoint that was clicked on the map or above the profile comes into view.
+                    .onChange(of: model.listReveal) { _, reveal in
+                        if let id = reveal.flatMap(Self.waypointID) { scroll.scrollTo(id, anchor: .center) }
+                    }
+                    .onAppear {
+                        // The click that made this list appear.
+                        if let reveal = model.listReveal, reveal.at.timeIntervalSinceNow > -1, let id = Self.waypointID(reveal) {
+                            scroll.scrollTo(id, anchor: .center)
+                        }
+                    }
+                }
+            }
+            if model.hasUnsavedChanges && (!model.autosaveOn || model.autosaveFailed) {
+                Divider()
+                HStack {
+                    Spacer(minLength: 0)
+                    Button("Save…") { model.save() }
+                        .controlSize(.small)
+                }
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+            }
+        }
+    }
+
+    /// The waypoint a request to show a list entry is about, if it is about one.
+    private static func waypointID(_ reveal: ViewerModel.ListReveal) -> Int? {
+        reveal.key.hasPrefix("w") ? Int(reveal.key.dropFirst()) : nil
+    }
+
+    private func row(_ waypoint: Waypoint) -> some View {
+        HStack(alignment: .top, spacing: 0) {
+            Button {
+                if model.editingWaypoint != waypoint.id { model.editingWaypoint = waypoint.id }
+            } label: {
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: waypoint.kind.systemImage)
+                        .foregroundStyle(waypoint.kind.color)
+                        .font(.title3)
+                        .frame(width: 24)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(waypoint.name).fontWeight(.semibold).lineLimit(2)
+                            .font(.body)
+                            .foregroundStyle(.primary)
+                        Text(place(waypoint))
+                        if let cutoff = waypoint.cutoff { cutoffLine(cutoff, waypoint) }
+                        if let stop = waypoint.stop, stop > 0 { Text(stopLine(stop, waypoint)).foregroundStyle(Color.blue) }
+                    }
+                    .monospacedDigit()
+                }
+                .rowStyle(selected: model.editingWaypoint == waypoint.id)
+            }
+            .buttonStyle(.plain)
+            .simultaneousGesture(TapGesture(count: 2).onEnded { model.show(waypoint: waypoint) })
+            Button {
+                model.editingWaypoint = model.editingWaypoint == waypoint.id ? nil : waypoint.id
+            } label: {
+                Image(systemName: "pencil")
+                    .frame(width: 18, height: 18)
+            }
+            // A button that shows itself as one under the mouse.
+            .buttonStyle(.accessoryBar)
+            .foregroundStyle(model.editingWaypoint == waypoint.id ? Color.accentColor : Color.secondary)
+            .padding(.top, 6)
+            .padding(.trailing, 6)
+            .help("Edit waypoint")
+        }
+        .background(model.editingWaypoint == waypoint.id ? Color.accentColor.opacity(0.18) : .clear)
+        // The editor opens beside the row, so the list stays where it is.
+        .background(StayingPopover(isPresented: model.editingWaypoint == waypoint.id) {
+            WaypointEditor(model: model, id: waypoint.id)
+        })
+    }
+
+    /// The cut-off, and how much time the estimate leaves before it.
+    private func cutoffLine(_ cutoff: Date, _ waypoint: Waypoint) -> some View {
+        let reserve = model.cutoffReserve(for: waypoint)
+        let buffer = reserve?.seconds
+        var text = String(format: L("Cut-off %@"), Format.clock(cutoff))
+        if let buffer {
+            text += buffer >= 0 ? " · " + String(format: L("%@ buffer"), Format.duration(buffer)) : " · " + String(format: L("%@ late"), Format.duration(-buffer))
+        }
+        return Text(text)
+            .foregroundStyle(reserve?.state.color ?? Color.secondary)
+    }
+
+    /// The planned stop and, with a start time, when the ride goes on.
+    private func stopLine(_ stop: Double, _ waypoint: Waypoint) -> String {
+        var text = String(format: L("Stop %@"), Format.stop(stop))
+        if let arrival = waypoint.distance.flatMap(model.clockTime(at:)) {
+            text += " · " + String(format: L("on at %@"), Format.clock(arrival.addingTimeInterval(stop)))
+        }
+        return text
+    }
+
+    private func place(_ waypoint: Waypoint) -> String {
+        guard let distance = waypoint.distance else { return L("off the track") }
+        var parts = ["km " + (distance / 1000).formatted(.number.precision(.fractionLength(1)))]
+        if let time = model.clockTime(at: distance) {
+            parts.append(Format.clock(time))
+        } else if let elapsed = model.elapsed(at: distance) {
+            parts.append(String(format: L("after %@"), Format.duration(elapsed)))
+        }
+        if waypoint.kind != .other {
+            parts.append(waypoint.kind.title)
+        } else if let symbol = waypoint.symbol {
+            parts.append(symbol)
+        }
+        return parts.joined(separator: " · ")
+    }
+}
+
+/// The editor of one waypoint, shown in a popover beside its row. A view of its own that
+/// watches the model itself: its popover is given it once and never a new copy, so a text
+/// field in it keeps its cursor and its scroll position while the rest of the app redraws.
+private struct WaypointEditor: View {
+    @ObservedObject var model: ViewerModel
+    let id: Int
+
+    private static let stopChoices: [Double] = [0, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 300, 360, 420, 480].map { $0 * 60 }
+
+    var body: some View {
+        if let waypoint = model.waypoints.first(where: { $0.id == id }) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 6) {
+                    NameField(text: model.binding(id, \.name, default: ""))
+                    // Locked, the waypoint stays where it is: its marker cannot be dragged.
+                    Button {
+                        model.binding(id, \.locked, default: false).wrappedValue = !waypoint.locked
+                    } label: {
+                        Image(systemName: waypoint.locked ? "lock.fill" : "lock.open")
+                            .frame(width: 16, height: 16)
+                    }
+                    .buttonStyle(.accessoryBar)
+                    .foregroundStyle(waypoint.locked ? Color.accentColor : Color.primary)
+                    .help(waypoint.locked ? "Locked: the waypoint cannot be moved. Click to unlock." : "Lock the waypoint, so that it cannot be moved by accident.")
+                    .accessibilityLabel(waypoint.locked ? "Unlock waypoint" : "Lock waypoint")
+                }
+                Picker("Kind", selection: model.binding(id, \.kind, default: .other)) {
+                    ForEach(WaypointKind.allCases) { kind in
+                        Label(kind.title, systemImage: kind.systemImage).tag(kind)
+                    }
+                }
+                Picker("Stop", selection: Binding(
+                    get: { waypoint.stop ?? 0 },
+                    set: { model.binding(id, \.stop, default: nil).wrappedValue = $0 > 0 ? $0 : nil })) {
+                    ForEach(Self.stopChoices, id: \.self) { seconds in
+                        Text(seconds > 0 ? Format.stop(seconds) : L("none")).tag(seconds)
+                    }
+                }
+                .help("Time planned here, for a meal or a sleep. It is added to all later times of day.")
+                Toggle("Cut-off time", isOn: Binding(
+                    get: { waypoint.cutoff != nil },
+                    set: { on in
+                        model.binding(id, \.cutoff, default: nil).wrappedValue = on ? model.proposedCutoff(for: waypoint) : nil
+                    }))
+                if let cutoff = waypoint.cutoff {
+                    DatePicker("Cut-off", selection: Binding(
+                        get: { cutoff },
+                        set: { model.binding(id, \.cutoff, default: nil).wrappedValue = $0 }),
+                        displayedComponents: [.date, .hourAndMinute])
+                        .labelsHidden()
+                        .environment(\.timeZone, model.timeZone)
+                        .environment(\.calendar, Format.calendar)
+                    if model.startDate == nil {
+                        Text("With a start time (left: Show day/night), the buffer to the estimated arrival is shown.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                HStack {
+                    Button("Delete", role: .destructive) { model.deleteWaypoint(id) }
+                    Spacer()
+                    Button("Done") { model.editingWaypoint = nil }
+                        .keyboardShortcut(.defaultAction)
+                }
+            }
+            .controlSize(.small)
+            .padding(12)
+            .frame(width: 260)
+        }
+    }
+}
+
+/// A one-line text field of AppKit's own. SwiftUI's TextField did not scroll its text along
+/// with the cursor in the popover, so the end of a long name could not be reached.
+private struct NameField: NSViewRepresentable {
+    @Binding var text: String
+
+    func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
+
+    func makeNSView(context: Context) -> NSTextField {
+        let field = NSTextField(string: text)
+        field.placeholderString = L("Name")
+        field.bezelStyle = .roundedBezel
+        field.controlSize = .small
+        field.font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
+        field.usesSingleLineMode = true
+        field.lineBreakMode = .byClipping
+        field.cell?.wraps = false
+        field.cell?.isScrollable = true
+        field.delegate = context.coordinator
+        // As wide as the popover lets it be, not as wide as its text.
+        field.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        return field
+    }
+
+    func updateNSView(_ field: NSTextField, context: Context) {
+        context.coordinator.text = $text
+        // Not while it is being typed in: that would move the cursor.
+        if field.currentEditor() == nil, field.stringValue != text { field.stringValue = text }
+    }
+
+    final class Coordinator: NSObject, NSTextFieldDelegate {
+        var text: Binding<String>
+        init(text: Binding<String>) { self.text = text }
+
+        func controlTextDidChange(_ notification: Notification) {
+            if let field = notification.object as? NSTextField { text.wrappedValue = field.stringValue }
+        }
+    }
+}
+
+/// Shows a view in a popover to the left of the view it is the background of. SwiftUI's own
+/// popover closes on any click outside of it; this one stays until isPresented is false.
+/// The content is made once when the popover opens and has to follow changes by itself.
+private struct StayingPopover<Content: View>: NSViewRepresentable {
+    let isPresented: Bool
+    @ViewBuilder let content: () -> Content
+
+    func makeNSView(context: Context) -> NSView { NSView() }
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func updateNSView(_ view: NSView, context: Context) {
+        let coordinator = context.coordinator
+        coordinator.wanted = isPresented
+        guard isPresented else {
+            coordinator.close()
+            return
+        }
+        if coordinator.host == nil {
+            let host = NSHostingController(rootView: AnyView(content()))
+            // The popover follows the size of its content, which grows with the cut-off time.
+            host.sizingOptions = .preferredContentSize
+            let popover = NSPopover()
+            popover.behavior = .applicationDefined
+            popover.contentViewController = host
+            coordinator.host = host
+            coordinator.popover = popover
+        }
+        coordinator.show(from: view)
+        // A view that is not in its window yet cannot show a popover.
+        if coordinator.popover?.isShown == false {
+            DispatchQueue.main.async { [weak view] in
+                if let view { coordinator.show(from: view) }
+            }
+        }
+    }
+
+    static func dismantleNSView(_ view: NSView, coordinator: Coordinator) {
+        coordinator.wanted = false
+        coordinator.close()
+    }
+
+    final class Coordinator {
+        var popover: NSPopover?
+        var host: NSHostingController<AnyView>?
+        var wanted = false
+
+        func show(from view: NSView) {
+            guard wanted, let popover, !popover.isShown, view.window != nil else { return }
+            popover.show(relativeTo: view.bounds, of: view, preferredEdge: .minX)
+        }
+
+        func close() {
+            popover?.close()
+            popover = nil
+            host = nil
+        }
+    }
+}
+
+private extension View {
+    /// Layout of a list row: first line as given, further lines small and grey.
+    func rowStyle(selected: Bool) -> some View {
+        self
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(selected ? Color.accentColor.opacity(0.18) : .clear)
+            .contentShape(Rectangle())
+    }
+}
+
+/// A climb's or descent's number on the colour of its average gradient; the same in list,
+/// profile and map.
+struct ClimbBadge: View {
+    let climb: Climb
+    var compact = false
+
+    var body: some View {
+        let band = GradePalette.band(forAverage: climb.averageGrade)
+        Text(climb.label)
+            .font((compact ? Font.caption2 : Font.caption).weight(.bold))
+            .monospacedDigit()
+            .foregroundStyle(band.darkBackground ? .white : .black)
+            .frame(minWidth: compact ? 16 : 24, minHeight: compact ? 15 : 20)
+            .background(band.color, in: RoundedRectangle(cornerRadius: compact ? 4 : 5))
+            .overlay(RoundedRectangle(cornerRadius: compact ? 4 : 5).stroke(.black.opacity(0.35), lineWidth: 0.5))
+    }
+}

@@ -1,0 +1,577 @@
+import CoreLocation
+import Foundation
+
+struct TrackPoint {
+    let coordinate: CLLocationCoordinate2D
+    /// Metres above sea level; nil when the file has no <ele> for this point.
+    let elevation: Double?
+    /// Metres travelled from the start of the track up to this point.
+    let distance: Double
+}
+
+/// A stretch of the track with its average gradient.
+struct GradeSegment: Identifiable {
+    let id: Int
+    let startKm: Double
+    let endKm: Double
+    let startElevation: Double
+    let endElevation: Double
+
+    /// Rise over run in per cent; negative on descents.
+    var grade: Double {
+        let run = (endKm - startKm) * 1000
+        return run > 0 ? (endElevation - startElevation) / run * 100 : 0
+    }
+}
+
+/// Consecutive track points whose stretches fall into the same gradient band.
+struct TrackRun {
+    /// Index into GradePalette.all.
+    let band: Int
+    let coordinates: [CLLocationCoordinate2D]
+}
+
+/// A <wpt> of the file: a checkpoint, shop, shelter and the like.
+struct Waypoint: Identifiable {
+    var id: Int
+    var name: String
+    var kind: WaypointKind
+    /// The file's <sym> or <type>, if any.
+    var symbol: String?
+    var coordinate: CLLocationCoordinate2D
+    /// Metres along the track to the track point nearest to the waypoint; nil when the
+    /// waypoint lies further off the track than the settings allow (GPXLoader.offTrack).
+    var distance: Double?
+    /// When the rider has to be through here at the latest.
+    var cutoff: Date?
+    /// Seconds the rider plans to stay here: a meal, a sleep.
+    var stop: Double?
+    var elevation: Double?
+    /// The file's <desc>.
+    var note: String?
+    /// Which of the file's <wpt> elements this is, counted from 0; nil for a waypoint that
+    /// was added or changed here, which is written anew on saving.
+    var source: Int?
+    /// Kept where it is: the waypoint cannot be dragged to another place until it is unlocked.
+    var locked = false
+}
+
+/// A climb or descent found by GPXLoader.detectClimbs. Distances in metres from the start of
+/// the track. On a descent the gain and the gradients are negative.
+struct Climb: Identifiable {
+    /// Counts from 1 in riding order.
+    let id: Int
+    let startDistance: Double
+    let endDistance: Double
+    let startElevation: Double
+    let endElevation: Double
+    /// Steepest 200 m of the climb, in per cent.
+    let maxGrade: Double
+    /// On a track that passes the same road more than once: the id of the first time this
+    /// climb was ridden, if this is not it.
+    var sameAs: Int?
+    /// On the first of several rides up the same climb: all their numbers, as "1·3".
+    var groupLabel: String?
+
+    var length: Double { endDistance - startDistance }
+    var gain: Double { endElevation - startElevation }
+    var averageGrade: Double { length > 0 ? gain / length * 100 : 0 }
+    var range: ClosedRange<Double> { startDistance...endDistance }
+    var isDescent: Bool { gain < 0 }
+    /// The category as in road racing, worked out the common way from length in metres times
+    /// average gradient in per cent: 4 from 8000 up, then 3, 2, 1 at each doubling, and 0 for
+    /// hors catégorie from 80 000. Nil for descents, for climbs under 3 % and for small ones.
+    var category: Int? {
+        guard !isDescent, averageGrade >= 3 else { return nil }
+        switch length * averageGrade {
+        case 80_000...: return 0
+        case 64_000...: return 1
+        case 32_000...: return 2
+        case 16_000...: return 3
+        case 8_000...: return 4
+        default: return nil
+        }
+    }
+    /// Distinguishes climb 3 from descent 3.
+    var key: String { (isDescent ? "d" : "c") + String(id) }
+    /// The number as shown in badges and labels; a descent's has an arrow down.
+    var label: String { Self.label(id, descent: isDescent) }
+    static func label(_ id: Int, descent: Bool) -> String { (descent ? "↓" : "") + String(id) }
+}
+
+struct SectionStats {
+    let distance: Double
+    let ascent: Double
+    let descent: Double
+    let minElevation: Double?
+    let maxElevation: Double?
+}
+
+struct GPXTrack {
+    let name: String
+    /// One entry per <trkseg> or <rte>; gaps between segments are not drawn.
+    let segments: [[CLLocationCoordinate2D]]
+    let points: [TrackPoint]
+    let totalDistance: Double
+    let ascent: Double
+    let descent: Double
+    let minElevation: Double?
+    let maxElevation: Double?
+    /// The whole track in stretches of about 100 m: the basis for the colours on the map,
+    /// the climbs and the time estimate. Empty when the file has no elevation data.
+    let stretches: [GradeSegment]
+    /// The track cut up by gradient band, for colouring it on the map. Empty without elevation data.
+    let runs: [TrackRun]
+    /// In riding order; waypoints off the track come last.
+    let waypoints: [Waypoint]
+
+    var hasElevation: Bool { minElevation != nil }
+    var fullRange: ClosedRange<Double> { 0...totalDistance }
+
+    /// Index of the track point nearest to a distance along the track.
+    func pointIndex(at distance: Double) -> Int {
+        guard points.count > 1 else { return 0 }
+        var lo = 0, hi = points.count - 1
+        while lo < hi {
+            let mid = (lo + hi) / 2
+            if points[mid].distance < distance { lo = mid + 1 } else { hi = mid }
+        }
+        if lo > 0, abs(points[lo - 1].distance - distance) < abs(points[lo].distance - distance) { lo -= 1 }
+        return lo
+    }
+
+    /// The position at a distance along the track, interpolated between track points.
+    func coordinate(at distance: Double) -> CLLocationCoordinate2D {
+        guard let first = points.first else { return CLLocationCoordinate2D() }
+        var lo = 0, hi = points.count - 1
+        while lo < hi {
+            let mid = (lo + hi) / 2
+            if points[mid].distance < distance { lo = mid + 1 } else { hi = mid }
+        }
+        guard lo > 0 else { return first.coordinate }
+        let a = points[lo - 1], b = points[lo]
+        guard b.distance > a.distance else { return b.coordinate }
+        let t = min(1, max(0, (distance - a.distance) / (b.distance - a.distance)))
+        return CLLocationCoordinate2D(latitude: a.coordinate.latitude + (b.coordinate.latitude - a.coordinate.latitude) * t,
+                                      longitude: a.coordinate.longitude + (b.coordinate.longitude - a.coordinate.longitude) * t)
+    }
+
+    func coordinates(in range: ClosedRange<Double>) -> [CLLocationCoordinate2D] {
+        let a = pointIndex(at: range.lowerBound), b = pointIndex(at: range.upperBound)
+        return points[a...max(a, b)].map(\.coordinate)
+    }
+
+    /// Gradient in per cent at a distance along the track; nil without elevation data.
+    func grade(at distance: Double) -> Double? {
+        guard !stretches.isEmpty, totalDistance > 0 else { return nil }
+        let step = totalDistance / Double(stretches.count)
+        return stretches[min(stretches.count - 1, max(0, Int(distance / step)))].grade
+    }
+
+    /// A part of the track cut into equally long stretches for the elevation profile: at least
+    /// 50 m each, so GPS noise does not show up as ramps, and no more than the profile can show.
+    func grades(in range: ClosedRange<Double>, maxCount: Int = 400) -> [GradeSegment] {
+        let length = range.upperBound - range.lowerBound
+        let count = max(1, min(maxCount, Int(length / 50)))
+        return GPXLoader.gradeSegments(points, from: range.lowerBound, to: range.upperBound, count: count)
+    }
+
+    func stats(in range: ClosedRange<Double>) -> SectionStats {
+        let a = pointIndex(at: range.lowerBound), b = pointIndex(at: range.upperBound)
+        let elevations = points[a...max(a, b)].compactMap(\.elevation)
+        let (up, down) = GPXLoader.climb(elevations)
+        return SectionStats(distance: range.upperBound - range.lowerBound, ascent: up, descent: down,
+                            minElevation: elevations.min(), maxElevation: elevations.max())
+    }
+}
+
+enum GPXError: LocalizedError {
+    case unreadable(String)
+    case noPoints
+
+    var errorDescription: String? {
+        switch self {
+        case .unreadable(let reason): return String(format: L("The file could not be read: %@"), reason)
+        case .noPoints: return L("The file has no track or route points.")
+        }
+    }
+}
+
+enum GPXLoader {
+    static func load(url: URL) throws -> GPXTrack {
+        guard let parser = XMLParser(contentsOf: url) else {
+            throw GPXError.unreadable(L("file not found"))
+        }
+        let delegate = ParserDelegate()
+        parser.delegate = delegate
+        guard parser.parse() else {
+            throw GPXError.unreadable(parser.parserError?.localizedDescription ?? L("invalid XML"))
+        }
+        let raw = delegate.segments.filter { !$0.isEmpty }
+        guard !raw.isEmpty else { throw GPXError.noPoints }
+
+        var points: [TrackPoint] = []
+        var distance = 0.0
+        for segment in raw {
+            var previous: CLLocationCoordinate2D?
+            for p in segment {
+                if let previous { distance += haversine(previous, p.coordinate) }
+                points.append(TrackPoint(coordinate: p.coordinate, elevation: p.elevation, distance: distance))
+                previous = p.coordinate
+            }
+        }
+
+        let stretchCount = max(1, min(20_000, Int(distance / 100)))
+        let stretches = gradeSegments(points, from: 0, to: distance, count: stretchCount)
+        let elevations = points.compactMap(\.elevation)
+        let (ascent, descent) = climb(elevations)
+        let name = delegate.name?.trimmingCharacters(in: .whitespacesAndNewlines)
+        return GPXTrack(
+            name: (name?.isEmpty == false ? name! : url.deletingPathExtension().lastPathComponent),
+            segments: raw.map { $0.map(\.coordinate) },
+            points: points,
+            totalDistance: distance,
+            ascent: ascent,
+            descent: descent,
+            minElevation: elevations.min(),
+            maxElevation: elevations.max(),
+            stretches: stretches,
+            runs: runs(points, segmentLengths: raw.map(\.count), grades: stretches, totalDistance: distance),
+            waypoints: waypoints(delegate.waypoints, along: points)
+        )
+    }
+
+    /// The track point nearest to a place, and how far away it is in metres.
+    static func nearest(to place: CLLocationCoordinate2D, in points: [TrackPoint]) -> (index: Int, metres: Double)? {
+        var best = Double.infinity
+        var found: Int?
+        // Equirectangular distance is close enough for picking the nearest point.
+        let scale = cos(place.latitude * .pi / 180)
+        for (index, p) in points.enumerated() {
+            let dLat = p.coordinate.latitude - place.latitude
+            let dLon = (p.coordinate.longitude - place.longitude) * scale
+            let d = dLat * dLat + dLon * dLon
+            if d < best {
+                best = d
+                found = index
+            }
+        }
+        return found.map { ($0, best.squareRoot() * 111_195) }
+    }
+
+    /// Metres along the track to the track point nearest to a place, if that is within offTrack.
+    /// Metres from the track beyond which a waypoint counts as off the track; set in the settings.
+    static let offTrackKey = "offTrackLimit"
+    static let defaultOffTrack = 1000.0
+    static let offTrackChoices = [100.0, 250, 500, 1000]
+    static var offTrack: Double {
+        let stored = UserDefaults.standard.double(forKey: offTrackKey)
+        return stored > 0 ? stored : defaultOffTrack
+    }
+
+    static func distance(of place: CLLocationCoordinate2D, along points: [TrackPoint]) -> Double? {
+        guard let hit = nearest(to: place, in: points), hit.metres <= offTrack else { return nil }
+        return points[hit.index].distance
+    }
+
+    /// Finds each waypoint's place along the track.
+    fileprivate static func waypoints(_ raw: [ParserDelegate.RawWaypoint], along points: [TrackPoint]) -> [Waypoint] {
+        let located = raw.map { ($0, distance(of: $0.coordinate, along: points)) }
+        return located
+            .sorted { ($0.1 ?? .infinity) < ($1.1 ?? .infinity) }
+            .enumerated()
+            .map { index, entry in
+                var name = entry.0.name.trimmingCharacters(in: .whitespacesAndNewlines)
+                // What GPeeks added to the name for the device comes off again.
+                if let label = entry.0.own?["label"], !label.isEmpty, name.hasSuffix(label) {
+                    name = String(name.dropLast(label.count))
+                }
+                let note = entry.0.note?.trimmingCharacters(in: .whitespacesAndNewlines)
+                return Waypoint(id: index + 1, name: name.isEmpty ? String(format: L("Waypoint %d"), index + 1) : name,
+                                kind: entry.0.own?["kind"].flatMap(WaypointKind.init(rawValue:))
+                                    ?? entry.0.comment.flatMap(GPXWriter.kind(fromComment:)) ?? WaypointKind(hints: entry.0.hints),
+                                symbol: entry.0.own?["sym"] ?? entry.0.symbol,
+                                coordinate: entry.0.coordinate, distance: entry.1,
+                                cutoff: entry.0.own?["cutoff"].flatMap(GPXWriter.date(from:)) ?? entry.0.comment.flatMap(GPXWriter.cutoff(fromComment:)),
+                                stop: entry.0.own?["stop"].flatMap(Double.init).map { $0 * 60 } ?? entry.0.comment.flatMap(GPXWriter.stop(fromComment:)),
+                                elevation: entry.0.elevation, note: note?.isEmpty == false ? note : nil,
+                                source: entry.0.index, locked: entry.0.own?["locked"] == "true")
+            }
+    }
+
+    private static func haversine(_ a: CLLocationCoordinate2D, _ b: CLLocationCoordinate2D) -> Double {
+        let r = 6_371_000.0
+        let lat1 = a.latitude * .pi / 180, lat2 = b.latitude * .pi / 180
+        let dLat = lat2 - lat1
+        let dLon = (b.longitude - a.longitude) * .pi / 180
+        let h = sin(dLat / 2) * sin(dLat / 2) + cos(lat1) * cos(lat2) * sin(dLon / 2) * sin(dLon / 2)
+        return 2 * r * asin(min(1, sqrt(h)))
+    }
+
+    /// Cuts the part of the track between two distances (metres) into count equally long
+    /// stretches and reads the elevation at their ends. Empty without elevation data.
+    static func gradeSegments(_ points: [TrackPoint], from: Double, to: Double, count: Int) -> [GradeSegment] {
+        let profile = points.compactMap { p in p.elevation.map { (distance: p.distance, elevation: $0) } }
+        guard profile.count >= 2, to > from, count > 0 else { return [] }
+        let step = (to - from) / Double(count)
+
+        var index = 0
+        func elevation(at distance: Double) -> Double {
+            while index < profile.count - 2, profile[index + 1].distance < distance { index += 1 }
+            let a = profile[index], b = profile[index + 1]
+            guard b.distance > a.distance else { return a.elevation }
+            let t = min(1, max(0, (distance - a.distance) / (b.distance - a.distance)))
+            return a.elevation + (b.elevation - a.elevation) * t
+        }
+
+        var segments: [GradeSegment] = []
+        segments.reserveCapacity(count)
+        var previous = elevation(at: from)
+        for i in 0..<count {
+            let end = from + Double(i + 1) * step
+            let next = elevation(at: end)
+            segments.append(GradeSegment(id: i, startKm: (from + Double(i) * step) / 1000, endKm: end / 1000,
+                                         startElevation: previous, endElevation: next))
+            previous = next
+        }
+        return segments
+    }
+
+    /// Joins neighbouring points into runs of one gradient band. A run starts with the last
+    /// point of the run before it, so the coloured line has no gaps.
+    private static func runs(_ points: [TrackPoint], segmentLengths: [Int], grades: [GradeSegment],
+                             totalDistance: Double) -> [TrackRun] {
+        guard !grades.isEmpty, totalDistance > 0 else { return [] }
+        let step = totalDistance / Double(grades.count)
+        var result: [TrackRun] = []
+        var offset = 0
+        for length in segmentLengths {
+            defer { offset += length }
+            guard length >= 2 else { continue }
+            var band: Int?                   // nil: no run started yet
+            var coordinates: [CLLocationCoordinate2D] = []
+            for i in offset + 1..<offset + length {
+                let a = points[i - 1], b = points[i]
+                let middle = (a.distance + b.distance) / 2
+                let grade = grades[min(grades.count - 1, Int(middle / step))].grade
+                let next = GradePalette.bandIndex(forGrade: grade)
+                if band != next {
+                    if let band, coordinates.count >= 2 { result.append(TrackRun(band: band, coordinates: coordinates)) }
+                    band = next
+                    coordinates = [a.coordinate]
+                }
+                coordinates.append(b.coordinate)
+            }
+            if let band, coordinates.count >= 2 { result.append(TrackRun(band: band, coordinates: coordinates)) }
+        }
+        return result
+    }
+
+    /// Finds the climbs in a track given as equally long stretches.
+    ///
+    /// A climb runs from a low point to the highest point reached before the road drops again
+    /// by more than a tolerance (a fifth of the height gained so far, between 10 and 50 m), so
+    /// a short dip does not split a climb in two. A flat lead-in is cut off. It counts as a
+    /// climb when it is at least 500 m long and reaches the given height gain (metres) and
+    /// average gradient (per cent). With descents set, the same search runs on the profile
+    /// turned upside down and returns the descents.
+    static func detectClimbs(_ stretches: [GradeSegment], minGain: Double, minGrade: Double,
+                             descents: Bool = false) -> [Climb] {
+        guard let first = stretches.first, let last = stretches.last else { return [] }
+        let step = (first.endKm - first.startKm) * 1000
+        let origin = first.startKm * 1000
+        let sign = descents ? -1.0 : 1.0
+        let e = (stretches.map(\.startElevation) + [last.endElevation]).map { $0 * sign }
+        var ranges: [(low: Int, peak: Int)] = []
+        var start = 0
+        while start < e.count - 1 {
+            var peak = start
+            var j = start + 1
+            while j < e.count {
+                if e[j] > e[peak] {
+                    peak = j
+                } else if peak == start {
+                    if e[j] <= e[start] { start = j; peak = j }     // still going down: move the low point along
+                } else if e[peak] - e[j] > max(10, min(50, (e[peak] - e[start]) * 0.2)) {
+                    break
+                }
+                j += 1
+            }
+            guard peak > start else { break }
+
+            // The climb ends on the peak. Where it begins: walking back from the peak, at
+            // the place from which the road to the peak gains the most over what the minimum
+            // grade alone would give. So a long, nearly flat approach is cut off, however
+            // far below the low point lies, and a flat stretch within the climb stays in as
+            // long as the road before it is steep enough to make up for it.
+            let floor = minGrade / 100 * step
+            var low = peak - 1
+            var best = -Double.infinity
+            for s in stride(from: peak - 1, through: start, by: -1) {
+                let excess = e[peak] - e[s] - floor * Double(peak - s)
+                if excess > best { best = excess; low = s }
+            }
+            // What was cut off may hold climbs of its own.
+            ranges.append(contentsOf: steepParts(e, from: start, to: low, floor: floor))
+            ranges.append((low, peak))
+            start = peak
+        }
+
+        var climbs: [Climb] = []
+        for (low, peak) in ranges {
+            let length = Double(peak - low) * step
+            let gain = e[peak] - e[low]
+            guard length >= 500, gain >= minGain, gain / length * 100 >= minGrade else { continue }
+            var steepest = 0.0
+            for k in low..<peak {
+                let end = min(peak, k + 2)
+                steepest = max(steepest, (e[end] - e[k]) / (Double(end - k) * step) * 100)
+            }
+            climbs.append(Climb(id: climbs.count + 1,
+                                startDistance: origin + Double(low) * step, endDistance: origin + Double(peak) * step,
+                                startElevation: e[low] * sign, endElevation: e[peak] * sign,
+                                maxGrade: steepest * sign))
+        }
+        return climbs
+    }
+
+    /// The parts of a stretch of road that rise more steeply than the floor (metres per
+    /// step), in riding order: the part that gains the most over the floor, then the same
+    /// for what lies before and after it.
+    private static func steepParts(_ e: [Double], from: Int, to: Int, floor: Double) -> [(low: Int, peak: Int)] {
+        guard to - from >= 2 else { return [] }
+        var best = 0.0, bestLow = from, bestPeak = from
+        var sum = 0.0, low = from
+        for k in from..<to {
+            if sum <= 0 { sum = 0; low = k }
+            sum += e[k + 1] - e[k] - floor
+            if sum > best { best = sum; bestLow = low; bestPeak = k + 1 }
+        }
+        guard bestPeak > bestLow else { return [] }
+        return steepParts(e, from: from, to: bestLow, floor: floor) + [(bestLow, bestPeak)]
+            + steepParts(e, from: bestPeak, to: to, floor: floor)
+    }
+
+    /// Sums ascent and descent, ignoring changes below a threshold so that
+    /// GPS noise on flat ground does not add up to hundreds of metres.
+    static func climb(_ elevations: [Double], threshold: Double = 3) -> (Double, Double) {
+        guard var reference = elevations.first else { return (0, 0) }
+        var up = 0.0, down = 0.0
+        for e in elevations {
+            let delta = e - reference
+            if delta >= threshold {
+                up += delta
+                reference = e
+            } else if delta <= -threshold {
+                down -= delta
+                reference = e
+            }
+        }
+        return (up, down)
+    }
+}
+
+private final class ParserDelegate: NSObject, XMLParserDelegate {
+    struct RawPoint {
+        let coordinate: CLLocationCoordinate2D
+        var elevation: Double?
+    }
+
+    struct RawWaypoint {
+        let coordinate: CLLocationCoordinate2D
+        /// Position among the file's <wpt> elements.
+        let index: Int
+        var name = ""
+        var symbol: String?
+        /// The texts of <sym> and <type>.
+        var hints: [String] = []
+        var comment: String?
+        var note: String?
+        var elevation: Double?
+        /// The attributes of GPeeks' own element in <extensions>, see GPXWriter.namespace.
+        var own: [String: String]?
+    }
+
+    private var waypointCount = 0
+
+    var segments: [[RawPoint]] = []
+    var waypoints: [RawWaypoint] = []
+    var name: String?
+    private var waypoint: RawWaypoint?
+
+    private var path: [String] = []
+    private var text = ""
+    private var current: RawPoint?
+
+    func parser(_ parser: XMLParser, didStartElement element: String, namespaceURI: String?,
+                qualifiedName: String?, attributes: [String: String] = [:]) {
+        path.append(element)
+        text = ""
+        switch element {
+        case "trkseg", "rte":
+            segments.append([])
+        case "trkpt", "rtept":
+            if let lat = attributes["lat"].flatMap(Double.init), let lon = attributes["lon"].flatMap(Double.init) {
+                current = RawPoint(coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lon))
+            }
+        case "wpt":
+            if let lat = attributes["lat"].flatMap(Double.init), let lon = attributes["lon"].flatMap(Double.init) {
+                waypoint = RawWaypoint(coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lon),
+                                       index: waypointCount)
+            }
+            waypointCount += 1
+        default:
+            if waypoint != nil, element.hasSuffix(":waypoint"), attributes.values.contains(GPXWriter.namespace) {
+                waypoint?.own = attributes
+            }
+        }
+    }
+
+    func parser(_ parser: XMLParser, foundCharacters string: String) {
+        text += string
+    }
+
+    func parser(_ parser: XMLParser, didEndElement element: String, namespaceURI: String?,
+                qualifiedName: String?) {
+        defer { path.removeLast() }
+        let parent = path.dropLast().last
+        switch element {
+        case "ele":
+            if parent == "trkpt" || parent == "rtept" {
+                current?.elevation = Double(text.trimmingCharacters(in: .whitespacesAndNewlines))
+            } else if parent == "wpt" {
+                waypoint?.elevation = Double(text.trimmingCharacters(in: .whitespacesAndNewlines))
+            }
+        case "cmt" where parent == "wpt":
+            waypoint?.comment = text
+        case "desc" where parent == "wpt":
+            waypoint?.note = text
+        case "name" where parent == "wpt":
+            waypoint?.name = text
+        case "sym", "type":
+            if parent == "wpt" {
+                let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !value.isEmpty {
+                    waypoint?.hints.append(value)
+                    if waypoint?.symbol == nil { waypoint?.symbol = value }
+                }
+            }
+        case "wpt":
+            if let waypoint { waypoints.append(waypoint) }
+            waypoint = nil
+        case "name":
+            // A track or route name is more specific than the file's metadata name.
+            if parent == "trk" || parent == "rte" || (parent == "metadata" && name == nil) {
+                if name == nil || parent != "metadata" { name = text }
+            }
+        case "trkpt", "rtept":
+            if let point = current {
+                if segments.isEmpty { segments.append([]) }
+                segments[segments.count - 1].append(point)
+            }
+            current = nil
+        default:
+            break
+        }
+    }
+}
