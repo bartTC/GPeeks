@@ -140,6 +140,8 @@ struct ContentView: View {
                 Picker("Colors", selection: Binding(get: { colorMode(hasElevation: model.track?.hasElevation ?? false) }, set: { mode in
                     colorByGrade = mode == 1
                     showSurface = mode == 2
+                    // Grade with neither climbs nor descents coloured would show nothing.
+                    if mode == 1, !colorClimbs, !colorDescents { colorClimbs = true }
                 })) {
                     Text("No Colors").tag(0)
                     if model.track?.hasElevation ?? true { Text("Grade").tag(1) }
@@ -342,7 +344,7 @@ struct ContentView: View {
     private func colorMode(_ track: GPXTrack) -> Int { colorMode(hasElevation: track.hasElevation) }
 
     private func colorMode(hasElevation: Bool) -> Int {
-        showSurface ? 2 : (colorByGrade && hasElevation ? 1 : 0)
+        showSurface ? 2 : (colorByGrade && hasElevation && (colorClimbs || colorDescents) ? 1 : 0)
     }
 
     private func displayOptions(_ track: GPXTrack) -> some View {

@@ -119,6 +119,11 @@ struct SidePanel: View {
         .controlSize(.small)
         .padding(.horizontal, 10)
         .padding(.bottom, 9)
+        // The last of the two switched off: nothing is coloured by grade any more, and the
+        // choice in the toolbar says so. Choosing Grade there colours the climbs again.
+        .onChange(of: colorClimbs || colorDescents) { _, coloured in
+            if !coloured, colorByGrade, !showSurface { colorByGrade = false }
+        }
     }
 
     @ViewBuilder
