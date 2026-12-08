@@ -156,6 +156,7 @@ final class ViewerModel: ObservableObject {
         sunEvents = []
         knownStamp = nil
         pendingStamp = nil
+        resetHistory()
     }
 
     private static let recentKey = "recentFiles"
@@ -374,6 +375,7 @@ final class ViewerModel: ObservableObject {
     private var savedSettings = FileSettings.defaults
 
     private func fileSettingsChanged(from old: FileSettings) {
+        if track != nil, !restoring { record(L("Change Settings"), key: "settings") }
         if fileSettings.ride != old.ride {
             estimate = track.flatMap { TimeEstimate(track: $0, settings: settings) }
             // A file without settings of its own starts from what was used last.
@@ -485,6 +487,7 @@ final class ViewerModel: ObservableObject {
         saveURL = saveURL == nil ? nil : url
         updateDaylight()
         waypointVersion += 1
+        resetHistory()
     }
 
     func open(url: URL) {
@@ -567,6 +570,7 @@ final class ViewerModel: ObservableObject {
         updateSurface()
         noteRecent(url)
         noteStamp()
+        resetHistory()
     }
 
     func showReplacePanel() {
@@ -812,7 +816,9 @@ final class ViewerModel: ObservableObject {
     /// Adds a waypoint at a place and opens it in the editor.
     func addWaypoint(at coordinate: CLLocationCoordinate2D, kind: WaypointKind, distance known: Double? = nil) {
         guard let track else { return }
-        let id = (waypoints.map(\.id).max() ?? 0) + 1
+        // Never an id that a deleted waypoint had: undoing brings that one back.
+        let id = max(lastWaypointID, waypoints.map(\.id).max() ?? 0) + 1
+        lastWaypointID = id
         var waypoint = Waypoint(id: id, name: kind.title, kind: kind, symbol: nil, coordinate: coordinate,
                                 distance: known ?? GPXLoader.distance(of: coordinate, along: track.points))
         if let distance = waypoint.distance {
@@ -820,6 +826,7 @@ final class ViewerModel: ObservableObject {
         }
         waypoints.append(waypoint)
         waypoints.sort { ($0.distance ?? .infinity) < ($1.distance ?? .infinity) }
+        record(L("Add Waypoint"))
         waypointsChanged()
         editingWaypoint = id
         // Show the result: the waypoints on the map and their list with the editor.
@@ -836,6 +843,7 @@ final class ViewerModel: ObservableObject {
         waypoints[index].distance = GPXLoader.distance(of: coordinate, along: track.points)
         waypoints[index].elevation = waypoints[index].distance.flatMap { track.points[track.pointIndex(at: $0)].elevation }
         waypoints.sort { ($0.distance ?? .infinity) < ($1.distance ?? .infinity) }
+        record(L("Move Waypoint"))
         waypointsChanged()
     }
 
@@ -843,6 +851,7 @@ final class ViewerModel: ObservableObject {
         waypoints.removeAll { $0.id == id }
         if editingWaypoint == id { editingWaypoint = nil }
         if markedWaypoint == id { markedWaypoint = nil }
+        record(L("Delete Waypoint"))
         waypointsChanged()
     }
 
@@ -856,6 +865,8 @@ final class ViewerModel: ObservableObject {
                 guard let index = self.waypoints.firstIndex(where: { $0.id == id }),
                       self.waypoints[index][keyPath: keyPath] != value else { return }
                 self.waypoints[index][keyPath: keyPath] = value
+                // Typing a name is one step, not one for each letter.
+                self.record(L(keyPath == \Waypoint.name ? "Rename Waypoint" : "Change Waypoint"), key: [AnyHashable(id), AnyHashable(keyPath)])
                 self.waypointsChanged()
             })
     }
@@ -867,7 +878,143 @@ final class ViewerModel: ObservableObject {
             waypoints[index].hidden = hidden
             changed = true
         }
-        if changed { waypointsChanged() }
+        guard changed else { return }
+        record(L(hidden ? "Hide Waypoints" : "Show Waypoints"))
+        waypointsChanged()
+    }
+
+    // MARK: Undo
+
+    /// What undoing brings back: everything that is kept in the file.
+    private struct Snapshot {
+        var waypoints: [Waypoint]
+        var settings: FileSettings
+    }
+
+    /// A change that can be taken back: the state before it, and its name for the menu.
+    private struct Step {
+        var before: Snapshot
+        let name: String
+    }
+
+    private static let historyLimit = 200
+    private var undoStack: [Step] = [] {
+        didSet { if undoStack.last?.name != undoName { undoName = undoStack.last?.name } }
+    }
+    private var redoStack: [Step] = [] {
+        didSet { if redoStack.last?.name != redoName { redoName = redoStack.last?.name } }
+    }
+    /// The names of the change that Undo would take back and of the one Redo would make again;
+    /// nil when there is none.
+    @Published private(set) var undoName: String?
+    @Published private(set) var redoName: String?
+    /// The state after the last change that was recorded: what the next change starts from.
+    private var recorded = Snapshot(waypoints: [], settings: .defaults)
+    /// What the last recorded change was made to, and when: more of the same soon after
+    /// belongs to the same step.
+    private var lastChange: (key: AnyHashable, at: Date)?
+    /// True while a state is being brought back, which is not a change to record.
+    private var restoring = false
+    /// The highest id a waypoint of this file has had, deleted ones included.
+    private var lastWaypointID = 0
+
+    /// A file was opened, read anew or closed: nothing before that can be taken back.
+    private func resetHistory() {
+        undoStack = []
+        redoStack = []
+        lastChange = nil
+        recorded = Snapshot(waypoints: waypoints, settings: fileSettings)
+        lastWaypointID = waypoints.map(\.id).max() ?? 0
+    }
+
+    /// Notes a change that was just made, so that it can be taken back. Changes with the same
+    /// key that follow each other closely are one step: the letters of a name, the steps of a number.
+    private func record(_ name: String, key: AnyHashable? = nil) {
+        guard !restoring else { return }
+        let now = Date()
+        defer {
+            recorded = Snapshot(waypoints: waypoints, settings: fileSettings)
+            lastChange = key.map { ($0, now) }
+        }
+        if let key, let last = lastChange, last.key == key, now.timeIntervalSince(last.at) < 1.5, !undoStack.isEmpty { return }
+        undoStack.append(Step(before: recorded, name: name))
+        if undoStack.count > Self.historyLimit { undoStack.removeFirst() }
+        if !redoStack.isEmpty { redoStack = [] }
+    }
+
+    private func changeSnapshots(_ change: (inout Snapshot) -> Void) {
+        change(&recorded)
+        for index in undoStack.indices { change(&undoStack[index].before) }
+        for index in redoStack.indices { change(&redoStack[index].before) }
+    }
+
+    /// The file was written: each waypoint is now the <wpt> the writer made of it, also in the
+    /// states that undoing would bring back. One that is not in the file is written anew.
+    private func noteSources() {
+        for (index, source) in GPXWriter.sources(of: waypoints).enumerated() { waypoints[index].source = source }
+        let sources = Dictionary(waypoints.map { ($0.id, $0.source) }) { first, _ in first }
+        changeSnapshots { snapshot in
+            for index in snapshot.waypoints.indices {
+                snapshot.waypoints[index].source = sources[snapshot.waypoints[index].id] ?? nil
+            }
+        }
+    }
+
+    func undo() {
+        endEditing()
+        guard track != nil, let step = undoStack.popLast() else { return }
+        redoStack.append(Step(before: recorded, name: step.name))
+        restore(step.before)
+    }
+
+    func redo() {
+        endEditing()
+        guard track != nil, let step = redoStack.popLast() else { return }
+        undoStack.append(Step(before: recorded, name: step.name))
+        restore(step.before)
+    }
+
+    /// A field that is being typed in hands in its text first: a number that is still being
+    /// typed becomes a change, and a field does not hold on to a text that is no longer true.
+    private func endEditing() {
+        for window in [NSApp.keyWindow, window] {
+            if let window, window.firstResponder is NSText { window.makeFirstResponder(nil) }
+        }
+    }
+
+    private func restore(_ snapshot: Snapshot) {
+        restoring = true
+        waypoints = snapshot.waypoints
+        fileSettings = snapshot.settings
+        restoring = false
+        recorded = snapshot
+        lastChange = nil
+        let ids = Set(waypoints.map(\.id))
+        if let id = editingWaypoint, !ids.contains(id) { editingWaypoint = nil }
+        if let id = markedWaypoint, !ids.contains(id) { markedWaypoint = nil }
+        if let id = hoveredWaypoint, !ids.contains(id) { hoveredWaypoint = nil }
+        waypointsChanged()
+    }
+
+    /// The menu's Undo and Redo: for the file of the window in front. In a panel that asks for
+    /// something and in the settings they are for the text being typed, as everywhere else.
+    static func undoOrRedo(redo: Bool) {
+        var model: ViewerModel?
+        if NSApp.modalWindow == nil {
+            for window in [NSApp.keyWindow, NSApp.mainWindow] where model == nil {
+                model = all.first { $0.window === window && window != nil }
+            }
+        }
+        guard let model, model.track != nil else {
+            NSApp.sendAction(Selector((redo ? "redo:" : "undo:")), to: nil, from: nil)
+            return
+        }
+        if redo { model.redo() } else { model.undo() }
+    }
+
+    static func undoTitle(_ name: String?, redo: Bool) -> String {
+        guard let name else { return L(redo ? "Redo" : "Undo") }
+        return String(format: L(redo ? "Redo %@" : "Undo %@"), name)
     }
 
     private func waypointsChanged() {
@@ -898,7 +1045,7 @@ final class ViewerModel: ObservableObject {
             Format.timeZone = timeZone
             try GPXWriter.write(waypoints, settings: fileSettings, source: source, to: target)
             savedSettings = fileSettings
-            for (index, source) in GPXWriter.sources(of: waypoints).enumerated() { waypoints[index].source = source }
+            noteSources()
             fileURL = target
             saveURL = target
             hasUnsavedChanges = false
@@ -945,8 +1092,7 @@ final class ViewerModel: ObservableObject {
             Format.timeZone = timeZone
             try GPXWriter.write(waypoints, settings: fileSettings, source: source, to: target)
             savedSettings = fileSettings
-            // The file now holds the shown waypoints in this order.
-            for (index, source) in GPXWriter.sources(of: waypoints).enumerated() { waypoints[index].source = source }
+            noteSources()
             fileURL = target
             saveURL = target
             hasUnsavedChanges = false
@@ -1250,10 +1396,15 @@ final class ViewerModel: ObservableObject {
         if offTrack != GPXLoader.offTrack {
             offTrack = GPXLoader.offTrack
             if let track, !waypoints.isEmpty {
-                for index in waypoints.indices {
-                    waypoints[index].distance = GPXLoader.distance(of: waypoints[index].coordinate, along: track.points)
+                func place(_ list: inout [Waypoint]) {
+                    for index in list.indices {
+                        list[index].distance = GPXLoader.distance(of: list[index].coordinate, along: track.points)
+                    }
+                    list.sort { ($0.distance ?? .infinity) < ($1.distance ?? .infinity) }
                 }
-                waypoints.sort { ($0.distance ?? .infinity) < ($1.distance ?? .infinity) }
+                place(&waypoints)
+                // And in what undoing would bring back.
+                changeSnapshots { place(&$0.waypoints) }
                 updateDaylight()      // stops shift the times of day
                 waypointVersion += 1
             }

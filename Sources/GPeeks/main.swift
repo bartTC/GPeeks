@@ -97,6 +97,15 @@ struct FileCommands: Commands {
                 .keyboardShortcut("o", modifiers: [.command, .shift])
                 .disabled(focused?.track == nil)
         }
+        CommandGroup(replacing: .undoRedo) {
+            // Without a window of ours in front they go to the text being typed; see undoOrRedo.
+            Button(ViewerModel.undoTitle(focused?.undoName, redo: false)) { ViewerModel.undoOrRedo(redo: false) }
+                .keyboardShortcut("z")
+                .disabled(focused != nil && focused?.undoName == nil)
+            Button(ViewerModel.undoTitle(focused?.redoName, redo: true)) { ViewerModel.undoOrRedo(redo: true) }
+                .keyboardShortcut("z", modifiers: [.command, .shift])
+                .disabled(focused != nil && focused?.redoName == nil)
+        }
         CommandGroup(before: .toolbar) {
             Button("Show Whole Track") { ViewerModel.front?.showWholeTrack() }
                 .keyboardShortcut("0")

@@ -284,3 +284,14 @@
 "Hide Profile and Stages" = "Profil und Etappen ausblenden";
 "Show Profile and Stages" = "Profil und Etappen einblenden";
 "Edit" = "Bearbeiten";
+"Undo" = "Widerrufen";
+"Redo" = "Wiederholen";
+"Undo %@" = "%@ widerrufen";
+"Redo %@" = "%@ wiederholen";
+"Move Waypoint" = "Wegpunkt bewegen";
+"Delete Waypoint" = "Wegpunkt löschen";
+"Rename Waypoint" = "Wegpunkt umbenennen";
+"Change Waypoint" = "Wegpunkt ändern";
+"Hide Waypoints" = "Wegpunkte ausblenden";
+"Show Waypoints" = "Wegpunkte einblenden";
+"Change Settings" = "Einstellungen ändern";
