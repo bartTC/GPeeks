@@ -42,8 +42,12 @@ struct StageTable: View {
     var body: some View {
         let stages = model.stages
         if stages.isEmpty {
-            Text("No stages set up.")
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // What to do, not what is missing.
+            VStack(spacing: 4) {
+                Text("No stages").font(.headline)
+                Text("Mark a waypoint as the end of a stage.")
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             VStack(spacing: 0) {
                 HStack(spacing: 0) {

@@ -269,7 +269,8 @@
 "Length" = "Länge";
 "Buffer" = "Puffer";
 "The elevation profile, or the stages from checkpoint to checkpoint and to where you sleep" = "Das Höhenprofil oder die Etappen von Checkpoint zu Checkpoint und bis zur Übernachtung";
-"No stages set up." = "Keine Etappen eingerichtet.";
+"No stages" = "Keine Etappen";
+"Mark a waypoint as the end of a stage." = "Markiere einen Wegpunkt als Etappenziel.";
 "Ends a stage" = "Etappenziel";
 "The table of stages below the map has a row that ends here. On by itself for checkpoints, food and lodging." = "Die Etappentabelle unter der Karte hat eine Zeile, die hier endet. Von selbst an bei Checkpoints, Verpflegung und Unterkunft.";
 "Bottom panel" = "Unteres Panel";
