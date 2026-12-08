@@ -30,7 +30,6 @@ Mögliche Funktionen, noch nicht begonnen.
 
 ### Bedienung
 
-- **Sortierung der Anstiegs-Etiketten** wahlweise rein nach Höhenmetern (bisher Höhenmeter × Durchschnittssteigung).
 
 ### Ausgabe
 
