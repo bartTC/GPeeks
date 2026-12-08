@@ -900,6 +900,20 @@ final class ViewerModel: ObservableObject {
         waypointsChanged()
     }
 
+    /// Puts a waypoint onto the track at a distance from the start, as a road book gives it.
+    /// The distance is kept as given: where the track passes a place twice, the nearest point
+    /// could be on the other pass.
+    func moveWaypoint(_ id: Int, toDistance metres: Double) {
+        guard let track, let index = waypoints.firstIndex(where: { $0.id == id }), !waypoints[index].locked else { return }
+        let distance = min(track.totalDistance, max(0, metres))
+        waypoints[index].coordinate = track.coordinate(at: distance)
+        waypoints[index].distance = distance
+        waypoints[index].elevation = track.points[track.pointIndex(at: distance)].elevation
+        waypoints.sort { ($0.distance ?? .infinity) < ($1.distance ?? .infinity) }
+        record(L("Move Waypoint"))
+        waypointsChanged()
+    }
+
     func deleteWaypoint(_ id: Int) {
         waypoints.removeAll { $0.id == id }
         if editingWaypoint == id { editingWaypoint = nil }

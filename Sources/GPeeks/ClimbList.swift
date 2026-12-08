@@ -446,6 +446,24 @@ private struct WaypointEditor: View {
                         Label(kind.title, systemImage: kind.systemImage).tag(kind)
                     }
                 }
+                // Where it is along the track, as a number: the same place as its marker, which
+                // follows what is typed here, as this follows the marker.
+                LabeledContent("Position") {
+                    HStack(spacing: 4) {
+                        let shown = ((waypoint.distance ?? 0) / Units.current.distance * 10).rounded() / 10
+                        StepField(value: Binding(
+                            get: { shown },
+                            set: { typed in
+                                // Leaving the field without a change moves nothing.
+                                if waypoint.distance == nil || abs(typed - shown) >= 0.05 {
+                                    model.moveWaypoint(id, toDistance: typed * Units.current.distance)
+                                }
+                            }), step: 0.1, blank: waypoint.distance == nil)
+                            .frame(width: 70)
+                        Text(verbatim: Units.current.distanceName)
+                    }
+                }
+                .disabled(waypoint.locked)
                 LabeledContent("Stop") {
                     StopField(value: Binding(
                         get: { waypoint.stop ?? 0 },

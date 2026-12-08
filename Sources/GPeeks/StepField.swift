@@ -1,10 +1,13 @@
 import AppKit
 import SwiftUI
 
-/// A number field in which the up and down arrow keys raise and lower the value by one.
+/// A number field in which the up and down arrow keys raise and lower the value by a step.
 struct StepField: NSViewRepresentable {
     @Binding var value: Double
     var minimum = 0.0
+    var step = 1.0
+    /// There is no value to show: the field is empty until a number is typed.
+    var blank = false
 
     private static let formatter: NumberFormatter = {
         let formatter = NumberFormatter()
@@ -41,7 +44,7 @@ struct StepField: NSViewRepresentable {
         context.coordinator.parent = self
         // Leave the text alone while it is being typed, unless it stands for another number.
         if field.currentEditor() == nil || Self.number(field.stringValue) != value {
-            let text = Self.text(value)
+            let text = blank ? "" : Self.text(value)
             if field.stringValue != text { field.stringValue = text }
         }
     }
@@ -54,8 +57,8 @@ struct StepField: NSViewRepresentable {
         func control(_ control: NSControl, textView: NSTextView, doCommandBy selector: Selector) -> Bool {
             let step: Double
             switch selector {
-            case #selector(NSResponder.moveUp(_:)): step = 1
-            case #selector(NSResponder.moveDown(_:)): step = -1
+            case #selector(NSResponder.moveUp(_:)): step = parent.step
+            case #selector(NSResponder.moveDown(_:)): step = -parent.step
             default: return false
             }
             let current = StepField.number(textView.string) ?? parent.value
@@ -68,10 +71,12 @@ struct StepField: NSViewRepresentable {
 
         func controlTextDidEndEditing(_ notification: Notification) {
             guard let field = notification.object as? NSTextField else { return }
-            if let typed = StepField.number(field.stringValue) {
-                parent.value = max(parent.minimum, typed)
+            guard let typed = StepField.number(field.stringValue) else {
+                field.stringValue = parent.blank ? "" : StepField.text(parent.value)
+                return
             }
-            field.stringValue = StepField.text(parent.value)
+            parent.value = max(parent.minimum, typed)
+            field.stringValue = StepField.text(max(parent.minimum, typed))
         }
     }
 }
