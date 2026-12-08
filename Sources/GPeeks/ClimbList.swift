@@ -356,6 +356,9 @@ struct SidePanel: View {
             Divider()
             Button(L("Show All")) { model.setHidden(false) { _ in true } }
                 .disabled(!model.waypoints.contains { $0.hidden })
+            // What the swipe does, for a mouse. Last and set apart: not next to hiding.
+            Divider()
+            Button(L("Delete"), role: .destructive) { model.deleteWaypoint(waypoint.id) }
         }
         // The waypoint under the mouse is set off here, on the map and in the profile.
         // Not while the list scrolls: the rows then only pass by. The next move of the mouse sets the row off.

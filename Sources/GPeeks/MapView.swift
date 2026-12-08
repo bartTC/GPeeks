@@ -840,6 +840,7 @@ struct TrackMapView: NSViewRepresentable {
     /// From the menu of a right click on a waypoint's symbol.
     let onEditWaypoint: (Int) -> Void
     let onHideWaypoint: (Int) -> Void
+    let onDeleteWaypoint: (Int) -> Void
     /// The width of the panel that floats over the map at the left, 0 while it is closed.
     var panelInset: CGFloat = 0
     /// Suggested places for supply, see SupplyPlace.
@@ -910,6 +911,7 @@ struct TrackMapView: NSViewRepresentable {
         state.onMoveWaypoint = onMoveWaypoint
         state.onEditWaypoint = onEditWaypoint
         state.onHideWaypoint = onHideWaypoint
+        state.onDeleteWaypoint = onDeleteWaypoint
         state.onAdoptSupply = onAdoptSupply
         if newTrack || state.supplyKey != supply {
             state.supplyKey = supply
@@ -1136,6 +1138,7 @@ struct TrackMapView: NSViewRepresentable {
         var onMoveWaypoint: ((Int, CLLocationCoordinate2D) -> Void)?
         var onEditWaypoint: ((Int) -> Void)?
         var onHideWaypoint: ((Int) -> Void)?
+        var onDeleteWaypoint: ((Int) -> Void)?
         private var menuCoordinate: CLLocationCoordinate2D?
 
         /// The place on the track if the coordinate is within 25 points of the line on screen,
@@ -1328,7 +1331,13 @@ struct TrackMapView: NSViewRepresentable {
             }
             if let hit {
                 let menu = NSMenu(title: L("Waypoint"))
-                for (title, action) in [(L("Edit"), #selector(editWaypoint(_:))), (L("Hide"), #selector(hideWaypoint(_:)))] {
+                // Deleting last and set apart, as in the side panel's list: not next to hiding.
+                for (title, action) in [(L("Edit"), #selector(editWaypoint(_:))), (L("Hide"), #selector(hideWaypoint(_:))),
+                                        ("", nil), (L("Delete"), #selector(deleteWaypoint(_:)))] {
+                    guard let action else {
+                        menu.addItem(.separator())
+                        continue
+                    }
                     let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
                     item.target = self
                     item.representedObject = hit.id
@@ -1359,6 +1368,10 @@ struct TrackMapView: NSViewRepresentable {
 
         @objc private func hideWaypoint(_ item: NSMenuItem) {
             if let id = item.representedObject as? Int { onHideWaypoint?(id) }
+        }
+
+        @objc private func deleteWaypoint(_ item: NSMenuItem) {
+            if let id = item.representedObject as? Int { onDeleteWaypoint?(id) }
         }
 
         @objc private func addWaypoint(_ item: NSMenuItem) {
