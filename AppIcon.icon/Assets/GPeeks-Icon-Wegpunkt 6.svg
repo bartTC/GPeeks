@@ -10,12 +10,12 @@
   <!-- The track: an S from the upper right to the lower left. No background. -->
   <g id="track" fill="none" stroke-linecap="round" stroke-linejoin="round">
     <path id="track-casing" stroke="#1C1C1E" stroke-width="92"
-          d="M 900 110 C 540 130, 500 750, 124 914"/>
+          d="M 1040 102 L 900 110 C 540 130, 500 750, 124 914 L -10 972"/>
     <path id="track-line" stroke="#FFFFFF" stroke-width="60"
-          d="M 900 110 C 540 130, 500 750, 124 914"/>
+          d="M 1040 102 L 900 110 C 540 130, 500 750, 124 914 L -10 972"/>
     <!-- The lower part coloured by gradient, as GPeeks colours a climb on the map. The last piece comes first: its round end lies under the others. -->
     <g id="track-grades" stroke-width="60" stroke-linecap="butt">
-      <path stroke="#40D078" stroke-linecap="round" d="M 162.3 895.1 C 149.9 902.0, 137.2 908.3, 124.0 914.0"/>
+      <path stroke="#40D078" stroke-linecap="round" d="M 162.3 895.1 C 149.9 902.0, 137.2 908.3, 124.0 914.0 L -10 972"/>
       <path stroke="#1F9D55" d="M 518.0 458.0 C 483.5 518.2, 448.8 580.4, 410.7 639.6"/>
       <path stroke="#40D078" d="M 413.4 635.4 C 400.2 656.1, 386.5 676.4, 372.3 696.2"/>
       <path stroke="#F0D800" d="M 375.2 692.2 C 361.1 712.0, 346.4 731.3, 331.1 749.9"/>
