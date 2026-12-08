@@ -175,6 +175,19 @@ struct StageTable: View {
             if sidePanelTab != SidePanel.Tab.waypoints.rawValue { sidePanelTab = SidePanel.Tab.waypoints.rawValue }
             model.revealInList("w\(id)")
         }
+        .contextMenu {
+            if let id = stage.waypoint?.id {
+                // The editor is in the side panel, which opens for it.
+                Button(L("Edit")) {
+                    if !showSidePanel { showSidePanel = true }
+                    if sidePanelTab != SidePanel.Tab.waypoints.rawValue { sidePanelTab = SidePanel.Tab.waypoints.rawValue }
+                    if model.editingWaypoint != id { model.editingWaypoint = id }
+                    model.revealInList("w\(id)")
+                }
+                // Hidden, the waypoint ends no stage: its row goes, and the stage runs on to the next.
+                Button(L("Hide")) { model.setHidden(true) { $0.id == id } }
+            }
+        }
         // A double click zooms the map, and the profile behind this table, to the stage.
         // Beside the click, not instead of it: a click then does not wait for a second one.
         .simultaneousGesture(TapGesture(count: 2).onEnded { model.setZoom(stage.range) })

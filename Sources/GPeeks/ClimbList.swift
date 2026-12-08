@@ -349,6 +349,10 @@ struct SidePanel: View {
         .background(model.activeWaypoint == waypoint.id ? Color.accentColor.opacity(0.18)
                     : model.hoveredWaypoint == waypoint.id ? Color.primary.opacity(0.08) : .clear)
         .contextMenu {
+            // The same two first as in the table of stages.
+            Button(L("Edit")) {
+                if model.editingWaypoint != waypoint.id { model.editingWaypoint = waypoint.id }
+            }
             Button(waypoint.hidden ? L("Show") : L("Hide")) { model.setHidden(!waypoint.hidden) { $0.id == waypoint.id } }
             Divider()
             if model.waypoints.contains(where: { $0.kind == waypoint.kind && !$0.hidden }) {
