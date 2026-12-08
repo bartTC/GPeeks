@@ -148,7 +148,7 @@ enum WaypointKind: String, CaseIterable, Identifiable {
 ///
 /// In the file it is one element of GPeeks' own in the <extensions> of <metadata>:
 /// <gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" start="2027-07-23T06:00:00+02:00"
-///     daynight="true" power="150" mass="90" bike="gravel" maxspeed="45" pause="5" fatigue="1"/>
+///     daynight="true" power="150" mass="90" bike="gravel" maxspeed="45" pause="5" fatigue="1" offset="-1"/>
 struct FileSettings: Equatable {
     /// The planned start, whether or not day and night are shown.
     var start: Date?
@@ -182,6 +182,7 @@ struct FileSettings: Equatable {
         if let speed = number("maxspeed", atLeast: 1) { settings.ride.maxSpeed = speed }
         if let pause = number("pause", atLeast: 0) { settings.ride.pauseMinutes = pause }
         if let fatigue = number("fatigue", atLeast: 0) { settings.ride.fatigue = fatigue }
+        settings.ride.offset = attributes["offset"].flatMap(Double.init) ?? 0
         self = settings
     }
 
@@ -192,6 +193,7 @@ struct FileSettings: Equatable {
         element += " daynight=\"\(dayNight && start != nil)\""
         element += " power=\"\(text(ride.power))\" mass=\"\(text(ride.mass))\" bike=\"\(ride.bike.rawValue)\""
         element += " maxspeed=\"\(text(ride.maxSpeed))\" pause=\"\(text(ride.pauseMinutes))\" fatigue=\"\(text(ride.fatigue))\""
+        if ride.offset != 0 { element += " offset=\"\(text(ride.offset))\"" }
         return element + "/>"
     }
 }

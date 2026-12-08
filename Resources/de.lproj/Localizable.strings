@@ -103,7 +103,8 @@
 "Delete stored tiles" = "Gespeicherte Kacheln löschen";
 "Clear Cache" = "Cache leeren";
 "Tile cache" = "Kachel-Cache";
-"Riding time is calculated for every 100 m stretch from power, grade, rolling resistance and drag. System weight is rider, bike and luggage together. Power drops by the power loss, down to no less than 60 % of the starting value. Wind and surface are not taken into account." = "Die Fahrzeit wird für jeden 100-m-Abschnitt aus Leistung, Steigung, Roll- und Luftwiderstand berechnet. Systemgewicht ist Fahrer, Rad und Gepäck zusammen. Die Leistung sinkt mit dem Leistungsabfall bis auf höchstens 60 % des Ausgangswerts. Wind und Untergrund gehen nicht ein.";
+"Riding time is calculated for every 100 m stretch from power, grade, rolling resistance and drag. System weight is rider, bike and luggage together. Power drops by the power loss, down to no less than 60 % of the starting value. Wind and surface are not taken into account. The speed offset is added to the speed on every stretch: your own correction, faster or slower." = "Die Fahrzeit wird für jeden 100-m-Abschnitt aus Leistung, Steigung, Roll- und Luftwiderstand berechnet. Systemgewicht ist Fahrer, Rad und Gepäck zusammen. Die Leistung sinkt mit dem Leistungsabfall bis auf höchstens 60 % des Ausgangswerts. Wind und Untergrund gehen nicht ein. Der Offset wird auf jedem Abschnitt zur Geschwindigkeit addiert: die eigene Korrektur, schneller oder langsamer.";
+"Speed offset" = "Offset";
 "%@ tiles" = "%@ Kacheln";
 "Road bike" = "Rennrad";
 "Gravel bike" = "Gravelbike";

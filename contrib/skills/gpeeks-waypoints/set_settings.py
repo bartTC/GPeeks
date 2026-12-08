@@ -4,7 +4,7 @@
 Usage: set_settings.py ROUTE.gpx [--out OUT.gpx | --in-place]
                        [--start 2027-07-23T06:00:00+02:00] [--daynight on|off]
                        [--power WATTS | --speed KMH] [--mass KG] [--bike road|gravel|loaded|mountain]
-                       [--maxspeed KMH] [--pause MINUTES] [--fatigue PERCENT]
+                       [--maxspeed KMH] [--pause MINUTES] [--fatigue PERCENT] [--offset KMH]
 
 Without any of the settings it only prints what the file has and the riding time that gives.
 
@@ -22,8 +22,8 @@ NAMESPACE = "urn:gpeeks:gpx:1"
 # Drag area in m2 and rolling resistance, as in GPeeks (TimeEstimate.swift).
 BIKES = {"road": (0.32, 0.005), "gravel": (0.38, 0.007), "loaded": (0.50, 0.008), "mountain": (0.48, 0.012)}
 # What GPeeks assumes when neither the file nor the user has said anything.
-DEFAULTS = {"power": 150.0, "mass": 90.0, "bike": "gravel", "maxspeed": 45.0, "pause": 0.0, "fatigue": 1.0}
-ORDER = ["start", "daynight", "power", "mass", "bike", "maxspeed", "pause", "fatigue"]
+DEFAULTS = {"power": 150.0, "mass": 90.0, "bike": "gravel", "maxspeed": 45.0, "pause": 0.0, "fatigue": 1.0, "offset": 0.0}
+ORDER = ["start", "daynight", "power", "mass", "bike", "maxspeed", "pause", "fatigue", "offset"]
 OWN = re.compile(r"[ \t]*<[A-Za-z0-9_]+:settings\b[^>]*" + re.escape(NAMESPACE) + r"[^>]*/>[ \t]*\r?\n?")
 
 
@@ -112,9 +112,11 @@ def speed(grade, power, s):
             lo = v
         else:
             hi = v
+    # The rider's own correction comes last, on top of what the model and its limits give.
+    offset = s.get("offset", 0.0) / 3.6
     if grade >= 0:
-        return max(1.0, lo)
-    return max(1.0, min(lo, s["maxspeed"] / 3.6 * (0.7 if grade < -8 else 1)))
+        return max(1.0, lo + offset)
+    return max(1.0, min(lo, s["maxspeed"] / 3.6 * (0.7 if grade < -8 else 1)) + offset)
 
 
 def riding_seconds(stretches, step, s):
@@ -173,6 +175,7 @@ def main():
     parser.add_argument("--maxspeed", type=float, help="fastest downhill, in km/h")
     parser.add_argument("--pause", type=float, help="minutes stopped per hour of riding")
     parser.add_argument("--fatigue", type=float, help="per cent of the power lost per hour of riding")
+    parser.add_argument("--offset", type=float, help="km/h added to the speed on every stretch; may be negative")
     args = parser.parse_args()
     if args.power is not None and args.speed is not None:
         sys.exit("give --power or --speed, not both")
@@ -203,7 +206,7 @@ def main():
         if args.daynight == "on" and "start" not in new:
             sys.exit("--daynight on needs a start: give --start")
         new["daynight"] = "true" if args.daynight == "on" else "false"
-    for name in ("power", "mass", "maxspeed", "pause", "fatigue"):
+    for name in ("power", "mass", "maxspeed", "pause", "fatigue", "offset"):
         if getattr(args, name) is not None:
             new[name] = number(getattr(args, name))
     if args.bike:

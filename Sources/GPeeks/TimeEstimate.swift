@@ -83,6 +83,9 @@ struct RideSettings: Equatable {
     var pauseMinutes: Double
     /// Per cent of the starting power lost per hour of riding, down to 60 % at most.
     var fatigue: Double
+    /// Added to the speed the model gives, in km/h, on every stretch: the rider's own
+    /// correction, faster or slower. It belongs to the route and is not remembered for other files.
+    var offset = 0.0
 
     /// Remembers these as the ones used last: what a file without settings of its own starts from.
     func store() {
@@ -98,7 +101,8 @@ struct RideSettings: Equatable {
     /// These with the defaults in place of what cannot be: no power, no weight, no speed.
     var checked: RideSettings {
         RideSettings(power: power > 0 ? power : Self.defaultPower, mass: mass > 0 ? mass : Self.defaultMass, bike: bike,
-                     maxSpeed: maxSpeed > 0 ? maxSpeed : Self.defaultMaxSpeed, pauseMinutes: max(0, pauseMinutes), fatigue: max(0, fatigue))
+                     maxSpeed: maxSpeed > 0 ? maxSpeed : Self.defaultMaxSpeed, pauseMinutes: max(0, pauseMinutes), fatigue: max(0, fatigue),
+                     offset: offset)
     }
 
     /// The settings last used in any file.
@@ -177,9 +181,11 @@ struct TimeEstimate {
         }
         // The fastest the rider lets the bike run is a limit for going down only: on the flat
         // and uphill the speed is what the power gives.
-        guard grade < 0 else { return max(1.0, lo) }                                    // pushing the bike: 3.6 km/h
+        // The rider's own correction comes last, on top of whatever the model and its limits give.
+        let offset = settings.offset / 3.6
+        guard grade < 0 else { return max(1.0, lo + offset) }                           // pushing the bike: 3.6 km/h
         // Nobody lets the bike run freely down a steep road: brake harder beyond −8 %.
         let limit = settings.maxSpeed / 3.6 * (grade < -8 ? 0.7 : 1)
-        return max(1.0, min(lo, limit))
+        return max(1.0, min(lo, limit) + offset)
     }
 }

@@ -176,7 +176,7 @@ element in the `<extensions>` of `<metadata>`, in the same namespace.
 <metadata>
   <extensions>
     <gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" start="2027-07-23T06:00:00+02:00"
-        daynight="true" power="150" mass="90" bike="gravel" maxspeed="45" pause="5" fatigue="1"/>
+        daynight="true" power="150" mass="90" bike="gravel" maxspeed="45" pause="5" fatigue="1" offset="-1"/>
   </extensions>
 </metadata>
 ```
@@ -184,7 +184,9 @@ element in the `<extensions>` of `<metadata>`, in the same namespace.
 - `start`: the planned start, ISO 8601 with offset; `daynight`: whether day and night are shown.
 - What the time estimate assumes: `power` (W), `mass` (kg, rider with bike and luggage),
   `bike` (`road`, `gravel`, `loaded`, `mountain`), `maxspeed` (km/h downhill), `pause`
-  (minutes stopped per hour of riding), `fatigue` (per cent of power lost per hour).
+  (minutes stopped per hour of riding), `fatigue` (per cent of power lost per hour), `offset`
+  (km/h added to the speed on every stretch, the rider's own correction; may be negative,
+  left out when 0).
 - Each file has its own; nothing of this is shared between files. A missing attribute of the
   estimate is filled with what was last used in the app; without `start` the file has no start.
 - `add_waypoints.py` leaves this element alone. Keep it, and the `gpeeks:hidden` elements
@@ -214,6 +216,7 @@ python3 -I <this directory>/set_settings.py route.gpx --power 170 --pause 8
 | `--maxspeed` | fastest the rider lets the bike run downhill, km/h (beyond −8 % GPeeks takes 70 % of it) |
 | `--pause` | minutes stopped per hour of riding, on top of the stops planned at waypoints |
 | `--fatigue` | per cent of the starting power lost per hour of riding, down to 60 % at most |
+| `--offset` | km/h added to the speed on every stretch, e.g. `-1` when the estimate runs a little fast; `--offset=-1` for a negative one |
 
 What it does not get stays as the file has it. It prints the track, the settings the
 estimate ran on, the riding time, the average and the watts per kilo. Read that back to the
