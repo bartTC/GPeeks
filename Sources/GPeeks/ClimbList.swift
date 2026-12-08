@@ -433,80 +433,110 @@ private struct WaypointEditor: View {
     var body: some View {
         if let waypoint = model.waypoints.first(where: { $0.id == id }) {
             VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 6) {
-                    NameField(text: model.binding(id, \.name, default: ""), takesFocus: takeFocus())
-                    // Locked, the waypoint stays where it is: its marker cannot be dragged.
-                    Button {
-                        model.binding(id, \.locked, default: false).wrappedValue = !waypoint.locked
-                    } label: {
-                        Image(systemName: waypoint.locked ? "lock.fill" : "lock.open")
-                            .frame(width: 16, height: 16)
+                // One column of labels and one of fields, in three groups: what it is, where it is
+                // and how long the rider stays, and what it means for the plan.
+                Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 8) {
+                    GridRow {
+                        Text("Name").gridColumnAlignment(.trailing)
+                        HStack(spacing: 6) {
+                            NameField(text: model.binding(id, \.name, default: ""), takesFocus: takeFocus())
+                            // Locked, the waypoint stays where it is: its marker cannot be dragged.
+                            Button {
+                                model.binding(id, \.locked, default: false).wrappedValue = !waypoint.locked
+                            } label: {
+                                Image(systemName: waypoint.locked ? "lock.fill" : "lock.open")
+                                    .frame(width: 16, height: 16)
+                            }
+                            .buttonStyle(.accessoryBar)
+                            .foregroundStyle(waypoint.locked ? Color.accentColor : Color.primary)
+                            .help(waypoint.locked ? "Locked: the waypoint cannot be moved. Click to unlock." : "Lock the waypoint, so that it cannot be moved by accident.")
+                            .accessibilityLabel(waypoint.locked ? "Unlock waypoint" : "Lock waypoint")
+                        }
                     }
-                    .buttonStyle(.accessoryBar)
-                    .foregroundStyle(waypoint.locked ? Color.accentColor : Color.primary)
-                    .help(waypoint.locked ? "Locked: the waypoint cannot be moved. Click to unlock." : "Lock the waypoint, so that it cannot be moved by accident.")
-                    .accessibilityLabel(waypoint.locked ? "Unlock waypoint" : "Lock waypoint")
-                }
-                Picker("Kind", selection: model.binding(id, \.kind, default: .other)) {
-                    ForEach(WaypointKind.allCases) { kind in
-                        Label(kind.title, systemImage: kind.systemImage).tag(kind)
-                    }
-                }
-                // The note: free text, such as the opening hours a suggested place came with.
-                NoteBox(text: Binding(
-                    get: { waypoint.note ?? "" },
-                    set: { model.binding(id, \.note, default: nil).wrappedValue = $0.isEmpty ? nil : $0 }))
-                // Where it is along the track, as a number: the same place as its marker, which
-                // follows what is typed here, as this follows the marker.
-                LabeledContent("Position") {
-                    HStack(spacing: 4) {
-                        let shown = ((waypoint.distance ?? 0) / Units.current.distance * 10).rounded() / 10
-                        StepField(value: Binding(
-                            get: { shown },
-                            set: { typed in
-                                // Leaving the field without a change moves nothing.
-                                if waypoint.distance == nil || abs(typed - shown) >= 0.05 {
-                                    model.moveWaypoint(id, toDistance: typed * Units.current.distance)
-                                }
-                            }), step: 0.1, blank: waypoint.distance == nil)
-                            .frame(width: 70)
-                        Text(verbatim: Units.current.distanceName)
-                    }
-                }
-                .disabled(waypoint.locked)
-                LabeledContent("Stop") {
-                    StopField(value: Binding(
-                        get: { waypoint.stop ?? 0 },
-                        set: { model.binding(id, \.stop, default: nil).wrappedValue = $0 > 0 ? $0 : nil }),
-                        choices: Self.stopChoices)
-                        .frame(width: 110)
-                }
-                .help("Time planned here, for a meal or a sleep. It is added to all later times of day.")
-                // What the kind says, until it is set here; set back to that, it follows the kind again.
-                Toggle("Ends a stage", isOn: Binding(
-                    get: { waypoint.endsStage },
-                    set: { on in
-                        model.binding(id, \.stageEnd, default: nil).wrappedValue = on == Waypoint.stageKinds.contains(waypoint.kind) ? nil : on
-                    }))
-                    .help("The table of stages below the map has a row that ends here. On by itself for checkpoints, food and lodging.")
-                Toggle("Cut-off time", isOn: Binding(
-                    get: { waypoint.cutoff != nil },
-                    set: { on in
-                        model.binding(id, \.cutoff, default: nil).wrappedValue = on ? model.proposedCutoff(for: waypoint) : nil
-                    }))
-                if let cutoff = waypoint.cutoff {
-                    DatePicker("Cut-off", selection: Binding(
-                        get: { cutoff },
-                        set: { model.binding(id, \.cutoff, default: nil).wrappedValue = $0 }),
-                        displayedComponents: [.date, .hourAndMinute])
+                    GridRow {
+                        Text("Kind")
+                        Picker("Kind", selection: model.binding(id, \.kind, default: .other)) {
+                            ForEach(WaypointKind.allCases) { kind in
+                                Label(kind.title, systemImage: kind.systemImage).tag(kind)
+                            }
+                        }
                         .labelsHidden()
-                        .environment(\.timeZone, model.timeZone)
-                        .environment(\.calendar, model.calendar)
-                    if model.startDate == nil {
-                        Text("With a start time (left: Start), the buffer to the estimated arrival is shown.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    // The note: free text, such as the opening hours a suggested place came with.
+                    GridRow {
+                        // At the first line of a note of several lines, not at its middle.
+                        Text("Note").padding(.top, 4).gridCellAnchor(.topTrailing)
+                        NoteBox(text: Binding(
+                            get: { waypoint.note ?? "" },
+                            set: { model.binding(id, \.note, default: nil).wrappedValue = $0.isEmpty ? nil : $0 }))
+                    }
+                    Divider()
+                    // Where it is along the track, as a number: the same place as its marker, which
+                    // follows what is typed here, as this follows the marker.
+                    GridRow {
+                        Text("Position")
+                        HStack(spacing: 4) {
+                            let shown = ((waypoint.distance ?? 0) / Units.current.distance * 10).rounded() / 10
+                            StepField(value: Binding(
+                                get: { shown },
+                                set: { typed in
+                                    // Leaving the field without a change moves nothing.
+                                    if waypoint.distance == nil || abs(typed - shown) >= 0.05 {
+                                        model.moveWaypoint(id, toDistance: typed * Units.current.distance)
+                                    }
+                                }), step: 0.1, blank: waypoint.distance == nil)
+                                .frame(width: 100)
+                            Text(verbatim: Units.current.distanceName)
+                        }
+                    }
+                    .disabled(waypoint.locked)
+                    GridRow {
+                        Text("Stop")
+                        StopField(value: Binding(
+                            get: { waypoint.stop ?? 0 },
+                            set: { model.binding(id, \.stop, default: nil).wrappedValue = $0 > 0 ? $0 : nil }),
+                            choices: Self.stopChoices)
+                            .frame(width: 100)
+                    }
+                    .help("Time planned here, for a meal or a sleep. It is added to all later times of day.")
+                    Divider()
+                    // The two switches stand where the fields begin.
+                    GridRow {
+                        Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+                        // What the kind says, until it is set here; set back to that, it follows the kind again.
+                        Toggle("Ends a stage", isOn: Binding(
+                            get: { waypoint.endsStage },
+                            set: { on in
+                                model.binding(id, \.stageEnd, default: nil).wrappedValue = on == Waypoint.stageKinds.contains(waypoint.kind) ? nil : on
+                            }))
+                            .help("The table of stages below the map has a row that ends here. On by itself for checkpoints, food and lodging.")
+                    }
+                    GridRow {
+                        Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+                        VStack(alignment: .leading, spacing: 6) {
+                            Toggle("Cut-off time", isOn: Binding(
+                                get: { waypoint.cutoff != nil },
+                                set: { on in
+                                    model.binding(id, \.cutoff, default: nil).wrappedValue = on ? model.proposedCutoff(for: waypoint) : nil
+                                }))
+                            if let cutoff = waypoint.cutoff {
+                                DatePicker("Cut-off", selection: Binding(
+                                    get: { cutoff },
+                                    set: { model.binding(id, \.cutoff, default: nil).wrappedValue = $0 }),
+                                    displayedComponents: [.date, .hourAndMinute])
+                                    .labelsHidden()
+                                    .environment(\.timeZone, model.timeZone)
+                                    .environment(\.calendar, model.calendar)
+                                    .padding(.leading, 18)
+                                if model.startDate == nil {
+                                    Text("With a start time (left: Start), the buffer to the estimated arrival is shown.")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                            }
+                        }
                     }
                 }
                 HStack {
@@ -518,7 +548,7 @@ private struct WaypointEditor: View {
             }
             .controlSize(.small)
             .padding(12)
-            .frame(width: 260)
+            .frame(width: 290)
         }
     }
 }
