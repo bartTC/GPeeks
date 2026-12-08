@@ -1,0 +1,100 @@
+# Reading and writing the GPX file
+
+How GPeeks reads a GPX file and how it writes one. What the elements and attributes mean is not repeated here: that is in `contrib/skills/gpeeks-waypoints/SKILL.md`, under "The format, for reading or editing by hand", "Hidden waypoints" and "The file's own settings".
+
+In short: the file is read with an event parser (the same idea as SAX), and it is written without any XML library. Saving takes the text of the file as it is on disk, changes a few places in it with regular expressions and writes the whole text back.
+
+## Reading
+
+`GPXLoader.load` in `Sources/GPeeks/GPX.swift` uses Foundation's `XMLParser`. It calls a delegate for every start tag, every run of text and every end tag, and builds no tree. The delegate, `ParserDelegate` in the same file, keeps only what GPeeks uses:
+
+| Element | What is kept |
+| --- | --- |
+| `<trkseg>`, `<rte>` | a new segment |
+| `<trkpt>`, `<rtept>` | `lat`, `lon` and `<ele>` |
+| `<wpt>` | `lat`, `lon`, `<ele>`, `<name>`, `<cmt>`, `<desc>`, `<sym>`, `<type>`, and its place among the file's `<wpt>` elements, counted from 0 |
+| `gpeeks:waypoint` in a `<wpt>` | all its attributes |
+| `gpeeks:settings` in `<metadata>` | all its attributes, which become `FileSettings` |
+| `gpeeks:hidden` in `<metadata>` | a waypoint that is no `<wpt>` |
+| `<name>` of `<trk>`, `<rte>` or `<metadata>` | the name of the track |
+
+Everything else in the file is skipped: time stamps, links, other programs' extensions. GPeeks' own elements are recognised by the end of their name (`:waypoint`, `:settings`, `:hidden`) and by an attribute whose value is the namespace `urn:gpeeks:gpx:1`, so the prefix need not be `gpeeks`.
+
+After parsing, `GPXLoader` works out the distances, the stretches and the climbs, and places each waypoint along the track. A waypoint's `source` is the place of its `<wpt>` in the file; it is nil for a hidden waypoint and for one added in the app. The writer needs it to find the waypoint's text again.
+
+## Writing
+
+`GPXWriter.write` in `Sources/GPeeks/Waypoints.swift` takes the waypoints, optionally the settings and the heights, a source file and a target file. The source is the file on disk, the target is the same file or a copy.
+
+GPeeks keeps nothing of the file in memory but what the parser kept. So the writer does not build the document: it reads the source again as text and changes only what GPeeks owns. The track, the metadata, other programs' extensions, the indentation and the digits of the numbers stay as they were.
+
+The steps, in this order:
+
+1. **Read the source as text**, as UTF-8 or, failing that, as Latin-1.
+2. **Heights**, if the file had none and they were loaded: every `<trkpt>` and `<rtept>` gets an `<ele>` as its first child. A point written as `<trkpt … />` gets an end tag. The number of points in the text must be the number of heights, or the save fails.
+3. **Hidden waypoints**: the `gpeeks:hidden` elements in `<metadata>` are removed and written again from the waypoints that are hidden now.
+4. **Settings**: the same for `gpeeks:settings`, if settings were given.
+5. **Waypoints**: all `<wpt>` elements are cut out of the text and their texts kept. Then one block of `<wpt>` elements is put before the first `<trk>` or `<rte>`, in the order of the waypoints in the app.
+6. **Write** the text as UTF-8 with `.atomic`: to a temporary file that then takes the place of the target, so there is never half a file.
+
+For steps 3 and 4, `<metadata>` and its `<extensions>` are made where the file has none, and an `<extensions>` left empty is removed.
+
+### A waypoint that was in the file
+
+Its old text is kept and patched (`GPXWriter.patched`). Only this is brought up to date:
+
+- `lat` and `lon`, where the waypoint was moved. A number that still stands for the same place keeps the digits the file gave it.
+- `<ele>`: changed, added, or removed for a waypoint moved off the track.
+- `<name>`, with what the device is to show behind it.
+- `<cmt>`, but only where it is GPeeks' own text ("Cut-off …; Stop … min"). Somebody else's comment stays.
+- `<sym>` and `<type>`: removed and written again for the device chosen in the settings.
+- `gpeeks:waypoint` in `<extensions>`: removed and written again.
+
+What GPeeks does not know of stays in the element as it was: `<link>`, `<time>`, other programs' extensions.
+
+### A new waypoint
+
+It is put together as text (`GPXWriter.element`), with the children in the order the GPX schema wants. `&`, `<` and `>` are escaped by a function of the writer's own; in attributes also `"`, and in the attributes of `gpeeks:hidden` line breaks and tabs.
+
+### Where a hidden waypoint goes
+
+`WaypointExport` decides. With "Only the shown ones" a hidden waypoint is a `gpeeks:hidden` element in `<metadata>`, and its old `<wpt>` text is dropped. With "All, the hidden ones too" it is a `<wpt>` like the others, with `hidden="true"` in its `gpeeks:waypoint`.
+
+## Who calls the writer
+
+- `ViewerModel.saveNow`: the automatic save, where it is switched on in the settings: two seconds after the last change, into the file it was last saved to.
+- `ViewerModel.save`: Save and Save As.
+- `SharedGPX`: the share button writes a copy into a temporary folder.
+- The checks below.
+
+After a save, `ViewerModel.noteSources` gives every waypoint its new place among the file's `<wpt>` elements (`GPXWriter.sources`), also in the states that undo would bring back. Without that, the next save would patch the wrong element.
+
+## Why the file is not written with a parser
+
+A writer that produces the document from events or from a tree writes all of it anew. GPeeks would have to keep everything the parser skips now and write it out again, and the layout of the file and the form of its numbers would change with every save. Patching the text leaves a file that differs from the one opened only where something was changed, and GPeeks need not know what else a file can hold.
+
+The Python scripts of the skill, `add_waypoints.py` and `set_settings.py`, work on the text in the same way.
+
+## What this costs
+
+- **The whole file is in memory as one string**, and each step searches it again. Two patterns were tried at every line of the file and took seconds on a long recorded ride; they now start at the tag (`<wpt`) or search `<metadata>` only. A new pattern must not begin with something that matches at every line, such as `[ \t]*`.
+- **The patterns do not understand XML.** They take the file as GPX is usually written. What they get wrong:
+  - A file that is not UTF-8 is written as UTF-8, but its XML declaration still names the old encoding. Read again, its umlauts are wrong. Tried with a Latin-1 file.
+  - A `<name>` written as CDATA is not changed when the waypoint is renamed: the pattern for the name stops at the first `<`. Tried.
+  - Not tried, but it follows from the patterns: a `<wpt>` inside an XML comment is taken for a waypoint, and a `>` inside an attribute value ends the tag for them.
+
+Both tried cases are in `docs/known-issues.md`.
+
+## Checking a change to the writer
+
+The binary has checks that write a file and read it back. They need no window:
+
+```sh
+BIN="$(swift build -c release --show-bin-path)/GPeeks"
+"$BIN" --edit-test in.gpx out.gpx        # changes the first waypoint, hides the last
+"$BIN" --settings-test in.gpx out.gpx    # writes fixed settings
+"$BIN" --poi-test in.gpx out.gpx         # adds one waypoint of every kind
+"$BIN" --elevation-test in.gpx out.gpx   # fetches heights and writes them
+```
+
+`--edit-test` and `--settings-test` say whether the same waypoints or settings were read back. `diff in.gpx out.gpx` shows that nothing else changed.

@@ -20,4 +20,6 @@ What GPeeks is known to get wrong or to leave out, as of 8 December 2026. An iss
 
 - **Hiding a waypoint drops what other programs added to it.** When the file is saved, a hidden waypoint is moved from its `<wpt>` into an element of GPeeks' own (`gpeeks:hidden` in the `<extensions>` of `<metadata>`). Links, time stamps and other programs' extensions of that waypoint are lost, and do not come back when it is shown again.
 - **Other programs do not see hidden waypoints.** A file saved again by another program may no longer have them.
+- **A file that is not UTF-8 is spoilt by saving.** GPeeks writes the file as UTF-8 but leaves its XML declaration as it was. A file that says `encoding="ISO-8859-1"` then opens with wrong letters in place of umlauts and accents.
+- **A waypoint whose name is CDATA cannot be renamed.** Where the file has `<name><![CDATA[…]]></name>`, the new name is not written, and the old one is back when the file is opened again.
 - **Replace Track writes the waypoints anew.** The waypoints taken over into the new file are written by GPeeks. What other programs had added to them in the old file (links, time stamps, their own extensions) is lost.
