@@ -108,6 +108,12 @@ struct FileCommands: Commands {
                 .keyboardShortcut("z", modifiers: [.command, .shift])
                 .disabled(focused != nil && focused?.redoName == nil)
         }
+        CommandGroup(after: .pasteboard) {
+            Divider()
+            // No question first: it is one step to undo.
+            Button("Delete All Waypoints") { ViewerModel.front?.deleteAllWaypoints() }
+                .disabled(focused?.waypoints.isEmpty ?? true)
+        }
         CommandGroup(before: .toolbar) {
             Button("Show Whole Track") { ViewerModel.front?.showWholeTrack() }
                 .keyboardShortcut("0")

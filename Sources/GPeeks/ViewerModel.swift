@@ -1185,6 +1185,17 @@ final class ViewerModel: ObservableObject {
         waypointsChanged()
     }
 
+    /// From the menu: every waypoint of the file goes, the hidden and the locked ones too.
+    /// One step to undo.
+    func deleteAllWaypoints() {
+        guard !waypoints.isEmpty else { return }
+        waypoints.removeAll()
+        editingWaypoint = nil
+        markedWaypoint = nil
+        record(L("Delete All Waypoints"))
+        waypointsChanged()
+    }
+
     /// For the editor: one property of a waypoint, read and written through the model.
     func binding<T: Equatable>(_ id: Int, _ keyPath: WritableKeyPath<Waypoint, T>, default fallback: T) -> Binding<T> {
         Binding(

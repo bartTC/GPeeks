@@ -313,6 +313,7 @@
 "Redo %@" = "%@ wiederholen";
 "Move Waypoint" = "Wegpunkt bewegen";
 "Delete Waypoint" = "Wegpunkt löschen";
+"Delete All Waypoints" = "Alle Wegpunkte löschen";
 "Rename Waypoint" = "Wegpunkt umbenennen";
 "Change Waypoint" = "Wegpunkt ändern";
 "Hide Waypoints" = "Wegpunkte ausblenden";
