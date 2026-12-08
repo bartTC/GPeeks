@@ -200,6 +200,19 @@ about every 80 km", "what is open in the night"):
    to the route. Offer to look the places up on the web or a map instead, and do what the
    user chooses.
 
+   Do not only state that the file is missing. Explain why the file is the better way, so
+   that the user can choose, and give these reasons:
+
+   - The data is already there. GPeeks has fetched these places from OpenStreetMap for its
+     own map, for the whole track; the file is that same data written out. Searching again
+     repeats work that is done.
+   - Searching yourself takes much longer: a long route is many queries along the track,
+     and each place found still needs its kilometre on the track and its detour worked out.
+   - The file has more than a search gives: the opening hours and, with a start time set,
+     whether a place is open when the rider gets there by GPeeks' estimate.
+   - The places are the very ones GPeeks shows on the map, so the waypoints match what the
+     user sees there. A search of your own may find others or miss some.
+
 Do not mention the file or the setting when the user did not ask for places found along the
 route, for example when they bring their own list or a road book.
 
