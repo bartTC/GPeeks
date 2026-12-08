@@ -237,6 +237,31 @@ if let flag = arguments.firstIndex(of: "--poi-test"), arguments.count > flag + 2
         print("error: \(error.localizedDescription)")
         exit(1)
     }
+} else if let flag = arguments.firstIndex(of: "--elevation-test"), arguments.count > flag + 2 {
+    // `GPeeks --elevation-test in.gpx out.gpx` fetches heights for a file without any, writes
+    // them into a copy and prints what reading that back gives.
+    do {
+        let source = URL(fileURLWithPath: arguments[flag + 1]), target = URL(fileURLWithPath: arguments[flag + 2])
+        let t = try GPXLoader.load(url: source)
+        let done = DispatchSemaphore(value: 0)
+        Task.detached {
+            do {
+                let heights = try await ElevationLoader.load(t.points.map(\.coordinate), distances: t.points.map(\.distance)) { _ in }
+                try GPXWriter.write(t.waypoints, elevations: heights, source: source, to: target)
+                let back = try GPXLoader.load(url: target)
+                print("points=\(back.points.count) with height=\(back.points.filter { $0.elevation != nil }.count)",
+                      String(format: "up=%.0f down=%.0f", back.ascent, back.descent),
+                      "ele=\(back.minElevation.map { String(Int($0)) } ?? "-")..\(back.maxElevation.map { String(Int($0)) } ?? "-")")
+            } catch {
+                print("error: \(error.localizedDescription)")
+            }
+            done.signal()
+        }
+        done.wait()
+    } catch {
+        print("error: \(error.localizedDescription)")
+        exit(1)
+    }
 } else if let flag = arguments.firstIndex(of: "--surface"), arguments.count > flag + 1 {
     // `GPeeks --surface file.gpx` fetches the surface along the track and prints the shares.
     do {

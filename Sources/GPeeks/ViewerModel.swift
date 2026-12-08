@@ -156,6 +156,7 @@ final class ViewerModel: ObservableObject {
         sunEvents = []
         knownStamp = nil
         pendingStamp = nil
+        resetElevation()
         resetHistory()
     }
 
@@ -545,6 +546,7 @@ final class ViewerModel: ObservableObject {
     /// keepSettings: the file brings a new route only; the settings stay as they are.
     private func show(_ loaded: GPXTrack, waypoints list: [Waypoint], from url: URL, keepSettings: Bool = false) {
         findTimeZone(for: loaded)
+        resetElevation()
         if keepSettings {
             savedSettings = loaded.settings ?? .defaults
         } else {
@@ -883,6 +885,74 @@ final class ViewerModel: ObservableObject {
         waypointsChanged()
     }
 
+    // MARK: Elevation
+
+    enum ElevationState: Equatable {
+        case idle
+        /// Progress from 0 to 1.
+        case loading(Double)
+        case failed(String)
+    }
+    /// Fetching heights for a file that has none.
+    @Published private(set) var elevationState = ElevationState.idle
+    private var elevationTask: Task<Void, Never>?
+    /// The heights that were fetched and are not in the file yet: saving writes them.
+    private var loadedElevations: [Double]?
+
+    private func resetElevation() {
+        elevationTask?.cancel()
+        elevationTask = nil
+        loadedElevations = nil
+        if elevationState != .idle { elevationState = .idle }
+    }
+
+    /// Fetches a height for every point of a track that has none (ElevationLoader), and with
+    /// them everything that needs heights: profile, climbs, colours, time estimate.
+    func loadElevation() {
+        guard let track, !track.hasElevation else { return }
+        if case .loading = elevationState { return }
+        let load = loadCount
+        elevationState = .loading(0)
+        let places = track.points.map(\.coordinate), distances = track.points.map(\.distance)
+        elevationTask = Task { [weak self] in
+            do {
+                let heights = try await ElevationLoader.load(places, distances: distances) { value in
+                    Task { @MainActor in
+                        guard let self, self.loadCount == load, case .loading = self.elevationState else { return }
+                        self.elevationState = .loading(value)
+                    }
+                }
+                guard let self, self.loadCount == load, let track = self.track, !Task.isCancelled else { return }
+                self.elevationState = .idle
+                self.adopt(heights: heights, for: track)
+            } catch {
+                guard let self, self.loadCount == load, !(error is CancellationError), !Task.isCancelled else { return }
+                self.elevationState = .failed(error.localizedDescription)
+            }
+        }
+    }
+
+    private func adopt(heights: [Double], for old: GPXTrack) {
+        let loaded = GPXLoader.track(old, withElevations: heights)
+        guard loaded.hasElevation else { return }
+        track = loaded
+        loadedElevations = heights
+        // Waypoints on the track get the height of their place, as new ones do.
+        for index in waypoints.indices where waypoints[index].elevation == nil {
+            if let distance = waypoints[index].distance {
+                waypoints[index].elevation = loaded.points[loaded.pointIndex(at: distance)].elevation
+            }
+        }
+        recorded.waypoints = waypoints
+        estimate = TimeEstimate(track: loaded, settings: settings)
+        detectClimbs()
+        setZoom(nil)
+        // The map draws the track anew, now with its colours.
+        loadCount += 1
+        updateSurface()
+        waypointsChanged()
+    }
+
     // MARK: Undo
 
     /// What undoing brings back: everything that is kept in the file.
@@ -1043,7 +1113,8 @@ final class ViewerModel: ObservableObject {
         do {
             // Cut-offs are written with the offset of the track's time zone.
             Format.timeZone = timeZone
-            try GPXWriter.write(waypoints, settings: fileSettings, source: source, to: target)
+            try GPXWriter.write(waypoints, settings: fileSettings, elevations: loadedElevations, source: source, to: target)
+            loadedElevations = nil
             savedSettings = fileSettings
             noteSources()
             fileURL = target
@@ -1090,7 +1161,8 @@ final class ViewerModel: ObservableObject {
         do {
             // Cut-offs are written with the offset of the track's time zone.
             Format.timeZone = timeZone
-            try GPXWriter.write(waypoints, settings: fileSettings, source: source, to: target)
+            try GPXWriter.write(waypoints, settings: fileSettings, elevations: loadedElevations, source: source, to: target)
+            loadedElevations = nil
             savedSettings = fileSettings
             noteSources()
             fileURL = target

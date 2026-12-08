@@ -195,6 +195,21 @@ struct ElevationPanel: View {
                     Text("Its track points have a place but no height. Without heights there is no elevation profile, no climbs and descents, no gradient colours and no time estimate.")
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: 460)
+                    switch model.elevationState {
+                    case .loading(let value):
+                        ProgressView(value: value) { Text("Loading elevation data …") }
+                            .frame(width: 240)
+                            .padding(.top, 6)
+                    case .idle, .failed:
+                        if case .failed(let reason) = model.elevationState {
+                            Text(String(format: L("The elevation data could not be loaded: %@"), reason))
+                                .multilineTextAlignment(.center)
+                                .frame(maxWidth: 460)
+                        }
+                        Button("Load Elevation Data") { model.loadElevation() }
+                            .padding(.top, 6)
+                            .help("Fetches a height for every point of the track from Mapzen's terrain tiles, hosted by Amazon. Saving writes the heights into the file.")
+                    }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }

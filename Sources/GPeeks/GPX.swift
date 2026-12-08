@@ -256,6 +256,22 @@ enum GPXLoader {
         )
     }
 
+    /// The same track with a height for every point: for a file that has none, once the
+    /// heights were found elsewhere (ElevationLoader).
+    static func track(_ track: GPXTrack, withElevations heights: [Double]) -> GPXTrack {
+        guard heights.count == track.points.count else { return track }
+        let points = zip(track.points, heights).map { TrackPoint(coordinate: $0.coordinate, elevation: $1, distance: $0.distance) }
+        let stretchCount = max(1, min(20_000, Int(track.totalDistance / 100)))
+        let stretches = gradeSegments(points, from: 0, to: track.totalDistance, count: stretchCount)
+        let (ascent, descent) = climb(heights)
+        return GPXTrack(
+            name: track.name, segments: track.segments, points: points, totalDistance: track.totalDistance,
+            ascent: ascent, descent: descent, minElevation: heights.min(), maxElevation: heights.max(),
+            stretches: stretches,
+            runs: runs(points, segmentLengths: track.segments.map(\.count), grades: stretches, totalDistance: track.totalDistance),
+            waypoints: track.waypoints, settings: track.settings)
+    }
+
     /// The track point nearest to a place, and how far away it is in metres.
     static func nearest(to place: CLLocationCoordinate2D, in points: [TrackPoint]) -> (index: Int, metres: Double)? {
         var best = Double.infinity

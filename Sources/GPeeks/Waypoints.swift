@@ -430,11 +430,13 @@ enum GPXWriter {
     }
 
     /// Without settings, those the file has stay as they are.
-    static func write(_ waypoints: [Waypoint], settings: FileSettings? = nil, source: URL, to target: URL) throws {
+    /// elevations: a height for each of the file's track and route points, which have none.
+    static func write(_ waypoints: [Waypoint], settings: FileSettings? = nil, elevations: [Double]? = nil, source: URL, to target: URL) throws {
         let data = try Data(contentsOf: source)
         guard var text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) else {
             throw GPXError.unreadable(L("unknown text encoding"))
         }
+        if let elevations { text = try Self.text(text, withElevations: elevations) }
         // Hidden waypoints are kept where no device looks for waypoints.
         let export = WaypointExport.current
         text = Self.text(text, own: "hidden", elements: waypoints.filter { !export.includes($0) }.map(hiddenElement(for:)))
@@ -470,6 +472,33 @@ enum GPXWriter {
         }
         text.insert(contentsOf: block, at: at)
         try Data(text.utf8).write(to: target, options: .atomic)
+    }
+
+    /// Gives every track and route point its height, as the first thing in it, where GPX wants it.
+    private static func text(_ text: String, withElevations elevations: [Double]) throws -> String {
+        let points = try NSRegularExpression(pattern: "<(trkpt|rtept)\\b[^>]*?(/?)>")
+        let source = text as NSString
+        let matches = points.matches(in: text, range: NSRange(location: 0, length: source.length))
+        guard matches.count == elevations.count else {
+            throw GPXError.unreadable(L("the file's track points do not match the loaded heights"))
+        }
+        var result = ""
+        result.reserveCapacity(source.length + matches.count * 20)
+        var done = 0
+        for (match, elevation) in zip(matches, elevations) {
+            result += source.substring(with: NSRange(location: done, length: match.range.location - done))
+            let height = String(format: "<ele>%.1f</ele>", elevation)
+            if match.range(at: 2).length > 0 {
+                // <trkpt … />: it gets an end tag of its own.
+                let tag = source.substring(with: NSRange(location: match.range.location, length: match.range(at: 2).location - match.range.location))
+                result += tag.trimmingCharacters(in: .whitespaces) + ">" + height + "</" + source.substring(with: match.range(at: 1)) + ">"
+            } else {
+                result += source.substring(with: match.range) + height
+            }
+            done = match.range.location + match.range.length
+        }
+        result += source.substring(from: done)
+        return result
     }
 
     static func element(for waypoint: Waypoint) -> String {

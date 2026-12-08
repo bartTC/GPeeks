@@ -296,3 +296,8 @@
 "Show Waypoints" = "Wegpunkte einblenden";
 "Change Settings" = "Einstellungen ändern";
 "Its track points have a place but no height. Without heights there is no elevation profile, no climbs and descents, no gradient colours and no time estimate." = "Ihre Trackpunkte haben einen Ort, aber keine Höhe. Ohne Höhen gibt es kein Höhenprofil, keine Anstiege und Abfahrten, keine Steigungsfarben und keine Zeitschätzung.";
+"Load Elevation Data" = "Höhendaten nachladen";
+"Loading elevation data …" = "Höhendaten werden geladen …";
+"The elevation data could not be loaded: %@" = "Die Höhendaten konnten nicht geladen werden: %@";
+"Fetches a height for every point of the track from Mapzen's terrain tiles, hosted by Amazon. Saving writes the heights into the file." = "Holt für jeden Punkt des Tracks eine Höhe aus den Geländekacheln von Mapzen, die bei Amazon liegen. Beim Sichern werden die Höhen in die Datei geschrieben.";
+"the file's track points do not match the loaded heights" = "die Trackpunkte der Datei passen nicht zu den geladenen Höhen";
