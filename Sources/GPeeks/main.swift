@@ -306,6 +306,40 @@ if let flag = arguments.firstIndex(of: "--poi-test"), arguments.count > flag + 2
         print("error: \(error.localizedDescription)")
         exit(1)
     }
+} else if let flag = arguments.firstIndex(of: "--supply"), arguments.count > flag + 1 {
+    // `GPeeks --supply file.gpx` reads the places for supply along the track from the map
+    // data on disk and prints how many of each kind, and those the panel's defaults choose.
+    do {
+        let t = try GPXLoader.load(url: URL(fileURLWithPath: arguments[flag + 1]))
+        let points: [SupplyLoader.TrackPlace] = t.points.map { ($0.coordinate.latitude, $0.coordinate.longitude, $0.distance) }
+        let done = DispatchSemaphore(value: 0)
+        Task.detached {
+            do {
+                let places = stride(from: 0, to: points.count, by: max(1, points.count / 600)).map { (latitude: points[$0].latitude, longitude: points[$0].longitude) }
+                let extracts = try await OSMExtracts.covering(places)
+                print("extracts:", extracts.map { "\($0.name) \($0.isDownloaded ? "on disk" : "missing")" })
+                let started = Date()
+                let found = try await SupplyLoader.load(points: points, files: extracts.filter(\.isDownloaded).map(\.file)) { _ in }
+                print(String(format: "read in %.1f s: %d places within %.0f m", Date().timeIntervalSince(started), found.count, SupplyLoader.reach))
+                for kind in SupplyLoader.kinds {
+                    let all = found.filter { $0.kind == kind }
+                    print("  \(kind.rawValue): \(all.count), with opening hours \(all.filter { $0.hours != nil }.count), named \(all.filter { !$0.name.isEmpty }.count)")
+                }
+                let chosen = SupplyLoader.chosen(from: found, kinds: Set(SupplyLoader.defaultKinds), reach: SupplyLoader.defaultReach)
+                print("chosen with the defaults: \(chosen.count)")
+                for place in chosen.prefix(40) {
+                    print(String(format: "  km %6.1f  %4.0f m  %@  %@  %@", place.distance / 1000, place.offset, place.kind.rawValue, place.title, place.hours ?? "-"))
+                }
+            } catch {
+                print("error: \(error.localizedDescription)")
+            }
+            done.signal()
+        }
+        done.wait()
+    } catch {
+        print("error: \(error.localizedDescription)")
+        exit(1)
+    }
 } else if let flag = arguments.firstIndex(of: "--stats"), arguments.count > flag + 1 {
     do {
         let t = try GPXLoader.load(url: URL(fileURLWithPath: arguments[flag + 1]))

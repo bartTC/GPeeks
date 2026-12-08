@@ -191,6 +191,15 @@
 "Parking" = "Parkplatz";
 "Ferry" = "Fähre";
 "Departure" = "Abfahrt";
+"Supply" = "Versorgung";
+"Suggest water, shops and other places for supply along the track, from OpenStreetMap" = "Wasser, Läden und andere Versorgungspunkte entlang der Strecke vorschlagen, aus OpenStreetMap";
+"Suggest supply points" = "Versorgungspunkte vorschlagen";
+"Distance from the track" = "Abstand zur Strecke";
+"%d suggestions" = "%d Vorschläge";
+"Longest gap %@" = "Längste Lücke %@";
+"Map data for %@ is missing (%@ MB)." = "Kartendaten für %@ fehlen (%@ MB).";
+"%@ off the track" = "%@ abseits";
+"Add as waypoint" = "Als Wegpunkt übernehmen";
 "Gas Station" = "Tankstelle";
 "Plain names" = "Allgemeine Namen";
 "Waypoint symbols for" = "Wegpunkt-Symbole für";

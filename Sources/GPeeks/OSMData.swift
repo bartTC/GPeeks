@@ -296,31 +296,7 @@ enum OSMFile {
 
         let data = try Data(contentsOf: file, options: .mappedIfSafe)
         return try data.withUnsafeBytes { (bytes: UnsafeRawBufferPointer) -> [SurfaceLoader.Segment] in
-            // The file is a sequence of blobs, each with a small header in front.
-            var blobs: [(from: Int, to: Int)] = []
-            var position = 0
-            while position + 4 <= bytes.count {
-                let headerLength = Int(bytes[position]) << 24 | Int(bytes[position + 1]) << 16 | Int(bytes[position + 2]) << 8 | Int(bytes[position + 3])
-                var header = Reader(bytes, from: position + 4, to: min(bytes.count, position + 4 + headerLength))
-                var isData = false
-                var size = 0
-                while !header.atEnd {
-                    let (number, wire) = header.field()
-                    if number == 1, wire == 2 {
-                        let (from, to) = header.range()
-                        isData = String(decoding: UnsafeRawBufferPointer(rebasing: bytes[from..<to]), as: UTF8.self) == "OSMData"
-                    } else if number == 3, wire == 0 {
-                        size = Int(header.varint())
-                    } else {
-                        header.skip(wire: wire)
-                    }
-                }
-                let from = position + 4 + headerLength
-                guard size > 0, from + size <= bytes.count else { break }
-                if isData { blobs.append((from, from + size)) }
-                position = from + size
-            }
-            guard !blobs.isEmpty else { throw SurfaceError(errorDescription: L("The map data file could not be read.")) }
+            let blobs = try dataBlobs(bytes)
 
             let lock = NSLock()
             var finished = 0
@@ -371,6 +347,260 @@ enum OSMFile {
             }
             guard unreadable == 0 else { throw SurfaceError(errorDescription: L("The map data file could not be read.")) }
             return segments
+        }
+    }
+
+    /// The file is a sequence of blobs, each with a small header in front: those with data.
+    private static func dataBlobs(_ bytes: UnsafeRawBufferPointer) throws -> [(from: Int, to: Int)] {
+        var blobs: [(from: Int, to: Int)] = []
+        var position = 0
+        while position + 4 <= bytes.count {
+            let headerLength = Int(bytes[position]) << 24 | Int(bytes[position + 1]) << 16 | Int(bytes[position + 2]) << 8 | Int(bytes[position + 3])
+            var header = Reader(bytes, from: position + 4, to: min(bytes.count, position + 4 + headerLength))
+            var isData = false
+            var size = 0
+            while !header.atEnd {
+                let (number, wire) = header.field()
+                if number == 1, wire == 2 {
+                    let (from, to) = header.range()
+                    isData = String(decoding: UnsafeRawBufferPointer(rebasing: bytes[from..<to]), as: UTF8.self) == "OSMData"
+                } else if number == 3, wire == 0 {
+                    size = Int(header.varint())
+                } else {
+                    header.skip(wire: wire)
+                }
+            }
+            let from = position + 4 + headerLength
+            guard size > 0, from + size <= bytes.count else { break }
+            if isData { blobs.append((from, from + size)) }
+            position = from + size
+        }
+        guard !blobs.isEmpty else { throw SurfaceError(errorDescription: L("The map data file could not be read.")) }
+        return blobs
+    }
+
+    // MARK: Places
+
+    /// A place of a kind a rider looks for, as the file has it: a node, or the middle of a way.
+    struct Place {
+        /// The node's id; for a way its id, negative.
+        let id: Int64
+        let kind: WaypointKind
+        let name: String
+        let hours: String?
+        let latitude: Double
+        let longitude: Double
+    }
+
+    /// The keys read from a node or way to tell what it is.
+    private static let placeKeys: Set<String> = ["amenity", "shop", "tourism", "man_made", "natural", "drinking_water",
+                                                  "access", "name", "brand", "operator", "opening_hours"]
+    /// Without one of these it is no place to look at further.
+    private static let placeMainKeys: Set<String> = ["amenity", "shop", "tourism", "man_made", "natural"]
+
+    /// Where the keys that matter are in a block's string table.
+    private static func placeKeyIndexes(_ block: Block, _ bytes: UnsafeRawBufferPointer) -> [Int: String] {
+        var wanted: [Int: String] = [:]
+        for (index, range) in block.strings.enumerated() where range.to - range.from <= 14 && range.to - range.from >= 4 {
+            let key = String(decoding: UnsafeRawBufferPointer(rebasing: bytes[range.from..<range.to]), as: UTF8.self)
+            if placeKeys.contains(key) { wanted[index] = key }
+        }
+        return wanted
+    }
+
+    /// The places for supply (SupplyLoader.kind) within reach metres of the points, which are
+    /// places along a track about as close together as the reach.
+    static func places(in file: URL, near points: [(latitude: Double, longitude: Double)], reach: Double,
+                       progress: @escaping @Sendable (Double) -> Void) throws -> [Place] {
+        var corridor = Set<Cell>()
+        for point in points {
+            let x = Int32((point.longitude / cellSize).rounded(.down)), y = Int32((point.latitude / cellSize).rounded(.down))
+            let ny = Int32((reach / (cellSize * 111_195)).rounded(.up))
+            let nx = Int32((reach / (cellSize * 111_195 * max(0.2, cos(point.latitude * .pi / 180)))).rounded(.up))
+            for dx in -nx...nx { for dy in -ny...ny { corridor.insert(Cell(x: x + dx, y: y + dy)) } }
+        }
+        let data = try Data(contentsOf: file, options: .mappedIfSafe)
+        return try data.withUnsafeBytes { (bytes: UnsafeRawBufferPointer) -> [Place] in
+            let blobs = try dataBlobs(bytes)
+            let lock = NSLock()
+            var finished = 0
+            func step(of total: Int, offset: Double) {
+                lock.lock()
+                finished += 1
+                let value = offset + 0.5 * Double(finished) / Double(total)
+                lock.unlock()
+                progress(value)
+            }
+            // First the nodes inside the corridor: those that are places themselves, and all
+            // of them for the ways that are places (a shop drawn as its building).
+            var nodes: [Int64: (Double, Double)] = [:]
+            var places: [Place] = []
+            var wayBlobs: [Int] = []
+            var unreadable = 0
+            DispatchQueue.concurrentPerform(iterations: blobs.count) { index in
+                guard let block = inflate(bytes, blobs[index]) else {
+                    lock.lock(); unreadable += 1; lock.unlock()
+                    return
+                }
+                var found: [(Int64, Double, Double)] = []
+                var foundPlaces: [Place] = []
+                let hasWays = block.withUnsafeBytes { readPlaceNodes($0, corridor: corridor, into: &found, places: &foundPlaces) }
+                lock.lock()
+                for (id, latitude, longitude) in found { nodes[id] = (latitude, longitude) }
+                places += foundPlaces
+                if hasWays { wayBlobs.append(index) }
+                lock.unlock()
+                step(of: blobs.count, offset: 0)
+            }
+            finished = 0
+            let wayCount = max(1, wayBlobs.count)
+            let frozenNodes = nodes, frozenWays = wayBlobs
+            DispatchQueue.concurrentPerform(iterations: frozenWays.count) { index in
+                guard let block = inflate(bytes, blobs[frozenWays[index]]) else {
+                    lock.lock(); unreadable += 1; lock.unlock()
+                    return
+                }
+                var found: [Place] = []
+                block.withUnsafeBytes { readPlaceWays($0, nodes: frozenNodes, into: &found) }
+                lock.lock()
+                places += found
+                lock.unlock()
+                step(of: wayCount, offset: 0.5)
+            }
+            guard unreadable == 0 else { throw SurfaceError(errorDescription: L("The map data file could not be read.")) }
+            return places
+        }
+    }
+
+    private static func place(id: Int64, tags: [String: String], latitude: Double, longitude: Double) -> Place? {
+        guard let kind = SupplyLoader.kind(tags: tags) else { return nil }
+        return Place(id: id, kind: kind, name: tags["name"] ?? tags["brand"] ?? tags["operator"] ?? "",
+                     hours: tags["opening_hours"], latitude: latitude, longitude: longitude)
+    }
+
+    /// Collects the block's nodes in the corridor, and those of them that are places. True if
+    /// the block holds ways.
+    private static func readPlaceNodes(_ bytes: UnsafeRawBufferPointer, corridor: Set<Cell>,
+                                       into found: inout [(Int64, Double, Double)], places: inout [Place]) -> Bool {
+        let block = Block(bytes, withStrings: true)
+        let wanted = placeKeyIndexes(block, bytes)
+        func text(_ index: Int) -> String {
+            guard block.strings.indices.contains(index) else { return "" }
+            let range = block.strings[index]
+            return String(decoding: UnsafeRawBufferPointer(rebasing: bytes[range.from..<range.to]), as: UTF8.self)
+        }
+        var hasWays = false
+        for group in block.groups {
+            var reader = Reader(bytes, from: group.from, to: group.to)
+            while !reader.atEnd {
+                let (number, wire) = reader.field()
+                if number == 3 { hasWays = true }
+                guard number == 2, wire == 2 else {
+                    reader.skip(wire: wire)
+                    continue
+                }
+                let (from, to) = reader.range()
+                var dense = Reader(bytes, from: from, to: to)
+                var ids: (from: Int, to: Int)?, latitudes: (from: Int, to: Int)?, longitudes: (from: Int, to: Int)?, keysValues: (from: Int, to: Int)?
+                while !dense.atEnd {
+                    let (n, w) = dense.field()
+                    switch (n, w) {
+                    case (1, 2): ids = dense.range()
+                    case (8, 2): latitudes = dense.range()
+                    case (9, 2): longitudes = dense.range()
+                    case (10, 2): keysValues = dense.range()
+                    default: dense.skip(wire: w)
+                    }
+                }
+                guard let ids, let latitudes, let longitudes else { continue }
+                var idReader = Reader(bytes, from: ids.from, to: ids.to)
+                var latitudeReader = Reader(bytes, from: latitudes.from, to: latitudes.to)
+                var longitudeReader = Reader(bytes, from: longitudes.from, to: longitudes.to)
+                // The tags of all nodes in one list: key, value, key, value, 0 for each node.
+                var tagReader = keysValues.map { Reader(bytes, from: $0.from, to: $0.to) }
+                var id: Int64 = 0, rawLatitude: Int64 = 0, rawLongitude: Int64 = 0
+                var tags: [String: String] = [:]
+                while !idReader.atEnd, !latitudeReader.atEnd, !longitudeReader.atEnd {
+                    id += idReader.signed()
+                    rawLatitude += latitudeReader.signed()
+                    rawLongitude += longitudeReader.signed()
+                    let latitude = 1e-9 * Double(block.latitudeOffset + block.granularity * rawLatitude)
+                    let longitude = 1e-9 * Double(block.longitudeOffset + block.granularity * rawLongitude)
+                    let cell = Cell(x: Int32((longitude / cellSize).rounded(.down)), y: Int32((latitude / cellSize).rounded(.down)))
+                    let inside = corridor.contains(cell)
+                    if inside { found.append((id, latitude, longitude)) }
+                    guard tagReader != nil else { continue }
+                    tags.removeAll(keepingCapacity: true)
+                    while !tagReader!.atEnd {
+                        let key = Int(tagReader!.varint())
+                        if key == 0 { break }
+                        let value = Int(tagReader!.varint())
+                        if inside, !wanted.isEmpty, let name = wanted[key] { tags[name] = text(value) }
+                    }
+                    if inside, !tags.isEmpty, !placeMainKeys.isDisjoint(with: tags.keys),
+                       let place = place(id: id, tags: tags, latitude: latitude, longitude: longitude) {
+                        places.append(place)
+                    }
+                }
+            }
+        }
+        return hasWays
+    }
+
+    /// Collects the block's ways that are places, each at the middle of its nodes that are known.
+    private static func readPlaceWays(_ bytes: UnsafeRawBufferPointer, nodes: [Int64: (Double, Double)], into found: inout [Place]) {
+        let block = Block(bytes, withStrings: true)
+        let wanted = placeKeyIndexes(block, bytes)
+        guard !placeMainKeys.isDisjoint(with: wanted.values) else { return }
+        func text(_ index: Int) -> String {
+            guard block.strings.indices.contains(index) else { return "" }
+            let range = block.strings[index]
+            return String(decoding: UnsafeRawBufferPointer(rebasing: bytes[range.from..<range.to]), as: UTF8.self)
+        }
+        for group in block.groups {
+            var reader = Reader(bytes, from: group.from, to: group.to)
+            while !reader.atEnd {
+                let (number, wire) = reader.field()
+                guard number == 3, wire == 2 else {
+                    reader.skip(wire: wire)
+                    continue
+                }
+                let (from, to) = reader.range()
+                var way = Reader(bytes, from: from, to: to)
+                var wayID: Int64 = 0
+                var keys: (from: Int, to: Int)?, values: (from: Int, to: Int)?, refs: (from: Int, to: Int)?
+                while !way.atEnd {
+                    let (n, w) = way.field()
+                    switch (n, w) {
+                    case (1, 0): wayID = Int64(bitPattern: way.varint())
+                    case (2, 2): keys = way.range()
+                    case (3, 2): values = way.range()
+                    case (8, 2): refs = way.range()
+                    default: way.skip(wire: w)
+                    }
+                }
+                guard let keys, let values, let refs else { continue }
+                var tags: [String: String] = [:]
+                var keyReader = Reader(bytes, from: keys.from, to: keys.to), valueReader = Reader(bytes, from: values.from, to: values.to)
+                while !keyReader.atEnd, !valueReader.atEnd {
+                    let key = Int(keyReader.varint()), value = Int(valueReader.varint())
+                    if let name = wanted[key] { tags[name] = text(value) }
+                }
+                guard !tags.isEmpty, !placeMainKeys.isDisjoint(with: tags.keys), SupplyLoader.kind(tags: tags) != nil else { continue }
+                var refReader = Reader(bytes, from: refs.from, to: refs.to)
+                var id: Int64 = 0
+                var latitude = 0.0, longitude = 0.0, count = 0.0
+                while !refReader.atEnd {
+                    id += refReader.signed()
+                    if let here = nodes[id] {
+                        latitude += here.0
+                        longitude += here.1
+                        count += 1
+                    }
+                }
+                guard count > 0, let place = place(id: -wayID, tags: tags, latitude: latitude / count, longitude: longitude / count) else { continue }
+                found.append(place)
+            }
         }
     }
 
@@ -548,7 +778,7 @@ final class SurfaceStore: ObservableObject {
     @Published private(set) var regionCount = 0
 
     private var directories: [URL] {
-        [OSMExtracts.directory, OSMExtracts.directory.deletingLastPathComponent().appendingPathComponent("surface", isDirectory: true)]
+        [OSMExtracts.directory] + ["surface", "supply"].map { OSMExtracts.directory.deletingLastPathComponent().appendingPathComponent($0, isDirectory: true) }
     }
 
     private func files() -> [URL] {

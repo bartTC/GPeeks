@@ -20,6 +20,10 @@ struct ContentView: View {
     /// Which tab of the panel on the map is open: "display", "speed", or "" for none.
     @AppStorage("mapPanelTab") private var mapPanelTab = "display"
     @AppStorage(ViewerModel.showSurfaceKey) private var showSurface = false
+    // Read here so that the map follows what the supply's panel chooses.
+    @AppStorage(SupplySettings.showKey) private var showSupply = false
+    @AppStorage(SupplySettings.kindsKey) private var supplyKinds = SupplySettings.defaultKinds
+    @AppStorage(SupplySettings.reachKey) private var supplyReach = SupplyLoader.defaultReach
     @AppStorage(ViewerModel.climbAverageKey) private var climbAverage = false
     @AppStorage(ViewerModel.descentAverageKey) private var descentAverage = false
     @AppStorage(ViewerModel.colorDescentsKey) private var colorDescents = false
@@ -149,6 +153,21 @@ struct ContentView: View {
             if #available(macOS 26.0, *) {
                 ToolbarSpacer(.fixed, placement: .primaryAction)
             }
+            ToolbarItem(id: "supply", placement: .primaryAction) {
+                Button {
+                    model.showSupplyPanel.toggle()
+                } label: {
+                    Label("Supply", systemImage: "cart.badge.plus")
+                }
+                .help("Suggest water, shops and other places for supply along the track, from OpenStreetMap")
+                .disabled(model.track == nil)
+                .popover(isPresented: $model.showSupplyPanel, arrowEdge: .bottom) {
+                    SupplyPanel().environmentObject(model)
+                }
+            }
+            if #available(macOS 26.0, *) {
+                ToolbarSpacer(.fixed, placement: .primaryAction)
+            }
             ToolbarItem(id: "device", placement: .primaryAction) {
                 Button {
                     model.showDeviceTable()
@@ -233,7 +252,9 @@ struct ContentView: View {
                             onSelectWaypoint: selectWaypoint, onAddWaypoint: addWaypoint,
                             onMoveWaypoint: moveWaypoint,
                             onEditWaypoint: { model.edit(waypoint: $0) },
-                            onHideWaypoint: { id in model.setHidden(true) { $0.id == id } })
+                            onHideWaypoint: { id in model.setHidden(true) { $0.id == id } },
+                            supply: showSupply ? model.shownSupply : [],
+                            onAdoptSupply: { model.adoptSupply($0) })
     }
 
     /// Floats over the map, below the scale: tabs for what is drawn on the map and in the

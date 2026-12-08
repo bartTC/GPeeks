@@ -133,6 +133,7 @@ final class ViewerModel: ObservableObject {
         surfaceTask?.cancel()
         setSurface([])
         surfaceState = .idle
+        resetSupply()
         track = nil
         waypoints = []
         waypointVersion += 1
@@ -622,6 +623,8 @@ final class ViewerModel: ObservableObject {
         setSurface([])
         surfaceState = .idle
         updateSurface()
+        resetSupply()
+        updateSupply()
         noteRecent(url)
         noteStamp()
         resetHistory()
@@ -711,6 +714,141 @@ final class ViewerModel: ObservableObject {
         let list = recentFiles.filter { $0.path != url.path }
         UserDefaults.standard.set(list.map(\.path), forKey: Self.recentKey)
         for model in Self.all { model.recentFiles = list }
+    }
+
+    // MARK: Supply
+
+    enum SupplyState: Equatable {
+        case idle, loading
+        /// Map data is missing: the regions' names and what there is to download, in bytes.
+        case needsData(String, Int64)
+        case failed(String)
+    }
+
+    /// All places for supply found along the track, whatever the panel chooses of them.
+    @Published private(set) var supply: [SupplyPlace] = []
+    @Published private(set) var supplyState = SupplyState.idle
+    /// Whether the panel behind the toolbar's button is open.
+    @Published var showSupplyPanel = false
+    private var supplyLoaded = false
+    private var supplyTask: Task<Void, Never>?
+    private var supplyMemo: (key: String, places: [SupplyPlace])?
+
+    private func resetSupply() {
+        supplyTask?.cancel()
+        supplyTask = nil
+        supply = []
+        supplyLoaded = false
+        supplyState = .idle
+        supplyMemo = nil
+    }
+
+    /// Finds the places along the track if the user wants them suggested and they are not
+    /// there yet. Map data that is missing is only downloaded once the user has agreed.
+    func updateSupply(retry: Bool = false, download: Bool = false) {
+        guard SupplySettings.shown, let track, track.totalDistance > 0, !supplyLoaded else { return }
+        switch supplyState {
+        case .loading: return
+        case .failed where !retry: return
+        case .needsData where !download: return
+        default: break
+        }
+        if let cached = SupplyLoader.cached(for: track) {
+            supply = cached
+            supplyLoaded = true
+            supplyState = .idle
+            return
+        }
+        let points: [SupplyLoader.TrackPlace] = track.points.map { ($0.coordinate.latitude, $0.coordinate.longitude, $0.distance) }
+        let load = loadCount
+        supplyState = .loading
+        supplyTask = Task { [weak self] in
+            do {
+                // One place per kilometre or so is enough to tell the regions.
+                var places: [(latitude: Double, longitude: Double)] = []
+                var last = -Double.infinity
+                for point in points where point.distance - last >= 1000 {
+                    places.append((point.latitude, point.longitude))
+                    last = point.distance
+                }
+                let extracts = try await OSMExtracts.covering(places)
+                guard !extracts.isEmpty else {
+                    throw SurfaceError(errorDescription: L("No map data is available for this region."))
+                }
+                let missing = extracts.filter { !$0.isDownloaded }
+                guard let self, self.loadCount == load else { return }
+                if !missing.isEmpty, !download {
+                    var total: Int64 = 0
+                    for extract in missing { total += await OSMExtracts.downloadSize(of: extract) ?? 0 }
+                    guard self.loadCount == load else { return }
+                    self.supplyState = .needsData(missing.map(\.name).joined(separator: ", "), total)
+                    return
+                }
+                for extract in missing {
+                    try await OSMExtracts.download(extract) { _, _ in }
+                    guard self.loadCount == load else { return }
+                }
+                let found = try await SupplyLoader.load(points: points, files: extracts.map(\.file)) { _ in }
+                guard self.loadCount == load, let track = self.track else { return }
+                SupplyLoader.store(found, for: track)
+                self.supply = found
+                self.supplyLoaded = true
+                self.supplyState = .idle
+            } catch {
+                guard let self, self.loadCount == load, !(error is CancellationError) else { return }
+                self.supplyState = .failed(error.localizedDescription)
+            }
+        }
+    }
+
+    /// The suggestions on show: of the kinds and within the distance the panel chooses,
+    /// thinned out along the track, and without what is a waypoint already.
+    var shownSupply: [SupplyPlace] {
+        guard SupplySettings.shown, !supply.isEmpty else { return [] }
+        let kinds = SupplySettings.kinds, reach = SupplySettings.reach
+        let key = "\(kinds.map(\.rawValue).sorted())|\(reach)|\(waypointVersion)|\(supply.count)"
+        if let supplyMemo, supplyMemo.key == key { return supplyMemo.places }
+        let own = waypoints.map(\.coordinate)
+        // About 50 m: a place taken over as a waypoint is no suggestion any more.
+        let free = supply.filter { place in
+            !own.contains { abs($0.latitude - place.latitude) < 0.00045 && abs($0.longitude - place.longitude) < 0.0007 }
+        }
+        let places = SupplyLoader.chosen(from: free, kinds: kinds, reach: reach)
+        supplyMemo = (key, places)
+        return places
+    }
+
+    /// The longest part of the track without a place of the chosen kinds, counting the
+    /// suggestions on show and the file's own waypoints of those kinds. Nil without any.
+    var supplyGap: ClosedRange<Double>? {
+        guard let track else { return nil }
+        let kinds = SupplySettings.kinds
+        let places = shownSupply.map(\.distance) + waypoints.filter { kinds.contains($0.kind) }.compactMap(\.distance)
+        guard !places.isEmpty else { return nil }
+        let stops = ([0] + places + [track.totalDistance]).sorted()
+        var gap = 0.0...0.0
+        for (from, to) in zip(stops, stops.dropFirst()) where to - from > gap.upperBound - gap.lowerBound {
+            gap = from...to
+        }
+        return gap
+    }
+
+    /// Makes a waypoint of a suggestion: with its name, its kind and its opening hours as the note.
+    func adoptSupply(_ place: SupplyPlace) {
+        guard let track else { return }
+        let id = max(lastWaypointID, waypoints.map(\.id).max() ?? 0) + 1
+        lastWaypointID = id
+        var waypoint = Waypoint(id: id, name: place.title, kind: place.kind, symbol: nil, coordinate: place.coordinate,
+                                distance: place.offset <= GPXLoader.offTrack ? place.distance : nil)
+        if let distance = waypoint.distance {
+            waypoint.elevation = track.points[track.pointIndex(at: distance)].elevation
+        }
+        waypoint.note = place.hours
+        waypoints.append(waypoint)
+        waypoints.sort { ($0.distance ?? .infinity) < ($1.distance ?? .infinity) }
+        record(L("Add Waypoint"))
+        waypointsChanged()
+        UserDefaults.standard.set(true, forKey: "showWaypoints")
     }
 
     // MARK: Surface
@@ -1577,6 +1715,7 @@ final class ViewerModel: ObservableObject {
         // Another device, or other waypoints for it.
         writeForDevice()
         updateSurface()
+        updateSupply()
 
         // What counts as off the track has changed: every waypoint finds its place anew. Nothing
         // of that is in the file, so this is no change to save.

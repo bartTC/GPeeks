@@ -215,12 +215,13 @@ enum SurfaceLoader {
 
     // MARK: Results kept on disk
 
-    private static func cacheURL(for track: GPXTrack) -> URL? {
+    /// folder: "surface", or that of another thing found along a track and kept the same way.
+    static func cacheURL(for track: GPXTrack, folder: String = "surface") -> URL? {
         guard let first = track.points.first, let last = track.points.last,
               let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return nil }
         let name = String(format: "%d-%.0f-%.5f-%.5f-%.5f-%.5f", track.points.count, track.totalDistance,
                           first.coordinate.latitude, first.coordinate.longitude, last.coordinate.latitude, last.coordinate.longitude)
-        return caches.appendingPathComponent("GPeeks/surface", isDirectory: true).appendingPathComponent(name + ".json")
+        return caches.appendingPathComponent("GPeeks/" + folder, isDirectory: true).appendingPathComponent(name + ".json")
     }
 
     static func cached(for track: GPXTrack) -> [SurfaceKind]? {

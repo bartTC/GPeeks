@@ -529,6 +529,47 @@ private final class WaypointAnnotation: MKPointAnnotation {
     }
 }
 
+/// A suggested place for supply: a small round symbol, paler than a waypoint's marker. Its
+/// callout says what it is and has the button that makes a waypoint of it.
+private final class SupplyAnnotation: MKPointAnnotation {
+    let place: SupplyPlace
+
+    init(_ place: SupplyPlace) {
+        self.place = place
+        super.init()
+        coordinate = place.coordinate
+        title = place.title
+        var facts = place.name.isEmpty ? [] : [place.kind.title]
+        facts.append(Format.position(place.distance))
+        if place.offset >= 50 { facts.append(String(format: L("%@ off the track"), Format.metres((place.offset / 10).rounded() * 10))) }
+        if let hours = place.hours { facts.append(hours) }
+        subtitle = facts.joined(separator: " · ")
+    }
+
+    static func image(for kind: WaypointKind) -> NSImage {
+        let size = NSSize(width: 18, height: 18)
+        return NSImage(size: size, flipped: false) { _ in
+            let circle = NSBezierPath(ovalIn: NSRect(x: 1, y: 1, width: 16, height: 16))
+            kind.nsColor.withAlphaComponent(0.6).setFill()
+            circle.fill()
+            NSColor.white.withAlphaComponent(0.85).setStroke()
+            circle.lineWidth = 1
+            circle.stroke()
+            let configuration = NSImage.SymbolConfiguration(pointSize: 8.5, weight: .semibold).applying(.init(paletteColors: [.white]))
+            if let symbol = NSImage(systemSymbolName: kind.systemImage, accessibilityDescription: nil)?.withSymbolConfiguration(configuration) {
+                let s = symbol.size
+                symbol.draw(in: NSRect(x: (size.width - s.width) / 2, y: (size.height - s.height) / 2, width: s.width, height: s.height))
+            }
+            return true
+        }
+    }
+}
+
+/// The button in a suggestion's callout.
+private final class AdoptButton: NSButton {
+    var place: SupplyPlace?
+}
+
 private final class KmAnnotation: MKPointAnnotation {
     let km: Int
 
@@ -665,6 +706,9 @@ struct TrackMapView: NSViewRepresentable {
     /// From the menu of a right click on a waypoint's symbol.
     let onEditWaypoint: (Int) -> Void
     let onHideWaypoint: (Int) -> Void
+    /// Suggested places for supply, see SupplyPlace.
+    var supply: [SupplyPlace] = []
+    var onAdoptSupply: (SupplyPlace) -> Void = { _ in }
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -728,6 +772,14 @@ struct TrackMapView: NSViewRepresentable {
         state.onMoveWaypoint = onMoveWaypoint
         state.onEditWaypoint = onEditWaypoint
         state.onHideWaypoint = onHideWaypoint
+        state.onAdoptSupply = onAdoptSupply
+        let supplyKey = supply.map(\.id)
+        if newTrack || state.supplyKey != supplyKey {
+            state.supplyKey = supplyKey
+            map.removeAnnotations(state.supplyAnnotations)
+            state.supplyAnnotations = supply.map(SupplyAnnotation.init)
+            map.addAnnotations(state.supplyAnnotations)
+        }
 
         // A climb ridden several times gets one label, at its first time.
         let climbs = climbs.filter { $0.sameAs == nil }
@@ -1256,6 +1308,14 @@ struct TrackMapView: NSViewRepresentable {
             (recognizer === labelDoubleClick || recognizer is WaypointDrag) && !(other is LabelClick)
         }
 
+        fileprivate var supplyAnnotations: [SupplyAnnotation] = []
+        var supplyKey: [Int64]?
+        var onAdoptSupply: ((SupplyPlace) -> Void)?
+
+        @objc fileprivate func adoptSupply(_ sender: AdoptButton) {
+            if let place = sender.place { onAdoptSupply?(place) }
+        }
+
         func mapView(_ mapView: MKMapView, didSelect view: MKAnnotationView) {
             if let waypoint = view.annotation as? WaypointAnnotation {
                 if !handledAlready(waypoint) { onSelectWaypoint?(waypoint.id) }
@@ -1356,6 +1416,22 @@ struct TrackMapView: NSViewRepresentable {
                 view.centerOffset = CGPoint(x: 0, y: -pill.size.height / 2 + 3)
                 view.displayPriority = .required
                 view.toolTip = waypoint.title
+                return view
+            }
+            if let supply = annotation as? SupplyAnnotation {
+                let view = MKAnnotationView(annotation: supply, reuseIdentifier: nil)
+                view.image = SupplyAnnotation.image(for: supply.place.kind)
+                // In a town they give way to each other, and all of them to the waypoints.
+                view.displayPriority = .defaultHigh
+                view.collisionMode = .circle
+                view.zPriority = .min
+                view.canShowCallout = true
+                let button = AdoptButton(image: NSImage(systemSymbolName: "plus.circle.fill", accessibilityDescription: L("Add as waypoint")) ?? NSImage(),
+                                         target: self, action: #selector(adoptSupply(_:)))
+                button.isBordered = false
+                button.toolTip = L("Add as waypoint")
+                button.place = supply.place
+                view.rightCalloutAccessoryView = button
                 return view
             }
             if let marker = annotation as? KmAnnotation {
