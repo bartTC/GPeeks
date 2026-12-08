@@ -24,7 +24,6 @@
 "from km %@" = "ab km %@";
 "No waypoints yet. Right-click the map to add one." = "Noch keine Wegpunkte. Rechtsklick auf die Karte fügt einen hinzu.";
 "Save…" = "Sichern …";
-"Edit waypoint" = "Wegpunkt bearbeiten";
 "Cut-off %@" = "Cut-off %@";
 "%@ buffer" = "%@ Puffer";
 "%@ late" = "%@ zu spät";

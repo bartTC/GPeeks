@@ -307,18 +307,6 @@ struct SidePanel: View {
             }
             .buttonStyle(.plain)
             .simultaneousGesture(TapGesture(count: 2).onEnded { model.show(waypoint: waypoint) })
-            Button {
-                model.editingWaypoint = model.editingWaypoint == waypoint.id ? nil : waypoint.id
-            } label: {
-                Image(systemName: "pencil")
-                    .frame(width: 18, height: 18)
-            }
-            // A button that shows itself as one under the mouse.
-            .buttonStyle(.accessoryBar)
-            .foregroundStyle(model.editingWaypoint == waypoint.id ? Color.accentColor : Color.secondary)
-            .padding(.top, 6)
-            .padding(.trailing, 6)
-            .help("Edit waypoint")
         }
         // Over the symbol lies the button that hides the waypoint; the symbol itself is part of the row's button.
         .overlay(alignment: .topLeading) {
