@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>GPeeks: feed station waypoint on a track</title>
+  <defs>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="10" stdDeviation="16" flood-color="#000" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+
+  <!-- The track: an S from the upper right to the lower left. No background. -->
+  <g id="track" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path id="track-casing" stroke="#1C1C1E" stroke-width="92"
+          d="M 900 110 C 540 130, 500 750, 124 914"/>
+    <path id="track-line" stroke="#FFFFFF" stroke-width="60"
+          d="M 900 110 C 540 130, 500 750, 124 914"/>
+    <!-- The lower part coloured by gradient, as GPeeks colours a climb on the map. The last piece comes first: its round end lies under the others. -->
+    <g id="track-grades" stroke-width="60" stroke-linecap="butt">
+      <path stroke="#40D078" stroke-linecap="round" d="M 162.3 895.1 C 149.9 902.0, 137.2 908.3, 124.0 914.0"/>
+      <path stroke="#1F9D55" d="M 518.0 458.0 C 483.5 518.2, 448.8 580.4, 410.7 639.6"/>
+      <path stroke="#40D078" d="M 413.4 635.4 C 400.2 656.1, 386.5 676.4, 372.3 696.2"/>
+      <path stroke="#F0D800" d="M 375.2 692.2 C 361.1 712.0, 346.4 731.3, 331.1 749.9"/>
+      <path stroke="#F08868" d="M 334.2 746.1 C 320.3 763.1, 305.8 779.5, 290.7 795.1"/>
+      <path stroke="#F06020" d="M 294.0 791.7 C 276.2 810.3, 257.5 827.8, 237.7 844.0"/>
+      <path stroke="#D01020" d="M 241.4 840.9 C 226.3 853.4, 210.6 865.1, 194.2 875.9"/>
+      <path stroke="#F0D800" d="M 198.2 873.2 C 185.3 881.9, 171.9 890.0, 158.0 897.5"/>
+    </g>
+  </g>
+
+  <!-- The waypoint: a feed station, in the orange GPeeks uses for food. -->
+  <g id="waypoint" filter="url(#shadow)" transform="translate(512 512) scale(0.9) translate(-512 -512)">
+    <circle id="waypoint-ring" cx="512" cy="512" r="216" fill="#FFFFFF"/>
+    <circle id="waypoint-disc" cx="512" cy="512" r="186" fill="#FF9500"/>
+    <g id="fork-and-knife" fill="#FFFFFF">
+      <!-- fork -->
+      <rect x="419" y="392" width="16" height="92" rx="8"/>
+      <rect x="443" y="392" width="16" height="92" rx="8"/>
+      <rect x="467" y="392" width="16" height="92" rx="8"/>
+      <path d="M 419 462 H 483 V 478 A 32 32 0 0 1 419 478 Z"/>
+      <rect x="438" y="496" width="26" height="138" rx="13"/>
+      <!-- knife -->
+      <path d="M 556 390 C 604 404, 614 486, 606 548 H 556 Z"/>
+      <rect x="556" y="530" width="26" height="104" rx="13"/>
+    </g>
+  </g>
+</svg>

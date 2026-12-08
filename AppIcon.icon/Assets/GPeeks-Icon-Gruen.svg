@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>GPeeks: green ground</title>
+  <defs>
+    <!-- Light green in the upper left, running out to dark green. -->
+    <radialGradient id="glow" cx="34%" cy="28%" r="88%">
+      <stop id="glow-light" offset="0" stop-color="#4FD68A"/>
+      <stop id="glow-mid" offset="0.42" stop-color="#1F9D55"/>
+      <stop id="glow-dark" offset="1" stop-color="#0A3A20"/>
+    </radialGradient>
+  </defs>
+  <rect id="ground" width="1024" height="1024" fill="url(#glow)"/>
+</svg>
