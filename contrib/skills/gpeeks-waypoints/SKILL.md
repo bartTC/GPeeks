@@ -76,7 +76,7 @@ Working rules:
 |---|---|---|---|
 | `food` | restaurant, café, aid station | Food | Food |
 | `water` | tap, fountain, cemetery | Water | Water |
-| `shop` | supermarket, petrol station | Food | Convenience Store |
+| `shop` | supermarket, shop | Food | Convenience Store |
 | `toilet` | toilet | Generic | Restroom |
 | `lodging` | hotel, shelter, place to sleep | Lodging | Lodging |
 | `camping` | campsite | Camping | Campground |
@@ -85,6 +85,7 @@ Working rules:
 | `danger` | hazard, bad surface, closed road | Danger | Danger |
 | `parking` | parking | Parking | Parking |
 | `ferry` | ferry | Generic | Ferry |
+| `fuel` | petrol station | Food | Gas Station |
 | `other` | anything else | Generic | Generic |
 
 The Karoo's nine types, case-sensitive: Food, Water, Parking, Camping, Lodging, Geocache,

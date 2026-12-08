@@ -56,7 +56,7 @@ enum WaypointTarget: String, CaseIterable, Identifiable {
 /// What a waypoint is, for its icon and colour here. The file keeps the kind itself in an
 /// extension (see GPXWriter); <sym> and <type> carry what the chosen device makes of it.
 enum WaypointKind: String, CaseIterable, Identifiable {
-    case food, water, shop, toilet, lodging, camping, checkpoint, summit, danger, parking, ferry, other
+    case food, water, shop, toilet, lodging, camping, checkpoint, summit, danger, parking, ferry, fuel, other
 
     var id: String { rawValue }
 
@@ -73,6 +73,7 @@ enum WaypointKind: String, CaseIterable, Identifiable {
         case .danger: return L("Danger")
         case .parking: return L("Parking")
         case .ferry: return L("Ferry")
+        case .fuel: return L("Gas Station")
         case .other: return L("Other")
         }
     }
@@ -90,6 +91,7 @@ enum WaypointKind: String, CaseIterable, Identifiable {
         case .danger: return "exclamationmark.triangle.fill"
         case .parking: return "parkingsign"
         case .ferry: return "ferry.fill"
+        case .fuel: return "fuelpump.fill"
         case .other: return "mappin"
         }
     }
@@ -107,6 +109,7 @@ enum WaypointKind: String, CaseIterable, Identifiable {
         case .danger: return NSColor(red: 0.85, green: 0.55, blue: 0, alpha: 1)
         case .parking: return NSColor(red: 0.15, green: 0.4, blue: 0.75, alpha: 1)
         case .ferry: return .systemCyan
+        case .fuel: return .systemMint
         case .other: return .systemGray
         }
     }
@@ -119,7 +122,8 @@ enum WaypointKind: String, CaseIterable, Identifiable {
         switch target {
         case .karoo:
             switch self {
-            case .food, .shop: return "Food"
+            // A petrol station is where a long ride buys food and water at night.
+            case .food, .shop, .fuel: return "Food"
             case .water: return "Water"
             case .lodging: return "Lodging"
             case .camping: return "Camping"
@@ -142,6 +146,7 @@ enum WaypointKind: String, CaseIterable, Identifiable {
             case .danger: return "Danger"
             case .parking: return "Parking"
             case .ferry: return "Ferry"
+            case .fuel: return "Gas Station"
             case .other: return "Generic"
             }
         }

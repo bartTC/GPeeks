@@ -22,8 +22,8 @@ enum WaypointMapping {
         (.parking, ["parking", "parkplatz"]),
         (.ferry, ["ferry", "fähre"]),
         (.summit, ["summit", "peak", "gipfel"]),
-        // A petrol station is where a long ride buys food and water at night.
-        (.shop, ["store", "shop", "supermarket", "laden", "gas station", "fuel", "tankstelle"]),
+        (.fuel, ["gas station", "petrol", "fuel", "tankstelle"]),
+        (.shop, ["store", "shop", "supermarket", "laden"]),
         (.food, ["food", "restaurant", "verpflegung", "feed", "cafe", "coffee", "bar", "pub", "winery", "rest stop"]),
     ]
 

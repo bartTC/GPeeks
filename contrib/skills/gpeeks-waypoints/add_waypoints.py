@@ -26,13 +26,13 @@ from datetime import datetime
 from xml.sax.saxutils import escape
 
 NAMESPACE = "urn:gpeeks:gpx:1"
-KINDS = ["food", "water", "shop", "toilet", "lodging", "camping", "checkpoint", "summit", "danger", "parking", "ferry", "other"]
-KAROO = {"food": "Food", "shop": "Food", "water": "Water", "lodging": "Lodging", "camping": "Camping",
+KINDS = ["food", "water", "shop", "toilet", "lodging", "camping", "checkpoint", "summit", "danger", "parking", "ferry", "fuel", "other"]
+KAROO = {"food": "Food", "shop": "Food", "fuel": "Food", "water": "Water", "lodging": "Lodging", "camping": "Camping",
          "summit": "Summit", "danger": "Danger", "parking": "Parking",
          "toilet": "Generic", "checkpoint": "Generic", "ferry": "Generic", "other": "Generic"}
 PLAIN = {"food": "Food", "water": "Water", "shop": "Convenience Store", "toilet": "Restroom", "lodging": "Lodging",
          "camping": "Campground", "checkpoint": "Control", "summit": "Summit", "danger": "Danger",
-         "parking": "Parking", "ferry": "Ferry", "other": "Generic"}
+         "parking": "Parking", "ferry": "Ferry", "fuel": "Gas Station", "other": "Generic"}
 DAYS = {"de": ["Mo.", "Di.", "Mi.", "Do.", "Fr.", "Sa.", "So."], "en": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]}
 WORDS = {"de": ("bis %s", "Pause %s"), "en": ("by %s", "Stop %s")}
 DOT = " · "
