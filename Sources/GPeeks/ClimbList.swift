@@ -35,7 +35,6 @@ struct SidePanel: View {
     @AppStorage(ClimbSettings.minGainKey) private var minGain = ClimbSettings.defaultMinGain
     @AppStorage(ClimbSettings.minGradeKey) private var minGrade = ClimbSettings.defaultMinGrade
     @AppStorage("showClimbPins") private var showClimbPins = true
-    @AppStorage("showWaypoints") private var showWaypoints = true
     @AppStorage(ViewerModel.showDescentsKey) private var showDescentPins = false
     @AppStorage(ViewerModel.climbAverageKey) private var climbAverage = false
     @AppStorage(ViewerModel.descentAverageKey) private var descentAverage = false
@@ -55,13 +54,6 @@ struct SidePanel: View {
             .padding(.top, 9)
             .padding(.bottom, 7)
             if tab != .waypoints, track.hasElevation { thresholds }
-            if tab == .waypoints {
-                // All of them at once, for a moment: what each waypoint has set for itself stays.
-                Toggle("Show waypoints", isOn: $showWaypoints)
-                    .help("All waypoints on the map and in the profile, on or off at once. Waypoints hidden one by one stay hidden.")
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, 8)
-            }
             Divider()
             switch tab {
             case .climbs:
@@ -326,7 +318,12 @@ struct SidePanel: View {
         // Over the symbol lies the button that hides the waypoint; the symbol itself is part of the row's button.
         .overlay(alignment: .topLeading) {
             Button {
-                model.binding(waypoint.id, \.hidden, default: false).wrappedValue = !waypoint.hidden
+                // With the option key, all waypoints follow this one, as layers do in a drawing program.
+                if NSEvent.modifierFlags.contains(.option) {
+                    model.setHidden(!waypoint.hidden) { _ in true }
+                } else {
+                    model.binding(waypoint.id, \.hidden, default: false).wrappedValue = !waypoint.hidden
+                }
             } label: {
                 Color.clear.frame(width: 32, height: 30).contentShape(Rectangle())
             }
@@ -340,12 +337,27 @@ struct SidePanel: View {
                     model.hoveredWaypointIcon = nil
                 }
             }
-            .help(waypoint.hidden ? "Hidden. Click to show the waypoint on the map and in the profile again."
-                  : "Hide the waypoint on the map and in the profile.")
+            .help(waypoint.hidden ? "Hidden. Click to show the waypoint on the map and in the profile again. With ⌥: all waypoints."
+                  : "Hide the waypoint on the map and in the profile. With ⌥: all waypoints.")
             .accessibilityLabel(waypoint.hidden ? "Show waypoint" : "Hide waypoint")
         }
         .background(model.editingWaypoint == waypoint.id ? Color.accentColor.opacity(0.18)
                     : model.hoveredWaypoint == waypoint.id ? Color.primary.opacity(0.08) : .clear)
+        .contextMenu {
+            Button(waypoint.hidden ? L("Show") : L("Hide")) { model.setHidden(!waypoint.hidden) { $0.id == waypoint.id } }
+            Divider()
+            if model.waypoints.contains(where: { $0.kind == waypoint.kind && !$0.hidden }) {
+                Button(String(format: L("Hide All “%@”"), waypoint.kind.title)) { model.setHidden(true) { $0.kind == waypoint.kind } }
+            }
+            if model.waypoints.contains(where: { $0.kind == waypoint.kind && $0.hidden }) {
+                Button(String(format: L("Show All “%@”"), waypoint.kind.title)) { model.setHidden(false) { $0.kind == waypoint.kind } }
+            }
+            Button(L("Hide All Others")) { model.setHidden(true) { $0.id != waypoint.id } }
+                .disabled(!model.waypoints.contains { $0.id != waypoint.id && !$0.hidden })
+            Divider()
+            Button(L("Show All")) { model.setHidden(false) { _ in true } }
+                .disabled(!model.waypoints.contains { $0.hidden })
+        }
         // The waypoint under the mouse is set off here, on the map and in the profile.
         .onHover { inside in
             if inside {

@@ -667,6 +667,16 @@ final class ViewerModel: ObservableObject {
             })
     }
 
+    /// Hides or shows all the waypoints that match, in one step.
+    func setHidden(_ hidden: Bool, where matches: (Waypoint) -> Bool) {
+        var changed = false
+        for index in waypoints.indices where matches(waypoints[index]) && waypoints[index].hidden != hidden {
+            waypoints[index].hidden = hidden
+            changed = true
+        }
+        if changed { waypointsChanged() }
+    }
+
     private func waypointsChanged() {
         updateDaylight()      // stops shift the times of day
         waypointVersion += 1
