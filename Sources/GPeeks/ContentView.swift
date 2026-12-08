@@ -50,18 +50,16 @@ struct ContentView: View {
                         SidePanel(track: track)
                     }
                 }
-            } else {
+            } else if model.recentFiles.isEmpty {
                 ContentUnavailableView {
                     Label("No File Open", systemImage: "map")
                 } description: {
                     Text("Open a GPX file or drop one onto the window.")
                 } actions: {
                     Button("Open GPX File…") { model.showOpenPanel() }
-                    ForEach(model.recentFiles.prefix(5), id: \.self) { url in
-                        Button(url.deletingPathExtension().lastPathComponent) { model.open(url: url) }
-                            .buttonStyle(.link)
-                    }
                 }
+            } else {
+                Dashboard()
             }
         }
         .frame(minWidth: 940, minHeight: 520)

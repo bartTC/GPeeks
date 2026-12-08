@@ -462,7 +462,12 @@ final class ViewerModel: ObservableObject {
     private func noteRecent(_ url: URL) {
         // Test runs are started with -skipRecents YES, so they leave the list alone.
         if UserDefaults.standard.bool(forKey: "skipRecents") { return }
-        recentFiles = Array(([url] + recentFiles.filter { $0.path != url.path }).prefix(10))
+        recentFiles = Array(([url] + recentFiles.filter { $0.path != url.path }).prefix(12))
+        UserDefaults.standard.set(recentFiles.map(\.path), forKey: Self.recentKey)
+    }
+
+    func removeRecent(_ url: URL) {
+        recentFiles.removeAll { $0.path == url.path }
         UserDefaults.standard.set(recentFiles.map(\.path), forKey: Self.recentKey)
     }
 

@@ -231,3 +231,17 @@
 "from %@" = "ab %@";
 "General" = "Allgemein";
 "Storage" = "Speicher";
+"Recently edited" = "Zuletzt bearbeitet";
+"Today" = "Heute";
+"Yesterday" = "Gestern";
+"Previous 7 Days" = "Letzte 7 Tage";
+"Previous 30 Days" = "Letzte 30 Tage";
+"Earlier" = "Früher";
+"Date" = "Datum";
+"Sort by" = "Sortieren nach";
+"%d waypoints" = "%d Wegpunkte";
+"Start %@" = "Start %@";
+"Edited %@" = "Bearbeitet %@";
+"Show in Finder" = "Im Finder zeigen";
+"Remove from List" = "Aus der Liste entfernen";
+"Drop a GPX file here to open it." = "GPX-Datei hierher ziehen, um sie zu öffnen.";
