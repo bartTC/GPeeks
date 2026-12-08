@@ -15,86 +15,97 @@ struct SettingsView: View {
     private static let limits = [250, 500, 1024, 2048, 5120]
 
     var body: some View {
-        Form {
-            Section {
-                Picker("Units", selection: $units) {
-                    ForEach(Units.allCases) { Text($0.title).tag($0.rawValue) }
-                }
-                .help("How distances, heights and speeds are shown. Weights stay in kilograms.")
-            } header: {
-                Text("Display")
-            }
-            Section {
-                Toggle("Save all changes to the GPX file immediately", isOn: $autosave)
-                Toggle("Reload the file when another program changes it", isOn: $autoreload)
-                Picker("Waypoint symbols for", selection: $target) {
-                    ForEach(WaypointTarget.allCases) { Text($0.title).tag($0.rawValue) }
-                }
-            } header: {
-                Text("Saving")
-            }
-            Section {
-                Picker("Off the track beyond", selection: $offTrack) {
-                    ForEach(GPXLoader.offTrackChoices, id: \.self) { metres in
-                        Text(metres < 1000 ? Format.metres(metres) : Format.km(metres, digits: units == Units.metric.rawValue ? 0 : 1)).tag(metres)
+        TabView {
+            Form {
+                Section {
+                    Picker("Units", selection: $units) {
+                        ForEach(Units.allCases) { Text($0.title).tag($0.rawValue) }
                     }
+                    .help("How distances, heights and speeds are shown. Weights stay in kilograms.")
                 }
-                .help("A waypoint further from the track than this has no kilometre and no times, and is not shown in the elevation profile.")
-            } header: {
-                Text("Waypoints")
-            }
-            Section {
-                Slider(value: $lineWidth, in: 2...9, step: 0.5) {
-                    Text("Width of the track")
-                } minimumValueLabel: {
-                    Image(systemName: "line.diagonal").imageScale(.small)
-                } maximumValueLabel: {
-                    Image(systemName: "line.diagonal").imageScale(.large)
+                Section {
+                    Toggle("Save all changes to the GPX file immediately", isOn: $autosave)
+                    Toggle("Reload the file when another program changes it", isOn: $autoreload)
+                } header: {
+                    Text("Saving")
                 }
-            } header: {
-                Text("Map")
             }
-            Section {
-                Slider(value: $nightShade, in: 0.05...0.8) {
-                    Text("Shading of the night")
-                } minimumValueLabel: {
-                    Image(systemName: "sun.max")
-                } maximumValueLabel: {
-                    Image(systemName: "moon.fill")
-                }
-            } header: {
-                Text("Elevation profile")
-            }
-            Section {
-                Picker("Maximum size", selection: $limitMB) {
-                    ForEach(Self.limits, id: \.self) { megabytes in
-                        Text(megabytes < 1024 ? "\(megabytes) MB" : "\(megabytes / 1024) GB").tag(megabytes)
+            .formStyle(.grouped)
+            .tabItem { Label("General", systemImage: "gearshape") }
+            Form {
+                Section {
+                    Slider(value: $lineWidth, in: 2...9, step: 0.5) {
+                        Text("Width of the track")
+                    } minimumValueLabel: {
+                        Image(systemName: "line.diagonal").imageScale(.small)
+                    } maximumValueLabel: {
+                        Image(systemName: "line.diagonal").imageScale(.large)
                     }
+                } header: {
+                    Text("Map")
                 }
-                LabeledContent("Used") {
-                    Text(usage).monospacedDigit()
+                Section {
+                    Slider(value: $nightShade, in: 0.05...0.8) {
+                        Text("Shading of the night")
+                    } minimumValueLabel: {
+                        Image(systemName: "sun.max")
+                    } maximumValueLabel: {
+                        Image(systemName: "moon.fill")
+                    }
+                } header: {
+                    Text("Elevation profile")
                 }
-                LabeledContent("Delete stored tiles") {
-                    Button("Clear Cache") { cache.clear() }
-                        .disabled(cache.tileCount == 0)
-                }
-            } header: {
-                Text("Tile cache")
             }
-            Section {
-                LabeledContent("Used") {
-                    Text(ByteCountFormatter.string(fromByteCount: surface.usedBytes, countStyle: .file) + " · "
-                         + String(format: L("%d regions"), surface.regionCount)).monospacedDigit()
+            .formStyle(.grouped)
+            .tabItem { Label("Display", systemImage: "paintbrush") }
+            Form {
+                Section {
+                    Picker("Waypoint symbols for", selection: $target) {
+                        ForEach(WaypointTarget.allCases) { Text($0.title).tag($0.rawValue) }
+                    }
+                    Picker("Off the track beyond", selection: $offTrack) {
+                        ForEach(GPXLoader.offTrackChoices, id: \.self) { metres in
+                            Text(metres < 1000 ? Format.metres(metres) : Format.km(metres, digits: units == Units.metric.rawValue ? 0 : 1)).tag(metres)
+                        }
+                    }
+                    .help("A waypoint further from the track than this has no kilometre and no times, and is not shown in the elevation profile.")
                 }
-                LabeledContent("Delete map data for the surface") {
-                    Button("Delete") { surface.clear() }
-                        .disabled(surface.usedBytes == 0)
-                }
-            } header: {
-                Text("Surface cache")
             }
+            .formStyle(.grouped)
+            .tabItem { Label("Waypoints", systemImage: "mappin.and.ellipse") }
+            Form {
+                Section {
+                    Picker("Maximum size", selection: $limitMB) {
+                        ForEach(Self.limits, id: \.self) { megabytes in
+                            Text(megabytes < 1024 ? "\(megabytes) MB" : "\(megabytes / 1024) GB").tag(megabytes)
+                        }
+                    }
+                    LabeledContent("Used") {
+                        Text(usage).monospacedDigit()
+                    }
+                    LabeledContent("Delete stored tiles") {
+                        Button("Clear Cache") { cache.clear() }
+                            .disabled(cache.tileCount == 0)
+                    }
+                } header: {
+                    Text("Tile cache")
+                }
+                Section {
+                    LabeledContent("Used") {
+                        Text(ByteCountFormatter.string(fromByteCount: surface.usedBytes, countStyle: .file) + " · "
+                             + String(format: L("%d regions"), surface.regionCount)).monospacedDigit()
+                    }
+                    LabeledContent("Delete map data for the surface") {
+                        Button("Delete") { surface.clear() }
+                            .disabled(surface.usedBytes == 0)
+                    }
+                } header: {
+                    Text("Surface cache")
+                }
+            }
+            .formStyle(.grouped)
+            .tabItem { Label("Storage", systemImage: "internaldrive") }
         }
-        .formStyle(.grouped)
         .onAppear { surface.refresh() }
         .frame(width: 480)
         .fixedSize(horizontal: false, vertical: true)
