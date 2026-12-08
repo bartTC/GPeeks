@@ -543,16 +543,65 @@ private final class SupplyAnnotation: MKPointAnnotation {
         var facts = place.name.isEmpty ? [] : [place.kind.title]
         facts.append(Format.position(place.distance))
         if place.offset >= 50 { facts.append(String(format: L("%@ off the track"), Format.metres((place.offset / 10).rounded() * 10))) }
-        if let hours = place.hours { facts.append(hours) }
+        where_ = facts.joined(separator: " · ")
         if let arrival = place.arrival {
             let time = Format.weekday(arrival, in: zone) + " " + Format.clock(arrival, in: zone)
             switch place.open {
-            case true?: facts.append(String(format: L("open on arrival %@"), time))
-            case false?: facts.append(String(format: L("closed on arrival %@"), time))
-            case nil: facts.append(String(format: L("arrival %@"), time))
+            case true?: arrivalText = String(format: L("open on arrival %@"), time)
+            case false?: arrivalText = String(format: L("closed on arrival %@"), time)
+            case nil: arrivalText = String(format: L("arrival %@"), time)
             }
         }
-        subtitle = facts.joined(separator: " · ")
+    }
+
+    /// Kind, position along the track and distance from it.
+    private var where_ = ""
+    private var arrivalText: String?
+
+    /// What the callout shows below the name, a line each: where the place is, its opening
+    /// hours rule by rule, whether it is open on arrival, and the two buttons.
+    func details(adopt: NSButton, maps: NSButton) -> NSView {
+        func label(_ text: String, weight: NSFont.Weight = .regular, color: NSColor = .labelColor) -> NSTextField {
+            let field = NSTextField(wrappingLabelWithString: text)
+            field.font = .systemFont(ofSize: 12, weight: weight)
+            field.textColor = color
+            field.isSelectable = false
+            field.preferredMaxLayoutWidth = 260
+            return field
+        }
+        var rows: [NSView] = [label(where_)]
+        if let hours = place.hours {
+            let rules = hours.split(separator: ";").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+            rows.append(label(rules.joined(separator: "\n"), weight: .semibold))
+        } else {
+            rows.append(label(L("No opening hours")))
+        }
+        if let arrivalText {
+            let color: NSColor = place.open == true ? .systemGreen : place.open == false ? .systemRed : .labelColor
+            rows.append(label(arrivalText, weight: .semibold, color: color))
+        }
+        let buttons = NSStackView(views: [adopt, maps])
+        buttons.orientation = .horizontal
+        buttons.spacing = 8
+        rows.append(buttons)
+        let stack = NSStackView(views: rows)
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 5
+        stack.setCustomSpacing(9, after: rows[rows.count - 2])
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        stack.widthAnchor.constraint(lessThanOrEqualToConstant: 280).isActive = true
+        return stack
+    }
+
+    /// The place in Google Maps: a search for its name around it, or the spot itself where
+    /// it has no name.
+    var mapsURL: URL? {
+        let spot = String(format: "%.6f,%.6f", place.latitude, place.longitude)
+        if !place.name.isEmpty, let name = place.name.addingPercentEncoding(withAllowedCharacters: .alphanumerics) {
+            return URL(string: "https://www.google.com/maps/search/\(name)/@\(spot),17z")
+        }
+        return URL(string: "https://www.google.com/maps/search/?api=1&query=\(spot)")
     }
 
     /// The flag's badge and text: the kind's symbol on its colour, then the name. A place
@@ -577,9 +626,10 @@ private final class SupplyAnnotation: MKPointAnnotation {
     }
 }
 
-/// The button in a suggestion's callout.
+/// A button in a suggestion's callout: to make a waypoint of the place, or to open it in Google Maps.
 private final class AdoptButton: NSButton {
     var place: SupplyPlace?
+    var url: URL?
 }
 
 private final class KmAnnotation: MKPointAnnotation {
@@ -1327,6 +1377,10 @@ struct TrackMapView: NSViewRepresentable {
             if let place = sender.place { onAdoptSupply?(place) }
         }
 
+        @objc fileprivate func openSupplyInMaps(_ sender: AdoptButton) {
+            if let url = sender.url { NSWorkspace.shared.open(url) }
+        }
+
         func mapView(_ mapView: MKMapView, didSelect view: MKAnnotationView) {
             if let waypoint = view.annotation as? WaypointAnnotation {
                 if !handledAlready(waypoint) { onSelectWaypoint?(waypoint.id) }
@@ -1440,12 +1494,15 @@ struct TrackMapView: NSViewRepresentable {
                 view.displayPriority = .required
                 view.zPriority = MKAnnotationViewZPriority(rawValue: Float(supply.place.rank))
                 view.canShowCallout = true
-                let button = AdoptButton(image: NSImage(systemSymbolName: "plus.circle.fill", accessibilityDescription: L("Add as waypoint")) ?? NSImage(),
-                                         target: self, action: #selector(adoptSupply(_:)))
-                button.isBordered = false
-                button.toolTip = L("Add as waypoint")
-                button.place = supply.place
-                view.rightCalloutAccessoryView = button
+                let adopt = AdoptButton(title: L("Add as waypoint"), target: self, action: #selector(adoptSupply(_:)))
+                adopt.place = supply.place
+                let maps = AdoptButton(title: "Google Maps", target: self, action: #selector(openSupplyInMaps(_:)))
+                maps.url = supply.mapsURL
+                for button in [adopt, maps] {
+                    button.bezelStyle = .rounded
+                    button.controlSize = .small
+                }
+                view.detailCalloutAccessoryView = supply.details(adopt: adopt, maps: maps)
                 return view
             }
             if let marker = annotation as? KmAnnotation {

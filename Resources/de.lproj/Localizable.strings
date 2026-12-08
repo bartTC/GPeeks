@@ -201,6 +201,7 @@
 "%@ off the track" = "%@ abseits";
 "Add as waypoint" = "Als Wegpunkt übernehmen";
 "Only open on arrival" = "Nur bei Ankunft geöffnet";
+"No opening hours" = "Keine Öffnungszeiten eingetragen";
 "%d open on arrival, %d closed, %d unknown" = "%d bei Ankunft geöffnet, %d geschlossen, %d unbekannt";
 "open on arrival %@" = "geöffnet bei Ankunft %@";
 "closed on arrival %@" = "geschlossen bei Ankunft %@";
