@@ -458,7 +458,7 @@ struct ElevationPanel: View {
                     .allowsHitTesting(false)
                     ForEach(labels) { label in
                         Group {
-                            if label.iconOnly { waypointIcon(label.waypoint) } else { cutoffLabel(label.waypoint) }
+                            if label.iconOnly { waypointIcon(label.waypoint) } else { cutoffLabel(label.waypoint, stopInside: label.inside != nil) }
                         }
                         .padding(2)
                         .zIndex(model.editingWaypoint == label.id ? 1 : 0)
@@ -479,6 +479,21 @@ struct ElevationPanel: View {
                         // Beside the click, not instead of it: a click then does not wait for a second one.
                         .simultaneousGesture(TapGesture(count: 2).onEnded { model.show(waypoint: label.waypoint) })
                         .position(x: label.center, y: plot.minY + (label.iconOnly ? label.y : -11 - (label.lifted ? Self.labelRow : 0)))
+                    }
+                    // The length of a stop that is wide enough for it, within the stop.
+                    ForEach(labels.filter { $0.inside != nil }) { label in
+                        if let place = label.inside {
+                            Text(stopText(label.waypoint))
+                                .font(.caption.weight(.semibold))
+                                .monospacedDigit()
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 6)
+                                .padding(.vertical, 2)
+                                .background(Color.blue, in: RoundedRectangle(cornerRadius: 4))
+                                .fixedSize()
+                                .onTapGesture { model.mark(waypoint: label.id) }
+                                .position(x: plot.minX + place.x, y: plot.minY + place.y)
+                        }
                     }
                     // The numbers of the climbs and descents take clicks here: the chart's own
                     // marks lie below this overlay and get none.
@@ -730,6 +745,10 @@ struct ElevationPanel: View {
         var y: CGFloat = 0
         /// For a cut-off or stop: moved up a row, out of the way of a symbol.
         var lifted = false
+        /// For a stop on a time axis that is wide enough for it: where its length stands, in the
+        /// middle below its dotted line, in the plot's coordinates. The label above the chart
+        /// then has only the waypoint's symbol, on the blue square of a stop.
+        var inside: CGPoint?
         var id: Int { waypoint.id }
     }
 
@@ -739,12 +758,26 @@ struct ElevationPanel: View {
         guard let frame = proxy.plotFrame else { return [] }
         let plot = geometry[frame]
         let font = NSFont.monospacedDigitSystemFont(ofSize: NSFont.preferredFont(forTextStyle: .caption1).pointSize, weight: .semibold)
+        func measure(_ text: String) -> CGFloat { (text as NSString).size(withAttributes: [.font: font]).width }
+        // Stops whose time on the axis is wide enough to hold their length.
+        var insides: [Int: CGPoint] = [:]
+        if axis != .distance {
+            for waypoint in flagged {
+                guard let stop = waypoint.stop, stop > 0, let distance = waypoint.distance,
+                      let from = proxy.position(forX: xa(distance)), let end = proxy.position(forX: xa(distance) + stop / 3600),
+                      let line = proxy.position(forY: track.points[track.pointIndex(at: distance)].elevation ?? 0) else { continue }
+                let to = min(end, plot.width)
+                guard to - from >= measure(stopText(waypoint)) + 28 else { continue }
+                // Below the line; above it where the line is too near the bottom of the plot.
+                insides[waypoint.id] = CGPoint(x: (from + to) / 2, y: line + 26 <= plot.height ? line + 14 : line - 14)
+            }
+        }
         let items: [(waypoint: Waypoint, center: CGFloat, width: CGFloat)] = flagged.compactMap { waypoint in
             guard let x = proxy.position(forX: xa(waypoint.distance ?? 0)) else { return nil }
-            func measure(_ text: String) -> CGFloat { (text as NSString).size(withAttributes: [.font: font]).width }
             let hasStop = (waypoint.stop ?? 0) > 0
-            // The symbol, or the label of a stop, and after it the cut-off as plain text.
-            let head: CGFloat = hasStop ? measure(stopText(waypoint)) + 36 : 23
+            // The symbol, or the label of a stop, and after it the cut-off as plain text. A
+            // stop whose length stands within it has only its symbol up here, on a blue square.
+            let head: CGFloat = !hasStop ? 23 : insides[waypoint.id] != nil ? 24 : measure(stopText(waypoint)) + 36
             let tail = cutoffText(waypoint).map { measure($0.reserve.isEmpty ? $0.time : $0.reserve) + 4 } ?? 0
             // A symbol stands over its line and the text beside it; a stop's label is centred.
             return (waypoint, plot.minX + x - (hasStop ? head / 2 : 11.5), head + tail)
@@ -761,7 +794,7 @@ struct ElevationPanel: View {
             lefts[index] = min(lefts[index], limit - items[index].width)
             limit = lefts[index] - 4
         }
-        var placed = items.indices.map { PlacedLabel(waypoint: items[$0].waypoint, center: lefts[$0] + items[$0].width / 2) }
+        var placed = items.indices.map { PlacedLabel(waypoint: items[$0].waypoint, center: lefts[$0] + items[$0].width / 2, inside: insides[items[$0].waypoint.id]) }
         guard showWaypoints else { return placed }
 
         // The other waypoints show their symbol a little above their place on the profile, on a
@@ -868,17 +901,19 @@ struct ElevationPanel: View {
 
     /// A stop as a blue label, any other waypoint as its symbol; a cut-off follows as plain
     /// text, its reserve in green, yellow or red.
-    private func cutoffLabel(_ waypoint: Waypoint) -> some View {
+    private func cutoffLabel(_ waypoint: Waypoint, stopInside: Bool = false) -> some View {
         HStack(spacing: 4) {
             if (waypoint.stop ?? 0) > 0 {
                 HStack(spacing: 4) {
                     Image(systemName: waypoint.kind.systemImage)
-                    Text(stopText(waypoint)).monospacedDigit()
+                    if !stopInside { Text(stopText(waypoint)).monospacedDigit() }
                 }
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.white)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 2)
+                .padding(.horizontal, stopInside ? 0 : 6)
+                .padding(.vertical, stopInside ? 0 : 2)
+                // Alone, the symbol is on a square: blue and angular says stop, as the label does.
+                .frame(minWidth: stopInside ? 20 : nil, minHeight: stopInside ? 20 : nil)
                 .background(Color.blue, in: RoundedRectangle(cornerRadius: 4))
                 .overlay {
                     if model.editingWaypoint == waypoint.id {
