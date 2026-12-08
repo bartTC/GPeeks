@@ -256,3 +256,10 @@
 "Show All “%@”" = "Alle „%@“ zeigen";
 "Hide All Others" = "Alle anderen ausblenden";
 "Show All" = "Alle zeigen";
+"Profile" = "Profil";
+"Stages" = "Etappen";
+"Stage" = "Etappe";
+"Length" = "Länge";
+"Buffer" = "Puffer";
+"No stages yet. A stage ends at a checkpoint, a lodging or a campsite." = "Noch keine Etappen. Eine Etappe endet an einem Checkpoint, einer Unterkunft oder einem Campingplatz.";
+"The elevation profile, or the stages from checkpoint to checkpoint and to where you sleep" = "Das Höhenprofil oder die Etappen von Checkpoint zu Checkpoint und bis zur Übernachtung";

@@ -43,7 +43,8 @@ struct ContentView: View {
                         ElevationPanel(track: track, colorByGrade: colorMode(track) == 1, showClimbs: showClimbPins,
                                        showDescents: showDescentPins,
                                        showWaypoints: showWaypoints)
-                            .frame(height: 232)
+                            // With the row of tabs above the profile, where the file has heights.
+                            .frame(height: track.hasElevation ? 262 : 232)
                     }
                     if showClimbList {
                         Divider()

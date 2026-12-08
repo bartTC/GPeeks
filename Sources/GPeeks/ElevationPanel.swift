@@ -20,6 +20,9 @@ struct ElevationPanel: View {
     static let nightShadeKey = "nightShade"
     static let defaultNightShade = 0.5
     @AppStorage("profileAxis") private var axisChoice = "km"
+    /// What the panel shows: the elevation profile, or the table of stages in its place.
+    @AppStorage("profilePanelView") private var panelView = "profile"
+    private var showStages: Bool { panelView == "stages" }
     @AppStorage("sidePanelTab") private var sidePanelTab = SidePanel.Tab.climbs.rawValue
     @AppStorage("showClimbList") private var showSidePanel = true
     @EnvironmentObject private var model: ViewerModel
@@ -146,9 +149,21 @@ struct ElevationPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
+            // The tabs of the panel, as the side panel has its own.
+            if track.hasElevation {
+                Picker("View", selection: $panelView) {
+                    Text("Profile").tag("profile")
+                    Text("Stages").tag("stages")
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .fixedSize()
+                .frame(maxWidth: .infinity)
+                .help("The elevation profile, or the stages from checkpoint to checkpoint and to where you sleep")
+            }
             HStack(spacing: 10) {
                 stats
-                if track.hasElevation, model.estimate != nil {
+                if track.hasElevation, model.estimate != nil, !showStages {
                     Toggle(isOn: $showSpeed) {
                         Label("Speed", systemImage: "speedometer")
                     }
@@ -168,7 +183,9 @@ struct ElevationPanel: View {
                     .help("What runs along the profile: distance, time since the start, or time of day (needs a start time)")
                 }
             }
-            if track.hasElevation {
+            if track.hasElevation, showStages {
+                StageTable(track: track)
+            } else if track.hasElevation {
                 chart
             } else {
                 Text("This file has no elevation data.")

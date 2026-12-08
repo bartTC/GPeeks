@@ -97,7 +97,11 @@ final class ViewerModel: ObservableObject {
     /// of the track is set off on the map and in the profile.
     @Published var hoveredClimb: String?
 
+    /// The stage under the mouse in the table of stages; set off on the map like a climb.
+    @Published var hoveredStage: ClosedRange<Double>?
+
     var hoveredClimbRange: ClosedRange<Double>? {
+        if let hoveredStage { return hoveredStage }
         guard let key = hoveredClimb else { return nil }
         return (climbs + descents).first { $0.key == key }?.range
     }
