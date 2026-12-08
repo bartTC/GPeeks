@@ -32,10 +32,6 @@ Mögliche Funktionen, noch nicht begonnen.
 
 - **Export:** Profil mit Anstiegen und die Tabelle der Anstiege oder Etappen so ausgeben, dass sie sich unterwegs ansehen lassen: eher in Apple Notes oder Ähnliches als auf Papier.
 
-### Karten
-
-- **Kacheln vorab laden:** Kacheln entlang der Route in den Cache holen. Bei CyclOSM wegen des langsamen Servers nur für kurze Abschnitte vertretbar.
-
 ## Verworfen
 
 - **Etappen von selbst teilen** (nach Fahrzeit, Kilometern oder Höhenmetern): Etappen enden an Wegpunkten, das genügt.
