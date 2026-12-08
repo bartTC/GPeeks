@@ -15,6 +15,8 @@ struct ContentView: View {
     @AppStorage(ViewerModel.lineWidthKey) private var lineWidth = ViewerModel.defaultLineWidth
     @AppStorage("showClimbList") private var showClimbList = true
     @AppStorage("showWaypoints") private var showWaypoints = true
+    /// Whether the panel below the map, with profile and stages, is there at all.
+    @AppStorage("showProfilePanel") private var showProfilePanel = true
     /// Which tab of the panel on the map is open: "display", "speed", or "" for none.
     @AppStorage("mapPanelTab") private var mapPanelTab = "display"
     @AppStorage(ViewerModel.showSurfaceKey) private var showSurface = false
@@ -45,6 +47,7 @@ struct ContentView: View {
                                 }
                             }
                             .overlay(alignment: .topLeading) { displayPanel(track) }
+                        if showProfilePanel {
                         // The edge between map and panel is dragged to make the panel higher or lower;
                         // a double click gives it its first height again.
                         Divider()
@@ -59,6 +62,7 @@ struct ContentView: View {
                                        showDescents: showDescentPins,
                                        showWaypoints: showWaypoints)
                             .frame(height: min(most, max(160, profileHeight)))
+                        }
                     }
                     }
                     if showClimbList {
@@ -131,6 +135,13 @@ struct ContentView: View {
             if #available(macOS 26.0, *) {
                 ToolbarSpacer(.fixed, placement: .primaryAction)
             }
+            ToolbarItem(id: "bottomPanel", placement: .primaryAction) {
+                Toggle(isOn: $showProfilePanel) {
+                    Label("Bottom panel", systemImage: "rectangle.bottomthird.inset.filled")
+                }
+                .help("Show or hide the panel below the map, with the elevation profile and the stages")
+            }
+            .customizationBehavior(.disabled)
             ToolbarItem(id: "panel", placement: .primaryAction) {
                 Toggle(isOn: $showClimbList) {
                     Label("Side panel", systemImage: "sidebar.right")
