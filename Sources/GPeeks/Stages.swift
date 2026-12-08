@@ -36,7 +36,7 @@ struct StageTable: View {
     @EnvironmentObject private var model: ViewerModel
 
     private static let columns: [(title: LocalizedStringKey, width: CGFloat)] = [
-        ("Length", 84), ("Ascent", 76), ("Riding time", 84), ("Riding time at night", 130), ("Arrival", 96), ("Stop", 76), ("Buffer", 84),
+        ("Length", 84), ("Ascent", 76), ("Riding time", 84), ("Riding time at night", 130), ("Arrival", 96), ("Buffer", 84),
     ]
 
     var body: some View {
@@ -66,6 +66,7 @@ struct StageTable: View {
                         ForEach(lines(stages)) { line in
                             switch line.content {
                             case .stage(let stage): row(stage)
+                            case .stop(let waypoint): row(stop: waypoint)
                             case .sun(let event): row(event)
                             }
                             Divider()
@@ -77,27 +78,55 @@ struct StageTable: View {
         }
     }
 
-    /// A row of the table: a stage, or between and within the stages the sun going down or coming up.
+    /// A row of the table: a stage, or between and within the stages a planned stop, or the
+    /// sun going down or coming up.
     private struct Line: Identifiable {
         enum Content {
             case stage(Stage)
+            case stop(Waypoint)
             case sun(SunEvent)
         }
         let id: String
-        let time: Date
+        /// Seconds since the start at which the rider is there.
+        let time: Double
         let content: Content
     }
 
-    /// The stages with the sunsets and sunrises put among them by time: a stage stands where
-    /// the rider arrives at its end, so a sunset on the way there comes before it.
+    /// The stages with the planned stops and the sunsets and sunrises put among them by time:
+    /// a stage stands where the rider arrives at its end, so a sunset on the way there comes
+    /// before it, and a stop at its end right after it.
     private func lines(_ stages: [Stage]) -> [Line] {
-        guard model.startDate != nil, !model.sunEvents.isEmpty else {
-            return stages.map { Line(id: "s\($0.id)", time: .distantPast, content: .stage($0)) }
+        func time(_ distance: Double) -> Double { model.elapsed(at: distance) ?? distance }
+        var rows = stages.map { Line(id: "s\($0.id)", time: time($0.range.upperBound), content: .stage($0)) }
+        rows += model.waypoints.compactMap { waypoint in
+            guard let stop = waypoint.stop, stop > 0, let distance = waypoint.distance else { return nil }
+            return Line(id: "p\(waypoint.id)", time: time(distance), content: .stop(waypoint))
         }
-        let rows = stages.map { Line(id: "s\($0.id)", time: model.clockTime(at: $0.range.upperBound) ?? .distantFuture, content: .stage($0)) }
-            + model.sunEvents.map { Line(id: "u\($0.time.timeIntervalSince1970)", time: $0.time, content: .sun($0)) }
-        // Stable: at the same moment the stage comes first.
+        if let start = model.startDate {
+            rows += model.sunEvents.map { Line(id: "u\($0.time.timeIntervalSince1970)", time: $0.time.timeIntervalSince(start), content: .sun($0)) }
+        }
+        // Stable: at the same moment the stage comes first, then the stop at its end.
         return rows.enumerated().sorted { ($0.element.time, $0.offset) < ($1.element.time, $1.offset) }.map(\.element)
+    }
+
+    /// A planned stop: a slim row like those of the sun, with how long it is and where.
+    private func row(stop waypoint: Waypoint) -> some View {
+        HStack(spacing: 7) {
+            Image(systemName: "pause.fill")
+                .foregroundStyle(Color.blue)
+                .frame(width: 20)
+            Text(String(format: L("Stop %@"), Format.stop(waypoint.stop ?? 0)) + " · " + waypoint.name)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .font(.caption)
+        .monospacedDigit()
+        .lineLimit(1)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 3)
+        .background(model.activeWaypoint == waypoint.id ? Color.accentColor.opacity(0.18) : Color.black.opacity(0.14))
+        .contentShape(Rectangle())
+        .onTapGesture { model.mark(waypoint: waypoint.id) }
+        .contextMenu { Button(L("Edit")) { model.edit(waypoint: waypoint.id) } }
     }
 
     /// A sunset or sunrise: a slim row with the time of day where the stages have their arrival.
@@ -134,7 +163,6 @@ struct StageTable: View {
             (model.estimate.map { Format.duration($0.ridingTime(in: stage.range)) } ?? "", .primary),
             (night(in: stage.range), .primary),
             (arrival(at: end), .primary),
-            (stage.waypoint?.stop.flatMap { $0 > 0 ? Format.stop($0) : nil } ?? "", .blue),
             buffer(stage.waypoint),
         ]
         return HStack(spacing: 0) {
