@@ -66,7 +66,8 @@ struct StageTable: View {
                         ForEach(lines(stages)) { line in
                             switch line.content {
                             case .stage(let stage): row(stage)
-                            case .stop(let waypoint): row(stop: waypoint, alone: !stages.contains { $0.waypoint?.id == waypoint.id })
+                            case .waypoint(let waypoint): row(waypoint: waypoint)
+                            case .stop(let waypoint): row(stop: waypoint)
                             case .sun(let event): row(event)
                             }
                             Divider()
@@ -83,6 +84,8 @@ struct StageTable: View {
     private struct Line: Identifiable {
         enum Content {
             case stage(Stage)
+            /// A waypoint with a stop that ends no stage: where the stop's row belongs to.
+            case waypoint(Waypoint)
             case stop(Waypoint)
             case sun(SunEvent)
         }
@@ -98,9 +101,13 @@ struct StageTable: View {
     private func lines(_ stages: [Stage]) -> [Line] {
         func time(_ distance: Double) -> Double { model.elapsed(at: distance) ?? distance }
         var rows = stages.map { Line(id: "s\($0.id)", time: time($0.range.upperBound), content: .stage($0)) }
-        rows += model.waypoints.compactMap { waypoint in
-            guard let stop = waypoint.stop, stop > 0, let distance = waypoint.distance else { return nil }
-            return Line(id: "p\(waypoint.id)", time: time(distance), content: .stop(waypoint))
+        for waypoint in model.waypoints {
+            guard let stop = waypoint.stop, stop > 0, let distance = waypoint.distance else { continue }
+            // A stop stands below the row of its waypoint; one that ends no stage gets a row for that.
+            if !stages.contains(where: { $0.waypoint?.id == waypoint.id }) {
+                rows.append(Line(id: "w\(waypoint.id)", time: time(distance), content: .waypoint(waypoint)))
+            }
+            rows.append(Line(id: "p\(waypoint.id)", time: time(distance), content: .stop(waypoint)))
         }
         if let start = model.startDate {
             rows += model.sunEvents.map { Line(id: "u\($0.time.timeIntervalSince1970)", time: $0.time.timeIntervalSince(start), content: .sun($0)) }
@@ -109,10 +116,36 @@ struct StageTable: View {
         return rows.enumerated().sorted { ($0.element.time, $0.offset) < ($1.element.time, $1.offset) }.map(\.element)
     }
 
-    /// A planned stop: a row like those of the sun, with how long it is and where, and when
-    /// the ride goes on. alone: the waypoint ends no stage, so no row above says when the
-    /// rider gets there, and this one does.
-    private func row(stop waypoint: Waypoint, alone: Bool) -> some View {
+    /// A waypoint that ends no stage and has a stop: when the rider gets there. What a stage
+    /// has of length, ascent and riding time it has not.
+    private func row(waypoint: Waypoint) -> some View {
+        HStack(spacing: 0) {
+            HStack(spacing: 7) {
+                Image(systemName: waypoint.kind.systemImage)
+                    .foregroundStyle(waypoint.kind.color)
+                    .frame(width: 20)
+                Text(waypoint.name).fontWeight(.medium)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            ForEach(Self.columns.indices, id: \.self) { index in
+                Text(index == Self.arrivalColumn ? arrival(at: waypoint.distance ?? 0) : "")
+                    .frame(width: Self.columns[index].width, alignment: .trailing)
+            }
+        }
+        .font(.callout)
+        .monospacedDigit()
+        .lineLimit(1)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 5)
+        .background(model.activeWaypoint == waypoint.id ? Color.accentColor.opacity(0.18) : .clear)
+        .contentShape(Rectangle())
+        .onTapGesture { model.mark(waypoint: waypoint.id) }
+        .contextMenu { Button(L("Edit")) { model.edit(waypoint: waypoint.id) } }
+    }
+
+    /// A planned stop: a row on a darker ground below that of its waypoint, with how long it
+    /// is and when the ride goes on.
+    private func row(stop waypoint: Waypoint) -> some View {
         let distance = waypoint.distance ?? 0
         return HStack(spacing: 0) {
             HStack(spacing: 7) {
@@ -123,8 +156,7 @@ struct StageTable: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             ForEach(Self.columns.indices, id: \.self) { index in
-                Text(index == Self.departureColumn ? arrival(at: distance, after: waypoint.stop ?? 0)
-                     : index == Self.arrivalColumn && alone ? arrival(at: distance) : "")
+                Text(index == Self.departureColumn ? arrival(at: distance, after: waypoint.stop ?? 0) : "")
                     .frame(width: Self.columns[index].width, alignment: .trailing)
             }
         }
