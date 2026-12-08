@@ -499,10 +499,14 @@ struct ElevationPanel: View {
                         }
                     }
                     if let hovered = labels.first(where: { $0.id == model.hoveredWaypoint }) {
+                        // Below what the mouse is on, whatever its height, so that it never lies
+                        // over it; above a symbol in the lower half, where it would leave the panel.
+                        let y = hovered.iconOnly ? plot.minY + hovered.y : -11 - (hovered.lifted ? Self.labelRow : 0) + plot.minY
+                        let above = hovered.iconOnly && hovered.y > plot.height / 2
                         waypointCallout(hovered.waypoint)
                             .fixedSize()
-                            .alignmentGuide(HorizontalAlignment.center) { $0[HorizontalAlignment.center] }
-                            .position(x: min(plot.maxX - 130, max(plot.minX + 130, hovered.center)), y: plot.minY + 34)
+                            .frame(width: 0, height: 0, alignment: above ? .bottom : .top)
+                            .position(x: min(plot.maxX - 130, max(plot.minX + 130, hovered.center)), y: y + (above ? -16 : 16))
                     }
                 }
             }
