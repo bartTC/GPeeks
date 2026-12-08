@@ -168,8 +168,11 @@ struct TimeEstimate {
             let v = (lo + hi) / 2
             if drag * v * v * v + resist * v - power < 0 { lo = v } else { hi = v }
         }
+        // The fastest the rider lets the bike run is a limit for going down only: on the flat
+        // and uphill the speed is what the power gives.
+        guard grade < 0 else { return max(1.0, lo) }                                    // pushing the bike: 3.6 km/h
         // Nobody lets the bike run freely down a steep road: brake harder beyond −8 %.
         let limit = settings.maxSpeed / 3.6 * (grade < -8 ? 0.7 : 1)
-        return max(1.0, min(lo, limit))                                                 // pushing the bike: 3.6 km/h
+        return max(1.0, min(lo, limit))
     }
 }
