@@ -13,7 +13,8 @@ lat and lon (kept as given). stop is in minutes. cutoff is ISO 8601 with a UTC o
 "locked": true keeps the waypoint from being dragged to another place in GPeeks.
 "hidden": true keeps it off the map and the elevation profile in GPeeks; it stays in the list.
 "stage": true or false says whether a stage of GPeeks' table of stages ends there; without
-it checkpoints, food and lodging end a stage and the other kinds do not.
+it checkpoints, food and lodging end a stage and the other kinds do not. A hidden waypoint
+ends no stage.
 
 The track is not changed; the text of the file is copied and the <wpt> elements are
 inserted before the first <trk> or <rte>. Only the standard library is used.

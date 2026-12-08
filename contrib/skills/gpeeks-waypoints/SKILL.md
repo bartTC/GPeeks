@@ -38,8 +38,8 @@ the XML by hand.
    | `stop` | planned stay in **minutes** (sleep, meal) |
    | `note` | free text, goes to `<desc>` |
    | `locked` | `true`: GPeeks does not let the waypoint be dragged to another place until it is unlocked there; default `false` |
-   | `hidden` | `true`: GPeeks lists the waypoint greyed and does not draw it on the map or in the elevation profile; default `false` |
-   | `stage` | `true` or `false`: whether a row of GPeeks' table of stages ends here. Leave it out to go by the kind: checkpoints, food and lodging end a stage, the others do not |
+   | `hidden` | `true`: GPeeks lists the waypoint greyed and does not draw it on the map or in the elevation profile, and no stage ends at it; default `false` |
+   | `stage` | `true` or `false`: whether a row of GPeeks' table of stages ends here. Leave it out to go by the kind: checkpoints, food and lodging end a stage, the others do not. A hidden waypoint ends no stage, whatever `stage` says |
 
 2. Run it. It never changes the track and by default writes a new file next to the route:
 
@@ -115,11 +115,13 @@ and the Karoo drops the waypoint on import (tested December 2026).
   - `locked`: `"true"` when the waypoint is locked: in GPeeks its marker cannot be dragged
     until the lock in its editor is opened. Left out when not locked. Devices ignore it.
   - `hidden`: `"true"` when the waypoint is hidden in GPeeks: it stays in the list, greyed,
-    but is not drawn on the map or in the elevation profile. Left out when shown. Devices
-    ignore it and show the waypoint.
+    but is not drawn on the map or in the elevation profile, and it ends no stage: its row
+    goes from the table of stages, and the stage runs on to the next waypoint that ends one.
+    Left out when shown. Devices ignore it and show the waypoint.
   - `stage`: `"true"` or `"false"`: whether a stage ends at the waypoint in GPeeks' table of
     stages. Left out when the kind decides: `checkpoint`, `food` and `lodging` end a stage,
-    the other kinds do not. Devices ignore it.
+    the other kinds do not. While the waypoint is hidden, no stage ends at it either way; the
+    attribute stays in the file and counts again once the waypoint is shown. Devices ignore it.
   - `label`: exactly what was appended to `<name>`, including the leading " · ". GPeeks
     removes it from the name on opening. Without `label`, the name is taken as it stands.
   - `sym`: the original symbol of a waypoint that came from another program.
