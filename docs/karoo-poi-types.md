@@ -54,6 +54,7 @@ The dashboard's GPX import keeps a waypoint only if its `<sym>` and `<type>` are
 
 - 7 December 2026: first test; these nine names found. "Danger" is not in the menu, where the entry is "Caution", but the import takes it.
 - 8 December 2026: a file with one waypoint for each of the 35 types, the menu's text in `<sym>` and `<type>` ("Aid Station", "Control" …). Eight arrived, each with its symbol: Camping, Food, Generic, Geocache, Lodging, Parking, Summit, Water. The other 27 were dropped, among them Caution, Control, Aid Station, Restroom and Convenience Store.
+- 8 December 2026: the same with the internal values in `<sym>` and `<type>` (`aid_station`, `control` …, all lower case). None of the 35 arrived, not even `food` or `generic`: the import wants the nine names exactly as written above, with the capital letter.
 
 ## From GPeeks to the Karoo
 
@@ -83,5 +84,4 @@ So nothing set in the dashboard comes back to GPeeks through GPX, and a file sho
 
 ## Open
 
-- Whether the import takes the internal values (`control`, `aid_station`, `restroom` …) where it drops the menu's texts. A test file is ready: `_gpx_samples/karoo-type-test-values.gpx`.
 - Whether the dashboard has another export that keeps the waypoints.
