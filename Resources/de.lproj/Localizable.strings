@@ -26,6 +26,7 @@
 "%@ buffer" = "%@ Puffer";
 "%@ late" = "%@ zu spät";
 "Kind" = "Art";
+"Note" = "Notiz";
 "Cut-off time" = "Cut-off-Zeit";
 "With a start time (left: Start), the buffer to the estimated arrival is shown." = "Mit einer Startzeit (links: Start) wird der Puffer zur geschätzten Ankunft angezeigt.";
 "Delete" = "Löschen";

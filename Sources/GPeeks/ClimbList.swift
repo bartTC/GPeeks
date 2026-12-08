@@ -301,6 +301,7 @@ struct SidePanel: View {
                         Text(place(waypoint))
                         if let cutoff = waypoint.cutoff { cutoffLine(cutoff, waypoint) }
                         if let stop = waypoint.stop, stop > 0 { Text(stopLine(stop, waypoint)).foregroundStyle(Color.blue) }
+                        if let note = waypoint.note, !note.isEmpty { Text(note).lineLimit(3) }
                     }
                     .monospacedDigit()
                     .opacity(waypoint.hidden ? 0.45 : 1)
@@ -451,6 +452,10 @@ private struct WaypointEditor: View {
                         Label(kind.title, systemImage: kind.systemImage).tag(kind)
                     }
                 }
+                // The note: free text, such as the opening hours a suggested place came with.
+                NoteBox(text: Binding(
+                    get: { waypoint.note ?? "" },
+                    set: { model.binding(id, \.note, default: nil).wrappedValue = $0.isEmpty ? nil : $0 }))
                 // Where it is along the track, as a number: the same place as its marker, which
                 // follows what is typed here, as this follows the marker.
                 LabeledContent("Position") {
@@ -515,6 +520,96 @@ private struct WaypointEditor: View {
             .padding(12)
             .frame(width: 260)
         }
+    }
+}
+
+/// The field for a waypoint's note: it wraps its text and is as high as the text needs, so
+/// that all of a long note is seen at once. SwiftUI's TextField with a vertical axis stayed
+/// one line in the popover and scrolled its text out of sight.
+private struct NoteField: NSViewRepresentable {
+    @Binding var text: String
+    /// Told when the field takes the keyboard and when it gives it up.
+    var focusChanged: (Bool) -> Void = { _ in }
+
+    func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
+
+    final class Field: NSTextField {
+        var focusChanged: (Bool) -> Void = { _ in }
+
+        override func becomeFirstResponder() -> Bool {
+            let taken = super.becomeFirstResponder()
+            if taken { focusChanged(true) }
+            return taken
+        }
+    }
+
+    func makeNSView(context: Context) -> NSTextField {
+        let field = Field(string: text)
+        field.focusChanged = focusChanged
+        context.coordinator.focusChanged = focusChanged
+        field.placeholderString = L("Note")
+        // No bezel of its own: AppKit draws the rounded one for a single line only, and the
+        // square one does not go with the name's field. NoteBox draws the ground and the ring.
+        field.isBezeled = false
+        field.drawsBackground = false
+        field.focusRingType = .none
+        field.controlSize = .small
+        field.font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
+        field.usesSingleLineMode = false
+        field.maximumNumberOfLines = 0
+        field.lineBreakMode = .byWordWrapping
+        field.cell?.wraps = true
+        field.cell?.isScrollable = false
+        field.delegate = context.coordinator
+        field.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        return field
+    }
+
+    func updateNSView(_ field: NSTextField, context: Context) {
+        context.coordinator.text = $text
+        // Not while it is being typed in: that would move the cursor.
+        if field.currentEditor() == nil, field.stringValue != text { field.stringValue = text }
+    }
+
+    /// As wide as it is given, and as high as its text is at that width.
+    func sizeThatFits(_ proposal: ProposedViewSize, nsView field: NSTextField, context: Context) -> CGSize? {
+        guard let width = proposal.width, width > 0, width.isFinite, let cell = field.cell else { return nil }
+        let height = cell.cellSize(forBounds: NSRect(x: 0, y: 0, width: width, height: 10_000)).height
+        return CGSize(width: width, height: ceil(height))
+    }
+
+    final class Coordinator: NSObject, NSTextFieldDelegate {
+        var text: Binding<String>
+        var focusChanged: (Bool) -> Void = { _ in }
+        init(text: Binding<String>) { self.text = text }
+
+        func controlTextDidChange(_ notification: Notification) {
+            guard let field = notification.object as? NSTextField else { return }
+            text.wrappedValue = field.stringValue
+            // The next line may need a higher field.
+            field.invalidateIntrinsicContentSize()
+        }
+
+        func controlTextDidEndEditing(_ notification: Notification) { focusChanged(false) }
+    }
+}
+
+/// The note's field on a rounded ground like the name's, with the ring of the field that has
+/// the keyboard.
+private struct NoteBox: View {
+    @Binding var text: String
+    @State private var focused = false
+
+    var body: some View {
+        NoteField(text: $text) { focused = $0 }
+            .padding(.horizontal, 5)
+            .padding(.vertical, 4)
+            .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 7))
+            .overlay(RoundedRectangle(cornerRadius: 7).stroke(Color.primary.opacity(0.15), lineWidth: 0.5))
+            .overlay {
+                if focused { RoundedRectangle(cornerRadius: 8).stroke(Color.accentColor.opacity(0.6), lineWidth: 3).padding(-1.5) }
+            }
     }
 }
 
