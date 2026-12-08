@@ -1154,7 +1154,7 @@ final class ViewerModel: ObservableObject {
 
     /// Puts a waypoint somewhere else and finds its new place along the track.
     func moveWaypoint(_ id: Int, to coordinate: CLLocationCoordinate2D) {
-        guard let track, let index = waypoints.firstIndex(where: { $0.id == id }), !waypoints[index].locked else { return }
+        guard let track, let index = waypoints.firstIndex(where: { $0.id == id }) else { return }
         waypoints[index].coordinate = coordinate
         waypoints[index].distance = GPXLoader.distance(of: coordinate, along: track.points)
         waypoints[index].elevation = waypoints[index].distance.flatMap { track.points[track.pointIndex(at: $0)].elevation }
@@ -1167,7 +1167,7 @@ final class ViewerModel: ObservableObject {
     /// The distance is kept as given: where the track passes a place twice, the nearest point
     /// could be on the other pass.
     func moveWaypoint(_ id: Int, toDistance metres: Double) {
-        guard let track, let index = waypoints.firstIndex(where: { $0.id == id }), !waypoints[index].locked else { return }
+        guard let track, let index = waypoints.firstIndex(where: { $0.id == id }) else { return }
         let distance = min(track.totalDistance, max(0, metres))
         waypoints[index].coordinate = track.coordinate(at: distance)
         waypoints[index].distance = distance
@@ -1185,7 +1185,7 @@ final class ViewerModel: ObservableObject {
         waypointsChanged()
     }
 
-    /// From the menu: every waypoint of the file goes, the hidden and the locked ones too.
+    /// From the menu: every waypoint of the file goes, the hidden ones too.
     /// One step to undo.
     func deleteAllWaypoints() {
         guard !waypoints.isEmpty else { return }

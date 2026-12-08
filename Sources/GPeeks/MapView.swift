@@ -492,8 +492,6 @@ enum SideLine {
 private final class WaypointAnnotation: MKPointAnnotation {
     let id: Int
     let kind: WaypointKind
-    /// A locked waypoint is not dragged.
-    let locked: Bool
     /// The cut-off time and the planned stop, if the waypoint has them; they follow its symbol.
     let note: NSAttributedString?
     let noteColor: NSColor
@@ -505,7 +503,6 @@ private final class WaypointAnnotation: MKPointAnnotation {
     init(_ waypoint: Waypoint, zone: TimeZone) {
         id = waypoint.id
         kind = waypoint.kind
-        locked = waypoint.locked
         let stop = waypoint.stop.flatMap { $0 > 0 ? "⏸ " + Format.stop($0) : nil }
         let cutoff = waypoint.cutoff.map { "⚑ " + Format.clock($0, in: zone) }
         let color: NSColor = stop != nil ? .systemBlue : waypoint.kind.nsColor
@@ -522,7 +519,7 @@ private final class WaypointAnnotation: MKPointAnnotation {
             }
             note = text
         }
-        signature = "\(waypoint.id)|\(waypoint.kind.rawValue)|\(waypoint.locked)|\(parts.joined(separator: "|"))|\(waypoint.coordinate.latitude),\(waypoint.coordinate.longitude)|\(waypoint.name)"
+        signature = "\(waypoint.id)|\(waypoint.kind.rawValue)|\(parts.joined(separator: "|"))|\(waypoint.coordinate.latitude),\(waypoint.coordinate.longitude)|\(waypoint.name)"
         super.init()
         coordinate = waypoint.coordinate
         title = waypoint.name
@@ -1475,11 +1472,10 @@ struct TrackMapView: NSViewRepresentable {
 
         /// The double click begins only on a label; elsewhere it fails and the map's own goes ahead.
         func gestureRecognizerShouldBegin(_ recognizer: NSGestureRecognizer) -> Bool {
-            // Only the waypoint that is being edited can be moved, and not while it is locked:
-            // no other one by accident.
+            // Only the waypoint that is being edited can be moved: no other one by accident.
             if recognizer is WaypointDrag {
                 guard let waypoint = (recognizer.view as? MKAnnotationView)?.annotation as? WaypointAnnotation else { return false }
-                return waypoint.id == activeWaypoint && !waypoint.locked
+                return waypoint.id == activeWaypoint
             }
             guard recognizer === labelDoubleClick, let map = recognizer.view as? MKMapView else { return true }
             return label(at: recognizer.location(in: map), on: map) != nil

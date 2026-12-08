@@ -237,10 +237,6 @@
 "Off" = "Aus";
 "What the colours of the track and of the profile show: the gradient, the surface, or nothing." = "Was die Farben von Track und Höhenprofil zeigen: die Steigung, den Untergrund oder nichts.";
 "The numbered labels on the map and above the profile." = "Die nummerierten Fähnchen auf der Karte und über dem Höhenprofil.";
-"Locked: the waypoint cannot be moved. Click to unlock." = "Gesperrt: Der Wegpunkt lässt sich nicht verschieben. Klicken zum Entsperren.";
-"Lock the waypoint, so that it cannot be moved by accident." = "Wegpunkt sperren, damit er nicht versehentlich verschoben wird.";
-"Unlock waypoint" = "Wegpunkt entsperren";
-"Lock waypoint" = "Wegpunkt sperren";
 "Color by the climb's average" = "Farbe nach Schnitt des Anstiegs";
 "Color by the descent's average" = "Farbe nach Schnitt der Abfahrt";
 "Off: each 100 m of a climb in the colour of its own gradient. On: the whole climb in the one colour of its average gradient. Only with the colours set to Grade." = "Aus: je 100 m eines Anstiegs in der Farbe der eigenen Steigung. An: der ganze Anstieg in der einen Farbe seiner Durchschnittssteigung. Nur wenn die Farben auf Steigung stehen.";

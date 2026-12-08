@@ -242,7 +242,7 @@ if let flag = arguments.firstIndex(of: "--poi-test"), arguments.count > flag + 2
         print("wrote \(waypoints.count) waypoints")
         let back = try GPXLoader.load(url: target).waypoints
         func told(_ list: [Waypoint]) -> [String] {
-            list.map { "\($0.name)|\($0.kind.rawValue)|\($0.hidden)|\($0.locked)|\($0.note ?? "")|\($0.cutoff?.timeIntervalSince1970 ?? 0)|\($0.stop ?? 0)|\(String(format: "%.6f %.6f %.1f", $0.coordinate.latitude, $0.coordinate.longitude, $0.elevation ?? -1))|\(String(describing: $0.stageEnd))" }.sorted()
+            list.map { "\($0.name)|\($0.kind.rawValue)|\($0.hidden)|\($0.note ?? "")|\($0.cutoff?.timeIntervalSince1970 ?? 0)|\($0.stop ?? 0)|\(String(format: "%.6f %.6f %.1f", $0.coordinate.latitude, $0.coordinate.longitude, $0.elevation ?? -1))|\(String(describing: $0.stageEnd))" }.sorted()
         }
         print(told(back) == told(waypoints) ? "same waypoints read back, \(back.filter(\.hidden).count) hidden" : "DIFFERENT:\n\(told(waypoints))\n\(told(back))")
     } catch {

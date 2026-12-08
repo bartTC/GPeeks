@@ -1,6 +1,6 @@
 ---
 name: gpeeks-waypoints
-description: Add or edit waypoints in a GPX file so that GPeeks (Martin's macOS GPX viewer for ultracycling) and a Hammerhead Karoo read them - food, water, lodging, checkpoints, with cut-off times, planned stops and a lock against moving them. Also sets the settings GPeeks keeps in the file itself - the start time of the event, day and night, and what the time estimate assumes about rider and bike (power, weight, bike, breaks, fatigue) - and works out the power from an average speed the rider expects ("I will ride about 30 km/h at 100 kg"). Picks places of supply along the route (water, shops, petrol stations, food, lodging) from the file of suggestions GPeeks writes next to the route. Use when asked to put waypoints, checkpoints, cut-offs, sleep or meal stops from a road book, event manual, list or table into a GPX route, to find water, shops or places to eat and sleep along a GPX route, to set the start time, speed, pace, power or weight for a GPX file, or to explain or check the GPeeks file format.
+description: Add or edit waypoints in a GPX file so that GPeeks (Martin's macOS GPX viewer for ultracycling) and a Hammerhead Karoo read them - food, water, lodging, checkpoints, with cut-off times and planned stops. Also sets the settings GPeeks keeps in the file itself - the start time of the event, day and night, and what the time estimate assumes about rider and bike (power, weight, bike, breaks, fatigue) - and works out the power from an average speed the rider expects ("I will ride about 30 km/h at 100 kg"). Picks places of supply along the route (water, shops, petrol stations, food, lodging) from the file of suggestions GPeeks writes next to the route. Use when asked to put waypoints, checkpoints, cut-offs, sleep or meal stops from a road book, event manual, list or table into a GPX route, to find water, shops or places to eat and sleep along a GPX route, to set the start time, speed, pace, power or weight for a GPX file, or to explain or check the GPeeks file format.
 ---
 
 # GPeeks waypoints in a GPX file
@@ -37,7 +37,6 @@ the XML by hand.
    | `cutoff` | latest time to be through, ISO 8601 **with UTC offset** |
    | `stop` | planned stay in **minutes** (sleep, meal) |
    | `note` | free text, goes to `<desc>` |
-   | `locked` | `true`: GPeeks does not let the waypoint be dragged to another place until it is unlocked there; default `false` |
    | `hidden` | `true`: GPeeks lists the waypoint greyed and does not draw it on the map or in the elevation profile, and no stage ends at it. It is not written as a `<wpt>`, so no device shows it (see "Hidden waypoints"); default `false` |
    | `stage` | `true` or `false`: whether a row of GPeeks' table of stages ends here. Leave it out to go by the kind: checkpoints, food and lodging end a stage, the others do not. A hidden waypoint ends no stage, whatever `stage` says |
 
@@ -71,9 +70,6 @@ Working rules:
   them, say so instead of adding duplicates.
 - Take cut-off times from the source in the event's local time and write the offset of
   that place and date (for example `+02:00` for Central European Summer Time).
-- Lock (`"locked": true`) what has a fixed place given by the event, such as checkpoints
-  with their cut-offs, when the coordinates are from the source; leave unlocked what the
-  user may still want to adjust on the map. If unsure, do not lock.
 - When the source gives a place name but no kilometre or coordinates, ask or look the
   place up; do not guess coordinates.
 - "km" in a road book is often measured on another version of the route. If the track's
@@ -81,7 +77,7 @@ Working rules:
 - The file itself always has coordinates: a `km` is turned into the place on the track when
   the script runs, and GPeeks works out the distance again from that place. In GPeeks the
   user can still shift a waypoint along the track by typing a kilometre into "Position" in
-  its editor (not while it is locked), so a position that is a little off need not be redone here.
+  its editor, so a position that is a little off need not be redone here.
 
 ## Kinds
 
@@ -127,8 +123,6 @@ and the Karoo drops the waypoint on import (tested December 2026).
   - `kind`: required, from the table.
   - `cutoff`: ISO 8601 with offset, no fractional seconds.
   - `stop`: whole minutes.
-  - `locked`: `"true"` when the waypoint is locked: in GPeeks its marker cannot be dragged
-    until the lock in its editor is opened. Left out when not locked. Devices ignore it.
   - `stage`: `"true"` or `"false"`: whether a stage ends at the waypoint in GPeeks' table of
     stages. Left out when the kind decides: `checkpoint`, `food` and `lodging` end a stage,
     the other kinds do not. Devices ignore it.
@@ -167,7 +161,7 @@ GPeeks' own with all of it in attributes. Devices and other programs do not see 
 ```
 
 - `lat`, `lon`, `name` and `kind` are required; `ele` and `desc` stand for `<ele>` and `<desc>`.
-- `cutoff`, `stop`, `locked`, `stage` and `sym` are as in `gpeeks:waypoint`. `stage` is kept
+- `cutoff`, `stop`, `stage` and `sym` are as in `gpeeks:waypoint`. `stage` is kept
   and counts again once the waypoint is shown.
 - The name is the plain one: no suffix, no `label`, and there is no `<cmt>`.
 - In an attribute, also write a line break as `&#10;`.

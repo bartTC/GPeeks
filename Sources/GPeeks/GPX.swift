@@ -52,8 +52,6 @@ struct Waypoint: Identifiable {
     /// Which of the file's <wpt> elements this is, counted from 0: on saving, that element is
     /// kept and brought up to date. Nil for a waypoint that was added here, which is written anew.
     var source: Int?
-    /// Kept where it is: the waypoint cannot be dragged to another place until it is unlocked.
-    var locked = false
     /// Not drawn on the map nor in the elevation profile; it stays in the list, greyed, and still counts
     /// for the time estimate. In the file it is no <wpt>, which a device would show, but an
     /// element of GPeeks' own in <metadata> (GPXWriter.hiddenElement).
@@ -331,7 +329,7 @@ enum GPXLoader {
                                 cutoff: entry.0.own?["cutoff"].flatMap(GPXWriter.date(from:)) ?? entry.0.comment.flatMap(GPXWriter.cutoff(fromComment:)),
                                 stop: entry.0.own?["stop"].flatMap(Double.init).map { $0 * 60 } ?? entry.0.comment.flatMap(GPXWriter.stop(fromComment:)),
                                 elevation: entry.0.elevation, note: note?.isEmpty == false ? note : nil,
-                                source: entry.0.index, locked: entry.0.own?["locked"] == "true", hidden: entry.0.own?["hidden"] == "true",
+                                source: entry.0.index, hidden: entry.0.own?["hidden"] == "true",
                                 stageEnd: entry.0.own?["stage"].flatMap { $0 == "true" ? true : $0 == "false" ? false : nil },
                                 fileTypes: entry.0.hints)
             }

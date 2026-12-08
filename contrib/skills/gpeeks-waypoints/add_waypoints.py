@@ -10,7 +10,6 @@ WAYPOINTS.json is a list of objects:
    "cutoff": "2027-07-24T12:00:00+02:00", "note": "stamp at the bar"}
 Give either km (distance along the track; the waypoint is put on the track there) or
 lat and lon (kept as given). stop is in minutes. cutoff is ISO 8601 with a UTC offset.
-"locked": true keeps the waypoint from being dragged to another place in GPeeks.
 "hidden": true keeps it off the map and the elevation profile in GPeeks, and off any device:
 it stays in GPeeks' list, but is written as an element of GPeeks' own in <metadata>, not as a <wpt>.
 "stage": true or false says whether a stage of GPeeks' table of stages ends there; without
@@ -83,8 +82,6 @@ def hidden_element(wp, lat, lon):
         own += ' cutoff="%s"' % cutoff
     if stop > 0:
         own += ' stop="%d"' % stop
-    if wp.get("locked") is True:
-        own += ' locked="true"'
     if isinstance(wp.get("stage"), bool):
         own += ' stage="%s"' % ("true" if wp["stage"] else "false")
     return own + "/>"
@@ -148,8 +145,6 @@ def element(wp, lat, lon, target, lang):
         own += ' cutoff="%s"' % cutoff
     if stop > 0:
         own += ' stop="%d"' % stop
-    if wp.get("locked") is True:
-        own += ' locked="true"'
     if isinstance(wp.get("stage"), bool):
         own += ' stage="%s"' % ("true" if wp["stage"] else "false")
     if label:
@@ -184,8 +179,6 @@ def main():
             sys.exit("a waypoint has no name: %r" % wp)
         if wp.get("kind", "other") not in KINDS:
             sys.exit("unknown kind %r; one of: %s" % (wp.get("kind"), ", ".join(KINDS)))
-        if not isinstance(wp.get("locked", False), bool):
-            sys.exit("%s: locked is true or false" % wp["name"])
         if not isinstance(wp.get("hidden", False), bool):
             sys.exit("%s: hidden is true or false" % wp["name"])
         if not isinstance(wp.get("stage", False), bool):

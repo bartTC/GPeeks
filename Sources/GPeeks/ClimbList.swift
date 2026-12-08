@@ -438,20 +438,7 @@ private struct WaypointEditor: View {
                 Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 8) {
                     GridRow {
                         Text("Name").gridColumnAlignment(.trailing)
-                        HStack(spacing: 6) {
-                            NameField(text: model.binding(id, \.name, default: ""), takesFocus: takeFocus())
-                            // Locked, the waypoint stays where it is: its marker cannot be dragged.
-                            Button {
-                                model.binding(id, \.locked, default: false).wrappedValue = !waypoint.locked
-                            } label: {
-                                Image(systemName: waypoint.locked ? "lock.fill" : "lock.open")
-                                    .frame(width: 16, height: 16)
-                            }
-                            .buttonStyle(.accessoryBar)
-                            .foregroundStyle(waypoint.locked ? Color.accentColor : Color.primary)
-                            .help(waypoint.locked ? "Locked: the waypoint cannot be moved. Click to unlock." : "Lock the waypoint, so that it cannot be moved by accident.")
-                            .accessibilityLabel(waypoint.locked ? "Unlock waypoint" : "Lock waypoint")
-                        }
+                        NameField(text: model.binding(id, \.name, default: ""), takesFocus: takeFocus())
                     }
                     GridRow {
                         Text("Kind")
@@ -490,7 +477,6 @@ private struct WaypointEditor: View {
                             Text(verbatim: Units.current.distanceName)
                         }
                     }
-                    .disabled(waypoint.locked)
                     GridRow {
                         Text("Stop")
                         StopField(value: Binding(
