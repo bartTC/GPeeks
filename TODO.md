@@ -18,8 +18,6 @@ Konkrete offene Punkte am jetzigen Stand: bekannte Schwächen und Entscheidungen
 - [ ] Ist das Fenster vollständig verdeckt oder der Bildschirm gesperrt, zeichnet MapKit weder Karte noch Track (nur die Marken erscheinen). Zweimal beobachtet; ob sich das Fenster von selbst erholt, sobald es sichtbar wird, ist nicht geprüft.
 - [ ] Anstiegs-Etiketten weichen nur einander aus und können Ortsnamen, Kilometermarken und den Track verdecken.
 
-- [ ] Bedienung: Was etwas ausgraut, steht oft an einer ganz anderen Stelle des Fensters, und nichts sagt, wo. Zwei Fälle: „Uhrzeit" als Achse im Profil (unten) braucht die eingeschaltete Startzeit (Seitenpanel links); „Anstiege einfärben" ist ausgegraut, solange die Farbe auf Untergrund steht. Man muss wissen, was zu aktivieren ist, und dafür quer durchs Fenster. Zu lösen: am ausgegrauten Element sagen, was fehlt, oder es von dort aus einschalten lassen.
-
 ### Entscheidungen
 
 
