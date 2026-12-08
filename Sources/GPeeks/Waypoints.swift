@@ -115,23 +115,6 @@ enum WaypointKind: String, CaseIterable, Identifiable {
             }
         }
     }
-
-    /// Guesses the kind from a file's <sym> and <type> texts.
-    init(hints: [String]) {
-        let text = hints.joined(separator: " ").lowercased()
-        func has(_ words: String...) -> Bool { words.contains { text.contains($0) } }
-        if has("restroom", "toilet", "wc") { self = .toilet }
-        else if has("water", "wasser", "drinking") { self = .water }
-        else if has("control", "checkpoint", "kontroll") { self = .checkpoint }
-        else if has("danger", "alert", "warning", "hazard", "gefahr") { self = .danger }
-        else if has("camp", "zelt") { self = .camping }
-        else if has("lodging", "hotel", "shelter", "unterkunft") { self = .lodging }
-        else if has("parking", "parkplatz") { self = .parking }
-        else if has("summit", "peak", "gipfel") { self = .summit }
-        else if has("store", "shop", "supermarket", "laden") { self = .shop }
-        else if has("food", "restaurant", "aid station", "verpflegung", "feed", "cafe", "coffee") { self = .food }
-        else { self = .other }
-    }
 }
 
 /// What a GPX file keeps of the settings, so that it opens again as it was left: the planned

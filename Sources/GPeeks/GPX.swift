@@ -292,7 +292,7 @@ enum GPXLoader {
                 let note = entry.0.note?.trimmingCharacters(in: .whitespacesAndNewlines)
                 return Waypoint(id: index + 1, name: name.isEmpty ? String(format: L("Waypoint %d"), index + 1) : name,
                                 kind: entry.0.own?["kind"].flatMap(WaypointKind.init(rawValue:))
-                                    ?? entry.0.comment.flatMap(GPXWriter.kind(fromComment:)) ?? WaypointKind(hints: entry.0.hints),
+                                    ?? entry.0.comment.flatMap(GPXWriter.kind(fromComment:)) ?? WaypointMapping.kind(hints: entry.0.hints, name: name),
                                 symbol: entry.0.own?["sym"] ?? entry.0.symbol,
                                 coordinate: entry.0.coordinate, distance: entry.1,
                                 cutoff: entry.0.own?["cutoff"].flatMap(GPXWriter.date(from:)) ?? entry.0.comment.flatMap(GPXWriter.cutoff(fromComment:)),
