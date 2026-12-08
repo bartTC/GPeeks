@@ -77,6 +77,7 @@ struct FileCommands: Commands {
     @Environment(\.openWindow) private var openWindow
     @AppStorage("showProfilePanel") private var showProfilePanel = true
     @AppStorage("showClimbList") private var showSidePanel = true
+    @AppStorage("mapKind") private var mapKind: MapKind = .standard
 
     private var recentFiles: [URL] { (focused ?? ViewerModel.all.first)?.recentFiles ?? [] }
 
@@ -110,6 +111,12 @@ struct FileCommands: Commands {
             Button("Show Whole Track") { ViewerModel.front?.showWholeTrack() }
                 .keyboardShortcut("0")
                 .disabled(focused?.track == nil)
+            Divider()
+            // The maps, ⌘1 to ⌘5 in the order of the toolbar's menu; the one shown has the tick.
+            ForEach(Array(MapKind.allCases.enumerated()), id: \.element) { index, kind in
+                Toggle(kind.title, isOn: Binding(get: { mapKind == kind }, set: { _ in mapKind = kind }))
+                    .keyboardShortcut(KeyEquivalent(Character(String(index + 1))))
+            }
             Divider()
             // The parts of the window, where the Mac has them: in the View menu, beside the
             // toolbar's own entry, each named for what choosing it does.

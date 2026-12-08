@@ -126,7 +126,7 @@ struct ContentView: View {
                 } label: {
                     Text(mapKind.title)
                 }
-                .help("Map style")
+                .help("Map style (⌘1 to ⌘5)")
             }
             if #available(macOS 26.0, *) {
                 ToolbarSpacer(.fixed, placement: .primaryAction)
