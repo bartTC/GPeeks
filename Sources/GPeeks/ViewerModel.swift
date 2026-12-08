@@ -278,17 +278,10 @@ final class ViewerModel: ObservableObject {
     private(set) var hoveredWaypointPlace = HoverPlace.list
     /// On the map, the marker's frame in the map's view, from its top left: the callout is put beside it.
     private(set) var hoveredMarkerFrame = CGRect.zero
-    /// Asks the side panel's list to bring the waypoint under the mouse into view. Only from
-    /// the map and the profile, and only once the mouse has stayed a moment: a mouse that
-    /// crosses the profile would make the list jump from row to row.
-    struct HoverReveal: Equatable {
-        let id: Int
-        let count: Int
-    }
-    @Published private(set) var hoverReveal: HoverReveal?
-    private var pendingHoverReveal: DispatchWorkItem?
 
     /// The mouse came onto a waypoint or left it. On the map, frame is that of its marker.
+    /// The side panel's list does not scroll to it: the callout says it all, and a list that
+    /// moves beside the mouse only takes the eye away.
     func hover(waypoint id: Int, from place: HoverPlace, inside: Bool, frame: CGRect = .zero) {
         guard inside else {
             if hoveredWaypoint == id { clearHoveredWaypoint() }
@@ -297,23 +290,12 @@ final class ViewerModel: ObservableObject {
         // While a list scrolls, its rows only pass under the mouse.
         if scrolling, place == .list || place == .stages { return }
         guard hoveredWaypoint != id || hoveredWaypointPlace != place || hoveredMarkerFrame != frame else { return }
-        let same = hoveredWaypoint == id
         hoveredWaypointPlace = place
         hoveredMarkerFrame = frame
         hoveredWaypoint = id
-        guard !same, place == .map || place == .profile else { return }
-        pendingHoverReveal?.cancel()
-        let reveal = DispatchWorkItem { [weak self] in
-            guard let self, self.hoveredWaypoint == id else { return }
-            self.hoverReveal = HoverReveal(id: id, count: (self.hoverReveal?.count ?? 0) + 1)
-        }
-        pendingHoverReveal = reveal
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: reveal)
     }
 
     func clearHoveredWaypoint() {
-        pendingHoverReveal?.cancel()
-        pendingHoverReveal = nil
         if hoveredWaypoint != nil { hoveredWaypoint = nil }
     }
     /// The waypoint whose symbol in the list is under the mouse: it shows the eye that hides it.
