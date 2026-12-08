@@ -24,6 +24,7 @@ struct ContentView: View {
     @AppStorage(SupplySettings.showKey) private var showSupply = false
     @AppStorage(SupplySettings.kindsKey) private var supplyKinds = SupplySettings.defaultKinds
     @AppStorage(SupplySettings.reachKey) private var supplyReach = SupplyLoader.defaultReach
+    @AppStorage(SupplySettings.openOnlyKey) private var supplyOpenOnly = false
     @AppStorage(ViewerModel.climbAverageKey) private var climbAverage = false
     @AppStorage(ViewerModel.descentAverageKey) private var descentAverage = false
     @AppStorage(ViewerModel.colorDescentsKey) private var colorDescents = false

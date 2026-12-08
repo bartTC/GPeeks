@@ -806,13 +806,26 @@ final class ViewerModel: ObservableObject {
     var shownSupply: [SupplyPlace] {
         guard SupplySettings.shown, !supply.isEmpty else { return [] }
         let kinds = SupplySettings.kinds, reach = SupplySettings.reach
-        let key = "\(kinds.map(\.rawValue).sorted())|\(reach)|\(waypointVersion)|\(supply.count)"
+        let openOnly = SupplySettings.openOnly && startDate != nil
+        // The arrivals follow the start, the tempo and the stops.
+        let plan = "\(startDate?.timeIntervalSince1970 ?? 0)|\(elapsed(at: track?.totalDistance ?? 0) ?? 0)|\(timeZone.identifier)"
+        let key = "\(kinds.map(\.rawValue).sorted())|\(reach)|\(waypointVersion)|\(supply.count)|\(openOnly)|\(plan)"
         if let supplyMemo, supplyMemo.key == key { return supplyMemo.places }
         let own = waypoints.map(\.coordinate)
         // About 50 m: a place taken over as a waypoint is no suggestion any more.
-        let free = supply.filter { place in
-            !own.contains { abs($0.latitude - place.latitude) < 0.00045 && abs($0.longitude - place.longitude) < 0.0007 }
+        var free = supply.filter { place in
+            kinds.contains(place.kind) && place.offset <= reach
+                && !own.contains { abs($0.latitude - place.latitude) < 0.00045 && abs($0.longitude - place.longitude) < 0.0007 }
         }
+        if startDate != nil {
+            for index in free.indices {
+                guard let arrival = clockTime(at: free[index].distance) else { continue }
+                free[index].arrival = arrival
+                free[index].open = free[index].hours.flatMap { OpeningHours($0) }?.isOpen(at: arrival, in: timeZone)
+            }
+        }
+        // Before the thinning: where the nearest shop is closed, the next one that is open is shown.
+        if openOnly { free.removeAll { $0.open == false } }
         let places = SupplyLoader.chosen(from: free, kinds: kinds, reach: reach)
         supplyMemo = (key, places)
         return places

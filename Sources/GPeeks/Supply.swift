@@ -17,6 +17,12 @@ struct SupplyPlace: Identifiable, Codable, Equatable {
     let distance: Double
     /// Metres from that point to the place.
     let offset: Double
+    /// When the rider is there, and whether it is open then: both are worked out from the
+    /// plan and not kept. Nil without a start time, or where the opening hours do not say.
+    var arrival: Date? = nil
+    var open: Bool? = nil
+
+    private enum CodingKeys: String, CodingKey { case id, kind, name, hours, latitude, longitude, distance, offset }
 
     var coordinate: CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: latitude, longitude: longitude) }
     var title: String { name.isEmpty ? kind.title : name }
@@ -154,6 +160,8 @@ enum SupplySettings {
     static let showKey = "showSupply"
     static let kindsKey = "supplyKinds"
     static let reachKey = "supplyReach"
+    static let openOnlyKey = "supplyOpenOnly"
+    static var openOnly: Bool { UserDefaults.standard.bool(forKey: openOnlyKey) }
     static let defaultKinds = SupplyLoader.defaultKinds.map(\.rawValue).joined(separator: ",")
 
     static func kinds(_ text: String) -> Set<WaypointKind> {
@@ -174,6 +182,7 @@ struct SupplyPanel: View {
     @AppStorage(SupplySettings.showKey) private var show = false
     @AppStorage(SupplySettings.kindsKey) private var kinds = SupplySettings.defaultKinds
     @AppStorage(SupplySettings.reachKey) private var reach = SupplyLoader.defaultReach
+    @AppStorage(SupplySettings.openOnlyKey) private var openOnly = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -203,6 +212,8 @@ struct SupplyPanel: View {
                 }
             }
             .disabled(!show)
+            Toggle("Only open on arrival", isOn: $openOnly)
+                .disabled(!show || model.startDate == nil)
             if show { status }
         }
         .padding(14)
@@ -231,6 +242,10 @@ struct SupplyPanel: View {
             let found = model.shownSupply
             VStack(alignment: .leading, spacing: 3) {
                 Text(String(format: L("%d suggestions"), found.count)).fontWeight(.medium)
+                if model.startDate != nil, !found.isEmpty {
+                    Text(String(format: L("%d open on arrival, %d closed, %d unknown"),
+                                found.filter { $0.open == true }.count, found.filter { $0.open == false }.count, found.filter { $0.open == nil }.count))
+                }
                 if let gap = model.supplyGap {
                     Text(String(format: L("Longest gap %@"), Format.km(gap.upperBound - gap.lowerBound)))
                     Text(gapPlace(gap))

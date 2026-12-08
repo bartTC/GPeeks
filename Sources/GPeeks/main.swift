@@ -306,6 +306,21 @@ if let flag = arguments.firstIndex(of: "--poi-test"), arguments.count > flag + 2
         print("error: \(error.localizedDescription)")
         exit(1)
     }
+} else if let flag = arguments.firstIndex(of: "--hours"), arguments.count > flag + 1 {
+    // `GPeeks --hours "Mo-Fr 08:00-18:00; Sa 09:00-13:00"` prints how GPeeks reads opening
+    // hours: for each day of a week the hours at which the place is open.
+    if let hours = OpeningHours(arguments[flag + 1]) {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        // 4 January 2027 is a Monday.
+        let monday = calendar.date(from: DateComponents(year: 2027, month: 1, day: 4))!
+        for (day, name) in ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].enumerated() {
+            let row = (0..<48).map { hours.isOpen(at: monday.addingTimeInterval(Double(day) * 86400 + Double($0) * 1800 + 60), in: calendar.timeZone) ? "#" : "." }
+            print(name, row.joined())
+        }
+    } else {
+        print("not read")
+    }
 } else if let flag = arguments.firstIndex(of: "--supply"), arguments.count > flag + 1 {
     // `GPeeks --supply file.gpx` reads the places for supply along the track from the map
     // data on disk and prints how many of each kind, and those the panel's defaults choose.
@@ -325,6 +340,9 @@ if let flag = arguments.firstIndex(of: "--poi-test"), arguments.count > flag + 2
                     let all = found.filter { $0.kind == kind }
                     print("  \(kind.rawValue): \(all.count), with opening hours \(all.filter { $0.hours != nil }.count), named \(all.filter { !$0.name.isEmpty }.count)")
                 }
+                let withHours = found.compactMap(\.hours)
+                print("opening hours read: \(withHours.filter { OpeningHours($0) != nil }.count) of \(withHours.count)")
+                for text in Set(withHours.filter { OpeningHours($0) == nil }).prefix(15) { print("  not read: \(text)") }
                 let chosen = SupplyLoader.chosen(from: found, kinds: Set(SupplyLoader.defaultKinds), reach: SupplyLoader.defaultReach)
                 print("chosen with the defaults: \(chosen.count)")
                 for place in chosen.prefix(40) {

@@ -200,6 +200,11 @@
 "Map data for %@ is missing (%@ MB)." = "Kartendaten für %@ fehlen (%@ MB).";
 "%@ off the track" = "%@ abseits";
 "Add as waypoint" = "Als Wegpunkt übernehmen";
+"Only open on arrival" = "Nur bei Ankunft geöffnet";
+"%d open on arrival, %d closed, %d unknown" = "%d bei Ankunft geöffnet, %d geschlossen, %d unbekannt";
+"open on arrival %@" = "geöffnet bei Ankunft %@";
+"closed on arrival %@" = "geschlossen bei Ankunft %@";
+"arrival %@" = "Ankunft %@";
 "Gas Station" = "Tankstelle";
 "Plain names" = "Allgemeine Namen";
 "Waypoint symbols for" = "Wegpunkt-Symbole für";

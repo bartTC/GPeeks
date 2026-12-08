@@ -534,7 +534,7 @@ private final class WaypointAnnotation: MKPointAnnotation {
 private final class SupplyAnnotation: MKPointAnnotation {
     let place: SupplyPlace
 
-    init(_ place: SupplyPlace) {
+    init(_ place: SupplyPlace, zone: TimeZone) {
         self.place = place
         super.init()
         coordinate = place.coordinate
@@ -543,17 +543,26 @@ private final class SupplyAnnotation: MKPointAnnotation {
         facts.append(Format.position(place.distance))
         if place.offset >= 50 { facts.append(String(format: L("%@ off the track"), Format.metres((place.offset / 10).rounded() * 10))) }
         if let hours = place.hours { facts.append(hours) }
+        if let arrival = place.arrival {
+            let time = Format.weekday(arrival, in: zone) + " " + Format.clock(arrival, in: zone)
+            switch place.open {
+            case true?: facts.append(String(format: L("open on arrival %@"), time))
+            case false?: facts.append(String(format: L("closed on arrival %@"), time))
+            case nil: facts.append(String(format: L("arrival %@"), time))
+            }
+        }
         subtitle = facts.joined(separator: " · ")
     }
 
-    static func image(for kind: WaypointKind) -> NSImage {
+    /// Grey with a red rim for a place that is closed when the rider gets there.
+    static func image(for kind: WaypointKind, closed: Bool) -> NSImage {
         let size = NSSize(width: 18, height: 18)
         return NSImage(size: size, flipped: false) { _ in
             let circle = NSBezierPath(ovalIn: NSRect(x: 1, y: 1, width: 16, height: 16))
-            kind.nsColor.withAlphaComponent(0.6).setFill()
+            (closed ? NSColor.systemGray.withAlphaComponent(0.75) : kind.nsColor.withAlphaComponent(0.6)).setFill()
             circle.fill()
-            NSColor.white.withAlphaComponent(0.85).setStroke()
-            circle.lineWidth = 1
+            (closed ? NSColor.systemRed : NSColor.white.withAlphaComponent(0.85)).setStroke()
+            circle.lineWidth = closed ? 1.5 : 1
             circle.stroke()
             let configuration = NSImage.SymbolConfiguration(pointSize: 8.5, weight: .semibold).applying(.init(paletteColors: [.white]))
             if let symbol = NSImage(systemSymbolName: kind.systemImage, accessibilityDescription: nil)?.withSymbolConfiguration(configuration) {
@@ -773,11 +782,10 @@ struct TrackMapView: NSViewRepresentable {
         state.onEditWaypoint = onEditWaypoint
         state.onHideWaypoint = onHideWaypoint
         state.onAdoptSupply = onAdoptSupply
-        let supplyKey = supply.map(\.id)
-        if newTrack || state.supplyKey != supplyKey {
-            state.supplyKey = supplyKey
+        if newTrack || state.supplyKey != supply {
+            state.supplyKey = supply
             map.removeAnnotations(state.supplyAnnotations)
-            state.supplyAnnotations = supply.map(SupplyAnnotation.init)
+            state.supplyAnnotations = supply.map { SupplyAnnotation($0, zone: timeZone) }
             map.addAnnotations(state.supplyAnnotations)
         }
 
@@ -1309,7 +1317,7 @@ struct TrackMapView: NSViewRepresentable {
         }
 
         fileprivate var supplyAnnotations: [SupplyAnnotation] = []
-        var supplyKey: [Int64]?
+        var supplyKey: [SupplyPlace]?
         var onAdoptSupply: ((SupplyPlace) -> Void)?
 
         @objc fileprivate func adoptSupply(_ sender: AdoptButton) {
@@ -1420,7 +1428,7 @@ struct TrackMapView: NSViewRepresentable {
             }
             if let supply = annotation as? SupplyAnnotation {
                 let view = MKAnnotationView(annotation: supply, reuseIdentifier: nil)
-                view.image = SupplyAnnotation.image(for: supply.place.kind)
+                view.image = SupplyAnnotation.image(for: supply.place.kind, closed: supply.place.open == false)
                 // In a town they give way to each other, and all of them to the waypoints.
                 view.displayPriority = .defaultHigh
                 view.collisionMode = .circle
