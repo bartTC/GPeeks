@@ -1,6 +1,8 @@
 import Charts
 import SwiftUI
 
+/// The panel below the map: the figures of the track or of the chosen section, and under them
+/// the elevation profile or, in its place, the table of stages.
 struct ElevationPanel: View {
     let track: GPXTrack
     /// Whether the profile is filled with the gradient colours or in one colour.

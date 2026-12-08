@@ -1,6 +1,7 @@
 import CoreLocation
 import Foundation
 
+/// One point of the track as it is in the file, with how far along the track it lies.
 struct TrackPoint {
     let coordinate: CLLocationCoordinate2D
     /// Metres above sea level; nil when the file has no <ele> for this point.

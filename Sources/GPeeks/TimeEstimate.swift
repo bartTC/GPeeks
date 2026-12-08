@@ -1,5 +1,6 @@
 import Foundation
 
+/// The kind of bike the time estimate assumes: it sets the drag and the rolling resistance.
 enum BikeKind: String, CaseIterable, Identifiable {
     case road, gravel, loaded, mountain
 

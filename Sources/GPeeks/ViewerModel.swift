@@ -3,6 +3,8 @@ import CoreLocation
 import SwiftUI
 import UniformTypeIdentifiers
 
+/// How far a long piece of work on the map data is, for a progress bar: a text and a share
+/// from 0 to 1. An object of its own, so that a step forward redraws the bar alone.
 final class SurfaceProgress: ObservableObject {
     @Published var text = ""
     @Published var value = 0.0
@@ -26,6 +28,8 @@ enum CutoffState {
     }
 }
 
+/// The state of one window: its file, the track read from it, the waypoints and what the
+/// views show of them. The views read it and call it; it does the work.
 @MainActor
 final class ViewerModel: ObservableObject {
     /// The models of the open windows: each window has one, and with it a file of its own.

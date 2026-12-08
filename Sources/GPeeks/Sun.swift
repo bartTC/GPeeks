@@ -1,5 +1,6 @@
 import Foundation
 
+/// Where the sun stands, for telling day from dusk and night along the ride.
 enum Sun {
     /// The sun's height above the horizon in degrees, at a place and time. Good to about a
     /// tenth of a degree, which is a minute of sunrise time; from the low-precision formulas

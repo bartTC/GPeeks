@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 
+/// What the app does when it starts, when files are opened from outside, and when it quits.
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func application(_ application: NSApplication, open urls: [URL]) {
         urls.forEach(ViewerModel.openFromOutside)
