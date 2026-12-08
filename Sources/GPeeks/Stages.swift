@@ -36,7 +36,7 @@ struct StageTable: View {
     @EnvironmentObject private var model: ViewerModel
 
     private static let columns: [(title: LocalizedStringKey, width: CGFloat)] = [
-        ("Length", 84), ("Ascent", 76), ("Riding time", 84), ("At night", 76), ("Arrival", 96), ("Stop", 76), ("Buffer", 84),
+        ("Length", 84), ("Ascent", 76), ("Riding time", 84), ("Riding time at night", 130), ("Arrival", 96), ("Stop", 76), ("Buffer", 84),
     ]
 
     var body: some View {
@@ -166,12 +166,15 @@ struct StageTable: View {
         .onTapGesture(count: 2) { model.setZoom(stage.range) }
     }
 
-    /// The share of a stage's riding time that is at night (sun more than 6° below the horizon):
-    /// what the profile shows as its dark parts. Nothing without a start time or without night.
+    /// How much of a stage's riding time is at night (sun more than 6° below the horizon), and
+    /// what share of it that is: what the profile shows as its dark parts. Nothing without a
+    /// start time or without night.
     private func night(in range: ClosedRange<Double>) -> String {
         guard let total = model.estimate?.ridingTime(in: range), total > 0 else { return "" }
-        let share = model.nightRidingTime(in: range) / total
-        return share >= 0.005 ? "\(Int((min(1, share) * 100).rounded())) %" : ""
+        let seconds = model.nightRidingTime(in: range)
+        // Any night at all counts: a stage of a few hundred metres has less than a minute of it.
+        guard seconds >= 1 else { return "" }
+        return Format.duration(seconds) + " (\(Int((min(1, seconds / total) * 100).rounded())) %)"
     }
 
     /// The time of day at the end of a stage, or without a start time the time since the start.
