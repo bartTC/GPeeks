@@ -23,7 +23,7 @@ enum WaypointMapping {
         (.summit, ["summit", "peak", "gipfel"]),
         // A petrol station is where a long ride buys food and water at night.
         (.shop, ["store", "shop", "supermarket", "laden", "gas station", "fuel", "tankstelle"]),
-        (.food, ["food", "restaurant", "verpflegung", "feed", "cafe", "coffee"]),
+        (.food, ["food", "restaurant", "verpflegung", "feed", "cafe", "coffee", "bar", "pub", "winery", "rest stop"]),
     ]
 
     /// Words looked for in the name, only when <sym> and <type> say nothing. Kept short on

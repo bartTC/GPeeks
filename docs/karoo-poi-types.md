@@ -7,7 +7,7 @@ Die Typen, die das Hammerhead-Dashboard beim Bearbeiten einer Strecke für einen
 | `aid_station` | Aid Station | Checkpoint |  |
 | `atm` | ATM | Sonstiges |  |
 | `auto_lap` | Auto Lap | Sonstiges |  |
-| `bar` | Bar | Sonstiges |  |
+| `bar` | Bar | Verpflegung |  |
 | `bike_parking` | Bike Parking | Parkplatz |  |
 | `bike_share` | Bike Share | Sonstiges |  |
 | `bike_shop` | Bike Shop | Laden |  |
@@ -28,7 +28,7 @@ Die Typen, die das Hammerhead-Dashboard beim Bearbeiten einer Strecke für einen
 | `monument` | Monument | Sonstiges |  |
 | `park` | Park | Sonstiges |  |
 | `parking` | Parking | Parkplatz | ja |
-| `rest_stop` | Rest Stop | Sonstiges |  |
+| `rest_stop` | Rest Stop | Verpflegung |  |
 | `restroom` | Restroom | Toilette |  |
 | `shopping` | Shopping | Laden |  |
 | `shower` | Shower | Sonstiges |  |
@@ -38,13 +38,30 @@ Die Typen, die das Hammerhead-Dashboard beim Bearbeiten einer Strecke für einen
 | `transit_center` | Transit Center | Sonstiges |  |
 | `viewpoint` | Viewpoint | Sonstiges |  |
 | `water` | Water | Wasser | ja |
-| `winery` | Winery | Sonstiges |  |
+| `winery` | Winery | Verpflegung |  |
 
 ## Was die Spalten sagen
 
 - **Wert** ist das `data-value` des Eintrags, wie das Dashboard ihn intern führt; **Anzeige** ist der Text im Dropdown.
 - **GPeeks liest ihn als:** die Art, die `WaypointMapping` (`Sources/GPeeks/WaypointMapping.swift`) aus diesem Wort in `<sym>` oder `<type>` macht. Ob der Karoo beim Export genau diese Wörter schreibt, ist nicht geprüft: Der bisher einzige Export vom Karoo (eine Route ohne Wegpunkte) enthielt keine.
 - **Im GPX-Import bestätigt:** Beim Test am 7. Dezember 2026 zeigte das Dashboard importierte Wegpunkte nur, wenn `<sym>` und `<type>` einer von neun Namen waren: Food, Water, Parking, Camping, Lodging, Geocache, Summit, Generic, Danger. Acht davon stehen in dieser Liste. „Danger" steht nicht im Dropdown; dort heißt der Eintrag „Caution".
+
+## Von GPeeks zum Karoo
+
+Was GPeeks für den Karoo in `<sym>` und `<type>` schreibt (`WaypointKind.gpxName(for:)` in `Sources/GPeeks/Waypoints.swift`). Nur Namen, die der Import annimmt: Ein Wegpunkt mit einem anderen Namen kommt auf dem Gerät gar nicht an. Die Art selbst steht daneben in `gpeeks:waypoint` und geht beim Zurücklesen nicht verloren.
+
+| GPeeks | Karoo |
+| --- | --- |
+| Verpflegung, Laden | Food |
+| Wasser | Water |
+| Unterkunft | Lodging |
+| Camping | Camping |
+| Gipfel | Summit |
+| Gefahr | Danger |
+| Parkplatz | Parking |
+| Checkpoint, Toilette, Sonstiges | Generic |
+
+Passender wären Control für den Checkpoint, Restroom für die Toilette und Convenience Store für den Laden; der Import verwirft sie (siehe Test).
 
 ## Test des Imports (8. Dezember 2026)
 
