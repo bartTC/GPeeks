@@ -23,8 +23,6 @@ struct ElevationPanel: View {
     /// What the panel shows: the elevation profile, or the table of stages in its place.
     @AppStorage("profilePanelView") private var panelView = "profile"
     private var showStages: Bool { panelView == "stages" }
-    @AppStorage("sidePanelTab") private var sidePanelTab = SidePanel.Tab.climbs.rawValue
-    @AppStorage("showClimbList") private var showSidePanel = true
     @EnvironmentObject private var model: ViewerModel
 
     /// What runs along the bottom of the profile: distance, time since the start or time of day.
@@ -448,14 +446,8 @@ struct ElevationPanel: View {
                                 model.hoveredWaypoint = nil
                             }
                         }
-                        // A click opens the waypoint's editor in the side panel, as on the map; a
-                        // closed side panel stays closed.
-                        .onTapGesture {
-                            guard showSidePanel else { return }
-                            if model.editingWaypoint != label.id { model.editingWaypoint = label.id }
-                            if sidePanelTab != SidePanel.Tab.waypoints.rawValue { sidePanelTab = SidePanel.Tab.waypoints.rawValue }
-                            model.revealInList("w\(label.id)")
-                        }
+                        // A click sets the waypoint off and shows it in the side panel's list, as on the map.
+                        .onTapGesture { model.mark(waypoint: label.id) }
                         // Beside the click, not instead of it: a click then does not wait for a second one.
                         .simultaneousGesture(TapGesture(count: 2).onEnded { model.show(waypoint: label.waypoint) })
                         .position(x: label.center, y: plot.minY + (label.iconOnly ? label.y : -11 - (label.lifted ? Self.labelRow : 0)))

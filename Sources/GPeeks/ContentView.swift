@@ -24,7 +24,6 @@ struct ContentView: View {
     @AppStorage(ViewerModel.descentAverageKey) private var descentAverage = false
     @AppStorage(ViewerModel.colorDescentsKey) private var colorDescents = false
     @AppStorage(ViewerModel.colorClimbsKey) private var colorClimbs = true
-    @AppStorage("sidePanelTab") private var sidePanelTab = SidePanel.Tab.climbs.rawValue
     @AppStorage(ViewerModel.useStartKey) private var useStartTime = false
     @AppStorage(ViewerModel.startKey) private var startTime = 0.0
     /// The height of the panel below the map, as dragged at its upper edge.
@@ -188,12 +187,7 @@ struct ContentView: View {
         let zoomWaypoint: (Int) -> Void = { id in
             if let waypoint = model.waypoints.first(where: { $0.id == id }) { model.show(waypoint: waypoint) }
         }
-        let selectWaypoint: (Int) -> Void = { id in
-            guard showClimbList else { return }
-            if model.editingWaypoint != id { model.editingWaypoint = id }
-            if sidePanelTab != SidePanel.Tab.waypoints.rawValue { sidePanelTab = SidePanel.Tab.waypoints.rawValue }
-            model.revealInList("w\(id)")
-        }
+        let selectWaypoint: (Int) -> Void = { id in model.mark(waypoint: id) }
         let addWaypoint: (CLLocationCoordinate2D, WaypointKind) -> Void = { place, kind in
             model.addWaypoint(at: place, kind: kind)
         }

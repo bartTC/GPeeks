@@ -168,12 +168,7 @@ struct StageTable: View {
         // A click sets off the waypoint the stage ends at, here, in the side panel and on the
         // map, without opening its editor; a closed side panel stays closed.
         .onTapGesture {
-            guard let id = stage.waypoint?.id else { return }
-            if model.editingWaypoint != nil { model.editingWaypoint = nil }
-            if model.markedWaypoint != id { model.markedWaypoint = id }
-            guard showSidePanel else { return }
-            if sidePanelTab != SidePanel.Tab.waypoints.rawValue { sidePanelTab = SidePanel.Tab.waypoints.rawValue }
-            model.revealInList("w\(id)")
+            if let id = stage.waypoint?.id { model.mark(waypoint: id) }
         }
         .contextMenu {
             if let id = stage.waypoint?.id {

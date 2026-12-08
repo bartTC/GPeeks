@@ -880,10 +880,24 @@ final class ViewerModel: ObservableObject {
         revealInList(climb.key)
     }
 
+    /// A click on a waypoint's symbol on the map or above the profile, or on its stage: the
+    /// waypoint is set off everywhere and comes into view in the list of an open side panel,
+    /// which stays closed if it is. Its editor does not open: that is done in the list.
+    func mark(waypoint id: Int) {
+        if editingWaypoint != nil { editingWaypoint = nil }
+        if markedWaypoint != id { markedWaypoint = id }
+        let defaults = UserDefaults.standard
+        guard defaults.object(forKey: "showClimbList") as? Bool ?? true else { return }
+        // Settings are only written when they change: every write makes settingsChanged run.
+        let tab = SidePanel.Tab.waypoints.rawValue
+        if (defaults.string(forKey: "sidePanelTab") ?? SidePanel.Tab.climbs.rawValue) != tab { defaults.set(tab, forKey: "sidePanelTab") }
+        revealInList("w\(id)")
+    }
+
     /// Zooms to a few kilometres around a waypoint on the track.
     func show(waypoint: Waypoint) {
-        // The double click that asks for this began with a click, which opened the editor: it
-        // closes again, and the waypoint stays set off, here as in the table of stages.
+        // In the list, the double click that asks for this began with a click, which opened the
+        // editor: it closes again, and the waypoint stays set off.
         if editingWaypoint != nil { editingWaypoint = nil }
         if markedWaypoint != waypoint.id { markedWaypoint = waypoint.id }
         revealInList("w\(waypoint.id)")
