@@ -87,6 +87,10 @@ final class ViewerModel: ObservableObject {
     @Published var hoveredWaypoint: Int?
     /// The waypoint whose symbol in the list is under the mouse: it shows the eye that hides it.
     @Published var hoveredWaypointIcon: Int?
+    /// When the last scroll event came. While a list scrolls, its rows pass under the mouse; setting
+    /// each of them off in turn would redraw map and profile for every row and make scrolling crawl.
+    private var lastScroll = Date.distantPast
+    var scrolling: Bool { Date().timeIntervalSince(lastScroll) < 0.3 }
     /// The waypoints that are drawn: all but the hidden ones.
     var shownWaypoints: [Waypoint] { waypoints.filter { !$0.hidden } }
     /// Key of the climb or descent whose label, number or row is under the mouse; its part
@@ -99,6 +103,7 @@ final class ViewerModel: ObservableObject {
     }
 
     func hover(climb key: String, inside: Bool) {
+        if inside, scrolling { return }
         if inside {
             if hoveredClimb != key { hoveredClimb = key }
         } else if hoveredClimb == key {
@@ -227,6 +232,7 @@ final class ViewerModel: ObservableObject {
         // Scrolling moves a label or a row away from under the mouse without the mouse
         // leaving it, so nothing says that it is no longer pointed at.
         NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
+            self?.lastScroll = Date()
             if let self, self.hoveredClimb != nil { self.hoveredClimb = nil }
             if let self, self.hoveredWaypointIcon != nil { self.hoveredWaypointIcon = nil }
             if let self, self.hoveredWaypoint != nil { self.hoveredWaypoint = nil }

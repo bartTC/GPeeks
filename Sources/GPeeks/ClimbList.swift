@@ -330,9 +330,9 @@ struct SidePanel: View {
             .buttonStyle(.plain)
             .padding(.leading, 8)
             .padding(.top, 3)
-            .onHover { inside in
-                if inside {
-                    if model.hoveredWaypointIcon != waypoint.id { model.hoveredWaypointIcon = waypoint.id }
+            .onContinuousHover { phase in
+                if case .active = phase {
+                    if !model.scrolling, model.hoveredWaypointIcon != waypoint.id { model.hoveredWaypointIcon = waypoint.id }
                 } else if model.hoveredWaypointIcon == waypoint.id {
                     model.hoveredWaypointIcon = nil
                 }
@@ -359,9 +359,10 @@ struct SidePanel: View {
                 .disabled(!model.waypoints.contains { $0.hidden })
         }
         // The waypoint under the mouse is set off here, on the map and in the profile.
-        .onHover { inside in
-            if inside {
-                if model.hoveredWaypoint != waypoint.id { model.hoveredWaypoint = waypoint.id }
+        // Not while the list scrolls: the rows then only pass by. The next move of the mouse sets the row off.
+        .onContinuousHover { phase in
+            if case .active = phase {
+                if !model.scrolling, model.hoveredWaypoint != waypoint.id { model.hoveredWaypoint = waypoint.id }
             } else if model.hoveredWaypoint == waypoint.id {
                 model.hoveredWaypoint = nil
             }
