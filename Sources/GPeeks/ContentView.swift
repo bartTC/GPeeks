@@ -201,7 +201,7 @@ struct ContentView: View {
                             climbs: (showClimbPins ? model.climbs : []) + (showDescentPins ? model.descents : []),
                             waypoints: showWaypoints ? model.shownWaypoints : [],
                             waypointVersion: model.waypointVersion,
-                            activeWaypoint: model.editingWaypoint,
+                            activeWaypoint: model.activeWaypoint,
                             hoveredWaypoint: model.hoveredWaypoint,
                             showKmMarkers: showKmMarkers, zoom: model.zoom, hoverIndex: model.hoverIndex,
                             lineWidth: lineWidth, darkMode: colorScheme == .dark, highlight: model.hoveredClimbRange,

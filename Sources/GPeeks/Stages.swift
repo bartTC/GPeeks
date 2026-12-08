@@ -34,6 +34,8 @@ extension ViewerModel {
 struct StageTable: View {
     let track: GPXTrack
     @EnvironmentObject private var model: ViewerModel
+    @AppStorage("sidePanelTab") private var sidePanelTab = SidePanel.Tab.climbs.rawValue
+    @AppStorage("showClimbList") private var showSidePanel = true
 
     private static let columns: [(title: LocalizedStringKey, width: CGFloat)] = [
         ("Length", 84), ("Ascent", 76), ("Riding time", 84), ("Riding time at night", 130), ("Arrival", 96), ("Stop", 76), ("Buffer", 84),
@@ -152,7 +154,8 @@ struct StageTable: View {
         .lineLimit(1)
         .padding(.horizontal, 8)
         .padding(.vertical, 5)
-        .background(model.hoveredStage == stage.range ? Color.primary.opacity(0.08) : .clear)
+        .background(stage.waypoint != nil && model.activeWaypoint == stage.waypoint?.id ? Color.accentColor.opacity(0.18)
+                    : model.hoveredStage == stage.range ? Color.primary.opacity(0.08) : .clear)
         .contentShape(Rectangle())
         // The stage under the mouse is set off on the map; not while the table scrolls.
         .onContinuousHover { phase in
@@ -162,8 +165,19 @@ struct StageTable: View {
                 model.hoveredStage = nil
             }
         }
+        // A click sets off the waypoint the stage ends at, here, in the side panel and on the
+        // map, without opening its editor; a closed side panel stays closed.
+        .onTapGesture {
+            guard let id = stage.waypoint?.id else { return }
+            if model.editingWaypoint != nil { model.editingWaypoint = nil }
+            if model.markedWaypoint != id { model.markedWaypoint = id }
+            guard showSidePanel else { return }
+            if sidePanelTab != SidePanel.Tab.waypoints.rawValue { sidePanelTab = SidePanel.Tab.waypoints.rawValue }
+            model.revealInList("w\(id)")
+        }
         // A double click zooms the map, and the profile behind this table, to the stage.
-        .onTapGesture(count: 2) { model.setZoom(stage.range) }
+        // Beside the click, not instead of it: a click then does not wait for a second one.
+        .simultaneousGesture(TapGesture(count: 2).onEnded { model.setZoom(stage.range) })
     }
 
     /// How much of a stage's riding time is at night (sun more than 6° below the horizon), and

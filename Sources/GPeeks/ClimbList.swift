@@ -303,7 +303,7 @@ struct SidePanel: View {
                     .monospacedDigit()
                     .opacity(waypoint.hidden ? 0.45 : 1)
                 }
-                .rowStyle(selected: model.editingWaypoint == waypoint.id)
+                .rowStyle(selected: model.activeWaypoint == waypoint.id)
             }
             .buttonStyle(.plain)
             .simultaneousGesture(TapGesture(count: 2).onEnded { model.show(waypoint: waypoint) })
@@ -346,7 +346,7 @@ struct SidePanel: View {
                   : "Hide the waypoint on the map and in the profile. With ⌥: all waypoints.")
             .accessibilityLabel(waypoint.hidden ? "Show waypoint" : "Hide waypoint")
         }
-        .background(model.editingWaypoint == waypoint.id ? Color.accentColor.opacity(0.18)
+        .background(model.activeWaypoint == waypoint.id ? Color.accentColor.opacity(0.18)
                     : model.hoveredWaypoint == waypoint.id ? Color.primary.opacity(0.08) : .clear)
         .contextMenu {
             Button(waypoint.hidden ? L("Show") : L("Hide")) { model.setHidden(!waypoint.hidden) { $0.id == waypoint.id } }

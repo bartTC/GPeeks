@@ -84,7 +84,14 @@ final class ViewerModel: ObservableObject {
     @Published private(set) var waypointVersion = 0
     @Published private(set) var hasUnsavedChanges = false
     /// Id of the waypoint shown in the editor of the side panel.
-    @Published var editingWaypoint: Int?
+    @Published var editingWaypoint: Int? {
+        didSet { if editingWaypoint != nil, markedWaypoint != nil { markedWaypoint = nil } }
+    }
+    /// Id of a waypoint that is set off in the side panel, in the table of stages and on the
+    /// map without its editor being open: the one whose stage was clicked. Opening an editor ends it.
+    @Published var markedWaypoint: Int?
+    /// The waypoint that is set off: the one being edited, or else the marked one.
+    var activeWaypoint: Int? { editingWaypoint ?? markedWaypoint }
     /// Id of the waypoint whose symbol above the profile the mouse is on.
     @Published var hoveredWaypoint: Int?
     /// The waypoint whose symbol in the list is under the mouse: it shows the eye that hides it.
@@ -397,6 +404,7 @@ final class ViewerModel: ObservableObject {
         waypointVersion += 1
         hasUnsavedChanges = false
         editingWaypoint = nil
+        markedWaypoint = nil
         fileURL = url
         saveURL = nil
         hoverIndex = nil
@@ -678,6 +686,7 @@ final class ViewerModel: ObservableObject {
     func deleteWaypoint(_ id: Int) {
         waypoints.removeAll { $0.id == id }
         if editingWaypoint == id { editingWaypoint = nil }
+        if markedWaypoint == id { markedWaypoint = nil }
         waypointsChanged()
     }
 
@@ -873,6 +882,11 @@ final class ViewerModel: ObservableObject {
 
     /// Zooms to a few kilometres around a waypoint on the track.
     func show(waypoint: Waypoint) {
+        // The double click that asks for this began with a click, which opened the editor: it
+        // closes again, and the waypoint stays set off, here as in the table of stages.
+        if editingWaypoint != nil { editingWaypoint = nil }
+        if markedWaypoint != waypoint.id { markedWaypoint = waypoint.id }
+        revealInList("w\(waypoint.id)")
         guard let distance = waypoint.distance else { return }
         setZoom((distance - 2500)...(distance + 2500))
     }
