@@ -297,7 +297,7 @@ struct ElevationPanel: View {
 
         return withAxis(Chart {
             if colorBySurface {
-                areas(surfaceRuns, floor: floor) { SurfaceKind(rawValue: $0)?.color }
+                areas(surfaceRuns, floor: floor, fading: true) { SurfaceKind(rawValue: $0)?.color }
             } else if colorByGrade {
                 areas(gradeRuns, floor: floor) { GradePalette.all.indices.contains($0) ? GradePalette.all[$0].color : nil }
             } else {
@@ -492,9 +492,12 @@ struct ElevationPanel: View {
     /// The profile filled in the colours of the gradient or of the surface: each run in the
     /// colour of its band, and plain where it has none.
     @ChartContentBuilder
-    private func areas(_ runs: [GradeRun], floor: Double, color: @escaping (Int) -> Color?) -> some ChartContent {
+    private func areas(_ runs: [GradeRun], floor: Double, fading: Bool = false, color: @escaping (Int) -> Color?) -> some ChartContent {
         ForEach(runs) { run in
-            let style = (run.plain ? nil : color(run.band)).map { AnyShapeStyle($0) } ?? AnyShapeStyle(Self.plainFill)
+            // fading: the colour thins out towards the bottom, as the plain look of the profile does.
+            let style = (run.plain ? nil : color(run.band)).map {
+                fading ? AnyShapeStyle(LinearGradient(colors: [$0, $0.opacity(0.3)], startPoint: .top, endPoint: .bottom)) : AnyShapeStyle($0)
+            } ?? AnyShapeStyle(Self.plainFill)
             ForEach(run.points) { p in
                 AreaMark(x: .value("Distance", p.km), yStart: .value("Base", floor),
                          yEnd: .value("Elevation", p.elevation), series: .value("Section", run.id))
