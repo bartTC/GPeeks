@@ -31,9 +31,3 @@ Mögliche Funktionen, noch nicht begonnen.
 ### Ausgabe
 
 - **Export:** Profil mit Anstiegen und die Tabelle der Anstiege oder Etappen so ausgeben, dass sie sich unterwegs ansehen lassen: eher in Apple Notes oder Ähnliches als auf Papier.
-
-## Verworfen
-
-- **Etappen von selbst teilen** (nach Fahrzeit, Kilometern oder Höhenmetern): Etappen enden an Wegpunkten, das genügt.
-- **Wind und Wetter entlang der Route:** bewusst gestrichen.
-- **Google Maps:** kein natives macOS-SDK, Key und Rechnungskonto nötig; Apples Satellitenbild deckt den Bedarf.
