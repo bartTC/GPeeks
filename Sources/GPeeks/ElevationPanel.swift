@@ -147,12 +147,10 @@ struct ElevationPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            // The tabs of the panel in the middle, as the side panel has its own; at their right
-            // what the panel shows is chosen. Not in the line of the figures below: that one
+            // The tabs of the panel at the left; at the right what the panel shows is chosen. Not in the line of the figures below: that one
             // is full already, and on a small window the switches covered half of it.
             if track.hasElevation {
                 HStack(spacing: 8) {
-                    Color.clear.frame(maxWidth: .infinity, maxHeight: 0)
                     Picker("View", selection: $panelView) {
                         Text("Profile").tag("profile")
                         Text("Stages").tag("stages")
@@ -172,7 +170,6 @@ struct ElevationPanel: View {
                                 set: { model.fileSettings.dayNight = $0 })) {
                                 Label("Day/Night", systemImage: "moon.fill")
                             }
-                            .labelStyle(.iconOnly)
                             .toggleStyle(.button)
                             .controlSize(.small)
                             .fixedSize()
@@ -183,7 +180,6 @@ struct ElevationPanel: View {
                             Toggle(isOn: $showSpeed) {
                                 Label("Speed", systemImage: "speedometer")
                             }
-                            .labelStyle(.iconOnly)
                             .toggleStyle(.button)
                             .controlSize(.small)
                             .fixedSize()
