@@ -1,4 +1,76 @@
-# GPeeks
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+GPeeks is a macOS app (macOS 14 and later) for looking at GPX routes of ultracycling events:
+map, elevation profile, climbs, waypoints, a time estimate, the surface and places of supply
+from OpenStreetMap. It has never been published: write no migration code and no notes about
+older settings or file formats.
+
+## Commands
+
+```sh
+./build.sh                  # release build, makes and signs GPeeks.app in the repo root
+./build.sh --test-hooks     # the same, with the code under #if TESTHOOKS
+swift format format --in-place --recursive Sources   # format, by the rules in .swift-format
+swift format lint --strict --recursive Sources       # what the formatter cannot fix
+pre-commit run --all-files  # every hook; they also run at each commit
+```
+
+- A Swift package with one executable target and no dependencies; it builds with the command
+  line tools alone. There is no Xcode project and no test target.
+- In place of tests, the binary has command line modes that print what it worked out and open
+  no window: `GPeeks.app/Contents/MacOS/GPeeks --stats file.gpx`, and `--surface`, `--supply`,
+  `--hours "<opening_hours>"`, `--poi-test`, `--edit-test`, `--settings-test`,
+  `--elevation-test` (the last four take `in.gpx out.gpx`). They are at the end of
+  `Sources/GPeeks/main.swift`, each with a comment that says what it does.
+- After a build, quit the running app and open the new one with the file that was open:
+  `osascript -e 'tell application id "local.gpeeks.viewer" to quit'`, then
+  `open -a "$PWD/GPeeks.app" <file.gpx>`. Without `-a` the GPX file opens in its default app.
+- The build is expected to print five concurrency warnings from `ViewerModel.swift`; any
+  other warning is new.
+- `/housekeeping` (`.claude/skills/housekeeping`) is the clean-up pass over the code.
+
+## Architecture
+
+All the code is in `Sources/GPeeks`, one flat folder.
+
+- **One model for each window.** `ViewerModel` (`@MainActor`, `ObservableObject`) holds the
+  open file, the track, the waypoints, undo, and everything loaded for them. `WindowRoot` in
+  `main.swift` makes it and hands it down as an environment object; the menus act on
+  `ViewerModel.front`. Views do no work of their own: they read the model and call it.
+- **No `@State`.** It is a macro whose compiler plugin comes only with full Xcode. State of a
+  view is in `ViewerModel` or in `@AppStorage`. A UserDefaults key is a `static let …Key` on
+  the type the setting belongs to, used by `@AppStorage` and `UserDefaults` alike.
+- **Two places for settings.** Those of the app are in UserDefaults (`SettingsView`). Those of
+  one route (start time, day and night, rider and bike) are `FileSettings` and are saved in
+  the GPX file itself.
+- **Reading and writing GPX.** `GPXLoader` (`GPX.swift`) reads with `XMLParser` and keeps only
+  what GPeeks uses; it then works out distances, stretches and climbs. `GPXWriter`
+  (`Waypoints.swift`) builds no document: it takes the text of the file on disk and replaces
+  only the `<wpt>` elements and GPeeks' own elements (`gpeeks:waypoint`, `gpeeks:settings`,
+  `gpeeks:hidden`, namespace `urn:gpeeks:gpx:1`), so that what other programs wrote stays.
+  `docs/reading-and-writing-gpx.md` has the whole of it. The format is also described in
+  `contrib/skills/gpeeks-waypoints`, a skill for users with two Python scripts that write it:
+  a change to the format is a change there too.
+- **The time estimate.** Every number it assumes is in `RideModel.swift`, explained in
+  `docs/time-estimate.md` and repeated in `contrib/skills/gpeeks-waypoints/set_settings.py`.
+  Change all three together.
+- **OpenStreetMap data stays on the Mac.** `OSMData.swift` downloads the Geofabrik extracts a
+  track runs through and reads the PBF format with a parser of its own. `SurfaceLoader` and
+  `SupplyLoader` both read from these files; the track is never sent anywhere.
+- **The map** is an `MKMapView` wrapped by `TrackMapView` (`MapView.swift`), with its own
+  tile overlay and a tile cache on disk. `updateNSView` compares what is on the map with what
+  should be and changes only the difference: see the rule below.
+- **Waypoints for a device.** `WaypointMapping` guesses the kind of a waypoint from another
+  program; `DeviceTable` and `docs/karoo-poi-types.md` say what a Hammerhead Karoo makes of
+  each kind, found by trying.
+- **Texts.** English is in the source; German is in `Resources/de.lproj/Localizable.strings`.
+  Text in SwiftUI views is translated by itself, any other string goes through `L("…")`.
+  A new text needs its German line.
+- The files under `docs/` are in English. `docs/known-issues.md` lists what GPeeks is known to
+  get wrong; an issue leaves the list when it is fixed. Open work is in GitHub issues, not in
+  `TODO.md`.
 
 ## Git
 
