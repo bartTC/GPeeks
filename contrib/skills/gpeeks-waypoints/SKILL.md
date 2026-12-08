@@ -80,7 +80,7 @@ Working rules:
 | `toilet` | toilet | Generic | Restroom |
 | `lodging` | hotel, shelter, place to sleep | Lodging | Lodging |
 | `camping` | campsite | Camping | Campground |
-| `checkpoint` | control, checkpoint | Generic | Control |
+| `checkpoint` | control, checkpoint | Geocache | Control |
 | `summit` | pass, summit | Summit | Summit |
 | `danger` | hazard, bad surface, closed road | Danger | Danger |
 | `parking` | parking | Parking | Parking |
@@ -88,7 +88,9 @@ Working rules:
 
 The Karoo's nine types, case-sensitive: Food, Water, Parking, Camping, Lodging, Geocache,
 Summit, Generic, Danger. Any other text in `<sym>` or `<type>`, or one of the two missing,
-and the Karoo drops the waypoint on import (tested December 2026).
+and the Karoo drops the waypoint on import (tested December 2026). A checkpoint is written as
+Geocache on purpose: the Karoo has no type for controls, and Geocache's symbol, a box, sets
+checkpoints apart from the dots of Generic.
 
 ## The format, for reading or editing by hand
 
@@ -98,8 +100,8 @@ and the Karoo drops the waypoint on import (tested December 2026).
   <name>CP1 Innsbruck · bis Sa. 12:00 · Pause 30 min</name>
   <cmt>Cut-off 2027-07-24T12:00:00+02:00; Stop 30 min</cmt>
   <desc>stamp at the bar</desc>
-  <sym>Generic</sym>
-  <type>Generic</type>
+  <sym>Geocache</sym>
+  <type>Geocache</type>
   <extensions>
     <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="checkpoint"
         cutoff="2027-07-24T12:00:00+02:00" stop="30" label=" · bis Sa. 12:00 · Pause 30 min"/>
