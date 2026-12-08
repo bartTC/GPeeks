@@ -52,7 +52,6 @@ Mögliche Funktionen, noch nicht begonnen.
 
 ### Strecke und Versorgung
 
-- **Radläden als Versorgungspunkte:** Die Vorschläge aus OpenStreetMap kennen Wasser, Läden, Essen, Tankstellen, Toiletten und Unterkünfte, aber keine Radläden.
 - **Tag/Nacht auf der Karte:** Nachtabschnitte bisher nur im Profil.
 
 ### Bedienung
