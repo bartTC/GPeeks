@@ -113,6 +113,21 @@ if let flag = arguments.firstIndex(of: "--poi-test"), arguments.count > flag + 2
         print("error: \(error.localizedDescription)")
         exit(1)
     }
+} else if let flag = arguments.firstIndex(of: "--settings-test"), arguments.count > flag + 2 {
+    // `GPeeks --settings-test in.gpx out.gpx` writes the file with fixed settings in its
+    // <metadata> and prints what reading it back gives: a check of FileSettings in the file.
+    do {
+        let source = URL(fileURLWithPath: arguments[flag + 1]), target = URL(fileURLWithPath: arguments[flag + 2])
+        let settings = FileSettings(start: Date(timeIntervalSince1970: 1_800_000_000), dayNight: true,
+                                    ride: RideSettings(power: 180, mass: 82.5, bike: .road, maxSpeed: 50, pauseMinutes: 5, fatigue: 1.5))
+        try GPXWriter.write(try GPXLoader.load(url: source).waypoints, settings: settings, source: source, to: target)
+        let back = try GPXLoader.load(url: target)
+        print(back.settings == settings ? "same settings read back" : "DIFFERENT: \(String(describing: back.settings))")
+        print("\(back.waypoints.count) waypoints, \(back.points.count) track points")
+    } catch {
+        print("error: \(error.localizedDescription)")
+        exit(1)
+    }
 } else if let flag = arguments.firstIndex(of: "--surface"), arguments.count > flag + 1 {
     // `GPeeks --surface file.gpx` fetches the surface along the track and prints the shares.
     do {

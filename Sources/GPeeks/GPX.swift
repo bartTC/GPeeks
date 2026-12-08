@@ -124,6 +124,8 @@ struct GPXTrack {
     let runs: [TrackRun]
     /// In riding order; waypoints off the track come last.
     let waypoints: [Waypoint]
+    /// The settings the file carries for itself, if it has any (see FileSettings).
+    let settings: FileSettings?
 
     var hasElevation: Bool { minElevation != nil }
     var fullRange: ClosedRange<Double> { 0...totalDistance }
@@ -237,7 +239,8 @@ enum GPXLoader {
             maxElevation: elevations.max(),
             stretches: stretches,
             runs: runs(points, segmentLengths: raw.map(\.count), grades: stretches, totalDistance: distance),
-            waypoints: waypoints(delegate.waypoints, along: points)
+            waypoints: waypoints(delegate.waypoints, along: points),
+            settings: delegate.settings.map(FileSettings.init(attributes:))
         )
     }
 
@@ -496,6 +499,8 @@ private final class ParserDelegate: NSObject, XMLParserDelegate {
 
     var segments: [[RawPoint]] = []
     var waypoints: [RawWaypoint] = []
+    /// The attributes of GPeeks' own element in the <extensions> of <metadata>.
+    var settings: [String: String]?
     var name: String?
     private var waypoint: RawWaypoint?
 
@@ -523,6 +528,8 @@ private final class ParserDelegate: NSObject, XMLParserDelegate {
         default:
             if waypoint != nil, element.hasSuffix(":waypoint"), attributes.values.contains(GPXWriter.namespace) {
                 waypoint?.own = attributes
+            } else if path.contains("metadata"), element.hasSuffix(":settings"), attributes.values.contains(GPXWriter.namespace) {
+                settings = attributes
             }
         }
     }

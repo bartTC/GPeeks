@@ -134,8 +134,76 @@ enum WaypointKind: String, CaseIterable, Identifiable {
     }
 }
 
-/// Writes the waypoints into a GPX file. The rest of the file (track, metadata, extensions) is
-/// copied from the source as it is; only its <wpt> elements are replaced.
+/// What a GPX file keeps of the settings, so that it opens again as it was left: the planned
+/// start with day and night, and what the time estimate assumes about rider and bike. How
+/// things are drawn (colours, flags, the kind of map) is not part of it and stays with the app.
+///
+/// In the file it is one element of GPeeks' own in the <extensions> of <metadata>:
+/// <gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" start="2027-07-23T06:00:00+02:00"
+///     daynight="true" power="150" mass="90" bike="gravel" maxspeed="45" pause="5" fatigue="1"/>
+struct FileSettings: Equatable {
+    /// The planned start, whether or not day and night are shown.
+    var start: Date?
+    var dayNight: Bool
+    var ride: RideSettings
+
+    /// UserDefaults keys of the planned start: whether one is set, and when (seconds since 1970).
+    static let useStartKey = "useStartTime"
+    static let startKey = "startTime"
+
+    /// The settings of the app as they are now.
+    static var current: FileSettings {
+        let d = UserDefaults.standard
+        let seconds = d.double(forKey: startKey)
+        return FileSettings(start: seconds > 0 ? Date(timeIntervalSince1970: seconds.rounded()) : nil,
+                            dayNight: d.bool(forKey: useStartKey), ride: .current)
+    }
+
+    init(start: Date?, dayNight: Bool, ride: RideSettings) {
+        self.start = start
+        self.dayNight = dayNight
+        self.ride = ride
+    }
+
+    /// From the element's attributes; what it does not say stays as the app has it.
+    init(attributes: [String: String]) {
+        var settings = FileSettings.current
+        func number(_ key: String, atLeast least: Double) -> Double? {
+            attributes[key].flatMap(Double.init).flatMap { $0 >= least ? $0 : nil }
+        }
+        if let start = attributes["start"].flatMap(GPXWriter.date(from:)) { settings.start = start }
+        if let dayNight = attributes["daynight"] { settings.dayNight = dayNight == "true" && settings.start != nil }
+        if let power = number("power", atLeast: 1) { settings.ride.power = power }
+        if let mass = number("mass", atLeast: 1) { settings.ride.mass = mass }
+        if let bike = attributes["bike"].flatMap(BikeKind.init(rawValue:)) { settings.ride.bike = bike }
+        if let speed = number("maxspeed", atLeast: 1) { settings.ride.maxSpeed = speed }
+        if let pause = number("pause", atLeast: 0) { settings.ride.pauseMinutes = pause }
+        if let fatigue = number("fatigue", atLeast: 0) { settings.ride.fatigue = fatigue }
+        self = settings
+    }
+
+    /// Makes these the settings of the app.
+    func apply() {
+        let d = UserDefaults.standard
+        if let start { d.set(start.timeIntervalSince1970, forKey: Self.startKey) }
+        d.set(dayNight && start != nil, forKey: Self.useStartKey)
+        ride.store()
+    }
+
+    var element: String {
+        func text(_ value: Double) -> String { value == value.rounded() ? String(Int(value)) : String(value) }
+        var element = "<gpeeks:settings xmlns:gpeeks=\"\(GPXWriter.namespace)\""
+        if let start { element += " start=\"\(GPXWriter.text(for: start))\"" }
+        element += " daynight=\"\(dayNight && start != nil)\""
+        element += " power=\"\(text(ride.power))\" mass=\"\(text(ride.mass))\" bike=\"\(ride.bike.rawValue)\""
+        element += " maxspeed=\"\(text(ride.maxSpeed))\" pause=\"\(text(ride.pauseMinutes))\" fatigue=\"\(text(ride.fatigue))\""
+        return element + "/>"
+    }
+}
+
+/// Writes the waypoints, and the file's settings, into a GPX file. The rest of the file (track,
+/// metadata, extensions) is copied from the source as it is; only its <wpt> elements and
+/// GPeeks' own element in <metadata> are replaced.
 enum GPXWriter {
     private static let cutoffPrefix = "Cut-off "
 
@@ -154,6 +222,33 @@ enum GPXWriter {
     static let namespace = "urn:gpeeks:gpx:1"
 
     static func date(from text: String) -> Date? { cutoffFormatter.date(from: text) }
+    static func text(for date: Date) -> String { cutoffFormatter.string(from: date) }
+
+    /// The text of a file with the settings put into its <metadata>, in place of those it had.
+    static func text(_ original: String, with settings: FileSettings) -> String {
+        var text = original
+        text = text.replacingOccurrences(
+            of: "[ \\t]*<[A-Za-z0-9_]+:settings\\b[^>]*" + NSRegularExpression.escapedPattern(for: namespace) + "[^>]*/>[ \\t]*\\r?\\n?",
+            with: "", options: .regularExpression)
+        let own = "      " + settings.element + "\n"
+        let block = "    <extensions>\n" + own + "    </extensions>\n"
+        if let metadata = text.range(of: "(?s)<metadata\\b[^>/]*>.*?</metadata\\s*>", options: .regularExpression) {
+            if let open = text.range(of: "<extensions\\b[^>/]*>[ \\t]*\\r?\\n?", options: .regularExpression, range: metadata) {
+                text.insert(contentsOf: own, at: open.upperBound)
+            } else if let close = text.range(of: "[ \\t]*</metadata", options: .regularExpression, range: metadata) {
+                // <extensions> is the last thing GPX allows in <metadata>.
+                let lineStart = close.lowerBound == text.startIndex || text[text.index(before: close.lowerBound)] == "\n"
+                text.insert(contentsOf: (lineStart ? "" : "\n") + block, at: close.lowerBound)
+            }
+        } else if let empty = text.range(of: "<metadata\\s*/>", options: .regularExpression) {
+            text.replaceSubrange(empty, with: "<metadata>\n" + block + "  </metadata>")
+        } else if let root = text.range(of: "<gpx\\b[^>]*>[ \\t]*\\r?\\n?", options: .regularExpression) {
+            // <metadata> is the first thing in a GPX file.
+            let lineEnd = text[text.index(before: root.upperBound)] == "\n"
+            text.insert(contentsOf: (lineEnd ? "" : "\n") + "  <metadata>\n" + block + "  </metadata>\n", at: root.upperBound)
+        }
+        return text
+    }
 
     /// What is added to a waypoint's name in the file: the Karoo shows the name of an imported
     /// waypoint and nothing else of it, so the cut-off and the stop go there. GPeeks' own
@@ -235,11 +330,13 @@ enum GPXWriter {
         return minutes * 60
     }
 
-    static func write(_ waypoints: [Waypoint], source: URL, to target: URL) throws {
+    /// Without settings, those the file has stay as they are.
+    static func write(_ waypoints: [Waypoint], settings: FileSettings? = nil, source: URL, to target: URL) throws {
         let data = try Data(contentsOf: source)
         guard var text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) else {
             throw GPXError.unreadable(L("unknown text encoding"))
         }
+        if let settings { text = Self.text(text, with: settings) }
         // The file's own <wpt> elements, in file order, with the whitespace around them.
         let pattern = try NSRegularExpression(
             pattern: "[ \\t]*(<wpt\\b[^>]*?/>|<wpt\\b[^>]*>.*?</wpt\\s*>)[ \\t]*\\r?\\n?",

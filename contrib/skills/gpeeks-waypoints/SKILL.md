@@ -126,3 +126,25 @@ and the Karoo drops the waypoint on import (tested December 2026).
 - To change a waypoint by hand, change the attribute **and** the name suffix, `label` and
   `<cmt>` together, or remove suffix and `label` both: GPeeks writes them again on its next save.
 - Escape `&`, `<`, `>` in text and also `"` in attributes.
+
+## The file's own settings
+
+GPeeks also keeps a few settings in the file, so that it opens again as it was left: one
+element in the `<extensions>` of `<metadata>`, in the same namespace.
+
+```xml
+<metadata>
+  <extensions>
+    <gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" start="2027-07-23T06:00:00+02:00"
+        daynight="true" power="150" mass="90" bike="gravel" maxspeed="45" pause="5" fatigue="1"/>
+  </extensions>
+</metadata>
+```
+
+- `start`: the planned start, ISO 8601 with offset; `daynight`: whether day and night are shown.
+- What the time estimate assumes: `power` (W), `mass` (kg, rider with bike and luggage),
+  `bike` (`road`, `gravel`, `loaded`, `mountain`), `maxspeed` (km/h downhill), `pause`
+  (minutes stopped per hour of riding), `fatigue` (per cent of power lost per hour).
+- An attribute that is missing leaves that setting as the app has it.
+- `add_waypoints.py` leaves this element alone. Keep it when editing a file by hand; set
+  `start` there when the user gives the start time of the event.

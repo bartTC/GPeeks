@@ -31,8 +31,8 @@ final class ViewerModel: ObservableObject {
     static let shared = ViewerModel()
 
     /// UserDefaults keys of the planned start: whether one is set, and when (seconds since 1970).
-    static let useStartKey = "useStartTime"
-    static let startKey = "startTime"
+    static let useStartKey = FileSettings.useStartKey
+    static let startKey = FileSettings.startKey
     private static let recentKey = "recentFiles"
 
     @Published var track: GPXTrack?
@@ -210,6 +210,9 @@ final class ViewerModel: ObservableObject {
     private var pendingStamp: Date?
 
     private var settings = RideSettings.current
+    /// The settings as the open file has them, or as they were when a file without any was
+    /// opened: what differs from them is a change to save.
+    private var savedSettings = FileSettings.current
     private var climbSettings = ClimbSettings.current
     private var settingsObserver: NSObjectProtocol?
 
@@ -269,7 +272,7 @@ final class ViewerModel: ObservableObject {
         if hasUnsavedChanges {
             let alert = NSAlert()
             alert.messageText = L("The file was changed by another program")
-            alert.informativeText = L("You have unsaved changes to the waypoints. Reloading the file discards them.")
+            alert.informativeText = L("You have unsaved changes to waypoints or settings. Reloading the file discards them.")
             alert.addButton(withTitle: L("Reload"))
             alert.addButton(withTitle: L("Keep My Changes"))
             guard alert.runModal() == .alertFirstButtonReturn else { return }
@@ -290,6 +293,8 @@ final class ViewerModel: ObservableObject {
             return
         }
         let edited = waypoints.first { $0.id == editingWaypoint }
+        adopt(loaded.settings)
+        estimate = TimeEstimate(track: track, settings: settings)
         waypoints = loaded.waypoints
         editingWaypoint = edited.flatMap { old in
             waypoints.first {
@@ -350,8 +355,17 @@ final class ViewerModel: ObservableObject {
         }
     }
 
+    /// Takes over the settings a file carries: they become those of the app.
+    private func adopt(_ fileSettings: FileSettings?) {
+        fileSettings?.apply()
+        savedSettings = FileSettings.current
+        settings = RideSettings.current
+        startDate = Self.storedStartDate
+    }
+
     private func show(_ loaded: GPXTrack, waypoints list: [Waypoint], from url: URL) {
         findTimeZone(for: loaded)
+        adopt(loaded.settings)
         track = loaded
         waypoints = list
         waypointVersion += 1
@@ -637,6 +651,11 @@ final class ViewerModel: ObservableObject {
     private func waypointsChanged() {
         updateDaylight()      // stops shift the times of day
         waypointVersion += 1
+        fileChanged()
+    }
+
+    /// Something that is kept in the file has changed: waypoints, or the file's settings.
+    private func fileChanged() {
         hasUnsavedChanges = true
         // Every change goes to the file right away; the short wait gathers keystrokes and drags.
         autosave?.cancel()
@@ -653,7 +672,8 @@ final class ViewerModel: ObservableObject {
         guard hasUnsavedChanges, track != nil, let source = fileURL else { return }
         let target = saveURL ?? source
         do {
-            try GPXWriter.write(waypoints, source: source, to: target)
+            try GPXWriter.write(waypoints, settings: .current, source: source, to: target)
+            savedSettings = .current
             for index in waypoints.indices { waypoints[index].source = index }
             fileURL = target
             saveURL = target
@@ -693,7 +713,8 @@ final class ViewerModel: ObservableObject {
         }
         guard let target else { return }
         do {
-            try GPXWriter.write(waypoints, source: source, to: target)
+            try GPXWriter.write(waypoints, settings: .current, source: source, to: target)
+            savedSettings = .current
             // The file now holds the waypoints in this order.
             for index in waypoints.indices { waypoints[index].source = index }
             fileURL = target
@@ -712,8 +733,8 @@ final class ViewerModel: ObservableObject {
         if autosaveOn { saveNow() }
         guard hasUnsavedChanges else { return true }
         let alert = NSAlert()
-        alert.messageText = L("Save changed waypoints?")
-        alert.informativeText = L("The changes to the waypoints will be lost otherwise.")
+        alert.messageText = L("Save the changes to the file?")
+        alert.informativeText = L("The changes to waypoints and settings will be lost otherwise.")
         alert.addButton(withTitle: L("Save…"))
         alert.addButton(withTitle: L("Cancel"))
         alert.addButton(withTitle: L("Don't Save"))
@@ -938,6 +959,8 @@ final class ViewerModel: ObservableObject {
             timesChanged = true
         }
         if timesChanged { updateDaylight() }
+        // The start and the assumptions of the estimate are kept in the file.
+        if track != nil, !hasUnsavedChanges || autosaveOn, FileSettings.current != savedSettings { fileChanged() }
         updateSurface()
 
         // What counts as off the track has changed: every waypoint finds its place anew. Nothing

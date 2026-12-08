@@ -84,6 +84,17 @@ struct RideSettings: Equatable {
     /// Per cent of the starting power lost per hour of riding, down to 60 % at most.
     var fatigue: Double
 
+    /// Makes these the settings of the app.
+    func store() {
+        let d = UserDefaults.standard
+        d.set(power, forKey: Self.powerKey)
+        d.set(mass, forKey: Self.massKey)
+        d.set(bike.rawValue, forKey: Self.bikeKey)
+        d.set(maxSpeed, forKey: Self.maxSpeedKey)
+        d.set(pauseMinutes, forKey: Self.pauseKey)
+        d.set(fatigue, forKey: Self.fatigueKey)
+    }
+
     static var current: RideSettings {
         let d = UserDefaults.standard
         func positive(_ key: String, _ fallback: Double) -> Double {

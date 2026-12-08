@@ -1,6 +1,6 @@
 # GPeeks
 
-Ziel: ein GPX-Viewer für Ultracycling-Events. Stand 7. Dezember 2026.
+Ziel: ein GPX-Viewer für Ultracycling-Events. Stand 8. Dezember 2026.
 
 ## To-do
 
@@ -13,6 +13,8 @@ Konkrete offene Punkte am jetzigen Stand: Prüfungen, bekannte Schwächen und En
 - [ ] Manuelle Wegpunkte von Hand durchspielen: Rechtsklick-Menü auf der Karte, Editor im Reiter „Wegpunkte", Sichern (⌘S) und die Nachfrage bei ungesicherten Änderungen. Automatisch geprüft sind nur Liste, Kartenmarken und das Schreiben der Datei. Das Ziehen der Marke des aktiven Wegpunkts ist von Hand geprüft (7.12.2026).
 - [ ] Sperre eines Wegpunkts (Schloss im Editor) durchspielen: gesperrt lässt sich die Marke nicht ziehen, und die Sperre steht nach dem Sichern und erneuten Öffnen noch in der Datei (`locked="true"`).
 - [ ] Karoo: ob eine Datei mit dem Attribut `locked` in `gpeeks:waypoint` genauso importiert wird wie bisher.
+- [ ] Karoo: ob eine Datei mit `gpeeks:settings` in den `<extensions>` von `<metadata>` importiert wird.
+- [ ] Einstellungen in der Datei im Fenster durchspielen: Startzeit und Annahmen der Zeitschätzung ändern, sichern, andere Datei öffnen, zurückkehren. Geprüft ist nur das Schreiben und Zurücklesen per Kommandozeile (`GPeeks --settings-test ein.gpx aus.gpx`).
 - [x] Karoo-Test (7.12.2026): Das Hammerhead-Dashboard zeigt GPX-Wegpunkte nur, wenn `<sym>` und `<type>` genau einer der neun Typen sind (Food, Water, Parking, Camping, Lodging, Geocache, Summit, Generic, Danger); andere Namen werden verworfen. Unsere `<extensions>`-Zeile (`gpeeks:waypoint`) stört den Import nicht. Offen: ob der Karoo `<cmt>` (Cut-off, Pause) irgendwo anzeigt.
 - [ ] Drag-and-drop einer Datei ins Fenster ausprobieren.
 - [ ] Menü „Zuletzt geöffnet" ausprobieren.
@@ -27,7 +29,6 @@ Konkrete offene Punkte am jetzigen Stand: Prüfungen, bekannte Schwächen und En
 
 - [ ] Beim Bearbeiten oder Verschieben eines Wegpunkts aus der Datei gehen dessen Zusatzfelder außer Name, Höhe, Beschreibung und Symbol verloren.
 - [ ] Uhrzeiten gelten in der Zeitzone des Macs, nicht in der des Streckenpunkts.
-- [ ] Die Startzeit ist eine globale Einstellung, nicht je Datei gespeichert.
 - [ ] Ist das Fenster vollständig verdeckt oder der Bildschirm gesperrt, zeichnet MapKit weder Karte noch Track (nur die Marken erscheinen). Zweimal beobachtet; ob sich das Fenster von selbst erholt, sobald es sichtbar wird, ist nicht geprüft.
 - [ ] Anstiegs-Etiketten weichen nur einander aus und können Ortsnamen, Kilometermarken und den Track verdecken.
 - [ ] Kacheln von OpenStreetMap und CyclOSM werden auf Retina-Displays in einfacher Auflösung gezeichnet.
