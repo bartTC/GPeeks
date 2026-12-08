@@ -232,7 +232,6 @@ struct SupplyPanel: View {
     }
 
     @ViewBuilder private var status: some View {
-        // Fetching and reading the map data shows in the side panel, where the surface's does.
         switch model.supplyState {
         case .idle:
             let found = model.shownSupply
@@ -249,7 +248,8 @@ struct SupplyPanel: View {
             }
             .monospacedDigit()
         default:
-            EmptyView()
+            // The same view as in the side panel, where the surface asks for the same map data.
+            MapDataStatus()
         }
     }
 

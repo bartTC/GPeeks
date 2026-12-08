@@ -328,7 +328,7 @@ struct ContentView: View {
     private func displayOptions(_ track: GPXTrack) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             colorPicker(track)
-            mapDataStatus
+            if colorMode(track) == 2 { MapDataStatus() }
             Divider()
             option(model.units == .metric ? "Kilometre markers" : "Mile markers", isOn: $showKmMarkers)
             if !model.waypoints.isEmpty {
@@ -363,32 +363,6 @@ struct ContentView: View {
         }
         .toggleStyle(.switch)
         .controlSize(.mini)
-    }
-
-    /// What is going on with the map data, for the surface and the supply points alike: the
-    /// one place where a download is asked for, its progress shown and a failure told.
-    @ViewBuilder
-    private var mapDataStatus: some View {
-        switch model.mapDataState {
-        case .needsData(let names, let bytes):
-            VStack(alignment: .leading, spacing: 4) {
-                Text(String(format: L("Map data needed: %@"), names)
-                     + (bytes > 0 ? " (" + ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file) + ")" : ""))
-                    .fixedSize(horizontal: false, vertical: true)
-                Button("Download") { model.fetchMapData() }.controlSize(.small)
-            }
-            .font(.caption)
-        case .loading:
-            SurfaceProgressBar(progress: model.mapDataProgress)
-        case .failed(let message):
-            HStack(alignment: .top) {
-                Text(message).font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
-                Spacer()
-                Button("Try Again") { model.fetchMapData() }.controlSize(.small)
-            }
-        case .idle:
-            EmptyView()
-        }
     }
 
     /// What the colours mean, at the top right of the map: the scale of the gradient, or the
@@ -452,6 +426,36 @@ struct ContentView: View {
                 .padding(.vertical, 2)
                 .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 4))
                 .padding(6)
+        }
+    }
+}
+
+/// What is going on with the map data, which the surface and the supply points both read:
+/// the question for a download, its progress, a failure. The same view wherever one of the
+/// two is switched on, the side panel and the supply's panel.
+struct MapDataStatus: View {
+    @EnvironmentObject private var model: ViewerModel
+
+    var body: some View {
+        switch model.mapDataState {
+        case .needsData(let names, let bytes):
+            VStack(alignment: .leading, spacing: 4) {
+                Text(String(format: L("Map data needed: %@"), names)
+                     + (bytes > 0 ? " (" + ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file) + ")" : ""))
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Download") { model.fetchMapData() }.controlSize(.small)
+            }
+            .font(.caption)
+        case .loading:
+            SurfaceProgressBar(progress: model.mapDataProgress)
+        case .failed(let message):
+            HStack(alignment: .top) {
+                Text(message).font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+                Spacer()
+                Button("Try Again") { model.fetchMapData() }.controlSize(.small)
+            }
+        case .idle:
+            EmptyView()
         }
     }
 }
