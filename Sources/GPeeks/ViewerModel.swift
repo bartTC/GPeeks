@@ -72,9 +72,13 @@ final class ViewerModel: ObservableObject {
     /// The file's waypoints and those added here, in riding order; off the track last.
     @Published private(set) var waypoints: [Waypoint] = []
     /// The time zone at the start of the track; until it is known, the Mac's.
-    @Published private(set) var timeZone = TimeZone.current {
-        didSet { Format.timeZone = timeZone }
-    }
+    @Published private(set) var timeZone = TimeZone.current
+
+    /// Times of day as they are at the track, see Format.
+    func clock(_ date: Date) -> String { Format.clock(date, in: timeZone) }
+    func time(_ date: Date) -> String { Format.time(date, in: timeZone) }
+    func weekday(_ date: Date) -> String { Format.weekday(date, in: timeZone) }
+    var calendar: Calendar { Format.calendar(in: timeZone) }
     private let geocoder = CLGeocoder()
 
     /// Changes with every change to the waypoints, so the map can redraw them.
@@ -745,6 +749,8 @@ final class ViewerModel: ObservableObject {
         guard hasUnsavedChanges, track != nil, let source = fileURL else { return }
         let target = saveURL ?? source
         do {
+            // Cut-offs are written with the offset of the track's time zone.
+            Format.timeZone = timeZone
             try GPXWriter.write(waypoints, settings: fileSettings, source: source, to: target)
             savedSettings = fileSettings
             for (index, source) in GPXWriter.sources(of: waypoints).enumerated() { waypoints[index].source = source }
@@ -786,6 +792,8 @@ final class ViewerModel: ObservableObject {
         }
         guard let target else { return }
         do {
+            // Cut-offs are written with the offset of the track's time zone.
+            Format.timeZone = timeZone
             try GPXWriter.write(waypoints, settings: fileSettings, source: source, to: target)
             savedSettings = fileSettings
             // The file now holds the shown waypoints in this order.

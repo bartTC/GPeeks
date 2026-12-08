@@ -192,7 +192,7 @@ struct ContentView: View {
         let moveWaypoint: (Int, CLLocationCoordinate2D) -> Void = { id, place in
             model.moveWaypoint(id, to: place)
         }
-        return TrackMapView(track: track, loadCount: model.loadCount, fitCount: model.fitCount, kind: mapKind, units: model.units,
+        return TrackMapView(track: track, loadCount: model.loadCount, fitCount: model.fitCount, kind: mapKind, units: model.units, timeZone: model.timeZone,
                             colorByGrade: colorMode(track) == 1,
                             gradeSpans: colorMode(track) == 1 && (colorClimbs || colorDescents) ? model.gradeSpans(detail: !climbAverage, descentDetail: !descentAverage, climbs: colorClimbs, descents: colorDescents) : [],
                             surfaceSpans: showSurface ? model.surfaceSpans : [],
@@ -302,7 +302,7 @@ struct ContentView: View {
                             .labelsHidden()
                             // The time at the event, wherever the Mac is.
                             .environment(\.timeZone, model.timeZone)
-                            .environment(\.calendar, Format.calendar)
+                            .environment(\.calendar, model.calendar)
                             .controlSize(.small)
                     }
                         .help("Planned start: gives the times of day and the sections ridden in the dark")
@@ -377,7 +377,7 @@ struct ContentView: View {
         Binding(
             get: {
                 if let start = model.fileSettings.start { return start }
-                let calendar = Format.calendar
+                let calendar = model.calendar
                 let tomorrow = calendar.date(byAdding: .day, value: 1, to: Date()) ?? Date()
                 return calendar.date(bySettingHour: 6, minute: 0, second: 0, of: tomorrow) ?? tomorrow
             },

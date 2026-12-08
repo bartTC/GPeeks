@@ -61,7 +61,7 @@ struct ElevationPanel: View {
     /// Hours from midnight to the start, to put the marks of the axis on full hours of the day.
     private var clockOffset: Double {
         guard axis == .clock, let start = model.startDate else { return 0 }
-        return start.timeIntervalSince(Format.calendar.startOfDay(for: start)) / 3600
+        return start.timeIntervalSince(model.calendar.startOfDay(for: start)) / 3600
     }
 
     /// Evenly spaced marks of the axis. Those too close to the end are left out: the end has
@@ -93,7 +93,7 @@ struct ElevationPanel: View {
         // The unit stands here, not in a line of its own below the axis.
         case .distance: return upper.formatted(.number.precision(.fractionLength(upper < 100 ? 1 : 0))) + " " + Units.current.distanceName
         case .elapsed: return Format.duration(upper * 3600)
-        case .clock: return model.startDate.map { Format.clock($0.addingTimeInterval(upper * 3600)) } ?? ""
+        case .clock: return model.startDate.map { model.clock($0.addingTimeInterval(upper * 3600)) } ?? ""
         }
     }
 
@@ -102,8 +102,8 @@ struct ElevationPanel: View {
             let date = start.addingTimeInterval(hours * 3600)
             let sinceMidnight = (hours + clockOffset).truncatingRemainder(dividingBy: 24)
             return sinceMidnight < 0.01 || sinceMidnight > 23.99
-                ? Format.weekday(date)
-                : Format.time(date)
+                ? model.weekday(date)
+                : model.time(date)
         }
         if axis == .distance { return hours.formatted(.number.precision(.fractionLength(0...1))) }
         let minutes = Int((hours * 60).rounded())
@@ -264,9 +264,9 @@ struct ElevationPanel: View {
                 .help("Estimated riding time. Power, weight, bike, breaks and fatigue are set under “Speed” on the map.")
             if detail >= 1, let from = model.clockTime(at: range.lowerBound), let to = model.clockTime(at: range.upperBound) {
                 if model.zoom == nil {
-                    stat("Arrival", Format.clock(to))
+                    stat("Arrival", model.clock(to))
                 } else {
-                    stat("Time", Format.clock(from) + "–" + Format.time(to))
+                    stat("Time", model.clock(from) + "–" + model.time(to))
                 }
             }
         }
@@ -303,7 +303,7 @@ struct ElevationPanel: View {
         if axis == .elapsed, let elapsed = model.elapsed(at: p.distance) {
             parts.append(String(format: L("after %@"), Format.duration(elapsed)))
         } else if let time = model.clockTime(at: p.distance) {
-            parts.append(Format.clock(time))
+            parts.append(model.clock(time))
         } else if let estimate = model.estimate {
             parts.append(String(format: L("after %@"), Format.duration(estimate.ridingTime(at: p.distance))))
         }
@@ -793,7 +793,7 @@ struct ElevationPanel: View {
         var facts: [String] = []
         if let distance = waypoint.distance {
             facts.append(Format.position(distance))
-            if let time = model.clockTime(at: distance) { facts.append(Format.clock(time)) }
+            if let time = model.clockTime(at: distance) { facts.append(model.clock(time)) }
         }
         facts.append(waypoint.kind.title)
         let cutoff = cutoffText(waypoint)
@@ -826,9 +826,9 @@ struct ElevationPanel: View {
     /// The cut-off and what the estimate leaves before it.
     private func cutoffText(_ waypoint: Waypoint) -> (time: String, reserve: String, color: Color)? {
         guard let cutoff = waypoint.cutoff else { return nil }
-        guard let reserve = model.cutoffReserve(for: waypoint) else { return (Format.clock(cutoff), "", .secondary) }
+        guard let reserve = model.cutoffReserve(for: waypoint) else { return (model.clock(cutoff), "", .secondary) }
         let text = reserve.seconds >= 0 ? "+" + Format.duration(reserve.seconds) : "−" + Format.duration(-reserve.seconds)
-        return (Format.clock(cutoff), text, reserve.state.color)
+        return (model.clock(cutoff), text, reserve.state.color)
     }
 
     /// A stop as a blue label, any other waypoint as its symbol; a cut-off follows as plain

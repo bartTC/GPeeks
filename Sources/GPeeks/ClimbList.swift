@@ -204,7 +204,7 @@ struct SidePanel: View {
 
     private func place(_ climb: Climb) -> String {
         var parts = [String(format: L("from %@"), Format.position(climb.startDistance))]
-        if let time = model.clockTime(at: climb.startDistance) { parts.append(Format.clock(time)) }
+        if let time = model.clockTime(at: climb.startDistance) { parts.append(model.clock(time)) }
         parts.append(Format.height(climb.startElevation) + " → " + Format.metres(climb.endElevation))
         if let first = climb.sameAs { parts.append(String(format: L("same as %@"), Climb.label(first, descent: climb.isDescent))) }
         return parts.joined(separator: " · ")
@@ -374,7 +374,7 @@ struct SidePanel: View {
     private func cutoffLine(_ cutoff: Date, _ waypoint: Waypoint) -> some View {
         let reserve = model.cutoffReserve(for: waypoint)
         let buffer = reserve?.seconds
-        var text = String(format: L("Cut-off %@"), Format.clock(cutoff))
+        var text = String(format: L("Cut-off %@"), model.clock(cutoff))
         if let buffer {
             text += buffer >= 0 ? " · " + String(format: L("%@ buffer"), Format.duration(buffer)) : " · " + String(format: L("%@ late"), Format.duration(-buffer))
         }
@@ -386,7 +386,7 @@ struct SidePanel: View {
     private func stopLine(_ stop: Double, _ waypoint: Waypoint) -> String {
         var text = String(format: L("Stop %@"), Format.stop(stop))
         if let arrival = waypoint.distance.flatMap(model.clockTime(at:)) {
-            text += " · " + String(format: L("on at %@"), Format.clock(arrival.addingTimeInterval(stop)))
+            text += " · " + String(format: L("on at %@"), model.clock(arrival.addingTimeInterval(stop)))
         }
         return text
     }
@@ -395,7 +395,7 @@ struct SidePanel: View {
         guard let distance = waypoint.distance else { return L("off the track") }
         var parts = [Format.position(distance)]
         if let time = model.clockTime(at: distance) {
-            parts.append(Format.clock(time))
+            parts.append(model.clock(time))
         } else if let elapsed = model.elapsed(at: distance) {
             parts.append(String(format: L("after %@"), Format.duration(elapsed)))
         }
@@ -473,7 +473,7 @@ private struct WaypointEditor: View {
                         displayedComponents: [.date, .hourAndMinute])
                         .labelsHidden()
                         .environment(\.timeZone, model.timeZone)
-                        .environment(\.calendar, Format.calendar)
+                        .environment(\.calendar, model.calendar)
                     if model.startDate == nil {
                         Text("With a start time (left: Show day/night), the buffer to the estimated arrival is shown.")
                             .font(.caption)

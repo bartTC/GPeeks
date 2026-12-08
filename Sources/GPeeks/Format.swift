@@ -79,34 +79,36 @@ enum Format {
         return sign + number + " %"
     }
 
-    /// The time zone of the track on show: times of day are those at the event, not those of
-    /// the Mac, which may stand elsewhere.
+    /// The time zone of the file that is being written (set by whoever writes): times of day
+    /// are those at the event, not those of the Mac, which may stand elsewhere. Each window
+    /// has a track and a time zone of its own, so what is shown takes the zone as "in:"
+    /// (ViewerModel.clock and its like).
     static var timeZone = TimeZone.current
 
-    static var calendar: Calendar {
+    static func calendar(in zone: TimeZone) -> Calendar {
         var calendar = Calendar.current
-        calendar.timeZone = timeZone
+        calendar.timeZone = zone
         return calendar
     }
 
-    private static func style(_ style: Date.FormatStyle) -> Date.FormatStyle {
+    private static func style(_ style: Date.FormatStyle, _ zone: TimeZone) -> Date.FormatStyle {
         var style = style
-        style.timeZone = timeZone
+        style.timeZone = zone
         return style
     }
 
     /// Weekday and time of day, e.g. "So. 03:12", in the track's time zone.
-    static func clock(_ date: Date) -> String {
-        date.formatted(style(.dateTime.weekday(.abbreviated).hour().minute()))
+    static func clock(_ date: Date, in zone: TimeZone = timeZone) -> String {
+        date.formatted(style(.dateTime.weekday(.abbreviated).hour().minute(), zone))
     }
 
     /// Time of day alone, e.g. "03:12".
-    static func time(_ date: Date) -> String {
-        date.formatted(style(.dateTime.hour().minute()))
+    static func time(_ date: Date, in zone: TimeZone) -> String {
+        date.formatted(style(.dateTime.hour().minute(), zone))
     }
 
-    static func weekday(_ date: Date) -> String {
-        date.formatted(style(.dateTime.weekday(.abbreviated)))
+    static func weekday(_ date: Date, in zone: TimeZone) -> String {
+        date.formatted(style(.dateTime.weekday(.abbreviated), zone))
     }
 
     /// A planned stop: minutes below an hour, else hours and minutes.

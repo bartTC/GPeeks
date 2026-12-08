@@ -502,12 +502,12 @@ private final class WaypointAnnotation: MKPointAnnotation {
     lazy var pill = waypointPill(symbol: kind.systemImage, symbolColor: kind.nsColor, text: note, color: noteColor)
     lazy var activePill = waypointPill(symbol: kind.systemImage, symbolColor: kind.nsColor, text: note, color: noteColor, active: true)
 
-    init(_ waypoint: Waypoint) {
+    init(_ waypoint: Waypoint, zone: TimeZone) {
         id = waypoint.id
         kind = waypoint.kind
         locked = waypoint.locked
         let stop = waypoint.stop.flatMap { $0 > 0 ? "⏸ " + Format.stop($0) : nil }
-        let cutoff = waypoint.cutoff.map { "⚑ " + Format.clock($0) }
+        let cutoff = waypoint.cutoff.map { "⚑ " + Format.clock($0, in: zone) }
         let color: NSColor = stop != nil ? .systemBlue : waypoint.kind.nsColor
         noteColor = color
         let parts = [cutoff, stop].compactMap { $0 }
@@ -619,6 +619,8 @@ struct TrackMapView: NSViewRepresentable {
     let kind: MapKind
     /// Kilometres or miles for the markers along the track, metres or feet on the climbs' labels.
     var units = Units.metric
+    /// The time zone of the track: the cut-offs on the waypoints' markers are times of day there.
+    var timeZone = TimeZone.current
     /// Whether the track line shows the gradient colours; else those of the surface or plain red.
     let colorByGrade: Bool
     /// The track in parts of one gradient colour each; used when colorByGrade is set.
@@ -756,7 +758,7 @@ struct TrackMapView: NSViewRepresentable {
             // Only the markers that changed are taken off and put on: replacing all of them flickers.
             var old = Dictionary(state.waypointAnnotations.map { ($0.signature, $0) }, uniquingKeysWith: { first, _ in first })
             var all: [WaypointAnnotation] = [], added: [WaypointAnnotation] = []
-            for annotation in waypoints.map(WaypointAnnotation.init) {
+            for annotation in waypoints.map({ WaypointAnnotation($0, zone: timeZone) }) {
                 if let same = old.removeValue(forKey: annotation.signature) {
                     all.append(same)
                 } else {

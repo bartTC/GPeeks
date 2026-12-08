@@ -107,7 +107,7 @@ struct StageTable: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             ForEach(Self.columns.indices, id: \.self) { index in
-                Text(index == Self.arrivalColumn ? Format.clock(event.time) : "")
+                Text(index == Self.arrivalColumn ? model.clock(event.time) : "")
                     .frame(width: Self.columns[index].width, alignment: .trailing)
             }
         }
@@ -193,7 +193,7 @@ struct StageTable: View {
 
     /// The time of day at the end of a stage, or without a start time the time since the start.
     private func arrival(at distance: Double) -> String {
-        if let time = model.clockTime(at: distance) { return Format.clock(time) }
+        if let time = model.clockTime(at: distance) { return model.clock(time) }
         if let elapsed = model.elapsed(at: distance) { return String(format: L("after %@"), Format.duration(elapsed)) }
         return ""
     }
@@ -201,7 +201,7 @@ struct StageTable: View {
     /// What the estimate leaves before the cut-off; without a start time, the cut-off itself.
     private func buffer(_ waypoint: Waypoint?) -> (text: String, color: Color) {
         guard let waypoint, let cutoff = waypoint.cutoff else { return ("", .primary) }
-        guard let reserve = model.cutoffReserve(for: waypoint) else { return (Format.clock(cutoff), .primary) }
+        guard let reserve = model.cutoffReserve(for: waypoint) else { return (model.clock(cutoff), .primary) }
         let text = reserve.seconds >= 0 ? "+" + Format.duration(reserve.seconds) : "−" + Format.duration(-reserve.seconds)
         return (text, reserve.state.color)
     }
