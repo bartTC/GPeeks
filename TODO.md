@@ -69,10 +69,6 @@ Mögliche Funktionen, noch nicht begonnen.
 - **OpenTopoMap:** Kein Key nötig, wenige Zeilen.
 - **Kacheln vorab laden:** Kacheln entlang der Route in den Cache holen. Bei CyclOSM wegen des langsamen Servers nur für kurze Abschnitte vertretbar.
 
-### Weitergabe
-
-- **Signierung, Notarisierung:** Die App wird nur ad hoc signiert (`build.sh`); für die Weitergabe braucht es eine Developer ID und die Notarisierung.
-
 ## Verworfen
 
 - **Etappen von selbst teilen** (nach Fahrzeit, Kilometern oder Höhenmetern): Etappen enden an Wegpunkten, das genügt.
