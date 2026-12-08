@@ -84,6 +84,7 @@ Working rules:
 | `summit` | pass, summit | Summit | Summit |
 | `danger` | hazard, bad surface, closed road | Danger | Danger |
 | `parking` | parking | Parking | Parking |
+| `ferry` | ferry | Generic | Ferry |
 | `other` | anything else | Generic | Generic |
 
 The Karoo's nine types, case-sensitive: Food, Water, Parking, Camping, Lodging, Geocache,

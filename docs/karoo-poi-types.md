@@ -20,7 +20,7 @@ The 35 types the Hammerhead dashboard offers for a waypoint (POI) when editing a
 | `coffee` | Coffee | dropped | Food |
 | `control` | Control | dropped | Checkpoint |
 | `convenience_store` | Convenience Store | dropped | Shop |
-| `ferry` | Ferry | dropped | Other |
+| `ferry` | Ferry | dropped | Ferry |
 | `first_aid` | First Aid | dropped | Checkpoint |
 | `food` | Food | Food (knife and fork) | Food |
 | `gas_station` | Gas Station | dropped | Shop |
@@ -80,11 +80,12 @@ What GPeeks writes into `<sym>` and `<type>` for the Karoo (`WaypointKind.gpxNam
 | Summit | Summit |
 | Danger | Danger |
 | Parking | Parking |
+| Ferry | Generic |
 | Checkpoint | Generic |
 | Toilet | Generic |
 | Other | Generic |
 
-Control would suit a checkpoint better, Restroom a toilet and Convenience Store a shop, but the import drops them.
+Control would suit a checkpoint better, Restroom a toilet, Convenience Store a shop and Ferry a ferry, but the import drops them.
 
 ## What the Karoo exports
 

@@ -63,7 +63,7 @@ extension WaypointTarget {
     /// Whether the device has a type that means this kind, and not just one to stand in for it.
     func own(_ kind: WaypointKind) -> Bool {
         switch self {
-        case .karoo: return ![.shop, .toilet, .checkpoint].contains(kind)
+        case .karoo: return ![.shop, .toilet, .checkpoint, .ferry].contains(kind)
         case .plain: return true
         }
     }
