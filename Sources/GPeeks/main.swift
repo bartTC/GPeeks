@@ -7,6 +7,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // GPeeks is always dark, whatever the system is set to.
+        NSApp.appearance = NSAppearance(named: .darkAqua)
         NSApp.activate(ignoringOtherApps: true)
         TileCache.shared.prune()
         // No panel that asks for a file: the empty window offers to open one, and lists the
