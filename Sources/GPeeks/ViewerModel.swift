@@ -116,6 +116,8 @@ final class ViewerModel: ObservableObject {
         autosave?.cancel()
         if let closeObserver { NotificationCenter.default.removeObserver(closeObserver) }
         if let settingsObserver { NotificationCenter.default.removeObserver(settingsObserver) }
+        if let resignObserver { NotificationCenter.default.removeObserver(resignObserver) }
+        resignObserver = nil
         if let scrollMonitor { NSEvent.removeMonitor(scrollMonitor) }
         closeObserver = nil
         settingsObserver = nil
@@ -429,6 +431,7 @@ final class ViewerModel: ObservableObject {
     }
     private var climbSettings = ClimbSettings.current
     private var settingsObserver: NSObjectProtocol?
+    private var resignObserver: NSObjectProtocol?
 
     init() {
         // Scrolling moves a label or a row away from under the mouse without the mouse
@@ -447,6 +450,13 @@ final class ViewerModel: ObservableObject {
             forName: UserDefaults.didChangeNotification, object: nil, queue: .main
         ) { [weak self] _ in
             DispatchQueue.main.async { self?.settingsChanged() }
+        }
+        // What waits to be written is written when the user turns to another program: the
+        // file may be what he goes there for.
+        resignObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.willResignActiveNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { if let self, self.autosaveOn { self.saveNow() } }
         }
         let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.checkFile() }
         timer.tolerance = 0.3
@@ -1174,12 +1184,14 @@ final class ViewerModel: ObservableObject {
     /// Something that is kept in the file has changed: waypoints, or the file's settings.
     private func fileChanged() {
         hasUnsavedChanges = true
-        // Every change goes to the file right away; the short wait gathers keystrokes and drags.
+        // Every change goes to the file by itself, once nothing has changed for a moment: the
+        // wait gathers keystrokes, drags and a row of clicks into one writing of the file.
+        // Leaving the app does not wait for it (see init), so a file taken from the Finder is up to date.
         autosave?.cancel()
         guard autosaveOn else { return }
         let work = DispatchWorkItem { [weak self] in self?.saveNow() }
         autosave = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.autosaveWait, execute: work)
     }
 
     /// Whether the file on disk has its waypoints as saving would write them for the device
@@ -1201,6 +1213,9 @@ final class ViewerModel: ObservableObject {
         guard autosaveOn, track != nil, !writtenForDevice else { return }
         fileChanged()
     }
+
+    /// Seconds without a change after which the file is written.
+    private static let autosaveWait = 2.0
 
     /// Writes pending changes to the file without asking.
     func saveNow() {
