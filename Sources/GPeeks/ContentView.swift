@@ -25,11 +25,17 @@ struct ContentView: View {
     @AppStorage("sidePanelTab") private var sidePanelTab = SidePanel.Tab.climbs.rawValue
     @AppStorage(ViewerModel.useStartKey) private var useStartTime = false
     @AppStorage(ViewerModel.startKey) private var startTime = 0.0
+    /// The height of the panel below the map, as dragged at its upper edge.
+    @AppStorage("profilePanelHeight") private var profileHeight = ContentView.defaultProfileHeight
+    private static let defaultProfileHeight = 262.0
 
     var body: some View {
         Group {
             if let track = model.track {
                 HStack(spacing: 0) {
+                    GeometryReader { space in
+                    // Never so high that nothing is left of the map.
+                    let most = max(160, space.size.height - 140)
                     VStack(spacing: 0) {
                         mapView(track)
                             .overlay(alignment: .topTrailing) {
@@ -39,12 +45,21 @@ struct ContentView: View {
                                 }
                             }
                             .overlay(alignment: .topLeading) { displayPanel(track) }
+                        // The edge between map and panel is dragged to make the panel higher or lower;
+                        // a double click gives it its first height again.
                         Divider()
+                            .overlay {
+                                EdgeHandle(height: min(profileHeight, most)) { height in
+                                    profileHeight = height.map { min(most, max(160, $0)) } ?? Self.defaultProfileHeight
+                                }
+                                .frame(height: 9)
+                            }
+                            .zIndex(1)
                         ElevationPanel(track: track, colorByGrade: colorMode(track) == 1, showClimbs: showClimbPins,
                                        showDescents: showDescentPins,
                                        showWaypoints: showWaypoints)
-                            // With the row of tabs above the profile, where the file has heights.
-                            .frame(height: track.hasElevation ? 262 : 232)
+                            .frame(height: min(most, max(160, profileHeight)))
+                    }
                     }
                     if showClimbList {
                         Divider()
@@ -383,5 +398,47 @@ private struct SurfaceProgressBar: View {
     var body: some View {
         ProgressView(value: progress.value) { Text(progress.text).font(.caption).monospacedDigit() }
             .controlSize(.small)
+    }
+}
+
+/// The edge above the panel below the map, to be dragged up and down. A view of AppKit's own:
+/// a drag has to remember the height it started from, and this app keeps no @State.
+private struct EdgeHandle: NSViewRepresentable {
+    /// The height of the panel as it is.
+    let height: Double
+    /// The height the drag asks for; nil after a double click, for the height it had at first.
+    let onChange: (Double?) -> Void
+
+    func makeNSView(context: Context) -> Handle { Handle() }
+
+    func updateNSView(_ view: Handle, context: Context) {
+        view.height = height
+        view.onChange = onChange
+    }
+
+    final class Handle: NSView {
+        var height = 0.0
+        var onChange: ((Double?) -> Void)?
+        private var start: (height: Double, y: CGFloat)?
+
+        override func resetCursorRects() { addCursorRect(bounds, cursor: .resizeUpDown) }
+        override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+        override var mouseDownCanMoveWindow: Bool { false }
+
+        override func mouseDown(with event: NSEvent) {
+            if event.clickCount == 2 {
+                start = nil
+                onChange?(nil)
+            } else {
+                start = (height, event.locationInWindow.y)
+            }
+        }
+
+        override func mouseDragged(with event: NSEvent) {
+            // In a window y grows upwards: dragging up makes the panel higher.
+            if let start { onChange?(start.height + Double(event.locationInWindow.y - start.y)) }
+        }
+
+        override func mouseUp(with event: NSEvent) { start = nil }
     }
 }
