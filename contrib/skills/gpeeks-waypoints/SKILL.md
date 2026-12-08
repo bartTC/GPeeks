@@ -69,6 +69,10 @@ Working rules:
   place up; do not guess coordinates.
 - "km" in a road book is often measured on another version of the route. If the track's
   length differs from the road book's, say so, and prefer coordinates.
+- The file itself always has coordinates: a `km` is turned into the place on the track when
+  the script runs, and GPeeks works out the distance again from that place. In GPeeks the
+  user can still shift a waypoint along the track by typing a kilometre into "Position" in
+  its editor (not while it is locked), so a position that is a little off need not be redone here.
 
 ## Kinds
 
