@@ -30,7 +30,6 @@ Mögliche Funktionen, noch nicht begonnen.
 
 ### Bedienung
 
-- **„Wegpunkt hierher":** Rechtsklick auf die Karte versetzt den aktiven Wegpunkt an diese Stelle.
 - **Sortierung der Anstiegs-Etiketten** wahlweise rein nach Höhenmetern (bisher Höhenmeter × Durchschnittssteigung).
 
 ### Ausgabe
