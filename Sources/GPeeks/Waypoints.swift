@@ -264,8 +264,15 @@ enum GPXWriter {
     private static func text(_ original: String, own name: String, elements: [String]) -> String {
         var text = original
         let old = "[ \\t]*<[A-Za-z0-9_]+:\(name)\\b[^>]*" + NSRegularExpression.escapedPattern(for: namespace) + "[^>]*/>[ \\t]*\\r?\\n?"
-        let had = text.range(of: old, options: .regularExpression) != nil
-        text = text.replacingOccurrences(of: old, with: "", options: .regularExpression)
+        // Looked for in <metadata> only, where they are: over the whole of a long recorded
+        // ride this pattern, tried at every line, took seconds.
+        var had = false
+        if let metadata = text.range(of: "(?s)<metadata\\b[^>/]*>.*?</metadata\\s*>", options: .regularExpression) {
+            let before = String(text[metadata])
+            let after = before.replacingOccurrences(of: old, with: "", options: .regularExpression)
+            had = after != before
+            if had { text.replaceSubrange(metadata, with: after) }
+        }
         guard !elements.isEmpty else {
             // Nothing of ours left there: no empty <extensions> stays behind.
             if had, let metadata = text.range(of: "(?s)<metadata\\b[^>/]*>.*?</metadata\\s*>", options: .regularExpression),
@@ -473,15 +480,22 @@ enum GPXWriter {
         let export = WaypointExport.current
         text = Self.text(text, own: "hidden", elements: waypoints.filter { !export.includes($0) }.map(hiddenElement(for:)))
         if let settings { text = Self.text(text, with: settings) }
-        // The file's own <wpt> elements, in file order, with the whitespace around them.
+        // The file's own <wpt> elements, in file order, with the whitespace around them. The
+        // pattern starts at the tag and not at the indent before it: with the indent first it
+        // was tried at every line of the file, which took seconds for a long recorded ride.
         let pattern = try NSRegularExpression(
-            pattern: "[ \\t]*(<wpt\\b[^>]*?/>|<wpt\\b[^>]*>.*?</wpt\\s*>)[ \\t]*\\r?\\n?",
+            pattern: "(<wpt\\b[^>]*?/>|<wpt\\b[^>]*>.*?</wpt\\s*>)[ \\t]*\\r?\\n?",
             options: [.dotMatchesLineSeparators])
         let whole = NSRange(text.startIndex..., in: text)
         let matches = pattern.matches(in: text, range: whole)
         let originals = matches.compactMap { Range($0.range(at: 1), in: text).map { String(text[$0]) } }
         for match in matches.reversed() {
-            if let range = Range(match.range, in: text) { text.removeSubrange(range) }
+            guard let range = Range(match.range, in: text) else { continue }
+            var start = range.lowerBound
+            while start > text.startIndex, case let before = text.index(before: start), text[before] == " " || text[before] == "\t" {
+                start = before
+            }
+            text.removeSubrange(start..<range.upperBound)
         }
 
         let elements = waypoints.filter(export.includes).map { waypoint -> String in
