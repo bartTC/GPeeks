@@ -11,7 +11,6 @@ Konkrete offene Punkte am jetzigen Stand: bekannte Schwächen und Entscheidungen
 - [ ] Zeitschätzung: Der Hilfetext im Fahr-Panel (`RidePanel.swift`) sagt noch, der Untergrund werde nicht berücksichtigt; seit den Faktoren je Untergrund stimmt das nicht mehr.
 - [ ] Untergrund: Zuordnung über den nächsten, gleich laufenden Weg innerhalb von 30 m; an Kreuzungen und bei Radweg neben Straße kann sie danebenliegen. Wege ohne `surface`-Angabe werden nach Straßentyp geschätzt (Straße = Asphalt, `track` = Schotter, `path` = Naturweg).
 - [ ] Höhenprofil: Die Symbole der Wegpunkte weichen den Nummern der Anstiege nicht aus und können sie überdecken.
-- [ ] Höhenprofil: Muss ein Cut-off oder eine Pause einem Wegpunkt-Symbol nach oben ausweichen, kommt eine zweite Zeile dazu und das Profil wird 22 Punkte niedriger; beim Zoomen kann es dadurch springen.
 
 - [ ] Ausblenden: Der Wegpunkt wird beim Sichern aus seinem `<wpt>` in ein eigenes Element umgeschrieben. Was andere Programme an ihm ergänzt hatten (Links, Zeitstempel, fremde Extensions), geht dabei verloren, auch wenn er später wieder eingeblendet wird. Andere Programme sehen ausgeblendete Wegpunkte nicht; sichern sie die Datei neu, können sie fehlen.
 - [ ] „Strecke ersetzen": Die übernommenen Wegpunkte werden in der neuen Datei neu geschrieben. Was andere Programme in der alten Datei an ihnen ergänzt hatten (Links, Zeitstempel, fremde Extensions), geht dabei verloren.
