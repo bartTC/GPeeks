@@ -446,12 +446,12 @@ private struct WaypointEditor: View {
                         Label(kind.title, systemImage: kind.systemImage).tag(kind)
                     }
                 }
-                Picker("Stop", selection: Binding(
-                    get: { waypoint.stop ?? 0 },
-                    set: { model.binding(id, \.stop, default: nil).wrappedValue = $0 > 0 ? $0 : nil })) {
-                    ForEach(Self.stopChoices, id: \.self) { seconds in
-                        Text(seconds > 0 ? Format.stop(seconds) : L("none")).tag(seconds)
-                    }
+                LabeledContent("Stop") {
+                    StopField(value: Binding(
+                        get: { waypoint.stop ?? 0 },
+                        set: { model.binding(id, \.stop, default: nil).wrappedValue = $0 > 0 ? $0 : nil }),
+                        choices: Self.stopChoices)
+                        .frame(width: 110)
                 }
                 .help("Time planned here, for a meal or a sleep. It is added to all later times of day.")
                 // What the kind says, until it is set here; set back to that, it follows the kind again.
