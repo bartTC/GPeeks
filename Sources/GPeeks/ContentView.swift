@@ -235,6 +235,9 @@ struct ContentView: View {
         let moveWaypoint: (Int, CLLocationCoordinate2D) -> Void = { id, place in
             model.moveWaypoint(id, to: place)
         }
+        // Read here, so that the map is made again the moment the supply's panel changes one:
+        // the model reads the same values from the defaults.
+        _ = (supplyKinds, supplyReach, supplyOpenOnly)
         return TrackMapView(track: track, loadCount: model.loadCount, fitCount: model.fitCount, kind: mapKind, units: model.units, timeZone: model.timeZone,
                             colorByGrade: colorMode(track) == 1,
                             gradeSpans: colorMode(track) == 1 && (colorClimbs || colorDescents) ? model.gradeSpans(detail: !climbAverage, descentDetail: !descentAverage, climbs: colorClimbs, descents: colorDescents) : [],
