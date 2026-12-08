@@ -545,10 +545,12 @@ private struct WaypointEditor: View {
                     Button("Done") { model.editingWaypoint = nil }
                         .keyboardShortcut(.defaultAction)
                 }
+                // Set apart from the fields above.
+                .padding(.top, 8)
             }
             .controlSize(.small)
             .padding(12)
-            .frame(width: 290)
+            .frame(width: 340)
         }
     }
 }
