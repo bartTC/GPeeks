@@ -1,6 +1,6 @@
 ---
 name: gpeeks-waypoints
-description: Add or edit waypoints in a GPX file so that GPeeks (Martin's macOS GPX viewer for ultracycling) and a Hammerhead Karoo read them - food, water, lodging, checkpoints, with cut-off times and planned stops. Use when asked to put waypoints, checkpoints, cut-offs, sleep or meal stops from a road book, event manual, list or table into a GPX route, or to explain or check the GPeeks waypoint format.
+description: Add or edit waypoints in a GPX file so that GPeeks (Martin's macOS GPX viewer for ultracycling) and a Hammerhead Karoo read them - food, water, lodging, checkpoints, with cut-off times, planned stops and a lock against moving them. Also covers the settings GPeeks keeps in the file itself (start time, day and night, rider and bike for the time estimate). Use when asked to put waypoints, checkpoints, cut-offs, sleep or meal stops from a road book, event manual, list or table into a GPX route, to set the start time of an event in a GPX file, or to explain or check the GPeeks file format.
 ---
 
 # GPeeks waypoints in a GPX file
@@ -47,8 +47,9 @@ the XML by hand.
    ```
 
 3. Read its output: each waypoint with the kilometre it landed on. A waypoint more than
-   100 m off the track is flagged; more than 1 km off (GPeeks' default; the user can lower the limit in its settings), GPeeks lists it as "off the track"
-   ("abseits der Strecke") without distance or times. Fix the coordinates rather than leaving those.
+   100 m off the track is flagged; more than 1 km off, GPeeks lists it as "off the track"
+   ("abseits der Strecke") without distance or times. (1 km is GPeeks' default; the user
+   can lower the limit in its settings.) Fix the coordinates rather than leaving those.
 
 4. Check the result with `xmllint --noout`, and tell the user which file to open.
 
