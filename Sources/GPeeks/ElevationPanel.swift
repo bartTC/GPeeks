@@ -216,7 +216,7 @@ struct ElevationPanel: View {
             .clipped()
     }
 
-    /// detail 2: everything; 1: without elevation range, pauses and night time; 0: also
+    /// detail 2: everything; 1: without elevation range and pauses; 0: also
     /// without descent and time of day.
     private func statsRow(detail: Int) -> some View {
         HStack(spacing: detail == 0 ? 14 : 18) {
@@ -269,11 +269,6 @@ struct ElevationPanel: View {
                     stat("Arrival", Format.clock(to))
                 } else {
                     stat("Time", Format.clock(from) + "–" + Format.time(to))
-                }
-                let night = model.nightRidingTime(in: range)
-                if detail == 2, night >= 60 {
-                    stat("at night", Format.duration(night))
-                        .help("Riding time at night (sun more than 6° below the horizon)")
                 }
             }
         }

@@ -61,12 +61,10 @@
 "Riding time" = "Fahrzeit";
 "Arrival" = "Ankunft";
 "Time" = "Uhrzeit";
-"at night" = "nachts";
 "Base" = "Basis";
 "Section" = "Abschnitt";
 "From" = "Von";
 "To" = "Bis";
-"Riding time at night (sun more than 6° below the horizon)" = "Fahrzeit bei Nacht (Sonne mehr als 6° unter dem Horizont)";
 "Drag: zoom into a section · Double-click: whole track" = "Ziehen: Ausschnitt vergrößern · Doppelklick: ganze Strecke";
 "km" = "km";
 "m" = "m";
@@ -267,3 +265,4 @@
 "The table of stages below the map has a row that ends here. On by itself for checkpoints, food and lodging." = "Die Etappentabelle unter der Karte hat eine Zeile, die hier endet. Von selbst an bei Checkpoints, Verpflegung und Unterkunft.";
 "Bottom panel" = "Unteres Panel";
 "Show or hide the panel below the map, with the elevation profile and the stages" = "Das Panel unter der Karte mit Höhenprofil und Etappen ein- oder ausblenden";
+"At night" = "Nachts";
