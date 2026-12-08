@@ -9,7 +9,7 @@ struct SidePanel: View {
         var id: String { rawValue }
         var title: String {
             switch self {
-            case .climbs: return L("Climbs & Descents")
+            case .climbs: return L("Grades")
             case .waypoints: return L("Waypoints")
             }
         }

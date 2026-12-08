@@ -2,7 +2,7 @@
 "gain.unit" = "Hm";
 "Climbs" = "Anstiege";
 "Descents" = "Abfahrten";
-"Climbs & Descents" = "Anstiege & Abfahrten";
+"Grades" = "Steigungen";
 "Show" = "Anzeigen";
 "Flags" = "Fähnchen";
 "Color climbs" = "Anstiege einfärben";
