@@ -26,14 +26,13 @@ Konkrete offene Punkte am jetzigen Stand: Prüfungen, bekannte Schwächen und En
 
 ### Bekannte Schwächen
 
+- [ ] Zeitschätzung: Der Hilfetext im Fahr-Panel (`RidePanel.swift`) sagt noch, der Untergrund werde nicht berücksichtigt; seit den Faktoren je Untergrund stimmt das nicht mehr.
 - [ ] Untergrund: Zuordnung über den nächsten, gleich laufenden Weg innerhalb von 30 m; an Kreuzungen und bei Radweg neben Straße kann sie danebenliegen. Wege ohne `surface`-Angabe werden nach Straßentyp geschätzt (Straße = Asphalt, `track` = Schotter, `path` = Naturweg).
-- [ ] Untergrund: fließt nicht in die Zeitschätzung ein.
 - [ ] Höhenprofil: Die Symbole der Wegpunkte weichen den Nummern der Anstiege nicht aus und können sie überdecken.
 - [ ] Höhenprofil: Muss ein Cut-off oder eine Pause einem Wegpunkt-Symbol nach oben ausweichen, kommt eine zweite Zeile dazu und das Profil wird 22 Punkte niedriger; beim Zoomen kann es dadurch springen.
 
 - [ ] Ausblenden: Der Wegpunkt wird beim Sichern aus seinem `<wpt>` in ein eigenes Element umgeschrieben. Was andere Programme an ihm ergänzt hatten (Links, Zeitstempel, fremde Extensions), geht dabei verloren, auch wenn er später wieder eingeblendet wird. Andere Programme sehen ausgeblendete Wegpunkte nicht; sichern sie die Datei neu, können sie fehlen.
 - [ ] „Strecke ersetzen": Die übernommenen Wegpunkte werden in der neuen Datei neu geschrieben. Was andere Programme in der alten Datei an ihnen ergänzt hatten (Links, Zeitstempel, fremde Extensions), geht dabei verloren.
-- [ ] Uhrzeiten gelten in der Zeitzone des Macs, nicht in der des Streckenpunkts.
 - [ ] Ist das Fenster vollständig verdeckt oder der Bildschirm gesperrt, zeichnet MapKit weder Karte noch Track (nur die Marken erscheinen). Zweimal beobachtet; ob sich das Fenster von selbst erholt, sobald es sichtbar wird, ist nicht geprüft.
 - [ ] Anstiegs-Etiketten weichen nur einander aus und können Ortsnamen, Kilometermarken und den Track verdecken.
 - [ ] Kacheln von OpenStreetMap und CyclOSM werden auf Retina-Displays in einfacher Auflösung gezeichnet.
@@ -53,21 +52,17 @@ Mögliche Funktionen, noch nicht begonnen.
 
 ### Planung über mehrere Tage
 
-- **Etappenteiler:** Tour nach Fahrzeit, Kilometern oder Höhenmetern in Tage teilen. Eigene Kennzahlen je Etappe, Trennmarken auf Karte und Profil.
-- **Schlafpausen:** Längere Stopps an frei wählbaren Punkten einplanen, damit Uhrzeiten und Tag/Nacht bei Mehrtagestouren stimmen. Bisher gibt es nur gleichmäßig verteilte Pausen je Stunde Fahrzeit.
+- **Etappenteiler:** Tour von selbst nach Fahrzeit, Kilometern oder Höhenmetern in Tage teilen. Bisher endet eine Etappe nur an einem Wegpunkt (Tabelle „Stages").
 
 ### Strecke und Versorgung
 
-- **Versorgungspunkte aus OpenStreetMap:** Wasser, Supermärkte, Tankstellen, Radläden, Unterkünfte im Korridor um die Route (Overpass-API). Längste Strecke ohne Versorgung ausweisen.
-- **Öffnungszeiten:** Bei Versorgungspunkten prüfen, ob sie zur geschätzten Ankunft offen haben.
-- **Untergrund in der Zeitschätzung:** Schotter und Naturweg langsamer rechnen als Asphalt.
+- **Radläden als Versorgungspunkte:** Die Vorschläge aus OpenStreetMap kennen Wasser, Läden, Essen, Tankstellen, Toiletten und Unterkünfte, aber keine Radläden.
 - **Tag/Nacht auf der Karte:** Nachtabschnitte bisher nur im Profil.
 
 ### Bedienung
 
 - **Feste Markierungen:** Klick im Profil oder auf dem Track setzt einen Punkt. Zwischen zwei Punkten Distanz, Höhenmeter und Zeit anzeigen.
-- **Mehrere Dateien:** Varianten oder Etappen gleichzeitig laden und vergleichen.
-- **Wegpunkt per Kilometer setzen:** Feld im Editor, das die Position entlang des Tracks als Kilometer zeigt und ändern lässt.
+- **Dateien vergleichen:** Varianten oder Etappen auf einer Karte und in einem Profil nebeneinander. Bisher hat jede Datei ihr eigenes Fenster.
 - **„Wegpunkt hierher":** Rechtsklick auf die Karte versetzt den aktiven Wegpunkt an diese Stelle.
 - **Sortierung der Anstiegs-Etiketten** wahlweise rein nach Höhenmetern (bisher Höhenmeter × Durchschnittssteigung).
 
@@ -82,7 +77,7 @@ Mögliche Funktionen, noch nicht begonnen.
 
 ### Weitergabe
 
-- **App-Icon, Signierung, Notarisierung:** braucht volles Xcode; bisher wird nur mit den Command Line Tools gebaut.
+- **Signierung, Notarisierung:** Die App wird nur ad hoc signiert (`build.sh`); für die Weitergabe braucht es eine Developer ID und die Notarisierung.
 
 ## Verworfen
 
