@@ -196,8 +196,9 @@
 "Ferry" = "Fähre";
 "Departure" = "Abfahrt";
 "Supply" = "Versorgung";
-"Suggest water, shops and other places for supply along the track, from OpenStreetMap" = "Wasser, Läden und andere Versorgungspunkte entlang der Strecke vorschlagen, aus OpenStreetMap";
+"Suggest water, shops and other places for supply along the track, from OpenStreetMap (⌥⌘V)" = "Wasser, Läden und andere Versorgungspunkte entlang der Strecke vorschlagen, aus OpenStreetMap (⌥⌘V)";
 "Suggest supply points" = "Versorgungspunkte vorschlagen";
+"Suggest Supply Points" = "Versorgungspunkte vorschlagen";
 "Distance from the track" = "Abstand zur Strecke";
 "%d suggestions" = "%d Vorschläge";
 "Longest gap %@" = "Längste Lücke %@";

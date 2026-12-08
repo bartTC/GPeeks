@@ -188,7 +188,7 @@ struct ContentView: View {
                 Toggle(isOn: Binding(get: { showSupply }, set: { _ in model.showSupplyPanel.toggle() })) {
                     Label("Supply", systemImage: "cart.badge.plus")
                 }
-                .help("Suggest water, shops and other places for supply along the track, from OpenStreetMap")
+                .help("Suggest water, shops and other places for supply along the track, from OpenStreetMap (⌥⌘V)")
                 .disabled(model.track == nil)
                 .popover(isPresented: $model.showSupplyPanel, arrowEdge: .bottom) {
                     SupplyPanel().environmentObject(model)

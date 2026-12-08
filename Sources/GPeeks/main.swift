@@ -78,6 +78,7 @@ struct FileCommands: Commands {
     @AppStorage("showProfilePanel") private var showProfilePanel = true
     @AppStorage("showClimbList") private var showSidePanel = true
     @AppStorage("mapKind") private var mapKind: MapKind = .standard
+    @AppStorage(SupplySettings.showKey) private var showSupply = false
 
     private var recentFiles: [URL] { (focused ?? ViewerModel.all.first)?.recentFiles ?? [] }
 
@@ -117,6 +118,11 @@ struct FileCommands: Commands {
                 Toggle(kind.title, isOn: Binding(get: { mapKind == kind }, set: { _ in mapKind = kind }))
                     .keyboardShortcut(KeyEquivalent(Character(String(index + 1))))
             }
+            Divider()
+            // With the tick while they are on; kinds and distance are chosen in the toolbar's panel.
+            Toggle("Suggest Supply Points", isOn: $showSupply)
+                .keyboardShortcut("v", modifiers: [.command, .option])
+                .disabled(focused?.track == nil)
             Divider()
             // The parts of the window, where the Mac has them: in the View menu, beside the
             // toolbar's own entry, each named for what choosing it does.
