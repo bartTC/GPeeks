@@ -1,0 +1,40 @@
+# Run once after cloning:  pre-commit install
+# The Swift hooks use the toolchain's own formatter (swift format) with the rules in .swift-format.
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+        # Icon Composer writes icon.json without a newline at its end.
+        exclude: ^AppIcon\.icon/
+      - id: mixed-line-ending
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: check-json
+      - id: check-yaml
+      - id: check-executables-have-shebangs
+      - id: check-added-large-files
+
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.11.0.1-1
+    hooks:
+      - id: shellcheck
+
+  - repo: local
+    hooks:
+      - id: swift-format
+        name: swift format
+        entry: swift format format --in-place
+        language: system
+        types: [swift]
+      - id: swift-format-lint
+        name: swift format lint
+        entry: swift format lint --strict
+        language: system
+        types: [swift]
+      - id: plutil
+        name: plutil (Info.plist, .strings)
+        entry: plutil -lint
+        language: system
+        files: '(\.plist|\.strings)$'
