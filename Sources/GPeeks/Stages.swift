@@ -36,7 +36,7 @@ struct StageTable: View {
     @EnvironmentObject private var model: ViewerModel
 
     private static let columns: [(title: LocalizedStringKey, width: CGFloat)] = [
-        ("Length", 84), ("Ascent", 76), ("Riding time", 84), ("Riding time at night", 130), ("Arrival", 96), ("Buffer", 84),
+        ("Length", 84), ("Ascent", 76), ("Riding time", 84), ("Riding time at night", 130), ("Arrival", 96), ("Departure", 96), ("Buffer", 84),
     ]
 
     var body: some View {
@@ -66,7 +66,7 @@ struct StageTable: View {
                         ForEach(lines(stages)) { line in
                             switch line.content {
                             case .stage(let stage): row(stage)
-                            case .stop(let waypoint): row(stop: waypoint)
+                            case .stop(let waypoint): row(stop: waypoint, alone: !stages.contains { $0.waypoint?.id == waypoint.id })
                             case .sun(let event): row(event)
                             }
                             Divider()
@@ -109,15 +109,25 @@ struct StageTable: View {
         return rows.enumerated().sorted { ($0.element.time, $0.offset) < ($1.element.time, $1.offset) }.map(\.element)
     }
 
-    /// A planned stop: a row like those of the sun, with how long it is and where.
-    private func row(stop waypoint: Waypoint) -> some View {
-        HStack(spacing: 7) {
-            Image(systemName: "pause.fill")
-                .foregroundStyle(Color.blue)
-                .frame(width: 20)
-            Text(String(format: L("Stop %@"), Format.stop(waypoint.stop ?? 0)) + " · " + waypoint.name)
+    /// A planned stop: a row like those of the sun, with how long it is and where, and when
+    /// the ride goes on. alone: the waypoint ends no stage, so no row above says when the
+    /// rider gets there, and this one does.
+    private func row(stop waypoint: Waypoint, alone: Bool) -> some View {
+        let distance = waypoint.distance ?? 0
+        return HStack(spacing: 0) {
+            HStack(spacing: 7) {
+                Image(systemName: "pause.fill")
+                    .foregroundStyle(Color.blue)
+                    .frame(width: 20)
+                Text(String(format: L("Stop %@"), Format.stop(waypoint.stop ?? 0)) + " · " + waypoint.name)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            ForEach(Self.columns.indices, id: \.self) { index in
+                Text(index == Self.departureColumn ? arrival(at: distance, after: waypoint.stop ?? 0)
+                     : index == Self.arrivalColumn && alone ? arrival(at: distance) : "")
+                    .frame(width: Self.columns[index].width, alignment: .trailing)
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .font(.callout)
         .monospacedDigit()
         .lineLimit(1)
@@ -154,6 +164,7 @@ struct StageTable: View {
     }
 
     private static let arrivalColumn = 4
+    private static let departureColumn = 5
 
     private func row(_ stage: Stage) -> some View {
         let end = stage.range.upperBound
@@ -163,6 +174,7 @@ struct StageTable: View {
             (model.estimate.map { Format.duration($0.ridingTime(in: stage.range)) } ?? "", .primary),
             (night(in: stage.range), .primary),
             (arrival(at: end), .primary),
+            ("", .primary),
             buffer(stage.waypoint),
         ]
         return HStack(spacing: 0) {
@@ -224,9 +236,10 @@ struct StageTable: View {
     }
 
     /// The time of day at the end of a stage, or without a start time the time since the start.
-    private func arrival(at distance: Double) -> String {
-        if let time = model.clockTime(at: distance) { return model.clock(time) }
-        if let elapsed = model.elapsed(at: distance) { return String(format: L("after %@"), Format.duration(elapsed)) }
+    /// after: seconds stayed there, for the time the ride goes on.
+    private func arrival(at distance: Double, after stop: Double = 0) -> String {
+        if let time = model.clockTime(at: distance) { return model.clock(time.addingTimeInterval(stop)) }
+        if let elapsed = model.elapsed(at: distance) { return String(format: L("after %@"), Format.duration(elapsed + stop)) }
         return ""
     }
 
