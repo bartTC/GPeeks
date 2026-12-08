@@ -3,27 +3,23 @@ import SwiftUI
 /// What the time estimate is calculated from: rider, bike, breaks and fatigue. Shown in the
 /// panel on the map.
 struct RidePanel: View {
-    @AppStorage(RideSettings.powerKey) private var power = RideSettings.defaultPower
-    @AppStorage(RideSettings.massKey) private var mass = RideSettings.defaultMass
-    @AppStorage(RideSettings.bikeKey) private var bike = RideSettings.defaultBike
-    @AppStorage(RideSettings.maxSpeedKey) private var maxSpeed = RideSettings.defaultMaxSpeed
-    @AppStorage(RideSettings.pauseKey) private var pauseMinutes = RideSettings.defaultPause
-    @AppStorage(RideSettings.fatigueKey) private var fatigue = RideSettings.defaultFatigue
+    /// The settings are those of the open file, not of the app.
+    @EnvironmentObject private var model: ViewerModel
     /// Read so that the panel is drawn anew when the units change.
     @AppStorage(Units.key) private var unitsName = ""
 
     /// The limit downhill is kept in km/h and shown in the units chosen.
     private var shownMaxSpeed: Binding<Double> {
         let perUnit = Units.current.distance / 1000
-        return Binding(get: { (maxSpeed / perUnit * 10).rounded() / 10 }, set: { maxSpeed = $0 * perUnit })
+        return Binding(get: { (model.fileSettings.ride.maxSpeed / perUnit * 10).rounded() / 10 }, set: { model.fileSettings.ride.maxSpeed = $0 * perUnit })
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            number("Average power", value: $power, unit: "W")
-            number("System weight", value: $mass, unit: "kg")
+            number("Average power", value: $model.fileSettings.ride.power, unit: "W")
+            number("System weight", value: $model.fileSettings.ride.mass, unit: "kg")
             row("Bike") {
-                Picker("Bike", selection: $bike) {
+                Picker("Bike", selection: $model.fileSettings.ride.bike) {
                     ForEach(BikeKind.allCases) { Text($0.title).tag($0) }
                 }
                 .labelsHidden()
@@ -32,8 +28,8 @@ struct RidePanel: View {
                 Color.clear.frame(width: 32, height: 1)
             }
             number("Max speed downhill", value: shownMaxSpeed, unit: Units.current.speedName)
-            number("Stopped time per hour", value: $pauseMinutes, unit: "min")
-            number("Power loss per hour", value: $fatigue, unit: "%")
+            number("Stopped time per hour", value: $model.fileSettings.ride.pauseMinutes, unit: "min")
+            number("Power loss per hour", value: $model.fileSettings.ride.fatigue, unit: "%")
             Divider()
             row("Speed on the flat") {
                 Text(flatSpeed).fontWeight(.medium).monospacedDigit()
@@ -67,8 +63,8 @@ struct RidePanel: View {
     }
 
     private var flatSpeed: String {
-        // Reading the stored values makes the view update when one of them changes.
-        _ = (power, mass, bike, maxSpeed, unitsName)
-        return Format.speed(TimeEstimate.speed(grade: 0, settings: RideSettings.current))
+        // Reading the units makes the view update when they change.
+        _ = unitsName
+        return Format.speed(TimeEstimate.speed(grade: 0, settings: model.fileSettings.ride.checked))
     }
 }

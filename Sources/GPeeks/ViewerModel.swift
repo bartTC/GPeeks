@@ -30,9 +30,6 @@ enum CutoffState {
 final class ViewerModel: ObservableObject {
     static let shared = ViewerModel()
 
-    /// UserDefaults keys of the planned start: whether one is set, and when (seconds since 1970).
-    static let useStartKey = FileSettings.useStartKey
-    static let startKey = FileSettings.startKey
     private static let recentKey = "recentFiles"
 
     @Published var track: GPXTrack?
@@ -234,10 +231,26 @@ final class ViewerModel: ObservableObject {
     /// one more look, so that a program still writing is not caught half way.
     private var pendingStamp: Date?
 
-    private var settings = RideSettings.current
+    /// What belongs to the route and is kept in its file: the planned start, and what the time
+    /// estimate assumes about rider and bike. Each open file has its own.
+    @Published var fileSettings = FileSettings.defaults {
+        didSet { if fileSettings != oldValue { fileSettingsChanged(from: oldValue) } }
+    }
+    private var settings: RideSettings { fileSettings.ride.checked }
     /// The settings as the open file has them, or as they were when a file without any was
     /// opened: what differs from them is a change to save.
-    private var savedSettings = FileSettings.current
+    private var savedSettings = FileSettings.defaults
+
+    private func fileSettingsChanged(from old: FileSettings) {
+        if fileSettings.ride != old.ride {
+            estimate = track.flatMap { TimeEstimate(track: $0, settings: settings) }
+            // A file without settings of its own starts from what was used last.
+            fileSettings.ride.checked.store()
+        }
+        startDate = fileSettings.shownStart
+        updateDaylight()
+        if track != nil, !hasUnsavedChanges || autosaveOn, fileSettings != savedSettings { fileChanged() }
+    }
     private var climbSettings = ClimbSettings.current
     private var settingsObserver: NSObjectProtocol?
 
@@ -251,7 +264,6 @@ final class ViewerModel: ObservableObject {
             if let self, self.hoveredWaypoint != nil { self.hoveredWaypoint = nil }
             return event
         }
-        startDate = Self.storedStartDate
         recentFiles = (UserDefaults.standard.stringArray(forKey: Self.recentKey) ?? [])
             .map { URL(fileURLWithPath: $0) }
             .filter { FileManager.default.fileExists(atPath: $0.path) }
@@ -338,12 +350,6 @@ final class ViewerModel: ObservableObject {
         waypointVersion += 1
     }
 
-    private static var storedStartDate: Date? {
-        let d = UserDefaults.standard
-        let seconds = d.double(forKey: startKey)
-        return d.bool(forKey: useStartKey) && seconds > 0 ? Date(timeIntervalSince1970: seconds) : nil
-    }
-
     func open(url: URL) {
         guard confirmDiscard() else { return }
         autosaveFailed = false
@@ -383,19 +389,20 @@ final class ViewerModel: ObservableObject {
         }
     }
 
-    /// Takes over the settings a file carries: they become those of the app.
-    private func adopt(_ fileSettings: FileSettings?) {
-        fileSettings?.apply()
-        savedSettings = FileSettings.current
-        settings = RideSettings.current
-        startDate = Self.storedStartDate
+    /// Takes over the settings a file carries; one without any starts from FileSettings.defaults.
+    private func adopt(_ loaded: FileSettings?) {
+        let adopted = loaded ?? .defaults
+        // First, so that taking them over is not taken for a change to save.
+        savedSettings = adopted
+        fileSettings = adopted
+        startDate = adopted.shownStart
     }
 
     /// keepSettings: the file brings a new route only; the settings stay as they are.
     private func show(_ loaded: GPXTrack, waypoints list: [Waypoint], from url: URL, keepSettings: Bool = false) {
         findTimeZone(for: loaded)
         if keepSettings {
-            savedSettings = loaded.settings ?? .current
+            savedSettings = loaded.settings ?? .defaults
         } else {
             adopt(loaded.settings)
         }
@@ -472,7 +479,7 @@ final class ViewerModel: ObservableObject {
             // Only the route is taken from the other file: start time and ride settings stay ours.
             show(loaded, waypoints: kept, from: url, keepSettings: true)
             if carried > 0 { waypointsChanged() }      // they are not in the new file yet
-            if FileSettings.current != savedSettings { fileChanged() }      // nor are our settings
+            if fileSettings != savedSettings { fileChanged() }      // nor are our settings
 
             if astray > 0 {
                 let alert = NSAlert()
@@ -738,8 +745,8 @@ final class ViewerModel: ObservableObject {
         guard hasUnsavedChanges, track != nil, let source = fileURL else { return }
         let target = saveURL ?? source
         do {
-            try GPXWriter.write(waypoints, settings: .current, source: source, to: target)
-            savedSettings = .current
+            try GPXWriter.write(waypoints, settings: fileSettings, source: source, to: target)
+            savedSettings = fileSettings
             for (index, source) in GPXWriter.sources(of: waypoints).enumerated() { waypoints[index].source = source }
             fileURL = target
             saveURL = target
@@ -779,8 +786,8 @@ final class ViewerModel: ObservableObject {
         }
         guard let target else { return }
         do {
-            try GPXWriter.write(waypoints, settings: .current, source: source, to: target)
-            savedSettings = .current
+            try GPXWriter.write(waypoints, settings: fileSettings, source: source, to: target)
+            savedSettings = fileSettings
             // The file now holds the shown waypoints in this order.
             for (index, source) in GPXWriter.sources(of: waypoints).enumerated() { waypoints[index].source = source }
             fileURL = target
@@ -1079,21 +1086,6 @@ final class ViewerModel: ObservableObject {
             autosaveOn = auto
             if auto { saveNow() }
         }
-        var timesChanged = false
-        let current = RideSettings.current
-        if current != settings {
-            settings = current
-            estimate = track.flatMap { TimeEstimate(track: $0, settings: current) }
-            timesChanged = true
-        }
-        let start = Self.storedStartDate
-        if start != startDate {
-            startDate = start
-            timesChanged = true
-        }
-        if timesChanged { updateDaylight() }
-        // The start and the assumptions of the estimate are kept in the file.
-        if track != nil, !hasUnsavedChanges || autosaveOn, FileSettings.current != savedSettings { fileChanged() }
         updateSurface()
 
         // What counts as off the track has changed: every waypoint finds its place anew. Nothing

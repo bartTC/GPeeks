@@ -185,7 +185,8 @@ element in the `<extensions>` of `<metadata>`, in the same namespace.
 - What the time estimate assumes: `power` (W), `mass` (kg, rider with bike and luggage),
   `bike` (`road`, `gravel`, `loaded`, `mountain`), `maxspeed` (km/h downhill), `pause`
   (minutes stopped per hour of riding), `fatigue` (per cent of power lost per hour).
-- An attribute that is missing leaves that setting as the app has it.
+- Each file has its own; nothing of this is shared between files. A missing attribute of the
+  estimate is filled with what was last used in the app; without `start` the file has no start.
 - `add_waypoints.py` leaves this element alone. Keep it, and the `gpeeks:hidden` elements
   next to it, when editing a file by hand.
 

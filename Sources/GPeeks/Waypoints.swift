@@ -155,17 +155,12 @@ struct FileSettings: Equatable {
     var dayNight: Bool
     var ride: RideSettings
 
-    /// UserDefaults keys of the planned start: whether one is set, and when (seconds since 1970).
-    static let useStartKey = "useStartTime"
-    static let startKey = "startTime"
+    /// What a file without settings of its own starts from: no start, and rider and bike as
+    /// they were last set in any file.
+    static var defaults: FileSettings { FileSettings(start: nil, dayNight: false, ride: .lastUsed) }
 
-    /// The settings of the app as they are now.
-    static var current: FileSettings {
-        let d = UserDefaults.standard
-        let seconds = d.double(forKey: startKey)
-        return FileSettings(start: seconds > 0 ? Date(timeIntervalSince1970: seconds.rounded()) : nil,
-                            dayNight: d.bool(forKey: useStartKey), ride: .current)
-    }
+    /// The start that times of day are worked out from: none while day and night are off.
+    var shownStart: Date? { dayNight ? start : nil }
 
     init(start: Date?, dayNight: Bool, ride: RideSettings) {
         self.start = start
@@ -173,9 +168,9 @@ struct FileSettings: Equatable {
         self.ride = ride
     }
 
-    /// From the element's attributes; what it does not say stays as the app has it.
+    /// From the element's attributes; what it does not say is as in defaults.
     init(attributes: [String: String]) {
-        var settings = FileSettings.current
+        var settings = FileSettings.defaults
         func number(_ key: String, atLeast least: Double) -> Double? {
             attributes[key].flatMap(Double.init).flatMap { $0 >= least ? $0 : nil }
         }
@@ -188,14 +183,6 @@ struct FileSettings: Equatable {
         if let pause = number("pause", atLeast: 0) { settings.ride.pauseMinutes = pause }
         if let fatigue = number("fatigue", atLeast: 0) { settings.ride.fatigue = fatigue }
         self = settings
-    }
-
-    /// Makes these the settings of the app.
-    func apply() {
-        let d = UserDefaults.standard
-        if let start { d.set(start.timeIntervalSince1970, forKey: Self.startKey) }
-        d.set(dayNight && start != nil, forKey: Self.useStartKey)
-        ride.store()
     }
 
     var element: String {

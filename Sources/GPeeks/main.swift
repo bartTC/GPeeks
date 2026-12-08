@@ -208,7 +208,7 @@ if let flag = arguments.firstIndex(of: "--poi-test"), arguments.count > flag + 2
               "ele=\(t.minElevation.map { String(Int($0)) } ?? "-")..\(t.maxElevation.map { String(Int($0)) } ?? "-")")
         let limits = ClimbSettings.current
         let climbs = GPXLoader.detectClimbs(t.stretches, minGain: limits.minGain, minGrade: limits.minGrade)
-        let estimate = TimeEstimate(track: t, settings: .current)
+        let estimate = TimeEstimate(track: t, settings: (t.settings ?? .defaults).ride.checked)
         let descents = GPXLoader.detectClimbs(t.stretches, minGain: limits.minGain, minGrade: limits.minGrade, descents: true)
         print("climbs=\(climbs.count) descents=\(descents.count) waypoints=\(t.waypoints.count) riding=\(estimate.map { Format.duration($0.ridingTime) } ?? "-")")
         for w in t.waypoints.prefix(8) { print("  wpt \(w.name) km=\(w.distance.map { Format.km($0) } ?? "off") sym=\(w.symbol ?? "-") kind=\(w.kind.rawValue) cutoff=\(w.cutoff.map { Format.clock($0) } ?? "-") source=\(w.source.map(String.init) ?? "-")") }

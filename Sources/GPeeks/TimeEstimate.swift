@@ -84,7 +84,7 @@ struct RideSettings: Equatable {
     /// Per cent of the starting power lost per hour of riding, down to 60 % at most.
     var fatigue: Double
 
-    /// Makes these the settings of the app.
+    /// Remembers these as the ones used last: what a file without settings of its own starts from.
     func store() {
         let d = UserDefaults.standard
         d.set(power, forKey: Self.powerKey)
@@ -95,7 +95,14 @@ struct RideSettings: Equatable {
         d.set(fatigue, forKey: Self.fatigueKey)
     }
 
-    static var current: RideSettings {
+    /// These with the defaults in place of what cannot be: no power, no weight, no speed.
+    var checked: RideSettings {
+        RideSettings(power: power > 0 ? power : Self.defaultPower, mass: mass > 0 ? mass : Self.defaultMass, bike: bike,
+                     maxSpeed: maxSpeed > 0 ? maxSpeed : Self.defaultMaxSpeed, pauseMinutes: max(0, pauseMinutes), fatigue: max(0, fatigue))
+    }
+
+    /// The settings last used in any file.
+    static var lastUsed: RideSettings {
         let d = UserDefaults.standard
         func positive(_ key: String, _ fallback: Double) -> Double {
             let value = d.double(forKey: key)

@@ -24,8 +24,6 @@ struct ContentView: View {
     @AppStorage(ViewerModel.descentAverageKey) private var descentAverage = false
     @AppStorage(ViewerModel.colorDescentsKey) private var colorDescents = false
     @AppStorage(ViewerModel.colorClimbsKey) private var colorClimbs = true
-    @AppStorage(ViewerModel.useStartKey) private var useStartTime = false
-    @AppStorage(ViewerModel.startKey) private var startTime = 0.0
     /// The height of the panel below the map, as dragged at its upper edge.
     @AppStorage("profilePanelHeight") private var profileHeight = ContentView.defaultProfileHeight
     private static let defaultProfileHeight = 262.0
@@ -289,13 +287,15 @@ struct ContentView: View {
                 option("Waypoints", isOn: $showWaypoints)
             }
             if track.hasElevation {                option("Show day/night", isOn: Binding(
-                    get: { useStartTime },
+                    get: { model.fileSettings.dayNight },
                     set: { on in
-                        // The first time, store the proposed start so that it takes effect.
-                        if on, startTime <= 0 { startTime = startDate.wrappedValue.timeIntervalSince1970 }
-                        useStartTime = on
+                        // The first time, take the proposed start so that it takes effect.
+                        var settings = model.fileSettings
+                        if on, settings.start == nil { settings.start = startDate.wrappedValue }
+                        settings.dayNight = on
+                        model.fileSettings = settings
                     }))
-                if useStartTime {
+                if model.fileSettings.dayNight {
                     HStack(spacing: 6) {
                         Text("Start")
                         DatePicker("Start", selection: startDate, displayedComponents: [.date, .hourAndMinute])
@@ -376,12 +376,12 @@ struct ContentView: View {
     private var startDate: Binding<Date> {
         Binding(
             get: {
-                if startTime > 0 { return Date(timeIntervalSince1970: startTime) }
+                if let start = model.fileSettings.start { return start }
                 let calendar = Format.calendar
                 let tomorrow = calendar.date(byAdding: .day, value: 1, to: Date()) ?? Date()
                 return calendar.date(bySettingHour: 6, minute: 0, second: 0, of: tomorrow) ?? tomorrow
             },
-            set: { startTime = $0.timeIntervalSince1970 }
+            set: { model.fileSettings.start = $0 }
         )
     }
 
