@@ -80,11 +80,11 @@ What GPeeks writes into `<sym>` and `<type>` for the Karoo (`WaypointKind.gpxNam
 | Summit | Summit |
 | Danger | Danger |
 | Parking | Parking |
-| Checkpoint | Geocache |
+| Checkpoint | Generic |
 | Toilet | Generic |
 | Other | Generic |
 
-Control would suit a checkpoint better, Restroom a toilet and Convenience Store a shop, but the import drops them. A checkpoint is written as Geocache instead: no rider looks for geocaches, so the type's symbol, a box, is free to set checkpoints apart from the dots of Generic.
+Control would suit a checkpoint better, Restroom a toilet and Convenience Store a shop, but the import drops them.
 
 ## What the Karoo exports
 

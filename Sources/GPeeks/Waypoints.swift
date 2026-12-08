@@ -122,10 +122,7 @@ enum WaypointKind: String, CaseIterable, Identifiable {
             case .summit: return "Summit"
             case .danger: return "Danger"
             case .parking: return "Parking"
-            // No rider looks for geocaches: the type's symbol, a box, is free to stand for
-            // checkpoints, which so are told from the dots of everything else.
-            case .checkpoint: return "Geocache"
-            case .toilet, .other: return "Generic"
+            case .toilet, .checkpoint, .other: return "Generic"
             }
         case .plain:
             switch self {
