@@ -560,7 +560,7 @@ private final class SupplyAnnotation: MKPointAnnotation {
 
     /// What the callout shows below the name, a line each: where the place is, its opening
     /// hours rule by rule, whether it is open on arrival, and the two buttons.
-    func details(adopt: NSButton, maps: NSButton) -> NSView {
+    func details(adopt: NSButton, maps: NSButton) -> NSStackView {
         func label(_ text: String, weight: NSFont.Weight = .regular, color: NSColor = .labelColor) -> NSTextField {
             let field = NSTextField(wrappingLabelWithString: text)
             field.font = .systemFont(ofSize: 12, weight: weight)
@@ -569,7 +569,13 @@ private final class SupplyAnnotation: MKPointAnnotation {
             field.preferredMaxLayoutWidth = 260
             return field
         }
-        var rows: [NSView] = [label(where_)]
+        let symbol = NSImageView(image: NSImage(systemSymbolName: place.kind.systemImage, accessibilityDescription: nil) ?? NSImage())
+        symbol.contentTintColor = place.open == false ? NSColor(white: 0.45, alpha: 1) : place.kind.nsColor
+        symbol.symbolConfiguration = .init(pointSize: 12, weight: .semibold)
+        let header = NSStackView(views: [symbol, label(place.title, weight: .bold)])
+        header.orientation = .horizontal
+        header.spacing = 5
+        var rows: [NSView] = [header, label(where_)]
         if let hours = place.hours {
             let rules = hours.split(separator: ";").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
             rows.append(label(rules.joined(separator: "\n"), weight: .semibold))
@@ -577,7 +583,8 @@ private final class SupplyAnnotation: MKPointAnnotation {
             rows.append(label(L("No opening hours")))
         }
         if let arrivalText {
-            let color: NSColor = place.open == true ? .systemGreen : place.open == false ? .systemRed : .labelColor
+            let color: NSColor = place.open == true ? NSColor(red: 0.05, green: 0.5, blue: 0.15, alpha: 1)
+                : place.open == false ? NSColor(red: 0.7, green: 0.1, blue: 0.1, alpha: 1) : .labelColor
             rows.append(label(arrivalText, weight: .semibold, color: color))
         }
         let buttons = NSStackView(views: [adopt, maps])
@@ -590,7 +597,8 @@ private final class SupplyAnnotation: MKPointAnnotation {
         stack.spacing = 5
         stack.setCustomSpacing(9, after: rows[rows.count - 2])
         stack.translatesAutoresizingMaskIntoConstraints = false
-        stack.widthAnchor.constraint(lessThanOrEqualToConstant: 280).isActive = true
+        // The card is white on every map and in dark mode too.
+        stack.appearance = NSAppearance(named: .aqua)
         return stack
     }
 
@@ -626,7 +634,46 @@ private final class SupplyAnnotation: MKPointAnnotation {
     }
 }
 
-/// A button in a suggestion's callout: to make a waypoint of the place, or to open it in Google Maps.
+/// The flag of a suggestion. Selected, the flag itself grows into a card with all there is
+/// to say about the place and the two buttons; it is a flag again when something else is clicked.
+private final class SupplyFlagView: MKAnnotationView {
+    /// Draws the flag, or with a size the empty card of that size.
+    var draw: ((NSAttributedString, NSAttributedString, NSColor, NSSize?) -> NSImage)?
+    var makeButtons: (() -> (NSButton, NSButton))?
+    private var card: NSView?
+    private static let inset: CGFloat = 9
+
+    override func setSelected(_ selected: Bool, animated: Bool) {
+        super.setSelected(selected, animated: animated)
+        show(expanded: selected)
+    }
+
+    func show(expanded: Bool) {
+        guard let supply = annotation as? SupplyAnnotation, let draw else { return }
+        card?.removeFromSuperview()
+        card = nil
+        let flag = supply.flag
+        if expanded, let (adopt, maps) = makeButtons?() {
+            let stack = supply.details(adopt: adopt, maps: maps)
+            let fitting = stack.fittingSize
+            image = draw(flag.number, flag.text, flag.color,
+                         NSSize(width: fitting.width + 2 * Self.inset, height: fitting.height + 2 * Self.inset))
+            addSubview(stack)
+            // The card is the image's upper left part, above the leader line.
+            NSLayoutConstraint.activate([
+                stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Self.inset),
+                stack.topAnchor.constraint(equalTo: topAnchor, constant: Self.inset),
+            ])
+            card = stack
+        } else {
+            image = draw(flag.number, flag.text, flag.color, nil)
+        }
+        // The corner of the image where the leader line starts sits on the place.
+        if let size = image?.size { centerOffset = CGPoint(x: -(size.width / 2 - 3), y: -(size.height / 2 - 3)) }
+    }
+}
+
+/// A button in a suggestion's card: to make a waypoint of the place, or to open it in Google Maps.
 private final class AdoptButton: NSButton {
     var place: SupplyPlace?
     var url: URL?
@@ -1484,25 +1531,25 @@ struct TrackMapView: NSViewRepresentable {
                 return view
             }
             if let supply = annotation as? SupplyAnnotation {
-                let view = MKAnnotationView(annotation: supply, reuseIdentifier: nil)
-                let flag = supply.flag
-                let image = Self.callout(number: flag.number, text: flag.text, color: flag.color, right: false, up: true, dashed: true)
-                view.image = image
-                // The corner of the image where the leader line starts sits on the place.
-                view.centerOffset = CGPoint(x: -(image.size.width / 2 - 3), y: -(image.size.height / 2 - 3))
+                let view = SupplyFlagView(annotation: supply, reuseIdentifier: nil)
                 // Every one is shown, the bigger places on top, and all of them below the waypoints.
                 view.displayPriority = .required
                 view.zPriority = MKAnnotationViewZPriority(rawValue: Float(supply.place.rank))
-                view.canShowCallout = true
-                let adopt = AdoptButton(title: L("Add as waypoint"), target: self, action: #selector(adoptSupply(_:)))
-                adopt.place = supply.place
-                let maps = AdoptButton(title: "Google Maps", target: self, action: #selector(openSupplyInMaps(_:)))
-                maps.url = supply.mapsURL
-                for button in [adopt, maps] {
-                    button.bezelStyle = .rounded
-                    button.controlSize = .small
+                view.draw = { number, text, color, card in
+                    Self.callout(number: number, text: text, color: color, right: false, up: true, dashed: true, card: card)
                 }
-                view.detailCalloutAccessoryView = supply.details(adopt: adopt, maps: maps)
+                view.makeButtons = { [weak self] in
+                    let adopt = AdoptButton(title: L("Add as waypoint"), target: self, action: #selector(Coordinator.adoptSupply(_:)))
+                    adopt.place = supply.place
+                    let maps = AdoptButton(title: "Google Maps", target: self, action: #selector(Coordinator.openSupplyInMaps(_:)))
+                    maps.url = supply.mapsURL
+                    for button in [adopt, maps] {
+                        button.bezelStyle = .rounded
+                        button.controlSize = .small
+                    }
+                    return (adopt, maps)
+                }
+                view.show(expanded: false)
                 return view
             }
             if let marker = annotation as? KmAnnotation {
@@ -1576,12 +1623,15 @@ struct TrackMapView: NSViewRepresentable {
 
         /// A label on a leader line: a badge on a colour, then a text.
         private static func callout(number: NSAttributedString, text: NSAttributedString, color: NSColor,
-                                    right: Bool, up: Bool, lead: CGFloat = calloutLead, dashed: Bool = false) -> NSImage {
+                                    right: Bool, up: Bool, lead: CGFloat = calloutLead, dashed: Bool = false,
+                                    card: NSSize? = nil) -> NSImage {
             let numberSize = number.size(), textSize = text.size()
             let badgeWidth = max(18, numberSize.width + 8)
-            let size = calloutSize(number: number, text: text, lead: lead)
+            // With a card the box is that big and empty: views are laid over it (SupplyFlagView).
+            let size = card.map { NSSize(width: lead + $0.width + 1, height: lead + $0.height + 1) }
+                ?? calloutSize(number: number, text: text, lead: lead)
             let box = NSRect(x: right ? lead : 0, y: up ? lead : 0,
-                             width: size.width - lead - 1, height: 20)
+                             width: size.width - lead - 1, height: size.height - lead - 1)
 
             return NSImage(size: size, flipped: false) { _ in
                 let anchor = NSPoint(x: right ? 3 : size.width - 3, y: up ? 3 : size.height - 3)
@@ -1602,13 +1652,14 @@ struct TrackMapView: NSViewRepresentable {
                 dot.stroke()
 
                 let frame = NSBezierPath(roundedRect: box.insetBy(dx: 0.5, dy: 0.5), xRadius: 5, yRadius: 5)
-                NSColor(white: 0.98, alpha: 0.96).setFill()
+                NSColor(white: 0.98, alpha: card == nil ? 0.96 : 1).setFill()
                 frame.fill()
                 // A dashed frame for what is only suggested.
                 NSColor.black.withAlphaComponent(dashed ? 0.8 : 0.55).setStroke()
                 frame.lineWidth = 1
                 if dashed { frame.setLineDash([3, 2.5], count: 2, phase: 0) }
                 frame.stroke()
+                if card != nil { return true }
 
                 let badge = NSRect(x: box.minX + 2, y: box.minY + 2, width: badgeWidth - 2, height: box.height - 4)
                 color.setFill()
