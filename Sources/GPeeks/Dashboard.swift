@@ -158,6 +158,7 @@ struct Dashboard: View {
             }
             .padding(24)
         }
+        .background { ContourBackground() }
         .onAppear { store.load(model.recentFiles) }
         .onChange(of: model.recentFiles) { store.load(model.recentFiles) }
     }
@@ -238,5 +239,65 @@ private struct TrackPreview: View {
             area.closeSubpath()
             context.fill(area, with: .color(GradePalette.dashboardProfile))
         }
+    }
+}
+
+/// Contour lines of a made-up landscape, behind the cards. Decoration only.
+private struct ContourBackground: View {
+    /// Height of the landscape at a place in the window, in points.
+    private static func height(_ x: Double, _ y: Double) -> Double {
+        sin(x / 190 + 1.3) * cos(y / 230 - 0.4)
+            + 0.6 * sin((x + y) / 310 + 2.1)
+            + 0.5 * cos((x - 1.7 * y) / 270)
+            + 0.3 * sin(x / 97) * sin(y / 113 + 1)
+    }
+
+    var body: some View {
+        Canvas(rendersAsynchronously: true) { context, size in
+            let cell = 8.0, interval = 0.16
+            let columns = Int(size.width / cell) + 2, rows = Int(size.height / cell) + 2
+            var heights = [Double](repeating: 0, count: columns * rows)
+            for row in 0..<rows {
+                for column in 0..<columns {
+                    heights[row * columns + column] = Self.height(Double(column) * cell, Double(row) * cell)
+                }
+            }
+            var thin = Path(), thick = Path()
+            // Marching squares: where a level crosses the edges of a cell, a short line joins the crossings.
+            for row in 0..<(rows - 1) {
+                for column in 0..<(columns - 1) {
+                    let a = heights[row * columns + column], b = heights[row * columns + column + 1]
+                    let c = heights[(row + 1) * columns + column + 1], e = heights[(row + 1) * columns + column]
+                    let low = min(a, b, c, e), high = max(a, b, c, e)
+                    let first = Int((low / interval).rounded(.up)), last = Int((high / interval).rounded(.down))
+                    guard first <= last else { continue }
+                    let x = Double(column) * cell, y = Double(row) * cell
+                    for step in first...last {
+                        let level = Double(step) * interval
+                        var crossings: [CGPoint] = []
+                        func cross(_ from: Double, _ to: Double, _ p: CGPoint, _ q: CGPoint) {
+                            guard (from < level) != (to < level) else { return }
+                            let t = (level - from) / (to - from)
+                            crossings.append(CGPoint(x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t))
+                        }
+                        cross(a, b, CGPoint(x: x, y: y), CGPoint(x: x + cell, y: y))
+                        cross(b, c, CGPoint(x: x + cell, y: y), CGPoint(x: x + cell, y: y + cell))
+                        cross(e, c, CGPoint(x: x, y: y + cell), CGPoint(x: x + cell, y: y + cell))
+                        cross(a, e, CGPoint(x: x, y: y), CGPoint(x: x, y: y + cell))
+                        guard crossings.count >= 2 else { continue }
+                        if step % 5 == 0 {
+                            thick.move(to: crossings[0]); thick.addLine(to: crossings[1])
+                            if crossings.count == 4 { thick.move(to: crossings[2]); thick.addLine(to: crossings[3]) }
+                        } else {
+                            thin.move(to: crossings[0]); thin.addLine(to: crossings[1])
+                            if crossings.count == 4 { thin.move(to: crossings[2]); thin.addLine(to: crossings[3]) }
+                        }
+                    }
+                }
+            }
+            context.stroke(thin, with: .color(.white.opacity(0.055)), style: StrokeStyle(lineWidth: 1, lineCap: .round))
+            context.stroke(thick, with: .color(.white.opacity(0.11)), style: StrokeStyle(lineWidth: 1.2, lineCap: .round))
+        }
+        .allowsHitTesting(false)
     }
 }
