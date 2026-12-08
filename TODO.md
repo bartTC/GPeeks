@@ -31,6 +31,10 @@ Konkrete offene Punkte am jetzigen Stand: Prüfungen, bekannte Schwächen und En
 - [ ] Anstiegs-Etiketten weichen nur einander aus und können Ortsnamen, Kilometermarken und den Track verdecken.
 - [ ] Kacheln von OpenStreetMap und CyclOSM werden auf Retina-Displays in einfacher Auflösung gezeichnet.
 
+### Aufräumen
+
+- [ ] Helle Farbvarianten entfernen: Die App läuft immer dunkel (`NSApp.appearance` in `main.swift`), die hellen Zweige (Streckenfarben, Karte, Höhenprofil) werden nicht mehr benutzt. Nicht wichtig.
+
 ### Entscheidungen
 
 
