@@ -41,6 +41,8 @@
 "Open GPX File…" = "GPX-Datei öffnen …";
 "Open" = "Öffnen";
 "Open a GPX file" = "GPX-Datei öffnen";
+"All Files" = "Alle Dateien";
+"Close the file and go back to the list of files" = "Datei schließen und zurück zur Liste der Dateien";
 "Map style" = "Kartenstil";
 "Side panel" = "Seitenleiste";
 "Show or hide the side panel" = "Seitenleiste ein- oder ausblenden";

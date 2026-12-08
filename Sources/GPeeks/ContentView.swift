@@ -96,12 +96,23 @@ struct ContentView: View {
         }
         .toolbar(id: "main") {
             ToolbarItem(id: "open", placement: .navigation) {
-                Button {
-                    model.showOpenPanel()
-                } label: {
-                    Label("Open", systemImage: "folder")
+                // With a file open: back to the list of files, which offers to open another.
+                // There, where there is nothing to go back to: the panel for choosing a file.
+                if model.track != nil {
+                    Button {
+                        model.closeFile()
+                    } label: {
+                        Label("All Files", systemImage: "chevron.backward")
+                    }
+                    .help("Close the file and go back to the list of files")
+                } else {
+                    Button {
+                        model.showOpenPanel()
+                    } label: {
+                        Label("Open", systemImage: "folder")
+                    }
+                    .help("Open a GPX file")
                 }
-                .help("Open a GPX file")
             }
             ToolbarItem(id: "map", placement: .primaryAction) {
                 // A menu with the choice as its title: a picker in menu style starts out
