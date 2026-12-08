@@ -50,10 +50,6 @@ Konkrete offene Punkte am jetzigen Stand: Prüfungen, bekannte Schwächen und En
 
 Mögliche Funktionen, noch nicht begonnen.
 
-### Planung über mehrere Tage
-
-- **Etappenteiler:** Tour von selbst nach Fahrzeit, Kilometern oder Höhenmetern in Tage teilen. Bisher endet eine Etappe nur an einem Wegpunkt (Tabelle „Stages").
-
 ### Strecke und Versorgung
 
 - **Radläden als Versorgungspunkte:** Die Vorschläge aus OpenStreetMap kennen Wasser, Läden, Essen, Tankstellen, Toiletten und Unterkünfte, aber keine Radläden.
@@ -81,5 +77,6 @@ Mögliche Funktionen, noch nicht begonnen.
 
 ## Verworfen
 
+- **Etappen von selbst teilen** (nach Fahrzeit, Kilometern oder Höhenmetern): Etappen enden an Wegpunkten, das genügt.
 - **Wind und Wetter entlang der Route:** bewusst gestrichen.
 - **Google Maps:** kein natives macOS-SDK, Key und Rechnungskonto nötig; Apples Satellitenbild deckt den Bedarf.
