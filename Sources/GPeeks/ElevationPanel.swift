@@ -147,58 +147,68 @@ struct ElevationPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            // The tabs of the panel, as the side panel has its own.
+            // The tabs of the panel in the middle, as the side panel has its own; at their right
+            // what the panel shows is chosen. Not in the line of the figures below: that one
+            // is full already, and on a small window the switches covered half of it.
             if track.hasElevation {
-                Picker("View", selection: $panelView) {
-                    Text("Profile").tag("profile")
-                    Text("Stages").tag("stages")
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .fixedSize()
-                .frame(maxWidth: .infinity)
-                .help("The elevation profile, or the stages from checkpoint to checkpoint and to where you sleep")
-            }
-            HStack(spacing: 10) {
-                stats
-                if track.hasElevation, model.estimate != nil {
-                    // Day and night are a matter of this panel: the veil over the profile and
-                    // the lines of sunset and sunrise in the stages. The start time they
-                    // need is in the side panel, with what else the times are worked out from.
-                    Toggle(isOn: Binding(
-                        get: { model.fileSettings.dayNight && model.startDate != nil },
-                        set: { model.fileSettings.dayNight = $0 })) {
-                        Label("Day/Night", systemImage: "moon.fill")
-                    }
-                    .toggleStyle(.button)
-                    .controlSize(.small)
-                    .fixedSize()
-                    .disabled(model.startDate == nil)
-                    .help("Dusk, night and dawn as a veil over the profile, and sunset and sunrise in the stages (needs a start time)")
-                }
-                if track.hasElevation, model.estimate != nil, !showStages {
-                    Toggle(isOn: $showSpeed) {
-                        Label("Speed", systemImage: "speedometer")
-                    }
-                    .toggleStyle(.button)
-                    .controlSize(.small)
-                    .fixedSize()
-                    .help("A red line across the elevation profile: the speed the time estimate assumes, with its scale on the left.")
-                    // Without a start time there are no times of day: that choice is greyed out,
-                    // and where it was made before, the duration is the one shown as chosen.
-                    Picker("Axis", selection: Binding(
-                        get: { axisChoice == "clock" && model.startDate == nil ? "elapsed" : axisChoice },
-                        set: { axisChoice = $0 })) {
-                        Text(verbatim: Units.current.distanceName).tag("km")
-                        Text("Duration").tag("elapsed")
-                        Text("Time of day").tag("clock").selectionDisabled(model.startDate == nil)
+                HStack(spacing: 8) {
+                    Color.clear.frame(maxWidth: .infinity, maxHeight: 0)
+                    Picker("View", selection: $panelView) {
+                        Text("Profile").tag("profile")
+                        Text("Stages").tag("stages")
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
-                    .controlSize(.small)
                     .fixedSize()
-                    .help("What runs along the profile: distance, time since the start, or time of day (needs a start time)")
+                    .help("The elevation profile, or the stages from checkpoint to checkpoint and to where you sleep")
+                    HStack(spacing: 8) {
+                        Spacer(minLength: 0)
+                        if track.hasElevation, model.estimate != nil {
+                            // Day and night are a matter of this panel: the veil over the profile and
+                            // the lines of sunset and sunrise in the stages. The start time they
+                            // need is in the side panel, with what else the times are worked out from.
+                            Toggle(isOn: Binding(
+                                get: { model.fileSettings.dayNight && model.startDate != nil },
+                                set: { model.fileSettings.dayNight = $0 })) {
+                                Label("Day/Night", systemImage: "moon.fill")
+                            }
+                            .labelStyle(.iconOnly)
+                            .toggleStyle(.button)
+                            .controlSize(.small)
+                            .fixedSize()
+                            .disabled(model.startDate == nil)
+                            .help("Dusk, night and dawn as a veil over the profile, and sunset and sunrise in the stages (needs a start time)")
+                        }
+                        if track.hasElevation, model.estimate != nil, !showStages {
+                            Toggle(isOn: $showSpeed) {
+                                Label("Speed", systemImage: "speedometer")
+                            }
+                            .labelStyle(.iconOnly)
+                            .toggleStyle(.button)
+                            .controlSize(.small)
+                            .fixedSize()
+                            .help("A red line across the elevation profile: the speed the time estimate assumes, with its scale on the left.")
+                            // Without a start time there are no times of day: that choice is greyed out,
+                            // and where it was made before, the duration is the one shown as chosen.
+                            Picker("Axis", selection: Binding(
+                                get: { axisChoice == "clock" && model.startDate == nil ? "elapsed" : axisChoice },
+                                set: { axisChoice = $0 })) {
+                                Text(verbatim: Units.current.distanceName).tag("km")
+                                Text("Duration").tag("elapsed")
+                                Text("Time of day").tag("clock").selectionDisabled(model.startDate == nil)
+                            }
+                            .pickerStyle(.segmented)
+                            .labelsHidden()
+                            .controlSize(.small)
+                            .fixedSize()
+                            .help("What runs along the profile: distance, time since the start, or time of day (needs a start time)")
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
                 }
+            }
+            HStack(spacing: 10) {
+                stats
             }
             if track.hasElevation, showStages {
                 StageTable(track: track)
