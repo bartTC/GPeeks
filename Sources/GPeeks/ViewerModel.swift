@@ -363,9 +363,14 @@ final class ViewerModel: ObservableObject {
         startDate = Self.storedStartDate
     }
 
-    private func show(_ loaded: GPXTrack, waypoints list: [Waypoint], from url: URL) {
+    /// keepSettings: the file brings a new route only; the settings stay as they are.
+    private func show(_ loaded: GPXTrack, waypoints list: [Waypoint], from url: URL, keepSettings: Bool = false) {
         findTimeZone(for: loaded)
-        adopt(loaded.settings)
+        if keepSettings {
+            savedSettings = loaded.settings ?? .current
+        } else {
+            adopt(loaded.settings)
+        }
         track = loaded
         waypoints = list
         waypointVersion += 1
@@ -401,8 +406,8 @@ final class ViewerModel: ObservableObject {
         }
     }
 
-    /// Takes the route from another file and keeps the waypoints: for a route that was changed
-    /// in another program, which may have dropped them. The other file becomes the open one;
+    /// Takes the route from another file and keeps the waypoints and the file's settings: for
+    /// a route that was changed in another program, which may have dropped them. The other file becomes the open one;
     /// waypoints it has itself are added unless they are among ours already.
     func replaceTrack(with url: URL) {
         guard track != nil else { return }
@@ -435,8 +440,10 @@ final class ViewerModel: ObservableObject {
                 kept.append(other)
             }
             kept.sort { ($0.distance ?? .infinity) < ($1.distance ?? .infinity) }
-            show(loaded, waypoints: kept, from: url)
+            // Only the route is taken from the other file: start time and ride settings stay ours.
+            show(loaded, waypoints: kept, from: url, keepSettings: true)
             if carried > 0 { waypointsChanged() }      // they are not in the new file yet
+            if FileSettings.current != savedSettings { fileChanged() }      // nor are our settings
 
             if astray > 0 {
                 let alert = NSAlert()

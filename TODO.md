@@ -27,6 +27,7 @@ Konkrete offene Punkte am jetzigen Stand: Prüfungen, bekannte Schwächen und En
 - [ ] Höhenprofil: Die Symbole der Wegpunkte weichen den Nummern der Anstiege nicht aus und können sie überdecken.
 - [ ] Höhenprofil: Muss ein Cut-off oder eine Pause einem Wegpunkt-Symbol nach oben ausweichen, kommt eine zweite Zeile dazu und das Profil wird 22 Punkte niedriger; beim Zoomen kann es dadurch springen.
 
+- [ ] „Strecke ersetzen": Die übernommenen Wegpunkte werden in der neuen Datei neu geschrieben. Was andere Programme in der alten Datei an ihnen ergänzt hatten (Links, Zeitstempel, fremde Extensions), geht dabei verloren.
 - [ ] Uhrzeiten gelten in der Zeitzone des Macs, nicht in der des Streckenpunkts.
 - [ ] Ist das Fenster vollständig verdeckt oder der Bildschirm gesperrt, zeichnet MapKit weder Karte noch Track (nur die Marken erscheinen). Zweimal beobachtet; ob sich das Fenster von selbst erholt, sobald es sichtbar wird, ist nicht geprüft.
 - [ ] Anstiegs-Etiketten weichen nur einander aus und können Ortsnamen, Kilometermarken und den Track verdecken.
