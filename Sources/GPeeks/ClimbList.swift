@@ -249,6 +249,11 @@ struct SidePanel: View {
                     .onChange(of: model.listReveal) { _, reveal in
                         if let id = reveal.flatMap(Self.waypointID) { scroll.scrollTo(id, anchor: .center) }
                     }
+                    // The waypoint under the mouse on the map or above the profile: only as far
+                    // as it takes to see its row, and not at all if it is in view.
+                    .onChange(of: model.hoverReveal) { _, reveal in
+                        if let reveal { withAnimation(.easeInOut(duration: 0.2)) { scroll.scrollTo(reveal.id) } }
+                    }
                     .onAppear {
                         // The click that made this list appear.
                         if let reveal = model.listReveal, reveal.at.timeIntervalSinceNow > -1, let id = Self.waypointID(reveal) {
@@ -365,9 +370,9 @@ struct SidePanel: View {
         // Not while the list scrolls: the rows then only pass by. The next move of the mouse sets the row off.
         .onContinuousHover { phase in
             if case .active = phase {
-                if !model.scrolling, model.hoveredWaypoint != waypoint.id { model.hoveredWaypoint = waypoint.id }
-            } else if model.hoveredWaypoint == waypoint.id {
-                model.hoveredWaypoint = nil
+                model.hover(waypoint: waypoint.id, from: .list, inside: true)
+            } else {
+                model.hover(waypoint: waypoint.id, from: .list, inside: false)
             }
         }
         // The editor opens beside the row, so the list stays where it is.

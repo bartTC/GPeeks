@@ -42,6 +42,7 @@ struct ContentView: View {
                     let most = max(160, space.size.height - 140)
                     VStack(spacing: 0) {
                         mapView(track)
+                            .overlay { markerCallout }
                             .overlay(alignment: .topTrailing) {
                                 VStack(alignment: .trailing, spacing: 0) {
                                     legends(track)
@@ -254,6 +255,22 @@ struct ContentView: View {
         }
     }
 
+    /// The callout of the waypoint whose marker the mouse is on: above the marker, or below
+    /// it where there is no room above, and within the map.
+    @ViewBuilder private var markerCallout: some View {
+        if model.hoveredWaypointPlace == .map, let waypoint = model.waypoints.first(where: { $0.id == model.hoveredWaypoint }) {
+            GeometryReader { space in
+                let marker = model.hoveredMarkerFrame
+                let above = marker.minY > 120
+                WaypointCallout(model: model, waypoint: waypoint)
+                    .fixedSize()
+                    .frame(width: 0, height: 0, alignment: above ? .bottom : .top)
+                    .position(x: min(max(140, space.size.width - 140), max(140, marker.midX)), y: above ? marker.minY - 6 : marker.maxY + 6)
+            }
+            .allowsHitTesting(false)
+        }
+    }
+
     private func mapView(_ track: GPXTrack) -> TrackMapView {
         let selectClimb: (String) -> Void = { key in
             if let climb = (model.climbs + model.descents).first(where: { $0.key == key }) { model.clicked(climb: climb) }
@@ -287,6 +304,9 @@ struct ContentView: View {
                             lineWidth: lineWidth, darkMode: colorScheme == .dark, highlight: model.hoveredClimbRange,
                             onHoverClimb: { key in
                                 if let key { model.hover(climb: key, inside: true) } else if model.hoveredClimb != nil { model.hoveredClimb = nil }
+                            },
+                            onHoverWaypoint: { id, frame in
+                                model.hover(waypoint: id, from: .map, inside: frame != nil, frame: frame ?? .zero)
                             },
                             onSelectClimb: selectClimb, onZoomClimb: zoomClimb, onZoomWaypoint: zoomWaypoint,
                             onSelectWaypoint: selectWaypoint, onAddWaypoint: addWaypoint,

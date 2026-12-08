@@ -237,6 +237,10 @@ struct StageTable: View {
             } else if model.hoveredStage == stage.range {
                 model.hoveredStage = nil
             }
+            // The waypoint the stage ends at is set off as under the mouse anywhere else.
+            if let id = stage.waypoint?.id {
+                if case .active = phase { model.hover(waypoint: id, from: .stages, inside: true) } else { model.hover(waypoint: id, from: .stages, inside: false) }
+            }
         }
         // A click sets off the waypoint the stage ends at, here, in the side panel and on the
         // map, without opening its editor; a closed side panel stays closed.

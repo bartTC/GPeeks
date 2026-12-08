@@ -267,8 +267,55 @@ final class ViewerModel: ObservableObject {
         deviceWindow?.close()
         deviceWindow = nil
     }
-    /// Id of the waypoint whose symbol above the profile the mouse is on.
-    @Published var hoveredWaypoint: Int?
+    /// Where the mouse can be on a waypoint.
+    enum HoverPlace { case map, profile, list, stages }
+    /// Id of the waypoint the mouse is on, wherever that is: its marker on the map, its symbol
+    /// above the profile, its row in the side panel's list or in the table of stages. It is
+    /// set off in all of them. Set by hover(waypoint:from:inside:).
+    @Published private(set) var hoveredWaypoint: Int?
+    /// Where the mouse is on it. The callout is shown there, and only on the map and above
+    /// the profile: the list and the table say it all themselves.
+    private(set) var hoveredWaypointPlace = HoverPlace.list
+    /// On the map, the marker's frame in the map's view, from its top left: the callout is put beside it.
+    private(set) var hoveredMarkerFrame = CGRect.zero
+    /// Asks the side panel's list to bring the waypoint under the mouse into view. Only from
+    /// the map and the profile, and only once the mouse has stayed a moment: a mouse that
+    /// crosses the profile would make the list jump from row to row.
+    struct HoverReveal: Equatable {
+        let id: Int
+        let count: Int
+    }
+    @Published private(set) var hoverReveal: HoverReveal?
+    private var pendingHoverReveal: DispatchWorkItem?
+
+    /// The mouse came onto a waypoint or left it. On the map, frame is that of its marker.
+    func hover(waypoint id: Int, from place: HoverPlace, inside: Bool, frame: CGRect = .zero) {
+        guard inside else {
+            if hoveredWaypoint == id { clearHoveredWaypoint() }
+            return
+        }
+        // While a list scrolls, its rows only pass under the mouse.
+        if scrolling, place == .list || place == .stages { return }
+        guard hoveredWaypoint != id || hoveredWaypointPlace != place || hoveredMarkerFrame != frame else { return }
+        let same = hoveredWaypoint == id
+        hoveredWaypointPlace = place
+        hoveredMarkerFrame = frame
+        hoveredWaypoint = id
+        guard !same, place == .map || place == .profile else { return }
+        pendingHoverReveal?.cancel()
+        let reveal = DispatchWorkItem { [weak self] in
+            guard let self, self.hoveredWaypoint == id else { return }
+            self.hoverReveal = HoverReveal(id: id, count: (self.hoverReveal?.count ?? 0) + 1)
+        }
+        pendingHoverReveal = reveal
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: reveal)
+    }
+
+    func clearHoveredWaypoint() {
+        pendingHoverReveal?.cancel()
+        pendingHoverReveal = nil
+        if hoveredWaypoint != nil { hoveredWaypoint = nil }
+    }
     /// The waypoint whose symbol in the list is under the mouse: it shows the eye that hides it.
     @Published var hoveredWaypointIcon: Int?
     /// When the last scroll event came. While a list scrolls, its rows pass under the mouse; setting
@@ -441,7 +488,7 @@ final class ViewerModel: ObservableObject {
             self?.lastScroll = Date()
             if let self, self.hoveredClimb != nil { self.hoveredClimb = nil }
             if let self, self.hoveredWaypointIcon != nil { self.hoveredWaypointIcon = nil }
-            if let self, self.hoveredWaypoint != nil { self.hoveredWaypoint = nil }
+            self?.clearHoveredWaypoint()
             return event
         }
         recentFiles = (UserDefaults.standard.stringArray(forKey: Self.recentKey) ?? [])
@@ -534,7 +581,7 @@ final class ViewerModel: ObservableObject {
                     && abs($0.coordinate.longitude - old.coordinate.longitude) < 1e-6
             }?.id
         }
-        hoveredWaypoint = nil
+        clearHoveredWaypoint()
         hasUnsavedChanges = false
         autosaveFailed = false
         saveURL = saveURL == nil ? nil : url
@@ -1414,7 +1461,7 @@ final class ViewerModel: ObservableObject {
         let ids = Set(waypoints.map(\.id))
         if let id = editingWaypoint, !ids.contains(id) { editingWaypoint = nil }
         if let id = markedWaypoint, !ids.contains(id) { markedWaypoint = nil }
-        if let id = hoveredWaypoint, !ids.contains(id) { hoveredWaypoint = nil }
+        if let id = hoveredWaypoint, !ids.contains(id) { clearHoveredWaypoint() }
         waypointsChanged()
     }
 

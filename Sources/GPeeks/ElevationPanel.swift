@@ -487,13 +487,7 @@ struct ElevationPanel: View {
                         }
                         .padding(2)
                         .zIndex(model.editingWaypoint == label.id ? 1 : 0)
-                        .onHover { inside in
-                            if inside {
-                                model.hoveredWaypoint = label.id
-                            } else if model.hoveredWaypoint == label.id {
-                                model.hoveredWaypoint = nil
-                            }
-                        }
+                        .onHover { inside in model.hover(waypoint: label.id, from: .profile, inside: inside) }
                         // The menu its stage and its row in the list have.
                         .contextMenu {
                             Button(L("Edit")) { model.edit(waypoint: label.id) }
@@ -538,12 +532,13 @@ struct ElevationPanel: View {
                                 .position(x: plot.minX + x, y: plot.minY + y - 10)
                         }
                     }
-                    if let hovered = labels.first(where: { $0.id == model.hoveredWaypoint }) {
+                    // The callout is where the mouse is: here only for a symbol of the profile.
+                    if model.hoveredWaypointPlace == .profile, let hovered = labels.first(where: { $0.id == model.hoveredWaypoint }) {
                         // Below what the mouse is on, whatever its height, so that it never lies
                         // over it; above a symbol in the lower half, where it would leave the panel.
                         let y = hovered.iconOnly ? plot.minY + hovered.y : -11 - (hovered.lifted ? Self.labelRow : 0) + plot.minY
                         let above = hovered.iconOnly && hovered.y > plot.height / 2
-                        waypointCallout(hovered.waypoint)
+                        WaypointCallout(model: model, waypoint: hovered.waypoint)
                             .fixedSize()
                             .frame(width: 0, height: 0, alignment: above ? .bottom : .top)
                             .position(x: min(plot.maxX - 130, max(plot.minX + 130, hovered.center)), y: y + (above ? -16 : 16))
@@ -865,51 +860,13 @@ struct ElevationPanel: View {
             .background(waypoint.kind.color, in: Circle())
             .overlay(Circle().stroke(.white, lineWidth: 1.5))
             .shadow(color: .black.opacity(0.25), radius: 1, y: 0.5)
-            // The waypoint being edited has a ring in its own colour, around the symbol only.
+            // The waypoint being edited has a ring in its own colour, around the symbol only;
+            // so has the one under the mouse, wherever the mouse is on it.
             .overlay {
-                if model.editingWaypoint == waypoint.id {
+                if model.editingWaypoint == waypoint.id || model.hoveredWaypoint == waypoint.id {
                     Circle().stroke(waypoint.kind.color, lineWidth: 2.5).padding(-3.5)
                 }
             }
-    }
-
-    /// Name, place and note of the waypoint under the mouse.
-    private func waypointCallout(_ waypoint: Waypoint) -> some View {
-        var facts: [String] = []
-        if let distance = waypoint.distance {
-            facts.append(Format.position(distance))
-            if let time = model.clockTime(at: distance) { facts.append(model.clock(time)) }
-        }
-        facts.append(waypoint.kind.title)
-        let cutoff = cutoffText(waypoint)
-        return VStack(alignment: .leading, spacing: 2) {
-            Text(waypoint.name).fontWeight(.semibold)
-            Text(facts.joined(separator: " · ")).foregroundStyle(.secondary).monospacedDigit()
-            if let cutoff {
-                (Text(String(format: L("Cut-off %@"), cutoff.time)).foregroundColor(.secondary)
-                    + Text(cutoff.reserve.isEmpty ? "" : "  " + cutoff.reserve).foregroundColor(cutoff.color))
-                    .monospacedDigit()
-            }
-            if let note = waypoint.note, !note.isEmpty {
-                // A long note is given its width: left to find it, the text is measured as one
-                // line and then wrapped into several, which ran out of the callout's ground.
-                if note.count > 36 {
-                    Text(note).foregroundStyle(.secondary).lineLimit(4)
-                        .frame(width: 244, alignment: .leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                } else {
-                    Text(note).foregroundStyle(.secondary).lineLimit(1)
-                }
-            }
-        }
-        .font(.callout)
-        .padding(.horizontal, 8)
-        .padding(.vertical, 5)
-        .frame(maxWidth: 260, alignment: .leading)
-        .fixedSize()
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 6))
-        .overlay(RoundedRectangle(cornerRadius: 6).stroke(.black.opacity(0.15), lineWidth: 0.5))
-        .allowsHitTesting(false)
     }
 
     private func stopText(_ waypoint: Waypoint) -> String {
@@ -918,10 +875,7 @@ struct ElevationPanel: View {
 
     /// The cut-off and what the estimate leaves before it.
     private func cutoffText(_ waypoint: Waypoint) -> (time: String, reserve: String, color: Color)? {
-        guard let cutoff = waypoint.cutoff else { return nil }
-        guard let reserve = model.cutoffReserve(for: waypoint) else { return (model.clock(cutoff), "", .secondary) }
-        let text = reserve.seconds >= 0 ? "+" + Format.duration(reserve.seconds) : "−" + Format.duration(-reserve.seconds)
-        return (model.clock(cutoff), text, reserve.state.color)
+        WaypointCallout.cutoffText(waypoint, model: model)
     }
 
     /// A stop as a blue label, any other waypoint as its symbol; a cut-off follows as plain
@@ -941,7 +895,7 @@ struct ElevationPanel: View {
                 .frame(minWidth: stopInside ? 20 : nil, minHeight: stopInside ? 20 : nil)
                 .background(Color.blue, in: RoundedRectangle(cornerRadius: 4))
                 .overlay {
-                    if model.editingWaypoint == waypoint.id {
+                    if model.editingWaypoint == waypoint.id || model.hoveredWaypoint == waypoint.id {
                         RoundedRectangle(cornerRadius: 6).stroke(Color.blue, lineWidth: 2.5).padding(-3)
                     }
                 }

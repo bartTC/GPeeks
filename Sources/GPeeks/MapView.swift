@@ -831,6 +831,9 @@ struct TrackMapView: NSViewRepresentable {
     /// Called with the climb's or descent's key when the mouse comes over its label, and
     /// with nil when it leaves.
     let onHoverClimb: (String?) -> Void
+    /// The mouse came onto a waypoint's marker (with the marker's frame in this view, from
+    /// its top left) or left it (nil).
+    let onHoverWaypoint: (Int, CGRect?) -> Void
     /// Called with the climb's or descent's key when its label is clicked.
     let onSelectClimb: (String) -> Void
     /// Called with the key or the id when a climb's label or a waypoint is double-clicked.
@@ -910,6 +913,7 @@ struct TrackMapView: NSViewRepresentable {
         state.onSelectClimb = onSelectClimb
         state.onZoomClimb = onZoomClimb
         state.onHoverClimb = onHoverClimb
+        state.onHoverWaypoint = onHoverWaypoint
         state.onZoomWaypoint = onZoomWaypoint
         state.onSelectWaypoint = onSelectWaypoint
         state.onAddWaypoint = onAddWaypoint
@@ -1139,6 +1143,9 @@ struct TrackMapView: NSViewRepresentable {
         var onSelectClimb: ((String) -> Void)?
         var onZoomClimb: ((String) -> Void)?
         var onHoverClimb: ((String?) -> Void)?
+        var onHoverWaypoint: ((Int, CGRect?) -> Void)?
+        /// The waypoint whose marker the mouse is on.
+        private var markerUnderMouse: Int?
         var lineWidth: CGFloat = 0
         var look = ""
         var highlight: ClosedRange<Double>?
@@ -1402,10 +1409,39 @@ struct TrackMapView: NSViewRepresentable {
             let hover = HoverTracker(frame: view.bounds)
             hover.autoresizingMask = [.width, .height]
             hover.changed = { [weak self, weak view] inside in
+                if let waypoint = view?.annotation as? WaypointAnnotation {
+                    self?.hover(waypoint, in: view, inside: inside)
+                    return
+                }
                 guard let climb = view?.annotation as? ClimbAnnotation else { return }
                 self?.onHoverClimb?(inside ? climb.climb.key : nil)
             }
             view.addSubview(hover)
+        }
+
+        /// The mouse over a waypoint's marker sets the waypoint off everywhere and shows its
+        /// callout beside the marker: told with the marker's frame in the container.
+        private func hover(_ waypoint: WaypointAnnotation, in view: MKAnnotationView?, inside: Bool) {
+            var container: NSView? = view
+            while let current = container, !(current is MapContainer) { container = current.superview }
+            guard inside, let view, let container else {
+                if markerUnderMouse == waypoint.id { markerUnderMouse = nil }
+                onHoverWaypoint?(waypoint.id, nil)
+                return
+            }
+            var frame = view.convert(view.bounds, to: container)
+            if !container.isFlipped { frame.origin.y = container.bounds.height - frame.maxY }
+            markerUnderMouse = waypoint.id
+            onHoverWaypoint?(waypoint.id, frame)
+        }
+
+        /// The map moved: the marker is no longer where the callout was put. The next movement
+        /// of the mouse over a marker shows it again.
+        private func markerMoved() {
+            guard let id = markerUnderMouse else { return }
+            markerUnderMouse = nil
+            // Not within a view update, in which the map may be moved.
+            DispatchQueue.main.async { [weak self] in self?.onHoverWaypoint?(id, nil) }
         }
 
         /// Tells when the mouse comes over a label and leaves it; clicks pass through.
@@ -1615,6 +1651,7 @@ struct TrackMapView: NSViewRepresentable {
         }
 
         func mapViewDidChangeVisibleRegion(_ mapView: MKMapView) {
+            markerMoved()
             layoutClimbLabels(on: mapView)
             tileRenderer?.focusChanged(to: mapView.visibleMapRect)
         }
@@ -1651,7 +1688,6 @@ struct TrackMapView: NSViewRepresentable {
                 // The dot at the end of the line lies on the place.
                 view.centerOffset = CGPoint(x: 0, y: -pill.size.height / 2 + 3)
                 view.displayPriority = .required
-                view.toolTip = waypoint.title
                 return view
             }
             if let supply = annotation as? SupplyAnnotation {
