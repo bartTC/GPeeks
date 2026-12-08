@@ -996,9 +996,7 @@ struct TrackMapView: NSViewRepresentable {
         }
         switch kind {
         case .standard: map.preferredConfiguration = MKStandardMapConfiguration(elevationStyle: .realistic)
-        // The plain satellite picture by its older name, which is flat as well: asked for as a
-        // flat MKImageryMapConfiguration, the map did not zoom any more.
-        case .satellite: map.mapType = .satellite
+        case .satellite: map.preferredConfiguration = MKImageryMapConfiguration(elevationStyle: .realistic)
         // Flat: with the relief, MapKit lays the track onto the ground as a picture and stretches
         // that with the zoom, so that the line is broad and blurred when zoomed out. The plain
         // satellite picture has the same fault but keeps its relief: flat, it does not zoom at all.
