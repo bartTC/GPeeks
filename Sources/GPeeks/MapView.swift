@@ -697,9 +697,6 @@ struct TrackMapView: NSViewRepresentable {
     let onAddWaypoint: (CLLocationCoordinate2D, WaypointKind) -> Void
     /// Called when a waypoint's marker was dragged to a new place.
     let onMoveWaypoint: (Int, CLLocationCoordinate2D) -> Void
-    /// Set while the profile follows the map: called with the section of the track around the middle of
-    /// the map when the user has moved the map; returns the section that is shown from then on.
-    let onFollow: ((ClosedRange<Double>) -> ClosedRange<Double>?)?
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -761,7 +758,6 @@ struct TrackMapView: NSViewRepresentable {
         state.onSelectWaypoint = onSelectWaypoint
         state.onAddWaypoint = onAddWaypoint
         state.onMoveWaypoint = onMoveWaypoint
-        state.onFollow = onFollow
 
         // A climb ridden several times gets one label, at its first time.
         let climbs = climbs.filter { $0.sameAs == nil }
@@ -816,8 +812,6 @@ struct TrackMapView: NSViewRepresentable {
             state.updateKmMarkers(on: map)
         }
         if !newTrack, state.zoom != zoom || state.fitCount != fitCount {
-            // The map now moves by itself, to what was asked for: the profile does not follow that.
-            state.ownMoveUntil = Date().addingTimeInterval(1.2)
             let coordinates = zoom.map(track.coordinates(in:)) ?? track.points.map(\.coordinate)
             let rect = coordinates.reduce(MKMapRect.null) {
                 $0.union(MKMapRect(origin: MKMapPoint($1), size: MKMapSize(width: 0, height: 0)))
@@ -948,43 +942,6 @@ struct TrackMapView: NSViewRepresentable {
         var surfaceKey = 0
         var gradeKey = 0
         var track: GPXTrack?
-        var onFollow: ((ClosedRange<Double>) -> ClosedRange<Double>?)?
-        /// Until then the map moves by itself, to a section that was asked for.
-        var ownMoveUntil = Date.distantPast
-        private var lastFollow = Date.distantPast
-
-        /// While zoomed into a section: moves the section along the track to where the middle of the
-        /// map is, at the same length. Only for what the user does to the map, not for the map's own moves.
-        func follow(_ map: MKMapView, ended: Bool) {
-            let now = Date()
-            // Every move of the map counts, however it is made (dragging, scrolling, turning), but
-            // not the map's own. While it moves the profile is brought along a few times a second
-            // only, since drawing it anew takes time; when the map has come to rest, once more.
-            guard now > ownMoveUntil, ended || now.timeIntervalSince(lastFollow) > 0.2 else { return }
-            guard let onFollow, let track, let zoom, track.points.count > 1 else { return }
-            lastFollow = now
-            let length = zoom.upperBound - zoom.lowerBound
-            // The nearest point of the track is looked for around the section only: a track that
-            // comes by here a second time does not make the profile jump there.
-            let from = track.pointIndex(at: max(0, zoom.lowerBound - length))
-            let to = track.pointIndex(at: min(track.totalDistance, zoom.upperBound + length))
-            guard from < to else { return }
-            let middle = map.centerCoordinate
-            let squeeze = cos(middle.latitude * .pi / 180)
-            var best = from, bestGap = Double.infinity
-            for index in from...to {
-                let place = track.points[index].coordinate
-                let x = (place.longitude - middle.longitude) * squeeze, y = place.latitude - middle.latitude
-                let gap = x * x + y * y
-                if gap < bestGap { bestGap = gap; best = index }
-            }
-            let centre = track.points[best].distance
-            // Small moves are left alone, and so is the last word on a move that changed nothing.
-            guard abs(centre - (zoom.lowerBound + zoom.upperBound) / 2) > length * (ended ? 0.005 : 0.02) else { return }
-            let lower = min(max(0, centre - length / 2), track.totalDistance - length)
-            // Taken over here first: the map is not to be fitted to a section that it showed the way to.
-            self.zoom = onFollow(lower...(lower + length))
-        }
         var zoom: ClosedRange<Double>?
         var fitCount = 0
         var onSelectClimb: ((String) -> Void)?
@@ -1393,7 +1350,6 @@ struct TrackMapView: NSViewRepresentable {
             layoutClimbLabels(on: mapView)
             layoutSideLines(on: mapView, force: false)
             tileRenderer?.focusChanged(to: mapView.visibleMapRect)
-            follow(mapView, ended: false)
         }
 
         func mapView(_ mapView: MKMapView, regionDidChangeAnimated animated: Bool) {
@@ -1401,7 +1357,6 @@ struct TrackMapView: NSViewRepresentable {
             tileRenderer?.settled()
             updateKmMarkers(on: mapView)
             layoutClimbLabels(on: mapView)
-            follow(mapView, ended: true)
         }
 
         func mapView(_ mapView: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
