@@ -2,6 +2,31 @@ import AppKit
 import CoreLocation
 import SwiftUI
 
+/// Which waypoints a file has as <wpt>, where a device finds and shows them.
+enum WaypointExport: String, CaseIterable, Identifiable {
+    /// Only the shown ones; the hidden ones are kept in GPeeks' own element in <metadata>.
+    case shown
+    /// All of them: the hidden ones too, marked as hidden for GPeeks alone.
+    case all
+
+    static let key = "waypointExport"
+    static var current: WaypointExport {
+        UserDefaults.standard.string(forKey: key).flatMap(WaypointExport.init(rawValue:)) ?? .shown
+    }
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .shown: return L("Only the shown ones")
+        case .all: return L("All, the hidden ones too")
+        }
+    }
+
+    /// Whether the waypoint is written as a <wpt>.
+    func includes(_ waypoint: Waypoint) -> Bool { self == .all || !waypoint.hidden }
+}
+
 /// The device a file is written for. Each has its own names for the kinds of waypoint, and
 /// some drop a waypoint whose name they do not know.
 enum WaypointTarget: String, CaseIterable, Identifiable {
@@ -265,13 +290,16 @@ enum GPXWriter {
         if let cutoff = waypoint.cutoff { text += " cutoff=\"\(cutoffFormatter.string(from: cutoff))\"" }
         if let stop = waypoint.stop, stop > 0 { text += " stop=\"\(Int((stop / 60).rounded()))\"" }
         if waypoint.locked { text += " locked=\"true\"" }
+        // Only where hidden waypoints are written for the device too (WaypointExport.all).
+        if waypoint.hidden { text += " hidden=\"true\"" }
         if let stage = waypoint.stageEnd { text += " stage=\"\(stage)\"" }
         if let symbol = waypoint.symbol, !symbol.isEmpty { text += " sym=\"\(attribute(symbol))\"" }
         if let label = label(for: waypoint) { text += " label=\"\(attribute(label))\"" }
         return text + "/>"
     }
 
-    /// A hidden waypoint as it stands in the file: not a <wpt>, which a device would show, but an
+    /// A hidden waypoint as it stands in the file, unless all waypoints are written for the
+    /// device (WaypointExport): not a <wpt>, which a device would show, but an
     /// element of GPeeks' own in the <extensions> of <metadata>, with all of it in attributes:
     /// <gpeeks:hidden xmlns:gpeeks="urn:gpeeks:gpx:1" lat="…" lon="…" ele="…" name="…" desc="…" kind="…" …/>.
     /// The other attributes are those of ownElement(for:).
@@ -296,11 +324,12 @@ enum GPXWriter {
     }
 
     /// Which of the file's <wpt> elements each waypoint is once the file is written: the
-    /// shown ones in their order; a hidden one is none of them.
+    /// ones written as <wpt> in their order; a hidden one kept in <metadata> is none of them.
     static func sources(of waypoints: [Waypoint]) -> [Int?] {
+        let export = WaypointExport.current
         var next = 0
         return waypoints.map { waypoint in
-            if waypoint.hidden { return nil }
+            if !export.includes(waypoint) { return nil }
             next += 1
             return next - 1
         }
@@ -425,7 +454,8 @@ enum GPXWriter {
             throw GPXError.unreadable(L("unknown text encoding"))
         }
         // Hidden waypoints are kept where no device looks for waypoints.
-        text = Self.text(text, own: "hidden", elements: waypoints.filter(\.hidden).map(hiddenElement(for:)))
+        let export = WaypointExport.current
+        text = Self.text(text, own: "hidden", elements: waypoints.filter { !export.includes($0) }.map(hiddenElement(for:)))
         if let settings { text = Self.text(text, with: settings) }
         // The file's own <wpt> elements, in file order, with the whitespace around them.
         let pattern = try NSRegularExpression(
@@ -438,7 +468,7 @@ enum GPXWriter {
             if let range = Range(match.range, in: text) { text.removeSubrange(range) }
         }
 
-        let elements = waypoints.filter { !$0.hidden }.map { waypoint -> String in
+        let elements = waypoints.filter(export.includes).map { waypoint -> String in
             // A waypoint from the file keeps everything the file said about it.
             if let index = waypoint.source, originals.indices.contains(index) { return patched(originals[index], for: waypoint) }
             return element(for: waypoint)

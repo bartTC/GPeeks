@@ -162,8 +162,11 @@ GPeeks' own with all of it in attributes. Devices and other programs do not see 
   way round. GPeeks does this when the waypoint is hidden or shown there and the file saved.
   What another program had added to the `<wpt>` (links, times, its own extensions) is not
   carried along.
-- Files of older versions have hidden waypoints as a `<wpt>` with `hidden="true"` in
-  `gpeeks:waypoint`. GPeeks still reads that and moves them on its next save; do not write it.
+- GPeeks has a setting to write all waypoints for the device ("Waypoints for the device":
+  "All, the hidden ones too"; the default is only the shown ones). Then, and in files of
+  older versions, a hidden waypoint is a `<wpt>` with `hidden="true"` in `gpeeks:waypoint`,
+  and devices show it. GPeeks reads both forms and writes the one its setting says on its
+  next save. Do not write this form unless the user wants hidden waypoints on the device.
 - With `add_waypoints.py`, `"hidden": true` writes this element.
 
 ## The file's own settings

@@ -217,6 +217,10 @@
 "The numbered labels on the map and above the profile, and the blue colours of the descents." = "Die nummerierten Fähnchen auf der Karte und über dem Höhenprofil und die Blautöne der Abfahrten.";
 "The blue colours of the descents on the map and in the profile. Only with the colours set to Grade." = "Die Blautöne der Abfahrten auf der Karte und im Höhenprofil. Nur wenn die Farben auf Steigung stehen.";
 "The colours of the climbs on the map and in the profile. Only with the colours set to Grade." = "Die Farben der Anstiege auf der Karte und im Höhenprofil. Nur wenn die Farben auf Steigung stehen.";
+"Waypoints for the device" = "Wegpunkte für das Gerät";
+"Only the shown ones" = "Nur die eingeblendeten";
+"All, the hidden ones too" = "Alle, auch die ausgeblendeten";
+"Which waypoints a bike computer finds in the file. Hidden waypoints stay in the file either way. Applies from the next save." = "Welche Wegpunkte ein Radcomputer in der Datei findet. Ausgeblendete Wegpunkte bleiben in jedem Fall in der Datei. Gilt ab dem nächsten Sichern.";
 "Off the track beyond" = "Abseits der Strecke ab";
 "A waypoint further from the track than this has no kilometre and no times, and is not shown in the elevation profile." = "Ein Wegpunkt, der weiter von der Strecke entfernt ist, hat keinen Kilometer und keine Zeiten und erscheint nicht im Höhenprofil.";
 "Save the changes to the file?" = "Änderungen in der Datei sichern?";

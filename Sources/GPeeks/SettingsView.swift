@@ -6,6 +6,7 @@ struct SettingsView: View {
     @AppStorage(ViewerModel.autoreloadKey) private var autoreload = false
     @AppStorage(ElevationPanel.nightShadeKey) private var nightShade = ElevationPanel.defaultNightShade
     @AppStorage(WaypointTarget.key) private var target = WaypointTarget.karoo.rawValue
+    @AppStorage(WaypointExport.key) private var export = WaypointExport.shown.rawValue
     @AppStorage(ViewerModel.lineWidthKey) private var lineWidth = ViewerModel.defaultLineWidth
     @AppStorage(GPXLoader.offTrackKey) private var offTrack = GPXLoader.defaultOffTrack
     @AppStorage(Units.key) private var units = Units.current.rawValue
@@ -63,6 +64,10 @@ struct SettingsView: View {
                     Picker("Waypoint symbols for", selection: $target) {
                         ForEach(WaypointTarget.allCases) { Text($0.title).tag($0.rawValue) }
                     }
+                    Picker("Waypoints for the device", selection: $export) {
+                        ForEach(WaypointExport.allCases) { Text($0.title).tag($0.rawValue) }
+                    }
+                    .help("Which waypoints a bike computer finds in the file. Hidden waypoints stay in the file either way. Applies from the next save.")
                     Picker("Off the track beyond", selection: $offTrack) {
                         ForEach(GPXLoader.offTrackChoices, id: \.self) { metres in
                             Text(metres < 1000 ? Format.metres(metres) : Format.km(metres, digits: units == Units.metric.rawValue ? 0 : 1)).tag(metres)
