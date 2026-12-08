@@ -769,8 +769,16 @@ final class MapContainer: NSView {
         }
         // The safe area insets set for the margin are already taken into account by MapKit.
         // More room at the top: a waypoint's pin stands 63 points above its place on the track.
+        // A map rect is seen from straight above and with north at the top: the tilt and the
+        // turn the user has given the map are put back, about the same centre and from as far.
+        let pitch = map.camera.pitch, heading = map.camera.heading
         map.setVisibleMapRect(rect, edgePadding: NSEdgeInsets(top: 85, left: 50 + leftInset, bottom: 50, right: 50),
                               animated: false)
+        if pitch != 0 || heading != 0, let camera = map.camera.copy() as? MKMapCamera {
+            camera.pitch = pitch
+            camera.heading = heading
+            map.camera = camera
+        }
     }
 
     override func layout() {
