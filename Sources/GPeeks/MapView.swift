@@ -1845,8 +1845,6 @@ struct TrackMapView: NSViewRepresentable {
 
         /// How far a label's box is from its point on the track, horizontally and vertically.
         private static let calloutLead: CGFloat = 16
-        /// Longer for stops and cut-offs: their label has to clear the waypoint's marker.
-        private static let noteLead: CGFloat = 32
 
         private static func calloutTexts(for climb: Climb) -> (
             number: NSAttributedString, text: NSAttributedString, band: GradePalette.Band?
