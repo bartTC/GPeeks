@@ -689,6 +689,16 @@ private final class SupplyFlagView: MKAnnotationView {
 private final class AdoptButton: NSButton {
     var place: SupplyPlace?
     var url: URL?
+
+    /// The mouse is not followed here: on the map a view gets it only after MapKit has waited
+    /// for a second click, most of a second. The flag's own click, which does not wait,
+    /// presses the button instead (Coordinator.clickedSupply).
+    override func mouseDown(with event: NSEvent) {}
+
+    /// The buttons below a view, at any depth.
+    static func all(in view: NSView) -> [AdoptButton] {
+        view.subviews.flatMap { ($0 as? AdoptButton).map { [$0] } ?? all(in: $0) }
+    }
 }
 
 private final class KmAnnotation: MKPointAnnotation {
@@ -1466,8 +1476,12 @@ struct TrackMapView: NSViewRepresentable {
         /// A click on a suggestion's flag opens its card, one on the open card closes it.
         @objc private func clickedSupply(_ click: NSClickGestureRecognizer) {
             guard let view = click.view as? SupplyFlagView else { return }
-            // The card's buttons act by themselves.
-            if view.hitTest(view.superview?.convert(click.location(in: view), from: view) ?? .zero) is NSButton { return }
+            // A click on one of the card's buttons presses it, at once.
+            let point = click.location(in: view)
+            if let button = AdoptButton.all(in: view).first(where: { $0.convert($0.bounds, to: view).contains(point) }) {
+                button.performClick(nil)
+                return
+            }
             let open = !view.expanded
             if openSupply !== view { openSupply?.show(expanded: false) }
             view.show(expanded: open)
