@@ -152,6 +152,9 @@ struct GPeeksApp: App {
             WindowRoot()
         }
         .defaultSize(width: 1100, height: 800)
+        // Without the window's title in the toolbar: the name of the file is an item of the
+        // toolbar instead (see ContentView), so that others can stand beside it.
+        .windowToolbarStyle(.unified(showsTitle: false))
         // Files from outside are handed out by ViewerModel.openFromOutside, not by SwiftUI,
         // which would open a window for each.
         .handlesExternalEvents(matching: [])

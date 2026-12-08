@@ -99,8 +99,14 @@ struct ContentView: View {
             }
             return true
         }
+        // One toolbar in which every item can be moved anywhere or taken out. For that no item
+        // has a place of its own: .navigation holds one at the leading edge, .primaryAction at
+        // the trailing one. The window's title is not in it (see windowToolbarStyle in
+        // main.swift): it takes all the room up to the trailing items, so that nothing can
+        // stand beside it; the file's name is an item instead. The items come in this order,
+        // from the left, and the flexible space parts them into a left and a right group.
         .toolbar(id: "main") {
-            ToolbarItem(id: "open", placement: .navigation) {
+            ToolbarItem(id: "open") {
                 // With a file open: back to the list of files, which offers to open another.
                 // There, where there is nothing to go back to: the panel for choosing a file.
                 if model.track != nil {
@@ -119,7 +125,35 @@ struct ContentView: View {
                     .help("Open a GPX file")
                 }
             }
-            ToolbarItem(id: "map", placement: .primaryAction) {
+            ToolbarItem(id: "name") {
+                Text(model.track?.name ?? "GPeeks")
+                    .font(.headline)
+                    .lineLimit(1)
+                    .padding(.horizontal, 4)
+            }
+            if #available(macOS 26.0, *) {
+                ToolbarSpacer(.fixed)
+            }
+            ToolbarItem(id: "colors") {
+                // What the colours of the track and of the profile show. Its first choice
+                // says what the switch is about; "Off" alone did not.
+                Picker("Colors", selection: Binding(get: { colorMode(hasElevation: model.track?.hasElevation ?? false) }, set: { mode in
+                    colorByGrade = mode == 1
+                    showSurface = mode == 2
+                })) {
+                    Text("No Colors").tag(0)
+                    if model.track?.hasElevation ?? true { Text("Grade").tag(1) }
+                    Text("Surface").tag(2)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .disabled(model.track == nil)
+                .help("What the colours of the track and of the profile show: the gradient, the surface, or nothing.")
+            }
+            if #available(macOS 26.0, *) {
+                ToolbarSpacer(.flexible)
+            }
+            ToolbarItem(id: "map") {
                 // A menu with the choice as its title: a picker in menu style starts out
                 // without a title in the toolbar, until something is chosen.
                 Menu {
@@ -133,26 +167,10 @@ struct ContentView: View {
                 }
                 .help("Map style (⌘1 to ⌘5)")
             }
-            ToolbarItem(id: "colors", placement: .primaryAction) {
-                // What the colours of the track and of the profile show. Up here, beside the
-                // kind of map: like that it changes the whole picture, and it is one click.
-                Picker("Colors", selection: Binding(get: { colorMode(hasElevation: model.track?.hasElevation ?? false) }, set: { mode in
-                    colorByGrade = mode == 1
-                    showSurface = mode == 2
-                })) {
-                    Text("Off").tag(0)
-                    if model.track?.hasElevation ?? true { Text("Grade").tag(1) }
-                    Text("Surface").tag(2)
-                }
-                .pickerStyle(.segmented)
-                .help("What the colours of the track and of the profile show: the gradient, the surface, or nothing.")
-                .disabled(model.track == nil)
-            }
-            // The two that say what the map looks like stand apart from the buttons.
             if #available(macOS 26.0, *) {
-                ToolbarSpacer(.flexible, placement: .primaryAction)
+                ToolbarSpacer(.fixed)
             }
-            ToolbarItem(id: "fit", placement: .primaryAction) {
+            ToolbarItem(id: "fit") {
                 Button {
                     model.showWholeTrack()
                 } label: {
@@ -162,15 +180,9 @@ struct ContentView: View {
                 .disabled(model.track == nil)
             }
             if #available(macOS 26.0, *) {
-                ToolbarSpacer(.fixed, placement: .primaryAction)
+                ToolbarSpacer(.fixed)
             }
-            ToolbarItem(id: "share", placement: .primaryAction) {
-                shareButton
-            }
-            if #available(macOS 26.0, *) {
-                ToolbarSpacer(.fixed, placement: .primaryAction)
-            }
-            ToolbarItem(id: "supply", placement: .primaryAction) {
+            ToolbarItem(id: "supply") {
                 Button {
                     model.showSupplyPanel.toggle()
                 } label: {
@@ -183,9 +195,9 @@ struct ContentView: View {
                 }
             }
             if #available(macOS 26.0, *) {
-                ToolbarSpacer(.fixed, placement: .primaryAction)
+                ToolbarSpacer(.fixed)
             }
-            ToolbarItem(id: "device", placement: .primaryAction) {
+            ToolbarItem(id: "device") {
                 Button {
                     model.showDeviceTable()
                 } label: {
@@ -195,16 +207,22 @@ struct ContentView: View {
                 .disabled(model.track == nil)
             }
             if #available(macOS 26.0, *) {
-                ToolbarSpacer(.fixed, placement: .primaryAction)
+                ToolbarSpacer(.fixed)
             }
-            ToolbarItem(id: "bottomPanel", placement: .primaryAction) {
+            ToolbarItem(id: "share") {
+                shareButton
+            }
+            if #available(macOS 26.0, *) {
+                ToolbarSpacer(.fixed)
+            }
+            ToolbarItem(id: "bottomPanel") {
                 Toggle(isOn: $showProfilePanel) {
                     Label("Bottom panel", systemImage: "rectangle.bottomthird.inset.filled")
                 }
                 .help("Show or hide the panel below the map, with the elevation profile and the stages")
             }
             .customizationBehavior(.disabled)
-            ToolbarItem(id: "panel", placement: .primaryAction) {
+            ToolbarItem(id: "panel") {
                 Toggle(isOn: $showClimbList) {
                     Label("Side panel", systemImage: "sidebar.right")
                 }
