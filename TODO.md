@@ -37,8 +37,6 @@ Konkrete offene Punkte am jetzigen Stand: Prüfungen, bekannte Schwächen und En
 
 ### Entscheidungen
 
-- [ ] OpenCycleMap: Thunderforest-Key besorgen, falls die Karte gewünscht ist.
-- [ ] Abfahrten: Farbe und Fähnchen sind seit 7.12.2026 abgeschaltet und aus dem Panel genommen, der Code ist noch da (`ViewerModel.descentsShown`). Entscheiden, ob sie ganz herausfallen; in der Seitenleiste stehen sie weiterhin.
 
 ## Ideen
 
@@ -70,7 +68,6 @@ Mögliche Funktionen, noch nicht begonnen.
 
 ### Karten
 
-- **OpenCycleMap:** Key in den Einstellungen eintragbar machen. Hängt an der Entscheidung oben.
 - **OpenTopoMap:** Kein Key nötig, wenige Zeilen.
 - **Kacheln vorab laden:** Kacheln entlang der Route in den Cache holen. Bei CyclOSM wegen des langsamen Servers nur für kurze Abschnitte vertretbar.
 
