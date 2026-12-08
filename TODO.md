@@ -20,10 +20,6 @@ Konkrete offene Punkte am jetzigen Stand: bekannte Schwächen und Entscheidungen
 
 - [ ] Bedienung: Was etwas ausgraut, steht oft an einer ganz anderen Stelle des Fensters, und nichts sagt, wo. Zwei Fälle: „Uhrzeit" als Achse im Profil (unten) braucht die eingeschaltete Startzeit (Seitenpanel links); „Anstiege einfärben" ist ausgegraut, solange die Farbe auf Untergrund steht. Man muss wissen, was zu aktivieren ist, und dafür quer durchs Fenster. Zu lösen: am ausgegrauten Element sagen, was fehlt, oder es von dort aus einschalten lassen.
 
-### Aufräumen
-
-- [ ] Helle Farbvarianten entfernen: Die App läuft immer dunkel (`NSApp.appearance` in `main.swift`), die hellen Zweige (Streckenfarben, Karte, Höhenprofil) werden nicht mehr benutzt. Nicht wichtig.
-
 ### Entscheidungen
 
 
