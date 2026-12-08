@@ -317,6 +317,12 @@ if let flag = arguments.firstIndex(of: "--poi-test"), arguments.count > flag + 2
         let estimate = TimeEstimate(track: t, settings: (t.settings ?? .defaults).ride.checked)
         let descents = GPXLoader.detectClimbs(t.stretches, minGain: limits.minGain, minGrade: limits.minGrade, descents: true)
         print("climbs=\(climbs.count) descents=\(descents.count) waypoints=\(t.waypoints.count) riding=\(estimate.map { Format.duration($0.ridingTime) } ?? "-")")
+        // With the surface, where it was found before: what rougher ground adds.
+        if let surface = SurfaceLoader.cached(for: t),
+           let rough = TimeEstimate(track: t, settings: (t.settings ?? .defaults).ride.checked, surface: surface) {
+            let shares = SurfaceKind.allCases.map { kind in "\(kind) \(Int((Double(surface.filter { $0 == kind }.count) / Double(max(1, surface.count)) * 100).rounded())) %" }
+            print("riding with surface=\(Format.duration(rough.ridingTime)) (\(shares.joined(separator: ", ")))")
+        }
         for w in t.waypoints.prefix(8) { print("  wpt \(w.name) km=\(w.distance.map { Format.km($0) } ?? "off") sym=\(w.symbol ?? "-") kind=\(w.kind.rawValue) cutoff=\(w.cutoff.map { Format.clock($0) } ?? "-") source=\(w.source.map(String.init) ?? "-")") }
         for d in descents.prefix(4) { print("  descent \(d.id): km \(Format.km(d.startDistance)) \(Format.gain(d.gain)) avg \(Format.percent(d.averageGrade))") }
         for c in climbs {

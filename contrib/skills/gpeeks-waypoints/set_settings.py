@@ -10,7 +10,8 @@ Without any of the settings it only prints what the file has and the riding time
 
 --speed is the average speed while riding (stops not counted) that the rider expects. The
 script then finds the power that gives this average on this route, with the mass, bike and the
-other settings as given, and writes that power. It uses the same model as GPeeks.
+other settings as given, and writes that power. It uses the same model as GPeeks,
+but without the surface: on gravel and dirt GPeeks itself rides slower than this.
 
 The track and the waypoints are not changed; only GPeeks' own element in <metadata> is written.
 Only the standard library is used.
@@ -19,7 +20,9 @@ import argparse, math, re, sys
 from datetime import datetime
 
 NAMESPACE = "urn:gpeeks:gpx:1"
-# Drag area in m2 and rolling resistance, as in GPeeks (TimeEstimate.swift).
+# Drag area in m2 and rolling resistance, as in GPeeks (RideModel.swift). GPeeks also makes
+# the rolling resistance larger on rough surfaces, where it knows the surface from
+# OpenStreetMap; this script does not know it, so on gravel GPeeks' own time is longer.
 BIKES = {"road": (0.32, 0.005), "gravel": (0.38, 0.007), "loaded": (0.50, 0.008), "mountain": (0.48, 0.012)}
 # What GPeeks assumes when neither the file nor the user has said anything.
 DEFAULTS = {"power": 150.0, "mass": 90.0, "bike": "gravel", "maxspeed": 45.0, "pause": 0.0, "fatigue": 1.0, "offset": 0.0}

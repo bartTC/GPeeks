@@ -224,6 +224,11 @@ What it does not get stays as the file has it. It prints the track, the settings
 estimate ran on, the riding time, the average and the watts per kilo. Read that back to the
 user.
 
+The script does not know the surface. GPeeks does, where it has OpenStreetMap's data for the
+region, and lets rougher ground roll harder: on a route that is mostly gravel its own riding
+time is longer than the one printed here (about a tenth on Unbound Gravel), and a power found
+with `--speed` gives a lower average there. Say so when the route is not on asphalt.
+
 ### From what the user says to the options
 
 The user rarely knows their power; they know a speed and a weight. Work backwards:

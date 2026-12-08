@@ -15,23 +15,10 @@ enum BikeKind: String, CaseIterable, Identifiable {
     var id: String { rawValue }
 
     /// Drag area in m² (rider and bike, riding position typical for the kind).
-    var dragArea: Double {
-        switch self {
-        case .road: return 0.32
-        case .gravel: return 0.38
-        case .loaded: return 0.50
-        case .mountain: return 0.48
-        }
-    }
+    var dragArea: Double { RideModel.dragArea(self) }
 
-    var rollingResistance: Double {
-        switch self {
-        case .road: return 0.005
-        case .gravel: return 0.007
-        case .loaded: return 0.008
-        case .mountain: return 0.012
-        }
-    }
+    /// On asphalt; see RideModel.surfaceFactor for other surfaces.
+    var rollingResistance: Double { RideModel.rollingResistance(self) }
 }
 
 /// What counts as a climb. Stored in UserDefaults.
@@ -125,21 +112,26 @@ struct RideSettings: Equatable {
 
 /// Riding time along a track, from a simple physical model: on every 100 m stretch the speed
 /// is the one at which the rider's power balances gravity, rolling resistance and air drag.
+/// The numbers it assumes are in RideModel, and docs/time-estimate.md says what they are.
 struct TimeEstimate {
     private let step: Double
     /// Seconds of riding up to each stretch boundary; one more entry than there are stretches.
     private let cumulative: [Double]
     private let pauseFactor: Double
 
-    init?(track: GPXTrack, settings: RideSettings) {
+    /// surface: what each stretch of the track is made of, where that is known; rougher ground
+    /// rolls harder. Without it, or with one that does not fit the track, all is asphalt.
+    init?(track: GPXTrack, settings: RideSettings, surface: [SurfaceKind] = []) {
         guard !track.stretches.isEmpty, track.totalDistance > 0 else { return nil }
         step = track.totalDistance / Double(track.stretches.count)
         var seconds = [0.0]
         seconds.reserveCapacity(track.stretches.count + 1)
-        for stretch in track.stretches {
-            // Power fades with the hours ridden, but not below 60 % of what the rider started with.
-            let remaining = max(0.6, 1 - settings.fatigue / 100 * seconds.last! / 3600)
-            let speed = Self.speed(grade: stretch.grade, settings: settings, power: settings.power * remaining)
+        let known = surface.count == track.stretches.count
+        for (index, stretch) in track.stretches.enumerated() {
+            // Power fades with the hours ridden, but not below a share of what the rider started with.
+            let remaining = max(RideModel.fatigueFloor, 1 - settings.fatigue / 100 * seconds.last! / 3600)
+            let speed = Self.speed(grade: stretch.grade, settings: settings, power: settings.power * remaining,
+                                   surface: known ? surface[index] : .unknown)
             seconds.append(seconds.last! + step / speed)
         }
         cumulative = seconds
@@ -166,15 +158,16 @@ struct TimeEstimate {
     func elapsedTime(at distance: Double) -> Double { withPauses(ridingTime(at: distance)) }
 
     /// Speed in m/s on a gradient given in per cent, at the settings' power or the one given.
-    static func speed(grade: Double, settings: RideSettings, power: Double? = nil) -> Double {
+    static func speed(grade: Double, settings: RideSettings, power: Double? = nil, surface: SurfaceKind = .unknown) -> Double {
         let slope = grade / 100
         let norm = (1 + slope * slope).squareRoot()
-        let drag = 0.5 * 1.2 * settings.bike.dragArea                                   // air density 1.2 kg/m³
-        let resist = settings.mass * 9.81 * (slope + settings.bike.rollingResistance) / norm
-        let power = (power ?? settings.power) * 0.97                                    // drivetrain losses
+        let drag = 0.5 * RideModel.airDensity * settings.bike.dragArea
+        let rolling = settings.bike.rollingResistance * RideModel.surfaceFactor(surface)
+        let resist = settings.mass * RideModel.gravity * (slope + rolling) / norm
+        let power = (power ?? settings.power) * RideModel.drivetrain
 
         // drag·v³ + resist·v − power rises through zero exactly once for v > 0.
-        var lo = 0.0, hi = 40.0
+        var lo = 0.0, hi = RideModel.fastest
         for _ in 0..<40 {
             let v = (lo + hi) / 2
             if drag * v * v * v + resist * v - power < 0 { lo = v } else { hi = v }
@@ -183,9 +176,9 @@ struct TimeEstimate {
         // and uphill the speed is what the power gives.
         // The rider's own correction comes last, on top of whatever the model and its limits give.
         let offset = settings.offset / 3.6
-        guard grade < 0 else { return max(1.0, lo + offset) }                           // pushing the bike: 3.6 km/h
-        // Nobody lets the bike run freely down a steep road: brake harder beyond −8 %.
-        let limit = settings.maxSpeed / 3.6 * (grade < -8 ? 0.7 : 1)
-        return max(1.0, min(lo, limit) + offset)
+        guard grade < 0 else { return max(RideModel.slowest, lo + offset) }
+        // Nobody lets the bike run freely down a steep road.
+        let limit = settings.maxSpeed / 3.6 * (grade < RideModel.steepDescent ? RideModel.steepDescentSpeed : 1)
+        return max(RideModel.slowest, min(lo, limit) + offset)
     }
 }

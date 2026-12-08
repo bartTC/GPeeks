@@ -419,7 +419,7 @@ final class ViewerModel: ObservableObject {
     private func fileSettingsChanged(from old: FileSettings) {
         if track != nil, !restoring { record(L("Change Settings"), key: "settings") }
         if fileSettings.ride != old.ride {
-            estimate = track.flatMap { TimeEstimate(track: $0, settings: settings) }
+            estimate = track.flatMap { TimeEstimate(track: $0, settings: settings, surface: surface) }
             // A file without settings of its own starts from what was used last.
             fileSettings.ride.checked.store()
         }
@@ -515,7 +515,7 @@ final class ViewerModel: ObservableObject {
         }
         let edited = waypoints.first { $0.id == editingWaypoint }
         adopt(loaded.settings)
-        estimate = TimeEstimate(track: track, settings: settings)
+        estimate = TimeEstimate(track: track, settings: settings, surface: surface)
         waypoints = loaded.waypoints
         editingWaypoint = edited.flatMap { old in
             waypoints.first {
@@ -603,7 +603,7 @@ final class ViewerModel: ObservableObject {
         fileURL = url
         saveURL = nil
         hoverIndex = nil
-        estimate = TimeEstimate(track: loaded, settings: settings)
+        estimate = TimeEstimate(track: loaded, settings: settings, surface: surface)
         detectClimbs()
         updateDaylight()
         setZoom(nil)
@@ -795,7 +795,14 @@ final class ViewerModel: ObservableObject {
     }
 
     private func setSurface(_ kinds: [SurfaceKind]) {
+        let changed = kinds != surface
         surface = kinds
+        // Rougher ground rolls harder: the times are worked out anew with what is known now.
+        if changed, let track {
+            estimate = TimeEstimate(track: track, settings: settings, surface: kinds)
+            updateDaylight()
+            waypointVersion += 1
+        }
         guard let track, !kinds.isEmpty else {
             surfaceSpans = []
             return
@@ -994,7 +1001,7 @@ final class ViewerModel: ObservableObject {
             }
         }
         recorded.waypoints = waypoints
-        estimate = TimeEstimate(track: loaded, settings: settings)
+        estimate = TimeEstimate(track: loaded, settings: settings, surface: surface)
         detectClimbs()
         setZoom(nil)
         // The map draws the track anew, now with its colours.
