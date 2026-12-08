@@ -388,6 +388,8 @@ enum OSMFile {
         let kind: WaypointKind
         let name: String
         let hours: String?
+        /// How much there is to get, see SupplyLoader.rank.
+        let rank: Int
         let latitude: Double
         let longitude: Double
     }
@@ -475,7 +477,7 @@ enum OSMFile {
     private static func place(id: Int64, tags: [String: String], latitude: Double, longitude: Double) -> Place? {
         guard let kind = SupplyLoader.kind(tags: tags) else { return nil }
         return Place(id: id, kind: kind, name: tags["name"] ?? tags["brand"] ?? tags["operator"] ?? "",
-                     hours: tags["opening_hours"], latitude: latitude, longitude: longitude)
+                     hours: tags["opening_hours"], rank: SupplyLoader.rank(tags: tags), latitude: latitude, longitude: longitude)
     }
 
     /// Collects the block's nodes in the corridor, and those of them that are places. True if

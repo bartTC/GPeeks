@@ -801,8 +801,8 @@ final class ViewerModel: ObservableObject {
         }
     }
 
-    /// The suggestions on show: of the kinds and within the distance the panel chooses,
-    /// thinned out along the track, and without what is a waypoint already.
+    /// The suggestions on show: all of the kinds and within the distance the panel chooses,
+    /// without what is a waypoint already.
     var shownSupply: [SupplyPlace] {
         guard SupplySettings.shown, !supply.isEmpty else { return [] }
         let kinds = SupplySettings.kinds, reach = SupplySettings.reach
@@ -812,13 +812,9 @@ final class ViewerModel: ObservableObject {
         let key = "\(kinds.map(\.rawValue).sorted())|\(reach)|\(waypointVersion)|\(supply.count)|\(openOnly)|\(plan)"
         if let supplyMemo, supplyMemo.key == key { return supplyMemo.places }
         let own = waypoints.map(\.coordinate)
-        // Where the file has a waypoint of a kind, no other place of that kind is suggested
-        // around it: taking one over is not to bring up the next one beside it.
-        let covered = waypoints.compactMap { waypoint in waypoint.distance.map { (waypoint.kind, $0) } }
         // About 50 m: a place taken over as a waypoint is no suggestion any more.
         var free = supply.filter { place in
             kinds.contains(place.kind) && place.offset <= reach
-                && !covered.contains { $0.0 == place.kind && abs($0.1 - place.distance) < SupplyLoader.thinning / 2 }
                 && !own.contains { abs($0.latitude - place.latitude) < 0.00045 && abs($0.longitude - place.longitude) < 0.0007 }
         }
         if startDate != nil {
@@ -828,7 +824,6 @@ final class ViewerModel: ObservableObject {
                 free[index].open = free[index].hours.flatMap { OpeningHours($0) }?.isOpen(at: arrival, in: timeZone)
             }
         }
-        // Before the thinning: where the nearest shop is closed, the next one that is open is shown.
         if openOnly { free.removeAll { $0.open == false } }
         let places = SupplyLoader.chosen(from: free, kinds: kinds, reach: reach)
         supplyMemo = (key, places)

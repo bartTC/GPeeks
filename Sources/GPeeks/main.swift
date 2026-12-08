@@ -346,7 +346,7 @@ if let flag = arguments.firstIndex(of: "--poi-test"), arguments.count > flag + 2
                 let chosen = SupplyLoader.chosen(from: found, kinds: Set(SupplyLoader.defaultKinds), reach: SupplyLoader.defaultReach)
                 print("chosen with the defaults: \(chosen.count)")
                 for place in chosen.prefix(40) {
-                    print(String(format: "  km %6.1f  %4.0f m  %@  %@  %@", place.distance / 1000, place.offset, place.kind.rawValue, place.title, place.hours ?? "-"))
+                    print(String(format: "  km %6.1f  %4.0f m  %@  %@  %@", place.distance / 1000, place.offset, place.kind.rawValue + " \(place.rank)", place.title, place.hours ?? "-"))
                 }
             } catch {
                 print("error: \(error.localizedDescription)")

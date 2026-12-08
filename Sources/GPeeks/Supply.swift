@@ -11,6 +11,8 @@ struct SupplyPlace: Identifiable, Codable, Equatable {
     let name: String
     /// OpenStreetMap's opening_hours, as written there.
     let hours: String?
+    /// How much there is to get, see SupplyLoader.rank.
+    let rank: Int
     let latitude: Double
     let longitude: Double
     /// Metres along the track to the point nearest to the place.
@@ -22,7 +24,7 @@ struct SupplyPlace: Identifiable, Codable, Equatable {
     var arrival: Date? = nil
     var open: Bool? = nil
 
-    private enum CodingKeys: String, CodingKey { case id, kind, name, hours, latitude, longitude, distance, offset }
+    private enum CodingKeys: String, CodingKey { case id, kind, name, hours, rank, latitude, longitude, distance, offset }
 
     var coordinate: CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: latitude, longitude: longitude) }
     var title: String { name.isEmpty ? kind.title : name }
@@ -41,9 +43,6 @@ enum SupplyLoader {
     static let reachChoices = [100.0, 300, 500, 1000]
     static let defaultReach = 300.0
     static let reach = 1000.0
-    /// Along the track only the nearest place of a kind is kept in each stretch of this
-    /// length: a town would bury the map under its shops.
-    static let thinning = 5000.0
 
     /// What a node's or way's OpenStreetMap tags say it is, if it is something to look for.
     static func kind(tags: [String: String]) -> WaypointKind? {
@@ -67,6 +66,24 @@ enum SupplyLoader {
         if tags["man_made"] == "water_tap", tags["drinking_water"] != "no" { return .water }
         if tags["natural"] == "spring" || tags["man_made"] == "water_well", tags["drinking_water"] == "yes" { return .water }
         return nil
+    }
+
+    /// How much a place has to offer, from 1 to 4: OpenStreetMap knows no size, but it knows
+    /// a supermarket from a kiosk, and a brand says that it is one of a chain. Where flags
+    /// lie on each other, the one of the higher rank is on top.
+    static func rank(tags: [String: String]) -> Int {
+        var rank = 1
+        switch tags["shop"] ?? "" {
+        case "supermarket": rank = 3
+        case "convenience", "general": rank = 2
+        default: break
+        }
+        switch tags["amenity"] ?? "" {
+        case "fuel", "restaurant", "fast_food": rank = max(rank, 2)
+        default: break
+        }
+        if tags["brand"] != nil, tags["shop"] != nil || tags["amenity"] != nil { rank += 1 }
+        return rank
     }
 
     /// A point of the track: where it is and how far along.
@@ -123,22 +140,16 @@ enum SupplyLoader {
             }
             let offset = best.squareRoot() * 111_195
             guard nearest >= 0, offset <= reach else { continue }
-            places.append(SupplyPlace(id: place.id, kind: place.kind, name: place.name, hours: place.hours,
+            places.append(SupplyPlace(id: place.id, kind: place.kind, name: place.name, hours: place.hours, rank: place.rank,
                                       latitude: place.latitude, longitude: place.longitude,
                                       distance: points[nearest].distance, offset: offset))
         }
         return places.sorted { ($0.distance, $0.offset) < ($1.distance, $1.offset) }
     }
 
-    /// Those of the kinds wanted and near enough, thinned out along the track.
+    /// Those of the kinds wanted and near enough: every one of them, for the user to pick from.
     static func chosen(from places: [SupplyPlace], kinds: Set<WaypointKind>, reach: Double) -> [SupplyPlace] {
-        var best: [String: SupplyPlace] = [:]
-        for place in places where kinds.contains(place.kind) && place.offset <= reach {
-            let key = "\(place.kind.rawValue)|\(Int(place.distance / thinning))"
-            if let other = best[key], other.offset <= place.offset { continue }
-            best[key] = place
-        }
-        return best.values.sorted { ($0.distance, $0.offset) < ($1.distance, $1.offset) }
+        places.filter { kinds.contains($0.kind) && $0.offset <= reach }
     }
 
     // MARK: Results kept on disk

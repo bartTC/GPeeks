@@ -1436,10 +1436,9 @@ struct TrackMapView: NSViewRepresentable {
                 view.image = image
                 // The corner of the image where the leader line starts sits on the place.
                 view.centerOffset = CGPoint(x: -(image.size.width / 2 - 3), y: -(image.size.height / 2 - 3))
-                // In a town they give way to each other, and all of them to the waypoints.
-                view.displayPriority = .defaultHigh
-                view.collisionMode = .rectangle
-                view.zPriority = .min
+                // Every one is shown, the bigger places on top, and all of them below the waypoints.
+                view.displayPriority = .required
+                view.zPriority = MKAnnotationViewZPriority(rawValue: Float(supply.place.rank))
                 view.canShowCallout = true
                 let button = AdoptButton(image: NSImage(systemSymbolName: "plus.circle.fill", accessibilityDescription: L("Add as waypoint")) ?? NSImage(),
                                          target: self, action: #selector(adoptSupply(_:)))
