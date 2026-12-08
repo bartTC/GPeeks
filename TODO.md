@@ -1,7 +1,7 @@
 # GPeeks
 
-Ziel: ein GPX-Viewer für Ultracycling-Events. Stand 8. Dezember 2026.
+Goal: a GPX viewer for ultracycling events. As of 8 December 2026.
 
-Was GPeeks bekanntermaßen falsch macht oder auslässt, steht in `docs/known-issues.md`.
+What GPeeks is known to get wrong or to leave out is in `docs/known-issues.md`.
 
-Ideen und offene Arbeiten stehen als Issues auf GitHub: https://github.com/bartTC/GPeeks/issues
+Ideas and open work are issues on GitHub: https://github.com/bartTC/GPeeks/issues
