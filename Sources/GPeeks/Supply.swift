@@ -40,9 +40,9 @@ enum SupplyLoader {
     static let defaultKinds: [WaypointKind] = [.water, .shop, .fuel]
     /// How far from the track a place may be, in metres: what the panel offers, and the most
     /// that is read at all.
-    static let reachChoices = [100.0, 300, 500, 1000]
+    static let reachChoices = [100.0, 300, 500, 1000, 2000]
     static let defaultReach = 300.0
-    static let reach = 1000.0
+    static let reach = 2000.0
 
     /// What a node's or way's OpenStreetMap tags say it is, if it is something to look for.
     static func kind(tags: [String: String]) -> WaypointKind? {
@@ -123,10 +123,11 @@ enum SupplyLoader {
             let scale = cos(place.latitude * .pi / 180)
             let cx = Int32((place.longitude / size).rounded(.down)), cy = Int32((place.latitude / size).rounded(.down))
             let nx = Int32((reach / (size * 111_195 * max(0.2, scale))).rounded(.up))
+            let ny = Int32((reach / (size * 111_195)).rounded(.up))
             var best = Double.infinity
             var nearest = -1
             for x in (cx - nx)...(cx + nx) {
-                for y in (cy - 1)...(cy + 1) {
+                for y in (cy - ny)...(cy + ny) {
                     for index in grid[Cell(x: x, y: y)] ?? [] {
                         let point = points[Int(index)]
                         let dLat = point.latitude - place.latitude, dLon = (point.longitude - place.longitude) * scale
@@ -154,13 +155,20 @@ enum SupplyLoader {
 
     // MARK: Results kept on disk
 
+    /// What is kept: the places, and how far from the track they were looked for.
+    private struct Kept: Codable {
+        let reach: Double
+        let places: [SupplyPlace]
+    }
+
     static func cached(for track: GPXTrack) -> [SupplyPlace]? {
-        guard let url = SurfaceLoader.cacheURL(for: track, folder: "supply"), let data = try? Data(contentsOf: url) else { return nil }
-        return try? JSONDecoder().decode([SupplyPlace].self, from: data)
+        guard let url = SurfaceLoader.cacheURL(for: track, folder: "supply"), let data = try? Data(contentsOf: url),
+              let kept = try? JSONDecoder().decode(Kept.self, from: data), kept.reach >= reach else { return nil }
+        return kept.places
     }
 
     static func store(_ places: [SupplyPlace], for track: GPXTrack) {
-        guard let url = SurfaceLoader.cacheURL(for: track, folder: "supply"), let data = try? JSONEncoder().encode(places) else { return }
+        guard let url = SurfaceLoader.cacheURL(for: track, folder: "supply"), let data = try? JSONEncoder().encode(Kept(reach: reach, places: places)) else { return }
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? data.write(to: url, options: .atomic)
     }
