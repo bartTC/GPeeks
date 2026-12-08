@@ -295,3 +295,4 @@
 "Hide Waypoints" = "Wegpunkte ausblenden";
 "Show Waypoints" = "Wegpunkte einblenden";
 "Change Settings" = "Einstellungen ändern";
+"Its track points have a place but no height. Without heights there is no elevation profile, no climbs and descents, no gradient colours and no time estimate." = "Ihre Trackpunkte haben einen Ort, aber keine Höhe. Ohne Höhen gibt es kein Höhenprofil, keine Anstiege und Abfahrten, keine Steigungsfarben und keine Zeitschätzung.";

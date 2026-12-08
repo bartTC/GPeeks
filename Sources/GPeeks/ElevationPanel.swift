@@ -186,9 +186,17 @@ struct ElevationPanel: View {
             } else if track.hasElevation {
                 chart
             } else {
-                Text("This file has no elevation data.")
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                // Said in full: without it, half the window is empty and nothing tells why.
+                VStack(spacing: 6) {
+                    Image(systemName: "mountain.2")
+                        .font(.title)
+                    Text("This file has no elevation data.")
+                        .font(.headline)
+                    Text("Its track points have a place but no height. Without heights there is no elevation profile, no climbs and descents, no gradient colours and no time estimate.")
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: 460)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .padding(.horizontal, 14)
