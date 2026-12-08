@@ -139,28 +139,27 @@ struct StageTable: View {
         .contextMenu { Button(L("Edit")) { model.edit(waypoint: waypoint.id) } }
     }
 
-    /// A sunset or sunrise: a row on a darker ground with the time of day where the stages have their arrival.
+    /// A sunset or sunrise: a thick golden line through the table, with a pill at its right
+    /// end that says which and when.
     private func row(_ event: SunEvent) -> some View {
-        HStack(spacing: 0) {
-            HStack(spacing: 7) {
+        let gold = Color(red: 0.95, green: 0.72, blue: 0.2)
+        return HStack(spacing: 0) {
+            Rectangle().fill(gold).frame(height: 3)
+            HStack(spacing: 5) {
                 Image(systemName: event.rising ? "sunrise.fill" : "sunset.fill")
-                    .foregroundStyle(Color.orange)
-                    .frame(width: 20)
-                Text((event.rising ? L("Sunrise") : L("Sunset")) + " · " + Format.position(event.distance))
+                Text((event.rising ? L("Sunrise") : L("Sunset")) + " " + model.clock(event.time))
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            ForEach(Self.columns.indices, id: \.self) { index in
-                Text(index == Self.arrivalColumn ? model.clock(event.time) : "")
-                    .frame(width: Self.columns[index].width, alignment: .trailing)
-            }
+            .font(.callout.weight(.semibold))
+            .monospacedDigit()
+            .foregroundStyle(.black)
+            .lineLimit(1)
+            .fixedSize()
+            .padding(.horizontal, 9)
+            .padding(.vertical, 2)
+            .background(gold, in: Capsule())
         }
-        .font(.callout)
-        .monospacedDigit()
-        .lineLimit(1)
         .padding(.horizontal, 8)
-        .padding(.vertical, 5)
-        // Set off from the stages by a darker ground, in light and in dark mode.
-        .background(Color.black.opacity(0.14))
+        .padding(.vertical, 4)
     }
 
     private static let arrivalColumn = 4
