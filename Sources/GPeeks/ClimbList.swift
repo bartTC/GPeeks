@@ -430,18 +430,32 @@ private struct WaypointEditor: View {
         return true
     }
 
+    /// As wide as the widest label of the editor, in the language shown.
+    private static let labelWidth: CGFloat = {
+        let font = NSFont.systemFont(ofSize: NSFont.systemFontSize)
+        let widths = ["Name", "Kind", "Note", "Position", "Stop"].map { (L($0) as NSString).size(withAttributes: [.font: font]).width }
+        return ceil(widths.max() ?? 0) + 1
+    }()
+
+    /// The label of a row, flush right in the column of labels; empty, it keeps the column's place.
+    private func label(_ key: String) -> some View {
+        Text(verbatim: key.isEmpty ? "" : L(key)).frame(width: Self.labelWidth, alignment: .trailing)
+    }
+
     var body: some View {
         if let waypoint = model.waypoints.first(where: { $0.id == id }) {
             VStack(alignment: .leading, spacing: 8) {
                 // One column of labels and one of fields, in three groups: what it is, where it is
-                // and how long the rider stays, and what it means for the plan.
-                Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 8) {
-                    GridRow {
-                        Text("Name").gridColumnAlignment(.trailing)
+                // and how long the rider stays, and what it means for the plan. Rows with a label
+                // of a set width, not a Grid: that made the column of labels twice as wide as
+                // its widest label.
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 8) {
+                        label("Name")
                         NameField(text: model.binding(id, \.name, default: ""), takesFocus: takeFocus())
                     }
-                    GridRow {
-                        Text("Kind")
+                    HStack(spacing: 8) {
+                        label("Kind")
                         Picker("Kind", selection: model.binding(id, \.kind, default: .other)) {
                             ForEach(WaypointKind.allCases) { kind in
                                 Label(kind.title, systemImage: kind.systemImage).tag(kind)
@@ -451,9 +465,9 @@ private struct WaypointEditor: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     // The note: free text, such as the opening hours a suggested place came with.
-                    GridRow {
+                    HStack(alignment: .top, spacing: 8) {
                         // At the first line of a note of several lines, not at its middle.
-                        Text("Note").padding(.top, 4).gridCellAnchor(.topTrailing)
+                        label("Note").padding(.top, 4)
                         NoteBox(text: Binding(
                             get: { waypoint.note ?? "" },
                             set: { model.binding(id, \.note, default: nil).wrappedValue = $0.isEmpty ? nil : $0 }))
@@ -461,8 +475,8 @@ private struct WaypointEditor: View {
                     Divider()
                     // Where it is along the track, as a number: the same place as its marker, which
                     // follows what is typed here, as this follows the marker.
-                    GridRow {
-                        Text("Position")
+                    HStack(spacing: 8) {
+                        label("Position")
                         HStack(spacing: 4) {
                             let shown = ((waypoint.distance ?? 0) / Units.current.distance * 10).rounded() / 10
                             StepField(value: Binding(
@@ -477,8 +491,8 @@ private struct WaypointEditor: View {
                             Text(verbatim: Units.current.distanceName)
                         }
                     }
-                    GridRow {
-                        Text("Stop")
+                    HStack(spacing: 8) {
+                        label("Stop")
                         StopField(value: Binding(
                             get: { waypoint.stop ?? 0 },
                             set: { model.binding(id, \.stop, default: nil).wrappedValue = $0 > 0 ? $0 : nil }),
@@ -488,8 +502,8 @@ private struct WaypointEditor: View {
                     .help("Time planned here, for a meal or a sleep. It is added to all later times of day.")
                     Divider()
                     // The two switches stand where the fields begin.
-                    GridRow {
-                        Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+                    HStack(spacing: 8) {
+                        label("")
                         // What the kind says, until it is set here; set back to that, it follows the kind again.
                         Toggle("Ends a stage", isOn: Binding(
                             get: { waypoint.endsStage },
@@ -498,8 +512,8 @@ private struct WaypointEditor: View {
                             }))
                             .help("The table of stages below the map has a row that ends here. On by itself for checkpoints, food and lodging.")
                     }
-                    GridRow {
-                        Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+                    HStack(alignment: .top, spacing: 8) {
+                        label("")
                         VStack(alignment: .leading, spacing: 6) {
                             Toggle("Cut-off time", isOn: Binding(
                                 get: { waypoint.cutoff != nil },
