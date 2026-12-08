@@ -226,6 +226,13 @@ struct SidePanel: View {
                             .swipeActions(edge: .trailing) {
                                 Button("Delete", role: .destructive) { model.deleteWaypoint(waypoint.id) }
                             }
+                            // The other way: hide the waypoint, or show it again.
+                            .swipeActions(edge: .leading) {
+                                Button(waypoint.hidden ? "Show" : "Hide") {
+                                    model.binding(waypoint.id, \.hidden, default: false).wrappedValue = !waypoint.hidden
+                                }
+                                .tint(.gray)
+                            }
                         }
                     }
                     .listStyle(.plain)
@@ -267,10 +274,19 @@ struct SidePanel: View {
                 if model.editingWaypoint != waypoint.id { model.editingWaypoint = waypoint.id }
             } label: {
                 HStack(alignment: .top, spacing: 10) {
-                    Image(systemName: waypoint.kind.systemImage)
-                        .foregroundStyle(waypoint.kind.color)
-                        .font(.title3)
-                        .frame(width: 24)
+                    // Under the mouse the symbol turns into the eye that hides the waypoint or shows it again.
+                    if model.hoveredWaypointIcon == waypoint.id {
+                        Image(systemName: waypoint.hidden ? "eye.slash" : "eye")
+                            .foregroundStyle(Color.primary)
+                            .font(.body)
+                            .frame(width: 24, height: 22)
+                    } else {
+                        Image(systemName: waypoint.kind.systemImage)
+                            .foregroundStyle(waypoint.hidden ? Color.gray : waypoint.kind.color)
+                            .font(.title3)
+                            .frame(width: 24, height: 22)
+                            .opacity(waypoint.hidden ? 0.6 : 1)
+                    }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(waypoint.name).fontWeight(.semibold).lineLimit(2)
                             .font(.body)
@@ -280,6 +296,7 @@ struct SidePanel: View {
                         if let stop = waypoint.stop, stop > 0 { Text(stopLine(stop, waypoint)).foregroundStyle(Color.blue) }
                     }
                     .monospacedDigit()
+                    .opacity(waypoint.hidden ? 0.45 : 1)
                 }
                 .rowStyle(selected: model.editingWaypoint == waypoint.id)
             }
@@ -297,6 +314,27 @@ struct SidePanel: View {
             .padding(.top, 6)
             .padding(.trailing, 6)
             .help("Edit waypoint")
+        }
+        // Over the symbol lies the button that hides the waypoint; the symbol itself is part of the row's button.
+        .overlay(alignment: .topLeading) {
+            Button {
+                model.binding(waypoint.id, \.hidden, default: false).wrappedValue = !waypoint.hidden
+            } label: {
+                Color.clear.frame(width: 32, height: 30).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .padding(.leading, 8)
+            .padding(.top, 3)
+            .onHover { inside in
+                if inside {
+                    if model.hoveredWaypointIcon != waypoint.id { model.hoveredWaypointIcon = waypoint.id }
+                } else if model.hoveredWaypointIcon == waypoint.id {
+                    model.hoveredWaypointIcon = nil
+                }
+            }
+            .help(waypoint.hidden ? "Hidden. Click to show the waypoint on the map and in the profile again."
+                  : "Hide the waypoint on the map and in the profile.")
+            .accessibilityLabel(waypoint.hidden ? "Show waypoint" : "Hide waypoint")
         }
         .background(model.editingWaypoint == waypoint.id ? Color.accentColor.opacity(0.18) : .clear)
         // The editor opens beside the row, so the list stays where it is.

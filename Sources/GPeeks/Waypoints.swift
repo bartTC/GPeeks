@@ -200,7 +200,7 @@ enum GPXWriter {
     /// The namespace of GPeeks' own element in a waypoint's <extensions>:
     /// <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="toilet" cutoff="…" stop="240" locked="true" sym="…"/>.
     /// It says what the waypoint is to GPeeks, whatever <sym> and <type> had to become for a
-    /// device. stop is in minutes; locked keeps the waypoint from being dragged; sym is the
+    /// device. stop is in minutes; locked keeps the waypoint from being dragged; hidden="true" keeps it off the map and the profile; sym is the
     /// symbol a file from elsewhere came with.
     static let namespace = "urn:gpeeks:gpx:1"
 
@@ -250,6 +250,7 @@ enum GPXWriter {
         if let cutoff = waypoint.cutoff { text += " cutoff=\"\(cutoffFormatter.string(from: cutoff))\"" }
         if let stop = waypoint.stop, stop > 0 { text += " stop=\"\(Int((stop / 60).rounded()))\"" }
         if waypoint.locked { text += " locked=\"true\"" }
+        if waypoint.hidden { text += " hidden=\"true\"" }
         if let symbol = waypoint.symbol, !symbol.isEmpty { text += " sym=\"\(attribute(symbol))\"" }
         if let label = label(for: waypoint) { text += " label=\"\(attribute(label))\"" }
         return text + "/>"

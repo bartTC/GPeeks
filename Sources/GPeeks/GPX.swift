@@ -54,6 +54,9 @@ struct Waypoint: Identifiable {
     var source: Int?
     /// Kept where it is: the waypoint cannot be dragged to another place until it is unlocked.
     var locked = false
+    /// Not drawn on the map nor in the elevation profile; it stays in the list, greyed, and still counts
+    /// for the time estimate.
+    var hidden = false
 }
 
 /// A climb or descent found by GPXLoader.detectClimbs. Distances in metres from the start of
@@ -298,7 +301,7 @@ enum GPXLoader {
                                 cutoff: entry.0.own?["cutoff"].flatMap(GPXWriter.date(from:)) ?? entry.0.comment.flatMap(GPXWriter.cutoff(fromComment:)),
                                 stop: entry.0.own?["stop"].flatMap(Double.init).map { $0 * 60 } ?? entry.0.comment.flatMap(GPXWriter.stop(fromComment:)),
                                 elevation: entry.0.elevation, note: note?.isEmpty == false ? note : nil,
-                                source: entry.0.index, locked: entry.0.own?["locked"] == "true")
+                                source: entry.0.index, locked: entry.0.own?["locked"] == "true", hidden: entry.0.own?["hidden"] == "true")
             }
     }
 

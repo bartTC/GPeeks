@@ -125,6 +125,7 @@ if let flag = arguments.firstIndex(of: "--poi-test"), arguments.count > flag + 2
         waypoints[0].stop = 1800
         waypoints[0].coordinate.latitude += 0.001
         waypoints[0].elevation = 1234.5
+        waypoints[0].hidden = true
         try GPXWriter.write(waypoints, source: source, to: URL(fileURLWithPath: arguments[flag + 2]))
         print("wrote \(waypoints.count) waypoints")
     } catch {

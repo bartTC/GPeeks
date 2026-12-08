@@ -38,6 +38,7 @@ the XML by hand.
    | `stop` | planned stay in **minutes** (sleep, meal) |
    | `note` | free text, goes to `<desc>` |
    | `locked` | `true`: GPeeks does not let the waypoint be dragged to another place until it is unlocked there; default `false` |
+   | `hidden` | `true`: GPeeks lists the waypoint greyed and does not draw it on the map or in the elevation profile; default `false` |
 
 2. Run it. It never changes the track and by default writes a new file next to the route:
 
@@ -112,6 +113,9 @@ and the Karoo drops the waypoint on import (tested December 2026).
   - `stop`: whole minutes.
   - `locked`: `"true"` when the waypoint is locked: in GPeeks its marker cannot be dragged
     until the lock in its editor is opened. Left out when not locked. Devices ignore it.
+  - `hidden`: `"true"` when the waypoint is hidden in GPeeks: it stays in the list, greyed,
+    but is not drawn on the map or in the elevation profile. Left out when shown. Devices
+    ignore it and show the waypoint.
   - `label`: exactly what was appended to `<name>`, including the leading " · ". GPeeks
     removes it from the name on opening. Without `label`, the name is taken as it stands.
   - `sym`: the original symbol of a waypoint that came from another program.

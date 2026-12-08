@@ -85,6 +85,10 @@ final class ViewerModel: ObservableObject {
     @Published var editingWaypoint: Int?
     /// Id of the waypoint whose symbol above the profile the mouse is on.
     @Published var hoveredWaypoint: Int?
+    /// The waypoint whose symbol in the list is under the mouse: it shows the eye that hides it.
+    @Published var hoveredWaypointIcon: Int?
+    /// The waypoints that are drawn: all but the hidden ones.
+    var shownWaypoints: [Waypoint] { waypoints.filter { !$0.hidden } }
     /// Key of the climb or descent whose label, number or row is under the mouse; its part
     /// of the track is set off on the map and in the profile.
     @Published var hoveredClimb: String?
@@ -224,6 +228,7 @@ final class ViewerModel: ObservableObject {
         // leaving it, so nothing says that it is no longer pointed at.
         NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
             if let self, self.hoveredClimb != nil { self.hoveredClimb = nil }
+            if let self, self.hoveredWaypointIcon != nil { self.hoveredWaypointIcon = nil }
             return event
         }
         startDate = Self.storedStartDate

@@ -172,7 +172,7 @@ struct ContentView: View {
                             gradeSpans: colorMode(track) == 1 && (colorClimbs || colorDescents) ? model.gradeSpans(detail: !climbAverage, descentDetail: !descentAverage, climbs: colorClimbs, descents: colorDescents) : [],
                             surfaceSpans: showSurface ? model.surfaceSpans : [],
                             climbs: (showClimbPins ? model.climbs : []) + (showDescentPins ? model.descents : []),
-                            waypoints: showWaypoints ? model.waypoints : [],
+                            waypoints: showWaypoints ? model.shownWaypoints : [],
                             waypointVersion: model.waypointVersion,
                             activeWaypoint: model.editingWaypoint,
                             showKmMarkers: showKmMarkers, zoom: model.zoom, hoverIndex: model.hoverIndex,

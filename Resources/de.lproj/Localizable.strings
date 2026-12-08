@@ -245,3 +245,8 @@
 "Show in Finder" = "Im Finder zeigen";
 "Remove from List" = "Aus der Liste entfernen";
 "Drop a GPX file here to open it." = "GPX-Datei hierher ziehen, um sie zu öffnen.";
+"Hidden. Click to show the waypoint on the map and in the profile again." = "Ausgeblendet. Klicken, um den Wegpunkt auf der Karte und im Höhenprofil wieder zu zeigen.";
+"Hide the waypoint on the map and in the profile." = "Wegpunkt auf der Karte und im Höhenprofil ausblenden.";
+"Show waypoint" = "Wegpunkt zeigen";
+"Hide waypoint" = "Wegpunkt ausblenden";
+"Hide" = "Ausblenden";

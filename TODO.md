@@ -11,6 +11,7 @@ Konkrete offene Punkte am jetzigen Stand: Prüfungen, bekannte Schwächen und En
 
 - [ ] Manuelle Wegpunkte von Hand durchspielen: Rechtsklick-Menü auf der Karte, Editor im Reiter „Wegpunkte", Sichern (⌘S) und die Nachfrage bei ungesicherten Änderungen. Automatisch geprüft sind nur Liste, Kartenmarken und das Schreiben der Datei. Das Ziehen der Marke des aktiven Wegpunkts ist von Hand geprüft (7.12.2026).
 - [ ] Sperre eines Wegpunkts (Schloss im Editor) durchspielen: gesperrt lässt sich die Marke nicht ziehen, und die Sperre steht nach dem Sichern und erneuten Öffnen noch in der Datei (`locked="true"`).
+- [ ] Ausblenden eines Wegpunkts durchspielen: Auge beim Überfahren des Symbols in der Liste, Wischen in der Liste, ausgegraute Zeile, Marke auf Karte und im Höhenprofil weg. Geprüft ist nur, dass `hidden="true"` in die Datei geschrieben wird (`GPeeks --edit-test`).
 - [ ] Karoo: ob eine Datei mit dem Attribut `locked` in `gpeeks:waypoint` genauso importiert wird wie bisher.
 - [ ] Karoo: ob eine Datei mit `gpeeks:settings` in den `<extensions>` von `<metadata>` importiert wird.
 - [ ] Einstellungen in der Datei im Fenster durchspielen: Startzeit und Annahmen der Zeitschätzung ändern, sichern, andere Datei öffnen, zurückkehren. Geprüft ist nur das Schreiben und Zurücklesen per Kommandozeile (`GPeeks --settings-test ein.gpx aus.gpx`).

@@ -576,7 +576,7 @@ struct ElevationPanel: View {
     @ChartContentBuilder
     private var waypointMarks: some ChartContent {
         if showWaypoints {
-            ForEach(model.waypoints.filter { $0.distance.map(range.contains) ?? false }) { waypoint in
+            ForEach(model.shownWaypoints.filter { $0.distance.map(range.contains) ?? false }) { waypoint in
                 let distance = waypoint.distance ?? 0
                 PointMark(x: .value("Distance", xa(distance)),
                           y: .value("Elevation", track.points[track.pointIndex(at: distance)].elevation ?? 0))
@@ -608,7 +608,7 @@ struct ElevationPanel: View {
     private static let labelRow: CGFloat = 22
 
     private var flagged: [Waypoint] {
-        model.waypoints.filter { ($0.cutoff != nil || ($0.stop ?? 0) > 0) && ($0.distance.map(range.contains) ?? false) }
+        model.shownWaypoints.filter { ($0.cutoff != nil || ($0.stop ?? 0) > 0) && ($0.distance.map(range.contains) ?? false) }
     }
 
     private struct PlacedLabel: Identifiable {
@@ -661,7 +661,7 @@ struct ElevationPanel: View {
         // The plot is lower by a row while labels are moved up. Whether one has to move is worked
         // out for the plot at its full height, so that the answer does not change with the move.
         let stretch = plot.height > 0 && model.profileLabelLift ? (plot.height + Self.labelRow) / plot.height : 1
-        for waypoint in model.waypoints where waypoint.cutoff == nil && (waypoint.stop ?? 0) <= 0 {
+        for waypoint in model.shownWaypoints where waypoint.cutoff == nil && (waypoint.stop ?? 0) <= 0 {
             guard let distance = waypoint.distance, range.contains(distance),
                   let x = proxy.position(forX: xa(distance)),
                   let y = proxy.position(forY: track.points[track.pointIndex(at: distance)].elevation ?? 0) else { continue }
@@ -786,7 +786,7 @@ struct ElevationPanel: View {
     @ChartContentBuilder
     private func pauseMarks(upTo limit: Double) -> some ChartContent {
         if axis != .distance {
-            ForEach(model.waypoints.filter { ($0.stop ?? 0) > 0 && ($0.distance.map(range.contains) ?? false) }) { waypoint in
+            ForEach(model.shownWaypoints.filter { ($0.stop ?? 0) > 0 && ($0.distance.map(range.contains) ?? false) }) { waypoint in
                 let distance = waypoint.distance ?? 0
                 let from = xa(distance)
                 let to = min(limit, from + (waypoint.stop ?? 0) / 3600)
