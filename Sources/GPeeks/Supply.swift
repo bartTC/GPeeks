@@ -232,23 +232,8 @@ struct SupplyPanel: View {
     }
 
     @ViewBuilder private var status: some View {
+        // Fetching and reading the map data shows in the side panel, where the surface's does.
         switch model.supplyState {
-        case .loading:
-            HStack(spacing: 8) {
-                ProgressView().controlSize(.small)
-                Text("Reading the map data …")
-            }
-        case .needsData(let names, let bytes):
-            VStack(alignment: .leading, spacing: 6) {
-                Text(String(format: L("Map data for %@ is missing (%@ MB)."), names, Format.whole(Double(bytes) / 1_000_000)))
-                    .fixedSize(horizontal: false, vertical: true)
-                Button("Download") { model.updateSupply(download: true) }
-            }
-        case .failed(let message):
-            VStack(alignment: .leading, spacing: 6) {
-                Text(message).fixedSize(horizontal: false, vertical: true)
-                Button("Try Again") { model.updateSupply(retry: true) }
-            }
         case .idle:
             let found = model.shownSupply
             VStack(alignment: .leading, spacing: 3) {
@@ -263,6 +248,8 @@ struct SupplyPanel: View {
                 }
             }
             .monospacedDigit()
+        default:
+            EmptyView()
         }
     }
 

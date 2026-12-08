@@ -328,7 +328,7 @@ struct ContentView: View {
     private func displayOptions(_ track: GPXTrack) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             colorPicker(track)
-            if colorMode(track) == 2 { surfaceLegend(track) }
+            mapDataStatus
             Divider()
             option(model.units == .metric ? "Kilometre markers" : "Mile markers", isOn: $showKmMarkers)
             if !model.waypoints.isEmpty {
@@ -365,26 +365,26 @@ struct ContentView: View {
         .controlSize(.mini)
     }
 
-    /// State of the surface data, and once it is there, the legend with each surface's share
-    /// of the part of the track on show.
+    /// What is going on with the map data, for the surface and the supply points alike: the
+    /// one place where a download is asked for, its progress shown and a failure told.
     @ViewBuilder
-    private func surfaceLegend(_ track: GPXTrack) -> some View {
-        switch model.surfaceState {
+    private var mapDataStatus: some View {
+        switch model.mapDataState {
         case .needsData(let names, let bytes):
             VStack(alignment: .leading, spacing: 4) {
                 Text(String(format: L("Map data needed: %@"), names)
                      + (bytes > 0 ? " (" + ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file) + ")" : ""))
                     .fixedSize(horizontal: false, vertical: true)
-                Button("Download") { model.updateSurface(download: true) }.controlSize(.small)
+                Button("Download") { model.fetchMapData() }.controlSize(.small)
             }
             .font(.caption)
         case .loading:
-            SurfaceProgressBar(progress: model.surfaceProgress)
+            SurfaceProgressBar(progress: model.mapDataProgress)
         case .failed(let message):
             HStack(alignment: .top) {
                 Text(message).font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
                 Spacer()
-                Button("Try Again") { model.updateSurface(retry: true) }.controlSize(.small)
+                Button("Try Again") { model.fetchMapData() }.controlSize(.small)
             }
         case .idle:
             EmptyView()

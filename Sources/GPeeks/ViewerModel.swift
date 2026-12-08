@@ -762,6 +762,7 @@ final class ViewerModel: ObservableObject {
         let points: [SupplyLoader.TrackPlace] = track.points.map { ($0.coordinate.latitude, $0.coordinate.longitude, $0.distance) }
         let load = loadCount
         supplyState = .loading
+        startSupplyPhase(L("Looking up the region …"), at: 0)
         supplyTask = Task { [weak self] in
             do {
                 // One place per kilometre or so is enough to tell the regions.
@@ -784,20 +785,80 @@ final class ViewerModel: ObservableObject {
                     self.supplyState = .needsData(missing.map(\.name).joined(separator: ", "), total)
                     return
                 }
-                for extract in missing {
-                    try await OSMExtracts.download(extract) { _, _ in }
+                for (number, extract) in missing.enumerated() {
+                    let label = String(format: L("Downloading %@ …"), extract.name)
+                    self.startSupplyPhase(label, at: Double(number) / Double(missing.count))
+                    try await OSMExtracts.download(extract) { written, total in
+                        let megabytes = { (bytes: Int64) in Format.whole(Double(bytes) / 1_000_000) }
+                        let text = total > 0 ? label + " " + megabytes(written) + " / " + megabytes(total) + " MB"
+                            : label + " " + megabytes(written) + " MB"
+                        let value = total > 0 ? Double(written) / Double(total) : 0
+                        Task { @MainActor in self.setSupplyProgress(label, text, (Double(number) + value) / Double(missing.count), load) }
+                    }
                     guard self.loadCount == load else { return }
                 }
-                let found = try await SupplyLoader.load(points: points, files: extracts.map(\.file)) { _ in }
+                let label = L("Reading the map data …")
+                self.startSupplyPhase(label, at: 0)
+                let found = try await SupplyLoader.load(points: points, files: extracts.map(\.file)) { value in
+                    Task { @MainActor in self.setSupplyProgress(label, label, value, load) }
+                }
                 guard self.loadCount == load, let track = self.track else { return }
                 SupplyLoader.store(found, for: track)
                 self.supply = found
                 self.supplyLoaded = true
                 self.supplyState = .idle
+                // The surface was waiting for the same map data.
+                if case .needsData = self.surfaceState { self.updateSurface(download: true) }
             } catch {
                 guard let self, self.loadCount == load, !(error is CancellationError) else { return }
                 self.supplyState = .failed(error.localizedDescription)
             }
+        }
+    }
+
+    private var supplyPhase = ""
+    /// How far finding the places is; see surfaceProgress.
+    let supplyProgress = SurfaceProgress()
+
+    private func startSupplyPhase(_ label: String, at value: Double) {
+        supplyPhase = label
+        supplyProgress.text = label
+        supplyProgress.value = value
+    }
+
+    private func setSupplyProgress(_ phase: String, _ text: String, _ value: Double, _ load: Int) {
+        guard loadCount == load, supplyPhase == phase, supplyState == .loading, value >= supplyProgress.value else { return }
+        supplyProgress.text = text
+        supplyProgress.value = value
+    }
+
+    // MARK: Map data, for the surface and the supply alike
+
+    /// What the map data is being fetched or read for, in one: the surface's state while it
+    /// has something to say, else the supply's. Both read the same files, and there is one
+    /// place in the window that shows it and asks for the download.
+    var mapDataState: SurfaceState {
+        if UserDefaults.standard.bool(forKey: Self.showSurfaceKey), surfaceState != .idle { return surfaceState }
+        guard SupplySettings.shown else { return .idle }
+        switch supplyState {
+        case .idle: return .idle
+        case .loading: return .loading(supplyProgress.text, 0)
+        case .needsData(let names, let bytes): return .needsData(names, bytes)
+        case .failed(let message): return .failed(message)
+        }
+    }
+
+    var mapDataProgress: SurfaceProgress {
+        UserDefaults.standard.bool(forKey: Self.showSurfaceKey) && surfaceState != .idle ? surfaceProgress : supplyProgress
+    }
+
+    /// The user agreed to the download, or wants another try. Only one of the two fetches
+    /// the files; the other one follows when they are there.
+    func fetchMapData() {
+        if UserDefaults.standard.bool(forKey: Self.showSurfaceKey), surfaceState != .idle {
+            updateSurface(retry: true, download: true)
+        } else {
+            updateSupply(retry: true, download: true)
         }
     }
 
@@ -925,6 +986,8 @@ final class ViewerModel: ObservableObject {
                 SurfaceLoader.store(kinds, for: track)
                 self.setSurface(kinds)
                 self.surfaceState = .idle
+                // The supply was waiting for the same map data.
+                if case .needsData = self.supplyState { self.updateSupply(download: true) }
             } catch {
                 guard let self, self.loadCount == load, !(error is CancellationError) else { return }
                 self.surfaceState = .failed(error.localizedDescription)
