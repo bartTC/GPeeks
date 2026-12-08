@@ -596,7 +596,6 @@ private final class SupplyAnnotation: MKPointAnnotation {
         stack.alignment = .leading
         stack.spacing = 5
         stack.setCustomSpacing(9, after: rows[rows.count - 2])
-        stack.translatesAutoresizingMaskIntoConstraints = false
         // The card is white on every map and in dark mode too.
         stack.appearance = NSAppearance(named: .aqua)
         return stack
@@ -658,12 +657,14 @@ private final class SupplyFlagView: MKAnnotationView {
             let fitting = stack.fittingSize
             image = draw(flag.number, flag.text, flag.color,
                          NSSize(width: fitting.width + 2 * Self.inset, height: fitting.height + 2 * Self.inset))
+            // The card is the image's upper left part, above the leader line. Placed by its
+            // frame: constraints to this view, whose frame MapKit sets, do not come to rest.
+            let height = image?.size.height ?? fitting.height
+            stack.translatesAutoresizingMaskIntoConstraints = true
+            stack.autoresizingMask = []
+            stack.frame = NSRect(x: Self.inset, y: isFlipped ? Self.inset : height - Self.inset - fitting.height,
+                                 width: fitting.width, height: fitting.height)
             addSubview(stack)
-            // The card is the image's upper left part, above the leader line.
-            NSLayoutConstraint.activate([
-                stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: Self.inset),
-                stack.topAnchor.constraint(equalTo: topAnchor, constant: Self.inset),
-            ])
             card = stack
         } else {
             image = draw(flag.number, flag.text, flag.color, nil)
