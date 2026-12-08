@@ -38,6 +38,8 @@ Konkrete offene Punkte am jetzigen Stand: Prüfungen, bekannte Schwächen und En
 - [ ] Anstiegs-Etiketten weichen nur einander aus und können Ortsnamen, Kilometermarken und den Track verdecken.
 - [ ] Kacheln von OpenStreetMap und CyclOSM werden auf Retina-Displays in einfacher Auflösung gezeichnet.
 
+- [ ] Bedienung: Was etwas ausgraut, steht oft an einer ganz anderen Stelle des Fensters, und nichts sagt, wo. Zwei Fälle: „Uhrzeit" als Achse im Profil (unten) braucht die eingeschaltete Startzeit (Seitenpanel links); „Anstiege einfärben" ist ausgegraut, solange die Farbe auf Untergrund steht. Man muss wissen, was zu aktivieren ist, und dafür quer durchs Fenster. Zu lösen: am ausgegrauten Element sagen, was fehlt, oder es von dort aus einschalten lassen.
+
 ### Aufräumen
 
 - [ ] Helle Farbvarianten entfernen: Die App läuft immer dunkel (`NSApp.appearance` in `main.swift`), die hellen Zweige (Streckenfarben, Karte, Höhenprofil) werden nicht mehr benutzt. Nicht wichtig.
