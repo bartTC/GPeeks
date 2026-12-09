@@ -3,11 +3,13 @@
 # the app stays in the background and has settings of its own, so that nothing gets in the way
 # of whoever is working at the Mac. What it can be told is in Sources/GPeeks/TestHooks.swift.
 #
-# Tools/uitest start [file.gpx]   starts the app with fresh settings, and opens the file
+# Tools/uitest start [file.gpx [language]]  starts the app with fresh settings, in that language
+#                                 (en, de) or the system's, and opens the file
 # Tools/uitest help               the commands the app takes
 # Tools/uitest <command>          sends one, e.g. `state`, `map pan 0.5 0`; prints the answer (JSON)
-# Tools/uitest shot <out.png> [n]  a picture of the app's window, wherever it is on the screen;
-#                                 with a number, of that window (as `about` answers it)
+# Tools/uitest shot <out.png> [n]  a picture of the app's window, wherever it is on the screen, with
+#                                 what is open over it (a popover, another window) where it is;
+#                                 with a number, of that window alone (as `about` answers it)
 # Tools/uitest stop               quits the app
 set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -33,7 +35,13 @@ start)
     rm -f "$SOCKET"
     # Every run starts from the defaults. These are the settings of the test app only.
     defaults delete local.gpeeks.viewer.test >/dev/null 2>&1 || true
-    open -g -n -a "$APP" --args -testSocket "$SOCKET" -ApplePersistenceIgnoreState YES
+    file=${2:-}
+    language=${3:-}
+    set -- -testSocket "$SOCKET" -ApplePersistenceIgnoreState YES
+    if [ -n "$language" ]; then
+        set -- "$@" -AppleLanguages "($language)"
+    fi
+    open -g -n -a "$APP" --args "$@"
     tries=0
     until [ -S "$SOCKET" ] && send state >/dev/null 2>&1; do
         tries=$((tries + 1))
@@ -43,17 +51,34 @@ start)
         fi
         sleep 0.1
     done
-    if [ $# -gt 1 ]; then
-        send "open $(cd "$(dirname "$2")" && pwd)/$(basename "$2")"
+    if [ -n "$file" ]; then
+        send "open $(cd "$(dirname "$file")" && pwd)/$(basename "$file")"
     fi
     ;;
 shot)
-    number=${3:-$(send state | sed -n 's/.*"number":\([0-9]*\).*/\1/p')}
-    if [ -z "$number" ]; then
+    numbers=${3:-$(send windows | sed -n 's/.*"numbers":"\([0-9 ]*\)".*/\1/p')}
+    if [ -z "$numbers" ]; then
         echo "no window" >&2
         exit 1
     fi
-    screencapture -x -o -l "$number" "$2"
+    case "$numbers" in
+    *" "*)
+        # Each window alone, then all of them in one picture: the app knows where each is.
+        send window loose >/dev/null
+        parts=""
+        for number in $numbers; do
+            screencapture -x -o -l "$number" "$DIR/shot-$number.png"
+            parts="$parts $number=$DIR/shot-$number.png"
+        done
+        # shellcheck disable=SC2086
+        send compose "$DIR/shot.png" $parts >/dev/null
+        mv "$DIR/shot.png" "$2"
+        rm -f "$DIR"/shot-*.png
+        ;;
+    *)
+        screencapture -x -o -l "$numbers" "$2"
+        ;;
+    esac
     ;;
 stop)
     send quit

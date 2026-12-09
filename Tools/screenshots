@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""Takes the pictures of GPeeks that Screenshots/scenes.txt describes, each in every language.
+
+Tools/screenshots            every scene
+Tools/screenshots <name> …   only these
+
+For each picture GPeeksTest.app (`just test-app`) is started anew, with fresh settings and in the
+language, is told what the scene says (the commands of `just ui help`), and is photographed once
+nothing is being loaded any more. The pictures are Screenshots/<language>/<scene>.png.
+
+The window must not be wholly covered meanwhile: MapKit draws nothing in a covered window.
+"""
+
+import json
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+# What to tell at the end, once and not for every picture.
+covered = set()
+ROOT = Path(__file__).resolve().parent.parent
+UITEST = ROOT / "Tools" / "uitest"
+FOLDER = ROOT / "Screenshots"
+
+
+def read_scenes(path):
+    """The lines before the first scene say what holds for all; then each scene with its commands."""
+    common = {"file": None, "languages": ["en"], "size": None, "settle": 2.0}
+    scenes = []
+    for number, raw in enumerate(path.read_text().splitlines(), 1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        word, _, rest = line.partition(" ")
+        rest = rest.strip()
+        if word == "scene":
+            scenes.append((rest, []))
+        elif scenes:
+            scenes[-1][1].append(line)
+        elif word == "file":
+            common["file"] = (path.parent / rest).resolve()
+        elif word == "languages":
+            common["languages"] = rest.split()
+        elif word == "size":
+            common["size"] = rest
+        elif word == "settle":
+            common["settle"] = float(rest)
+        else:
+            sys.exit(f"{path.name}:{number}: before the first scene only file, languages, size and settle: {line}")
+    return common, scenes
+
+
+def tell(*words):
+    """Sends one command to the app and gives its answer; ends the run if the app refuses."""
+    done = subprocess.run([UITEST, *words], capture_output=True, text=True)
+    if done.returncode != 0:
+        raise RuntimeError(f"{' '.join(words)}: {done.stderr.strip() or done.stdout.strip()}")
+    answer = json.loads(done.stdout) if done.stdout.strip() else {}
+    if answer.get("ok") is False:
+        raise RuntimeError(f"{' '.join(words)}: {answer.get('error')}")
+    return answer
+
+
+def stop():
+    subprocess.run([UITEST, "stop"], capture_output=True)
+    # Until it is gone: the next start would find it still running.
+    for _ in range(50):
+        if subprocess.run([UITEST, "state"], capture_output=True).returncode != 0:
+            return
+        time.sleep(0.1)
+
+
+def wait_until_loaded(scene):
+    for _ in range(600):
+        state = tell("state")
+        if not state.get("busy"):
+            return state
+        time.sleep(0.2)
+    raise RuntimeError(f"{scene}: still loading after two minutes: {', '.join(state['busy'])}")
+
+
+def take(scene, commands, language, common):
+    out = FOLDER / language / f"{scene}.png"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    started = subprocess.run([UITEST, "start", str(common["file"]), language], capture_output=True, text=True)
+    if started.returncode != 0:
+        raise RuntimeError(started.stderr.strip())
+    try:
+        # Before the windows of other programs: MapKit draws nothing in a covered window.
+        tell("window", "front")
+        if common["size"]:
+            tell("window", "size", *common["size"].split())
+        for command in commands:
+            word, _, rest = command.partition(" ")
+            if word == "wait":
+                time.sleep(float(rest))
+            else:
+                tell(*command.split())
+        wait_until_loaded(scene)
+        # What the map and the lists still draw after the last command.
+        time.sleep(common["settle"])
+        state = wait_until_loaded(scene)
+        if not state.get("window", {}).get("visible"):
+            covered.add("the window of GPeeks Test counted as covered or was on another desktop: look whether the maps are drawn")
+        shot = subprocess.run([UITEST, "shot", str(out)], capture_output=True, text=True)
+        if shot.returncode != 0 or not out.exists():
+            raise RuntimeError(f"{scene}: no picture: {shot.stderr.strip()}")
+    finally:
+        stop()
+    return out
+
+
+def main():
+    common, scenes = read_scenes(FOLDER / "scenes.txt")
+    if not common["file"] or not common["file"].exists():
+        sys.exit(f"scenes.txt: no file at {common['file']}")
+    wanted = sys.argv[1:]
+    unknown = [name for name in wanted if name not in [scene for scene, _ in scenes]]
+    if unknown:
+        sys.exit(f"no scene named {', '.join(unknown)}")
+    stop()
+    for language in common["languages"]:
+        for scene, commands in scenes:
+            if wanted and scene not in wanted:
+                continue
+            try:
+                out = take(scene, commands, language, common)
+            except RuntimeError as problem:
+                sys.exit(str(problem))
+            print(out.relative_to(ROOT))
+    for note in covered:
+        print(note, file=sys.stderr)
+
+
+if __name__ == "__main__":
+    main()

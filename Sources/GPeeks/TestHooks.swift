@@ -23,10 +23,19 @@
             "set <key> <value>  (a setting in UserDefaults)",
             "waypoint add <metres> <kind>", "waypoint move <id> <metres>", "waypoint delete <id>",
             "waypoint hide <id>", "waypoint show <id>", "waypoint mark <id>", "waypoint edit <id>",
-            "cuesheet  (the cue sheet as Markdown)", "hover profile <index>|none", "hover climb <key>|none", "undo",
+            "cuesheet  (the cue sheet as Markdown)", "hover profile <index>|none", "hover climb <key>|none",
+            "climb <key>  (zooms to a climb, c1, or a descent, d1, as a double click on it does)", "undo",
             "redo", "save",
             "click <x> <y> [count]", "drag <x1> <y1> <x2> <y2>", "scroll <x> <y> <dx> <dy>",
-            "about  (opens About GPeeks and answers the number of its window, for `shot`)", "quit",
+            "about  (opens About GPeeks and answers the number of its window, for `shot`)",
+            "window size <width> <height>",
+            "window front  (before the windows of other programs, which keep the keyboard)",
+            "window loose  (unties a popover from the window, so that `shot` can take each alone; it no longer follows the window)",
+            "supply panel on|off  (the panel behind the toolbar's button)",
+            "device  (opens the window that says what the device shows)",
+            "windows  (the numbers of the windows there are to see, the file's first)",
+            "compose <out.png> <number>=<png> …  (pictures of several windows as one, each where its window is)",
+            "quit",
         ]
 
         private static var listener: NWListener?
@@ -178,6 +187,13 @@
                     }
                 default: throw Problem(text: "unknown: \(line)")
                 }
+            case "climb":
+                let model = try model
+                let key = try word(1)
+                guard let climb = (model.climbs + model.descents).first(where: { $0.key == key }) else {
+                    throw Problem(text: "no climb \(key)")
+                }
+                model.zoom(to: climb)
             case "undo": try model.undo()
             case "redo": try model.redo()
             case "save": try model.saveNow()
@@ -197,6 +213,31 @@
                 }
                 try post(.leftMouseUp, x: toX, y: toY)
             case "scroll": try scroll(x: try number(1), y: try number(2), dx: try number(3), dy: try number(4))
+            case "window":
+                guard let window = try model.window else { throw Problem(text: "no window yet") }
+                if try word(1) == "loose" {
+                    // A window with another one tied to it cannot be photographed while it is
+                    // on a desktop that is not shown; nor can the one tied to it.
+                    for child in window.childWindows ?? [] { window.removeChildWindow(child) }
+                    break
+                }
+                if try word(1) == "front" {
+                    window.orderFrontRegardless()
+                    break
+                }
+                guard try word(1) == "size" else { throw Problem(text: "unknown: \(line)") }
+                // The top left corner stays where it is.
+                let size = NSSize(width: try number(2), height: try number(3))
+                window.setFrame(
+                    NSRect(origin: NSPoint(x: window.frame.minX, y: window.frame.maxY - size.height), size: size),
+                    display: true)
+            case "supply":
+                guard try word(1) == "panel" else { throw Problem(text: "unknown: \(line)") }
+                try model.showSupplyPanel = try word(2) == "on"
+            case "device": try model.showDeviceTable()
+            case "windows":
+                return ["numbers": try shownWindows().map { String($0.windowNumber) }.joined(separator: " ")]
+            case "compose": try compose(words: Array(words.dropFirst()))
             case "close": try model.closeFile()
             case "replace": try model.replaceTrack(with: URL(fileURLWithPath: String(line.dropFirst(8))))
             case "about":
@@ -231,6 +272,12 @@
                     return told
                 },
             ]
+            // What is still being fetched or worked out: a picture taken meanwhile shows it half done.
+            var busy: [String] = []
+            if case .loading = model.surfaceState { busy.append("surface") }
+            if case .loading = model.supplyState { busy.append("supply") }
+            if case .loading = model.elevationState { busy.append("elevation") }
+            state["busy"] = busy
             state["file"] = model.fileURL?.path
             state["error"] = model.errorMessage
             state["notice"] = model.notice?.text
@@ -271,6 +318,60 @@
                 ]
             }
             return state
+        }
+
+        // MARK: Windows
+
+        /// The windows there are to see: the file's first, then what is open over it (a
+        /// popover, the device's table, About).
+        private static func shownWindows() throws -> [NSWindow] {
+            guard let main = try model.window else { throw Problem(text: "no window yet") }
+            let others = NSApp.windows.filter {
+                $0 !== main && $0.isVisible && $0.alphaValue > 0 && $0.frame.width > 1 && $0.frame.height > 1
+            }
+            return [main] + others
+        }
+
+        /// Puts pictures of several windows, each taken alone, into one: every window where
+        /// it is on the screen, the later ones over the earlier ones.
+        private static func compose(words: [String]) throws {
+            guard let out = words.first, words.count > 1 else {
+                throw Problem(text: "compose <out.png> <number>=<png> …")
+            }
+            var parts: [(frame: NSRect, image: NSBitmapImageRep)] = []
+            for word in words.dropFirst() {
+                let pair = word.split(separator: "=", maxSplits: 1).map(String.init)
+                guard pair.count == 2, let number = Int(pair[0]),
+                    let window = NSApp.windows.first(where: { $0.windowNumber == number })
+                else { throw Problem(text: "no window for \(word)") }
+                guard let data = FileManager.default.contents(atPath: pair[1]), let image = NSBitmapImageRep(data: data)
+                else { throw Problem(text: "no picture at \(pair[1])") }
+                parts.append((window.frame, image))
+            }
+            let all = parts.dropFirst().reduce(parts[0].frame) { $0.union($1.frame) }
+            // Pixels for each point, as the first picture has them.
+            let scale = CGFloat(parts[0].image.pixelsWide) / parts[0].frame.width
+            guard
+                let whole = NSBitmapImageRep(
+                    bitmapDataPlanes: nil, pixelsWide: Int((all.width * scale).rounded()),
+                    pixelsHigh: Int((all.height * scale).rounded()), bitsPerSample: 8, samplesPerPixel: 4,
+                    hasAlpha: true,
+                    isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
+                let context = NSGraphicsContext(bitmapImageRep: whole)
+            else { throw Problem(text: "no picture of \(all.size)") }
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = context
+            for part in parts {
+                let place = NSRect(
+                    x: (part.frame.minX - all.minX) * scale, y: (part.frame.minY - all.minY) * scale,
+                    width: part.frame.width * scale, height: part.frame.height * scale)
+                part.image.draw(
+                    in: place, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: false, hints: nil)
+            }
+            NSGraphicsContext.restoreGraphicsState()
+            guard let data = whole.representation(using: .png, properties: [:]),
+                FileManager.default.createFile(atPath: out, contents: data)
+            else { throw Problem(text: "could not write \(out)") }
         }
 
         // MARK: The map

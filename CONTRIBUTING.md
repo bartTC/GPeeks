@@ -27,6 +27,8 @@ needed again and again becomes a recipe there.
 | `just test [args]` | The tests; arguments go to `swift test`, as in `just test --filter MapUpdate`. |
 | `just test-app` | Builds `GPeeksTest.app`, the build a test can drive. |
 | `just ui <command>` | Drives `GPeeksTest.app` (`Tools/uitest`). |
+| `just screenshots [scene …]` | Takes the pictures of GPeeks that `Screenshots/scenes.txt` describes, each in every language, into `Screenshots/<language>` (`Tools/screenshots`). Each is taken in `GPeeksTest.app`, started anew. |
+| `just site-start`, `just site-build`, `just site-preview` | Serves the website in `Website` for working on it; builds it into `Website/dist`; builds it and serves what was built. |
 | `just smoke` | Opens every fixture in `GPeeksTest.app`: it must still answer after each. |
 | `just format`, `just lint` | `swift format` by the rules in `.swift-format`, and what the formatter cannot fix. |
 | `just hooks` | Every pre-commit hook, over all files. |
@@ -46,7 +48,9 @@ warning is new.
 | `Fixtures` | Made-up GPX files of every kind GPeeks has met or may meet, and `make.py`, which writes them. |
 | `Resources` | The translations (`de.lproj`, `en.lproj`). |
 | `Documentation` | What the code cannot say for itself. In English. |
-| `Tools` | `build.sh` and `uitest`, the scripts behind the recipes. |
+| `Tools` | `build.sh`, `uitest` and `screenshots`, the scripts behind the recipes. |
+| `Screenshots` | `scenes.txt`, which says what the pictures of GPeeks show, and the pictures taken from it, which are not in the repository. |
+| `Website` | The website, an Astro site; everything of Node is in this folder. |
 | `Contrib/Skills` | `gpeeks-waypoints`, a skill for an assistant, with two Python scripts that write the file format. |
 | `Design` | The app icon. |
 
