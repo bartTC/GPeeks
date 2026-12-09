@@ -376,6 +376,22 @@ extension AllTests {
             #expect(try onDisk(model).points.map(\.elevation) == (0...100).map { Optional(1000 + Double($0)) })
         }
 
+        @Test func theFilesOpenedLately() {
+            func url(_ number: Int) -> URL { URL(fileURLWithPath: "/routes/\(number).gpx") }
+            var list: [URL] = []
+            for number in 1...150 { list = ViewerModel.recents(list, opening: url(number)) }
+            // The start window shows a hundred, the latest first; the menu the first twelve of them.
+            #expect(list.count == 100)
+            #expect(list.first == url(150))
+            #expect(list.last == url(51))
+            #expect(ViewerModel.recentMenuLimit == 12)
+            // One that is opened again moves to the front and is there once.
+            list = ViewerModel.recents(list, opening: url(60))
+            #expect(list.count == 100)
+            #expect(list.prefix(2) == [url(60), url(150)])
+            #expect(list.filter { $0 == url(60) }.count == 1)
+        }
+
         @Test func aSummitOnAClimb() throws {
             let model = try opened()
             model.addSummit(of: try #require(model.climbs.first))

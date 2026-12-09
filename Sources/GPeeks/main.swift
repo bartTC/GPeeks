@@ -87,7 +87,10 @@ struct FileCommands: Commands {
     @AppStorage(MapKind.key) private var mapKind: MapKind = .standard
     @AppStorage(SupplySettings.showKey) private var showSupply = false
 
-    private var recentFiles: [URL] { (focused ?? ViewerModel.all.first)?.recentFiles ?? [] }
+    /// The latest of the files opened lately: the start window shows them all.
+    private var recentFiles: [URL] {
+        Array(((focused ?? ViewerModel.all.first)?.recentFiles ?? []).prefix(ViewerModel.recentMenuLimit))
+    }
 
     var body: some Commands {
         CommandGroup(replacing: .appInfo) {

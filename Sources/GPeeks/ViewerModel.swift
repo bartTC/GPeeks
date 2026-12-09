@@ -774,10 +774,20 @@ final class ViewerModel: ObservableObject {
         }
     }
 
+    /// How many files opened lately are kept, which is how many the start window shows, and
+    /// how many of them the menu lists.
+    static let recentLimit = 100
+    static let recentMenuLimit = 12
+
+    /// The files opened lately once another was opened: that one first, and no file twice.
+    static func recents(_ list: [URL], opening url: URL) -> [URL] {
+        Array(([url] + list.filter { $0.path != url.path }).prefix(recentLimit))
+    }
+
     private func noteRecent(_ url: URL) {
         // Test runs are started with -skipRecents YES, so they leave the list alone.
         if UserDefaults.standard.bool(forKey: "skipRecents") { return }
-        let list = Array(([url] + recentFiles.filter { $0.path != url.path }).prefix(12))
+        let list = Self.recents(recentFiles, opening: url)
         UserDefaults.standard.set(list.map(\.path), forKey: Self.recentKey)
         // Every window lists the same files.
         for model in Self.all { model.recentFiles = list }
