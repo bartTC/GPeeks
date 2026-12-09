@@ -8,17 +8,19 @@ For each picture GPeeksTest.app (`just test-app`) is started anew, with fresh se
 language, is told what the scene says (the commands of `just ui help`), and is photographed once
 nothing is being loaded any more. The pictures are Screenshots/<language>/<scene>.png.
 
-The window must not be wholly covered meanwhile: MapKit draws nothing in a covered window.
+A picture is taken from the screen, so that it shows what a user sees: the colours of an active
+app, the glass of a popover. For that GPeeksTest.app comes to the front and takes the keyboard
+while the pictures are taken; the app that had it gets it back at the end. Nothing may lie over
+its window meanwhile, and the mouse is best kept off it: what it points at is set off.
 """
 
 import json
+import re
 import subprocess
 import sys
 import time
 from pathlib import Path
 
-# What to tell at the end, once and not for every picture.
-covered = set()
 ROOT = Path(__file__).resolve().parent.parent
 UITEST = ROOT / "Tools" / "uitest"
 FOLDER = ROOT / "Screenshots"
@@ -71,6 +73,14 @@ def stop():
         time.sleep(0.1)
 
 
+def front_app():
+    """The bundle id of the app that is active now, or None."""
+    asn = subprocess.run(["lsappinfo", "front"], capture_output=True, text=True).stdout.strip()
+    info = subprocess.run(["lsappinfo", "info", "-only", "bundleid", asn], capture_output=True, text=True).stdout
+    found = re.search(r'bundleID="([^"]+)"', info, re.IGNORECASE)
+    return found.group(1) if found else None
+
+
 def wait_until_loaded(scene):
     for _ in range(600):
         state = tell("state")
@@ -87,10 +97,11 @@ def take(scene, commands, language, common):
     if started.returncode != 0:
         raise RuntimeError(started.stderr.strip())
     try:
-        # Before the windows of other programs: MapKit draws nothing in a covered window.
-        tell("window", "front")
         if common["size"]:
             tell("window", "size", *common["size"].split())
+        activated = subprocess.run([UITEST, "activate"], capture_output=True, text=True)
+        if activated.returncode != 0:
+            raise RuntimeError(f"{scene}: {activated.stderr.strip()}")
         for command in commands:
             word, _, rest = command.partition(" ")
             if word == "wait":
@@ -102,8 +113,8 @@ def take(scene, commands, language, common):
         time.sleep(common["settle"])
         state = wait_until_loaded(scene)
         if not state.get("window", {}).get("visible"):
-            covered.add("the window of GPeeks Test counted as covered or was on another desktop: look whether the maps are drawn")
-        shot = subprocess.run([UITEST, "shot", str(out)], capture_output=True, text=True)
+            raise RuntimeError(f"{scene}: the window of GPeeks Test is not to be seen on the screen")
+        shot = subprocess.run([UITEST, "screen", str(out)], capture_output=True, text=True)
         if shot.returncode != 0 or not out.exists():
             raise RuntimeError(f"{scene}: no picture: {shot.stderr.strip()}")
     finally:
@@ -120,17 +131,21 @@ def main():
     if unknown:
         sys.exit(f"no scene named {', '.join(unknown)}")
     stop()
-    for language in common["languages"]:
-        for scene, commands in scenes:
-            if wanted and scene not in wanted:
-                continue
-            try:
-                out = take(scene, commands, language, common)
-            except RuntimeError as problem:
-                sys.exit(str(problem))
-            print(out.relative_to(ROOT))
-    for note in covered:
-        print(note, file=sys.stderr)
+    before = front_app()
+    try:
+        for language in common["languages"]:
+            for scene, commands in scenes:
+                if wanted and scene not in wanted:
+                    continue
+                try:
+                    out = take(scene, commands, language, common)
+                except RuntimeError as problem:
+                    sys.exit(str(problem))
+                print(out.relative_to(ROOT))
+    finally:
+        # The keyboard goes back to the app that had it.
+        if before:
+            subprocess.run(["open", "-b", before], capture_output=True)
 
 
 if __name__ == "__main__":

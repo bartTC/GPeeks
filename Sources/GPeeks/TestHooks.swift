@@ -33,7 +33,8 @@
             "window loose  (unties a popover from the window, so that `shot` can take each alone; it no longer follows the window)",
             "supply panel on|off  (the panel behind the toolbar's button)",
             "device  (opens the window that says what the device shows)",
-            "windows  (the numbers of the windows there are to see, the file's first)",
+            "windows  (the numbers of the windows there are to see, the file's first, and where that is on the screen)",
+            "mask <screen.png> <window.png> <out.png>  (the picture of the screen, cut to the shape of the window)",
             "compose <out.png> <number>=<png> …  (pictures of several windows as one, each where its window is)",
             "quit",
         ]
@@ -226,18 +227,29 @@
                     break
                 }
                 guard try word(1) == "size" else { throw Problem(text: "unknown: \(line)") }
-                // The top left corner stays where it is.
+                // At the top left of the screen, clear of the menu bar and the Dock, where there is room.
                 let size = NSSize(width: try number(2), height: try number(3))
+                let room = (window.screen ?? NSScreen.main)?.visibleFrame ?? window.frame
                 window.setFrame(
-                    NSRect(origin: NSPoint(x: window.frame.minX, y: window.frame.maxY - size.height), size: size),
-                    display: true)
+                    NSRect(origin: NSPoint(x: room.minX, y: room.maxY - size.height), size: size), display: true)
             case "supply":
                 guard try word(1) == "panel" else { throw Problem(text: "unknown: \(line)") }
                 try model.showSupplyPanel = try word(2) == "on"
             case "device": try model.showDeviceTable()
             case "windows":
-                return ["numbers": try shownWindows().map { String($0.windowNumber) }.joined(separator: " ")]
+                let windows = try shownWindows()
+                // Where the file's window is on the screen, as `screencapture -R` wants it:
+                // from the top left corner of the first screen.
+                let frame = windows[0].frame
+                let top = (NSScreen.screens.first?.frame.maxY ?? frame.maxY) - frame.maxY
+                return [
+                    "numbers": windows.map { String($0.windowNumber) }.joined(separator: " "),
+                    "rect": [frame.minX, top, frame.width, frame.height].map { String(Int($0.rounded())) }
+                        .joined(separator: ","),
+                    "active": NSApp.isActive,
+                ]
             case "compose": try compose(words: Array(words.dropFirst()))
+            case "mask": try mask(screen: try word(1), window: try word(2), out: try word(3))
             case "close": try model.closeFile()
             case "replace": try model.replaceTrack(with: URL(fileURLWithPath: String(line.dropFirst(8))))
             case "about":
@@ -368,6 +380,41 @@
                 part.image.draw(
                     in: place, from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: false, hints: nil)
             }
+            NSGraphicsContext.restoreGraphicsState()
+            guard let data = whole.representation(using: .png, properties: [:]),
+                FileManager.default.createFile(atPath: out, contents: data)
+            else { throw Problem(text: "could not write \(out)") }
+        }
+
+        /// A picture of the screen where the window is has what no picture of the window alone
+        /// has: the glass of a popover, with what lies behind it showing through. But it also
+        /// has what is behind the window's round corners. The picture of the window alone
+        /// knows its shape: that shape is cut out of the picture of the screen.
+        private static func mask(screen: String, window: String, out: String) throws {
+            func picture(_ path: String) throws -> NSBitmapImageRep {
+                guard let data = FileManager.default.contents(atPath: path), let image = NSBitmapImageRep(data: data)
+                else { throw Problem(text: "no picture at \(path)") }
+                return image
+            }
+            let (seen, shape) = (try picture(screen), try picture(window))
+            guard seen.pixelsWide == shape.pixelsWide, seen.pixelsHigh == shape.pixelsHigh else {
+                throw Problem(
+                    text: "the pictures differ in size: \(seen.pixelsWide)×\(seen.pixelsHigh) of the screen, "
+                        + "\(shape.pixelsWide)×\(shape.pixelsHigh) of the window. Does something reach beyond the window?"
+                )
+            }
+            guard
+                let whole = NSBitmapImageRep(
+                    bitmapDataPlanes: nil, pixelsWide: seen.pixelsWide, pixelsHigh: seen.pixelsHigh, bitsPerSample: 8,
+                    samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0,
+                    bitsPerPixel: 0),
+                let context = NSGraphicsContext(bitmapImageRep: whole)
+            else { throw Problem(text: "no picture") }
+            let all = NSRect(x: 0, y: 0, width: seen.pixelsWide, height: seen.pixelsHigh)
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = context
+            seen.draw(in: all, from: .zero, operation: .copy, fraction: 1, respectFlipped: false, hints: nil)
+            shape.draw(in: all, from: .zero, operation: .destinationIn, fraction: 1, respectFlipped: false, hints: nil)
             NSGraphicsContext.restoreGraphicsState()
             guard let data = whole.representation(using: .png, properties: [:]),
                 FileManager.default.createFile(atPath: out, contents: data)

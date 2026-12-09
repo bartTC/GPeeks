@@ -163,6 +163,9 @@ just ui stop
   its own, which every start resets, it stays in the background, and its mouse events go into
   its own queue. Never send clicks, keys or scrolls to the screen (System Events, CGEvent
   posted to the system): they land in whatever the user is working in.
+- `just screenshots` is the one exception: its pictures are taken from the screen, so that they
+  show the colours of an active app and the glass of a popover, and for that the test app comes
+  to the front (`just ui activate`, `just ui screen out.png`). Only when pictures are asked for.
 - Stop it when the check is done. Do not leave it open for the user to find.
 - MapKit draws neither map nor track while a window is wholly covered; `state` says whether
   the window is visible. A picture of a covered window proves nothing about the map.

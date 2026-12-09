@@ -10,6 +10,12 @@
 # Tools/uitest shot <out.png> [n]  a picture of the app's window, wherever it is on the screen, with
 #                                 what is open over it (a popover, another window) where it is;
 #                                 with a number, of that window alone (as `about` answers it)
+# Tools/uitest screen <out.png>   a picture of the window as its user sees it, taken from the screen:
+#                                 with the glass of a popover and the colours of an active app.
+#                                 The app has to be the active one (`activate`), with nothing
+#                                 over its window
+# Tools/uitest activate           makes the app the active one: the one thing here that takes the
+#                                 keyboard from whoever is working at the Mac
 # Tools/uitest stop               quits the app
 set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -80,11 +86,52 @@ shot)
         ;;
     esac
     ;;
+screen)
+    answer=$(send windows)
+    number=$(printf '%s' "$answer" | sed -n 's/.*"numbers":"\([0-9]*\).*/\1/p')
+    rect=$(printf '%s' "$answer" | sed -n 's/.*"rect":"\([0-9,-]*\)".*/\1/p')
+    if [ -z "$number" ] || [ -z "$rect" ]; then
+        echo "no window" >&2
+        exit 1
+    fi
+    case "$answer" in
+    *'"active":true'*) ;;
+    *)
+        echo "GPeeksTest.app is not the active app: Tools/uitest activate first" >&2
+        exit 1
+        ;;
+    esac
+    # The screen has the glass, the window alone has its shape: the app cuts one by the other.
+    screencapture -x -R "$rect" "$DIR/screen.png"
+    screencapture -x -o -l "$number" "$DIR/window.png"
+    masked=$(send mask "$DIR/screen.png" "$DIR/window.png" "$DIR/shot.png")
+    rm -f "$DIR/screen.png" "$DIR/window.png"
+    case "$masked" in
+    *'"ok":true'*) mv "$DIR/shot.png" "$2" ;;
+    *)
+        echo "$masked" >&2
+        exit 1
+        ;;
+    esac
+    ;;
+activate)
+    # The system lets no app make itself the active one; it does let `open` do it.
+    open "$APP"
+    tries=0
+    until send windows | grep -q '"active":true'; do
+        tries=$((tries + 1))
+        if [ "$tries" -gt 50 ]; then
+            echo "GPeeksTest.app did not become the active app" >&2
+            exit 1
+        fi
+        sleep 0.1
+    done
+    ;;
 stop)
     send quit
     ;;
 "")
-    sed -n '2,12p' "$0"
+    sed -n '2,/^set -eu/p' "$0" | sed '$d'
     ;;
 *)
     send "$*"
