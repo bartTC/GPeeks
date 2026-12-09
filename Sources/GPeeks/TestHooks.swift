@@ -19,6 +19,7 @@
             "replace <path>  (Replace Track with that file)", "zoom <from> <to>",
             "whole",
             "map pan <dx> <dy>  (in widths and heights of what the map shows)",
+            "map pitch <degrees>  (tilts the map; `state` says how far it let itself be tilted)",
             "map zoom <factor>  (under 1 zooms in)",
             "map center <latitude> <longitude> <zoom>  (that place in the middle of the map, at that zoom level, as `scene` gives it)",
             "scene  (what was set up by hand, as lines for Screenshots/scenes.txt)",
@@ -154,6 +155,10 @@
                     map.setVisibleMapRect(
                         MKMapRect(x: middle.x - width / 2, y: middle.y - height / 2, width: width, height: height),
                         animated: false)
+                case "pitch":
+                    guard let camera = map.camera.copy() as? MKMapCamera else { throw Problem(text: "no camera") }
+                    camera.pitch = try number(2)
+                    map.camera = camera
                 case "zoomtest": zoomTest(step: 0)
                 default: throw Problem(text: "unknown: \(line)")
                 }
@@ -376,6 +381,8 @@
                 state["map"] = [
                     "center": [region.center.latitude, region.center.longitude],
                     "span": [region.span.latitudeDelta, region.span.longitudeDelta],
+                    "pitch": map.camera.pitch, "pitchEnabled": map.isPitchEnabled,
+                    "altitude": map.camera.centerCoordinateDistance.rounded(),
                     "annotations": Dictionary(grouping: map.annotations.map(name)) { $0 }.mapValues(\.count),
                     "annotationsShown": Dictionary(grouping: shown.map(name)) { $0 }.mapValues(\.count),
                     "overlays": map.overlays.count,

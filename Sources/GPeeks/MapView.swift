@@ -901,6 +901,7 @@ struct TrackMapView: NSViewRepresentable {
         twice.delegate = context.coordinator
         map.addGestureRecognizer(twice)
         context.coordinator.labelDoubleClick = twice
+        context.coordinator.watchCompass(of: map)
         return container
     }
 
@@ -1075,14 +1076,16 @@ struct TrackMapView: NSViewRepresentable {
         switch kind {
         case .standard: map.preferredConfiguration = MKStandardMapConfiguration(elevationStyle: .realistic)
         case .satellite: map.preferredConfiguration = MKImageryMapConfiguration(elevationStyle: .realistic)
-        // Flat: with the relief, MapKit lays the track onto the ground as a picture and stretches
-        // that with the zoom, so that the line is broad and blurred when zoomed out. The plain
-        // satellite picture has the same fault but keeps its relief: flat, it does not zoom at all.
-        case .hybrid: map.preferredConfiguration = MKHybridMapConfiguration(elevationStyle: .flat)
+        // With the relief, MapKit lays the track onto the ground as a picture and stretches that
+        // with the zoom, so that the line is broad and blurred when zoomed out. Both satellite
+        // pictures have this fault and keep their relief all the same: flat, the plain one does
+        // not zoom at all, and the hybrid one cannot be tilted (its control is there and dead).
+        case .hybrid: map.preferredConfiguration = MKHybridMapConfiguration(elevationStyle: .realistic)
         case .osm, .cyclosm: map.preferredConfiguration = MKStandardMapConfiguration(elevationStyle: .flat)
         }
-        // Tilting, with MapKit's own control for it, where the map has a relief to look at.
-        let relief = kind == .standard || kind == .satellite
+        // Tilting, with MapKit's own control for it, where the map has a relief to look at:
+        // on Apple's maps.
+        let relief = kind == .standard || kind == .satellite || kind == .hybrid
         map.showsPitchControl = relief
         map.isPitchEnabled = relief
         if !relief, map.camera.pitch != 0, let camera = map.camera.copy() as? MKMapCamera {
@@ -1629,6 +1632,35 @@ struct TrackMapView: NSViewRepresentable {
             }
         }
 
+        private var compassMonitor: Any?
+
+        /// A click on the compass turns the map to the north, which is MapKit's own doing. Here it
+        /// also takes the tilt away: the one click sets the map straight again. The compass keeps
+        /// its clicks to itself, so they are watched for on their way to it. MapKit says nothing
+        /// about its controls, and the compass is known by the name of its class; should that
+        /// change, a click on it only turns the map, as it does without this.
+        func watchCompass(of map: MKMapView) {
+            guard compassMonitor == nil else { return }
+            compassMonitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseUp) { [weak map] event in
+                guard let map, event.window === map.window, event.clickCount == 1, map.camera.pitch != 0 else {
+                    return event
+                }
+                var view = map.window?.contentView?.hitTest(event.locationInWindow)
+                while let here = view, here !== map {
+                    if String(describing: type(of: here)).contains("Compass") {
+                        if let camera = map.camera.copy() as? MKMapCamera {
+                            camera.pitch = 0
+                            camera.heading = 0
+                            map.setCamera(camera, animated: true)
+                        }
+                        break
+                    }
+                    view = here.superview
+                }
+                return event
+            }
+        }
+
         @objc func doubleClick(_ click: NSClickGestureRecognizer) {
             guard let map = click.view as? MKMapView, let annotation = label(at: click.location(in: map), on: map)
             else { return }
@@ -1721,6 +1753,7 @@ struct TrackMapView: NSViewRepresentable {
 
         deinit {
             if let supplyMonitor { NSEvent.removeMonitor(supplyMonitor) }
+            if let compassMonitor { NSEvent.removeMonitor(compassMonitor) }
         }
 
         @objc fileprivate func openSupplyInMaps(_ sender: AdoptButton) {

@@ -32,10 +32,11 @@ extension AllTests {
             var highlight: ClosedRange<Double>?
             var panelInset: CGFloat = 0
             var supply: [SupplyPlace] = []
+            var kind = MapKind.standard
 
             var view: TrackMapView {
                 TrackMapView(
-                    track: track, loadCount: loadCount, fitCount: fitCount, kind: .standard, units: units,
+                    track: track, loadCount: loadCount, fitCount: fitCount, kind: kind, units: units,
                     timeZone: TimeZone(identifier: "Europe/Berlin")!, colorByGrade: colorByGrade,
                     gradeSpans: gradeSpans, surfaceSpans: [], climbs: climbs, waypoints: waypoints,
                     waypointVersion: waypointVersion, activeWaypoint: activeWaypoint,
@@ -256,6 +257,26 @@ extension AllTests {
             #expect(update() == .none)
             scene.climbs = model.climbs
             #expect(update() == Change(new: ["ClimbAnnotation"]))
+        }
+
+        /// The kind of map: Apple's three can be tilted, the maps of tiles cannot and are set
+        /// straight. The lines are drawn anew, since their colours go with the kind of map; no label
+        /// and no waypoint is touched.
+        @Test mutating func theKindOfMap() {
+            for kind in [MapKind.hybrid, .satellite, .standard] {
+                scene.kind = kind
+                let change = update()
+                #expect(change.gone.isEmpty && change.new.isEmpty)
+                #expect(container.map.isPitchEnabled && container.map.showsPitchControl)
+            }
+            scene.kind = .osm
+            let tiles = update()
+            #expect(tiles.gone.isEmpty && tiles.new.isEmpty)
+            // The overlay of the tiles is the one thing more.
+            #expect(tiles.overlaysNew == tiles.overlaysGone + 1)
+            #expect(!container.map.isPitchEnabled && !container.map.showsPitchControl)
+            #expect(container.map.camera.pitch == 0)
+            #expect(update() == .none)
         }
 
         /// The route becomes one on foot: the line gets the colours of the other scale and the
