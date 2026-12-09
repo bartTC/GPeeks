@@ -324,7 +324,7 @@
 "Replace the elevation data of this file?" = "Die Höhendaten dieser Datei ersetzen?";
 "The heights of the track are replaced with publicly available elevation data. This only makes sense when the heights in the file are obviously wrong. Correct values do not become more accurate. This step cannot be undone." = "Die Höhen des Tracks werden durch öffentlich verfügbare Höhendaten ersetzt. Das ist nur sinnvoll, wenn die Höhen in der Datei offensichtlich fehlerhaft sind. Korrekte Werte werden dadurch nicht genauer. Dieser Schritt kann nicht rückgängig gemacht werden.";
 "The elevation data could not be loaded: %@" = "Die Höhendaten konnten nicht geladen werden: %@";
-"Fetches a height for every point of the track from Mapzen's terrain tiles, hosted by Amazon. Saving writes the heights into the file." = "Holt für jeden Punkt des Tracks eine Höhe aus den Geländekacheln von Mapzen, die bei Amazon liegen. Beim Sichern werden die Höhen in die Datei geschrieben.";
+"Fetches a height for every point of the track from publicly available elevation data. Saving writes the heights into the file." = "Holt für jeden Punkt des Tracks eine Höhe aus öffentlich verfügbaren Höhendaten. Beim Sichern werden die Höhen in die Datei geschrieben.";
 "the file's track points do not match the loaded heights" = "die Trackpunkte der Datei passen nicht zu den geladenen Höhen";
 "Map style (⌘1 to ⌘5)" = "Kartenstil (⌘1 bis ⌘5)";
 "No waypoints" = "Keine Wegpunkte";

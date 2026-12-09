@@ -261,7 +261,7 @@ struct ElevationPanel: View {
                         Button("Load Elevation Data") { model.loadElevation() }
                             .padding(.top, 6)
                             .help(
-                                "Fetches a height for every point of the track from Mapzen's terrain tiles, hosted by Amazon. Saving writes the heights into the file."
+                                "Fetches a height for every point of the track from publicly available elevation data. Saving writes the heights into the file."
                             )
                     }
                 }
