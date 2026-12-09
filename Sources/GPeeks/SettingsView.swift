@@ -29,7 +29,7 @@ struct SettingsView: View {
                 }
                 Section {
                     Toggle("Save all changes to the GPX file immediately", isOn: $autosave)
-                    Toggle("Reload the file when another program changes it", isOn: $autoreload)
+                    Toggle("Reload the file without asking when another program changes it", isOn: $autoreload)
                     Toggle("Write the suggested supply points to a file next to the GPX file", isOn: $supplyFile)
                         .help("The suggestions on show, as a JSON file named after the GPX file and ending in -supply")
                 } header: {

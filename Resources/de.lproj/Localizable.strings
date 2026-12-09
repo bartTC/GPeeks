@@ -217,13 +217,15 @@
 "by %@" = "bis %@";
 "Stopped time per hour" = "Standzeit je Stunde";
 "Only climbs and descents that pass the thresholds in the side panel are coloured. Average of the climb: each in the one colour of its average gradient. Every stretch: each 100 m within them in the colour of its own gradient." = "Eingefärbt werden nur Anstiege und Abfahrten, die über den Schwellen in der Seitenleiste liegen. Schnitt des Anstiegs: jeder in der einen Farbe seiner Durchschnittssteigung. Jeder Abschnitt: je 100 m darin in der Farbe der eigenen Steigung.";
-"Reload the file when another program changes it" = "Datei neu laden, wenn ein anderes Programm sie ändert";
+"Reload the file without asking when another program changes it" = "Datei ohne Nachfrage neu laden, wenn ein anderes Programm sie ändert";
 "Write the suggested supply points to a file next to the GPX file" = "Vorgeschlagene Versorgungspunkte in eine Datei neben der GPX-Datei schreiben";
 "The suggestions on show, as a JSON file named after the GPX file and ending in -supply" = "Die angezeigten Vorschläge, als JSON-Datei mit dem Namen der GPX-Datei und der Endung -supply";
 "The file was changed by another program" = "Die Datei wurde von einem anderen Programm geändert";
 "You have unsaved changes to the waypoints. Reloading the file discards them." = "Du hast ungespeicherte Änderungen an den Wegpunkten. Beim Neuladen gehen sie verloren.";
 "Reload" = "Neu laden";
 "Keep My Changes" = "Meine Änderungen behalten";
+"Don't Reload" = "Nicht neu laden";
+"Without reloading, saving from this window writes over what the other program changed." = "Ohne Neuladen überschreibt das Sichern aus diesem Fenster, was das andere Programm geändert hat.";
 "Shading of the night" = "Schattierung der Nacht";
 "Elevation profile" = "Höhenprofil";
 "Cat. %d" = "Kat. %d";

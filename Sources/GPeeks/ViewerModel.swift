@@ -460,6 +460,8 @@ final class ViewerModel: ObservableObject {
     /// Set once the user has chosen where to save; saving again then goes there without asking.
     private var saveURL: URL?
 
+    /// The setting: take over a file that another program changed without asking, as long as
+    /// nothing here is unsaved.
     static let autoreloadKey = "autoreload"
     /// Looks once a second whether another program has written the open file.
     private var watcher: Timer?
@@ -541,10 +543,8 @@ final class ViewerModel: ObservableObject {
         pendingStamp = nil
     }
 
-    private func checkFile() {
-        guard UserDefaults.standard.bool(forKey: Self.autoreloadKey), track != nil, let url = fileURL,
-            let stamp = Self.stamp(of: url), stamp != knownStamp
-        else {
+    func checkFile() {
+        guard track != nil, let url = fileURL, let stamp = Self.stamp(of: url), stamp != knownStamp else {
             pendingStamp = nil
             return
         }
@@ -562,16 +562,28 @@ final class ViewerModel: ObservableObject {
         }
         knownStamp = stamp
         pendingStamp = nil
-        if hasUnsavedChanges {
-            let alert = NSAlert()
-            alert.messageText = L("The file was changed by another program")
-            alert.informativeText = L(
-                "You have unsaved changes to waypoints or settings. Reloading the file discards them.")
-            alert.addButton(withTitle: L("Reload"))
-            alert.addButton(withTitle: L("Keep My Changes"))
-            guard alert.runModal() == .alertFirstButtonReturn else { return }
+        // The setting spares the question where reloading loses nothing.
+        let unasked = UserDefaults.standard.bool(forKey: Self.autoreloadKey) && !hasUnsavedChanges
+        guard unasked || askReload(hasUnsavedChanges) else {
+            // The window no longer shows what the file holds: that is a change to save.
+            if !hasUnsavedChanges { fileChanged() }
+            return
         }
         reload(loaded, from: url)
+    }
+
+    /// Asks whether to take over the file as another program left it; `unsaved` says whether
+    /// the window has changes that this would discard. A test answers in its place.
+    var askReload: (_ unsaved: Bool) -> Bool = { unsaved in
+        let alert = NSAlert()
+        alert.messageText = L("The file was changed by another program")
+        alert.informativeText = L(
+            unsaved
+                ? "You have unsaved changes to waypoints or settings. Reloading the file discards them."
+                : "Without reloading, saving from this window writes over what the other program changed.")
+        alert.addButton(withTitle: L("Reload"))
+        alert.addButton(withTitle: L(unsaved ? "Keep My Changes" : "Don't Reload"))
+        return alert.runModal() == .alertFirstButtonReturn
     }
 
     /// Takes over the file as another program left it. When only the waypoints differ, the

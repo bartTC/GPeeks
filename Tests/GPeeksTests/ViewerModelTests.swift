@@ -30,6 +30,89 @@ extension AllTests {
             try String(contentsOf: try #require(model.fileURL), encoding: .utf8)
         }
 
+        /// Another program writes the open file anew, without its waypoints, and the model
+        /// looks at the file twice: a change is taken up once the file has stayed the same.
+        private func changedOutside(_ model: ViewerModel) throws {
+            let url = try #require(model.fileURL)
+            try Data(Fixture.line(waypoints: "").utf8).write(to: url)
+            try FileManager.default.setAttributes(
+                [.modificationDate: Date().addingTimeInterval(60)], ofItemAtPath: url.path)
+            model.checkFile()
+            model.checkFile()
+        }
+
+        @Test func aFileChangedByAnotherProgramIsAskedAbout() throws {
+            let model = try opened()
+            var asked: [Bool] = []
+            model.askReload = {
+                asked.append($0)
+                return true
+            }
+            try changedOutside(model)
+            #expect(asked == [false])
+            #expect(model.waypoints.isEmpty)
+            #expect(!model.hasUnsavedChanges)
+        }
+
+        /// Who does not reload knows that the window no longer shows the file: it can be
+        /// saved, and saving writes the waypoints of the window over those of the other program.
+        @Test func aChangedFileThatIsNotReloadedCanBeSavedOver() throws {
+            let model = try opened()
+            var asked = 0
+            model.askReload = { _ in
+                asked += 1
+                return false
+            }
+            try changedOutside(model)
+            #expect(asked == 1)
+            #expect(model.waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
+            #expect(model.hasUnsavedChanges)
+            // The same change is not asked about again.
+            model.checkFile()
+            model.checkFile()
+            #expect(asked == 1)
+
+            model.saveNow()
+            #expect(!model.hasUnsavedChanges)
+            #expect(try onDisk(model).waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
+            // What GPeeks wrote itself is no change from outside.
+            model.checkFile()
+            model.checkFile()
+            #expect(asked == 1)
+        }
+
+        @Test func unsavedChangesAreAskedAboutBeforeAChangedFileIsReloaded() throws {
+            let model = try opened()
+            model.deleteWaypoint(model.waypoints[0].id)
+            var asked: [Bool] = []
+            model.askReload = {
+                asked.append($0)
+                return false
+            }
+            try changedOutside(model)
+            #expect(asked == [true])
+            #expect(model.waypoints.map(\.name) == ["CP1 Passhöhe"])
+            #expect(model.hasUnsavedChanges)
+        }
+
+        /// The setting: a changed file is reloaded without a question, as long as the window
+        /// has nothing unsaved.
+        @Test func withTheSettingAChangedFileIsReloadedWithoutAsking() throws {
+            var pinned = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+            pinned[ViewerModel.autoreloadKey] = true
+            UserDefaults.standard.setVolatileDomain(pinned, forName: UserDefaults.argumentDomain)
+            let model = try opened()
+            var asked = 0
+            model.askReload = { _ in
+                asked += 1
+                return false
+            }
+            try changedOutside(model)
+            #expect(asked == 0)
+            #expect(model.waypoints.isEmpty)
+            #expect(!model.hasUnsavedChanges)
+        }
+
         @Test func openingAFile() throws {
             let model = try opened()
             #expect(model.waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])

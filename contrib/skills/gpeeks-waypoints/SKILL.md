@@ -61,11 +61,12 @@ Working rules:
 - "Add … to my route" means the user's own GPX file: write into it. Do not make a copy next
   to it (`--out`) unless the user asks for one; they open their route, do not find the
   waypoints, and have a second file to clear away. Do not ask which of the two they want.
-- The route may be open in GPeeks. With its setting "Reload the file when another program
-  changes it" (Settings › General › Saving, off by default) the waypoints appear there by
-  themselves. Without it the window still shows the file as it was, and saving from it
+- The route may be open in GPeeks. It notices the change within a few seconds and asks
+  whether to reload the file; with its setting "Reload the file without asking when another
+  program changes it" (Settings › General › Saving, off by default) the waypoints appear by
+  themselves. Who answers "Don't Reload" keeps the window as it was, and saving from it
   writes over the new waypoints. So say once, when reporting: if the route is open in
-  GPeeks and the waypoints do not show, close it without saving and open it again.
+  GPeeks, it asks whether to reload, and "Reload" shows the new waypoints.
 - The script adds waypoints; it does not remove or merge. If the file already has some of
   them, say so instead of adding duplicates.
 - Take cut-off times from the source in the event's local time and write the offset of

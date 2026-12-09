@@ -16,6 +16,8 @@ enum TestDefaults {
             [
                 // No file is written by itself, none is noted as opened lately.
                 ViewerModel.autosaveKey: false, "skipRecents": true,
+                // A file changed by another program is asked about.
+                ViewerModel.autoreloadKey: false,
                 // Nothing is looked for in map data.
                 ViewerModel.showSurfaceKey: false, SupplySettings.showKey: false, SupplySettings.fileKey: false,
                 // The time zones at the start of Fixture.line and of the tracks in Fixtures, by the
