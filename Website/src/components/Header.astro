@@ -1,0 +1,41 @@
+---
+import { Image } from 'astro:assets';
+import icon from '../assets/app-icon.png';
+
+// The top of every page: the icon of the app and the name on the left, the navigation beside it,
+// a hairline below that runs over the whole width of the window. On a dark band it is white.
+interface Props {
+	dark?: boolean;
+}
+
+const { dark = false } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const path = Astro.url.pathname;
+
+const pages = [{ title: 'Documentation', href: `${base}/docs/` }];
+---
+
+<header class:list={['border-b', dark ? 'on-dark border-line-on-dark' : 'border-line']}>
+	<div class="page flex h-18 items-center gap-10 tablet:h-21 desktop:h-25">
+		<a class:list={['flex items-center gap-3 text-h4 font-medium', dark ? 'text-paper' : 'text-ink']} href={`${base}/`}>
+			<Image src={icon} alt="" width={44} height={44} densities={[1, 2]} loading="eager" />
+			GPeeks
+		</a>
+		<nav class="flex flex-wrap gap-x-8 gap-y-2" aria-label="Main">
+			{
+				pages.map((page) => (
+					<a
+						class:list={[
+							'border-b-2 border-transparent py-2 text-label font-medium transition-colors aria-[current=page]:border-track',
+							dark ? 'text-paper hover:text-on-dark' : 'text-ink hover:text-muted',
+						]}
+						href={page.href}
+						aria-current={path.startsWith(page.href) ? 'page' : undefined}
+					>
+						{page.title}
+					</a>
+				))
+			}
+		</nav>
+	</div>
+</header>

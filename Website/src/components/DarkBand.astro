@@ -1,0 +1,9 @@
+---
+// A band in ink over the full width, with the contour lines of the app's dashboard on it. The
+// header above it is in ink too, without the lines (Base with dark).
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<div class="on-dark bg-ink" style={`background-image: url(${base}/contours.svg)`}>
+	<slot />
+</div>

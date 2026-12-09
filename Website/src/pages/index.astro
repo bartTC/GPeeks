@@ -1,11 +1,18 @@
 ---
+import overview from '../../../Screenshots/en/overview.png';
+import Hero from '../components/Hero.astro';
 import Base from '../layouts/Base.astro';
 ---
 
-<Base>
-	<h1>GPeeks</h1>
-	<p>
-		A macOS app for looking at GPX routes of ultracycling events, before the ride: where it climbs,
-		where there is water, when it gets dark, and whether the cut-off at the next checkpoint holds.
-	</p>
+<Base dark>
+	<Hero
+		title="GPeeks"
+		image={overview}
+		alt="The window of GPeeks with a route of 306 km on the map, its rest stops with their cut-off times in a list beside it, and the elevation profile below."
+	>
+		<p>
+			A macOS app for looking at GPX routes of ultracycling events, before the ride: where it climbs,
+			where there is water, when it gets dark, and whether the cut-off at the next checkpoint holds.
+		</p>
+	</Hero>
 </Base>

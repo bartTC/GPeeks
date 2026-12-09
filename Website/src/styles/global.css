@@ -1,0 +1,249 @@
+/* Every value of Website/DESIGN.md, as the theme of Tailwind: a class can only name what is here. */
+@import 'tailwindcss';
+
+@theme {
+	/* Colour: only ours, none of Tailwind's palette. */
+	--color-*: initial;
+	--color-ink: #151314;
+	--color-ink-soft: #2b2528;
+	--color-text: #4d464a;
+	--color-muted: #766c72;
+	--color-line: #dbd3d3;
+	--color-panel: #f5f6f8;
+	--color-paper: #ffffff;
+	--color-track: #ff3b30;
+	--color-on-dark: #dbd3d3;
+	--color-line-on-dark: rgb(255 255 255 / 0.2);
+
+	/* Type */
+	--font-*: initial;
+	--font-sans: 'Mona Sans Variable', system-ui, sans-serif;
+	--font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
+
+	--font-weight-*: initial;
+	--font-weight-normal: 400;
+	--font-weight-medium: 500;
+	--font-weight-bold: 700;
+
+	/* A size grows from its value on a phone (390 px wide) to the one on a desktop (1200 px). */
+	--text-*: initial;
+	--text-display: clamp(3rem, calc(3rem + 42 * (100vw - 24.375rem) / 810), 5.625rem);
+	--text-display--line-height: 1.04;
+	--text-h1: clamp(2.125rem, calc(2.125rem + 20 * (100vw - 24.375rem) / 810), 3.375rem);
+	--text-h1--line-height: 1.22;
+	--text-h2: clamp(1.75rem, calc(1.75rem + 6 * (100vw - 24.375rem) / 810), 2.125rem);
+	--text-h2--line-height: 1.29;
+	--text-h3: clamp(1.25rem, calc(1.25rem + 8 * (100vw - 24.375rem) / 810), 1.75rem);
+	--text-h3--line-height: 1.42;
+	--text-h4: clamp(1.125rem, calc(1.125rem + 6 * (100vw - 24.375rem) / 810), 1.5rem);
+	--text-h4--line-height: 1.1;
+	--text-large: clamp(1rem, calc(1rem + 2 * (100vw - 24.375rem) / 810), 1.125rem);
+	--text-large--line-height: 1.66;
+	--text-base: 1rem;
+	--text-base--line-height: 1.66;
+	--text-small: 0.875rem;
+	--text-small--line-height: 1.71;
+	--text-label: clamp(1rem, calc(1rem + 2 * (100vw - 24.375rem) / 810), 1.125rem);
+	--text-label--line-height: 1.1;
+
+	/* Phone below 810 px, tablet from there, desktop from 1200 px. */
+	--breakpoint-*: initial;
+	--breakpoint-tablet: 50.625rem;
+	--breakpoint-desktop: 75rem;
+
+	/* Widths: the grid, and running text beside something and on a page of the documentation. */
+	--container-*: initial;
+	--container-page: 82.25rem;
+	--container-measure: 36.25rem;
+	--container-doc: 50rem;
+
+	/* Square or fully round, nothing in between. */
+	--radius-*: initial;
+	--radius-full: 999px;
+
+	--shadow-*: initial;
+
+	--default-transition-duration: 0.2s;
+}
+
+@layer base {
+	body {
+		@apply bg-paper font-sans text-base font-normal text-text antialiased;
+	}
+
+	h1,
+	h2,
+	h3,
+	h4 {
+		@apply font-medium text-balance text-ink;
+	}
+
+	h1 {
+		@apply text-h1;
+	}
+
+	h2 {
+		@apply text-h2;
+	}
+
+	h3 {
+		@apply text-h3;
+	}
+
+	h4 {
+		@apply text-h4;
+	}
+
+	strong {
+		@apply font-bold;
+	}
+
+	:focus-visible {
+		@apply outline-2 outline-offset-2 outline-ink;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		*,
+		*::before,
+		*::after {
+			transition: none !important;
+			animation: none !important;
+		}
+	}
+}
+
+@layer components {
+	/* On a dark band the ring of the focus is white. */
+	.on-dark :focus-visible {
+		@apply outline-paper;
+	}
+
+	/* Text that comes from Markdown, where no element has a class: a page of the documentation. */
+	.prose {
+		@apply text-large;
+
+		> :first-child {
+			@apply mt-0;
+		}
+
+		> :last-child {
+			@apply mb-0;
+		}
+
+		p,
+		ul,
+		ol,
+		pre,
+		blockquote,
+		img,
+		.table-box {
+			@apply my-6;
+		}
+
+		h2 {
+			@apply mt-16 mb-4 text-h2;
+		}
+
+		h3 {
+			@apply mt-10 mb-4 text-h4;
+		}
+
+		h4 {
+			@apply mt-8 mb-3 text-label;
+		}
+
+		a {
+			@apply text-ink underline decoration-1 underline-offset-3 transition-colors hover:text-muted;
+		}
+
+		strong {
+			@apply text-ink;
+		}
+
+		ul {
+			@apply list-disc pl-6;
+		}
+
+		ol {
+			@apply list-decimal pl-6;
+		}
+
+		li {
+			@apply my-2 pl-1 marker:text-muted;
+		}
+
+		li > ul,
+		li > ol {
+			@apply my-2;
+		}
+
+		/* Code in a line of text, and a block of it. */
+		code {
+			@apply bg-panel px-1 py-0.5 font-mono text-[0.8125em] text-ink;
+		}
+
+		:is(h2, h3, h4) code {
+			@apply text-[0.9em];
+		}
+
+		pre {
+			@apply overflow-x-auto bg-panel! p-6 text-small;
+		}
+
+		pre code {
+			@apply bg-transparent p-0 text-[1em];
+		}
+
+		blockquote {
+			@apply bg-ink px-6 py-10 text-center text-paper tablet:px-12;
+		}
+
+		blockquote > :first-child {
+			@apply mt-0;
+		}
+
+		blockquote > :last-child {
+			@apply mb-0;
+		}
+
+		hr {
+			@apply my-16 border-line;
+		}
+
+		img {
+			@apply w-full;
+		}
+
+		/* A table: a hairline below every row, the head on grey, and a box that scrolls. */
+		.table-box {
+			@apply overflow-x-auto;
+		}
+
+		table {
+			@apply w-full border-collapse text-left text-base tabular-nums;
+		}
+
+		th {
+			@apply bg-panel px-4 py-3 text-base leading-snug font-medium whitespace-nowrap text-ink;
+		}
+
+		td {
+			@apply border-b border-line px-4 py-3 align-top leading-normal;
+		}
+
+		th:first-child,
+		td:first-child {
+			@apply pl-4;
+		}
+	}
+}
+
+/* As wide as the grid, with the padding at the edge of the window. */
+@utility page {
+	@apply mx-auto w-full max-w-page px-5 tablet:px-6;
+}
+
+/* The space above and below a section. */
+@utility section {
+	@apply py-16 tablet:py-25 desktop:py-31;
+}

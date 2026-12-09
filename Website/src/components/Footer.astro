@@ -1,0 +1,28 @@
+---
+// The bottom of every page: the name and what GPeeks is, and the links.
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+const links = [{ title: 'Documentation', href: `${base}/docs/` }];
+---
+
+<footer class="border-t border-line">
+	<div class="page flex flex-wrap justify-between gap-x-16 gap-y-8 py-12">
+		<div>
+			<p class="mb-2 text-h4 font-medium text-ink">GPeeks</p>
+			<p class="max-w-measure text-small text-muted">
+				A macOS app for looking at GPX routes of ultracycling events.
+			</p>
+		</div>
+		<ul>
+			{
+				links.map((link) => (
+					<li>
+						<a class="text-label font-medium text-ink transition-colors hover:text-muted" href={link.href}>
+							{link.title}
+						</a>
+					</li>
+				))
+			}
+		</ul>
+	</div>
+</footer>

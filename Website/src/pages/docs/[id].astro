@@ -1,4 +1,5 @@
 ---
+import TitleBand from '../../components/TitleBand.astro';
 import Base from '../../layouts/Base.astro';
 import { allDocs } from '../../docs';
 
@@ -9,8 +10,16 @@ export async function getStaticPaths() {
 
 const { doc } = Astro.props;
 const { Content } = doc;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
-<Base title={doc.title}>
-	<Content />
+<Base title={doc.title} dark>
+	<TitleBand title={doc.title}>
+		<a class="transition-colors hover:text-on-dark" href={`${base}/docs/`}>Documentation</a>
+	</TitleBand>
+	<div class="page section">
+		<article class="prose mx-auto max-w-doc">
+			<Content />
+		</article>
+	</div>
 </Base>

@@ -1,12 +1,7 @@
 ## Development
 
-When starting the dev server, use background mode:
-
-```
-astro dev --background
-```
-
-Manage the background server with `astro dev stop`, `astro dev status`, and `astro dev logs`.
+The dev server is the user's, started with `just site-start`. Do not start, stop or restart it,
+and start no server in the background; see `CLAUDE.md` in the root of the repository.
 
 ## Documentation
 
