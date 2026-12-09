@@ -183,6 +183,16 @@ If a change turns out wrong or the user does not want it, either amend the commi
 correction to what was just committed) or revert it (the change is to go). Do not leave
 uncommitted work in the tree.
 
+**The website is the exception.** Work on the Astro site in `Website` is not committed by
+itself: the user looks at each change first, and it is committed only when they say that all
+of it is done. Until then:
+
+- Say regularly where things stand, at the end of each change at the latest: what is done,
+  what is still open, and which files are changed and not yet committed (`git status`).
+- Do not amend, revert or commit on your own in between; ask when it looks finished.
+- A change outside `Website` that comes up along the way (the app, the documentation, the
+  `Justfile`) is still committed right away, as above, and without the files of the website.
+
 ## Map: never redraw what has not changed
 
 Whenever something on the map changes (annotations, labels, flags, overlays, the track's
