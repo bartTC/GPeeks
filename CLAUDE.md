@@ -57,9 +57,10 @@ All the code is in `Sources/GPeeks`, one flat folder.
   (`Waypoints.swift`) builds no document: it takes the text of the file on disk and replaces
   only the `<wpt>` elements and GPeeks' own elements (`gpeeks:waypoint`, `gpeeks:settings`,
   `gpeeks:hidden`, namespace `urn:gpeeks:gpx:1`), so that what other programs wrote stays.
-  `docs/reading-and-writing-gpx.md` has the whole of it. The format is also described in
+  `docs/reading-and-writing-gpx.md` has the whole of it. The format itself (every element and
+  attribute, what is in the file and what is not) is in `docs/file-format.md`, and again in
   `contrib/skills/gpeeks-waypoints`, a skill for users with two Python scripts that write it:
-  a change to the format is a change there too.
+  a change to the format is a change in both.
 - **The time estimate.** Every number it assumes is in `RideModel.swift`, explained in
   `docs/time-estimate.md` and repeated in `contrib/skills/gpeeks-waypoints/set_settings.py`.
   Change all three together.

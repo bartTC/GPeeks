@@ -1,6 +1,6 @@
 # Reading and writing the GPX file
 
-How GPeeks reads a GPX file and how it writes one. What the elements and attributes mean is not repeated here: that is in `contrib/skills/gpeeks-waypoints/SKILL.md`, under "The format, for reading or editing by hand", "Hidden waypoints" and "The file's own settings".
+How GPeeks reads a GPX file and how it writes one. What the elements and attributes mean is not repeated here: that is in `file-format.md`.
 
 In short: the file is read with an event parser (the same idea as SAX), and it is written without any XML library. Saving takes the text of the file as it is on disk, changes a few places in it with regular expressions and writes the whole text back.
 
