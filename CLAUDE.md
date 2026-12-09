@@ -68,8 +68,10 @@ All the code is in `Sources/GPeeks`, one flat folder.
   track runs through and reads the PBF format with a parser of its own. `SurfaceLoader` and
   `SupplyLoader` both read from these files; the track is never sent anywhere.
 - **Addresses of other servers** (map tiles, Geofabrik, terrain tiles, Google Maps) and the
-  User-Agent are in `Services.swift` and nowhere else; `Documentation/external-services.md` says what
-  each service is and under which terms it may be used.
+  User-Agent are in `Services.swift` and nowhere else; `Documentation/external-services.md`
+  says what each service is and under which terms it may be used. GPeeks is to be released as
+  open source, so these terms are something a release has to meet: a new or changed service
+  gets its credit in `Credits` (About GPeeks) and its terms in that document.
 - **The map** is an `MKMapView` wrapped by `TrackMapView` (`MapView.swift`), with its own
   tile overlay and a tile cache on disk. `updateNSView` compares what is on the map with what
   should be and changes only the difference: see the rule below.
@@ -82,6 +84,17 @@ All the code is in `Sources/GPeeks`, one flat folder.
 - The files under `Documentation/` are in English. `Documentation/known-issues.md` lists what
   GPeeks is known to get wrong; an issue leaves the list when it is fixed. Open work is in
   GitHub issues; there is no `TODO.md`.
+
+## Interface
+
+- **No grey text on the map.** Labels, units and legends on the map, and on the material
+  panels over it, have the full text colour, not `.secondary`: grey on grey cannot be read.
+  In an ordinary window, such as the side list, grey is fine.
+- **No explaining text in a view.** GPeeks is an app, not its documentation: a view shows
+  data, with short labels and column titles. What a view is for, where its data comes from,
+  when something was last tried and why it is so belongs in `Documentation/`, or in a tooltip
+  at most. A short text that tells the rider what something means for them, or what to do
+  where a view is still empty, is fine.
 
 ## Tests
 
