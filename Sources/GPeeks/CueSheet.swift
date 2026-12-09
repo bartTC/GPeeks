@@ -214,6 +214,16 @@ extension ViewerModel {
         cueSheet?.write(to: .general)
     }
 
+    /// From the menu: the system's menu of where to share to, with the cue sheet as formatted
+    /// text, which Notes makes a note of.
+    func shareCueSheet() {
+        guard let sheet = cueSheet, let view = window?.contentView else { return }
+        let picker = NSSharingServicePicker(items: [sheet.attributed])
+        // Below the toolbar, at its share button's end of the window.
+        let corner = NSRect(x: view.bounds.maxX - 90, y: view.isFlipped ? 0 : view.bounds.maxY - 1, width: 1, height: 1)
+        picker.show(relativeTo: corner, of: view, preferredEdge: .minY)
+    }
+
     /// From the menu: the cue sheet as a Markdown file, beside the GPX file unless the user
     /// chooses another place.
     func saveCueSheet() {

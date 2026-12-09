@@ -354,6 +354,7 @@
 "This file cannot be read." = "Diese Datei kann nicht gelesen werden.";
 "Map Type" = "Kartentyp";
 "Copy Cue Sheet" = "Fahrplan kopieren";
+"Share Cue Sheet…" = "Fahrplan teilen …";
 "Save Cue Sheet as Markdown…" = "Fahrplan als Markdown sichern …";
 "Save Cue Sheet" = "Fahrplan sichern";
 "All Waypoints" = "Alle Wegpunkte";

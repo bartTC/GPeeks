@@ -124,7 +124,6 @@ struct FileCommands: Commands {
                 .disabled(focused != nil && focused?.redoName == nil)
         }
         CommandGroup(after: .pasteboard) {
-            // Not the system's share menu: that shares the GPX file, and is slow to open.
             Button("Copy Cue Sheet") { ViewerModel.front?.copyCueSheet() }
                 .keyboardShortcut("c", modifiers: [.command, .option])
                 .disabled(focused?.track == nil)
@@ -182,7 +181,10 @@ struct FileCommands: Commands {
             }
             .disabled(focused?.track == nil || focused?.fileURL == nil)
             Divider()
-            // The route as a text for the phone; to copy it is in the Edit menu.
+            // The route as a text for the phone: to Notes and the like, or as a file. To copy it
+            // is in the Edit menu. The share button of the toolbar is for the GPX file.
+            Button("Share Cue Sheet…") { ViewerModel.front?.shareCueSheet() }
+                .disabled(focused?.track == nil)
             Button("Save Cue Sheet as Markdown…") { ViewerModel.front?.saveCueSheet() }
                 .disabled(focused?.track == nil)
         }
