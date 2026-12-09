@@ -4,7 +4,7 @@
     <name>Waypoints only</name>
     <desc>Waypoints and no track: valid GPX, but nothing for GPeeks to show.</desc>
   </metadata>
-  <wpt lat="53.609000" lon="13.200000">
+  <wpt lat="54.234500" lon="13.090000">
     <name>Alone</name>
     <sym>Water</sym>
     <type>Water</type>

@@ -1,6 +1,7 @@
 # Fixtures
 
-GPX files for trying GPeeks by hand and for its tests. All of them are made up: `make.py` writes
+GPX files for trying GPeeks by hand and for its tests. All of them are made up, and their tracks
+end in Stralsund, at the Alter Markt, unless they are somewhere else on purpose: `make.py` writes
 them and this list. `Tests/GPeeksTests/FixtureFilesTests.swift` opens every one and says what
 GPeeks is to make of it.
 
@@ -22,7 +23,7 @@ What the track itself can be like.
 | `tracks/mountains-120km.gpx` | 120 km of rolling mountains: long climbs with short ones on them. | Many climbs and descents of different size; labels on the map and numbers in the profile that crowd. |
 | `tracks/same-climb-twice.gpx` | 5 km up at 7 %, back down the same road, and up it again. | One label on the map for both rides up, both in the list; a waypoint on the road has one place. |
 | `tracks/two-segments.gpx` | One track in two &lt;trkseg&gt;, with 2 km missing between them. | No line across the gap; distance does not count it. The heights jump by 160 m at the gap. |
-| `tracks/two-tracks.gpx` | Two &lt;trk&gt; in one file: 4 km, and 4 km further east. | Both are shown as one route, one after the other. |
+| `tracks/two-tracks.gpx` | Two &lt;trk&gt; in one file: 4 km, and 4 km further north and east. | Both are shown as one route, one after the other. |
 | `tracks/route.gpx` | A &lt;rte&gt; with &lt;rtept&gt; instead of a track, a point every kilometre. | A route is read like a track. |
 | `tracks/one-point.gpx` | A track of a single point. | Opens without a crash; there is nothing to show. |
 | `tracks/two-points.gpx` | Two points 15 km apart, as a route planner writes a straight line. | A 15 km line; no heights between its ends. |

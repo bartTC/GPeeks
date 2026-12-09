@@ -18,8 +18,13 @@ enum TestDefaults {
                 ViewerModel.autosaveKey: false, "skipRecents": true,
                 // Nothing is looked for in map data.
                 ViewerModel.showSurfaceKey: false, SupplySettings.showKey: false, SupplySettings.fileKey: false,
-                // The time zone at the start of Fixture.line, which is otherwise asked for over the network.
-                "trackTimeZones": ["53.5,13.0": "Europe/Berlin"],
+                // The time zones at the start of Fixture.line and of the tracks in Fixtures, by the
+                // half degree: otherwise they are asked for over the network.
+                "trackTimeZones": [
+                    "53.5,13.0": "Europe/Berlin", "54.0,13.0": "Europe/Berlin", "54.5,13.0": "Europe/Berlin",
+                    "52.5,13.0": "Europe/Berlin", "49.0,13.0": "Europe/Berlin", "53.5,11.5": "Europe/Berlin",
+                    "-17.0,180.0": "Pacific/Fiji", "-43.5,171.0": "Pacific/Auckland",
+                ],
                 ClimbSettings.minGainKey: 100, ClimbSettings.minGradeKey: 3,
                 GPXLoader.offTrackKey: 250.0,
             ], forName: UserDefaults.argumentDomain)

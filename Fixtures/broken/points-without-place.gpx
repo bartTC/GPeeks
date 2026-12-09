@@ -8,7 +8,7 @@
     <trkseg>
       <trkpt><ele>100</ele></trkpt>
       <trkpt lat="north" lon="east"/>
-      <trkpt lat="53.6"/>
+      <trkpt lat="54.3"/>
     </trkseg>
   </trk>
 </gpx>

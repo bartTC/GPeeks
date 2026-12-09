@@ -7,8 +7,8 @@
   <trk>
     <name>Two points</name>
     <trkseg>
-      <trkpt lat="53.60000" lon="13.20000"><ele>100</ele></trkpt>
-      <trkpt lat="53.73500" lon="13.20000"><ele>400</ele></trkpt>
+      <trkpt lat="54.18050" lon="13.09000"><ele>100</ele></trkpt>
+      <trkpt lat="54.31550" lon="13.09000"><ele>400</ele></trkpt>
     </trkseg>
   </trk>
 </gpx>
