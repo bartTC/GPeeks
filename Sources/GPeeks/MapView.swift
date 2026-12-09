@@ -988,7 +988,9 @@ struct TrackMapView: NSViewRepresentable {
         // The labels carry the height gained, in metres or feet.
         let climbKey =
             climbs.flatMap { [$0.startDistance, $0.endDistance, Double($0.groupLabel?.count ?? 0)] } + [
-                units == .metric ? 0.0 : 1.0
+                units == .metric ? 0.0 : 1.0,
+                // The colour of a label's badge is from the scale of the sport.
+                climbs.first?.onFoot == true ? 1.0 : 0.0,
             ]
         if newTrack || state.climbKey != climbKey {
             state.climbKey = climbKey
@@ -1879,7 +1881,7 @@ struct TrackMapView: NSViewRepresentable {
         private static func calloutTexts(for climb: Climb) -> (
             number: NSAttributedString, text: NSAttributedString, band: GradePalette.Band?
         ) {
-            let band: GradePalette.Band? = GradePalette.band(forAverage: climb.averageGrade)
+            let band: GradePalette.Band? = GradePalette.band(for: climb)
             let font = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .semibold)
             let number = NSAttributedString(
                 string: climb.groupLabel ?? climb.label,

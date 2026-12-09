@@ -258,6 +258,30 @@ extension AllTests {
             #expect(update() == Change(new: ["ClimbAnnotation"]))
         }
 
+        /// The route becomes one on foot: the line gets the colours of the other scale and the
+        /// climbs their labels anew, with the badge in the colour of that scale. Nothing else
+        /// on the map is touched.
+        @Test mutating func theSportOfTheRoute() {
+            scene.colorByGrade = true
+            scene.gradeSpans = model.gradeSpans(detail: true, descentDetail: true, climbs: true, descents: true)
+            _ = update()
+            model.fileSettings.sport = .hiking
+            scene.climbs = model.climbs + model.descents
+            scene.gradeSpans = model.gradeSpans(detail: true, descentDetail: true, climbs: true, descents: true)
+            let change = update()
+            #expect(change.gone == ["ClimbAnnotation", "ClimbAnnotation"])
+            // The descent at 5 % is none on foot.
+            #expect(change.new == ["ClimbAnnotation"])
+            #expect(change.overlaysGone > 0 && change.overlaysNew > 0)
+            #expect(update() == .none)
+
+            // Hiking to running changes nothing that the map shows.
+            model.fileSettings.sport = .running
+            scene.climbs = model.climbs + model.descents
+            scene.gradeSpans = model.gradeSpans(detail: true, descentDetail: true, climbs: true, descents: true)
+            #expect(update() == .none)
+        }
+
         @Test mutating func anotherFileReplacesEverything() {
             let all = container.map.annotations.count
             scene.loadCount += 1

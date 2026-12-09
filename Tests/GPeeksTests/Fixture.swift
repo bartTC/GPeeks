@@ -28,6 +28,8 @@ enum TestDefaults {
                     "-17.0,180.0": "Pacific/Fiji", "-43.5,171.0": "Pacific/Auckland",
                 ],
                 ClimbSettings.minGainKey: 100, ClimbSettings.minGradeKey: 3,
+                // On foot a climb needs 6 %: the 8 % of the line are one, its 5 % down are not.
+                ClimbSettings.footMinGainKey: 100, ClimbSettings.footMinGradeKey: 6,
                 GPXLoader.offTrackKey: 250.0,
                 // A file without settings is a route for a bike, whatever a test set last.
                 Sport.key: Sport.cycling.rawValue,

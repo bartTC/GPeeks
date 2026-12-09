@@ -428,11 +428,11 @@ final class ViewerModel: ObservableObject {
         // Only the climbs and descents that the settings let through are coloured: what is
         // too small to count as a climb stays plain.
         if colourClimbs, let climb = climbs.first(where: { $0.range.contains(distance) }) {
-            return GradePalette.bandIndex(forGrade: detail ? grade : climb.averageGrade)
+            return GradePalette.bandIndex(forGrade: detail ? grade : climb.averageGrade, onFoot: climb.onFoot)
         }
         if descents, let descent = self.descents.first(where: { $0.range.contains(distance) }) {
-            return descentDetail
-                ? GradePalette.bandIndex(forGrade: grade) : GradePalette.bandIndex(forAverage: descent.averageGrade)
+            return GradePalette.bandIndex(
+                forGrade: descentDetail ? grade : descent.averageGrade, onFoot: descent.onFoot)
         }
         // Outside of them the track has no colour of the scale: a gentle rise within a climb
         // is green, the same rise elsewhere is not.
@@ -522,11 +522,16 @@ final class ViewerModel: ObservableObject {
             // A file without settings of its own starts from what was used last.
             fileSettings.storeLastUsed()
         }
+        if fileSettings.sport.onFoot != old.sport.onFoot {
+            // What counts as a climb, and the colours of the gradient, are others on foot.
+            detectClimbs()
+            selectedSection = nil  // the numbering has changed
+        }
         startDate = fileSettings.shownStart
         updateDaylight()
         if track != nil, !hasUnsavedChanges || autosaveOn, fileSettings != savedSettings { fileChanged() }
     }
-    private var climbSettings = ClimbSettings.current
+    private var climbSettings = ClimbSettings.current(onFoot: false)
     private var settingsObserver: NSObjectProtocol?
     private var resignObserver: NSObjectProtocol?
 
@@ -1997,13 +2002,16 @@ final class ViewerModel: ObservableObject {
             descents = []
             return
         }
+        let onFoot = fileSettings.sport.onFoot
+        climbSettings = ClimbSettings.current(onFoot: onFoot)
         climbs = markRepeats(
-            GPXLoader.detectClimbs(track.stretches, minGain: climbSettings.minGain, minGrade: climbSettings.minGrade),
+            GPXLoader.detectClimbs(
+                track.stretches, minGain: climbSettings.minGain, minGrade: climbSettings.minGrade, onFoot: onFoot),
             on: track)
         descents = markRepeats(
             GPXLoader.detectClimbs(
                 track.stretches, minGain: climbSettings.minGain,
-                minGrade: climbSettings.minGrade, descents: true), on: track)
+                minGrade: climbSettings.minGrade, descents: true, onFoot: onFoot), on: track)
     }
 
     /// Finds climbs that are the same road ridden again, as on a track of several laps: most
@@ -2138,9 +2146,7 @@ final class ViewerModel: ObservableObject {
         if units != Units.current { units = Units.current }
         titleDeviceWindow()
 
-        let currentClimbs = ClimbSettings.current
-        if currentClimbs != climbSettings {
-            climbSettings = currentClimbs
+        if ClimbSettings.current(onFoot: fileSettings.sport.onFoot) != climbSettings {
             detectClimbs()
             selectedSection = nil  // the numbering has changed
         }

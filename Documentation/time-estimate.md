@@ -2,7 +2,7 @@
 
 How GPeeks works out the time in motion along a route, which numbers it assumes, and how sure they are.
 
-A route has a sport: cycling, hiking or running. It is a setting of the route (the panel Speed on the map, `sport` in the file) and says which model gives the speed on a stretch: the physics of a bike, or a speed on foot. Everything after that is the same for every sport: the breaks, the planned stops, the times of day (`times-and-daylight.md`). A file that names no sport is a route for a bike.
+A route has a sport: cycling, hiking or running. It is a setting of the route (the panel Speed on the map, `sport` in the file) and says which model gives the speed on a stretch: the physics of a bike, or a speed on foot. Everything after that is the same for every sport: the breaks, the planned stops, the times of day (`times-and-daylight.md`). Besides the estimate the sport changes what counts as a climb and the scale of the gradient's colours (`distance-and-climbs.md`). A file that names no sport is a route for a bike.
 
 All the numbers are in one file, `Sources/GPeeks/RideModel.swift`: `RideModel` for the bike, `FootModel` for hiking and running. The model itself is `TimeEstimate` in `Sources/GPeeks/TimeEstimate.swift`. `Contrib/Skills/gpeeks-waypoints/set_settings.py` has both models once more, without the surface; a number changed in `RideModel.swift` is to be changed there and in this document too.
 

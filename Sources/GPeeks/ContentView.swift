@@ -493,7 +493,7 @@ struct ContentView: View {
                 .padding([.top, .trailing], 10)
         } else if grade || !shares.isEmpty {
             VStack(alignment: .trailing, spacing: 4) {
-                if grade { GradeLegend() }
+                if grade { GradeLegend(onFoot: model.fileSettings.sport.onFoot) }
                 if !shares.isEmpty {
                     VStack(alignment: .leading, spacing: 2) {
                         ForEach(shares, id: \.kind) { entry in

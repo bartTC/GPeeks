@@ -74,27 +74,32 @@ enum BikeKind: String, CaseIterable, Identifiable {
     var rollingResistance: Double { RideModel.rollingResistance(self) }
 }
 
-/// What counts as a climb. Stored in UserDefaults.
+/// What counts as a climb. Stored in UserDefaults, once for a bike and once for routes on
+/// foot, where a gradient that is a climb on a bike is hardly noticed.
 struct ClimbSettings: Equatable {
     static let minGainKey = "climbMinGain"
     static let minGradeKey = "climbMinGrade"
+    static let footMinGainKey = "footClimbMinGain"
+    static let footMinGradeKey = "footClimbMinGrade"
     static let defaultMinGain = 100
     static let defaultMinGrade = 3
+    static let defaultFootMinGrade = 5
     static let gainChoices = [50, 100, 150, 200, 300, 500]
     static let gradeChoices = [1, 2, 3, 4, 5, 6, 8]
+    static let footGradeChoices = [3, 5, 8, 10, 12, 15, 20]
 
     /// Metres of height gain a climb needs at least.
     var minGain: Double
     /// Average gradient in per cent a climb needs at least.
     var minGrade: Double
 
-    static var current: ClimbSettings {
+    static func current(onFoot: Bool) -> ClimbSettings {
         let d = UserDefaults.standard
-        let gain = d.integer(forKey: minGainKey)
-        let grade = d.integer(forKey: minGradeKey)
+        let gain = d.integer(forKey: onFoot ? footMinGainKey : minGainKey)
+        let grade = d.integer(forKey: onFoot ? footMinGradeKey : minGradeKey)
         return ClimbSettings(
             minGain: Double(gain > 0 ? gain : defaultMinGain),
-            minGrade: Double(grade > 0 ? grade : defaultMinGrade))
+            minGrade: Double(grade > 0 ? grade : (onFoot ? defaultFootMinGrade : defaultMinGrade)))
     }
 }
 

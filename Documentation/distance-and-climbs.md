@@ -40,21 +40,25 @@ each (`GPXTrack.grades`), so that zooming in shows more.
 
 ## The colours of the gradient
 
-A gradient falls into a band that begins at its threshold (`GradePalette.swift`):
+A gradient falls into a band that begins at its threshold (`GradePalette.swift`). There are two scales of the same eleven colours, and the sport of the route says which one it is:
 
-| From | Colour |
-| --- | --- |
-| below −10 % | navy |
-| −10 % | blue |
-| −6 % | azure |
-| −2 % | light blue |
-| 0 % | dark green |
-| 2 % | mint green |
-| 5 % | yellow |
-| 8 % | salmon |
-| 11 % | orange |
-| 14 % | red |
-| 20 % | purple |
+| Colour | On a bike, from | On foot, from |
+| --- | --- | --- |
+| navy | below −10 % | below −30 % |
+| blue | −10 % | −30 % |
+| azure | −6 % | −20 % |
+| light blue | −2 % | −10 % |
+| dark green | 0 % | 0 % |
+| mint green | 2 % | 5 % |
+| yellow | 5 % | 10 % |
+| salmon | 8 % | 15 % |
+| orange | 11 % | 20 % |
+| red | 14 % | 30 % |
+| purple | 20 % | 40 % |
+
+- The scale of a bike is fine between 2 and 14 %, where roads are and where every per cent costs much speed; steeper down than 10 % is all one blue, since down is fast.
+- On foot a gradient costs less (10 % take three tenths of the speed, see `time-estimate.md`), paths are steeper, and steep down is as slow as steep up. So the scale is wider and reaches as far down as up. Down to 10 % a descent is no slower than the flat: one light blue.
+- The thresholds on foot were chosen on 9 December 2026 from that model, not from a source.
 
 On the map, neighbouring points whose stretch falls into the same band are one line.
 
@@ -74,7 +78,8 @@ On the map, neighbouring points whose stretch falls into the same band are one l
    most over the minimum gradient, then the same for what lies before and after that part.
 4. **What counts.** A climb is at least 500 m long, gains at least the minimum height and has at
    least the minimum average gradient. Both minimums are settings: 100 m and 3 % unless changed
-   (50 to 500 m, 1 to 8 %).
+   (50 to 500 m, 1 to 8 %). A route on foot has minimums of its own, since 3 % are hardly a
+   climb there: 100 m and 5 % unless changed (50 to 500 m, 3 to 20 %).
 5. The search goes on from the peak.
 
 The **steepest gradient** of a climb is that of its steepest 200 m: two stretches.
@@ -87,7 +92,8 @@ Climbs and descents are numbered from 1, each in riding order.
 ### Category
 
 The category is worked out the common way, from the length in metres times the average gradient
-in per cent. Only climbs with an average of 3 % or more have one.
+in per cent. Only climbs with an average of 3 % or more have one. It is a thing of road racing:
+on a route on foot no climb has a category.
 
 | Length × gradient | Category |
 | --- | --- |

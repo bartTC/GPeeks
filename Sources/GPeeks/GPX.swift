@@ -102,6 +102,8 @@ struct Climb: Identifiable {
     var sameAs: Int?
     /// On the first of several rides up the same climb: all their numbers, as "1·3".
     var groupLabel: String?
+    /// Of a route on foot: its colour is from the scale for that, and it has no category.
+    var onFoot = false
 
     var length: Double { endDistance - startDistance }
     var gain: Double { endElevation - startElevation }
@@ -110,9 +112,10 @@ struct Climb: Identifiable {
     var isDescent: Bool { gain < 0 }
     /// The category as in road racing, worked out the common way from length in metres times
     /// average gradient in per cent: 4 from 8000 up, then 3, 2, 1 at each doubling, and 0 for
-    /// hors catégorie from 80 000. Nil for descents, for climbs under 3 % and for small ones.
+    /// hors catégorie from 80 000. Nil for descents, for climbs under 3 % and for small ones,
+    /// and on foot, where nobody counts climbs this way.
     var category: Int? {
-        guard !isDescent, averageGrade >= 3 else { return nil }
+        guard !onFoot, !isDescent, averageGrade >= 3 else { return nil }
         switch length * averageGrade {
         case 80_000...: return 0
         case 64_000...: return 1
@@ -467,10 +470,10 @@ enum GPXLoader {
     /// a short dip does not split a climb in two. A flat lead-in is cut off. It counts as a
     /// climb when it is at least 500 m long and reaches the given height gain (metres) and
     /// average gradient (per cent). With descents set, the same search runs on the profile
-    /// turned upside down and returns the descents.
+    /// turned upside down and returns the descents. onFoot is only noted in what is found.
     static func detectClimbs(
         _ stretches: [GradeSegment], minGain: Double, minGrade: Double,
-        descents: Bool = false
+        descents: Bool = false, onFoot: Bool = false
     ) -> [Climb] {
         guard let first = stretches.first, let last = stretches.last else { return [] }
         let step = (first.endKm - first.startKm) * 1000
@@ -533,7 +536,7 @@ enum GPXLoader {
                     id: climbs.count + 1,
                     startDistance: origin + Double(low) * step, endDistance: origin + Double(peak) * step,
                     startElevation: e[low] * sign, endElevation: e[peak] * sign,
-                    maxGrade: steepest * sign))
+                    maxGrade: steepest * sign, onFoot: onFoot))
         }
         return climbs
     }

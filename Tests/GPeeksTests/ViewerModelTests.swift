@@ -473,6 +473,63 @@ extension AllTests {
             #expect(try #require(model.estimate).ridingTime == riding)
         }
 
+        /// On foot other gradients count: the climbs are found with the minimums for a route on
+        /// foot, have no category, and take their colour from the scale that runs to 40 %.
+        @Test func climbsAndColoursOnFoot() throws {
+            let model = try opened()
+            // On a bike: 5 km up at 8 %, second category; 3 km down at 5 %, azure. The climb is
+            // on the edge between two bands there (the stretches are a little over 100 m), so
+            // only the scale it is of is looked at.
+            #expect(model.climbs.count == 1)
+            #expect(model.descents.count == 1)
+            #expect(model.climbs[0].category == 2)
+            let bike = model.gradeSpans(detail: true, descentDetail: true, climbs: true, descents: true)
+            #expect(bike.count == 3)
+            #expect(bike.first?.band == ViewerModel.neutralBand)
+            #expect(bike.last?.band == 2)
+            #expect(bike.allSatisfy { $0.band < GradePalette.bike.count })
+
+            model.fileSettings.sport = .hiking
+            // The climb is one on foot too, the descent at 5 % is none (the tests need 6 %).
+            #expect(model.climbs.count == 1)
+            #expect(model.descents.isEmpty)
+            #expect(model.climbs[0].onFoot)
+            #expect(model.climbs[0].category == nil)
+            // 8 % are in the band from 5 to 10 % there: the sixth of the scale on foot.
+            #expect(GradePalette.band(for: model.climbs[0]).label == "5")
+            let foot = model.gradeSpans(detail: true, descentDetail: true, climbs: true, descents: true)
+            #expect(
+                foot.map(\.band) == [ViewerModel.neutralBand, GradePalette.bike.count + 5, ViewerModel.neutralBand])
+            #expect(GradePalette.all[GradePalette.bike.count + 5].label == "5")
+
+            // Running is on foot as well: nothing changes. Back on the bike all is as before.
+            model.fileSettings.sport = .running
+            #expect(model.climbs[0].onFoot)
+            model.fileSettings.sport = .cycling
+            #expect(model.descents.count == 1)
+            #expect(model.climbs[0].category == 2)
+        }
+
+        /// The two scales: where a gradient falls on each.
+        @Test func gradientScales() {
+            func label(_ grade: Double, onFoot: Bool) -> String {
+                GradePalette.all[GradePalette.bandIndex(forGrade: grade, onFoot: onFoot)].label
+            }
+            #expect(label(12, onFoot: false) == "11")
+            #expect(label(12, onFoot: true) == "10")
+            #expect(label(25, onFoot: false) == "20+")
+            #expect(label(25, onFoot: true) == "20")
+            #expect(label(45, onFoot: true) == "40+")
+            // Down: steeper than 10 % is one blue on a bike, three on foot.
+            #expect(label(-15, onFoot: false) == "−10")
+            #expect(label(-35, onFoot: false) == "−10")
+            #expect(label(-15, onFoot: true) == "−10")
+            #expect(label(-25, onFoot: true) == "−20")
+            #expect(label(-35, onFoot: true) == "−30")
+            #expect(GradePalette.bike.count == GradePalette.foot.count)
+            #expect(zip(GradePalette.bike, GradePalette.foot).allSatisfy { $0.color == $1.color })
+        }
+
         @Test func aStopCountsFromItsWaypointOn() throws {
             let model = try opened()
             model.fileSettings.ride = TimeEstimateTests.rider

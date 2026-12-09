@@ -450,8 +450,10 @@ if let flag = arguments.firstIndex(of: "--poi-test"), arguments.count > flag + 2
             "name=\(t.name) segments=\(t.segments.count) points=\(t.points.count)",
             String(format: "km=%.2f up=%.0f down=%.0f", t.totalDistance / 1000, t.ascent, t.descent),
             "ele=\(t.minElevation.map { String(Int($0)) } ?? "-")..\(t.maxElevation.map { String(Int($0)) } ?? "-")")
-        let limits = ClimbSettings.current
-        let climbs = GPXLoader.detectClimbs(t.stretches, minGain: limits.minGain, minGrade: limits.minGrade)
+        let onFoot = (t.settings ?? .defaults).sport.onFoot
+        let limits = ClimbSettings.current(onFoot: onFoot)
+        let climbs = GPXLoader.detectClimbs(
+            t.stretches, minGain: limits.minGain, minGrade: limits.minGrade, onFoot: onFoot)
         let estimate = TimeEstimate(track: t, settings: (t.settings ?? .defaults).pace)
         let descents = GPXLoader.detectClimbs(
             t.stretches, minGain: limits.minGain, minGrade: limits.minGrade, descents: true)

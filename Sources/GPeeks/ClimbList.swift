@@ -36,6 +36,10 @@ struct SidePanel: View {
     @AppStorage(SidePanel.filterKey) private var filter: Filter = .climbs
     @AppStorage(ClimbSettings.minGainKey) private var minGain = ClimbSettings.defaultMinGain
     @AppStorage(ClimbSettings.minGradeKey) private var minGrade = ClimbSettings.defaultMinGrade
+    /// The same two for a route on foot, which the pickers show then.
+    private var onFoot: Bool { model.fileSettings.sport.onFoot }
+    @AppStorage(ClimbSettings.footMinGainKey) private var footMinGain = ClimbSettings.defaultMinGain
+    @AppStorage(ClimbSettings.footMinGradeKey) private var footMinGrade = ClimbSettings.defaultFootMinGrade
     @AppStorage(ViewerModel.showClimbsKey) private var showClimbPins = true
     @AppStorage(ViewerModel.showDescentsKey) private var showDescentPins = false
     @AppStorage(ViewerModel.climbAverageKey) private var climbAverage = false
@@ -83,12 +87,14 @@ struct SidePanel: View {
             .labelsHidden()
             HStack(spacing: 4) {
                 Text("from")
-                Picker("Minimum gain", selection: $minGain) {
+                Picker("Minimum gain", selection: onFoot ? $footMinGain : $minGain) {
                     ForEach(ClimbSettings.gainChoices, id: \.self) { Text(Format.gain(Double($0))).tag($0) }
                 }
                 Text("and")
-                Picker("Minimum grade", selection: $minGrade) {
-                    ForEach(ClimbSettings.gradeChoices, id: \.self) { Text(verbatim: "⌀ \($0) %").tag($0) }
+                Picker("Minimum grade", selection: onFoot ? $footMinGrade : $minGrade) {
+                    ForEach(onFoot ? ClimbSettings.footGradeChoices : ClimbSettings.gradeChoices, id: \.self) {
+                        Text(verbatim: "⌀ \($0) %").tag($0)
+                    }
                 }
             }
             .labelsHidden()
@@ -846,7 +852,7 @@ struct ClimbBadge: View {
     var compact = false
 
     var body: some View {
-        let band = GradePalette.band(forAverage: climb.averageGrade)
+        let band = GradePalette.band(for: climb)
         Text(climb.label)
             .font((compact ? Font.caption2 : Font.caption).weight(.bold))
             .monospacedDigit()
