@@ -545,7 +545,7 @@ private struct ToolbarTitle: View {
     private static let others: CGFloat = 800
 
     var body: some View {
-        let most = min(300, max(120, window.value - Self.others))
+        let most = min(360, max(120, window.value - Self.others))
         Text(name)
             .font(.headline)
             .lineLimit(1)
