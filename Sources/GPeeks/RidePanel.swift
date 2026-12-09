@@ -16,6 +16,16 @@ struct RidePanel: View {
             set: { model.fileSettings[keyPath: speed] = $0 * perUnit })
     }
 
+    /// The speed on the flat, which is kept in km/h, as the seconds a kilometre or a mile
+    /// takes: a runner knows a pace. The speed is kept to a thousandth, so that a pace typed
+    /// reads the same when the file is opened again.
+    private var shownPace: Binding<Double> {
+        let metres = Units.current.distance
+        return Binding(
+            get: { (metres / (model.fileSettings.pace.flatSpeed)).rounded() },
+            set: { model.fileSettings.foot.pace = (metres / max(1, $0) * 3.6 * 1000).rounded() / 1000 })
+    }
+
     var body: some View {
         let sport = model.fileSettings.sport
         VStack(alignment: .leading, spacing: 6) {
@@ -30,13 +40,26 @@ struct RidePanel: View {
             }
             Divider()
             if sport.onFoot {
-                number("Speed on flat ground", value: shown(\.foot.pace), unit: Units.current.speedName)
+                if sport == .running {
+                    row("Pace on the flat") {
+                        StepField(value: shownPace, minimum: 60, step: 5, pace: true)
+                            .frame(width: 54)
+                            .accessibilityLabel(Text("Pace on the flat"))
+                        Text("/" + Units.current.distanceName).foregroundStyle(Self.text)
+                            .frame(width: 32, alignment: .leading)
+                    }
+                } else {
+                    number("Speed on flat ground", value: shown(\.foot.pace), unit: Units.current.speedName)
+                }
                 number("Stopped time per hour", value: $model.fileSettings.foot.pauseMinutes, unit: "min")
                 number("Speed loss per hour", value: $model.fileSettings.foot.fatigue, unit: "%")
                 number("Speed offset", value: shown(\.foot.offset), unit: Units.current.speedName, minimum: -30)
                 Divider()
-                row("Pace on the flat") {
-                    Text(flatPace).fontWeight(.medium).monospacedDigit()
+                // What was not typed: the pace for a hiker's speed, the speed for a runner's pace.
+                if sport == .running {
+                    row("Speed on the flat") { Text(flatSpeed).fontWeight(.medium).monospacedDigit() }
+                } else {
+                    row("Pace on the flat") { Text(flatPace).fontWeight(.medium).monospacedDigit() }
                 }
             } else {
                 number("Average power", value: $model.fileSettings.ride.power, unit: "W")

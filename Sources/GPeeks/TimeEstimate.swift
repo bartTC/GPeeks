@@ -229,6 +229,15 @@ enum PaceSettings: Equatable {
         case .onFoot(let foot): return foot.pauseMinutes
         }
     }
+
+    /// m/s on flat ground as the settings say it, before any correction; on a bike what the
+    /// model gives there.
+    var flatSpeed: Double {
+        switch self {
+        case .cycling(let ride): return TimeEstimate.speed(grade: 0, settings: ride)
+        case .onFoot(let foot): return foot.pace / 3.6
+        }
+    }
 }
 
 /// Time in motion along a track. It is called riding time throughout the code, whatever the sport.

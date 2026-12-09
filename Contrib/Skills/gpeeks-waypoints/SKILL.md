@@ -299,6 +299,7 @@ python3 -I <this directory>/set_settings.py route.gpx --start 2027-01-05T10:00:0
 python3 -I <this directory>/set_settings.py route.gpx --speed 30 --mass 100 --bike gravel
 python3 -I <this directory>/set_settings.py route.gpx --power 170 --pause 8
 python3 -I <this directory>/set_settings.py trail.gpx --sport hiking --flatspeed 4.5 --pause 10
+python3 -I <this directory>/set_settings.py race.gpx --sport running --pace 5:30   # 5:30 min/km on the flat
 python3 -I <this directory>/set_settings.py race.gpx --sport running --speed 8     # 8 km/h on average over this route
 # written into route.gpx itself;  --out FILE writes a copy instead
 ```
@@ -310,6 +311,7 @@ python3 -I <this directory>/set_settings.py race.gpx --sport running --speed 8  
 | `--sport` | `cycling`, `hiking` or `running`. A change of sport takes the numbers of the other sport out of the file, `pause`, `fatigue` and `offset` too: give them anew |
 | `--power` | cycling: average power while riding, in watts, at the start of the ride |
 | `--flatspeed` | on foot: the speed on flat, firm ground, in km/h, at the start |
+| `--pace` | on foot, instead of `--flatspeed`: the same as the time a kilometre takes, `M:SS`. GPeeks shows a runner's speed on the flat this way; the file has km/h either way |
 | `--speed` | instead of `--power` or `--flatspeed`: the average **while moving**, in km/h, that the user expects over this route; the power, or on foot the speed on the flat, is worked out |
 | `--mass` | cycling: system weight in kg: rider, bike and luggage together |
 | `--bike` | cycling: `road`, `gravel`, `loaded` (touring bike, bikepacking), `mountain`: sets air drag and rolling resistance |
@@ -357,7 +359,8 @@ The user rarely knows their power; they know a speed and a weight. Work backward
 - If the script says the speed is out of reach, the downhill limit (`--maxspeed`) or the
   fading power is in the way; tell the user rather than raising them on your own.
 - On foot the user knows a speed or a pace. "I walk about 4.5 km/h" or "5 km/h on the flat" is
-  `--flatspeed`; a pace is a speed (6:00 min/km = 10 km/h, 60 divided by the minutes). "I do
+  `--flatspeed`; a pace on the flat ("I run 5:30 on the road") is `--pace 5:30`, a pace per
+  mile is to be made one per kilometre first (divide by 1.609). "I do
   about 3.5 km/h in the mountains" or a finishing time for this route ("the 100 km in 14 h" =
   7.1 km/h, breaks taken off first) is an average: `--speed`, and the script finds the speed
   on the flat that gives it on this route.

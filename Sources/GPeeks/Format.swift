@@ -71,8 +71,28 @@ enum Format {
     static func pace(_ metresPerSecond: Double) -> String {
         let units = Units.current
         guard metresPerSecond > 0 else { return "–" }
-        let seconds = Int((units.distance / metresPerSecond).rounded())
-        return "\(seconds / 60):" + String(format: "%02d", seconds % 60) + " min/" + units.distanceName
+        return paceText(units.distance / metresPerSecond) + " min/" + units.distanceName
+    }
+
+    /// The seconds a kilometre or a mile takes as minutes and seconds: "6:40".
+    static func paceText(_ seconds: Double) -> String {
+        let whole = Int(seconds.rounded())
+        return "\(whole / 60):" + String(format: "%02d", whole % 60)
+    }
+
+    /// What a typed pace means in seconds: "5:30" is minutes and seconds, a number alone is
+    /// minutes ("6", "5,5"). Nil for anything else, and for no time at all.
+    static func paceSeconds(_ typed: String) -> Double? {
+        let text = typed.trimmingCharacters(in: .whitespaces)
+        let parts = text.split(separator: ":", omittingEmptySubsequences: false)
+        if parts.count == 2, let minutes = Int(parts[0]), let seconds = Int(parts[1]), minutes >= 0,
+            (0..<60).contains(seconds), minutes + seconds > 0
+        {
+            return Double(minutes * 60 + seconds)
+        }
+        guard parts.count == 1, let minutes = Double(text.replacingOccurrences(of: ",", with: ".")), minutes > 0
+        else { return nil }
+        return (minutes * 60).rounded()
     }
 
     /// A whole number with the thousands separator of the user's system settings.

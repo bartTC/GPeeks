@@ -54,7 +54,7 @@ German word, the thing does not appear in the interface.
 | time estimate | | The model that gives a speed for every stretch. | `TimeEstimate` |
 | sport | Sportart | What a route is for: cycling, hiking or running. A setting of the route; it says which model the time estimate uses. | `Sport`, `FileSettings.sport` |
 | riding time, walking time, running time | Fahrzeit, Gehzeit, Laufzeit | Time in motion, without breaks and stops, as the interface calls it for each sport. The code says riding time for all. | `ridingTime`, `Sport.movingTime` |
-| speed on the flat | Tempo in der Ebene | On foot: the speed on flat, firm ground, the one number the model starts from. On a bike it is a result, shown in the panel. | `FootSettings.pace` |
+| speed on the flat, pace on the flat | Tempo in der Ebene, Pace in der Ebene | On foot: the speed on flat, firm ground, the one number the model starts from. Hiking sets it in km/h, running as a pace (minutes for a kilometre or a mile); it is kept in km/h. On a bike it is a result, shown in the panel. | `FootSettings.pace` |
 | elapsed | | Time since the start: riding, breaks and planned stops. | `elapsed(at:)` |
 | start | Start | The planned start of the ride, a date and a time. | `FileSettings.start` |
 | arrival, departure | Ankunft, Abfahrt | The time of day at a waypoint, before and after its stop. | `clockTime(at:)` |

@@ -136,6 +136,26 @@ extension AllTests {
             #expect(spent.ridingTime > estimate.ridingTime / 0.6 * 0.95)
         }
 
+        /// A runner's speed on the flat is typed and shown as a pace.
+        @Test func paceAsText() {
+            #expect(Format.paceText(360) == "6:00")
+            #expect(Format.paceText(330) == "5:30")
+            #expect(Format.paceText(604.6) == "10:05")
+            #expect(Format.paceSeconds("5:30") == 330)
+            #expect(Format.paceSeconds(" 6 ") == 360)
+            #expect(Format.paceSeconds("5,5") == 330)
+            #expect(Format.paceSeconds("4.25") == 255)
+            #expect(Format.paceSeconds("0:45") == 45)
+            for nothing in ["", "fast", "5:75", "0", "0:00", "-5", "1:2:3"] {
+                #expect(Format.paceSeconds(nothing) == nil)
+            }
+            // 10 km/h are 6:00 min/km.
+            #expect(Format.pace(10 / 3.6) == "6:00 min/km")
+            #expect(
+                PaceSettings.onFoot(FootSettings(pace: 10, pauseMinutes: 0, fatigue: 0, offset: -1)).flatSpeed == 10
+                    / 3.6)
+        }
+
         @Test func checkedSettingsOnFoot() {
             let broken = FootSettings(pace: 0, pauseMinutes: -5, fatigue: -1, offset: -1)
             #expect(broken.checked(for: .hiking) == FootSettings(pace: 4.5, pauseMinutes: 0, fatigue: 0, offset: -1))

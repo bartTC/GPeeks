@@ -7,7 +7,7 @@ Usage: set_settings.py ROUTE.gpx [--out COPY.gpx]
                        [--pause MINUTES] [--fatigue PERCENT] [--offset KMH]
           cycling:     [--power WATTS | --speed KMH] [--mass KG] [--bike road|gravel|loaded|mountain]
                        [--maxspeed KMH]
-          on foot:     [--flatspeed KMH | --speed KMH]
+          on foot:     [--flatspeed KMH | --pace M:SS | --speed KMH]
 
 Without any of the settings it only prints what the file has and the time in motion that gives.
 
@@ -17,7 +17,8 @@ numbers of its own: a change of sport takes those of the other sport out of the 
 --speed is the average speed while moving (stops not counted) that the user expects. For a
 bike the script then finds the power that gives this average on this route, with the mass,
 bike and the other settings as given, and writes that power. On foot it finds the speed on the
-flat (--flatspeed) that gives it. It uses the same model as GPeeks, but without the surface:
+flat (--flatspeed) that gives it. --pace is --flatspeed said as the time a kilometre takes on the
+flat, as runners say it: 6:00 is 10 km/h. It uses the same model as GPeeks, but without the surface:
 on gravel and dirt GPeeks itself is slower than this.
 
 The settings are written into ROUTE.gpx itself; with --out into a copy, and ROUTE.gpx is left
@@ -161,7 +162,12 @@ def hours(seconds):
 
 
 def number(value):
-    return str(int(value)) if value == int(value) else ("%.2f" % value).rstrip("0")
+    return str(int(value)) if value == int(value) else ("%.3f" % value).rstrip("0")
+
+
+def pace(kmh):
+    seconds = int(round(3600 / kmh))
+    return "%d:%02d min/km" % (seconds // 60, seconds % 60)
 
 
 def put(text, element):
@@ -198,6 +204,7 @@ def main():
     parser.add_argument("--sport", choices=sorted(DEFAULTS), help="what the route is for")
     parser.add_argument("--power", type=float, help="average power while riding, in watts")
     parser.add_argument("--flatspeed", type=float, help="on foot: speed on flat, firm ground, in km/h")
+    parser.add_argument("--pace", help="on foot: the time a kilometre takes on flat, firm ground, as M:SS; written as flatspeed")
     parser.add_argument("--speed", type=float,
                         help="expected average while moving, in km/h: the power, or on foot the speed on the flat, is worked out")
     parser.add_argument("--mass", type=float, help="rider, bike and luggage, in kg")
@@ -209,8 +216,16 @@ def main():
     args = parser.parse_args()
     if args.power is not None and args.speed is not None:
         sys.exit("give --power or --speed, not both")
+    if args.pace is not None:
+        found = re.fullmatch(r"(\d+):([0-5]\d)", args.pace)
+        seconds = int(found.group(1)) * 60 + int(found.group(2)) if found else 0
+        if seconds <= 0:
+            sys.exit("--pace is minutes and seconds for a kilometre, e.g. 5:30")
+        if args.flatspeed is not None:
+            sys.exit("give --flatspeed or --pace, not both")
+        args.flatspeed = round(3600 / seconds, 3)
     if args.flatspeed is not None and args.speed is not None:
-        sys.exit("give --flatspeed or --speed, not both")
+        sys.exit("give --flatspeed, --pace or --speed, not more than one")
     for name, least in (("power", 1), ("speed", 1), ("flatspeed", 0.1), ("mass", 1), ("maxspeed", 1), ("pause", 0), ("fatigue", 0)):
         value = getattr(args, name)
         if value is not None and value < least:
@@ -315,6 +330,8 @@ def main():
               % (hours(seconds), MOVING[sport], total / seconds * 3.6, hours(seconds * (1 + ride["pause"] / 60))))
         if sport == "cycling":
             print("          %.2f W/kg at the start" % (ride["power"] / ride["mass"]))
+        else:
+            print("          %s on the flat at the start" % pace(ride["flatspeed"]))
     else:
         print("estimate  none: the track has no elevation data")
     if assumed:

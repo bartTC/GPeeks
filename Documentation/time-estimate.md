@@ -75,7 +75,7 @@ What the factors do to the riding time, with each file's own settings (`GPeeks -
 
 ## On foot: hiking and running
 
-Hiking and running share one model and differ only in the speed they start from. The one number the user sets is the **speed on flat, firm ground**; the model says what is left of it on a gradient:
+Hiking and running share one model and differ in the speed they start from and in how it is said. The one number the user sets is the **speed on flat, firm ground**: a hiker in km/h, a runner as a pace, the minutes and seconds a kilometre (or a mile) takes. It is kept in km/h for both (`flatspeed`). The model says what is left of it on a gradient:
 
 ```text
 v = speed on the flat · fatigue · e^(−3.5 · |slope + 0.05|) / e^(−3.5 · 0.05) · surface factor + offset
@@ -111,7 +111,7 @@ What the factor makes of 5 km/h on the flat:
 | Sport | Speed on the flat, until the user sets one |
 | --- | --- |
 | Hiking | 4.5 km/h |
-| Running | 10 km/h |
+| Running | 10 km/h, a pace of 6:00 min/km |
 
 The surface, where it is known, takes a share of the speed:
 
@@ -132,6 +132,6 @@ The fixture `Fixtures/files/settings-hiking.gpx` is a route on foot: 10 km with 
 
 - On foot nothing is checked against a recorded walk or run: neither the gradient rule for running, nor the surface factors, nor the two speeds a file starts from.
 - Whether hiking needs numbers of its own for up and down (metres of height per hour, as the DIN 33466 rule of signposts has them) next to the one speed.
-- Kayaking, the third sport of the plan, is not there: on water there is no gradient and no surface, and climbs and gradient colours mean nothing.
+- Kayaking, the third sport of the plan, was dropped. A speed on the water alone would be easy, but what decides the time of a tour by kayak is where the boat is carried and where it is paddled, and the current; none of that is in a GPX file, and GPeeks has no way to mark it. On water there is also no gradient and no surface, so climbs and gradient colours mean nothing there.
 - The factors are not checked against recorded rides. A ride with time stamps and a known power would show whether the estimate with the surface is nearer to the time ridden than the one without.
 - Whether the rolling resistance of the mountain bike, 0.012, already assumes rough ground; then the factor counts it twice.
