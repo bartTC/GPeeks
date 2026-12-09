@@ -28,6 +28,9 @@ just check              # format, lint, tests and every fixture in the app
 just fixture <name>     # opens a fixture in GPeeks.app
 just screenshots        # takes the pictures Screenshots/scenes.txt describes, in every language
 just site-start         # serves the website in Website (Astro) for working on it
+just site-status        # says whether the website is being served, without starting it
+just site-logs          # what its server has logged; `just site-logs 200` for more lines
+just site-stop          # stops its server, when it runs in the background
 just site-build         # builds the website into Website/dist
 just site-preview       # builds it and serves what was built
 ```

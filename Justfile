@@ -104,6 +104,18 @@ screenshots *scenes: test-app
 site-start: _site-install
     cd Website && npm run dev
 
+# Says whether the website is being served, and where, without starting it.
+site-status:
+    cd Website && npx astro dev status
+
+# Prints what the server of the website has logged, without starting it: the last 50 lines, or `just site-logs 200`.
+site-logs lines="50":
+    cd Website && npx astro dev logs | tail -n {{ lines }}
+
+# Stops the server of the website, when it runs in the background.
+site-stop:
+    cd Website && npx astro dev stop
+
 # Builds the website into Website/dist.
 site-build: _site-install
     cd Website && npm run build
