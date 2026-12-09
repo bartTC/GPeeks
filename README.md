@@ -4,6 +4,8 @@ A macOS app for looking at GPX routes of long-distance and multi-day adventures,
 ride: where it climbs, where there is water, when it gets dark, and whether the cut-off at the
 next checkpoint holds.
 
+![The window of GPeeks with a route of 306 km on the map, its rest stops with their cut-off times in a list beside it, and the elevation profile below.](Screenshots/en/overview.png)
+
 GPeeks is made for long distances: multi-day tours and endurance events. The tools for GPX files
 are good at finding a way from one place to another. They do not help with what comes after,
 which is planning your days and nights on it.
