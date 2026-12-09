@@ -10,7 +10,7 @@ older settings or file formats.
 ## Commands
 
 `just` lists the recipes of the `Justfile`, which wrap what follows: `just run` (build, quit and
-open again with the file opened last), `just test`, `just smoke` (every fixture in the test
+open again with the file opened last), `just run-language en` (the same, in that language), `just test`, `just smoke` (every fixture in the test
 app), `just check`, `just fixture <name>`, `just ui <command>`. A helper that is needed again
 and again becomes a recipe there.
 

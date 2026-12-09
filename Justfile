@@ -14,6 +14,15 @@ build:
 
 # Builds GPeeks.app, quits the running one and opens the new one: with the file given, else with the one opened last.
 run file="": build
+    @just _open "{{ file }}"
+
+# As `run`, with the app in a language whatever that of the system: `just run-language en`, `just run-language de route.gpx`. Only for this start.
+run-language language file="": build
+    @just _open "{{ file }}" "{{ language }}"
+
+# Quits the running GPeeks and opens the built one, with the file given or the one opened last, in a language or in that of the system.
+[private]
+_open file="" language="":
     #!/bin/sh
     set -eu
     file="{{ file }}"
@@ -22,11 +31,14 @@ run file="": build
     fi
     osascript -e 'tell application id "local.gpeeks.viewer" to quit' >/dev/null 2>&1 || true
     sleep 1
+    set --
     if [ -n "$file" ] && [ -f "$file" ]; then
-        open -a "{{ app }}" "$file"
-    else
-        open -a "{{ app }}"
+        set -- "$file"
     fi
+    if [ -n "{{ language }}" ]; then
+        set -- "$@" --args -AppleLanguages "({{ language }})"
+    fi
+    open -a "{{ app }}" "$@"
 
 # Opens a fixture in GPeeks.app by a part of its name: `just fixture overlapping`. Without a name, lists them.
 fixture name="":
