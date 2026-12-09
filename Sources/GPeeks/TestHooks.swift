@@ -22,7 +22,8 @@
             "waypoint add <metres> <kind>", "waypoint move <id> <metres>", "waypoint delete <id>",
             "waypoint hide <id>", "waypoint show <id>", "waypoint mark <id>", "waypoint edit <id>",
             "hover profile <index>|none", "hover climb <key>|none", "undo", "redo", "save",
-            "click <x> <y> [count]", "drag <x1> <y1> <x2> <y2>", "scroll <x> <y> <dx> <dy>", "quit",
+            "click <x> <y> [count]", "drag <x1> <y1> <x2> <y2>", "scroll <x> <y> <dx> <dy>",
+            "about  (opens About GPeeks and answers the number of its window, for `shot`)", "quit",
         ]
 
         private static var listener: NWListener?
@@ -192,6 +193,12 @@
                 }
                 try post(.leftMouseUp, x: toX, y: toY)
             case "scroll": try scroll(x: try number(1), y: try number(2), dx: try number(3), dy: try number(4))
+            case "about":
+                let before = Set(NSApp.windows.map(\.windowNumber))
+                Credits.showAbout()
+                guard let panel = NSApp.windows.first(where: { $0.isVisible && !before.contains($0.windowNumber) })
+                else { throw Problem(text: "no About window") }
+                return ["number": panel.windowNumber]
             case "quit":
                 // Without the question about unsaved changes, which nobody would answer.
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { exit(0) }

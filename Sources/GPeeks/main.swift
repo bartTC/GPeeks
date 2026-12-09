@@ -90,6 +90,9 @@ struct FileCommands: Commands {
     private var recentFiles: [URL] { (focused ?? ViewerModel.all.first)?.recentFiles ?? [] }
 
     var body: some Commands {
+        CommandGroup(replacing: .appInfo) {
+            Button("About GPeeks") { Credits.showAbout() }
+        }
         CommandGroup(replacing: .newItem) {
             Button("New Window") { openWindow(id: "main") }
                 .keyboardShortcut("n")

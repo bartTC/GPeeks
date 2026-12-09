@@ -346,3 +346,8 @@
 "The Karoo knows fewer waypoint types than this app. The table shows how each waypoint arrives on the device. Those marked yellow get a substitute type, which you can change in the Hammerhead dashboard after the import." = "Der Karoo kennt weniger Wegpunkt-Typen als diese App. Die Tabelle zeigt, wie jeder Wegpunkt auf dem Gerät ankommt. Gelb markierte bekommen einen Ersatztyp, den du nach dem Import im Hammerhead-Dashboard ändern kannst.";
 "Open in Google Maps" = "In Google Maps öffnen";
 "Track" = "Strecke";
+"About GPeeks" = "Über GPeeks";
+"Data Sources" = "Datenquellen";
+"Maps" = "Karten";
+"Surface and supply" = "Belag und Versorgung";
+"Elevation data" = "Höhendaten";

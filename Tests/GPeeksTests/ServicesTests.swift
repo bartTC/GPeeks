@@ -24,6 +24,19 @@ extension AllTests {
             #expect(Services.tile(Services.cyclosmTiles, z: 5, x: 3, y: 2)?.host == "c.tile-cyclosm.openstreetmap.fr")
         }
 
+        /// What the sources of the data ask to be said, in their words.
+        @Test func theSourcesAreCredited() {
+            let text = Credits.text.string
+            #expect(text.components(separatedBy: "© OpenStreetMap contributors").count - 1 == 2)
+            #expect(text.contains("Mapzen"))
+            #expect(
+                text.contains(
+                    "Europe terrain data produced using Copernicus data and information funded by the European Union - EU-DEM layers"
+                ))
+            #expect(text.contains("SRTM terrain data courtesy of the U.S. Geological Survey"))
+            #expect(Credits.sources.allSatisfy { URL(string: $0.link)?.scheme == "https" })
+        }
+
         @Test func aPlaceInGoogleMaps() {
             #expect(
                 GoogleMaps.url(latitude: 54.3155, longitude: 13.0907)?.absoluteString
