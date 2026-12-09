@@ -44,6 +44,8 @@ just site-preview       # builds it and serves what was built
 - The build is expected to print five concurrency warnings from `ViewerModel.swift`; any
   other warning is new.
 - `/housekeeping` (`.claude/skills/housekeeping`) is the clean-up pass over the code.
+- `/screenshots` (`.claude/skills/screenshots`) is how the pictures of the app are taken: a new
+  route, a new scene arranged with the user, and the pictures themselves.
 - The website is an Astro site in `Website`, with its `package.json` and everything of Node in
   that folder and nothing of it in the root. It renders the files of `Documentation/` where they
   are (`Website/src/content.config.ts`); the title of a document is its first heading.
