@@ -39,3 +39,7 @@ set showSurface false
 set sidePanelTab waypoints
 wait 1
 map center 53.30222 12.85023 9.755
+
+scene supply
+file Iceland Ring Road.gpx
+supply panel on
