@@ -79,7 +79,10 @@ On the map, neighbouring points whose stretch falls into the same band are one l
 4. **What counts.** A climb is at least 500 m long, gains at least the minimum height and has at
    least the minimum average gradient. Both minimums are settings: 100 m and 3 % unless changed
    (50 to 500 m, 1 to 8 %). A route on foot has minimums of its own, since 3 % are hardly a
-   climb there: 100 m and 5 % unless changed (50 to 500 m, 3 to 20 %).
+   climb there: 100 m and 5 % unless changed (50 to 500 m, 3 to 20 %). The choices are 50, 100,
+   150, 200, 300 and 500 m for both; 1, 2, 3, 4, 5, 6 and 8 % for a bike; 3, 5, 8, 10, 12, 15 and
+   20 % on foot. The app keeps the two pairs apart (`ClimbSettings`), so changing one leaves
+   the other.
 5. The search goes on from the peak.
 
 The **steepest gradient** of a climb is that of its steepest 200 m: two stretches.

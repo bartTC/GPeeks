@@ -325,6 +325,13 @@ is written, and what is said there about a route open in GPeeks holds here too. 
 estimate ran on, the time in motion, the average and for a bike the watts per kilo. Read that
 back to the user. An option of the other sport (`--power` for a hike) is refused.
 
+The numbers of the model on foot, as in GPeeks (`Documentation/time-estimate.md` there):
+speed = `flatspeed` · e^(−3.5 · |slope + 0.05|) / e^(−0.175), slope as rise over run, so
+fastest at 5 % downhill; fatigue takes its per cent of the speed per hour, down to 60 %; nobody
+is slower than 0.9 km/h. Without settings GPeeks starts from 4.5 km/h for hiking and 10 km/h for
+running, no breaks and 1 % fatigue. `--speed` looks for a `flatspeed` between 0.5 and 40 km/h
+and writes it rounded up to a hundredth; `--pace` writes km/h to a thousandth.
+
 The script does not know the surface. GPeeks does, where it has OpenStreetMap's data for the
 region, and lets rougher ground roll harder: on a route that is mostly gravel its own riding
 time is longer than the one printed here (about a tenth on Unbound Gravel), and a power found

@@ -108,10 +108,20 @@ What the factor makes of 5 km/h on the flat:
 | `fatigueFloor` | 0.6 | the speed does not fade below this share of the start |
 | `slowest` | 0.25 m/s | 0.9 km/h |
 
-| Sport | Speed on the flat, until the user sets one |
-| --- | --- |
-| Hiking | 4.5 km/h |
-| Running | 10 km/h, a pace of 6:00 min/km |
+What a route on foot starts from until the user sets something, and then from what was last set for that sport in any file:
+
+| Setting | Hiking | Running |
+| --- | --- | --- |
+| Speed on the flat | 4.5 km/h | 10 km/h, a pace of 6:00 min/km |
+| Breaks per hour | 0 min | 0 min |
+| Speed lost per hour (fatigue) | 1 % | 1 % |
+| Offset | 0 km/h, and never taken over from another file | the same |
+
+What the panel takes:
+
+- The speed on the flat is at least 0.1 km/h in a file; a speed of 0 is read as the one the sport starts from.
+- A pace is typed as minutes and seconds ("5:30") or as minutes alone ("6", "5,5"). It is at least 1:00, and the arrow keys change it by 5 seconds. It is kept as km/h rounded to a thousandth (5:30 min/km is 10.909 km/h), which gives the same pace back to the second.
+- Breaks and fatigue are 0 or more. The offset is −30 km/h or more.
 
 The surface, where it is known, takes a share of the speed:
 
