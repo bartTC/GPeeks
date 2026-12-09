@@ -125,20 +125,27 @@ struct ContentView: View {
                     Button {
                         model.closeFile()
                     } label: {
-                        Label("All Files", systemImage: "chevron.backward")
+                        Label("All Files", systemImage: "chevron.backward").imageScale(.large)
                     }
                     .help("Close the file and go back to the list of files")
                 } else {
                     Button {
                         model.showOpenPanel()
                     } label: {
-                        Label("Open", systemImage: "folder")
+                        Label("Open", systemImage: "folder").imageScale(.large)
                     }
                     .help("Open a GPX file")
                 }
             }
+            // The symbols are large: shown with their names below them ("Icon and Text"), they
+            // would else be smaller than alone. An item that is no button gets its name from
+            // a label around it, whose "icon" is the item: the name, the colours, the map.
             ToolbarItem(id: "name") {
-                ToolbarTitle(name: model.track?.name ?? "GPeeks", window: model.windowWidth)
+                Label {
+                    Text("Track")
+                } icon: {
+                    ToolbarTitle(name: model.track?.name ?? "GPeeks", window: model.windowWidth)
+                }
             }
             if #available(macOS 26.0, *) {
                 ToolbarSpacer(.fixed)
@@ -162,7 +169,6 @@ struct ContentView: View {
                     Text("Surface").tag(2)
                 }
                 .pickerStyle(.segmented)
-                .labelsHidden()
                 .disabled(model.track == nil)
                 .help("What the colours of the track and of the profile show: the gradient, the surface, or nothing.")
             }
@@ -172,22 +178,26 @@ struct ContentView: View {
             ToolbarItem(id: "map") {
                 // A menu with the choice as its title: a picker in menu style starts out
                 // without a title in the toolbar, until something is chosen.
-                Menu {
-                    Picker("Map", selection: $mapKind) {
-                        ForEach(MapKind.allCases) { Text($0.title).tag($0) }
+                Label {
+                    Text("Map")
+                } icon: {
+                    Menu {
+                        Picker("Map", selection: $mapKind) {
+                            ForEach(MapKind.allCases) { Text($0.title).tag($0) }
+                        }
+                        .pickerStyle(.inline)
+                        .labelsHidden()
+                    } label: {
+                        Text(mapKind.title)
                     }
-                    .pickerStyle(.inline)
-                    .labelsHidden()
-                } label: {
-                    Text(mapKind.title)
+                    .help("Map style (⌘1 to ⌘5)")
                 }
-                .help("Map style (⌘1 to ⌘5)")
             }
             ToolbarItem(id: "fit") {
                 Button {
                     model.showWholeTrack()
                 } label: {
-                    Label("Whole Track", systemImage: "arrow.up.left.and.arrow.down.right")
+                    Label("Whole Track", systemImage: "arrow.up.left.and.arrow.down.right").imageScale(.large)
                 }
                 .help("Show the whole track on the map and in the profile (⌘0)")
                 .disabled(model.track == nil)
@@ -197,7 +207,7 @@ struct ContentView: View {
                 // A switch to look at, a button to click: it is lit while supply points are
                 // suggested, and a click opens the panel, where that is switched.
                 Toggle(isOn: Binding(get: { showSupply }, set: { _ in model.showSupplyPanel.toggle() })) {
-                    Label("Supply", systemImage: "cart.badge.plus")
+                    Label("Supply", systemImage: "cart.badge.plus").imageScale(.large)
                 }
                 .help("Suggest water, shops and other places for supply along the track, from OpenStreetMap (⌥⌘V)")
                 .disabled(model.track == nil)
@@ -210,7 +220,7 @@ struct ContentView: View {
                 Button {
                     model.showDeviceTable()
                 } label: {
-                    Label("On the Device", systemImage: "checklist")
+                    Label("On the Device", systemImage: "checklist").imageScale(.large)
                 }
                 .help("What the bike computer shows of each waypoint, and which it does not get")
                 .disabled(model.track == nil)
@@ -222,7 +232,7 @@ struct ContentView: View {
             }
             ToolbarItem(id: "bottomPanel") {
                 Toggle(isOn: $showProfilePanel) {
-                    Label("Bottom panel", systemImage: "rectangle.bottomthird.inset.filled")
+                    Label("Bottom panel", systemImage: "rectangle.bottomthird.inset.filled").imageScale(.large)
                 }
                 .help("Show or hide the panel below the map, with the elevation profile and the stages")
                 .padding(.horizontal, 4)
@@ -230,7 +240,7 @@ struct ContentView: View {
             .customizationBehavior(.disabled)
             ToolbarItem(id: "panel") {
                 Toggle(isOn: $showClimbList) {
-                    Label("Side panel", systemImage: "sidebar.right")
+                    Label("Side panel", systemImage: "sidebar.right").imageScale(.large)
                 }
                 .help("Show or hide the side panel")
                 .padding(.horizontal, 4)
@@ -253,13 +263,13 @@ struct ContentView: View {
     @ViewBuilder private var shareButton: some View {
         if let shared = model.shared {
             ShareLink(item: shared, preview: SharePreview(shared.source.lastPathComponent)) {
-                Label("Share", systemImage: "square.and.arrow.up")
+                Label("Share", systemImage: "square.and.arrow.up").imageScale(.large)
             }
             .help("Share the GPX file")
         } else {
             Button {
             } label: {
-                Label("Share", systemImage: "square.and.arrow.up")
+                Label("Share", systemImage: "square.and.arrow.up").imageScale(.large)
             }
             .disabled(true)
         }
