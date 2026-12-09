@@ -470,36 +470,6 @@ private func waypointPill(
     }
 }
 
-#if TESTHOOKS
-    /// Only in builds made with `./build.sh --test-hooks`, never in a normal one.
-    /// For measuring how smoothly the map draws, without touching mouse or keyboard:
-    /// a distributed notification named local.gpeeks.viewer.zoomtest makes the map zoom in and out by itself.
-    enum ZoomTest {
-        private static var observer: NSObjectProtocol?
-        private static weak var map: MKMapView?
-
-        static func install(_ map: MKMapView) {
-            self.map = map
-            guard observer == nil else { return }
-            observer = DistributedNotificationCenter.default().addObserver(
-                forName: Notification.Name("local.gpeeks.viewer.zoomtest"), object: nil, queue: .main
-            ) { _ in run(step: 0) }
-        }
-
-        private static func run(step: Int) {
-            guard let map, step < 10 else { return }
-            let rect = map.visibleMapRect
-            let factor = step % 2 == 0 ? 0.35 : 1 / 0.35
-            let width = rect.size.width * factor
-            let height = rect.size.height * factor
-            map.setVisibleMapRect(
-                MKMapRect(x: rect.midX - width / 2, y: rect.midY - height / 2, width: width, height: height),
-                animated: true)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { run(step: step + 1) }
-        }
-    }
-#endif
-
 /// What sets off a part of the track on the map: the climb or the stage under the mouse.
 enum SideLine {
     /// The colour of what the mouse points at, on the map and in the profile.
@@ -938,9 +908,6 @@ struct TrackMapView: NSViewRepresentable {
         twice.delegate = context.coordinator
         map.addGestureRecognizer(twice)
         context.coordinator.labelDoubleClick = twice
-        #if TESTHOOKS
-            ZoomTest.install(map)
-        #endif
         return container
     }
 

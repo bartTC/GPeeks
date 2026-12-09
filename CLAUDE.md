@@ -11,7 +11,8 @@ older settings or file formats.
 
 ```sh
 ./build.sh                  # release build, makes and signs GPeeks.app in the repo root
-./build.sh --test-hooks     # the same, with the code under #if TESTHOOKS
+./build.sh --test-hooks     # makes GPeeksTest.app instead, with the code under #if TESTHOOKS
+tools/uitest start file.gpx # starts GPeeksTest.app in the background, to drive and look at
 swift test                  # the tests in Tests/GPeeksTests; they also run at each commit
 swift format format --in-place --recursive Sources Tests   # format, by the rules in .swift-format
 swift format lint --strict --recursive Sources Tests       # what the formatter cannot fix
@@ -93,6 +94,30 @@ which needs full Xcode). They open no window, use no network and read none of th
 - What `docs/known-issues.md` lists is in `KnownIssuesTests.swift` as a test of how it should
   be, inside `withKnownIssue`. Such a test fails once the issue is fixed: then it moves to the
   suite it belongs to and the issue leaves the list.
+
+### Trying it in the app
+
+What only shows in a window (layout, what a click does, what the map draws after a swipe) is
+tried in `GPeeksTest.app`, not in the user's GPeeks and not with the mouse:
+
+```sh
+./build.sh --test-hooks && tools/uitest start file.gpx
+tools/uitest map pan 0.5 0      # or: map zoom 0.5, drag, scroll, click, zoom, waypoint add …
+tools/uitest state              # what the model and the map hold, as JSON
+tools/uitest shot out.png       # a picture of its window
+tools/uitest stop
+```
+
+- `tools/uitest help` lists the commands; they are in `TestHooks.swift`. A check that needs
+  something the app cannot be told or asked yet gets a new command there.
+- The test app is another app to the system (`local.gpeeks.viewer.test`): it has settings of
+  its own, which every start resets, it stays in the background, and its mouse events go into
+  its own queue. Never send clicks, keys or scrolls to the screen (System Events, CGEvent
+  posted to the system): they land in whatever the user is working in.
+- Stop it when the check is done. Do not leave it open for the user to find.
+- MapKit draws neither map nor track while a window is wholly covered; `state` says whether
+  the window is visible. A picture of a covered window proves nothing about the map.
+- The user's own GPeeks is still quit and opened again after each build, as above.
 
 ## Git
 

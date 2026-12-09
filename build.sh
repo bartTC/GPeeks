@@ -3,25 +3,35 @@
 # (AppIcon.icon, made with Icon Composer) is compiled only where full Xcode is installed, since
 # actool comes with that. Without it the app is built with the generic icon.
 #
-# ./build.sh --test-hooks   also compiles the code marked #if TESTHOOKS: helpers for measuring,
-#                           such as a map that zooms by itself. An optimised build like the
-#                           normal one, so that what is measured is what is shipped.
+# ./build.sh --test-hooks   builds GPeeksTest.app instead, with the code marked #if TESTHOOKS:
+#                           an app of its own, with settings of its own, that a test can drive
+#                           (tools/uitest). An optimised build like the normal one, so that
+#                           what is measured is what is shipped. GPeeks.app stays as it is.
 set -eu
 cd "$(dirname "$0")"
 
 FLAGS=""
+APP=GPeeks.app
 if [ "${1:-}" = "--test-hooks" ]; then
-    FLAGS="-Xswiftc -DTESTHOOKS"
+    # A build folder of its own: else each kind of build would compile everything anew.
+    FLAGS="-Xswiftc -DTESTHOOKS --scratch-path .build/test-hooks"
+    APP=GPeeksTest.app
 fi
 
 # shellcheck disable=SC2086
 swift build -c release $FLAGS
-APP=GPeeks.app
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS"
 # shellcheck disable=SC2086
 cp "$(swift build -c release $FLAGS --show-bin-path)/GPeeks" "$APP/Contents/MacOS/GPeeks"
 cp Info.plist "$APP/Contents/Info.plist"
+if [ "$APP" = GPeeksTest.app ]; then
+    # Another app to the system: its own settings, and no file is opened with it by a double click.
+    plutil -replace CFBundleIdentifier -string local.gpeeks.viewer.test "$APP/Contents/Info.plist"
+    plutil -replace CFBundleName -string "GPeeks Test" "$APP/Contents/Info.plist"
+    plutil -replace CFBundleDisplayName -string "GPeeks Test" "$APP/Contents/Info.plist"
+    plutil -remove CFBundleDocumentTypes "$APP/Contents/Info.plist"
+fi
 mkdir -p "$APP/Contents/Resources"
 cp -R Resources/. "$APP/Contents/Resources/"
 # The icon: Assets.car for macOS 26 and later, AppIcon.icns for older systems. Info.plist names both.

@@ -1,4 +1,5 @@
 .build/
 GPeeks.app/
+GPeeksTest.app/
 _gpx_samples/
 .DS_Store

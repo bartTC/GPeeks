@@ -1,0 +1,315 @@
+#if TESTHOOKS
+    import AppKit
+    import MapKit
+    import Network
+
+    /// Only in builds made with `./build.sh --test-hooks`, which make GPeeksTest.app; never in GPeeks.
+    ///
+    /// Lets a test drive the app and ask what it shows, without mouse or keyboard and without
+    /// the app coming to the front. Started with `-testSocket <path>`, the app listens on that
+    /// socket: each connection sends one line, a command, and gets one line of JSON back.
+    /// `tools/uitest` is the other end.
+    @MainActor
+    enum TestHooks {
+        /// The commands, as `help` lists them. Distances are metres from the start of the
+        /// track; x and y are points in the window from its top left corner, as in a picture
+        /// of the window at half its pixels.
+        static let commands = [
+            "help", "state", "open <path>", "zoom <from> <to>", "whole",
+            "map pan <dx> <dy>  (in widths and heights of what the map shows)",
+            "map zoom <factor>  (under 1 zooms in)", "map zoomtest  (in and out ten times, animated)",
+            "set <key> <value>  (a setting in UserDefaults)",
+            "waypoint add <metres> <kind>", "waypoint move <id> <metres>", "waypoint delete <id>",
+            "waypoint hide <id>", "waypoint show <id>", "waypoint mark <id>", "waypoint edit <id>",
+            "hover profile <index>|none", "hover climb <key>|none", "undo", "redo", "save",
+            "click <x> <y> [count]", "drag <x1> <y1> <x2> <y2>", "scroll <x> <y> <dx> <dy>", "quit",
+        ]
+
+        private static var listener: NWListener?
+
+        /// Starts listening if the app was started for a test. False otherwise.
+        static func start() -> Bool {
+            guard let path = UserDefaults.standard.string(forKey: "testSocket") else { return false }
+            try? FileManager.default.removeItem(atPath: path)
+            let parameters = NWParameters.tcp
+            parameters.requiredLocalEndpoint = .unix(path: path)
+            guard let listener = try? NWListener(using: parameters) else { return false }
+            listener.newConnectionHandler = { connection in
+                connection.start(queue: .main)
+                receive(from: connection, after: Data())
+            }
+            listener.start(queue: .main)
+            self.listener = listener
+            return true
+        }
+
+        private nonisolated static func receive(from connection: NWConnection, after earlier: Data) {
+            connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { data, _, done, error in
+                let all = earlier + (data ?? Data())
+                guard let end = all.firstIndex(of: 10) else {
+                    if done || error != nil { connection.cancel() } else { receive(from: connection, after: all) }
+                    return
+                }
+                let line = String(decoding: all[..<end], as: UTF8.self)
+                let reply = MainActor.assumeIsolated { answer(to: line) }
+                connection.send(content: reply + Data([10]), completion: .contentProcessed { _ in connection.cancel() })
+            }
+        }
+
+        private static func answer(to line: String) -> Data {
+            var reply: [String: Any]
+            do {
+                reply = try run(line.trimmingCharacters(in: .whitespacesAndNewlines))
+                reply["ok"] = true
+            } catch let problem as Problem {
+                reply = ["ok": false, "error": problem.text]
+            } catch {
+                reply = ["ok": false, "error": error.localizedDescription]
+            }
+            return (try? JSONSerialization.data(withJSONObject: reply, options: [.sortedKeys])) ?? Data("{}".utf8)
+        }
+
+        private struct Problem: Error {
+            let text: String
+        }
+
+        private static var model: ViewerModel {
+            get throws {
+                guard let model = ViewerModel.all.first else { throw Problem(text: "no window yet") }
+                return model
+            }
+        }
+
+        private static var map: MKMapView {
+            get throws {
+                func find(_ view: NSView) -> MKMapView? {
+                    if let map = view as? MKMapView { return map }
+                    return view.subviews.lazy.compactMap(find).first
+                }
+                guard let map = try model.window?.contentView.flatMap(find) else {
+                    throw Problem(text: "no map: is a file open?")
+                }
+                return map
+            }
+        }
+
+        private static func run(_ line: String) throws -> [String: Any] {
+            let words = line.split(separator: " ").map(String.init)
+            func number(_ index: Int) throws -> Double {
+                guard words.indices.contains(index), let value = Double(words[index]) else {
+                    throw Problem(text: "a number is missing: \(line)")
+                }
+                return value
+            }
+            func word(_ index: Int) throws -> String {
+                guard words.indices.contains(index) else { throw Problem(text: "a word is missing: \(line)") }
+                return words[index]
+            }
+            switch words.first ?? "" {
+            case "help": return ["commands": commands]
+            case "state": return try state()
+            case "open":
+                let path = String(line.dropFirst(5))
+                guard FileManager.default.fileExists(atPath: path) else { throw Problem(text: "no file at \(path)") }
+                try model.open(url: URL(fileURLWithPath: path))
+            case "zoom": try model.setZoom(try number(1)...max(try number(1), try number(2)))
+            case "whole": try model.showWholeTrack()
+            case "map":
+                let map = try map
+                let shown = map.visibleMapRect
+                switch try word(1) {
+                case "pan":
+                    map.setVisibleMapRect(
+                        shown.offsetBy(dx: try number(2) * shown.width, dy: try number(3) * shown.height),
+                        animated: false)
+                case "zoom": zoom(map, by: try number(2), animated: false)
+                case "zoomtest": zoomTest(step: 0)
+                default: throw Problem(text: "unknown: \(line)")
+                }
+            case "set":
+                let key = try word(1)
+                let text = words.dropFirst(2).joined(separator: " ")
+                if let value = Bool(text) {
+                    UserDefaults.standard.set(value, forKey: key)
+                } else if let value = Int(text) {
+                    UserDefaults.standard.set(value, forKey: key)
+                } else if let value = Double(text) {
+                    UserDefaults.standard.set(value, forKey: key)
+                } else {
+                    UserDefaults.standard.set(text, forKey: key)
+                }
+            case "waypoint":
+                let model = try model
+                guard let track = model.track else { throw Problem(text: "no file open") }
+                let what = try word(1)
+                if what == "add" {
+                    guard let kind = WaypointKind(rawValue: try word(3)) else {
+                        throw Problem(text: "kinds: \(WaypointKind.allCases.map(\.rawValue).joined(separator: " "))")
+                    }
+                    let distance = try number(2)
+                    model.addWaypoint(at: track.coordinate(at: distance), kind: kind, distance: distance)
+                    break
+                }
+                let id = Int(try number(2))
+                guard model.waypoints.contains(where: { $0.id == id }) else { throw Problem(text: "no waypoint \(id)") }
+                switch what {
+                case "move": model.moveWaypoint(id, toDistance: try number(3))
+                case "delete": model.deleteWaypoint(id)
+                case "hide": model.setHidden(true) { $0.id == id }
+                case "show": model.setHidden(false) { $0.id == id }
+                case "mark": model.mark(waypoint: id)
+                case "edit": model.edit(waypoint: id)
+                default: throw Problem(text: "unknown: \(line)")
+                }
+            case "hover":
+                let model = try model
+                let target = try word(2)
+                switch try word(1) {
+                case "profile": model.hoverIndex = Int(target)
+                case "climb":
+                    if target == "none" {
+                        model.hoveredClimb = nil
+                    } else {
+                        model.hover(climb: target, inside: true)
+                    }
+                default: throw Problem(text: "unknown: \(line)")
+                }
+            case "undo": try model.undo()
+            case "redo": try model.redo()
+            case "save": try model.saveNow()
+            case "click":
+                let count = words.count > 3 ? Int(try number(3)) : 1
+                for click in 1...max(1, count) {
+                    try post(.leftMouseDown, x: try number(1), y: try number(2), clicks: click)
+                    try post(.leftMouseUp, x: try number(1), y: try number(2), clicks: click)
+                }
+            case "drag":
+                let (fromX, fromY, toX, toY) = (try number(1), try number(2), try number(3), try number(4))
+                try post(.leftMouseDown, x: fromX, y: fromY)
+                for step in 1...10 {
+                    let share = Double(step) / 10
+                    try post(.leftMouseDragged, x: fromX + (toX - fromX) * share, y: fromY + (toY - fromY) * share)
+                }
+                try post(.leftMouseUp, x: toX, y: toY)
+            case "scroll": try scroll(x: try number(1), y: try number(2), dx: try number(3), dy: try number(4))
+            case "quit":
+                // Without the question about unsaved changes, which nobody would answer.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { exit(0) }
+            default: throw Problem(text: "unknown: \(line); try help")
+            }
+            return [:]
+        }
+
+        // MARK: What the app shows
+
+        private static func state() throws -> [String: Any] {
+            let model = try model
+            var state: [String: Any] = [
+                "unsaved": model.hasUnsavedChanges, "climbs": model.climbs.count, "descents": model.descents.count,
+                "supply": model.shownSupply.count,
+                "waypoints": model.waypoints.map { waypoint -> [String: Any] in
+                    var told: [String: Any] = [
+                        "id": waypoint.id, "name": waypoint.name, "kind": waypoint.kind.rawValue,
+                        "hidden": waypoint.hidden,
+                    ]
+                    told["metres"] = waypoint.distance.map { ($0 * 10).rounded() / 10 }
+                    told["stop"] = waypoint.stop
+                    told["cutoff"] = waypoint.cutoff.map(GPXWriter.text(for:))
+                    return told
+                },
+            ]
+            state["file"] = model.fileURL?.path
+            state["error"] = model.errorMessage
+            state["undo"] = model.undoName
+            state["redo"] = model.redoName
+            state["editing"] = model.editingWaypoint
+            state["marked"] = model.markedWaypoint
+            state["hoveredWaypoint"] = model.hoveredWaypoint
+            state["hoveredClimb"] = model.hoveredClimb
+            state["hoverIndex"] = model.hoverIndex
+            state["section"] = model.selectedSection
+            state["zoom"] = model.zoom.map { [$0.lowerBound, $0.upperBound] }
+            if let track = model.track {
+                state["track"] = [
+                    "name": track.name, "metres": track.totalDistance.rounded(), "points": track.points.count,
+                    "ascent": track.ascent.rounded(),
+                ]
+            }
+            if let riding = model.estimate?.ridingTime { state["ridingSeconds"] = riding.rounded() }
+            if let window = model.window {
+                state["window"] = [
+                    "number": window.windowNumber,
+                    "frame": [window.frame.minX, window.frame.minY, window.frame.width, window.frame.height],
+                    // MapKit draws neither map nor track while the window is wholly covered.
+                    "visible": window.occlusionState.contains(.visible),
+                ]
+            }
+            if let map = try? map {
+                func name(_ object: AnyObject) -> String { String(describing: type(of: object)) }
+                let shown = map.annotations.filter { map.view(for: $0).map { !$0.isHidden } ?? false }
+                let region = map.region
+                state["map"] = [
+                    "center": [region.center.latitude, region.center.longitude],
+                    "span": [region.span.latitudeDelta, region.span.longitudeDelta],
+                    "annotations": Dictionary(grouping: map.annotations.map(name)) { $0 }.mapValues(\.count),
+                    "annotationsShown": Dictionary(grouping: shown.map(name)) { $0 }.mapValues(\.count),
+                    "overlays": map.overlays.count,
+                ]
+            }
+            return state
+        }
+
+        // MARK: The map
+
+        private static func zoom(_ map: MKMapView, by factor: Double, animated: Bool) {
+            let rect = map.visibleMapRect
+            let width = rect.size.width * factor
+            let height = rect.size.height * factor
+            map.setVisibleMapRect(
+                MKMapRect(x: rect.midX - width / 2, y: rect.midY - height / 2, width: width, height: height),
+                animated: animated)
+        }
+
+        /// For measuring how smoothly the map draws: it zooms in and out by itself, and
+        /// `sample <pid>` shows meanwhile where the time goes.
+        private static func zoomTest(step: Int) {
+            guard let map = try? map, step < 10 else { return }
+            zoom(map, by: step % 2 == 0 ? 0.35 : 1 / 0.35, animated: true)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { zoomTest(step: step + 1) }
+        }
+
+        // MARK: Mouse
+
+        /// A place in the window, given from its top left corner, as AppKit wants it.
+        private static func place(x: Double, y: Double) throws -> (window: NSWindow, point: NSPoint) {
+            guard let window = try model.window else { throw Problem(text: "no window yet") }
+            return (window, NSPoint(x: x, y: window.frame.height - y))
+        }
+
+        /// Puts a mouse event into the app's own queue: the mouse itself stays where it is, and
+        /// so does every other program.
+        private static func post(_ type: NSEvent.EventType, x: Double, y: Double, clicks: Int = 1) throws {
+            let (window, point) = try place(x: x, y: y)
+            guard
+                let event = NSEvent.mouseEvent(
+                    with: type, location: point, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                    windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: clicks, pressure: 1)
+            else { throw Problem(text: "no event") }
+            NSApp.postEvent(event, atStart: false)
+        }
+
+        /// A turn of the scroll wheel, handed to the view at that place.
+        private static func scroll(x: Double, y: Double, dx: Double, dy: Double) throws {
+            let (window, point) = try place(x: x, y: y)
+            guard let view = window.contentView?.superview?.hitTest(point) ?? window.contentView?.hitTest(point),
+                let made = CGEvent(
+                    scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: Int32(dy), wheel2: Int32(dx),
+                    wheel3: 0)
+            else { throw Problem(text: "no view at \(x) \(y)") }
+            let onScreen = window.convertPoint(toScreen: point)
+            made.location = CGPoint(x: onScreen.x, y: (NSScreen.screens.first?.frame.height ?? 0) - onScreen.y)
+            guard let event = NSEvent(cgEvent: made) else { throw Problem(text: "no event") }
+            view.scrollWheel(with: event)
+        }
+    }
+#endif
