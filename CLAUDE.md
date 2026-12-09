@@ -93,6 +93,9 @@ which needs full Xcode). They open no window, use no network and read none of th
   be reached by a test yet, say so plainly instead of leaving the test out silently, and say
   what would have to change for it to be reachable.
 - A new piece of logic (reading, writing, working something out) gets its tests with it.
+- **Say which tests.** The report of a fix or a change names the tests written for it, says
+  whether they were seen to fail first, and says what was only tried by hand and has no
+  test. The user is not to have to ask.
 - `ViewerModel` is tested without a window (`ViewerModelTests`): what a view would call is
   called, and what it would read is checked. The settings such a test depends on are pinned in
   `TestDefaults`, so that a run does not depend on the one before.
