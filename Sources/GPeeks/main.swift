@@ -124,6 +124,10 @@ struct FileCommands: Commands {
                 .disabled(focused != nil && focused?.redoName == nil)
         }
         CommandGroup(after: .pasteboard) {
+            // Not the system's share menu: that shares the GPX file, and is slow to open.
+            Button("Copy Cue Sheet") { ViewerModel.front?.copyCueSheet() }
+                .keyboardShortcut("c", modifiers: [.command, .option])
+                .disabled(focused?.track == nil)
             Divider()
             // No question first: it is one step to undo.
             Button("Delete All Waypoints") { ViewerModel.front?.deleteAllWaypoints() }
@@ -178,9 +182,7 @@ struct FileCommands: Commands {
             }
             .disabled(focused?.track == nil || focused?.fileURL == nil)
             Divider()
-            // The route as a text for the phone: to Notes and the like, or as a file.
-            Button("Share Cue Sheet…") { ViewerModel.front?.shareCueSheet() }
-                .disabled(focused?.track == nil)
+            // The route as a text for the phone; to copy it is in the Edit menu.
             Button("Save Cue Sheet as Markdown…") { ViewerModel.front?.saveCueSheet() }
                 .disabled(focused?.track == nil)
         }

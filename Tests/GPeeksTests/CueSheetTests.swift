@@ -125,6 +125,23 @@ extension AllTests {
             #expect(text.contains(#"[Brunnen \[alt\] \*kalt\*](https://"#))
         }
 
+        /// On the clipboard in both forms: formatted for what shows formatted text, Markdown
+        /// as the plain text. A clipboard of the test's own, not the user's.
+        @Test func onTheClipboard() throws {
+            let sheet = try #require(try opened().cueSheet)
+            let pasteboard = NSPasteboard(name: NSPasteboard.Name("GPeeksTests-" + UUID().uuidString))
+            defer { pasteboard.releaseGlobally() }
+            pasteboard.setString("what was there before", forType: .string)
+            sheet.write(to: pasteboard)
+            #expect(pasteboard.string(forType: .string) == sheet.markdown)
+            let data = try #require(pasteboard.data(forType: .rtf))
+            let formatted = try #require(NSAttributedString(rtf: data, documentAttributes: nil))
+            #expect(formatted.string == sheet.attributed.string)
+            let name = (formatted.string as NSString).range(of: "Brunnen")
+            let link = formatted.attribute(.link, at: name.location, effectiveRange: nil) as? URL
+            #expect(link?.absoluteString == "https://www.google.com/maps/search/?api=1&query=53.618000,13.200000")
+        }
+
         @Test func asFormattedText() throws {
             let model = try opened()
             let text = try #require(model.cueSheet).attributed
