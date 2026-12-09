@@ -116,3 +116,6 @@ been made and reported many times.
 - Where only the look of one changes, draw that view's image again; do not replace the annotation.
 - Check this before building any change that touches `updateNSView` or adds a new kind of
   thing to the map, and for every setting that changes what the map shows.
+- `MapUpdateTests` holds the rule: it brings a map in no window up to date and looks at which
+  annotations and overlays were replaced. A new kind of thing on the map, and a new setting
+  that changes what the map shows, gets its test there.

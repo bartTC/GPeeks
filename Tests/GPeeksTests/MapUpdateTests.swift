@@ -1,0 +1,270 @@
+import AppKit
+import CoreLocation
+import Foundation
+import MapKit
+import Testing
+
+@testable import GPeeks
+
+extension AllTests {
+    /// The rule of the map: whenever something on it changes, only what has gone is taken off
+    /// and only what is new is put on. Each test brings a map in no window up to date twice and
+    /// looks at which annotations and overlays are other objects than before.
+    @MainActor @Suite struct MapUpdateTests {
+        /// What ContentView hands to the map.
+        private struct Scene {
+            var track: GPXTrack
+            var loadCount = 1
+            var fitCount = 0
+            var units = Units.metric
+            var colorByGrade = false
+            var gradeSpans: [ViewerModel.GradeSpan] = []
+            var climbs: [Climb]
+            var waypoints: [Waypoint]
+            var waypointVersion = 1
+            var activeWaypoint: Int?
+            var hoveredWaypoint: Int?
+            var showKmMarkers = false
+            var zoom: ClosedRange<Double>?
+            var hoverIndex: Int?
+            var lineWidth: CGFloat = 3.5
+            var darkMode = false
+            var highlight: ClosedRange<Double>?
+            var panelInset: CGFloat = 0
+            var supply: [SupplyPlace] = []
+
+            var view: TrackMapView {
+                TrackMapView(
+                    track: track, loadCount: loadCount, fitCount: fitCount, kind: .standard, units: units,
+                    timeZone: TimeZone(identifier: "Europe/Berlin")!, colorByGrade: colorByGrade,
+                    gradeSpans: gradeSpans, surfaceSpans: [], climbs: climbs, waypoints: waypoints,
+                    waypointVersion: waypointVersion, activeWaypoint: activeWaypoint,
+                    hoveredWaypoint: hoveredWaypoint, showKmMarkers: showKmMarkers, zoom: zoom,
+                    hoverIndex: hoverIndex, lineWidth: lineWidth, darkMode: darkMode, highlight: highlight,
+                    onHoverClimb: { _ in }, onHoverWaypoint: { _, _ in }, onSelectClimb: { _ in },
+                    onZoomClimb: { _ in }, onZoomWaypoint: { _ in }, onSelectWaypoint: { _ in },
+                    onAddWaypoint: { _, _ in }, onMoveWaypoint: { _, _ in }, onEditWaypoint: { _ in },
+                    onHideWaypoint: { _ in }, onDeleteWaypoint: { _ in }, panelInset: panelInset, supply: supply)
+            }
+        }
+
+        /// What an update took off the map and put on it, by the names of the classes.
+        private struct Change: Equatable {
+            var gone: [String] = []
+            var new: [String] = []
+            var overlaysGone = 0
+            var overlaysNew = 0
+
+            static let none = Change()
+        }
+
+        private let container: MapContainer
+        private let state = TrackMapView.Coordinator()
+        private let model: ViewerModel
+        private var scene: Scene
+
+        init() throws {
+            TestDefaults.pin()
+            _ = NSApplication.shared
+            model = ViewerModel()
+            model.open(url: try Fixture.file(Fixture.line()))
+            let track = try #require(model.track)
+            scene = Scene(track: track, climbs: model.climbs + model.descents, waypoints: model.waypoints)
+            container = MapContainer()
+            container.frame = NSRect(x: 0, y: 0, width: 900, height: 600)
+            container.layoutSubtreeIfNeeded()
+            container.map.delegate = state
+            // The track is new to the map: everything is put on.
+            scene.view.update(container, state: state)
+        }
+
+        /// Brings the map up to date with the scene as it is now.
+        private func update() -> Change {
+            let map = container.map
+            // Held on to until they are compared: an object that has gone must not lend its
+            // address to a new one.
+            let annotations = map.annotations
+            let overlays = map.overlays
+            scene.view.update(container, state: state)
+            func name(_ object: AnyObject) -> String { String(describing: type(of: object)) }
+            let before = Set(annotations.map { ObjectIdentifier($0) })
+            let after = Set(map.annotations.map { ObjectIdentifier($0) })
+            let overlaysBefore = Set(overlays.map { ObjectIdentifier($0) })
+            let overlaysAfter = Set(map.overlays.map { ObjectIdentifier($0) })
+            return Change(
+                gone: annotations.filter { !after.contains(ObjectIdentifier($0)) }.map(name).sorted(),
+                new: map.annotations.filter { !before.contains(ObjectIdentifier($0)) }.map(name).sorted(),
+                overlaysGone: overlaysBefore.subtracting(overlaysAfter).count,
+                overlaysNew: overlaysAfter.subtracting(overlaysBefore).count)
+        }
+
+        private func count(_ name: String) -> Int {
+            container.map.annotations.filter { String(describing: type(of: $0)) == name }.count
+        }
+
+        private func place(_ id: Int64, at distance: Double, name: String = "Kiosk") -> SupplyPlace {
+            let spot = scene.track.coordinate(at: distance)
+            return SupplyPlace(
+                id: id, kind: .shop, name: name, hours: nil, rank: 1, latitude: spot.latitude,
+                longitude: spot.longitude + 0.001, distance: distance, offset: 66)
+        }
+
+        @Test func whatANewTrackPutsOn() {
+            #expect(count("WaypointAnnotation") == 2)
+            #expect(count("ClimbAnnotation") == 2)
+            #expect(count("EndAnnotation") == 2)
+            #expect(count("DotAnnotation") == 2)
+            #expect(count("KmAnnotation") == 0)
+            // The casing and the line.
+            #expect(container.map.overlays.count == 2)
+        }
+
+        @Test mutating func nothingChangedNothingTouched() {
+            #expect(update() == .none)
+            // The waypoints say they changed, but none of them looks any different.
+            scene.waypointVersion += 1
+            #expect(update() == .none)
+        }
+
+        @Test mutating func whatMovesTheMapOnly() {
+            scene.zoom = 2_000...7_000
+            #expect(update() == .none)
+            scene.zoom = nil
+            scene.fitCount += 1
+            scene.panelInset = 312
+            #expect(update() == .none)
+        }
+
+        @Test mutating func oneWaypointChanged() {
+            scene.waypoints[0].stop = 1_800
+            scene.waypointVersion += 1
+            #expect(update() == Change(gone: ["WaypointAnnotation"], new: ["WaypointAnnotation"]))
+
+            scene.waypoints[1].coordinate.latitude += 0.002
+            scene.waypointVersion += 1
+            #expect(update() == Change(gone: ["WaypointAnnotation"], new: ["WaypointAnnotation"]))
+        }
+
+        @Test mutating func waypointsAddedDeletedHidden() {
+            var third = scene.waypoints[0]
+            third.id = 3
+            third.coordinate = scene.track.coordinate(at: 4_000)
+            third.distance = 4_000
+            scene.waypoints.insert(third, at: 1)
+            scene.waypointVersion += 1
+            #expect(update() == Change(new: ["WaypointAnnotation"]))
+
+            scene.waypoints.remove(at: 0)
+            scene.waypointVersion += 1
+            #expect(update() == Change(gone: ["WaypointAnnotation"]))
+
+            // Waypoints switched off in the panel, and on again.
+            let shown = scene.waypoints
+            scene.waypoints = []
+            #expect(update() == Change(gone: ["WaypointAnnotation", "WaypointAnnotation"]))
+            scene.waypoints = shown
+            #expect(update() == Change(new: ["WaypointAnnotation", "WaypointAnnotation"]))
+        }
+
+        /// The marker of the waypoint that is edited or under the mouse is drawn anew; no
+        /// marker leaves the map for it.
+        @Test mutating func theActiveWaypoint() {
+            scene.activeWaypoint = 1
+            #expect(update() == .none)
+            scene.hoveredWaypoint = 2
+            #expect(update() == .none)
+            scene.activeWaypoint = nil
+            scene.hoveredWaypoint = nil
+            #expect(update() == .none)
+        }
+
+        @Test mutating func theDotUnderTheMouseInTheProfile() {
+            scene.hoverIndex = 10
+            #expect(update() == Change(new: ["DotAnnotation"]))
+            // It moves; it is not replaced.
+            scene.hoverIndex = 50
+            #expect(update() == .none)
+            scene.hoverIndex = nil
+            #expect(update() == Change(gone: ["DotAnnotation"]))
+        }
+
+        @Test mutating func suggestedPlaces() {
+            scene.supply = [place(1, at: 1_000), place(2, at: 3_000), place(3, at: 6_000)]
+            #expect(update() == Change(new: ["SupplyAnnotation", "SupplyAnnotation", "SupplyAnnotation"]))
+            #expect(update() == .none)
+
+            scene.supply.append(place(4, at: 8_000))
+            #expect(update() == Change(new: ["SupplyAnnotation"]))
+
+            scene.supply.remove(at: 1)
+            #expect(update() == Change(gone: ["SupplyAnnotation"]))
+
+            scene.supply[0] = place(1, at: 1_000, name: "Bäcker")
+            #expect(update() == Change(gone: ["SupplyAnnotation"], new: ["SupplyAnnotation"]))
+
+            scene.supply = []
+            #expect(update() == Change(gone: ["SupplyAnnotation", "SupplyAnnotation", "SupplyAnnotation"]))
+        }
+
+        /// The band under a climb whose label the mouse is on: the track's own lines stay.
+        @Test mutating func theHighlightedPart() {
+            scene.highlight = 2_000...7_000
+            #expect(update() == Change(overlaysNew: 1))
+            #expect(update() == .none)
+            scene.highlight = 7_000...10_000
+            #expect(update() == Change(overlaysGone: 1, overlaysNew: 1))
+            scene.highlight = nil
+            #expect(update() == Change(overlaysGone: 1))
+        }
+
+        /// Another colouring draws the line anew, and nothing that stands on it.
+        @Test mutating func theColoursOfTheLine() {
+            scene.colorByGrade = true
+            scene.gradeSpans = model.gradeSpans(detail: true, descentDetail: true, climbs: true, descents: true)
+            let coloured = update()
+            #expect(coloured.gone.isEmpty && coloured.new.isEmpty)
+            #expect(coloured.overlaysGone == 2)
+            #expect(coloured.overlaysNew > 2)
+            #expect(update() == .none)
+
+            scene.lineWidth = 5
+            let wider = update()
+            #expect(wider.gone.isEmpty && wider.new.isEmpty)
+            #expect(wider.overlaysNew == wider.overlaysGone)
+            #expect(update() == .none)
+        }
+
+        @Test mutating func kilometreMarks() {
+            scene.showKmMarkers = true
+            let on = update()
+            #expect(on.gone.isEmpty)
+            #expect(!on.new.isEmpty)
+            #expect(on.new.allSatisfy { $0 == "KmAnnotation" })
+            #expect(on.overlaysGone == 0 && on.overlaysNew == 0)
+            #expect(update() == .none)
+
+            scene.showKmMarkers = false
+            let off = update()
+            #expect(off.new.isEmpty)
+            #expect(off.gone == on.new)
+        }
+
+        /// Climbs switched off in the panel: their labels go, the waypoints stay.
+        @Test mutating func climbLabels() {
+            scene.climbs = []
+            #expect(update() == Change(gone: ["ClimbAnnotation", "ClimbAnnotation"]))
+            #expect(update() == .none)
+            scene.climbs = model.climbs
+            #expect(update() == Change(new: ["ClimbAnnotation"]))
+        }
+
+        @Test mutating func anotherFileReplacesEverything() {
+            let all = container.map.annotations.count
+            scene.loadCount += 1
+            let change = update()
+            #expect(change.gone.count == all)
+            #expect(change.new.count == all)
+            #expect(change.overlaysGone == 2 && change.overlaysNew == 2)
+        }
+    }
+}

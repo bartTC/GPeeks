@@ -945,10 +945,15 @@ struct TrackMapView: NSViewRepresentable {
     }
 
     func updateNSView(_ container: MapContainer, context: Context) {
+        update(container, state: context.coordinator)
+    }
+
+    /// Brings the map up to date with what this view says, changing only what differs from what
+    /// is on it (state). Apart from updateNSView, the tests call it: with a map that is in no window.
+    func update(_ container: MapContainer, state: Coordinator) {
         let map = container.map
         // Only for the next fitting: opening or closing the panel does not move the map.
         container.leftInset = panelInset
-        let state = context.coordinator
         if state.kind != kind {
             state.kind = kind
             apply(kind, to: map, state: state)
