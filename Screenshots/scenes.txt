@@ -14,7 +14,7 @@
 # (panels, the part of the map, the zoom of the profile, a waypoint), and `just ui scene`
 # prints the lines that bring it there again.
 
-file ../Fixtures/waypoints/stages.gpx
+file MSR 2027.gpx
 languages en=en_IE de=de_DE
 size 1440 900
 
@@ -24,8 +24,8 @@ whole
 scene waypoints
 set sidePanelTab waypoints
 
-scene climb
-climb c1
+scene stage
+zoom 119800 151200
 
 scene supply
 supply panel on
