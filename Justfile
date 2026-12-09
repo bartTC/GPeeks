@@ -1,0 +1,109 @@
+# What is done again and again in this repository. `just` alone lists it.
+
+app := justfile_directory() / "GPeeks.app"
+
+# Lists the recipes.
+default:
+    @just --list --unsorted
+
+# --- The app
+
+# Builds GPeeks.app.
+build:
+    ./build.sh
+
+# Builds GPeeks.app, quits the running one and opens the new one: with the file given, else with the one opened last.
+run file="": build
+    #!/bin/sh
+    set -eu
+    file="{{ file }}"
+    if [ -z "$file" ]; then
+        file=$(defaults export local.gpeeks.viewer - | plutil -extract recentFiles.0 raw -o - - 2>/dev/null || true)
+    fi
+    osascript -e 'tell application id "local.gpeeks.viewer" to quit' >/dev/null 2>&1 || true
+    sleep 1
+    if [ -n "$file" ] && [ -f "$file" ]; then
+        open -a "{{ app }}" "$file"
+    else
+        open -a "{{ app }}"
+    fi
+
+# Opens a fixture in GPeeks.app by a part of its name: `just fixture overlapping`. Without a name, lists them.
+fixture name="":
+    #!/bin/sh
+    set -eu
+    if [ -z "{{ name }}" ]; then
+        ls Fixtures/*/*.gpx
+        exit 0
+    fi
+    file=$(ls Fixtures/*/*.gpx | grep -i -- "{{ name }}" | head -1)
+    if [ -z "$file" ]; then
+        echo "no fixture named like {{ name }}" >&2
+        exit 1
+    fi
+    echo "$file"
+    open -a "{{ app }}" "$file"
+
+# What the parser makes of a file, without a window.
+stats file:
+    "{{ app }}/Contents/MacOS/GPeeks" --stats "{{ file }}"
+
+# --- Tests
+
+# The tests; arguments go to `swift test`: `just test --filter MapUpdate`.
+test *args:
+    swift test {{ args }}
+
+# Builds GPeeksTest.app, the build a test can drive.
+test-app:
+    ./build.sh --test-hooks
+
+# Opens every fixture in GPeeksTest.app, in the background: it must still answer after each.
+smoke: test-app
+    #!/bin/sh
+    set -eu
+    tools/uitest start
+    trap 'tools/uitest stop >/dev/null 2>&1 || true' EXIT
+    for file in Fixtures/*/*.gpx; do
+        tools/uitest "open $PWD/$file" >/dev/null
+        sleep 0.7
+        if ! tools/uitest state 2>/dev/null | grep -q '"ok":true'; then
+            echo "no answer after $file: has it crashed?" >&2
+            trap - EXIT
+            exit 1
+        fi
+        echo "ok  $file"
+    done
+
+# Drives GPeeksTest.app: `just ui start file.gpx`, `just ui state`, `just ui map pan 0.5 0`, `just ui shot out.png`, `just ui stop`.
+ui *command:
+    tools/uitest {{ command }}
+
+# Everything before a commit that is more than a line: format, lint, tests, every fixture in the app.
+check: format lint test smoke
+
+# --- Helpers
+
+# Formats the Swift code by the rules in .swift-format.
+format:
+    swift format format --in-place --recursive Sources Tests
+
+# What the formatter cannot fix.
+lint:
+    swift format lint --strict --recursive Sources Tests
+
+# Every pre-commit hook, over all files.
+hooks:
+    pre-commit run --all-files
+
+# Writes the files in Fixtures and their list anew, from Fixtures/make.py.
+fixtures:
+    python3 Fixtures/make.py
+
+# Brings the fixtures back as they are in git, after GPeeks has written into them.
+fixtures-reset:
+    git checkout -- Fixtures
+
+# Removes what the builds made.
+clean:
+    rm -rf .build GPeeks.app GPeeksTest.app
