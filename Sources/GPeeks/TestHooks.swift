@@ -19,7 +19,10 @@
             "replace <path>  (Replace Track with that file)", "zoom <from> <to>",
             "whole",
             "map pan <dx> <dy>  (in widths and heights of what the map shows)",
-            "map zoom <factor>  (under 1 zooms in)", "map zoomtest  (in and out ten times, animated)",
+            "map zoom <factor>  (under 1 zooms in)",
+            "map center <latitude> <longitude> <zoom>  (that place in the middle of the map, at that zoom level, as `scene` gives it)",
+            "scene  (what was set up by hand, as lines for Screenshots/scenes.txt)",
+            "map zoomtest  (in and out ten times, animated)",
             "set <key> <value>  (a setting in UserDefaults)",
             "waypoint add <metres> <kind>", "waypoint move <id> <metres>", "waypoint delete <id>",
             "waypoint hide <id>", "waypoint show <id>", "waypoint mark <id>", "waypoint edit <id>",
@@ -137,6 +140,16 @@
                         shown.offsetBy(dx: try number(2) * shown.width, dy: try number(3) * shown.height),
                         animated: false)
                 case "zoom": zoom(map, by: try number(2), animated: false)
+                case "center":
+                    guard map.bounds.width > 0 else { throw Problem(text: "the map has no size yet") }
+                    // The zoom level as web maps count it: at level 0 the world is 256 points wide,
+                    // and each level doubles that. So a picture shows the same however large the map is.
+                    let width = MKMapSize.world.width * map.bounds.width / (256 * pow(2, try number(4)))
+                    let height = width * map.bounds.height / map.bounds.width
+                    let middle = MKMapPoint(CLLocationCoordinate2D(latitude: try number(2), longitude: try number(3)))
+                    map.setVisibleMapRect(
+                        MKMapRect(x: middle.x - width / 2, y: middle.y - height / 2, width: width, height: height),
+                        animated: false)
                 case "zoomtest": zoomTest(step: 0)
                 default: throw Problem(text: "unknown: \(line)")
                 }
@@ -236,6 +249,7 @@
                 guard try word(1) == "panel" else { throw Problem(text: "unknown: \(line)") }
                 try model.showSupplyPanel = try word(2) == "on"
             case "device": try model.showDeviceTable()
+            case "scene": return ["lines": try scene()]
             case "windows":
                 let windows = try shownWindows()
                 // Where the file's window is on the screen, as `screencapture -R` wants it:
@@ -330,6 +344,61 @@
                 ]
             }
             return state
+        }
+
+        // MARK: A scene
+
+        /// What the app shows now, as the commands that bring it there again from a fresh
+        /// start with the same file: for a picture that was set up by hand and is to be taken
+        /// again and again (Screenshots/scenes.txt). The settings first, since they decide how
+        /// much room the map has; the part of the map last, since zooming the profile moves it.
+        private static func scene() throws -> [String] {
+            let model = try model
+            var lines: [String] = []
+            if let frame = model.window?.frame {
+                lines.append("window size \(Int(frame.width.rounded())) \(Int(frame.height.rounded()))")
+            }
+            // Every start of the test app is one with no settings: what is there was set since.
+            let settings = Bundle.main.bundleIdentifier.flatMap(UserDefaults.standard.persistentDomain) ?? [:]
+            for (key, value) in settings.sorted(by: { $0.key < $1.key }) {
+                // What the system keeps there, and what is about files, not about what is shown.
+                if key.hasPrefix("NS") || key.hasPrefix("Apple") || key.hasPrefix("com.apple") { continue }
+                if ["recentFiles", "trackTimeZones"].contains(key) { continue }
+                // Rider and bike come with the file.
+                if [
+                    RideSettings.powerKey, RideSettings.massKey, RideSettings.bikeKey, RideSettings.maxSpeedKey,
+                    RideSettings.pauseKey, RideSettings.fatigueKey,
+                ].contains(key) {
+                    continue
+                }
+                switch value {
+                case let number as NSNumber where CFGetTypeID(number) == CFBooleanGetTypeID():
+                    lines.append("set \(key) \(number.boolValue)")
+                case let number as NSNumber: lines.append("set \(key) \(number)")
+                case let text as String where !text.contains("\n"): lines.append("set \(key) \(text)")
+                default: lines.append("# not taken along, `set` cannot write it: \(key)")
+                }
+            }
+            if let section = model.selectedSection {
+                lines.append("climb \(section)")
+            } else if let zoom = model.zoom {
+                lines.append("zoom \(Int(zoom.lowerBound.rounded())) \(Int(zoom.upperBound.rounded()))")
+            }
+            if let id = model.editingWaypoint {
+                lines.append("waypoint edit \(id)")
+            } else if let id = model.markedWaypoint {
+                lines.append("waypoint mark \(id)")
+            }
+            if model.showSupplyPanel { lines.append("supply panel on") }
+            if let map = try? map, map.bounds.width > 0 {
+                let rect = map.visibleMapRect
+                let middle = MKMapPoint(x: rect.midX, y: rect.midY).coordinate
+                let level = log2(MKMapSize.world.width * map.bounds.width / (256 * rect.width))
+                // The map first follows the settings and the zoom, on its own time.
+                lines.append("wait 1")
+                lines.append(String(format: "map center %.5f %.5f %.3f", middle.latitude, middle.longitude, level))
+            }
+            return lines
         }
 
         // MARK: Windows

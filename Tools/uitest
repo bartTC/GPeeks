@@ -18,6 +18,8 @@
 #                                 over its window
 # Tools/uitest activate           makes the app the active one: the one thing here that takes the
 #                                 keyboard from whoever is working at the Mac
+# Tools/uitest scene              what was set up by hand in the app, as the lines that bring it
+#                                 there again: for a scene in Screenshots/scenes.txt
 # Tools/uitest stop               quits the app
 set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
@@ -119,6 +121,9 @@ screen)
         exit 1
         ;;
     esac
+    ;;
+scene)
+    send scene | python3 -c 'import json, sys; print("\n".join(json.load(sys.stdin).get("lines", ["no window yet"])))'
     ;;
 activate)
     # The system lets no app make itself the active one; it does let `open` do it.

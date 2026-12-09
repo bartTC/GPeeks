@@ -9,6 +9,10 @@
 #   settle <seconds>    how long the map gets to draw before the picture
 # Then the scenes: `scene <name>`, and below it what the app is told, one command a line.
 # The commands are those of `just ui help`; `wait <seconds>` waits.
+#
+# A scene need not be written by hand: `just ui start <file>`, set the app up with the mouse
+# (panels, the part of the map, the zoom of the profile, a waypoint), and `just ui scene`
+# prints the lines that bring it there again.
 
 file ../Fixtures/waypoints/stages.gpx
 languages en=en_IE de=de_DE
