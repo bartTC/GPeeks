@@ -147,6 +147,7 @@ struct StageTable: View {
         .onTapGesture { model.mark(waypoint: waypoint.id) }
         .contextMenu {
             Button(L("Edit")) { model.edit(waypoint: waypoint.id) }
+            Toggle("Ends a stage", isOn: model.endsStage(waypoint))
             Button(L("Open in Google Maps")) { model.openInMaps(waypoint: waypoint.id) }
         }
     }
@@ -178,6 +179,7 @@ struct StageTable: View {
         .onTapGesture { model.mark(waypoint: waypoint.id) }
         .contextMenu {
             Button(L("Edit")) { model.edit(waypoint: waypoint.id) }
+            Toggle("Ends a stage", isOn: model.endsStage(waypoint))
             Button(L("Open in Google Maps")) { model.openInMaps(waypoint: waypoint.id) }
         }
     }
@@ -266,10 +268,13 @@ struct StageTable: View {
             if let id = stage.waypoint?.id { model.mark(waypoint: id) }
         }
         .contextMenu {
-            if let id = stage.waypoint?.id {
+            if let waypoint = stage.waypoint {
+                let id = waypoint.id
                 Button(L("Edit")) { model.edit(waypoint: id) }
                 // Hidden, the waypoint ends no stage: its row goes, and the stage runs on to the next.
                 Button(L("Hide")) { model.setHidden(true) { $0.id == id } }
+                // Switched off, the row goes as well, and the waypoint stays on the map.
+                Toggle("Ends a stage", isOn: model.endsStage(waypoint))
                 Button(L("Open in Google Maps")) { model.openInMaps(waypoint: id) }
             }
         }
