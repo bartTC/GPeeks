@@ -26,6 +26,8 @@ just lint               # what the formatter cannot fix
 just hooks              # every pre-commit hook; they also run at each commit
 just check              # format, lint, tests and every fixture in the app
 just fixture <name>     # opens a fixture in GPeeks.app
+just site               # serves the website in Website (Astro) for working on it
+just site-build         # builds the website into Website/dist
 ```
 
 - A Swift package with one executable target, one test target and no dependencies; it builds
@@ -40,6 +42,9 @@ just fixture <name>     # opens a fixture in GPeeks.app
 - The build is expected to print five concurrency warnings from `ViewerModel.swift`; any
   other warning is new.
 - `/housekeeping` (`.claude/skills/housekeeping`) is the clean-up pass over the code.
+- The website is an Astro site in `Website`, with its `package.json` and everything of Node in
+  that folder and nothing of it in the root. It renders the files of `Documentation/` where they
+  are (`Website/src/content.config.ts`); the title of a document is its first heading.
 
 ## Architecture
 

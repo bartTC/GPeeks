@@ -1,0 +1,16 @@
+---
+import Base from '../../layouts/Base.astro';
+import { allDocs } from '../../docs';
+
+export async function getStaticPaths() {
+	const docs = await allDocs();
+	return docs.map((doc) => ({ params: { id: doc.id }, props: { doc } }));
+}
+
+const { doc } = Astro.props;
+const { Content } = doc;
+---
+
+<Base title={doc.title}>
+	<Content />
+</Base>

@@ -1,0 +1,20 @@
+---
+import Base from '../../layouts/Base.astro';
+import { allDocs } from '../../docs';
+
+const docs = await allDocs();
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<Base title="Documentation">
+	<h1>Documentation</h1>
+	<ul>
+		{
+			docs.map((doc) => (
+				<li>
+					<a href={`${base}/docs/${doc.id}/`}>{doc.title}</a>
+				</li>
+			))
+		}
+	</ul>
+</Base>

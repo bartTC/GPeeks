@@ -94,6 +94,21 @@ ui *command:
 # Everything before a commit that is more than a line: format, lint, tests, every fixture in the app.
 check: format lint test smoke
 
+# --- The website
+
+# Serves the website in Website for working on it, at http://localhost:4321; it follows every change.
+site: _site-install
+    cd Website && npm run dev
+
+# Builds the website into Website/dist.
+site-build: _site-install
+    cd Website && npm run build
+
+# Installs what the website needs, where it is not there yet.
+[private]
+_site-install:
+    cd Website && { [ -d node_modules ] || npm install; }
+
 # --- Helpers
 
 # Formats the Swift code by the rules in .swift-format.
@@ -118,4 +133,4 @@ fixtures-reset:
 
 # Removes what the builds made.
 clean:
-    rm -rf .build GPeeks.app GPeeksTest.app
+    rm -rf .build GPeeks.app GPeeksTest.app Website/dist Website/.astro

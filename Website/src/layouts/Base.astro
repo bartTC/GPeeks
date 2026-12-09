@@ -1,0 +1,77 @@
+---
+interface Props {
+	title?: string;
+}
+
+const { title } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<link rel="icon" type="image/svg+xml" href={`${base}/favicon.svg`} />
+		<link rel="icon" href={`${base}/favicon.ico`} />
+		<meta name="viewport" content="width=device-width" />
+		<meta name="generator" content={Astro.generator} />
+		<title>{title ? `${title} · GPeeks` : 'GPeeks'}</title>
+	</head>
+	<body>
+		<header>
+			<a class="name" href={`${base}/`}>GPeeks</a>
+			<nav>
+				<a href={`${base}/docs/`}>Documentation</a>
+			</nav>
+		</header>
+		<main>
+			<slot />
+		</main>
+	</body>
+</html>
+
+<style is:global>
+	:root {
+		color-scheme: light dark;
+		font-family: system-ui, sans-serif;
+		line-height: 1.55;
+	}
+
+	body {
+		margin: 0 auto;
+		max-width: 46rem;
+		padding: 0 1.25rem 4rem;
+	}
+
+	header {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		padding: 1.25rem 0;
+	}
+
+	header .name {
+		font-weight: 700;
+		text-decoration: none;
+		color: inherit;
+	}
+
+	pre {
+		padding: 0.9rem 1rem;
+		border-radius: 0.4rem;
+		overflow-x: auto;
+	}
+
+	table {
+		display: block;
+		overflow-x: auto;
+		border-collapse: collapse;
+	}
+
+	th,
+	td {
+		padding: 0.3rem 0.7rem;
+		border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+		text-align: left;
+		vertical-align: top;
+	}
+</style>
