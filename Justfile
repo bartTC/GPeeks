@@ -97,12 +97,16 @@ check: format lint test smoke
 # --- The website
 
 # Serves the website in Website for working on it, at http://localhost:4321; it follows every change.
-site: _site-install
+site-start: _site-install
     cd Website && npm run dev
 
 # Builds the website into Website/dist.
 site-build: _site-install
     cd Website && npm run build
+
+# Builds the website and serves what was built, as it would be published, at http://localhost:4321.
+site-preview: site-build
+    cd Website && npm run preview
 
 # Installs what the website needs, where it is not there yet.
 [private]

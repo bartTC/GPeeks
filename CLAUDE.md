@@ -26,8 +26,9 @@ just lint               # what the formatter cannot fix
 just hooks              # every pre-commit hook; they also run at each commit
 just check              # format, lint, tests and every fixture in the app
 just fixture <name>     # opens a fixture in GPeeks.app
-just site               # serves the website in Website (Astro) for working on it
+just site-start         # serves the website in Website (Astro) for working on it
 just site-build         # builds the website into Website/dist
+just site-preview       # builds it and serves what was built
 ```
 
 - A Swift package with one executable target, one test target and no dependencies; it builds
