@@ -75,6 +75,54 @@ struct CueSheet {
         return result
     }
 
+    // MARK: HTML
+
+    /// For Notes, which keeps its notes as HTML and takes a heading, bold text, links and
+    /// lists from it: the same lists as the Markdown has.
+    var html: String {
+        var text = "<h1>" + Self.html(title) + "</h1>\n"
+        if !facts.isEmpty { text += "<div>" + Self.html(facts.joined(separator: Self.separator)) + "</div>\n" }
+        text += "<ul>\n" + timeline.map(Self.html).joined() + "</ul>\n"
+        if !all.isEmpty {
+            text += "<h2>" + Self.html(L("All Waypoints")) + "</h2>\n<ul>\n" + all.map(Self.html).joined() + "</ul>\n"
+        }
+        return text
+    }
+
+    private static func html(_ entry: Entry) -> String {
+        var name = html(entry.title)
+        if let link = entry.link { name = "<a href=\"" + html(link.absoluteString) + "\">" + name + "</a>" }
+        let head = [entry.position.map(html), name].compactMap { $0 }.joined(separator: separator)
+        var text = "<li>" + (entry.kind == .sun ? "<i>" + head + "</i>" : "<b>" + head + "</b>")
+        if !entry.facts.isEmpty { text += html(separator + entry.facts.joined(separator: separator)) }
+        let lines = [entry.stage, entry.note].compactMap { $0 }
+        if !lines.isEmpty {
+            text +=
+                "<ul>" + lines.map { "<li>" + html($0).replacingOccurrences(of: "\n", with: "<br>") + "</li>" }.joined()
+                + "</ul>"
+        }
+        return text + "</li>\n"
+    }
+
+    /// A text with the signs that mean something to HTML made plain.
+    private static func html(_ text: String) -> String {
+        text.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;")
+            .replacingOccurrences(of: ">", with: "&gt;").replacingOccurrences(of: "\"", with: "&quot;")
+    }
+
+    /// The AppleScript that has Notes make a note of the cue sheet and show it. Notes can be
+    /// told in no other way to take a formatted text: what is shared with it arrives plain.
+    var notesScript: String {
+        let body = html.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
+        return """
+            tell application "Notes"
+                set made to make new note with properties {body:"\(body)"}
+                show made
+                activate
+            end tell
+            """
+    }
+
     // MARK: Formatted text
 
     /// For Notes and whatever else takes formatted text: a paragraph for each line, an empty one
@@ -109,11 +157,12 @@ struct CueSheet {
 }
 
 extension CueSheet {
-    /// Puts the cue sheet on a clipboard in both forms, so that what it is pasted into takes
-    /// the one it can show: Notes the formatted text, an editor of plain text the Markdown.
+    /// Puts the cue sheet on a clipboard in every form, so that what it is pasted into takes
+    /// the one it can show: formatted text as HTML or RTF, an editor of plain text the Markdown.
     func write(to pasteboard: NSPasteboard) {
         let text = attributed
         pasteboard.clearContents()
+        pasteboard.setString(html, forType: .html)
         if let rtf = text.rtf(from: NSRange(location: 0, length: text.length)) {
             pasteboard.setData(rtf, forType: .rtf)
         }
@@ -228,6 +277,18 @@ extension ViewerModel {
         // Below the toolbar, at its share button's end of the window.
         let corner = NSRect(x: view.bounds.maxX - 90, y: view.isFlipped ? 0 : view.bounds.maxY - 1, width: 1, height: 1)
         picker.show(relativeTo: corner, of: view, preferredEdge: .minY)
+    }
+
+    /// From the menu: a new note in Notes with the cue sheet, formatted. The first time the
+    /// system asks whether GPeeks may control Notes.
+    func makeNoteOfCueSheet() {
+        guard let sheet = cueSheet else { return }
+        var problem: NSDictionary?
+        NSAppleScript(source: sheet.notesScript)?.executeAndReturnError(&problem)
+        if let problem {
+            let text = problem[NSAppleScript.errorMessage] as? String ?? ""
+            errorMessage = String(format: L("The note could not be made: %@"), text)
+        }
     }
 
     /// From the menu: the cue sheet as a Markdown file, beside the GPX file unless the user

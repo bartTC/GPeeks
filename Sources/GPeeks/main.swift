@@ -183,6 +183,8 @@ struct FileCommands: Commands {
             Divider()
             // The route as a text for the phone: to Notes and the like, or as a file. To copy it
             // is in the Edit menu. The share button of the toolbar is for the GPX file.
+            Button("New Note with Cue Sheet") { ViewerModel.front?.makeNoteOfCueSheet() }
+                .disabled(focused?.track == nil)
             Button("Share Cue Sheet…") { ViewerModel.front?.shareCueSheet() }
                 .disabled(focused?.track == nil)
             Button("Save Cue Sheet as Markdown…") { ViewerModel.front?.saveCueSheet() }

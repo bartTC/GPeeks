@@ -355,6 +355,8 @@
 "Map Type" = "Kartentyp";
 "Copy Cue Sheet" = "Fahrplan kopieren";
 "Share Cue Sheet…" = "Fahrplan teilen …";
+"New Note with Cue Sheet" = "Neue Notiz mit Fahrplan";
+"The note could not be made: %@" = "Die Notiz konnte nicht angelegt werden: %@";
 "Save Cue Sheet as Markdown…" = "Fahrplan als Markdown sichern …";
 "Save Cue Sheet" = "Fahrplan sichern";
 "All Waypoints" = "Alle Wegpunkte";
