@@ -313,6 +313,69 @@ extension AllTests {
             #expect(model.fitCount == fits + 1)
         }
 
+        @Test func replacingTheHeightsOfAFile() async throws {
+            let model = try opened()
+            #expect(model.climbs.count == 1)
+            // 1 m up with every point: 100 m over the 10 km, which is no climb.
+            model.heightSource = { places, _, _ in places.indices.map { 1000 + Double($0) } }
+            model.replaceElevation()
+            await model.elevationTask?.value
+            let heights = (0...100).map { Optional(1000 + Double($0)) }
+            let track = try #require(model.track)
+            #expect(model.elevationState == .idle)
+            #expect(track.points.map(\.elevation) == heights)
+            #expect(abs(track.ascent - 100) <= 3)
+            #expect(track.descent == 0)
+            #expect(model.climbs.isEmpty)
+            #expect(model.descents.isEmpty)
+            #expect(model.estimate != nil)
+            #expect(model.hasUnsavedChanges)
+            // It is no step to undo, and the waypoints keep the heights the file gave them.
+            #expect(model.undoName == nil)
+            #expect(model.waypoints[0].elevation == 100)
+
+            model.saveNow()
+            #expect(model.errorMessage == nil)
+            #expect(!model.hasUnsavedChanges)
+            #expect(try onDisk(model).points.map(\.elevation) == heights)
+            #expect(try text(model).components(separatedBy: "<trkpt").count - 1 == 101)
+        }
+
+        @Test func heightsThatCannotBeFetchedLeaveThoseOfTheFile() async throws {
+            let model = try opened()
+            model.heightSource = { _, _, _ in throw URLError(.timedOut) }
+            model.replaceElevation()
+            await model.elevationTask?.value
+            #expect(model.elevationState == .idle)
+            #expect(model.errorMessage != nil)
+            #expect(try #require(model.track).maxElevation == 500)
+            #expect(!model.hasUnsavedChanges)
+        }
+
+        @Test func heightsForAFileWithoutAny() async throws {
+            let model = try opened(
+                Fixture.line(waypoints: "").replacingOccurrences(
+                    of: "<ele>[0-9]+</ele>", with: "", options: .regularExpression))
+            #expect(model.estimate == nil)
+            model.heightSource = { _, _, _ in throw URLError(.timedOut) }
+            model.loadElevation()
+            await model.elevationTask?.value
+            guard case .failed = model.elevationState else {
+                Issue.record("the panel is to say that it failed")
+                return
+            }
+            #expect(model.errorMessage == nil)
+
+            model.heightSource = { places, _, _ in places.indices.map { 1000 + Double($0) } }
+            model.loadElevation()
+            await model.elevationTask?.value
+            #expect(model.elevationState == .idle)
+            #expect(try #require(model.track).maxElevation == 1100)
+            #expect(model.estimate != nil)
+            model.saveNow()
+            #expect(try onDisk(model).points.map(\.elevation) == (0...100).map { Optional(1000 + Double($0)) })
+        }
+
         @Test func aSummitOnAClimb() throws {
             let model = try opened()
             model.addSummit(of: try #require(model.climbs.first))

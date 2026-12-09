@@ -1341,9 +1341,14 @@ final class ViewerModel: ObservableObject {
         case loading(Double)
         case failed(String)
     }
-    /// Fetching heights for a file that has none.
+    /// Fetching heights: for a file that has none, or in place of those it has.
     @Published private(set) var elevationState = ElevationState.idle
-    private var elevationTask: Task<Void, Never>?
+    /// A test waits for it.
+    private(set) var elevationTask: Task<Void, Never>?
+    typealias HeightSource =
+        @Sendable ([CLLocationCoordinate2D], [Double], @escaping @Sendable (Double) -> Void) async throws -> [Double]
+    /// Where the heights come from: a test gives its own, so that it needs no network.
+    var heightSource: HeightSource = { try await ElevationLoader.load($0, distances: $1, progress: $2) }
     /// The heights that were fetched and are not in the file yet: saving writes them.
     private var loadedElevations: [Double]?
 
@@ -1365,14 +1370,45 @@ final class ViewerModel: ObservableObject {
     /// them everything that needs heights: profile, climbs, colours, time estimate.
     func loadElevation() {
         guard let track, !track.hasElevation else { return }
+        fetchElevation()
+    }
+
+    /// The menu's: asks first, since the heights of the file are gone once it is saved and
+    /// this is no step to undo. A file without heights has none to lose.
+    func askToReplaceElevation() {
+        guard let track else { return }
+        if case .loading = elevationState { return }
+        if track.hasElevation {
+            let alert = NSAlert()
+            alert.messageText = L("Replace the elevation data of this file?")
+            alert.informativeText = L(
+                "The heights of the track are replaced with publicly available elevation data. This only makes sense when the heights in the file are obviously wrong. Correct values do not become more accurate. This step cannot be undone."
+            )
+            alert.addButton(withTitle: L("Replace"))
+            alert.addButton(withTitle: L("Cancel"))
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+        }
+        replaceElevation()
+    }
+
+    /// Fetches a height for every point of the track, in place of the one the file gives it:
+    /// for a file whose heights are wrong. Saving writes them.
+    func replaceElevation() {
+        guard track != nil else { return }
+        fetchElevation()
+    }
+
+    private func fetchElevation() {
+        guard let track else { return }
         if case .loading = elevationState { return }
         let load = loadCount
+        let source = heightSource
         elevationState = .loading(0)
         let places = track.points.map(\.coordinate)
         let distances = track.points.map(\.distance)
         elevationTask = Task { [weak self] in
             do {
-                let heights = try await ElevationLoader.load(places, distances: distances) { value in
+                let heights = try await source(places, distances) { value in
                     Task { @MainActor in
                         guard let self, self.loadCount == load, case .loading = self.elevationState else { return }
                         self.elevationState = .loading(value)
@@ -1383,7 +1419,14 @@ final class ViewerModel: ObservableObject {
                 self.adopt(heights: heights, for: track)
             } catch {
                 guard let self, self.loadCount == load, !(error is CancellationError), !Task.isCancelled else { return }
-                self.elevationState = .failed(error.localizedDescription)
+                if self.track?.hasElevation == true {
+                    // The profile is where the panel would say it: the heights of the file stay.
+                    self.elevationState = .idle
+                    self.errorMessage = String(
+                        format: L("The elevation data could not be loaded: %@"), error.localizedDescription)
+                } else {
+                    self.elevationState = .failed(error.localizedDescription)
+                }
             }
         }
     }

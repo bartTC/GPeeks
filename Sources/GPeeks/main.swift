@@ -120,6 +120,9 @@ struct FileCommands: Commands {
             // No question first: it is one step to undo.
             Button("Delete All Waypoints") { ViewerModel.front?.deleteAllWaypoints() }
                 .disabled(focused?.waypoints.isEmpty ?? true)
+            // Asks first: it is no step to undo.
+            Button("Replace Elevation Data…") { ViewerModel.front?.askToReplaceElevation() }
+                .disabled(focused?.track == nil)
         }
         CommandGroup(before: .toolbar) {
             Button("Show Whole Track") { ViewerModel.front?.showWholeTrack() }
@@ -274,7 +277,7 @@ if let flag = arguments.firstIndex(of: "--poi-test"), arguments.count > flag + 2
         exit(1)
     }
 } else if let flag = arguments.firstIndex(of: "--elevation-test"), arguments.count > flag + 2 {
-    // `GPeeks --elevation-test in.gpx out.gpx` fetches heights for a file without any, writes
+    // `GPeeks --elevation-test in.gpx out.gpx` fetches heights for a file, in place of any it has, writes
     // them into a copy and prints what reading that back gives.
     do {
         let source = URL(fileURLWithPath: arguments[flag + 1])

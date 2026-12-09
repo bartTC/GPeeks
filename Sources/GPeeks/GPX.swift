@@ -292,8 +292,16 @@ enum GPXLoader {
         )
     }
 
-    /// The same track with a height for every point: for a file that has none, once the
-    /// heights were found elsewhere (ElevationLoader).
+    /// The place that the texts of lat and lon give, if it is one on Earth. The writer asks
+    /// too, to know which of the file's points are the track's.
+    static func place(lat: String?, lon: String?) -> CLLocationCoordinate2D? {
+        guard let lat = lat.flatMap(Double.init), let lon = lon.flatMap(Double.init), abs(lat) <= 90, abs(lon) <= 180
+        else { return nil }
+        return CLLocationCoordinate2D(latitude: lat, longitude: lon)
+    }
+
+    /// The same track with a height for every point, once the heights were found elsewhere
+    /// (ElevationLoader): for a file that has none, or in place of those it has.
     static func track(_ track: GPXTrack, withElevations heights: [Double]) -> GPXTrack {
         guard heights.count == track.points.count else { return track }
         let points = zip(track.points, heights).map {
@@ -609,10 +617,7 @@ private final class ParserDelegate: NSObject, XMLParserDelegate {
     /// The place an element's lat and lon give, if it is one on Earth: a point without one,
     /// or with numbers that are none, is left out.
     private static func place(_ attributes: [String: String]) -> CLLocationCoordinate2D? {
-        guard let lat = attributes["lat"].flatMap(Double.init), let lon = attributes["lon"].flatMap(Double.init),
-            abs(lat) <= 90, abs(lon) <= 180
-        else { return nil }
-        return CLLocationCoordinate2D(latitude: lat, longitude: lon)
+        GPXLoader.place(lat: attributes["lat"], lon: attributes["lon"])
     }
 
     /// A height in metres, if the text is one that a road can have: from below the Dead Sea

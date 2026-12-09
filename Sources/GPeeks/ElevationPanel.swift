@@ -223,6 +223,13 @@ struct ElevationPanel: View {
             }
             HStack(spacing: 10) {
                 stats
+                // Heights in place of the file's are being fetched; without any, the panel says so below.
+                if track.hasElevation, case .loading(let value) = model.elevationState {
+                    ProgressView(value: value)
+                        .controlSize(.small)
+                        .frame(width: 120)
+                        .help("Loading elevation data …")
+                }
             }
             if track.hasElevation, showStages {
                 StageTable(track: track)

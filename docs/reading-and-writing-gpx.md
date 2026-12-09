@@ -31,7 +31,7 @@ GPeeks keeps nothing of the file in memory but what the parser kept. So the writ
 The steps, in this order:
 
 1. **Read the source as text**, as UTF-8 or, failing that, as Latin-1.
-2. **Heights**, if the file had none and they were loaded: every `<trkpt>` and `<rtept>` gets an `<ele>` as its first child. A point written as `<trkpt … />` gets an end tag. The number of points in the text must be the number of heights, or the save fails.
+2. **Heights**, if they were loaded, for a file that had none or in place of those it had (Edit > Replace Elevation Data…): in every `<trkpt>` and `<rtept>` the `<ele>` is replaced where it stands; a point without one gets it as its first child. A point written as `<trkpt … />` gets an end tag. A point whose `lat` and `lon` are no place on Earth is left as it is, since the loader leaves it out. The number of the other points in the text must be the number of heights, or the save fails.
 3. **Hidden waypoints**: the `gpeeks:hidden` elements in `<metadata>` are removed and written again from the waypoints that are hidden now.
 4. **Settings**: the same for `gpeeks:settings`, if settings were given.
 5. **Waypoints**: all `<wpt>` elements are cut out of the text and their texts kept. Then one block of `<wpt>` elements is put before the first `<trk>` or `<rte>`, in the order of the waypoints in the app.

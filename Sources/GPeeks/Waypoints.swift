@@ -518,7 +518,7 @@ enum GPXWriter {
     }
 
     /// Without settings, those the file has stay as they are.
-    /// elevations: a height for each of the file's track and route points, which have none.
+    /// elevations: a height for each of the file's track and route points, in place of those they have.
     static func write(
         _ waypoints: [Waypoint], settings: FileSettings? = nil, elevations: [Double]? = nil, source: URL, to target: URL
     ) throws {
@@ -577,11 +577,23 @@ enum GPXWriter {
         try Data(text.utf8).write(to: target, options: .atomic)
     }
 
-    /// Gives every track and route point its height, as the first thing in it, where GPX wants it.
+    /// Gives every track and route point its height: in place of the one it has, else as the
+    /// first thing in it, where GPX wants it. A point at no place on Earth is none of the
+    /// track's (GPXLoader.place): it has no height among these and stays as it is.
     private static func text(_ text: String, withElevations elevations: [Double]) throws -> String {
-        let points = try NSRegularExpression(pattern: "<(trkpt|rtept)\\b[^>]*?(/?)>")
+        let points = try NSRegularExpression(pattern: "<(trkpt|rtept)\\b([^>]*?)(/?)>")
+        let attribute = try NSRegularExpression(pattern: "\\b(lat|lon)\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)')")
+        let own = try NSRegularExpression(
+            pattern: "<ele\\b[^>]*?(/>|>.*?</ele\\s*>)", options: [.dotMatchesLineSeparators])
         let source = text as NSString
-        let matches = points.matches(in: text, range: NSRange(location: 0, length: source.length))
+        let matches = points.matches(in: text, range: NSRange(location: 0, length: source.length)).filter { match in
+            var values: [String: String] = [:]
+            for found in attribute.matches(in: text, range: match.range(at: 2)) {
+                let value = found.range(at: 2).location != NSNotFound ? found.range(at: 2) : found.range(at: 3)
+                values[source.substring(with: found.range(at: 1))] = source.substring(with: value)
+            }
+            return GPXLoader.place(lat: values["lat"], lon: values["lon"]) != nil
+        }
         guard matches.count == elevations.count else {
             throw GPXError.unreadable(L("the file's track points do not match the loaded heights"))
         }
@@ -591,18 +603,29 @@ enum GPXWriter {
         for (match, elevation) in zip(matches, elevations) {
             result += source.substring(with: NSRange(location: done, length: match.range.location - done))
             let height = String(format: "<ele>%.1f</ele>", elevation)
-            if match.range(at: 2).length > 0 {
+            let name = source.substring(with: match.range(at: 1))
+            let after = match.range.location + match.range.length
+            if match.range(at: 3).length > 0 {
                 // <trkpt … />: it gets an end tag of its own.
                 let tag = source.substring(
                     with: NSRange(
-                        location: match.range.location, length: match.range(at: 2).location - match.range.location))
-                result +=
-                    tag.trimmingCharacters(in: .whitespaces) + ">" + height + "</"
-                    + source.substring(with: match.range(at: 1)) + ">"
+                        location: match.range.location, length: match.range(at: 3).location - match.range.location))
+                result += tag.trimmingCharacters(in: .whitespaces) + ">" + height + "</" + name + ">"
+                done = after
+                continue
+            }
+            // The height the point has, which is between its tags.
+            let end = source.range(of: "</" + name, range: NSRange(location: after, length: source.length - after))
+            let inside = NSRange(location: after, length: (end.location == NSNotFound ? after : end.location) - after)
+            if let old = own.firstMatch(in: text, range: inside) {
+                result += source.substring(
+                    with: NSRange(location: match.range.location, length: old.range.location - match.range.location))
+                result += height
+                done = old.range.location + old.range.length
             } else {
                 result += source.substring(with: match.range) + height
+                done = after
             }
-            done = match.range.location + match.range.length
         }
         result += source.substring(from: done)
         return result

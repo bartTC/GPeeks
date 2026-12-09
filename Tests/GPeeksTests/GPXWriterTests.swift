@@ -165,6 +165,76 @@ extension AllTests {
             #expect(text.components(separatedBy: "<gpeeks:settings").count - 1 == 1)
         }
 
+        /// Heights for a file that has some take the place of those: no point has two.
+        @Test func heightsReplaceThoseOfTheFile() throws {
+            let source = try source()
+            let track = try GPXLoader.load(url: source)
+            let heights = track.points.indices.map { 1000 + Double($0) }
+            let target = source.deletingLastPathComponent().appendingPathComponent("out.gpx")
+            try GPXWriter.write(track.waypoints, elevations: heights, source: source, to: target)
+            let back = try GPXLoader.load(url: target)
+            #expect(back.points.map(\.elevation) == heights)
+            #expect(Fixture.told(back.waypoints) == Fixture.told(track.waypoints))
+            #expect(try trackText(target).components(separatedBy: "<ele").count - 1 == 101)
+        }
+
+        /// A point over several lines keeps its lines and what else is in it; one without a
+        /// height among them gets one.
+        @Test func heightsReplaceWhereTheyStand() throws {
+            let points = """
+                <trkpt lat="53.6000" lon="13.2">
+                        <ele>12.5</ele>
+                        <time>2026-05-01T10:00:00Z</time>
+                      </trkpt>
+                      <trkpt lat="53.6009" lon="13.2"><time>2026-05-01T10:01:00Z</time></trkpt>
+                      <trkpt lat="53.6018" lon="13.2"/>
+                      <trkpt lat="53.6027" lon="13.2"><ele>NaN</ele></trkpt>
+                """
+            let text = """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <gpx version="1.1" creator="Somebody else" xmlns="http://www.topografix.com/GPX/1/1">
+                  <trk>
+                    <trkseg>
+                      \(points)
+                    </trkseg>
+                  </trk>
+                </gpx>
+
+                """
+            let source = try Fixture.file(text)
+            let target = source.deletingLastPathComponent().appendingPathComponent("out.gpx")
+            try GPXWriter.write([], elevations: [1, 2, 3, 4], source: source, to: target)
+            let expected = """
+                <trkpt lat="53.6000" lon="13.2">
+                        <ele>1.0</ele>
+                        <time>2026-05-01T10:00:00Z</time>
+                      </trkpt>
+                      <trkpt lat="53.6009" lon="13.2"><ele>2.0</ele><time>2026-05-01T10:01:00Z</time></trkpt>
+                      <trkpt lat="53.6018" lon="13.2"><ele>3.0</ele></trkpt>
+                      <trkpt lat="53.6027" lon="13.2"><ele>4.0</ele></trkpt>
+                """
+            #expect(
+                try String(contentsOf: target, encoding: .utf8) == text.replacingOccurrences(of: points, with: expected)
+            )
+        }
+
+        /// A point at no place on Earth is none of the track's: it gets no height, and the
+        /// heights of the others are not counted wrong because of it.
+        @Test func heightsPassAPointThatIsNone() throws {
+            let text = Fixture.line().replacingOccurrences(
+                of: #"<trkpt lat="53.6090" lon="13.2">"#, with: #"<trkpt lat="153.6090" lon="13.2">"#)
+            let source = try Fixture.file(text)
+            let track = try GPXLoader.load(url: source)
+            #expect(track.points.count == 100)
+            let heights = track.points.indices.map { 1000 + Double($0) }
+            let target = source.deletingLastPathComponent().appendingPathComponent("out.gpx")
+            try GPXWriter.write(track.waypoints, elevations: heights, source: source, to: target)
+            #expect(try GPXLoader.load(url: target).points.map(\.elevation) == heights)
+            #expect(
+                try String(contentsOf: target, encoding: .utf8).contains(
+                    #"<trkpt lat="153.6090" lon="13.2"><ele>100</ele>"#))
+        }
+
         @Test func cutoffAndStopFromAComment() {
             #expect(
                 GPXWriter.cutoff(fromComment: "Cut-off 2027-01-15T08:00:00Z")
