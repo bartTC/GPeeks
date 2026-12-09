@@ -79,13 +79,13 @@ Hiking and running share one model and differ in the speed they start from and i
 
 ```text
 v = speed on the flat · fatigue · e^(−3.5 · |slope + 0.05|) / e^(−3.5 · 0.05) · surface factor
-uphill: v = min(v, ascent per hour · fatigue / slope)
+uphill: v = min(v, maximum ascent per hour · fatigue / slope)
 v = v + offset
 ```
 
 - **The gradient rule** is the shape of Tobler's hiking function (Waldo Tobler, 1993: 6 · e^(−3.5 · |slope + 0.05|) km/h, slope as rise over run). Its own 5 km/h on the flat is replaced by the user's speed; the division makes the factor 1 on the flat. Walking is fastest at 5 % downhill and slower the further the gradient is from that, up or down.
-- **Ascent per hour** is the second number the user sets: the most height gained in an hour, in metres. Uphill a stretch is walked no faster than that allows, so at 300 m an hour a stretch at 20 % is walked at 1.5 km/h at most. The curve alone climbs too fast on steep ground: at 25 % it leaves 42 % of the speed, which at 4.5 km/h on the flat are 470 m of height an hour. Downhill there is no such limit: the curve stays under the 500 m an hour that the rule of signposts has for going down.
-- **Fatigue** takes a per cent of the speed per hour on the way, down to a floor, and the same share of the ascent per hour. On a bike it is the power that fades, here the speed itself.
+- **Maximum ascent per hour** is the second number the user sets: the most height gained in an hour, in metres. It is a limit, not an average: where the gradient is gentle the speed of walking decides, and less height is gained. Uphill a stretch is walked no faster than that allows, so at 300 m an hour a stretch at 20 % is walked at 1.5 km/h at most. The curve alone climbs too fast on steep ground: at 25 % it leaves 42 % of the speed, which at 4.5 km/h on the flat are 470 m of height an hour. Downhill there is no such limit: the curve stays under the 500 m an hour that the rule of signposts has for going down.
+- **Fatigue** takes a per cent of the speed per hour on the way, down to a floor, and the same share of the maximum ascent per hour. On a bike it is the power that fades, here the speed itself.
 - **Offset**: the user's own correction in km/h, added last on every stretch.
 - Nobody is slower than `slowest`, whatever the gradient.
 - There is no weight, no pack, no altitude and no difference between a path and a scramble: a steep stretch is slow by its gradient alone.
@@ -116,7 +116,7 @@ What a route on foot starts from until the user sets something, and then from wh
 | Setting | Hiking | Running |
 | --- | --- | --- |
 | Speed on the flat | 4.5 km/h | 10 km/h, a pace of 6:00 min/km |
-| Ascent per hour | 300 m | 600 m |
+| Maximum ascent per hour | 300 m | 600 m |
 | Breaks per hour | 0 min | 0 min |
 | Speed lost per hour (fatigue) | 1 % | 1 % |
 | Offset | 0 km/h, and never taken over from another file | the same |
@@ -125,7 +125,7 @@ What the panel takes:
 
 - The speed on the flat is at least 0.1 km/h in a file; a speed of 0 is read as the one the sport starts from.
 - A pace is typed as minutes and seconds ("5:30") or as minutes alone ("6", "5,5"). It is at least 1:00, and the arrow keys change it by 5 seconds. It is kept as km/h rounded to a thousandth (5:30 min/km is 10.909 km/h), which gives the same pace back to the second.
-- The ascent per hour is at least 1 m in a file; 0 is read as the one the sport starts from. The panel shows it to the ten, in metres or feet, and the arrow keys change it by 50.
+- The maximum ascent per hour is at least 1 m in a file; 0 is read as the one the sport starts from. The panel shows it to the ten, in metres or feet, and the arrow keys change it by 50.
 - Breaks and fatigue are 0 or more. The offset is −30 km/h or more.
 
 The surface, where it is known, takes a share of the speed:
@@ -148,17 +148,19 @@ The fixture `Fixtures/files/settings-hiking.gpx` is a route on foot: 10 km with 
 
 What the limit does on a real route, the way up the Zugspitze through the Reintal (21.9 km, 2427 m up, routed with BRouter on 9 December 2026; 4 km/h on the flat, 1 % fatigue, without the surface):
 
-| Ascent per hour | Walking time |
+| Maximum ascent per hour | Walking time |
 | --- | --- |
 | no limit | 8:59 h |
 | 400 m | 9:05 h |
 | 300 m | 10:05 h |
 
+Over the whole way that is 2427 m in 10:05 h, about 240 m an hour: the average stays below the limit.
+
 The Alpenverein München & Oberland gives 8 to 10 hours for this way, and the rule of DIN 33466 gives 10:45 h on the same file. Without the limit the two steep parts above the Reintalangerhütte came out at about 400 m an hour, where the times usually given for them are nearer 250 to 300.
 
 ## Open
 
-- On foot nothing is checked against a recorded walk or run: neither the gradient rule for running, nor the surface factors, nor the speeds and the ascent per hour a file starts from. The one comparison is the Zugspitze above, against times that are published.
+- On foot nothing is checked against a recorded walk or run: neither the gradient rule for running, nor the surface factors, nor the speeds and the maximum ascent per hour a file starts from. The one comparison is the Zugspitze above, against times that are published.
 - Kayaking, the third sport of the plan, was dropped. A speed on the water alone would be easy, but what decides the time of a tour by kayak is where the boat is carried and where it is paddled, and the current; none of that is in a GPX file, and GPeeks has no way to mark it. On water there is also no gradient and no surface, so climbs and gradient colours mean nothing there.
 - The factors are not checked against recorded rides. A ride with time stamps and a known power would show whether the estimate with the surface is nearer to the time ridden than the one without.
 - Whether the rolling resistance of the mountain bike, 0.012, already assumes rough ground; then the factor counts it twice.

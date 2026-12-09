@@ -59,10 +59,10 @@ struct RidePanel: View {
                 } else {
                     number("Speed on flat ground", value: shown(\.foot.pace), unit: Units.current.speedName)
                 }
-                row("Ascent per hour") {
+                row("Max ascent per hour") {
                     StepField(value: shownClimbRate, minimum: 0, step: 50)
                         .frame(width: 54)
-                        .accessibilityLabel(Text("Ascent per hour"))
+                        .accessibilityLabel(Text("Max ascent per hour"))
                     Text(Units.current.heightName + "/h").foregroundStyle(Self.text)
                         .frame(width: 32, alignment: .leading)
                 }
@@ -109,7 +109,7 @@ struct RidePanel: View {
 
     private static var footHelp: String {
         L(
-            "The time is calculated for every 100 m stretch from your speed on flat ground and the grade: fastest slightly downhill, slower the steeper it gets, up or down. Uphill you gain no more height in an hour than the ascent per hour. Speed drops by the speed loss, down to no less than 60 % of the starting value. Gravel and dirt are a little slower. The speed offset is added to the speed on every stretch: your own correction, faster or slower."
+            "The time is calculated for every 100 m stretch from your speed on flat ground and the grade: fastest slightly downhill, slower the steeper it gets, up or down. Uphill you gain no more height in an hour than the max ascent per hour. Speed drops by the speed loss, down to no less than 60 % of the starting value. Gravel and dirt are a little slower. The speed offset is added to the speed on every stretch: your own correction, faster or slower."
         )
     }
 

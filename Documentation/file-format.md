@@ -143,7 +143,7 @@ A route on foot has the speed on the flat in place of what is about the bike:
 | `bike` | `road`, `gravel`, `loaded`, `mountain` | cycling: sets air drag and rolling resistance |
 | `maxspeed` | km/h, at least 1 | cycling: the fastest the rider lets the bike run downhill |
 | `flatspeed` | km/h, at least 0.1 | hiking and running: the speed on flat, firm ground, at the start. In km/h for running too, where GPeeks shows and takes it as a pace: 5:30 min/km is `10.909` |
-| `climbrate` | metres, at least 1 | hiking and running: the most height gained in an hour, at the start |
+| `climbrate` | metres, at least 1 | hiking and running: the most height gained in an hour, at the start; a limit for steep stretches, not an average |
 | `pause` | minutes, 0 or more | stopped per hour in motion |
 | `fatigue` | per cent, 0 or more | lost per hour in motion: of the starting power on a bike, of the starting speed on foot |
 | `offset` | km/h, may be negative | added to the speed on every stretch; left out when 0 |

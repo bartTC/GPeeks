@@ -382,7 +382,7 @@ The user rarely knows their power; they know a speed and a weight. Work backward
   with a heavy pack rather 3.5–4.5; 7–9 km/h an ultra runner over many hours, 10–13 km/h a
   trained runner over a few. The model knows the gradient but not the path: on rough alpine
   ground GPeeks is too fast, and a lower `--climbrate` (250 for scree and secured passages) or
-  a negative `--offset` has to say so. On a route with much climbing the ascent per hour
+  a negative `--offset` has to say so. On a route with much climbing the maximum ascent per hour
   decides the time more than the speed on the flat: ask for it, or keep the 300 of the
   signposts and say so.
 - A start time is given in the local time of the start; write the offset of that place and
