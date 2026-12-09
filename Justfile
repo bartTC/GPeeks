@@ -108,7 +108,7 @@ site-start: _site-install
 site-status:
     cd Website && npx astro dev status
 
-# Prints what the server of the website has logged, without starting it: the last 50 lines, or `just site-logs 200`.
+# Prints what the server of the website has logged, without starting it: the last 50 lines, or `just site-logs 200`. Only for a server in the background; one started with `just site-start` logs into its own terminal.
 site-logs lines="50":
     cd Website && npx astro dev logs | tail -n {{ lines }}
 

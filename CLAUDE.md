@@ -29,7 +29,7 @@ just fixture <name>     # opens a fixture in GPeeks.app
 just screenshots        # takes the pictures Screenshots/scenes.txt describes, in every language
 just site-start         # serves the website in Website (Astro) for working on it
 just site-status        # says whether the website is being served, without starting it
-just site-logs          # what its server has logged; `just site-logs 200` for more lines
+just site-logs          # what a server in the background has logged; one from site-start logs into its terminal
 just site-stop          # stops its server, when it runs in the background
 just site-build         # builds the website into Website/dist
 just site-preview       # builds it and serves what was built
@@ -197,8 +197,8 @@ of it is done. Until then:
 - Do not amend, revert or commit on your own in between; ask when it looks finished.
 - The server of the website is the user's: they start it with `just site-start` in a terminal
   of their own. Do not start, stop or restart it, and start no Astro server in the background
-  (`astro dev --background`, `astro preview`). `just site-status` and `just site-logs` say
-  whether it runs and what it logged; `just site-build` checks that the site builds. To look
+  (`astro dev --background`, `astro preview`). `just site-status` says whether it runs; what it
+  logged is in the user's terminal, so ask for it. `just site-build` checks that the site builds. To look
   at a page, use the server that runs; if none runs, ask the user to start it.
 - A change outside `Website` that comes up along the way (the app, the documentation, the
   `Justfile`) is still committed right away, as above, and without the files of the website.
