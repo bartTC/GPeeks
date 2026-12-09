@@ -1,7 +1,8 @@
 # The pictures of GPeeks for the website: `just screenshots` takes them all anew.
 #
 # Before the first scene, what holds for all of them:
-#   file <path>         the GPX file, from this folder
+#   file <path>         the GPX file, from this folder; a scene can name another one, with a
+#                       line `file <path>` of its own
 #   languages en=en_IE de=de_DE   each scene is taken once in each language; after the = the
 #                       region whose way of writing numbers and dates goes with it. Without
 #                       one, they are written as the Mac writes them
@@ -26,12 +27,3 @@ set showSurface false
 set sidePanelTab waypoints
 wait 1
 map center 53.41694 12.85936 9.902
-
-scene waypoints
-set sidePanelTab waypoints
-
-scene stage
-zoom 119800 151200
-
-scene supply
-supply panel on

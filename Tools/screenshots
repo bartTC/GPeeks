@@ -38,6 +38,9 @@ def read_scenes(path):
         rest = rest.strip()
         if word == "scene":
             scenes.append((rest, []))
+        elif scenes and word == "file":
+            # The file of this scene, in place of the one that holds for all.
+            scenes[-1][1].append(("file", (path.parent / rest).resolve()))
         elif scenes:
             scenes[-1][1].append(line)
         elif word == "file":
@@ -94,9 +97,11 @@ def wait_until_loaded(scene):
 def take(scene, commands, language, region, common):
     out = FOLDER / language / f"{scene}.png"
     out.parent.mkdir(parents=True, exist_ok=True)
-    started = subprocess.run(
-        [UITEST, "start", str(common["file"]), language, region], capture_output=True, text=True
-    )
+    file = next((line[1] for line in commands if isinstance(line, tuple)), common["file"])
+    commands = [line for line in commands if not isinstance(line, tuple)]
+    if not file or not file.exists():
+        raise RuntimeError(f"{scene}: no file at {file}")
+    started = subprocess.run([UITEST, "start", str(file), language, region], capture_output=True, text=True)
     if started.returncode != 0:
         raise RuntimeError(started.stderr.strip())
     try:
@@ -127,8 +132,6 @@ def take(scene, commands, language, region, common):
 
 def main():
     common, scenes = read_scenes(FOLDER / "scenes.txt")
-    if not common["file"] or not common["file"].exists():
-        sys.exit(f"scenes.txt: no file at {common['file']}")
     wanted = sys.argv[1:]
     unknown = [name for name in wanted if name not in [scene for scene, _ in scenes]]
     if unknown:
