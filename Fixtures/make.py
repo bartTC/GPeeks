@@ -1,0 +1,358 @@
+#!/usr/bin/env python3
+"""Writes the files in this folder and README.md, which lists them.
+
+    python3 Fixtures/make.py
+
+Every file is made up: no real ride, no real place of anybody. A file is described once, here,
+and the description goes into README.md and into the file's own <metadata><desc>. To add a
+file, add it here, run this, and say in Tests/GPeeksTests/FixtureFilesTests.swift what GPeeks
+is to make of it.
+"""
+
+import math
+import random
+from pathlib import Path
+
+HERE = Path(__file__).parent
+NS = 'xmlns="http://www.topografix.com/GPX/1/1"'
+OWN = 'xmlns:gpeeks="urn:gpeeks:gpx:1"'
+DECLARATION = '<?xml version="1.0" encoding="UTF-8"?>'
+# 100 m of latitude, in degrees.
+STEP = 0.0009
+LAT, LON = 53.6, 13.2
+
+files = []  # (folder, name, what it is, what to look at, bytes)
+
+
+def esc(text):
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def add(folder, name, about, look, content, encoding="utf-8"):
+    data = content if isinstance(content, bytes) else content.encode(encoding)
+    files.append((folder, name, about, look, data))
+
+
+def north(count, height=None, lat=LAT, lon=LON, step=STEP):
+    """Points due north, 100 m apart; height gives the metres of each, or None for no <ele>."""
+    return [(lat + index * step, lon, None if height is None else height(index)) for index in range(count)]
+
+
+def trkpt(point, tag="trkpt", extra=""):
+    lat, lon, ele = point
+    inner = ("" if ele is None else f"<ele>{ele:g}</ele>") + extra
+    return f'      <{tag} lat="{lat:.5f}" lon="{lon:.5f}">{inner}</{tag}>\n'
+
+
+def track(points, name="Track"):
+    return f"  <trk>\n    <name>{esc(name)}</name>\n    <trkseg>\n" + "".join(map(trkpt, points)) + "    </trkseg>\n  </trk>\n"
+
+
+def wpt(lat, lon, name, sym=None, inner="", own=None, ele=None, cmt=None, desc=None):
+    text = f'  <wpt lat="{lat:.6f}" lon="{lon:.6f}">\n'
+    if ele is not None:
+        text += f"    <ele>{ele:g}</ele>\n"
+    if name is not None:
+        text += f"    <name>{esc(name)}</name>\n"
+    if cmt:
+        text += f"    <cmt>{esc(cmt)}</cmt>\n"
+    if desc:
+        text += f"    <desc>{esc(desc)}</desc>\n"
+    text += inner
+    if sym:
+        text += f"    <sym>{esc(sym)}</sym>\n    <type>{esc(sym)}</type>\n"
+    if own:
+        text += f"    <extensions>\n      <gpeeks:waypoint {OWN} {own}/>\n    </extensions>\n"
+    return text + "  </wpt>\n"
+
+
+def along(metres, east=0.0):
+    """A place that many metres up the line, and that many metres east of it."""
+    return LAT + metres / 100 * STEP, LON + east / (111_195 * math.cos(math.radians(LAT)))
+
+
+def gpx(name, about, body, waypoints="", metadata="", creator="GPeeks fixtures", declaration=DECLARATION, version="1.1", ns=NS):
+    head = (declaration + "\n") if declaration else ""
+    return (
+        f'{head}<gpx version="{version}" creator="{creator}" {ns}>\n'
+        f"  <metadata>\n    <name>{esc(name)}</name>\n    <desc>{esc(about)}</desc>\n{metadata}  </metadata>\n"
+        f"{waypoints}{body}</gpx>\n"
+    )
+
+
+def hill(index):
+    """2 km flat at 100 m, 5 km up at 8 % to 500 m, 3 km down at 5 % to 350 m."""
+    return 100 if index <= 20 else 100 + (index - 20) * 8 if index <= 70 else 500 - (index - 70) * 5
+
+
+def simple(folder, name, about, look, points, waypoints="", metadata="", **more):
+    title = name.replace(".gpx", "").replace("-", " ").capitalize()
+    add(folder, name, about, look, gpx(title, about, track(points, title), waypoints, metadata, **more))
+
+
+LINE = north(101, hill)
+
+# ---------------------------------------------------------------- tracks
+
+simple("tracks", "line-10km.gpx", "10 km due north: 2 km flat, 5 km up at 8 %, 3 km down at 5 %.",
+       "The plain case: one climb, one descent, every number easy to check.", LINE)
+simple("tracks", "no-elevation.gpx", "The same 10 km without any <ele>.",
+       "No profile, no climbs, no time estimate; the offer to fetch heights.", north(101))
+simple("tracks", "partial-elevation.gpx", "The same 10 km; every third point has no <ele>.",
+       "The profile has no gaps or spikes where heights are missing.",
+       [(lat, lon, None if i % 3 == 1 else ele) for i, (lat, lon, ele) in enumerate(LINE)])
+simple("tracks", "flat-20km.gpx", "20 km at 5 m above the sea, without a single metre of climbing.",
+       "No climbs, an empty list of climbs, a profile that is a line.", north(201, lambda i: 5))
+random.seed(7)
+simple("tracks", "noisy-flat-20km.gpx", "20 km flat, with heights that jump by up to 2 m as a GPS records them.",
+       "The ascent stays near 0 m: the noise is not counted as climbing.",
+       north(201, lambda i: 50 + round(random.uniform(-2, 2), 1)))
+# Heights at each kilometre; between them the road is straight.
+RAMPS = [0, 250, 250, 0, 150, 450, 450]
+simple("tracks", "steep.gpx", "6 km: 1 km up at 25 %, 1 km flat, 1 km down at 25 %, 1 km up at 15 %, 1 km up at 30 %, 1 km flat.",
+       "Colours beyond the end of the palette (20+ %), speed on very steep ground both ways.",
+       north(61, lambda i: RAMPS[i // 10] + (RAMPS[min(6, i // 10 + 1)] - RAMPS[i // 10]) * (i % 10) / 10))
+
+
+def mountains(i):
+    km = i / 10
+    return 900 + 500 * math.sin(km / 9) + 250 * math.sin(km / 3.1 + 1) + 60 * math.sin(km / 0.9)
+
+
+simple("tracks", "mountains-120km.gpx", "120 km of rolling mountains: long climbs with short ones on them.",
+       "Many climbs and descents of different size; labels on the map and numbers in the profile that crowd.",
+       [(LAT + i * STEP * 0.6, LON + i * STEP * 0.8 / math.cos(math.radians(LAT)), round(mountains(i), 1)) for i in range(1201)])
+UP = north(51, lambda i: 200 + i * 7)
+simple("tracks", "same-climb-twice.gpx", "5 km up at 7 %, back down the same road, and up it again.",
+       "One label on the map for both rides up, both in the list; a waypoint on the road has one place.",
+       UP + UP[::-1][1:] + UP[1:])
+add("tracks", "two-segments.gpx", "One track in two <trkseg>, with 2 km missing between them.",
+    "No line across the gap; distance does not count it. The heights jump by 160 m at the gap.",
+    gpx("Two segments", "One track in two <trkseg>, with 2 km missing between them.",
+        "  <trk>\n    <name>Two segments</name>\n    <trkseg>\n" + "".join(map(trkpt, LINE[:41])) + "    </trkseg>\n    <trkseg>\n"
+        + "".join(map(trkpt, LINE[60:])) + "    </trkseg>\n  </trk>\n"))
+add("tracks", "two-tracks.gpx", "Two <trk> in one file: 4 km, and 4 km further east.",
+    "Both are shown as one route, one after the other.",
+    gpx("Two tracks", "Two <trk> in one file: 4 km, and 4 km further east.",
+        track(LINE[:41], "First") + track([(lat, lon + 0.02, ele) for lat, lon, ele in LINE[:41]], "Second")))
+add("tracks", "route.gpx", "A <rte> with <rtept> instead of a track, a point every kilometre.",
+    "A route is read like a track.",
+    gpx("Route", "A <rte> with <rtept> instead of a track, a point every kilometre.",
+        "  <rte>\n    <name>Route</name>\n" + "".join(trkpt(p, "rtept") for p in LINE[::10]) + "  </rte>\n"))
+simple("tracks", "one-point.gpx", "A track of a single point.", "Opens without a crash; there is nothing to show.", LINE[:1])
+simple("tracks", "two-points.gpx", "Two points 15 km apart, as a route planner writes a straight line.",
+       "A 15 km line; no heights between its ends.", [(LAT, LON, 100), (LAT + 0.135, LON, 400)])
+simple("tracks", "standing-still.gpx", "50 points at the same place: a recording that never moved.",
+       "A track of 0 km: nothing divides by its length.", [(LAT, LON, 100)] * 50)
+simple("tracks", "antimeridian.gpx", "20 km eastwards across 180° of longitude, on Taveuni in Fiji.",
+       "The map shows the track in one piece, not a line around the world.",
+       [(-16.8, 179.9 + i * 0.001 - (360 if 179.9 + i * 0.001 > 180 else 0), 20 + i % 30) for i in range(201)])
+simple("tracks", "southern-hemisphere.gpx", "30 km in New Zealand, far from the time zone of the Mac, with a start time.",
+       "Times of day in the zone of the track; the night where it is night there.",
+       north(301, lambda i: round(300 + 200 * math.sin(i / 40), 1), lat=-43.5, lon=171.2),
+       metadata=f'    <extensions>\n      <gpeeks:settings {OWN} start="2027-07-23T16:00:00+12:00" daynight="true" power="150" mass="90" bike="gravel" maxspeed="45" pause="0" fatigue="1"/>\n    </extensions>\n')
+simple("tracks", "long-600km.gpx", "600 km with 6000 points and steady rolling hills.",
+       "Speed: opening, zooming and scrolling stay smooth; kilometre marks at every zoom.",
+       north(6001, lambda i: round(400 + 300 * math.sin(i / 180) + 80 * math.sin(i / 23)), lat=48.0))
+add("tracks", "recorded-ride.gpx", "A ride as a bike computer records it: a time, heart rate and temperature at every point.",
+    "What GPeeks does not read is left alone, and is still there after saving.",
+    gpx("Recorded ride", "A ride as a bike computer records it: a time, heart rate and temperature at every point.",
+        "  <trk>\n    <name>Recorded ride</name>\n    <type>cycling</type>\n    <trkseg>\n" + "".join(
+            trkpt(p, extra=f"<time>2026-05-01T08:{i // 4:02d}:{i % 4 * 15:02d}Z</time><extensions><gpxtpx:TrackPointExtension "
+                  f'xmlns:gpxtpx="http://www.garmin.com/xmlschemas/TrackPointExtension/v1"><gpxtpx:atemp>{14 + i // 30}</gpxtpx:atemp>'
+                  f"<gpxtpx:hr>{120 + i % 40}</gpxtpx:hr></gpxtpx:TrackPointExtension></extensions>")
+            for i, p in enumerate(LINE)) + "    </trkseg>\n  </trk>\n", creator="Garmin Connect"))
+
+# ---------------------------------------------------------------- waypoints
+
+KINDS = [("food", "Food"), ("water", "Water"), ("shop", "Food"), ("toilet", "Generic"), ("lodging", "Lodging"),
+         ("camping", "Camping"), ("checkpoint", "Generic"), ("summit", "Summit"), ("danger", "Danger"),
+         ("parking", "Parking"), ("ferry", "Generic"), ("fuel", "Generic"), ("other", "Generic")]
+simple("waypoints", "all-kinds.gpx", "One waypoint of every kind, as GPeeks writes them, 700 m apart.",
+       "Every symbol and colour, on the map, in the profile and in the list.", LINE,
+       "".join(wpt(*along(500 + i * 700), kind.capitalize(), sym, own=f'kind="{kind}"') for i, (kind, sym) in enumerate(KINDS)))
+FOREIGN = [("Aid station 1", "aid_station"), ("Fountain", "Drinking Water"), ("Summit", "Summit"), ("Left", "Left"),
+           ("Tesco", "Convenience Store"), ("Hotel Post", "Lodging"), ("CAUTION – ROAD CROSSING", "stop"),
+           ("Control 2", "Control"), ("WC", "Restroom"), ("Shell", "Gas Station"), ("Ferry to the island", "Ferry"),
+           ("Nice view", "Flag, Blue"), ("Bivvy", "Shelter"), ("Café Central", "Restaurant"), ("No type at all", None)]
+simple("waypoints", "from-other-programs.gpx", "Waypoints as other programs write them: their own words in <sym> and <type>, links, times, extensions.",
+       "The kind GPeeks guesses for each; after an edit and a save, links, times and extensions are still in the file.", LINE,
+       "".join(wpt(*along(400 + i * 630), name, sym,
+                   inner='    <time>2026-05-01T10:00:00Z</time>\n' * (i % 2) + f'    <link href="https://example.org/{i}"><text>More</text></link>\n' * (i % 3 == 0)
+                   + ('    <extensions>\n      <other:tag xmlns:other="urn:other">kept</other:tag>\n    </extensions>\n' if i % 4 == 0 else ""))
+               for i, (name, sym) in enumerate(FOREIGN)), creator="Somebody else")
+simple("waypoints", "overlapping.gpx", "Waypoints on top of each other: five at one spot, three within 20 m, two pairs side by side.",
+       "Every marker can be seen and clicked; the mouse is on the one in front; markers step up, at most two steps.", LINE,
+       "".join(wpt(*along(3000), f"Same spot {i + 1}", sym, own=f'kind="{kind}"') for i, (kind, sym) in enumerate(KINDS[:5]))
+       + "".join(wpt(*along(5000 + i * 10), f"Close {i + 1}", "Water", own='kind="water"') for i in range(3))
+       + wpt(*along(7000), "Left of the road", "Food", own='kind="food"') + wpt(*along(7000, 15), "Right of the road", "Lodging", own='kind="lodging"')
+       + wpt(*along(8000), "A long name that covers its neighbour", "Generic", own='kind="checkpoint" cutoff="2027-07-23T12:00:00+02:00"')
+       + wpt(*along(8050), "Another long name right beside it", "Generic", own='kind="checkpoint" cutoff="2027-07-23T12:30:00+02:00" stop="30"'))
+simple("waypoints", "crowded.gpx", "80 waypoints on 10 km: 60 of them within 3 km, as in a town.",
+       "Markers and their pills at every zoom; the symbols above the profile; the list scrolls.", LINE,
+       "".join(wpt(*along(4000 + i * 50, (i % 5 - 2) * 30), f"Town {i + 1}", KINDS[i % 13][1], own=f'kind="{KINDS[i % 13][0]}"') for i in range(60))
+       + "".join(wpt(*along(200 + i * 190 if i < 20 else 7200 + (i - 20) * 140), f"Out {i + 1}", "Water", own='kind="water"') for i in range(20)))
+simple("waypoints", "many-500.gpx", "500 waypoints along 100 km.",
+       "Speed with many markers: opening, zooming, hovering in the list, editing one.",
+       north(1001, lambda i: round(300 + 200 * math.sin(i / 60), 1)),
+       "".join(wpt(LAT + (100 + i * 199) / 100 * STEP, LON + (i % 3 - 1) * 0.0004, f"Point {i + 1}", KINDS[i % 13][1], own=f'kind="{KINDS[i % 13][0]}"') for i in range(500)))
+simple("waypoints", "off-track.gpx", "Waypoints 50 m, 200 m, 400 m, 900 m, 2 km and 50 km away from the track.",
+       "Which of them have a place along the track, for each choice of the setting (100 to 1000 m); the rest come last.", LINE,
+       "".join(wpt(*along(1000 + i * 1500, east), f"{label} off", "Water") for i, (east, label) in enumerate(
+           [(50, "50 m"), (200, "200 m"), (400, "400 m"), (900, "900 m"), (2000, "2 km"), (50000, "50 km")])))
+START = "2027-07-23T06:00:00+02:00"
+SETTINGS = f'    <extensions>\n      <gpeeks:settings {OWN} start="{START}" daynight="true" power="150" mass="90" bike="gravel" maxspeed="45" pause="5" fatigue="1"/>\n    </extensions>\n'
+LONG = north(2001, lambda i: round(400 + 300 * math.sin(i / 90), 1))
+simple("waypoints", "cutoffs-and-stops.gpx", "200 km with a start time: checkpoints whose cut-off is easy, tight and missed, a meal and a night's sleep.",
+       "The reserve at each checkpoint and its colour; stops shift every later time; the night in profile and stages.",
+       LONG,
+       wpt(*along(40000), "CP1 easy", "Generic", own='kind="checkpoint" cutoff="2027-07-23T12:00:00+02:00"', cmt="Cut-off 2027-07-23T12:00:00+02:00")
+       + wpt(*along(70000), "Lunch", "Food", own='kind="food" stop="45"', cmt="Stop 45 min")
+       + wpt(*along(100000), "CP2 tight", "Generic", own='kind="checkpoint" cutoff="2027-07-23T11:25:00+02:00"')
+       + wpt(*along(140000), "Hotel", "Lodging", own='kind="lodging" stop="480"')
+       + wpt(*along(170000), "CP3 missed", "Generic", own='kind="checkpoint" cutoff="2027-07-23T10:00:00+02:00"')
+       + wpt(*along(200000), "Finish", "Generic", own='kind="checkpoint" cutoff="2027-07-24T20:00:00+02:00"'),
+       SETTINGS)
+simple("waypoints", "stages.gpx", "100 km with waypoints that end a stage by their kind, and some set by hand the other way.",
+       "The table of stages: water set to end a stage does, a checkpoint set not to does not.",
+       LONG[:1001],
+       wpt(*along(15000), "Water, ends a stage", "Water", own='kind="water" stage="true"')
+       + wpt(*along(30000), "Checkpoint", "Generic", own='kind="checkpoint"')
+       + wpt(*along(45000), "Checkpoint, ends none", "Generic", own='kind="checkpoint" stage="false"')
+       + wpt(*along(60000), "Water", "Water", own='kind="water"')
+       + wpt(*along(80000), "Hotel", "Lodging", own='kind="lodging" stop="300"'), SETTINGS)
+simple("waypoints", "hidden.gpx", "Three waypoints to see and three hidden ones, which are kept in <metadata>.",
+       "Hidden ones are greyed in the list and not on the map; showing one makes it a <wpt> again.", LINE,
+       "".join(wpt(*along(1000 + i * 3000), f"Shown {i + 1}", "Water", own='kind="water"') for i in range(3)),
+       "    <extensions>\n" + "".join(
+           f'      <gpeeks:hidden {OWN} lat="{along(2500 + i * 3000)[0]:.6f}" lon="{LON:.6f}" name="Hidden {i + 1}" desc="Out of sight" kind="food"/>\n'
+           for i in range(3)) + "    </extensions>\n")
+NAMES = ["", "   ", "A", "Ä Ö Ü ß é ñ ø", "Bäckerei <Müller> & Söhne \"am Eck\"", "🚰 Wasser 💧", "مقهى", "東京駅",
+         "Hütte $1 \\0 100 %", "Line one\nLine two", "x" * 300,
+         "A name that is rather long, as a road book would have it: Refugio de montaña Collado de las Nieves (2.130 m)"]
+simple("waypoints", "names.gpx", "Names that are empty, long, in other scripts, with emoji, with signs that mean something to XML and to regular expressions.",
+       "Pills and rows do not break the layout; each name is the same after a save.", LINE,
+       "".join(wpt(*along(500 + i * 800), name, "Food", own='kind="food"', desc="A note\nof two lines" if i == 3 else None) for i, name in enumerate(NAMES)))
+simple("waypoints", "at-the-ends.gpx", "A waypoint exactly at the start, one exactly at the finish, and both again 30 m beside them.",
+       "Markers and the Start/Finish flags do not cover each other; times at km 0 and at the end.", LINE,
+       wpt(*along(0), "At the start", "Food", own='kind="food" stop="20"') + wpt(*along(0, 30), "Beside the start", "Parking", own='kind="parking"')
+       + wpt(*along(10000), "At the finish", "Generic", own='kind="checkpoint" cutoff="2027-07-23T09:00:00+02:00"')
+       + wpt(*along(10000, 30), "Beside the finish", "Lodging", own='kind="lodging"'), SETTINGS)
+simple("waypoints", "odd-values.gpx", "Waypoints whose own values make no sense: an unknown kind, a negative stop, a cut-off that is no date, no name.",
+       "Each is read as far as it makes sense; nothing crashes.", LINE,
+       wpt(*along(1000), "Unknown kind", "Water", own='kind="spaceport"') + wpt(*along(2000), "Negative stop", "Food", own='kind="food" stop="-30"')
+       + wpt(*along(3000), "Stop is a word", "Food", own='kind="food" stop="long"') + wpt(*along(4000), "Cut-off is a word", "Generic", own='kind="checkpoint" cutoff="tomorrow"')
+       + wpt(*along(5000), "Height is a word", "Water", inner="    <ele>high</ele>\n") + wpt(*along(6000), None, None))
+
+# ---------------------------------------------------------------- how the file is written
+
+BASE = gpx("Umlaute äöü", "PLACEHOLDER", track(LINE, "Umlaute äöü"), wpt(*along(2000), "Café Müller", "Food") + wpt(*along(7000), "Passhöhe", "Summit"))
+WPTS = BASE[BASE.index("  <wpt"):BASE.index("  <trk>")]
+
+
+def written(name, about, look, content, encoding="utf-8"):
+    add("files", name, about, look, content.replace("PLACEHOLDER", esc(about)), encoding)
+
+
+written("latin1.gpx", "Written in ISO-8859-1, as its declaration says, with umlauts in the names.",
+        "The names read right; after a save they still do (a known issue: they do not).",
+        BASE.replace('encoding="UTF-8"', 'encoding="ISO-8859-1"'), "latin-1")
+written("utf8-bom.gpx", "UTF-8 with a byte order mark before the declaration.", "Opens and saves like any other.", "﻿" + BASE)
+written("utf16.gpx", "Written in UTF-16.", "Opens; saving it is the same known issue as for ISO-8859-1.",
+        BASE.replace('encoding="UTF-8"', 'encoding="UTF-16"'), "utf-16")
+written("crlf.gpx", "Windows line ends.", "After a save the line ends are as they were, also around the waypoints.", BASE.replace("\n", "\r\n"))
+written("no-declaration.gpx", "No <?xml …?> line at the start.", "Opens and saves.", BASE.split("\n", 1)[1])
+written("one-line.gpx", "The whole file on one line, as some devices write it.", "Saving puts waypoints in without breaking it.",
+        "".join(line.strip() for line in BASE.split("\n")))
+written("gpx-1.0.gpx", "GPX 1.0, the older format.", "Read like 1.1.",
+        BASE.replace('version="1.1"', 'version="1.0"').replace("GPX/1/1", "GPX/1/0"))
+written("prefixed-namespace.gpx", "Every element carries a prefix (<gpx:trkpt>), which XML allows.",
+        "Is read like a file without prefixes.",
+        BASE.replace("</", "\0").replace("<", "<gpx:").replace("\0", "</gpx:").replace("<gpx:?xml", "<?xml").replace(NS, 'xmlns:gpx="http://www.topografix.com/GPX/1/1"'))
+written("cdata.gpx", "Names in <![CDATA[ … ]]>.", "The names read right; renaming one is a known issue.",
+        BASE.replace("<name>Café Müller</name>", "<name><![CDATA[Café <Müller> & Co]]></name>").replace("<name>Passhöhe</name>", "<name><![CDATA[Passhöhe]]></name>"))
+written("comments.gpx", "XML comments between and inside the elements, one of them with a <wpt> in it.",
+        "What is commented out is no waypoint, and stays a comment after a save.",
+        BASE.replace("  <trk>", '  <!-- <wpt lat="53.65" lon="13.2"><name>Commented out</name></wpt> -->\n  <trk>').replace("<trkseg>", "<trkseg><!-- points -->"))
+written("settings.gpx", "The settings GPeeks keeps in a file: start, day and night, rider and bike.",
+        "The panel shows them; another file opened after it does not take them over.",
+        BASE.replace("  </metadata>", f'    <extensions>\n      <gpeeks:settings {OWN} start="{START}" daynight="true" power="210" mass="78.5" bike="road" maxspeed="60" pause="10" fatigue="2.5" offset="-1.5"/>\n    </extensions>\n  </metadata>'))
+written("settings-odd.gpx", "Settings that cannot be: no power, a bike that does not exist, a start that is no date.",
+        "Each falls back to its default; day and night are off without a start.",
+        BASE.replace("  </metadata>", f'    <extensions>\n      <gpeeks:settings {OWN} start="soon" daynight="true" power="0" mass="-80" bike="unicycle" maxspeed="fast" pause="-5" fatigue="x"/>\n    </extensions>\n  </metadata>'))
+written("waypoints-after-track.gpx", "The <wpt> elements stand after the track, where GPX does not want them but some programs put them.",
+        "They are read; a save moves them before the track.", BASE.replace(WPTS, "").replace("</gpx>", WPTS + "</gpx>"))
+
+# ---------------------------------------------------------------- what cannot be opened, or only in part
+
+
+def broken(name, about, look, content, encoding="utf-8"):
+    add("broken", name, about, look, content.replace("PLACEHOLDER", esc(about)) if isinstance(content, str) else content, encoding)
+
+
+broken("empty.gpx", "A file of 0 bytes.", "A message that the file could not be read.", b"")
+broken("not-xml.gpx", "Plain text, not XML.", "A message that the file could not be read.", "This is not a GPX file.\nJust two lines of text.\n")
+broken("html.gpx", "A web page saved under the name of a GPX file, as a failed download leaves it.", "A message, no crash.",
+       "<!DOCTYPE html>\n<html><head><title>404 Not Found</title></head><body><h1>Not Found</h1><p>The route is gone.<br></body></html>\n")
+broken("json.gpx", "JSON in place of XML.", "A message that the file could not be read.", '{"type": "FeatureCollection", "features": []}\n')
+broken("binary.gpx", "Bytes that are no text at all (the start of a PNG picture).", "A message that the file could not be read.",
+       bytes([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]) + bytes(range(256)) * 4)
+broken("truncated.gpx", "A good file cut off in the middle of the track, as an interrupted download leaves it.",
+       "A message that the file could not be read; not half a track.", BASE[:3000])
+broken("mismatched-tags.gpx", "An element that is closed by another name.", "A message that the file could not be read.",
+       BASE.replace("</trkseg>", "</trk>", 1))
+broken("no-points.gpx", "Well-formed GPX with nothing in it but its name.", "The message that the file has no track or route points.",
+       gpx("Nothing", "PLACEHOLDER", ""))
+broken("waypoints-only.gpx", "Waypoints and no track: valid GPX, but nothing for GPeeks to show.",
+       "The message that the file has no track or route points.", gpx("Waypoints only", "PLACEHOLDER", "", wpt(*along(1000), "Alone", "Water")))
+broken("empty-track.gpx", "A track with a segment and no point in it.", "The message that the file has no track or route points.",
+       gpx("Empty track", "PLACEHOLDER", "  <trk>\n    <name>Empty</name>\n    <trkseg>\n    </trkseg>\n  </trk>\n"))
+broken("points-without-place.gpx", "Track points without lat and lon, or with words in them.", "The message that the file has no track or route points.",
+       gpx("No places", "PLACEHOLDER", '  <trk>\n    <trkseg>\n      <trkpt><ele>100</ele></trkpt>\n      <trkpt lat="north" lon="east"/>\n      <trkpt lat="53.6"/>\n    </trkseg>\n  </trk>\n'))
+broken("some-points-without-place.gpx", "A good track of 101 points in which two have no place: one lacks lat and lon, one lacks lon.",
+       "Opens with the 99 points that have a place.",
+       gpx("Some places missing", "PLACEHOLDER", track(LINE, "Some places missing").replace(' lat="53.60900" lon="13.20000"', "").replace(' lat="53.61800" lon="13.20000"', ' lat="53.61800"')))
+broken("impossible-places.gpx", "Latitudes beyond 90° and longitudes beyond 180° among 40 good points, and a waypoint at 123° north.",
+       "No crash on the map; the impossible points and the waypoint are left out.",
+       gpx("Impossible places", "PLACEHOLDER", track(LINE[:20] + [(95.0, 13.2, 100), (53.62, 200.0, 100), (-91.0, -181.0, 100)] + LINE[20:40], "Impossible places"),
+           wpt(123.0, 13.2, "Nowhere", "Water") + wpt(*along(1000), "Somewhere", "Water")))
+broken("not-a-number.gpx", "Heights and places that say NaN and inf, which a faulty export can write, among 38 good points.",
+       "No crash; such a height is no height, such a point is left out.",
+       gpx("Not a number", "PLACEHOLDER", "  <trk>\n    <trkseg>\n" + "".join(map(trkpt, LINE[:10])) + '      <trkpt lat="53.60900" lon="13.20000"><ele>NaN</ele></trkpt>\n'
+           '      <trkpt lat="53.60990" lon="13.20000"><ele>inf</ele></trkpt>\n      <trkpt lat="nan" lon="13.20000"><ele>100</ele></trkpt>\n'
+           '      <trkpt lat="53.61080" lon="inf"><ele>100</ele></trkpt>\n' + "".join(map(trkpt, LINE[12:40])) + "    </trkseg>\n  </trk>\n",
+           wpt(*along(1000), "Height NaN", "Water", inner="    <ele>NaN</ele>\n")))
+broken("huge-numbers.gpx", "Heights of a million metres, far below the sea floor and 1e300 among good ones.",
+       "No crash; the profile is whatever it is.",
+       gpx("Huge numbers", "PLACEHOLDER", track([(lat, lon, 1e6 if i == 15 else -1e5 if i == 30 else 1e300 if i == 45 else ele) for i, (lat, lon, ele) in enumerate(LINE)], "Huge numbers")))
+
+# ---------------------------------------------------------------- write
+
+TITLES = {
+    "tracks": ("Tracks", "What the track itself can be like."),
+    "waypoints": ("Waypoints", "What waypoints can be like, on the 10 km line unless it says otherwise."),
+    "files": ("How the file is written", "The same route, a 10 km line with two waypoints, written in different ways."),
+    "broken": ("Broken files", "Files that cannot be opened, or that have something impossible in them."),
+}
+
+for folder in TITLES:
+    (HERE / folder).mkdir(exist_ok=True)
+    for old in (HERE / folder).glob("*.gpx"):
+        old.unlink()
+for folder, name, about, look, data in files:
+    (HERE / folder / name).write_bytes(data)
+
+readme = [
+    "# Fixtures", "",
+    "GPX files for trying GPeeks by hand and for its tests. All of them are made up: ~make.py~ writes",
+    "them and this list. ~Tests/GPeeksTests/FixtureFilesTests.swift~ opens every one and says what",
+    "GPeeks is to make of it.", "",
+    "Open one with ~open -a \"$PWD/GPeeks.app\" Fixtures/waypoints/overlapping.gpx~. With autosave",
+    "on, GPeeks writes into the file: ~git checkout Fixtures~ brings it back.", "",
+]
+for folder, (title, about) in TITLES.items():
+    readme += [f"## {title}", "", about, "", "| File | What it is | What to look at |", "| --- | --- | --- |"]
+    readme += [f"| ~{folder}/{name}~ | {esc(a)} | {esc(look)} |" for f, name, a, look, _ in files if f == folder]
+    readme.append("")
+(HERE / "README.md").write_text("\n".join(readme).replace("~", chr(96)))
+print(f"wrote {len(files)} files")

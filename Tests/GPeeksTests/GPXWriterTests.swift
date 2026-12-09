@@ -76,6 +76,29 @@ extension AllTests {
             #expect(lastWaypoint.upperBound < (try #require(text.range(of: "<trk>"))).lowerBound)
         }
 
+        /// A <wpt> without a <name> gets one when it is named.
+        @Test func aWaypointWithoutANameIsNamed() throws {
+            let nameless = """
+                  <wpt lat="53.618" lon="13.2">
+                    <ele>100</ele>
+                    <time>2026-05-01T10:00:00Z</time>
+                    <sym>Water</sym>
+                  </wpt>
+                  <wpt lat="53.663" lon="13.2"></wpt>
+
+                """
+            let source = try Fixture.file(Fixture.line(waypoints: nameless))
+            var waypoints = try GPXLoader.load(url: source).waypoints
+            #expect(waypoints.map(\.name) == ["Waypoint 1", "Waypoint 2"])
+            waypoints[0].name = "Brunnen"
+            waypoints[1].name = "Pass"
+            let target = try Fixture.saved(waypoints, from: source)
+            #expect(try GPXLoader.load(url: target).waypoints.map(\.name) == ["Brunnen", "Pass"])
+            // GPX wants the name after the height and the time.
+            let text = try String(contentsOf: target, encoding: .utf8)
+            #expect(text.contains("<time>2026-05-01T10:00:00Z</time>\n    <name>Brunnen</name>"))
+        }
+
         @Test func aDeletedWaypointLeavesTheFile() throws {
             let source = try source()
             let waypoints = Array(try GPXLoader.load(url: source).waypoints.dropFirst())

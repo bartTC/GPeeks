@@ -441,9 +441,20 @@ enum GPXWriter {
 
         // The name with what the device is to show with it. An escaped replacement: $ and \ in
         // a name must not be read as references by the regular expression.
-        let title = NSRegularExpression.escapedTemplate(for: escape(waypoint.name + (label(for: waypoint) ?? "")))
-        text = text.replacingOccurrences(
-            of: "<name>[^<]*</name>", with: "<name>\(title)</name>", options: .regularExpression)
+        let shown = escape(waypoint.name + (label(for: waypoint) ?? ""))
+        if text.range(of: "<name\\b", options: .regularExpression) == nil {
+            // A waypoint the file gave no name gets the element, where GPX wants it: after the
+            // height and the time.
+            let before =
+                ["geoidheight", "magvar", "time", "ele"].lazy
+                .compactMap { text.range(of: "</\($0)\\s*>", options: .regularExpression) }.first
+                ?? text.range(of: "<wpt\\b[^>]*>", options: .regularExpression)
+            if let before { text.insert(contentsOf: "\n    <name>\(shown)</name>", at: before.upperBound) }
+        } else {
+            text = text.replacingOccurrences(
+                of: "<name>[^<]*</name>", with: "<name>\(NSRegularExpression.escapedTemplate(for: shown))</name>",
+                options: .regularExpression)
+        }
         // Cut-off and stop as text in <cmt>, as element(for:) writes them. A comment that is
         // not ours is somebody's text and stays.
         let comment = commentText(for: waypoint).map { "    <cmt>\($0)</cmt>\n" } ?? ""

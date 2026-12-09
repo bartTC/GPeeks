@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="GPeeks fixtures" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>No places</name>
+    <desc>Track points without lat and lon, or with words in them.</desc>
+  </metadata>
+  <trk>
+    <trkseg>
+      <trkpt><ele>100</ele></trkpt>
+      <trkpt lat="north" lon="east"/>
+      <trkpt lat="53.6"/>
+    </trkseg>
+  </trk>
+</gpx>

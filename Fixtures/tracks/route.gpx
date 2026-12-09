@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="GPeeks fixtures" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>Route</name>
+    <desc>A &lt;rte&gt; with &lt;rtept&gt; instead of a track, a point every kilometre.</desc>
+  </metadata>
+  <rte>
+    <name>Route</name>
+      <rtept lat="53.60000" lon="13.20000"><ele>100</ele></rtept>
+      <rtept lat="53.60900" lon="13.20000"><ele>100</ele></rtept>
+      <rtept lat="53.61800" lon="13.20000"><ele>100</ele></rtept>
+      <rtept lat="53.62700" lon="13.20000"><ele>180</ele></rtept>
+      <rtept lat="53.63600" lon="13.20000"><ele>260</ele></rtept>
+      <rtept lat="53.64500" lon="13.20000"><ele>340</ele></rtept>
+      <rtept lat="53.65400" lon="13.20000"><ele>420</ele></rtept>
+      <rtept lat="53.66300" lon="13.20000"><ele>500</ele></rtept>
+      <rtept lat="53.67200" lon="13.20000"><ele>450</ele></rtept>
+      <rtept lat="53.68100" lon="13.20000"><ele>400</ele></rtept>
+      <rtept lat="53.69000" lon="13.20000"><ele>350</ele></rtept>
+  </rte>
+</gpx>

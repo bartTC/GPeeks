@@ -227,13 +227,20 @@ struct GPXTrack {
     }
 }
 
-enum GPXError: LocalizedError {
+enum GPXError: LocalizedError, Equatable {
     case unreadable(String)
+    /// A file of no bytes.
+    case empty
+    /// Not XML, or XML that breaks off or contradicts itself, at that line of the file.
+    case brokenXML(line: Int)
     case noPoints
 
     var errorDescription: String? {
         switch self {
         case .unreadable(let reason): return String(format: L("The file could not be read: %@"), reason)
+        case .empty: return L("The file is empty.")
+        case .brokenXML(let line):
+            return String(format: L("This is not a GPX file: its XML is broken in line %d."), line)
         case .noPoints: return L("The file has no track or route points.")
         }
     }
@@ -241,14 +248,15 @@ enum GPXError: LocalizedError {
 
 enum GPXLoader {
     static func load(url: URL) throws -> GPXTrack {
-        guard let parser = XMLParser(contentsOf: url) else {
+        guard let data = try? Data(contentsOf: url) else {
             throw GPXError.unreadable(L("file not found"))
         }
+        guard !data.isEmpty else { throw GPXError.empty }
+        let parser = XMLParser(data: data)
         let delegate = ParserDelegate()
         parser.delegate = delegate
-        guard parser.parse() else {
-            throw GPXError.unreadable(parser.parserError?.localizedDescription ?? L("invalid XML"))
-        }
+        // What the parser itself says of an error is a number and no help: the line is.
+        guard parser.parse() else { throw GPXError.brokenXML(line: delegate.errorLine ?? parser.lineNumber) }
         let raw = delegate.segments.filter { !$0.isEmpty }
         guard !raw.isEmpty else { throw GPXError.noPoints }
 
@@ -358,7 +366,7 @@ enum GPXLoader {
                     coordinate: entry.0.coordinate, distance: entry.1,
                     cutoff: entry.0.own?["cutoff"].flatMap(GPXWriter.date(from:))
                         ?? entry.0.comment.flatMap(GPXWriter.cutoff(fromComment:)),
-                    stop: entry.0.own?["stop"].flatMap(Double.init).map { $0 * 60 }
+                    stop: entry.0.own?["stop"].flatMap(Double.init).flatMap { $0 > 0 && $0.isFinite ? $0 * 60 : nil }
                         ?? entry.0.comment.flatMap(GPXWriter.stop(fromComment:)),
                     elevation: entry.0.elevation, note: note?.isEmpty == false ? note : nil,
                     source: entry.0.index, hidden: entry.0.own?["hidden"] == "true",
@@ -591,6 +599,30 @@ private final class ParserDelegate: NSObject, XMLParserDelegate {
     }
 
     private var waypointCount = 0
+    /// The line at which the XML was first found broken: later the parser is further on.
+    var errorLine: Int?
+
+    func parser(_ parser: XMLParser, parseErrorOccurred error: Error) {
+        if errorLine == nil { errorLine = parser.lineNumber }
+    }
+
+    /// The place an element's lat and lon give, if it is one on Earth: a point without one,
+    /// or with numbers that are none, is left out.
+    private static func place(_ attributes: [String: String]) -> CLLocationCoordinate2D? {
+        guard let lat = attributes["lat"].flatMap(Double.init), let lon = attributes["lon"].flatMap(Double.init),
+            abs(lat) <= 90, abs(lon) <= 180
+        else { return nil }
+        return CLLocationCoordinate2D(latitude: lat, longitude: lon)
+    }
+
+    /// A height in metres, if the text is one that a road can have: from below the Dead Sea
+    /// to above Mount Everest. NaN, infinity and a million metres are no height.
+    private static func height(_ text: String?) -> Double? {
+        guard let height = text.flatMap({ Double($0.trimmingCharacters(in: .whitespacesAndNewlines)) }),
+            (-500...9000).contains(height)
+        else { return nil }
+        return height
+    }
 
     var segments: [[RawPoint]] = []
     var waypoints: [RawWaypoint] = []
@@ -613,15 +645,9 @@ private final class ParserDelegate: NSObject, XMLParserDelegate {
         case "trkseg", "rte":
             segments.append([])
         case "trkpt", "rtept":
-            if let lat = attributes["lat"].flatMap(Double.init), let lon = attributes["lon"].flatMap(Double.init) {
-                current = RawPoint(coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lon))
-            }
+            if let place = Self.place(attributes) { current = RawPoint(coordinate: place) }
         case "wpt":
-            if let lat = attributes["lat"].flatMap(Double.init), let lon = attributes["lon"].flatMap(Double.init) {
-                waypoint = RawWaypoint(
-                    coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lon),
-                    index: waypointCount)
-            }
+            if let place = Self.place(attributes) { waypoint = RawWaypoint(coordinate: place, index: waypointCount) }
             waypointCount += 1
         default:
             if waypoint != nil, element.hasSuffix(":waypoint"), attributes.values.contains(GPXWriter.namespace) {
@@ -631,14 +657,13 @@ private final class ParserDelegate: NSObject, XMLParserDelegate {
             {
                 settings = attributes
             } else if path.contains("metadata"), element.hasSuffix(":hidden"),
-                attributes.values.contains(GPXWriter.namespace),
-                let lat = attributes["lat"].flatMap(Double.init), let lon = attributes["lon"].flatMap(Double.init)
+                attributes.values.contains(GPXWriter.namespace), let place = Self.place(attributes)
             {
                 // A hidden waypoint, see GPXWriter.hiddenElement(for:).
-                var hidden = RawWaypoint(coordinate: CLLocationCoordinate2D(latitude: lat, longitude: lon), index: nil)
+                var hidden = RawWaypoint(coordinate: place, index: nil)
                 hidden.name = attributes["name"] ?? ""
                 hidden.note = attributes["desc"]
-                hidden.elevation = attributes["ele"].flatMap(Double.init)
+                hidden.elevation = Self.height(attributes["ele"])
                 hidden.own = attributes.merging(["hidden": "true"]) { $1 }
                 waypoints.append(hidden)
             }
@@ -658,9 +683,9 @@ private final class ParserDelegate: NSObject, XMLParserDelegate {
         switch element {
         case "ele":
             if parent == "trkpt" || parent == "rtept" {
-                current?.elevation = Double(text.trimmingCharacters(in: .whitespacesAndNewlines))
+                current?.elevation = Self.height(text)
             } else if parent == "wpt" {
-                waypoint?.elevation = Double(text.trimmingCharacters(in: .whitespacesAndNewlines))
+                waypoint?.elevation = Self.height(text)
             }
         case "cmt" where parent == "wpt":
             waypoint?.comment = text

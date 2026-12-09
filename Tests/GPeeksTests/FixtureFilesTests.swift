@@ -1,0 +1,335 @@
+import AppKit
+import CoreLocation
+import Foundation
+import MapKit
+import Testing
+
+@testable import GPeeks
+
+extension AllTests {
+    /// The files in Fixtures, which are there for trying GPeeks by hand too: each is opened
+    /// here, all the way to the map, and is what its description in Fixtures/README.md says.
+    @MainActor @Suite struct FixtureFilesTests {
+        /// What GPeeks is to make of a file.
+        enum Expected {
+            /// A track with that many points and waypoints, that many kilometres long.
+            case track(points: Int, km: Double, waypoints: Int = 0, heights: Bool = true)
+            case fails(GPXError)
+        }
+
+        private static let line = Expected.track(points: 101, km: 10.0)
+        /// The line with its two waypoints, as every file in files/ has it.
+        private static let written = Expected.track(points: 101, km: 10.0, waypoints: 2)
+
+        /// Every file of the folder, by its path in it. The numbers are those of the file's
+        /// description, not what GPeeks happens to read.
+        static let expected: [String: Expected] = [
+            "tracks/line-10km.gpx": line,
+            "tracks/no-elevation.gpx": .track(points: 101, km: 10.0, heights: false),
+            "tracks/partial-elevation.gpx": line,
+            "tracks/flat-20km.gpx": .track(points: 201, km: 20.0),
+            "tracks/noisy-flat-20km.gpx": .track(points: 201, km: 20.0),
+            "tracks/steep.gpx": .track(points: 61, km: 6.0),
+            "tracks/mountains-120km.gpx": .track(points: 1201, km: 120.0),
+            "tracks/same-climb-twice.gpx": .track(points: 151, km: 15.0),
+            "tracks/two-segments.gpx": .track(points: 82, km: 8.0),
+            "tracks/two-tracks.gpx": .track(points: 82, km: 8.0),
+            "tracks/route.gpx": .track(points: 11, km: 10.0),
+            "tracks/one-point.gpx": .track(points: 1, km: 0),
+            "tracks/two-points.gpx": .track(points: 2, km: 15.0),
+            "tracks/standing-still.gpx": .track(points: 50, km: 0),
+            // 200 steps of 0.001 degrees of longitude at 16.8 degrees south, 106.4 m each.
+            "tracks/antimeridian.gpx": .track(points: 201, km: 21.3),
+            "tracks/southern-hemisphere.gpx": .track(points: 301, km: 30.0),
+            "tracks/long-600km.gpx": .track(points: 6001, km: 600.0),
+            "tracks/recorded-ride.gpx": line,
+            "waypoints/all-kinds.gpx": .track(points: 101, km: 10.0, waypoints: 13),
+            "waypoints/from-other-programs.gpx": .track(points: 101, km: 10.0, waypoints: 15),
+            "waypoints/overlapping.gpx": .track(points: 101, km: 10.0, waypoints: 12),
+            "waypoints/crowded.gpx": .track(points: 101, km: 10.0, waypoints: 80),
+            "waypoints/many-500.gpx": .track(points: 1001, km: 100.0, waypoints: 500),
+            "waypoints/off-track.gpx": .track(points: 101, km: 10.0, waypoints: 6),
+            "waypoints/cutoffs-and-stops.gpx": .track(points: 2001, km: 200.0, waypoints: 6),
+            "waypoints/stages.gpx": .track(points: 1001, km: 100.0, waypoints: 5),
+            "waypoints/hidden.gpx": .track(points: 101, km: 10.0, waypoints: 6),
+            "waypoints/names.gpx": .track(points: 101, km: 10.0, waypoints: 12),
+            "waypoints/at-the-ends.gpx": .track(points: 101, km: 10.0, waypoints: 4),
+            "waypoints/odd-values.gpx": .track(points: 101, km: 10.0, waypoints: 6),
+            "files/latin1.gpx": written,
+            "files/utf8-bom.gpx": written,
+            "files/utf16.gpx": written,
+            "files/crlf.gpx": written,
+            "files/no-declaration.gpx": written,
+            "files/one-line.gpx": written,
+            "files/gpx-1.0.gpx": written,
+            "files/prefixed-namespace.gpx": written,
+            "files/cdata.gpx": written,
+            "files/comments.gpx": written,
+            "files/settings.gpx": written,
+            "files/settings-odd.gpx": written,
+            "files/waypoints-after-track.gpx": written,
+            "broken/empty.gpx": .fails(.empty),
+            "broken/not-xml.gpx": .fails(.brokenXML(line: 1)),
+            "broken/html.gpx": .fails(.brokenXML(line: 2)),
+            "broken/json.gpx": .fails(.brokenXML(line: 1)),
+            "broken/binary.gpx": .fails(.brokenXML(line: 1)),
+            // The first 3000 bytes of the file: 56 whole lines and a part of the next.
+            "broken/truncated.gpx": .fails(.brokenXML(line: 57)),
+            // </trk> where </trkseg> belongs: after 19 lines up to <trkseg> and the 101 points.
+            "broken/mismatched-tags.gpx": .fails(.brokenXML(line: 121)),
+            "broken/no-points.gpx": .fails(.noPoints),
+            "broken/waypoints-only.gpx": .fails(.noPoints),
+            "broken/empty-track.gpx": .fails(.noPoints),
+            "broken/points-without-place.gpx": .fails(.noPoints),
+            "broken/some-points-without-place.gpx": .track(points: 99, km: 10.0),
+            // The first 40 points of the line, and the one waypoint that is somewhere.
+            "broken/impossible-places.gpx": .track(points: 40, km: 3.9, waypoints: 1),
+            "broken/not-a-number.gpx": .track(points: 40, km: 3.9, waypoints: 1),
+            "broken/huge-numbers.gpx": line,
+        ]
+
+        /// What docs/known-issues.md lists: these are not read as they should be.
+        static let knownIssues: Set<String> = ["files/prefixed-namespace.gpx"]
+        /// The known issue of files that are not UTF-8, as in KnownIssuesTests: saving spoils
+        /// the names of the first, and fails for the second.
+        static let spoiltBySaving: Set<String> = ["files/latin1.gpx", "files/utf16.gpx"]
+
+        static let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Fixtures")
+
+        static func url(_ path: String) -> URL { folder.appendingPathComponent(path) }
+
+        init() {
+            TestDefaults.pin()
+            _ = NSApplication.shared
+        }
+
+        private func load(_ path: String) throws -> GPXTrack { try GPXLoader.load(url: Self.url(path)) }
+
+        /// A file added to the folder says here what GPeeks is to make of it.
+        @Test func everyFileIsExpected() throws {
+            let files = try #require(FileManager.default.enumerator(at: Self.folder, includingPropertiesForKeys: nil))
+                .compactMap { $0 as? URL }.filter { $0.pathExtension == "gpx" }
+                .map { $0.path.dropFirst(Self.folder.path.count + 1).description }
+            #expect(Set(files) == Set(Self.expected.keys))
+        }
+
+        @Test(arguments: expected.keys.sorted())
+        func isReadAsDescribed(_ path: String) throws {
+            try withKnownIssue(isIntermittent: false) {
+                switch try #require(Self.expected[path]) {
+                case .fails(let error):
+                    #expect(throws: error) { try load(path) }
+                case .track(let points, let km, let waypoints, let heights):
+                    let track = try load(path)
+                    #expect(track.points.count == points)
+                    #expect(abs(track.totalDistance / 1000 - km) <= max(0.02, km * 0.005))
+                    #expect(track.waypoints.count == waypoints)
+                    #expect(track.hasElevation == heights)
+                    // Nothing that is no number, and no place that is none.
+                    #expect(track.points.allSatisfy { CLLocationCoordinate2DIsValid($0.coordinate) })
+                    #expect(track.waypoints.allSatisfy { CLLocationCoordinate2DIsValid($0.coordinate) })
+                    #expect(track.points.allSatisfy { $0.elevation?.isFinite ?? true })
+                    #expect(track.waypoints.allSatisfy { $0.elevation?.isFinite ?? true })
+                    #expect(track.ascent.isFinite && track.descent.isFinite)
+                    #expect(track.stretches.allSatisfy { $0.grade.isFinite })
+                }
+            } when: {
+                Self.knownIssues.contains(path)
+            }
+        }
+
+        /// Opened as the app opens it, all the way to the map, and saved: without a crash,
+        /// and with the message the file deserves.
+        @Test(arguments: expected.keys.sorted())
+        func opensInAWindow(_ path: String) throws {
+            // A copy: saving writes into the file.
+            let copy = try Fixture.folder().appendingPathComponent("in.gpx")
+            try FileManager.default.copyItem(at: Self.url(path), to: copy)
+            let model = ViewerModel()
+            model.open(url: copy)
+            if case .fails(let error) = try #require(Self.expected[path]) {
+                #expect(model.track == nil)
+                #expect(model.errorMessage == error.localizedDescription)
+                return
+            }
+            guard !Self.knownIssues.contains(path) else { return }
+            #expect(model.errorMessage == nil)
+            let track = try #require(model.track)
+            #expect(model.estimate?.ridingTime.isFinite ?? true)
+            #expect(model.climbs.allSatisfy { $0.gain.isFinite && $0.length > 0 })
+
+            // On a map in no window, with everything on that can be.
+            let container = MapContainer()
+            container.frame = NSRect(x: 0, y: 0, width: 900, height: 600)
+            container.layoutSubtreeIfNeeded()
+            let state = TrackMapView.Coordinator()
+            container.map.delegate = state
+            TrackMapView(
+                track: track, loadCount: 1, kind: .standard, timeZone: model.timeZone, colorByGrade: true,
+                gradeSpans: model.gradeSpans(detail: true, descentDetail: true, climbs: true, descents: true),
+                surfaceSpans: [], climbs: model.climbs + model.descents, waypoints: model.shownWaypoints,
+                waypointVersion: 1, activeWaypoint: nil, hoveredWaypoint: nil, showKmMarkers: true, zoom: nil,
+                hoverIndex: 0, lineWidth: 3.5, darkMode: true,
+                highlight: track.totalDistance > 0 ? track.fullRange : nil,
+                onHoverClimb: { _ in }, onHoverWaypoint: { _, _ in }, onSelectClimb: { _ in }, onZoomClimb: { _ in },
+                onZoomWaypoint: { _ in }, onSelectWaypoint: { _ in }, onAddWaypoint: { _, _ in },
+                onMoveWaypoint: { _, _ in }, onEditWaypoint: { _ in }, onHideWaypoint: { _ in },
+                onDeleteWaypoint: { _ in }
+            ).update(container, state: state)
+            #expect(container.map.overlays.count >= 2)
+
+            // A change, saved: the file is read back as the window has it.
+            model.addWaypoint(at: track.coordinate(at: track.totalDistance / 2), kind: .water)
+            model.saveNow()
+            let back = try GPXLoader.load(url: copy)
+            #expect(back.points.count == track.points.count)
+            withKnownIssue(isIntermittent: false) {
+                #expect(model.errorMessage == nil)
+                #expect(!model.hasUnsavedChanges)
+                #expect(Fixture.told(back.waypoints) == Fixture.told(model.waypoints))
+            } when: {
+                Self.spoiltBySaving.contains(path)
+            }
+        }
+
+        // MARK: What single files are there for
+
+        @Test func kindsGuessedForOtherPrograms() throws {
+            let kinds = try load("waypoints/from-other-programs.gpx").waypoints.map(\.kind)
+            #expect(
+                kinds == [
+                    .checkpoint, .water, .summit, .other, .shop, .lodging, .danger, .checkpoint, .toilet, .fuel,
+                    .ferry, .other, .lodging, .food, .other,
+                ])
+        }
+
+        @Test func everyKindIsRead() throws {
+            let kinds = try load("waypoints/all-kinds.gpx").waypoints.map(\.kind)
+            #expect(Set(kinds) == Set(WaypointKind.allCases))
+            #expect(kinds.count == WaypointKind.allCases.count)
+        }
+
+        /// With 250 m as the limit, which the tests pin: 50 m and 200 m away are on the track.
+        @Test func offTheTrack() throws {
+            let waypoints = try load("waypoints/off-track.gpx").waypoints
+            #expect(waypoints.map { $0.distance != nil } == [true, true, false, false, false, false])
+            #expect(waypoints.prefix(2).map(\.name) == ["50 m off", "200 m off"])
+        }
+
+        @Test func hiddenWaypoints() throws {
+            let waypoints = try load("waypoints/hidden.gpx").waypoints
+            #expect(waypoints.filter(\.hidden).map(\.name) == ["Hidden 1", "Hidden 2", "Hidden 3"])
+            #expect(waypoints.filter(\.hidden).allSatisfy { $0.source == nil && $0.note == "Out of sight" })
+            #expect(waypoints.filter { !$0.hidden }.map(\.source) == [0, 1, 2])
+        }
+
+        @Test func names() throws {
+            let names = try load("waypoints/names.gpx").waypoints.map(\.name)
+            #expect(
+                names == [
+                    "Waypoint 1", "Waypoint 2", "A", "Ä Ö Ü ß é ñ ø", "Bäckerei <Müller> & Söhne \"am Eck\"",
+                    "🚰 Wasser 💧", "مقهى", "東京駅", "Hütte $1 \\0 100 %", "Line one\nLine two",
+                    String(repeating: "x", count: 300),
+                    "A name that is rather long, as a road book would have it: Refugio de montaña Collado de las Nieves (2.130 m)",
+                ])
+        }
+
+        @Test func valuesThatMakeNoSense() throws {
+            let waypoints = try load("waypoints/odd-values.gpx").waypoints
+            // An unknown kind is guessed from <sym> like that of any other program.
+            #expect(waypoints.map(\.kind) == [.water, .food, .food, .checkpoint, .water, .other])
+            #expect(waypoints.allSatisfy { $0.stop == nil })
+            #expect(waypoints.allSatisfy { $0.cutoff == nil })
+            #expect(waypoints[4].elevation == nil)
+            #expect(waypoints[5].name == "Waypoint 6")
+        }
+
+        @Test func stagesSetByHand() throws {
+            let waypoints = try load("waypoints/stages.gpx").waypoints
+            #expect(waypoints.map(\.stageEnd) == [true, nil, false, nil, nil])
+            #expect(waypoints.map(\.endsStage) == [true, true, false, false, true])
+        }
+
+        @Test func settingsInAFile() throws {
+            let settings = try #require(try load("files/settings.gpx").settings)
+            #expect(settings.start == GPXWriter.date(from: "2027-07-23T06:00:00+02:00"))
+            #expect(settings.dayNight)
+            #expect(
+                settings.ride
+                    == RideSettings(
+                        power: 210, mass: 78.5, bike: .road, maxSpeed: 60, pauseMinutes: 10, fatigue: 2.5, offset: -1.5)
+            )
+
+            // What cannot be falls back to what a file without settings starts from.
+            let odd = try #require(try load("files/settings-odd.gpx").settings)
+            #expect(odd.start == nil)
+            #expect(!odd.dayNight)
+            #expect(odd.ride == FileSettings.defaults.ride)
+        }
+
+        @Test func namesInOtherEncodings() throws {
+            for path in ["files/latin1.gpx", "files/utf16.gpx", "files/utf8-bom.gpx", "files/crlf.gpx"] {
+                let track = try load(path)
+                #expect(track.name == "Umlaute äöü")
+                #expect(track.waypoints.map(\.name) == ["Café Müller", "Passhöhe"])
+            }
+            #expect(try load("files/cdata.gpx").waypoints.map(\.name) == ["Café <Müller> & Co", "Passhöhe"])
+            #expect(try load("files/comments.gpx").waypoints.map(\.name) == ["Café Müller", "Passhöhe"])
+        }
+
+        @Test func heightsThatAreNone() throws {
+            // A million metres, the sea floor and 1e300 are no heights: the line's own remain.
+            let huge = try load("broken/huge-numbers.gpx")
+            #expect(huge.minElevation == 100)
+            #expect(huge.maxElevation == 500)
+            #expect(huge.points.filter { $0.elevation == nil }.count == 3)
+            let none = try load("broken/not-a-number.gpx")
+            #expect(none.points.filter { $0.elevation == nil }.count == 2)
+            #expect(none.waypoints[0].elevation == nil)
+        }
+
+        @Test func heightsOfATrack() throws {
+            #expect(try load("tracks/flat-20km.gpx").ascent == 0)
+            // Jumps of up to 2 m either way are noise, not climbing.
+            #expect(try load("tracks/noisy-flat-20km.gpx").ascent < 20)
+            let partial = try load("tracks/partial-elevation.gpx")
+            #expect(abs(partial.ascent - 400) < 10)
+            #expect(partial.stretches.allSatisfy { abs($0.grade) < 9 })
+            // 25 % up and down, 15 % and 30 % up: nothing steeper is made of it.
+            let steep = try load("tracks/steep.gpx")
+            #expect(abs(try #require(steep.stretches.map(\.grade).max()) - 30) < 1)
+            #expect(abs(try #require(steep.stretches.map(\.grade).min()) + 25) < 1)
+            #expect(abs(steep.ascent - 700) < 5)
+        }
+
+        @Test func theSameClimbTwice() throws {
+            let model = ViewerModel()
+            model.open(url: Self.url("tracks/same-climb-twice.gpx"))
+            #expect(model.climbs.count == 2)
+            #expect(model.climbs.map(\.sameAs) == [nil, 1])
+            #expect(model.climbs.first?.groupLabel == "1·2")
+            #expect(model.descents.count == 1)
+        }
+
+        /// The gap between two segments is not ridden.
+        @Test func segments() throws {
+            let track = try load("tracks/two-segments.gpx")
+            #expect(track.segments.map(\.count) == [41, 41])
+            #expect(try load("tracks/two-tracks.gpx").segments.map(\.count) == [41, 41])
+        }
+
+        @Test func cutoffsEasyTightAndMissed() throws {
+            let model = ViewerModel()
+            model.open(url: Self.url("waypoints/cutoffs-and-stops.gpx"))
+            // The second is reached about 11:10, a quarter of an hour before its cut-off: less
+            // than a tenth of the five hours on the road until there.
+            let states = model.waypoints.filter { $0.kind == .checkpoint }.map { model.cutoffReserve(for: $0)?.state }
+            #expect(states == [.ok, .tight, .late, .ok])
+            #expect(model.timeZone.identifier == "Europe/Berlin")
+            // The lunch and the night in the hotel are in every later time.
+            #expect(model.stopTime(before: 200_000) == (45 + 480) * 60)
+            #expect(model.darkSpans.contains { $0.isNight })
+        }
+    }
+}

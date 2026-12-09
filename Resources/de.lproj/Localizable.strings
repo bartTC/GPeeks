@@ -75,7 +75,8 @@
 "The file could not be read: %@" = "Die Datei konnte nicht gelesen werden: %@";
 "The file has no track or route points." = "Die Datei enthält keine Track- oder Routenpunkte.";
 "file not found" = "Datei nicht gefunden";
-"invalid XML" = "ungültiges XML";
+"The file is empty." = "Die Datei ist leer.";
+"This is not a GPX file: its XML is broken in line %d." = "Das ist keine GPX-Datei: Das XML ist in Zeile %d fehlerhaft.";
 "Waypoint %d" = "Wegpunkt %d";
 "Grade colour scale in percent, from steep descent to steep climb" = "Farbskala der Steigung in Prozent, von steiler Abfahrt bis steilem Anstieg";
 "Open…" = "Öffnen …";

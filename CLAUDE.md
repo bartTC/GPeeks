@@ -87,9 +87,15 @@ which needs full Xcode). They open no window, use no network and read none of th
 - `ViewerModel` is tested without a window (`ViewerModelTests`): what a view would call is
   called, and what it would read is checked. The settings such a test depends on are pinned in
   `TestDefaults`, so that a run does not depend on the one before.
-- The files for the tests are made up in `Fixture.swift`, so that every number a test expects
-  can be worked out from what is written there. No files from `_gpx_samples`, which is not in
-  the repository.
+- The files for the tests are made up, so that every number a test expects can be worked out
+  from their description: in `Fixture.swift` what a single test needs, in `Fixtures/` the
+  archive. No files from `_gpx_samples`, which is not in the repository.
+- `Fixtures/` holds GPX files of every kind GPeeks has met or may meet: tracks, waypoints,
+  ways a file is written, broken files. They are for trying things by hand as much as for the
+  tests, and `Fixtures/README.md` says what each is and what to look at. `Fixtures/make.py`
+  writes the files and the list; `FixtureFilesTests` opens every one, all the way to the map,
+  and says what GPeeks is to make of it. A situation that showed a bug, or that was tried by
+  hand, becomes a file there: add it to `make.py`, run it, and say in the test what is expected.
 - A test says what must be so, worked out by hand; it does not copy what the code gives today.
 - What `docs/known-issues.md` lists is in `KnownIssuesTests.swift` as a test of how it should
   be, inside `withKnownIssue`. Such a test fails once the issue is fixed: then it moves to the

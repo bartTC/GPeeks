@@ -1,0 +1,753 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="GPeeks fixtures" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>Crowded</name>
+    <desc>80 waypoints on 10 km: 60 of them within 3 km, as in a town.</desc>
+  </metadata>
+  <wpt lat="53.636000" lon="13.199091">
+    <name>Town 1</name>
+    <sym>Food</sym>
+    <type>Food</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="food"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.636450" lon="13.199545">
+    <name>Town 2</name>
+    <sym>Water</sym>
+    <type>Water</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="water"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.636900" lon="13.200000">
+    <name>Town 3</name>
+    <sym>Food</sym>
+    <type>Food</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="shop"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.637350" lon="13.200455">
+    <name>Town 4</name>
+    <sym>Generic</sym>
+    <type>Generic</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="toilet"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.637800" lon="13.200909">
+    <name>Town 5</name>
+    <sym>Lodging</sym>
+    <type>Lodging</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="lodging"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.638250" lon="13.199091">
+    <name>Town 6</name>
+    <sym>Camping</sym>
+    <type>Camping</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="camping"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.638700" lon="13.199545">
+    <name>Town 7</name>
+    <sym>Generic</sym>
+    <type>Generic</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="checkpoint"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.639150" lon="13.200000">
+    <name>Town 8</name>
+    <sym>Summit</sym>
+    <type>Summit</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="summit"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.639600" lon="13.200455">
+    <name>Town 9</name>
+    <sym>Danger</sym>
+    <type>Danger</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="danger"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.640050" lon="13.200909">
+    <name>Town 10</name>
+    <sym>Parking</sym>
+    <type>Parking</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="parking"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.640500" lon="13.199091">
+    <name>Town 11</name>
+    <sym>Generic</sym>
+    <type>Generic</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="ferry"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.640950" lon="13.199545">
+    <name>Town 12</name>
+    <sym>Generic</sym>
+    <type>Generic</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="fuel"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.641400" lon="13.200000">
+    <name>Town 13</name>
+    <sym>Generic</sym>
+    <type>Generic</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="other"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.641850" lon="13.200455">
+    <name>Town 14</name>
+    <sym>Food</sym>
+    <type>Food</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="food"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.642300" lon="13.200909">
+    <name>Town 15</name>
+    <sym>Water</sym>
+    <type>Water</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="water"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.642750" lon="13.199091">
+    <name>Town 16</name>
+    <sym>Food</sym>
+    <type>Food</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="shop"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.643200" lon="13.199545">
+    <name>Town 17</name>
+    <sym>Generic</sym>
+    <type>Generic</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="toilet"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.643650" lon="13.200000">
+    <name>Town 18</name>
+    <sym>Lodging</sym>
+    <type>Lodging</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="lodging"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.644100" lon="13.200455">
+    <name>Town 19</name>
+    <sym>Camping</sym>
+    <type>Camping</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="camping"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.644550" lon="13.200909">
+    <name>Town 20</name>
+    <sym>Generic</sym>
+    <type>Generic</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="checkpoint"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.645000" lon="13.199091">
+    <name>Town 21</name>
+    <sym>Summit</sym>
+    <type>Summit</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="summit"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.645450" lon="13.199545">
+    <name>Town 22</name>
+    <sym>Danger</sym>
+    <type>Danger</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="danger"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.645900" lon="13.200000">
+    <name>Town 23</name>
+    <sym>Parking</sym>
+    <type>Parking</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="parking"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.646350" lon="13.200455">
+    <name>Town 24</name>
+    <sym>Generic</sym>
+    <type>Generic</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="ferry"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.646800" lon="13.200909">
+    <name>Town 25</name>
+    <sym>Generic</sym>
+    <type>Generic</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="fuel"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.647250" lon="13.199091">
+    <name>Town 26</name>
+    <sym>Generic</sym>
+    <type>Generic</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="other"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.647700" lon="13.199545">
+    <name>Town 27</name>
+    <sym>Food</sym>
+    <type>Food</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="food"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.648150" lon="13.200000">
+    <name>Town 28</name>
+    <sym>Water</sym>
+    <type>Water</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="water"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.648600" lon="13.200455">
+    <name>Town 29</name>
+    <sym>Food</sym>
+    <type>Food</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="shop"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.649050" lon="13.200909">
+    <name>Town 30</name>
+    <sym>Generic</sym>
+    <type>Generic</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="toilet"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.649500" lon="13.199091">
+    <name>Town 31</name>
+    <sym>Lodging</sym>
+    <type>Lodging</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="lodging"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.649950" lon="13.199545">
+    <name>Town 32</name>
+    <sym>Camping</sym>
+    <type>Camping</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="camping"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.650400" lon="13.200000">
+    <name>Town 33</name>
+    <sym>Generic</sym>
+    <type>Generic</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="checkpoint"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.650850" lon="13.200455">
+    <name>Town 34</name>
+    <sym>Summit</sym>
+    <type>Summit</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="summit"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.651300" lon="13.200909">
+    <name>Town 35</name>
+    <sym>Danger</sym>
+    <type>Danger</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="danger"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.651750" lon="13.199091">
+    <name>Town 36</name>
+    <sym>Parking</sym>
+    <type>Parking</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="parking"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.652200" lon="13.199545">
+    <name>Town 37</name>
+    <sym>Generic</sym>
+    <type>Generic</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="ferry"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.652650" lon="13.200000">
+    <name>Town 38</name>
+    <sym>Generic</sym>
+    <type>Generic</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="fuel"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.653100" lon="13.200455">
+    <name>Town 39</name>
+    <sym>Generic</sym>
+    <type>Generic</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="other"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.653550" lon="13.200909">
+    <name>Town 40</name>
+    <sym>Food</sym>
+    <type>Food</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="food"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.654000" lon="13.199091">
+    <name>Town 41</name>
+    <sym>Water</sym>
+    <type>Water</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="water"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.654450" lon="13.199545">
+    <name>Town 42</name>
+    <sym>Food</sym>
+    <type>Food</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="shop"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.654900" lon="13.200000">
+    <name>Town 43</name>
+    <sym>Generic</sym>
+    <type>Generic</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="toilet"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.655350" lon="13.200455">
+    <name>Town 44</name>
+    <sym>Lodging</sym>
+    <type>Lodging</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="lodging"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.655800" lon="13.200909">
+    <name>Town 45</name>
+    <sym>Camping</sym>
+    <type>Camping</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="camping"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.656250" lon="13.199091">
+    <name>Town 46</name>
+    <sym>Generic</sym>
+    <type>Generic</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="checkpoint"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.656700" lon="13.199545">
+    <name>Town 47</name>
+    <sym>Summit</sym>
+    <type>Summit</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="summit"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.657150" lon="13.200000">
+    <name>Town 48</name>
+    <sym>Danger</sym>
+    <type>Danger</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="danger"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.657600" lon="13.200455">
+    <name>Town 49</name>
+    <sym>Parking</sym>
+    <type>Parking</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="parking"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.658050" lon="13.200909">
+    <name>Town 50</name>
+    <sym>Generic</sym>
+    <type>Generic</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="ferry"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.658500" lon="13.199091">
+    <name>Town 51</name>
+    <sym>Generic</sym>
+    <type>Generic</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="fuel"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.658950" lon="13.199545">
+    <name>Town 52</name>
+    <sym>Generic</sym>
+    <type>Generic</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="other"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.659400" lon="13.200000">
+    <name>Town 53</name>
+    <sym>Food</sym>
+    <type>Food</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="food"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.659850" lon="13.200455">
+    <name>Town 54</name>
+    <sym>Water</sym>
+    <type>Water</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="water"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.660300" lon="13.200909">
+    <name>Town 55</name>
+    <sym>Food</sym>
+    <type>Food</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="shop"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.660750" lon="13.199091">
+    <name>Town 56</name>
+    <sym>Generic</sym>
+    <type>Generic</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="toilet"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.661200" lon="13.199545">
+    <name>Town 57</name>
+    <sym>Lodging</sym>
+    <type>Lodging</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="lodging"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.661650" lon="13.200000">
+    <name>Town 58</name>
+    <sym>Camping</sym>
+    <type>Camping</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="camping"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.662100" lon="13.200455">
+    <name>Town 59</name>
+    <sym>Generic</sym>
+    <type>Generic</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="checkpoint"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.662550" lon="13.200909">
+    <name>Town 60</name>
+    <sym>Summit</sym>
+    <type>Summit</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="summit"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.601800" lon="13.200000">
+    <name>Out 1</name>
+    <sym>Water</sym>
+    <type>Water</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="water"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.603510" lon="13.200000">
+    <name>Out 2</name>
+    <sym>Water</sym>
+    <type>Water</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="water"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.605220" lon="13.200000">
+    <name>Out 3</name>
+    <sym>Water</sym>
+    <type>Water</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="water"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.606930" lon="13.200000">
+    <name>Out 4</name>
+    <sym>Water</sym>
+    <type>Water</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="water"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.608640" lon="13.200000">
+    <name>Out 5</name>
+    <sym>Water</sym>
+    <type>Water</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="water"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.610350" lon="13.200000">
+    <name>Out 6</name>
+    <sym>Water</sym>
+    <type>Water</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="water"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.612060" lon="13.200000">
+    <name>Out 7</name>
+    <sym>Water</sym>
+    <type>Water</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="water"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.613770" lon="13.200000">
+    <name>Out 8</name>
+    <sym>Water</sym>
+    <type>Water</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="water"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.615480" lon="13.200000">
+    <name>Out 9</name>
+    <sym>Water</sym>
+    <type>Water</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="water"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.617190" lon="13.200000">
+    <name>Out 10</name>
+    <sym>Water</sym>
+    <type>Water</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="water"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.618900" lon="13.200000">
+    <name>Out 11</name>
+    <sym>Water</sym>
+    <type>Water</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="water"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.620610" lon="13.200000">
+    <name>Out 12</name>
+    <sym>Water</sym>
+    <type>Water</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="water"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.622320" lon="13.200000">
+    <name>Out 13</name>
+    <sym>Water</sym>
+    <type>Water</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="water"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.624030" lon="13.200000">
+    <name>Out 14</name>
+    <sym>Water</sym>
+    <type>Water</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="water"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.625740" lon="13.200000">
+    <name>Out 15</name>
+    <sym>Water</sym>
+    <type>Water</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="water"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.627450" lon="13.200000">
+    <name>Out 16</name>
+    <sym>Water</sym>
+    <type>Water</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="water"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.629160" lon="13.200000">
+    <name>Out 17</name>
+    <sym>Water</sym>
+    <type>Water</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="water"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.630870" lon="13.200000">
+    <name>Out 18</name>
+    <sym>Water</sym>
+    <type>Water</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="water"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.632580" lon="13.200000">
+    <name>Out 19</name>
+    <sym>Water</sym>
+    <type>Water</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="water"/>
+    </extensions>
+  </wpt>
+  <wpt lat="53.634290" lon="13.200000">
+    <name>Out 20</name>
+    <sym>Water</sym>
+    <type>Water</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="water"/>
+    </extensions>
+  </wpt>
+  <trk>
+    <name>Crowded</name>
+    <trkseg>
+      <trkpt lat="53.60000" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.60090" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.60180" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.60270" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.60360" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.60450" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.60540" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.60630" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.60720" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.60810" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.60900" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.60990" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.61080" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.61170" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.61260" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.61350" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.61440" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.61530" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.61620" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.61710" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.61800" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.61890" lon="13.20000"><ele>108</ele></trkpt>
+      <trkpt lat="53.61980" lon="13.20000"><ele>116</ele></trkpt>
+      <trkpt lat="53.62070" lon="13.20000"><ele>124</ele></trkpt>
+      <trkpt lat="53.62160" lon="13.20000"><ele>132</ele></trkpt>
+      <trkpt lat="53.62250" lon="13.20000"><ele>140</ele></trkpt>
+      <trkpt lat="53.62340" lon="13.20000"><ele>148</ele></trkpt>
+      <trkpt lat="53.62430" lon="13.20000"><ele>156</ele></trkpt>
+      <trkpt lat="53.62520" lon="13.20000"><ele>164</ele></trkpt>
+      <trkpt lat="53.62610" lon="13.20000"><ele>172</ele></trkpt>
+      <trkpt lat="53.62700" lon="13.20000"><ele>180</ele></trkpt>
+      <trkpt lat="53.62790" lon="13.20000"><ele>188</ele></trkpt>
+      <trkpt lat="53.62880" lon="13.20000"><ele>196</ele></trkpt>
+      <trkpt lat="53.62970" lon="13.20000"><ele>204</ele></trkpt>
+      <trkpt lat="53.63060" lon="13.20000"><ele>212</ele></trkpt>
+      <trkpt lat="53.63150" lon="13.20000"><ele>220</ele></trkpt>
+      <trkpt lat="53.63240" lon="13.20000"><ele>228</ele></trkpt>
+      <trkpt lat="53.63330" lon="13.20000"><ele>236</ele></trkpt>
+      <trkpt lat="53.63420" lon="13.20000"><ele>244</ele></trkpt>
+      <trkpt lat="53.63510" lon="13.20000"><ele>252</ele></trkpt>
+      <trkpt lat="53.63600" lon="13.20000"><ele>260</ele></trkpt>
+      <trkpt lat="53.63690" lon="13.20000"><ele>268</ele></trkpt>
+      <trkpt lat="53.63780" lon="13.20000"><ele>276</ele></trkpt>
+      <trkpt lat="53.63870" lon="13.20000"><ele>284</ele></trkpt>
+      <trkpt lat="53.63960" lon="13.20000"><ele>292</ele></trkpt>
+      <trkpt lat="53.64050" lon="13.20000"><ele>300</ele></trkpt>
+      <trkpt lat="53.64140" lon="13.20000"><ele>308</ele></trkpt>
+      <trkpt lat="53.64230" lon="13.20000"><ele>316</ele></trkpt>
+      <trkpt lat="53.64320" lon="13.20000"><ele>324</ele></trkpt>
+      <trkpt lat="53.64410" lon="13.20000"><ele>332</ele></trkpt>
+      <trkpt lat="53.64500" lon="13.20000"><ele>340</ele></trkpt>
+      <trkpt lat="53.64590" lon="13.20000"><ele>348</ele></trkpt>
+      <trkpt lat="53.64680" lon="13.20000"><ele>356</ele></trkpt>
+      <trkpt lat="53.64770" lon="13.20000"><ele>364</ele></trkpt>
+      <trkpt lat="53.64860" lon="13.20000"><ele>372</ele></trkpt>
+      <trkpt lat="53.64950" lon="13.20000"><ele>380</ele></trkpt>
+      <trkpt lat="53.65040" lon="13.20000"><ele>388</ele></trkpt>
+      <trkpt lat="53.65130" lon="13.20000"><ele>396</ele></trkpt>
+      <trkpt lat="53.65220" lon="13.20000"><ele>404</ele></trkpt>
+      <trkpt lat="53.65310" lon="13.20000"><ele>412</ele></trkpt>
+      <trkpt lat="53.65400" lon="13.20000"><ele>420</ele></trkpt>
+      <trkpt lat="53.65490" lon="13.20000"><ele>428</ele></trkpt>
+      <trkpt lat="53.65580" lon="13.20000"><ele>436</ele></trkpt>
+      <trkpt lat="53.65670" lon="13.20000"><ele>444</ele></trkpt>
+      <trkpt lat="53.65760" lon="13.20000"><ele>452</ele></trkpt>
+      <trkpt lat="53.65850" lon="13.20000"><ele>460</ele></trkpt>
+      <trkpt lat="53.65940" lon="13.20000"><ele>468</ele></trkpt>
+      <trkpt lat="53.66030" lon="13.20000"><ele>476</ele></trkpt>
+      <trkpt lat="53.66120" lon="13.20000"><ele>484</ele></trkpt>
+      <trkpt lat="53.66210" lon="13.20000"><ele>492</ele></trkpt>
+      <trkpt lat="53.66300" lon="13.20000"><ele>500</ele></trkpt>
+      <trkpt lat="53.66390" lon="13.20000"><ele>495</ele></trkpt>
+      <trkpt lat="53.66480" lon="13.20000"><ele>490</ele></trkpt>
+      <trkpt lat="53.66570" lon="13.20000"><ele>485</ele></trkpt>
+      <trkpt lat="53.66660" lon="13.20000"><ele>480</ele></trkpt>
+      <trkpt lat="53.66750" lon="13.20000"><ele>475</ele></trkpt>
+      <trkpt lat="53.66840" lon="13.20000"><ele>470</ele></trkpt>
+      <trkpt lat="53.66930" lon="13.20000"><ele>465</ele></trkpt>
+      <trkpt lat="53.67020" lon="13.20000"><ele>460</ele></trkpt>
+      <trkpt lat="53.67110" lon="13.20000"><ele>455</ele></trkpt>
+      <trkpt lat="53.67200" lon="13.20000"><ele>450</ele></trkpt>
+      <trkpt lat="53.67290" lon="13.20000"><ele>445</ele></trkpt>
+      <trkpt lat="53.67380" lon="13.20000"><ele>440</ele></trkpt>
+      <trkpt lat="53.67470" lon="13.20000"><ele>435</ele></trkpt>
+      <trkpt lat="53.67560" lon="13.20000"><ele>430</ele></trkpt>
+      <trkpt lat="53.67650" lon="13.20000"><ele>425</ele></trkpt>
+      <trkpt lat="53.67740" lon="13.20000"><ele>420</ele></trkpt>
+      <trkpt lat="53.67830" lon="13.20000"><ele>415</ele></trkpt>
+      <trkpt lat="53.67920" lon="13.20000"><ele>410</ele></trkpt>
+      <trkpt lat="53.68010" lon="13.20000"><ele>405</ele></trkpt>
+      <trkpt lat="53.68100" lon="13.20000"><ele>400</ele></trkpt>
+      <trkpt lat="53.68190" lon="13.20000"><ele>395</ele></trkpt>
+      <trkpt lat="53.68280" lon="13.20000"><ele>390</ele></trkpt>
+      <trkpt lat="53.68370" lon="13.20000"><ele>385</ele></trkpt>
+      <trkpt lat="53.68460" lon="13.20000"><ele>380</ele></trkpt>
+      <trkpt lat="53.68550" lon="13.20000"><ele>375</ele></trkpt>
+      <trkpt lat="53.68640" lon="13.20000"><ele>370</ele></trkpt>
+      <trkpt lat="53.68730" lon="13.20000"><ele>365</ele></trkpt>
+      <trkpt lat="53.68820" lon="13.20000"><ele>360</ele></trkpt>
+      <trkpt lat="53.68910" lon="13.20000"><ele>355</ele></trkpt>
+      <trkpt lat="53.69000" lon="13.20000"><ele>350</ele></trkpt>
+    </trkseg>
+  </trk>
+</gpx>

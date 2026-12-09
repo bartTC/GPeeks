@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="GPeeks fixtures" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>Umlaute äöü</name>
+    <desc>A good file cut off in the middle of the track, as an interrupted download leaves it.</desc>
+  </metadata>
+  <wpt lat="53.618000" lon="13.200000">
+    <name>Café Müller</name>
+    <sym>Food</sym>
+    <type>Food</type>
+  </wpt>
+  <wpt lat="53.663000" lon="13.200000">
+    <name>Passhöhe</name>
+    <sym>Summit</sym>
+    <type>Summit</type>
+  </wpt>
+  <trk>
+    <name>Umlaute äöü</name>
+    <trkseg>
+      <trkpt lat="53.60000" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.60090" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.60180" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.60270" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.60360" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.60450" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.60540" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.60630" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.60720" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.60810" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.60900" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.60990" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.61080" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.61170" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.61260" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.61350" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.61440" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.61530" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.61620" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.61710" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.61800" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.61890" lon="13.20000"><ele>108</ele></trkpt>
+      <trkpt lat="53.61980" lon="13.20000"><ele>116</ele></trkpt>
+      <trkpt lat="53.62070" lon="13.20000"><ele>124</ele></trkpt>
+      <trkpt lat="53.62160" lon="13.20000"><ele>132</ele></trkpt>
+      <trkpt lat="53.62250" lon="13.20000"><ele>140</ele></trkpt>
+      <trkpt lat="53.62340" lon="13.20000"><ele>148</ele></trkpt>
+      <trkpt lat="53.62430" lon="13.20000"><ele>156</ele></trkpt>
+      <trkpt lat="53.62520" lon="13.20000"><ele>164</ele></trkpt>
+      <trkpt lat="53.62610" lon="13.20000"><ele>172</ele></trkpt>
+      <trkpt lat="53.62700" lon="13.20000"><ele>180</ele></trkpt>
+      <trkpt lat="53.62790" lon="13.20000"><ele>188</ele></trkpt>
+      <trkpt lat="53.62880" lon="13.20000"><ele>196</ele></trkpt>
+      <trkpt lat="53.62970" lon="13.20000"><ele>204</ele></trkpt>
+      <trkpt lat="53.63060" lon="13.20000"><ele>212</ele></trkpt>
+      <trkpt lat="53.63150" lon="13.20000"><ele>220</ele></trkpt>
+      <trkpt lat="53.63240" lon="13.20000"><ele>228</ele></trkpt>
+      <trkpt lat="53.63330" lon="13.20000"><ele>236</el

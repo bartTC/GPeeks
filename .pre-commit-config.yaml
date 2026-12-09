@@ -1,5 +1,7 @@
 # Run once after cloning:  pre-commit install
 # The Swift hooks use the toolchain's own formatter (swift format) with the rules in .swift-format.
+# The fixtures are as they are on purpose: Windows line ends, no line end at all, bytes that are no text.
+exclude: '^Fixtures/.+\.gpx$'
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="GPeeks fixtures" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>Two points</name>
+    <desc>Two points 15 km apart, as a route planner writes a straight line.</desc>
+  </metadata>
+  <trk>
+    <name>Two points</name>
+    <trkseg>
+      <trkpt lat="53.60000" lon="13.20000"><ele>100</ele></trkpt>
+      <trkpt lat="53.73500" lon="13.20000"><ele>400</ele></trkpt>
+    </trkseg>
+  </trk>
+</gpx>

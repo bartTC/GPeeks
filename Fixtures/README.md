@@ -1,0 +1,94 @@
+# Fixtures
+
+GPX files for trying GPeeks by hand and for its tests. All of them are made up: `make.py` writes
+them and this list. `Tests/GPeeksTests/FixtureFilesTests.swift` opens every one and says what
+GPeeks is to make of it.
+
+Open one with `open -a "$PWD/GPeeks.app" Fixtures/waypoints/overlapping.gpx`. With autosave
+on, GPeeks writes into the file: `git checkout Fixtures` brings it back.
+
+## Tracks
+
+What the track itself can be like.
+
+| File | What it is | What to look at |
+| --- | --- | --- |
+| `tracks/line-10km.gpx` | 10 km due north: 2 km flat, 5 km up at 8 %, 3 km down at 5 %. | The plain case: one climb, one descent, every number easy to check. |
+| `tracks/no-elevation.gpx` | The same 10 km without any &lt;ele&gt;. | No profile, no climbs, no time estimate; the offer to fetch heights. |
+| `tracks/partial-elevation.gpx` | The same 10 km; every third point has no &lt;ele&gt;. | The profile has no gaps or spikes where heights are missing. |
+| `tracks/flat-20km.gpx` | 20 km at 5 m above the sea, without a single metre of climbing. | No climbs, an empty list of climbs, a profile that is a line. |
+| `tracks/noisy-flat-20km.gpx` | 20 km flat, with heights that jump by up to 2 m as a GPS records them. | The ascent stays near 0 m: the noise is not counted as climbing. |
+| `tracks/steep.gpx` | 6 km: 1 km up at 25 %, 1 km flat, 1 km down at 25 %, 1 km up at 15 %, 1 km up at 30 %, 1 km flat. | Colours beyond the end of the palette (20+ %), speed on very steep ground both ways. |
+| `tracks/mountains-120km.gpx` | 120 km of rolling mountains: long climbs with short ones on them. | Many climbs and descents of different size; labels on the map and numbers in the profile that crowd. |
+| `tracks/same-climb-twice.gpx` | 5 km up at 7 %, back down the same road, and up it again. | One label on the map for both rides up, both in the list; a waypoint on the road has one place. |
+| `tracks/two-segments.gpx` | One track in two &lt;trkseg&gt;, with 2 km missing between them. | No line across the gap; distance does not count it. The heights jump by 160 m at the gap. |
+| `tracks/two-tracks.gpx` | Two &lt;trk&gt; in one file: 4 km, and 4 km further east. | Both are shown as one route, one after the other. |
+| `tracks/route.gpx` | A &lt;rte&gt; with &lt;rtept&gt; instead of a track, a point every kilometre. | A route is read like a track. |
+| `tracks/one-point.gpx` | A track of a single point. | Opens without a crash; there is nothing to show. |
+| `tracks/two-points.gpx` | Two points 15 km apart, as a route planner writes a straight line. | A 15 km line; no heights between its ends. |
+| `tracks/standing-still.gpx` | 50 points at the same place: a recording that never moved. | A track of 0 km: nothing divides by its length. |
+| `tracks/antimeridian.gpx` | 20 km eastwards across 180° of longitude, on Taveuni in Fiji. | The map shows the track in one piece, not a line around the world. |
+| `tracks/southern-hemisphere.gpx` | 30 km in New Zealand, far from the time zone of the Mac, with a start time. | Times of day in the zone of the track; the night where it is night there. |
+| `tracks/long-600km.gpx` | 600 km with 6000 points and steady rolling hills. | Speed: opening, zooming and scrolling stay smooth; kilometre marks at every zoom. |
+| `tracks/recorded-ride.gpx` | A ride as a bike computer records it: a time, heart rate and temperature at every point. | What GPeeks does not read is left alone, and is still there after saving. |
+
+## Waypoints
+
+What waypoints can be like, on the 10 km line unless it says otherwise.
+
+| File | What it is | What to look at |
+| --- | --- | --- |
+| `waypoints/all-kinds.gpx` | One waypoint of every kind, as GPeeks writes them, 700 m apart. | Every symbol and colour, on the map, in the profile and in the list. |
+| `waypoints/from-other-programs.gpx` | Waypoints as other programs write them: their own words in &lt;sym&gt; and &lt;type&gt;, links, times, extensions. | The kind GPeeks guesses for each; after an edit and a save, links, times and extensions are still in the file. |
+| `waypoints/overlapping.gpx` | Waypoints on top of each other: five at one spot, three within 20 m, two pairs side by side. | Every marker can be seen and clicked; the mouse is on the one in front; markers step up, at most two steps. |
+| `waypoints/crowded.gpx` | 80 waypoints on 10 km: 60 of them within 3 km, as in a town. | Markers and their pills at every zoom; the symbols above the profile; the list scrolls. |
+| `waypoints/many-500.gpx` | 500 waypoints along 100 km. | Speed with many markers: opening, zooming, hovering in the list, editing one. |
+| `waypoints/off-track.gpx` | Waypoints 50 m, 200 m, 400 m, 900 m, 2 km and 50 km away from the track. | Which of them have a place along the track, for each choice of the setting (100 to 1000 m); the rest come last. |
+| `waypoints/cutoffs-and-stops.gpx` | 200 km with a start time: checkpoints whose cut-off is easy, tight and missed, a meal and a night's sleep. | The reserve at each checkpoint and its colour; stops shift every later time; the night in profile and stages. |
+| `waypoints/stages.gpx` | 100 km with waypoints that end a stage by their kind, and some set by hand the other way. | The table of stages: water set to end a stage does, a checkpoint set not to does not. |
+| `waypoints/hidden.gpx` | Three waypoints to see and three hidden ones, which are kept in &lt;metadata&gt;. | Hidden ones are greyed in the list and not on the map; showing one makes it a &lt;wpt&gt; again. |
+| `waypoints/names.gpx` | Names that are empty, long, in other scripts, with emoji, with signs that mean something to XML and to regular expressions. | Pills and rows do not break the layout; each name is the same after a save. |
+| `waypoints/at-the-ends.gpx` | A waypoint exactly at the start, one exactly at the finish, and both again 30 m beside them. | Markers and the Start/Finish flags do not cover each other; times at km 0 and at the end. |
+| `waypoints/odd-values.gpx` | Waypoints whose own values make no sense: an unknown kind, a negative stop, a cut-off that is no date, no name. | Each is read as far as it makes sense; nothing crashes. |
+
+## How the file is written
+
+The same route, a 10 km line with two waypoints, written in different ways.
+
+| File | What it is | What to look at |
+| --- | --- | --- |
+| `files/latin1.gpx` | Written in ISO-8859-1, as its declaration says, with umlauts in the names. | The names read right; after a save they still do (a known issue: they do not). |
+| `files/utf8-bom.gpx` | UTF-8 with a byte order mark before the declaration. | Opens and saves like any other. |
+| `files/utf16.gpx` | Written in UTF-16. | Opens; saving it is the same known issue as for ISO-8859-1. |
+| `files/crlf.gpx` | Windows line ends. | After a save the line ends are as they were, also around the waypoints. |
+| `files/no-declaration.gpx` | No &lt;?xml …?&gt; line at the start. | Opens and saves. |
+| `files/one-line.gpx` | The whole file on one line, as some devices write it. | Saving puts waypoints in without breaking it. |
+| `files/gpx-1.0.gpx` | GPX 1.0, the older format. | Read like 1.1. |
+| `files/prefixed-namespace.gpx` | Every element carries a prefix (&lt;gpx:trkpt&gt;), which XML allows. | Is read like a file without prefixes. |
+| `files/cdata.gpx` | Names in &lt;![CDATA[ … ]]&gt;. | The names read right; renaming one is a known issue. |
+| `files/comments.gpx` | XML comments between and inside the elements, one of them with a &lt;wpt&gt; in it. | What is commented out is no waypoint, and stays a comment after a save. |
+| `files/settings.gpx` | The settings GPeeks keeps in a file: start, day and night, rider and bike. | The panel shows them; another file opened after it does not take them over. |
+| `files/settings-odd.gpx` | Settings that cannot be: no power, a bike that does not exist, a start that is no date. | Each falls back to its default; day and night are off without a start. |
+| `files/waypoints-after-track.gpx` | The &lt;wpt&gt; elements stand after the track, where GPX does not want them but some programs put them. | They are read; a save moves them before the track. |
+
+## Broken files
+
+Files that cannot be opened, or that have something impossible in them.
+
+| File | What it is | What to look at |
+| --- | --- | --- |
+| `broken/empty.gpx` | A file of 0 bytes. | A message that the file could not be read. |
+| `broken/not-xml.gpx` | Plain text, not XML. | A message that the file could not be read. |
+| `broken/html.gpx` | A web page saved under the name of a GPX file, as a failed download leaves it. | A message, no crash. |
+| `broken/json.gpx` | JSON in place of XML. | A message that the file could not be read. |
+| `broken/binary.gpx` | Bytes that are no text at all (the start of a PNG picture). | A message that the file could not be read. |
+| `broken/truncated.gpx` | A good file cut off in the middle of the track, as an interrupted download leaves it. | A message that the file could not be read; not half a track. |
+| `broken/mismatched-tags.gpx` | An element that is closed by another name. | A message that the file could not be read. |
+| `broken/no-points.gpx` | Well-formed GPX with nothing in it but its name. | The message that the file has no track or route points. |
+| `broken/waypoints-only.gpx` | Waypoints and no track: valid GPX, but nothing for GPeeks to show. | The message that the file has no track or route points. |
+| `broken/empty-track.gpx` | A track with a segment and no point in it. | The message that the file has no track or route points. |
+| `broken/points-without-place.gpx` | Track points without lat and lon, or with words in them. | The message that the file has no track or route points. |
+| `broken/some-points-without-place.gpx` | A good track of 101 points in which two have no place: one lacks lat and lon, one lacks lon. | Opens with the 99 points that have a place. |
+| `broken/impossible-places.gpx` | Latitudes beyond 90° and longitudes beyond 180° among 40 good points, and a waypoint at 123° north. | No crash on the map; the impossible points and the waypoint are left out. |
+| `broken/not-a-number.gpx` | Heights and places that say NaN and inf, which a faulty export can write, among 38 good points. | No crash; such a height is no height, such a point is left out. |
+| `broken/huge-numbers.gpx` | Heights of a million metres, far below the sea floor and 1e300 among good ones. | No crash; the profile is whatever it is. |
