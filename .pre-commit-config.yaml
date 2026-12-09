@@ -17,6 +17,8 @@ repos:
       - id: check-yaml
       - id: check-executables-have-shebangs
       - id: check-added-large-files
+        # The pictures for the website, which `just screenshots` takes: a megabyte and more each.
+        exclude: '^Screenshots/.+\.png$'
 
   - repo: https://github.com/shellcheck-py/shellcheck-py
     rev: v0.11.0.1-1

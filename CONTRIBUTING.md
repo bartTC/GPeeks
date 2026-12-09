@@ -49,7 +49,7 @@ warning is new.
 | `Resources` | The translations (`de.lproj`, `en.lproj`). |
 | `Documentation` | What the code cannot say for itself. In English. |
 | `Tools` | `build.sh`, `uitest` and `screenshots`, the scripts behind the recipes. |
-| `Screenshots` | `scenes.txt`, which says what the pictures of GPeeks show, and the pictures taken from it, which are not in the repository. |
+| `Screenshots` | `scenes.txt`, which says what the pictures of GPeeks show, the route they are taken of, and the pictures themselves, one folder for each language. |
 | `Website` | The website, an Astro site; everything of Node is in this folder. |
 | `Contrib/Skills` | `gpeeks-waypoints`, a skill for an assistant, with two Python scripts that write the file format. |
 | `Design` | The app icon. |
