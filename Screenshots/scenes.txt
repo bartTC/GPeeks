@@ -42,4 +42,18 @@ map center 53.30222 12.85023 9.755
 
 scene supply
 file Iceland Ring Road.gpx
+window size 1126 767
+set colorByGrade false
+set mapPanelTab
+set sectionFilter climbs
+set showClimbList false
+set showClimbPins false
+set showKmMarkers true
+set showProfilePanel false
+set showSupply true
+set showSurface false
+set showWaypoints false
+set supplyKinds fuel
 supply panel on
+wait 1
+map center 64.82306 -17.68735 7.113
