@@ -94,7 +94,7 @@ extension AllTests {
             "broken/huge-numbers.gpx": line,
         ]
 
-        /// What docs/known-issues.md lists: these are not read as they should be.
+        /// What Documentation/known-issues.md lists: these are not read as they should be.
         static let knownIssues: Set<String> = ["files/prefixed-namespace.gpx"]
         /// The known issue of files that are not UTF-8, as in KnownIssuesTests: saving spoils
         /// the names of the first, and fails for the second.

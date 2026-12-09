@@ -1,8 +1,8 @@
 import Foundation
 
 /// Every number the time estimate assumes, in one place. What they mean, where they come from
-/// and how sure they are is in docs/time-estimate.md; a number changed here is to be changed
-/// there, and in contrib/skills/gpeeks-waypoints/set_settings.py, which has the model once more.
+/// and how sure they are is in Documentation/time-estimate.md; a number changed here is to be changed
+/// there, and in Contrib/Skills/gpeeks-waypoints/set_settings.py, which has the model once more.
 ///
 /// None of them is a measured or official value: they are common figures for a rider on that
 /// kind of bike, and for the surfaces estimates of this app.

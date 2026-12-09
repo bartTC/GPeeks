@@ -5,7 +5,7 @@ import Testing
 @testable import GPeeks
 
 extension AllTests {
-    /// What docs/known-issues.md lists about the file, each as a test of how it should be. A test
+    /// What Documentation/known-issues.md lists about the file, each as a test of how it should be. A test
     /// here is expected to fail: when the issue is fixed it says so, and then the test moves to
     /// the suite it belongs to and the issue leaves the list.
     @Suite struct KnownIssuesTests {

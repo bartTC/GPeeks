@@ -3,12 +3,12 @@
 # the app stays in the background and has settings of its own, so that nothing gets in the way
 # of whoever is working at the Mac. What it can be told is in Sources/GPeeks/TestHooks.swift.
 #
-# tools/uitest start [file.gpx]   starts the app with fresh settings, and opens the file
-# tools/uitest help               the commands the app takes
-# tools/uitest <command>          sends one, e.g. `state`, `map pan 0.5 0`; prints the answer (JSON)
-# tools/uitest shot <out.png> [n]  a picture of the app's window, wherever it is on the screen;
+# Tools/uitest start [file.gpx]   starts the app with fresh settings, and opens the file
+# Tools/uitest help               the commands the app takes
+# Tools/uitest <command>          sends one, e.g. `state`, `map pan 0.5 0`; prints the answer (JSON)
+# Tools/uitest shot <out.png> [n]  a picture of the app's window, wherever it is on the screen;
 #                                 with a number, of that window (as `about` answers it)
-# tools/uitest stop               quits the app
+# Tools/uitest stop               quits the app
 set -eu
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 APP="$ROOT/GPeeksTest.app"
@@ -26,7 +26,7 @@ start)
         exit 1
     fi
     if [ -S "$SOCKET" ] && send state >/dev/null 2>&1; then
-        echo "already running: tools/uitest stop first" >&2
+        echo "already running: Tools/uitest stop first" >&2
         exit 1
     fi
     mkdir -p "$DIR"

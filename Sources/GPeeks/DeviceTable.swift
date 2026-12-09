@@ -2,7 +2,7 @@ import SwiftUI
 
 /// What becomes of a waypoint on the device the file is written for: what is written, and what
 /// the device shows of it. Not read from a device: worked out from what was found by trying
-/// (docs/karoo-poi-types.md), so it is only as good as the last trial.
+/// (Documentation/karoo-poi-types.md), so it is only as good as the last trial.
 struct DeviceFate {
     enum Outcome {
         /// The device has a type for this kind.

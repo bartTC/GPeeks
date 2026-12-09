@@ -9,7 +9,7 @@ A housekeeping pass over this macOS app. No behaviour changes, no new features.
 
 ## Before editing
 
-1. Read `CLAUDE.md` and skim the project layout (`Sources/GPeeks`, `docs/`, `build.sh`,
+1. Read `CLAUDE.md` and skim the project layout (`Sources/GPeeks`, `Documentation/`, `build.sh`,
    `Info.plist`, `Resources/`). Infer the conventions the codebase already mostly follows:
    naming, file structure, MARK sections, access control, error handling. Where it is
    inconsistent, adopt the majority pattern; do not introduce new ones.
@@ -21,7 +21,7 @@ A housekeeping pass over this macOS app. No behaviour changes, no new features.
 - Never rename anything that is persisted or looked up by string: UserDefaults keys, Codable
   keys, notification names, localization keys, `@objc` selectors, bundle IDs, and the element
   and attribute names GPeeks reads and writes in GPX files and in the suggestions file next
-  to a route (`docs/reading-and-writing-gpx.md`, `contrib/skills/gpeeks-waypoints`).
+  to a route (`Documentation/reading-and-writing-gpx.md`, `Contrib/Skills/gpeeks-waypoints`).
 - Formatting is done by swift-format or SwiftLint with the repo's config, in its own commit,
   not by hand. If the repo has no config, propose one and wait for agreement before running it.
 - One commit per topic: formatting, naming, file structure, dead code, comments.

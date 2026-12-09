@@ -117,7 +117,7 @@ struct RideSettings: Equatable {
 
 /// Riding time along a track, from a simple physical model: on every 100 m stretch the speed
 /// is the one at which the rider's power balances gravity, rolling resistance and air drag.
-/// The numbers it assumes are in RideModel, and docs/time-estimate.md says what they are.
+/// The numbers it assumes are in RideModel, and Documentation/time-estimate.md says what they are.
 struct TimeEstimate {
     private let step: Double
     /// Seconds of riding up to each stretch boundary; one more entry than there are stretches.

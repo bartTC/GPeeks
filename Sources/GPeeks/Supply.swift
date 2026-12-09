@@ -209,7 +209,7 @@ enum SupplySettings {
 }
 
 /// The suggestions on show as a file of their own next to the GPX file, for a program that
-/// plans the stops with them, such as an assistant with the skill in contrib/skills. They
+/// plans the stops with them, such as an assistant with the skill in Contrib/Skills. They
 /// are not in the GPX file: a long route has thousands of them, and a device needs none.
 enum SupplyFile {
     /// route.gpx has route-supply.json.

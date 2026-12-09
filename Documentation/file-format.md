@@ -2,7 +2,7 @@
 
 What GPeeks keeps in a GPX file, and what it does not. A GPeeks file is a plain GPX 1.1 file: there is no format of GPeeks' own, only three elements of its own in the places GPX has for such things, and a few rules for the standard elements of a waypoint. Any program that reads GPX reads the file; what it does not know, it skips.
 
-How the file is read and written, step by step, is in `reading-and-writing-gpx.md`. The same format is described for users, with the two scripts that write it, in `contrib/skills/gpeeks-waypoints/SKILL.md`. A change to the format is a change there too.
+How the file is read and written, step by step, is in `reading-and-writing-gpx.md`. The same format is described for users, with the two scripts that write it, in `Contrib/Skills/gpeeks-waypoints/SKILL.md`. A change to the format is a change there too.
 
 ## In short
 

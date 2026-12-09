@@ -74,12 +74,12 @@ test-app:
 smoke: test-app
     #!/bin/sh
     set -eu
-    tools/uitest start
-    trap 'tools/uitest stop >/dev/null 2>&1 || true' EXIT
+    Tools/uitest start
+    trap 'Tools/uitest stop >/dev/null 2>&1 || true' EXIT
     for file in Fixtures/*/*.gpx; do
-        tools/uitest "open $PWD/$file" >/dev/null
+        Tools/uitest "open $PWD/$file" >/dev/null
         sleep 0.7
-        if ! tools/uitest state 2>/dev/null | grep -q '"ok":true'; then
+        if ! Tools/uitest state 2>/dev/null | grep -q '"ok":true'; then
             echo "no answer after $file: has it crashed?" >&2
             trap - EXIT
             exit 1
@@ -89,7 +89,7 @@ smoke: test-app
 
 # Drives GPeeksTest.app: `just ui start file.gpx`, `just ui state`, `just ui map pan 0.5 0`, `just ui shot out.png`, `just ui stop`.
 ui *command:
-    tools/uitest {{ command }}
+    Tools/uitest {{ command }}
 
 # Everything before a commit that is more than a line: format, lint, tests, every fixture in the app.
 check: format lint test smoke

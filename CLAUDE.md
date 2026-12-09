@@ -17,7 +17,7 @@ and again becomes a recipe there.
 ```sh
 ./build.sh                  # release build, makes and signs GPeeks.app in the repo root
 ./build.sh --test-hooks     # makes GPeeksTest.app instead, with the code under #if TESTHOOKS
-tools/uitest start file.gpx # starts GPeeksTest.app in the background, to drive and look at
+Tools/uitest start file.gpx # starts GPeeksTest.app in the background, to drive and look at
 swift test                  # the tests in Tests/GPeeksTests; they also run at each commit
 swift format format --in-place --recursive Sources Tests   # format, by the rules in .swift-format
 swift format lint --strict --recursive Sources Tests       # what the formatter cannot fix
@@ -57,31 +57,31 @@ All the code is in `Sources/GPeeks`, one flat folder.
   (`Waypoints.swift`) builds no document: it takes the text of the file on disk and replaces
   only the `<wpt>` elements and GPeeks' own elements (`gpeeks:waypoint`, `gpeeks:settings`,
   `gpeeks:hidden`, namespace `urn:gpeeks:gpx:1`), so that what other programs wrote stays.
-  `docs/reading-and-writing-gpx.md` has the whole of it. The format itself (every element and
-  attribute, what is in the file and what is not) is in `docs/file-format.md`, and again in
-  `contrib/skills/gpeeks-waypoints`, a skill for users with two Python scripts that write it:
+  `Documentation/reading-and-writing-gpx.md` has the whole of it. The format itself (every element and
+  attribute, what is in the file and what is not) is in `Documentation/file-format.md`, and again in
+  `Contrib/Skills/gpeeks-waypoints`, a skill for users with two Python scripts that write it:
   a change to the format is a change in both.
 - **The time estimate.** Every number it assumes is in `RideModel.swift`, explained in
-  `docs/time-estimate.md` and repeated in `contrib/skills/gpeeks-waypoints/set_settings.py`.
+  `Documentation/time-estimate.md` and repeated in `Contrib/Skills/gpeeks-waypoints/set_settings.py`.
   Change all three together.
 - **OpenStreetMap data stays on the Mac.** `OSMData.swift` downloads the Geofabrik extracts a
   track runs through and reads the PBF format with a parser of its own. `SurfaceLoader` and
   `SupplyLoader` both read from these files; the track is never sent anywhere.
 - **Addresses of other servers** (map tiles, Geofabrik, terrain tiles, Google Maps) and the
-  User-Agent are in `Services.swift` and nowhere else; `docs/external-services.md` says what
+  User-Agent are in `Services.swift` and nowhere else; `Documentation/external-services.md` says what
   each service is and under which terms it may be used.
 - **The map** is an `MKMapView` wrapped by `TrackMapView` (`MapView.swift`), with its own
   tile overlay and a tile cache on disk. `updateNSView` compares what is on the map with what
   should be and changes only the difference: see the rule below.
 - **Waypoints for a device.** `WaypointMapping` guesses the kind of a waypoint from another
-  program; `DeviceTable` and `docs/karoo-poi-types.md` say what a Hammerhead Karoo makes of
+  program; `DeviceTable` and `Documentation/karoo-poi-types.md` say what a Hammerhead Karoo makes of
   each kind, found by trying.
 - **Texts.** English is in the source; German is in `Resources/de.lproj/Localizable.strings`.
   Text in SwiftUI views is translated by itself, any other string goes through `L("…")`.
   A new text needs its German line.
-- The files under `docs/` are in English. `docs/known-issues.md` lists what GPeeks is known to
-  get wrong; an issue leaves the list when it is fixed. Open work is in GitHub issues, not in
-  `TODO.md`.
+- The files under `Documentation/` are in English. `Documentation/known-issues.md` lists what
+  GPeeks is known to get wrong; an issue leaves the list when it is fixed. Open work is in
+  GitHub issues; there is no `TODO.md`.
 
 ## Tests
 
@@ -109,7 +109,7 @@ which needs full Xcode). They open no window, use no network and read none of th
   and says what GPeeks is to make of it. A situation that showed a bug, or that was tried by
   hand, becomes a file there: add it to `make.py`, run it, and say in the test what is expected.
 - A test says what must be so, worked out by hand; it does not copy what the code gives today.
-- What `docs/known-issues.md` lists is in `KnownIssuesTests.swift` as a test of how it should
+- What `Documentation/known-issues.md` lists is in `KnownIssuesTests.swift` as a test of how it should
   be, inside `withKnownIssue`. Such a test fails once the issue is fixed: then it moves to the
   suite it belongs to and the issue leaves the list.
 
@@ -119,14 +119,14 @@ What only shows in a window (layout, what a click does, what the map draws after
 tried in `GPeeksTest.app`, not in the user's GPeeks and not with the mouse:
 
 ```sh
-./build.sh --test-hooks && tools/uitest start file.gpx
-tools/uitest map pan 0.5 0      # or: map zoom 0.5, drag, scroll, click, zoom, waypoint add …
-tools/uitest state              # what the model and the map hold, as JSON
-tools/uitest shot out.png       # a picture of its window
-tools/uitest stop
+./build.sh --test-hooks && Tools/uitest start file.gpx
+Tools/uitest map pan 0.5 0      # or: map zoom 0.5, drag, scroll, click, zoom, waypoint add …
+Tools/uitest state              # what the model and the map hold, as JSON
+Tools/uitest shot out.png       # a picture of its window
+Tools/uitest stop
 ```
 
-- `tools/uitest help` lists the commands; they are in `TestHooks.swift`. A check that needs
+- `Tools/uitest help` lists the commands; they are in `TestHooks.swift`. A check that needs
   something the app cannot be told or asked yet gets a new command there.
 - The test app is another app to the system (`local.gpeeks.viewer.test`): it has settings of
   its own, which every start resets, it stays in the background, and its mouse events go into

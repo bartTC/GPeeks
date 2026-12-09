@@ -2,7 +2,7 @@
 
 How GPeeks works out riding times, which numbers it assumes, and how sure they are.
 
-All the numbers are in one file, `Sources/GPeeks/RideModel.swift`. The model itself is `TimeEstimate` in `Sources/GPeeks/TimeEstimate.swift`. `contrib/skills/gpeeks-waypoints/set_settings.py` has the model once more, without the surface; a number changed in `RideModel.swift` is to be changed there and in this document too.
+All the numbers are in one file, `Sources/GPeeks/RideModel.swift`. The model itself is `TimeEstimate` in `Sources/GPeeks/TimeEstimate.swift`. `Contrib/Skills/gpeeks-waypoints/set_settings.py` has the model once more, without the surface; a number changed in `RideModel.swift` is to be changed there and in this document too.
 
 ## The model
 

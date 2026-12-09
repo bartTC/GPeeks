@@ -1,6 +1,6 @@
 # App icon
 
-- `../../AppIcon.icon` is the icon itself, an Icon Composer document. `build.sh` compiles it into
+- `../AppIcon.icon` is the icon itself, an Icon Composer document. `build.sh` compiles it into
   the app. Open it in Icon Composer to change the layers, their order, scale and glass.
 - The SVG files here are the drawings the layers were made from:
   - `GPeeks-Icon-Wegpunkt.svg`: the feed station waypoint on the track, the lower part of the

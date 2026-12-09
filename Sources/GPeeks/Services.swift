@@ -1,7 +1,7 @@
 import AppKit
 
 /// Every address outside the Mac that GPeeks fetches from or links to, in one place: a server
-/// that moves is changed here and nowhere else. `docs/external-services.md` says what each
+/// that moves is changed here and nowhere else. `Documentation/external-services.md` says what each
 /// service is and under which terms it may be used. Apple's map and geocoder have no address
 /// here: the system reaches them.
 enum Services {

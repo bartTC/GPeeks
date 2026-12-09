@@ -8,7 +8,7 @@
     /// Lets a test drive the app and ask what it shows, without mouse or keyboard and without
     /// the app coming to the front. Started with `-testSocket <path>`, the app listens on that
     /// socket: each connection sends one line, a command, and gets one line of JSON back.
-    /// `tools/uitest` is the other end.
+    /// `Tools/uitest` is the other end.
     @MainActor
     enum TestHooks {
         /// The commands, as `help` lists them. Distances are metres from the start of the
