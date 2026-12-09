@@ -141,11 +141,7 @@ struct ContentView: View {
             // would else be smaller than alone. An item that is no button gets its name from
             // a label around it, whose "icon" is the item: the name, the colours, the map.
             ToolbarItem(id: "name") {
-                Label {
-                    Text("Track")
-                } icon: {
-                    ToolbarTitle(name: model.track?.name ?? "GPeeks", window: model.windowWidth)
-                }
+                ToolbarTitle(name: model.track?.name ?? "GPeeks", window: model.windowWidth)
             }
             if #available(macOS 26.0, *) {
                 ToolbarSpacer(.fixed)
@@ -537,7 +533,7 @@ struct ContentView: View {
     }
 }
 
-/// The name of the file in the toolbar. It gives way to the buttons: in a narrow window it is
+/// The name of the file in the toolbar, in a label that names the item. It gives way to the buttons: in a narrow window it is
 /// cut short so that all of them still fit, in a wide one it has more room.
 private struct ToolbarTitle: View {
     let name: String
@@ -547,16 +543,22 @@ private struct ToolbarTitle: View {
 
     var body: some View {
         let most = min(360, max(120, window.value - Self.others))
-        Text(name)
-            .font(.headline)
-            .lineLimit(1)
-            .padding(.horizontal, 4)
-            // As wide as the name, up to the limit, and a new view for each name and limit:
-            // the toolbar measures an item once, so that the name of a file opened from the
-            // list of files was cut to the width of "GPeeks", or ran over its neighbours.
-            .frame(maxWidth: most)
-            .fixedSize(horizontal: true, vertical: false)
-            .id("\(name) \(most)")
+        Label {
+            Text("Track")
+        } icon: {
+            Text(name)
+                .font(.headline)
+                .lineLimit(1)
+                .padding(.horizontal, 4)
+                // As wide as the name, up to the limit.
+                .frame(maxWidth: most)
+                .fixedSize(horizontal: true, vertical: false)
+        }
+        // A new view for each name and limit: the toolbar measures an item once, so that the
+        // name of a file opened from the list of files was cut to the width of "GPeeks", or ran
+        // over its neighbours. The whole item is new, the label with it: a new name within
+        // the same label is not measured again.
+        .id("\(name) \(most)")
     }
 }
 
