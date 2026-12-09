@@ -1291,6 +1291,17 @@ final class ViewerModel: ObservableObject {
         waypointsChanged()
     }
 
+    /// Whether a stage ends at a waypoint: what its kind says, until it is set here; set back
+    /// to that, it follows the kind again.
+    func endsStage(_ waypoint: Waypoint) -> Binding<Bool> {
+        Binding(
+            get: { waypoint.endsStage },
+            set: { on in
+                self.binding(waypoint.id, \.stageEnd, default: nil).wrappedValue =
+                    on == Waypoint.stageKinds.contains(waypoint.kind) ? nil : on
+            })
+    }
+
     /// For the editor: one property of a waypoint, read and written through the model.
     func binding<T: Equatable>(_ id: Int, _ keyPath: WritableKeyPath<Waypoint, T>, default fallback: T) -> Binding<T> {
         Binding(

@@ -377,6 +377,7 @@ struct SidePanel: View {
             Button(waypoint.hidden ? L("Show") : L("Hide")) {
                 model.setHidden(!waypoint.hidden) { $0.id == waypoint.id }
             }
+            Toggle("Ends a stage", isOn: model.endsStage(waypoint))
             Button(L("Open in Google Maps")) { model.openInMaps(waypoint: waypoint.id) }
             Divider()
             if model.waypoints.contains(where: { $0.kind == waypoint.kind && !$0.hidden }) {
@@ -553,19 +554,10 @@ private struct WaypointEditor: View {
                     // The two switches stand where the fields begin.
                     HStack(spacing: 8) {
                         label("")
-                        // What the kind says, until it is set here; set back to that, it follows the kind again.
-                        Toggle(
-                            "Ends a stage",
-                            isOn: Binding(
-                                get: { waypoint.endsStage },
-                                set: { on in
-                                    model.binding(id, \.stageEnd, default: nil).wrappedValue =
-                                        on == Waypoint.stageKinds.contains(waypoint.kind) ? nil : on
-                                })
-                        )
-                        .help(
-                            "The table of stages below the map has a row that ends here. On by itself for checkpoints, food and lodging."
-                        )
+                        Toggle("Ends a stage", isOn: model.endsStage(waypoint))
+                            .help(
+                                "The table of stages below the map has a row that ends here. On by itself for checkpoints, food and lodging."
+                            )
                     }
                     HStack(alignment: .top, spacing: 8) {
                         label("")
