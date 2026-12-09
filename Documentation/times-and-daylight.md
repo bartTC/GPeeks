@@ -99,6 +99,6 @@ A stage is a part of the track that ends at a waypoint marked as the end of a st
   of their own.
 - Without any such waypoint there are no stages.
 
-The table of stages has, in the order the rider meets them: each stage at the time of arriving at
-its end, each planned stop below its waypoint, and with day and night switched on each sunset and
-sunrise.
+The table of stages has, in the order the rider meets them: the start, with the time the ride
+begins; each stage at the time of arriving at its end, the last of them the finish; each planned
+stop below its waypoint; and with day and night switched on each sunset and sunrise.

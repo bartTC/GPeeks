@@ -403,6 +403,21 @@ extension AllTests {
             #expect(model.trackName == "")
         }
 
+        /// Fixture.line has a checkpoint 7 km along its 10 km, which ends a stage: the table
+        /// has the start, the stage to the checkpoint and the one to the finish, in that order.
+        @Test func theTableOfStagesBeginsAtTheStart() throws {
+            let model = try opened()
+            #expect(model.stageLines.map(\.id) == ["start", "s2", "s-1"])
+            #expect(model.stageLines.first?.time == 0)
+            // A stop at the well, 2 km along, which ends no stage: its two rows come after the
+            // start and before the checkpoint.
+            model.binding(1, \Waypoint.stop, default: nil).wrappedValue = 600
+            #expect(model.stageLines.map(\.id) == ["start", "w1", "p1", "s2", "s-1"])
+            // Without a waypoint that ends a stage there is no table, and no start in it.
+            model.deleteAllWaypoints()
+            #expect(model.stageLines.isEmpty)
+        }
+
         @Test func settingsOfTheRoute() throws {
             let model = try opened()
             model.fileSettings.ride = TimeEstimateTests.rider

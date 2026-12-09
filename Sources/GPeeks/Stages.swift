@@ -29,6 +29,52 @@ extension ViewerModel {
         }
         return stages
     }
+
+    /// The rows of the table of stages, in the order the rider meets them: the start first,
+    /// then the stages with the planned stops and the sunsets and sunrises put among them by
+    /// time. A stage stands where the rider arrives at its end, so a sunset on the way there
+    /// comes before it, and a stop at its end right after it. Empty when there are no stages.
+    var stageLines: [StageLine] {
+        let stages = stages
+        guard !stages.isEmpty else { return [] }
+        func time(_ distance: Double) -> Double { elapsed(at: distance) ?? distance }
+        var rows = [StageLine(id: "start", time: 0, content: .start)]
+        rows += stages.map { StageLine(id: "s\($0.id)", time: time($0.range.upperBound), content: .stage($0)) }
+        for waypoint in waypoints {
+            guard let stop = waypoint.stop, stop > 0, let distance = waypoint.distance else { continue }
+            // A stop stands below the row of its waypoint; one that ends no stage gets a row for that.
+            if !stages.contains(where: { $0.waypoint?.id == waypoint.id }) {
+                rows.append(StageLine(id: "w\(waypoint.id)", time: time(distance), content: .waypoint(waypoint)))
+            }
+            rows.append(StageLine(id: "p\(waypoint.id)", time: time(distance), content: .stop(waypoint)))
+        }
+        if fileSettings.dayNight, let start = startDate {
+            rows += sunEvents.map {
+                StageLine(
+                    id: "u\($0.time.timeIntervalSince1970)", time: $0.time.timeIntervalSince(start), content: .sun($0))
+            }
+        }
+        // Stable: at the same moment the start comes first, then the stage, then the stop at its end.
+        return rows.enumerated().sorted { ($0.element.time, $0.offset) < ($1.element.time, $1.offset) }.map(\.element)
+    }
+}
+
+/// A row of the table of stages: the start, a stage, or between and within the stages a
+/// planned stop, or the sun going down or coming up.
+struct StageLine: Identifiable {
+    enum Content {
+        /// Where the ride begins: the first row, always.
+        case start
+        case stage(Stage)
+        /// A waypoint with a stop that ends no stage: where the stop's row belongs to.
+        case waypoint(Waypoint)
+        case stop(Waypoint)
+        case sun(SunEvent)
+    }
+    let id: String
+    /// Seconds since the start at which the rider is there.
+    let time: Double
+    let content: Content
 }
 
 /// The stages as a table, in place of the elevation profile: how long each is, how much it
@@ -43,8 +89,8 @@ struct StageTable: View {
     ]
 
     var body: some View {
-        let stages = model.stages
-        if stages.isEmpty {
+        let lines = model.stageLines
+        if lines.isEmpty {
             // What to do, not what is missing.
             VStack(spacing: 4) {
                 Text("No stages").font(.headline)
@@ -66,8 +112,9 @@ struct StageTable: View {
                 Divider()
                 ScrollView {
                     LazyVStack(spacing: 0) {
-                        ForEach(lines(stages)) { line in
+                        ForEach(lines) { line in
                             switch line.content {
+                            case .start: startRow
                             case .stage(let stage): row(stage)
                             case .waypoint(let waypoint): row(waypoint: waypoint)
                             case .stop(let waypoint): row(stop: waypoint)
@@ -82,43 +129,27 @@ struct StageTable: View {
         }
     }
 
-    /// A row of the table: a stage, or between and within the stages a planned stop, or the
-    /// sun going down or coming up.
-    private struct Line: Identifiable {
-        enum Content {
-            case stage(Stage)
-            /// A waypoint with a stop that ends no stage: where the stop's row belongs to.
-            case waypoint(Waypoint)
-            case stop(Waypoint)
-            case sun(SunEvent)
-        }
-        let id: String
-        /// Seconds since the start at which the rider is there.
-        let time: Double
-        let content: Content
-    }
-
-    /// The stages with the planned stops and the sunsets and sunrises put among them by time:
-    /// a stage stands where the rider arrives at its end, so a sunset on the way there comes
-    /// before it, and a stop at its end right after it.
-    private func lines(_ stages: [Stage]) -> [Line] {
-        func time(_ distance: Double) -> Double { model.elapsed(at: distance) ?? distance }
-        var rows = stages.map { Line(id: "s\($0.id)", time: time($0.range.upperBound), content: .stage($0)) }
-        for waypoint in model.waypoints {
-            guard let stop = waypoint.stop, stop > 0, let distance = waypoint.distance else { continue }
-            // A stop stands below the row of its waypoint; one that ends no stage gets a row for that.
-            if !stages.contains(where: { $0.waypoint?.id == waypoint.id }) {
-                rows.append(Line(id: "w\(waypoint.id)", time: time(distance), content: .waypoint(waypoint)))
+    /// Where the ride begins, with the time it does: as the last row is the finish, so that
+    /// the table has the whole of the ride from its first minute to its last.
+    private var startRow: some View {
+        HStack(spacing: 0) {
+            HStack(spacing: 7) {
+                Image(systemName: "play.fill")
+                    .foregroundStyle(Color.green)
+                    .frame(width: 20)
+                Text(L("Start")).fontWeight(.medium)
             }
-            rows.append(Line(id: "p\(waypoint.id)", time: time(distance), content: .stop(waypoint)))
-        }
-        if model.fileSettings.dayNight, let start = model.startDate {
-            rows += model.sunEvents.map {
-                Line(id: "u\($0.time.timeIntervalSince1970)", time: $0.time.timeIntervalSince(start), content: .sun($0))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            ForEach(Self.columns.indices, id: \.self) { index in
+                Text(index == Self.departureColumn ? (model.startDate.map(model.clock) ?? "") : "")
+                    .frame(width: Self.columns[index].width, alignment: .trailing)
             }
         }
-        // Stable: at the same moment the stage comes first, then the stop at its end.
-        return rows.enumerated().sorted { ($0.element.time, $0.offset) < ($1.element.time, $1.offset) }.map(\.element)
+        .font(.callout)
+        .monospacedDigit()
+        .lineLimit(1)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 5)
     }
 
     /// A waypoint that ends no stage and has a stop: when the rider gets there. What a stage

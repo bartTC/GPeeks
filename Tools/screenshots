@@ -94,6 +94,24 @@ def wait_until_loaded(scene):
     raise RuntimeError(f"{scene}: still loading after two minutes: {', '.join(state['busy'])}")
 
 
+def hold_the_map(scene, commands, settle):
+    """The app fits the track into the map when a file is opened, on its own time: on a slow start
+    that comes after the scene has said where the map is to be. So the place is looked at
+    again, and said again where the map has left it."""
+    wanted = next((line for line in reversed(commands) if line.startswith("map center ")), None)
+    if not wanted:
+        return
+    numbers = [float(word) for word in wanted.split()[2:]]
+    for _ in range(3):
+        shown = next((line for line in tell("scene")["lines"] if line.startswith("map center ")), "")
+        there = [float(word) for word in shown.split()[2:]]
+        if len(there) == 3 and all(abs(a - b) < 0.002 for a, b in zip(numbers, there)):
+            return
+        tell(*wanted.split())
+        time.sleep(settle)
+    raise RuntimeError(f"{scene}: the map does not stay at {wanted}")
+
+
 def take(scene, commands, language, region, common):
     out = FOLDER / language / f"{scene}.png"
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -119,6 +137,7 @@ def take(scene, commands, language, region, common):
         wait_until_loaded(scene)
         # What the map and the lists still draw after the last command.
         time.sleep(common["settle"])
+        hold_the_map(scene, commands, common["settle"])
         state = wait_until_loaded(scene)
         if not state.get("window", {}).get("visible"):
             raise RuntimeError(f"{scene}: the window of GPeeks Test is not to be seen on the screen")

@@ -27,6 +27,8 @@
             "waypoint add <metres> <kind>", "waypoint move <id> <metres>", "waypoint delete <id>",
             "waypoint hide <id>", "waypoint show <id>", "waypoint mark <id>", "waypoint edit <id>",
             "cuesheet  (the cue sheet as Markdown)", "hover profile <index>|none", "hover climb <key>|none",
+            "hover stage <row>|none  (a row of the table of stages, from 1)",
+            "hover waypoint <id>|none [list|profile]  (its row in the side panel, or its symbol above the profile)",
             "climb <key>  (zooms to a climb, c1, or a descent, d1, as a double click on it does)", "undo",
             "redo", "save", "rename <name>  (gives the track that name)",
             "rename  (opens the panel that asks for the name)",
@@ -200,6 +202,31 @@
                     } else {
                         model.hover(climb: target, inside: true)
                     }
+                case "stage":
+                    // The row of the table of stages, counted from 1, as the mouse on it does.
+                    for stage in model.stages {
+                        if let id = stage.waypoint?.id { model.hover(waypoint: id, from: .stages, inside: false) }
+                    }
+                    model.hoveredStage = nil
+                    guard target != "none" else { break }
+                    guard let row = Int(target), model.stages.indices.contains(row - 1) else {
+                        throw Problem(text: "no stage \(target): there are \(model.stages.count)")
+                    }
+                    let stage = model.stages[row - 1]
+                    model.hoveredStage = stage.range
+                    if let id = stage.waypoint?.id { model.hover(waypoint: id, from: .stages, inside: true) }
+                case "waypoint":
+                    // Its row in the side panel's list, or its symbol above the profile.
+                    guard target != "none" else {
+                        model.clearHoveredWaypoint()
+                        break
+                    }
+                    guard let id = Int(target), model.waypoints.contains(where: { $0.id == id }) else {
+                        throw Problem(text: "no waypoint \(target)")
+                    }
+                    let place = words.count > 3 ? words[3] : "list"
+                    guard place == "list" || place == "profile" else { throw Problem(text: "list or profile: \(line)") }
+                    model.hover(waypoint: id, from: place == "list" ? .list : .profile, inside: true)
                 default: throw Problem(text: "unknown: \(line)")
                 }
             case "climb":
@@ -394,6 +421,18 @@
                 lines.append("waypoint mark \(id)")
             }
             if model.showSupplyPanel { lines.append("supply panel on") }
+            // What the mouse is on, if it is on something that is set off for it.
+            if let range = model.hoveredStage, let row = model.stages.firstIndex(where: { $0.range == range }) {
+                lines.append("hover stage \(row + 1)")
+            } else if let id = model.hoveredWaypoint, model.hoveredWaypointPlace != .map,
+                model.hoveredWaypointPlace != .stages
+            {
+                lines.append("hover waypoint \(id) \(model.hoveredWaypointPlace == .profile ? "profile" : "list")")
+            } else if let key = model.hoveredClimb {
+                lines.append("hover climb \(key)")
+            } else if let index = model.hoverIndex {
+                lines.append("hover profile \(index)")
+            }
             if let map = try? map, map.bounds.width > 0 {
                 let rect = map.visibleMapRect
                 let middle = MKMapPoint(x: rect.midX, y: rect.midY).coordinate
