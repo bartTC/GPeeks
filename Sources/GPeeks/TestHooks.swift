@@ -225,7 +225,7 @@
                     ]
                     told["metres"] = waypoint.distance.map { ($0 * 10).rounded() / 10 }
                     told["stop"] = waypoint.stop
-                    told["cutoff"] = waypoint.cutoff.map(GPXWriter.text(for:))
+                    told["cutoff"] = waypoint.cutoff.map { GPXWriter.text(for: $0) }
                     return told
                 },
             ]

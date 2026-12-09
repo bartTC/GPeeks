@@ -43,6 +43,38 @@ extension AllTests {
             #expect(model.zoom == nil)
         }
 
+        /// The share menu asks for the file while it keeps the main thread waiting, and gives
+        /// up after a second and a half: twice, which was three seconds before the menu came.
+        /// So the copy is written without that thread.
+        @Test func theSharedFileIsWrittenWhileTheMainThreadWaits() throws {
+            let model = try opened()
+            let shared = try #require(model.shared)
+            final class Result: @unchecked Sendable { var url: URL? }
+            let result = Result()
+            let done = DispatchSemaphore(value: 0)
+            Task.detached {
+                result.url = try? await SharedGPX.file(for: shared)
+                done.signal()
+            }
+            #expect(done.wait(timeout: .now() + 1) == .success)
+            let url = try #require(result.url)
+            #expect(url.lastPathComponent == "in.gpx")
+            #expect(try GPXLoader.load(url: url).waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
+        }
+
+        /// A cut-off in the shared file has the offset of the track's time zone, whatever zone
+        /// was last written in: 15 January 2027, 8:00 UTC is 9:00 in Berlin.
+        @Test func theSharedFileHasTheTimesOfItsOwnZone() async throws {
+            let model = try opened()
+            model.binding(2, \.cutoff, default: nil).wrappedValue = Date(timeIntervalSince1970: 1_800_000_000)
+            let before = Format.timeZone
+            defer { Format.timeZone = before }
+            Format.timeZone = try #require(TimeZone(identifier: "Pacific/Auckland"))
+            let url = try await SharedGPX.file(for: try #require(model.shared))
+            #expect(try String(contentsOf: url, encoding: .utf8).contains(#"cutoff="2027-01-15T09:00:00+01:00""#))
+            #expect(Format.timeZone.identifier == "Pacific/Auckland")
+        }
+
         @Test func aFileThatCannotBeRead() throws {
             let model = ViewerModel()
             model.open(url: try Fixture.file("<gpx><trk>"))
