@@ -9,19 +9,23 @@ older settings or file formats.
 
 ## Commands
 
-`just` lists the recipes of the `Justfile`, which wrap what follows: `just run` (build, quit and
-open again with the file opened last), `just run-language en` (the same, in that language), `just test`, `just smoke` (every fixture in the test
-app), `just check`, `just fixture <name>`, `just ui <command>`. A helper that is needed again
-and again becomes a recipe there.
+Everything is run with `just`, the one way in: `just` alone lists the recipes of the `Justfile`.
+A helper that is needed again and again becomes a recipe there, and is not called by its path.
 
 ```sh
-./build.sh                  # release build, makes and signs GPeeks.app in the repo root
-./build.sh --test-hooks     # makes GPeeksTest.app instead, with the code under #if TESTHOOKS
-Tools/uitest start file.gpx # starts GPeeksTest.app in the background, to drive and look at
-swift test                  # the tests in Tests/GPeeksTests; they also run at each commit
-swift format format --in-place --recursive Sources Tests   # format, by the rules in .swift-format
-swift format lint --strict --recursive Sources Tests       # what the formatter cannot fix
-pre-commit run --all-files  # every hook; they also run at each commit
+just run                # builds and signs GPeeks.app in the repo root, quits the running one and
+                        # opens the new one with the file opened last; `just run file.gpx` with that file
+just run-language en    # the same, with the app in that language
+just build              # only builds GPeeks.app (Tools/build.sh)
+just test-app           # builds GPeeksTest.app instead, with the code under #if TESTHOOKS
+just ui start file.gpx  # starts GPeeksTest.app in the background, to drive and look at (Tools/uitest)
+just smoke              # opens every fixture in GPeeksTest.app
+just test               # the tests in Tests/GPeeksTests; they also run at each commit
+just format             # format, by the rules in .swift-format
+just lint               # what the formatter cannot fix
+just hooks              # every pre-commit hook; they also run at each commit
+just check              # format, lint, tests and every fixture in the app
+just fixture <name>     # opens a fixture in GPeeks.app
 ```
 
 - A Swift package with one executable target, one test target and no dependencies; it builds
@@ -31,9 +35,8 @@ pre-commit run --all-files  # every hook; they also run at each commit
   `--hours "<opening_hours>"`, `--poi-test`, `--edit-test`, `--settings-test`,
   `--elevation-test` (the last four take `in.gpx out.gpx`). They are at the end of
   `Sources/GPeeks/main.swift`, each with a comment that says what it does.
-- After a build, quit the running app and open the new one with the file that was open:
-  `osascript -e 'tell application id "local.gpeeks.viewer" to quit'`, then
-  `open -a "$PWD/GPeeks.app" <file.gpx>`. Without `-a` the GPX file opens in its default app.
+- After a change, `just run`: it builds, quits the running app and opens the new one with the
+  file that was open.
 - The build is expected to print five concurrency warnings from `ViewerModel.swift`; any
   other warning is new.
 - `/housekeeping` (`.claude/skills/housekeeping`) is the clean-up pass over the code.
@@ -132,14 +135,14 @@ What only shows in a window (layout, what a click does, what the map draws after
 tried in `GPeeksTest.app`, not in the user's GPeeks and not with the mouse:
 
 ```sh
-./build.sh --test-hooks && Tools/uitest start file.gpx
-Tools/uitest map pan 0.5 0      # or: map zoom 0.5, drag, scroll, click, zoom, waypoint add …
-Tools/uitest state              # what the model and the map hold, as JSON
-Tools/uitest shot out.png       # a picture of its window
-Tools/uitest stop
+just test-app && just ui start file.gpx
+just ui map pan 0.5 0           # or: map zoom 0.5, drag, scroll, click, zoom, waypoint add …
+just ui state                   # what the model and the map hold, as JSON
+just ui shot out.png            # a picture of its window
+just ui stop
 ```
 
-- `Tools/uitest help` lists the commands; they are in `TestHooks.swift`. A check that needs
+- `just ui help` lists the commands; they are in `TestHooks.swift`. A check that needs
   something the app cannot be told or asked yet gets a new command there.
 - The test app is another app to the system (`local.gpeeks.viewer.test`): it has settings of
   its own, which every start resets, it stays in the background, and its mouse events go into

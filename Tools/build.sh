@@ -1,14 +1,14 @@
 #!/bin/sh
-# Builds GPeeks.app in this directory. Needs only the Xcode command line tools; the app icon
+# Builds GPeeks.app in the root of the repository. Needs only the Xcode command line tools; the app icon
 # (Design/AppIcon.icon, made with Icon Composer) is compiled only where full Xcode is installed, since
 # actool comes with that. Without it the app is built with the generic icon.
 #
-# ./build.sh --test-hooks   builds GPeeksTest.app instead, with the code marked #if TESTHOOKS:
+# Tools/build.sh --test-hooks  builds GPeeksTest.app instead, with the code marked #if TESTHOOKS:
 #                           an app of its own, with settings of its own, that a test can drive
 #                           (Tools/uitest). An optimised build like the normal one, so that
 #                           what is measured is what is shipped. GPeeks.app stays as it is.
 set -eu
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 
 FLAGS=""
 APP=GPeeks.app

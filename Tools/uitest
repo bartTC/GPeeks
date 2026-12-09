@@ -1,5 +1,5 @@
 #!/bin/sh
-# Drives GPeeksTest.app, the build made by `./build.sh --test-hooks`, without mouse or keyboard:
+# Drives GPeeksTest.app, the build made by `just test-app`, without mouse or keyboard:
 # the app stays in the background and has settings of its own, so that nothing gets in the way
 # of whoever is working at the Mac. What it can be told is in Sources/GPeeks/TestHooks.swift.
 #
@@ -22,7 +22,7 @@ send() {
 case "${1:-}" in
 start)
     if [ ! -d "$APP" ]; then
-        echo "no GPeeksTest.app: run ./build.sh --test-hooks first" >&2
+        echo "no GPeeksTest.app: run just test-app first" >&2
         exit 1
     fi
     if [ -S "$SOCKET" ] && send state >/dev/null 2>&1; then

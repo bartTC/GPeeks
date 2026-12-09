@@ -10,7 +10,7 @@ default:
 
 # Builds GPeeks.app.
 build:
-    ./build.sh
+    Tools/build.sh
 
 # Builds GPeeks.app, quits the running one and opens the new one: with the file given, else with the one opened last.
 run file="": build
@@ -68,7 +68,7 @@ test *args:
 
 # Builds GPeeksTest.app, the build a test can drive.
 test-app:
-    ./build.sh --test-hooks
+    Tools/build.sh --test-hooks
 
 # Opens every fixture in GPeeksTest.app, in the background: it must still answer after each.
 smoke: test-app
