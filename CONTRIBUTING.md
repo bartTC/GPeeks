@@ -1,0 +1,173 @@
+# Working on GPeeks
+
+How to build, try and test GPeeks, and what a change has to bring with it. How the code is laid
+out is in [Documentation/architecture.md](Documentation/architecture.md).
+
+## Setting up
+
+- macOS 14 or later and the Xcode command line tools (`xcode-select --install`). Full Xcode is
+  not needed; it only adds the app icon, which `actool` compiles.
+- [`just`](https://just.systems) for the recipes and [`pre-commit`](https://pre-commit.com) for
+  the hooks: `brew install just pre-commit`, then once `pre-commit install`.
+
+There is nothing else to install: the package has no dependencies.
+
+## The recipes
+
+Everything is run with `just`; `just` alone lists the recipes of the `Justfile`. A helper that is
+needed again and again becomes a recipe there.
+
+| Recipe | What it does |
+| --- | --- |
+| `just run [file.gpx]` | Builds and signs `GPeeks.app` in the root of the repository, quits the running one and opens the new one, with the file given or the one opened last. |
+| `just run-language en` | The same, with the app in that language, for this start only. |
+| `just build` | Only builds `GPeeks.app` (`Tools/build.sh`). |
+| `just fixture <name>` | Opens a fixture by a part of its name; without a name, lists them. |
+| `just stats file.gpx` | What the parser makes of a file, without a window. |
+| `just test [args]` | The tests; arguments go to `swift test`, as in `just test --filter MapUpdate`. |
+| `just test-app` | Builds `GPeeksTest.app`, the build a test can drive. |
+| `just ui <command>` | Drives `GPeeksTest.app` (`Tools/uitest`). |
+| `just smoke` | Opens every fixture in `GPeeksTest.app`: it must still answer after each. |
+| `just format`, `just lint` | `swift format` by the rules in `.swift-format`, and what the formatter cannot fix. |
+| `just hooks` | Every pre-commit hook, over all files. |
+| `just check` | Format, lint, tests and smoke: before a commit that is more than a line. |
+| `just fixtures`, `just fixtures-reset` | Writes the fixtures anew from `Fixtures/make.py`; brings them back as they are in git. |
+| `just clean` | Removes what the builds made. |
+
+The build is expected to print five concurrency warnings from `ViewerModel.swift`. Any other
+warning is new.
+
+## What is where
+
+| Folder | What is in it |
+| --- | --- |
+| `Sources/GPeeks` | All the code, in one flat folder. |
+| `Tests/GPeeksTests` | The tests. |
+| `Fixtures` | Made-up GPX files of every kind GPeeks has met or may meet, and `make.py`, which writes them. |
+| `Resources` | The translations (`de.lproj`, `en.lproj`). |
+| `Documentation` | What the code cannot say for itself. In English. |
+| `Tools` | `build.sh` and `uitest`, the scripts behind the recipes. |
+| `Contrib/Skills` | `gpeeks-waypoints`, a skill for an assistant, with two Python scripts that write the file format. |
+| `Design` | The app icon. |
+
+## Trying a real file without a window
+
+The binary has command line modes that print what it worked out and open no window. They are for
+trying a real file, and for what needs the network or the map data on disk, which the tests do
+not use. They are at the end of `Sources/GPeeks/main.swift`, each with a comment.
+
+| Mode | What it prints |
+| --- | --- |
+| `--stats file.gpx` | Length, ascent, climbs, descents, waypoints, riding time; with the surface, where it was found before. |
+| `--surface file.gpx` | Downloads the map data if it is missing, reads the surface and prints the share of each kind. |
+| `--supply file.gpx` | The places of supply found in the map data on disk, and the opening hours that could not be read. |
+| `--hours "Mo-Fr 08:00-18:00"` | How GPeeks reads opening hours: a week, half hour by half hour. |
+| `--poi-test in.gpx out.gpx` | Adds one waypoint of every kind: a file for trying what a bike computer makes of them. |
+| `--edit-test in.gpx out.gpx` | Changes the first waypoint as the editor would, writes, reads back and compares. |
+| `--settings-test in.gpx out.gpx` | Writes fixed settings into the file, reads back and compares. |
+| `--elevation-test in.gpx out.gpx` | Fetches heights for the file and writes them into a copy. |
+
+They are called as `GPeeks.app/Contents/MacOS/GPeeks --stats file.gpx`.
+
+## Tests
+
+The tests are written with Swift Testing (`import Testing`), not XCTest, which needs full Xcode.
+They open no window, use no network and read none of the app's settings.
+
+- **Every bug gets a test.** Before a bug is fixed, a test is written that fails because of it and
+  is seen to fail; then the bug is fixed, and the test stays. Where a bug cannot be reached by a
+  test yet, the change says so plainly, and says what would have to change for it to be reachable.
+- **New logic comes with its tests**: reading, writing, working something out.
+- **A test says what must be so**, worked out by hand. It does not copy what the code gives today.
+- **The report of a change names its tests**, says whether they were seen to fail first, and says
+  what was only tried by hand.
+- `ViewerModel` is tested without a window (`ViewerModelTests`): what a view would call is called,
+  and what it would read is checked. The settings such a test depends on are pinned in
+  `TestDefaults` (`Fixture.swift`), so that a run does not depend on the one before.
+- The suites run one after the other, inside `AllTests`: they share what is global in the app
+  (`Format.timeZone`, UserDefaults).
+- What `Documentation/known-issues.md` lists is in `KnownIssuesTests.swift` as a test of how it
+  should be, inside `withKnownIssue`. Such a test fails once the issue is fixed: then it moves to
+  the suite it belongs to, and the issue leaves the list.
+
+### Fixtures
+
+The files for the tests are made up, so that every number a test expects can be worked out from
+their description: in `Fixture.swift` what a single test needs, in `Fixtures/` the archive.
+
+`Fixtures/` is for trying things by hand as much as for the tests. `Fixtures/README.md` says what
+each file is and what to look at; `FixtureFilesTests` opens every one, all the way to the map,
+and says what GPeeks is to make of it. A situation that showed a bug, or that was tried by hand,
+becomes a file there: add it to `make.py`, run `just fixtures`, and say in the test what is expected.
+
+With the setting to save every change immediately, GPeeks writes into the fixture it has open:
+`just fixtures-reset` brings the files back.
+
+### The map
+
+Whenever something on the map changes, only what has gone is taken off and only what is new is
+put on. `removeAnnotations(all)` followed by `addAnnotations(all)` makes everything on the map
+flicker once, at every click. `MapUpdateTests` holds this rule: it brings a map in no window up to
+date and looks at which annotations and overlays were replaced. A new kind of thing on the map,
+and a new setting that changes what the map shows, gets its test there.
+[Architecture](Documentation/architecture.md#the-map) has the reasons.
+
+## Trying it in the app
+
+What only shows in a window (layout, what a click does, what the map draws after a swipe) is
+tried in `GPeeksTest.app`. It is the same code built with `-DTESTHOOKS`, which adds
+`TestHooks.swift`: the app listens on a socket, takes one command per line and answers in JSON.
+
+```sh
+just test-app && just ui start file.gpx
+just ui map pan 0.5 0      # or: map zoom 0.5, drag, scroll, click, zoom, waypoint add …
+just ui state              # what the model and the map hold, as JSON
+just ui shot out.png       # a picture of its window
+just ui stop
+```
+
+- `just ui help` lists the commands. A check that needs something the app cannot be told or asked
+  yet gets a new command in `TestHooks.swift`.
+- The test app is another app to the system (`local.gpeeks.viewer.test`): it has settings of its
+  own, which every start resets, it stays in the background, and its mouse events go into its own
+  queue. Clicks, keys and scrolls are never sent to the screen (System Events, a `CGEvent` posted to
+  the system): they would land in whatever is in front.
+- MapKit draws neither map nor track while a window is wholly covered; `state` says whether the
+  window is visible. A picture of a covered window proves nothing about the map.
+- Stop it when the check is done.
+
+## What a change brings with it
+
+| A change to | also changes |
+| --- | --- |
+| the file format | `Documentation/file-format.md` and `Contrib/Skills/gpeeks-waypoints` (the skill's text and its two scripts) |
+| a number of the time estimate (`RideModel.swift`) | `Documentation/time-estimate.md` and `Contrib/Skills/gpeeks-waypoints/set_settings.py` |
+| how a number is worked out (climbs, heights, surface, supply, opening hours, daylight) | its document under `Documentation/` |
+| a server GPeeks talks to | `Services.swift`, `Credits` in the same file, and `Documentation/external-services.md` |
+| what is kept on disk | `Documentation/data-on-disk.md` |
+| a text in the interface | its German line in `Resources/de.lproj/Localizable.strings` |
+| something GPeeks is known to get wrong | `Documentation/known-issues.md` and `KnownIssuesTests.swift` |
+| a word for a thing | `Documentation/glossary.md` |
+
+GPeeks has never been published: a change needs no migration code and no notes about older
+settings or file formats.
+
+## The interface
+
+- **No grey text on the map.** Labels, units and legends on the map, and on the material panels
+  over it, have the full text colour: grey on grey cannot be read. In an ordinary window, such as
+  the side panel's list, grey is fine.
+- **No explaining text in a view.** A view shows data, with short labels and column titles. What a
+  view is for, where its data comes from and why it is so belongs in `Documentation/`, or in a
+  tooltip at most. A short text that tells the rider what something means for them, or what to do
+  where a view is still empty, is fine.
+
+## Style and commits
+
+- `swift format` with the rules in `.swift-format` formats the code; the hooks run it, the linter
+  and the tests at each commit.
+- A comment says why something is so, or what cannot be seen from the code. `/housekeeping`
+  (`.claude/skills/housekeeping`) is the clean-up pass that keeps naming, structure and comments alike.
+- One commit for one change. Its message is a sentence that says what is so now, in the words of
+  somebody who uses the app, as the log has them.
+- Open work is in the GitHub issues.

@@ -1,0 +1,82 @@
+# Glossary
+
+The words GPeeks uses for its things, in the code, in the interface and in these documents. One
+thing has one name: a new word for something that has one already makes the next reader look for
+a difference that is not there.
+
+German is what the interface says (`Resources/de.lproj/Localizable.strings`). Where there is no
+German word, the thing does not appear in the interface.
+
+## The route
+
+| Word | German | What it is | In the code |
+| --- | --- | --- | --- |
+| track | Strecke | The line of the route, whatever the file calls it: `<trk>` or `<rte>`. "Route" is used for the ride as a whole, with its waypoints and plan. | `GPXTrack` |
+| segment | | A part of the track that the file keeps apart (`<trkseg>`, `<rte>`). Between two segments is a gap. | `GPXTrack.segments` |
+| point | | A point of the track as it is in the file, with its distance from the start. | `TrackPoint` |
+| distance | | Metres along the track from its start. Every place on the track is named by it. | `distance` |
+| stretch | | One of the equally long pieces, about 100 m, the track is cut into. The basis of gradient, time, surface and daylight. | `GradeSegment`, `GPXTrack.stretches` |
+| run | | Neighbouring points of one gradient band: one line on the map. | `TrackRun` |
+| gradient, grade | Steigung | Rise over run in per cent; negative downhill. | `grade` |
+| band | | A range of gradients with one colour. | `GradePalette.Band` |
+| section | Abschnitt | The part of the track that is chosen or zoomed to. | `zoom`, `SectionStats` |
+| climb | Anstieg | A part of the track that goes up enough to count. | `Climb` |
+| descent | Abfahrt | The same downhill. In the code a descent is a `Climb` with a negative gain. | `Climb.isDescent` |
+| category | | 4 to 1 and HC, as in road racing. | `Climb.category` |
+| elevation, height | Höhe | Metres above sea level. | `elevation` |
+| ascent | Anstieg | The metres climbed in all, on a track or a part of it. German has one word for this and for a climb. | `ascent` |
+| elevation profile | Höhenprofil | The picture of height over distance, below the map. | `ElevationPanel` |
+| surface | Untergrund | What the road is made of: asphalt, cobbles & paving, compacted, gravel, dirt, unknown. | `SurfaceKind` |
+
+## Waypoints
+
+| Word | German | What it is | In the code |
+| --- | --- | --- | --- |
+| waypoint | Wegpunkt | A place the file names: a `<wpt>`, or a hidden one. | `Waypoint` |
+| kind | | What a waypoint is: food, water, shop, toilet, lodging, camping, checkpoint, summit, danger, parking, ferry, gas station, other. | `WaypointKind` |
+| checkpoint | Checkpoint | Where an event checks, feeds or repairs. The kind that usually has a cut-off. | `.checkpoint` |
+| cut-off | Cut-off | When the rider has to be through a waypoint at the latest. | `Waypoint.cutoff` |
+| stop | Pause | The time the rider plans to stay at a waypoint: a meal, a sleep. | `Waypoint.stop` |
+| breaks | Pausen je Stunde | Minutes of stopping per hour of riding that nobody plans. A setting of the route, not of a waypoint. | `RideSettings.pauseMinutes` |
+| reserve, buffer | Puffer | The time between the estimated arrival and the cut-off. "Reserve" in the code, "Buffer" in the interface. | `cutoffReserve` |
+| hidden | ausgeblendet | A waypoint not drawn on the map or in the profile. It stays in the list and still counts for the times. | `Waypoint.hidden` |
+| off the track | abseits der Strecke | A waypoint further from the track than the limit: it has no distance and no times. | `Waypoint.distance == nil` |
+| note | Notiz | A waypoint's `<desc>`. | `Waypoint.note` |
+| source | | Which of the file's `<wpt>` elements a waypoint is. The writer needs it. | `Waypoint.source` |
+| stage | Etappe | A part of the track that ends at a waypoint where the rider stops, or at the finish. | `Stage` |
+| ends a stage | Etappenziel | Said of a waypoint, by its kind or set by hand. | `Waypoint.endsStage` |
+| device | Gerät | The bike computer the waypoints are written for. | `WaypointTarget` |
+
+## The plan
+
+| Word | German | What it is | In the code |
+| --- | --- | --- | --- |
+| time estimate | | The model that gives a speed for every stretch. | `TimeEstimate` |
+| riding time | Fahrzeit | Time in motion, without breaks and stops. | `ridingTime` |
+| elapsed | | Time since the start: riding, breaks and planned stops. | `elapsed(at:)` |
+| start | Start | The planned start of the ride, a date and a time. | `FileSettings.start` |
+| arrival, departure | Ankunft, Abfahrt | The time of day at a waypoint, before and after its stop. | `clockTime(at:)` |
+| settings of the route | | What the file keeps of the plan: start, day and night, rider and bike. | `FileSettings` |
+| offset | | Two things. Of the rider: km/h added to the speed of the model. Of a place of supply: metres from the track. | `RideSettings.offset`, `SupplyPlace.offset` |
+| dusk, dawn, night | Dämmerung, Nacht | Sun below the horizon; night from 6° below. | `DarkSpan` |
+| cue sheet | Fahrplan | The route as a text for the phone. | `CueSheet` |
+
+## Supply
+
+| Word | German | What it is | In the code |
+| --- | --- | --- | --- |
+| supply | Versorgung | Where a rider gets water, food or a bed. | `SupplyLoader` |
+| place, suggestion | Versorgungspunkt | A place from OpenStreetMap near the track. A suggestion until it is taken over as a waypoint. | `SupplyPlace` |
+| reach | | How far from the track a place may be. | `SupplyLoader.reach` |
+| rank | | How much a place has to offer, 1 to 4. | `SupplyPlace.rank` |
+| gap | | The longest part of the track without a place of the chosen kinds. | `supplyGap` |
+| extract | | The OpenStreetMap data of one region, as Geofabrik offers it. "Map data" in the interface. | `OSMExtract` |
+
+## The window
+
+| Word | German | What it is | In the code |
+| --- | --- | --- | --- |
+| start window | | The window without a file: the recently opened files as cards. | `Dashboard` |
+| side panel | Seitenleiste | The panel on the right: climbs, descents and waypoints in riding order. | `SidePanel` |
+| flag | Fähnchen | A numbered label of a climb, or the label of a suggestion, on the map. | |
+| marker | | A waypoint on the map: its symbol in a pill on a line. | |

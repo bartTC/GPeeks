@@ -43,7 +43,9 @@ just fixture <name>     # opens a fixture in GPeeks.app
 
 ## Architecture
 
-All the code is in `Sources/GPeeks`, one flat folder.
+All the code is in `Sources/GPeeks`, one flat folder. `Documentation/architecture.md` has the
+whole of it for people, with a table of the files; `Documentation/decisions.md` has the reasons.
+What follows is what to keep to.
 
 - **One model for each window.** `ViewerModel` (`@MainActor`, `ObservableObject`) holds the
   open file, the track, the waypoints, undo, and everything loaded for them. `WindowRoot` in
@@ -84,6 +86,12 @@ All the code is in `Sources/GPeeks`, one flat folder.
 - **Texts.** English is in the source; German is in `Resources/de.lproj/Localizable.strings`.
   Text in SwiftUI views is translated by itself, any other string goes through `L("…")`.
   A new text needs its German line.
+- **How a number comes about** is written down, one document for each: `distance-and-climbs.md`,
+  `time-estimate.md`, `times-and-daylight.md`, `elevation-data.md`, `surface.md`, `supply.md`
+  (with the opening hours). A change to a threshold, a list of tags or a rule there is a change
+  to its document. What is kept on disk and what leaves the Mac is in `data-on-disk.md`; the
+  words for things are in `glossary.md`. `README.md` lists every document, `CONTRIBUTING.md`
+  has the table of what a change brings with it.
 - The files under `Documentation/` are in English. `Documentation/known-issues.md` lists what
   GPeeks is known to get wrong; an issue leaves the list when it is fixed. Open work is in
   GitHub issues; there is no `TODO.md`.

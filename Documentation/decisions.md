@@ -1,0 +1,74 @@
+# Decisions
+
+What GPeeks does differently from what one would expect, and the reason. A decision is written
+down here when somebody reading the code would otherwise ask why, or undo it.
+
+## No Xcode project, and nothing that needs full Xcode
+
+GPeeks is a Swift package that builds and tests with the command line tools alone. Three things
+follow from that:
+
+- **No `@State`.** It is a macro whose compiler plugin comes only with full Xcode. State is in
+  `ViewerModel` or in `@AppStorage`.
+- **Swift Testing, not XCTest**, which needs full Xcode as well.
+- **The app is put together by a script.** `Tools/build.sh` copies the binary, `Info.plist` and
+  `Resources` into `GPeeks.app` and signs it. The app icon is compiled only where `actool` is, which
+  comes with full Xcode; without it the app has the generic icon.
+
+## No dependencies
+
+The package has none. What a library would have brought is written out where it is needed, and
+only as far as it is needed: the reader for OpenStreetMap's PBF format (`OSMFile`), the reader for
+`opening_hours` (`OpeningHours`), the position of the sun (`Sun`), the tile renderer.
+
+## The GPX file is written as text, not as a document
+
+Saving takes the text of the file on disk and replaces only the `<wpt>` elements and GPeeks' own
+elements, so that what other programs wrote stays as it was, down to the indentation and the
+digits of the numbers. `reading-and-writing-gpx.md` says why no parser writes the file, and what
+that costs.
+
+## The settings of a route are in its file
+
+Start time, day and night, rider and bike are saved in the GPX file (`gpeeks:settings`), not with
+the app: the file opens again as it was left, and it is the only thing GPeeks keeps of a route.
+There is no library of routes and no database.
+
+## A hidden waypoint is no `<wpt>`
+
+A bike computer shows every `<wpt>` it finds. A waypoint that is hidden is therefore moved into an
+element of GPeeks' own in `<metadata>` (`gpeeks:hidden`), unless the setting says that the device
+is to get all of them. What that costs is in `known-issues.md`.
+
+## OpenStreetMap data is read on the Mac
+
+The surface and the places of supply could be asked of a server that searches OpenStreetMap. The
+server would then learn the route. GPeeks downloads the whole extract of each region the track
+runs through instead, and reads it itself: Geofabrik learns which regions, not the track. The
+price is the download, from some ten megabytes to more than a gigabyte for each region, for which
+GPeeks asks first.
+
+## An opening hours text is read wholly or not at all
+
+`OpeningHours` reads days of the week with times, `off` and `24/7`. Whatever else is in the text
+makes the whole text unreadable, and the place then counts as "unknown": nothing is claimed that
+may be wrong. A rider who finds a shop closed that GPeeks called open has been let down more than
+one who was told that GPeeks does not know.
+
+## A test app beside the app
+
+What only shows in a window is tried in `GPeeksTest.app`, which is another app to the system: its
+own settings, in the background, with its mouse events in its own queue. So a test cannot change
+the settings or the recent files of the GPeeks the user works with, and never sends a click into
+whatever is in front.
+
+## Fixtures are made up
+
+No recorded ride and no file of an event is in the repository. Every fixture is written by
+`Fixtures/make.py` from a description, so that each number a test expects can be worked out by hand.
+
+## Results that are slow to find are kept, by what the track looks like
+
+The surface and the places found for a track are kept in the caches folder under a name made of the
+number of points, the length and the first and last point. A file that is moved, renamed or saved
+again still finds them; a track that is replaced by another does not.

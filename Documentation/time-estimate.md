@@ -16,7 +16,7 @@ power · drivetrain = ½ · air density · drag area · v³ + mass · g · (slop
 - **Rolling resistance** is that of the bike's tyres on asphalt, times a factor for the surface of the stretch.
 - **Downhill** the speed is at most the fastest speed of the settings, and less on steep descents.
 - **Offset**: the rider's own correction in km/h is added last, on every stretch.
-- Breaks per hour of riding and planned stops at waypoints are added to the riding time; they are not part of this model.
+- Breaks per hour of riding and planned stops at waypoints are added to the riding time; they are not part of this model (see `times-and-daylight.md`).
 
 There is no wind, no drafting, no altitude, and no time lost in corners or at crossings.
 
@@ -44,7 +44,7 @@ None of these is a measured or an official value. They are common figures for a 
 
 ## Surface
 
-Where GPeeks knows the surface of a stretch (from OpenStreetMap, see `Surface.swift`), the rolling resistance of the bike is multiplied by a factor:
+Where GPeeks knows the surface of a stretch (from OpenStreetMap, see `surface.md`), the rolling resistance of the bike is multiplied by a factor:
 
 | Surface | Factor |
 | --- | --- |

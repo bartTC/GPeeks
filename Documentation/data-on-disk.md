@@ -1,0 +1,80 @@
+# Data on the Mac and on the network
+
+What GPeeks keeps on the Mac, where, how large it gets and how to be rid of it; and what leaves
+the Mac. The services themselves and their terms are in `external-services.md`.
+
+## What leaves the Mac
+
+GPeeks has no server of its own, no account, and collects nothing. The GPX file is never sent anywhere.
+
+| For | What is sent | To |
+| --- | --- | --- |
+| The maps "OpenStreetMap" and "CyclOSM" | the numbers of the map tiles in view | the tile servers of OpenStreetMap and of OpenStreetMap France |
+| The maps "Map", "Satellite" and "Hybrid" | what MapKit sends for the part in view | Apple |
+| Surface and supply | which regions the track runs through, by downloading their extracts | Geofabrik |
+| Heights | the numbers of the terrain tiles the track runs through, each about 6 km wide | Amazon S3 |
+| The time zone | the first point of the track, once for each area of half a degree | Apple's geocoder |
+| "Open in Google Maps" | the place and name of that one waypoint, when the user chooses it | Google, in the browser |
+
+Nothing is fetched for the surface, the supply and the heights until the user asks for it.
+
+## What is kept, and where
+
+### Caches: `~/Library/Caches/GPeeks`
+
+Everything here can be deleted at any time. It is fetched or worked out again when needed.
+
+| Folder | What | Size | Removed |
+| --- | --- | --- | --- |
+| `tiles/osm`, `tiles/cyclosm` | Map tiles, as `z/x/y.png` | Up to the limit in Settings > Storage: 1 GB unless changed (250 MB to 5 GB) | By itself, see below; "Clear Cache" in the settings |
+| `osm/*.osm.pbf` | The OpenStreetMap extract of each region a track ran through | As large as the region, from some ten megabytes to more than a gigabyte. GPeeks says how much before it downloads | Only by "Delete" in the settings |
+| `osm/index-v1.json` | Geofabrik's list of regions | Small | Fetched anew after 30 days |
+| `surface/*.json` | The surface found for a track, one file for each track | Small | With the map data, by "Delete" |
+| `supply/*.json` | The places found along a track | Small | With the map data, by "Delete" |
+
+**Map tiles.** A tile is used from disk for 30 days and then fetched anew; if that fails, the old
+one is shown. When the folder is over its limit, the tiles not used for the longest time are
+deleted until it is down to 80 % of the limit. This is checked when the app starts, after every 200
+tiles written, and when the settings window opens or the limit changes. Apple's maps are not in this
+folder: the system keeps them.
+
+**Map data.** An extract is downloaded once and never brought up to date by itself. To get newer
+data, delete the map data in the settings; it is downloaded again when the surface or the supply is
+next wanted. The settings show how much room it takes and for how many regions.
+
+**Surface and supply of a track** are kept under a name made of the number of the track's points,
+its length and its first and last point, not of the file's name or path. They are not worked out
+again while they are there.
+
+### Settings: UserDefaults, `local.gpeeks.viewer`
+
+`defaults read local.gpeeks.viewer` shows them; `defaults delete local.gpeeks.viewer` puts
+everything back to how a new installation has it.
+
+- The settings of the app: units, kind of map, what is shown and coloured, what counts as a climb,
+  the device, the limits.
+- **The files opened lately**, as paths, up to 100. A file that is gone is not offered but stays in
+  the list, since a drive may only not be connected.
+- **Rider and bike as last set** in any file: what a file without settings of its own starts from.
+- **The time zones found**, by the half degree of latitude and longitude.
+
+The keys are in the code as `static let …Key` on the type each setting belongs to.
+
+### Next to the GPX file
+
+- **The GPX file itself.** Waypoints and the settings of the route are saved into it: by Save, or
+  two seconds after each change where the setting says so. `file-format.md` says what GPeeks
+  writes and what it leaves alone.
+- **`route-supply.json`** next to `route.gpx`, with the suggested places of supply on show, only
+  where its setting is on.
+
+Nothing else is written. There is no library of routes and no database.
+
+## The test app
+
+`GPeeksTest.app` is another app to the system, `local.gpeeks.viewer.test`. Its settings are
+deleted at every start, so they are those of a new installation. It shares the caches folder with
+GPeeks. While it runs, its socket is in `$TMPDIR/gpeeks-uitest`.
+
+The tests (`just test`) write to none of this. They use no network and pin the settings they
+depend on for the length of the run.

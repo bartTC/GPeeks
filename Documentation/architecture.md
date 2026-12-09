@@ -1,0 +1,143 @@
+# Architecture
+
+How the code of GPeeks is laid out, and the rules it keeps. Why some things are not done the
+usual way is in `decisions.md`.
+
+GPeeks is a Swift package with one executable target (`Sources/GPeeks`, one flat folder), one test
+target and no dependencies. The interface is SwiftUI, with AppKit where SwiftUI does not reach: the
+map, some text fields, popovers, the windows.
+
+## From a file to the window
+
+1. **Opening.** A file comes from the open panel, the list of recent files, a drop or the Finder
+   (`ViewerModel.open`, `ViewerModel.openFromOutside`). A file that is open in another window
+   brings that window to the front.
+2. **Reading.** `GPXLoader.load` (`GPX.swift`) parses the file and returns a `GPXTrack`: the points
+   with their distance from the start, the track in stretches of about 100 m with their gradient,
+   the runs of one gradient band for the map, the waypoints with their place along the track, and
+   the settings the file carries. Nothing else of the file is kept in memory.
+3. **Showing.** `ViewerModel.show` takes the track over and works out what follows from it at
+   once: the time estimate (`TimeEstimate`), the climbs and descents (`GPXLoader.detectClimbs`),
+   the time zone, and with a start time the dark parts and the sunsets and sunrises.
+4. **What takes longer** comes afterwards, each in a task of its own, and only where it is wanted:
+   the surface (`SurfaceLoader`), the places of supply (`SupplyLoader`), heights for a file that has
+   none (`ElevationLoader`). Each task remembers `loadCount` as it started; a result that arrives
+   for a file that is no longer the open one is dropped.
+5. **Changing.** A view calls the model; the model changes waypoints or settings, records a step
+   for undo, and marks the file as changed.
+6. **Saving.** `GPXWriter.write` (`Waypoints.swift`) takes the text of the file on disk and replaces
+   only what GPeeks owns. `reading-and-writing-gpx.md` has the whole of it.
+
+## One model for each window
+
+`ViewerModel` (`@MainActor`, `ObservableObject`) holds the open file, the track, the waypoints,
+undo, and everything loaded for them. `WindowRoot` in `main.swift` makes one for each window and
+hands it down as an environment object. The menus show what holds for the window in front as
+SwiftUI reports it, and act on `ViewerModel.front`.
+
+**Views do no work of their own:** they read the model and call it. That is what lets
+`ViewerModelTests` test the app without a window: what a view would call is called, and what it
+would read is checked.
+
+What changes many times a second has an object of its own, so that not every view is drawn again
+with it: the progress of loading the map data (`SurfaceProgress`) is watched by its bar alone.
+
+## No `@State`
+
+`@State` is a macro whose compiler plugin comes only with full Xcode, and GPeeks builds without
+it. The state of a view is in `ViewerModel` or in `@AppStorage`. Where a view of AppKit's own has
+to remember something for the length of a drag, it does so itself (the edge above the profile in
+`ContentView.swift`).
+
+## Two places for settings
+
+- **Those of the app** are in UserDefaults and are set in the settings window (`SettingsView`), in
+  the toolbar and in the panels: units, the kind of map, what is coloured, what counts as a climb,
+  the device the waypoints are written for. A key is a `static let …Key` on the type the setting
+  belongs to, used by `@AppStorage` and `UserDefaults` alike.
+- **Those of one route** are `FileSettings` and are saved in the GPX file itself: the start time,
+  day and night, and what the time estimate assumes about rider and bike. A file opens again as it
+  was left, on any Mac. A file without settings starts from those last used in any file.
+
+How things are drawn is never in the file.
+
+## Saving and the file on disk
+
+- A change sets `hasUnsavedChanges`. With the setting to save every change immediately, the file
+  is written two seconds after the last change, so that keystrokes and a drag are one writing.
+- The model looks once a second whether another program has written the open file. A newer file is
+  read once it has stayed the same for one more look, so that a program still writing is not
+  caught half way. GPeeks then asks whether to reload it; a setting spares the question while
+  nothing is unsaved.
+- The share button hands on the file as saving would write it now (`SharedGPX`), not the file on disk.
+
+## The map
+
+The map is an `MKMapView` wrapped by `TrackMapView` (`MapView.swift`). For OpenStreetMap and
+CyclOSM it has a tile overlay and a renderer of its own (`TileRenderer`), which shows a scaled
+piece of a neighbouring zoom level while a tile loads, and a cache on disk (`TileCache`).
+
+`updateNSView` is called whenever the model changes. It compares what is on the map with what
+should be and changes only the difference:
+
+- The existing objects are kept by an id, each is compared with its new value, and those that are
+  equal are reused (see the supply flags in `TrackMapView.updateNSView`).
+- Where only the look of one changes, that view's image is drawn again; the annotation is not replaced.
+
+The reason is what the other way looks like: `removeAnnotations(all)` followed by
+`addAnnotations(all)`, or the same for overlays, makes everything on the map flicker once, and the
+user sees it at every click. This mistake has been made and reported many times, which is why
+`MapUpdateTests` exists.
+
+GPeeks is always dark, whatever the system is set to (`AppDelegate`).
+
+## OpenStreetMap data stays on the Mac
+
+`OSMData.swift` downloads the Geofabrik extracts of the regions a track runs through and reads the
+PBF format with a parser of its own, just enough of it to get the ways and places near the track.
+`SurfaceLoader` and `SupplyLoader` both read from these files, and both keep what they found for a
+track in a cache. See `surface.md`, `supply.md` and `data-on-disk.md`.
+
+## Other servers
+
+Every address outside the Mac and the User-Agent are in `Services.swift` and nowhere else.
+`external-services.md` says what each service is and under which terms it may be used. GPeeks is
+to be released as open source, so these terms are something a release has to meet: a new or
+changed service gets its credit in `Credits` (About GPeeks) and its terms in that document.
+
+## Texts
+
+English is in the source; German is in `Resources/de.lproj/Localizable.strings`. See `translating.md`.
+
+## The files
+
+| File | What is in it |
+| --- | --- |
+| `main.swift` | The app, its windows and menus, and the command line modes. |
+| `ViewerModel.swift` | The model of a window: file, track, waypoints, undo, saving, and what is loaded for them. |
+| `ContentView.swift` | The window: toolbar, map, the panels around it. |
+| `Dashboard.swift` | The window without a file: the recently opened files as cards. |
+| `GPX.swift` | `GPXLoader` and what it returns: track, points, stretches, climbs, waypoints. |
+| `Waypoints.swift` | `WaypointKind`, `FileSettings`, the devices, and `GPXWriter`. |
+| `WaypointMapping.swift` | The words by which the kind of a waypoint from another program is guessed. |
+| `DeviceTable.swift` | What becomes of each waypoint on the device the file is written for. |
+| `RideModel.swift`, `TimeEstimate.swift` | The numbers of the time estimate, and the model; also `RideSettings` and `ClimbSettings`. |
+| `Sun.swift` | Where the sun stands. |
+| `Stages.swift` | The stages, and their table. |
+| `Elevation.swift` | `ElevationLoader`: heights from terrain tiles. |
+| `OSMData.swift` | The Geofabrik extracts and the PBF parser. |
+| `Surface.swift` | `SurfaceKind` and `SurfaceLoader`. |
+| `Supply.swift` | `SupplyLoader`, the file of suggestions, and the panel. |
+| `OpeningHours.swift` | OpenStreetMap's `opening_hours`, as far as GPeeks reads it. |
+| `MapView.swift` | The map: tiles, annotations, overlays, `updateNSView`. |
+| `TileCache.swift` | The folder of map tiles and its size limit. |
+| `ElevationPanel.swift` | The panel below the map: figures, and the elevation profile. |
+| `ClimbList.swift` | The side panel: climbs, descents and waypoints, and the editor of a waypoint. |
+| `RidePanel.swift` | The panel for rider and bike. |
+| `CueSheet.swift` | The route as a text. |
+| `SettingsView.swift` | The settings window. |
+| `Services.swift` | Addresses of other servers, and the credits. |
+| `Format.swift` | `L()`, units, and how numbers, times and dates are written. |
+| `GradePalette.swift`, `TrackColors.swift` | The colours of the gradient, and of the track on each kind of map. |
+| `StepField.swift`, `StopField.swift`, `WaypointCallout.swift` | Small views. |
+| `TestHooks.swift` | What `GPeeksTest.app` can be told and asked; only in builds with `TESTHOOKS`. |
