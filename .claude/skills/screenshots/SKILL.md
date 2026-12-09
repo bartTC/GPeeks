@@ -7,9 +7,10 @@ description: Takes the pictures of GPeeks for the website and the README - retak
 
 The pictures are not taken by hand. `Screenshots/scenes.txt` describes each one as a scene: a
 route, the size of the window, and the commands that bring the app to what the picture shows.
-`just screenshots` starts GPeeksTest.app anew for each scene and each language, tells it those
-commands and takes the picture from the screen, into `Screenshots/<language>/<scene>.png`. So
-a picture can be taken again at any time, and in every language, after the app has changed.
+`just screenshots` starts GPeeksTest.app anew for each scene, in English, tells it those
+commands and takes the picture from the screen, into `Screenshots/en/<scene>.png`. So
+a picture can be taken again at any time after the app has changed. There are no pictures in
+German.
 
 The work is shared. The user decides what a picture shows and arranges it with the mouse; you
 prepare the route, open the app, write down what they arranged and take the pictures. Read the
@@ -48,7 +49,7 @@ what you see and ask:
 - **The start time**: a date in the season the event is ridden in, and in the future. Opening
   hours and daylight depend on it (a place open from April to September is shut in December).
 - **The language of texts kept in the file**: notes and names of waypoints are in the file and
-  show the same in every language. English is the choice for both pictures.
+  are not translated. They are in English, as the pictures are.
 
 Write the file to `Screenshots/<name>.gpx` under the name the picture should show in the title
 bar. Check it with `xmllint --noout` and with
@@ -114,7 +115,7 @@ just screenshots supply      # or without a name: all of them
 - A scene that loads something (surface, supply) is waited for; map data that is not on the
   disk is not downloaded by itself, and the picture then shows no suggestions.
 
-Then look at the pictures yourself (`Read` the PNG), at least one language, and compare with
+Then look at the pictures yourself (`Read` the PNG) and compare with
 what was asked for: the right route and part of the map, the panel open, numbers that make
 sense, no labels lying on each other, nothing cut off, the map drawn and not grey. Say which
 picture you looked at and which you did not.

@@ -26,7 +26,7 @@ just lint               # what the formatter cannot fix
 just hooks              # every pre-commit hook; they also run at each commit
 just check              # format, lint, tests and every fixture in the app
 just fixture <name>     # opens a fixture in GPeeks.app
-just screenshots        # takes the pictures Screenshots/scenes.txt describes, in every language
+just screenshots        # takes the pictures Screenshots/scenes.txt describes, in English
 just site-start         # serves the website in Website (Astro) for working on it
 just site-status        # says whether the website is being served, without starting it
 just site-logs          # what a server in the background has logged; one from site-start logs into its terminal

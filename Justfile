@@ -94,7 +94,7 @@ ui *command:
 # Everything before a commit that is more than a line: format, lint, tests, every fixture in the app.
 check: format lint test smoke
 
-# Takes the pictures of GPeeks that Screenshots/scenes.txt describes, in every language, into Screenshots: all of them, or `just screenshots overview climb`.
+# Takes the pictures of GPeeks that Screenshots/scenes.txt describes, in English, into Screenshots/en: all of them, or `just screenshots overview climb`.
 screenshots *scenes: test-app
     Tools/screenshots {{ scenes }}
 

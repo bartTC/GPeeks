@@ -3,7 +3,7 @@
 # Before the first scene, what holds for all of them:
 #   file <path>         the GPX file, from this folder; a scene can name another one, with a
 #                       line `file <path>` of its own
-#   languages en=en_IE de=de_DE   each scene is taken once in each language; after the = the
+#   languages en=en_IE  the language the pictures are taken in, English only; after the = the
 #                       region whose way of writing numbers and dates goes with it. Without
 #                       one, they are written as the Mac writes them
 #   size <w> <h>        the size of the window, in points; a picture has twice as many pixels
@@ -16,7 +16,7 @@
 # prints the lines that bring it there again.
 
 file MSR 2027.gpx
-languages en=en_IE de=de_DE
+languages en=en_IE
 size 1440 900
 
 scene overview

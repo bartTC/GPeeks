@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Takes the pictures of GPeeks that Screenshots/scenes.txt describes, each in every language.
+"""Takes the pictures of GPeeks that Screenshots/scenes.txt describes, in English.
 
 Tools/screenshots            every scene
 Tools/screenshots <name> …   only these
 
 For each picture GPeeksTest.app (`just test-app`) is started anew, with fresh settings and in the
-language, is told what the scene says (the commands of `just ui help`), and is photographed once
+language of scenes.txt (English), is told what the scene says (the commands of `just ui help`), and is photographed once
 nothing is being loaded any more. The pictures are Screenshots/<language>/<scene>.png.
 
 A picture is taken from the screen, so that it shows what a user sees: the colours of an active
