@@ -191,6 +191,7 @@ struct ContentView: View {
                 }
                 .help("Show the whole track on the map and in the profile (⌘0)")
                 .disabled(model.track == nil)
+                .padding(.horizontal, 4)
             }
             ToolbarItem(id: "supply") {
                 // A switch to look at, a button to click: it is lit while supply points are
@@ -203,6 +204,7 @@ struct ContentView: View {
                 .popover(isPresented: $model.showSupplyPanel, arrowEdge: .bottom) {
                     SupplyPanel().environmentObject(model)
                 }
+                .padding(.horizontal, 4)
             }
             ToolbarItem(id: "device") {
                 Button {
@@ -212,15 +214,18 @@ struct ContentView: View {
                 }
                 .help("What the bike computer shows of each waypoint, and which it does not get")
                 .disabled(model.track == nil)
+                .padding(.horizontal, 4)
             }
             ToolbarItem(id: "share") {
                 shareButton
+                    .padding(.horizontal, 4)
             }
             ToolbarItem(id: "bottomPanel") {
                 Toggle(isOn: $showProfilePanel) {
                     Label("Bottom panel", systemImage: "rectangle.bottomthird.inset.filled")
                 }
                 .help("Show or hide the panel below the map, with the elevation profile and the stages")
+                .padding(.horizontal, 4)
             }
             .customizationBehavior(.disabled)
             ToolbarItem(id: "panel") {
@@ -228,6 +233,7 @@ struct ContentView: View {
                     Label("Side panel", systemImage: "sidebar.right")
                 }
                 .help("Show or hide the side panel")
+                .padding(.horizontal, 4)
             }
             .customizationBehavior(.disabled)
         }
@@ -527,7 +533,7 @@ private struct ToolbarTitle: View {
     let name: String
     @ObservedObject var window: WindowWidth
     /// What the other items of the toolbar take together, in points.
-    private static let others: CGFloat = 680
+    private static let others: CGFloat = 730
 
     var body: some View {
         let most = min(360, max(120, window.value - Self.others))
