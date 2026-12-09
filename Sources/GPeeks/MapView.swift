@@ -409,14 +409,14 @@ private final class ClimbAnnotation: LabelAnnotation {
 
 /// A waypoint on the map: its symbol on its colour in a rounded pill, followed by the cut-off
 /// time and the planned stop if it has them. A pointer and a line straight down end in a dot
-/// on the place. Unlike a climb's label the line is vertical and the box is round.
+/// on the place. Unlike a climb's label the line is vertical and the box is round. The line
+/// is of the given length: longer for a marker that stands above another one.
 private func waypointPill(
     symbol: String, symbolColor: NSColor, text: NSAttributedString?, color: NSColor,
-    active: Bool = false
+    active: Bool = false, stem: CGFloat
 ) -> NSImage {
     let textSize = text?.size() ?? .zero
-    let stem: CGFloat = 36
-    let height: CGFloat = 27
+    let height = WaypointAnnotation.pillHeight
     let size = NSSize(width: text == nil ? height : 3.5 + 20 + 5 + textSize.width + 10, height: height + stem)
     return NSImage(size: size, flipped: false) { _ in
         let middle = size.width / 2
@@ -519,9 +519,30 @@ private final class WaypointAnnotation: MKPointAnnotation {
     let noteColor: NSColor
     /// All that the marker shows and where: a marker whose signature stays the same is left on the map.
     let signature: String
-    lazy var pill = waypointPill(symbol: kind.systemImage, symbolColor: kind.nsColor, text: note, color: noteColor)
-    lazy var activePill = waypointPill(
-        symbol: kind.systemImage, symbolColor: kind.nsColor, text: note, color: noteColor, active: true)
+    static let pillHeight: CGFloat = 27
+    /// The length of the line of a marker that stands alone, and what a step up adds to it:
+    /// the height of a pill and a little room.
+    static let stem: CGFloat = 36
+    static let step: CGFloat = pillHeight + 3
+    /// How many steps a marker can stand above the lowest: more would take it too far from its place.
+    static let highest = 2
+    /// How many steps up the marker stands, to be clear of the markers beside it. Set by
+    /// layoutWaypointMarkers.
+    var level = 0
+    var stem: CGFloat { Self.stem + CGFloat(level) * Self.step }
+    /// The pictures drawn so far, by level and look.
+    private var pills: [Int: NSImage] = [:]
+    var pill: NSImage { picture(active: false) }
+    var activePill: NSImage { picture(active: true) }
+    private func picture(active: Bool) -> NSImage {
+        let key = level * 2 + (active ? 1 : 0)
+        if let image = pills[key] { return image }
+        let image = waypointPill(
+            symbol: kind.systemImage, symbolColor: kind.nsColor, text: note, color: noteColor, active: active,
+            stem: stem)
+        pills[key] = image
+        return image
+    }
 
     init(_ waypoint: Waypoint, zone: TimeZone) {
         id = waypoint.id
@@ -1292,10 +1313,42 @@ struct TrackMapView: NSViewRepresentable {
 
         /// The marker's picture: the active look for the waypoint that is being edited.
         fileprivate func style(_ view: MKAnnotationView, for waypoint: WaypointAnnotation) {
-            view.image =
+            let image =
                 waypoint.id == activeWaypoint || waypoint.id == hoveredWaypoint ? waypoint.activePill : waypoint.pill
-            // In front of plain markers nearby, which would cut through its text.
-            if view.zPriority.rawValue != 600 { view.zPriority = .init(rawValue: 600) }
+            if view.image !== image { view.image = image }
+            // The dot at the end of the line lies on the place.
+            let offset = CGPoint(x: 0, y: -image.size.height / 2 + 3)
+            if view.centerOffset != offset { view.centerOffset = offset }
+            // In front of plain markers nearby, which would cut through its text. A marker that
+            // stands higher is behind the lower ones, which its line passes.
+            let priority = Float(600 - waypoint.level)
+            if view.zPriority.rawValue != priority { view.zPriority = .init(rawValue: priority) }
+        }
+
+        /// Lifts a waypoint's marker above those its pill would lie on: each takes the lowest of
+        /// three heights that is free, in the order of the track. One that finds none stays at the
+        /// bottom, on the others. The heights depend on the zoom alone, so moving the map changes none.
+        func layoutWaypointMarkers(on map: MKMapView) {
+            var taken: [CGRect] = []
+            for marker in waypointAnnotations {
+                let point = map.convert(marker.coordinate, toPointTo: map)
+                let width = marker.pill.size.width
+                func body(_ level: Int) -> CGRect {
+                    let stem = WaypointAnnotation.stem + CGFloat(level) * WaypointAnnotation.step
+                    let height = WaypointAnnotation.pillHeight
+                    return CGRect(
+                        x: point.x - width / 2, y: map.isFlipped ? point.y - stem - height : point.y + stem,
+                        width: width, height: height)
+                }
+                let level =
+                    (0...WaypointAnnotation.highest).first { level in
+                        !taken.contains { $0.intersects(body(level)) }
+                    } ?? 0
+                taken.append(body(level))
+                guard marker.level != level else { continue }
+                marker.level = level
+                if let view = map.view(for: marker) { style(view, for: marker) }
+            }
         }
         var showKm = false
         var units = Units.metric
@@ -1333,6 +1386,7 @@ struct TrackMapView: NSViewRepresentable {
         /// is free, so a harder climb never loses its label to an easier one. MapKit's own
         /// collision handling gives no such guarantee.
         func layoutClimbLabels(on map: MKMapView) {
+            layoutWaypointMarkers(on: map)
             var taken: [CGRect] = []
             /// Finds the label a place that is still free, trying the four sides of its point.
             func place(_ annotation: LabelAnnotation, size: NSSize, lead: CGFloat = Self.calloutLead) -> Bool {
@@ -1798,13 +1852,10 @@ struct TrackMapView: NSViewRepresentable {
                 return view
             }
             if let waypoint = annotation as? WaypointAnnotation {
-                let pill = waypoint.pill
                 let view = MKAnnotationView(annotation: waypoint, reuseIdentifier: nil)
                 style(view, for: waypoint)
                 addClicks(to: view)
                 addDrag(to: view)
-                // The dot at the end of the line lies on the place.
-                view.centerOffset = CGPoint(x: 0, y: -pill.size.height / 2 + 3)
                 view.displayPriority = .required
                 return view
             }
