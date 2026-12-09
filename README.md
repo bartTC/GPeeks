@@ -1,7 +1,21 @@
 # GPeeks
 
-A macOS app for looking at GPX routes of ultracycling events, before the ride: where it climbs,
-where there is water, when it gets dark, and whether the cut-off at the next checkpoint holds.
+A macOS app for looking at GPX routes of long-distance and multi-day adventures, before the
+ride: where it climbs, where there is water, when it gets dark, and whether the cut-off at the
+next checkpoint holds.
+
+GPeeks is made for long distances: multi-day tours and endurance events. The tools for GPX files
+are good at finding a way from one place to another. They do not help with what comes after,
+which is planning your days and nights on it.
+
+For an ultra event the organiser usually hands out the route, and then every rider sits down and
+works out the rest alone. GPeeks does that work with you, faster and the same way every time:
+where day turns to night on the route, where you stop and for how long, and when you reach each
+checkpoint.
+
+Set your pace and your stops against the cut-off times, and you see whether you still arrive in
+time, or whether the stops have to get shorter or the pace higher. It is the plan of the whole
+tour, from the start to the finish.
 
 GPeeks has not been published yet.
 
