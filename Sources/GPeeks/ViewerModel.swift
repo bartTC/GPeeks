@@ -180,6 +180,13 @@ final class ViewerModel: ObservableObject {
 
     @Published var track: GPXTrack?
     @Published var errorMessage: String?
+    /// Something to tell that is no error, under a heading of its own. The window shows it;
+    /// the model does not, so that it does not wait for an answer where there is no window.
+    struct Notice: Equatable {
+        let title: String
+        let text: String
+    }
+    @Published var notice: Notice?
     /// Index into track.points of the point under the mouse in the elevation profile.
     @Published var hoverIndex: Int?
     /// Changes whenever a new file is loaded, so the map can zoom to the new track.
@@ -727,8 +734,11 @@ final class ViewerModel: ObservableObject {
                 kept[index].source = nil
                 let hit = GPXLoader.nearest(to: kept[index].coordinate, in: loaded.points)
                 kept[index].distance = GPXLoader.distance(of: kept[index].coordinate, along: loaded.points)
-                if let distance = kept[index].distance {
-                    kept[index].elevation = loaded.points[loaded.pointIndex(at: distance)].elevation
+                // The height of the route where it has one; a route without heights takes none away.
+                if let distance = kept[index].distance,
+                    let height = loaded.points[loaded.pointIndex(at: distance)].elevation
+                {
+                    kept[index].elevation = height
                 }
                 if (hit?.metres ?? .infinity) > 100 { astray += 1 }
             }
@@ -753,12 +763,11 @@ final class ViewerModel: ObservableObject {
             if fileSettings != savedSettings { fileChanged() }  // nor are our settings
 
             if astray > 0 {
-                let alert = NSAlert()
-                alert.messageText = L("Track replaced")
-                alert.informativeText = String(
-                    format: L("%d of the %d waypoints are now more than 100 m from the route. Check their places."),
-                    astray, carried)
-                alert.runModal()
+                notice = Notice(
+                    title: L("Track replaced"),
+                    text: String(
+                        format: L("%d of the %d waypoints are now more than 100 m from the route. Check their places."),
+                        astray, carried))
             }
         } catch {
             errorMessage = error.localizedDescription

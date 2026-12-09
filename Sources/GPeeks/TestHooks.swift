@@ -15,7 +15,8 @@
         /// track; x and y are points in the window from its top left corner, as in a picture
         /// of the window at half its pixels.
         static let commands = [
-            "help", "state", "open <path>", "zoom <from> <to>", "whole",
+            "help", "state", "open <path>", "replace <path>  (Replace Track with that file)", "zoom <from> <to>",
+            "whole",
             "map pan <dx> <dy>  (in widths and heights of what the map shows)",
             "map zoom <factor>  (under 1 zooms in)", "map zoomtest  (in and out ten times, animated)",
             "set <key> <value>  (a setting in UserDefaults)",
@@ -193,6 +194,7 @@
                 }
                 try post(.leftMouseUp, x: toX, y: toY)
             case "scroll": try scroll(x: try number(1), y: try number(2), dx: try number(3), dy: try number(4))
+            case "replace": try model.replaceTrack(with: URL(fileURLWithPath: String(line.dropFirst(8))))
             case "about":
                 let before = Set(NSApp.windows.map(\.windowNumber))
                 Credits.showAbout()
@@ -227,6 +229,7 @@
             ]
             state["file"] = model.fileURL?.path
             state["error"] = model.errorMessage
+            state["notice"] = model.notice?.text
             state["undo"] = model.undoName
             state["redo"] = model.redoName
             state["editing"] = model.editingWaypoint

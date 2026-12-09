@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Testing
 
@@ -29,6 +30,23 @@ extension AllTests {
             let back = try GPXLoader.load(url: Fixture.saved(waypoints, from: source)).waypoints
             withKnownIssue("A waypoint whose name is CDATA cannot be renamed") {
                 #expect(back[0].name == "Quelle")
+            }
+        }
+
+        @MainActor @Test func replacingTheTrackKeepsWhatOthersAdded() throws {
+            TestDefaults.pin()
+            _ = NSApplication.shared
+            let model = ViewerModel()
+            model.open(url: try Fixture.file(Fixture.line()))
+            // The same route in another file, without waypoints.
+            let new = try Fixture.file(Fixture.line(waypoints: ""), name: "new.gpx")
+            model.replaceTrack(with: new)
+            model.saveNow()
+            let text = try String(contentsOf: new, encoding: .utf8)
+            #expect(text.contains("<name>Brunnen</name>"))
+            withKnownIssue("Replace Track writes the waypoints anew") {
+                #expect(text.contains("https://example.org/brunnen"))
+                #expect(text.contains("<time>2026-05-01T10:00:00Z</time>"))
             }
         }
 

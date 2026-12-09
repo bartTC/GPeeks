@@ -343,12 +343,44 @@ broken("huge-numbers.gpx", "Heights of a million metres, far below the sea floor
        "No crash; the profile is whatever it is.",
        gpx("Huge numbers", "PLACEHOLDER", track([(lat, lon, 1e6 if i == 15 else -1e5 if i == 30 else 1e300 if i == 45 else ele) for i, (lat, lon, ele) in enumerate(LINE)], "Huge numbers")))
 
+# ---------------------------------------------------------------- replace
+
+
+def replace(name, about, look, points, waypoints="", metadata=""):
+    title = name.replace(".gpx", "").replace("-", " ").capitalize()
+    add("replace", name, about, look, gpx(title, about, track(points, title), waypoints, metadata))
+
+
+replace("planned.gpx", "The 10 km line as GPeeks wrote it: a checkpoint with a cut-off at km 7, a meal of 45 minutes at km 4, water at km 2 with a height of its own, a hidden hotel at km 9, and settings.",
+        "Open this one, then File > Replace Track… with one of the others.", LINE,
+        wpt(*along(2000), "Water", "Water", own='kind="water"', ele=100)
+        + wpt(*along(4000), "Lunch", "Food", own='kind="food" stop="45"', cmt="Stop 45 min")
+        + wpt(*along(7000), "CP1", "Generic", own='kind="checkpoint" cutoff="2027-07-23T12:00:00+02:00"', cmt="Cut-off 2027-07-23T12:00:00+02:00"),
+        SETTINGS.replace("    </extensions>", f'      <gpeeks:hidden {OWN} lat="{along(9000)[0]:.6f}" lon="{LON:.6f}" name="Hotel" kind="lodging"/>\n    </extensions>'))
+replace("moved-30m.gpx", "The same line drawn 30 m further east, as after a change in a route planner, without waypoints.",
+        "All four waypoints of planned.gpx are there, with cut-off, stop and settings; the hotel is still hidden.",
+        [(lat, along(0, 30)[1], ele) for lat, lon, ele in LINE])
+replace("shortened-5km.gpx", "Only the first 5 km of the line.",
+        "The checkpoint at km 7 and the hotel at km 9 stay in the list without a kilometre; a message says that two waypoints are far from the route.",
+        LINE[:51])
+replace("no-elevation.gpx", "The line without any <ele>.",
+        "The water keeps its height of 100 m; no profile until heights are loaded.", north(101))
+replace("with-waypoints.gpx", "The line with waypoints of its own, by another program: the water of planned.gpx again 20 m away, a shop at km 5, a summit at km 7.",
+        "The water is there once, as planned.gpx had it; shop and summit are added; the summit and CP1 are two waypoints at one place.", LINE,
+        wpt(*along(2020), "Water", "Water") + wpt(*along(5000), "Shop", "Shopping Center") + wpt(*along(7000), "Top", "Summit"))
+replace("other-gpeeks-file.gpx", "The line as another file of GPeeks: a checkpoint at km 1 with a cut-off, a hotel at km 8 with a stop of 6 hours, and settings with another start and 210 W.",
+        "Its waypoints come with cut-off and stop; start time and power stay those of planned.gpx.", LINE,
+        wpt(*along(1000), "CP0", "Generic", own='kind="checkpoint" cutoff="2027-07-23T08:00:00+02:00"')
+        + wpt(*along(8000), "Night", "Lodging", own='kind="lodging" stop="360"'),
+        SETTINGS.replace('start="2027-07-23T06:00:00+02:00"', 'start="2027-08-01T05:00:00+02:00"').replace('power="150"', 'power="210"'))
+
 # ---------------------------------------------------------------- write
 
 TITLES = {
     "tracks": ("Tracks", "What the track itself can be like."),
     "waypoints": ("Waypoints", "What waypoints can be like, on the 10 km line unless it says otherwise."),
     "files": ("How the file is written", "The same route, a 10 km line with two waypoints, written in different ways."),
+    "replace": ("Replace Track", "One file to open and others whose route takes the place of its own: what becomes of the waypoints and the settings."),
     "broken": ("Broken files", "Files that cannot be opened, or that have something impossible in them."),
 }
 

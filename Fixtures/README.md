@@ -72,6 +72,19 @@ The same route, a 10 km line with two waypoints, written in different ways.
 | `files/settings-odd.gpx` | Settings that cannot be: no power, a bike that does not exist, a start that is no date. | Each falls back to its default; day and night are off without a start. |
 | `files/waypoints-after-track.gpx` | The &lt;wpt&gt; elements stand after the track, where GPX does not want them but some programs put them. | They are read; a save moves them before the track. |
 
+## Replace Track
+
+One file to open and others whose route takes the place of its own: what becomes of the waypoints and the settings.
+
+| File | What it is | What to look at |
+| --- | --- | --- |
+| `replace/planned.gpx` | The 10 km line as GPeeks wrote it: a checkpoint with a cut-off at km 7, a meal of 45 minutes at km 4, water at km 2 with a height of its own, a hidden hotel at km 9, and settings. | Open this one, then File &gt; Replace Track… with one of the others. |
+| `replace/moved-30m.gpx` | The same line drawn 30 m further east, as after a change in a route planner, without waypoints. | All four waypoints of planned.gpx are there, with cut-off, stop and settings; the hotel is still hidden. |
+| `replace/shortened-5km.gpx` | Only the first 5 km of the line. | The checkpoint at km 7 and the hotel at km 9 stay in the list without a kilometre; a message says that two waypoints are far from the route. |
+| `replace/no-elevation.gpx` | The line without any &lt;ele&gt;. | The water keeps its height of 100 m; no profile until heights are loaded. |
+| `replace/with-waypoints.gpx` | The line with waypoints of its own, by another program: the water of planned.gpx again 20 m away, a shop at km 5, a summit at km 7. | The water is there once, as planned.gpx had it; shop and summit are added; the summit and CP1 are two waypoints at one place. |
+| `replace/other-gpeeks-file.gpx` | The line as another file of GPeeks: a checkpoint at km 1 with a cut-off, a hotel at km 8 with a stop of 6 hours, and settings with another start and 210 W. | Its waypoints come with cut-off and stop; start time and power stay those of planned.gpx. |
+
 ## Broken files
 
 Files that cannot be opened, or that have something impossible in them.

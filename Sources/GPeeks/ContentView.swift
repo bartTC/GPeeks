@@ -254,6 +254,17 @@ struct ContentView: View {
         } message: {
             Text(model.errorMessage ?? "")
         }
+        .alert(
+            model.notice?.title ?? "",
+            isPresented: Binding(
+                get: { model.notice != nil },
+                set: { if !$0 { model.notice = nil } }
+            )
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(model.notice?.text ?? "")
+        }
     }
 
     @ViewBuilder private var shareButton: some View {
