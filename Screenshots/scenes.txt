@@ -2,14 +2,16 @@
 #
 # Before the first scene, what holds for all of them:
 #   file <path>         the GPX file, from this folder
-#   languages en de     each scene is taken once in each
+#   languages en=en_IE de=de_DE   each scene is taken once in each language; after the = the
+#                       region whose way of writing numbers and dates goes with it. Without
+#                       one, they are written as the Mac writes them
 #   size <w> <h>        the size of the window, in points; a picture has twice as many pixels
 #   settle <seconds>    how long the map gets to draw before the picture
 # Then the scenes: `scene <name>`, and below it what the app is told, one command a line.
 # The commands are those of `just ui help`; `wait <seconds>` waits.
 
 file ../Fixtures/waypoints/stages.gpx
-languages en de
+languages en=en_IE de=de_DE
 size 1440 900
 
 scene overview

@@ -28,7 +28,7 @@ FOLDER = ROOT / "Screenshots"
 
 def read_scenes(path):
     """The lines before the first scene say what holds for all; then each scene with its commands."""
-    common = {"file": None, "languages": ["en"], "size": None, "settle": 2.0}
+    common = {"file": None, "languages": [("en", "")], "size": None, "settle": 2.0}
     scenes = []
     for number, raw in enumerate(path.read_text().splitlines(), 1):
         line = raw.strip()
@@ -43,7 +43,8 @@ def read_scenes(path):
         elif word == "file":
             common["file"] = (path.parent / rest).resolve()
         elif word == "languages":
-            common["languages"] = rest.split()
+            # en=en_IE: the language, and the region whose way of writing numbers and dates goes with it.
+            common["languages"] = [tuple(part.partition("=")[::2]) for part in rest.split()]
         elif word == "size":
             common["size"] = rest
         elif word == "settle":
@@ -90,10 +91,12 @@ def wait_until_loaded(scene):
     raise RuntimeError(f"{scene}: still loading after two minutes: {', '.join(state['busy'])}")
 
 
-def take(scene, commands, language, common):
+def take(scene, commands, language, region, common):
     out = FOLDER / language / f"{scene}.png"
     out.parent.mkdir(parents=True, exist_ok=True)
-    started = subprocess.run([UITEST, "start", str(common["file"]), language], capture_output=True, text=True)
+    started = subprocess.run(
+        [UITEST, "start", str(common["file"]), language, region], capture_output=True, text=True
+    )
     if started.returncode != 0:
         raise RuntimeError(started.stderr.strip())
     try:
@@ -133,12 +136,12 @@ def main():
     stop()
     before = front_app()
     try:
-        for language in common["languages"]:
+        for language, region in common["languages"]:
             for scene, commands in scenes:
                 if wanted and scene not in wanted:
                     continue
                 try:
-                    out = take(scene, commands, language, common)
+                    out = take(scene, commands, language, region, common)
                 except RuntimeError as problem:
                     sys.exit(str(problem))
                 print(out.relative_to(ROOT))

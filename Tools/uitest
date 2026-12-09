@@ -3,8 +3,10 @@
 # the app stays in the background and has settings of its own, so that nothing gets in the way
 # of whoever is working at the Mac. What it can be told is in Sources/GPeeks/TestHooks.swift.
 #
-# Tools/uitest start [file.gpx [language]]  starts the app with fresh settings, in that language
-#                                 (en, de) or the system's, and opens the file
+# Tools/uitest start [file.gpx [language [region]]]  starts the app with fresh settings, in that
+#                                 language (en, de) or the system's, with numbers and dates as
+#                                 written in that region (en_IE, de_DE) or as the system
+#                                 writes them, and opens the file
 # Tools/uitest help               the commands the app takes
 # Tools/uitest <command>          sends one, e.g. `state`, `map pan 0.5 0`; prints the answer (JSON)
 # Tools/uitest shot <out.png> [n]  a picture of the app's window, wherever it is on the screen, with
@@ -43,9 +45,13 @@ start)
     defaults delete local.gpeeks.viewer.test >/dev/null 2>&1 || true
     file=${2:-}
     language=${3:-}
+    region=${4:-}
     set -- -testSocket "$SOCKET" -ApplePersistenceIgnoreState YES
     if [ -n "$language" ]; then
         set -- "$@" -AppleLanguages "($language)"
+    fi
+    if [ -n "$region" ]; then
+        set -- "$@" -AppleLocale "$region"
     fi
     open -g -n -a "$APP" --args "$@"
     tries=0

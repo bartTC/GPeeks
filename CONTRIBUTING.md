@@ -27,7 +27,7 @@ needed again and again becomes a recipe there.
 | `just test [args]` | The tests; arguments go to `swift test`, as in `just test --filter MapUpdate`. |
 | `just test-app` | Builds `GPeeksTest.app`, the build a test can drive. |
 | `just ui <command>` | Drives `GPeeksTest.app` (`Tools/uitest`). |
-| `just screenshots [scene …]` | Takes the pictures of GPeeks that `Screenshots/scenes.txt` describes, each in every language, into `Screenshots/<language>` (`Tools/screenshots`). Each is taken in `GPeeksTest.app`, started anew, and from the screen: the app comes to the front and takes the keyboard meanwhile. |
+| `just screenshots [scene …]` | Takes the pictures of GPeeks that `Screenshots/scenes.txt` describes, each in every language and with numbers and dates as that language's region writes them, into `Screenshots/<language>` (`Tools/screenshots`). Each is taken in `GPeeksTest.app`, started anew, and from the screen: the app comes to the front and takes the keyboard meanwhile. |
 | `just site-start`, `just site-build`, `just site-preview` | Serves the website in `Website` for working on it; builds it into `Website/dist`; builds it and serves what was built. |
 | `just smoke` | Opens every fixture in `GPeeksTest.app`: it must still answer after each. |
 | `just format`, `just lint` | `swift format` by the rules in `.swift-format`, and what the formatter cannot fix. |
