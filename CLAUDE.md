@@ -62,8 +62,8 @@ What follows is what to keep to.
   view is in `ViewerModel` or in `@AppStorage`. A UserDefaults key is a `static let …Key` on
   the type the setting belongs to, used by `@AppStorage` and `UserDefaults` alike.
 - **Two places for settings.** Those of the app are in UserDefaults (`SettingsView`). Those of
-  one route (start time, day and night, rider and bike) are `FileSettings` and are saved in
-  the GPX file itself.
+  one route (start time, day and night, the sport, and rider and bike or a speed on foot) are
+  `FileSettings` and are saved in the GPX file itself.
 - **Reading and writing GPX.** `GPXLoader` (`GPX.swift`) reads with `XMLParser` and keeps only
   what GPeeks uses; it then works out distances, stretches and climbs. `GPXWriter`
   (`Waypoints.swift`) builds no document: it takes the text of the file on disk and replaces
@@ -74,7 +74,9 @@ What follows is what to keep to.
   attribute, what is in the file and what is not) is in `Documentation/file-format.md`, and again in
   `Contrib/Skills/gpeeks-waypoints`, a skill for users with two Python scripts that write it:
   a change to the format is a change in both.
-- **The time estimate.** Every number it assumes is in `RideModel.swift`, explained in
+- **The time estimate.** A route has a sport (`Sport`: cycling, hiking, running), which says
+  which model gives the speed. Every number it assumes is in `RideModel.swift` (`RideModel` for
+  a bike, `FootModel` on foot), explained in
   `Documentation/time-estimate.md` and repeated in `Contrib/Skills/gpeeks-waypoints/set_settings.py`.
   Change all three together.
 - **OpenStreetMap data stays on the Mac.** `OSMData.swift` downloads the Geofabrik extracts a

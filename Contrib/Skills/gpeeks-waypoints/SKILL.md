@@ -1,6 +1,6 @@
 ---
 name: gpeeks-waypoints
-description: Add or edit waypoints in a GPX file so that GPeeks (Martin's macOS GPX viewer for ultracycling) and a Hammerhead Karoo read them - food, water, lodging, checkpoints, with cut-off times and planned stops. Also sets the settings GPeeks keeps in the file itself - the start time of the event, day and night, and what the time estimate assumes about rider and bike (power, weight, bike, breaks, fatigue) - and works out the power from an average speed the rider expects ("I will ride about 30 km/h at 100 kg"). Picks places of supply along the route (water, shops, petrol stations, food, lodging) from the file of suggestions GPeeks writes next to the route. Use when asked to put waypoints, checkpoints, cut-offs, sleep or meal stops from a road book, event manual, list or table into a GPX route, to find water, shops or places to eat and sleep along a GPX route, to set the start time, speed, pace, power or weight for a GPX file, or to explain or check the GPeeks file format.
+description: Add or edit waypoints in a GPX file so that GPeeks (Martin's macOS GPX viewer for ultracycling, and for routes on foot) and a Hammerhead Karoo read them - food, water, lodging, checkpoints, with cut-off times and planned stops. Also sets the settings GPeeks keeps in the file itself - the start time of the event, day and night, and the sport of the route (cycling, hiking, running) and what the time estimate assumes for it (power, weight, bike, or on foot a speed on the flat; breaks, fatigue) - and works out the power, or on foot the speed on the flat, from an average speed the user expects ("I will ride about 30 km/h at 100 kg", "I hike about 3.5 km/h in the mountains"). Picks places of supply along the route (water, shops, petrol stations, food, lodging) from the file of suggestions GPeeks writes next to the route. Use when asked to put waypoints, checkpoints, cut-offs, sleep or meal stops from a road book, event manual, list or table into a GPX route, to find water, shops or places to eat and sleep along a GPX route, to set the start time, speed, pace, power or weight for a GPX file, or to explain or check the GPeeks file format.
 ---
 
 # GPeeks waypoints in a GPX file
@@ -261,17 +261,28 @@ element in the `<extensions>` of `<metadata>`, in the same namespace.
 <metadata>
   <extensions>
     <gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" start="2027-07-23T06:00:00+02:00"
-        daynight="true" power="150" mass="90" bike="gravel" maxspeed="45" pause="5" fatigue="1" offset="-1"/>
+        daynight="true" sport="cycling" power="150" mass="90" bike="gravel" maxspeed="45" pause="5" fatigue="1"
+        offset="-1"/>
   </extensions>
 </metadata>
 ```
 
+A route on foot has `sport="hiking"` or `sport="running"` and, in place of what is about the
+bike, one number: `<gpeeks:settings … sport="hiking" flatspeed="4.5" pause="10" fatigue="1"/>`.
+
 - `start`: the planned start, ISO 8601 with offset; `daynight`: whether day and night are shaded in the profile (the times of day need only the start).
-- What the time estimate assumes: `power` (W), `mass` (kg, rider with bike and luggage),
-  `bike` (`road`, `gravel`, `loaded`, `mountain`), `maxspeed` (km/h downhill), `pause`
-  (minutes stopped per hour of riding), `fatigue` (per cent of power lost per hour), `offset`
-  (km/h added to the speed on every stretch, the rider's own correction; may be negative,
-  left out when 0).
+- `sport`: `cycling`, `hiking` or `running`. It says which model the time estimate uses and
+  which numbers the element has. An element without it is of a route for a bike.
+- What the time estimate assumes for a bike: `power` (W), `mass` (kg, rider with bike and
+  luggage), `bike` (`road`, `gravel`, `loaded`, `mountain`), `maxspeed` (km/h downhill).
+- What it assumes on foot: `flatspeed` (km/h on flat, firm ground). GPeeks makes the speed on
+  a gradient from it, by the shape of Tobler's hiking function: fastest at 5 % downhill,
+  slower the steeper it gets, up or down.
+- For every sport: `pause` (minutes stopped per hour in motion), `fatigue` (per cent lost
+  per hour, of the power on a bike, of the speed on foot), `offset` (km/h added to the speed
+  on every stretch, the user's own correction; may be negative, left out when 0).
+- The element has the numbers of its sport only: no `flatspeed` for a bike, no `power`,
+  `mass`, `bike` or `maxspeed` on foot.
 - Each file has its own; nothing of this is shared between files. A missing attribute of the
   estimate is filled with what was last used in the app; without `start` the file has no start.
 - `add_waypoints.py` leaves this element alone. Keep it, and the `gpeeks:hidden` elements
@@ -287,6 +298,8 @@ python3 -I <this directory>/set_settings.py route.gpx                      # onl
 python3 -I <this directory>/set_settings.py route.gpx --start 2027-01-05T10:00:00+01:00
 python3 -I <this directory>/set_settings.py route.gpx --speed 30 --mass 100 --bike gravel
 python3 -I <this directory>/set_settings.py route.gpx --power 170 --pause 8
+python3 -I <this directory>/set_settings.py trail.gpx --sport hiking --flatspeed 4.5 --pause 10
+python3 -I <this directory>/set_settings.py race.gpx --sport running --speed 8     # 8 km/h on average over this route
 # written into route.gpx itself;  --out FILE writes a copy instead
 ```
 
@@ -294,24 +307,27 @@ python3 -I <this directory>/set_settings.py route.gpx --power 170 --pause 8
 |---|---|
 | `--start` | planned start, ISO 8601 **with UTC offset** of the place and date; turns day and night on |
 | `--daynight on\|off` | whether day and night are shaded in the profile (needs a start) |
-| `--power` | average power while riding, in watts, at the start of the ride |
-| `--speed` | instead of `--power`: the average **while riding**, in km/h, that the rider expects; the power is worked out |
-| `--mass` | system weight in kg: rider, bike and luggage together |
-| `--bike` | `road`, `gravel`, `loaded` (touring bike, bikepacking), `mountain`: sets air drag and rolling resistance |
-| `--maxspeed` | fastest the rider lets the bike run downhill, km/h (beyond −8 % GPeeks takes 70 % of it) |
-| `--pause` | minutes stopped per hour of riding, on top of the stops planned at waypoints |
-| `--fatigue` | per cent of the starting power lost per hour of riding, down to 60 % at most |
+| `--sport` | `cycling`, `hiking` or `running`. A change of sport takes the numbers of the other sport out of the file, `pause`, `fatigue` and `offset` too: give them anew |
+| `--power` | cycling: average power while riding, in watts, at the start of the ride |
+| `--flatspeed` | on foot: the speed on flat, firm ground, in km/h, at the start |
+| `--speed` | instead of `--power` or `--flatspeed`: the average **while moving**, in km/h, that the user expects over this route; the power, or on foot the speed on the flat, is worked out |
+| `--mass` | cycling: system weight in kg: rider, bike and luggage together |
+| `--bike` | cycling: `road`, `gravel`, `loaded` (touring bike, bikepacking), `mountain`: sets air drag and rolling resistance |
+| `--maxspeed` | cycling: fastest the rider lets the bike run downhill, km/h (beyond −8 % GPeeks takes 70 % of it) |
+| `--pause` | minutes stopped per hour in motion, on top of the stops planned at waypoints |
+| `--fatigue` | per cent of the starting power, on foot of the starting speed, lost per hour in motion, down to 60 % at most |
 | `--offset` | km/h added to the speed on every stretch, e.g. `-1` when the estimate runs a little fast; `--offset=-1` for a negative one |
 
 What it does not get stays as the file has it; as with the waypoints, the user's own file
 is written, and what is said there about a route open in GPeeks holds here too. It prints the track, the settings the
-estimate ran on, the riding time, the average and the watts per kilo. Read that back to the
-user.
+estimate ran on, the time in motion, the average and for a bike the watts per kilo. Read that
+back to the user. An option of the other sport (`--power` for a hike) is refused.
 
 The script does not know the surface. GPeeks does, where it has OpenStreetMap's data for the
 region, and lets rougher ground roll harder: on a route that is mostly gravel its own riding
 time is longer than the one printed here (about a tenth on Unbound Gravel), and a power found
-with `--speed` gives a lower average there. Say so when the route is not on asphalt.
+with `--speed` gives a lower average there. Say so when the route is not on asphalt. On foot
+the surface matters less: GPeeks takes a twentieth of the speed on gravel and a tenth on dirt.
 
 ### From what the user says to the options
 
@@ -340,5 +356,17 @@ The user rarely knows their power; they know a speed and a weight. Work backward
   instead of silently writing it.
 - If the script says the speed is out of reach, the downhill limit (`--maxspeed`) or the
   fading power is in the way; tell the user rather than raising them on your own.
+- On foot the user knows a speed or a pace. "I walk about 4.5 km/h" or "5 km/h on the flat" is
+  `--flatspeed`; a pace is a speed (6:00 min/km = 10 km/h, 60 divided by the minutes). "I do
+  about 3.5 km/h in the mountains" or a finishing time for this route ("the 100 km in 14 h" =
+  7.1 km/h, breaks taken off first) is an average: `--speed`, and the script finds the speed
+  on the flat that gives it on this route.
+- Take the sport from the route and the event (a trail, a trek, a pilgrim's way → `hiking`;
+  a trail race, an ultramarathon → `running`), and ask when it is not plain. A file that names
+  no sport is read as a route for a bike.
+- On foot, check the speed on the flat the script prints for sense: 4–5.5 km/h is a hiker,
+  with a heavy pack rather 3.5–4.5; 7–9 km/h an ultra runner over many hours, 10–13 km/h a
+  trained runner over a few. The model knows the gradient but not the path: on rough alpine
+  ground GPeeks is too fast, and a lower `--flatspeed` or a negative `--offset` has to say so.
 - A start time is given in the local time of the start; write the offset of that place and
   date. Setting the start does not move cut-offs; those are absolute times of their own.

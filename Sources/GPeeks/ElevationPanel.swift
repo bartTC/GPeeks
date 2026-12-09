@@ -343,7 +343,8 @@ struct ElevationPanel: View {
         if let estimate = model.estimate {
             let riding = estimate.ridingTime(in: range)
             stat(
-                "Riding time",
+                // Already in the user's language: as a key it finds no translation and is shown as it is.
+                LocalizedStringKey(model.fileSettings.sport.movingTime),
                 detail == 2
                     ? Format.duration(riding) + " ("
                         + String(
@@ -353,7 +354,7 @@ struct ElevationPanel: View {
                                     + model.stopTime(from: range.lowerBound, before: range.upperBound))) + ")"
                     : Format.duration(riding)
             )
-            .help("Estimated riding time. Power, weight, bike, breaks and fatigue are set under “Speed” on the map.")
+            .help(model.fileSettings.sport.estimateHelp)
             if detail >= 1, let from = model.clockTime(at: range.lowerBound),
                 let to = model.clockTime(at: range.upperBound)
             {

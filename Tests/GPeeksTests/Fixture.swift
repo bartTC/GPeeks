@@ -29,6 +29,8 @@ enum TestDefaults {
                 ],
                 ClimbSettings.minGainKey: 100, ClimbSettings.minGradeKey: 3,
                 GPXLoader.offTrackKey: 250.0,
+                // A file without settings is a route for a bike, whatever a test set last.
+                Sport.key: Sport.cycling.rawValue,
                 // Kilometres and metres, whatever the region of the Mac uses.
                 Units.key: Units.metric.rawValue,
             ], forName: UserDefaults.argumentDomain)

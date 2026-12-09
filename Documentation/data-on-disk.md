@@ -55,7 +55,7 @@ everything back to how a new installation has it.
   the device, the limits.
 - **The files opened lately**, as paths, up to 100. A file that is gone is not offered but stays in
   the list, since a drive may only not be connected.
-- **Rider and bike as last set** in any file: what a file without settings of its own starts from.
+- **The sport, and rider and bike or the speed on foot, as last set** in any file: what a file without settings of its own starts from. Each sport has its own.
 - **The time zones found**, by the half degree of latitude and longitude.
 
 The keys are in the code as `static let …Key` on the type each setting belongs to.

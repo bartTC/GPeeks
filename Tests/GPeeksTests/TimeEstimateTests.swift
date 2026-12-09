@@ -8,6 +8,9 @@ extension AllTests {
         /// Fixed, so that what was last set in the app does not change a result.
         static let rider = RideSettings(power: 150, mass: 90, bike: .gravel, maxSpeed: 45, pauseMinutes: 0, fatigue: 0)
 
+        /// 5 km/h on the flat and nothing else: no breaks, no fatigue.
+        static let hiker = FootSettings(pace: 5, pauseMinutes: 0, fatigue: 0)
+
         private func track() throws -> GPXTrack {
             try GPXLoader.load(url: Fixture.file(Fixture.line()))
         }
@@ -73,6 +76,90 @@ extension AllTests {
             var tiring = Self.rider
             tiring.fatigue = 5
             #expect(try #require(TimeEstimate(track: track, settings: tiring)).ridingTime > fresh.ridingTime)
+        }
+
+        /// Tobler's function as a share of the speed on the flat: e^(−3.5 · |slope + 0.05|) / e^(−0.175).
+        @Test func speedOnFootByGradient() {
+            func kmh(_ grade: Double, _ settings: FootSettings = Self.hiker, surface: SurfaceKind = .unknown) -> Double
+            {
+                TimeEstimate.speed(grade: grade, settings: settings, surface: surface) * 3.6
+            }
+            // On the flat it is the speed of the settings.
+            #expect(abs(kmh(0) - 5) < 1e-9)
+            // Fastest at 5 % downhill: 5 · e^0.175 = 5.956 km/h.
+            #expect(abs(kmh(-5) - 5.956) < 0.001)
+            #expect(kmh(-4) < kmh(-5))
+            #expect(kmh(-6) < kmh(-5))
+            // 10 % up and 20 % down are equally far from the easiest gradient: 5 · e^(−0.35) = 3.523 km/h.
+            #expect(abs(kmh(10) - 3.523) < 0.001)
+            #expect(abs(kmh(-20) - 3.523) < 0.001)
+            // Twice as fast on the flat is twice as fast everywhere.
+            var runner = Self.hiker
+            runner.pace = 10
+            #expect(abs(kmh(10, runner) - 2 * kmh(10)) < 1e-9)
+            // Dirt takes a tenth, gravel a twentieth, firm ground nothing.
+            #expect(abs(kmh(0, surface: .natural) - 4.5) < 1e-9)
+            #expect(abs(kmh(0, surface: .gravel) - 4.75) < 1e-9)
+            #expect(kmh(0, surface: .compacted) == kmh(0, surface: .asphalt))
+            // The walker's own correction is added last.
+            var corrected = Self.hiker
+            corrected.offset = -0.5
+            #expect(abs(kmh(10, corrected) - 3.023) < 0.001)
+            // A wall: 5 · e^(−3.5) = 0.15 km/h, but nobody is slower than 0.9 km/h.
+            #expect(abs(kmh(100) - 0.9) < 1e-9)
+        }
+
+        /// The line on foot at 5 km/h: 2 km flat take 1440 s, 5 km at 8 % (3.779 km/h) 4763 s,
+        /// 3 km at −5 % (5.956 km/h) 1813 s.
+        @Test func timeOnFootAlongTheTrack() throws {
+            let track = try track()
+            let estimate = try #require(TimeEstimate(track: track, settings: .onFoot(Self.hiker)))
+            #expect(abs(estimate.ridingTime - 8016.5) / 8016.5 < 0.03)
+            #expect(abs(estimate.ridingTime(in: 0...1_000) - 720) < 1)
+
+            // Ten minutes of breaks an hour add a sixth to the time since the start.
+            var resting = Self.hiker
+            resting.pauseMinutes = 10
+            let rested = try #require(TimeEstimate(track: track, settings: .onFoot(resting)))
+            #expect(rested.ridingTime == estimate.ridingTime)
+            #expect(abs(rested.elapsedTime(at: track.totalDistance) - estimate.ridingTime * 7 / 6) < 1e-6)
+
+            // The speed fades with the hours: the first kilometre is as before, the whole takes longer.
+            var tiring = Self.hiker
+            tiring.fatigue = 10
+            let tired = try #require(TimeEstimate(track: track, settings: .onFoot(tiring)))
+            #expect(tired.ridingTime > estimate.ridingTime)
+            // It does not fade below 60 %: however fast one tires, the whole takes at most 1/0.6 as long.
+            tiring.fatigue = 1_000
+            let spent = try #require(TimeEstimate(track: track, settings: .onFoot(tiring)))
+            #expect(spent.ridingTime < estimate.ridingTime / 0.6)
+            #expect(spent.ridingTime > estimate.ridingTime / 0.6 * 0.95)
+        }
+
+        @Test func checkedSettingsOnFoot() {
+            let broken = FootSettings(pace: 0, pauseMinutes: -5, fatigue: -1, offset: -1)
+            #expect(broken.checked(for: .hiking) == FootSettings(pace: 4.5, pauseMinutes: 0, fatigue: 0, offset: -1))
+            #expect(broken.checked(for: .running).pace == 10)
+        }
+
+        /// The estimate runs on the settings of the route's sport, and each sport keeps its own.
+        @Test func settingsOfTheSport() {
+            var settings = FileSettings(
+                start: nil, dayNight: false, ride: Self.rider, hiking: Self.hiker,
+                running: FootSettings(pace: 9, pauseMinutes: 0, fatigue: 0))
+            #expect(settings.pace == .cycling(Self.rider))
+            settings.sport = .hiking
+            #expect(settings.pace == .onFoot(Self.hiker))
+            settings.foot.pace = 4
+            #expect(settings.hiking.pace == 4)
+            settings.sport = .running
+            #expect(settings.foot.pace == 9)
+            settings.foot.pace = 11
+            #expect(settings.running.pace == 11)
+            #expect(settings.hiking.pace == 4)
+            settings.sport = .cycling
+            #expect(settings.pace == .cycling(Self.rider))
+            #expect(Sport.cycling.movingTime != Sport.hiking.movingTime)
         }
 
         @Test func checkedSettings() {

@@ -39,6 +39,7 @@
             "window loose  (unties a popover from the window, so that `shot` can take each alone; it no longer follows the window)",
             "supply panel on|off  (the panel behind the toolbar's button)",
             "device  (opens the window that says what the device shows)",
+            "sport <cycling|hiking|running>  (sets what the route is for, as the panel Speed does)",
             "windows  (the numbers of the windows there are to see, the file's first, and where that is on the screen)",
             "mask <screen.png> <window.png> <out.png>  (the picture of the screen, cut to the shape of the window)",
             "compose <out.png> <number>=<png> …  (pictures of several windows as one, each where its window is)",
@@ -280,6 +281,11 @@
                 guard try word(1) == "panel" else { throw Problem(text: "unknown: \(line)") }
                 try model.showSupplyPanel = try word(2) == "on"
             case "device": try model.showDeviceTable()
+            case "sport":
+                guard let sport = Sport(rawValue: try word(1)) else {
+                    throw Problem(text: "sports: \(Sport.allCases.map(\.rawValue).joined(separator: " "))")
+                }
+                try model.fileSettings.sport = sport
             case "scene": return ["lines": try scene()]
             case "windows":
                 let windows = try shownWindows()
@@ -353,6 +359,7 @@
                     "ascent": track.ascent.rounded(),
                 ]
             }
+            state["sport"] = model.fileSettings.sport.rawValue
             if let riding = model.estimate?.ridingTime { state["ridingSeconds"] = riding.rounded() }
             if let window = model.window {
                 state["window"] = [
@@ -395,11 +402,14 @@
                 // What the system keeps there, and what is about files, not about what is shown.
                 if key.hasPrefix("NS") || key.hasPrefix("Apple") || key.hasPrefix("com.apple") { continue }
                 if ["recentFiles", "trackTimeZones"].contains(key) { continue }
-                // Rider and bike come with the file.
-                if [
-                    RideSettings.powerKey, RideSettings.massKey, RideSettings.bikeKey, RideSettings.maxSpeedKey,
-                    RideSettings.pauseKey, RideSettings.fatigueKey,
-                ].contains(key) {
+                // The sport and its numbers come with the file.
+                let onFoot = [Sport.hiking, .running].flatMap {
+                    [FootSettings.paceKey($0), FootSettings.pauseKey($0), FootSettings.fatigueKey($0)]
+                }
+                if ([
+                    Sport.key, RideSettings.powerKey, RideSettings.massKey, RideSettings.bikeKey,
+                    RideSettings.maxSpeedKey, RideSettings.pauseKey, RideSettings.fatigueKey,
+                ] + onFoot).contains(key) {
                     continue
                 }
                 switch value {

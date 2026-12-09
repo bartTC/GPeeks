@@ -506,21 +506,21 @@ final class ViewerModel: ObservableObject {
     private var pendingStamp: Date?
 
     /// What belongs to the route and is kept in its file: the planned start, and what the time
-    /// estimate assumes about rider and bike. Each open file has its own.
+    /// estimate assumes for the route's sport. Each open file has its own.
     @Published var fileSettings = FileSettings.defaults {
         didSet { if fileSettings != oldValue { fileSettingsChanged(from: oldValue) } }
     }
-    private var settings: RideSettings { fileSettings.ride.checked }
+    private var settings: PaceSettings { fileSettings.pace }
     /// The settings as the open file has them, or as they were when a file without any was
     /// opened: what differs from them is a change to save.
     private var savedSettings = FileSettings.defaults
 
     private func fileSettingsChanged(from old: FileSettings) {
         if track != nil, !restoring { record(L("Change Settings"), key: "settings") }
-        if fileSettings.ride != old.ride {
+        if fileSettings.pace != old.pace {
             estimate = track.flatMap { TimeEstimate(track: $0, settings: settings, surface: surface) }
             // A file without settings of its own starts from what was used last.
-            fileSettings.ride.checked.store()
+            fileSettings.storeLastUsed()
         }
         startDate = fileSettings.shownStart
         updateDaylight()

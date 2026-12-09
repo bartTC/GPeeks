@@ -30,7 +30,7 @@ that costs.
 
 ## The settings of a route are in its file
 
-Start time, day and night, rider and bike are saved in the GPX file (`gpeeks:settings`), not with
+Start time, day and night, the sport, rider and bike are saved in the GPX file (`gpeeks:settings`), not with
 the app: the file opens again as it was left, and it is the only thing GPeeks keeps of a route.
 There is no library of routes and no database.
 

@@ -154,32 +154,69 @@ enum WaypointKind: String, CaseIterable, Identifiable {
 }
 
 /// What a GPX file keeps of the settings, so that it opens again as it was left: the planned
-/// start with day and night, and what the time estimate assumes about rider and bike. How
+/// start with day and night, the sport, and what the time estimate assumes for that sport. How
 /// things are drawn (colours, flags, the kind of map) is not part of it and stays with the app.
 ///
 /// In the file it is one element of GPeeks' own in the <extensions> of <metadata>:
 /// <gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" start="2027-07-23T06:00:00+02:00"
-///     daynight="true" power="150" mass="90" bike="gravel" maxspeed="45" pause="5" fatigue="1" offset="-1"/>
+///     daynight="true" sport="cycling" power="150" mass="90" bike="gravel" maxspeed="45" pause="5" fatigue="1"
+///     offset="-1"/>
+/// and for a route on foot, in place of what is about the bike:
+///     sport="hiking" flatspeed="4.5" pause="10" fatigue="1"
 struct FileSettings: Equatable {
     /// The planned start; nil until one is set.
     var start: Date?
     var dayNight: Bool
+    var sport: Sport
+    /// The settings of each sport. The file keeps those of its sport only; the others are as
+    /// last used in any file, so that a route switched to another sport starts from them.
     var ride: RideSettings
+    var hiking: FootSettings
+    var running: FootSettings
 
-    /// What a file without settings of its own starts from: no start, and rider and bike as
-    /// they were last set in any file.
-    static var defaults: FileSettings { FileSettings(start: nil, dayNight: false, ride: .lastUsed) }
+    /// What a file without settings of its own starts from: no start, and the sport and its
+    /// numbers as they were last set in any file.
+    static var defaults: FileSettings { FileSettings(start: nil, dayNight: false, sport: .lastUsed) }
+
+    /// The settings of the route's sport where that is on foot; on a bike those for hiking,
+    /// which nothing reads then.
+    var foot: FootSettings {
+        get { sport == .running ? running : hiking }
+        set {
+            switch sport {
+            case .cycling: break
+            case .hiking: hiking = newValue
+            case .running: running = newValue
+            }
+        }
+    }
+
+    /// What the time estimate runs on: the settings of the route's sport, checked.
+    var pace: PaceSettings { sport.onFoot ? .onFoot(foot.checked(for: sport)) : .cycling(ride.checked) }
+
+    /// Remembers the sport and its settings as the ones used last.
+    func storeLastUsed() {
+        UserDefaults.standard.set(sport.rawValue, forKey: Sport.key)
+        if sport.onFoot { foot.checked(for: sport).store(for: sport) } else { ride.checked.store() }
+    }
 
     /// The start that times of day are worked out from, whether or not day and night are shaded.
     var shownStart: Date? { start }
 
-    init(start: Date?, dayNight: Bool, ride: RideSettings) {
+    init(
+        start: Date?, dayNight: Bool, sport: Sport = .cycling, ride: RideSettings = .lastUsed,
+        hiking: FootSettings = .lastUsed(.hiking), running: FootSettings = .lastUsed(.running)
+    ) {
         self.start = start
         self.dayNight = dayNight
+        self.sport = sport
         self.ride = ride
+        self.hiking = hiking
+        self.running = running
     }
 
-    /// From the element's attributes; what it does not say is as in defaults.
+    /// From the element's attributes; what it does not say is as in defaults, but for the sport:
+    /// an element without one is of a route for a bike.
     init(attributes: [String: String]) {
         var settings = FileSettings.defaults
         func number(_ key: String, atLeast least: Double) -> Double? {
@@ -187,6 +224,17 @@ struct FileSettings: Equatable {
         }
         if let start = attributes["start"].flatMap(GPXWriter.date(from:)) { settings.start = start }
         if let dayNight = attributes["daynight"] { settings.dayNight = dayNight == "true" && settings.start != nil }
+        settings.sport = attributes["sport"].flatMap(Sport.init(rawValue:)) ?? .cycling
+        if settings.sport.onFoot {
+            var foot = settings.foot
+            if let speed = number("flatspeed", atLeast: 0.1) { foot.pace = speed }
+            if let pause = number("pause", atLeast: 0) { foot.pauseMinutes = pause }
+            if let fatigue = number("fatigue", atLeast: 0) { foot.fatigue = fatigue }
+            foot.offset = attributes["offset"].flatMap(Double.init) ?? 0
+            settings.foot = foot
+            self = settings
+            return
+        }
         if let power = number("power", atLeast: 1) { settings.ride.power = power }
         if let mass = number("mass", atLeast: 1) { settings.ride.mass = mass }
         if let bike = attributes["bike"].flatMap(BikeKind.init(rawValue:)) { settings.ride.bike = bike }
@@ -202,6 +250,13 @@ struct FileSettings: Equatable {
         var element = "<gpeeks:settings xmlns:gpeeks=\"\(GPXWriter.namespace)\""
         if let start { element += " start=\"\(GPXWriter.text(for: start, in: zone))\"" }
         element += " daynight=\"\(dayNight && start != nil)\""
+        element += " sport=\"\(sport.rawValue)\""
+        if sport.onFoot {
+            element += " flatspeed=\"\(text(foot.pace))\" pause=\"\(text(foot.pauseMinutes))\""
+            element += " fatigue=\"\(text(foot.fatigue))\""
+            if foot.offset != 0 { element += " offset=\"\(text(foot.offset))\"" }
+            return element + "/>"
+        }
         element += " power=\"\(text(ride.power))\" mass=\"\(text(ride.mass))\" bike=\"\(ride.bike.rawValue)\""
         element +=
             " maxspeed=\"\(text(ride.maxSpeed))\" pause=\"\(text(ride.pauseMinutes))\" fatigue=\"\(text(ride.fatigue))\""

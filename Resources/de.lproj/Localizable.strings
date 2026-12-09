@@ -53,7 +53,7 @@
 "Dusk, night and dawn as a veil over the profile, and sunset and sunrise in the stages (needs a start time)" = "Dämmerung und Nacht als Schleier über dem Profil, Sonnenuntergang und -aufgang in den Etappen (braucht eine Startzeit)";
 "Set Start Time" = "Startzeit setzen";
 "Remove the start time" = "Startzeit entfernen";
-"Planned start: gives the times of day and the sections ridden in the dark" = "Geplanter Start: daraus ergeben sich Uhrzeiten und die Abschnitte bei Dunkelheit";
+"Planned start: gives the times of day and the sections in the dark" = "Geplanter Start: daraus ergeben sich Uhrzeiten und die Abschnitte bei Dunkelheit";
 "Start" = "Start";
 "OK" = "OK";
 "Whole track" = "Ganze Strecke";
@@ -365,3 +365,17 @@
 "Rename…" = "Umbenennen …";
 "Rename Track" = "Strecke umbenennen";
 "Double-click to rename the track" = "Doppelklick, um die Strecke umzubenennen";
+"Sport" = "Sportart";
+"Cycling" = "Radfahren";
+"Hiking" = "Wandern";
+"Running" = "Laufen";
+"Walking time" = "Gehzeit";
+"Running time" = "Laufzeit";
+"Walking time at night" = "Gehzeit Nachts";
+"Running time at night" = "Laufzeit Nachts";
+"Estimated walking time. Speed, breaks and fatigue are set under “Speed” on the map." = "Geschätzte Gehzeit. Tempo, Pausen und Ermüdung stehen unter „Tempo“ auf der Karte.";
+"Estimated running time. Speed, breaks and fatigue are set under “Speed” on the map." = "Geschätzte Laufzeit. Tempo, Pausen und Ermüdung stehen unter „Tempo“ auf der Karte.";
+"Speed on flat ground" = "Tempo in der Ebene";
+"Speed loss per hour" = "Tempoverlust je Stunde";
+"Pace on the flat" = "Pace in der Ebene";
+"The time is calculated for every 100 m stretch from your speed on flat ground and the grade: fastest slightly downhill, slower the steeper it gets, up or down. Speed drops by the speed loss, down to no less than 60 % of the starting value. Gravel and dirt are a little slower. The speed offset is added to the speed on every stretch: your own correction, faster or slower." = "Die Zeit wird für jeden 100-m-Abschnitt aus dem eigenen Tempo in der Ebene und der Steigung berechnet: am schnellsten leicht bergab, langsamer, je steiler es wird, bergauf wie bergab. Das Tempo sinkt mit dem Tempoverlust bis auf höchstens 60 % des Ausgangswerts. Schotter und Erde sind etwas langsamer. Der Offset wird auf jedem Abschnitt zur Geschwindigkeit addiert: die eigene Korrektur, schneller oder langsamer.";

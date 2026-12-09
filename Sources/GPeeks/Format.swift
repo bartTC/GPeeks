@@ -67,6 +67,14 @@ enum Format {
             + units.speedName
     }
 
+    /// A speed given in metres per second as the time a kilometre or a mile takes: "6:40 min/km".
+    static func pace(_ metresPerSecond: Double) -> String {
+        let units = Units.current
+        guard metresPerSecond > 0 else { return "–" }
+        let seconds = Int((units.distance / metresPerSecond).rounded())
+        return "\(seconds / 60):" + String(format: "%02d", seconds % 60) + " min/" + units.distanceName
+    }
+
     /// A whole number with the thousands separator of the user's system settings.
     static func whole(_ value: Double) -> String {
         value.rounded().formatted(.number.precision(.fractionLength(0)).locale(locale))

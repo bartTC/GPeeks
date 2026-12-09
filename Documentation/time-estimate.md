@@ -1,10 +1,14 @@
 # Time estimate
 
-How GPeeks works out riding times, which numbers it assumes, and how sure they are.
+How GPeeks works out the time in motion along a route, which numbers it assumes, and how sure they are.
 
-All the numbers are in one file, `Sources/GPeeks/RideModel.swift`. The model itself is `TimeEstimate` in `Sources/GPeeks/TimeEstimate.swift`. `Contrib/Skills/gpeeks-waypoints/set_settings.py` has the model once more, without the surface; a number changed in `RideModel.swift` is to be changed there and in this document too.
+A route has a sport: cycling, hiking or running. It is a setting of the route (the panel Speed on the map, `sport` in the file) and says which model gives the speed on a stretch: the physics of a bike, or a speed on foot. Everything after that is the same for every sport: the breaks, the planned stops, the times of day (`times-and-daylight.md`). A file that names no sport is a route for a bike.
 
-## The model
+All the numbers are in one file, `Sources/GPeeks/RideModel.swift`: `RideModel` for the bike, `FootModel` for hiking and running. The model itself is `TimeEstimate` in `Sources/GPeeks/TimeEstimate.swift`. `Contrib/Skills/gpeeks-waypoints/set_settings.py` has both models once more, without the surface; a number changed in `RideModel.swift` is to be changed there and in this document too.
+
+The time in motion is called riding time in the code (`ridingTime`) whatever the sport. The interface says riding time, walking time or running time.
+
+## The model for a bike
 
 The track is cut into stretches of about 100 m. On each stretch the speed is the one at which the rider's power balances gravity, rolling resistance and air drag:
 
@@ -20,7 +24,7 @@ power · drivetrain = ½ · air density · drag area · v³ + mass · g · (slop
 
 There is no wind, no drafting, no altitude, and no time lost in corners or at crossings.
 
-## The numbers
+## The numbers for a bike
 
 None of these is a measured or an official value. They are common figures for a rider on that kind of bike; for the surfaces they are estimates of this app.
 
@@ -42,7 +46,7 @@ None of these is a measured or an official value. They are common figures for a 
 | Touring bike / bikepacking | 0.50 | 0.008 |
 | Mountain bike | 0.48 | 0.012 |
 
-## Surface
+## Surface on a bike
 
 Where GPeeks knows the surface of a stretch (from OpenStreetMap, see `surface.md`), the rolling resistance of the bike is multiplied by a factor:
 
@@ -69,7 +73,65 @@ What the factors do to the riding time, with each file's own settings (`GPeeks -
 | Mountain Quest 2026 | 41 % gravel, 41 % asphalt, 14 % dirt | 15:32 h | 16:12 h |
 | MSR | 99 % asphalt | 15:06 h | 15:08 h |
 
+## On foot: hiking and running
+
+Hiking and running share one model and differ only in the speed they start from. The one number the user sets is the **speed on flat, firm ground**; the model says what is left of it on a gradient:
+
+```text
+v = speed on the flat · fatigue · e^(−3.5 · |slope + 0.05|) / e^(−3.5 · 0.05) · surface factor + offset
+```
+
+- **The gradient rule** is the shape of Tobler's hiking function (Waldo Tobler, 1993: 6 · e^(−3.5 · |slope + 0.05|) km/h, slope as rise over run). Its own 5 km/h on the flat is replaced by the user's speed; the division makes the factor 1 on the flat. Walking is fastest at 5 % downhill and slower the further the gradient is from that, up or down.
+- **Fatigue** takes a per cent of the speed per hour on the way, down to a floor. On a bike it is the power that fades, here the speed itself.
+- **Offset**: the user's own correction in km/h, added last on every stretch.
+- Nobody is slower than `slowest`, whatever the gradient.
+- There is no weight, no pack, no altitude and no difference between a path and a scramble: a steep stretch is slow by its gradient alone.
+
+What the factor makes of 5 km/h on the flat:
+
+| Gradient | Factor | Speed |
+| --- | --- | --- |
+| +30 % | 0.35 | 1.8 km/h |
+| +20 % | 0.50 | 2.5 km/h |
+| +10 % | 0.70 | 3.5 km/h |
+| +5 % | 0.84 | 4.2 km/h |
+| 0 % | 1.00 | 5.0 km/h |
+| −5 % | 1.19 | 6.0 km/h |
+| −10 % | 1.00 | 5.0 km/h |
+| −20 % | 0.70 | 3.5 km/h |
+| −30 % | 0.50 | 2.5 km/h |
+
+| Constant | Value | What it is |
+| --- | --- | --- |
+| `steepness` | 3.5 | how fast the speed falls with the gradient: Tobler's own figure |
+| `easiest` | −0.05 | the slope walked fastest, 5 % downhill: Tobler's own figure |
+| `fatigueFloor` | 0.6 | the speed does not fade below this share of the start |
+| `slowest` | 0.25 m/s | 0.9 km/h |
+
+| Sport | Speed on the flat, until the user sets one |
+| --- | --- |
+| Hiking | 4.5 km/h |
+| Running | 10 km/h |
+
+The surface, where it is known, takes a share of the speed:
+
+| Surface | Factor |
+| --- | --- |
+| Asphalt, compacted, cobbles & paving | 1.0 |
+| Gravel | 0.95 |
+| Dirt | 0.9 |
+| Unknown | 1.0 |
+
+- Tobler's function is fitted to walking, from figures for marches on paths. For running it is used here for want of a better rule of the same simplicity: a runner loses less on gentle gradients and walks the steep ones, which the one curve does not tell apart.
+- The two surface factors are estimates of this app, chosen on 9 December 2026 and checked against nothing. The classes are those made for a bike (`surface.md`): they say what a way is made of, not how hard it is to walk. What makes a path slow on foot (roots, scree, steps) is rather in OpenStreetMap's `sac_scale` and `trail_visibility`, which GPeeks does not read.
+- Tobler's own factor for leaving the path, 0.6, is not used: a GPX route is taken to follow a way.
+
+The fixture `Fixtures/files/settings-hiking.gpx` is a route on foot: 10 km with 400 m up and 150 m down, at 4.5 km/h on the flat, 2:40 h of walking.
+
 ## Open
 
+- On foot nothing is checked against a recorded walk or run: neither the gradient rule for running, nor the surface factors, nor the two speeds a file starts from.
+- Whether hiking needs numbers of its own for up and down (metres of height per hour, as the DIN 33466 rule of signposts has them) next to the one speed.
+- Kayaking, the third sport of the plan, is not there: on water there is no gradient and no surface, and climbs and gradient colours mean nothing.
 - The factors are not checked against recorded rides. A ride with time stamps and a known power would show whether the estimate with the surface is nearer to the time ridden than the one without.
 - Whether the rolling resistance of the mountain bike, 0.012, already assumes rough ground; then the factor counts it twice.

@@ -3,15 +3,22 @@
 
 Usage: set_settings.py ROUTE.gpx [--out COPY.gpx]
                        [--start 2027-07-23T06:00:00+02:00] [--daynight on|off]
-                       [--power WATTS | --speed KMH] [--mass KG] [--bike road|gravel|loaded|mountain]
-                       [--maxspeed KMH] [--pause MINUTES] [--fatigue PERCENT] [--offset KMH]
+                       [--sport cycling|hiking|running]
+                       [--pause MINUTES] [--fatigue PERCENT] [--offset KMH]
+          cycling:     [--power WATTS | --speed KMH] [--mass KG] [--bike road|gravel|loaded|mountain]
+                       [--maxspeed KMH]
+          on foot:     [--flatspeed KMH | --speed KMH]
 
-Without any of the settings it only prints what the file has and the riding time that gives.
+Without any of the settings it only prints what the file has and the time in motion that gives.
 
---speed is the average speed while riding (stops not counted) that the rider expects. The
-script then finds the power that gives this average on this route, with the mass, bike and the
-other settings as given, and writes that power. It uses the same model as GPeeks,
-but without the surface: on gravel and dirt GPeeks itself rides slower than this.
+--sport says what the route is for; a file that does not say is one for a bike. Each sport has
+numbers of its own: a change of sport takes those of the other sport out of the file.
+
+--speed is the average speed while moving (stops not counted) that the user expects. For a
+bike the script then finds the power that gives this average on this route, with the mass,
+bike and the other settings as given, and writes that power. On foot it finds the speed on the
+flat (--flatspeed) that gives it. It uses the same model as GPeeks, but without the surface:
+on gravel and dirt GPeeks itself is slower than this.
 
 The settings are written into ROUTE.gpx itself; with --out into a copy, and ROUTE.gpx is left
 alone. The track and the waypoints are not changed; only GPeeks' own element in <metadata> is written.
@@ -25,9 +32,15 @@ NAMESPACE = "urn:gpeeks:gpx:1"
 # the rolling resistance larger on rough surfaces, where it knows the surface from
 # OpenStreetMap; this script does not know it, so on gravel GPeeks' own time is longer.
 BIKES = {"road": (0.32, 0.005), "gravel": (0.38, 0.007), "loaded": (0.50, 0.008), "mountain": (0.48, 0.012)}
-# What GPeeks assumes when neither the file nor the user has said anything.
-DEFAULTS = {"power": 150.0, "mass": 90.0, "bike": "gravel", "maxspeed": 45.0, "pause": 0.0, "fatigue": 1.0, "offset": 0.0}
-ORDER = ["start", "daynight", "power", "mass", "bike", "maxspeed", "pause", "fatigue", "offset"]
+# What GPeeks assumes when neither the file nor the user has said anything, for each sport.
+DEFAULTS = {
+    "cycling": {"power": 150.0, "mass": 90.0, "bike": "gravel", "maxspeed": 45.0, "pause": 0.0, "fatigue": 1.0, "offset": 0.0},
+    "hiking": {"flatspeed": 4.5, "pause": 0.0, "fatigue": 1.0, "offset": 0.0},
+    "running": {"flatspeed": 10.0, "pause": 0.0, "fatigue": 1.0, "offset": 0.0},
+}
+# What time in motion is called.
+MOVING = {"cycling": "riding", "hiking": "walking", "running": "running"}
+ORDER = ["start", "daynight", "sport", "power", "mass", "bike", "maxspeed", "flatspeed", "pause", "fatigue", "offset"]
 OWN = re.compile(r"[ \t]*<[A-Za-z0-9_]+:settings\b[^>]*" + re.escape(NAMESPACE) + r"[^>]*/>[ \t]*\r?\n?")
 
 
@@ -123,11 +136,22 @@ def speed(grade, power, s):
     return max(1.0, min(lo, s["maxspeed"] / 3.6 * (0.7 if grade < -8 else 1)) + offset)
 
 
+def foot_speed(grade, share, s):
+    """Metres per second on foot, as in GPeeks (FootModel in RideModel.swift): the speed on the
+    flat times the shape of Tobler's hiking function, which is fastest at 5 % downhill."""
+    factor = math.exp(-3.5 * abs(grade / 100 + 0.05)) / math.exp(-3.5 * 0.05)
+    return max(0.25, s["flatspeed"] / 3.6 * share * factor + s.get("offset", 0.0) / 3.6)
+
+
 def riding_seconds(stretches, step, s):
+    """Seconds in motion. Fatigue takes a share of the power on a bike, of the speed on foot."""
     seconds = 0.0
     for grade in stretches:
         left = max(0.6, 1 - s["fatigue"] / 100 * seconds / 3600)
-        seconds += step / speed(grade, s["power"] * left, s)
+        if s["sport"] == "cycling":
+            seconds += step / speed(grade, s["power"] * left, s)
+        else:
+            seconds += step / foot_speed(grade, left, s)
     return seconds
 
 
@@ -171,21 +195,26 @@ def main():
     parser.add_argument("--out", help="write a copy there and leave the route as it is")
     parser.add_argument("--start", help="planned start, ISO 8601 with UTC offset")
     parser.add_argument("--daynight", choices=["on", "off"], help="show day and night (needs a start)")
+    parser.add_argument("--sport", choices=sorted(DEFAULTS), help="what the route is for")
     parser.add_argument("--power", type=float, help="average power while riding, in watts")
-    parser.add_argument("--speed", type=float, help="expected average while riding, in km/h: the power is worked out")
+    parser.add_argument("--flatspeed", type=float, help="on foot: speed on flat, firm ground, in km/h")
+    parser.add_argument("--speed", type=float,
+                        help="expected average while moving, in km/h: the power, or on foot the speed on the flat, is worked out")
     parser.add_argument("--mass", type=float, help="rider, bike and luggage, in kg")
     parser.add_argument("--bike", choices=sorted(BIKES))
     parser.add_argument("--maxspeed", type=float, help="fastest downhill, in km/h")
-    parser.add_argument("--pause", type=float, help="minutes stopped per hour of riding")
-    parser.add_argument("--fatigue", type=float, help="per cent of the power lost per hour of riding")
+    parser.add_argument("--pause", type=float, help="minutes stopped per hour in motion")
+    parser.add_argument("--fatigue", type=float, help="per cent of the power, on foot of the speed, lost per hour in motion")
     parser.add_argument("--offset", type=float, help="km/h added to the speed on every stretch; may be negative")
     args = parser.parse_args()
     if args.power is not None and args.speed is not None:
         sys.exit("give --power or --speed, not both")
-    for name, least in (("power", 1), ("speed", 1), ("mass", 1), ("maxspeed", 1), ("pause", 0), ("fatigue", 0)):
+    if args.flatspeed is not None and args.speed is not None:
+        sys.exit("give --flatspeed or --speed, not both")
+    for name, least in (("power", 1), ("speed", 1), ("flatspeed", 0.1), ("mass", 1), ("maxspeed", 1), ("pause", 0), ("fatigue", 0)):
         value = getattr(args, name)
         if value is not None and value < least:
-            sys.exit("--%s must be at least %d" % (name, least))
+            sys.exit("--%s must be at least %s" % (name, number(least)))
 
     with open(args.route, encoding="utf-8") as f:
         text = f.read()
@@ -199,6 +228,20 @@ def main():
     stored = {k: v for k, v in stored.items() if k != "gpeeks"}
     new = dict(stored)
 
+    # The sport: the one asked for, else the file's; a file that names none, or one GPeeks
+    # does not know, is a route for a bike.
+    before = stored.get("sport") if stored.get("sport") in DEFAULTS else "cycling"
+    sport = args.sport or before
+    for name in ("power", "mass", "bike", "maxspeed") if sport != "cycling" else ("flatspeed",):
+        if getattr(args, name, None) is not None:
+            sys.exit("--%s is not a setting of %s: give --sport too, or leave it out" % (name, sport))
+    if sport != before:
+        # The numbers in the file are those of the other sport.
+        for name in ("power", "mass", "bike", "maxspeed", "flatspeed", "pause", "fatigue", "offset"):
+            new.pop(name, None)
+    if args.sport:
+        new["sport"] = sport
+
     if args.start:
         when = datetime.fromisoformat(args.start.replace("Z", "+00:00"))
         if when.tzinfo is None:
@@ -209,7 +252,7 @@ def main():
         if args.daynight == "on" and "start" not in new:
             sys.exit("--daynight on needs a start: give --start")
         new["daynight"] = "true" if args.daynight == "on" else "false"
-    for name in ("power", "mass", "maxspeed", "pause", "fatigue", "offset"):
+    for name in ("power", "mass", "maxspeed", "flatspeed", "pause", "fatigue", "offset"):
         if getattr(args, name) is not None:
             new[name] = number(getattr(args, name))
     if args.bike:
@@ -217,14 +260,15 @@ def main():
 
     # The numbers the estimate runs on: the file's, else GPeeks' defaults.
     assumed = []
-    ride = {}
-    for name, fallback in DEFAULTS.items():
+    ride = {"sport": sport}
+    defaults = DEFAULTS[sport]
+    for name, fallback in defaults.items():
         if name in new:
             ride[name] = new[name] if name == "bike" else float(new[name])
         else:
             ride[name] = fallback
             assumed.append(name)
-    if ride["bike"] not in BIKES:
+    if sport == "cycling" and ride["bike"] not in BIKES:
         sys.exit("unknown bike %r in the file; one of: %s" % (ride["bike"], ", ".join(sorted(BIKES))))
 
     total = points[-1][0]
@@ -233,39 +277,44 @@ def main():
 
     if args.speed is not None:
         if not stretches:
-            sys.exit("the track has no elevation data: the power cannot be worked out from a speed")
+            sys.exit("the track has no elevation data: nothing can be worked out from a speed")
+        # What is looked for, and between which values.
+        wanted, lo, hi = ("power", 20.0, 1500.0) if sport == "cycling" else ("flatspeed", 0.5, 40.0)
 
-        def average(power):
-            return total / riding_seconds(stretches, step, dict(ride, power=power)) * 3.6
+        def average(value):
+            return total / riding_seconds(stretches, step, dict(ride, **{wanted: value})) * 3.6
 
-        lo, hi = 20.0, 1500.0
         if average(hi) < args.speed:
-            sys.exit("%.1f km/h is out of reach on this route with these settings (%.1f km/h at most): "
-                     "raise --maxspeed or lower --fatigue" % (args.speed, average(hi)))
+            sys.exit("%.1f km/h is out of reach on this route with these settings (%.1f km/h at most): %s"
+                     % (args.speed, average(hi), "raise --maxspeed or lower --fatigue" if sport == "cycling" else "lower --fatigue"))
         if average(lo) > args.speed:
-            sys.exit("%.1f km/h is slower than 20 W give on this route (%.1f km/h)" % (args.speed, average(lo)))
+            sys.exit("%.1f km/h is slower than the least this script looks at gives on this route (%.1f km/h)"
+                     % (args.speed, average(lo)))
         for _ in range(50):
             mid = (lo + hi) / 2
             if average(mid) < args.speed:
                 lo = mid
             else:
                 hi = mid
-        ride["power"] = float(round(hi))
-        # A worked-out power only means something with the numbers it was worked out for: all are written.
-        for name in DEFAULTS:
+        ride[wanted] = float(round(hi)) if sport == "cycling" else math.ceil(hi * 100) / 100
+        # A worked-out number only means something with the numbers it was worked out for: all are written.
+        new["sport"] = sport
+        for name in defaults:
             new[name] = ride[name] if name == "bike" else number(ride[name])
         assumed = []
 
     print("settings  " + ", ".join(
-        "%s %s%s" % (name, ride[name] if name == "bike" else number(ride[name]), " (GPeeks default)" if name in assumed else "")
-        for name in DEFAULTS))
+        ["sport %s" % sport]
+        + ["%s %s%s" % (name, ride[name] if name == "bike" else number(ride[name]), " (GPeeks default)" if name in assumed else "")
+           for name in defaults]))
     if "start" in new:
         print("start     %s, day and night %s" % (new["start"], "on" if new.get("daynight") == "true" else "off"))
     if stretches:
         seconds = riding_seconds(stretches, step, ride)
-        print("estimate  %s riding, %.1f km/h on average; %s with the breaks of the settings (stops at waypoints not counted)"
-              % (hours(seconds), total / seconds * 3.6, hours(seconds * (1 + ride["pause"] / 60))))
-        print("          %.2f W/kg at the start" % (ride["power"] / ride["mass"]))
+        print("estimate  %s %s, %.1f km/h on average; %s with the breaks of the settings (stops at waypoints not counted)"
+              % (hours(seconds), MOVING[sport], total / seconds * 3.6, hours(seconds * (1 + ride["pause"] / 60))))
+        if sport == "cycling":
+            print("          %.2f W/kg at the start" % (ride["power"] / ride["mass"]))
     else:
         print("estimate  none: the track has no elevation data")
     if assumed:

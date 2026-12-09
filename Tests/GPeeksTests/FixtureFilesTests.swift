@@ -67,6 +67,7 @@ extension AllTests {
             "files/comments.gpx": written,
             "files/settings.gpx": written,
             "files/settings-odd.gpx": written,
+            "files/settings-hiking.gpx": written,
             "files/waypoints-after-track.gpx": written,
             "replace/planned.gpx": .track(points: 101, km: 10.0, waypoints: 4),
             "replace/moved-30m.gpx": line,
@@ -266,6 +267,12 @@ extension AllTests {
                     == RideSettings(
                         power: 210, mass: 78.5, bike: .road, maxSpeed: 60, pauseMinutes: 10, fatigue: 2.5, offset: -1.5)
             )
+
+            let hiking = try #require(try load("files/settings-hiking.gpx").settings)
+            #expect(hiking.sport == .hiking)
+            #expect(hiking.hiking == FootSettings(pace: 4.5, pauseMinutes: 10, fatigue: 1.5, offset: -0.2))
+            #expect(hiking.start == GPXWriter.date(from: "2027-07-23T06:00:00+02:00"))
+            #expect(settings.sport == .cycling)
 
             // What cannot be falls back to what a file without settings starts from.
             let odd = try #require(try load("files/settings-odd.gpx").settings)

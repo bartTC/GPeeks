@@ -120,25 +120,37 @@ With the app's setting "All, the hidden ones too" a hidden waypoint is a `<wpt>`
 <metadata>
   <extensions>
     <gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" start="2027-07-23T06:00:00+02:00"
-        daynight="true" power="150" mass="90" bike="gravel" maxspeed="45" pause="5" fatigue="1" offset="-1"/>
+        daynight="true" sport="cycling" power="150" mass="90" bike="gravel" maxspeed="45" pause="5" fatigue="1"
+        offset="-1"/>
   </extensions>
 </metadata>
+```
+
+A route on foot has the speed on the flat in place of what is about the bike:
+
+```xml
+<gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" start="2027-07-23T06:00:00+02:00"
+    daynight="true" sport="hiking" flatspeed="4.5" pause="10" fatigue="1"/>
 ```
 
 | Attribute | Value | Meaning |
 | --- | --- | --- |
 | `start` | ISO 8601 with offset | the planned start; left out when there is none |
 | `daynight` | `true` or `false` | whether day and night are shaded in the profile; `true` only with a start |
-| `power` | watts, at least 1 | average power while riding, at the start of the ride |
-| `mass` | kg, at least 1 | rider, bike and luggage together |
-| `bike` | `road`, `gravel`, `loaded`, `mountain` | sets air drag and rolling resistance |
-| `maxspeed` | km/h, at least 1 | the fastest the rider lets the bike run downhill |
-| `pause` | minutes, 0 or more | stopped per hour of riding |
-| `fatigue` | per cent, 0 or more | of the starting power lost per hour of riding |
+| `sport` | `cycling`, `hiking`, `running` | what the route is for: it says which model the time estimate uses and which of the attributes below the element has |
+| `power` | watts, at least 1 | cycling: average power while riding, at the start of the ride |
+| `mass` | kg, at least 1 | cycling: rider, bike and luggage together |
+| `bike` | `road`, `gravel`, `loaded`, `mountain` | cycling: sets air drag and rolling resistance |
+| `maxspeed` | km/h, at least 1 | cycling: the fastest the rider lets the bike run downhill |
+| `flatspeed` | km/h, at least 0.1 | hiking and running: the speed on flat, firm ground, at the start |
+| `pause` | minutes, 0 or more | stopped per hour in motion |
+| `fatigue` | per cent, 0 or more | lost per hour in motion: of the starting power on a bike, of the starting speed on foot |
 | `offset` | km/h, may be negative | added to the speed on every stretch; left out when 0 |
 
-- One element for each file. All attributes but `start` and `offset` are always written; a number without a fraction is written without one.
-- An attribute of the estimate that is missing, or whose value is out of its range, is filled with what was last used in the app. Without `start` the file has no start.
+- One element for each file. `sport`, `daynight` and the attributes of the sport are always written, but for `start` and `offset`; a number without a fraction is written without one.
+- The element has the numbers of its sport only. A route for a bike has no `flatspeed`, one on foot has no `power`, `mass`, `bike` or `maxspeed`; where one is there all the same, it is not read. A route switched to another sport in GPeeks starts from what was last used for that sport.
+- An element without `sport`, or with one GPeeks does not know, is of a route for a bike.
+- An attribute of the estimate that is missing, or whose value is out of its range, is filled with what was last used in the app for that sport. Without `start` the file has no start.
 - What the numbers do is in `time-estimate.md`.
 
 ## Heights

@@ -258,6 +258,54 @@ extension AllTests {
             #expect(text.components(separatedBy: "<gpeeks:settings").count - 1 == 1)
         }
 
+        /// A route on foot keeps its sport and what that needs, and nothing of a bike.
+        @Test func settingsOfARouteOnFoot() throws {
+            let source = try source()
+            let settings = FileSettings(
+                start: Date(timeIntervalSince1970: 1_800_000_000), dayNight: true, sport: .hiking,
+                hiking: FootSettings(pace: 4.2, pauseMinutes: 10, fatigue: 2, offset: -0.5))
+            let waypoints = try GPXLoader.load(url: source).waypoints
+            let target = try Fixture.saved(waypoints, settings: settings, from: source)
+            #expect(try GPXLoader.load(url: target).settings == settings)
+            let text = try String(contentsOf: target, encoding: .utf8)
+            #expect(text.contains(#"sport="hiking" flatspeed="4.2" pause="10" fatigue="2" offset="-0.5"/>"#))
+            #expect(!text.contains("power="))
+            #expect(!text.contains("bike="))
+
+            // The file keeps the numbers of its sport only: those for hiking are gone from it.
+            let running = FileSettings(
+                start: settings.start, dayNight: true, sport: .running,
+                running: FootSettings(pace: 9.5, pauseMinutes: 0, fatigue: 3))
+            let other = try Fixture.saved(waypoints, settings: running, from: target)
+            #expect(try GPXLoader.load(url: other).settings == running)
+            #expect(
+                try String(contentsOf: other, encoding: .utf8).contains(#"sport="running" flatspeed="9.5" pause="0""#))
+
+            // A bike says that it is one.
+            var cycling = settings
+            cycling.sport = .cycling
+            #expect(cycling.element().contains(#"sport="cycling" power="#))
+        }
+
+        /// An element without a sport, as written by hand, is of a route for a bike; so is one
+        /// with a sport GPeeks does not know. A speed that cannot be is the one last used.
+        @Test func sportReadFromTheFile() {
+            #expect(FileSettings(attributes: ["power": "200"]).sport == .cycling)
+            #expect(FileSettings(attributes: ["sport": "kayaking", "power": "200"]).sport == .cycling)
+            #expect(FileSettings(attributes: ["sport": "kayaking", "power": "200"]).ride.power == 200)
+            let hiking = FileSettings(attributes: [
+                "sport": "hiking", "flatspeed": "3.5", "pause": "15", "power": "200",
+            ])
+            #expect(hiking.sport == .hiking)
+            #expect(hiking.hiking.pace == 3.5)
+            #expect(hiking.hiking.pauseMinutes == 15)
+            // What is about a bike is not read from a route on foot.
+            #expect(hiking.ride == RideSettings.lastUsed)
+            #expect(
+                FileSettings(attributes: ["sport": "running", "flatspeed": "0"]).running
+                    == FootSettings.lastUsed(.running))
+        }
+
         /// Heights for a file that has some take the place of those: no point has two.
         @Test func heightsReplaceThoseOfTheFile() throws {
             let source = try source()

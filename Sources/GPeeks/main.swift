@@ -452,15 +452,15 @@ if let flag = arguments.firstIndex(of: "--poi-test"), arguments.count > flag + 2
             "ele=\(t.minElevation.map { String(Int($0)) } ?? "-")..\(t.maxElevation.map { String(Int($0)) } ?? "-")")
         let limits = ClimbSettings.current
         let climbs = GPXLoader.detectClimbs(t.stretches, minGain: limits.minGain, minGrade: limits.minGrade)
-        let estimate = TimeEstimate(track: t, settings: (t.settings ?? .defaults).ride.checked)
+        let estimate = TimeEstimate(track: t, settings: (t.settings ?? .defaults).pace)
         let descents = GPXLoader.detectClimbs(
             t.stretches, minGain: limits.minGain, minGrade: limits.minGrade, descents: true)
         print(
-            "climbs=\(climbs.count) descents=\(descents.count) waypoints=\(t.waypoints.count) riding=\(estimate.map { Format.duration($0.ridingTime) } ?? "-")"
+            "climbs=\(climbs.count) descents=\(descents.count) waypoints=\(t.waypoints.count) sport=\((t.settings ?? .defaults).sport.rawValue) riding=\(estimate.map { Format.duration($0.ridingTime) } ?? "-")"
         )
         // With the surface, where it was found before: what rougher ground adds.
         if let surface = SurfaceLoader.cached(for: t),
-            let rough = TimeEstimate(track: t, settings: (t.settings ?? .defaults).ride.checked, surface: surface)
+            let rough = TimeEstimate(track: t, settings: (t.settings ?? .defaults).pace, surface: surface)
         {
             let shares = SurfaceKind.allCases.map { kind in
                 "\(kind) \(Int((Double(surface.filter { $0 == kind }.count) / Double(max(1, surface.count)) * 100).rounded())) %"

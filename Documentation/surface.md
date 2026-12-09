@@ -94,7 +94,7 @@ old one. Settings > Storage deletes both.
 - A way without `surface` and `tracktype` is guessed from its kind. A residential street of
   cobbles is then asphalt, a paved forest track gravel.
 - OpenStreetMap is as good as those who mapped the region.
-- The time estimate uses the surface (`time-estimate.md`): wrong here, it is wrong there.
+- The time estimate uses the surface (`time-estimate.md`), with factors of its own for a bike and on foot: wrong here, it is wrong there.
 
 `GPeeks --surface file.gpx` reads the surface of a file without a window and prints the share of
 each kind, and how long it took.

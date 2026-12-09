@@ -466,7 +466,7 @@ struct ContentView: View {
                         .controlSize(.small)
                     }
                 }
-                .help("Planned start: gives the times of day and the sections ridden in the dark")
+                .help("Planned start: gives the times of day and the sections in the dark")
             }
         }
         .toggleStyle(.switch)

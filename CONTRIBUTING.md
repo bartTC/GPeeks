@@ -145,7 +145,7 @@ just ui stop
 | A change to | also changes |
 | --- | --- |
 | the file format | `Documentation/file-format.md` and `Contrib/Skills/gpeeks-waypoints` (the skill's text and its two scripts) |
-| a number of the time estimate (`RideModel.swift`) | `Documentation/time-estimate.md` and `Contrib/Skills/gpeeks-waypoints/set_settings.py` |
+| a number of the time estimate (`RideModel.swift`: `RideModel`, `FootModel`) | `Documentation/time-estimate.md` and `Contrib/Skills/gpeeks-waypoints/set_settings.py` |
 | how a number is worked out (climbs, heights, surface, supply, opening hours, daylight) | its document under `Documentation/` |
 | a server GPeeks talks to | `Services.swift`, `Credits` in the same file, and `Documentation/external-services.md` |
 | what is kept on disk | `Documentation/data-on-disk.md` |

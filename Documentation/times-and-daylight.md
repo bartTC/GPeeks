@@ -1,6 +1,6 @@
 # Times of day, daylight and stages
 
-How GPeeks gets from a riding time to a time of day at every place of the route, to the reserve
+How GPeeks gets from a time in motion to a time of day at every place of the route, to the reserve
 before a cut-off, to day and night, and to the stages. The riding time itself is in
 `time-estimate.md`. The code is at the end of `Sources/GPeeks/ViewerModel.swift`, in `Sun.swift`
 and in `Stages.swift`.
@@ -13,7 +13,7 @@ At a distance along the track, the time since the start is
 elapsed = riding time · (1 + breaks per hour / 60) + planned stops before this place
 ```
 
-- **Riding time** is what the time estimate gives up to there.
+- **Riding time** is what the time estimate gives up to there: the time in motion, which the interface calls walking time or running time for a route on foot. What follows is the same for every sport.
 - **Breaks per hour** is a setting of the route, in minutes: the stops nobody plans. They are
   spread evenly over the riding time.
 - **Planned stops** are those of the waypoints: a meal, a sleep. A stop counts from its waypoint

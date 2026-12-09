@@ -83,10 +83,20 @@ struct StageTable: View {
     let track: GPXTrack
     @EnvironmentObject private var model: ViewerModel
 
+    /// The titles of the two columns of time in motion are those of a bike; title(_:) has them
+    /// for the sport of the route.
     private static let columns: [(title: LocalizedStringKey, width: CGFloat)] = [
         ("Length", 84), ("Ascent", 76), ("Riding time", 84), ("Riding time at night", 130), ("Arrival", 96),
         ("Departure", 96), ("Buffer", 84),
     ]
+
+    private func title(_ index: Int) -> Text {
+        switch index {
+        case 2: return Text(model.fileSettings.sport.movingTime)
+        case 3: return Text(model.fileSettings.sport.movingTimeAtNight)
+        default: return Text(Self.columns[index].title)
+        }
+    }
 
     var body: some View {
         let lines = model.stageLines
@@ -102,7 +112,7 @@ struct StageTable: View {
                 HStack(spacing: 0) {
                     Text("Stage").frame(maxWidth: .infinity, alignment: .leading)
                     ForEach(Self.columns.indices, id: \.self) { index in
-                        Text(Self.columns[index].title).frame(width: Self.columns[index].width, alignment: .trailing)
+                        title(index).frame(width: Self.columns[index].width, alignment: .trailing)
                     }
                 }
                 .font(.callout.weight(.semibold))

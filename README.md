@@ -11,7 +11,7 @@ GPeeks has not been published yet.
 - **The elevation profile**, with climbs and descents found in it, numbered and categorised.
 - **Waypoints**: checkpoints, food, water, lodging and the like, with a cut-off time and a planned
   stop. They are saved in the GPX file so that a Hammerhead Karoo shows them too.
-- **A time estimate** from power, weight and bike, and from it the time of day at every place of
+- **A time estimate** from power, weight and bike, or for a route on foot (hiking, running) from a speed on the flat, and from it the time of day at every place of
   the route, the reserve before each cut-off, and the parts ridden at dusk and at night.
 - **Stages**: the route cut at the waypoints where the rider stops, as a table.
 - **The surface** and **places of supply** (water, shops, petrol stations, food, lodging) along

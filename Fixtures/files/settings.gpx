@@ -2,9 +2,9 @@
 <gpx version="1.1" creator="GPeeks fixtures" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata>
     <name>Umlaute äöü</name>
-    <desc>The settings GPeeks keeps in a file: start, day and night, rider and bike.</desc>
+    <desc>The settings GPeeks keeps in a file: start, day and night, the sport (cycling), rider and bike.</desc>
     <extensions>
-      <gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" start="2027-07-23T06:00:00+02:00" daynight="true" power="210" mass="78.5" bike="road" maxspeed="60" pause="10" fatigue="2.5" offset="-1.5"/>
+      <gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" start="2027-07-23T06:00:00+02:00" daynight="true" sport="cycling" power="210" mass="78.5" bike="road" maxspeed="60" pause="10" fatigue="2.5" offset="-1.5"/>
     </extensions>
   </metadata>
   <wpt lat="54.243500" lon="13.090000">

@@ -56,8 +56,9 @@ to remember something for the length of a drag, it does so itself (the edge abov
   the device the waypoints are written for. A key is a `static let …Key` on the type the setting
   belongs to, used by `@AppStorage` and `UserDefaults` alike.
 - **Those of one route** are `FileSettings` and are saved in the GPX file itself: the start time,
-  day and night, and what the time estimate assumes about rider and bike. A file opens again as it
-  was left, on any Mac. A file without settings starts from those last used in any file.
+  day and night, the sport, and what the time estimate assumes for that sport (rider and bike, or a
+  speed on foot). A file opens again as it was left, on any Mac. A file without settings starts
+  from those last used in any file.
 
 How things are drawn is never in the file.
 
@@ -121,7 +122,7 @@ English is in the source; German is in `Resources/de.lproj/Localizable.strings`.
 | `Waypoints.swift` | `WaypointKind`, `FileSettings`, the devices, and `GPXWriter`. |
 | `WaypointMapping.swift` | The words by which the kind of a waypoint from another program is guessed. |
 | `DeviceTable.swift` | What becomes of each waypoint on the device the file is written for. |
-| `RideModel.swift`, `TimeEstimate.swift` | The numbers of the time estimate, and the model; also `RideSettings` and `ClimbSettings`. |
+| `RideModel.swift`, `TimeEstimate.swift` | The numbers of the time estimate (`RideModel` for a bike, `FootModel` on foot), and the model; also `Sport`, `RideSettings`, `FootSettings` and `ClimbSettings`. |
 | `Sun.swift` | Where the sun stands. |
 | `Stages.swift` | The stages, and their table. |
 | `Elevation.swift` | `ElevationLoader`: heights from terrain tiles. |
@@ -133,7 +134,7 @@ English is in the source; German is in `Resources/de.lproj/Localizable.strings`.
 | `TileCache.swift` | The folder of map tiles and its size limit. |
 | `ElevationPanel.swift` | The panel below the map: figures, and the elevation profile. |
 | `ClimbList.swift` | The side panel: climbs, descents and waypoints, and the editor of a waypoint. |
-| `RidePanel.swift` | The panel for rider and bike. |
+| `RidePanel.swift` | The panel for the sport and what its estimate assumes: rider and bike, or a speed on foot. |
 | `CueSheet.swift` | The route as a text. |
 | `SettingsView.swift` | The settings window. |
 | `Services.swift` | Addresses of other servers, and the credits. |

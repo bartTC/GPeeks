@@ -1,6 +1,7 @@
 import Foundation
 
-/// Every number the time estimate assumes, in one place. What they mean, where they come from
+/// Every number the time estimate assumes for a bike, in one place; those for a route on foot are
+/// in FootModel below. What they mean, where they come from
 /// and how sure they are is in Documentation/time-estimate.md; a number changed here is to be changed
 /// there, and in Contrib/Skills/gpeeks-waypoints/set_settings.py, which has the model once more.
 ///
@@ -54,6 +55,42 @@ enum RideModel {
         case .gravel: return 1.7
         case .cobbles: return 1.8
         case .natural: return 2.5
+        }
+    }
+}
+
+/// Every number the time estimate assumes for a route on foot, hiking or running. As with the
+/// bike, what they mean and how sure they are is in Documentation/time-estimate.md, and
+/// Contrib/Skills/gpeeks-waypoints/set_settings.py has them once more.
+///
+/// The rule for the gradient is Tobler's hiking function (Waldo Tobler, 1993), which gives
+/// 6 · e^(−3.5 · |slope + 0.05|) km/h: here only its shape is used, as a share of the speed on
+/// the flat, which is the walker's or runner's own.
+enum FootModel {
+    /// How fast the speed falls as the gradient moves away from the easiest one: the 3.5 of
+    /// Tobler's function, for a slope given as rise over run.
+    static let steepness = 3.5
+    /// The slope walked fastest, as rise over run: 5 % downhill.
+    static let easiest = -0.05
+    /// Speed fades with the hours on the way (FootSettings.fatigue), but not below this share
+    /// of the speed at the start.
+    static let fatigueFloor = 0.6
+    /// m/s; nobody is slower than this on a path, 0.9 km/h.
+    static let slowest = 0.25
+
+    /// The share of the speed on the flat that is left on a gradient given in per cent: 1 on
+    /// the flat, a little more slightly downhill, less the steeper it gets, up or down.
+    static func gradientFactor(_ grade: Double) -> Double {
+        exp(-steepness * abs(grade / 100 - easiest)) / exp(-steepness * abs(easiest))
+    }
+
+    /// What the surface makes of the speed: the factor it is multiplied by. Estimates of this
+    /// app; firm ground of any kind walks like asphalt.
+    static func surfaceFactor(_ surface: SurfaceKind) -> Double {
+        switch surface {
+        case .asphalt, .compacted, .cobbles, .unknown: return 1.0
+        case .gravel: return 0.95
+        case .natural: return 0.9
         }
     }
 }

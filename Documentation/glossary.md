@@ -37,7 +37,7 @@ German word, the thing does not appear in the interface.
 | checkpoint | Checkpoint | Where an event checks, feeds or repairs. The kind that usually has a cut-off. | `.checkpoint` |
 | cut-off | Cut-off | When the rider has to be through a waypoint at the latest. | `Waypoint.cutoff` |
 | stop | Pause | The time the rider plans to stay at a waypoint: a meal, a sleep. | `Waypoint.stop` |
-| breaks | Pausen je Stunde | Minutes of stopping per hour of riding that nobody plans. A setting of the route, not of a waypoint. | `RideSettings.pauseMinutes` |
+| breaks | Pausen je Stunde | Minutes of stopping per hour in motion that nobody plans. A setting of the route, not of a waypoint. | `RideSettings.pauseMinutes`, `FootSettings.pauseMinutes` |
 | reserve, buffer | Puffer | The time between the estimated arrival and the cut-off. "Reserve" in the code, "Buffer" in the interface. | `cutoffReserve` |
 | hidden | ausgeblendet | A waypoint not drawn on the map or in the profile. It stays in the list and still counts for the times. | `Waypoint.hidden` |
 | off the track | abseits der Strecke | A waypoint further from the track than the limit: it has no distance and no times. | `Waypoint.distance == nil` |
@@ -52,12 +52,14 @@ German word, the thing does not appear in the interface.
 | Word | German | What it is | In the code |
 | --- | --- | --- | --- |
 | time estimate | | The model that gives a speed for every stretch. | `TimeEstimate` |
-| riding time | Fahrzeit | Time in motion, without breaks and stops. | `ridingTime` |
+| sport | Sportart | What a route is for: cycling, hiking or running. A setting of the route; it says which model the time estimate uses. | `Sport`, `FileSettings.sport` |
+| riding time, walking time, running time | Fahrzeit, Gehzeit, Laufzeit | Time in motion, without breaks and stops, as the interface calls it for each sport. The code says riding time for all. | `ridingTime`, `Sport.movingTime` |
+| speed on the flat | Tempo in der Ebene | On foot: the speed on flat, firm ground, the one number the model starts from. On a bike it is a result, shown in the panel. | `FootSettings.pace` |
 | elapsed | | Time since the start: riding, breaks and planned stops. | `elapsed(at:)` |
 | start | Start | The planned start of the ride, a date and a time. | `FileSettings.start` |
 | arrival, departure | Ankunft, Abfahrt | The time of day at a waypoint, before and after its stop. | `clockTime(at:)` |
-| settings of the route | | What the file keeps of the plan: start, day and night, rider and bike. | `FileSettings` |
-| offset | | Two things. Of the rider: km/h added to the speed of the model. Of a place of supply: metres from the track. | `RideSettings.offset`, `SupplyPlace.offset` |
+| settings of the route | | What the file keeps of the plan: start, day and night, the sport and what the estimate assumes for it (rider and bike, or a speed on foot). | `FileSettings` |
+| offset | | Two things. Of the rider, walker or runner: km/h added to the speed of the model. Of a place of supply: metres from the track. | `RideSettings.offset`, `FootSettings.offset`, `SupplyPlace.offset` |
 | dusk, dawn, night | Dämmerung, Nacht | Sun below the horizon; night from 6° below. | `DarkSpan` |
 | cue sheet | Fahrplan | The route as a text for the phone. | `CueSheet` |
 
