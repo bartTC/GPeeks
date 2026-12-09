@@ -104,7 +104,8 @@ extension AllTests {
             #expect(
                 text.contains(
                     "· [Brunnen](https://www.google.com/maps/search/?api=1&query=53.618000,13.200000)** · +"))
-            #expect(text.contains("  \n  Hinter der Kirche\n"))
+            // What belongs to an entry is a list below it.
+            #expect(text.contains(" h\n  - Hinter der Kirche\n- **"))
             #expect(text.contains("- **" + Format.position(0) + " · Start**\n"))
             #expect(!text.contains("## All Waypoints"))
             // One item for each entry.

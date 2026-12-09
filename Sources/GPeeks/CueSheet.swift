@@ -56,9 +56,10 @@ struct CueSheet {
         // The sun is no place to stop at: it stands back behind the waypoints.
         var text = "- " + (entry.kind == .sun ? "*" + head + "*" : "**" + head + "**")
         if !entry.facts.isEmpty { text += separator + entry.facts.joined(separator: separator) }
-        // Two spaces at the end of a line break it within the item.
+        // Items of their own below the entry: a line break within an item is shown as an
+        // empty line by some programs and as none by others.
         for line in [entry.stage, entry.note].compactMap({ $0 }) {
-            text += "  \n  " + escaped(line.replacingOccurrences(of: "\n", with: " "))
+            text += "\n  - " + escaped(line.replacingOccurrences(of: "\n", with: " "))
         }
         return text + "\n"
     }
