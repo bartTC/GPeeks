@@ -134,6 +134,13 @@ struct ContentView: View {
                     .font(.headline)
                     .lineLimit(1)
                     .padding(.horizontal, 4)
+                    // As wide as the name, up to a limit, and a new view for each name: the
+                    // toolbar measures an item once, so that the name of a file opened from
+                    // the list of files was cut to the width of "GPeeks", or ran over its
+                    // neighbours.
+                    .frame(maxWidth: 360)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .id(model.track?.name)
             }
             if #available(macOS 26.0, *) {
                 ToolbarSpacer(.fixed)
