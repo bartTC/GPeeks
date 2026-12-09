@@ -1,0 +1,29 @@
+---
+// A section of the home page: a heading on the left, a text beside it (slot `lead`), and below
+// them what the section holds, such as a row of cards. With `grey` it stands on the grey of
+// a panel, over the full width.
+interface Props {
+	title: string;
+	grey?: boolean;
+}
+
+const { title, grey = false } = Astro.props;
+---
+
+<section class:list={[grey && 'bg-panel']}>
+	<div class="page section">
+		<div class="grid gap-6 desktop:grid-cols-12">
+			<h2 class="text-h1 desktop:col-span-4">{title}</h2>
+			<div class="flex max-w-doc flex-col gap-4 text-large desktop:col-span-6">
+				<slot name="lead" />
+			</div>
+		</div>
+		{
+			Astro.slots.has('default') && (
+				<div class="mt-10 grid gap-x-6 gap-y-10 tablet:mt-12 tablet:grid-cols-2 desktop:mt-16 desktop:grid-cols-3">
+					<slot />
+				</div>
+			)
+		}
+	</div>
+</section>

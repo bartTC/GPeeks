@@ -1,0 +1,57 @@
+---
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
+
+// A section with two pictures side by side and its text below them: a wide one (4:3) on the
+// left and a square one on the right, so that both are equally high. A picture that is not
+// taken yet is a grey box that says what will be there. On a phone they stand below each other.
+interface Props {
+	title: string;
+	wide?: ImageMetadata;
+	wideAlt: string;
+	square?: ImageMetadata;
+	squareAlt: string;
+}
+
+const { title, wide, wideAlt, square, squareAlt } = Astro.props;
+const box = 'flex items-center justify-center bg-panel p-6 text-center text-small text-muted';
+---
+
+<section class="page section">
+	<h2 class="max-w-doc text-h1">{title}</h2>
+	<div class="mt-10 grid gap-6 tablet:mt-12 tablet:grid-cols-7 desktop:mt-16">
+		<div class="tablet:col-span-4">
+			{
+				wide ? (
+					<Image
+						class="aspect-4/3 w-full object-cover object-left-top"
+						src={wide}
+						alt={wideAlt}
+						widths={[640, 960, 1440]}
+						sizes="(min-width: 1364px) 712px, (min-width: 810px) 57vw, calc(100vw - 40px)"
+					/>
+				) : (
+					<div class:list={['aspect-4/3', box]}>{wideAlt}</div>
+				)
+			}
+		</div>
+		<div class="tablet:col-span-3">
+			{
+				square ? (
+					<Image
+						class="aspect-square w-full object-cover object-left-top"
+						src={square}
+						alt={squareAlt}
+						widths={[480, 720, 1080]}
+						sizes="(min-width: 1364px) 530px, (min-width: 810px) 43vw, calc(100vw - 40px)"
+					/>
+				) : (
+					<div class:list={['aspect-square', box]}>{squareAlt}</div>
+				)
+			}
+		</div>
+	</div>
+	<div class="mt-8 grid gap-x-6 gap-y-4 text-large tablet:mt-10 tablet:grid-cols-2">
+		<slot />
+	</div>
+</section>

@@ -1,0 +1,63 @@
+---
+// A row of slides side by side, of which one is in view: it is moved with a swipe, with the
+// scroll wheel, with the arrow keys, or with the two round buttons below it. Without JavaScript
+// the buttons are not there and the rest works as before. Each slide is as wide as the window.
+interface Props {
+	// What the row is, for someone who cannot see it.
+	label: string;
+	count: number;
+}
+
+const { label, count } = Astro.props;
+---
+
+<div
+	x-data=`{
+		index: 0,
+		count: ${count},
+		// Which slide is in view, from how far the row is scrolled.
+		look() {
+			this.index = Math.round(this.$refs.row.scrollLeft / this.$refs.row.clientWidth);
+		},
+		move(by) {
+			this.$refs.row.scrollBy({ left: by * this.$refs.row.clientWidth });
+		},
+	}`
+>
+	<div
+		class="scrollbar-none flex snap-x snap-mandatory overflow-x-auto scroll-smooth motion-reduce:scroll-auto"
+		role="region"
+		aria-label={label}
+		tabindex="0"
+		x-ref="row"
+		x-on:scroll.passive="look()"
+	>
+		<slot />
+	</div>
+	<div class="page mt-6 flex items-center justify-between" x-cloak>
+		<p class="text-label font-medium text-ink tabular-nums">
+			<span x-text="index + 1">1</span>
+			<span class="text-muted"> / {count}</span>
+		</p>
+		<div class="flex gap-3">
+			<button
+				class="flex size-14 items-center justify-center rounded-full border border-line bg-paper text-h4 text-ink transition-colors hover:border-ink disabled:text-line disabled:hover:border-line"
+				type="button"
+				aria-label="Previous"
+				x-on:click="move(-1)"
+				x-bind:disabled="index === 0"
+			>
+				←
+			</button>
+			<button
+				class="flex size-14 items-center justify-center rounded-full bg-ink text-h4 text-paper transition-colors hover:bg-ink-soft disabled:bg-line"
+				type="button"
+				aria-label="Next"
+				x-on:click="move(1)"
+				x-bind:disabled="index === count - 1"
+			>
+				→
+			</button>
+		</div>
+	</div>
+</div>

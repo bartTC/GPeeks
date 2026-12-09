@@ -1,0 +1,40 @@
+---
+// A button that leads somewhere: fully round, primary (filled) or secondary (with a border),
+// and in the colours of a dark band where it stands on one. A primary one ends in an arrow.
+interface Props {
+	href: string;
+	kind?: 'primary' | 'secondary';
+	dark?: boolean;
+	// 56 px high on a tablet and a desktop, as in the header and the hero; 48 px otherwise.
+	large?: boolean;
+	class?: string;
+}
+
+const { href, kind = 'primary', dark = false, large = false, class: extra } = Astro.props;
+
+const colours = {
+	primary: dark ? 'bg-paper text-ink hover:bg-on-dark' : 'bg-ink text-paper hover:bg-ink-soft',
+	secondary: dark
+		? 'border border-paper/40 text-paper hover:border-paper'
+		: 'border border-line bg-paper text-ink hover:border-ink',
+}[kind];
+---
+
+<a
+	class:list={[
+		'group inline-flex h-12 items-center justify-center gap-2 rounded-full px-5 tablet:px-7 text-label font-medium whitespace-nowrap transition-colors',
+		large && 'tablet:h-14',
+		colours,
+		extra,
+	]}
+	href={href}
+>
+	<slot />
+	{
+		kind === 'primary' && (
+			<span class="transition-transform group-hover:translate-x-1" aria-hidden="true">
+				→
+			</span>
+		)
+	}
+</a>

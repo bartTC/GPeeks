@@ -15,7 +15,11 @@
     "@astrojs/markdown-satteri": "^0.4.10",
     "@fontsource-variable/mona-sans": "^5.3.1",
     "@tailwindcss/vite": "^4.3.5",
+    "alpinejs": "^3.17.6",
     "astro": "^7.4.14",
     "tailwindcss": "^4.3.5"
+  },
+  "devDependencies": {
+    "@types/alpinejs": "^3.17.0"
   }
 }

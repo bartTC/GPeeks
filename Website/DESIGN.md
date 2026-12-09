@@ -8,7 +8,7 @@ hairlines, and grey panels that sit off the grid. This document is the source of
 A new idea is measured against the principles below and then written down here.
 
 Built so far: the theme, the styles of plain elements, the header, the footer, the title band,
-the contour lines, the pages of the documentation and the hero of the home page (`src/styles/global.css`,
+the contour lines, the pages of the documentation, and the whole home page (its features still share the three pictures there are) (`src/styles/global.css`,
 `src/components`, `src/layouts/Base.astro`, `src/pages`). Everything else is still to come.
 
 ## Principles
@@ -96,7 +96,7 @@ Sizes are in px here and in `rem` in the code; between the breakpoints a size gr
   a picture.
 - **Breakpoints:** phone up to 809 px, tablet 810 to 1199 px, desktop from 1200 px. On a phone
   everything is one column and nothing overlaps.
-- **Steps of space:** 4, 8, 12, 16, 24, 32, 40, 48, 64, 80, 100, 124 px. Nothing in between.
+- **Steps of space:** 4, 8, 12, 16, 20, 24, 32, 40, 48, 64, 80, 100, 124 px. Nothing in between.
 
 | Where | Phone | Tablet | Desktop |
 |---|---|---|---|
@@ -122,8 +122,8 @@ Sizes are in px here and in `rem` in the code; between the breakpoints a size gr
 ## Pictures
 
 - A screenshot of the app is shown as it was taken by `just screenshots`: the whole window,
-  with its own corners and shadow, on `--panel` or on a dark band, never on white, where the
-  dark window looks cut out.
+  with its own corners and shadow. It lies across the edge of a grey panel or of a dark band,
+  not alone on a white page.
 - A detail of a screenshot (the profile, the list of climbs) is cut square, without the window,
   and fills its column edge to edge.
 - A picture is at least half the container wide. Small pictures in a row of three do not show
@@ -138,7 +138,8 @@ Sizes are in px here and in `rem` in the code; between the breakpoints a size gr
 
 The icon of the app (44 px, exported from `Design/AppIcon.icon` into `src/assets/app-icon.png`)
 and the name on the left, the navigation beside it, one primary button on the right
-("Download"). 100 px high on a desktop, with a hairline below it that runs over the whole width of
+("Download", which leads to the newest release; the address is in `src/site.ts`). On a phone
+the name is left out and the icon stands alone. 100 px high on a desktop, with a hairline below it that runs over the whole width of
 the window. Above a dark band it is in plain `--ink` with white text, without the contour lines;
 everywhere else it is white with ink text. It does not stick to the top. On a phone the navigation is a list
 below the logo that a button opens; without JavaScript it is simply shown.
@@ -150,7 +151,8 @@ below the logo that a button opens; without JavaScript it is simply shown.
 | Primary | ink, white text | white, ink text |
 | Secondary | white, 1 px `--line`, ink text | transparent, 1 px white at 40 %, white text |
 
-Fully round, 48 px high (56 px in the header and the hero), 28 px of padding left and right,
+Fully round, 48 px high (56 px in the header and the hero, from a tablet on), 28 px of padding
+left and right (20 px on a phone),
 Label type. A primary button that leads somewhere ends in an arrow "→"; a secondary one has
 none. There is one primary button in a group, and at most two buttons side by side. On a
 phone they are as wide as the column and stand below each other. Hover: the primary one turns
@@ -169,7 +171,8 @@ has no small label above its heading and no number.
 
 The home page starts with a dark band in `--ink` over the full width, on which the header
 stands too. On the band: the Display heading, with a rule of 2 px in `--track` after its last
-word, a text of three lines at most, and later two buttons. Here the rule is the track of a
+word, a text of three lines at most, the button to download and beside it, in Small, what
+GPeeks costs and needs. Here the rule is the track of a
 route; it is the one place where the site draws something of its own.
 
 Below the text stands a screenshot of the whole window, as wide as the container; on a
@@ -177,13 +180,62 @@ desktop it stands 80 px in from each side. It hangs
 out of the band by the space of a section, onto a grey panel that follows the band: the
 window lies across the edge between the two.
 
+### Section
+
+A part of the home page with a head of its own: a Heading 1 on the left over four columns and
+one or two paragraphs in Text large in the six columns next to it, with no column left empty
+between them. Below the head, where the section has more to say, a row of cards. On white, or
+over the full width on `--panel`, with the space of a section above and below.
+
+The first section below the hero is the intro, which says what GPeeks is at more length and
+has no cards.
+
+### Feature
+
+One thing GPeeks does: a screenshot of the whole window over seven columns, and beside it in
+the other five a Heading 1, a hairline, and two or three sentences in Text large: one that
+says what it is, and a short explanation. The text stands at half the height of the picture.
+
+Behind the text lies a large grey panel. It comes from the edge of the window on the side of
+the text, takes three fifths of the window's width and has 40 px more than the picture above
+and below. The picture stands mostly on white and lies across the inner edge of the panel. On
+a desktop that edge leans by 80 px over the height of the panel, the same way in every
+feature, like a slash.
+
+On a phone and a tablet the panel is the whole feature: the picture, and the text below it,
+both on grey.
+
+### Slideshow
+
+The features are too many to stand below each other, so they are the slides of a slideshow
+(`Slideshow.astro`): one feature is in view, as wide as the window, and the next comes in
+from the side. Text and panel are on the right in one slide and on the left in the next, so
+that the grey and its leaning edge change sides with every step.
+
+Below the slides, in the container: on the left which slide it is ("3 / 11", in Label type),
+on the right two round buttons of 56 px, the one back in white with a hairline, the one
+forward in ink. At the first and the last slide the button that leads nowhere is greyed out.
+
+It is moved with the buttons, with a swipe, with the scroll wheel, or with the arrow keys once
+it has the focus. A slide comes to rest whole (scroll snap); nothing moves by itself. Without
+JavaScript the buttons and the count are not there and the row is scrolled as it is.
+
+### Pair
+
+A larger section for something that takes two pictures to show, such as the skill for agents:
+the app and the conversation with the agent (`Pair.astro`). A Heading 1 on top; below it the
+two pictures side by side, a wide one (4:3) on the left over four sevenths of the width and a
+square one on the right over three, so that both are equally high; below them the text in
+Text large, in two columns. Here the pictures are cut to their shape and square at the
+corners. A picture that is not taken yet is a box in `--panel` that says what will be there.
+On a phone the pictures and the columns of text stand below each other.
+
 ### Card
 
-For what GPeeks shows (the profile, the climbs, the supply, the time estimate). A hairline on
-top, then 24 px of padding, an icon of 48 px, a Heading 4, a text of three or four lines. Where
-the card leads to a document, an arrow "↗" stands in its top right corner and the whole card is
-the link. Three in a row on a desktop, two on a tablet, one on a phone. The columns may start
-at different heights (48 px apart); the rows of one column do not.
+One point of a section. A hairline on top, then 24 px of space, a Heading 4 and a text of two
+to four lines in Text. Where the card leads somewhere, an arrow "↗" stands in its top right
+corner and the whole card is the link. Three in a row on a desktop, two on a tablet, one on a
+phone. An icon above the heading is for later, when the set of icons is chosen.
 
 ### Grey panel
 
@@ -206,9 +258,15 @@ the rows that runs on to the right edge of the window.
 
 ### Dark band
 
-A band in `--ink` over the full width, once on a page and before the footer: a Display-sized
-sentence, a hairline, then the buttons on the left and a short text on the right. For the one
-thing the page asks of the reader, which is to download GPeeks or to read its source.
+A band in `--ink` over the full width, once on a page and before the footer (`CallBand.astro`):
+a Display-sized sentence, a hairline, then the button to download on the left and a short text
+on the right. For the one thing the page asks of the reader, which is to download GPeeks.
+
+### The home page
+
+From top to bottom: the hero with the button to download and what GPeeks needs; the intro;
+the slideshow of the features; the pair of pictures for the skill; three sections with cards (what stays on the Mac, the GPX file and devices,
+open source and what it costs); the dark band; the footer.
 
 ### Footer
 
@@ -218,7 +276,7 @@ Small with the credits that `Documentation/external-services.md` asks for.
 
 ### Contour lines
 
-Every dark band at the top of a page has the contour lines of a made-up landscape on it, the
+Every dark band has the contour lines of a made-up landscape on it, the
 same ones the dashboard of GPeeks draws behind its cards: thin white lines at 5.5 %, every
 fifth one a little thicker at 11 %. They are decoration and lie on `--ink` only, never on
 white or grey, and never on a picture.
@@ -284,7 +342,7 @@ as a Heading 4 with an arrow "↗" at the right end, and a hairline between the 
   `src/styles/global.css`, loaded by `Base.astro`. Tailwind's own colours, type sizes,
   breakpoints, radii and shadows are switched off there, so a class can only name what this
   document has: `text-ink`, `bg-panel`, `border-line`, `text-h1`, `tablet:`, `desktop:`.
-- Space is Tailwind's scale of 4 px, of which only the steps above are used: 1, 2, 3, 4, 6, 8,
+- Space is Tailwind's scale of 4 px, of which only the steps above are used: 1, 2, 3, 4, 5, 6, 8,
   10, 12, 16, 20, 25 and 31.
 - A value in square brackets (`w-[37px]`, `text-[#333]`) is a value that is not in this
   document, and is not written.
@@ -293,8 +351,9 @@ as a Heading 4 with an arrow "↗" at the right end, and a hairline between the 
   its base layer.
 - A component of this document is one `.astro` file in `src/components`, named as it is here
   (`Card.astro`, `GreyPanel.astro`), with Tailwind classes in its markup and no `<style>`.
-- **Alpine** for the little that needs JavaScript, such as opening the navigation on a phone.
-  It is added with the first component that needs it. **HTMX** only if a page ever has to
+- **Alpine** for the little that needs JavaScript: so far the buttons of the slideshow. It is
+  started in `Base.astro`. What only works with it has the attribute `x-cloak` and is not
+  shown without it. **HTMX** only if a page ever has to
   fetch something, which is not expected.
 - The font comes from a package (`@fontsource-variable/mona-sans`) and is built into the site.
 

@@ -112,6 +112,13 @@
 	}
 }
 
+@layer base {
+	/* What is only of use with JavaScript: Alpine takes the attribute off when it starts. */
+	[x-cloak] {
+		display: none;
+	}
+}
+
 @layer components {
 	/* On a dark band the ring of the focus is white. */
 	.on-dark :focus-visible {
@@ -241,6 +248,26 @@
 /* As wide as the grid, with the padding at the edge of the window. */
 @utility page {
 	@apply mx-auto w-full max-w-page px-5 tablet:px-6;
+}
+
+/* The inner edge of a grey panel leans, by 80 px over its height: `slant-left` for a panel on the
+   right, whose left edge is the inner one, `slant-right` for a panel on the left. Both lean
+   the same way, like a slash. */
+@utility slant-left {
+	clip-path: polygon(5rem 0, 100% 0, 100% 100%, 0 100%);
+}
+
+@utility slant-right {
+	clip-path: polygon(0 0, 100% 0, calc(100% - 5rem) 100%, 0 100%);
+}
+
+/* A row that scrolls sideways and shows no scroll bar. */
+@utility scrollbar-none {
+	scrollbar-width: none;
+
+	&::-webkit-scrollbar {
+		display: none;
+	}
 }
 
 /* The space above and below a section. */

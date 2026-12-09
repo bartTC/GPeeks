@@ -1,0 +1,27 @@
+---
+import DarkBand from './DarkBand.astro';
+
+// The dark band before the footer, for the one thing a page asks of its reader: a large
+// sentence, a hairline, the buttons (slot `actions`) on the left and a short text on the right.
+interface Props {
+	title: string;
+}
+
+const { title } = Astro.props;
+---
+
+<DarkBand>
+	<div class="page section">
+		<h2 class="max-w-doc text-display text-paper">{title}</h2>
+		<div
+			class="mt-10 flex flex-wrap items-center justify-between gap-x-16 gap-y-8 border-t border-line-on-dark pt-10 tablet:mt-16 tablet:pt-16"
+		>
+			<div class="flex flex-wrap gap-3 tablet:gap-4">
+				<slot name="actions" />
+			</div>
+			<div class="max-w-measure text-large text-on-dark">
+				<slot />
+			</div>
+		</div>
+	</div>
+</DarkBand>

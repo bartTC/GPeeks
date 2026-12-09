@@ -1,0 +1,25 @@
+---
+// One point of a section: a hairline on top, a heading and a few lines. With `href` the whole
+// card is a link, and an arrow in its corner says so.
+interface Props {
+	title: string;
+	href?: string;
+}
+
+const { title, href } = Astro.props;
+const Tag = href ? 'a' : 'div';
+---
+
+<Tag class:list={['group relative block border-t border-line pt-6', href && 'pr-8']} href={href}>
+	<h3 class:list={['mb-3 text-h4', href && 'transition-colors group-hover:text-muted']}>{title}</h3>
+	<div class="flex max-w-measure flex-col gap-3 text-text">
+		<slot />
+	</div>
+	{
+		href && (
+			<span class="absolute top-6 right-0 text-h4 leading-none text-ink" aria-hidden="true">
+				↗
+			</span>
+		)
+	}
+</Tag>

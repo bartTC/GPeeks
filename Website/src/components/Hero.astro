@@ -4,7 +4,7 @@ import { Image } from 'astro:assets';
 import DarkBand from './DarkBand.astro';
 
 // What the home page starts with: a dark band, on which the header stands too, with the
-// heading, the rule of the track and a short text, and below them a picture of the app that
+// heading, the rule of the track, a short text and the buttons (slot `actions`), and below them a picture of the app that
 // hangs out of the band onto the grey panel after it.
 interface Props {
 	title: string;
@@ -23,6 +23,9 @@ const { title, image, alt } = Astro.props;
 		</h1>
 		<div class="mt-6 max-w-measure text-large text-on-dark">
 			<slot />
+		</div>
+		<div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-small text-on-dark empty:hidden">
+			<slot name="actions" />
 		</div>
 		<div class="mt-12 -mb-16 tablet:mt-16 tablet:-mb-25 desktop:-mb-31 desktop:px-20">
 			<Image
