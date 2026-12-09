@@ -6,9 +6,10 @@ next checkpoint holds.
 
 ![The window of GPeeks with a route of 306 km on the map, its rest stops with their cut-off times in a list beside it, and the elevation profile below.](Screenshots/en/overview.png)
 
-GPeeks is made for long distances: multi-day tours and endurance events. The tools for GPX files
-are good at finding a way from one place to another. They do not help with what comes after,
-which is planning your days and nights on it.
+GPeeks is not a GPX editor. It draws no routes and moves no track points, and that is on purpose:
+there are many good GPX editors and route planners, and each tool should do what it does best.
+They find a way from one place to another. GPeeks is made for what comes after, on long
+distances, multi-day tours and endurance events: planning your days and nights on that way.
 
 For an ultra event the organiser usually hands out the route, and then everyone sits down and
 works out the rest alone. GPeeks does that work with you, faster and the same way every time:
