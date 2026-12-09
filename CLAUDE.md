@@ -195,6 +195,11 @@ of it is done. Until then:
 - Say regularly where things stand, at the end of each change at the latest: what is done,
   what is still open, and which files are changed and not yet committed (`git status`).
 - Do not amend, revert or commit on your own in between; ask when it looks finished.
+- The server of the website is the user's: they start it with `just site-start` in a terminal
+  of their own. Do not start, stop or restart it, and start no Astro server in the background
+  (`astro dev --background`, `astro preview`). `just site-status` and `just site-logs` say
+  whether it runs and what it logged; `just site-build` checks that the site builds. To look
+  at a page, use the server that runs; if none runs, ask the user to start it.
 - A change outside `Website` that comes up along the way (the app, the documentation, the
   `Justfile`) is still committed right away, as above, and without the files of the website.
 
