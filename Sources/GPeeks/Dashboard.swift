@@ -60,25 +60,39 @@ struct RecentSummary {
 /// Reads the recently opened files in the background, for the start window.
 final class RecentStore: ObservableObject {
     static let shared = RecentStore()
-    /// By path. A file is missing here until it has been read, and for good when it cannot be read.
+    /// By path. A file is missing here until it has been read, and while it cannot be read.
     @Published private(set) var summaries: [String: RecentSummary] = [:]
+    /// By path, the files that could not be read, with the time of the change they were tried
+    /// at: a file is tried again once it has changed.
+    @Published private(set) var unreadable: [String: Date] = [:]
     private var loading: Set<String> = []
+    var isLoading: Bool { !loading.isEmpty }
 
     static func modified(_ url: URL) -> Date? {
         (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
     }
 
+    /// Reads the files that are new or have changed since they were read. Called again when
+    /// the files may have changed: it also makes the window look for files that are gone.
     func load(_ urls: [URL]) {
+        objectWillChange.send()
         for url in urls {
             guard let modified = Self.modified(url), summaries[url.path]?.modified != modified,
-                !loading.contains(url.path)
+                unreadable[url.path] != modified, !loading.contains(url.path)
             else { continue }
             loading.insert(url.path)
             DispatchQueue.global(qos: .userInitiated).async {
                 let summary = (try? GPXLoader.load(url: url)).map { RecentSummary(track: $0, modified: modified) }
                 DispatchQueue.main.async {
                     self.loading.remove(url.path)
-                    if let summary { self.summaries[url.path] = summary }
+                    if let summary {
+                        self.summaries[url.path] = summary
+                        self.unreadable[url.path] = nil
+                    } else {
+                        // What was read of it before is no longer what the file holds.
+                        self.summaries[url.path] = nil
+                        self.unreadable[url.path] = modified
+                    }
                 }
             }
         }
@@ -171,6 +185,10 @@ struct Dashboard: View {
         }
         .background { ContourBackground() }
         .onAppear { store.load(model.recentFiles) }
+        // Back from another program, which may have written, moved or deleted a file.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            store.load(model.recentFiles)
+        }
         .onChange(of: model.recentFiles) { store.load(model.recentFiles) }
     }
 
@@ -186,6 +204,9 @@ struct Dashboard: View {
                 Divider()
                 VStack(alignment: .leading, spacing: 3) {
                     Text(name(entry)).font(.headline).lineLimit(1)
+                    if store.unreadable[entry.id] != nil {
+                        Label("This file cannot be read.", systemImage: "exclamationmark.triangle.fill")
+                    }
                     if let summary {
                         Text(
                             Format.km(summary.distance, digits: 0)

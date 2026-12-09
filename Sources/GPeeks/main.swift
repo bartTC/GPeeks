@@ -89,7 +89,9 @@ struct FileCommands: Commands {
 
     /// The latest of the files opened lately: the start window shows them all.
     private var recentFiles: [URL] {
-        Array(((focused ?? ViewerModel.all.first)?.recentFiles ?? []).prefix(ViewerModel.recentMenuLimit))
+        Array(
+            ViewerModel.present((focused ?? ViewerModel.all.first)?.recentFiles ?? [])
+                .prefix(ViewerModel.recentMenuLimit))
     }
 
     var body: some Commands {

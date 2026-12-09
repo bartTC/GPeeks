@@ -784,6 +784,12 @@ final class ViewerModel: ObservableObject {
         Array(([url] + list.filter { $0.path != url.path }).prefix(recentLimit))
     }
 
+    /// Those of the files that are there now: one that is gone is not offered, in the menu or
+    /// in the start window, but stays in the list, since a drive may only not be connected.
+    static func present(_ list: [URL]) -> [URL] {
+        list.filter { FileManager.default.fileExists(atPath: $0.path) }
+    }
+
     private func noteRecent(_ url: URL) {
         // Test runs are started with -skipRecents YES, so they leave the list alone.
         if UserDefaults.standard.bool(forKey: "skipRecents") { return }
