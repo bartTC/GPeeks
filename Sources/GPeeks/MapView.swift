@@ -1528,6 +1528,17 @@ struct TrackMapView: NSViewRepresentable {
                 onHoverWaypoint?(waypoint.id, nil)
                 return
             }
+            // Where markers lie on each other, every one of them is told of the mouse: it is on
+            // the one in front, which is the one a click would go to.
+            if let window = view.window,
+                let map = sequence(first: view as NSView, next: \.superview).first(where: { $0 is MKMapView }),
+                let hit = map.hitTest(
+                    (map.superview ?? map).convert(window.mouseLocationOutsideOfEventStream, from: nil)),
+                let front = sequence(first: hit, next: \.superview).first(where: { $0 is MKAnnotationView }),
+                front !== view, (front as? MKAnnotationView)?.annotation is WaypointAnnotation
+            {
+                return
+            }
             var frame = view.convert(view.bounds, to: container)
             if !container.isFlipped { frame.origin.y = container.bounds.height - frame.maxY }
             markerUnderMouse = waypoint.id
