@@ -172,21 +172,22 @@ struct ContentView: View {
                 ToolbarSpacer(.flexible)
             }
             ToolbarItem(id: "map") {
-                // A menu with the choice as its title: a picker in menu style starts out
-                // without a title in the toolbar, until something is chosen.
+                // A menu with a title of its own: a picker in menu style starts out without
+                // a title in the toolbar, until something is chosen.
                 Label {
-                    Text("Map")
+                    Text("Map Type")
                 } icon: {
                     Menu {
-                        Picker("Map", selection: $mapKind) {
+                        Picker("Map Type", selection: $mapKind) {
                             ForEach(MapKind.allCases) { Text($0.title).tag($0) }
                         }
                         .pickerStyle(.inline)
                         .labelsHidden()
                     } label: {
-                        Text(mapKind.title)
+                        // What it chooses, not what is chosen: that has the tick in the menu.
+                        Text("Map Type")
                     }
-                    .help("Map style (⌘1 to ⌘5)")
+                    .help("Map type (⌘1 to ⌘5)")
                 }
             }
             ToolbarItem(id: "fit") {
