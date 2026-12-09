@@ -1,6 +1,7 @@
 import AppKit
 import CoreLocation
 import Foundation
+import SwiftUI
 import Testing
 
 @testable import GPeeks
@@ -20,6 +21,26 @@ extension AllTests {
             #expect(model.errorMessage == nil)
             _ = try #require(model.track)
             return model
+        }
+
+        /// The callout of a waypoint has room for a name of two lines: it is taller than that of a
+        /// short name by a line, and no wider than a callout may be. The name was measured as
+        /// one line and then wrapped, so that its second line ran out of the callout's ground.
+        @Test func calloutOfALongName() throws {
+            let model = try opened()
+            var waypoint = try #require(model.waypoints.first)
+            func size(_ name: String) -> NSSize {
+                waypoint.name = name
+                return NSHostingView(rootView: WaypointCallout(model: model, waypoint: waypoint)).fittingSize
+            }
+            let short = size("Refugio")
+            let long = size("A name that is rather long, as a road book would have it: Refugio de montaña")
+            // A line of the callout's font is some 16 points high.
+            #expect(long.height >= short.height + 12)
+            #expect(long.width <= 260)
+            // A name that fits is one line, and the callout as narrow as its text.
+            #expect(size("Refugio de montaña").height == short.height)
+            #expect(short.width < 200)
         }
 
         private func onDisk(_ model: ViewerModel) throws -> GPXTrack {

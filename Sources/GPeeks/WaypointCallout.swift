@@ -15,6 +15,16 @@ struct WaypointCallout: View {
         return (model.clock(cutoff), text, reserve.state.color)
     }
 
+    /// The width a text may have before it wraps.
+    private static let textWidth: CGFloat = 244
+
+    /// Whether a text is too long for one line of the callout.
+    private static func wraps(_ text: String, weight: NSFont.Weight = .regular) -> Bool {
+        let size = NSFont.preferredFont(forTextStyle: .callout).pointSize
+        let font = NSFont.systemFont(ofSize: size, weight: weight)
+        return (text as NSString).size(withAttributes: [.font: font]).width > textWidth
+    }
+
     var body: some View {
         var facts: [String] = []
         if let distance = waypoint.distance {
@@ -24,7 +34,15 @@ struct WaypointCallout: View {
         facts.append(waypoint.kind.title)
         let cutoff = Self.cutoffText(waypoint, model: model)
         return VStack(alignment: .leading, spacing: 2) {
-            Text(waypoint.name).fontWeight(.semibold)
+            // A long text is given its width: left to find it, the text is measured as one
+            // line and then wrapped into several, which ran out of the callout's ground.
+            if Self.wraps(waypoint.name, weight: .semibold) {
+                Text(waypoint.name).fontWeight(.semibold).lineLimit(3)
+                    .frame(width: Self.textWidth, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text(waypoint.name).fontWeight(.semibold).lineLimit(1)
+            }
             Text(facts.joined(separator: " · ")).foregroundStyle(.secondary).monospacedDigit()
             if let cutoff {
                 (Text(String(format: L("Cut-off %@"), cutoff.time)).foregroundColor(.secondary)
@@ -32,11 +50,9 @@ struct WaypointCallout: View {
                     .monospacedDigit()
             }
             if let note = waypoint.note, !note.isEmpty {
-                // A long note is given its width: left to find it, the text is measured as one
-                // line and then wrapped into several, which ran out of the callout's ground.
-                if note.count > 36 {
+                if Self.wraps(note) {
                     Text(note).foregroundStyle(.secondary).lineLimit(4)
-                        .frame(width: 244, alignment: .leading)
+                        .frame(width: Self.textWidth, alignment: .leading)
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
                     Text(note).foregroundStyle(.secondary).lineLimit(1)
