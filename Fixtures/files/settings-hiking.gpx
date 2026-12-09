@@ -4,7 +4,7 @@
     <name>Umlaute äöü</name>
     <desc>The settings of a route on foot: the sport is hiking, with a speed on the flat in place of rider and bike.</desc>
     <extensions>
-      <gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" start="2027-07-23T06:00:00+02:00" daynight="true" sport="hiking" flatspeed="4.5" pause="10" fatigue="1.5" offset="-0.2"/>
+      <gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" start="2027-07-23T06:00:00+02:00" daynight="true" sport="hiking" flatspeed="4.5" climbrate="350" pause="10" fatigue="1.5" offset="-0.2"/>
     </extensions>
   </metadata>
   <wpt lat="54.243500" lon="13.090000">

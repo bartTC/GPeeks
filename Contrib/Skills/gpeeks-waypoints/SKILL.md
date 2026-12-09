@@ -268,20 +268,22 @@ element in the `<extensions>` of `<metadata>`, in the same namespace.
 ```
 
 A route on foot has `sport="hiking"` or `sport="running"` and, in place of what is about the
-bike, one number: `<gpeeks:settings … sport="hiking" flatspeed="4.5" pause="10" fatigue="1"/>`.
+bike, one number: `<gpeeks:settings … sport="hiking" flatspeed="4.5" climbrate="300" pause="10" fatigue="1"/>`.
 
 - `start`: the planned start, ISO 8601 with offset; `daynight`: whether day and night are shaded in the profile (the times of day need only the start).
 - `sport`: `cycling`, `hiking` or `running`. It says which model the time estimate uses and
   which numbers the element has. An element without it is of a route for a bike.
 - What the time estimate assumes for a bike: `power` (W), `mass` (kg, rider with bike and
   luggage), `bike` (`road`, `gravel`, `loaded`, `mountain`), `maxspeed` (km/h downhill).
-- What it assumes on foot: `flatspeed` (km/h on flat, firm ground). GPeeks makes the speed on
+- What it assumes on foot: `flatspeed` (km/h on flat, firm ground) and `climbrate` (the most
+  metres of height gained in an hour). GPeeks makes the speed on
   a gradient from it, by the shape of Tobler's hiking function: fastest at 5 % downhill,
-  slower the steeper it gets, up or down.
+  slower the steeper it gets, up or down. Uphill no stretch is walked faster than `climbrate`
+  allows.
 - For every sport: `pause` (minutes stopped per hour in motion), `fatigue` (per cent lost
   per hour, of the power on a bike, of the speed on foot), `offset` (km/h added to the speed
   on every stretch, the user's own correction; may be negative, left out when 0).
-- The element has the numbers of its sport only: no `flatspeed` for a bike, no `power`,
+- The element has the numbers of its sport only: no `flatspeed` or `climbrate` for a bike, no `power`,
   `mass`, `bike` or `maxspeed` on foot.
 - Each file has its own; nothing of this is shared between files. A missing attribute of the
   estimate is filled with what was last used in the app; without `start` the file has no start.
@@ -311,6 +313,7 @@ python3 -I <this directory>/set_settings.py race.gpx --sport running --speed 8  
 | `--sport` | `cycling`, `hiking` or `running`. A change of sport takes the numbers of the other sport out of the file, `pause`, `fatigue` and `offset` too: give them anew |
 | `--power` | cycling: average power while riding, in watts, at the start of the ride |
 | `--flatspeed` | on foot: the speed on flat, firm ground, in km/h, at the start |
+| `--climbrate` | on foot: the most height gained in an hour, in metres (hikers know this figure: "I do 400 metres an hour") |
 | `--pace` | on foot, instead of `--flatspeed`: the same as the time a kilometre takes, `M:SS`. GPeeks shows a runner's speed on the flat this way; the file has km/h either way |
 | `--speed` | instead of `--power` or `--flatspeed`: the average **while moving**, in km/h, that the user expects over this route; the power, or on foot the speed on the flat, is worked out |
 | `--mass` | cycling: system weight in kg: rider, bike and luggage together |
@@ -327,9 +330,10 @@ back to the user. An option of the other sport (`--power` for a hike) is refused
 
 The numbers of the model on foot, as in GPeeks (`Documentation/time-estimate.md` there):
 speed = `flatspeed` · e^(−3.5 · |slope + 0.05|) / e^(−0.175), slope as rise over run, so
-fastest at 5 % downhill; fatigue takes its per cent of the speed per hour, down to 60 %; nobody
-is slower than 0.9 km/h. Without settings GPeeks starts from 4.5 km/h for hiking and 10 km/h for
-running, no breaks and 1 % fatigue. `--speed` looks for a `flatspeed` between 0.5 and 40 km/h
+fastest at 5 % downhill; uphill at most `climbrate` metres of height an hour; fatigue takes its
+per cent of the speed and of that limit per hour, down to 60 %; nobody is slower than 0.9 km/h.
+Without settings GPeeks starts from 4.5 km/h and 300 m an hour for hiking, 10 km/h and 600 m an
+hour for running, no breaks and 1 % fatigue. `--speed` looks for a `flatspeed` between 0.5 and 40 km/h
 and writes it rounded up to a hundredth; `--pace` writes km/h to a thousandth.
 
 The script does not know the surface. GPeeks does, where it has OpenStreetMap's data for the
@@ -377,6 +381,9 @@ The user rarely knows their power; they know a speed and a weight. Work backward
 - On foot, check the speed on the flat the script prints for sense: 4–5.5 km/h is a hiker,
   with a heavy pack rather 3.5–4.5; 7–9 km/h an ultra runner over many hours, 10–13 km/h a
   trained runner over a few. The model knows the gradient but not the path: on rough alpine
-  ground GPeeks is too fast, and a lower `--flatspeed` or a negative `--offset` has to say so.
+  ground GPeeks is too fast, and a lower `--climbrate` (250 for scree and secured passages) or
+  a negative `--offset` has to say so. On a route with much climbing the ascent per hour
+  decides the time more than the speed on the flat: ask for it, or keep the 300 of the
+  signposts and say so.
 - A start time is given in the local time of the start; write the offset of that place and
   date. Setting the start does not move cut-offs; those are absolute times of their own.

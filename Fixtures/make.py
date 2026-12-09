@@ -295,8 +295,8 @@ written("settings.gpx", "The settings GPeeks keeps in a file: start, day and nig
         "The panel shows them; another file opened after it does not take them over.",
         BASE.replace("  </metadata>", f'    <extensions>\n      <gpeeks:settings {OWN} start="{START}" daynight="true" sport="cycling" power="210" mass="78.5" bike="road" maxspeed="60" pause="10" fatigue="2.5" offset="-1.5"/>\n    </extensions>\n  </metadata>'))
 written("settings-hiking.gpx", "The settings of a route on foot: the sport is hiking, with a speed on the flat in place of rider and bike.",
-        "The panel Speed shows hiking and its four numbers; the times are walking times, about 2:40 h for the 10 km.",
-        BASE.replace("  </metadata>", f'    <extensions>\n      <gpeeks:settings {OWN} start="{START}" daynight="true" sport="hiking" flatspeed="4.5" pause="10" fatigue="1.5" offset="-0.2"/>\n    </extensions>\n  </metadata>'))
+        "The panel Speed shows hiking and its five numbers; the times are walking times, about 2:40 h for the 10 km.",
+        BASE.replace("  </metadata>", f'    <extensions>\n      <gpeeks:settings {OWN} start="{START}" daynight="true" sport="hiking" flatspeed="4.5" climbrate="350" pause="10" fatigue="1.5" offset="-0.2"/>\n    </extensions>\n  </metadata>'))
 written("settings-odd.gpx", "Settings that cannot be: no power, a bike that does not exist, a start that is no date.",
         "Each falls back to its default; day and night are off without a start.",
         BASE.replace("  </metadata>", f'    <extensions>\n      <gpeeks:settings {OWN} start="soon" daynight="true" power="0" mass="-80" bike="unicycle" maxspeed="fast" pause="-5" fatigue="x"/>\n    </extensions>\n  </metadata>'))

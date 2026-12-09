@@ -7,7 +7,7 @@ Usage: set_settings.py ROUTE.gpx [--out COPY.gpx]
                        [--pause MINUTES] [--fatigue PERCENT] [--offset KMH]
           cycling:     [--power WATTS | --speed KMH] [--mass KG] [--bike road|gravel|loaded|mountain]
                        [--maxspeed KMH]
-          on foot:     [--flatspeed KMH | --pace M:SS | --speed KMH]
+          on foot:     [--flatspeed KMH | --pace M:SS | --speed KMH] [--climbrate METRES]
 
 Without any of the settings it only prints what the file has and the time in motion that gives.
 
@@ -36,12 +36,12 @@ BIKES = {"road": (0.32, 0.005), "gravel": (0.38, 0.007), "loaded": (0.50, 0.008)
 # What GPeeks assumes when neither the file nor the user has said anything, for each sport.
 DEFAULTS = {
     "cycling": {"power": 150.0, "mass": 90.0, "bike": "gravel", "maxspeed": 45.0, "pause": 0.0, "fatigue": 1.0, "offset": 0.0},
-    "hiking": {"flatspeed": 4.5, "pause": 0.0, "fatigue": 1.0, "offset": 0.0},
-    "running": {"flatspeed": 10.0, "pause": 0.0, "fatigue": 1.0, "offset": 0.0},
+    "hiking": {"flatspeed": 4.5, "climbrate": 300.0, "pause": 0.0, "fatigue": 1.0, "offset": 0.0},
+    "running": {"flatspeed": 10.0, "climbrate": 600.0, "pause": 0.0, "fatigue": 1.0, "offset": 0.0},
 }
 # What time in motion is called.
 MOVING = {"cycling": "riding", "hiking": "walking", "running": "running"}
-ORDER = ["start", "daynight", "sport", "power", "mass", "bike", "maxspeed", "flatspeed", "pause", "fatigue", "offset"]
+ORDER = ["start", "daynight", "sport", "power", "mass", "bike", "maxspeed", "flatspeed", "climbrate", "pause", "fatigue", "offset"]
 OWN = re.compile(r"[ \t]*<[A-Za-z0-9_]+:settings\b[^>]*" + re.escape(NAMESPACE) + r"[^>]*/>[ \t]*\r?\n?")
 
 
@@ -139,9 +139,13 @@ def speed(grade, power, s):
 
 def foot_speed(grade, share, s):
     """Metres per second on foot, as in GPeeks (FootModel in RideModel.swift): the speed on the
-    flat times the shape of Tobler's hiking function, which is fastest at 5 % downhill."""
+    flat times the shape of Tobler's hiking function, which is fastest at 5 % downhill; uphill
+    no more than the height gained in an hour (climbrate, metres) allows."""
     factor = math.exp(-3.5 * abs(grade / 100 + 0.05)) / math.exp(-3.5 * 0.05)
-    return max(0.25, s["flatspeed"] / 3.6 * share * factor + s.get("offset", 0.0) / 3.6)
+    v = s["flatspeed"] / 3.6 * share * factor
+    if grade > 0:
+        v = min(v, s["climbrate"] / 3600 * share / (grade / 100))
+    return max(0.25, v + s.get("offset", 0.0) / 3.6)
 
 
 def riding_seconds(stretches, step, s):
@@ -204,6 +208,7 @@ def main():
     parser.add_argument("--sport", choices=sorted(DEFAULTS), help="what the route is for")
     parser.add_argument("--power", type=float, help="average power while riding, in watts")
     parser.add_argument("--flatspeed", type=float, help="on foot: speed on flat, firm ground, in km/h")
+    parser.add_argument("--climbrate", type=float, help="on foot: the most height gained in an hour, in metres")
     parser.add_argument("--pace", help="on foot: the time a kilometre takes on flat, firm ground, as M:SS; written as flatspeed")
     parser.add_argument("--speed", type=float,
                         help="expected average while moving, in km/h: the power, or on foot the speed on the flat, is worked out")
@@ -226,7 +231,7 @@ def main():
         args.flatspeed = round(3600 / seconds, 3)
     if args.flatspeed is not None and args.speed is not None:
         sys.exit("give --flatspeed, --pace or --speed, not more than one")
-    for name, least in (("power", 1), ("speed", 1), ("flatspeed", 0.1), ("mass", 1), ("maxspeed", 1), ("pause", 0), ("fatigue", 0)):
+    for name, least in (("power", 1), ("speed", 1), ("flatspeed", 0.1), ("climbrate", 1), ("mass", 1), ("maxspeed", 1), ("pause", 0), ("fatigue", 0)):
         value = getattr(args, name)
         if value is not None and value < least:
             sys.exit("--%s must be at least %s" % (name, number(least)))
@@ -247,12 +252,12 @@ def main():
     # does not know, is a route for a bike.
     before = stored.get("sport") if stored.get("sport") in DEFAULTS else "cycling"
     sport = args.sport or before
-    for name in ("power", "mass", "bike", "maxspeed") if sport != "cycling" else ("flatspeed",):
+    for name in ("power", "mass", "bike", "maxspeed") if sport != "cycling" else ("flatspeed", "climbrate"):
         if getattr(args, name, None) is not None:
             sys.exit("--%s is not a setting of %s: give --sport too, or leave it out" % (name, sport))
     if sport != before:
         # The numbers in the file are those of the other sport.
-        for name in ("power", "mass", "bike", "maxspeed", "flatspeed", "pause", "fatigue", "offset"):
+        for name in ("power", "mass", "bike", "maxspeed", "flatspeed", "climbrate", "pause", "fatigue", "offset"):
             new.pop(name, None)
     if args.sport:
         new["sport"] = sport
@@ -267,7 +272,7 @@ def main():
         if args.daynight == "on" and "start" not in new:
             sys.exit("--daynight on needs a start: give --start")
         new["daynight"] = "true" if args.daynight == "on" else "false"
-    for name in ("power", "mass", "maxspeed", "flatspeed", "pause", "fatigue", "offset"):
+    for name in ("power", "mass", "maxspeed", "flatspeed", "climbrate", "pause", "fatigue", "offset"):
         if getattr(args, name) is not None:
             new[name] = number(getattr(args, name))
     if args.bike:
@@ -301,7 +306,7 @@ def main():
 
         if average(hi) < args.speed:
             sys.exit("%.1f km/h is out of reach on this route with these settings (%.1f km/h at most): %s"
-                     % (args.speed, average(hi), "raise --maxspeed or lower --fatigue" if sport == "cycling" else "lower --fatigue"))
+                     % (args.speed, average(hi), "raise --maxspeed or lower --fatigue" if sport == "cycling" else "raise --climbrate or lower --fatigue"))
         if average(lo) > args.speed:
             sys.exit("%.1f km/h is slower than the least this script looks at gives on this route (%.1f km/h)"
                      % (args.speed, average(lo)))

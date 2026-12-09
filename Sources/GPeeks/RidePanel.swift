@@ -26,6 +26,14 @@ struct RidePanel: View {
             set: { model.fileSettings.foot.pace = (metres / max(1, $0) * 3.6 * 1000).rounded() / 1000 })
     }
 
+    /// The height gained in an hour is kept in metres and shown in metres or feet, to the ten.
+    private var shownClimbRate: Binding<Double> {
+        let perUnit = Units.current.height
+        return Binding(
+            get: { (model.fileSettings.foot.climbRate / perUnit / 10).rounded() * 10 },
+            set: { model.fileSettings.foot.climbRate = ($0 * perUnit).rounded() })
+    }
+
     var body: some View {
         let sport = model.fileSettings.sport
         VStack(alignment: .leading, spacing: 6) {
@@ -50,6 +58,13 @@ struct RidePanel: View {
                     }
                 } else {
                     number("Speed on flat ground", value: shown(\.foot.pace), unit: Units.current.speedName)
+                }
+                row("Ascent per hour") {
+                    StepField(value: shownClimbRate, minimum: 0, step: 50)
+                        .frame(width: 54)
+                        .accessibilityLabel(Text("Ascent per hour"))
+                    Text(Units.current.heightName + "/h").foregroundStyle(Self.text)
+                        .frame(width: 32, alignment: .leading)
                 }
                 number("Stopped time per hour", value: $model.fileSettings.foot.pauseMinutes, unit: "min")
                 number("Speed loss per hour", value: $model.fileSettings.foot.fatigue, unit: "%")
@@ -94,7 +109,7 @@ struct RidePanel: View {
 
     private static var footHelp: String {
         L(
-            "The time is calculated for every 100 m stretch from your speed on flat ground and the grade: fastest slightly downhill, slower the steeper it gets, up or down. Speed drops by the speed loss, down to no less than 60 % of the starting value. Gravel and dirt are a little slower. The speed offset is added to the speed on every stretch: your own correction, faster or slower."
+            "The time is calculated for every 100 m stretch from your speed on flat ground and the grade: fastest slightly downhill, slower the steeper it gets, up or down. Uphill you gain no more height in an hour than the ascent per hour. Speed drops by the speed loss, down to no less than 60 % of the starting value. Gravel and dirt are a little slower. The speed offset is added to the speed on every stretch: your own correction, faster or slower."
         )
     }
 

@@ -8,8 +8,9 @@ extension AllTests {
         /// Fixed, so that what was last set in the app does not change a result.
         static let rider = RideSettings(power: 150, mass: 90, bike: .gravel, maxSpeed: 45, pauseMinutes: 0, fatigue: 0)
 
-        /// 5 km/h on the flat and nothing else: no breaks, no fatigue.
-        static let hiker = FootSettings(pace: 5, pauseMinutes: 0, fatigue: 0)
+        /// 5 km/h on the flat and nothing else: no breaks, no fatigue, and no limit to the
+        /// height gained in an hour that could be reached.
+        static let hiker = FootSettings(pace: 5, climbRate: 100_000, pauseMinutes: 0, fatigue: 0)
 
         private func track() throws -> GPXTrack {
             try GPXLoader.load(url: Fixture.file(Fixture.line()))
@@ -136,6 +137,34 @@ extension AllTests {
             #expect(spent.ridingTime > estimate.ridingTime / 0.6 * 0.95)
         }
 
+        /// Uphill nobody gains more height in an hour than the settings say: at 300 m an hour a
+        /// stretch at 20 % is walked at 1.5 km/h, whatever the curve gives.
+        @Test func theHeightGainedInAnHourHasALimit() throws {
+            var hiker = Self.hiker
+            hiker.climbRate = 300
+            func kmh(_ grade: Double, share: Double = 1) -> Double {
+                TimeEstimate.speed(grade: grade, settings: hiker, share: share) * 3.6
+            }
+            // The curve gives 2.48 km/h at 20 %, which would be 497 m an hour, and 3.52 km/h
+            // at 10 %, 352 m an hour: both are held back.
+            #expect(abs(kmh(20) - 1.5) < 1e-9)
+            #expect(abs(kmh(10) - 3.0) < 1e-9)
+            // At 5 % the curve's 4.20 km/h are 210 m an hour: no limit.
+            #expect(abs(kmh(5) - 4.197) < 0.001)
+            // Down and on the flat there is none either.
+            #expect(abs(kmh(-20) - 3.523) < 0.001)
+            #expect(abs(kmh(0) - 5) < 1e-9)
+            // Tired to four fifths, the limit is four fifths too: 240 m an hour.
+            #expect(abs(kmh(20, share: 0.8) - 1.2) < 1e-9)
+
+            // The line: its 5 km at 8 % would be 302 m an hour and are held to 300, 3.75 km/h
+            // and 4800 s; with the 1440 s of the flat and the 1813 s down that is 8053 s.
+            let estimate = try #require(TimeEstimate(track: try track(), settings: .onFoot(hiker)))
+            #expect(abs(estimate.ridingTime - 8053) / 8053 < 0.03)
+            let free = try #require(TimeEstimate(track: try track(), settings: .onFoot(Self.hiker)))
+            #expect(estimate.ridingTime > free.ridingTime)
+        }
+
         /// A runner's speed on the flat is typed and shown as a pace.
         @Test func paceAsText() {
             #expect(Format.paceText(360) == "6:00")
@@ -152,21 +181,25 @@ extension AllTests {
             // 10 km/h are 6:00 min/km.
             #expect(Format.pace(10 / 3.6) == "6:00 min/km")
             #expect(
-                PaceSettings.onFoot(FootSettings(pace: 10, pauseMinutes: 0, fatigue: 0, offset: -1)).flatSpeed == 10
+                PaceSettings.onFoot(FootSettings(pace: 10, climbRate: 600, pauseMinutes: 0, fatigue: 0, offset: -1))
+                    .flatSpeed == 10
                     / 3.6)
         }
 
         @Test func checkedSettingsOnFoot() {
-            let broken = FootSettings(pace: 0, pauseMinutes: -5, fatigue: -1, offset: -1)
-            #expect(broken.checked(for: .hiking) == FootSettings(pace: 4.5, pauseMinutes: 0, fatigue: 0, offset: -1))
+            let broken = FootSettings(pace: 0, climbRate: -100, pauseMinutes: -5, fatigue: -1, offset: -1)
+            #expect(
+                broken.checked(for: .hiking)
+                    == FootSettings(pace: 4.5, climbRate: 300, pauseMinutes: 0, fatigue: 0, offset: -1))
             #expect(broken.checked(for: .running).pace == 10)
+            #expect(broken.checked(for: .running).climbRate == 600)
         }
 
         /// The estimate runs on the settings of the route's sport, and each sport keeps its own.
         @Test func settingsOfTheSport() {
             var settings = FileSettings(
                 start: nil, dayNight: false, ride: Self.rider, hiking: Self.hiker,
-                running: FootSettings(pace: 9, pauseMinutes: 0, fatigue: 0))
+                running: FootSettings(pace: 9, climbRate: 600, pauseMinutes: 0, fatigue: 0))
             #expect(settings.pace == .cycling(Self.rider))
             settings.sport = .hiking
             #expect(settings.pace == .onFoot(Self.hiker))

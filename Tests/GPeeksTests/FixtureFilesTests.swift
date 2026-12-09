@@ -270,7 +270,8 @@ extension AllTests {
 
             let hiking = try #require(try load("files/settings-hiking.gpx").settings)
             #expect(hiking.sport == .hiking)
-            #expect(hiking.hiking == FootSettings(pace: 4.5, pauseMinutes: 10, fatigue: 1.5, offset: -0.2))
+            #expect(
+                hiking.hiking == FootSettings(pace: 4.5, climbRate: 350, pauseMinutes: 10, fatigue: 1.5, offset: -0.2))
             #expect(hiking.start == GPXWriter.date(from: "2027-07-23T06:00:00+02:00"))
             #expect(settings.sport == .cycling)
 

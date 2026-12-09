@@ -130,7 +130,7 @@ A route on foot has the speed on the flat in place of what is about the bike:
 
 ```xml
 <gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" start="2027-07-23T06:00:00+02:00"
-    daynight="true" sport="hiking" flatspeed="4.5" pause="10" fatigue="1"/>
+    daynight="true" sport="hiking" flatspeed="4.5" climbrate="300" pause="10" fatigue="1"/>
 ```
 
 | Attribute | Value | Meaning |
@@ -143,12 +143,13 @@ A route on foot has the speed on the flat in place of what is about the bike:
 | `bike` | `road`, `gravel`, `loaded`, `mountain` | cycling: sets air drag and rolling resistance |
 | `maxspeed` | km/h, at least 1 | cycling: the fastest the rider lets the bike run downhill |
 | `flatspeed` | km/h, at least 0.1 | hiking and running: the speed on flat, firm ground, at the start. In km/h for running too, where GPeeks shows and takes it as a pace: 5:30 min/km is `10.909` |
+| `climbrate` | metres, at least 1 | hiking and running: the most height gained in an hour, at the start |
 | `pause` | minutes, 0 or more | stopped per hour in motion |
 | `fatigue` | per cent, 0 or more | lost per hour in motion: of the starting power on a bike, of the starting speed on foot |
 | `offset` | km/h, may be negative | added to the speed on every stretch; left out when 0 |
 
 - One element for each file. `sport`, `daynight` and the attributes of the sport are always written, but for `start` and `offset`; a number without a fraction is written without one.
-- The element has the numbers of its sport only. A route for a bike has no `flatspeed`, one on foot has no `power`, `mass`, `bike` or `maxspeed`; where one is there all the same, it is not read. A route switched to another sport in GPeeks starts from what was last used for that sport.
+- The element has the numbers of its sport only. A route for a bike has no `flatspeed` and no `climbrate`, one on foot has no `power`, `mass`, `bike` or `maxspeed`; where one is there all the same, it is not read. A route switched to another sport in GPeeks starts from what was last used for that sport.
 - An element without `sport`, or with one GPeeks does not know, is of a route for a bike.
 - An attribute of the estimate that is missing, or whose value is out of its range, is filled with what was last used in the app for that sport. Without `start` the file has no start.
 - What the numbers do is in `time-estimate.md`.

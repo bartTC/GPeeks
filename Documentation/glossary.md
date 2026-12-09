@@ -58,6 +58,7 @@ German word, the thing does not appear in the interface.
 | elapsed | | Time since the start: riding, breaks and planned stops. | `elapsed(at:)` |
 | start | Start | The planned start of the ride, a date and a time. | `FileSettings.start` |
 | arrival, departure | Ankunft, Abfahrt | The time of day at a waypoint, before and after its stop. | `clockTime(at:)` |
+| ascent per hour | Aufstieg je Stunde | On foot: the most metres of height gained in an hour, a setting of the route. Uphill no stretch is walked faster than it allows. | `FootSettings.climbRate` |
 | settings of the route | | What the file keeps of the plan: start, day and night, the sport and what the estimate assumes for it (rider and bike, or a speed on foot). | `FileSettings` |
 | offset | | Two things. Of the rider, walker or runner: km/h added to the speed of the model. Of a place of supply: metres from the track. | `RideSettings.offset`, `FootSettings.offset`, `SupplyPlace.offset` |
 | dusk, dawn, night | Dämmerung, Nacht | Sun below the horizon; night from 6° below. | `DarkSpan` |

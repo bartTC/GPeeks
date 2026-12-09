@@ -404,7 +404,10 @@
                 if ["recentFiles", "trackTimeZones"].contains(key) { continue }
                 // The sport and its numbers come with the file.
                 let onFoot = [Sport.hiking, .running].flatMap {
-                    [FootSettings.paceKey($0), FootSettings.pauseKey($0), FootSettings.fatigueKey($0)]
+                    [
+                        FootSettings.paceKey($0), FootSettings.climbRateKey($0), FootSettings.pauseKey($0),
+                        FootSettings.fatigueKey($0),
+                    ]
                 }
                 if ([
                     Sport.key, RideSettings.powerKey, RideSettings.massKey, RideSettings.bikeKey,

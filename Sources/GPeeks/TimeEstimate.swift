@@ -178,14 +178,20 @@ struct FootSettings: Equatable {
     static func paceKey(_ sport: Sport) -> String { sport.rawValue + "Pace" }
     static func pauseKey(_ sport: Sport) -> String { sport.rawValue + "PauseMinutes" }
     static func fatigueKey(_ sport: Sport) -> String { sport.rawValue + "Fatigue" }
+    static func climbRateKey(_ sport: Sport) -> String { sport.rawValue + "ClimbRate" }
 
     /// km/h on the flat: a hiker with a pack, a runner over a long distance.
     static func defaultPace(_ sport: Sport) -> Double { sport == .running ? 10 : 4.5 }
+    /// Metres of height an hour: for hiking the figure of the rule on signposts (DIN 33466).
+    static func defaultClimbRate(_ sport: Sport) -> Double { sport == .running ? 600 : 300 }
     static let defaultPause = 0.0
     static let defaultFatigue = 1.0
 
     /// Speed on flat, firm ground, in km/h.
     var pace: Double
+    /// The most height gained in an hour, in metres: uphill nobody is faster than this allows,
+    /// whatever the model gives for the gradient.
+    var climbRate: Double
     /// Minutes of stops per hour on the way.
     var pauseMinutes: Double
     /// Per cent of the starting speed lost per hour on the way, down to 60 % at most.
@@ -198,14 +204,16 @@ struct FootSettings: Equatable {
     func store(for sport: Sport) {
         let d = UserDefaults.standard
         d.set(pace, forKey: Self.paceKey(sport))
+        d.set(climbRate, forKey: Self.climbRateKey(sport))
         d.set(pauseMinutes, forKey: Self.pauseKey(sport))
         d.set(fatigue, forKey: Self.fatigueKey(sport))
     }
 
-    /// These with the defaults in place of what cannot be: no speed.
+    /// These with the defaults in place of what cannot be: no speed, no height in an hour.
     func checked(for sport: Sport) -> FootSettings {
         FootSettings(
-            pace: pace > 0 ? pace : Self.defaultPace(sport), pauseMinutes: max(0, pauseMinutes),
+            pace: pace > 0 ? pace : Self.defaultPace(sport),
+            climbRate: climbRate > 0 ? climbRate : Self.defaultClimbRate(sport), pauseMinutes: max(0, pauseMinutes),
             fatigue: max(0, fatigue), offset: offset)
     }
 
@@ -216,8 +224,10 @@ struct FootSettings: Equatable {
             d.object(forKey: key) == nil ? fallback : max(0, d.double(forKey: key))
         }
         let pace = d.double(forKey: paceKey(sport))
+        let climbRate = d.double(forKey: climbRateKey(sport))
         return FootSettings(
             pace: pace > 0 ? pace : defaultPace(sport),
+            climbRate: climbRate > 0 ? climbRate : defaultClimbRate(sport),
             pauseMinutes: number(pauseKey(sport), defaultPause),
             fatigue: number(fatigueKey(sport), defaultFatigue))
     }
@@ -250,7 +260,7 @@ enum PaceSettings: Equatable {
 /// On a bike it comes from a simple physical model: on every 100 m stretch the speed
 /// is the one at which the rider's power balances gravity, rolling resistance and air drag.
 /// On foot the speed is the one on the flat, which the settings say, times a factor for the
-/// gradient and one for the surface.
+/// gradient and one for the surface, and uphill no more than the height gained in an hour allows.
 /// The numbers it assumes are in RideModel and FootModel, and Documentation/time-estimate.md
 /// says what they are.
 struct TimeEstimate {
@@ -343,7 +353,12 @@ struct TimeEstimate {
     static func speed(grade: Double, settings: FootSettings, share: Double = 1, surface: SurfaceKind = .unknown)
         -> Double
     {
-        let model = settings.pace / 3.6 * share * FootModel.gradientFactor(grade) * FootModel.surfaceFactor(surface)
+        var model = settings.pace / 3.6 * share * FootModel.gradientFactor(grade) * FootModel.surfaceFactor(surface)
+        // Uphill the height gained in an hour has a limit, which fades as the speed does: the
+        // curve alone climbs faster on steep ground than anybody does.
+        if grade > 0, settings.climbRate > 0 {
+            model = min(model, settings.climbRate / 3600 * share / (grade / 100))
+        }
         // The walker's own correction comes last, as on the bike.
         return max(FootModel.slowest, model + settings.offset / 3.6)
     }

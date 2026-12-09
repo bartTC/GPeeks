@@ -69,7 +69,7 @@ The same route, a 10 km line with two waypoints, written in different ways.
 | `files/cdata.gpx` | Names in &lt;![CDATA[ … ]]&gt;. | The names read right; renaming one is a known issue. |
 | `files/comments.gpx` | XML comments between and inside the elements, one of them with a &lt;wpt&gt; in it. | What is commented out is no waypoint, and stays a comment after a save. |
 | `files/settings.gpx` | The settings GPeeks keeps in a file: start, day and night, the sport (cycling), rider and bike. | The panel shows them; another file opened after it does not take them over. |
-| `files/settings-hiking.gpx` | The settings of a route on foot: the sport is hiking, with a speed on the flat in place of rider and bike. | The panel Speed shows hiking and its four numbers; the times are walking times, about 2:40 h for the 10 km. |
+| `files/settings-hiking.gpx` | The settings of a route on foot: the sport is hiking, with a speed on the flat in place of rider and bike. | The panel Speed shows hiking and its five numbers; the times are walking times, about 2:40 h for the 10 km. |
 | `files/settings-odd.gpx` | Settings that cannot be: no power, a bike that does not exist, a start that is no date. | Each falls back to its default; day and night are off without a start. |
 | `files/waypoints-after-track.gpx` | The &lt;wpt&gt; elements stand after the track, where GPX does not want them but some programs put them. | They are read; a save moves them before the track. |
 

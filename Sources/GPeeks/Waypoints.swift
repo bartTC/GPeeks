@@ -162,7 +162,7 @@ enum WaypointKind: String, CaseIterable, Identifiable {
 ///     daynight="true" sport="cycling" power="150" mass="90" bike="gravel" maxspeed="45" pause="5" fatigue="1"
 ///     offset="-1"/>
 /// and for a route on foot, in place of what is about the bike:
-///     sport="hiking" flatspeed="4.5" pause="10" fatigue="1"
+///     sport="hiking" flatspeed="4.5" climbrate="300" pause="10" fatigue="1"
 struct FileSettings: Equatable {
     /// The planned start; nil until one is set.
     var start: Date?
@@ -228,6 +228,7 @@ struct FileSettings: Equatable {
         if settings.sport.onFoot {
             var foot = settings.foot
             if let speed = number("flatspeed", atLeast: 0.1) { foot.pace = speed }
+            if let rate = number("climbrate", atLeast: 1) { foot.climbRate = rate }
             if let pause = number("pause", atLeast: 0) { foot.pauseMinutes = pause }
             if let fatigue = number("fatigue", atLeast: 0) { foot.fatigue = fatigue }
             foot.offset = attributes["offset"].flatMap(Double.init) ?? 0
@@ -252,7 +253,8 @@ struct FileSettings: Equatable {
         element += " daynight=\"\(dayNight && start != nil)\""
         element += " sport=\"\(sport.rawValue)\""
         if sport.onFoot {
-            element += " flatspeed=\"\(text(foot.pace))\" pause=\"\(text(foot.pauseMinutes))\""
+            element += " flatspeed=\"\(text(foot.pace))\" climbrate=\"\(text(foot.climbRate))\""
+            element += " pause=\"\(text(foot.pauseMinutes))\""
             element += " fatigue=\"\(text(foot.fatigue))\""
             if foot.offset != 0 { element += " offset=\"\(text(foot.offset))\"" }
             return element + "/>"
