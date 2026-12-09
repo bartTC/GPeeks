@@ -19,7 +19,13 @@ languages en=en_IE de=de_DE
 size 1440 900
 
 scene overview
-whole
+window size 1238 876
+set colorByGrade false
+set profileAxis clock
+set showSurface false
+set sidePanelTab waypoints
+wait 1
+map center 53.41694 12.85936 9.902
 
 scene waypoints
 set sidePanelTab waypoints
