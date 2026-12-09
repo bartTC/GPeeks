@@ -1,0 +1,65 @@
+---
+// A picture of the app, seen large: a click on any picture marked `data-zoom` opens it over
+// the whole window on white, in the largest size there is of it. A click on the picture, the
+// button in the corner or Escape closes it again. It is on every page (Base.astro).
+---
+
+<dialog
+	id="lightbox"
+	class="m-0 h-dvh max-h-none w-screen max-w-none cursor-zoom-out items-center justify-center bg-paper p-4 backdrop:bg-paper open:flex tablet:p-10"
+	aria-label="Picture"
+>
+	<img class="max-h-full max-w-full object-contain" alt="" />
+	<form method="dialog">
+		<button
+			class="absolute top-4 right-4 flex size-12 cursor-pointer items-center justify-center rounded-full border border-line bg-paper text-h4 text-ink transition-colors hover:border-ink tablet:top-6 tablet:right-6"
+			aria-label="Close"
+		>
+			×
+		</button>
+	</form>
+</dialog>
+
+<script>
+	const dialog = document.querySelector<HTMLDialogElement>('#lightbox')!;
+	const large = dialog.querySelector('img')!;
+
+	// The widest of the sizes a picture comes in.
+	function widest(picture: HTMLImageElement) {
+		const sizes = picture.srcset
+			.split(',')
+			.map((entry) => entry.trim().split(/\s+/))
+			.map(([url, width]) => ({ url, width: parseInt(width ?? '0') }))
+			.filter((size) => size.url);
+		sizes.sort((a, b) => b.width - a.width);
+		return sizes[0]?.url ?? picture.currentSrc ?? picture.src;
+	}
+
+	function open(picture: HTMLImageElement) {
+		large.src = widest(picture);
+		large.alt = picture.alt;
+		dialog.showModal();
+	}
+
+	const zoomable = (target: EventTarget | null) =>
+		target instanceof HTMLImageElement && target.hasAttribute('data-zoom') ? target : null;
+
+	document.addEventListener('click', (event) => {
+		const picture = zoomable(event.target);
+		if (picture) open(picture);
+	});
+	document.addEventListener('keydown', (event) => {
+		const picture = zoomable(event.target);
+		if (picture && (event.key === 'Enter' || event.key === ' ')) {
+			event.preventDefault();
+			open(picture);
+		}
+	});
+	// Reachable with the keyboard too.
+	for (const picture of document.querySelectorAll<HTMLImageElement>('img[data-zoom]')) picture.tabIndex = 0;
+
+	// A click anywhere but on the button closes it: on the picture as on the white around it.
+	dialog.addEventListener('click', (event) => {
+		if (!(event.target instanceof HTMLButtonElement)) dialog.close();
+	});
+</script>

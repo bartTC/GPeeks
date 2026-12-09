@@ -12,6 +12,7 @@
 	--color-panel: #f5f6f8;
 	--color-paper: #ffffff;
 	--color-track: #ff3b30;
+	--color-marker: #ffe45c;
 	--color-on-dark: #dbd3d3;
 	--color-line-on-dark: rgb(255 255 255 / 0.2);
 
@@ -29,6 +30,8 @@
 	--text-*: initial;
 	--text-display: clamp(3rem, calc(3rem + 42 * (100vw - 24.375rem) / 810), 5.625rem);
 	--text-display--line-height: 1.04;
+	--text-title: clamp(2.5rem, calc(2.5rem + 32 * (100vw - 24.375rem) / 810), 4.5rem);
+	--text-title--line-height: 1.08;
 	--text-h1: clamp(2.125rem, calc(2.125rem + 20 * (100vw - 24.375rem) / 810), 3.375rem);
 	--text-h1--line-height: 1.22;
 	--text-h2: clamp(1.75rem, calc(1.75rem + 6 * (100vw - 24.375rem) / 810), 2.125rem);
@@ -96,6 +99,16 @@
 
 	strong {
 		@apply font-bold;
+	}
+
+	/* A word marked as with a highlighter: one stroke of the pen for each line the words run
+	   over, a little slanted, rising to the right, with ends that are not square. The shape is a
+	   picture behind the text, so its colour is written here again: --color-marker. */
+	mark {
+		@apply box-decoration-clone text-ink;
+		padding-inline: 0.25em;
+		margin-inline: -0.15em;
+		background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'><path fill='%23ffe45c' d='M1.5 27 L28 21 L61 17 L99 9 L99.5 38 L97.5 66 L98.5 86 L64 91 L27 96 L0.5 98 L2 70 L0 48 Z'/></svg>") center / 100% 100% no-repeat;
 	}
 
 	:focus-visible {
@@ -259,15 +272,6 @@
 
 @utility slant-right {
 	clip-path: polygon(0 0, 100% 0, calc(100% - 5rem) 100%, 0 100%);
-}
-
-/* A row that scrolls sideways and shows no scroll bar. */
-@utility scrollbar-none {
-	scrollbar-width: none;
-
-	&::-webkit-scrollbar {
-		display: none;
-	}
 }
 
 /* The space above and below a section. */

@@ -15,7 +15,11 @@ const { dark = false } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const path = Astro.url.pathname;
 
-const pages = [{ title: 'Documentation', href: `${base}/docs/` }];
+const pages = [
+	{ title: 'Features', href: `${base}/features/` },
+	{ title: 'Concepts', href: `${base}/concepts/` },
+	{ title: 'Documentation', href: `${base}/docs/` },
+];
 ---
 
 <header class:list={['border-b', dark ? 'on-dark border-line-on-dark' : 'border-line']}>

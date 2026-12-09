@@ -2,7 +2,8 @@
 import DarkBand from './DarkBand.astro';
 
 // The dark band a page of text starts with: its title, and below it whatever the page says
-// about itself. The header stands on the same band (Base with dark).
+// about itself. The header stands on the same band (Base with dark). The title stands at the
+// left edge of the container, below the logo, as every heading of the page below it does.
 interface Props {
 	title: string;
 }
@@ -12,11 +13,9 @@ const { title } = Astro.props;
 
 <DarkBand>
 	<div class="page py-16 tablet:py-25">
-		<div class="mx-auto max-w-doc">
-			<h1 class="text-paper">{title}</h1>
-			<div class="mt-6 flex items-center gap-3 text-label font-medium text-paper empty:hidden">
-				<slot />
-			</div>
+		<h1 class="text-paper">{title}</h1>
+		<div class="mt-6 flex items-center gap-3 text-label font-medium text-paper empty:hidden">
+			<slot />
 		</div>
 	</div>
 </DarkBand>

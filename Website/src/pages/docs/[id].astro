@@ -17,8 +17,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 	<TitleBand title={doc.title}>
 		<a class="transition-colors hover:text-on-dark" href={`${base}/docs/`}>Documentation</a>
 	</TitleBand>
-	<div class="page section">
-		<article class="prose mx-auto max-w-doc">
+	<div class="page section grid gap-x-6 desktop:grid-cols-12">
+		<article class="prose max-w-doc min-w-0 desktop:col-span-8 desktop:col-start-5">
 			<Content />
 		</article>
 	</div>

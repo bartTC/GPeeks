@@ -1,0 +1,38 @@
+---
+import Button from '../components/Button.astro';
+import CallBand from '../components/CallBand.astro';
+import Feature from '../components/Feature.astro';
+import TitleBand from '../components/TitleBand.astro';
+import { features } from '../features';
+import Base from '../layouts/Base.astro';
+import { downloadURL, requirement } from '../site';
+
+// Everything GPeeks does, one feature below the other; the home page shows three of them and
+// links to the rest here.
+---
+
+<Base title="Features" dark>
+	<TitleBand title="Features" />
+	<div class="pt-11 pb-16 tablet:pt-20 tablet:pb-25">
+		{
+			features.map((feature, index) => (
+				<Feature
+					id={feature.id}
+					title={feature.title}
+					image={feature.picture.image}
+					alt={feature.picture.alt}
+					flip={index % 2 === 1}
+					frames={feature.frames}
+				>
+					<p>{feature.text}</p>
+				</Feature>
+			))
+		}
+	</div>
+	<CallBand title="Look at your next route before you ride it.">
+		<Fragment slot="actions">
+			<Button href={downloadURL} dark large>Download</Button>
+		</Fragment>
+		<p>GPeeks is free and needs a Mac with {requirement}.</p>
+	</CallBand>
+</Base>

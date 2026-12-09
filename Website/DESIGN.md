@@ -42,13 +42,14 @@ the contour lines, the pages of the documentation, and the whole home page (its 
 | `--panel` | `#f5f6f8` | Grey panels, code blocks, table heads |
 | `--paper` | `#ffffff` | The page |
 | `--track` | `#ff3b30` | The track line: rules and marks, see below |
+| `--marker` | `#ffe45c` | Behind a marked word, see Marker |
 
 On a dark band the same roles are: `--paper` for headings and buttons, `#dbd3d3` for running
 text, `rgb(255 255 255 / 0.2)` for hairlines.
 
 - The greys are warm (a little red in them). Do not mix in a neutral or blue grey, with one
   exception: `--panel` is slightly cool, which sets it apart from white.
-- `--track` is the red GPeeks draws a track in. It is a line of 2 px: the rule beside the
+- `--track` is the red GPeeks draws a track in. It is a line: the piece of track beside the
   heading of the hero and the marker of the current page in the navigation. It is not a text
   colour (3.5 : 1 on white is too little) and not a background.
 - `--text-muted` is the lightest grey that may carry text (5 : 1 on white). A lighter grey
@@ -68,6 +69,7 @@ Two weights: **500** for headings, buttons and labels, **400** for running text.
 | Style | Phone | Tablet | Desktop | Line height | Weight | Colour |
 |---|---|---|---|---|---|---|
 | Display | 48 | 72 | 90 | 1.04 | 500 | ink |
+| Title | 40 | 57 | 72 | 1.08 | 500 | ink |
 | Heading 1 | 34 | 48 | 54 | 1.22 | 500 | ink |
 | Heading 2 | 28 | 32 | 34 | 1.29 | 500 | ink |
 | Heading 3 | 20 | 22 | 28 | 1.42 | 500 | ink |
@@ -81,6 +83,7 @@ Sizes are in px here and in `rem` in the code; between the breakpoints a size gr
 `clamp()` instead of jumping.
 
 - Display is for the one heading of the home page. Every other page starts with Heading 1.
+- Title is for the heading of the Opening and nothing else.
 - A heading is short enough for two lines on a desktop, and is set with `text-wrap: balance`.
 - Running text is never wider than 580 px next to something else, and 800 px on a page of the
   documentation.
@@ -170,15 +173,76 @@ has no small label above its heading and no number.
 ### Hero
 
 The home page starts with a dark band in `--ink` over the full width, on which the header
-stands too. On the band: the Display heading, with a rule of 2 px in `--track` after its last
-word, a text of three lines at most, the button to download and beside it, in Small, what
-GPeeks costs and needs. Here the rule is the track of a
-route; it is the one place where the site draws something of its own.
+stands too. On the band: the Display heading, and a text of three lines at most. The button to
+download is the one in the header, right above; the hero has none of its own.
+
+After the last word of the heading stands the trail (see Trail), 92 px high on a desktop,
+72 px on a tablet and 48 px on a phone.
 
 Below the text stands a screenshot of the whole window, as wide as the container; on a
 desktop it stands 80 px in from each side. It hangs
 out of the band by the space of a section, onto a grey panel that follows the band: the
 window lies across the edge between the two.
+
+### Trail
+
+The mark of the site (`Trail.astro`): a piece of track with what GPeeks puts on it. It is
+drawn for the site, not taken from a screenshot, and it may be used wherever a place wants a sign of the app
+instead of a picture: beside a heading, above an empty page, at the end of a section.
+
+- **The track** is a line of 3.5 px in `--track` with round ends. It starts straight and level
+  for 50 px and then winds like a path, up to a crest and down through a dip.
+- **A waypoint** stands on the crest, half way: food, in orange (`#ff9500`).
+- **The finish** is at the end of the line: the chequered flag of a checkpoint, in red
+  (`#ff3b30`).
+- Both are drawn as GPeeks draws a waypoint on the map: a disc of 20 px in the colour of the
+  kind with the symbol in white, a white ring of 1.5 px around it, a frame of 1.5 px in the
+  colour again, a pointer below it, and a line of 17 px (black on white) down to a white dot
+  on the track.
+
+Rules:
+
+- It is one drawing with one size, set by its height; the width follows. The measures above
+  are those at 92 px. Below 48 px the symbols cannot be read: do not use it smaller.
+- It stands on `--ink` or on white, never on a picture. Its colours are not changed, and they
+  are the only place for the colours of a waypoint on the site.
+- At most once in a view. It is not a divider and not a bullet.
+- It says nothing, so it is hidden from a screen reader and never a link by itself.
+- Other kinds of waypoint or another shape of the line are new variants of the component,
+  drawn the same way, not a second drawing somewhere else.
+
+### Opening
+
+The text the home page opens with, below the hero (`Opening.astro`). It is the one place that
+is set loosely and off the grid, so that the page does not begin as a table:
+
+- The heading is in Title size, in three lines that each start further right (0, 80 px,
+  200 px), and the whole of it leans by two degrees, rising to the right.
+- On a desktop the section has no space above it: the heading stands 40 px higher still and
+  cuts into the grey strip below the hero.
+- The paragraphs stand below it, each a column of the measure (580 px) with a place of its
+  own, a little to the side of the one before: the first 200 px from the left, the second 300 px, the
+  third 224 px. 20 px between them. They read from top to bottom all the same.
+- The words that carry the message are marked (see Marker): one in the heading, one or two in
+  each paragraph.
+- On a phone and a tablet everything stands below each other, straight and flush left.
+
+### Marker
+
+A word marked as with a highlighter: `<mark>`, in `--marker` (`#ffe45c`) behind ink text. It
+is one stroke of the pen for each line the words run over: slanted a little, rising to the
+right, a bit wider than the words, with uneven ends.
+
+- Written as `<mark>` in the text, with nothing else; the look is in `global.css`.
+- The stroke is a drawn shape behind the text that is stretched over each line of the mark by
+  itself, so a mark that breaks over two lines is two strokes. Its colour is written into the
+  shape and is to be changed together with `--marker`.
+- It is as high as the line and reaches a quarter of an em past the words on either side, in
+  body text as in a heading.
+
+It is for the few words of a text that a reader who only skims should still catch; a sentence
+with a mark has one, a paragraph two at most. It is used in the Opening, and not in the
+documentation or on a dark band.
 
 ### Section
 
@@ -205,20 +269,28 @@ feature, like a slash.
 On a phone and a tablet the panel is the whole feature: the picture, and the text below it,
 both on grey.
 
-### Slideshow
+Features stand below each other with 20 px between their panels, the text and the panel on the
+right in one and on the left in the next.
 
-The features are too many to stand below each other, so they are the slides of a slideshow
-(`Slideshow.astro`): one feature is in view, as wide as the window, and the next comes in
-from the side. Text and panel are on the right in one slide and on the left in the next, so
-that the grey and its leaning edge change sides with every step.
+### Picture steps
 
-Below the slides, in the container: on the left which slide it is ("3 / 11", in Label type),
-on the right two round buttons of 56 px, the one back in white with a hairline, the one
-forward in ink. At the first and the last slide the button that leads nowhere is greyed out.
+One thing shown in two or three steps (`PictureSteps.astro`): a picture of the app, and on its
+lower edge a bar of buttons, "Step 1", "Step 2", that changes to the picture of that step. A
+feature takes it in place of its one picture (`frames`).
 
-It is moved with the buttons, with a swipe, with the scroll wheel, or with the arrow keys once
-it has the focus. A slide comes to rest whole (scroll snap); nothing moves by itself. Without
-JavaScript the buttons and the count are not there and the row is scrolled as it is.
+- The bar is a pill in `--ink` with a white ring of 2 px and a shadow, centred on the lower edge of the picture and
+  half over it, so that it reads as part of the picture and not of the page. The step in view
+  is a pill in white with ink text; the others are text in `--on-dark`. Buttons of 40 px.
+  A button says "Step 1", or in two or three words what its step shows ("No stop", "A stop
+  of 4 h").
+- Below the bar, centred under the picture, one or two sentences in Text say what the step in
+  view is. The texts of all steps take the room of the longest, so that nothing below moves.
+- Nothing moves by itself.
+- The pictures of one row are taken alike: the same window size, the same panels open at the
+  same sizes, the same part of the map. Only what the step changes may differ. The first
+  picture sets the shape; another one is cut to it.
+- Without JavaScript the bar is not there and the first picture stands alone, so the text
+  beside it must not depend on the second.
 
 ### Pair
 
@@ -229,6 +301,50 @@ square one on the right over three, so that both are equally high; below them th
 Text large, in two columns. Here the pictures are cut to their shape and square at the
 corners. A picture that is not taken yet is a box in `--panel` that says what will be there.
 On a phone the pictures and the columns of text stand below each other.
+
+### Agent window
+
+A made-up window of an agent at work (`Agent.astro`), where a recording would stand: square,
+and drawn after a chat app on the Mac. It is a picture of another program, so its colours,
+its round corners and its serif are that program's and are written in the component; they are
+not in the theme and are used nowhere else.
+
+- The window: warm white (`#faf9f5`), corners of 12 px, a hairline and a shadow; a title bar
+  with the three coloured dots of a Mac window and the name of the app in the middle.
+- The question is a bubble on the right (`#f0eee6`, corners of 16 px), in our sans.
+- The answer stands on the left without a bubble, in a serif: a sentence, a short list, a
+  closing sentence.
+- At the bottom is the field for the question, white with corners of 16 px. Below its text: a
+  chip with the outline of a folder and the folder the agent has access to
+  (`~/Documents/GPX Files`), and a square button in the accent (`#d97757`) with an arrow up.
+  The chip says that an agent works only where it was let in.
+
+It plays one exchange:
+
+1. The question is typed letter by letter into the field.
+2. It is sent: the field is empty again, the question is a bubble, and "Thinking…" stands
+   there for two and a half seconds beside a dot in the accent.
+3. The answer comes word by word.
+4. It says that it is done. In a Pair the wide picture then dims for a moment, as if the app
+   read the file again, and becomes the picture of what the agent did (`wideAfter`).
+
+After nine seconds it starts again, and it runs only while it is in view. Without JavaScript,
+and for someone who has asked for less motion, the whole exchange stands there at once. What
+the agent says is an example and reads like one: short, with numbers that fit the picture
+beside it. No logo of the app is drawn.
+
+### Lightbox
+
+Every picture of the app can be seen large (`Lightbox.astro`, on every page): a click on it
+opens it over the whole window, on white and with nothing else, in the largest size there is
+of it and never larger than the window. Over the picture the pointer is a magnifying glass.
+
+- A second click, on the picture or on the white around it, closes it; so does Escape, and so
+  does the button in the upper right corner: round, 48 px, white with a hairline and a ×.
+- A picture takes part by the attribute `data-zoom`. The hero, a feature, picture steps and
+  the wide picture of a pair have it; the app icon and the trail do not.
+- With the keyboard a picture is reached with Tab and opened with Enter.
+- Nothing fades or grows: it is there at once and gone at once.
 
 ### Card
 
@@ -264,9 +380,25 @@ on the right. For the one thing the page asks of the reader, which is to downloa
 
 ### The home page
 
-From top to bottom: the hero with the button to download and what GPeeks needs; the intro;
-the slideshow of the features; the pair of pictures for the skill; three sections with cards (what stays on the Mac, the GPX file and devices,
-open source and what it costs); the dark band; the footer.
+From top to bottom: the hero; the opening;
+under "The main features" three features in full and the others as cards that link to the page
+of the features; the pair of pictures for the skill; the ideas behind GPeeks as
+cards, each a link to its section on the page of the concepts; a section with cards on open
+source and what it costs; the dark band; the footer.
+
+### The page of the features
+
+"Features" (`features.astro`) has everything GPeeks does: a title band, then one feature below
+the other, the panel on the right and on the left in turn, each with a name for links, and the
+dark band at the end. The features, their texts and pictures are in `features.ts`, which also
+says which three the home page shows.
+
+### The page of the concepts
+
+"Core concepts" (`concepts.astro`) explains the ideas the home page only names: a title band,
+then a section for each idea, white and grey in turn, each with a name for links (`id`), and
+the dark band at the end. A section is a heading, a text of one or two paragraphs, and where
+there is more to say a row of cards or pictures.
 
 ### Footer
 
@@ -290,17 +422,36 @@ the header is where they begin.
 ### Title band
 
 What a page of text starts with: a dark band in `--ink` over the full width, on which the
-header stands too, in white. On it the title of the page as a Heading 1 in white, in the same
-column as the text below, and under the title a line in Label type that says where the page
-belongs ("Documentation", a link to the list). No picture.
+header stands too, in white. On it the title of the page as a Heading 1 in white, and under
+the title a line in Label type that says where the page belongs ("Documentation", a link to
+the list). No picture.
+
+The title stands at the left edge of the container, straight below the logo, on every page.
+That edge is the line all headings of a page keep to: the title on the band, the heading of
+each section, the name of each group. Text and lists start at a second line, the fifth column
+of the grid. So a page has two edges and no more, and a heading always stands out to the left
+of what it is the heading of. Nothing is centred, and no heading is moved by a margin of its
+own.
+
+### The list of the documents
+
+"Documentation" (`docs/index.astro`) lists the documents in groups, each built as a section
+is: the name of the group as a Heading 2 in the first four columns, and from the fifth column
+a row for each document between hairlines, with its title in Heading 4, one line about it in
+Text where there is one, and an arrow at the right (→ for a page of the site, ↗ for a file on
+GitHub). 100 px between the groups. On a phone and a tablet the name stands above its list.
+
+The groups, their order and the lines about the documents are those of the section
+"Documentation" of `README.md`, which the site reads (`docs.ts`); there is no second list. A
+document that the README does not list stops the build.
 
 ### A page of the documentation
 
 The documents of `Documentation/` are rendered as they are, so their look is the look of plain
 Markdown. It is the class `prose` in `global.css`.
 
-- A title band, then one column of 800 px in the middle of the page. The text does not use
-  the whole width.
+- A title band, then one column of 800 px at most that starts at the fifth column of the grid,
+  to the right of the line the title stands on. The text does not use the whole width.
 - The first heading of the document is its title and stands on the band, not in the text.
 - Running text is Text large. `##` is a Heading 2 with 64 px above it, `###` a Heading 4 with
   40 px, `####` a Label with 32 px: the steps are larger than between the headings of a
@@ -315,9 +466,6 @@ Markdown. It is the class `prose` in `global.css`.
   below.
 - **Lists:** the marker in `--text-muted`, 8 px between items.
 - **Links:** ink and underlined, as everywhere in running text.
-
-The list of the documents has the same band and column: one row for each document, its title
-as a Heading 4 with an arrow "↗" at the right end, and a hairline between the rows.
 
 ## Motion
 
@@ -351,7 +499,7 @@ as a Heading 4 with an arrow "↗" at the right end, and a hairline between the 
   its base layer.
 - A component of this document is one `.astro` file in `src/components`, named as it is here
   (`Card.astro`, `GreyPanel.astro`), with Tailwind classes in its markup and no `<style>`.
-- **Alpine** for the little that needs JavaScript: so far the buttons of the slideshow. It is
+- **Alpine** for the little that needs JavaScript: so far the buttons of the picture steps. It is
   started in `Base.astro`. What only works with it has the attribute `x-cloak` and is not
   shown without it. **HTMX** only if a page ever has to
   fetch something, which is not expected.

@@ -2,10 +2,12 @@
 import type { ImageMetadata } from 'astro';
 import { Image } from 'astro:assets';
 import DarkBand from './DarkBand.astro';
+import Trail from './Trail.astro';
 
 // What the home page starts with: a dark band, on which the header stands too, with the
-// heading, the rule of the track, a short text and the buttons (slot `actions`), and below them a picture of the app that
-// hangs out of the band onto the grey panel after it.
+// heading, a piece of track beside it (`Trail.astro`), a short text and the buttons (slot
+// `actions`), and below them a picture of the app that hangs out of the band onto the grey
+// panel after it.
 interface Props {
 	title: string;
 	image: ImageMetadata;
@@ -19,7 +21,7 @@ const { title, image, alt } = Astro.props;
 	<div class="page pt-16 tablet:pt-25">
 		<h1 class="flex items-end gap-6 text-display text-paper">
 			{title}
-			<span class="mb-2 block h-0.5 w-16 bg-track tablet:mb-4 tablet:w-31" aria-hidden="true"></span>
+			<Trail class="mb-1 h-12 w-auto shrink-0 tablet:mb-2 tablet:h-18 desktop:h-23" />
 		</h1>
 		<div class="mt-6 max-w-measure text-large text-on-dark">
 			<slot />
@@ -29,8 +31,9 @@ const { title, image, alt } = Astro.props;
 		</div>
 		<div class="mt-12 -mb-16 tablet:mt-16 tablet:-mb-25 desktop:-mb-31 desktop:px-20">
 			<Image
-				class="relative w-full"
+				class="relative w-full cursor-zoom-in"
 				src={image}
+				data-zoom
 				alt={alt}
 				widths={[640, 960, 1108, 1920, image.width]}
 				sizes="(min-width: 1364px) 1108px, (min-width: 1200px) calc(100vw - 208px), calc(100vw - 48px)"

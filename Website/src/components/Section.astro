@@ -5,12 +5,14 @@
 interface Props {
 	title: string;
 	grey?: boolean;
+	// A name for links to the section.
+	id?: string;
 }
 
-const { title, grey = false } = Astro.props;
+const { title, grey = false, id } = Astro.props;
 ---
 
-<section class:list={[grey && 'bg-panel']}>
+<section id={id} class:list={[grey && 'bg-panel']}>
 	<div class="page section">
 		<div class="grid gap-6 desktop:grid-cols-12">
 			<h2 class="text-h1 desktop:col-span-4">{title}</h2>

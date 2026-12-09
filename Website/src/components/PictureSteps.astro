@@ -1,0 +1,78 @@
+---
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
+
+// A few pictures of the app that show one thing step by step: one picture is in view, and a
+// bar of buttons on its lower edge ("Step 1", "Step 2") changes to another. Nothing moves by
+// itself. The pictures are to have the same size; the first one sets the shape. Without
+// JavaScript the bar is not there and the first picture stands alone.
+export interface Frame {
+	image: ImageMetadata;
+	alt: string;
+	// What the button of this step says, in place of "Step 1": "No stop", "A stop of 4 h".
+	label?: string;
+	// A sentence or two below the pictures that says what this step is.
+	text?: string;
+}
+
+interface Props {
+	frames: Frame[];
+	widths: number[];
+	sizes: string;
+}
+
+const { frames, widths, sizes } = Astro.props;
+const described = frames.some((frame) => frame.text);
+---
+
+<div x-data="{ step: 0 }">
+<div class:list={['relative', !described && 'mb-6']}>
+	{
+		frames.map((frame, index) => (
+			<Image
+				class:list={[
+					'w-full cursor-zoom-in',
+					index > 0 && 'pointer-events-none absolute inset-0 h-full object-cover object-top opacity-0',
+				]}
+				src={frame.image}
+				alt={frame.alt}
+				widths={widths}
+				sizes={sizes}
+				x-bind:style={index > 0 ? `step >= ${index} ? 'opacity: 1; pointer-events: auto' : ''` : undefined}
+				data-zoom
+			/>
+		))
+	}
+	<div class="absolute inset-x-0 -bottom-6 flex justify-center" x-cloak>
+		<div class="flex gap-1 rounded-full bg-ink p-1 shadow-lg ring-2 ring-paper" role="group" aria-label="Steps">
+			{
+				frames.map((frame, index) => (
+					<button
+						class="h-10 rounded-full px-5 text-label font-medium transition-colors"
+						type="button"
+						x-on:click={`step = ${index}`}
+						x-bind:aria-pressed={`step === ${index}`}
+						x-bind:class={`step === ${index} ? 'bg-paper text-ink' : 'text-on-dark hover:text-paper'`}
+					>
+						{frame.label ?? `Step ${index + 1}`}
+					</button>
+				))
+			}
+		</div>
+	</div>
+</div>
+	{
+		described && (
+			<div class="mt-10 grid text-center text-base text-ink">
+				{frames.map((frame, index) => (
+					<p
+						class:list={['col-start-1 row-start-1 mx-auto max-w-measure', index > 0 && 'invisible']}
+						x-bind:style={`step === ${index} ? 'visibility: visible' : 'visibility: hidden'`}
+					>
+						{frame.text}
+					</p>
+				))}
+			</div>
+		)
+	}
+</div>

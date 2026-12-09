@@ -1,0 +1,19 @@
+---
+// The text a page opens with, set loosely and not on the grid: a heading whose lines (slot
+// `title`, a span for each, with its own indent) step to the right and lean a little, and
+// below it the paragraphs, each with a width and an indent of its own, so that they stand
+// now left, now right. A `mark` in either is a word marked as with a highlighter. On a
+// desktop the heading stands high enough to cut into the grey strip below the hero. On a phone
+// everything stands below each other, straight and flush left.
+---
+
+<section class="page section relative overflow-x-clip desktop:pt-0">
+	<h2
+		class="flex origin-left flex-col text-title desktop:-mt-10 desktop:-rotate-2"
+	>
+		<slot name="title" />
+	</h2>
+	<div class="mt-10 flex flex-col gap-5 text-large tablet:mt-12 tablet:ml-25 desktop:mt-16 desktop:ml-0">
+		<slot />
+	</div>
+</section>

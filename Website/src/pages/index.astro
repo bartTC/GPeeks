@@ -1,152 +1,102 @@
 ---
-import overview from '../../../Screenshots/en/overview.png';
-import stages from '../../../Screenshots/en/stages.png';
-import supply from '../../../Screenshots/en/supply.png';
+import Agent from '../components/Agent.astro';
 import Button from '../components/Button.astro';
 import CallBand from '../components/CallBand.astro';
 import Card from '../components/Card.astro';
 import Feature from '../components/Feature.astro';
 import Hero from '../components/Hero.astro';
+import Opening from '../components/Opening.astro';
 import Pair from '../components/Pair.astro';
 import Section from '../components/Section.astro';
-import Slideshow from '../components/Slideshow.astro';
+import { mainFeatures, otherFeatures, pictures } from '../features';
 import Base from '../layouts/Base.astro';
 import { downloadURL, issuesURL, requirement, sourceURL } from '../site';
-
-// The pictures there are so far, with what is to be seen in each.
-const pictures = {
-	overview: {
-		image: overview,
-		alt: 'The window of GPeeks with a route of 306 km on the map, its rest stops with their cut-off times in a list beside it, and the elevation profile below.',
-	},
-	stages: {
-		image: stages,
-		alt: 'The window of GPeeks with the route on the map and below it the table of its stages, with sunrise and sunset marked between the rows.',
-	},
-	supply: {
-		image: supply,
-		alt: 'The ring road of Iceland on the map with the petrol stations along it, and the panel that chooses which places of supply are suggested.',
-	},
-};
-
-// What GPeeks does, one feature for each. A feature is to have a picture of its own; until
-// those are taken, the three there are stand in, and `picture` names the nearest one.
-const features = [
-	{
-		title: 'The route on the map',
-		text: "The track on Apple's maps, OpenStreetMap or CyclOSM, with its kilometre markers. It can be coloured by gradient or by surface, so that the hard parts show at a glance.",
-		picture: pictures.overview,
-	},
-	{
-		title: 'The profile and its climbs',
-		text: 'The elevation profile of the whole route, and in it the climbs and descents GPeeks finds, numbered and categorised. You know what is coming and how long it lasts.',
-		picture: pictures.overview,
-	},
-	{
-		title: 'Waypoints',
-		text: 'Checkpoints, food, water, lodging and whatever else the road book names, set on the map where they are. They are saved in the GPX file itself, so a Hammerhead Karoo shows them too.',
-		picture: pictures.overview,
-	},
-	{
-		title: 'Cut-offs and the time in hand',
-		text: 'A checkpoint can have a cut-off time. GPeeks sets it against the time you will get there and shows the buffer at each one: hours ahead, or cutting it close.',
-		picture: pictures.overview,
-	},
-	{
-		title: 'Planned stops',
-		text: 'Say where you will stop and for how long: an hour at a rest stop, a night in a bed. Every time after it moves along, down to the finish.',
-		picture: pictures.stages,
-	},
-	{
-		title: 'A time estimate',
-		text: 'From your power, your weight and your bike GPeeks works out how long each part of the route takes. With the start time, that gives the time of day at every place along it.',
-		picture: pictures.overview,
-	},
-	{
-		title: 'Day and night',
-		text: 'With a start time the route has its sunrises and sunsets. GPeeks marks the parts you will ride at dusk and in the dark, and counts the hours of riding at night.',
-		picture: pictures.stages,
-	},
-	{
-		title: 'Stages',
-		text: 'The route cut at the waypoints where you stop, as a table: length, ascent, riding time, arrival and departure of each stage. The plan of the whole ride at one look.',
-		picture: pictures.stages,
-	},
-	{
-		title: 'The surface',
-		text: 'Asphalt, gravel, cobbles or a path through the woods: GPeeks reads the surface of the route from OpenStreetMap and colours the track by it. The data is downloaded and read on your Mac.',
-		picture: pictures.overview,
-	},
-	{
-		title: 'Water, food and a bed',
-		text: 'Places of supply along the route, from OpenStreetMap: water, shops, petrol stations, food and lodging. Their opening hours are checked against the time you get there, and the longest stretch without one is named.',
-		picture: pictures.supply,
-	},
-	{
-		title: 'A cue sheet',
-		text: 'The whole plan as a text, to take along on the phone. It needs no app to read.',
-		picture: pictures.stages,
-	},
-];
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
 <Base dark>
-	<Hero title="GPeeks" image={overview} alt={pictures.overview.alt}>
+	<Hero title="GPeeks" image={pictures.overview.image} alt={pictures.overview.alt}>
 		<p>
 			A macOS app for looking at GPX routes of long-distance and multi-day adventures, before the
 			ride: where it climbs, where there is water, when it gets dark, and whether the cut-off at the
 			next checkpoint holds.
 		</p>
-		<Fragment slot="actions">
-			<Button href={downloadURL} dark large>Download</Button>
-			<span>Free, for {requirement}</span>
-		</Fragment>
 	</Hero>
 
-	<Section title="Plan your days on the road">
-		<Fragment slot="lead">
-			<p>
-				GPeeks is made for long distances: multi-day tours and endurance events. The tools for GPX
-				files are good at finding a way from one place to another. They do not help with what
-				comes after, which is planning your days and nights on it.
+	<Opening>
+		<Fragment slot="title">
+			<span>Not a GPX editor,</span>
+			<span class="desktop:ml-20">but a <mark>planner</mark> for</span>
+			<span class="desktop:ml-50">your days on the road</span>
+		</Fragment>
+			<p class="max-w-measure desktop:ml-50">
+				GPeeks <mark>draws no routes</mark> and moves no track points, and that is on purpose: there are many good
+				GPX editors and route planners, and each tool should do what it does best. They find a way
+				from one place to another. GPeeks is made for what comes after, on long distances, multi-day
+				tours and endurance events: <mark>planning your days and nights</mark> on that way.
 			</p>
-			<p>
+			<p class="max-w-measure desktop:ml-75">
 				For an ultra event the organiser usually hands out the route, and then everyone sits down
-				and works out the rest alone. GPeeks does that work with you, faster and the same way every
-				time: where day turns to night on the route, where you stop and for how long, and when you
+				and works out the rest alone. GPeeks does that work with you, <mark>faster and the same way every time</mark>: where <mark>day turns to night</mark> on the route, where you stop and for how long, and when you
 				reach each checkpoint.
 			</p>
-			<p>
-				Set your pace and your stops against the cut-off times, and you see whether you still arrive
-				in time, or whether the stops have to get shorter or the pace higher. It is the plan of the
-				whole tour, from the start to the finish.
+			<p class="max-w-measure desktop:ml-56">
+				Set <mark>your pace and your stops against the cut-off times</mark>, and you see whether you
+				still arrive in time, or whether the stops have to get shorter or the pace higher. It is <mark>the plan of the whole tour</mark>, from the start to the finish.
 			</p>
-		</Fragment>
-	</Section>
+	</Opening>
 
-	<Slideshow label="What GPeeks does" count={features.length}>
-		{
-			features.map((feature, index) => (
-				<Feature
-					title={feature.title}
-					image={feature.picture.image}
-					alt={feature.picture.alt}
-					flip={index % 2 === 1}
-				>
-					<p>{feature.text}</p>
-				</Feature>
-			))
-		}
-	</Slideshow>
+	<div class="page mb-5 tablet:mb-7">
+		<h2 class="text-h1">The main features</h2>
+	</div>
+	{
+		mainFeatures.map((feature, index) => (
+			<Feature
+				title={feature.title}
+				image={feature.picture.image}
+				alt={feature.picture.alt}
+				flip={index % 2 === 1}
+				frames={feature.frames}
+				level={3}
+			>
+				<p>{feature.text}</p>
+			</Feature>
+		))
+	}
+	<div class="page mt-16 tablet:mt-25">
+		<h3 class="text-h3">And what else GPeeks does</h3>
+		<div class="mt-10 grid gap-x-6 gap-y-10 tablet:grid-cols-2 desktop:grid-cols-4">
+			{
+				otherFeatures.map((feature) => (
+					<Card title={feature.title} href={`${base}/features/#${feature.id}`}>
+						<p>{feature.text.split('. ')[0].replace(/\.$/, '')}.</p>
+					</Card>
+				))
+			}
+		</div>
+	</div>
 
 	<Pair
 		title="Let an agent read the road book"
-		wide={overview}
+		wide={pictures.overview.image}
 		wideAlt="The window of GPeeks with the waypoints an agent has put into the route."
-		squareAlt="Picture to come: the conversation with the agent that puts the checkpoints of a road book into the route."
+		squareAlt=""
 	>
+		<Agent
+			slot="square"
+			title="Claude"
+			folder="~/Documents/GPX Files"
+			question="Can you add all Lidl shops along the route as waypoints?"
+			answer={[
+				'I read the places of supply GPeeks suggests for this route and found 4 Lidl shops within 300 m of it:',
+				'• km 78.9, Lidl Neustrelitz',
+				'• km 151.6, Lidl Röbel',
+				'• km 212.4, Lidl Waren (Müritz)',
+				'• km 301.2, Lidl Neubrandenburg',
+				'They are in MSR 2027.gpx now, as waypoints of the kind Shop. GPeeks shows them as soon as it has read the file again.',
+			]}
+		/>
 		<p>
 			The road book of an event is a PDF, a table or a web page, and its checkpoints, cut-off times
 			and places to sleep have to get into the route somehow. GPeeks comes with a skill for AI
@@ -156,60 +106,48 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 		<p>
 			It can also pick water, shops and places to sleep along the way from what GPeeks suggests,
 			and set the start time and what the time estimate assumes. Open the file in GPeeks and the
-			plan is there, to look at and to change.
+			plan is there, to look at and to change. An agent does none of this by itself: it works only
+			in the folder on your Mac that you give it access to.
 		</p>
 	</Pair>
 
-	<Section title="Your route stays on your Mac">
+	<Section title="The ideas behind GPeeks">
 		<Fragment slot="lead">
 			<p>
-				GPeeks has no account and no server of its own, and it collects nothing. The GPX file is the
-				only thing it keeps of a route, and that file is never sent anywhere.
+				A few ideas run through the whole app. Knowing them makes the rest easy to follow; each is
+				explained on a page of its own.
 			</p>
 		</Fragment>
-		<Card title="No account, no cloud">
-			<p>
-				There is nothing to sign up for and no library of routes somewhere else. A route is a file
-				in a folder of yours.
-			</p>
+		<Card title="Not a GPX editor" href={`${base}/concepts/#not-an-editor`}>
+			The route comes from elsewhere: the organiser, or the planner you like. GPeeks plans on it.
 		</Card>
-		<Card title="Map data on the Mac">
-			<p>
-				Surface and places of supply are read from OpenStreetMap extracts that GPeeks downloads for
-				the regions a route runs through. Which roads you ride is worked out on your Mac.
-			</p>
+		<Card title="Everything gets a time of day" href={`${base}/concepts/#time-of-day`}>
+			From the start time and the estimate, every point of the route gets a time. Day and night,
+			cut-offs and opening hours all hang on it.
 		</Card>
-		<Card title="What does go out" href={`${base}/docs/data-on-disk/`}>
-			<p>
-				Requests for the map tiles in view, for the terrain tiles under the route, and once for its
-				time zone. The documentation lists every one of them.
-			</p>
+		<Card title="The plan is in the GPX file" href={`${base}/concepts/#plan-in-the-file`}>
+			Waypoints, cut-offs, stops and settings are in the file itself. Pass on the file, and you
+			pass on the plan.
 		</Card>
-	</Section>
-
-	<Section title="A plain GPX file, for your device" grey>
-		<Fragment slot="lead">
-			<p>
-				GPeeks has no file format of its own. Waypoints, cut-off times and settings go into the GPX
-				file, in the places GPX has for them, and what another program wrote there stays as it was.
-			</p>
-		</Fragment>
-		<Card title="Hammerhead Karoo" href={`${base}/docs/karoo-poi-types/`}>
-			<p>
-				Waypoints are written with the types a Karoo keeps when it imports a route, so that food,
-				water and checkpoints show up on the device with their symbols.
-			</p>
+		<Card title="When the route changes, the plan stays" href={`${base}/concepts/#route-changes`}>
+			A new version of the route replaces the old one, and what you worked out is kept.
 		</Card>
-		<Card title="Every other program" href={`${base}/docs/file-format/`}>
-			<p>
-				The file opens wherever GPX is read. What a program does not know of GPeeks, it skips.
-			</p>
+		<Card title="For the device and for GPeeks at once" href={`${base}/concepts/#device`}>
+			A waypoint is written so that a Karoo shows it and GPeeks knows more about it. A hidden
+			waypoint is seen by GPeeks alone.
 		</Card>
-		<Card title="No connection to a device">
-			<p>
-				GPeeks talks to no device and to no service of a maker. The file gets onto yours the way
-				your routes always do.
-			</p>
+		<Card title="What other programs wrote stays" href={`${base}/concepts/#what-others-wrote`}>
+			GPeeks changes only its own parts of a file.
+		</Card>
+		<Card title="The route stays on your Mac" href={`${base}/concepts/#on-your-mac`}>
+			No account and no server. The data of OpenStreetMap is downloaded and read on the Mac.
+		</Card>
+		<Card title="Every number can be looked up" href={`${base}/concepts/#numbers`}>
+			How distance, climbs, time and daylight come about is written down, one document for each,
+			and what GPeeks is known to get wrong is on a list.
+		</Card>
+		<Card title="Hand work to an agent" href={`${base}/concepts/#agent`}>
+			With the skill, an agent writes the checkpoints of a road book into the route.
 		</Card>
 	</Section>
 
