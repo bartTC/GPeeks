@@ -4,6 +4,28 @@ import Testing
 
 @testable import GPeeks
 
+/// Every suite is inside this one, which runs the tests one after the other: they share what
+/// is global in the app (Format.timeZone, UserDefaults).
+@Suite(.serialized) enum AllTests {}
+
+/// The settings the tests run with, whatever an earlier run has left behind: they are put in
+/// the place of command line arguments, which come before stored settings and are never stored.
+enum TestDefaults {
+    static func pin() {
+        UserDefaults.standard.setVolatileDomain(
+            [
+                // No file is written by itself, none is noted as opened lately.
+                ViewerModel.autosaveKey: false, "skipRecents": true,
+                // Nothing is looked for in map data.
+                ViewerModel.showSurfaceKey: false, SupplySettings.showKey: false, SupplySettings.fileKey: false,
+                // The time zone at the start of Fixture.line, which is otherwise asked for over the network.
+                "trackTimeZones": ["53.5,13.0": "Europe/Berlin"],
+                ClimbSettings.minGainKey: 100, ClimbSettings.minGradeKey: 3,
+                GPXLoader.offTrackKey: 250.0,
+            ], forName: UserDefaults.argumentDomain)
+    }
+}
+
 /// GPX files made up for the tests, so that every number a test expects can be worked out
 /// from what is written here.
 enum Fixture {

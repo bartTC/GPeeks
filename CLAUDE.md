@@ -83,6 +83,9 @@ which needs full Xcode). They open no window, use no network and read none of th
   be reached by a test yet, say so plainly instead of leaving the test out silently, and say
   what would have to change for it to be reachable.
 - A new piece of logic (reading, writing, working something out) gets its tests with it.
+- `ViewerModel` is tested without a window (`ViewerModelTests`): what a view would call is
+  called, and what it would read is checked. The settings such a test depends on are pinned in
+  `TestDefaults`, so that a run does not depend on the one before.
 - The files for the tests are made up in `Fixture.swift`, so that every number a test expects
   can be worked out from what is written there. No files from `_gpx_samples`, which is not in
   the repository.

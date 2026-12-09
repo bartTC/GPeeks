@@ -1,0 +1,325 @@
+import AppKit
+import CoreLocation
+import Foundation
+import Testing
+
+@testable import GPeeks
+
+extension AllTests {
+    /// The model of a window without its window: what the views call, and what they then read.
+    @MainActor @Suite struct ViewerModelTests {
+        init() {
+            TestDefaults.pin()
+            // The model asks the application for its windows.
+            _ = NSApplication.shared
+        }
+
+        private func opened(_ text: String = Fixture.line()) throws -> ViewerModel {
+            let model = ViewerModel()
+            model.open(url: try Fixture.file(text))
+            #expect(model.errorMessage == nil)
+            _ = try #require(model.track)
+            return model
+        }
+
+        private func onDisk(_ model: ViewerModel) throws -> GPXTrack {
+            try GPXLoader.load(url: try #require(model.fileURL))
+        }
+
+        private func text(_ model: ViewerModel) throws -> String {
+            try String(contentsOf: try #require(model.fileURL), encoding: .utf8)
+        }
+
+        @Test func openingAFile() throws {
+            let model = try opened()
+            #expect(model.waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
+            #expect(model.climbs.count == 1)
+            #expect(model.descents.count == 1)
+            #expect(model.estimate != nil)
+            #expect(model.timeZone.identifier == "Europe/Berlin")
+            #expect(!model.hasUnsavedChanges)
+            #expect(model.undoName == nil)
+            #expect(model.redoName == nil)
+            #expect(model.zoom == nil)
+        }
+
+        @Test func aFileThatCannotBeRead() throws {
+            let model = ViewerModel()
+            model.open(url: try Fixture.file("<gpx><trk>"))
+            #expect(model.track == nil)
+            #expect(model.errorMessage != nil)
+        }
+
+        @Test func addingAWaypointAndTakingItBack() throws {
+            let model = try opened()
+            let track = try #require(model.track)
+            model.addWaypoint(at: track.coordinate(at: 4_000), kind: .water)
+            #expect(model.waypoints.map(\.id) == [1, 3, 2])
+            #expect(abs(try #require(model.waypoints[1].distance) - 4_000) < 60)
+            #expect(model.waypoints[1].elevation != nil)
+            #expect(model.editingWaypoint == 3)
+            #expect(model.hasUnsavedChanges)
+            #expect(model.undoName == "Add Waypoint")
+
+            model.undo()
+            #expect(model.waypoints.map(\.id) == [1, 2])
+            #expect(model.editingWaypoint == nil)
+            #expect(model.undoName == nil)
+            #expect(model.redoName == "Add Waypoint")
+
+            model.redo()
+            #expect(model.waypoints.map(\.id) == [1, 3, 2])
+            #expect(model.redoName == nil)
+        }
+
+        /// Undoing brings a deleted waypoint back, so its id is never given to another.
+        @Test func theIdOfADeletedWaypointIsNotUsedAgain() throws {
+            let model = try opened()
+            let place = try #require(model.track).coordinate(at: 4_000)
+            model.addWaypoint(at: place, kind: .water)
+            model.deleteWaypoint(3)
+            model.addWaypoint(at: place, kind: .food)
+            #expect(model.waypoints.map(\.id) == [1, 4, 2])
+            model.undo()
+            model.undo()
+            #expect(model.waypoints.map(\.id) == [1, 3, 2])
+            #expect(model.waypoints[1].kind == .water)
+        }
+
+        @Test func aNewChangeEndsRedo() throws {
+            let model = try opened()
+            model.deleteWaypoint(1)
+            model.undo()
+            #expect(model.redoName == "Delete Waypoint")
+            model.deleteWaypoint(2)
+            #expect(model.redoName == nil)
+            #expect(model.waypoints.map(\.id) == [1])
+        }
+
+        @Test func movingAWaypointAlongTheTrack() throws {
+            let model = try opened()
+            let track = try #require(model.track)
+            model.moveWaypoint(1, toDistance: 9_000)
+            #expect(model.waypoints.map(\.id) == [2, 1])
+            #expect(model.waypoints[1].distance == 9_000)
+            // 2 km before the end, on the way down at 5 %: 350 m + 50 m.
+            #expect(abs(try #require(model.waypoints[1].elevation) - 400) < 6)
+            model.moveWaypoint(1, toDistance: 99_000)
+            #expect(model.waypoints[1].distance == track.totalDistance)
+            // Off the track by more than the settings allow: it has no place along it and comes last.
+            model.moveWaypoint(2, to: CLLocationCoordinate2D(latitude: 53.65, longitude: 13.3))
+            #expect(model.waypoints.map(\.id) == [1, 2])
+            #expect(model.waypoints[1].distance == nil)
+            #expect(model.waypoints[1].elevation == nil)
+        }
+
+        @Test func typingANameIsOneStep() throws {
+            let model = try opened()
+            let name = model.binding(1, \.name, default: "")
+            // Taking the focus writes the value back unchanged: no change.
+            name.wrappedValue = "Brunnen"
+            #expect(!model.hasUnsavedChanges)
+            #expect(model.undoName == nil)
+            let version = model.waypointVersion
+            name.wrappedValue = "Q"
+            name.wrappedValue = "Qu"
+            name.wrappedValue = "Quelle"
+            #expect(model.waypointVersion == version + 3)
+            #expect(model.undoName == "Rename Waypoint")
+            // Another property is another step.
+            model.binding(1, \.kind, default: .other).wrappedValue = .food
+            #expect(model.undoName == "Change Waypoint")
+            model.undo()
+            #expect(model.waypoints[0].name == "Quelle")
+            #expect(model.waypoints[0].kind == .water)
+            model.undo()
+            #expect(model.waypoints[0].name == "Brunnen")
+            #expect(model.undoName == nil)
+        }
+
+        @Test func nothingIsWrittenUntilItIsSaved() throws {
+            let model = try opened()
+            let before = try text(model)
+            model.binding(1, \.name, default: "").wrappedValue = "Quelle"
+            #expect(try text(model) == before)
+            model.saveNow()
+            #expect(try text(model) != before)
+            #expect(!model.hasUnsavedChanges)
+        }
+
+        @Test func savingWritesWhatTheWindowShows() throws {
+            let model = try opened()
+            let track = try #require(model.track)
+            model.binding(1, \.name, default: "").wrappedValue = "Quelle"
+            model.binding(2, \.cutoff, default: nil).wrappedValue = Date(timeIntervalSince1970: 1_800_000_000)
+            model.binding(2, \.stop, default: nil).wrappedValue = 1_800
+            model.addWaypoint(at: track.coordinate(at: 4_000), kind: .shop)
+            model.saveNow()
+            #expect(!model.hasUnsavedChanges)
+            #expect(model.waypoints.map(\.source) == [0, 1, 2])
+            let read = try onDisk(model)
+            #expect(Fixture.told(read.waypoints) == Fixture.told(model.waypoints))
+            #expect(read.waypoints.map(\.name) == ["Quelle", "Shop", "CP1 Passhöhe"])
+            // What the other program wrote about the first one is still there.
+            #expect(try text(model).contains("https://example.org/brunnen"))
+            // Saving again without a change writes the same file.
+            let once = try text(model)
+            model.binding(1, \.name, default: "").wrappedValue = "Quelle 2"
+            model.binding(1, \.name, default: "").wrappedValue = "Quelle"
+            model.saveNow()
+            #expect(try text(model) == once)
+        }
+
+        /// After saving, each waypoint is the <wpt> the writer made of it, also in the states
+        /// that undoing brings back: else a later save writes one twice, or over another.
+        @Test func undoingAfterSaving() throws {
+            let model = try opened()
+            let original = Fixture.told(model.waypoints)
+            model.addWaypoint(at: try #require(model.track).coordinate(at: 4_000), kind: .shop)
+            model.saveNow()
+            #expect(try onDisk(model).waypoints.count == 3)
+
+            model.undo()
+            model.saveNow()
+            #expect(Fixture.told(try onDisk(model).waypoints) == original)
+            #expect(try text(model).contains("https://example.org/brunnen"))
+
+            model.redo()
+            model.saveNow()
+            #expect(try onDisk(model).waypoints.map(\.name) == ["Brunnen", "Shop", "CP1 Passhöhe"])
+            #expect(try text(model).contains("https://example.org/brunnen"))
+
+            model.deleteWaypoint(1)
+            model.saveNow()
+            model.undo()
+            model.saveNow()
+            let read = try onDisk(model).waypoints
+            #expect(read.map(\.name) == ["Brunnen", "Shop", "CP1 Passhöhe"])
+            #expect(Fixture.told(read) == Fixture.told(model.waypoints))
+        }
+
+        @Test func hidingAndShowingThroughAFile() throws {
+            let model = try opened()
+            model.setHidden(true) { $0.kind == .water }
+            #expect(model.undoName == "Hide Waypoints")
+            #expect(model.shownWaypoints.map(\.id) == [2])
+            model.saveNow()
+            #expect(try text(model).components(separatedBy: "<wpt ").count - 1 == 1)
+            #expect(model.waypoints.map(\.source) == [nil, 0])
+            #expect(try onDisk(model).waypoints.map(\.hidden) == [true, false])
+            // Nothing to hide: no step.
+            model.setHidden(true) { $0.kind == .water }
+            #expect(model.undoName == "Hide Waypoints")
+            #expect(!model.hasUnsavedChanges)
+
+            model.undo()
+            model.saveNow()
+            #expect(try text(model).components(separatedBy: "<wpt ").count - 1 == 2)
+            #expect(try onDisk(model).waypoints.map(\.hidden) == [false, false])
+            #expect(try onDisk(model).waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
+        }
+
+        @Test func deletingAllIsOneStep() throws {
+            let model = try opened()
+            model.deleteAllWaypoints()
+            #expect(model.waypoints.isEmpty)
+            model.saveNow()
+            #expect(try onDisk(model).waypoints.isEmpty)
+            model.undo()
+            #expect(model.waypoints.map(\.id) == [1, 2])
+            model.saveNow()
+            #expect(try onDisk(model).waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
+        }
+
+        @Test func settingsOfTheRoute() throws {
+            let model = try opened()
+            model.fileSettings.ride = TimeEstimateTests.rider
+            let slow = try #require(model.estimate).ridingTime
+            model.fileSettings.ride.power = 250
+            let fast = try #require(model.estimate).ridingTime
+            #expect(fast < slow)
+            #expect(model.undoName == "Change Settings")
+            #expect(model.hasUnsavedChanges)
+            model.fileSettings.start = Date(timeIntervalSince1970: 1_800_000_000)
+            #expect(model.startDate == Date(timeIntervalSince1970: 1_800_000_000))
+            model.saveNow()
+            #expect(try onDisk(model).settings == model.fileSettings)
+
+            model.undo()
+            // Changes to the settings that follow each other closely are one step.
+            #expect(model.fileSettings.start == nil)
+            #expect(model.startDate == nil)
+            #expect(model.undoName == nil)
+            model.saveNow()
+            #expect(try onDisk(model).settings == model.fileSettings)
+        }
+
+        @Test func aStopCountsFromItsWaypointOn() throws {
+            let model = try opened()
+            model.fileSettings.ride = TimeEstimateTests.rider
+            let before = try #require(model.elapsed(at: 1_000))
+            let place = try #require(model.waypoints[0].distance)
+            let at = try #require(model.elapsed(at: place))
+            let after = try #require(model.elapsed(at: 5_000))
+            model.binding(1, \.stop, default: nil).wrappedValue = 1_800
+            #expect(model.elapsed(at: 1_000) == before)
+            #expect(model.elapsed(at: place) == at)
+            #expect(abs(try #require(model.elapsed(at: 5_000)) - after - 1_800) < 1e-6)
+            #expect(model.stopTime(before: 10_000) == 1_800)
+            #expect(model.stopTime(from: 3_000, before: 10_000) == 0)
+        }
+
+        @Test func reserveBeforeACutoff() throws {
+            let model = try opened()
+            model.fileSettings.ride = TimeEstimateTests.rider
+            #expect(model.clockTime(at: 7_000) == nil)
+            let start = Date(timeIntervalSince1970: 1_800_000_000)
+            model.fileSettings.start = start
+            let distance = try #require(model.waypoints[1].distance)
+            let arrival = try #require(model.clockTime(at: distance))
+            #expect(arrival > start)
+            let cutoff = model.binding(2, \.cutoff, default: nil)
+            #expect(model.cutoffReserve(for: model.waypoints[1]) == nil)
+            cutoff.wrappedValue = arrival.addingTimeInterval(3_600)
+            #expect(try #require(model.cutoffReserve(for: model.waypoints[1])).state == .ok)
+            cutoff.wrappedValue = arrival.addingTimeInterval(300)
+            #expect(try #require(model.cutoffReserve(for: model.waypoints[1])).state == .tight)
+            cutoff.wrappedValue = arrival.addingTimeInterval(-60)
+            let late = try #require(model.cutoffReserve(for: model.waypoints[1]))
+            #expect(late.state == .late)
+            #expect(abs(late.seconds + 60) < 1e-6)
+            // A stop before it makes it later still.
+            model.binding(1, \.stop, default: nil).wrappedValue = 600
+            #expect(abs(try #require(model.cutoffReserve(for: model.waypoints[1])).seconds + 660) < 1e-6)
+        }
+
+        @Test func zoomingIntoAPart() throws {
+            let model = try opened()
+            let track = try #require(model.track)
+            model.setZoom(-500...5_000, section: "c1")
+            #expect(model.zoom == 0...5_000)
+            #expect(model.selectedSection == "c1")
+            #expect(abs(try #require(model.sectionStats).distance - 5_000) < 1)
+            // Too short to show, and the whole track, are no zoom.
+            model.setZoom(1_000...1_020)
+            #expect(model.zoom == nil)
+            #expect(model.selectedSection == nil)
+            model.setZoom(-10...track.totalDistance + 10)
+            #expect(model.zoom == nil)
+            let fits = model.fitCount
+            model.setZoom(2_000...3_000)
+            model.showWholeTrack()
+            #expect(model.zoom == nil)
+            #expect(model.fitCount == fits + 1)
+        }
+
+        @Test func aSummitOnAClimb() throws {
+            let model = try opened()
+            model.addSummit(of: try #require(model.climbs.first))
+            let summit = try #require(model.waypoints.first { $0.kind == .summit })
+            #expect(abs(try #require(summit.distance) - 7_000) < 120)
+            #expect(summit.elevation == 500)
+            #expect(model.waypointToName == summit.id)
+        }
+    }
+}
