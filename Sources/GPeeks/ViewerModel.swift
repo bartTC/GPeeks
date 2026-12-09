@@ -146,6 +146,9 @@ final class ViewerModel: ObservableObject {
         surfaceState = .idle
         resetSupply()
         track = nil
+        trackName = ""
+        savedName = ""
+        renaming = false
         waypoints = []
         waypointVersion += 1
         fileURL = nil
@@ -237,6 +240,37 @@ final class ViewerModel: ObservableObject {
     /// Changes with every change to the waypoints, so the map can redraw them.
     @Published private(set) var waypointVersion = 0
     @Published private(set) var hasUnsavedChanges = false
+    /// The name of the track as the window shows it: the file's, or the one it was given here.
+    /// Empty while no file is open.
+    @Published private(set) var trackName = ""
+    /// The name as the file has it: another one is a change to save.
+    private var savedName = ""
+    /// Whether the panel that asks for the track's name is open, and the text typed into it.
+    @Published var renaming = false
+    @Published var nameDraft = ""
+
+    /// Opens the panel that asks for the track's name, with the name it has.
+    func askForName() {
+        guard track != nil else { return }
+        nameDraft = trackName
+        renaming = true
+    }
+
+    /// The panel's OK and its return key.
+    func commitName() {
+        rename(to: nameDraft)
+        renaming = false
+    }
+
+    /// Gives the track another name. One of nothing but spaces is no name: the track keeps its own.
+    func rename(to text: String) {
+        let name = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard track != nil, !name.isEmpty, name != trackName else { return }
+        trackName = name
+        record(L("Rename Track"))
+        fileChanged()
+    }
+
     /// Id of the waypoint shown in the editor of the side panel.
     @Published var editingWaypoint: Int? {
         didSet { if editingWaypoint != nil, markedWaypoint != nil { markedWaypoint = nil } }
@@ -602,6 +636,8 @@ final class ViewerModel: ObservableObject {
         }
         let edited = waypoints.first { $0.id == editingWaypoint }
         adopt(loaded.settings)
+        trackName = loaded.name
+        savedName = loaded.name
         estimate = TimeEstimate(track: track, settings: settings, surface: surface)
         waypoints = loaded.waypoints
         editingWaypoint = edited.flatMap { old in
@@ -685,6 +721,9 @@ final class ViewerModel: ObservableObject {
             adopt(loaded.settings)
         }
         track = loaded
+        trackName = loaded.name
+        savedName = loaded.name
+        renaming = false
         waypoints = list
         waypointVersion += 1
         hasUnsavedChanges = false
@@ -1495,7 +1534,11 @@ final class ViewerModel: ObservableObject {
     private struct Snapshot {
         var waypoints: [Waypoint]
         var settings: FileSettings
+        var name = ""
     }
+
+    /// The state as it is now.
+    private var snapshot: Snapshot { Snapshot(waypoints: waypoints, settings: fileSettings, name: trackName) }
 
     /// A change that can be taken back: the state before it, and its name for the menu.
     private struct Step {
@@ -1529,7 +1572,7 @@ final class ViewerModel: ObservableObject {
         undoStack = []
         redoStack = []
         lastChange = nil
-        recorded = Snapshot(waypoints: waypoints, settings: fileSettings)
+        recorded = snapshot
         lastWaypointID = waypoints.map(\.id).max() ?? 0
     }
 
@@ -1539,7 +1582,7 @@ final class ViewerModel: ObservableObject {
         guard !restoring else { return }
         let now = Date()
         defer {
-            recorded = Snapshot(waypoints: waypoints, settings: fileSettings)
+            recorded = snapshot
             lastChange = key.map { ($0, now) }
         }
         if let key, let last = lastChange, last.key == key, now.timeIntervalSince(last.at) < 1.5, !undoStack.isEmpty {
@@ -1601,6 +1644,7 @@ final class ViewerModel: ObservableObject {
         restoring = true
         waypoints = snapshot.waypoints
         fileSettings = snapshot.settings
+        trackName = snapshot.name
         restoring = false
         recorded = snapshot
         lastChange = nil
@@ -1685,9 +1729,11 @@ final class ViewerModel: ObservableObject {
             // Cut-offs are written with the offset of the track's time zone.
             Format.timeZone = timeZone
             try GPXWriter.write(
-                waypoints, settings: fileSettings, elevations: loadedElevations, source: source, to: target)
+                waypoints, settings: fileSettings, elevations: loadedElevations,
+                name: trackName == savedName ? nil : trackName, source: source, to: target)
             loadedElevations = nil
             savedSettings = fileSettings
+            savedName = trackName
             noteSources()
             fileURL = target
             saveURL = target
@@ -1735,9 +1781,11 @@ final class ViewerModel: ObservableObject {
             // Cut-offs are written with the offset of the track's time zone.
             Format.timeZone = timeZone
             try GPXWriter.write(
-                waypoints, settings: fileSettings, elevations: loadedElevations, source: source, to: target)
+                waypoints, settings: fileSettings, elevations: loadedElevations,
+                name: trackName == savedName ? nil : trackName, source: source, to: target)
             loadedElevations = nil
             savedSettings = fileSettings
+            savedName = trackName
             noteSources()
             fileURL = target
             saveURL = target

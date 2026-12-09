@@ -24,9 +24,9 @@ After parsing, `GPXLoader` works out the distances, the stretches and the climbs
 
 ## Writing
 
-`GPXWriter.write` in `Sources/GPeeks/Waypoints.swift` takes the waypoints, optionally the settings and the heights, a source file and a target file. The source is the file on disk, the target is the same file or a copy.
+`GPXWriter.write` in `Sources/GPeeks/Waypoints.swift` takes the waypoints, optionally the settings, the heights and a name for the track, a source file and a target file. The source is the file on disk, the target is the same file or a copy.
 
-GPeeks keeps nothing of the file in memory but what the parser kept. So the writer does not build the document: it reads the source again as text and changes only what GPeeks owns. The track, the metadata, other programs' extensions, the indentation and the digits of the numbers stay as they were.
+GPeeks keeps nothing of the file in memory but what the parser kept. So the writer does not build the document: it reads the source again as text and changes only what GPeeks owns. The track, the metadata, other programs' extensions, the indentation and the digits of the numbers stay as they were. Of the track only two things are ever changed, and only when asked for: the heights and the name.
 
 The steps, in this order:
 
@@ -34,10 +34,20 @@ The steps, in this order:
 2. **Heights**, if they were loaded, for a file that had none or in place of those it had (Edit > Replace Elevation Data…): in every `<trkpt>` and `<rtept>` the `<ele>` is replaced where it stands; a point without one gets it as its first child. A point written as `<trkpt … />` gets an end tag. A point whose `lat` and `lon` are no place on Earth is left as it is, since the loader leaves it out. The number of the other points in the text must be the number of heights, or the save fails.
 3. **Hidden waypoints**: the `gpeeks:hidden` elements in `<metadata>` are removed and written again from the waypoints that are hidden now.
 4. **Settings**: the same for `gpeeks:settings`, if settings were given.
-5. **Waypoints**: all `<wpt>` elements are cut out of the text and their texts kept. Then one block of `<wpt>` elements is put before the first `<trk>` or `<rte>`, in the order of the waypoints in the app.
-6. **Write** the text as UTF-8 with `.atomic`: to a temporary file that then takes the place of the target, so there is never half a file.
+5. **The name of the track**, if it was changed (File > Rename…, or a double click on the name in the toolbar): see below.
+6. **Waypoints**: all `<wpt>` elements are cut out of the text and their texts kept. Then one block of `<wpt>` elements is put before the first `<trk>` or `<rte>`, in the order of the waypoints in the app.
+7. **Write** the text as UTF-8 with `.atomic`: to a temporary file that then takes the place of the target, so there is never half a file.
 
 For steps 3 and 4, `<metadata>` and its `<extensions>` are made where the file has none, and an `<extensions>` left empty is removed.
+
+### The name of the track
+
+The loader takes the name from the `<name>` of a `<trk>` or `<rte>`, the last one if there are several, else from the `<name>` of `<metadata>`, else from the name of the file. So `GPXWriter.text(_:withName:)` puts the new name into every one of these that is there: the `<name>` of each `<trk>` and `<rte>` that has one, and that of `<metadata>`. A track without a `<name>` beside one that has it stays without.
+
+- The `<name>` is looked for only in the part of the element where GPX puts it: before the first `<trkseg>`, `<rtept>` or `<extensions>`, and in `<metadata>` before `<author>`, who has a `<name>` of their own. The names of waypoints and of points are not touched.
+- A name written as CDATA or as an empty element (`<name/>`) is replaced as a whole.
+- A file that names its track nowhere gets a `<name>` as the first thing in its first `<trk>` or `<rte>`.
+- Saved without a change to the name, the file's names stay as they are, also where they differ from each other.
 
 ### A waypoint that was in the file
 

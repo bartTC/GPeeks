@@ -28,7 +28,8 @@
             "waypoint hide <id>", "waypoint show <id>", "waypoint mark <id>", "waypoint edit <id>",
             "cuesheet  (the cue sheet as Markdown)", "hover profile <index>|none", "hover climb <key>|none",
             "climb <key>  (zooms to a climb, c1, or a descent, d1, as a double click on it does)", "undo",
-            "redo", "save",
+            "redo", "save", "rename <name>  (gives the track that name)",
+            "rename  (opens the panel that asks for the name)",
             "click <x> <y> [count]", "drag <x1> <y1> <x2> <y2>", "scroll <x> <y> <dx> <dy>",
             "about  (opens About GPeeks and answers the number of its window, for `shot`)",
             "window size <width> <height>",
@@ -208,6 +209,9 @@
                     throw Problem(text: "no climb \(key)")
                 }
                 model.zoom(to: climb)
+            case "rename":
+                let name = String(line.dropFirst(6)).trimmingCharacters(in: .whitespaces)
+                if name.isEmpty { try model.askForName() } else { try model.rename(to: name) }
             case "undo": try model.undo()
             case "redo": try model.redo()
             case "save": try model.saveNow()
@@ -318,7 +322,7 @@
             state["zoom"] = model.zoom.map { [$0.lowerBound, $0.upperBound] }
             if let track = model.track {
                 state["track"] = [
-                    "name": track.name, "metres": track.totalDistance.rounded(), "points": track.points.count,
+                    "name": model.trackName, "metres": track.totalDistance.rounded(), "points": track.points.count,
                     "ascent": track.ascent.rounded(),
                 ]
             }

@@ -175,6 +175,9 @@ struct FileCommands: Commands {
             Button("Save As…") { ViewerModel.front?.save(choosingFile: true) }
                 .keyboardShortcut("s", modifiers: [.command, .shift])
                 .disabled(focused?.track == nil)
+            // The name of the track, which the toolbar shows: not that of the file.
+            Button("Rename…") { ViewerModel.front?.askForName() }
+                .disabled(focused?.track == nil)
             Divider()
             Button("Show in Finder") {
                 if let url = ViewerModel.front?.fileURL { NSWorkspace.shared.activateFileViewerSelecting([url]) }

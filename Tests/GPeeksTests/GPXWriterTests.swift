@@ -140,6 +140,99 @@ extension AllTests {
             #expect(Fixture.told(try GPXLoader.load(url: again).waypoints) == Fixture.told(shown))
         }
 
+        /// Fixture.line names its track twice, in <metadata> and in <trk>: both get the new
+        /// name, and nothing else in the file changes.
+        @Test func aNewNameForTheTrack() throws {
+            let source = try source()
+            let waypoints = try GPXLoader.load(url: source).waypoints
+            let target = source.deletingLastPathComponent().appendingPathComponent("out.gpx")
+            try GPXWriter.write(waypoints, name: "Round the lakes", source: source, to: target)
+            let back = try GPXLoader.load(url: target)
+            #expect(back.name == "Round the lakes")
+            #expect(Fixture.told(back.waypoints) == Fixture.told(waypoints))
+            let text = try String(contentsOf: target, encoding: .utf8)
+            #expect(text.components(separatedBy: "<name>Round the lakes</name>").count - 1 == 2)
+            #expect(!text.contains("<name>Line</name>"))
+            // Written without a name, the one in the file stays.
+            let kept = try Fixture.saved(waypoints, from: target)
+            #expect(try GPXLoader.load(url: kept).name == "Round the lakes")
+        }
+
+        /// What a name may be made of: the signs XML keeps for itself, and those a regular
+        /// expression would take for a reference.
+        @Test func aNameWithSignsOfXML() throws {
+            let name = #"Tom & Jerry <fast> $1 \0 "quoted""#
+            let text = GPXWriter.text(Fixture.line(), withName: name)
+            #expect(text.contains(#"<name>Tom &amp; Jerry &lt;fast&gt; $1 \0 "quoted"</name>"#))
+            #expect(try GPXLoader.load(url: try Fixture.file(text)).name == name)
+        }
+
+        @Test func theNameOfTheAuthorAndOfAWaypointStay() throws {
+            let file = """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <gpx version="1.1" creator="Somebody else" xmlns="http://www.topografix.com/GPX/1/1">
+                  <metadata>
+                    <author><name>The Planner</name></author>
+                  </metadata>
+                  <wpt lat="53.6" lon="13.2"><name>Well</name></wpt>
+                  <trk>
+                    <name><![CDATA[Old & gone]]></name>
+                    <trkseg>
+                      <trkpt lat="53.6" lon="13.2"><name>A point</name></trkpt>
+                      <trkpt lat="53.7" lon="13.2"/>
+                    </trkseg>
+                  </trk>
+                </gpx>
+                """
+            let text = GPXWriter.text(file, withName: "New")
+            #expect(text.contains("<author><name>The Planner</name></author>"))
+            #expect(text.contains("<wpt lat=\"53.6\" lon=\"13.2\"><name>Well</name></wpt>"))
+            #expect(text.contains("<trkpt lat=\"53.6\" lon=\"13.2\"><name>A point</name></trkpt>"))
+            #expect(text.contains("<trk>\n    <name>New</name>\n"))
+            #expect(!text.contains("Old"))
+            // One name was replaced: the text is that much shorter, and no more.
+            #expect(text.count == file.count - "<![CDATA[Old & gone]]>".count + "New".count)
+        }
+
+        /// A file that names its track nowhere: the loader shows the name of the file, and a
+        /// name given in GPeeks goes into the track, as the first thing in it.
+        @Test func aNameForATrackThatHadNone() throws {
+            let file = """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <gpx version="1.1" creator="Somebody else" xmlns="http://www.topografix.com/GPX/1/1">
+                  <trk>
+                    <trkseg>
+                      <trkpt lat="53.6" lon="13.2"/>
+                      <trkpt lat="53.7" lon="13.2"/>
+                    </trkseg>
+                  </trk>
+                </gpx>
+                """
+            #expect(try GPXLoader.load(url: try Fixture.file(file, name: "tour.gpx")).name == "tour")
+            let text = GPXWriter.text(file, withName: "Named")
+            #expect(text.contains("<trk>\n    <name>Named</name>\n    <trkseg>"))
+            #expect(try GPXLoader.load(url: try Fixture.file(text, name: "tour.gpx")).name == "Named")
+        }
+
+        /// A route, two tracks, and a name written as an empty element: each name there is
+        /// becomes the new one, since the loader takes the last of them.
+        @Test func everyTrackAndRouteGetsTheName() throws {
+            let file = """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <gpx version="1.1" creator="Somebody else" xmlns="http://www.topografix.com/GPX/1/1">
+                  <rte><name>Route</name><rtept lat="53.6" lon="13.2"/><rtept lat="53.7" lon="13.2"/></rte>
+                  <trk><name/><trkseg><trkpt lat="53.6" lon="13.2"/><trkpt lat="53.7" lon="13.2"/></trkseg></trk>
+                  <trk><trkseg><trkpt lat="53.7" lon="13.2"/><trkpt lat="53.8" lon="13.2"/></trkseg></trk>
+                </gpx>
+                """
+            let text = GPXWriter.text(file, withName: "All")
+            #expect(text.contains("<rte><name>All</name><rtept"))
+            #expect(text.contains("<trk><name>All</name><trkseg>"))
+            // The track without a name stays without: the others say it.
+            #expect(text.contains("<trk><trkseg><trkpt lat=\"53.7\""))
+            #expect(try GPXLoader.load(url: try Fixture.file(text)).name == "All")
+        }
+
         @Test func settingsInTheFile() throws {
             let source = try source()
             let settings = FileSettings(

@@ -526,10 +526,57 @@ enum GPXWriter {
         return minutes * 60
     }
 
-    /// Without settings, those the file has stay as they are.
+    /// The text of a file with the track's name in place of the one it had: in every <trk> and
+    /// <rte> that has a <name>, and in <metadata> if it has one, since the loader reads the
+    /// name from all of these (ParserDelegate). A file that names its track nowhere gets the
+    /// name in its first <trk> or <rte>, as the first thing in it, where GPX wants it.
+    static func text(_ original: String, withName name: String) -> String {
+        var text = original
+        let written = "<name>" + escape(name) + "</name>"
+        // Each element that can carry the name, with what ends the part of it the name can be
+        // in: the name comes first, before the points, and before the <author> of <metadata>,
+        // who has a <name> too.
+        let carriers = [
+            ("<(trk|rte)\\b[^>]*>", "<trkseg\\b|<rtept\\b|<extensions\\b|</(trk|rte)\\s*>"),
+            ("<metadata\\b[^>]*>", "<author\\b|<extensions\\b|</metadata\\s*>"),
+        ]
+        var opens: [(tag: Range<String.Index>, end: String)] = []
+        for (open, end) in carriers {
+            var from = text.startIndex
+            while let tag = text.range(of: open, options: .regularExpression, range: from..<text.endIndex) {
+                // One written as <trk/> has nothing in it.
+                if !text[tag].hasSuffix("/>") { opens.append((tag, end)) }
+                from = tag.upperBound
+            }
+        }
+        var replaced = false
+        // From the end of the file, so that the places further up stay where they are.
+        for (tag, end) in opens.sorted(by: { $0.tag.lowerBound > $1.tag.lowerBound }) {
+            let stop =
+                text.range(of: end, options: .regularExpression, range: tag.upperBound..<text.endIndex)?.lowerBound
+                ?? text.endIndex
+            if let old = text.range(
+                of: "(?s)<name\\b[^>]*/>|<name\\b[^>]*>.*?</name\\s*>", options: .regularExpression,
+                range: tag.upperBound..<stop)
+            {
+                text.replaceSubrange(old, with: written)
+                replaced = true
+            }
+        }
+        if replaced { return text }
+        // Named nowhere: into the first track or route, else into <metadata>.
+        let first =
+            text.range(of: "<(trk|rte)\\b[^>/]*>", options: .regularExpression)
+            ?? text.range(of: "<metadata\\b[^>/]*>", options: .regularExpression)
+        if let first { text.insert(contentsOf: "\n    " + written, at: first.upperBound) }
+        return text
+    }
+
+    /// Without settings, those the file has stay as they are; without a name, so does the track's.
     /// elevations: a height for each of the file's track and route points, in place of those they have.
     static func write(
-        _ waypoints: [Waypoint], settings: FileSettings? = nil, elevations: [Double]? = nil, source: URL,
+        _ waypoints: [Waypoint], settings: FileSettings? = nil, elevations: [Double]? = nil, name: String? = nil,
+        source: URL,
         to target: URL,
         in zone: TimeZone = Format.timeZone
     ) throws {
@@ -544,6 +591,7 @@ enum GPXWriter {
             text, own: "hidden",
             elements: waypoints.filter { !export.includes($0) }.map { hiddenElement(for: $0, in: zone) })
         if let settings { text = Self.text(text, with: settings, in: zone) }
+        if let name { text = Self.text(text, withName: name) }
         // The file's own <wpt> elements, in file order, with the whitespace around them. The
         // pattern starts at the tag and not at the indent before it: with the indent first it
         // was tried at every line of the file, which took seconds for a long recorded ride.

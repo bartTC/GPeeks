@@ -103,7 +103,7 @@ struct ContentView: View {
                 }
             }
         }
-        .navigationTitle(model.track?.name ?? "GPeeks")
+        .navigationTitle(model.track == nil ? "GPeeks" : model.trackName)
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
             guard let provider = providers.first else { return false }
             _ = provider.loadObject(ofClass: URL.self) { url, _ in
@@ -141,7 +141,13 @@ struct ContentView: View {
             // would else be smaller than alone. An item that is no button gets its name from
             // a label around it, whose "icon" is the item: the name, the colours, the map.
             ToolbarItem(id: "name") {
-                ToolbarTitle(name: model.track?.name ?? "GPeeks", window: model.windowWidth)
+                // A double click on the name asks for another one, as File > Rename… does.
+                ToolbarTitle(name: model.track == nil ? "GPeeks" : model.trackName, window: model.windowWidth) {
+                    model.askForName()
+                }
+                .popover(isPresented: $model.renaming, arrowEdge: .bottom) {
+                    RenamePanel().environmentObject(model)
+                }
             }
             if #available(macOS 26.0, *) {
                 ToolbarSpacer(.fixed)
@@ -550,6 +556,8 @@ struct ContentView: View {
 private struct ToolbarTitle: View {
     let name: String
     @ObservedObject var window: WindowWidth
+    /// What a double click on the name does.
+    let rename: () -> Void
     /// What the other items of the toolbar take together, in points.
     private static let others: CGFloat = 730
 
@@ -565,12 +573,32 @@ private struct ToolbarTitle: View {
                 // As wide as the name, up to the limit.
                 .frame(maxWidth: most)
                 .fixedSize(horizontal: true, vertical: false)
+                .contentShape(Rectangle())
+                .onTapGesture(count: 2, perform: rename)
+                .help("Double-click to rename the track")
         }
         // A new view for each name and limit: the toolbar measures an item once, so that the
         // name of a file opened from the list of files was cut to the width of "GPeeks", or ran
         // over its neighbours. The whole item is new, the label with it: a new name within
         // the same label is not measured again.
         .id("\(name) \(most)")
+    }
+}
+
+/// The panel under the track's name in the toolbar that asks for another name.
+private struct RenamePanel: View {
+    @EnvironmentObject private var model: ViewerModel
+
+    var body: some View {
+        HStack(spacing: 8) {
+            TextField("Name", text: $model.nameDraft)
+                .textFieldStyle(.roundedBorder)
+                .frame(width: 260)
+                .onSubmit { model.commitName() }
+            Button("OK") { model.commitName() }
+                .keyboardShortcut(.defaultAction)
+        }
+        .padding(12)
     }
 }
 

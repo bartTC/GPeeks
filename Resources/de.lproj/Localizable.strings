@@ -362,3 +362,6 @@
 "Save Cue Sheet as Markdown…" = "Fahrplan als Markdown sichern …";
 "Save Cue Sheet" = "Fahrplan sichern";
 "All Waypoints" = "Alle Wegpunkte";
+"Rename…" = "Umbenennen …";
+"Rename Track" = "Strecke umbenennen";
+"Double-click to rename the track" = "Doppelklick, um die Strecke umzubenennen";

@@ -346,6 +346,63 @@ extension AllTests {
             #expect(try onDisk(model).waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
         }
 
+        /// The track of Fixture.line is named "Line".
+        @Test func renamingTheTrack() throws {
+            let model = try opened()
+            #expect(model.trackName == "Line")
+            #expect(!model.hasUnsavedChanges)
+
+            // The panel starts with the name there is; its OK takes what was typed.
+            model.askForName()
+            #expect(model.renaming)
+            #expect(model.nameDraft == "Line")
+            model.nameDraft = "  Round the lakes "
+            model.commitName()
+            #expect(!model.renaming)
+            #expect(model.trackName == "Round the lakes")
+            #expect(model.undoName == "Rename Track")
+            #expect(model.hasUnsavedChanges)
+            #expect(model.cueSheet?.title == "Round the lakes")
+            // Nothing is written until it is saved.
+            #expect(try onDisk(model).name == "Line")
+            model.saveNow()
+            #expect(try onDisk(model).name == "Round the lakes")
+            #expect(try onDisk(model).waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
+            #expect(!model.hasUnsavedChanges)
+
+            // Taken back after saving, the old name is a change to save again.
+            model.undo()
+            #expect(model.trackName == "Line")
+            #expect(model.hasUnsavedChanges)
+            model.saveNow()
+            #expect(try onDisk(model).name == "Line")
+            model.redo()
+            #expect(model.trackName == "Round the lakes")
+        }
+
+        /// No name, and the name it has, are no change.
+        @Test func aNameThatIsNone() throws {
+            let model = try opened()
+            model.rename(to: "   ")
+            model.rename(to: "Line")
+            #expect(model.trackName == "Line")
+            #expect(model.undoName == nil)
+            #expect(!model.hasUnsavedChanges)
+        }
+
+        /// The file that is opened next has its own name, and no name is left when it is closed.
+        @Test func theNameIsThatOfTheFileThatIsOpen() throws {
+            let model = try opened()
+            model.rename(to: "Round the lakes")
+            model.saveNow()
+            let other = Fixture.line().replacingOccurrences(of: "<name>Line</name>", with: "<name>Other</name>")
+            model.open(url: try Fixture.file(other, name: "other.gpx"))
+            #expect(model.trackName == "Other")
+            #expect(model.undoName == nil)
+            model.closeFile()
+            #expect(model.trackName == "")
+        }
+
         @Test func settingsOfTheRoute() throws {
             let model = try opened()
             model.fileSettings.ride = TimeEstimateTests.rider

@@ -260,7 +260,7 @@ extension ViewerModel {
         var summary = [Format.km(total)]
         if track.hasElevation { summary.append(Format.gain(track.ascent)) }
         if let elapsed = elapsed(at: total) { summary.append(Format.duration(elapsed)) }
-        let name = track.name.isEmpty ? fileURL?.deletingPathExtension().lastPathComponent ?? "" : track.name
+        let name = trackName.isEmpty ? fileURL?.deletingPathExtension().lastPathComponent ?? "" : trackName
         return CueSheet(title: name, facts: summary, timeline: timeline, all: all)
     }
 
