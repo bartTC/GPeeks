@@ -103,9 +103,12 @@ def hold_the_map(scene, commands, settle):
         return
     numbers = [float(word) for word in wanted.split()[2:]]
     for _ in range(3):
-        shown = next((line for line in tell("scene")["lines"] if line.startswith("map center ")), "")
+        # `uitest scene` prints the lines themselves, not the app's answer.
+        asked = subprocess.run([UITEST, "scene"], capture_output=True, text=True)
+        shown = next((line for line in asked.stdout.splitlines() if line.startswith("map center ")), "")
         there = [float(word) for word in shown.split()[2:]]
-        if len(there) == 3 and all(abs(a - b) < 0.002 for a, b in zip(numbers, there)):
+        # MapKit gives back a zoom a few thousandths off the one it was told: a pixel at most.
+        if len(there) == 3 and all(abs(a - b) < limit for a, b, limit in zip(numbers, there, (0.002, 0.002, 0.02))):
             return
         tell(*wanted.split())
         time.sleep(settle)

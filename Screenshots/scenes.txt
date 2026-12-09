@@ -27,3 +27,15 @@ set showSurface false
 set sidePanelTab waypoints
 wait 1
 map center 53.41694 12.85936 9.902
+
+scene stages
+window size 1137 742
+set colorByGrade false
+set mapPanelTab
+set profileAxis clock
+set profilePanelHeight 399.453125
+set profilePanelView stages
+set showSurface false
+set sidePanelTab waypoints
+wait 1
+map center 53.32849 12.75484 9.410
