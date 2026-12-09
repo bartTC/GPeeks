@@ -8,7 +8,7 @@ GPeeks is made for long distances: multi-day tours and endurance events. The too
 are good at finding a way from one place to another. They do not help with what comes after,
 which is planning your days and nights on it.
 
-For an ultra event the organiser usually hands out the route, and then every rider sits down and
+For an ultra event the organiser usually hands out the route, and then everyone sits down and
 works out the rest alone. GPeeks does that work with you, faster and the same way every time:
 where day turns to night on the route, where you stop and for how long, and when you reach each
 checkpoint.
