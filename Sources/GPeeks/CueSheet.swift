@@ -68,7 +68,8 @@ struct CueSheet {
     private static func escaped(_ text: String) -> String {
         var result = ""
         for character in text {
-            if "\\*_[]`".contains(character) { result.append("\\") }
+            // < as well: a name in angle brackets would be taken for HTML and not be shown.
+            if "\\*_[]`<".contains(character) { result.append("\\") }
             result.append(character)
         }
         return result
@@ -158,6 +159,10 @@ extension ViewerModel {
             }
             return facts
         }
+        /// The name in one line: a line break in it would end the entry.
+        func title(of waypoint: Waypoint) -> String {
+            waypoint.name.components(separatedBy: .newlines).joined(separator: " ")
+        }
         func note(of waypoint: Waypoint) -> String? {
             waypoint.note.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
         }
@@ -182,7 +187,7 @@ extension ViewerModel {
             addSun(before: distance)
             timeline.append(
                 CueSheet.Entry(
-                    kind: .waypoint, distance: distance, title: waypoint.name,
+                    kind: .waypoint, distance: distance, title: title(of: waypoint),
                     facts: facts(of: waypoint, after: previous), stage: stage(endingAt: waypoint),
                     note: note(of: waypoint), link: waypoint.mapsURL))
             previous = distance
@@ -198,7 +203,7 @@ extension ViewerModel {
         if waypoints.contains(where: { $0.hidden || $0.distance == nil }) {
             all = waypoints.map {
                 CueSheet.Entry(
-                    kind: .waypoint, distance: $0.distance, title: $0.name, facts: facts(of: $0, after: nil),
+                    kind: .waypoint, distance: $0.distance, title: title(of: $0), facts: facts(of: $0, after: nil),
                     note: note(of: $0), link: $0.mapsURL)
             }
         }

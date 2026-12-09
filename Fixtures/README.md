@@ -106,3 +106,10 @@ Files that cannot be opened, or that have something impossible in them.
 | `broken/impossible-places.gpx` | Latitudes beyond 90° and longitudes beyond 180° among 40 good points, and a waypoint at 123° north. | No crash on the map; the impossible points and the waypoint are left out. |
 | `broken/not-a-number.gpx` | Heights and places that say NaN and inf, which a faulty export can write, among 38 good points. | No crash; such a height is no height, such a point is left out. |
 | `broken/huge-numbers.gpx` | Heights of a million metres, far below the sea floor and 1e300 among good ones. | No crash; the profile is whatever it is. |
+
+## Cue sheets
+
+`cue-sheets/` has the cue sheet of some of the files above as Markdown, as GPeeks is to write it:
+`cutoffs-and-stops.md`, `hidden.md` and `names.md` for the files of these names in `waypoints/`.
+They are written by hand, not by `make.py`: `CueSheetTests` compares each with what GPeeks makes of
+its file, with numbers and days as in Britain and the words in English.

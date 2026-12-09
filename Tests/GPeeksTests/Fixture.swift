@@ -27,6 +27,8 @@ enum TestDefaults {
                 ],
                 ClimbSettings.minGainKey: 100, ClimbSettings.minGradeKey: 3,
                 GPXLoader.offTrackKey: 250.0,
+                // Kilometres and metres, whatever the region of the Mac uses.
+                Units.key: Units.metric.rawValue,
             ], forName: UserDefaults.argumentDomain)
     }
 }

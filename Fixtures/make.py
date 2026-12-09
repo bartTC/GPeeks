@@ -404,5 +404,12 @@ for folder, (title, about) in TITLES.items():
     readme += [f"## {title}", "", about, "", "| File | What it is | What to look at |", "| --- | --- | --- |"]
     readme += [f"| ~{folder}/{name}~ | {esc(a)} | {esc(look)} |" for f, name, a, look, _ in files if f == folder]
     readme.append("")
+readme += [
+    "## Cue sheets", "",
+    "~cue-sheets/~ has the cue sheet of some of the files above as Markdown, as GPeeks is to write it:",
+    "~cutoffs-and-stops.md~, ~hidden.md~ and ~names.md~ for the files of these names in ~waypoints/~.",
+    "They are written by hand, not by ~make.py~: ~CueSheetTests~ compares each with what GPeeks makes of",
+    "its file, with numbers and days as in Britain and the words in English.", "",
+]
 (HERE / "README.md").write_text("\n".join(readme).replace("~", chr(96)))
 print(f"wrote {len(files)} files")

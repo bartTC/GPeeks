@@ -143,6 +143,29 @@ extension AllTests {
             #expect(link?.absoluteString == "https://www.google.com/maps/search/?api=1&query=53.618000,13.200000")
         }
 
+        /// Whole cue sheets: a file of Fixtures as the Markdown that Fixtures/cue-sheets has for
+        /// it, to the letter. Numbers and days as in Britain, the words in English. Where the
+        /// two differ, the text as it is now is written beside the test's other files, to
+        /// compare; the expected file is changed by hand, once the difference is what is wanted.
+        @Test(arguments: ["cutoffs-and-stops", "hidden", "names"])
+        func aWholeFile(_ name: String) throws {
+            let before = Format.locale
+            defer { Format.locale = before }
+            Format.locale = Locale(identifier: "en_GB")
+            // A copy: a file is open in one window only, and other tests open these too.
+            let copy = try Fixture.folder().appendingPathComponent(name + ".gpx")
+            try FileManager.default.copyItem(at: FixtureFilesTests.url("waypoints/" + name + ".gpx"), to: copy)
+            let model = ViewerModel()
+            model.open(url: copy)
+            let text = try #require(model.cueSheet).markdown
+            let expected = try String(contentsOf: FixtureFilesTests.url("cue-sheets/" + name + ".md"), encoding: .utf8)
+            if text != expected {
+                let actual = try Fixture.folder().appendingPathComponent(name + ".md")
+                try text.write(to: actual, atomically: true, encoding: .utf8)
+                Issue.record("The cue sheet of \(name).gpx is not the expected one; as it is now: \(actual.path)")
+            }
+        }
+
         @Test func asFormattedText() throws {
             let model = try opened()
             let text = try #require(model.cueSheet).attributed

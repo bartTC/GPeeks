@@ -38,17 +38,22 @@ enum Units: String, CaseIterable, Identifiable {
 
 /// Number formatting for the interface, in the user's locale and units.
 enum Format {
+    /// How numbers and days are written: as the user's system has it. A test sets its own, so
+    /// that what it expects is the same on every Mac.
+    static var locale = Locale.current
+
     /// A distance given in metres, in kilometres or miles.
     static func km(_ metres: Double, digits: Int = 1) -> String {
         let units = Units.current
-        return (metres / units.distance).formatted(.number.precision(.fractionLength(digits))) + " "
+        return (metres / units.distance).formatted(.number.precision(.fractionLength(digits)).locale(locale)) + " "
             + units.distanceName
     }
 
     /// A place along the track: "km 12.3" or "mi 7.6".
     static func position(_ metres: Double) -> String {
         let units = Units.current
-        return units.distanceName + " " + (metres / units.distance).formatted(.number.precision(.fractionLength(1)))
+        return units.distanceName + " "
+            + (metres / units.distance).formatted(.number.precision(.fractionLength(1)).locale(locale))
     }
 
     /// A height given in metres as a number of metres or feet, without the unit.
@@ -57,13 +62,14 @@ enum Format {
     /// A speed given in metres per second.
     static func speed(_ metresPerSecond: Double) -> String {
         let units = Units.current
-        return (metresPerSecond * 3600 / units.distance).formatted(.number.precision(.fractionLength(1))) + " "
+        return (metresPerSecond * 3600 / units.distance).formatted(.number.precision(.fractionLength(1)).locale(locale))
+            + " "
             + units.speedName
     }
 
     /// A whole number with the thousands separator of the user's system settings.
     static func whole(_ value: Double) -> String {
-        value.rounded().formatted(.number.precision(.fractionLength(0)))
+        value.rounded().formatted(.number.precision(.fractionLength(0)).locale(locale))
     }
 
     /// A height given in metres, in metres or feet.
@@ -76,7 +82,7 @@ enum Format {
     }
 
     static func percent(_ value: Double, signed: Bool = false) -> String {
-        let number = abs(value).formatted(.number.precision(.fractionLength(1)))
+        let number = abs(value).formatted(.number.precision(.fractionLength(1)).locale(locale))
         let sign = value < -0.05 ? "−" : (signed && value > 0.05 ? "+" : "")
         return sign + number + " %"
     }
@@ -96,6 +102,7 @@ enum Format {
     private static func style(_ style: Date.FormatStyle, _ zone: TimeZone) -> Date.FormatStyle {
         var style = style
         style.timeZone = zone
+        style.locale = locale
         return style
     }
 
