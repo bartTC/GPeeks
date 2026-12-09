@@ -95,6 +95,14 @@ struct ContentView: View {
             }
         }
         .frame(minWidth: 940, minHeight: 520)
+        // The width of the window, in steps, for the title in the toolbar.
+        .background {
+            GeometryReader { space in
+                Color.clear.onChange(of: (space.size.width / 20).rounded(.down) * 20, initial: true) { _, width in
+                    if model.windowWidth.value != width { model.windowWidth.value = width }
+                }
+            }
+        }
         .navigationTitle(model.track?.name ?? "GPeeks")
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
             guard let provider = providers.first else { return false }
@@ -130,17 +138,7 @@ struct ContentView: View {
                 }
             }
             ToolbarItem(id: "name") {
-                Text(model.track?.name ?? "GPeeks")
-                    .font(.headline)
-                    .lineLimit(1)
-                    .padding(.horizontal, 4)
-                    // As wide as the name, up to a limit, and a new view for each name: the
-                    // toolbar measures an item once, so that the name of a file opened from
-                    // the list of files was cut to the width of "GPeeks", or ran over its
-                    // neighbours.
-                    .frame(maxWidth: 360)
-                    .fixedSize(horizontal: true, vertical: false)
-                    .id(model.track?.name)
+                ToolbarTitle(name: model.track?.name ?? "GPeeks", window: model.windowWidth)
             }
             if #available(macOS 26.0, *) {
                 ToolbarSpacer(.fixed)
@@ -535,6 +533,29 @@ struct ContentView: View {
                 .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 4))
                 .padding(6)
         }
+    }
+}
+
+/// The name of the file in the toolbar. It gives way to the buttons: in a narrow window it is
+/// cut short so that all of them still fit, in a wide one it has more room.
+private struct ToolbarTitle: View {
+    let name: String
+    @ObservedObject var window: WindowWidth
+    /// What the other items of the toolbar take together, in points.
+    private static let others: CGFloat = 800
+
+    var body: some View {
+        let most = min(300, max(120, window.value - Self.others))
+        Text(name)
+            .font(.headline)
+            .lineLimit(1)
+            .padding(.horizontal, 4)
+            // As wide as the name, up to the limit, and a new view for each name and limit:
+            // the toolbar measures an item once, so that the name of a file opened from the
+            // list of files was cut to the width of "GPeeks", or ran over its neighbours.
+            .frame(maxWidth: most)
+            .fixedSize(horizontal: true, vertical: false)
+            .id("\(name) \(most)")
     }
 }
 

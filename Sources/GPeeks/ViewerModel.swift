@@ -10,6 +10,12 @@ final class SurfaceProgress: ObservableObject {
     @Published var value = 0.0
 }
 
+/// How wide the window is, in steps of 20 points. An object of its own, so that resizing the
+/// window redraws only the one view that goes by it.
+final class WindowWidth: ObservableObject {
+    @Published var value: CGFloat = 1100
+}
+
 /// Whether the estimate reaches a cut-off: in time, only just, or not.
 enum CutoffState {
     case ok, tight, late
@@ -32,6 +38,7 @@ enum CutoffState {
 /// views show of them. The views read it and call it; it does the work.
 @MainActor
 final class ViewerModel: ObservableObject {
+    let windowWidth = WindowWidth()
     /// The models of the open windows: each window has one, and with it a file of its own.
     private(set) static var all: [ViewerModel] = []
     /// Files asked for from outside before there was a window to take them.
