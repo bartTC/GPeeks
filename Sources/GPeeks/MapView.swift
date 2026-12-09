@@ -3,7 +3,7 @@ import SwiftUI
 
 /// A raster tile server that replaces Apple's map content.
 struct TileSource {
-    /// Placeholders: {s} subdomain (a/b/c), {z}, {x}, {y}.
+    /// One of the templates in Services.
     let urlTemplate: String
     let maximumZ: Int
     let attribution: String
@@ -32,13 +32,13 @@ enum MapKind: String, CaseIterable, Identifiable {
         switch self {
         case .osm:
             return TileSource(
-                urlTemplate: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+                urlTemplate: Services.osmTiles,
                 maximumZ: 19,
                 attribution: L("© OpenStreetMap contributors"),
                 cacheName: "osm")
         case .cyclosm:
             return TileSource(
-                urlTemplate: "https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png",
+                urlTemplate: Services.cyclosmTiles,
                 maximumZ: 19,
                 attribution: L("© OpenStreetMap contributors · Map style: CyclOSM"),
                 cacheName: "cyclosm")
@@ -63,14 +63,7 @@ private final class TileOverlay: MKTileOverlay {
     }
 
     override func url(forTilePath path: MKTileOverlayPath) -> URL {
-        let subdomain = ["a", "b", "c"][abs(path.x + path.y) % 3]
-        let string =
-            template
-            .replacingOccurrences(of: "{s}", with: subdomain)
-            .replacingOccurrences(of: "{z}", with: String(path.z))
-            .replacingOccurrences(of: "{x}", with: String(path.x))
-            .replacingOccurrences(of: "{y}", with: String(path.y))
-        return URL(string: string)!
+        Services.tile(template, z: path.z, x: path.x, y: path.y)!
     }
 }
 
@@ -87,7 +80,7 @@ private final class TileRenderer: MKOverlayRenderer {
     /// load), because URLCache only keeps what the server's headers allow and gives no control.
     private static let session: URLSession = {
         let config = URLSessionConfiguration.default
-        config.httpAdditionalHeaders = ["User-Agent": "GPeeks/0.1 (macOS GPX viewer)"]
+        config.httpAdditionalHeaders = ["User-Agent": Services.userAgent]
         config.urlCache = nil
         config.timeoutIntervalForRequest = 20
         config.httpMaximumConnectionsPerHost = 6

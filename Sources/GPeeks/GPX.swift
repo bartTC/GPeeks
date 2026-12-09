@@ -80,9 +80,9 @@ enum GoogleMaps {
     static func url(latitude: Double, longitude: Double, name: String = "") -> URL? {
         let spot = String(format: "%.6f,%.6f", latitude, longitude)
         if !name.isEmpty, let name = name.addingPercentEncoding(withAllowedCharacters: .alphanumerics) {
-            return URL(string: "https://www.google.com/maps/search/\(name)/@\(spot),17z")
+            return URL(string: Services.googleMapsSearch + "\(name)/@\(spot),17z")
         }
-        return URL(string: "https://www.google.com/maps/search/?api=1&query=\(spot)")
+        return URL(string: Services.googleMapsSearch + "?api=1&query=\(spot)")
     }
 }
 

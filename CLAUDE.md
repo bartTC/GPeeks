@@ -66,6 +66,9 @@ All the code is in `Sources/GPeeks`, one flat folder.
 - **OpenStreetMap data stays on the Mac.** `OSMData.swift` downloads the Geofabrik extracts a
   track runs through and reads the PBF format with a parser of its own. `SurfaceLoader` and
   `SupplyLoader` both read from these files; the track is never sent anywhere.
+- **Addresses of other servers** (map tiles, Geofabrik, terrain tiles, Google Maps) and the
+  User-Agent are in `Services.swift` and nowhere else; `docs/external-services.md` says what
+  each service is and under which terms it may be used.
 - **The map** is an `MKMapView` wrapped by `TrackMapView` (`MapView.swift`), with its own
   tile overlay and a tile cache on disk. `updateNSView` compares what is on the map with what
   should be and changes only the difference: see the rule below.

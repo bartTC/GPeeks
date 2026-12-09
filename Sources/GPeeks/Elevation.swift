@@ -86,10 +86,7 @@ enum ElevationLoader {
     }
 
     private static func heights(of tile: Tile) async throws -> [Float] {
-        guard
-            let url = URL(
-                string: "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/\(zoom)/\(tile.x)/\(tile.y).png")
-        else {
+        guard let url = Services.tile(Services.terrainTiles, z: zoom, x: tile.x, y: tile.y) else {
             throw URLError(.badURL)
         }
         var request = URLRequest(url: url)

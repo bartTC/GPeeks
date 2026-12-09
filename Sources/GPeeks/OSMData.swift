@@ -21,7 +21,7 @@ enum OSMExtracts {
         return caches.appendingPathComponent("GPeeks/osm", isDirectory: true)
     }
 
-    private static let indexURL = URL(string: "https://download.geofabrik.de/index-v1.json")!
+    private static let indexURL = URL(string: Services.osmExtractIndex)!
 
     private struct Region {
         let extract: OSMExtract
@@ -76,7 +76,7 @@ enum OSMExtracts {
         }
         if data == nil {
             var request = URLRequest(url: indexURL)
-            request.setValue("GPeeks/0.1 (macOS GPX viewer)", forHTTPHeaderField: "User-Agent")
+            request.setValue(Services.userAgent, forHTTPHeaderField: "User-Agent")
             let (fetched, response) = try await URLSession.shared.data(for: request)
             guard (response as? HTTPURLResponse)?.statusCode == 200 else {
                 throw SurfaceError(errorDescription: L("The list of map regions could not be loaded."))
@@ -127,7 +127,7 @@ enum OSMExtracts {
     static func downloadSize(of extract: OSMExtract) async -> Int64? {
         var request = URLRequest(url: extract.url)
         request.httpMethod = "HEAD"
-        request.setValue("GPeeks/0.1 (macOS GPX viewer)", forHTTPHeaderField: "User-Agent")
+        request.setValue(Services.userAgent, forHTTPHeaderField: "User-Agent")
         guard let (_, response) = try? await URLSession.shared.data(for: request, delegate: ProgressWatcher { _ in }),
             response.expectedContentLength > 0
         else { return nil }
@@ -233,7 +233,7 @@ enum OSMExtracts {
     /// (0 or less if the server does not tell).
     static func download(_ extract: OSMExtract, progress: @escaping @Sendable (Int64, Int64) -> Void) async throws {
         var request = URLRequest(url: extract.url)
-        request.setValue("GPeeks/0.1 (macOS GPX viewer)", forHTTPHeaderField: "User-Agent")
+        request.setValue(Services.userAgent, forHTTPHeaderField: "User-Agent")
         let download = Download(extract: extract, progress: progress)
         // One queue for the delegate, so its calls come one after the other.
         let queue = OperationQueue()
