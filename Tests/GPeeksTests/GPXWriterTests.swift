@@ -1,0 +1,152 @@
+import CoreLocation
+import Foundation
+import Testing
+
+@testable import GPeeks
+
+@Suite struct GPXWriterTests {
+    private func source() throws -> URL { try Fixture.file(Fixture.line()) }
+
+    /// Everything from the first <trk on: what GPeeks must never touch.
+    private func trackText(_ url: URL) throws -> Substring {
+        let text = try String(contentsOf: url, encoding: .utf8)
+        return text[try #require(text.range(of: "<trk>")).lowerBound...]
+    }
+
+    @Test func savingWithoutAChangeKeepsTheWaypoints() throws {
+        let source = try source()
+        let waypoints = try GPXLoader.load(url: source).waypoints
+        let target = try Fixture.saved(waypoints, from: source)
+        #expect(Fixture.told(try GPXLoader.load(url: target).waypoints) == Fixture.told(waypoints))
+        #expect(try trackText(target) == trackText(source))
+        // And saving that again changes nothing more.
+        let again = try Fixture.saved(try GPXLoader.load(url: target).waypoints, from: target)
+        #expect(try String(contentsOf: again, encoding: .utf8) == String(contentsOf: target, encoding: .utf8))
+    }
+
+    @Test func anEditedWaypointKeepsWhatOthersWrote() throws {
+        let source = try source()
+        var waypoints = try GPXLoader.load(url: source).waypoints
+        waypoints[0].name = "Brunnen am Markt"
+        waypoints[0].kind = .food
+        waypoints[0].cutoff = Date(timeIntervalSince1970: 1_800_000_000)
+        waypoints[0].stop = 1800
+        waypoints[0].coordinate.latitude += 0.001
+        waypoints[0].elevation = 123.4
+        waypoints[1].stageEnd = false
+        let target = try Fixture.saved(waypoints, from: source)
+
+        let back = try GPXLoader.load(url: target).waypoints
+        #expect(Fixture.told(back) == Fixture.told(waypoints))
+        let text = try String(contentsOf: target, encoding: .utf8)
+        #expect(text.contains("<time>2026-05-01T10:00:00Z</time>"))
+        #expect(text.contains(#"<link href="https://example.org/brunnen"><text>Foto</text></link>"#))
+        #expect(text.contains(#"<other:tag xmlns:other="urn:other">kept</other:tag>"#))
+        #expect(text.contains("<desc>Hinter der Kirche</desc>"))
+        #expect(text.contains("creator=\"Somebody else\""))
+        #expect(try trackText(target) == trackText(source))
+    }
+
+    /// A place that was not moved keeps the digits the file gave it.
+    @Test func anUnmovedWaypointKeepsItsDigits() throws {
+        let source = try source()
+        var waypoints = try GPXLoader.load(url: source).waypoints
+        waypoints[0].name = "Other"
+        let text = try String(contentsOf: Fixture.saved(waypoints, from: source), encoding: .utf8)
+        #expect(text.contains(#"<wpt lat="53.618" lon="13.2">"#))
+        #expect(text.contains("<ele>100</ele>"))
+    }
+
+    @Test func aNewWaypointStandsBeforeTheTrack() throws {
+        let source = try source()
+        var waypoints = try GPXLoader.load(url: source).waypoints
+        waypoints.append(
+            Waypoint(
+                id: 99, name: "Bäckerei <Müller> & Söhne \"am Eck\"", kind: .shop, symbol: nil,
+                coordinate: CLLocationCoordinate2D(latitude: 53.64, longitude: 13.2), distance: 4_448, stop: 600,
+                note: "Mo zu"))
+        let target = try Fixture.saved(waypoints, from: source)
+        let back = try GPXLoader.load(url: target).waypoints
+        #expect(back.count == 3)
+        #expect(Fixture.told(back) == Fixture.told(waypoints))
+        #expect(back.map(\.name) == ["Brunnen", "Bäckerei <Müller> & Söhne \"am Eck\"", "CP1 Passhöhe"])
+        let text = try String(contentsOf: target, encoding: .utf8)
+        let lastWaypoint = try #require(text.range(of: "</wpt>", options: .backwards))
+        #expect(lastWaypoint.upperBound < (try #require(text.range(of: "<trk>"))).lowerBound)
+    }
+
+    @Test func aDeletedWaypointLeavesTheFile() throws {
+        let source = try source()
+        let waypoints = Array(try GPXLoader.load(url: source).waypoints.dropFirst())
+        let target = try Fixture.saved(waypoints, from: source)
+        let text = try String(contentsOf: target, encoding: .utf8)
+        #expect(!text.contains("Brunnen"))
+        #expect(try GPXLoader.load(url: target).waypoints.map(\.name) == ["CP1 Passhöhe"])
+    }
+
+    /// $ and \\ in a name are not references for the regular expression that writes it.
+    @Test(arguments: ["Hütte $1 \\0", "50 % & mehr", "a\\b $0", "<b>"])
+    func aNameWithSigns(_ name: String) throws {
+        let source = try source()
+        var waypoints = try GPXLoader.load(url: source).waypoints
+        waypoints[0].name = name
+        let back = try GPXLoader.load(url: Fixture.saved(waypoints, from: source)).waypoints
+        #expect(back[0].name == name)
+    }
+
+    @Test func aHiddenWaypointIsNoWaypointForADevice() throws {
+        let source = try source()
+        var waypoints = try GPXLoader.load(url: source).waypoints
+        waypoints[1].hidden = true
+        let target = try Fixture.saved(waypoints, from: source)
+        let text = try String(contentsOf: target, encoding: .utf8)
+        #expect(text.components(separatedBy: "<wpt ").count - 1 == 1)
+        #expect(text.contains("<gpeeks:hidden "))
+        let back = try GPXLoader.load(url: target).waypoints
+        #expect(Fixture.told(back) == Fixture.told(waypoints))
+        #expect(back.map(\.hidden) == [false, true])
+
+        // Shown again, it is a <wpt> again and the element in <metadata> is gone.
+        var shown = back
+        shown[1].hidden = false
+        let again = try Fixture.saved(shown, from: target)
+        let textAgain = try String(contentsOf: again, encoding: .utf8)
+        #expect(textAgain.components(separatedBy: "<wpt ").count - 1 == 2)
+        #expect(!textAgain.contains("<gpeeks:hidden "))
+        #expect(Fixture.told(try GPXLoader.load(url: again).waypoints) == Fixture.told(shown))
+    }
+
+    @Test func settingsInTheFile() throws {
+        let source = try source()
+        let settings = FileSettings(
+            start: Date(timeIntervalSince1970: 1_800_000_000), dayNight: true,
+            ride: RideSettings(
+                power: 180, mass: 82.5, bike: .road, maxSpeed: 50, pauseMinutes: 5, fatigue: 1.5, offset: -1))
+        let waypoints = try GPXLoader.load(url: source).waypoints
+        #expect(try GPXLoader.load(url: source).settings == nil)
+        let target = try Fixture.saved(waypoints, settings: settings, from: source)
+        let back = try GPXLoader.load(url: target)
+        #expect(back.settings == settings)
+        #expect(Fixture.told(back.waypoints) == Fixture.told(waypoints))
+        #expect(try trackText(target) == trackText(source))
+
+        // Saved without settings, those of the file stay; saved with others, there is still one element.
+        let kept = try Fixture.saved(waypoints, from: target)
+        #expect(try GPXLoader.load(url: kept).settings == settings)
+        var other = settings
+        other.ride.power = 200
+        let changed = try Fixture.saved(waypoints, settings: other, from: target)
+        #expect(try GPXLoader.load(url: changed).settings == other)
+        let text = try String(contentsOf: changed, encoding: .utf8)
+        #expect(text.components(separatedBy: "<gpeeks:settings").count - 1 == 1)
+    }
+
+    @Test func cutoffAndStopFromAComment() {
+        #expect(
+            GPXWriter.cutoff(fromComment: "Cut-off 2027-01-15T08:00:00Z")
+                == ISO8601DateFormatter().date(from: "2027-01-15T08:00:00Z"))
+        #expect(GPXWriter.stop(fromComment: "Stop 240 min") == 14_400.0)
+        #expect(GPXWriter.stop(fromComment: "Nice view") == nil)
+        #expect(GPXWriter.cutoff(fromComment: "Nice view") == nil)
+    }
+}

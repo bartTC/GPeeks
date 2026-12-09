@@ -12,15 +12,16 @@ older settings or file formats.
 ```sh
 ./build.sh                  # release build, makes and signs GPeeks.app in the repo root
 ./build.sh --test-hooks     # the same, with the code under #if TESTHOOKS
-swift format format --in-place --recursive Sources   # format, by the rules in .swift-format
-swift format lint --strict --recursive Sources       # what the formatter cannot fix
+swift test                  # the tests in Tests/GPeeksTests; they also run at each commit
+swift format format --in-place --recursive Sources Tests   # format, by the rules in .swift-format
+swift format lint --strict --recursive Sources Tests       # what the formatter cannot fix
 pre-commit run --all-files  # every hook; they also run at each commit
 ```
 
-- A Swift package with one executable target and no dependencies; it builds with the command
-  line tools alone. There is no Xcode project and no test target.
-- In place of tests, the binary has command line modes that print what it worked out and open
-  no window: `GPeeks.app/Contents/MacOS/GPeeks --stats file.gpx`, and `--surface`, `--supply`,
+- A Swift package with one executable target, one test target and no dependencies; it builds
+  and tests with the command line tools alone. There is no Xcode project.
+- Besides the tests, the binary has command line modes that print what it worked out and open
+  no window, for trying a real file and for what needs the network or the map data on disk: `GPeeks.app/Contents/MacOS/GPeeks --stats file.gpx`, and `--surface`, `--supply`,
   `--hours "<opening_hours>"`, `--poi-test`, `--edit-test`, `--settings-test`,
   `--elevation-test` (the last four take `in.gpx out.gpx`). They are at the end of
   `Sources/GPeeks/main.swift`, each with a comment that says what it does.
@@ -71,6 +72,24 @@ All the code is in `Sources/GPeeks`, one flat folder.
 - The files under `docs/` are in English. `docs/known-issues.md` lists what GPeeks is known to
   get wrong; an issue leaves the list when it is fixed. Open work is in GitHub issues, not in
   `TODO.md`.
+
+## Tests
+
+The tests are in `Tests/GPeeksTests`, written with Swift Testing (`import Testing`, not XCTest,
+which needs full Xcode). They open no window, use no network and read none of the app's settings.
+
+- **Every bug gets a test.** Before fixing a bug, write a test that fails because of it, see it
+  fail, then fix the bug; the test stays. A fix without a test is not done. Where a bug cannot
+  be reached by a test yet, say so plainly instead of leaving the test out silently, and say
+  what would have to change for it to be reachable.
+- A new piece of logic (reading, writing, working something out) gets its tests with it.
+- The files for the tests are made up in `Fixture.swift`, so that every number a test expects
+  can be worked out from what is written there. No files from `_gpx_samples`, which is not in
+  the repository.
+- A test says what must be so, worked out by hand; it does not copy what the code gives today.
+- What `docs/known-issues.md` lists is in `KnownIssuesTests.swift` as a test of how it should
+  be, inside `withKnownIssue`. Such a test fails once the issue is fixed: then it moves to the
+  suite it belongs to and the issue leaves the list.
 
 ## Git
 

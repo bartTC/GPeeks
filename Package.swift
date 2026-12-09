@@ -5,6 +5,7 @@ let package = Package(
     name: "GPeeks",
     platforms: [.macOS(.v14)],
     targets: [
-        .executableTarget(name: "GPeeks", path: "Sources/GPeeks")
+        .executableTarget(name: "GPeeks", path: "Sources/GPeeks"),
+        .testTarget(name: "GPeeksTests", dependencies: ["GPeeks"], path: "Tests/GPeeksTests"),
     ]
 )

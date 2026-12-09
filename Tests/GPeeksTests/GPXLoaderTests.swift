@@ -1,0 +1,104 @@
+import CoreLocation
+import Foundation
+import Testing
+
+@testable import GPeeks
+
+@Suite struct GPXLoaderTests {
+    private func track() throws -> GPXTrack {
+        try GPXLoader.load(url: Fixture.file(Fixture.line()))
+    }
+
+    @Test func distanceAndHeights() throws {
+        let track = try track()
+        #expect(track.name == "Line")
+        #expect(track.points.count == 101)
+        #expect(track.segments.count == 1)
+        // 0.09 degrees of latitude are 10.008 km.
+        #expect(abs(track.totalDistance - 10_008) < 10)
+        #expect(track.minElevation == 100)
+        #expect(track.maxElevation == 500)
+        #expect(abs(track.ascent - 400) < 5)
+        #expect(abs(track.descent - 150) < 5)
+        #expect(track.stretches.count == 100)
+    }
+
+    @Test func gradients() throws {
+        let track = try track()
+        #expect(abs(try #require(track.grade(at: 1_000))) < 0.5)
+        #expect(abs(try #require(track.grade(at: 4_500)) - 8) < 0.5)
+        #expect(abs(try #require(track.grade(at: 8_500)) + 5) < 0.5)
+    }
+
+    @Test func oneClimbAndOneDescent() throws {
+        let track = try track()
+        let climbs = GPXLoader.detectClimbs(track.stretches, minGain: 100, minGrade: 3)
+        #expect(climbs.count == 1)
+        let climb = try #require(climbs.first)
+        #expect(abs(climb.startDistance - 2_000) < 250)
+        #expect(abs(climb.endDistance - 7_000) < 250)
+        #expect(abs(climb.gain - 400) < 20)
+        #expect(abs(climb.averageGrade - 8) < 0.5)
+        // 5 km at 8 % are 40 000: second category.
+        #expect(climb.category == 2)
+
+        let descents = GPXLoader.detectClimbs(track.stretches, minGain: 100, minGrade: 3, descents: true)
+        #expect(descents.count == 1)
+        #expect(abs(try #require(descents.first).gain + 150) < 20)
+
+        #expect(GPXLoader.detectClimbs(track.stretches, minGain: 500, minGrade: 3).isEmpty)
+        #expect(GPXLoader.detectClimbs(track.stretches, minGain: 100, minGrade: 9).isEmpty)
+    }
+
+    @Test func waypointsOfAnotherProgram() throws {
+        let waypoints = try track().waypoints
+        #expect(waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
+        #expect(waypoints.map(\.kind) == [.water, .checkpoint])
+        #expect(waypoints.map(\.source) == [0, 1])
+        #expect(abs(try #require(waypoints[0].distance) - 2_000) < 60)
+        #expect(abs(try #require(waypoints[1].distance) - 7_000) < 60)
+        #expect(waypoints[0].note == "Hinter der Kirche")
+        #expect(waypoints[0].elevation == 100)
+        #expect(waypoints[0].fileTypes == ["Water"])
+        #expect(!waypoints[0].endsStage)
+        #expect(waypoints[1].endsStage)
+    }
+
+    /// In riding order, whatever the order in the file; source still says which element it is.
+    @Test func waypointsInRidingOrder() throws {
+        let reversed = """
+              <wpt lat="53.663" lon="13.2"><name>Late</name></wpt>
+              <wpt lat="53.618" lon="13.2"><name>Early</name></wpt>
+
+            """
+        let waypoints = try GPXLoader.load(url: Fixture.file(Fixture.line(waypoints: reversed))).waypoints
+        #expect(waypoints.map(\.name) == ["Early", "Late"])
+        #expect(waypoints.map(\.source) == [1, 0])
+    }
+
+    @Test func aTrackWithoutHeights() throws {
+        let text = Fixture.line().replacingOccurrences(of: "<ele>[0-9]+</ele>", with: "", options: .regularExpression)
+        let track = try GPXLoader.load(url: Fixture.file(text))
+        #expect(!track.hasElevation)
+        #expect(abs(track.totalDistance - 10_008) < 10)
+        #expect(track.ascent == 0)
+        #expect(GPXLoader.detectClimbs(track.stretches, minGain: 100, minGrade: 3).isEmpty)
+    }
+
+    @Test func aFileWithoutPoints() throws {
+        let url = try Fixture.file(#"<?xml version="1.0"?><gpx version="1.1"><metadata/></gpx>"#)
+        #expect(throws: GPXError.self) { try GPXLoader.load(url: url) }
+    }
+
+    @Test(arguments: [
+        (["Water"], "x", WaypointKind.water),
+        (["aid_station"], "x", .checkpoint),
+        (["Gas-Station"], "x", .fuel),
+        (["stop"], "CAUTION – ROAD CROSSING", .danger),
+        (["Generic"], "Hotel Post", .other),
+        (["Restroom", "Water"], "x", .toilet),
+    ])
+    func kindGuessed(hints: [String], name: String, kind: WaypointKind) {
+        #expect(WaypointMapping.kind(hints: hints, name: name) == kind)
+    }
+}

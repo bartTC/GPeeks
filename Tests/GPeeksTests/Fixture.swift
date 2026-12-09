@@ -1,0 +1,90 @@
+import CoreLocation
+import Foundation
+import Testing
+
+@testable import GPeeks
+
+/// GPX files made up for the tests, so that every number a test expects can be worked out
+/// from what is written here.
+enum Fixture {
+    /// Two waypoints as another program would write them: the first with all that GPeeks does
+    /// not read (a time, a link, an extension of the other program), 2 km along the line; the
+    /// second 7 km along it.
+    static let waypoints = """
+          <wpt lat="53.618" lon="13.2">
+            <ele>100</ele>
+            <time>2026-05-01T10:00:00Z</time>
+            <name>Brunnen</name>
+            <desc>Hinter der Kirche</desc>
+            <link href="https://example.org/brunnen"><text>Foto</text></link>
+            <sym>Water</sym>
+            <extensions>
+              <other:tag xmlns:other="urn:other">kept</other:tag>
+            </extensions>
+          </wpt>
+          <wpt lat="53.663" lon="13.2">
+            <name>CP1 Passhöhe</name>
+            <sym>Checkpoint</sym>
+          </wpt>
+
+        """
+
+    /// A track of 10 km due north from 53.6° N 13.2° E with a point every 100 m: 2 km flat at
+    /// 100 m, then 5 km up at 8 % to 500 m, then 3 km down at 5 % to 350 m.
+    static func line(
+        declaration: String = #"<?xml version="1.0" encoding="UTF-8"?>"#, waypoints: String = Fixture.waypoints
+    ) -> String {
+        let points = (0...100).map { index -> String in
+            let height = index <= 20 ? 100 : index <= 70 ? 100 + (index - 20) * 8 : 500 - (index - 70) * 5
+            return String(
+                format: "      <trkpt lat=\"%.4f\" lon=\"13.2\"><ele>%d</ele></trkpt>\n", 53.6 + Double(index) * 0.0009,
+                height)
+        }.joined()
+        return """
+            \(declaration)
+            <gpx version="1.1" creator="Somebody else" xmlns="http://www.topografix.com/GPX/1/1">
+              <metadata><name>Line</name></metadata>
+            \(waypoints)  <trk>
+                <name>Line</name>
+                <trkseg>
+            \(points)    </trkseg>
+              </trk>
+            </gpx>
+
+            """
+    }
+
+    /// A new, empty folder for one test's files.
+    static func folder() throws -> URL {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(
+            "GPeeksTests-" + UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return folder
+    }
+
+    /// Writes a text as a file of its own and says where it is.
+    static func file(_ text: String, encoding: String.Encoding = .utf8, name: String = "in.gpx") throws -> URL {
+        let url = try folder().appendingPathComponent(name)
+        try #require(text.data(using: encoding)).write(to: url)
+        return url
+    }
+
+    /// Writes the waypoints into a copy of the file, as saving does, and gives the copy.
+    static func saved(_ waypoints: [Waypoint], settings: FileSettings? = nil, from source: URL) throws -> URL {
+        let target = source.deletingLastPathComponent().appendingPathComponent("out.gpx")
+        try GPXWriter.write(waypoints, settings: settings, source: source, to: target)
+        return target
+    }
+
+    /// All that GPeeks keeps of each waypoint, as text: two lists are the same when these are.
+    static func told(_ list: [Waypoint]) -> [String] {
+        list.map {
+            [
+                $0.name, $0.kind.rawValue, String($0.hidden), $0.note ?? "-",
+                String($0.cutoff?.timeIntervalSince1970 ?? 0), String($0.stop ?? 0),
+                String(format: "%.6f %.6f %.1f", $0.coordinate.latitude, $0.coordinate.longitude, $0.elevation ?? -1),
+                String(describing: $0.stageEnd),
+            ].joined(separator: "|")
+        }.sorted()
+    }
+}
