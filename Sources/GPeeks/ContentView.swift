@@ -183,9 +183,6 @@ struct ContentView: View {
                 }
                 .help("Map style (⌘1 to ⌘5)")
             }
-            if #available(macOS 26.0, *) {
-                ToolbarSpacer(.fixed)
-            }
             ToolbarItem(id: "fit") {
                 Button {
                     model.showWholeTrack()
@@ -194,9 +191,6 @@ struct ContentView: View {
                 }
                 .help("Show the whole track on the map and in the profile (⌘0)")
                 .disabled(model.track == nil)
-            }
-            if #available(macOS 26.0, *) {
-                ToolbarSpacer(.fixed)
             }
             ToolbarItem(id: "supply") {
                 // A switch to look at, a button to click: it is lit while supply points are
@@ -210,9 +204,6 @@ struct ContentView: View {
                     SupplyPanel().environmentObject(model)
                 }
             }
-            if #available(macOS 26.0, *) {
-                ToolbarSpacer(.fixed)
-            }
             ToolbarItem(id: "device") {
                 Button {
                     model.showDeviceTable()
@@ -222,14 +213,8 @@ struct ContentView: View {
                 .help("What the bike computer shows of each waypoint, and which it does not get")
                 .disabled(model.track == nil)
             }
-            if #available(macOS 26.0, *) {
-                ToolbarSpacer(.fixed)
-            }
             ToolbarItem(id: "share") {
                 shareButton
-            }
-            if #available(macOS 26.0, *) {
-                ToolbarSpacer(.fixed)
             }
             ToolbarItem(id: "bottomPanel") {
                 Toggle(isOn: $showProfilePanel) {
@@ -542,7 +527,7 @@ private struct ToolbarTitle: View {
     let name: String
     @ObservedObject var window: WindowWidth
     /// What the other items of the toolbar take together, in points.
-    private static let others: CGFloat = 800
+    private static let others: CGFloat = 680
 
     var body: some View {
         let most = min(360, max(120, window.value - Self.others))
