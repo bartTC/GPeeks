@@ -77,14 +77,17 @@ struct CueSheet {
 
     // MARK: HTML
 
-    /// For Notes, which keeps its notes as HTML and takes a heading, bold text, links and
-    /// lists from it: the same lists as the Markdown has.
+    /// For Notes, which keeps its notes as HTML and takes a heading, bold text and links from
+    /// it. No lists as in the Markdown: Notes sets their items close together, and the phone
+    /// is read at a glance from the bike. So an entry is a few short lines, the first in bold
+    /// with where and what, and an empty line parts it from the next.
     var html: String {
+        let gap = "<div><br></div>\n"
         var text = "<h1>" + Self.html(title) + "</h1>\n"
         if !facts.isEmpty { text += "<div>" + Self.html(facts.joined(separator: Self.separator)) + "</div>\n" }
-        text += "<ul>\n" + timeline.map(Self.html).joined() + "</ul>\n"
+        text += gap + timeline.map { Self.html($0) + gap }.joined()
         if !all.isEmpty {
-            text += "<h2>" + Self.html(L("All Waypoints")) + "</h2>\n<ul>\n" + all.map(Self.html).joined() + "</ul>\n"
+            text += "<h2>" + Self.html(L("All Waypoints")) + "</h2>\n" + gap + all.map { Self.html($0) + gap }.joined()
         }
         return text
     }
@@ -93,15 +96,12 @@ struct CueSheet {
         var name = html(entry.title)
         if let link = entry.link { name = "<a href=\"" + html(link.absoluteString) + "\">" + name + "</a>" }
         let head = [entry.position.map(html), name].compactMap { $0 }.joined(separator: separator)
-        var text = "<li>" + (entry.kind == .sun ? "<i>" + head + "</i>" : "<b>" + head + "</b>")
-        if !entry.facts.isEmpty { text += html(separator + entry.facts.joined(separator: separator)) }
-        let lines = [entry.stage, entry.note].compactMap { $0 }
-        if !lines.isEmpty {
-            text +=
-                "<ul>" + lines.map { "<li>" + html($0).replacingOccurrences(of: "\n", with: "<br>") + "</li>" }.joined()
-                + "</ul>"
+        var lines = [entry.kind == .sun ? "<i>" + head + "</i>" : "<b>" + head + "</b>"]
+        if !entry.facts.isEmpty { lines.append(html(entry.facts.joined(separator: separator))) }
+        lines += [entry.stage, entry.note].compactMap { $0 }.map {
+            html($0).replacingOccurrences(of: "\n", with: "<br>")
         }
-        return text + "</li>\n"
+        return lines.map { "<div>" + $0 + "</div>\n" }.joined()
     }
 
     /// A text with the signs that mean something to HTML made plain.

@@ -167,26 +167,29 @@ extension AllTests {
             }
         }
 
-        /// As HTML, for Notes: a heading, a list with an item for each entry, the name in
-        /// bold as the link to its place, and what belongs to an entry as a list within its item.
+        /// As HTML, for Notes: a heading, then each entry as a few lines of its own (where
+        /// and what in bold, the name as the link to its place; how far and when; its note)
+        /// with an empty line before the next.
         @Test func asHTML() throws {
             let model = try opened()
             var text = try #require(model.cueSheet).html
+            let gap = "<div><br></div>\n"
             #expect(text.hasPrefix("<h1>Line</h1>\n<div>"))
-            #expect(text.contains("<ul>\n<li><b>" + Format.position(0) + " · Start</b></li>\n<li><b>"))
+            #expect(text.contains("</div>\n" + gap + "<div><b>" + Format.position(0) + " · Start</b></div>\n" + gap))
             // The & of the address is written as HTML wants it.
             #expect(
                 text.contains(
-                    #" · <a href="https://www.google.com/maps/search/?api=1&amp;query=53.618000,13.200000">Brunnen</a></b> · +"#
-                ))
-            #expect(text.contains(" h<ul><li>Hinter der Kirche</li></ul></li>\n"))
-            #expect(text.components(separatedBy: "\n<li>").count - 1 == 4)
+                    #" · <a href="https://www.google.com/maps/search/?api=1&amp;query=53.618000,13.200000">Brunnen</a></b></div>"#
+                        + "\n<div>+"))
+            #expect(text.contains(" h</div>\n<div>Hinter der Kirche</div>\n" + gap + "<div><b>"))
+            // Start, two waypoints and the finish, and the empty line after the heading.
+            #expect(text.components(separatedBy: gap).count - 1 == 4 + 1)
             #expect(!text.contains("<h2>"))
-            #expect(text.hasSuffix("</li>\n</ul>\n"))
+            #expect(text.hasSuffix("</div>\n" + gap))
 
             model.setHidden(true) { $0.name == "Brunnen" }
             text = try #require(model.cueSheet).html
-            #expect(text.contains("</ul>\n<h2>All Waypoints</h2>\n<ul>\n<li><b>"))
+            #expect(text.contains(gap + "<h2>All Waypoints</h2>\n" + gap + "<div><b>"))
         }
 
         /// A name is the user's own text: what means something to HTML is shown as it is, and
@@ -206,7 +209,7 @@ extension AllTests {
             #expect(script.contains(#">&lt;b&gt; &amp;amp; &quot;Quelle&quot; \\ Tal</a>"#))
             // The address of the link has quotes of its own, which are within the text.
             #expect(script.contains(#"<a href=\"https://www.google.com/maps/"#))
-            #expect(script.hasSuffix("</ul>\n\"}\n    show made\n    activate\nend tell"))
+            #expect(script.hasSuffix("<div><br></div>\n\"}\n    show made\n    activate\nend tell"))
         }
 
         @Test func asFormattedText() throws {
