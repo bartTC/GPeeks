@@ -1,0 +1,225 @@
+import AppKit
+import UniformTypeIdentifiers
+
+/// The route as a text to take along on the phone, where a bike computer shows only a part of
+/// what a waypoint says: first the way from start to finish with the waypoints that are shown,
+/// then every waypoint of the file where some are hidden or off the route. Made by
+/// ViewerModel.cueSheet; written as Markdown for a file and as formatted text for Notes.
+struct CueSheet {
+    struct Entry {
+        enum Kind { case start, waypoint, sun, finish }
+        var kind: Kind
+        /// Metres from the start of the track; nil for a waypoint off the route.
+        var distance: Double?
+        var title: String
+        /// What stands after the title, each a short text: how far from the entry before, the
+        /// kind, the arrival, the cut-off, the stop.
+        var facts: [String] = []
+        /// Where a stage ends: its length, ascent and riding time.
+        var stage: String?
+        var note: String?
+        /// The place in Google Maps.
+        var link: URL?
+
+        /// "km 12.3", or nothing off the route.
+        var position: String? { distance.map(Format.position) }
+    }
+
+    /// The name of the route.
+    var title: String
+    /// Of the whole route: length, ascent, start, time.
+    var facts: [String]
+    /// Start, the shown waypoints in riding order with sunsets and sunrises among them, finish.
+    var timeline: [Entry]
+    /// Every waypoint of the file; empty where the timeline has them all.
+    var all: [Entry]
+
+    private static let separator = " · "
+
+    // MARK: Markdown
+
+    /// A list for each part, an entry an item: what a phone shows well, which a table is not.
+    var markdown: String {
+        var text = "# " + Self.escaped(title) + "\n\n"
+        if !facts.isEmpty { text += facts.joined(separator: Self.separator) + "\n\n" }
+        text += timeline.map(Self.markdown).joined()
+        if !all.isEmpty {
+            text += "\n## " + L("All Waypoints") + "\n\n" + all.map(Self.markdown).joined()
+        }
+        return text
+    }
+
+    private static func markdown(_ entry: Entry) -> String {
+        var name = escaped(entry.title)
+        if let link = entry.link { name = "[" + name + "](" + link.absoluteString + ")" }
+        let head = [entry.position, name].compactMap { $0 }.joined(separator: separator)
+        // The sun is no place to stop at: it stands back behind the waypoints.
+        var text = "- " + (entry.kind == .sun ? "*" + head + "*" : "**" + head + "**")
+        if !entry.facts.isEmpty { text += separator + entry.facts.joined(separator: separator) }
+        // Two spaces at the end of a line break it within the item.
+        for line in [entry.stage, entry.note].compactMap({ $0 }) {
+            text += "  \n  " + escaped(line.replacingOccurrences(of: "\n", with: " "))
+        }
+        return text + "\n"
+    }
+
+    /// A text of the user's with the signs that mean something to Markdown made plain.
+    private static func escaped(_ text: String) -> String {
+        var result = ""
+        for character in text {
+            if "\\*_[]`".contains(character) { result.append("\\") }
+            result.append(character)
+        }
+        return result
+    }
+
+    // MARK: Formatted text
+
+    /// For Notes and whatever else takes formatted text: a paragraph for each line, an empty one
+    /// between the entries, the name of a waypoint as the link to its place.
+    var attributed: NSAttributedString {
+        let body = NSFont.systemFont(ofSize: 14)
+        let bold = NSFont.boldSystemFont(ofSize: 14)
+        let text = NSMutableAttributedString()
+        func add(_ string: String, _ font: NSFont, link: URL? = nil) {
+            var attributes: [NSAttributedString.Key: Any] = [.font: font]
+            if let link { attributes[.link] = link }
+            text.append(NSAttributedString(string: string, attributes: attributes))
+        }
+        func add(_ entry: Entry) {
+            let head = entry.kind == .sun ? body : bold
+            if let position = entry.position { add(position + Self.separator, head) }
+            add(entry.title, head, link: entry.link)
+            if !entry.facts.isEmpty { add(Self.separator + entry.facts.joined(separator: Self.separator), body) }
+            for line in [entry.stage, entry.note].compactMap({ $0 }) { add("\n" + line, body) }
+            add("\n\n", body)
+        }
+        add(title + "\n", NSFont.boldSystemFont(ofSize: 24))
+        if !facts.isEmpty { add(facts.joined(separator: Self.separator) + "\n", body) }
+        add("\n", body)
+        timeline.forEach(add)
+        if !all.isEmpty {
+            add(L("All Waypoints") + "\n\n", NSFont.boldSystemFont(ofSize: 18))
+            all.forEach(add)
+        }
+        return text
+    }
+}
+
+extension ViewerModel {
+    /// The cue sheet of the open route as it is now; nil without a route.
+    var cueSheet: CueSheet? {
+        guard let track else { return nil }
+        let total = track.totalDistance
+        let stages = stages
+
+        /// When the rider is there: the time of day, or without a start time the time since the start.
+        func arrival(at distance: Double) -> String? {
+            if let time = clockTime(at: distance) { return L("Arrival") + " " + clock(time) }
+            if distance > 0, let elapsed = elapsed(at: distance) {
+                return String(format: L("after %@"), Format.duration(elapsed))
+            }
+            return nil
+        }
+        /// The figures of the stage that ends at a waypoint, or for nil at the finish.
+        func stage(endingAt waypoint: Waypoint?) -> String? {
+            guard let stage = stages.first(where: { $0.waypoint?.id == waypoint?.id }) else { return nil }
+            var figures = [Format.km(stage.range.upperBound - stage.range.lowerBound)]
+            if track.hasElevation { figures.append(Format.gain(track.stats(in: stage.range).ascent)) }
+            if let estimate { figures.append(Format.duration(estimate.ridingTime(in: stage.range))) }
+            return L("Stage") + ": " + figures.joined(separator: " · ")
+        }
+        func facts(of waypoint: Waypoint, after previous: Double?) -> [String] {
+            var facts: [String] = []
+            if let distance = waypoint.distance, let previous { facts.append("+" + Format.km(distance - previous)) }
+            facts.append(waypoint.kind.title)
+            if let distance = waypoint.distance, let arrival = arrival(at: distance) { facts.append(arrival) }
+            if let cutoff = waypoint.cutoff { facts.append(L("Cut-off") + " " + clock(cutoff)) }
+            if let stop = waypoint.stop, stop > 0 {
+                facts.append(String(format: L("Stop %@"), Format.stop(stop)))
+                // When the ride goes on, as the table of stages has it.
+                if let distance = waypoint.distance, let time = clockTime(at: distance) {
+                    facts.append(L("Departure") + " " + clock(time.addingTimeInterval(stop)))
+                }
+            }
+            return facts
+        }
+        func note(of waypoint: Waypoint) -> String? {
+            waypoint.note.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
+        }
+
+        var timeline = [
+            CueSheet.Entry(kind: .start, distance: 0, title: L("Start"), facts: startDate.map { [clock($0)] } ?? [])
+        ]
+        // The sun goes down and comes up where the rider is then; at a stop, after its waypoint.
+        var sun = fileSettings.dayNight && startDate != nil ? sunEvents[...] : []
+        func addSun(before distance: Double) {
+            while let event = sun.first, event.distance < distance {
+                timeline.append(
+                    CueSheet.Entry(
+                        kind: .sun, distance: event.distance,
+                        title: (event.rising ? L("Sunrise") : L("Sunset")) + " " + clock(event.time)))
+                sun.removeFirst()
+            }
+        }
+        var previous = 0.0
+        for waypoint in shownWaypoints {
+            guard let distance = waypoint.distance else { continue }
+            addSun(before: distance)
+            timeline.append(
+                CueSheet.Entry(
+                    kind: .waypoint, distance: distance, title: waypoint.name,
+                    facts: facts(of: waypoint, after: previous), stage: stage(endingAt: waypoint),
+                    note: note(of: waypoint), link: waypoint.mapsURL))
+            previous = distance
+        }
+        addSun(before: .infinity)
+        timeline.append(
+            CueSheet.Entry(
+                kind: .finish, distance: total, title: L("Finish"),
+                facts: ["+" + Format.km(total - previous)] + [arrival(at: total)].compactMap { $0 },
+                stage: stage(endingAt: nil)))
+
+        var all: [CueSheet.Entry] = []
+        if waypoints.contains(where: { $0.hidden || $0.distance == nil }) {
+            all = waypoints.map {
+                CueSheet.Entry(
+                    kind: .waypoint, distance: $0.distance, title: $0.name, facts: facts(of: $0, after: nil),
+                    note: note(of: $0), link: $0.mapsURL)
+            }
+        }
+
+        var summary = [Format.km(total)]
+        if track.hasElevation { summary.append(Format.gain(track.ascent)) }
+        if let elapsed = elapsed(at: total) { summary.append(Format.duration(elapsed)) }
+        let name = track.name.isEmpty ? fileURL?.deletingPathExtension().lastPathComponent ?? "" : track.name
+        return CueSheet(title: name, facts: summary, timeline: timeline, all: all)
+    }
+
+    /// From the menu: the system's menu of where to share to, with the cue sheet as formatted
+    /// text, which Notes makes a note of.
+    func shareCueSheet() {
+        guard let sheet = cueSheet, let view = window?.contentView else { return }
+        let picker = NSSharingServicePicker(items: [sheet.attributed])
+        // Below the toolbar, at its share button's end of the window.
+        let corner = NSRect(x: view.bounds.maxX - 90, y: view.isFlipped ? 0 : view.bounds.maxY - 1, width: 1, height: 1)
+        picker.show(relativeTo: corner, of: view, preferredEdge: .minY)
+    }
+
+    /// From the menu: the cue sheet as a Markdown file, beside the GPX file unless the user
+    /// chooses another place.
+    func saveCueSheet() {
+        guard let sheet = cueSheet, let source = fileURL else { return }
+        let panel = NSSavePanel()
+        panel.title = L("Save Cue Sheet")
+        panel.allowedContentTypes = [UTType(filenameExtension: "md") ?? .plainText]
+        panel.directoryURL = source.deletingLastPathComponent()
+        panel.nameFieldStringValue = source.deletingPathExtension().lastPathComponent + ".md"
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try sheet.markdown.write(to: url, atomically: true, encoding: .utf8)
+        } catch {
+            errorMessage = String(format: L("Saving failed: %@"), error.localizedDescription)
+        }
+    }
+}

@@ -1,0 +1,142 @@
+import AppKit
+import Foundation
+import Testing
+
+@testable import GPeeks
+
+extension AllTests {
+    /// The cue sheet of Fixture.line: 10 km with a well (water) 2 km along it, which has a
+    /// note, and a checkpoint 7 km along it, where a stage ends.
+    @MainActor @Suite struct CueSheetTests {
+        init() {
+            TestDefaults.pin()
+            _ = NSApplication.shared
+        }
+
+        private func opened() throws -> ViewerModel {
+            let model = ViewerModel()
+            model.open(url: try Fixture.file(Fixture.line()))
+            _ = try #require(model.track)
+            return model
+        }
+
+        @Test func theWayFromStartToFinish() throws {
+            let sheet = try #require(try opened().cueSheet)
+            #expect(sheet.title == "Line")
+            #expect(sheet.timeline.map(\.title) == ["Start", "Brunnen", "CP1 Passhöhe", "Finish"])
+            #expect(sheet.timeline.map(\.kind) == [.start, .waypoint, .waypoint, .finish])
+            let distances = try sheet.timeline.map { try #require($0.distance) }
+            for (distance, expected) in zip(distances, [0.0, 2_000, 7_000, 10_000]) {
+                #expect(abs(distance - expected) < 60)
+            }
+            // Every waypoint is on the way: there is no second list.
+            #expect(sheet.all.isEmpty)
+        }
+
+        @Test func whatAnEntrySays() throws {
+            let sheet = try #require(try opened().cueSheet)
+            let well = sheet.timeline[1]
+            let checkpoint = sheet.timeline[2]
+            // How far from the entry before, then the kind, then when: without a start, the time since.
+            #expect(well.facts.first == "+" + Format.km(try #require(well.distance)))
+            #expect(well.facts[1] == "Water")
+            #expect(well.facts[2].hasPrefix("after "))
+            #expect(
+                checkpoint.facts.first == "+" + Format.km(try #require(checkpoint.distance) - (well.distance ?? 0)))
+            #expect(well.note == "Hinter der Kirche")
+            #expect(checkpoint.note == nil)
+            #expect(well.link?.absoluteString == "https://www.google.com/maps/search/?api=1&query=53.618000,13.200000")
+            // A stage ends at the checkpoint and at the finish, none at the well.
+            #expect(well.stage == nil)
+            #expect(checkpoint.stage?.hasPrefix("Stage: " + Format.km(try #require(checkpoint.distance))) == true)
+            #expect(sheet.timeline[3].stage?.hasPrefix("Stage: ") == true)
+            #expect(sheet.timeline[0].facts.isEmpty)
+        }
+
+        @Test func aStartTimeGivesTimesOfDay() throws {
+            let model = try opened()
+            let start = Date(timeIntervalSince1970: 1_800_000_000)
+            model.fileSettings.start = start
+            let sheet = try #require(model.cueSheet)
+            #expect(sheet.timeline.first?.facts == [model.clock(start)])
+            // The finish is reached later the same day, in the time zone of the track.
+            let arrival = try #require(model.clockTime(at: 10_000))
+            #expect(arrival > start)
+            #expect(sheet.timeline.last?.facts.last == "Arrival " + model.clock(arrival))
+        }
+
+        /// A cut-off is said as it is, a stop with the time the ride goes on: half an hour
+        /// after the arrival.
+        @Test func cutOffAndStop() throws {
+            let model = try opened()
+            model.fileSettings.start = Date(timeIntervalSince1970: 1_800_000_000)
+            let cutoff = Date(timeIntervalSince1970: 1_800_010_000)
+            model.binding(2, \.cutoff, default: nil).wrappedValue = cutoff
+            model.binding(2, \.stop, default: nil).wrappedValue = 1_800
+            let checkpoint = try #require(model.cueSheet).timeline[2]
+            let distance = try #require(checkpoint.distance)
+            let arrival = try #require(model.clockTime(at: distance))
+            #expect(
+                checkpoint.facts.suffix(4) == [
+                    "Arrival " + model.clock(arrival), "Cut-off " + model.clock(cutoff), "Stop 30 min",
+                    "Departure " + model.clock(arrival.addingTimeInterval(1_800)),
+                ])
+        }
+
+        /// A hidden waypoint is not on the way, and ends no stage; the list of all waypoints
+        /// below has it, with the ones that are shown.
+        @Test func aHiddenWaypointIsOnlyInTheListOfAll() throws {
+            let model = try opened()
+            model.setHidden(true) { $0.name == "CP1 Passhöhe" }
+            let sheet = try #require(model.cueSheet)
+            #expect(sheet.timeline.map(\.title) == ["Start", "Brunnen", "Finish"])
+            #expect(sheet.timeline.allSatisfy { $0.stage == nil })
+            #expect(sheet.all.map(\.title) == ["Brunnen", "CP1 Passhöhe"])
+            // The finish is as far from the well as the route is long after it.
+            let well = try #require(sheet.timeline[1].distance)
+            #expect(sheet.timeline[2].facts.first == "+" + Format.km(try #require(model.track).totalDistance - well))
+        }
+
+        @Test func asMarkdown() throws {
+            let model = try opened()
+            var text = try #require(model.cueSheet).markdown
+            #expect(text.hasPrefix("# Line\n\n"))
+            #expect(
+                text.contains(
+                    "· [Brunnen](https://www.google.com/maps/search/?api=1&query=53.618000,13.200000)** · +"))
+            #expect(text.contains("  \n  Hinter der Kirche\n"))
+            #expect(text.contains("- **" + Format.position(0) + " · Start**\n"))
+            #expect(!text.contains("## All Waypoints"))
+            // One item for each entry.
+            #expect(text.split(separator: "\n").filter { $0.hasPrefix("- ") }.count == 4)
+
+            model.setHidden(true) { $0.name == "Brunnen" }
+            text = try #require(model.cueSheet).markdown
+            #expect(text.contains("\n## All Waypoints\n\n- **"))
+            #expect(text.split(separator: "\n").filter { $0.hasPrefix("- ") }.count == 3 + 2)
+        }
+
+        /// A name is the user's own text: what means something to Markdown stays what it is.
+        @Test func signsOfMarkdownInANameArePlain() throws {
+            let model = ViewerModel()
+            let waypoints = Fixture.waypoints.replacingOccurrences(of: "Brunnen", with: "Brunnen [alt] *kalt*")
+            model.open(url: try Fixture.file(Fixture.line(waypoints: waypoints)))
+            let text = try #require(model.cueSheet).markdown
+            #expect(text.contains(#"[Brunnen \[alt\] \*kalt\*](https://"#))
+        }
+
+        @Test func asFormattedText() throws {
+            let model = try opened()
+            let text = try #require(model.cueSheet).attributed
+            #expect(text.string.hasPrefix("Line\n"))
+            let name = (text.string as NSString).range(of: "Brunnen")
+            #expect(name.location != NSNotFound)
+            let link = text.attribute(.link, at: name.location, effectiveRange: nil) as? URL
+            #expect(link == model.waypoints[0].mapsURL)
+            // Start and finish are no places of their own to look up.
+            let start = (text.string as NSString).range(of: "Start")
+            #expect(text.attribute(.link, at: start.location, effectiveRange: nil) == nil)
+            #expect(text.string.contains("Hinter der Kirche"))
+        }
+    }
+}

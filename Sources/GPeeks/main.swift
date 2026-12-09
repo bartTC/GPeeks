@@ -177,6 +177,12 @@ struct FileCommands: Commands {
                 if let url = ViewerModel.front?.fileURL { NSWorkspace.shared.activateFileViewerSelecting([url]) }
             }
             .disabled(focused?.track == nil || focused?.fileURL == nil)
+            Divider()
+            // The route as a text for the phone: to Notes and the like, or as a file.
+            Button("Share Cue Sheet…") { ViewerModel.front?.shareCueSheet() }
+                .disabled(focused?.track == nil)
+            Button("Save Cue Sheet as Markdown…") { ViewerModel.front?.saveCueSheet() }
+                .disabled(focused?.track == nil)
         }
     }
 }

@@ -23,7 +23,8 @@
             "set <key> <value>  (a setting in UserDefaults)",
             "waypoint add <metres> <kind>", "waypoint move <id> <metres>", "waypoint delete <id>",
             "waypoint hide <id>", "waypoint show <id>", "waypoint mark <id>", "waypoint edit <id>",
-            "hover profile <index>|none", "hover climb <key>|none", "undo", "redo", "save",
+            "cuesheet  (the cue sheet as Markdown)", "hover profile <index>|none", "hover climb <key>|none", "undo",
+            "redo", "save",
             "click <x> <y> [count]", "drag <x1> <y1> <x2> <y2>", "scroll <x> <y> <dx> <dy>",
             "about  (opens About GPeeks and answers the number of its window, for `shot`)", "quit",
         ]
@@ -180,6 +181,7 @@
             case "undo": try model.undo()
             case "redo": try model.redo()
             case "save": try model.saveNow()
+            case "cuesheet": return ["markdown": try model.cueSheet?.markdown ?? ""]
             case "click":
                 let count = words.count > 3 ? Int(try number(3)) : 1
                 for click in 1...max(1, count) {
