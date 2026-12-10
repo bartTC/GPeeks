@@ -35,5 +35,15 @@ jobs:
       - name: Test
         run: swift test --skip-build
 
+      # What the system wrote down about a test process that crashed.
+      - name: Crash reports
+        if: failure()
+        run: |
+          for f in ~/Library/Logs/DiagnosticReports/*.ips; do
+            [ -e "$f" ] || continue
+            echo "=== $f"
+            head -c 20000 "$f"
+          done
+
       - name: Lint
         run: swift format lint --strict --recursive Sources Tests
