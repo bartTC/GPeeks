@@ -248,23 +248,33 @@ struct FileSettings: Equatable {
     }
 
     func element(in zone: TimeZone = Format.timeZone) -> String {
-        func text(_ value: Double) -> String { value == value.rounded() ? String(Int(value)) : String(value) }
         var element = "<gpeeks:settings xmlns:gpeeks=\"\(GPXWriter.namespace)\""
-        if let start { element += " start=\"\(GPXWriter.text(for: start, in: zone))\"" }
-        element += " daynight=\"\(dayNight && start != nil)\""
-        element += " sport=\"\(sport.rawValue)\""
-        if sport.onFoot {
-            element += " flatspeed=\"\(text(foot.pace))\" climbrate=\"\(text(foot.climbRate))\""
-            element += " pause=\"\(text(foot.pauseMinutes))\""
-            element += " fatigue=\"\(text(foot.fatigue))\""
-            if foot.offset != 0 { element += " offset=\"\(text(foot.offset))\"" }
-            return element + "/>"
-        }
-        element += " power=\"\(text(ride.power))\" mass=\"\(text(ride.mass))\" bike=\"\(ride.bike.rawValue)\""
-        element +=
-            " maxspeed=\"\(text(ride.maxSpeed))\" pause=\"\(text(ride.pauseMinutes))\" fatigue=\"\(text(ride.fatigue))\""
-        if ride.offset != 0 { element += " offset=\"\(text(ride.offset))\"" }
+        for (key, value) in attributes(in: zone) { element += " \(key)=\"\(value)\"" }
         return element + "/>"
+    }
+
+    /// The attributes of the element, in the order they are written; also the settings of
+    /// RouteInfo's file.
+    func attributes(in zone: TimeZone = Format.timeZone) -> [(String, String)] {
+        func text(_ value: Double) -> String { value == value.rounded() ? String(Int(value)) : String(value) }
+        var list: [(String, String)] = []
+        if let start { list.append(("start", GPXWriter.text(for: start, in: zone))) }
+        list.append(("daynight", String(dayNight && start != nil)))
+        list.append(("sport", sport.rawValue))
+        if sport.onFoot {
+            list += [
+                ("flatspeed", text(foot.pace)), ("climbrate", text(foot.climbRate)),
+                ("pause", text(foot.pauseMinutes)), ("fatigue", text(foot.fatigue)),
+            ]
+            if foot.offset != 0 { list.append(("offset", text(foot.offset))) }
+            return list
+        }
+        list += [
+            ("power", text(ride.power)), ("mass", text(ride.mass)), ("bike", ride.bike.rawValue),
+            ("maxspeed", text(ride.maxSpeed)), ("pause", text(ride.pauseMinutes)), ("fatigue", text(ride.fatigue)),
+        ]
+        if ride.offset != 0 { list.append(("offset", text(ride.offset))) }
+        return list
     }
 }
 

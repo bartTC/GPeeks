@@ -203,54 +203,6 @@ enum SupplySettings {
         return stored > 0 ? stored : SupplyLoader.defaultReach
     }
     static var shown: Bool { UserDefaults.standard.bool(forKey: showKey) }
-    /// The setting: keep the suggestions on show in a file next to the GPX file, see SupplyFile.
-    static let fileKey = "supplyFile"
-    static var file: Bool { UserDefaults.standard.bool(forKey: fileKey) }
-}
-
-/// The suggestions on show as a file of their own next to the GPX file, for a program that
-/// plans the stops with them, such as an assistant with the skill in Contrib/Skills. They
-/// are not in the GPX file: a long route has thousands of them, and a device needs none.
-enum SupplyFile {
-    /// route.gpx has route-supply.json.
-    static func url(for gpx: URL) -> URL {
-        gpx.deletingLastPathComponent().appendingPathComponent(
-            gpx.deletingPathExtension().lastPathComponent + "-supply.json")
-    }
-
-    /// One place per line, in riding order. Times of day carry the offset of the track's time zone.
-    static func data(
-        places: [SupplyPlace], track: String, kinds: [WaypointKind], reach: Double, start: Date?, timeZone: TimeZone
-    ) -> Data {
-        let dates = ISO8601DateFormatter()
-        dates.formatOptions = [.withInternetDateTime]
-        dates.timeZone = timeZone
-        func quoted(_ text: String) -> String {
-            let data = try? JSONSerialization.data(
-                withJSONObject: text, options: [.fragmentsAllowed, .withoutEscapingSlashes])
-            return data.flatMap { String(data: $0, encoding: .utf8) } ?? "\"\""
-        }
-        var text = "{\n\"track\": " + quoted(track)
-        text += ",\n\"kinds\": [" + kinds.map { quoted($0.rawValue) }.joined(separator: ", ") + "]"
-        text += String(format: ",\n\"reach\": %.0f", reach)
-        if let start { text += ",\n\"start\": " + quoted(dates.string(from: start)) }
-        text += ",\n\"places\": ["
-        let lines = places.map { place in
-            var line =
-                String(format: "{\"km\": %.2f, \"offset\": %.0f, \"kind\": ", place.distance / 1000, place.offset)
-                + quoted(place.kind.rawValue)
-            if !place.name.isEmpty { line += ", \"name\": " + quoted(place.name) }
-            line += String(
-                format: ", \"lat\": %.6f, \"lon\": %.6f, \"rank\": %d", place.latitude, place.longitude, place.rank)
-            if let hours = place.hours { line += ", \"hours\": " + quoted(hours) }
-            if let arrival = place.arrival { line += ", \"arrival\": " + quoted(dates.string(from: arrival)) }
-            if let open = place.open { line += ", \"open\": " + (open ? "true" : "false") }
-            line += ", \"osm\": " + quoted(place.id < 0 ? "way/\(-place.id)" : "node/\(place.id)")
-            return line + "}"
-        }
-        text += lines.isEmpty ? "]\n}\n" : "\n" + lines.joined(separator: ",\n") + "\n]\n}\n"
-        return Data(text.utf8)
-    }
 }
 
 /// The panel behind the toolbar's button: which places are suggested, and what was found.

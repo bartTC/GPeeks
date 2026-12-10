@@ -138,11 +138,13 @@ What is read:
 reads it, or "not read". `GPeeks --supply file.gpx` prints what was found along
 a file, and the opening hours it could not read.
 
-## The file of suggestions
+## The suggestions in a file
 
-With its setting on, GPeeks writes the suggestions on show to a file next to the
-GPX file, `route-supply.json` for `route.gpx`, for a program that plans the
-stops with them. Its format is in [The GPeeks file format](file-format.md).
+With its setting on, GPeeks writes the suggestions on show, with the rest of
+what it works out for the route, to a file next to the GPX file,
+`route.gpeeks.json` for `route.gpx`, for an assistant that plans the stops with
+them. Its format is in
+[The route info file](file-format.md#the-route-info-file).
 
 ## Code reference
 

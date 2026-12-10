@@ -69,7 +69,7 @@ For what leaves the Mac and how to clear downloaded data, see
 - **Licence:** ODbL 1.0, as all OpenStreetMap data. What GPeeks works out from
   it (surface of a stretch, places of supply) is shown with "© OpenStreetMap" in
   the surface legend. Waypoints taken over from the suggestions, and the
-  `-supply.json` file next to a route, hold OpenStreetMap data too: whoever
+  `.gpeeks.json` file next to a route, hold OpenStreetMap data too: whoever
   passes such a file on publicly has to credit OpenStreetMap.
 
 ## Terrain Tiles

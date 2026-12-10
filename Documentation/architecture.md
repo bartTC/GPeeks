@@ -173,7 +173,8 @@ it does so itself (the edge above the profile in `ContentView.swift`).
 | `Elevation.swift` | `ElevationLoader`: heights from terrain tiles. |
 | `OSMData.swift` | The Geofabrik extracts and the PBF parser. |
 | `Surface.swift` | `SurfaceKind` and `SurfaceLoader`. |
-| `Supply.swift` | `SupplyLoader`, the file of suggestions, and the panel. |
+| `Supply.swift` | `SupplyLoader` and the panel. |
+| `RouteInfo.swift` | The file of what GPeeks works out for a route, for an assistant (`route.gpeeks.json`). |
 | `OpeningHours.swift` | OpenStreetMap's `opening_hours`, as far as GPeeks reads it. |
 | `MapView.swift` | The map: tiles, annotations, overlays, `updateNSView`. |
 | `TileCache.swift` | The folder of map tiles and its size limit. |

@@ -82,8 +82,10 @@ to.
   into it: by Save, or two seconds after each change where the setting says so.
   [The GPeeks file format](file-format.md) says what GPeeks writes and what it
   leaves alone.
-- **`route-supply.json`** next to `route.gpx`, with the suggested places of
-  supply on show, only where its setting is on.
+- **`route.gpeeks.json`** next to `route.gpx`, with what GPeeks works out for
+  the route (times, night, stages, climbs, surface, the suggested places of
+  supply on show), only where its setting is on. See
+  [The route info file](file-format.md#the-route-info-file).
 
 Nothing else is written. There is no library of routes and no database.
 

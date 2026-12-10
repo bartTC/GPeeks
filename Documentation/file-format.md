@@ -20,13 +20,15 @@ tools.
 | A hidden waypoint | `gpeeks:hidden` in the `<extensions>` of `<metadata>` |
 | The settings of the route | `gpeeks:settings` in the `<extensions>` of `<metadata>` |
 | Heights of the track | `<ele>` of each `<trkpt>` and `<rtept>`, only after Replace Elevation Data or for a file that had none |
-| Suggested places of supply | not in the GPX file: `route-supply.json` next to `route.gpx` |
+| What GPeeks works out, and the suggested places of supply | not in the GPX file: `route.gpeeks.json` next to `route.gpx`, see [The route info file](#the-route-info-file) |
 
 ## What is not in the file
 
 - **Nothing GPeeks works out.** Kilometre of a waypoint, arrival, buffer,
   stages, climbs, the time estimate, the surface: all of it is worked out again
-  from the track at every opening.
+  from the track at every opening. For a program that wants these numbers,
+  GPeeks can write them next to the file: see
+  [The route info file](#the-route-info-file).
 - **No settings of the app.** Colours, the kind of map, what the map shows, the
   device waypoints are written for, the limit for "off the track" are in the
   app's settings and are the same for every file.
@@ -220,39 +222,115 @@ GPeeks writes `<ele>` into the track only when heights were fetched: for a file
 that had none, or with Edit > Replace Elevation Data…. They are ordinary GPX;
 nothing in the file says where they came from.
 
-## Suggested places of supply
+## The route info file
 
-They are not in the GPX file. With the setting "Write the suggested supply
-points to a file next to the GPX file", `route.gpx` gets `route-supply.json`:
+Not in the GPX file either: what GPeeks works out for the route. With the
+setting "Write the route's figures to a file for AI agents" (Settings › General
+› Saving, off by default), `route.gpx` gets `route.gpeeks.json`. It is meant for
+an assistant with the skill in `Contrib/Skills/gpeeks-waypoints`, which reads
+the GPX file for what the rider set and this file for what follows from it: when
+the rider is where, where it is dark, how much of a stage is ridden at night,
+which climbs fall into the night, whether a cut-off is reached.
+
+GPeeks writes the file when the route is opened, after each save, when it takes
+over a GPX file another program changed, and when what it works out changes (the
+surface or the places of supply found, the time zone, a setting of the app). It
+writes it only while the window shows what the GPX file holds: with changes not
+yet saved, the file waits for the save. GPeeks only writes this file and never
+reads it.
 
 ```json
 {
 "track": "route.gpx",
-"kinds": ["water", "shop", "fuel"],
-"reach": 300,
-"start": "2027-07-23T06:00:00+02:00",
-"places": [
-{"km": 41.87, "offset": 35, "kind": "shop", "name": "Spar", "lat": 47.265400, "lon": 11.392800, "rank": 4, "hours": "Mo-Sa 07:00-19:00", "arrival": "2027-07-23T07:52:00+02:00", "open": true, "osm": "node/123456"}
-]
+"sha256": "4f1c…",
+"time_zone": "Europe/Berlin",
+"settings": {"start": "2027-07-23T06:00:00+02:00", "daynight": true, "sport": "cycling", "power": 150, "mass": 90, "bike": "gravel", "maxspeed": 45, "pause": 5, "fatigue": 1},
+"surface_known": true,
+"totals": {"km": 612.40, "ascent_m": 7840, "descent_m": 7810, "min_ele_m": 112, "max_ele_m": 2310, "riding_s": 101520, "breaks_s": 8460, "stops_s": 14400, "elapsed_s": 124380, "finish": "2027-07-24T16:33:00+02:00", "night_riding_s": 25740},
+"profile": [
+{"km": 0.00, "ele_m": 540, "riding_s": 0},
+{"km": 1.00, "ele_m": 548, "riding_s": 141}
+],
+"waypoints": [
+{"name": "CP1 Bormio", "kind": "checkpoint", "lat": 46.467000, "lon": 10.370000, "km": 212.30, "ends_stage": true, "elapsed_s": 41820, "arrival": "2027-07-23T17:37:00+02:00", "stop_s": 3600, "departure": "2027-07-23T18:37:00+02:00", "cutoff": "2027-07-23T22:00:00+02:00", "reserve_s": 15780, "reserve": "ok"}
+],
+"stages": [
+{"end": "CP1 Bormio", "from_km": 0.00, "to_km": 212.30, "ascent_m": 3120, "descent_m": 2890, "riding_s": 36400, "night_riding_s": 0, "elapsed_s": 41820, "arrival": "2027-07-23T17:37:00+02:00"}
+],
+"climbs": [
+{"number": 1, "from_km": 98.20, "to_km": 119.80, "gain_m": 1530, "grade": 7.1, "max_grade": 11.4, "category": 0, "riding_s": 7920, "at_start": "2027-07-23T12:05:00+02:00", "at_end": "2027-07-23T14:17:00+02:00"}
+],
+"descents": [],
+"dark": [
+{"kind": "twilight", "from_km": 301.10, "to_km": 309.90, "at_start": "2027-07-23T21:12:00+02:00", "at_end": "2027-07-23T21:47:00+02:00"},
+{"kind": "night", "from_km": 309.90, "to_km": 455.00, "at_start": "2027-07-23T21:47:00+02:00", "at_end": "2027-07-24T05:31:00+02:00"}
+],
+"sun": [
+{"event": "sunset", "km": 301.10, "time": "2027-07-23T21:12:00+02:00"}
+],
+"surface": [
+{"kind": "asphalt", "from_km": 0.00, "to_km": 41.70}
+],
+"supply": {"kinds": ["water", "shop", "fuel"], "reach_m": 300, "places": [
+{"km": 41.87, "offset_m": 35, "kind": "shop", "name": "Spar", "lat": 47.265400, "lon": 11.392800, "rank": 4, "hours": "Mo-Sa 07:00-19:00", "arrival": "2027-07-23T07:52:00+02:00", "open": true, "osm": "node/123456"}
+]}
 }
 ```
 
+Every list has one entry on each line, in riding order. Distances are in
+kilometres along the track (`km`, `from_km`, `to_km`), heights and detours in
+metres (`_m`), durations in seconds (`_s`), whatever units the app shows. Times
+of day carry the offset of the track's time zone. A key whose value is unknown
+is left out: without a start there is no time of day anywhere and no `dark` and
+`sun`, without heights no time estimate.
+
 | Key | Meaning |
 | -- | -- |
-| `track` | the GPX file the places were found for |
-| `kinds`, `reach` | what GPeeks was set to show: the kinds, and how many metres from the track at most |
-| `start` | the planned start; left out when the file has none |
+| `track`, `sha256` | the GPX file the numbers belong to, and the SHA-256 of its bytes when this file was written: when it differs from the file on disk, the numbers are of an older state |
+| `time_zone` | the time zone at the start of the track, which times of day are given in |
+| `settings` | what the estimate ran on, with the names of `gpeeks:settings`: those of the file, or where it has none those GPeeks took for it |
+| `surface_known` | whether the surface was found; if not, the estimate takes asphalt everywhere |
+| `totals` | the whole route: length, ascent, descent, lowest and highest point; riding time, breaks, planned stops, time since the start at the finish, the finish as a time of day, and riding time at night |
+| `profile` | every kilometre and the finish: height, and the riding time from the start |
+| `waypoints` | every waypoint, those off the track last: `off_track` instead of `km`; `hidden`; `ends_stage`; `elapsed_s` and `arrival` on getting there, `stop_s` and `departure` where it has a stop; `cutoff`, with `reserve_s` and `reserve` (`ok`, `tight`, `late`) |
+| `stages` | as the table of stages: where each ends (a waypoint's name, or `finish`), its ascent and descent, riding time, riding time at night, and the time on getting to its end |
+| `climbs`, `descents` | as the list of climbs: `grade` is the average, `category` 4 to 1 or 0 for hors catégorie, `same_as` the number of the first time over the same road; with the riding time and the times of day at its foot and its end |
+| `dark` | the parts of the track ridden in `twilight` (sun between −0.833° and −6°) or at `night` (below −6°); daylight is the rest |
+| `sun` | every `sunset` and `sunrise` on the way, at a stop too |
+| `surface` | the surface along the track, where it was found: `asphalt`, `cobbles`, `compacted`, `gravel`, `dirt`, `unknown` |
+| `supply` | only while supply points are suggested: the kinds and the distance from the track chosen, and the places on show, as below |
+
+A place of supply:
+
+| Key | Meaning |
+| -- | -- |
 | `km` | kilometres along the track to the point nearest to the place |
-| `offset` | metres from that point to the place |
-| `kind` | one of the kinds above |
+| `offset_m` | metres from that point to the place |
+| `kind` | one of the kinds chosen |
 | `name` | left out where OpenStreetMap has none |
 | `rank` | 1 to 4, how much there is to get |
 | `hours` | OpenStreetMap's `opening_hours`, as written there; left out when unknown |
 | `arrival`, `open` | when the rider is there by the estimate, and whether it is open then; only with a start, and `open` only where the hours say |
 | `osm` | the object in OpenStreetMap: `https://www.openstreetmap.org/<osm>` |
 
-The places stand in riding order, one on each line. GPeeks only writes this file
-and never reads it. It holds OpenStreetMap data: see
+### Working the times out anew
+
+The times follow from the riding time by the rule of
+[Times of day, daylight and stages](times-and-daylight.md):
+
+```text
+elapsed = riding time · (1 + pause / 60) + planned stops before this place
+```
+
+`riding time` is that of `profile` at the place, read between the two kilometres
+around it; `pause` is that of `settings`, in minutes per hour; a stop counts
+from its waypoint on, not at it. The arrival is the start plus `elapsed`. So a
+program that changes stops or the breaks per hour can work out every time itself
+without GPeeks. What changes the riding time (power, weight, bike, the speed on
+foot, the track) needs GPeeks to work it out again; so do `dark` and `sun`,
+which move with every change of time.
+
+The file holds OpenStreetMap data (the surface and the places): see
 [External services](external-services.md) for the credit it needs.
 
 ## The namespace
