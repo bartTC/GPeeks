@@ -57,7 +57,7 @@ A gradient falls into a band that begins at its threshold (`GradePalette.swift`)
 | purple | 20 % | 40 % |
 
 - The scale of a bike is fine between 2 and 14 %, where roads are and where every per cent costs much speed; steeper down than 10 % is all one blue, since down is fast.
-- On foot a gradient costs less (10 % take three tenths of the speed, see [`time-estimate.md`](time-estimate.md)), paths are steeper, and steep down is as slow as steep up. So the scale is wider and reaches as far down as up. Down to 10 % a descent is no slower than the flat: one light blue.
+- On foot a gradient costs less (10 % take three tenths of the speed, see [Time estimate](time-estimate.md)), paths are steeper, and steep down is as slow as steep up. So the scale is wider and reaches as far down as up. Down to 10 % a descent is no slower than the flat: one light blue.
 - The thresholds on foot were chosen on 9 December 2026 from that model, not from a source.
 
 On the map, neighbouring points whose stretch falls into the same band are one line.
@@ -135,6 +135,6 @@ Two things follow from "the nearest point":
 
 ## What is not done
 
-- The heights are not smoothed, except those GPeeks has fetched itself (see [`elevation-data.md`](elevation-data.md)).
+- The heights are not smoothed, except those GPeeks has fetched itself (see [Elevation data](elevation-data.md)).
 - A gap between two segments shows as a wall in the profile where the heights on its two sides
-  differ (see [`known-issues.md`](known-issues.md)).
+  differ (see [Known issues](known-issues.md)).

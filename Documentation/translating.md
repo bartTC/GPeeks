@@ -59,4 +59,4 @@ Numbers, dates and times are written as the system has them (`Format`).
 
 ## Words
 
-One thing has one word, in each language. [`glossary.md`](glossary.md) lists them.
+One thing has one word, in each language. [Glossary](glossary.md) lists them.

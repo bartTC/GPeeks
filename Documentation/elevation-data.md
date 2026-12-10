@@ -2,7 +2,7 @@
 
 Where GPeeks gets heights from when the file has none, or wrong ones, and what it does with
 them. The code is `ElevationLoader` in `Sources/GPeeks/Elevation.swift`; the service and its
-terms are in [`external-services.md`](external-services.md).
+terms are in [External services](external-services.md).
 
 ## When
 

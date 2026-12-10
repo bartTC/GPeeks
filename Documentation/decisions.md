@@ -25,7 +25,7 @@ only as far as it is needed: the reader for OpenStreetMap's PBF format (`OSMFile
 
 Saving takes the text of the file on disk and replaces only the `<wpt>` elements and GPeeks' own
 elements, so that what other programs wrote stays as it was, down to the indentation and the
-digits of the numbers. [`reading-and-writing-gpx.md`](reading-and-writing-gpx.md) says why no parser writes the file, and what
+digits of the numbers. [Reading and writing the GPX file](reading-and-writing-gpx.md) says why no parser writes the file, and what
 that costs.
 
 ## The settings of a route are in its file
@@ -38,7 +38,7 @@ There is no library of routes and no database.
 
 A bike computer shows every `<wpt>` it finds. A waypoint that is hidden is therefore moved into an
 element of GPeeks' own in `<metadata>` (`gpeeks:hidden`), unless the setting says that the device
-is to get all of them. What that costs is in [`known-issues.md`](known-issues.md).
+is to get all of them. What that costs is in [Known issues](known-issues.md).
 
 ## OpenStreetMap data is read on the Mac
 

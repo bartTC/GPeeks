@@ -57,7 +57,7 @@ GPeeks knows five kinds of surface and "unknown". A way's kind is read from its 
 
 ## Matching the track to the ways
 
-Each stretch of the track (about 100 m, see [`distance-and-climbs.md`](distance-and-climbs.md)) is looked at in three
+Each stretch of the track (about 100 m, see [Distance, ascent and climbs](distance-and-climbs.md)) is looked at in three
 places, evenly spread along it. At each place GPeeks knows the direction of travel, from the
 track 15 m before and after.
 
@@ -83,18 +83,18 @@ Then:
 ## What is kept
 
 The surfaces found for a track are kept in `~/Library/Caches/GPeeks/surface` and are there at once
-the next time (see [`data-on-disk.md`](data-on-disk.md)). They are not worked out again while that file is there:
+the next time (see [Data on the Mac and on the network](data-on-disk.md)). They are not worked out again while that file is there:
 after map data was deleted and downloaded anew, the surface of a track seen before is still the
 old one. Settings > Storage deletes both.
 
 ## How wrong it can be
 
 - The surface of a stretch can be that of a neighbouring way: at crossings, and where a cycle path
-  runs beside a road ([`known-issues.md`](known-issues.md)).
+  runs beside a road ([Known issues](known-issues.md)).
 - A way without `surface` and `tracktype` is guessed from its kind. A residential street of
   cobbles is then asphalt, a paved forest track gravel.
 - OpenStreetMap is as good as those who mapped the region.
-- The time estimate uses the surface ([`time-estimate.md`](time-estimate.md)), with factors of its own for a bike and on foot: wrong here, it is wrong there.
+- The time estimate uses the surface ([Time estimate](time-estimate.md)), with factors of its own for a bike and on foot: wrong here, it is wrong there.
 
 `GPeeks --surface file.gpx` reads the surface of a file without a window and prints the share of
 each kind, and how long it took.

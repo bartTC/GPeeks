@@ -2,7 +2,7 @@
 
 What GPeeks keeps in a GPX file, and what it does not. A GPeeks file is a plain GPX 1.1 file: there is no format of GPeeks' own, only three elements of its own in the places GPX has for such things, and a few rules for the standard elements of a waypoint. Any program that reads GPX reads the file; what it does not know, it skips.
 
-How the file is read and written, step by step, is in [`reading-and-writing-gpx.md`](reading-and-writing-gpx.md). The same format is described for users, with the two scripts that write it, in `Contrib/Skills/gpeeks-waypoints/SKILL.md`. A change to the format is a change there too.
+How the file is read and written, step by step, is in [Reading and writing the GPX file](reading-and-writing-gpx.md). The same format is described for users, with the two scripts that write it, in `Contrib/Skills/gpeeks-waypoints/SKILL.md`. A change to the format is a change there too.
 
 ## In short
 
@@ -91,7 +91,7 @@ Reading is forgiving: a `kind` GPeeks does not know, or a `<wpt>` without the el
 | `fuel` | Food | Gas Station |
 | `other` | Generic | Generic |
 
-Which of the two columns is written is a setting of the app ("Waypoints for the device"), not of the file. Why the Karoo gets these and no others is in [`karoo-poi-types.md`](karoo-poi-types.md).
+Which of the two columns is written is a setting of the app ("Waypoints for the device"), not of the file. Why the Karoo gets these and no others is in [Hammerhead Karoo: waypoint types](karoo-poi-types.md).
 
 ## A hidden waypoint
 
@@ -152,7 +152,7 @@ A route on foot has the speed on the flat in place of what is about the bike:
 - The element has the numbers of its sport only. A route for a bike has no `flatspeed` and no `climbrate`, one on foot has no `power`, `mass`, `bike` or `maxspeed`; where one is there all the same, it is not read. A route switched to another sport in GPeeks starts from what was last used for that sport.
 - An element without `sport`, or with one GPeeks does not know, is of a route for a bike.
 - An attribute of the estimate that is missing, or whose value is out of its range, is filled with what was last used in the app for that sport. Without `start` the file has no start.
-- What the numbers do is in [`time-estimate.md`](time-estimate.md).
+- What the numbers do is in [Time estimate](time-estimate.md).
 
 ## Heights
 
@@ -188,7 +188,7 @@ They are not in the GPX file. With the setting "Write the suggested supply point
 | `arrival`, `open` | when the rider is there by the estimate, and whether it is open then; only with a start, and `open` only where the hours say |
 | `osm` | the object in OpenStreetMap: `https://www.openstreetmap.org/<osm>` |
 
-The places stand in riding order, one on each line. GPeeks only writes this file and never reads it. It holds OpenStreetMap data: see [`external-services.md`](external-services.md) for the credit it needs.
+The places stand in riding order, one on each line. GPeeks only writes this file and never reads it. It holds OpenStreetMap data: see [External services](external-services.md) for the credit it needs.
 
 ## What is not in the file
 
@@ -204,4 +204,4 @@ The places stand in riding order, one on each line. GPeeks only writes this file
 - In a `<wpt>` that was in the file: `<link>`, `<time>`, other programs' extensions, and a `<cmt>` that is not GPeeks' own.
 - The layout of the file: indentation, line ends, the digits of numbers that were not changed.
 
-Where this does not hold (a waypoint that is hidden loses what other programs added to it; a file that is not UTF-8; a name in CDATA) is in [`known-issues.md`](known-issues.md).
+Where this does not hold (a waypoint that is hidden loses what other programs added to it; a file that is not UTF-8; a name in CDATA) is in [Known issues](known-issues.md).

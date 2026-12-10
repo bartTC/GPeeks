@@ -1,7 +1,7 @@
 # Data on the Mac and on the network
 
 What GPeeks keeps on the Mac, where, how large it gets and how to be rid of it; and what leaves
-the Mac. The services themselves and their terms are in [`external-services.md`](external-services.md).
+the Mac. The services themselves and their terms are in [External services](external-services.md).
 
 ## What leaves the Mac
 
@@ -63,7 +63,7 @@ The keys are in the code as `static let …Key` on the type each setting belongs
 ### Next to the GPX file
 
 - **The GPX file itself.** Waypoints and the settings of the route are saved into it: by Save, or
-  two seconds after each change where the setting says so. [`file-format.md`](file-format.md) says what GPeeks
+  two seconds after each change where the setting says so. [The GPeeks file format](file-format.md) says what GPeeks
   writes and what it leaves alone.
 - **`route-supply.json`** next to `route.gpx`, with the suggested places of supply on show, only
   where its setting is on.

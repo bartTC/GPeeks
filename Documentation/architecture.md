@@ -1,7 +1,7 @@
 # Architecture
 
 How the code of GPeeks is laid out, and the rules it keeps. Why some things are not done the
-usual way is in [`decisions.md`](decisions.md).
+usual way is in [Decisions](decisions.md).
 
 GPeeks is a Swift package with one executable target (`Sources/GPeeks`, one flat folder), one test
 target and no dependencies. The interface is SwiftUI, with AppKit where SwiftUI does not reach: the
@@ -26,7 +26,7 @@ map, some text fields, popovers, the windows.
 5. **Changing.** A view calls the model; the model changes waypoints or settings, records a step
    for undo, and marks the file as changed.
 6. **Saving.** `GPXWriter.write` (`Waypoints.swift`) takes the text of the file on disk and replaces
-   only what GPeeks owns. [`reading-and-writing-gpx.md`](reading-and-writing-gpx.md) has the whole of it.
+   only what GPeeks owns. [Reading and writing the GPX file](reading-and-writing-gpx.md) has the whole of it.
 
 ## One model for each window
 
@@ -97,18 +97,18 @@ GPeeks is always dark, whatever the system is set to (`AppDelegate`).
 `OSMData.swift` downloads the Geofabrik extracts of the regions a track runs through and reads the
 PBF format with a parser of its own, just enough of it to get the ways and places near the track.
 `SurfaceLoader` and `SupplyLoader` both read from these files, and both keep what they found for a
-track in a cache. See [`surface.md`](surface.md), [`supply.md`](supply.md) and [`data-on-disk.md`](data-on-disk.md).
+track in a cache. See [Surface](surface.md), [Places of supply and opening hours](supply.md) and [Data on the Mac and on the network](data-on-disk.md).
 
 ## Other servers
 
 Every address outside the Mac and the User-Agent are in `Services.swift` and nowhere else.
-[`external-services.md`](external-services.md) says what each service is and under which terms it may be used. GPeeks is
+[External services](external-services.md) says what each service is and under which terms it may be used. GPeeks is
 to be released as open source, so these terms are something a release has to meet: a new or
 changed service gets its credit in `Credits` (About GPeeks) and its terms in that document.
 
 ## Texts
 
-English is in the source; German is in `Resources/de.lproj/Localizable.strings`. See [`translating.md`](translating.md).
+English is in the source; German is in `Resources/de.lproj/Localizable.strings`. See [Translating](translating.md).
 
 ## The files
 

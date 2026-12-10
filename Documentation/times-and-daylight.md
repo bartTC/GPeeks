@@ -2,7 +2,7 @@
 
 How GPeeks gets from a time in motion to a time of day at every place of the route, to the reserve
 before a cut-off, to day and night, and to the stages. The riding time itself is in
-[`time-estimate.md`](time-estimate.md). The code is at the end of `Sources/GPeeks/ViewerModel.swift`, in `Sun.swift`
+[Time estimate](time-estimate.md). The code is at the end of `Sources/GPeeks/ViewerModel.swift`, in `Sun.swift`
 and in `Stages.swift`.
 
 ## The time since the start
