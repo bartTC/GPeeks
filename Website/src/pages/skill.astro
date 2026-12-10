@@ -1,0 +1,262 @@
+---
+import { Image } from 'astro:assets';
+import settings from '../assets/settings-reload.png';
+import skill from '../../../Contrib/Skills/gpeeks-waypoints.zip?url';
+import Agent from '../components/Agent.astro';
+import Button from '../components/Button.astro';
+import CallBand from '../components/CallBand.astro';
+import Card from '../components/Card.astro';
+import DividerBand from '../components/DividerBand.astro';
+import Pair from '../components/Pair.astro';
+import TitleBand from '../components/TitleBand.astro';
+import { pictures } from '../features';
+import Base from '../layouts/Base.astro';
+import { downloadURL, requirement } from '../site';
+
+// The skill for agents: where to get it and how to install it, and then what to ask an agent
+// for, one example below the other, each with the prompt, the answer and what GPeeks shows
+// after it. The conversations are made up until real ones are recorded.
+const examples = [
+	{
+		id: "waypoint",
+		title: "Add a waypoint",
+		q: "Add the bakery in Wesenberg as a food stop. It is at km 96.",
+		a: [
+			"Done. I put one waypoint on the route:",
+			"• km 96.0, Bakery Wesenberg, Food",
+			"It is in MSR 2027.gpx. If the route is open in GPeeks, it shows the waypoint as soon as it has read the file again."
+		],
+		shows: "The same view before and after: the route, and then with the one new waypoint on the map and in the list.",
+		text: "The simplest thing to ask for. Name the place and say where it is, by its kilometre or its address, and the agent writes it into the route as GPeeks would: with its kind, so that the app and a Karoo show the right symbol."
+	},
+	{
+		id: "road-book",
+		title: "Checkpoints from the road book",
+		q: "Here is the rider manual. Put the checkpoints and their cut-off times into the route.",
+		a: [
+			"I found 7 checkpoints in the manual, each with a cut-off:",
+			"• CP1 Feldberg, by Sat 08:30",
+			"• CP2 Neustrelitz, by Sat 11:00",
+			"• CP3 Schwarz, by Sat 13:00",
+			"… and 4 more.",
+			"The manual measures 304 km and your route 306 km, so I placed them by their coordinates and not by kilometre."
+		],
+		shows: "The route without waypoints, and then with the checkpoints of the manual, each with its cut-off and the time in hand in the list.",
+		text: "What the skill was made for. The manual of an event is a PDF, a table or a web page; give it to the agent with the route, and the checkpoints are in the file with their cut-off times. GPeeks then says at each one how much time you have in hand."
+	},
+	{
+		id: "stops",
+		title: "Plan the stops",
+		q: "Give me 20 minutes at every checkpoint and an hour for lunch in Röbel.",
+		a: [
+			"I set a planned stop at 7 waypoints:",
+			"• 20 min at each of the six checkpoints",
+			"• 1:00 h at Rest Stop Röbel",
+			"That is 3:00 h of stops in all. Open the route in GPeeks to see what it does to the time in hand at each cut-off."
+		],
+		shows: "The list of waypoints before and after: every arrival after a stop has moved, and the time in hand at the last checkpoints is smaller.",
+		text: "A stop is a number of minutes at a waypoint, and every time after it moves along. Say how you want to ride (short stops, a long lunch, four hours of sleep at the hotel) and the agent sets them all at once."
+	},
+	{
+		id: "supply",
+		title: "Find water and food",
+		q: "Where can I fill my bottles? One place about every 50 km.",
+		a: [
+			"GPeeks has written its suggestions next to the route, so I chose from those: 6 places, none more than 80 m off the route.",
+			"• km 41.9, tap at the cemetery, Feldberg",
+			"• km 97.2, fountain, Wesenberg",
+			"• km 148.0, tap at the harbour, Röbel",
+			"… and 3 more.",
+			"Their opening hours are in the notes where OpenStreetMap has them. Check the one at km 148 before you rely on it: the longest gap follows it."
+		],
+		shows: "The route with the six water waypoints the agent chose, one of them open with its note.",
+		text: "GPeeks finds water, shops, petrol stations, food and lodging along the route and can write them to a file next to it. The agent reads that file and picks by what you ask for: the gaps, the detour, what is open when you get there. Without the file it searches the web, which takes longer."
+	},
+	{
+		id: "settings",
+		title: "Start time and pace",
+		q: "The start is Saturday 29 May at 3:00. I ride about 24 km/h on my gravel bike, 95 kg all in.",
+		a: [
+			"Set in MSR 2027.gpx:",
+			"• start: Sat 29 May 2027, 03:00",
+			"• gravel bike, 95 kg with rider and luggage",
+			"• 148 W, which gives 24 km/h on this route",
+			"Day and night are switched on, so the profile shows where you ride in the dark."
+		],
+		shows: "The profile before and after: without times, and with the times of day, the night shaded and the arrival at the finish.",
+		text: "The time estimate works from your power. If you only know the speed you usually average, say that: the agent works out the power that gives it on this route and writes it into the file, with the start time."
+	},
+	{
+		id: "on-foot",
+		title: "A route on foot",
+		q: "This one is a hike, not a ride. I walk about 4 km/h on the flat.",
+		a: [
+			"Set in the file:",
+			"• sport: hiking",
+			"• 4.0 km/h on the flat",
+			"• at most 300 m of ascent in an hour",
+			"That gives 9:40 h in motion for this route. The numbers for the bike are out of the file."
+		],
+		shows: "A route in the mountains set to hiking, with the panel Speed open and the walking time above the profile.",
+		text: "A route can be for cycling, hiking or running, and each has its own numbers. The agent sets the sport and what goes with it, a speed on the flat or a pace."
+	}
+];
+---
+
+<Base title="The skill for agents" dark>
+	<TitleBand title="The skill for agents" />
+
+	<section>
+		<div class="page section grid gap-x-6 desktop:grid-cols-12" x-data="{ step: 0 }">
+			<div class="desktop:col-span-8 desktop:col-start-5">
+				<div class="flex w-fit max-w-full gap-1 overflow-x-auto rounded-full bg-ink p-1" role="tablist" aria-label="The steps">
+					<button
+						type="button"
+						role="tab"
+						class="flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full px-5 text-label font-medium whitespace-nowrap transition-colors"
+						x-bind:class="step === 0 ? 'bg-paper text-ink' : 'text-paper'"
+						x-bind:aria-selected="step === 0"
+						x-on:click="step = 0"
+					>
+						<span>1</span>
+						<span>Download</span>
+					</button>
+					<button
+						type="button"
+						role="tab"
+						class="flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full px-5 text-label font-medium whitespace-nowrap transition-colors"
+						x-bind:class="step === 1 ? 'bg-paper text-ink' : 'text-paper'"
+						x-bind:aria-selected="step === 1"
+						x-on:click="step = 1"
+					>
+						<span>2</span>
+						<span>Add to your agent</span>
+					</button>
+					<button
+						type="button"
+						role="tab"
+						class="flex h-10 shrink-0 cursor-pointer items-center gap-2 rounded-full px-5 text-label font-medium whitespace-nowrap transition-colors"
+						x-bind:class="step === 2 ? 'bg-paper text-ink' : 'text-paper'"
+						x-bind:aria-selected="step === 2"
+						x-on:click="step = 2"
+					>
+						<span>3</span>
+						<span>Set up GPeeks</span>
+					</button>
+				</div>
+			</div>
+			<div class="mt-10 flex flex-col gap-4 border-t border-line pt-10 desktop:col-span-4">
+				<h2 class="text-h1">Setup</h2>
+				<p class="max-w-measure text-large">
+					A skill tells an AI agent how to do one kind of work. This one tells it how GPeeks keeps a plan in a GPX file, and brings two small programs that write it.
+				</p>
+			</div>
+			<ol class="desktop:col-span-8">
+					<li class="mt-10 flex flex-col gap-6 border-t border-line pt-10" x-show="step === 0">
+						<h3 class="text-h2">Download the skill</h3>
+						<p class="max-w-doc text-large">
+							It is one ZIP file. <mark>Do not unpack it</mark>: the agent takes the file as it is.
+						</p>
+						<div>
+							<Button href={skill} download="gpeeks-waypoints.zip" large>Download the skill</Button>
+						</div>
+					</li>
+					<li class="mt-10 flex flex-col gap-6 border-t border-line pt-10" x-show="step === 1">
+						<h3 class="text-h2">Give it to your agent</h3>
+						<div class="grid gap-x-6 gap-y-10 tablet:grid-cols-2">
+							<Card title="In Claude">
+								<p>Open Customize, then Skills. Choose "+", "Create skill" and "Upload a skill", and pick the ZIP file, or drag it in.</p>
+								<p>A skill runs programs, so "Code execution and file creation" has to be switched on in the settings.</p>
+							</Card>
+							<Card title="In ChatGPT">
+								<p>Open Skills, choose Create and then "Upload from your computer", and pick the ZIP file.</p>
+								<p>ChatGPT checks the file first; after that the skill is in your list.</p>
+							</Card>
+						</div>
+					</li>
+					<li class="mt-10 grid items-start gap-x-6 gap-y-6 border-t border-line pt-10 tablet:grid-cols-2" x-show="step === 2">
+						<div class="flex flex-col gap-6">
+							<h3 class="text-h2">Let GPeeks reload the file</h3>
+							<div class="flex flex-col gap-4 text-large">
+								<p>
+									The agent writes into the GPX file, and GPeeks may have that file open. It notices the change within a few seconds and asks whether to read the file again.
+								</p>
+								<p>
+									Switch on <mark>Reload the file without asking when another program changes it</mark> in Settings, under General and Saving, and the waypoints appear on the map by themselves while the agent works.
+								</p>
+							</div>
+						</div>
+						<div class="relative">
+								<Image
+									class="w-full"
+									src={settings}
+									alt="The settings of GPeeks on General. Under Saving, the switch 'Reload the file without asking when another program changes it' is on and has a red ring drawn around it."
+									widths={[592, 1184]}
+									sizes="(min-width: 810px) 580px, calc(100vw - 40px)"
+								/>
+								<svg class="pointer-events-none absolute inset-0 size-full" viewBox="0 0 1184 900" fill="none" aria-hidden="true">
+									<path
+										d="M 946 586 C 926 562, 956 534, 992 536 C 1032 538, 1048 562, 1036 586 C 1022 610, 966 612, 942 590 C 930 578, 938 558, 960 548"
+										stroke="#ff3b30"
+										stroke-width="5"
+										stroke-linecap="round"
+									/>
+								</svg>
+							</div>
+					</li>
+				</ol>
+		</div>
+	</section>
+
+	<DividerBand title="Ideas" />
+	{
+		examples.map((example) => (
+			<div id={example.id} class="scroll-mt-5">
+				<Pair
+					title={example.title}
+					wide={pictures.overview.image}
+					wideAlt={pictures.overview.alt}
+					wideShows={example.shows}
+					squareAlt=""
+				>
+					<Agent
+						slot="square"
+						title="Claude"
+						folder="~/Documents/GPX Files"
+						question={example.q}
+						answer={example.a}
+					/>
+					<p>{example.text}</p>
+				</Pair>
+			</div>
+		))
+	}
+
+	<section class="bg-panel">
+		<div class="page section grid gap-x-6 gap-y-10 desktop:grid-cols-12">
+			<h2 class="text-h1 desktop:col-span-4">What it leaves to you</h2>
+			<div class="grid gap-x-6 gap-y-10 tablet:grid-cols-2 desktop:col-span-8">
+				<Card title="It changes only what you ask for">
+					<p>The agent adds waypoints, changes them and removes them when you ask it to. It does not tidy up by itself: where the file already has a waypoint, it says so and does not add it twice.</p>
+				</Card>
+				<Card title="It draws no route">
+					<p>As GPeeks itself, the skill leaves the track alone. Only waypoints and GPeeks' own settings are written.</p>
+				</Card>
+				<Card title="Places from GPeeks or from the web">
+					<p>The agent can look a place up on the web as it would anything else. The suggestions of GPeeks are the faster way: the map data is already on your Mac, with the kilometre and the opening hours of every place.</p>
+					<p>Either can be out of date. Check a stop that the plan depends on.</p>
+				</Card>
+				<Card title="The agent works where you let it">
+					<p>It reads and writes only the files you attach, or the folder on your Mac that you give it access to.</p>
+				</Card>
+			</div>
+		</div>
+	</section>
+
+	<CallBand title="Look at your next route before you ride it.">
+		<Fragment slot="actions">
+			<Button href={downloadURL} dark large>Download</Button>
+		</Fragment>
+		<p>GPeeks is free and needs a Mac with {requirement}.</p>
+	</CallBand>
+</Base>

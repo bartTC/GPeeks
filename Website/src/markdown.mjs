@@ -1,6 +1,15 @@
 // What is done to the Markdown of Documentation/ on its way to a page: plugins for Sätteri,
 // the Markdown processor of Astro. A plugin is a name and what to do at an element.
 
+import { readdirSync } from 'node:fs';
+
+// The documents there are, by their names without the ending.
+const documents = new Set(
+	readdirSync(new URL('../../Documentation', import.meta.url))
+		.filter((name) => name.endsWith('.md'))
+		.map((name) => name.slice(0, -3)),
+);
+
 // The first heading of a document is its title. It is taken out of the text and handed on as
 // frontmatter, so that the page can set it where its design has the title.
 /** @type {import('satteri').HastPluginEntry} */
@@ -30,6 +39,23 @@ export const tableBox = {
 				properties: { className: ['table-box'], tabIndex: 0 },
 				children: [],
 			});
+		},
+	},
+};
+
+// The documents link to each other by their files (`[…](known-issues.md)`), which is what works
+// on GitHub and in an editor. On the site a document is a page of its own, docs/<name>/, so
+// such a link is turned into the relative one to that page, with its anchor if it has one.
+// Astro leaves links in Markdown as they are written.
+/** @type {import('satteri').HastPluginEntry} */
+export const documentLinks = {
+	name: 'document-links',
+	element: {
+		filter: ['a'],
+		visit(node, ctx) {
+			const [, name, anchor = ''] = String(node.properties?.href ?? '').match(/^(?:\.\/)?([a-z-]+)\.md(#.*)?$/) ?? [];
+			if (!name || !documents.has(name)) return;
+			ctx.setProperty(node, 'href', `../${name}/${anchor}`);
 		},
 	},
 };

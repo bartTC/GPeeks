@@ -8,9 +8,11 @@ interface Props {
 	// 56 px high on a tablet and a desktop, as in the header and the hero; 48 px otherwise.
 	large?: boolean;
 	class?: string;
+	// The name of the file, where the button downloads one.
+	download?: string;
 }
 
-const { href, kind = 'primary', dark = false, large = false, class: extra } = Astro.props;
+const { href, kind = 'primary', dark = false, large = false, class: extra, download } = Astro.props;
 
 const colours = {
 	primary: dark ? 'bg-paper text-ink hover:bg-on-dark' : 'bg-ink text-paper hover:bg-ink-soft',
@@ -28,6 +30,7 @@ const colours = {
 		extra,
 	]}
 	href={href}
+	download={download}
 >
 	<slot />
 	{

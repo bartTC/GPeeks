@@ -1,0 +1,18 @@
+---
+import DarkBand from './DarkBand.astro';
+
+// A title that parts a page in two: a dark band over the full width, and on it one word or
+// two, marked as with the highlighter and leaning a little. It stands where a page turns from
+// one kind of content to another, and says what comes now. Nothing else stands on it.
+interface Props {
+	title: string;
+}
+
+const { title } = Astro.props;
+---
+
+<DarkBand>
+	<div class="page overflow-x-clip py-16 tablet:py-25">
+		<h2 class="origin-left text-title text-paper desktop:-rotate-2"><mark>{title}</mark></h2>
+	</div>
+</DarkBand>

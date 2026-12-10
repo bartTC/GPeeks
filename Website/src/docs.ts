@@ -1,72 +1,99 @@
-import { getCollection, render } from 'astro:content';
-import readme from '../../README.md?raw';
+import { getCollection, render } from "astro:content";
+import readme from "../../README.md?raw";
 
 // The documents have no frontmatter: the title of one is its first heading, which remarkTitle
 // (markdown.mjs) takes out of the text.
 export async function allDocs() {
-	const entries = await getCollection('docs');
-	const docs = await Promise.all(
-		entries.map(async (entry) => {
-			const { Content, remarkPluginFrontmatter } = await render(entry);
-			const title: string = remarkPluginFrontmatter.title ?? entry.id;
-			return { id: entry.id, title, Content };
-		}),
-	);
-	return docs.sort((a, b) => a.title.localeCompare(b.title));
+  const entries = await getCollection("docs");
+  const docs = await Promise.all(
+    entries.map(async (entry) => {
+      const { Content, headings, remarkPluginFrontmatter } =
+        await render(entry);
+      const title: string = remarkPluginFrontmatter.title ?? entry.id;
+      // The headings of the text for its contents: `##` and `###`, with the ids Astro gave them.
+      const contents = headings.filter(
+        (heading) => heading.depth === 2 || heading.depth === 3,
+      );
+      return { id: entry.id, title, Content, contents };
+    }),
+  );
+  return docs.sort((a, b) => a.title.localeCompare(b.title));
 }
 
 export interface DocLink {
-	title: string;
-	href: string;
-	// What the README says about it after its link, if anything.
-	about?: string;
-	// A file of the repository that is no page of this site.
-	external: boolean;
+  title: string;
+  href: string;
+  // What the README says about it after its link, if anything.
+  about?: string;
+  // A file of the repository that is no page of this site.
+  external: boolean;
 }
 
 export interface DocGroup {
-	title: string;
-	links: DocLink[];
+  title: string;
+  links: DocLink[];
 }
 
 // The documents in the groups and the order of the README: its section "Documentation" is the
 // one list of them, and the site reads it instead of keeping a second one. A line that is no
 // item of a list is the title of a group; an item names one document or two, with a link to
 // each. A document the README does not list stops the build, so that none is forgotten there.
-export async function docGroups(base: string, sourceURL: string): Promise<DocGroup[]> {
-	const docs = await allDocs();
-	const section = readme.split(/^## Documentation$/m)[1]?.split(/^## /m)[0];
-	if (!section) throw new Error('README.md has no section "## Documentation"');
+export async function docGroups(
+  base: string,
+  sourceURL: string,
+): Promise<DocGroup[]> {
+  const docs = await allDocs();
+  const section = readme.split(/^## Documentation$/m)[1]?.split(/^## /m)[0];
+  if (!section) throw new Error('README.md has no section "## Documentation"');
 
-	const groups: DocGroup[] = [];
-	const listed = new Set<string>();
-	for (const line of section.split('\n').map((line) => line.trim())) {
-		if (!line) continue;
-		if (!line.startsWith('- ')) {
-			groups.push({ title: line.replace(/:$/, ''), links: [] });
-			continue;
-		}
-		const group = groups.at(-1);
-		if (!group) throw new Error(`README.md lists a document before the first group: ${line}`);
-		const links = [...line.matchAll(/\[([^\]]+)\]\(([^)]+)\)/g)];
-		// Only where a line names one document is the text after it about that document.
-		// It starts small in the README, after a colon; here it stands alone.
-		const said = links.length === 1 ? line.split(/\):\s*/)[1] : undefined;
-		const about = said && said[0].toUpperCase() + said.slice(1);
-		for (const [, text, target] of links) {
-			const id = target.match(/^Documentation\/(.+)\.md$/)?.[1];
-			if (!id) {
-				group.links.push({ title: text, href: `${sourceURL}/blob/main/${target}`, about, external: true });
-				continue;
-			}
-			const doc = docs.find((doc) => doc.id === id);
-			if (!doc) throw new Error(`README.md links to ${target}, which is not there`);
-			listed.add(id);
-			group.links.push({ title: doc.title, href: `${base}/docs/${id}/`, about, external: false });
-		}
-	}
+  const groups: DocGroup[] = [];
+  const listed = new Set<string>();
+  for (const line of section.split("\n").map((line) => line.trim())) {
+    if (!line) continue;
+    if (!line.startsWith("- ")) {
+      groups.push({ title: line.replace(/:$/, ""), links: [] });
+      continue;
+    }
+    const group = groups.at(-1);
+    if (!group)
+      throw new Error(
+        `README.md lists a document before the first group: ${line}`,
+      );
+    const links = [...line.matchAll(/\[([^\]]+)\]\(([^)]+)\)/g)];
+    // Only where a line names one document is the text after it about that document.
+    // It starts small in the README, after a colon; here it stands alone.
+    const said = links.length === 1 ? line.split(/\):\s*/)[1] : undefined;
+    const about = said && said[0].toUpperCase() + said.slice(1);
+    for (const [, text, target] of links) {
+      const id = target.match(/^Documentation\/(.+)\.md$/)?.[1];
+      if (!id) {
+        group.links.push({
+          title: text,
+          href: `${sourceURL}/blob/main/${target}`,
+          about,
+          external: true,
+        });
+        continue;
+      }
+      const doc = docs.find((doc) => doc.id === id);
+      if (!doc)
+        throw new Error(`README.md links to ${target}, which is not there`);
+      listed.add(id);
+      group.links.push({
+        title: doc.title,
+        href: `${base}/docs/${id}/`,
+        about,
+        external: false,
+      });
+    }
+  }
 
-	const missing = docs.filter((doc) => !listed.has(doc.id)).map((doc) => `Documentation/${doc.id}.md`);
-	if (missing.length) throw new Error(`Not listed under "## Documentation" in README.md: ${missing.join(', ')}`);
-	return groups;
+  const missing = docs
+    .filter((doc) => !listed.has(doc.id))
+    .map((doc) => `Documentation/${doc.id}.md`);
+  if (missing.length)
+    throw new Error(
+      `Not listed under "## Documentation" in README.md: ${missing.join(", ")}`,
+    );
+  return groups;
 }

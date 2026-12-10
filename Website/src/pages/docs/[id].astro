@@ -18,8 +18,64 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 		<a class="transition-colors hover:text-on-dark" href={`${base}/docs/`}>Documentation</a>
 	</TitleBand>
 	<div class="page section grid gap-x-6 desktop:grid-cols-12">
+		{
+			doc.contents.length > 1 && (
+				<nav
+					class="sticky top-6 hidden max-h-dvh pb-6 self-start overflow-y-auto pr-6 desktop:col-span-3 desktop:block"
+					aria-label="Contents"
+					data-contents
+				>
+					<ul class="flex flex-col gap-2 text-small text-muted">
+						{doc.contents.map((heading) => (
+							<li class:list={[heading.depth === 3 && 'pl-4']}>
+								<a
+									class="relative block transition-colors hover:text-ink data-current:font-medium data-current:text-ink"
+									href={`#${heading.slug}`}
+								>
+									{heading.text}
+								</a>
+							</li>
+						))}
+					</ul>
+					<a
+						class="mt-6 block border-t border-line pt-6 text-small text-muted transition-colors hover:text-ink"
+						href={`${base}/docs/`}
+					>
+						← Back to the documentation
+					</a>
+				</nav>
+			)
+		}
 		<article class="prose max-w-doc min-w-0 desktop:col-span-8 desktop:col-start-5">
 			<Content />
 		</article>
 	</div>
 </Base>
+
+<script>
+	// Marks in the contents the heading that is being read: the last one that has passed the
+	// top of the window.
+	const contents = document.querySelector('[data-contents]');
+	if (contents) {
+		const links = [...contents.querySelectorAll('li a')];
+		const headings = links.map((link) => document.getElementById(decodeURIComponent(link.hash.slice(1))));
+		let waiting = false;
+		const mark = () => {
+			waiting = false;
+			let current = 0;
+			headings.forEach((heading, index) => {
+				if (heading && heading.getBoundingClientRect().top < 120) current = index;
+			});
+			links.forEach((link, index) => {
+				link.toggleAttribute('data-current', index === current);
+				if (index === current) link.setAttribute('aria-current', 'location');
+				else link.removeAttribute('aria-current');
+			});
+		};
+		addEventListener('scroll', () => {
+			if (!waiting) requestAnimationFrame(mark);
+			waiting = true;
+		}, { passive: true });
+		mark();
+	}
+</script>

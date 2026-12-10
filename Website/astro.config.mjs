@@ -2,12 +2,12 @@
 import { satteri } from '@astrojs/markdown-satteri';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'astro/config';
-import { tableBox, title } from './src/markdown.mjs';
+import { documentLinks, tableBox, title } from './src/markdown.mjs';
 
 // https://astro.build/config
 export default defineConfig({
 	markdown: {
-		processor: satteri({ hastPlugins: [title, tableBox] }),
+		processor: satteri({ hastPlugins: [title, tableBox, documentLinks] }),
 		shikiConfig: { theme: 'github-light' },
 	},
 	vite: {

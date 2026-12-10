@@ -1,4 +1,5 @@
 ---
+import Device from '../components/Device.astro';
 import Agent from '../components/Agent.astro';
 import Button from '../components/Button.astro';
 import CallBand from '../components/CallBand.astro';
@@ -28,24 +29,35 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 		<Fragment slot="title">
 			<span>Not a GPX editor,</span>
 			<span class="desktop:ml-20">but a <mark>planner</mark> for</span>
-			<span class="desktop:ml-50">your days on the road</span>
+			<span class="desktop:ml-50">everything along the way</span>
 		</Fragment>
-			<p class="max-w-measure desktop:ml-50">
-				GPeeks <mark>draws no routes</mark> and moves no track points, and that is on purpose: there are many good
-				GPX editors and route planners, and each tool should do what it does best. They find a way
-				from one place to another. GPeeks is made for what comes after, on long distances, multi-day
-				tours and endurance events: <mark>planning your days and nights</mark> on that way.
-			</p>
-			<p class="max-w-measure desktop:ml-75">
-				For an ultra event the organiser usually hands out the route, and then everyone sits down
-				and works out the rest alone. GPeeks does that work with you, <mark>faster and the same way every time</mark>: where <mark>day turns to night</mark> on the route, where you stop and for how long, and when you
-				reach each checkpoint.
-			</p>
-			<p class="max-w-measure desktop:ml-56">
-				Set <mark>your pace and your stops against the cut-off times</mark>, and you see whether you
-				still arrive in time, or whether the stops have to get shorter or the pace higher. It is <mark>the plan of the whole tour</mark>, from the start to the finish.
-			</p>
+		<p class="max-w-measure desktop:ml-50">
+			GPeeks <mark>draws no routes</mark> and moves no track points, and that is on purpose: there are many good GPX editors and route planners, and each tool should do what it does best. The route comes from the organiser of your event, or from the planner you like to draw in. GPeeks is made for what comes after, on long distances, multi-day tours and endurance events.
+		</p>
+		<p class="max-w-measure desktop:ml-75">
+			<mark>Your plan is the waypoints</mark> on that route: checkpoints, stops, a place to sleep, food and water. For each one GPeeks says <mark>when you are there</mark>, whether it is day or night, and how much time is left before the cut-off. Move a stop or change your pace, and <mark>everything after it is worked out again</mark>.
+		</p>
+		<p class="max-w-measure desktop:ml-56">
+			The plan is kept <mark>in the GPX file itself</mark>. The same file goes onto your bike computer, and on a Hammerhead Karoo each waypoint <mark>arrives with a symbol the Karoo knows</mark>: food as food, water as water, a place to sleep as lodging.
+		</p>
 	</Opening>
+
+	<Pair wide={pictures.overview.image} wideAlt={pictures.overview.alt} squareAlt="" arrow
+		wideShows="The app with the waypoints of the plan and nothing else open: each with its symbol and its time on the map, the same ones in the list, and day and night on the profile below. The three rest stops the device lists are in view.">
+		<Device
+			slot="square"
+			speed="27.4"
+			distance="30.9"
+			stops={[{"name":"Rest Stop Feldberg","distance":"12.4 km"},{"name":"Rest Stop Neustrelitz","distance":"47.6 km"},{"name":"Rest Stop Schwarz","distance":"88.9 km"}]}
+			alt="A bike computer with the route on its map, two waypoints for food on it, and below a list of the next three rest stops with the distance to each."
+		/>
+		<p>
+			<strong>In GPeeks:</strong> the waypoints on the map and in the list, each with the time you are there and the time left before its cut-off, and the night as a darker stretch of the profile.
+		</p>
+		<p>
+			<strong>On the bike computer:</strong> the same file, and the same waypoints as the device shows them, with its own symbols and the distance to the next ones.
+		</p>
+	</Pair>
 
 	<div class="page mb-5 tablet:mb-7">
 		<h2 class="text-h1">The main features</h2>
@@ -58,6 +70,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 				alt={feature.picture.alt}
 				flip={index % 2 === 1}
 				frames={feature.frames}
+				shows={feature.shows}
 				level={3}
 			>
 				<p>{feature.text}</p>
@@ -81,6 +94,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 		title="Let an agent read the road book"
 		wide={pictures.overview.image}
 		wideAlt="The window of GPeeks with the waypoints an agent has put into the route."
+		wideShows="Two pictures of the same view: the route before the agent ran, and after it with the four shops as waypoints. The second one appears when the answer is done."
 		squareAlt=""
 	>
 		<Agent

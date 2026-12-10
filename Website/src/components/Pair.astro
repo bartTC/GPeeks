@@ -1,45 +1,73 @@
 ---
 import type { ImageMetadata } from 'astro';
 import { Image } from 'astro:assets';
+import PictureNote from './PictureNote.astro';
 
 // A section with two pictures side by side and its text below them: a wide one (4:3) on the
 // left and a square one on the right, so that both are equally high. A picture that is not
 // taken yet is a grey box that says what will be there. In place of the square picture can be
 // something else of that shape (slot `square`), such as the window of an agent (`Agent.astro`).
-// When that one says it is done, the wide picture is loaded anew and becomes `wideAfter`: what
+// When that one says it is done (an event that reaches only its own pair), the wide picture is loaded anew and becomes `wideAfter`: what
 // the app shows once the agent has done its work. On a phone they stand below each other.
 interface Props {
-	title: string;
+	// Without a title the pair belongs to the section above it and has no space of its own on top.
+	title?: string;
 	wide?: ImageMetadata;
 	wideAlt: string;
 	wideAfter?: ImageMetadata;
 	square?: ImageMetadata;
 	squareAlt: string;
+	// A large arrow over both, from the wide one to the square one: what is on the left goes to
+	// what is on the right. Not on a phone, where they stand below each other.
+	arrow?: boolean;
+	// What the wide picture is to show once it is taken; the one there stands in for it.
+	wideShows?: string;
 }
 
-const { title, wide, wideAlt, wideAfter, square, squareAlt } = Astro.props;
+const { title, wide, wideAlt, wideAfter, square, squareAlt, arrow = false, wideShows } = Astro.props;
 const widths = [640, 960, 1440];
 const sizes = '(min-width: 1364px) 712px, (min-width: 810px) 57vw, calc(100vw - 40px)';
 const box = 'flex items-center justify-center bg-panel p-6 text-center text-small text-muted';
 ---
 
-<section class="page section">
-	<h2 class="max-w-doc text-h1">{title}</h2>
-	<div class="mt-10 grid gap-6 tablet:mt-12 tablet:grid-cols-7 desktop:mt-16">
+<section class:list={['page section', !title && 'pt-0 tablet:pt-0 desktop:pt-0']}>
+	{title && <h2 class="mb-10 max-w-doc text-h1 tablet:mb-12 desktop:mb-16">{title}</h2>}
+	<div
+		class="relative grid gap-6 tablet:grid-cols-7"
+		x-data=`{
+			after: false,
+			busy: false,
+			async reload() {
+				this.busy = true;
+				await new Promise((done) => setTimeout(done, 700));
+				this.after = true;
+				this.busy = false;
+			},
+		}`
+		x-on:agent-start="after = false"
+		x-on:agent-done="reload()"
+	>
+		{
+			arrow && (
+				<svg
+					class="pointer-events-none absolute top-1/2 left-4/7 z-10 hidden w-40 -translate-x-1/2 -translate-y-1/2 drop-shadow-lg tablet:block desktop:w-56"
+					viewBox="0 0 224 120"
+					fill="none"
+					aria-hidden="true"
+				>
+					<path
+						d="M 14 92 C 60 34, 120 26, 168 52 L 176 28 L 212 84 L 146 96 L 156 74 C 118 56, 76 62, 40 104 Z"
+						fill="#ff3b30"
+						stroke="#fff"
+						stroke-width="6"
+						stroke-linejoin="round"
+						paint-order="stroke"
+					/>
+				</svg>
+			)
+		}
 		<div
 			class="relative bg-ink tablet:col-span-4"
-			x-data=`{
-				after: false,
-				busy: false,
-				async reload() {
-					this.busy = true;
-					await new Promise((done) => setTimeout(done, 700));
-					this.after = true;
-					this.busy = false;
-				},
-			}`
-			x-on:agent-start.window="after = false"
-			x-on:agent-done.window="reload()"
 		>
 			{
 				wide ? (
@@ -87,6 +115,7 @@ const box = 'flex items-center justify-center bg-panel p-6 text-center text-smal
 			}
 		</div>
 	</div>
+	{wideShows && <PictureNote>{wideShows}</PictureNote>}
 	<div class="mt-8 grid gap-x-6 gap-y-4 text-large tablet:mt-10 tablet:grid-cols-2">
 		<slot />
 	</div>

@@ -302,6 +302,43 @@ Text large, in two columns. Here the pictures are cut to their shape and square 
 corners. A picture that is not taken yet is a box in `--panel` that says what will be there.
 On a phone the pictures and the columns of text stand below each other.
 
+### Divider band
+
+A title that parts a page in two (`DividerBand.astro`): a dark band in `--ink` over the full
+width, with the contour lines, and on it one word or two in Title size, marked as with the
+highlighter (ink on `--marker`) and leaning by two degrees as the opening of the home page
+does. 100 px above and below the word on a desktop, 64 px on a phone, where it stands
+straight. Nothing else is on the band: no text, no button.
+
+It stands where a page turns from one kind of content to another and names what comes now,
+as "Ideas" does on the page of the skill between the setup and the examples. It is no
+heading of a section: a section keeps its heading on the left edge. One on a page is the
+rule, and not right after the title band or before the dark band at the end.
+
+### Picture note
+
+While the pictures of the app are still to be taken, a picture on the site is a stand-in, and
+a note below it says what the real one is to show (`PictureNote.astro`): the words "Picture
+to come" marked as with the highlighter, and after them the description in Small type and
+ink. A feature has its description in `features.ts` (`shows`), a Pair in `wideShows`. The
+note is for working on the site: when the picture is taken, its description is removed and
+the note is gone with it. None may be left when the site is published.
+
+### Device
+
+A made-up bike computer (`Device.astro`), where a photo of one would stand: an upright dark
+body with buttons at its sides, on a grey square. Its screen shows two numbers, the route in
+our red on a light map with the waypoints as round symbols, and the list of the next waypoints
+with the distance to each. It is one drawing (SVG), is drawn after no device in particular and
+bears no name. As with the agent window, its colours and round corners are those of the thing
+shown and are written in the component.
+
+In a Pair with the picture of the app it says what the opening says: the waypoints of the
+plan are the waypoints on the handlebar. Such a Pair has no title, follows the opening
+closely, and has the arrow: a large bent arrow in the red of the track with a white edge and
+a shadow, lying over both pictures where they meet and pointing from the app to the device.
+The arrow is not shown on a phone, where the two stand below each other.
+
 ### Agent window
 
 A made-up window of an agent at work (`Agent.astro`), where a recording would stand: square,
@@ -380,11 +417,40 @@ on the right. For the one thing the page asks of the reader, which is to downloa
 
 ### The home page
 
-From top to bottom: the hero; the opening;
-under "The main features" three features in full and the others as cards that link to the page
+The page tells one thing first and adds to it step by step: each part says a little more
+than the one before and takes what was said as known. First the one sentence (not an editor,
+a planner for everything along the way), then the principle in three paragraphs, then the
+principle as a picture (the app, the arrow, the device), then the features that follow from
+it, then how the work is taken off you (the agent), and last the reasons behind it and the
+terms. A part that needs something explained further down is in the wrong place.
+
+From top to bottom: the hero; the opening, and right below it the app beside a bike
+computer with the arrow between them; under "The main features" three features in full and the others as cards that link to the page
 of the features; the pair of pictures for the skill; the ideas behind GPeeks as
 cards, each a link to its section on the page of the concepts; a section with cards on open
 source and what it costs; the dark band; the footer.
+
+### The page of the skill
+
+"Skill" (`skill.astro`) is where the skill for agents is got and shown at work. From top to
+bottom: the title band; "Setup", with one of its three steps shown at a time: the heading stands in the left columns
+level with the step, and above both, over the columns of the step, is a bar
+of three buttons as that of the picture steps (fully round, in ink, the chosen one white), each
+with its number and a word, and below a hairline the step itself, a Heading 2 and what belongs
+to it: the button that downloads the ZIP file; a card each for how it is installed in Claude
+and in ChatGPT; the setting of GPeeks that reads a changed file again by itself, with a
+picture of the settings beside it in which that switch has a ring around it (the ring is drawn
+by the page, in the red of the track and as with a pen, over a plain picture of the window). Without JavaScript all three stand below each other;
+the divider band "Ideas"; below the band
+the examples, each a
+Pair with a title: the app on the left, the agent window with the prompt and the answer on the
+right, the note of what the picture is to show, and one paragraph; on grey, what the skill
+leaves to the user, as cards; the dark band.
+
+The first sections are built as the sections of every page: the heading in the first four
+columns, what belongs to it from the fifth. The ZIP file is the one in `Contrib/Skills`, taken
+into the site when it is built, so there is no second copy. Several agent windows stand on
+this page: each plays only while it is in view, and its picture answers only to its own.
 
 ### The page of the features
 
@@ -456,6 +522,14 @@ Markdown. It is the class `prose` in `global.css`.
 - Running text is Text large. `##` is a Heading 2 with 64 px above it, `###` a Heading 4 with
   40 px, `####` a Label with 32 px: the steps are larger than between the headings of a
   section, so that three levels can be told apart in a long text.
+- On a desktop the four columns left of the text hold the contents of the document: its
+  `##` and `###` headings as links, in Small type and `--text-muted`, the `###` ones set in
+  by 16 px, 8 px between them, in three columns' width. The list stays in view while the text
+  scrolls, and scrolls in itself where it is longer than the window. The heading being read is
+  in ink and weight 500. Below the list, after 24 px and a hairline, is a link back to the list of the documents, in
+  the same type. A document with fewer than two headings has no list. Not on a phone or a tablet. The headings are those
+  Astro gives with a rendered document, and a few lines of script mark the one being read:
+  no library is needed for it.
 - **Tables:** no outer border, a hairline below every row, the head in weight 500 on
   `--panel`, cells in Text with 12 px by 16 px of padding, set at the top. A wide table
   scrolls in itself.
@@ -465,7 +539,9 @@ Markdown. It is the class `prose` in `global.css`.
 - **Quotes:** a block in `--ink` with white text set in the middle, 40 px of padding above and
   below.
 - **Lists:** the marker in `--text-muted`, 8 px between items.
-- **Links:** ink and underlined, as everywhere in running text.
+- **Links:** ink and underlined, as everywhere in running text. A link to another document is
+  written in the Markdown as one to its file (`known-issues.md`), which is what works on
+  GitHub; the site turns it into the link to that document's page (`markdown.mjs`).
 
 ## Motion
 
