@@ -164,6 +164,11 @@ fixtures:
 fixture-large:
     python3 Fixtures/large.py
 
+# Packs Contrib/Skills/gpeeks-waypoints into Contrib/Skills/gpeeks-waypoints.zip, the file
+# that is uploaded to Claude; again after every change to the skill.
+skill-zip:
+    cd Contrib/Skills && rm -f gpeeks-waypoints.zip && zip -qrX gpeeks-waypoints.zip gpeeks-waypoints -x '*/__pycache__/*' '*/.DS_Store'
+
 # Brings the fixtures back as they are in git, after GPeeks has written into them.
 fixtures-reset:
     git checkout -- Fixtures
