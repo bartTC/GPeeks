@@ -2,9 +2,11 @@
 
 How waypoint types travel between GPeeks and a Hammerhead Karoo: what the Hammerhead dashboard offers, what its GPX import keeps, and what GPeeks reads and writes.
 
+What is said here of the dashboard and the Karoo is how they behaved on 8 December 2026, found by trying them. Hammerhead has documented none of it and can change it at any time: when the Karoo behaves otherwise, try again and bring this document up to date.
+
 ## The dashboard's types
 
-The 35 types the Hammerhead dashboard offers for a waypoint (POI) when editing a route: the entries of its "Type" menu, taken from the page's HTML on 8 December 2026, in the menu's order.
+The 35 types the Hammerhead dashboard offers for a waypoint (POI) when editing a route: the entries of its "Type" menu, taken from the page's HTML, in the menu's order.
 
 | Value | Shown as | A GPX waypoint with this name arrives as | GPeeks reads it as |
 | --- | --- | --- | --- |
@@ -45,20 +47,20 @@ The 35 types the Hammerhead dashboard offers for a waypoint (POI) when editing a
 | `winery` | Winery | dropped | Food |
 
 - **Value** is the entry's `data-value`, the name the dashboard uses internally. **Shown as** is the text in the menu.
-- **A GPX waypoint with this name arrives as:** what the dashboard shows after importing a GPX file in which a waypoint has the menu's text in `<sym>` and `<type>` (test of 8 December 2026, below). "Dropped" means the waypoint is not there at all after the import.
+- **A GPX waypoint with this name arrives as:** what the dashboard shows after importing a GPX file in which a waypoint has the menu's text in `<sym>` and `<type>`. "Dropped" means the waypoint is not there at all after the import.
 - **GPeeks reads it as:** the kind that `WaypointMapping` (`Sources/GPeeks/WaypointMapping.swift`) makes of this word in a file's `<sym>` or `<type>`. A Karoo export never has them, since it has no waypoints at all (see below); they can come from other programs.
 
 ## What the import keeps
 
-The dashboard's GPX import keeps a waypoint only if its `<sym>` and `<type>` are one of nine names: Food, Water, Parking, Camping, Lodging, Geocache, Summit, Generic, Danger. A waypoint with any other name is dropped.
+The dashboard's GPX import keeps a waypoint only if its `<sym>` and `<type>` are one of nine names, written exactly so, with the capital letter: Food, Water, Parking, Camping, Lodging, Geocache, Summit, Generic, Danger. A waypoint with any other name is dropped.
 
-- 7 December 2026: first test; these nine names found. "Danger" is not in the menu, where the entry is "Caution", but the import takes it.
-- 8 December 2026: a file with one waypoint for each of the 35 types, the menu's text in `<sym>` and `<type>` ("Aid Station", "Control" …). Eight arrived, each with its symbol: Camping, Food, Generic, Geocache, Lodging, Parking, Summit, Water. The other 27 were dropped, among them Caution, Control, Aid Station, Restroom and Convenience Store.
-- 8 December 2026: the same with the internal values in `<sym>` and `<type>` (`aid_station`, `control` …, all lower case). None of the 35 arrived, not even `food` or `generic`: the import wants the nine names exactly as written above, with the capital letter.
+- Eight of the menu's texts are among them: Camping, Food, Generic, Geocache, Lodging, Parking, Summit, Water. Each arrives with its symbol. The other 27 are dropped, among them Caution, Control, Aid Station, Restroom and Convenience Store.
+- "Danger" is not in the menu, where the entry is "Caution", but the import takes it.
+- The internal values (`aid_station`, `food` …, all lower case) are dropped, all 35 of them, `food` and `generic` too.
 
 ## What others found
 
-The thread "Feature request: POI import by any .gpx file" in Hammerhead's community forum (<https://support.hammerhead.io/hc/en-us/community/posts/360038374193?page=2>, read on 8 December 2026) has the same result from other users, found around July 2026. Hammerhead itself has not confirmed a list.
+The thread "Feature request: POI import by any .gpx file" in Hammerhead's community forum (<https://support.hammerhead.io/hc/en-us/community/posts/360038374193?page=2>) has the same result from other users, found around July 2026. Hammerhead itself has not confirmed a list.
 
 - Krzysztof: the dashboard imports `<wpt>` only if both `<type>` and `<sym>` are present and are one of the types, case-sensitive. His list had eight; Marcin Gryszkalis added Water, which makes the nine above.
 - Marcin Gryszkalis: the value in `<sym>` need not be the same as in `<type>`; it "can be Generic". Not tried here: whether `<sym>` may be any text, and so whether only `<type>` decides.
@@ -90,7 +92,7 @@ Control would suit a checkpoint better, Restroom a toilet, Convenience Store a s
 
 ## What the Karoo exports
 
-The dashboard's GPX export has no waypoints, whatever their type. Test of 8 December 2026: a straight 10 km line of 201 track points with 35 waypoints, imported, each waypoint given another type from the menu, saved and exported again. The exported file had the name and two track points, the ends of the line: no `<wpt>`, no `<ele>`, and the points in between simplified away.
+The dashboard's GPX export has no waypoints, whatever their type, and no heights, and it simplifies the track. A straight 10 km line of 201 track points with 35 waypoints, each given a type in the dashboard, comes back as the name and two track points, the ends of the line: no `<wpt>`, no `<ele>`, and the points in between gone.
 
 So nothing set in the dashboard comes back to GPeeks through GPX, and a file should not be passed through the Karoo and back: waypoints, heights and track points are lost.
 
