@@ -2,10 +2,10 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-GPeeks is a macOS app (macOS 14 and later) for looking at GPX routes of ultracycling events:
-map, elevation profile, climbs, waypoints, a time estimate, the surface and places of supply
-from OpenStreetMap. It has never been published: write no migration code and no notes about
-older settings or file formats.
+GPeeks is a macOS app (macOS 14 and later) for looking at GPX routes of long-distance and
+multi-day adventures, by bike or on foot: map, elevation profile, climbs, waypoints, a time
+estimate, the surface and places of supply from OpenStreetMap. It has never been published:
+write no migration code and no notes about older settings or file formats.
 
 ## Commands
 
