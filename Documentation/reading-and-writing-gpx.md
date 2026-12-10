@@ -37,11 +37,11 @@ After parsing, `GPXLoader` works out the distances, the stretches and the climbs
 
 `GPXWriter.write` in `Sources/GPeeks/Waypoints.swift` takes the waypoints, optionally the settings, the heights and a name for the track, a source file and a target file. The source is the file on disk, the target is the same file or a copy.
 
-GPeeks keeps nothing of the file in memory but what the parser kept. So the writer does not build the document: it reads the source again as text and changes only what GPeeks owns. The track, the metadata, other programs' extensions, the indentation and the digits of the numbers stay as they were. Of the track only two things are ever changed, and only when asked for: the heights and the name.
+GPeeks keeps the parsed route and plan, plus original waypoint XML for transferring or hiding waypoints. So the writer does not build the document: it reads the source again as text and changes only what GPeeks owns. The track, the metadata, other programs' extensions, the indentation and the digits of the numbers stay as they were. Of the track only two things are ever changed, and only when asked for: the heights and the name.
 
 The steps, in this order:
 
-1. **Read the source as text**, as UTF-8 or, failing that, as Latin-1.
+1. **Read the source as text**, using its declared encoding, or UTF-8 when none is declared; UTF-16 is also detected from its byte-order mark or recognisable opening. Saving uses UTF-8 and updates the XML encoding declaration.
 2. **Heights**, if they were loaded, for a file that had none or in place of those it had (Edit > Replace Elevation Data…): in every `<trkpt>` and `<rtept>` the `<ele>` is replaced where it stands; a point without one gets it as its first child. A point written as `<trkpt … />` gets an end tag. A point whose `lat` and `lon` are no place on Earth is left as it is, since the loader leaves it out. The number of the other points in the text must be the number of heights, or the save fails.
 3. **Hidden waypoints**: the `gpeeks:hidden` elements in `<metadata>` are removed and written again from the waypoints that are hidden now.
 4. **Settings**: the same for `gpeeks:settings`, if settings were given.
@@ -79,7 +79,7 @@ It is put together as text (`GPXWriter.element`), with the children in the order
 
 ### Where a hidden waypoint goes
 
-`WaypointExport` decides. With "Only the shown ones" a hidden waypoint is a `gpeeks:hidden` element in `<metadata>`, and its old `<wpt>` text is dropped. With "All, the hidden ones too" it is a `<wpt>` like the others, with `hidden="true"` in its `gpeeks:waypoint`.
+`WaypointExport` decides. With "Only the shown ones" a hidden waypoint is a `gpeeks:hidden` element in `<metadata>`, and its original `<wpt>` text is retained in the optional Base64 `xml` attribute. The same original is kept in memory when Replace Track carries a waypoint into another file. With "All, the hidden ones too" it is a `<wpt>` like the others, with `hidden="true"` in its `gpeeks:waypoint`.
 
 ## Why the file is not written with a parser
 
@@ -91,11 +91,9 @@ The Python scripts of the skill, `add_waypoints.py` and `set_settings.py`, work 
 
 - **The whole file is in memory as one string**, and each step searches it again. Two patterns were tried at every line of the file and took seconds on a long recorded ride; they now start at the tag (`<wpt`) or search `<metadata>` only. A new pattern must not begin with something that matches at every line, such as `[ \t]*`.
 - **The patterns do not understand XML.** They take the file as GPX is usually written. What they get wrong:
-  - A file that is not UTF-8 is written as UTF-8, but its XML declaration still names the old encoding. Read again, its umlauts are wrong. Tried with a Latin-1 file.
-  - A `<name>` written as CDATA is not changed when the waypoint is renamed: the pattern for the name stops at the first `<`. Tried.
   - Not tried, but it follows from the patterns: a `<wpt>` inside an XML comment is taken for a waypoint, and a `>` inside an attribute value ends the tag for them.
 
-Both tried cases are in [Known issues](known-issues.md).
+File encoding, CDATA names, hidden waypoint round trips and transferred waypoint fields are covered by `FilePreservationTests`. The remaining known compatibility limits are in [Known issues](known-issues.md).
 
 ## Checking a change to the writer
 

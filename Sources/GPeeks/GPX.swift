@@ -53,6 +53,8 @@ struct Waypoint: Identifiable {
     /// Which of the file's <wpt> elements this is, counted from 0: on saving, that element is
     /// kept and brought up to date. Nil for a waypoint that was added here, which is written anew.
     var source: Int?
+    /// Original waypoint XML, retained across hiding and replacing the route.
+    var originalXML: String?
     /// Not drawn on the map nor in the elevation profile; it stays in the list, greyed, and still counts
     /// for the time estimate. In the file it is no <wpt>, which a device would show, but an
     /// element of GPeeks' own in <metadata> (GPXWriter.hiddenElement).
@@ -251,15 +253,21 @@ enum GPXError: LocalizedError, Equatable {
 
 enum GPXLoader {
     static func load(url: URL) throws -> GPXTrack {
-        guard let data = try? Data(contentsOf: url) else {
-            throw GPXError.unreadable(L("file not found"))
-        }
+        let data: Data
+        do { data = try Data(contentsOf: url) } catch { throw GPXError.unreadable(error.localizedDescription) }
         guard !data.isEmpty else { throw GPXError.empty }
         let parser = XMLParser(data: data)
         let delegate = ParserDelegate()
         parser.delegate = delegate
         // What the parser itself says of an error is a number and no help: the line is.
         guard parser.parse() else { throw GPXError.brokenXML(line: delegate.errorLine ?? parser.lineNumber) }
+        let xml = try GPXWriter.documentText(data)
+        let originals = GPXWriter.waypointTexts(in: xml)
+        for index in delegate.waypoints.indices {
+            if let source = delegate.waypoints[index].index, originals.indices.contains(source) {
+                delegate.waypoints[index].originalXML = originals[source]
+            }
+        }
         let raw = delegate.segments.filter { !$0.isEmpty }
         guard !raw.isEmpty else { throw GPXError.noPoints }
 
@@ -380,7 +388,7 @@ enum GPXLoader {
                     stop: entry.0.own?["stop"].flatMap(Double.init).flatMap { $0 > 0 && $0.isFinite ? $0 * 60 : nil }
                         ?? entry.0.comment.flatMap(GPXWriter.stop(fromComment:)),
                     elevation: entry.0.elevation, note: note?.isEmpty == false ? note : nil,
-                    source: entry.0.index, hidden: entry.0.own?["hidden"] == "true",
+                    source: entry.0.index, originalXML: entry.0.originalXML, hidden: entry.0.own?["hidden"] == "true",
                     stageEnd: entry.0.own?["stage"].flatMap { $0 == "true" ? true : $0 == "false" ? false : nil },
                     fileTypes: entry.0.hints)
             }
@@ -607,6 +615,7 @@ private final class ParserDelegate: NSObject, XMLParserDelegate {
         var elevation: Double?
         /// The attributes of GPeeks' own element in <extensions>, see GPXWriter.namespace.
         var own: [String: String]?
+        var originalXML: String?
     }
 
     private var waypointCount = 0
@@ -669,6 +678,8 @@ private final class ParserDelegate: NSObject, XMLParserDelegate {
             {
                 // A hidden waypoint, see GPXWriter.hiddenElement(for:).
                 var hidden = RawWaypoint(coordinate: place, index: nil)
+                hidden.originalXML = attributes["xml"].flatMap { Data(base64Encoded: $0) }
+                    .flatMap { String(data: $0, encoding: .utf8) }
                 hidden.name = attributes["name"] ?? ""
                 hidden.note = attributes["desc"]
                 hidden.elevation = Self.height(attributes["ele"])
@@ -676,6 +687,10 @@ private final class ParserDelegate: NSObject, XMLParserDelegate {
                 waypoints.append(hidden)
             }
         }
+    }
+
+    func parser(_ parser: XMLParser, foundCDATA CDATABlock: Data) {
+        text += String(decoding: CDATABlock, as: UTF8.self)
     }
 
     func parser(_ parser: XMLParser, foundCharacters string: String) {

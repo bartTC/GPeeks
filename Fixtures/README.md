@@ -58,15 +58,15 @@ The same route, a 10 km line with two waypoints, written in different ways.
 
 | File | What it is | What to look at |
 | --- | --- | --- |
-| `files/latin1.gpx` | Written in ISO-8859-1, as its declaration says, with umlauts in the names. | The names read right; after a save they still do (a known issue: they do not). |
+| `files/latin1.gpx` | Written in ISO-8859-1, as its declaration says, with umlauts in the names. | The names remain correct after saving as UTF-8. |
 | `files/utf8-bom.gpx` | UTF-8 with a byte order mark before the declaration. | Opens and saves like any other. |
-| `files/utf16.gpx` | Written in UTF-16. | Opens; saving it is the same known issue as for ISO-8859-1. |
+| `files/utf16.gpx` | Written in UTF-16. | Opens and saves as UTF-8 with the names intact. |
 | `files/crlf.gpx` | Windows line ends. | After a save the line ends are as they were, also around the waypoints. |
 | `files/no-declaration.gpx` | No &lt;?xml …?&gt; line at the start. | Opens and saves. |
 | `files/one-line.gpx` | The whole file on one line, as some devices write it. | Saving puts waypoints in without breaking it. |
 | `files/gpx-1.0.gpx` | GPX 1.0, the older format. | Read like 1.1. |
 | `files/prefixed-namespace.gpx` | Every element carries a prefix (&lt;gpx:trkpt&gt;), which XML allows. | Is read like a file without prefixes. |
-| `files/cdata.gpx` | Names in &lt;![CDATA[ … ]]&gt;. | The names read right; renaming one is a known issue. |
+| `files/cdata.gpx` | Names in &lt;![CDATA[ … ]]&gt;. | The names read right and can be renamed, including angle brackets and ampersands. |
 | `files/comments.gpx` | XML comments between and inside the elements, one of them with a &lt;wpt&gt; in it. | What is commented out is no waypoint, and stays a comment after a save. |
 | `files/settings.gpx` | The settings GPeeks keeps in a file: start, day and night, the sport (cycling), rider and bike. | The panel shows them; another file opened after it does not take them over. |
 | `files/settings-hiking.gpx` | The settings of a route on foot: the sport is hiking, with a speed on the flat in place of rider and bike. | The panel Speed shows hiking and its five numbers; the times are walking times, about 2:40 h for the 10 km. |

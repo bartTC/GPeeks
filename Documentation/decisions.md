@@ -45,6 +45,14 @@ The surface and the places found for a track are kept in the caches folder under
 number of points, the length and the first and last point. A file that is moved, renamed or saved
 again still finds them; a track that is replaced by another does not.
 
+## Background file work keeps explicit save decisions predictable
+
+Opening and watching GPX files parse them on a worker queue. Automatic saves write an immutable snapshot on a serial queue, including the route's time zone and the chosen waypoint target. A generation prevents an older read or geocoder callback from updating another document. File and window transitions cancel work through one cleanup routine.
+
+An edit made during an automatic save remains dirty until a later write includes it. Explicit saves and discard decisions join an active writer first; they remain synchronous so a failed save cannot silently become permission to close. This is a targeted change to the costly file operations, not a rewrite of the window model.
+
+`just benchmark-file file.gpx` measures parsing and writing separately in a release build without changing the source. A synthetic route with 200,000 points and 20 waypoints measured about 0.42 s to read and 0.35 s to write on 10 December 2026, including portable namespace capture. These are local timings, not a guarantee for other files or disks.
+
 ## No Xcode project, and nothing that needs full Xcode
 
 GPeeks is a Swift package that builds and tests with the command line tools alone. Three things

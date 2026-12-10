@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Add waypoints to a GPX file the way GPeeks writes them.
 
+Existing gpeeks:hidden elements may carry an opaque xml attribute (UTF-8 Base64 of the
+original waypoint). Leave it intact: GPeeks uses it to restore foreign waypoint fields.
+
 Usage: add_waypoints.py ROUTE.gpx WAYPOINTS.json [--out COPY.gpx]
                         [--target karoo|plain] [--lang de|en]
 

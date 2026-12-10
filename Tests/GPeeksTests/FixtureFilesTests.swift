@@ -17,13 +17,13 @@ extension AllTests {
             case fails(GPXError)
         }
 
-        private static let line = Expected.track(points: 101, km: 10.0)
+        nonisolated private static let line = Expected.track(points: 101, km: 10.0)
         /// The line with its two waypoints, as every file in files/ has it.
-        private static let written = Expected.track(points: 101, km: 10.0, waypoints: 2)
+        nonisolated private static let written = Expected.track(points: 101, km: 10.0, waypoints: 2)
 
         /// Every file of the folder, by its path in it. The numbers are those of the file's
         /// description, not what GPeeks happens to read.
-        static let expected: [String: Expected] = [
+        nonisolated static let expected: [String: Expected] = [
             "tracks/line-10km.gpx": line,
             "tracks/no-elevation.gpx": .track(points: 101, km: 10.0, heights: false),
             "tracks/partial-elevation.gpx": line,
@@ -97,9 +97,6 @@ extension AllTests {
 
         /// What Documentation/known-issues.md lists: these are not read as they should be.
         static let knownIssues: Set<String> = ["files/prefixed-namespace.gpx"]
-        /// The known issue of files that are not UTF-8, as in KnownIssuesTests: saving spoils
-        /// the names of the first, and fails for the second.
-        static let spoiltBySaving: Set<String> = ["files/latin1.gpx", "files/utf16.gpx"]
 
         static let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .deletingLastPathComponent().appendingPathComponent("Fixtures")
@@ -191,13 +188,9 @@ extension AllTests {
             model.saveNow()
             let back = try GPXLoader.load(url: copy)
             #expect(back.points.count == track.points.count)
-            withKnownIssue(isIntermittent: false) {
-                #expect(model.errorMessage == nil)
-                #expect(!model.hasUnsavedChanges)
-                #expect(Fixture.told(back.waypoints) == Fixture.told(model.waypoints))
-            } when: {
-                Self.spoiltBySaving.contains(path)
-            }
+            #expect(model.errorMessage == nil)
+            #expect(!model.hasUnsavedChanges)
+            #expect(Fixture.told(back.waypoints) == Fixture.told(model.waypoints))
         }
 
         // MARK: What single files are there for

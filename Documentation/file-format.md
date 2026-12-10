@@ -115,6 +115,7 @@ A device shows every `<wpt>` of a file, and GPX has nothing to switch one off. S
 
 - `lat`, `lon`, `name` and `kind` are always written. Without a place on Earth in `lat` and `lon` the element is skipped on reading.
 - `ele` and `desc` stand for `<ele>` and `<desc>`.
+- Optional `xml` is the original `<wpt>` text encoded as UTF-8 Base64, including inherited namespace declarations. It preserves links, time stamps and foreign extensions while hidden. When shown again, this original is patched with the current GPeeks fields. Treat it as opaque data; it is not shown on a device.
 - `cutoff`, `stop`, `stage` and `sym` are as in `gpeeks:waypoint`. `stage` is kept and counts again once the waypoint is shown.
 - The name is the plain one: there is no suffix, no `label` and no `<cmt>`.
 - One element for each hidden waypoint. A line break in an attribute is written as `&#10;`, a tab as `&#9;`.
@@ -207,5 +208,7 @@ GPeeks' own elements are in the namespace `urn:gpeeks:gpx:1`. GPeeks writes them
 - There is no schema (XSD) for the namespace and no `xsi:schemaLocation` for it. The `1` in the name is the version; it changes if an attribute ever changes its meaning.
 
 ## Implementation and maintenance
+
+Declared encodings supported by the system, including UTF-8, ISO-8859-1, Windows-1252 and UTF-16, are saved as UTF-8 with a matching XML declaration. CDATA waypoint names can be renamed. Hidden or transferred waypoints retain their original XML, including foreign fields. Other compatibility limits are in [Known issues](known-issues.md).
 
 How the file is read and written, step by step, is in [Reading and writing the GPX file](reading-and-writing-gpx.md). The same format is described for users, with the two scripts that write it, in `Contrib/Skills/gpeeks-waypoints/SKILL.md`. A change to the format is a change there too.

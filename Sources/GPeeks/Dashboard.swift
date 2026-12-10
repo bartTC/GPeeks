@@ -195,7 +195,7 @@ struct Dashboard: View {
     private func card(_ entry: Entry) -> some View {
         let summary = store.summaries[entry.id]
         return Button {
-            model.open(url: entry.url)
+            model.openInBackground(url: entry.url)
         } label: {
             VStack(alignment: .leading, spacing: 0) {
                 TrackPreview(summary: summary)

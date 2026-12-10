@@ -12,22 +12,22 @@ Start with the file-to-window flow to follow a feature. Changes to behaviour bel
 ## From a file to the window
 
 1. **Opening.** A file comes from the open panel, the list of recent files, a drop or the Finder
-   (`ViewerModel.open`, `ViewerModel.openFromOutside`). A file that is open in another window
+   (`ViewerModel.openInBackground`, `ViewerModel.openFromOutside`). A file that is open in another window
    brings that window to the front.
-2. **Reading.** `GPXLoader.load` (`GPX.swift`) parses the file and returns a `GPXTrack`: the points
+2. **Reading.** `DocumentReader` runs file access and parsing on a worker queue. The window accepts results only for the current request, and asks again if edits were made while reading. The timer also reads external changes in the background. `GPXLoader.load` (`GPX.swift`) parses the file and returns a `GPXTrack`: the points
    with their distance from the start, the track in stretches of about 100 m with their gradient,
    the runs of one gradient band for the map, the waypoints with their place along the track, and
-   the settings the file carries. Nothing else of the file is kept in memory.
+   the settings the file carries. Original waypoint XML is also retained so hidden and transferred waypoints keep foreign fields.
 3. **Showing.** `ViewerModel.show` takes the track over and works out what follows from it at
    once: the time estimate (`TimeEstimate`), the climbs and descents (`GPXLoader.detectClimbs`),
    the time zone, and with a start time the dark parts and the sunsets and sunrises.
 4. **What takes longer** comes afterwards, each in a task of its own, and only where it is wanted:
    the surface (`SurfaceLoader`), the places of supply (`SupplyLoader`), heights for a file that has
    none (`ElevationLoader`). Each task remembers `loadCount` as it started; a result that arrives
-   for a file that is no longer the open one is dropped.
+   for a file that is no longer the open one is dropped. File and window transitions invalidate the generation and cancel all file tasks, including geocoding. Geocoder results are applied on the MainActor and checked against the generation even after a cache hit.
 5. **Changing.** A view calls the model; the model changes waypoints or settings, records a step
    for undo, and marks the file as changed.
-6. **Saving.** `GPXWriter.write` (`Waypoints.swift`) takes the text of the file on disk and replaces
+6. **Saving.** Automatic saves use an immutable `DocumentSave` request and a `DocumentSaveJob` worker. Edits during a write remain dirty; explicit saving and file/window transitions join the worker before changing the document. Explicit saves remain synchronous so discard decisions can depend on their result. `GPXWriter.write` (`Waypoints.swift`) takes the text of the file on disk and replaces
    only what GPeeks owns. [Reading and writing the GPX file](reading-and-writing-gpx.md) has the whole of it.
 
 ## One model for each window
@@ -91,7 +91,7 @@ GPeeks is always dark, whatever the system is set to (`AppDelegate`).
 
 `OSMData.swift` downloads the Geofabrik extracts of the regions a track runs through and reads the
 PBF format with a parser of its own, just enough of it to get the ways and places near the track.
-`SurfaceLoader` and `SupplyLoader` both read from these files, and both keep what they found for a
+`MapDataLoader` handles region lookup, download consent and downloads for both readers. `SurfaceLoader` and `SupplyLoader` both read from these files, and both keep what they found for a
 track in a cache. See [Surface](surface.md), [Places of supply and opening hours](supply.md) and [Data on the Mac and on the network](data-on-disk.md).
 
 ## Other servers
@@ -120,6 +120,9 @@ to remember something for the length of a drag, it does so itself (the edge abov
 | `ViewerModel.swift` | The model of a window: file, track, waypoints, undo, saving, and what is loaded for them. |
 | `ContentView.swift` | The window: toolbar, map, the panels around it. |
 | `Dashboard.swift` | The window without a file: the recently opened files as cards. |
+| `DocumentReader.swift`, `DocumentSave.swift` | Background file reads and automatic writes, with immutable save requests. |
+| `MapDataLoader.swift` | Shared map-region lookup, consent and downloads. |
+| `FileBenchmark.swift` | Repeatable timings for GPX reading and writing without a window. |
 | `GPX.swift` | `GPXLoader` and what it returns: track, points, stretches, climbs, waypoints. |
 | `Waypoints.swift` | `WaypointKind`, `FileSettings`, the devices, and `GPXWriter`. |
 | `WaypointMapping.swift` | The words by which the kind of a waypoint from another program is guessed. |

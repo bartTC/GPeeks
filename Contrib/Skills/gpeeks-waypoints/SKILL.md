@@ -169,8 +169,10 @@ GPeeks' own with all of it in attributes. Devices and other programs do not see 
 - One element per hidden waypoint, each on one line and closed with `/>`.
 - To hide a waypoint by hand, replace its `<wpt>` by such an element; to show it, the other
   way round. GPeeks does this when the waypoint is hidden or shown there and the file saved.
-  What another program had added to the `<wpt>` (links, times, its own extensions) is not
-  carried along.
+  Preserve the optional `xml` attribute: it contains the original `<wpt>` as UTF-8 Base64,
+  with inherited namespace declarations. GPeeks uses it to retain links, times and foreign
+  extensions when showing the waypoint again. When manually hiding an existing waypoint,
+  include that original XML rather than discarding it.
 - GPeeks has a setting to write all waypoints for the device ("Waypoints for the device":
   "All, the hidden ones too"; the default is only the shown ones). Then a hidden waypoint
   is a `<wpt>` with `hidden="true"` in `gpeeks:waypoint`, and devices show it. GPeeks reads both forms and writes the one its setting says on its

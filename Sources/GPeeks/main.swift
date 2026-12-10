@@ -105,7 +105,7 @@ struct FileCommands: Commands {
                 .keyboardShortcut("o")
             Menu("Open Recent") {
                 ForEach(recentFiles, id: \.self) { url in
-                    Button(url.lastPathComponent) { ViewerModel.front?.open(url: url) }
+                    Button(url.lastPathComponent) { ViewerModel.front?.openInBackground(url: url) }
                 }
             }
             .disabled(recentFiles.isEmpty)
@@ -223,7 +223,12 @@ struct GPeeksApp: App {
 
 // `GPeeks --stats file.gpx` prints what the parser found, without opening a window.
 let arguments = CommandLine.arguments
-if let flag = arguments.firstIndex(of: "--poi-test"), arguments.count > flag + 2 {
+if let flag = arguments.firstIndex(of: "--benchmark-file"), arguments.count > flag + 1 {
+    do { try FileBenchmark.run(URL(fileURLWithPath: arguments[flag + 1])) } catch {
+        print("error: \(error.localizedDescription)")
+        exit(1)
+    }
+} else if let flag = arguments.firstIndex(of: "--poi-test"), arguments.count > flag + 2 {
     // `GPeeks --poi-test in.gpx out.gpx` adds one waypoint of every kind, spread along the
     // track: a file for trying out what a bike computer makes of them.
     do {

@@ -60,6 +60,10 @@ fixture name="":
 stats file:
     "{{ app }}/Contents/MacOS/GPeeks" --stats "{{ file }}"
 
+# Measures GPX reading and writing without changing the input or opening a window.
+benchmark-file file:
+    swift run -c release GPeeks --benchmark-file "{{ file }}"
+
 # --- Tests
 
 # The tests; arguments go to `swift test`: `just test --filter MapUpdate`.

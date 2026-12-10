@@ -143,6 +143,7 @@ needed again and again becomes a recipe there.
 | `just run-language en` | The same, with the app in that language, for this start only. |
 | `just build` | Only builds `GPeeks.app` (`Tools/build.sh`). |
 | `just fixture <name>` | Opens a fixture by a part of its name; without a name, lists them. |
+| `just benchmark-file file.gpx` | Measures GPX reading and writing in a release build, without changing the input. |
 | `just stats file.gpx` | What the parser makes of a file, without a window. |
 | `just test [args]` | The tests; arguments go to `swift test`, as in `just test --filter MapUpdate`. |
 | `just test-app` | Builds `GPeeksTest.app`, the build a test can drive. |
@@ -156,8 +157,7 @@ needed again and again becomes a recipe there.
 | `just fixtures`, `just fixtures-reset` | Writes the fixtures anew from `Fixtures/make.py`; brings them back as they are in git. |
 | `just clean` | Removes what the builds made. |
 
-The build is expected to print five concurrency warnings from `ViewerModel.swift`. Any other
-warning is new.
+The build should not print concurrency warnings from `ViewerModel.swift`.
 
 ## Trying a real file without a window
 

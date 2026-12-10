@@ -1,4 +1,5 @@
 import AppKit
+import CoreFoundation
 import CoreLocation
 import SwiftUI
 import UniformTypeIdentifiers
@@ -391,15 +392,19 @@ enum GPXWriter {
     /// What is added to a waypoint's name in the file: the Karoo shows the name of an imported
     /// waypoint and nothing else of it, so the cut-off and the stop go there. GPeeks' own
     /// element says what was added (label), and reading the file takes it off again.
-    static func label(for waypoint: Waypoint, in zone: TimeZone = Format.timeZone) -> String? {
-        guard WaypointTarget.current == .karoo else { return nil }
+    static func label(for waypoint: Waypoint, in zone: TimeZone = Format.timeZone, target: WaypointTarget = .current)
+        -> String?
+    {
+        guard target == .karoo else { return nil }
         var parts: [String] = []
         if let cutoff = waypoint.cutoff { parts.append(String(format: L("by %@"), Format.clock(cutoff, in: zone))) }
         if let stop = waypoint.stop, stop > 0 { parts.append(String(format: L("Stop %@"), Format.stop(stop))) }
         return parts.isEmpty ? nil : " · " + parts.joined(separator: " · ")
     }
 
-    static func ownElement(for waypoint: Waypoint, in zone: TimeZone = Format.timeZone) -> String {
+    static func ownElement(
+        for waypoint: Waypoint, in zone: TimeZone = Format.timeZone, target: WaypointTarget = .current
+    ) -> String {
         func attribute(_ text: String) -> String { escape(text).replacingOccurrences(of: "\"", with: "&quot;") }
         var text = "<gpeeks:waypoint xmlns:gpeeks=\"\(namespace)\" kind=\"\(waypoint.kind.rawValue)\""
         if let cutoff = waypoint.cutoff { text += " cutoff=\"\(Self.text(for: cutoff, in: zone))\"" }
@@ -408,7 +413,7 @@ enum GPXWriter {
         if waypoint.hidden { text += " hidden=\"true\"" }
         if let stage = waypoint.stageEnd { text += " stage=\"\(stage)\"" }
         if let symbol = waypoint.symbol, !symbol.isEmpty { text += " sym=\"\(attribute(symbol))\"" }
-        if let label = label(for: waypoint, in: zone) { text += " label=\"\(attribute(label))\"" }
+        if let label = label(for: waypoint, in: zone, target: target) { text += " label=\"\(attribute(label))\"" }
         return text + "/>"
     }
 
@@ -434,6 +439,9 @@ enum GPXWriter {
         if let stop = waypoint.stop, stop > 0 { text += " stop=\"\(Int((stop / 60).rounded()))\"" }
         if let stage = waypoint.stageEnd { text += " stage=\"\(stage)\"" }
         if let symbol = waypoint.symbol, !symbol.isEmpty { text += " sym=\"\(attribute(symbol))\"" }
+        if let original = waypoint.originalXML {
+            text += " xml=\"\(Data(original.utf8).base64EncodedString())\""
+        }
         return text + "/>"
     }
 
@@ -453,8 +461,11 @@ enum GPXWriter {
     /// does not know: links, times, other programs' extensions. Only what GPeeks itself sets
     /// is brought up to date in it: the place, the height, the name, cut-off and stop in
     /// <cmt>, and what depends on the device (<sym>, <type> and GPeeks' own element).
-    static func patched(_ original: String, for waypoint: Waypoint, in zone: TimeZone = Format.timeZone) -> String {
-        guard original.contains("</wpt") else { return element(for: waypoint, in: zone) }
+    static func patched(
+        _ original: String, for waypoint: Waypoint, in zone: TimeZone = Format.timeZone,
+        target: WaypointTarget = .current
+    ) -> String {
+        guard original.contains("</wpt") else { return element(for: waypoint, in: zone, target: target) }
         var text = original
         func strip(_ pattern: String) {
             text = text.replacingOccurrences(of: pattern, with: "", options: .regularExpression)
@@ -507,7 +518,7 @@ enum GPXWriter {
 
         // The name with what the device is to show with it. An escaped replacement: $ and \ in
         // a name must not be read as references by the regular expression.
-        let shown = escape(waypoint.name + (label(for: waypoint, in: zone) ?? ""))
+        let shown = escape(waypoint.name + (label(for: waypoint, in: zone, target: target) ?? ""))
         if text.range(of: "<name\\b", options: .regularExpression) == nil {
             // A waypoint the file gave no name gets the element, where GPX wants it: after the
             // height and the time.
@@ -518,7 +529,8 @@ enum GPXWriter {
             if let before { text.insert(contentsOf: "\n    <name>\(shown)</name>", at: before.upperBound) }
         } else {
             text = text.replacingOccurrences(
-                of: "<name>[^<]*</name>", with: "<name>\(NSRegularExpression.escapedTemplate(for: shown))</name>",
+                of: "(?s)<name\\b[^>]*/>|<name\\b[^>]*>.*?</name\\s*>",
+                with: "<name>\(NSRegularExpression.escapedTemplate(for: shown))</name>",
                 options: .regularExpression)
         }
         // Cut-off and stop as text in <cmt>, as element(for:) writes them. A comment that is
@@ -535,7 +547,7 @@ enum GPXWriter {
             let lineEnd = text[text.index(before: name.upperBound)] == "\n"
             text.insert(contentsOf: (lineEnd ? "" : "\n") + comment, at: name.upperBound)
         }
-        let name = escape(waypoint.kind.gpxName(for: .current))
+        let name = escape(waypoint.kind.gpxName(for: target))
         // GPX wants <sym> and <type> before these.
         if let next = text.range(
             of: "[ \\t]*<(fix|sat|hdop|vdop|pdop|ageofdgpsdata|dgpsid|extensions)\\b|[ \\t]*</wpt",
@@ -544,10 +556,12 @@ enum GPXWriter {
             text.insert(contentsOf: "    <sym>\(name)</sym>\n    <type>\(name)</type>\n", at: next.lowerBound)
         }
         if let open = text.range(of: "<extensions>[ \\t]*\\r?\\n?", options: .regularExpression) {
-            text.insert(contentsOf: "      \(ownElement(for: waypoint, in: zone))\n", at: open.upperBound)
+            text.insert(
+                contentsOf: "      \(ownElement(for: waypoint, in: zone, target: target))\n", at: open.upperBound)
         } else if let close = text.range(of: "[ \\t]*</wpt", options: .regularExpression) {
             text.insert(
-                contentsOf: "    <extensions>\n      \(ownElement(for: waypoint, in: zone))\n    </extensions>\n",
+                contentsOf:
+                    "    <extensions>\n      \(ownElement(for: waypoint, in: zone, target: target))\n    </extensions>\n",
                 at: close.lowerBound)
         }
         return text
@@ -629,21 +643,93 @@ enum GPXWriter {
         return text
     }
 
+    /// Decode XML according to its declared encoding, and write UTF-8 consistently.
+    static func documentText(_ data: Data) throws -> String {
+        let prefix = String(decoding: data.prefix(200), as: UTF8.self).lowercased()
+        let encoding: String.Encoding
+        if data.starts(with: [0xFF, 0xFE]) || data.starts(with: [0x3C, 0x00]) {
+            encoding = .utf16LittleEndian
+        } else if data.starts(with: [0xFE, 0xFF]) || data.starts(with: [0x00, 0x3C]) {
+            encoding = .utf16BigEndian
+        } else {
+            if let declared = prefix.range(of: #"encoding\s*=\s*["'][^"']*["']"#, options: .regularExpression),
+                let name = prefix[declared].split(whereSeparator: { $0 == "\"" || $0 == "'" }).dropFirst().first
+            {
+                let code = CFStringConvertIANACharSetNameToEncoding(String(name) as CFString)
+                guard code != kCFStringEncodingInvalidId else {
+                    throw GPXError.unreadable(L("unknown text encoding"))
+                }
+                encoding = String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(code))
+            } else {
+                encoding = .utf8
+            }
+        }
+        guard let text = String(data: data, encoding: encoding) else {
+            throw GPXError.unreadable(L("unknown text encoding"))
+        }
+        return text
+    }
+
+    static func waypointTexts(in text: String) -> [String] {
+        guard
+            let pattern = try? NSRegularExpression(
+                pattern: "<wpt\\b[^>]*?/>|<wpt\\b[^>]*>.*?</wpt\\s*>", options: [.dotMatchesLineSeparators])
+        else { return [] }
+        // A waypoint moved into another document must bring inherited namespace declarations.
+        let root = text.range(of: "<gpx\\b[^>]*>", options: .regularExpression).map { String(text[$0]) } ?? ""
+        let namespaces =
+            (try? NSRegularExpression(pattern: #"xmlns(?::[\w.-]+)?\s*=\s*(?:"[^"]*"|'[^']*')"#))
+            .map { regex in
+                regex.matches(in: root, range: NSRange(root.startIndex..., in: root)).compactMap {
+                    Range($0.range, in: root).map { String(root[$0]) }
+                }
+            } ?? []
+        return pattern.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap {
+            guard let range = Range($0.range, in: text) else { return nil }
+            var original = String(text[range])
+            if let end = original.firstIndex(of: ">") {
+                let opening = String(original[..<end])
+                let missing = namespaces.filter { declaration in
+                    let name = declaration.prefix { !$0.isWhitespace && $0 != "=" }
+                    return opening.range(
+                        of: #"\b"# + NSRegularExpression.escapedPattern(for: String(name)) + #"\s*="#,
+                        options: .regularExpression) == nil
+                }
+                if !missing.isEmpty {
+                    let at = original.index(before: end)
+                    original.insert(
+                        contentsOf: " " + missing.joined(separator: " "), at: original[at] == "/" ? at : end)
+                }
+            }
+            return original
+        }
+    }
+
     /// Without settings, those the file has stay as they are; without a name, so does the track's.
     /// elevations: a height for each of the file's track and route points, in place of those they have.
     static func write(
         _ waypoints: [Waypoint], settings: FileSettings? = nil, elevations: [Double]? = nil, name: String? = nil,
         source: URL,
         to target: URL,
-        in zone: TimeZone = Format.timeZone
+        in zone: TimeZone = Format.timeZone,
+        device: WaypointTarget = .current, export: WaypointExport = .current
     ) throws {
         let data = try Data(contentsOf: source)
-        guard var text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) else {
-            throw GPXError.unreadable(L("unknown text encoding"))
+        var text = try documentText(data)
+        if let declaration = text.range(of: #"(?i)<\?xml\s+[^?]*\?>"#, options: .regularExpression) {
+            let utf8 = text[declaration].replacingOccurrences(
+                of: #"(?i)encoding\s*=\s*["'][^"']*["']"#, with: "encoding=\"UTF-8\"", options: .regularExpression)
+            text.replaceSubrange(declaration, with: utf8)
         }
         if let elevations { text = try Self.text(text, withElevations: elevations) }
+        let portableOriginals = waypointTexts(in: text)
+        var waypoints = waypoints
+        for index in waypoints.indices {
+            if let source = waypoints[index].source, portableOriginals.indices.contains(source) {
+                waypoints[index].originalXML = portableOriginals[source]
+            }
+        }
         // Hidden waypoints are kept where no device looks for waypoints.
-        let export = WaypointExport.current
         text = Self.text(
             text, own: "hidden",
             elements: waypoints.filter { !export.includes($0) }.map { hiddenElement(for: $0, in: zone) })
@@ -672,9 +758,10 @@ enum GPXWriter {
         let elements = waypoints.filter(export.includes).map { waypoint -> String in
             // A waypoint from the file keeps everything the file said about it.
             if let index = waypoint.source, originals.indices.contains(index) {
-                return patched(originals[index], for: waypoint, in: zone)
+                return patched(originals[index], for: waypoint, in: zone, target: device)
             }
-            return element(for: waypoint, in: zone)
+            if let original = waypoint.originalXML { return patched(original, for: waypoint, in: zone, target: device) }
+            return element(for: waypoint, in: zone, target: device)
         }
         let block = elements.map { "  " + $0 + "\n" }.joined()
 
@@ -748,20 +835,23 @@ enum GPXWriter {
         return result
     }
 
-    static func element(for waypoint: Waypoint, in zone: TimeZone = Format.timeZone) -> String {
+    static func element(for waypoint: Waypoint, in zone: TimeZone = Format.timeZone, target: WaypointTarget = .current)
+        -> String
+    {
         var lines = [
             String(
                 format: "<wpt lat=\"%.6f\" lon=\"%.6f\">", waypoint.coordinate.latitude, waypoint.coordinate.longitude)
         ]
         if let elevation = waypoint.elevation { lines.append(String(format: "    <ele>%.1f</ele>", elevation)) }
-        lines.append("    <name>\(escape(waypoint.name + (label(for: waypoint, in: zone) ?? "")))</name>")
+        lines.append(
+            "    <name>\(escape(waypoint.name + (label(for: waypoint, in: zone, target: target) ?? "")))</name>")
         if let comment = commentText(for: waypoint, in: zone) { lines.append("    <cmt>\(comment)</cmt>") }
         if let note = waypoint.note, !note.isEmpty { lines.append("    <desc>\(escape(note))</desc>") }
-        let name = escape(waypoint.kind.gpxName(for: .current))
+        let name = escape(waypoint.kind.gpxName(for: target))
         lines.append("    <sym>\(name)</sym>")
         lines.append("    <type>\(name)</type>")
         lines.append("    <extensions>")
-        lines.append("      \(ownElement(for: waypoint, in: zone))")
+        lines.append("      \(ownElement(for: waypoint, in: zone, target: target))")
         lines.append("    </extensions>")
         lines.append("  </wpt>")
         return lines.joined(separator: "\n")

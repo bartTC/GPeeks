@@ -107,7 +107,7 @@ struct ContentView: View {
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
             guard let provider = providers.first else { return false }
             _ = provider.loadObject(ofClass: URL.self) { url, _ in
-                if let url { DispatchQueue.main.async { model.open(url: url) } }
+                if let url { DispatchQueue.main.async { model.openInBackground(url: url) } }
             }
             return true
         }

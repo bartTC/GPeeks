@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Set the settings GPeeks keeps in a GPX file: the planned start and what the time estimate assumes.
 
+Existing gpeeks:hidden elements may carry an opaque xml attribute (UTF-8 Base64 of the
+original waypoint). Leave it intact: GPeeks uses it to restore foreign waypoint fields.
+
 Usage: set_settings.py ROUTE.gpx [--out COPY.gpx]
                        [--start 2027-07-23T06:00:00+02:00] [--daynight on|off]
                        [--sport cycling|hiking|running]

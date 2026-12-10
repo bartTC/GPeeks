@@ -15,6 +15,111 @@ extension AllTests {
             _ = NSApplication.shared
         }
 
+        @Test func closingInvalidatesPendingResults() throws {
+            let model = try opened()
+            let generation = model.loadCount
+            model.closeFile()
+            #expect(model.loadCount > generation)
+        }
+
+        @Test func staleTimeZonesCannotChangeAnotherFileOrAClosedFile() throws {
+            let model = try opened()
+            let generation = model.loadCount
+            let other = Fixture.line().replacingOccurrences(of: "13.2", with: "11.5")
+            model.open(url: try Fixture.file(other, name: "other.gpx"))
+            let zone = try #require(TimeZone(identifier: "Pacific/Auckland"))
+            model.acceptTimeZone(zone, key: "unused-test-key", generation: generation)
+            #expect(model.timeZone.identifier == "Europe/Berlin")
+            let current = model.loadCount
+            model.closeFile()
+            model.acceptTimeZone(zone, key: "unused-test-key", generation: current)
+            #expect(model.timeZone.identifier == "Europe/Berlin")
+        }
+
+        @Test func savingUsesTheFilesZoneWithoutChangingTheGlobalZone() throws {
+            let model = try opened()
+            model.binding(2, \.cutoff, default: nil).wrappedValue = Date(timeIntervalSince1970: 1_800_000_000)
+            let before = Format.timeZone
+            defer { Format.timeZone = before }
+            Format.timeZone = try #require(TimeZone(identifier: "Pacific/Auckland"))
+            model.saveNow()
+            let text = try String(contentsOf: #require(model.fileURL), encoding: .utf8)
+            #expect(text.contains(#"cutoff="2027-01-15T09:00:00+01:00""#))
+            #expect(Format.timeZone.identifier == "Pacific/Auckland")
+        }
+
+        private actor PendingRead {
+            private var continuation: CheckedContinuation<GPXTrack, Error>?
+            private var started: CheckedContinuation<Void, Never>?
+            func read() async throws -> GPXTrack {
+                try await withCheckedThrowingContinuation {
+                    continuation = $0
+                    started?.resume()
+                    started = nil
+                }
+            }
+            func waitUntilStarted() async {
+                if continuation != nil { return }
+                await withCheckedContinuation { started = $0 }
+            }
+            func complete(_ track: GPXTrack) {
+                continuation?.resume(returning: track)
+                continuation = nil
+            }
+        }
+
+        @Test func aBackgroundReadCannotReopenAClosedFile() async throws {
+            let model = try opened()
+            let pending = PendingRead()
+            model.readDocument = { _ in try await pending.read() }
+            let file = try Fixture.file(Fixture.line(), name: "delayed.gpx")
+            let task = try #require(model.openInBackground(url: file))
+            await pending.waitUntilStarted()
+            model.closeFile()
+            await pending.complete(try GPXLoader.load(url: file))
+            await task.value
+            #expect(model.track == nil)
+            #expect(model.fileURL == nil)
+        }
+
+        @Test func aBackgroundReadCannotReplaceANewerOpen() async throws {
+            let model = try opened()
+            let pending = PendingRead()
+            model.readDocument = { _ in try await pending.read() }
+            let old = try Fixture.file(Fixture.line(), name: "delayed.gpx")
+            let task = try #require(model.openInBackground(url: old))
+            await pending.waitUntilStarted()
+            let new = try Fixture.file(
+                Fixture.line().replacingOccurrences(of: "<name>Line</name>", with: "<name>New</name>"), name: "new.gpx")
+            model.open(url: new)
+            await pending.complete(try GPXLoader.load(url: old))
+            await task.value
+            #expect(model.trackName == "New")
+            #expect(model.fileURL == new)
+        }
+
+        @Test func backgroundReadingStillOpensTheRequestedFile() async throws {
+            let model = ViewerModel()
+            let file = try Fixture.file(Fixture.line())
+            let task = try #require(model.openInBackground(url: file))
+            await task.value
+            #expect(model.fileURL == file)
+            #expect(model.waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
+        }
+
+        @Test func editsDuringAnAutomaticSaveAreSavedByTheNextWrite() throws {
+            let model = try opened()
+            model.binding(1, \.name, default: "").wrappedValue = "First snapshot"
+            model.saveInBackground()
+            model.binding(1, \.name, default: "").wrappedValue = "Latest edit"
+            model.saveNow()
+            let file = try #require(model.fileURL)
+            let back = try GPXLoader.load(url: file)
+            #expect(back.waypoints[0].name == "Latest edit")
+            #expect(!model.hasUnsavedChanges)
+            #expect(try String(contentsOf: file, encoding: .utf8).contains("https://example.org/brunnen"))
+        }
+
         private func opened(_ text: String = Fixture.line()) throws -> ViewerModel {
             let model = ViewerModel()
             model.open(url: try Fixture.file(text))

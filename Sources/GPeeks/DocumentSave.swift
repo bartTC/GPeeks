@@ -1,0 +1,40 @@
+import Foundation
+
+/// A frozen save request. Device choices and the route's zone cannot change halfway through it.
+struct DocumentSave {
+    let waypoints: [Waypoint]
+    let settings: FileSettings
+    let elevations: [Double]?
+    let name: String?
+    let source: URL
+    let target: URL
+    let zone: TimeZone
+    let device: WaypointTarget
+    let export: WaypointExport
+
+    func write() throws {
+        try GPXWriter.write(
+            waypoints, settings: settings, elevations: elevations, name: name,
+            source: source, to: target, in: zone, device: device, export: export)
+    }
+}
+
+/// One background write. Explicit saving or closing can join it before touching the document.
+/// The result is only accessed through the serial queue.
+final class DocumentSaveJob: @unchecked Sendable {
+    let request: DocumentSave
+    let revision: Int
+    private let queue = DispatchQueue(label: "GPeeks.document-save", qos: .userInitiated)
+    private var result: Result<Void, Error>?
+
+    init(request: DocumentSave, revision: Int, completion: @escaping @Sendable () -> Void) {
+        self.request = request
+        self.revision = revision
+        queue.async {
+            self.result = Result { try request.write() }
+            completion()
+        }
+    }
+
+    func finish() -> Result<Void, Error> { queue.sync { result! } }
+}

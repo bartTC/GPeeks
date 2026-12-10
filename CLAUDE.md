@@ -44,8 +44,7 @@ just site-preview       # builds it and serves what was built
   `Sources/GPeeks/main.swift`, each with a comment that says what it does.
 - After a change, `just run`: it builds, quits the running app and opens the new one with the
   file that was open.
-- The build is expected to print five concurrency warnings from `ViewerModel.swift`; any
-  other warning is new.
+- The build should not print concurrency warnings from `ViewerModel.swift`.
 - `/housekeeping` (`.claude/skills/housekeeping`) is the clean-up pass over the code.
 - `/screenshots` (`.claude/skills/screenshots`) is how the pictures of the app are taken: a new
   route, a new scene arranged with the user, and the pictures themselves.

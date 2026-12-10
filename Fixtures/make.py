@@ -272,10 +272,10 @@ def written(name, about, look, content, encoding="utf-8"):
 
 
 written("latin1.gpx", "Written in ISO-8859-1, as its declaration says, with umlauts in the names.",
-        "The names read right; after a save they still do (a known issue: they do not).",
+        "The names remain correct after saving as UTF-8.",
         BASE.replace('encoding="UTF-8"', 'encoding="ISO-8859-1"'), "latin-1")
 written("utf8-bom.gpx", "UTF-8 with a byte order mark before the declaration.", "Opens and saves like any other.", "﻿" + BASE)
-written("utf16.gpx", "Written in UTF-16.", "Opens; saving it is the same known issue as for ISO-8859-1.",
+written("utf16.gpx", "Written in UTF-16.", "Opens and saves as UTF-8 with the names intact.",
         BASE.replace('encoding="UTF-8"', 'encoding="UTF-16"'), "utf-16")
 written("crlf.gpx", "Windows line ends.", "After a save the line ends are as they were, also around the waypoints.", BASE.replace("\n", "\r\n"))
 written("no-declaration.gpx", "No <?xml …?> line at the start.", "Opens and saves.", BASE.split("\n", 1)[1])
@@ -286,7 +286,7 @@ written("gpx-1.0.gpx", "GPX 1.0, the older format.", "Read like 1.1.",
 written("prefixed-namespace.gpx", "Every element carries a prefix (<gpx:trkpt>), which XML allows.",
         "Is read like a file without prefixes.",
         BASE.replace("</", "\0").replace("<", "<gpx:").replace("\0", "</gpx:").replace("<gpx:?xml", "<?xml").replace(NS, 'xmlns:gpx="http://www.topografix.com/GPX/1/1"'))
-written("cdata.gpx", "Names in <![CDATA[ … ]]>.", "The names read right; renaming one is a known issue.",
+written("cdata.gpx", "Names in <![CDATA[ … ]]>.", "The names read right and can be renamed, including angle brackets and ampersands.",
         BASE.replace("<name>Café Müller</name>", "<name><![CDATA[Café <Müller> & Co]]></name>").replace("<name>Passhöhe</name>", "<name><![CDATA[Passhöhe]]></name>"))
 written("comments.gpx", "XML comments between and inside the elements, one of them with a <wpt> in it.",
         "What is commented out is no waypoint, and stays a comment after a save.",

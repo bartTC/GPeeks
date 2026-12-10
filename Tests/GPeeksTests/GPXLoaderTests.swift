@@ -6,6 +6,17 @@ import Testing
 
 extension AllTests {
     @Suite struct GPXLoaderTests {
+        @Test func readFailuresKeepTheirActualReason() throws {
+            let directory = try Fixture.folder()
+            let reason: String
+            do {
+                _ = try Data(contentsOf: directory)
+                Issue.record("Reading a directory should fail")
+                return
+            } catch { reason = error.localizedDescription }
+            #expect(throws: GPXError.unreadable(reason)) { _ = try GPXLoader.load(url: directory) }
+        }
+
         private func track() throws -> GPXTrack {
             try GPXLoader.load(url: Fixture.file(Fixture.line()))
         }

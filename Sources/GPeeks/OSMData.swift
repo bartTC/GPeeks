@@ -257,10 +257,11 @@ enum OSMExtracts {
 /// near a track.
 enum OSMFile {
     /// A reader for the protocol buffer encoding the format is built on.
-    private struct Reader {
+    struct Reader {
         let bytes: UnsafeRawBufferPointer
         var position: Int
         let end: Int
+        private(set) var valid = true
 
         init(_ bytes: UnsafeRawBufferPointer, from: Int, to: Int) {
             self.bytes = bytes
@@ -272,21 +273,36 @@ enum OSMFile {
 
         mutating func varint() -> UInt64 {
             var value: UInt64 = 0
-            var shift: UInt64 = 0
-            while position < end {
+            for shift in stride(from: 0, through: 63, by: 7) {
+                guard position < end else { break }
                 let byte = bytes[position]
                 position += 1
+                // A UInt64 has only one bit left in the tenth byte.
+                guard shift < 63 || byte <= 1 else { break }
                 value |= UInt64(byte & 0x7F) << shift
-                if byte & 0x80 == 0 { break }
-                shift += 7
-                if shift > 63 { break }
+                if byte & 0x80 == 0 { return value }
             }
-            return value
+            valid = false
+            position = end
+            return 0
         }
 
         mutating func signed() -> Int64 {
             let value = varint()
             return Int64(bitPattern: (value >> 1) ^ (0 &- (value & 1)))
+        }
+
+        /// Deltas in dense nodes and way references must not overflow their accumulated ID.
+        mutating func addSigned(to value: inout Int64) -> Bool {
+            let delta = signed()
+            let sum = value.addingReportingOverflow(delta)
+            guard valid, !sum.overflow else {
+                valid = false
+                position = end
+                return false
+            }
+            value = sum.partialValue
+            return true
         }
 
         /// The next field's number and wire type.
@@ -297,22 +313,38 @@ enum OSMFile {
 
         /// The byte range of a length-delimited field.
         mutating func range() -> (from: Int, to: Int) {
-            let length = Int(varint())
+            let length = varint()
+            guard valid, length <= UInt64(end - position) else {
+                valid = false
+                position = end
+                return (end, end)
+            }
             let from = position
-            position = min(end, position + length)
+            position += Int(length)
             return (from, position)
         }
 
         mutating func skip(wire: Int) {
             switch wire {
             case 0: _ = varint()
-            case 1: position += 8
+            case 1, 5:
+                let count = wire == 1 ? 8 : 4
+                guard count <= end - position else {
+                    valid = false
+                    position = end
+                    return
+                }
+                position += count
             case 2: _ = range()
-            case 5: position += 4
-            default: position = end
+            default:
+                valid = false
+                position = end
             }
         }
     }
+
+    // Bound allocations and header parsing for downloaded or damaged local cache files.
+    static let maximumBlobSize = 32 * 1024 * 1024
 
     private struct Cell: Hashable { let x: Int32, y: Int32 }
     private static let cellSize = 0.005
@@ -397,29 +429,36 @@ enum OSMFile {
     private static func dataBlobs(_ bytes: UnsafeRawBufferPointer) throws -> [(from: Int, to: Int)] {
         var blobs: [(from: Int, to: Int)] = []
         var position = 0
-        while position + 4 <= bytes.count {
+        func unreadable() -> SurfaceError { SurfaceError(errorDescription: L("The map data file could not be read.")) }
+        while position < bytes.count {
+            guard bytes.count - position >= 4 else { throw unreadable() }
             let headerLength =
                 Int(bytes[position]) << 24 | Int(bytes[position + 1]) << 16 | Int(bytes[position + 2]) << 8
                 | Int(bytes[position + 3])
-            var header = Reader(bytes, from: position + 4, to: min(bytes.count, position + 4 + headerLength))
+            position += 4
+            guard headerLength > 0, headerLength < 64 * 1024, headerLength <= bytes.count - position else {
+                throw unreadable()
+            }
+            var header = Reader(bytes, from: position, to: position + headerLength)
             var isData = false
-            var size = 0
+            var size: UInt64 = 0
             while !header.atEnd {
                 let (number, wire) = header.field()
                 if number == 1, wire == 2 {
                     let (from, to) = header.range()
-                    isData =
-                        String(decoding: UnsafeRawBufferPointer(rebasing: bytes[from..<to]), as: UTF8.self) == "OSMData"
+                    isData = String(decoding: bytes[from..<to], as: UTF8.self) == "OSMData"
                 } else if number == 3, wire == 0 {
-                    size = Int(header.varint())
+                    size = header.varint()
                 } else {
                     header.skip(wire: wire)
                 }
             }
-            let from = position + 4 + headerLength
-            guard size > 0, from + size <= bytes.count else { break }
-            if isData { blobs.append((from, from + size)) }
-            position = from + size
+            position += headerLength
+            guard header.valid, size > 0, size <= UInt64(maximumBlobSize), size <= UInt64(bytes.count - position)
+            else { throw unreadable() }
+            let end = position + Int(size)
+            if isData { blobs.append((position, end)) }
+            position = end
         }
         guard !blobs.isEmpty else { throw SurfaceError(errorDescription: L("The map data file could not be read.")) }
         return blobs
@@ -592,11 +631,14 @@ enum OSMFile {
                 var rawLongitude: Int64 = 0
                 var tags: [String: String] = [:]
                 while !idReader.atEnd, !latitudeReader.atEnd, !longitudeReader.atEnd {
-                    id += idReader.signed()
-                    rawLatitude += latitudeReader.signed()
-                    rawLongitude += longitudeReader.signed()
-                    let latitude = 1e-9 * Double(block.latitudeOffset + block.granularity * rawLatitude)
-                    let longitude = 1e-9 * Double(block.longitudeOffset + block.granularity * rawLongitude)
+                    guard idReader.addSigned(to: &id), latitudeReader.addSigned(to: &rawLatitude),
+                        longitudeReader.addSigned(to: &rawLongitude),
+                        let latitude = coordinate(
+                            rawLatitude, granularity: block.granularity, offset: block.latitudeOffset),
+                        let longitude = coordinate(
+                            rawLongitude, granularity: block.granularity, offset: block.longitudeOffset),
+                        (-90...90).contains(latitude), (-180...180).contains(longitude)
+                    else { break }
                     let cell = Cell(
                         x: Int32((longitude / cellSize).rounded(.down)), y: Int32((latitude / cellSize).rounded(.down)))
                     let inside = corridor.contains(cell)
@@ -604,9 +646,9 @@ enum OSMFile {
                     guard tagReader != nil else { continue }
                     tags.removeAll(keepingCapacity: true)
                     while !tagReader!.atEnd {
-                        let key = Int(tagReader!.varint())
+                        let key = Int(clamping: tagReader!.varint())
                         if key == 0 { break }
-                        let value = Int(tagReader!.varint())
+                        let value = Int(clamping: tagReader!.varint())
                         if inside, !wanted.isEmpty, let name = wanted[key] { tags[name] = text(value) }
                     }
                     if inside, !tags.isEmpty, !placeMainKeys.isDisjoint(with: tags.keys),
@@ -661,8 +703,8 @@ enum OSMFile {
                 var keyReader = Reader(bytes, from: keys.from, to: keys.to)
                 var valueReader = Reader(bytes, from: values.from, to: values.to)
                 while !keyReader.atEnd, !valueReader.atEnd {
-                    let key = Int(keyReader.varint())
-                    let value = Int(valueReader.varint())
+                    let key = Int(clamping: keyReader.varint())
+                    let value = Int(clamping: valueReader.varint())
                     if let name = wanted[key] { tags[name] = text(value) }
                 }
                 guard !tags.isEmpty, !placeMainKeys.isDisjoint(with: tags.keys), SupplyLoader.kind(tags: tags) != nil
@@ -673,14 +715,14 @@ enum OSMFile {
                 var longitude = 0.0
                 var count = 0.0
                 while !refReader.atEnd {
-                    id += refReader.signed()
+                    guard refReader.addSigned(to: &id) else { break }
                     if let here = nodes[id] {
                         latitude += here.0
                         longitude += here.1
                         count += 1
                     }
                 }
-                guard count > 0,
+                guard count > 0, wayID > 0,
                     let place = place(id: -wayID, tags: tags, latitude: latitude / count, longitude: longitude / count)
                 else { continue }
                 found.append(place)
@@ -689,7 +731,7 @@ enum OSMFile {
     }
 
     /// The uncompressed content of a blob.
-    private static func inflate(_ bytes: UnsafeRawBufferPointer, _ blob: (from: Int, to: Int)) -> [UInt8]? {
+    static func inflate(_ bytes: UnsafeRawBufferPointer, _ blob: (from: Int, to: Int)) -> [UInt8]? {
         var reader = Reader(bytes, from: blob.from, to: blob.to)
         var rawSize = 0
         var raw: (from: Int, to: Int)?
@@ -698,12 +740,16 @@ enum OSMFile {
             let (number, wire) = reader.field()
             switch (number, wire) {
             case (1, 2): raw = reader.range()
-            case (2, 0): rawSize = Int(reader.varint())
+            case (2, 0): rawSize = Int(clamping: reader.varint())
             case (3, 2): zlib = reader.range()
             default: reader.skip(wire: wire)
             }
         }
-        if let raw { return Array(UnsafeRawBufferPointer(rebasing: bytes[raw.from..<raw.to])) }
+        guard reader.valid, rawSize <= maximumBlobSize else { return nil }
+        if let raw {
+            guard raw.to - raw.from <= maximumBlobSize else { return nil }
+            return Array(UnsafeRawBufferPointer(rebasing: bytes[raw.from..<raw.to]))
+        }
         // zlib data: two bytes of header, then a deflate stream.
         guard let zlib, rawSize > 0, zlib.to - zlib.from > 6, let base = bytes.baseAddress else { return nil }
         var output = [UInt8](repeating: 0, count: rawSize)
@@ -714,6 +760,14 @@ enum OSMFile {
                 nil, COMPRESSION_ZLIB)
         }
         return written == rawSize ? output : nil
+    }
+
+    static func coordinate(_ raw: Int64, granularity: Int64, offset: Int64) -> Double? {
+        let scaled = raw.multipliedReportingOverflow(by: granularity)
+        guard !scaled.overflow else { return nil }
+        let shifted = scaled.partialValue.addingReportingOverflow(offset)
+        guard !shifted.overflow else { return nil }
+        return 1e-9 * Double(shifted.partialValue)
     }
 
     private struct Block {
@@ -737,7 +791,7 @@ enum OSMFile {
                         if n == 1, w == 2 { strings.append(table.range()) } else { table.skip(wire: w) }
                     }
                 case (2, 2): groups.append(reader.range())
-                case (17, 0): granularity = Int64(reader.varint())
+                case (17, 0): granularity = Int64(clamping: reader.varint())
                 case (19, 0): latitudeOffset = Int64(bitPattern: reader.varint())
                 case (20, 0): longitudeOffset = Int64(bitPattern: reader.varint())
                 default: reader.skip(wire: wire)
@@ -784,11 +838,14 @@ enum OSMFile {
                 var rawLatitude: Int64 = 0
                 var rawLongitude: Int64 = 0
                 while !idReader.atEnd, !latitudeReader.atEnd, !longitudeReader.atEnd {
-                    id += idReader.signed()
-                    rawLatitude += latitudeReader.signed()
-                    rawLongitude += longitudeReader.signed()
-                    let latitude = 1e-9 * Double(block.latitudeOffset + block.granularity * rawLatitude)
-                    let longitude = 1e-9 * Double(block.longitudeOffset + block.granularity * rawLongitude)
+                    guard idReader.addSigned(to: &id), latitudeReader.addSigned(to: &rawLatitude),
+                        longitudeReader.addSigned(to: &rawLongitude),
+                        let latitude = coordinate(
+                            rawLatitude, granularity: block.granularity, offset: block.latitudeOffset),
+                        let longitude = coordinate(
+                            rawLongitude, granularity: block.granularity, offset: block.longitudeOffset),
+                        (-90...90).contains(latitude), (-180...180).contains(longitude)
+                    else { break }
                     let cell = Cell(
                         x: Int32((longitude / cellSize).rounded(.down)), y: Int32((latitude / cellSize).rounded(.down)))
                     if corridor.contains(cell) { found.append((id, latitude, longitude)) }
@@ -843,8 +900,8 @@ enum OSMFile {
                 var keyReader = Reader(bytes, from: keys.from, to: keys.to)
                 var valueReader = Reader(bytes, from: values.from, to: values.to)
                 while !keyReader.atEnd, !valueReader.atEnd {
-                    let key = Int(keyReader.varint())
-                    let value = Int(valueReader.varint())
+                    let key = Int(clamping: keyReader.varint())
+                    let value = Int(clamping: valueReader.varint())
                     if let name = wanted[key] { tags[name] = text(value) }
                 }
                 guard let highway = tags["highway"], !SurfaceLoader.ignoredHighways.contains(highway),
@@ -857,7 +914,7 @@ enum OSMFile {
                 var id: Int64 = 0
                 var previous: (Double, Double)?
                 while !refReader.atEnd {
-                    id += refReader.signed()
+                    guard refReader.addSigned(to: &id) else { break }
                     let here = nodes[id]
                     if let previous, let here {
                         found.append(

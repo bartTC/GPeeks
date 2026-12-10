@@ -68,7 +68,7 @@ final class ViewerModel: ObservableObject {
             model.window?.makeKeyAndOrderFront(nil)
         } else if let empty = ([front].compactMap { $0 } + all).first(where: { $0.track == nil }) {
             empty.window?.makeKeyAndOrderFront(nil)
-            empty.open(url: url)
+            empty.openInBackground(url: url)
         } else {
             // The new window's model takes it, see init.
             pending.append(url)
@@ -120,6 +120,7 @@ final class ViewerModel: ObservableObject {
     }
 
     private func windowClosed() {
+        invalidateFileWork()
         Self.all.removeAll { $0 === self }
         closeDeviceWindow()
         watcher?.invalidate()
@@ -135,13 +136,34 @@ final class ViewerModel: ObservableObject {
         scrollMonitor = nil
     }
 
-    /// Back to the window without a file, with the list of the files opened last.
-    func closeFile() {
-        guard track != nil, confirmDiscard() else { return }
-        closeDeviceWindow()
+    /// One boundary for all work belonging to the current file, including cached geocoding.
+    private func invalidateFileWork() {
+        finishBackgroundSave()
+        loadCount += 1
+        readGeneration += 1
+        openTask?.cancel()
+        openTask = nil
+        reloadTask?.cancel()
+        reloadTask = nil
+        geocoder.cancelGeocode()
         autosave?.cancel()
         autosave = nil
         surfaceTask?.cancel()
+        surfaceTask = nil
+        supplyTask?.cancel()
+        supplyTask = nil
+        resetElevation()
+    }
+
+    /// Back to the window without a file, with the list of the files opened last.
+    func closeFile() {
+        guard track != nil else {
+            invalidateFileWork()
+            return
+        }
+        guard confirmDiscard() else { return }
+        closeDeviceWindow()
+        invalidateFileWork()
         setSurface([])
         surfaceState = .idle
         resetSupply()
@@ -179,7 +201,16 @@ final class ViewerModel: ObservableObject {
         resetHistory()
     }
 
-    private static let recentKey = "recentFiles"
+    private var openTask: Task<Void, Never>?
+    private var reloadTask: Task<Void, Never>?
+    private var readGeneration = 0
+    private var documentRevision = 0
+    private var pendingSave: DocumentSaveJob?
+    private var saveSequence = 0
+    /// Substituted by tests to hold a read while the user changes files.
+    var readDocument: @Sendable (URL) async throws -> GPXTrack = { try await DocumentReader.load($0) }
+
+    nonisolated private static let recentKey = "recentFiles"
 
     @Published var track: GPXTrack?
     @Published var errorMessage: String?
@@ -398,15 +429,15 @@ final class ViewerModel: ObservableObject {
     /// Settings of the gradient colours: a whole climb, or a whole descent, in the one colour of
     /// its average instead of every stretch in its own; and whether descents are coloured at
     /// all, and whether they have flags; the same for climbs.
-    static let colorByGradeKey = "colorByGrade"
-    static let showClimbsKey = "showClimbPins"
-    static let showWaypointsKey = "showWaypoints"
-    static let colorClimbsKey = "showClimbColors"
-    static let climbAverageKey = "climbAverageColor"
-    static let descentAverageKey = "descentAverageColor"
-    static let colorDescentsKey = "colorDescents"
-    static let showDescentsKey = "showDescentPins"
-    static let lineWidthKey = "trackLineWidth"
+    nonisolated static let colorByGradeKey = "colorByGrade"
+    nonisolated static let showClimbsKey = "showClimbPins"
+    nonisolated static let showWaypointsKey = "showWaypoints"
+    nonisolated static let colorClimbsKey = "showClimbColors"
+    nonisolated static let climbAverageKey = "climbAverageColor"
+    nonisolated static let descentAverageKey = "descentAverageColor"
+    nonisolated static let colorDescentsKey = "colorDescents"
+    nonisolated static let showDescentsKey = "showDescentPins"
+    nonisolated static let lineWidthKey = "trackLineWidth"
     static let defaultLineWidth = 3.5
 
     /// A part of the track drawn in one gradient colour (index into GradePalette.all).
@@ -476,7 +507,7 @@ final class ViewerModel: ObservableObject {
         case failed(String)
     }
 
-    static let showSurfaceKey = "showSurface"
+    nonisolated static let showSurfaceKey = "showSurface"
     /// The surface along the track, once fetched; empty before.
     @Published private(set) var surfaceSpans: [SurfaceSpan] = []
     @Published private(set) var surfaceState = SurfaceState.idle
@@ -488,7 +519,7 @@ final class ViewerModel: ObservableObject {
     /// True while a change could not be written to the file.
     @Published private(set) var autosaveFailed = false
     private var autosave: DispatchWorkItem?
-    static let autosaveKey = "autosave"
+    nonisolated static let autosaveKey = "autosave"
     /// The setting: write every change to the GPX file right away instead of asking.
     @Published private(set) var autosaveOn = UserDefaults.standard.bool(forKey: ViewerModel.autosaveKey)
     /// Set once the user has chosen where to save; saving again then goes there without asking.
@@ -496,7 +527,7 @@ final class ViewerModel: ObservableObject {
 
     /// The setting: take over a file that another program changed without asking, as long as
     /// nothing here is unsaved.
-    static let autoreloadKey = "autoreload"
+    nonisolated static let autoreloadKey = "autoreload"
     /// Looks once a second whether another program has written the open file.
     private var watcher: Timer?
     /// The file's modification date as this app last read or wrote it.
@@ -560,14 +591,16 @@ final class ViewerModel: ObservableObject {
         ) { [weak self] _ in
             MainActor.assumeIsolated { if let self, self.autosaveOn { self.saveNow() } }
         }
-        let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.checkFile() }
+        let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.checkFileInBackground() }
+        }
         timer.tolerance = 0.3
         RunLoop.main.add(timer, forMode: .common)
         watcher = timer
         Self.all.append(self)
         if !Self.pending.isEmpty {
             let url = Self.pending.removeFirst()
-            DispatchQueue.main.async { self.open(url: url) }
+            DispatchQueue.main.async { self.openInBackground(url: url) }
         }
     }
 
@@ -661,6 +694,77 @@ final class ViewerModel: ObservableObject {
         writeForDevice()
     }
 
+    /// UI entry point: parsing does not hold up the main actor. The synchronous entry point
+    /// below remains available for command-line checks and deterministic model tests.
+    @discardableResult
+    func openInBackground(url: URL) -> Task<Void, Never>? {
+        if let other = Self.holder(of: url, except: self) {
+            other.window?.makeKeyAndOrderFront(nil)
+            return nil
+        }
+        guard confirmDiscard() else { return nil }
+        readGeneration += 1
+        reloadTask?.cancel()
+        reloadTask = nil
+        let generation = readGeneration
+        let revision = documentRevision
+        let reader = readDocument
+        openTask?.cancel()
+        let task = Task { [weak self] in
+            do {
+                let loaded = try await reader(url)
+                guard let self, self.readGeneration == generation, !Task.isCancelled else { return }
+                if let other = Self.holder(of: url, except: self) {
+                    other.window?.makeKeyAndOrderFront(nil)
+                    return
+                }
+                // Edits made while the read was in flight still need a discard decision.
+                guard self.documentRevision == revision || self.confirmDiscard() else { return }
+                self.autosaveFailed = false
+                self.show(loaded, waypoints: loaded.waypoints, from: url)
+            } catch {
+                guard let self, self.readGeneration == generation, !Task.isCancelled else { return }
+                self.errorMessage = error.localizedDescription
+            }
+        }
+        openTask = task
+        return task
+    }
+
+    /// The timer reads changed files off the main actor; a save, edit or newer file invalidates
+    /// that read rather than letting it replace the current plan.
+    func checkFileInBackground() {
+        guard reloadTask == nil, pendingSave == nil, track != nil, let url = fileURL,
+            let stamp = Self.stamp(of: url), stamp != knownStamp
+        else { return }
+        guard stamp == pendingStamp else {
+            pendingStamp = stamp
+            return
+        }
+        guard autosave == nil else { return }
+        let generation = readGeneration
+        let revision = documentRevision
+        let reader = readDocument
+        reloadTask = Task { [weak self] in
+            let result: Result<GPXTrack, Error>
+            do { result = .success(try await reader(url)) } catch { result = .failure(error) }
+            guard let self, self.readGeneration == generation, !Task.isCancelled else { return }
+            self.reloadTask = nil
+            guard self.fileURL == url, self.documentRevision == revision,
+                Self.stamp(of: url) == stamp
+            else { return }
+            self.knownStamp = stamp
+            self.pendingStamp = nil
+            guard case .success(let loaded) = result else { return }
+            let unasked = UserDefaults.standard.bool(forKey: Self.autoreloadKey) && !self.hasUnsavedChanges
+            guard unasked || self.askReload(self.hasUnsavedChanges) else {
+                if !self.hasUnsavedChanges { self.fileChanged() }
+                return
+            }
+            self.reload(loaded, from: url)
+        }
+    }
+
     func open(url: URL) {
         if let other = Self.holder(of: url, except: self) {
             other.window?.makeKeyAndOrderFront(nil)
@@ -681,6 +785,7 @@ final class ViewerModel: ObservableObject {
     /// Finds the time zone at the start of the track: from what was found before for a place
     /// nearby, else by asking Apple's geocoder (needs the network).
     private func findTimeZone(for loaded: GPXTrack) {
+        geocoder.cancelGeocode()
         guard let start = loaded.points.first?.coordinate else { return }
         // Half a degree is well within one time zone almost everywhere.
         let key = "\((start.latitude * 2).rounded() / 2),\((start.longitude * 2).rounded() / 2)"
@@ -690,20 +795,25 @@ final class ViewerModel: ObservableObject {
             return
         }
         if timeZone != .current { timeZone = .current }
-        geocoder.cancelGeocode()
+        let generation = loadCount
         geocoder.reverseGeocodeLocation(CLLocation(latitude: start.latitude, longitude: start.longitude)) {
             [weak self] places, _ in
-            guard let self, let zone = places?.first?.timeZone else { return }
-            var known = UserDefaults.standard.dictionary(forKey: Self.timeZonesKey) as? [String: String] ?? [:]
-            known[key] = zone.identifier
-            UserDefaults.standard.set(known, forKey: Self.timeZonesKey)
-            // Still the same track?
-            guard self.track?.points.first?.coordinate.latitude == start.latitude else { return }
-            if zone != self.timeZone {
-                self.timeZone = zone
-                // The labels on the map carry times of day.
-                self.waypointVersion += 1
+            guard let zone = places?.first?.timeZone else { return }
+            Task { @MainActor [weak self] in
+                self?.acceptTimeZone(zone, key: key, generation: generation)
             }
+        }
+    }
+
+    /// A late geocoder response must not change another file, even at the same latitude.
+    func acceptTimeZone(_ zone: TimeZone, key: String, generation: Int) {
+        guard loadCount == generation, track != nil else { return }
+        var known = UserDefaults.standard.dictionary(forKey: Self.timeZonesKey) as? [String: String] ?? [:]
+        known[key] = zone.identifier
+        UserDefaults.standard.set(known, forKey: Self.timeZonesKey)
+        if zone != timeZone {
+            timeZone = zone
+            waypointVersion += 1
         }
     }
 
@@ -718,8 +828,8 @@ final class ViewerModel: ObservableObject {
 
     /// keepSettings: the file brings a new route only; the settings stay as they are.
     private func show(_ loaded: GPXTrack, waypoints list: [Waypoint], from url: URL, keepSettings: Bool = false) {
+        invalidateFileWork()
         findTimeZone(for: loaded)
-        resetElevation()
         if keepSettings {
             savedSettings = loaded.settings ?? .defaults
         } else {
@@ -741,8 +851,6 @@ final class ViewerModel: ObservableObject {
         detectClimbs()
         updateDaylight()
         setZoom(nil)
-        loadCount += 1
-        surfaceTask?.cancel()
         setSurface([])
         surfaceState = .idle
         updateSurface()
@@ -959,41 +1067,31 @@ final class ViewerModel: ObservableObject {
                     places.append((point.latitude, point.longitude))
                     last = point.distance
                 }
-                let extracts = try await OSMExtracts.covering(places)
-                guard !extracts.isEmpty else {
-                    throw SurfaceError(errorDescription: L("No map data is available for this region."))
-                }
-                let missing = extracts.filter { !$0.isDownloaded }
-                guard let self, self.loadCount == load else { return }
-                if !missing.isEmpty, !download {
-                    var total: Int64 = 0
-                    for extract in missing { total += await OSMExtracts.downloadSize(of: extract) ?? 0 }
-                    guard self.loadCount == load else { return }
-                    self.supplyState = .needsData(missing.map(\.name).joined(separator: ", "), total)
-                    return
-                }
-                for (number, extract) in missing.enumerated() {
-                    let label = String(format: L("Downloading %@ …"), extract.name)
-                    self.startSupplyPhase(label, at: Double(number) / Double(missing.count))
-                    try await OSMExtracts.download(extract) { written, total in
-                        let megabytes = { (bytes: Int64) in Format.whole(Double(bytes) / 1_000_000) }
-                        let text =
-                            total > 0
-                            ? label + " " + megabytes(written) + " / " + megabytes(total) + " MB"
-                            : label + " " + megabytes(written) + " MB"
-                        let value = total > 0 ? Double(written) / Double(total) : 0
-                        Task { @MainActor in
-                            self.setSupplyProgress(label, text, (Double(number) + value) / Double(missing.count), load)
-                        }
+                let prepared = try await MapDataLoader.prepare(places: places, download: download) {
+                    [weak self] phase, text, value in
+                    Task { @MainActor [weak self] in
+                        guard let self, self.loadCount == load, self.supplyState == .loading,
+                            self.supplyPhase != L("Reading the map data …"), value >= self.supplyProgress.value
+                        else { return }
+                        if self.supplyPhase != phase { self.startSupplyPhase(phase, at: value) }
+                        self.setSupplyProgress(phase, text, value, load)
                     }
-                    guard self.loadCount == load else { return }
+                }
+                guard self?.loadCount == load, !Task.isCancelled else { return }
+                let extracts: [OSMExtract]
+                switch prepared {
+                case .needsData(let names, let bytes):
+                    self?.supplyState = .needsData(names, bytes)
+                    return
+                case .ready(let ready): extracts = ready
                 }
                 let label = L("Reading the map data …")
-                self.startSupplyPhase(label, at: 0)
-                let found = try await SupplyLoader.load(points: points, files: extracts.map(\.file)) { value in
-                    Task { @MainActor in self.setSupplyProgress(label, label, value, load) }
+                self?.startSupplyPhase(label, at: 0)
+                let found = try await SupplyLoader.load(points: points, files: extracts.map(\.file)) {
+                    [weak self] value in
+                    Task { @MainActor [weak self] in self?.setSupplyProgress(label, label, value, load) }
                 }
-                guard self.loadCount == load, let track = self.track else { return }
+                guard let self, self.loadCount == load, !Task.isCancelled, let track = self.track else { return }
                 SupplyLoader.store(found, for: track)
                 self.supply = found
                 self.supplyLoaded = true
@@ -1002,7 +1100,7 @@ final class ViewerModel: ObservableObject {
                 // The surface was waiting for the same map data.
                 if case .needsData = self.surfaceState { self.updateSurface(download: true) }
             } catch {
-                guard let self, self.loadCount == load, !(error is CancellationError) else { return }
+                guard let self, self.loadCount == load, !Task.isCancelled, !(error is CancellationError) else { return }
                 self.supplyState = .failed(error.localizedDescription)
             }
         }
@@ -1154,50 +1252,39 @@ final class ViewerModel: ObservableObject {
                 let places = stride(from: 0, to: samples.count, by: 30).map {
                     (latitude: samples[$0].latitude, longitude: samples[$0].longitude)
                 }
-                let extracts = try await OSMExtracts.covering(places)
-                guard !extracts.isEmpty else {
-                    throw SurfaceError(errorDescription: L("No map data is available for this region."))
-                }
-                let missing = extracts.filter { !$0.isDownloaded }
-                guard let self, self.loadCount == load else { return }
-                if !missing.isEmpty, !download {
-                    var total: Int64 = 0
-                    for extract in missing { total += await OSMExtracts.downloadSize(of: extract) ?? 0 }
-                    guard self.loadCount == load else { return }
-                    self.surfaceState = .needsData(missing.map(\.name).joined(separator: ", "), total)
-                    return
-                }
-                for (number, extract) in missing.enumerated() {
-                    let label = String(format: L("Downloading %@ …"), extract.name)
-                    self.startSurfacePhase(label, at: Double(number) / Double(missing.count))
-                    try await OSMExtracts.download(extract) { written, total in
-                        let megabytes = { (bytes: Int64) in Format.whole(Double(bytes) / 1_000_000) }
-                        let text =
-                            total > 0
-                            ? label + " " + megabytes(written) + " / " + megabytes(total) + " MB"
-                            : label + " " + megabytes(written) + " MB"
-                        let value = total > 0 ? Double(written) / Double(total) : 0
-                        Task { @MainActor in
-                            self.setSurfaceProgress(label, text, (Double(number) + value) / Double(missing.count), load)
-                        }
+                let prepared = try await MapDataLoader.prepare(places: places, download: download) {
+                    [weak self] phase, text, value in
+                    Task { @MainActor [weak self] in
+                        guard let self, self.loadCount == load, case .loading = self.surfaceState,
+                            self.surfacePhase != L("Reading the map data …"), value >= self.surfaceProgress.value
+                        else { return }
+                        if self.surfacePhase != phase { self.startSurfacePhase(phase, at: value) }
+                        self.setSurfaceProgress(phase, text, value, load)
                     }
-                    guard self.loadCount == load else { return }
+                }
+                guard self?.loadCount == load, !Task.isCancelled else { return }
+                let extracts: [OSMExtract]
+                switch prepared {
+                case .needsData(let names, let bytes):
+                    self?.surfaceState = .needsData(names, bytes)
+                    return
+                case .ready(let ready): extracts = ready
                 }
                 let label = L("Reading the map data …")
-                self.startSurfacePhase(label, at: 0)
+                self?.startSurfacePhase(label, at: 0)
                 let kinds = try await SurfaceLoader.load(
                     samples: samples, stretchCount: count, files: extracts.map(\.file)
-                ) { value in
-                    Task { @MainActor in self.setSurfaceProgress(label, label, value, load) }
+                ) { [weak self] value in
+                    Task { @MainActor [weak self] in self?.setSurfaceProgress(label, label, value, load) }
                 }
-                guard self.loadCount == load, let track = self.track else { return }
+                guard let self, self.loadCount == load, !Task.isCancelled, let track = self.track else { return }
                 SurfaceLoader.store(kinds, for: track)
                 self.setSurface(kinds)
                 self.surfaceState = .idle
                 // The supply was waiting for the same map data.
                 if case .needsData = self.supplyState { self.updateSupply(download: true) }
             } catch {
-                guard let self, self.loadCount == load, !(error is CancellationError) else { return }
+                guard let self, self.loadCount == load, !Task.isCancelled, !(error is CancellationError) else { return }
                 self.surfaceState = .failed(error.localizedDescription)
             }
         }
@@ -1606,12 +1693,21 @@ final class ViewerModel: ObservableObject {
 
     /// The file was written: each waypoint is now the <wpt> the writer made of it, also in the
     /// states that undoing would bring back. One that is not in the file is written anew.
-    private func noteSources() {
-        for (index, source) in GPXWriter.sources(of: waypoints).enumerated() {
+    private func noteSources(
+        saved: [Waypoint]? = nil, device: WaypointTarget = .current, export: WaypointExport = .current
+    ) {
+        let saved = saved ?? waypoints
+        var next = 0
+        var sources: [Int: Int] = [:]
+        for waypoint in saved where export.includes(waypoint) {
+            sources[waypoint.id] = next
+            next += 1
+        }
+        for index in waypoints.indices {
+            let source = sources[waypoints[index].id]
             waypoints[index].source = source
-            // What the writer has just put into <sym> and <type>.
-            let type = waypoints[index].kind.gpxName(for: .current)
-            waypoints[index].fileTypes = source == nil ? [] : [type, type]
+            let type = saved.first(where: { $0.id == waypoints[index].id })?.kind.gpxName(for: device)
+            waypoints[index].fileTypes = source == nil ? [] : type.map { [$0, $0] } ?? []
         }
         let written = Dictionary(waypoints.map { ($0.id, $0) }) { first, _ in first }
         changeSnapshots { snapshot in
@@ -1689,13 +1785,14 @@ final class ViewerModel: ObservableObject {
 
     /// Something that is kept in the file has changed: waypoints, or the file's settings.
     private func fileChanged() {
+        documentRevision += 1
         hasUnsavedChanges = true
         // Every change goes to the file by itself, once nothing has changed for a moment: the
         // wait gathers keystrokes, drags and a row of clicks into one writing of the file.
         // Leaving the app does not wait for it (see init), so a file taken from the Finder is up to date.
         autosave?.cancel()
         guard autosaveOn else { return }
-        let work = DispatchWorkItem { [weak self] in self?.saveNow() }
+        let work = DispatchWorkItem { [weak self] in self?.saveInBackground() }
         autosave = work
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.autosaveWait, execute: work)
     }
@@ -1724,18 +1821,62 @@ final class ViewerModel: ObservableObject {
     /// Seconds without a change after which the file is written.
     private static let autosaveWait = 2.0
 
+    /// The automatic save runs off the main actor. There is only one writer at a time;
+    /// newer edits remain dirty and get their own save after the first result is applied.
+    func saveInBackground() {
+        autosave?.cancel()
+        autosave = nil
+        guard pendingSave == nil, hasUnsavedChanges, track != nil, let source = fileURL else { return }
+        let request = DocumentSave(
+            waypoints: waypoints, settings: fileSettings, elevations: loadedElevations,
+            name: trackName == savedName ? nil : trackName, source: source, target: saveURL ?? source,
+            zone: timeZone, device: .current, export: .current)
+        saveSequence += 1
+        let sequence = saveSequence
+        pendingSave = DocumentSaveJob(request: request, revision: documentRevision) { [weak self] in
+            Task { @MainActor [weak self] in
+                guard let self, self.saveSequence == sequence else { return }
+                self.finishBackgroundSave()
+            }
+        }
+    }
+
+    private func finishBackgroundSave() {
+        guard let job = pendingSave else { return }
+        let result = job.finish()
+        pendingSave = nil
+        switch result {
+        case .success:
+            let request = job.request
+            if loadedElevations == request.elevations { loadedElevations = nil }
+            savedSettings = request.settings
+            if let name = request.name { savedName = name }
+            noteSources(saved: request.waypoints, device: request.device, export: request.export)
+            fileURL = request.target
+            saveURL = request.target
+            hasUnsavedChanges = documentRevision != job.revision
+            autosaveFailed = false
+            noteStamp()
+            supplyFileChanged()
+            if hasUnsavedChanges, autosaveOn { fileChanged() }
+        case .failure(let error):
+            if !autosaveFailed { errorMessage = String(format: L("Saving failed: %@"), error.localizedDescription) }
+            autosaveFailed = true
+        }
+    }
+
     /// Writes pending changes to the file without asking.
     func saveNow() {
+        finishBackgroundSave()
         autosave?.cancel()
         autosave = nil
         guard hasUnsavedChanges, track != nil, let source = fileURL else { return }
         let target = saveURL ?? source
         do {
             // Cut-offs are written with the offset of the track's time zone.
-            Format.timeZone = timeZone
             try GPXWriter.write(
                 waypoints, settings: fileSettings, elevations: loadedElevations,
-                name: trackName == savedName ? nil : trackName, source: source, to: target)
+                name: trackName == savedName ? nil : trackName, source: source, to: target, in: timeZone)
             loadedElevations = nil
             savedSettings = fileSettings
             savedName = trackName
@@ -1765,6 +1906,7 @@ final class ViewerModel: ObservableObject {
     /// Writes the track with the current waypoints to a GPX file. Asks where the first time,
     /// so the original is only overwritten if the user chooses it.
     func save(choosingFile: Bool = false) {
+        finishBackgroundSave()
         guard track != nil, let source = fileURL else { return }
         autosave?.cancel()
         var target = saveURL
@@ -1784,10 +1926,9 @@ final class ViewerModel: ObservableObject {
         guard let target else { return }
         do {
             // Cut-offs are written with the offset of the track's time zone.
-            Format.timeZone = timeZone
             try GPXWriter.write(
                 waypoints, settings: fileSettings, elevations: loadedElevations,
-                name: trackName == savedName ? nil : trackName, source: source, to: target)
+                name: trackName == savedName ? nil : trackName, source: source, to: target, in: timeZone)
             loadedElevations = nil
             savedSettings = fileSettings
             savedName = trackName
@@ -1832,7 +1973,7 @@ final class ViewerModel: ObservableObject {
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
         if panel.runModal() == .OK, let url = panel.url {
-            open(url: url)
+            openInBackground(url: url)
         }
     }
 

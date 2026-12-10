@@ -89,6 +89,10 @@ Then:
    If a part of the file cannot be unpacked, reading fails with a message. Leaving roads out
    without a word would match the track to whatever lies next to them.
 
+   The PBF reader bounds length-delimited fields to the remaining bytes and rejects truncated blob
+   headers. Headers must be below 64 KiB; compressed and uncompressed blobs are limited to 32 MiB
+   before memory is allocated. Invalid blob headers or decompression failures report a read error.
+
 A way counts if it has a `highway` tag, is no area (`area=yes`), and is not one of these:
 `proposed`, `construction`, `platform`, `steps`, `corridor`, `elevator`, `bus_stop`,
 `rest_area`, `services`, `raceway`.

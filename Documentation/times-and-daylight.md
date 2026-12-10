@@ -101,6 +101,8 @@ The zone is asked of Apple's geocoder, for the first point of the track, and rem
 half degree of latitude and longitude, so that a place nearby needs no network again. Until the
 answer is there, and without a network, times are in the zone of the Mac.
 
+A response from an earlier file generation is ignored, including when a newer file uses a cached zone. Callbacks apply their results on the MainActor.
+
 Cut-offs and the start time are written into the file with the offset of that zone.
 
 ### Where the sun stands
