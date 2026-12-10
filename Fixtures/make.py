@@ -279,6 +279,9 @@ written("utf16.gpx", "Written in UTF-16.", "Opens and saves as UTF-8 with the na
         BASE.replace('encoding="UTF-8"', 'encoding="UTF-16"'), "utf-16")
 written("crlf.gpx", "Windows line ends.", "After a save the line ends are as they were, also around the waypoints.", BASE.replace("\n", "\r\n"))
 written("no-declaration.gpx", "No <?xml …?> line at the start.", "Opens and saves.", BASE.split("\n", 1)[1])
+written("misleading-declaration.gpx", "No <?xml …?> line, but a comment at the start that names another encoding and quotes a declaration.",
+        "Read as UTF-8: the names remain correct after saving, and the comment stays as it was.",
+        '<!-- was encoding="ISO-8859-1", header <?xml version="1.0" encoding="ISO-8859-1"?> -->\n' + BASE.split("\n", 1)[1])
 written("one-line.gpx", "The whole file on one line, as some devices write it.", "Saving puts waypoints in without breaking it.",
         "".join(line.strip() for line in BASE.split("\n")))
 written("gpx-1.0.gpx", "GPX 1.0, the older format.", "Read like 1.1.",

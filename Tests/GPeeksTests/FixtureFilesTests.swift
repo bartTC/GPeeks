@@ -60,6 +60,7 @@ extension AllTests {
             "files/utf16.gpx": written,
             "files/crlf.gpx": written,
             "files/no-declaration.gpx": written,
+            "files/misleading-declaration.gpx": written,
             "files/one-line.gpx": written,
             "files/gpx-1.0.gpx": written,
             "files/prefixed-namespace.gpx": written,
@@ -193,6 +194,7 @@ extension AllTests {
             model.saveNow()
             let back = try GPXLoader.load(url: copy)
             #expect(back.points.count == track.points.count)
+            #expect(back.name == track.name)
             #expect(model.errorMessage == nil)
             #expect(!model.hasUnsavedChanges)
             #expect(Fixture.told(back.waypoints) == Fixture.told(model.waypoints))
@@ -281,7 +283,10 @@ extension AllTests {
         }
 
         @Test func namesInOtherEncodings() throws {
-            for path in ["files/latin1.gpx", "files/utf16.gpx", "files/utf8-bom.gpx", "files/crlf.gpx"] {
+            for path in [
+                "files/latin1.gpx", "files/utf16.gpx", "files/utf8-bom.gpx", "files/crlf.gpx",
+                "files/misleading-declaration.gpx",
+            ] {
                 let track = try load(path)
                 #expect(track.name == "Umlaute äöü")
                 #expect(track.waypoints.map(\.name) == ["Café Müller", "Passhöhe"])

@@ -35,6 +35,26 @@ extension AllTests {
             #expect(try GPXLoader.load(url: saved).waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
         }
 
+        @Test func aFileWithoutADeclarationIsUTF8WhateverItsCommentsSay() throws {
+            let text = Fixture.line(declaration: #"<!-- converted, was encoding="ISO-8859-1" -->"#)
+                .replacingOccurrences(of: "<name>Line</name>", with: "<name>Grünten</name>")
+            let file = try Fixture.file(text)
+            let waypoints = try GPXLoader.load(url: file).waypoints
+            #expect(waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
+            let saved = try String(contentsOf: Fixture.saved(waypoints, from: file), encoding: .utf8)
+            #expect(saved.contains("<name>Grünten</name>"))
+        }
+
+        @Test func aQuotedDeclarationIsNotTheFilesOwn() throws {
+            let example = #"<!-- <?xml version="1.0" encoding="ISO-8859-1"?> -->"#
+            let text = Fixture.line(declaration: "")
+                .replacingOccurrences(of: "<metadata>", with: example + "\n  <metadata>")
+            let file = try Fixture.file(text)
+            let waypoints = try GPXLoader.load(url: file).waypoints
+            let saved = try String(contentsOf: Fixture.saved(waypoints, from: file), encoding: .utf8)
+            #expect(saved.contains(example))
+        }
+
         @Test func aNameThatIsCDATA() throws {
             let text = Fixture.line().replacingOccurrences(
                 of: "<name>Brunnen</name>", with: "<name><![CDATA[Brunnen]]></name>")

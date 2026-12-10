@@ -63,6 +63,7 @@ The same route, a 10 km line with two waypoints, written in different ways.
 | `files/utf16.gpx` | Written in UTF-16. | Opens and saves as UTF-8 with the names intact. |
 | `files/crlf.gpx` | Windows line ends. | After a save the line ends are as they were, also around the waypoints. |
 | `files/no-declaration.gpx` | No &lt;?xml …?&gt; line at the start. | Opens and saves. |
+| `files/misleading-declaration.gpx` | No &lt;?xml …?&gt; line, but a comment at the start that names another encoding and quotes a declaration. | Read as UTF-8: the names remain correct after saving, and the comment stays as it was. |
 | `files/one-line.gpx` | The whole file on one line, as some devices write it. | Saving puts waypoints in without breaking it. |
 | `files/gpx-1.0.gpx` | GPX 1.0, the older format. | Read like 1.1. |
 | `files/prefixed-namespace.gpx` | Every element carries a prefix (&lt;gpx:trkpt&gt;), which XML allows. | Is read like a file without prefixes. |

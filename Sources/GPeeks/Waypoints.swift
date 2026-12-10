@@ -682,6 +682,11 @@ enum GPXWriter {
         return text
     }
 
+    /// The XML declaration, which may only stand at the very start of a file; one further on is quoted text.
+    static func declaration(in text: String) -> Range<String.Index>? {
+        text.range(of: #"^\x{FEFF}?<\?xml\s[^?]*\?>"#, options: [.regularExpression, .caseInsensitive])
+    }
+
     /// Decode XML according to its declared encoding, and write UTF-8 consistently.
     static func documentText(_ data: Data) throws -> String {
         let prefix = String(decoding: data.prefix(200), as: UTF8.self).lowercased()
@@ -691,7 +696,8 @@ enum GPXWriter {
         } else if data.starts(with: [0xFE, 0xFF]) || data.starts(with: [0x00, 0x3C]) {
             encoding = .utf16BigEndian
         } else {
-            if let declared = prefix.range(of: #"encoding\s*=\s*["'][^"']*["']"#, options: .regularExpression),
+            if let start = declaration(in: prefix),
+                let declared = prefix[start].range(of: #"encoding\s*=\s*["'][^"']*["']"#, options: .regularExpression),
                 let name = prefix[declared].split(whereSeparator: { $0 == "\"" || $0 == "'" }).dropFirst().first
             {
                 let code = CFStringConvertIANACharSetNameToEncoding(String(name) as CFString)
@@ -742,7 +748,7 @@ enum GPXWriter {
     ) throws {
         let data = try Data(contentsOf: source)
         var text = try documentText(data)
-        if let declaration = text.range(of: #"(?i)<\?xml\s+[^?]*\?>"#, options: .regularExpression) {
+        if let declaration = declaration(in: text) {
             let utf8 = text[declaration].replacingOccurrences(
                 of: #"(?i)encoding\s*=\s*["'][^"']*["']"#, with: "encoding=\"UTF-8\"", options: .regularExpression)
             text.replaceSubrange(declaration, with: utf8)

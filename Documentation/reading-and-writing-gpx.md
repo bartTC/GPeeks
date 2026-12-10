@@ -82,7 +82,9 @@ only when asked for: the heights and the name.
 The steps, in this order:
 
 1. **Read the source as text**, using its declared encoding, or UTF-8 when none
-   is declared; UTF-16 is also detected from its byte-order mark or recognisable
+   is declared. Only an `<?xml …?>` declaration at the very start of the file
+   counts; one quoted in a comment further on, or an `encoding=` elsewhere, does
+   not. UTF-16 is also detected from its byte-order mark or recognisable
    opening. Saving uses UTF-8 and updates the XML encoding declaration.
 2. **Heights**, if they were loaded, for a file that had none or in place of
    those it had (Edit > Replace Elevation Data…): in every `<trkpt>` and
@@ -201,9 +203,7 @@ on the text in the same way.
   fields. Commented and foreign nested points do not enter the geometry or the
   height list; quoted coordinate examples are not coordinates. Invalid points
   remain unchanged, duplicate direct heights become one, and a count mismatch
-  fails before either source or target is written. XML declaration/encoding
-  recognition still uses regular expressions and remains a separate area to
-  review.
+  fails before either source or target is written.
 
 File encoding, CDATA names, hidden waypoint round trips and transferred waypoint
 fields are covered by `FilePreservationTests`. The remaining known compatibility
