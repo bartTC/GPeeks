@@ -312,9 +312,9 @@ What the panel takes:
 All the numbers are in one file, `Sources/GPeeks/RideModel.swift`: `RideModel`
 for the bike, `FootModel` for hiking and running. The model itself is
 `TimeEstimate` in `Sources/GPeeks/TimeEstimate.swift`.
-`Contrib/Skills/gpeeks-waypoints/set_settings.py` has both models once more,
-without the surface; a number changed in `RideModel.swift` is to be changed
-there and in this document too.
+`Contrib/Skills/gpeeks/set_settings.py` has both models once more, without the
+surface; a number changed in `RideModel.swift` is to be changed there and in
+this document too.
 
 The time in motion is called riding time in the code (`ridingTime`) whatever the
 sport. The interface says riding time, walking time or running time.

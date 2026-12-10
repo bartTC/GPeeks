@@ -3,7 +3,7 @@ import Foundation
 /// Every number the time estimate assumes for a bike, in one place; those for a route on foot are
 /// in FootModel below. What they mean, where they come from
 /// and how sure they are is in Documentation/time-estimate.md; a number changed here is to be changed
-/// there, and in Contrib/Skills/gpeeks-waypoints/set_settings.py, which has the model once more.
+/// there, and in Contrib/Skills/gpeeks/set_settings.py, which has the model once more.
 ///
 /// None of them is a measured or official value: they are common figures for a rider on that
 /// kind of bike, and for the surfaces estimates of this app.
@@ -61,7 +61,7 @@ enum RideModel {
 
 /// Every number the time estimate assumes for a route on foot, hiking or running. As with the
 /// bike, what they mean and how sure they are is in Documentation/time-estimate.md, and
-/// Contrib/Skills/gpeeks-waypoints/set_settings.py has them once more.
+/// Contrib/Skills/gpeeks/set_settings.py has them once more.
 ///
 /// The rule for the gradient is Tobler's hiking function (Waldo Tobler, 1993), which gives
 /// 6 · e^(−3.5 · |slope + 0.05|) km/h: here only its shape is used, as a share of the speed on

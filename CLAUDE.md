@@ -27,7 +27,7 @@ just hooks              # every pre-commit hook; they also run at each commit
 just check              # format, lint, tests and every fixture in the app
 just fixture <name>     # opens a fixture in GPeeks.app
 just fixture-large      # writes Fixtures/large/monster.gpx, 3,262 km, for trying a large file by hand
-just skill-zip          # packs Contrib/Skills/gpeeks-skill.zip anew, after every change to the skill
+just skill-zip          # packs Contrib/Skills/gpeeks.zip anew, after every change to the skill
 just screenshots        # takes the pictures Screenshots/scenes.txt describes, in English
 just site-start         # serves the website in Website (Astro) for working on it
 just site-status        # says whether the website is being served, without starting it
@@ -78,12 +78,12 @@ What follows is what to keep to.
   track it changes only the heights and the name, each only when the user asked for it.
   `Documentation/reading-and-writing-gpx.md` has the whole of it. The format itself (every element and
   attribute, what is in the file and what is not) is in `Documentation/file-format.md`, and again in
-  `Contrib/Skills/gpeeks-waypoints`, a skill for users with two Python scripts that write it:
+  `Contrib/Skills/gpeeks`, a skill for users with two Python scripts that write it:
   a change to the format is a change in both.
 - **The time estimate.** A route has a sport (`Sport`: cycling, hiking, running), which says
   which model gives the speed. Every number it assumes is in `RideModel.swift` (`RideModel` for
   a bike, `FootModel` on foot), explained in
-  `Documentation/time-estimate.md` and repeated in `Contrib/Skills/gpeeks-waypoints/set_settings.py`.
+  `Documentation/time-estimate.md` and repeated in `Contrib/Skills/gpeeks/set_settings.py`.
   Change all three together.
 - **OpenStreetMap data stays on the Mac.** `OSMData.swift` downloads the Geofabrik extracts a
   track runs through and reads the PBF format with a parser of its own. `SurfaceLoader` and

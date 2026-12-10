@@ -32,15 +32,15 @@ There is nothing else to install: the package has no dependencies.
 | `Tools` | `build.sh`, `uitest` and `screenshots`, the scripts behind the recipes. |
 | `Screenshots` | `scenes.txt`, which says what the pictures of GPeeks show, the route they are taken of, and the pictures themselves, in `en`: they are taken in English only. |
 | `Website` | The website, an Astro site; everything of Node is in this folder. |
-| `Contrib/Skills` | `gpeeks-waypoints`, a skill for an assistant, with two Python scripts that write the file format. |
+| `Contrib/Skills` | `gpeeks`, a skill for an assistant, with two Python scripts that write the file format. |
 | `Design` | The app icon. |
 
 ## What a change brings with it
 
 | A change to | also changes |
 | -- | -- |
-| the file format | `Documentation/file-format.md` and `Contrib/Skills/gpeeks-waypoints` (the skill's text and its two scripts) |
-| a number of the time estimate (`RideModel.swift`: `RideModel`, `FootModel`) | `Documentation/time-estimate.md` and `Contrib/Skills/gpeeks-waypoints/set_settings.py` |
+| the file format | `Documentation/file-format.md` and `Contrib/Skills/gpeeks` (the skill's text and its two scripts) |
+| a number of the time estimate (`RideModel.swift`: `RideModel`, `FootModel`) | `Documentation/time-estimate.md` and `Contrib/Skills/gpeeks/set_settings.py` |
 | how a number is worked out (climbs, heights, surface, supply, opening hours, daylight) | its document under `Documentation/` |
 | a server GPeeks talks to | `Services.swift`, `Credits` in the same file, and `Documentation/external-services.md` |
 | what is kept on disk | `Documentation/data-on-disk.md` |

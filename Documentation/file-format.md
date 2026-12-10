@@ -227,10 +227,10 @@ nothing in the file says where they came from.
 Not in the GPX file either: what GPeeks works out for the route. With the
 setting "Write the route's figures to a file for AI agents" (Settings › General
 › Saving, off by default), `route.gpx` gets `route.gpeeks.json`. It is meant for
-an assistant with the skill in `Contrib/Skills/gpeeks-waypoints`, which reads
-the GPX file for what the rider set and this file for what follows from it: when
-the rider is where, where it is dark, how much of a stage is ridden at night,
-which climbs fall into the night, whether a cut-off is reached.
+an assistant with the skill in `Contrib/Skills/gpeeks`, which reads the GPX file
+for what the rider set and this file for what follows from it: when the rider is
+where, where it is dark, how much of a stage is ridden at night, which climbs
+fall into the night, whether a cut-off is reached.
 
 GPeeks writes the file when the route is opened, after each save, when it takes
 over a GPX file another program changed, and when what it works out changes (the
@@ -359,5 +359,4 @@ rest of the file.
 How the file is read and written, step by step, is in
 [Reading and writing the GPX file](reading-and-writing-gpx.md). The same format
 is described for users, with the two scripts that write it, in
-`Contrib/Skills/gpeeks-waypoints/SKILL.md`. A change to the format is a change
-there too.
+`Contrib/Skills/gpeeks/SKILL.md`. A change to the format is a change there too.
