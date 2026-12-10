@@ -465,8 +465,14 @@ enum GPXWriter {
         _ original: String, for waypoint: Waypoint, in zone: TimeZone = Format.timeZone,
         target: WaypointTarget = .current
     ) -> String {
-        guard original.contains("</wpt") else { return element(for: waypoint, in: zone, target: target) }
+        guard let root = XMLText.elements(in: original, path: ["wpt"]).first else {
+            return element(for: waypoint, in: zone, target: target)
+        }
         var text = original
+        if root.closing == nil {
+            let slash = text.index(root.opening.upperBound, offsetBy: -2)
+            text.replaceSubrange(slash..<root.opening.upperBound, with: "></wpt>")
+        }
         func strip(_ pattern: String) {
             text = text.replacingOccurrences(of: pattern, with: "", options: .regularExpression)
         }
@@ -478,7 +484,7 @@ enum GPXWriter {
 
         // The place, if the waypoint was moved: a number that still stands for the same place
         // keeps the digits the file gave it.
-        if let open = text.range(of: "<wpt\\b[^>]*>", options: .regularExpression) {
+        if let open = XMLText.elements(in: text, path: ["wpt"]).first?.opening {
             var tag = String(text[open])
             func set(_ name: String, _ value: Double) {
                 guard let found = tag.range(of: "\\b\(name)\\s*=\\s*[\"'][^\"']*[\"']", options: .regularExpression)
@@ -505,7 +511,7 @@ enum GPXWriter {
                 text.removeSubrange(found)
             }
         } else if let elevation = waypoint.elevation,
-            let open = text.range(of: "<wpt\\b[^>]*>", options: .regularExpression)
+            let open = XMLText.elements(in: text, path: ["wpt"]).first?.opening
         {
             text.insert(contentsOf: String(format: "\n    <ele>%.1f</ele>", elevation), at: open.upperBound)
         }
@@ -519,19 +525,15 @@ enum GPXWriter {
         // The name with what the device is to show with it. An escaped replacement: $ and \ in
         // a name must not be read as references by the regular expression.
         let shown = escape(waypoint.name + (label(for: waypoint, in: zone, target: target) ?? ""))
-        if text.range(of: "<name\\b", options: .regularExpression) == nil {
-            // A waypoint the file gave no name gets the element, where GPX wants it: after the
-            // height and the time.
-            let before =
-                ["geoidheight", "magvar", "time", "ele"].lazy
-                .compactMap { text.range(of: "</\($0)\\s*>", options: .regularExpression) }.first
-                ?? text.range(of: "<wpt\\b[^>]*>", options: .regularExpression)
-            if let before { text.insert(contentsOf: "\n    <name>\(shown)</name>", at: before.upperBound) }
+        if let name = XMLText.elements(in: text, path: ["wpt", "name"]).first {
+            text.replaceSubrange(name.range, with: "<name>\(shown)</name>")
         } else {
-            text = text.replacingOccurrences(
-                of: "(?s)<name\\b[^>]*/>|<name\\b[^>]*>.*?</name\\s*>",
-                with: "<name>\(NSRegularExpression.escapedTemplate(for: shown))</name>",
-                options: .regularExpression)
+            let children = XMLText.elements(
+                in: text, paths: [["wpt", "ele"], ["wpt", "time"], ["wpt", "magvar"], ["wpt", "geoidheight"]])
+            let before =
+                children.map { $0.range.upperBound }.max()
+                ?? XMLText.elements(in: text, path: ["wpt"]).first?.opening.upperBound
+            if let before { text.insert(contentsOf: "\n    <name>\(shown)</name>", at: before) }
         }
         // Cut-off and stop as text in <cmt>, as element(for:) writes them. A comment that is
         // not ours is somebody's text and stays.
@@ -671,12 +673,9 @@ enum GPXWriter {
     }
 
     static func waypointTexts(in text: String) -> [String] {
-        guard
-            let pattern = try? NSRegularExpression(
-                pattern: "<wpt\\b[^>]*?/>|<wpt\\b[^>]*>.*?</wpt\\s*>", options: [.dotMatchesLineSeparators])
-        else { return [] }
+        let elements = XMLText.elements(in: text, paths: [["gpx"], ["gpx", "wpt"]])
         // A waypoint moved into another document must bring inherited namespace declarations.
-        let root = text.range(of: "<gpx\\b[^>]*>", options: .regularExpression).map { String(text[$0]) } ?? ""
+        let root = elements.first { $0.path == ["gpx"] }.map { String(text[$0.opening]) } ?? ""
         let namespaces =
             (try? NSRegularExpression(pattern: #"xmlns(?::[\w.-]+)?\s*=\s*(?:"[^"]*"|'[^']*')"#))
             .map { regex in
@@ -684,22 +683,21 @@ enum GPXWriter {
                     Range($0.range, in: root).map { String(root[$0]) }
                 }
             } ?? []
-        return pattern.matches(in: text, range: NSRange(text.startIndex..., in: text)).compactMap {
-            guard let range = Range($0.range, in: text) else { return nil }
-            var original = String(text[range])
-            if let end = original.firstIndex(of: ">") {
-                let opening = String(original[..<end])
-                let missing = namespaces.filter { declaration in
-                    let name = declaration.prefix { !$0.isWhitespace && $0 != "=" }
-                    return opening.range(
-                        of: #"\b"# + NSRegularExpression.escapedPattern(for: String(name)) + #"\s*="#,
-                        options: .regularExpression) == nil
-                }
-                if !missing.isEmpty {
-                    let at = original.index(before: end)
-                    original.insert(
-                        contentsOf: " " + missing.joined(separator: " "), at: original[at] == "/" ? at : end)
-                }
+        return elements.filter { $0.path == ["gpx", "wpt"] }.map { element in
+            var original = String(text[element.range])
+            // Locate the end from the scanned opening, never from a quoted '>'.
+            let opening = String(text[element.opening])
+            let end = original.utf8.index(original.utf8.startIndex, offsetBy: opening.utf8.count - 1)
+            let missing = namespaces.filter { declaration in
+                let name = declaration.prefix { !$0.isWhitespace && $0 != "=" }
+                return opening.range(
+                    of: #"\b"# + NSRegularExpression.escapedPattern(for: String(name)) + #"\s*="#,
+                    options: .regularExpression) == nil
+            }
+            if !missing.isEmpty {
+                let at = original.index(before: end)
+                original.insert(
+                    contentsOf: " " + missing.joined(separator: " "), at: original[at] == "/" ? at : end)
             }
             return original
         }
@@ -735,24 +733,19 @@ enum GPXWriter {
             elements: waypoints.filter { !export.includes($0) }.map { hiddenElement(for: $0, in: zone) })
         if let settings { text = Self.text(text, with: settings, in: zone) }
         if let name { text = Self.text(text, withName: name) }
-        // The file's own <wpt> elements, in file order, with the whitespace around them. The
-        // pattern starts at the tag and not at the indent before it: with the indent first it
-        // was tried at every line of the file, which took seconds for a long recorded ride.
-        let pattern = try NSRegularExpression(
-            pattern: "(<wpt\\b[^>]*?/>|<wpt\\b[^>]*>.*?</wpt\\s*>)[ \\t]*\\r?\\n?",
-            options: [.dotMatchesLineSeparators])
-        let whole = NSRange(text.startIndex..., in: text)
-        let matches = pattern.matches(in: text, range: whole)
-        let originals = matches.compactMap { Range($0.range(at: 1), in: text).map { String(text[$0]) } }
-        for match in matches.reversed() {
-            guard let range = Range(match.range, in: text) else { continue }
-            var start = range.lowerBound
+        // Only actual top-level waypoints are replaced. Commented examples stay byte-for-byte.
+        let existing = XMLText.elements(in: text, path: ["gpx", "wpt"])
+        let originals = existing.map { String(text[$0.range]) }
+        for element in existing.reversed() {
+            var start = element.range.lowerBound
             while start > text.startIndex, case let before = text.index(before: start),
                 text[before] == " " || text[before] == "\t"
-            {
-                start = before
-            }
-            text.removeSubrange(start..<range.upperBound)
+            { start = before }
+            var end = element.range.upperBound
+            while end < text.endIndex, text[end] == " " || text[end] == "\t" { end = text.index(after: end) }
+            if end < text.endIndex, text[end] == "\r" { end = text.index(after: end) }
+            if end < text.endIndex, text[end] == "\n" { end = text.index(after: end) }
+            text.removeSubrange(start..<end)
         }
 
         let elements = waypoints.filter(export.includes).map { waypoint -> String in
@@ -765,14 +758,16 @@ enum GPXWriter {
         }
         let block = elements.map { "  " + $0 + "\n" }.joined()
 
-        // GPX wants waypoints before routes and tracks.
-        let anchor = try NSRegularExpression(pattern: "[ \\t]*<(trk|rte)\\b")
+        // A commented <trk> is not an insertion anchor either.
+        let anchors = XMLText.elements(in: text, paths: [["gpx"], ["gpx", "trk"], ["gpx", "rte"]])
         let at: String.Index
-        if let first = anchor.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
-            let range = Range(first.range, in: text)
-        {
-            at = range.lowerBound
-        } else if let end = text.range(of: "</gpx", options: .backwards) {
+        if let first = anchors.filter({ $0.path.count == 2 }).min(by: { $0.range.lowerBound < $1.range.lowerBound }) {
+            var start = first.range.lowerBound
+            while start > text.startIndex, case let before = text.index(before: start),
+                text[before] == " " || text[before] == "\t"
+            { start = before }
+            at = start
+        } else if let end = anchors.first(where: { $0.path == ["gpx"] })?.closing {
             at = end.lowerBound
         } else {
             throw GPXError.unreadable(L("not a GPX document"))

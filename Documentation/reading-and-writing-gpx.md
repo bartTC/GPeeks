@@ -90,8 +90,8 @@ The Python scripts of the skill, `add_waypoints.py` and `set_settings.py`, work 
 ## What this costs
 
 - **The whole file is in memory as one string**, and each step searches it again. Two patterns were tried at every line of the file and took seconds on a long recorded ride; they now start at the tag (`<wpt`) or search `<metadata>` only. A new pattern must not begin with something that matches at every line, such as `[ \t]*`.
-- **The patterns do not understand XML.** They take the file as GPX is usually written. What they get wrong:
-  - Not tried, but it follows from the patterns: a `<wpt>` inside an XML comment is taken for a waypoint, and a `>` inside an attribute value ends the tag for them.
+- **Waypoint boundaries are scanned as XML text.** `XMLText` skips comments, CDATA and processing instructions, and respects quotes around attributes. Only direct children of `<gpx>` are replaced. Renaming changes the waypoint's own `<name>`, not a name inside another program's extension. The original source text is retained instead of serialising a new XML document.
+- Other field and metadata edits still use regular expressions; they have not all been converted to the scanner.
 
 File encoding, CDATA names, hidden waypoint round trips and transferred waypoint fields are covered by `FilePreservationTests`. The remaining known compatibility limits are in [Known issues](known-issues.md).
 

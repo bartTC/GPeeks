@@ -123,6 +123,7 @@ to remember something for the length of a drag, it does so itself (the edge abov
 | `DocumentReader.swift`, `DocumentSave.swift` | Background file reads and automatic writes, with immutable save requests. |
 | `MapDataLoader.swift` | Shared map-region lookup, consent and downloads. |
 | `FileBenchmark.swift` | Repeatable timings for GPX reading and writing without a window. |
+| `XMLText.swift` | Original-text XML element boundaries for preserving comments and foreign content during saves. |
 | `GPX.swift` | `GPXLoader` and what it returns: track, points, stretches, climbs, waypoints. |
 | `Waypoints.swift` | `WaypointKind`, `FileSettings`, the devices, and `GPXWriter`. |
 | `WaypointMapping.swift` | The words by which the kind of a waypoint from another program is guessed. |

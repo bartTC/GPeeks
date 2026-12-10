@@ -6,6 +6,52 @@ import Testing
 
 extension AllTests {
     @Suite struct GPXWriterTests {
+        @Test func commentedWaypointsStayCommentsAndDoNotShiftSources() throws {
+            let comment = #"<!-- <wpt lat="1" lon="2"><name>Example only</name></wpt><trk>example</trk> -->"#
+            let source = try Fixture.file(Fixture.line(waypoints: comment + "\n" + Fixture.waypoints))
+            var waypoints = try GPXLoader.load(url: source).waypoints
+            waypoints[0].name = "Changed"
+            let saved = try Fixture.saved(waypoints, from: source)
+            let text = try String(contentsOf: saved, encoding: .utf8)
+            #expect(text.contains(comment))
+            #expect(text.contains("https://example.org/brunnen"))
+            #expect(try GPXLoader.load(url: saved).waypoints.map(\.name) == ["Changed", "CP1 Passhöhe"])
+        }
+
+        @Test func greaterThanInAttributesDoesNotEndAWaypointTag() throws {
+            let original = Fixture.line().replacingOccurrences(
+                of: #"<wpt lat="53.618" lon="13.2">"#,
+                with: #"<wpt lat="53.618" lon="13.2" custom="a > b">"#)
+            let source = try Fixture.file(original)
+            var waypoints = try GPXLoader.load(url: source).waypoints
+            waypoints[0].name = "Changed"
+            let saved = try Fixture.saved(waypoints, from: source)
+            let text = try String(contentsOf: saved, encoding: .utf8)
+            #expect(text.contains(#"custom="a > b""#))
+            #expect(try GPXLoader.load(url: saved).waypoints[0].name == "Changed")
+        }
+
+        @Test func renamingDoesNotChangeNamesInsideForeignExtensions() throws {
+            let original = Fixture.line().replacingOccurrences(
+                of: "<other:tag xmlns:other=\"urn:other\">kept</other:tag>",
+                with: "<other:tag xmlns:other=\"urn:other\"><name>Foreign name</name></other:tag>")
+            let source = try Fixture.file(original)
+            var waypoints = try GPXLoader.load(url: source).waypoints
+            waypoints[0].name = "Changed"
+            let saved = try Fixture.saved(waypoints, from: source)
+            #expect(try String(contentsOf: saved, encoding: .utf8).contains("<name>Foreign name</name>"))
+        }
+
+        @Test func cdataCanContainSomethingThatLooksLikeAClosingTag() throws {
+            let original = Fixture.line().replacingOccurrences(
+                of: "<name>Brunnen</name>", with: "<name><![CDATA[Example </name> text]]></name>")
+            let source = try Fixture.file(original)
+            var waypoints = try GPXLoader.load(url: source).waypoints
+            waypoints[0].name = "Changed"
+            let saved = try Fixture.saved(waypoints, from: source)
+            #expect(try GPXLoader.load(url: saved).waypoints[0].name == "Changed")
+        }
+
         private func source() throws -> URL { try Fixture.file(Fixture.line()) }
 
         /// Everything from the first <trk on: what GPeeks must never touch.

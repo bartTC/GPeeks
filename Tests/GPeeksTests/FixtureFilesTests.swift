@@ -65,6 +65,7 @@ extension AllTests {
             "files/prefixed-namespace.gpx": written,
             "files/cdata.gpx": written,
             "files/comments.gpx": written,
+            "files/xml-waypoint-boundaries.gpx": written,
             "files/settings.gpx": written,
             "files/settings-odd.gpx": written,
             "files/settings-hiking.gpx": written,

@@ -291,6 +291,12 @@ written("cdata.gpx", "Names in <![CDATA[ … ]]>.", "The names read right and ca
 written("comments.gpx", "XML comments between and inside the elements, one of them with a <wpt> in it.",
         "What is commented out is no waypoint, and stays a comment after a save.",
         BASE.replace("  <trk>", '  <!-- <wpt lat="53.65" lon="13.2"><name>Commented out</name></wpt> -->\n  <trk>').replace("<trkseg>", "<trkseg><!-- points -->"))
+written("xml-waypoint-boundaries.gpx", "Commented waypoint examples, a quoted greater-than sign and a foreign name.",
+        "The comment and foreign name survive saving; the two real waypoints can be renamed and hidden without losing their attributes.",
+        BASE.replace("  <wpt", '  <!-- <wpt lat="1" lon="2"><name>Example only</name></wpt><trk>example</trk> -->\n  <wpt', 1)
+            .replace('<wpt lat=', '<wpt custom="a > b" lat=', 1)
+            .replace("<name>Café Müller</name>", '<name><![CDATA[Café </name> Müller]]></name>')
+            .replace("<sym>Food</sym>", '<sym>Food</sym><extensions><other:tag xmlns:other="urn:other"><name>Foreign name</name></other:tag></extensions>'))
 written("settings.gpx", "The settings GPeeks keeps in a file: start, day and night, the sport (cycling), rider and bike.",
         "The panel shows them; another file opened after it does not take them over.",
         BASE.replace("  </metadata>", f'    <extensions>\n      <gpeeks:settings {OWN} start="{START}" daynight="true" sport="cycling" power="210" mass="78.5" bike="road" maxspeed="60" pause="10" fatigue="2.5" offset="-1.5"/>\n    </extensions>\n  </metadata>'))

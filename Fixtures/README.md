@@ -68,6 +68,7 @@ The same route, a 10 km line with two waypoints, written in different ways.
 | `files/prefixed-namespace.gpx` | Every element carries a prefix (&lt;gpx:trkpt&gt;), which XML allows. | Is read like a file without prefixes. |
 | `files/cdata.gpx` | Names in &lt;![CDATA[ … ]]&gt;. | The names read right and can be renamed, including angle brackets and ampersands. |
 | `files/comments.gpx` | XML comments between and inside the elements, one of them with a &lt;wpt&gt; in it. | What is commented out is no waypoint, and stays a comment after a save. |
+| `files/xml-waypoint-boundaries.gpx` | Commented waypoint examples, a quoted greater-than sign and a foreign name. | The comment and foreign name survive saving; the two real waypoints can be renamed and hidden without losing their attributes. |
 | `files/settings.gpx` | The settings GPeeks keeps in a file: start, day and night, the sport (cycling), rider and bike. | The panel shows them; another file opened after it does not take them over. |
 | `files/settings-hiking.gpx` | The settings of a route on foot: the sport is hiking, with a speed on the flat in place of rider and bike. | The panel Speed shows hiking and its five numbers; the times are walking times, about 2:40 h for the 10 km. |
 | `files/settings-odd.gpx` | Settings that cannot be: no power, a bike that does not exist, a start that is no date. | Each falls back to its default; day and night are off without a start. |
