@@ -2,7 +2,7 @@
 
 What GPeeks keeps in a GPX file, and what it does not. A GPeeks file is a plain GPX 1.1 file: there is no format of GPeeks' own, only three elements of its own in the places GPX has for such things, and a few rules for the standard elements of a waypoint. Any program that reads GPX reads the file; what it does not know, it skips.
 
-How the file is read and written, step by step, is in [Reading and writing the GPX file](reading-and-writing-gpx.md). The same format is described for users, with the two scripts that write it, in `Contrib/Skills/gpeeks-waypoints/SKILL.md`. A change to the format is a change there too.
+For ordinary use, save and share the GPX file itself: it carries your waypoints and route settings. Hidden waypoints are stored in GPeeks extensions that other programs may discard; hiding a waypoint also loses extra data added to it by other programs. See [Known issues](known-issues.md) before moving a plan between tools.
 
 ## In short
 
@@ -14,14 +14,21 @@ How the file is read and written, step by step, is in [Reading and writing the G
 | Heights of the track | `<ele>` of each `<trkpt>` and `<rtept>`, only after Replace Elevation Data or for a file that had none |
 | Suggested places of supply | not in the GPX file: `route-supply.json` next to `route.gpx` |
 
-## The namespace
+## What is not in the file
 
-GPeeks' own elements are in the namespace `urn:gpeeks:gpx:1`. GPeeks writes them with the prefix `gpeeks` and declares the namespace on each element itself, not on `<gpx>`, so that an element can be copied or removed without touching the rest of the file.
+- **Nothing GPeeks works out.** Kilometre of a waypoint, arrival, buffer, stages, climbs, the time estimate, the surface: all of it is worked out again from the track at every opening.
+- **No settings of the app.** Colours, the kind of map, what the map shows, the device waypoints are written for, the limit for "off the track" are in the app's settings and are the same for every file.
+- **No state of the window.** Zoom, selection and undo are gone when the file is closed.
+- **No OpenStreetMap data.** Surfaces and places of supply are read from the extracts on the Mac; only a suggestion taken over becomes a waypoint.
+- **No mark of GPeeks on the file.** `creator`, `<time>` and the rest of `<metadata>` stay as the file came.
 
-- All three elements are empty: everything is in attributes, and the element is closed with `/>` on one line.
-- On reading, an element is GPeeks' own when its name ends in `:waypoint`, `:settings` or `:hidden` and one of its attributes has the namespace as its value. So the prefix need not be `gpeeks`, but the namespace must be declared on the element itself.
-- An attribute GPeeks does not know is skipped on reading and is gone after the next save: the elements are written anew each time.
-- There is no schema (XSD) for the namespace and no `xsi:schemaLocation` for it. The `1` in the name is the version; it changes if an attribute ever changes its meaning.
+## What GPeeks leaves alone
+
+- The track: points, segments, time stamps, and the extensions of other programs (heart rate, power, colours of the line). Only `<ele>` is written, and only in the case above.
+- In a `<wpt>` that was in the file: `<link>`, `<time>`, other programs' extensions, and a `<cmt>` that is not GPeeks' own.
+- The layout of the file: indentation, line ends, the digits of numbers that were not changed.
+
+Where this does not hold (a waypoint that is hidden loses what other programs added to it; a file that is not UTF-8; a name in CDATA) is in [Known issues](known-issues.md).
 
 ## A waypoint
 
@@ -190,18 +197,15 @@ They are not in the GPX file. With the setting "Write the suggested supply point
 
 The places stand in riding order, one on each line. GPeeks only writes this file and never reads it. It holds OpenStreetMap data: see [External services](external-services.md) for the credit it needs.
 
-## What is not in the file
+## The namespace
 
-- **Nothing GPeeks works out.** Kilometre of a waypoint, arrival, buffer, stages, climbs, the time estimate, the surface: all of it is worked out again from the track at every opening.
-- **No settings of the app.** Colours, the kind of map, what the map shows, the device waypoints are written for, the limit for "off the track" are in the app's settings and are the same for every file.
-- **No state of the window.** Zoom, selection and undo are gone when the file is closed.
-- **No OpenStreetMap data.** Surfaces and places of supply are read from the extracts on the Mac; only a suggestion taken over becomes a waypoint.
-- **No mark of GPeeks on the file.** `creator`, `<time>` and the rest of `<metadata>` stay as the file came.
+GPeeks' own elements are in the namespace `urn:gpeeks:gpx:1`. GPeeks writes them with the prefix `gpeeks` and declares the namespace on each element itself, not on `<gpx>`, so that an element can be copied or removed without touching the rest of the file.
 
-## What GPeeks leaves alone
+- All three elements are empty: everything is in attributes, and the element is closed with `/>` on one line.
+- On reading, an element is GPeeks' own when its name ends in `:waypoint`, `:settings` or `:hidden` and one of its attributes has the namespace as its value. So the prefix need not be `gpeeks`, but the namespace must be declared on the element itself.
+- An attribute GPeeks does not know is skipped on reading and is gone after the next save: the elements are written anew each time.
+- There is no schema (XSD) for the namespace and no `xsi:schemaLocation` for it. The `1` in the name is the version; it changes if an attribute ever changes its meaning.
 
-- The track: points, segments, time stamps, and the extensions of other programs (heart rate, power, colours of the line). Only `<ele>` is written, and only in the case above.
-- In a `<wpt>` that was in the file: `<link>`, `<time>`, other programs' extensions, and a `<cmt>` that is not GPeeks' own.
-- The layout of the file: indentation, line ends, the digits of numbers that were not changed.
+## Implementation and maintenance
 
-Where this does not hold (a waypoint that is hidden loses what other programs added to it; a file that is not UTF-8; a name in CDATA) is in [Known issues](known-issues.md).
+How the file is read and written, step by step, is in [Reading and writing the GPX file](reading-and-writing-gpx.md). The same format is described for users, with the two scripts that write it, in `Contrib/Skills/gpeeks-waypoints/SKILL.md`. A change to the format is a change there too.

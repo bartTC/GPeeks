@@ -2,7 +2,18 @@
 
 How GPeeks reads a GPX file and how it writes one. What the elements and attributes mean is not repeated here: that is in [The GPeeks file format](file-format.md).
 
-In short: the file is read with an event parser (the same idea as SAX), and it is written without any XML library. Saving takes the text of the file as it is on disk, changes a few places in it with regular expressions and writes the whole text back.
+Opening reads the route and plan; saving updates waypoints and route settings while preserving the original track and unrelated data. Heights and the track name change only when requested. Hidden waypoints and some XML encodings have limitations; see [Known issues](known-issues.md).
+
+For developers, the sections below start with the save entry points, then trace reading and writing, their trade-offs and the checks required for changes. The reader uses an event parser; the writer patches the original file text rather than serialising a new XML document.
+
+## Who calls the writer
+
+- `ViewerModel.saveNow`: the automatic save, where it is switched on in the settings: two seconds after the last change, into the file it was last saved to.
+- `ViewerModel.save`: Save and Save As.
+- `SharedGPX`: the share button writes a copy into a temporary folder.
+- The checks below.
+
+After a save, `ViewerModel.noteSources` gives every waypoint its new place among the file's `<wpt>` elements (`GPXWriter.sources`), also in the states that undo would bring back. Without that, the next save would patch the wrong element.
 
 ## Reading
 
@@ -69,15 +80,6 @@ It is put together as text (`GPXWriter.element`), with the children in the order
 ### Where a hidden waypoint goes
 
 `WaypointExport` decides. With "Only the shown ones" a hidden waypoint is a `gpeeks:hidden` element in `<metadata>`, and its old `<wpt>` text is dropped. With "All, the hidden ones too" it is a `<wpt>` like the others, with `hidden="true"` in its `gpeeks:waypoint`.
-
-## Who calls the writer
-
-- `ViewerModel.saveNow`: the automatic save, where it is switched on in the settings: two seconds after the last change, into the file it was last saved to.
-- `ViewerModel.save`: Save and Save As.
-- `SharedGPX`: the share button writes a copy into a temporary folder.
-- The checks below.
-
-After a save, `ViewerModel.noteSources` gives every waypoint its new place among the file's `<wpt>` elements (`GPXWriter.sources`), also in the states that undo would bring back. Without that, the next save would patch the wrong element.
 
 ## Why the file is not written with a parser
 

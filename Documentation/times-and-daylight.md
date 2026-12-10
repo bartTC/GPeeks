@@ -1,9 +1,21 @@
 # Times of day, daylight and stages
 
-How GPeeks gets from a time in motion to a time of day at every place of the route, to the reserve
-before a cut-off, to day and night, and to the stages. The riding time itself is in
-[Time estimate](time-estimate.md). The code is at the end of `Sources/GPeeks/ViewerModel.swift`, in `Sun.swift`
-and in `Stages.swift`.
+Set a start time to see when you are expected at each waypoint, how much reserve remains before a cut-off, and which parts of the route fall in daylight, twilight or night. Without a start time, GPeeks shows elapsed time instead of clock times.
+
+Arrival includes movement time, regular breaks and earlier planned stops. All clock times use the time zone at the start of the route, even when the route crosses into another zone. Until the zone is found, or without a network, the Mac’s time zone is used.
+
+For example, starting at 08:00 with 4 hours in motion, 10 minutes of breaks per hour and a 30-minute earlier stop gives an arrival at 13:10. See [Time estimate](time-estimate.md) for how movement time is calculated.
+
+## The time of day
+
+With a start time, the time of day at a place is the start plus the time since the start. Without
+one, GPeeks shows the time since the start instead ("after 5:40 h").
+
+### The time zone
+
+All times of a route are shown in **one** time zone: that at the start of the track, not that of
+the Mac. A route in New Zealand has New Zealand's times on a Mac in Germany. A route that crosses
+into another time zone keeps the zone of its start.
 
 ## The time since the start
 
@@ -21,23 +33,6 @@ elapsed = riding time · (1 + breaks per hour / 60) + planned stops before this 
 
 A waypoint that is off the track has no time. A hidden waypoint still counts with its stop.
 
-## The time of day
-
-With a start time, the time of day at a place is the start plus the time since the start. Without
-one, GPeeks shows the time since the start instead ("after 5:40 h").
-
-### The time zone
-
-All times of a route are shown in **one** time zone: that at the start of the track, not that of
-the Mac. A route in New Zealand has New Zealand's times on a Mac in Germany. A route that crosses
-into another time zone keeps the zone of its start.
-
-The zone is asked of Apple's geocoder, for the first point of the track, and remembered by the
-half degree of latitude and longitude, so that a place nearby needs no network again. Until the
-answer is there, and without a network, times are in the zone of the Mac.
-
-Cut-offs and the start time are written into the file with the offset of that zone.
-
 ## The reserve before a cut-off
 
 A waypoint can have a cut-off: when the rider has to be through at the latest. The reserve is
@@ -51,14 +46,25 @@ the cut-off less the estimated arrival.
 
 Without a start time there is no arrival to compare with, and the cut-off itself is shown.
 
+## Stages
+
+A stage is a part of the track that ends at a waypoint marked as the end of a stage, or at the finish.
+
+- **By its kind**, a stage ends at a checkpoint, at food and at lodging: where the rider has to be
+  by some time, eats or stays for long. Water, shops and warnings are on the way.
+- **By hand**, any waypoint can be set to end a stage, or not to, in its editor.
+- A hidden waypoint ends none, and neither does one off the track.
+- A stage is at least 50 m long: a checkpoint at the start, or two at the same place, end no stage
+  of their own.
+- Without any such waypoint there are no stages.
+
+The table of stages has, in the order the rider meets them: the start, with the time the ride
+begins; each stage at the time of arriving at its end, the last of them the finish; each planned
+stop below its waypoint; and with day and night switched on each sunset and sunrise.
+
 ## Day and night
 
-### Where the sun stands
-
-`Sun.elevation` gives the height of the sun above the horizon for a place and a time, from the
-low-precision formulas of the Astronomical Almanac. It is good to about a tenth of a degree, which
-is a minute of sunrise time. The height of the place and the hills around it are not in it: in a
-valley the sun is gone sooner.
+Night-time totals count movement at night, excluding twilight and stops. The calculation uses the sun above a level horizon; surrounding hills are not included, so a valley can lose direct sunlight earlier.
 
 ### Dusk and night along the track
 
@@ -87,18 +93,21 @@ through place and time. GPeeks looks at the end of every stretch, and at least e
 where a step takes longer, which is at a stop: a night slept through has its sunset and its
 sunrise. The moment itself is read between the two looks around it.
 
-## Stages
+## Calculation and code reference
 
-A stage is a part of the track that ends at a waypoint marked as the end of a stage, or at the finish.
+### Time-zone lookup
 
-- **By its kind**, a stage ends at a checkpoint, at food and at lodging: where the rider has to be
-  by some time, eats or stays for long. Water, shops and warnings are on the way.
-- **By hand**, any waypoint can be set to end a stage, or not to, in its editor.
-- A hidden waypoint ends none, and neither does one off the track.
-- A stage is at least 50 m long: a checkpoint at the start, or two at the same place, end no stage
-  of their own.
-- Without any such waypoint there are no stages.
+The zone is asked of Apple's geocoder, for the first point of the track, and remembered by the
+half degree of latitude and longitude, so that a place nearby needs no network again. Until the
+answer is there, and without a network, times are in the zone of the Mac.
 
-The table of stages has, in the order the rider meets them: the start, with the time the ride
-begins; each stage at the time of arriving at its end, the last of them the finish; each planned
-stop below its waypoint; and with day and night switched on each sunset and sunrise.
+Cut-offs and the start time are written into the file with the offset of that zone.
+
+### Where the sun stands
+
+`Sun.elevation` gives the height of the sun above the horizon for a place and a time, from the
+low-precision formulas of the Astronomical Almanac. It is good to about a tenth of a degree, which
+is a minute of sunrise time. The height of the place and the hills around it are not in it: in a
+valley the sun is gone sooner.
+
+The time calculations are at the end of `Sources/GPeeks/ViewerModel.swift`; sun position is in `Sun.swift` and stages in `Stages.swift`.

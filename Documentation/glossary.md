@@ -7,6 +7,8 @@ a difference that is not there.
 German is what the interface says (`Resources/de.lproj/Localizable.strings`). Where there is no
 German word, the thing does not appear in the interface.
 
+Use the English and German columns for wording in the interface and documentation. “What it is” explains the user-facing meaning; the last column locates the corresponding code. Start with route and waypoint terms, then planning, supply and window terms.
+
 ## The route
 
 | Word | German | What it is | In the code |

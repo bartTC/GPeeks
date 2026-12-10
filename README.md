@@ -58,14 +58,6 @@ full Xcode is installed; without it the app has the generic icon.
 
 ## Documentation
 
-For working on the code:
-
-- [CONTRIBUTING.md](CONTRIBUTING.md): building, testing, the test app, the rules for a change.
-- [Architecture](Documentation/architecture.md): how the code is laid out and why.
-- [Decisions](Documentation/decisions.md): what was decided against, and the reason.
-- [Glossary](Documentation/glossary.md): the words the code and the interface use, in English and German.
-- [Translating](Documentation/translating.md): how texts are translated and how a language is added.
-
 How the numbers come about:
 
 - [Distance, ascent and climbs](Documentation/distance-and-climbs.md)
@@ -85,3 +77,11 @@ The file, the Mac and the network:
 Devices:
 
 - [Hammerhead Karoo: waypoint types](Documentation/karoo-poi-types.md)
+
+For working on the code:
+
+- [CONTRIBUTING.md](CONTRIBUTING.md): building, testing, the test app, the rules for a change.
+- [Architecture](Documentation/architecture.md): how the code is laid out and why.
+- [Decisions](Documentation/decisions.md): what was decided against, and the reason.
+- [Glossary](Documentation/glossary.md): the words the code and the interface use, in English and German.
+- [Translating](Documentation/translating.md): how texts are translated and how a language is added.

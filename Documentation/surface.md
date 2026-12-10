@@ -1,32 +1,24 @@
 # Surface
 
-How GPeeks finds out what the road is made of. The code is `SurfaceLoader` in
-`Sources/GPeeks/Surface.swift` and `OSMFile` in `Sources/GPeeks/OSMData.swift`.
+GPeeks shows the estimated surface along your route, using roads and paths from OpenStreetMap. Surface also affects the [time estimate](time-estimate.md): rough ground usually makes the estimated journey longer.
 
-In short: GPeeks downloads the OpenStreetMap data of the regions the track runs through, reads
-the roads and paths near the track from it, and gives each stretch of the track the surface of
-the way that lies nearest and runs the same direction. The track is never sent anywhere.
+The track stays on your Mac. GPeeks asks before downloading missing regional map data, showing the regions and their sizes. Once downloaded, this data can be used again without another download.
 
-## The map data
+The colours describe an estimate, not a survey of the route. Nearby parallel roads and missing map tags can give the wrong surface. Unknown surface is treated as asphalt in the time estimate.
 
-1. **Which regions.** One place per kilometre of the track is looked up in Geofabrik's list of
-   extracts. For each place the smallest region that contains it is taken (by the area of its
-   bounding box, among those whose outline holds the place). The list is fetched once and kept for
-   30 days.
-2. **Downloading.** An extract that is not on the Mac yet is downloaded only once the user has
-   agreed; GPeeks says which regions and how large they are. An extract on disk is used as it is,
-   however old.
-3. **Reading.** The file is in PBF format. GPeeks reads it in two rounds, each over all parts of
-   the file at once: first the nodes that lie in a corridor around the track, then the ways that
-   run through those nodes. The corridor is made of cells of 0.005° (about 550 m from north to
-   south), two cells to every side of each place on the track.
+The sections below explain the surface classes and matching rule, followed by download, processing and storage details.
 
-   If a part of the file cannot be unpacked, reading fails with a message. Leaving roads out
-   without a word would match the track to whatever lies next to them.
+## How wrong it can be
 
-A way counts if it has a `highway` tag, is no area (`area=yes`), and is not one of these:
-`proposed`, `construction`, `platform`, `steps`, `corridor`, `elevator`, `bus_stop`,
-`rest_area`, `services`, `raceway`.
+- The surface of a stretch can be that of a neighbouring way: at crossings, and where a cycle path
+  runs beside a road ([Known issues](known-issues.md)).
+- A way without `surface` and `tracktype` is guessed from its kind. A residential street of
+  cobbles is then asphalt, a paved forest track gravel.
+- OpenStreetMap is as good as those who mapped the region.
+- The time estimate uses the surface ([Time estimate](time-estimate.md)), with factors of its own for a bike and on foot: wrong here, it is wrong there.
+
+`GPeeks --surface file.gpx` reads the surface of a file without a window and prints the share of
+each kind, and how long it took.
 
 ## What a way is made of
 
@@ -80,6 +72,27 @@ Then:
 - **A single stretch that differs** from the same surface before and after it takes that surface:
   it is most likely a crossing or a path alongside.
 
+## The map data
+
+1. **Which regions.** One place per kilometre of the track is looked up in Geofabrik's list of
+   extracts. For each place the smallest region that contains it is taken (by the area of its
+   bounding box, among those whose outline holds the place). The list is fetched once and kept for
+   30 days.
+2. **Downloading.** An extract that is not on the Mac yet is downloaded only once the user has
+   agreed; GPeeks says which regions and how large they are. An extract on disk is used as it is,
+   however old.
+3. **Reading.** The file is in PBF format. GPeeks reads it in two rounds, each over all parts of
+   the file at once: first the nodes that lie in a corridor around the track, then the ways that
+   run through those nodes. The corridor is made of cells of 0.005° (about 550 m from north to
+   south), two cells to every side of each place on the track.
+
+   If a part of the file cannot be unpacked, reading fails with a message. Leaving roads out
+   without a word would match the track to whatever lies next to them.
+
+A way counts if it has a `highway` tag, is no area (`area=yes`), and is not one of these:
+`proposed`, `construction`, `platform`, `steps`, `corridor`, `elevator`, `bus_stop`,
+`rest_area`, `services`, `raceway`.
+
 ## What is kept
 
 The surfaces found for a track are kept in `~/Library/Caches/GPeeks/surface` and are there at once
@@ -87,14 +100,6 @@ the next time (see [Data on the Mac and on the network](data-on-disk.md)). They 
 after map data was deleted and downloaded anew, the surface of a track seen before is still the
 old one. Settings > Storage deletes both.
 
-## How wrong it can be
+## Code reference
 
-- The surface of a stretch can be that of a neighbouring way: at crossings, and where a cycle path
-  runs beside a road ([Known issues](known-issues.md)).
-- A way without `surface` and `tracktype` is guessed from its kind. A residential street of
-  cobbles is then asphalt, a paved forest track gravel.
-- OpenStreetMap is as good as those who mapped the region.
-- The time estimate uses the surface ([Time estimate](time-estimate.md)), with factors of its own for a bike and on foot: wrong here, it is wrong there.
-
-`GPeeks --surface file.gpx` reads the surface of a file without a window and prints the share of
-each kind, and how long it took.
+The code is `SurfaceLoader` in `Sources/GPeeks/Surface.swift` and `OSMFile` in `Sources/GPeeks/OSMData.swift`.

@@ -7,6 +7,8 @@ GPeeks is a Swift package with one executable target (`Sources/GPeeks`, one flat
 target and no dependencies. The interface is SwiftUI, with AppKit where SwiftUI does not reach: the
 map, some text fields, popovers, the windows.
 
+Start with the file-to-window flow to follow a feature. Changes to behaviour belong in the window’s `ViewerModel`; views read it and call it. Route settings travel in the GPX file, app preferences stay on the Mac, and map updates reuse unchanged objects. The source-file table at the end helps locate each implementation.
+
 ## From a file to the window
 
 1. **Opening.** A file comes from the open panel, the list of recent files, a drop or the Finder
@@ -41,13 +43,6 @@ would read is checked.
 
 What changes many times a second has an object of its own, so that not every view is drawn again
 with it: the progress of loading the map data (`SurfaceProgress`) is watched by its bar alone.
-
-## No `@State`
-
-`@State` is a macro whose compiler plugin comes only with full Xcode, and GPeeks builds without
-it. The state of a view is in `ViewerModel` or in `@AppStorage`. Where a view of AppKit's own has
-to remember something for the length of a drag, it does so itself (the edge above the profile in
-`ContentView.swift`).
 
 ## Two places for settings
 
@@ -109,6 +104,13 @@ changed service gets its credit in `Credits` (About GPeeks) and its terms in tha
 ## Texts
 
 English is in the source; German is in `Resources/de.lproj/Localizable.strings`. See [Translating](translating.md).
+
+## No `@State`
+
+`@State` is a macro whose compiler plugin comes only with full Xcode, and GPeeks builds without
+it. The state of a view is in `ViewerModel` or in `@AppStorage`. Where a view of AppKit's own has
+to remember something for the length of a drag, it does so itself (the edge above the profile in
+`ContentView.swift`).
 
 ## The files
 

@@ -3,6 +3,8 @@
 How to build, try and test GPeeks, and what a change has to bring with it. How the code is laid
 out is in [Documentation/architecture.md](Documentation/architecture.md).
 
+For a first run: install the tools below, then use `just run`. For a change: find the relevant code, make the change with its tests and documentation, and run the checks before committing. Use `GPeeksTest.app` for automated UI checks so the user's app and settings are left alone. The complete recipe and command-line references are at the end.
+
 ## Setting up
 
 - macOS 14 or later and the Xcode command line tools (`xcode-select --install`). Full Xcode is
@@ -11,33 +13,6 @@ out is in [Documentation/architecture.md](Documentation/architecture.md).
   the hooks: `brew install just pre-commit`, then once `pre-commit install`.
 
 There is nothing else to install: the package has no dependencies.
-
-## The recipes
-
-Everything is run with `just`; `just` alone lists the recipes of the `Justfile`. A helper that is
-needed again and again becomes a recipe there.
-
-| Recipe | What it does |
-| --- | --- |
-| `just run [file.gpx]` | Builds and signs `GPeeks.app` in the root of the repository, quits the running one and opens the new one, with the file given or the one opened last. |
-| `just run-language en` | The same, with the app in that language, for this start only. |
-| `just build` | Only builds `GPeeks.app` (`Tools/build.sh`). |
-| `just fixture <name>` | Opens a fixture by a part of its name; without a name, lists them. |
-| `just stats file.gpx` | What the parser makes of a file, without a window. |
-| `just test [args]` | The tests; arguments go to `swift test`, as in `just test --filter MapUpdate`. |
-| `just test-app` | Builds `GPeeksTest.app`, the build a test can drive. |
-| `just ui <command>` | Drives `GPeeksTest.app` (`Tools/uitest`). |
-| `just screenshots [scene …]` | Takes the pictures of GPeeks that `Screenshots/scenes.txt` describes, in English and with numbers and dates as its region writes them, into `Screenshots/en` (`Tools/screenshots`). Each is taken in `GPeeksTest.app`, started anew, and from the screen; `just ui scene` prints a scene for what was set up by hand in the app: the app comes to the front and takes the keyboard meanwhile. |
-| `just site-start`, `just site-build`, `just site-preview` | Serves the website in `Website` for working on it; builds it into `Website/dist`; builds it and serves what was built. |
-| `just smoke` | Opens every fixture in `GPeeksTest.app`: it must still answer after each. |
-| `just format`, `just lint` | `swift format` by the rules in `.swift-format`, and what the formatter cannot fix. |
-| `just hooks` | Every pre-commit hook, over all files. |
-| `just check` | Format, lint, tests and smoke: before a commit that is more than a line. |
-| `just fixtures`, `just fixtures-reset` | Writes the fixtures anew from `Fixtures/make.py`; brings them back as they are in git. |
-| `just clean` | Removes what the builds made. |
-
-The build is expected to print five concurrency warnings from `ViewerModel.swift`. Any other
-warning is new.
 
 ## What is where
 
@@ -54,24 +29,21 @@ warning is new.
 | `Contrib/Skills` | `gpeeks-waypoints`, a skill for an assistant, with two Python scripts that write the file format. |
 | `Design` | The app icon. |
 
-## Trying a real file without a window
+## What a change brings with it
 
-The binary has command line modes that print what it worked out and open no window. They are for
-trying a real file, and for what needs the network or the map data on disk, which the tests do
-not use. They are at the end of `Sources/GPeeks/main.swift`, each with a comment.
-
-| Mode | What it prints |
+| A change to | also changes |
 | --- | --- |
-| `--stats file.gpx` | Length, ascent, climbs, descents, waypoints, riding time; with the surface, where it was found before. |
-| `--surface file.gpx` | Downloads the map data if it is missing, reads the surface and prints the share of each kind. |
-| `--supply file.gpx` | The places of supply found in the map data on disk, and the opening hours that could not be read. |
-| `--hours "Mo-Fr 08:00-18:00"` | How GPeeks reads opening hours: a week, half hour by half hour. |
-| `--poi-test in.gpx out.gpx` | Adds one waypoint of every kind: a file for trying what a bike computer makes of them. |
-| `--edit-test in.gpx out.gpx` | Changes the first waypoint as the editor would, writes, reads back and compares. |
-| `--settings-test in.gpx out.gpx` | Writes fixed settings into the file, reads back and compares. |
-| `--elevation-test in.gpx out.gpx` | Fetches heights for the file and writes them into a copy. |
+| the file format | `Documentation/file-format.md` and `Contrib/Skills/gpeeks-waypoints` (the skill's text and its two scripts) |
+| a number of the time estimate (`RideModel.swift`: `RideModel`, `FootModel`) | `Documentation/time-estimate.md` and `Contrib/Skills/gpeeks-waypoints/set_settings.py` |
+| how a number is worked out (climbs, heights, surface, supply, opening hours, daylight) | its document under `Documentation/` |
+| a server GPeeks talks to | `Services.swift`, `Credits` in the same file, and `Documentation/external-services.md` |
+| what is kept on disk | `Documentation/data-on-disk.md` |
+| a text in the interface | its German line in `Resources/de.lproj/Localizable.strings` |
+| something GPeeks is known to get wrong | `Documentation/known-issues.md` and `KnownIssuesTests.swift` |
+| a word for a thing | `Documentation/glossary.md` |
 
-They are called as `GPeeks.app/Contents/MacOS/GPeeks --stats file.gpx`.
+GPeeks has never been published: a change needs no migration code and no notes about older
+settings or file formats.
 
 ## Tests
 
@@ -140,22 +112,6 @@ just ui stop
   window is visible. A picture of a covered window proves nothing about the map.
 - Stop it when the check is done.
 
-## What a change brings with it
-
-| A change to | also changes |
-| --- | --- |
-| the file format | `Documentation/file-format.md` and `Contrib/Skills/gpeeks-waypoints` (the skill's text and its two scripts) |
-| a number of the time estimate (`RideModel.swift`: `RideModel`, `FootModel`) | `Documentation/time-estimate.md` and `Contrib/Skills/gpeeks-waypoints/set_settings.py` |
-| how a number is worked out (climbs, heights, surface, supply, opening hours, daylight) | its document under `Documentation/` |
-| a server GPeeks talks to | `Services.swift`, `Credits` in the same file, and `Documentation/external-services.md` |
-| what is kept on disk | `Documentation/data-on-disk.md` |
-| a text in the interface | its German line in `Resources/de.lproj/Localizable.strings` |
-| something GPeeks is known to get wrong | `Documentation/known-issues.md` and `KnownIssuesTests.swift` |
-| a word for a thing | `Documentation/glossary.md` |
-
-GPeeks has never been published: a change needs no migration code and no notes about older
-settings or file formats.
-
 ## The interface
 
 - **No grey text on the map.** Labels, units and legends on the map, and on the material panels
@@ -175,3 +131,49 @@ settings or file formats.
 - One commit for one change. Its message is a sentence that says what is so now, in the words of
   somebody who uses the app, as the log has them.
 - Open work is in the GitHub issues.
+
+## The recipes
+
+Everything is run with `just`; `just` alone lists the recipes of the `Justfile`. A helper that is
+needed again and again becomes a recipe there.
+
+| Recipe | What it does |
+| --- | --- |
+| `just run [file.gpx]` | Builds and signs `GPeeks.app` in the root of the repository, quits the running one and opens the new one, with the file given or the one opened last. |
+| `just run-language en` | The same, with the app in that language, for this start only. |
+| `just build` | Only builds `GPeeks.app` (`Tools/build.sh`). |
+| `just fixture <name>` | Opens a fixture by a part of its name; without a name, lists them. |
+| `just stats file.gpx` | What the parser makes of a file, without a window. |
+| `just test [args]` | The tests; arguments go to `swift test`, as in `just test --filter MapUpdate`. |
+| `just test-app` | Builds `GPeeksTest.app`, the build a test can drive. |
+| `just ui <command>` | Drives `GPeeksTest.app` (`Tools/uitest`). |
+| `just screenshots [scene …]` | Takes the pictures of GPeeks that `Screenshots/scenes.txt` describes, in English and with numbers and dates as its region writes them, into `Screenshots/en` (`Tools/screenshots`). Each is taken in `GPeeksTest.app`, started anew, and from the screen; `just ui scene` prints a scene for what was set up by hand in the app: the app comes to the front and takes the keyboard meanwhile. |
+| `just site-start`, `just site-build`, `just site-preview` | Serves the website in `Website` for working on it; builds it into `Website/dist`; builds it and serves what was built. |
+| `just smoke` | Opens every fixture in `GPeeksTest.app`: it must still answer after each. |
+| `just format`, `just lint` | `swift format` by the rules in `.swift-format`, and what the formatter cannot fix. |
+| `just hooks` | Every pre-commit hook, over all files. |
+| `just check` | Format, lint, tests and smoke: before a commit that is more than a line. |
+| `just fixtures`, `just fixtures-reset` | Writes the fixtures anew from `Fixtures/make.py`; brings them back as they are in git. |
+| `just clean` | Removes what the builds made. |
+
+The build is expected to print five concurrency warnings from `ViewerModel.swift`. Any other
+warning is new.
+
+## Trying a real file without a window
+
+The binary has command line modes that print what it worked out and open no window. They are for
+trying a real file, and for what needs the network or the map data on disk, which the tests do
+not use. They are at the end of `Sources/GPeeks/main.swift`, each with a comment.
+
+| Mode | What it prints |
+| --- | --- |
+| `--stats file.gpx` | Length, ascent, climbs, descents, waypoints, riding time; with the surface, where it was found before. |
+| `--surface file.gpx` | Downloads the map data if it is missing, reads the surface and prints the share of each kind. |
+| `--supply file.gpx` | The places of supply found in the map data on disk, and the opening hours that could not be read. |
+| `--hours "Mo-Fr 08:00-18:00"` | How GPeeks reads opening hours: a week, half hour by half hour. |
+| `--poi-test in.gpx out.gpx` | Adds one waypoint of every kind: a file for trying what a bike computer makes of them. |
+| `--edit-test in.gpx out.gpx` | Changes the first waypoint as the editor would, writes, reads back and compares. |
+| `--settings-test in.gpx out.gpx` | Writes fixed settings into the file, reads back and compares. |
+| `--elevation-test in.gpx out.gpx` | Fetches heights for the file and writes them into a copy. |
+
+They are called as `GPeeks.app/Contents/MacOS/GPeeks --stats file.gpx`.

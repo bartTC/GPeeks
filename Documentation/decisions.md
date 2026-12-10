@@ -3,23 +3,13 @@
 What GPeeks does differently from what one would expect, and the reason. A decision is written
 down here when somebody reading the code would otherwise ask why, or undo it.
 
-## No Xcode project, and nothing that needs full Xcode
+The first decisions explain visible behaviour: how a plan travels, what saving preserves, what hiding a waypoint means, and how map data and opening hours are handled. Build and testing choices follow. For the implementation layout, see [Architecture](architecture.md).
 
-GPeeks is a Swift package that builds and tests with the command line tools alone. Three things
-follow from that:
+## The settings of a route are in its file
 
-- **No `@State`.** It is a macro whose compiler plugin comes only with full Xcode. State is in
-  `ViewerModel` or in `@AppStorage`.
-- **Swift Testing, not XCTest**, which needs full Xcode as well.
-- **The app is put together by a script.** `Tools/build.sh` copies the binary, `Info.plist` and
-  `Resources` into `GPeeks.app` and signs it. The app icon is compiled only where `actool` is, which
-  comes with full Xcode; without it the app has the generic icon.
-
-## No dependencies
-
-The package has none. What a library would have brought is written out where it is needed, and
-only as far as it is needed: the reader for OpenStreetMap's PBF format (`OSMFile`), the reader for
-`opening_hours` (`OpeningHours`), the position of the sun (`Sun`), the tile renderer.
+Start time, day and night, the sport, rider and bike are saved in the GPX file (`gpeeks:settings`), not with
+the app: the file opens again as it was left, and it is the only thing GPeeks keeps of a route.
+There is no library of routes and no database.
 
 ## The GPX file is written as text, not as a document
 
@@ -27,12 +17,6 @@ Saving takes the text of the file on disk and replaces only the `<wpt>` elements
 elements, so that what other programs wrote stays as it was, down to the indentation and the
 digits of the numbers. [Reading and writing the GPX file](reading-and-writing-gpx.md) says why no parser writes the file, and what
 that costs.
-
-## The settings of a route are in its file
-
-Start time, day and night, the sport, rider and bike are saved in the GPX file (`gpeeks:settings`), not with
-the app: the file opens again as it was left, and it is the only thing GPeeks keeps of a route.
-There is no library of routes and no database.
 
 ## A hidden waypoint is no `<wpt>`
 
@@ -55,6 +39,30 @@ makes the whole text unreadable, and the place then counts as "unknown": nothing
 may be wrong. A rider who finds a shop closed that GPeeks called open has been let down more than
 one who was told that GPeeks does not know.
 
+## Results that are slow to find are kept, by what the track looks like
+
+The surface and the places found for a track are kept in the caches folder under a name made of the
+number of points, the length and the first and last point. A file that is moved, renamed or saved
+again still finds them; a track that is replaced by another does not.
+
+## No Xcode project, and nothing that needs full Xcode
+
+GPeeks is a Swift package that builds and tests with the command line tools alone. Three things
+follow from that:
+
+- **No `@State`.** It is a macro whose compiler plugin comes only with full Xcode. State is in
+  `ViewerModel` or in `@AppStorage`.
+- **Swift Testing, not XCTest**, which needs full Xcode as well.
+- **The app is put together by a script.** `Tools/build.sh` copies the binary, `Info.plist` and
+  `Resources` into `GPeeks.app` and signs it. The app icon is compiled only where `actool` is, which
+  comes with full Xcode; without it the app has the generic icon.
+
+## No dependencies
+
+The package has none. What a library would have brought is written out where it is needed, and
+only as far as it is needed: the reader for OpenStreetMap's PBF format (`OSMFile`), the reader for
+`opening_hours` (`OpeningHours`), the position of the sun (`Sun`), the tile renderer.
+
 ## A test app beside the app
 
 What only shows in a window is tried in `GPeeksTest.app`, which is another app to the system: its
@@ -66,9 +74,3 @@ whatever is in front.
 
 No recorded ride and no file of an event is in the repository. Every fixture is written by
 `Fixtures/make.py` from a description, so that each number a test expects can be worked out by hand.
-
-## Results that are slow to find are kept, by what the track looks like
-
-The surface and the places found for a track are kept in the caches folder under a name made of the
-number of points, the length and the first and last point. A file that is moved, renamed or saved
-again still finds them; a track that is replaced by another does not.

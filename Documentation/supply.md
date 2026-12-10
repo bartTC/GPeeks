@@ -1,10 +1,50 @@
 # Places of supply and opening hours
 
-How GPeeks finds water, shops and beds along a track, and how it tells whether a place is open
-when the rider gets there. The code is `SupplyLoader` in `Sources/GPeeks/Supply.swift`, `OSMFile`
-in `Sources/GPeeks/OSMData.swift` and `OpeningHours` in `Sources/GPeeks/OpeningHours.swift`.
+Find water, shops, food and lodging along your route, and check whether they are expected to be open when you arrive. Choose the kinds of places and how far from the track to search in the supply panel; water, shops and gas stations are selected initially.
 
-The places are **suggestions**: they are not part of the file until one is taken over as a waypoint.
+Places are **suggestions**. They become part of your GPX file only when you take them over as waypoints. Their distance from the track is a straight line, not a detour route: a nearby shop may be across a river.
+
+Set a start time to see arrival times and opening status. **Unknown** does not mean open, and “Only open on arrival” keeps places whose status is unknown. Missing or outdated OpenStreetMap data can affect both places and hours; public holidays are not checked.
+
+First come the distances, gaps and opening status used for planning. The later sections describe data selection, supported opening-hour rules and the optional suggestions file.
+
+## Where a place is along the track
+
+- **Kilometre**: the distance of the track point nearest to the place.
+- **Distance from the track**: from that point to the place, as the crow flies. It is not the way
+  there: a shop 200 m off can be across a river.
+- The panel offers 100 m, 300 m, 500 m and 1 km; 300 m unless changed.
+
+A place has one kilometre. On a track that passes it twice, it is listed at the nearer pass only.
+
+A suggestion within about 50 m of a waypoint of the file is not shown: it has been taken over, or
+the rider knew of it already.
+
+## The longest gap
+
+The panel says which part of the track is the longest without a place of the chosen kinds. The
+suggestions on show count, and so do the file's own waypoints of those kinds; the start and the
+finish are the ends. With a start time it also says when the rider is in that gap.
+
+## Open on arrival
+
+With a start time, each suggestion has the time the rider gets there ([Times of day, daylight and stages](times-and-daylight.md)) and
+one of three answers:
+
+- **open**: the opening hours were read and say so;
+- **closed**: they were read and say so;
+- **unknown**: the place has no `opening_hours`, or GPeeks cannot read it.
+
+"Only open on arrival" takes away the places known to be closed. Those of which nothing is known stay.
+
+The time is that of arriving. A stop planned at the place is not looked at: a shop that closes
+ten minutes after the rider arrives is open.
+
+## How wrong it can be
+
+- A place that is not in OpenStreetMap is not found; one that has closed for good may still be there.
+- Opening hours in OpenStreetMap are often missing and sometimes out of date.
+- The map data on the Mac is as old as its download.
 
 ## Where they come from
 
@@ -45,38 +85,6 @@ to 4, and where flags lie on each other on the map, the one of the higher rank i
   food place, 1 for everything else;
 - one more for a place with a `brand`, which says that it is one of a chain.
 
-## Where a place is along the track
-
-- **Kilometre**: the distance of the track point nearest to the place.
-- **Distance from the track**: from that point to the place, as the crow flies. It is not the way
-  there: a shop 200 m off can be across a river.
-- The panel offers 100 m, 300 m, 500 m and 1 km; 300 m unless changed.
-
-A place has one kilometre. On a track that passes it twice, it is listed at the nearer pass only.
-
-A suggestion within about 50 m of a waypoint of the file is not shown: it has been taken over, or
-the rider knew of it already.
-
-## The longest gap
-
-The panel says which part of the track is the longest without a place of the chosen kinds. The
-suggestions on show count, and so do the file's own waypoints of those kinds; the start and the
-finish are the ends. With a start time it also says when the rider is in that gap.
-
-## Open on arrival
-
-With a start time, each suggestion has the time the rider gets there ([Times of day, daylight and stages](times-and-daylight.md)) and
-one of three answers:
-
-- **open**: the opening hours were read and say so;
-- **closed**: they were read and say so;
-- **unknown**: the place has no `opening_hours`, or GPeeks cannot read it.
-
-"Only open on arrival" takes away the places known to be closed. Those of which nothing is known stay.
-
-The time is that of arriving. A stop planned at the place is not looked at: a shop that closes
-ten minutes after the rider arrives is open.
-
 ## Opening hours
 
 `opening_hours` is a small language of its own. GPeeks reads the part of it that most places use,
@@ -113,8 +121,6 @@ With its setting on, GPeeks writes the suggestions on show to a file next to the
 `route-supply.json` for `route.gpx`, for a program that plans the stops with them. Its format is
 in [The GPeeks file format](file-format.md).
 
-## How wrong it can be
+## Code reference
 
-- A place that is not in OpenStreetMap is not found; one that has closed for good may still be there.
-- Opening hours in OpenStreetMap are often missing and sometimes out of date.
-- The map data on the Mac is as old as its download.
+`SupplyLoader` is in `Sources/GPeeks/Supply.swift`, `OSMFile` in `Sources/GPeeks/OSMData.swift`, and `OpeningHours` in `Sources/GPeeks/OpeningHours.swift`.
