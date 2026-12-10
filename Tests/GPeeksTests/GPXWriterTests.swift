@@ -210,6 +210,95 @@ extension AllTests {
             #expect(try GPXLoader.load(url: Fixture.file(renamed)).name == "New route")
         }
 
+        private func savedHeights(_ original: String, _ heights: [Double]) throws -> (GPXTrack, String) {
+            let source = try Fixture.file(original)
+            let loaded = try GPXLoader.load(url: source)
+            let target = source.deletingLastPathComponent().appendingPathComponent("heights.gpx")
+            try GPXWriter.write(loaded.waypoints, elevations: heights, source: source, to: target)
+            return (try GPXLoader.load(url: target), try String(contentsOf: target, encoding: .utf8))
+        }
+
+        @Test func replacingHeightsDoesNotCountCommentedTrackPoints() throws {
+            let comment = #"<!-- <trkpt lat="1" lon="2"><ele>999</ele></trkpt> -->"#
+            let original = Fixture.line().replacingOccurrences(of: "<trkseg>", with: "<trkseg>" + comment)
+            let heights = (0...100).map { 1000 + Double($0) }
+            let (back, text) = try savedHeights(original, heights)
+            #expect(text.contains(comment))
+            #expect(back.points.map(\.elevation) == heights)
+        }
+
+        @Test func replacingHeightsAddsTheDirectFieldAndKeepsForeignHeights() throws {
+            let foreign = #"<extensions><other:data xmlns:other="urn:other"><ele>777</ele></other:data></extensions>"#
+            let original = Fixture.line().replacingOccurrences(
+                of: #"<trkpt lat="53.6000" lon="13.2"><ele>100</ele></trkpt>"#,
+                with: #"<trkpt lat="53.6000" lon="13.2">"# + foreign + "</trkpt>")
+            let heights = (0...100).map { 1000 + Double($0) }
+            let (back, text) = try savedHeights(original, heights)
+            #expect(text.contains(foreign))
+            #expect(back.points.map(\.elevation) == heights)
+        }
+
+        @Test func replacingHeightsKeepsQuotedAttributeExamplesOnEmptyPoints() throws {
+            let example = #"custom="lat='1' lon='2' > example""#
+            let original = Fixture.line().replacingOccurrences(
+                of: #"<trkpt lat="53.6000" lon="13.2"><ele>100</ele></trkpt>"#,
+                with: "<trkpt " + example + #" lat="53.6000" lon="13.2"/>"#)
+            let heights = (0...100).map { 1000 + Double($0) }
+            let (back, text) = try savedHeights(original, heights)
+            #expect(text.contains(example))
+            #expect(back.points.map(\.elevation) == heights)
+        }
+
+        @Test func nestedForeignPointsAreNotPartOfTheTrackOrHeightList() throws {
+            let foreign =
+                #"<extensions><other:data xmlns:other="urn:other"><trkpt lat="1" lon="2"><ele>777</ele></trkpt></other:data></extensions>"#
+            let original = Fixture.line().replacingOccurrences(of: "</gpx>", with: foreign + "</gpx>")
+            let source = try Fixture.file(original)
+            #expect(try GPXLoader.load(url: source).points.count == 101)
+            let heights = (0...100).map { 1000 + Double($0) }
+            let (back, text) = try savedHeights(original, heights)
+            #expect(text.contains(foreign))
+            #expect(back.points.map(\.elevation) == heights)
+        }
+
+        @Test func duplicateDirectHeightsBecomeOne() throws {
+            let original =
+                #"<gpx version="1.1"><trk><trkseg><trkpt lat="53.6" lon="13.2"><ele>1</ele><!-- <ele>Example</ele> --><ele>2</ele></trkpt></trkseg></trk></gpx>"#
+            let (back, text) = try savedHeights(original, [42])
+            #expect(back.points.map(\.elevation) == [42])
+            #expect(XMLText.elements(in: text, path: ["gpx", "trk", "trkseg", "trkpt", "ele"]).count == 1)
+            #expect(text.contains("<!-- <ele>Example</ele> -->"))
+        }
+
+        @Test func nestedForeignWaypointsCannotOverwriteTheRealWaypoint() throws {
+            let foreign =
+                #"<other:data xmlns:other="urn:other"><wpt lat="1" lon="2"><ele>777</ele><name>Foreign point</name><desc>Foreign note</desc><sym>Food</sym></wpt></other:data>"#
+            let original = Fixture.line().replacingOccurrences(
+                of: "<other:tag xmlns:other=\"urn:other\">kept</other:tag>", with: foreign)
+            let loaded = try GPXLoader.load(url: Fixture.file(original))
+            #expect(loaded.waypoints.count == 2)
+            #expect(loaded.waypoints[0].name == "Brunnen")
+            #expect(loaded.waypoints[0].elevation == 100)
+            #expect(loaded.waypoints[0].kind == .water)
+            let (back, text) = try savedHeights(original, (0...100).map { 1000 + Double($0) })
+            #expect(text.contains(foreign))
+            #expect(back.waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
+        }
+
+        @Test(arguments: [1, 102])
+        func aHeightCountMismatchLeavesSourceAndTargetUntouched(_ count: Int) throws {
+            let original = Fixture.line()
+            let source = try Fixture.file(original)
+            let loaded = try GPXLoader.load(url: source)
+            let target = try Fixture.file("Keep this file", name: "existing.gpx")
+            #expect(throws: (any Error).self) {
+                try GPXWriter.write(
+                    loaded.waypoints, elevations: Array(repeating: 42, count: count), source: source, to: target)
+            }
+            #expect(try String(contentsOf: source, encoding: .utf8) == original)
+            #expect(try String(contentsOf: target, encoding: .utf8) == "Keep this file")
+        }
+
         private func source() throws -> URL { try Fixture.file(Fixture.line()) }
 
         /// Everything from the first <trk on: what GPeeks must never touch.

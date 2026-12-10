@@ -311,6 +311,12 @@ written("xml-route-names.gpx", "CDATA route names, commented examples and a nest
         BASE.replace("<name>Umlaute äöü</name>", '<name custom="a > b"><![CDATA[Example </name> text]]></name>')
             .replace("  <metadata>", '<!-- <trk><name>Example route</name></trk> -->\n  <metadata>', 1)
             .replace("<trkseg>", '<extensions><other:data xmlns:other="urn:other"><trk><name>Foreign route</name></trk></other:data></extensions><trkseg>', 1))
+written("xml-height-boundaries.gpx", "Commented points, quoted attributes and foreign height/point data.",
+        "Replace elevation data and save. Only actual points and their direct heights change; comments, custom attributes and nested foreign data survive.",
+        BASE.replace('<trkpt lat=', '<trkpt custom="lat=\'1\' lon=\'2\' > example" lat=', 1)
+            .replace("<ele>", '<extensions><other:data xmlns:other="urn:other"><ele>777</ele></other:data></extensions><ele>', 1)
+            .replace("<trkseg>", '<trkseg><!-- <trkpt lat="1" lon="2"><ele>999</ele></trkpt> -->', 1)
+            .replace("</gpx>", '<extensions><other:data xmlns:other="urn:other"><trkpt lat="1" lon="2"><ele>777</ele></trkpt></other:data></extensions></gpx>', 1))
 written("settings.gpx", "The settings GPeeks keeps in a file: start, day and night, the sport (cycling), rider and bike.",
         "The panel shows them; another file opened after it does not take them over.",
         BASE.replace("  </metadata>", f'    <extensions>\n      <gpeeks:settings {OWN} start="{START}" daynight="true" sport="cycling" power="210" mass="78.5" bike="road" maxspeed="60" pause="10" fatigue="2.5" offset="-1.5"/>\n    </extensions>\n  </metadata>'))

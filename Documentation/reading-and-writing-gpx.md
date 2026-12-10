@@ -4,7 +4,7 @@ How GPeeks reads a GPX file and how it writes one. What the elements and attribu
 
 Opening reads the route and plan; saving updates waypoints and route settings while preserving the original track and unrelated data. Heights and the track name change only when requested. What it still gets wrong is in [Known issues](known-issues.md).
 
-For developers, the sections below start with the save entry points, then trace reading and writing, their trade-offs and the checks required for changes. The reader uses an event parser; the writer patches the original file text rather than serialising a new XML document: `XMLText` locates waypoint and metadata elements, and a small `XMLParser` decodes leaf text and entities. Track-height replacements still use regular expressions. The resulting text is written atomically.
+For developers, the sections below start with the save entry points, then trace reading and writing, their trade-offs and the checks required for changes. The reader uses an event parser; the writer patches the original file text rather than serialising a new XML document: `XMLText` locates waypoint and metadata elements, and a small `XMLParser` decodes leaf text and entities. Track-height replacements use the same XML boundaries and copy original text slices in a single pass. The resulting text is written atomically.
 
 ## Who calls the writer
 
@@ -28,6 +28,8 @@ After a save, `ViewerModel.noteSources` gives every waypoint its new place among
 | `gpeeks:settings` in `<metadata>` | all its attributes, which become `FileSettings` |
 | `gpeeks:hidden` in `<metadata>` | a waypoint that is no `<wpt>` |
 | `<name>` of `<trk>`, `<rte>` or `<metadata>` | the name of the track |
+
+Track points belong directly to a real `<gpx><trk><trkseg>`, route points directly to `<gpx><rte>`, and waypoints directly to `<gpx>`. Their recognised fields must be direct children too. Points or field-like examples nested in foreign extensions do not change the route, its waypoint source indices or its height list.
 
 Everything else in the file is skipped: time stamps, links, other programs' extensions. GPeeks' own elements are recognised by their qualified name, their actual namespace declaration on the element, and their direct parent in the GPX structure. The prefix need not be `gpeeks`. A namespace mentioned in an unrelated attribute or an element nested within foreign data does not claim ownership.
 
@@ -95,7 +97,7 @@ The Python scripts of the skill, `add_waypoints.py` and `set_settings.py`, work 
 - Waypoint height, name, note, comment and device fields are located as direct children. Their counterparts in foreign extensions and comments are preserved. Attribute edits use quoted attribute boundaries; coordinate-like text inside another value is not a coordinate. Own extension elements are identified by their namespace declaration, and self-closing extensions are reused.
 - Metadata and its direct extensions are scanned as real containers too. Commented examples and nested foreign lookalikes are preserved; self-closing containers retain their attributes when expanded. Empty containers are removed only if they have no comments or attributes to preserve.
 - Route names are direct children of actual metadata, track or route elements. Commented examples, author names and foreign nested tracks are preserved; reading uses the same direct-parent rule. CDATA contents and quoted tag attributes do not affect the element boundaries.
-- Track-height edits still use regular expressions; they have not yet been converted to the scanner.
+- Track-height edits use actual track/route points and their direct height fields. Commented and foreign nested points do not enter the geometry or the height list; quoted coordinate examples are not coordinates. Invalid points remain unchanged, duplicate direct heights become one, and a count mismatch fails before either source or target is written. XML declaration/encoding recognition still uses regular expressions and remains a separate area to review.
 
 File encoding, CDATA names, hidden waypoint round trips and transferred waypoint fields are covered by `FilePreservationTests`. The remaining known compatibility limits are in [Known issues](known-issues.md).
 

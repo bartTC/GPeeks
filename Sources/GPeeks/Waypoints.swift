@@ -808,53 +808,67 @@ enum GPXWriter {
     /// first thing in it, where GPX wants it. A point at no place on Earth is none of the
     /// track's (GPXLoader.place): it has no height among these and stays as it is.
     private static func text(_ text: String, withElevations elevations: [Double]) throws -> String {
-        let points = try NSRegularExpression(pattern: "<(trkpt|rtept)\\b([^>]*?)(/?)>")
-        let attribute = try NSRegularExpression(pattern: "\\b(lat|lon)\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)')")
-        let own = try NSRegularExpression(
-            pattern: "<ele\\b[^>]*?(/>|>.*?</ele\\s*>)", options: [.dotMatchesLineSeparators])
-        let source = text as NSString
-        let matches = points.matches(in: text, range: NSRange(location: 0, length: source.length)).filter { match in
-            var values: [String: String] = [:]
-            for found in attribute.matches(in: text, range: match.range(at: 2)) {
-                let value = found.range(at: 2).location != NSNotFound ? found.range(at: 2) : found.range(at: 3)
-                values[source.substring(with: found.range(at: 1))] = source.substring(with: value)
-            }
-            return GPXLoader.place(lat: values["lat"], lon: values["lon"]) != nil
-        }
-        guard matches.count == elevations.count else {
-            throw GPXError.unreadable(L("the file's track points do not match the loaded heights"))
-        }
+        let pointPaths: Set<[String]> = [["gpx", "trk", "trkseg", "trkpt"], ["gpx", "rte", "rtept"]]
+        let paths = pointPaths.union(pointPaths.map { $0 + ["ele"] })
+        let elements = XMLText.elements(in: text, paths: paths)
         var result = ""
-        result.reserveCapacity(source.length + matches.count * 20)
-        var done = 0
-        for (match, elevation) in zip(matches, elevations) {
-            result += source.substring(with: NSRange(location: done, length: match.range.location - done))
-            let height = String(format: "<ele>%.1f</ele>", elevation)
-            let name = source.substring(with: match.range(at: 1))
-            let after = match.range.location + match.range.length
-            if match.range(at: 3).length > 0 {
-                // <trkpt … />: it gets an end tag of its own.
-                let tag = source.substring(
-                    with: NSRange(
-                        location: match.range.location, length: match.range(at: 3).location - match.range.location))
-                result += tag.trimmingCharacters(in: .whitespaces) + ">" + height + "</" + name + ">"
-                done = after
+        result.reserveCapacity(text.utf8.count + elevations.count * 20)
+        var done = text.startIndex
+        var next = 0
+        var directHeights: [XMLText.Element] = []
+        func mismatch() -> GPXError {
+            .unreadable(L("the file's track points do not match the loaded heights"))
+        }
+        // Child heights close before their point. Collect them in one scan, then copy source
+        // slices linearly; changing many points must not repeatedly rebuild the whole file.
+        for point in elements {
+            if point.path.last == "ele" {
+                directHeights.append(point)
                 continue
             }
-            // The height the point has, which is between its tags.
-            let end = source.range(of: "</" + name, range: NSRange(location: after, length: source.length - after))
-            let inside = NSRange(location: after, length: (end.location == NSNotFound ? after : end.location) - after)
-            if let old = own.firstMatch(in: text, range: inside) {
-                result += source.substring(
-                    with: NSRange(location: match.range.location, length: old.range.location - match.range.location))
-                result += height
-                done = old.range.location + old.range.length
-            } else {
-                result += source.substring(with: match.range) + height
-                done = after
+            defer { directHeights.removeAll(keepingCapacity: true) }
+            let tag = String(text[point.opening])
+            let attributes = XMLText.attributes(in: tag)
+            func value(_ name: String) -> String? {
+                guard let attribute = attributes.first(where: { $0.name == name }) else { return nil }
+                let raw = String(tag[attribute.value])
+                return raw.contains("&") ? XMLText.decoded(raw) : raw
             }
+            guard GPXLoader.place(lat: value("lat"), lon: value("lon")) != nil else { continue }
+            guard next < elevations.count else { throw mismatch() }
+            let number = String(format: "%.1f", elevations[next])
+            next += 1
+            result += text[done..<point.range.lowerBound]
+            if point.closing == nil {
+                var opening = tag
+                opening.removeLast(2)
+                result += opening + "><ele>" + number + "</ele></" + (point.path.last ?? "") + ">"
+            } else if directHeights.isEmpty {
+                result += tag + "<ele>" + number + "</ele>"
+                result += text[point.opening.upperBound..<point.range.upperBound]
+            } else {
+                var from = point.range.lowerBound
+                for (index, height) in directHeights.enumerated() {
+                    result += text[from..<height.range.lowerBound]
+                    if index == 0 {
+                        if let closing = height.closing {
+                            result += text[height.opening]
+                            result += number
+                            result += text[closing]
+                        } else {
+                            var opening = String(text[height.opening])
+                            opening.removeLast(2)
+                            result += opening + ">" + number + "</ele>"
+                        }
+                    }
+                    from = height.range.upperBound
+                }
+                result += text[from..<point.range.upperBound]
+            }
+            done = point.range.upperBound
         }
-        result += source.substring(from: done)
+        guard next == elevations.count else { throw mismatch() }
+        result += text[done...]
         return result
     }
 

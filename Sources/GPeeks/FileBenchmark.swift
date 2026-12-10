@@ -12,9 +12,15 @@ enum FileBenchmark {
         let saving = Date()
         try GPXWriter.write(track.waypoints, source: source, to: folder.appendingPathComponent("saved.gpx"), in: .gmt)
         let write = Date().timeIntervalSince(saving)
+        let replacing = Date()
+        try GPXWriter.write(
+            track.waypoints, elevations: track.points.map { $0.elevation ?? 0 },
+            source: source, to: folder.appendingPathComponent("heights.gpx"), in: .gmt)
+        let writeHeights = Date().timeIntervalSince(replacing)
         print(
             String(
-                format: "points=%d waypoints=%d read=%.3fs write=%.3fs", track.points.count, track.waypoints.count,
-                read, write))
+                format: "points=%d waypoints=%d read=%.3fs write=%.3fs write_heights=%.3fs", track.points.count,
+                track.waypoints.count,
+                read, write, writeHeights))
     }
 }

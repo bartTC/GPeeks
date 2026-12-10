@@ -652,6 +652,22 @@ private final class ParserDelegate: NSObject, XMLParserDelegate {
     private var text = ""
     private var current: RawPoint?
 
+    /// Only actual GPX points participate in geometry and height replacement. A foreign
+    /// extension may contain its own example points without changing the enclosing point.
+    private func isPointPath(child: String? = nil) -> Bool {
+        let count = path.count - (child == nil ? 0 : 1)
+        guard count >= 3, path.first == "gpx" else { return false }
+        if let child, path.last != child { return false }
+        return (count == 4 && path[1] == "trk" && path[2] == "trkseg" && path[3] == "trkpt")
+            || (count == 3 && path[1] == "rte" && path[2] == "rtept")
+    }
+
+    private func isWaypointPath(child: String? = nil) -> Bool {
+        let count = path.count - (child == nil ? 0 : 1)
+        guard count == 2, path.first == "gpx", path[1] == "wpt" else { return false }
+        return child == nil || path.last == child
+    }
+
     func parser(
         _ parser: XMLParser, didStartElement element: String, namespaceURI: String?,
         qualifiedName: String?, attributes: [String: String] = [:]
@@ -660,12 +676,14 @@ private final class ParserDelegate: NSObject, XMLParserDelegate {
         text = ""
         switch element {
         case "trkseg", "rte":
-            segments.append([])
+            if path == ["gpx", "trk", "trkseg"] || path == ["gpx", "rte"] { segments.append([]) }
         case "trkpt", "rtept":
-            if let place = Self.place(attributes) { current = RawPoint(coordinate: place) }
+            if isPointPath() { current = Self.place(attributes).map { RawPoint(coordinate: $0) } }
         case "wpt":
-            if let place = Self.place(attributes) { waypoint = RawWaypoint(coordinate: place, index: waypointCount) }
-            waypointCount += 1
+            if isWaypointPath() {
+                waypoint = Self.place(attributes).map { RawWaypoint(coordinate: $0, index: waypointCount) }
+                waypointCount += 1
+            }
         default:
             if waypoint != nil, path == ["gpx", "wpt", "extensions", element],
                 GPXWriter.isOwn(element, attributes: attributes, named: "waypoint")
@@ -704,22 +722,21 @@ private final class ParserDelegate: NSObject, XMLParserDelegate {
         qualifiedName: String?
     ) {
         defer { path.removeLast() }
-        let parent = path.dropLast().last
         switch element {
         case "ele":
-            if parent == "trkpt" || parent == "rtept" {
+            if isPointPath(child: "ele") {
                 current?.elevation = Self.height(text)
-            } else if parent == "wpt" {
+            } else if isWaypointPath(child: "ele") {
                 waypoint?.elevation = Self.height(text)
             }
-        case "cmt" where parent == "wpt":
+        case "cmt" where isWaypointPath(child: "cmt"):
             waypoint?.comment = text
-        case "desc" where parent == "wpt":
+        case "desc" where isWaypointPath(child: "desc"):
             waypoint?.note = text
-        case "name" where parent == "wpt":
+        case "name" where isWaypointPath(child: "name"):
             waypoint?.name = text
         case "sym", "type":
-            if parent == "wpt" {
+            if isWaypointPath(child: element) {
                 let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
                 if !value.isEmpty {
                     waypoint?.hints.append(value)
@@ -727,8 +744,10 @@ private final class ParserDelegate: NSObject, XMLParserDelegate {
                 }
             }
         case "wpt":
-            if let waypoint { waypoints.append(waypoint) }
-            waypoint = nil
+            if isWaypointPath() {
+                if let waypoint { waypoints.append(waypoint) }
+                waypoint = nil
+            }
         case "name":
             // Names in a foreign nested track or metadata example are not this route's name.
             if path == ["gpx", "trk", "name"] || path == ["gpx", "rte", "name"] {
@@ -737,6 +756,7 @@ private final class ParserDelegate: NSObject, XMLParserDelegate {
                 name = text
             }
         case "trkpt", "rtept":
+            guard isPointPath() else { break }
             if let point = current {
                 if segments.isEmpty { segments.append([]) }
                 segments[segments.count - 1].append(point)
