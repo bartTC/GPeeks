@@ -17,7 +17,7 @@
         static let commands = [
             "help", "state", "open <path>", "close  (back to the start window)",
             "replace <path>  (Replace Track with that file)", "zoom <from> <to>",
-            "whole",
+            "whole", "timings  (median milliseconds for climbs and daylight over seven recalculations)",
             "map pan <dx> <dy>  (in widths and heights of what the map shows)",
             "map pitch <degrees>  (tilts the map; `state` says how far it let itself be tilted)",
             "map zoom <factor>  (under 1 zooms in)",
@@ -130,6 +130,7 @@
             switch words.first ?? "" {
             case "help": return ["commands": commands]
             case "state": return try state()
+            case "timings": return try model.calculationTimings()
             case "open":
                 let path = String(line.dropFirst(5))
                 guard FileManager.default.fileExists(atPath: path) else { throw Problem(text: "no file at \(path)") }

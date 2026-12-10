@@ -64,6 +64,10 @@ stats file:
 benchmark-file file:
     swift run -c release GPeeks --benchmark-file "{{ file }}"
 
+# Measures UI-actor calculations on a temporary large plan, in the isolated release test app.
+benchmark-calculations: test-app
+    python3 Tools/benchmark-plan.py
+
 # --- Tests
 
 # The tests; arguments go to `swift test`: `just test --filter MapUpdate`.

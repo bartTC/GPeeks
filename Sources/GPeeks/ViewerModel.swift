@@ -2137,6 +2137,27 @@ final class ViewerModel: ObservableObject {
         }
     }
 
+    #if TESTHOOKS
+        /// Median time of seven recalculations on the actual UI actor, without file I/O or drawing.
+        func calculationTimings() -> [String: Any] {
+            func measure(_ action: () -> Void) -> Double {
+                var samples: [Double] = []
+                for _ in 0..<7 {
+                    let start = ContinuousClock.now
+                    action()
+                    let duration = start.duration(to: .now).components
+                    samples.append(Double(duration.seconds) * 1000 + Double(duration.attoseconds) / 1e15)
+                }
+                return samples.sorted()[samples.count / 2]
+            }
+            return [
+                "ok": true, "points": track?.points.count ?? 0, "stretches": track?.stretches.count ?? 0,
+                "waypoints": waypoints.count, "hasStart": startDate != nil,
+                "climbsMs": measure { detectClimbs() }, "daylightMs": measure { updateDaylight() },
+            ]
+        }
+    #endif
+
     private func detectClimbs() {
         guard let track else {
             climbs = []

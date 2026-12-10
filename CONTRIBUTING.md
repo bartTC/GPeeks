@@ -143,6 +143,7 @@ needed again and again becomes a recipe there.
 | `just run-language en` | The same, with the app in that language, for this start only. |
 | `just build` | Only builds `GPeeks.app` (`Tools/build.sh`). |
 | `just fixture <name>` | Opens a fixture by a part of its name; without a name, lists them. |
+| `just benchmark-calculations` | Measures climbs and daylight on the UI actor in the isolated release test app, using a temporary generated plan; stops the app afterwards. |
 | `just benchmark-file file.gpx` | Measures GPX reading and writing in a release build, without changing the input. |
 | `just stats file.gpx` | What the parser makes of a file, without a window. |
 | `just test [args]` | The tests; arguments go to `swift test`, as in `just test --filter MapUpdate`. |
@@ -177,3 +178,9 @@ not use. They are at the end of `Sources/GPeeks/main.swift`, each with a comment
 | `--elevation-test in.gpx out.gpx` | Fetches heights for the file and writes them into a copy. |
 
 They are called as `GPeeks.app/Contents/MacOS/GPeeks --stats file.gpx`.
+
+## Measuring route calculations
+
+`just benchmark-calculations` generates a temporary stress plan with 20,001 points and 1,000 planned stops, opens it in `GPeeksTest.app`, and reports median times from seven recalculations of climbs and daylight on the main actor. It then stops the test app and removes the plan. The user's GPeeks settings and files are not changed. The `timings` command is only compiled into the test app.
+
+This measures the calculation methods, including model updates, rather than total UI latency or frame rendering. Compare the same input and build configuration before and after a change; the stress plan is not a typical ride and the timings are not test thresholds. Its gentle gradients primarily stress daylight and planned stops; use a route with qualifying climbs and repeated laps to measure repeat matching. For another file, use `just ui start file.gpx`, `just ui timings`, then `just ui stop` after building the test app.
