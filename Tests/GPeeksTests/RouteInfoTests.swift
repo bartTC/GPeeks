@@ -178,6 +178,59 @@ extension AllTests {
             #expect(try list(info, "dark").first?["kind"] as? String == "twilight")
         }
 
+        /// The surface used to come only once it was shown: until then the estimate took asphalt
+        /// everywhere and the file said nothing of the surface. Now it is worked out from what is
+        /// on the Mac whether shown or not; here that is gravel all along.
+        @Test func theSurfaceComesFromTheMacWithoutBeingShown() async throws {
+            var pinned = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+            pinned[ViewerModel.surfaceOnDiskKey] = true
+            UserDefaults.standard.setVolatileDomain(pinned, forName: UserDefaults.argumentDomain)
+            let asphalt = try opened()
+            let model = ViewerModel()
+            model.surfaceOnDisk = { track in Array(repeating: .gravel, count: track.stretchCount) }
+            model.open(url: try Fixture.file(Fixture.line()))
+            await model.surfaceDiskTask?.value
+            #expect(model.surfaceSpans.map(\.kind) == [.gravel])
+            // Gravel rolls harder than asphalt.
+            let slower = try #require(model.estimate?.ridingTime)
+            #expect(slower > (try #require(asphalt.estimate?.ridingTime)))
+            let info = try info(model)
+            #expect(info["surface_known"] as? Bool == true)
+            #expect(info["surface_hint"] == nil)
+            #expect(try list(info, "surface").map { $0["kind"] as? String } == ["gravel"])
+        }
+
+        /// Without map data on the Mac nothing is downloaded and nothing asked: the surface stays
+        /// unknown, and the file says what the user can do about it.
+        @Test func withoutMapDataTheFileSaysHowToGetTheSurface() async throws {
+            var pinned = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+            pinned[ViewerModel.surfaceOnDiskKey] = true
+            UserDefaults.standard.setVolatileDomain(pinned, forName: UserDefaults.argumentDomain)
+            let model = ViewerModel()
+            let tries = Tries()
+            model.surfaceOnDisk = { _ in
+                await tries.count()
+                return nil
+            }
+            model.open(url: try Fixture.file(Fixture.line()))
+            await model.surfaceDiskTask?.value
+            #expect(model.surfaceSpans.isEmpty)
+            #expect(model.surfaceState == .idle)
+            // Once for the file, not at every change of a setting.
+            model.updateSurface()
+            await model.surfaceDiskTask?.value
+            #expect(await tries.value == 1)
+            let info = try info(model)
+            #expect(info["surface_known"] as? Bool == false)
+            let hint = try #require(info["surface_hint"] as? String)
+            #expect(hint.contains("Surface"))
+        }
+
+        private actor Tries {
+            private(set) var value = 0
+            func count() { value += 1 }
+        }
+
         private func writing() {
             var pinned = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
             pinned[RouteInfo.writeKey] = true

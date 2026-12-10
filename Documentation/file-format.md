@@ -290,6 +290,7 @@ is left out: without a start there is no time of day anywhere and no `dark` and
 | `time_zone` | the time zone at the start of the track, which times of day are given in |
 | `settings` | what the estimate ran on, with the names of `gpeeks:settings`: those of the file, or where it has none those GPeeks took for it |
 | `surface_known` | whether the surface was found; if not, the estimate takes asphalt everywhere |
+| `surface_hint` | only when the surface is not known: why, and what the user can do in GPeeks to have it |
 | `totals` | the whole route: length, ascent, descent, lowest and highest point; riding time, breaks, planned stops, time since the start at the finish, the finish as a time of day, and riding time at night |
 | `profile` | every kilometre and the finish: height, and the riding time from the start |
 | `waypoints` | every waypoint, those off the track last: `off_track` instead of `km`; `hidden`; `ends_stage`; `elapsed_s` and `arrival` on getting there, `stop_s` and `departure` where it has a stop; `cutoff`, with `reserve_s` and `reserve` (`ok`, `tight`, `late`) |

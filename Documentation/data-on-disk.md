@@ -25,7 +25,8 @@ is never sent anywhere.
 | "Open in Google Maps" | the place and name of that one waypoint, when the user chooses it | Google, in the browser |
 
 Nothing is fetched for the surface, the supply and the heights until the user
-asks for it.
+asks for it. The surface of a route is worked out without being asked for, but
+only from map data that is on the Mac already.
 
 ## What is kept, and where
 

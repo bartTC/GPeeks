@@ -237,6 +237,28 @@ enum SurfaceLoader {
         }
     }
 
+    /// The surface from what is on this Mac alone: what was found for the track before, or
+    /// else the map data downloaded before. Nil where that is not enough: nothing is downloaded
+    /// and nothing asked for over the network.
+    static func onDisk(for track: GPXTrack) async throws -> [SurfaceKind]? {
+        if let kinds = cached(for: track) { return kinds }
+        let samples = samples(for: track)
+        guard !samples.isEmpty else { return nil }
+        // One place per kilometre or so is enough to tell the regions.
+        let places = stride(from: 0, to: samples.count, by: 30).map {
+            (latitude: samples[$0].latitude, longitude: samples[$0].longitude)
+        }
+        guard let extracts = try OSMExtracts.coveringOnDisk(places), !extracts.isEmpty,
+            extracts.allSatisfy(\.isDownloaded)
+        else { return nil }
+        try Task.checkCancellation()
+        let kinds = try await load(samples: samples, stretchCount: track.stretchCount, files: extracts.map(\.file)) {
+            _ in
+        }
+        store(kinds, for: track)
+        return kinds
+    }
+
     // MARK: Results kept on disk
 
     /// folder: "surface", or that of another thing found along a track and kept the same way.

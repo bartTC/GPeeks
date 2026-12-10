@@ -8,6 +8,14 @@ The track stays on your Mac. GPeeks asks before downloading missing regional map
 data, showing the regions and their sizes. Once downloaded, this data can be
 used again without another download.
 
+GPeeks works out the surface of every route it opens, whether the surface is
+shown or not, but then only from what is already on the Mac: the surface found
+for the route before, or the map data downloaded before. It downloads nothing
+for that and asks nothing over the network, not even for the list of regions,
+which is taken from disk however old it is. Where that is not enough, the
+surface stays unknown until it is shown (Surface among the colours in the
+toolbar), and then GPeeks asks to download what is missing.
+
 The colours describe an estimate, not a survey of the route. Nearby parallel
 roads and missing map tags can give the wrong surface. Unknown surface is
 treated as asphalt in the time estimate.

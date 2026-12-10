@@ -11,7 +11,9 @@ on flat ground and your maximum ascent per hour.
 Treat the result as a planning estimate. The models have not been checked
 against recorded rides, walks or runs. Wind, technical terrain and other
 conditions can make the actual time differ. Unknown surface is treated as
-asphalt; the estimate can change after surface data loads.
+asphalt; the estimate can change after surface data loads. GPeeks works out the
+surface without being asked wherever the map data is on the Mac already, see
+[Surface](surface.md).
 
 ## What you can adjust
 

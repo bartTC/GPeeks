@@ -66,6 +66,20 @@ enum OSMExtracts {
         return chosen
     }
 
+    /// The extracts that cover the places, from the list of regions on disk, whatever its age;
+    /// nil without one. Nothing is fetched.
+    static func coveringOnDisk(_ places: [(latitude: Double, longitude: Double)]) throws -> [OSMExtract]? {
+        guard let data = try? Data(contentsOf: directory.appendingPathComponent("index-v1.json")) else { return nil }
+        let regions = try regions(from: data)
+        var chosen: [OSMExtract] = []
+        for place in places {
+            let best = regions.filter { $0.contains(latitude: place.latitude, longitude: place.longitude) }
+                .min { $0.boxArea < $1.boxArea }
+            if let best, !chosen.contains(best.extract) { chosen.append(best.extract) }
+        }
+        return chosen
+    }
+
     private static func regions() async throws -> [Region] {
         let file = directory.appendingPathComponent("index-v1.json")
         var data: Data?
@@ -85,7 +99,14 @@ enum OSMExtracts {
             try? fetched.write(to: file, options: .atomic)
             data = fetched
         }
-        guard let data, let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+        guard let data else {
+            throw SurfaceError(errorDescription: L("The list of map regions could not be read."))
+        }
+        return try regions(from: data)
+    }
+
+    private static func regions(from data: Data) throws -> [Region] {
+        guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
             let features = root["features"] as? [[String: Any]]
         else {
             throw SurfaceError(errorDescription: L("The list of map regions could not be read."))

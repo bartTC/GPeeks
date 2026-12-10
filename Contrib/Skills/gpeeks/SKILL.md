@@ -285,6 +285,7 @@ there are no times of day, no `dark` and no `sun`.
 | `track`, `sha256` | the GPX file the numbers belong to, and the SHA-256 of its bytes then |
 | `settings` | what the estimate ran on, with the names of `gpeeks:settings` (below); for a file without settings, those GPeeks took for it |
 | `surface_known` | whether GPeeks has the surface; if not, its estimate takes asphalt everywhere |
+| `surface_hint` | only when the surface is not known: why, and what the user can do in GPeeks to have it |
 | `totals` | length, ascent, descent, lowest and highest point; riding time, breaks, planned stops, time from start to finish, the finish as a time of day, riding time at night |
 | `profile` | every kilometre and the finish: height and riding time from the start |
 | `waypoints` | every waypoint, those off the track last (`off_track` instead of `km`); `hidden`; `ends_stage`; `elapsed_s` and `arrival` on getting there; `stop_s` and `departure` where it has a stop; `cutoff` with `reserve_s` and `reserve`: `late` misses it, `tight` is less than a tenth of the time on the road (at least 15 minutes) ahead of it |
@@ -294,6 +295,18 @@ there are no times of day, no `dark` and no `sun`.
 | `sun` | every `sunset` and `sunrise` on the way, at a stop too |
 | `surface` | `asphalt`, `cobbles`, `compacted`, `gravel`, `dirt`, `unknown`, where GPeeks has it |
 | `supply` | only while GPeeks suggests supply points: the kinds and the distance from the track chosen there, and the places on show (below) |
+
+### When the surface is not known
+
+GPeeks works out the surface only from OpenStreetMap data already on the Mac and
+downloads nothing unasked. Without that data `surface_known` is `false`, the
+estimate takes asphalt everywhere, and `surface_hint` says what the user can do.
+Ask the user to load it only when the surface matters for what you are asked: a
+route with gravel or trails, where asphalt everywhere makes the times too short,
+or a question about the ground itself. Then say what to do: choose Surface among
+the colours in GPeeks' toolbar and agree to download the map data; GPeeks then
+writes the file anew with the surface and the times that follow from it. For a
+road route, or when the times need not be exact, go on without it.
 
 ### Working the times out after a change
 

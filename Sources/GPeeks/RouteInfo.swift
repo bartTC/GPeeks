@@ -239,6 +239,15 @@ extension ViewerModel {
         text += ",\n\"time_zone\": " + RouteInfo.quoted(zone.identifier)
         text += ",\n\"settings\": " + settings.json
         text += ",\n\"surface_known\": " + (surfaceSpans.isEmpty ? "false" : "true")
+        if surfaceSpans.isEmpty {
+            // For an assistant: what the user can do about it, should the surface matter.
+            text +=
+                ",\n\"surface_hint\": "
+                + RouteInfo.quoted(
+                    "The surface is not known: the OpenStreetMap data of this region is not on this Mac. "
+                        + "The estimate takes asphalt everywhere. To have it, choose Surface among the colours "
+                        + "in GPeeks' toolbar and agree to download the map data.")
+        }
         text += ",\n\"totals\": " + totals.json
         text += ",\n\"profile\": " + RouteInfo.list(profile)
         text += ",\n\"waypoints\": " + RouteInfo.list(points)

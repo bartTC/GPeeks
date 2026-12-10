@@ -150,6 +150,9 @@ final class ViewerModel: ObservableObject {
         autosave = nil
         surfaceTask?.cancel()
         surfaceTask = nil
+        surfaceDiskTask?.cancel()
+        surfaceDiskTask = nil
+        surfaceDiskTried = false
         supplyTask?.cancel()
         supplyTask = nil
         resetElevation()
@@ -508,6 +511,16 @@ final class ViewerModel: ObservableObject {
     }
 
     nonisolated static let showSurfaceKey = "showSurface"
+    /// Whether the surface is worked out from what is on this Mac while it is not shown. On,
+    /// but for the tests, which look for nothing in map data.
+    nonisolated static let surfaceOnDiskKey = "surfaceOnDisk"
+    /// Finds the surface from what is on this Mac alone (SurfaceLoader.onDisk). A test puts
+    /// its own in place.
+    var surfaceOnDisk: @Sendable (GPXTrack) async throws -> [SurfaceKind]? = { try await SurfaceLoader.onDisk(for: $0) }
+    /// Working out the surface from what is on this Mac, while it is not shown.
+    private(set) var surfaceDiskTask: Task<Void, Never>?
+    /// Whether that was tried for the open file: once is enough, until map data comes.
+    private var surfaceDiskTried = false
     /// The surface along the track, once fetched; empty before.
     @Published private(set) var surfaceSpans: [SurfaceSpan] = []
     @Published private(set) var surfaceState = SurfaceState.idle
@@ -1102,8 +1115,12 @@ final class ViewerModel: ObservableObject {
                 self.supplyLoaded = true
                 self.supplyState = .idle
                 self.routeInfoChanged()
-                // The surface was waiting for the same map data.
+                // The surface was waiting for the same map data; not shown, it can be worked out now.
                 if case .needsData = self.surfaceState { self.updateSurface(download: true) }
+                if self.surface.isEmpty {
+                    self.surfaceDiskTried = false
+                    self.updateSurface()
+                }
             } catch {
                 guard let self, self.loadCount == load, !Task.isCancelled, !(error is CancellationError) else { return }
                 self.supplyState = .failed(error.localizedDescription)
@@ -1229,12 +1246,19 @@ final class ViewerModel: ObservableObject {
 
     // MARK: Surface
 
-    /// Works out the surface if the user wants it shown and it is not there yet. Map data
-    /// that is missing is only downloaded once the user has agreed (download).
+    /// Works out the surface if it is not there yet. Shown, it is fetched as needed, and map
+    /// data that is missing is only downloaded once the user has agreed (download). Not shown,
+    /// it is worked out only from what is on this Mac, for the time estimate and the file of
+    /// RouteInfo: nothing is downloaded, nothing is asked, and nothing is said when it is not there.
     func updateSurface(retry: Bool = false, download: Bool = false) {
-        guard UserDefaults.standard.bool(forKey: Self.showSurfaceKey), let track, track.totalDistance > 0,
-            surface.isEmpty
-        else { return }
+        guard let track, track.totalDistance > 0, surface.isEmpty else { return }
+        guard UserDefaults.standard.bool(forKey: Self.showSurfaceKey) else {
+            findSurfaceOnDisk(track)
+            return
+        }
+        // Shown, the surface is fetched as usual; what was being worked out unasked gives way.
+        surfaceDiskTask?.cancel()
+        surfaceDiskTask = nil
         switch surfaceState {
         case .loading: return
         case .failed where !retry: return
@@ -1292,6 +1316,21 @@ final class ViewerModel: ObservableObject {
                 guard let self, self.loadCount == load, !Task.isCancelled, !(error is CancellationError) else { return }
                 self.surfaceState = .failed(error.localizedDescription)
             }
+        }
+    }
+
+    private func findSurfaceOnDisk(_ track: GPXTrack) {
+        let wanted = UserDefaults.standard.object(forKey: Self.surfaceOnDiskKey) as? Bool ?? true
+        guard wanted, !surfaceDiskTried, surfaceDiskTask == nil, surfaceState == .idle else { return }
+        surfaceDiskTried = true
+        let load = loadCount
+        let find = surfaceOnDisk
+        surfaceDiskTask = Task { [weak self] in
+            let kinds = try? await find(track)
+            guard let self, self.loadCount == load, !Task.isCancelled else { return }
+            self.surfaceDiskTask = nil
+            guard let kinds, self.surface.isEmpty else { return }
+            self.setSurface(kinds)
         }
     }
 
