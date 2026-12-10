@@ -1,0 +1,68 @@
+---
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
+
+// The bike computers the file goes onto, one at a time in a square, with a bar of tabs that
+// switches between them. The bar is 48 px high and sits on the lower edge of the square, half
+// of it inside and half below. One without a picture yet is a grey box that says what will be
+// there. Stands in a `Pair` in place of its square picture.
+interface Device {
+	// The maker, as the tab names it.
+	name: string;
+	image?: ImageMetadata;
+	alt: string;
+}
+
+interface Props {
+	devices: Device[];
+}
+
+const { devices } = Astro.props;
+---
+
+<div x-data="{ device: 0 }">
+	{
+		devices.map((device, index) => (
+			<div
+				role="tabpanel"
+				aria-label={device.name}
+				x-show={`device === ${index}`}
+				style={index > 0 ? 'display: none' : undefined}
+			>
+				{device.image ? (
+					<Image
+						class="aspect-square w-full object-cover"
+						src={device.image}
+						alt={device.alt}
+						widths={[480, 720, 1080]}
+						sizes="(min-width: 1364px) 530px, (min-width: 810px) 43vw, calc(100vw - 40px)"
+					/>
+				) : (
+					<div class="flex aspect-square items-center justify-center bg-panel p-6 text-center text-small text-muted">
+						{device.alt}
+					</div>
+				)}
+			</div>
+		))
+	}
+	<div
+		class="relative mx-auto -mt-6 flex w-fit max-w-full gap-1 overflow-x-auto rounded-full bg-ink p-1"
+		role="tablist"
+		aria-label="The bike computer"
+	>
+		{
+			devices.map((device, index) => (
+				<button
+					type="button"
+					role="tab"
+					class="flex h-10 shrink-0 cursor-pointer items-center rounded-full px-5 text-label font-medium whitespace-nowrap transition-colors"
+					x-bind:class={`device === ${index} ? 'bg-paper text-ink' : 'text-paper'`}
+					x-bind:aria-selected={`device === ${index}`}
+					x-on:click={`device = ${index}`}
+				>
+					{device.name}
+				</button>
+			))
+		}
+	</div>
+</div>

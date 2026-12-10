@@ -59,6 +59,8 @@
 	--container-page: 82.25rem;
 	--container-measure: 36.25rem;
 	--container-doc: 50rem;
+	/* The text below the heading of the home page: its first sentence fills one line. */
+	--container-lead: 46.875rem;
 
 	/* Square or fully round, nothing in between. */
 	--radius-*: initial;

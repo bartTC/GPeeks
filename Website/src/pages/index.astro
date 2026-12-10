@@ -1,5 +1,6 @@
 ---
-import Device from '../components/Device.astro';
+import karoo from '../assets/karoo.png';
+import Devices from '../components/Devices.astro';
 import Agent from '../components/Agent.astro';
 import Button from '../components/Button.astro';
 import CallBand from '../components/CallBand.astro';
@@ -19,8 +20,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 <Base dark>
 	<Hero title="GPeeks" image={pictures.overview.image} alt={pictures.overview.alt}>
 		<p>
-			A macOS app for looking at GPX routes of long-distance and multi-day adventures, before the
-			ride: where it climbs, where there is water, when it gets dark, and whether the cut-off at the
+			A macOS app for looking at GPX routes of long-distance and multi-day adventures. Check before
+			the ride where it climbs, where the water is, when it gets dark, and whether the cut-off at the
 			next checkpoint holds.
 		</p>
 	</Hero>
@@ -42,14 +43,16 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 		</p>
 	</Opening>
 
-	<Pair wide={pictures.overview.image} wideAlt={pictures.overview.alt} squareAlt="" arrow
+	<Pair wide={pictures.overview.image} wideAlt={pictures.overview.alt} squareAlt="" arrow wideWhole
 		wideShows="The app with the waypoints of the plan and nothing else open: each with its symbol and its time on the map, the same ones in the list, and day and night on the profile below. The three rest stops the device lists are in view.">
-		<Device
+		<Devices
 			slot="square"
-			speed="27.4"
-			distance="30.9"
-			stops={[{"name":"Rest Stop Feldberg","distance":"12.4 km"},{"name":"Rest Stop Neustrelitz","distance":"47.6 km"},{"name":"Rest Stop Schwarz","distance":"88.9 km"}]}
-			alt="A bike computer with the route on its map, two waypoints for food on it, and below a list of the next three rest stops with the distance to each."
+			devices={[
+				{ name: 'Hammerhead', image: karoo, alt: 'A Hammerhead Karoo bike computer seen from the front, with a map and a route on its screen.' },
+				{ name: 'Garmin', alt: 'A Garmin bike computer with the waypoints of the plan on its screen.' },
+				{ name: 'Wahoo', alt: 'A Wahoo bike computer with the waypoints of the plan on its screen.' },
+				{ name: 'Coros', alt: 'A Coros bike computer with the waypoints of the plan on its screen.' },
+			]}
 		/>
 		<p>
 			<strong>In GPeeks:</strong> the waypoints on the map and in the list, each with the time you are there and the time left before its cut-off, and the night as a darker stretch of the profile.

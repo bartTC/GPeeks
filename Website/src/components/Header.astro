@@ -1,7 +1,7 @@
 ---
 import { Image } from 'astro:assets';
 import icon from '../assets/app-icon.png';
-import { downloadURL } from '../site';
+import { downloadURL, pages } from '../site';
 import Button from './Button.astro';
 
 // The top of every page: the icon of the app and the name on the left, the navigation beside it,
@@ -14,13 +14,6 @@ interface Props {
 const { dark = false } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const path = Astro.url.pathname;
-
-const pages = [
-	{ title: 'Features', href: `${base}/features/` },
-	{ title: 'Concepts', href: `${base}/concepts/` },
-	{ title: 'Skill', href: `${base}/skill/` },
-	{ title: 'Documentation', href: `${base}/docs/` },
-];
 ---
 
 <header class:list={['border-b', dark ? 'on-dark border-line-on-dark' : 'border-line']}>
@@ -37,8 +30,8 @@ const pages = [
 							'border-b-2 border-transparent py-2 text-label font-medium transition-colors aria-[current=page]:border-track',
 							dark ? 'text-paper hover:text-on-dark' : 'text-ink hover:text-muted',
 						]}
-						href={page.href}
-						aria-current={path.startsWith(page.href) ? 'page' : undefined}
+						href={base + page.path}
+						aria-current={path.startsWith(base + page.path) ? 'page' : undefined}
 					>
 						{page.title}
 					</a>

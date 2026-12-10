@@ -86,7 +86,8 @@ Sizes are in px here and in `rem` in the code; between the breakpoints a size gr
 - Title is for the heading of the Opening and nothing else.
 - A heading is short enough for two lines on a desktop, and is set with `text-wrap: balance`.
 - Running text is never wider than 580 px next to something else, and 800 px on a page of the
-  documentation.
+  documentation. The text below the heading of the home page is 750 px wide, so that its first
+  sentence fills one line.
 - Numbers that stand below each other (tables, the figures of the app) use
   `font-variant-numeric: tabular-nums`.
 - Headings are in sentence case: "Where the water is", not "Where The Water Is".

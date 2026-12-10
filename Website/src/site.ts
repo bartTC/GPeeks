@@ -7,5 +7,13 @@ export const issuesURL = `${sourceURL}/issues`;
 // Where GPeeks is downloaded: the newest release on GitHub.
 export const downloadURL = `${sourceURL}/releases/latest`;
 
+// The pages of the site, as the header and the footer list them; a path is without the base.
+export const pages = [
+  { title: 'Features', path: '/features/' },
+  { title: 'Concepts', path: '/concepts/' },
+  { title: 'Skill', path: '/skill/' },
+  { title: 'Documentation', path: '/docs/' },
+];
+
 // The oldest macOS GPeeks runs on, as a page says it.
 export const requirement = 'macOS 14 or later';
