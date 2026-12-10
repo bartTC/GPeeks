@@ -37,7 +37,8 @@ export interface DocGroup {
 // The documents in the groups and the order of the README: its section "Documentation" is the
 // one list of them, and the site reads it instead of keeping a second one. A line that is no
 // item of a list is the title of a group; an item names one document or two, with a link to
-// each. A document the README does not list stops the build, so that none is forgotten there.
+// each, and may go on over indented lines, as mdformat wraps it. A document the README does not
+// list stops the build, so that none is forgotten there.
 export async function docGroups(
   base: string,
   sourceURL: string,
@@ -48,7 +49,13 @@ export async function docGroups(
 
   const groups: DocGroup[] = [];
   const listed = new Set<string>();
-  for (const line of section.split("\n").map((line) => line.trim())) {
+  const lines: string[] = [];
+  for (const raw of section.split("\n")) {
+    if (/^\s+\S/.test(raw) && lines.at(-1)?.startsWith("- "))
+      lines[lines.length - 1] += " " + raw.trim();
+    else lines.push(raw.trim());
+  }
+  for (const line of lines) {
     if (!line) continue;
     if (!line.startsWith("- ")) {
       groups.push({ title: line.replace(/:$/, ""), links: [] });
