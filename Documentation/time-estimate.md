@@ -2,7 +2,7 @@
 
 How GPeeks works out the time in motion along a route, which numbers it assumes, and how sure they are.
 
-A route has a sport: cycling, hiking or running. It is a setting of the route (the panel Speed on the map, `sport` in the file) and says which model gives the speed on a stretch: the physics of a bike, or a speed on foot. Everything after that is the same for every sport: the breaks, the planned stops, the times of day (`times-and-daylight.md`). Besides the estimate the sport changes what counts as a climb and the scale of the gradient's colours (`distance-and-climbs.md`). A file that names no sport is a route for a bike.
+A route has a sport: cycling, hiking or running. It is a setting of the route (the panel Speed on the map, `sport` in the file) and says which model gives the speed on a stretch: the physics of a bike, or a speed on foot. Everything after that is the same for every sport: the breaks, the planned stops, the times of day ([`times-and-daylight.md`](times-and-daylight.md)). Besides the estimate the sport changes what counts as a climb and the scale of the gradient's colours ([`distance-and-climbs.md`](distance-and-climbs.md)). A file that names no sport is a route for a bike.
 
 All the numbers are in one file, `Sources/GPeeks/RideModel.swift`: `RideModel` for the bike, `FootModel` for hiking and running. The model itself is `TimeEstimate` in `Sources/GPeeks/TimeEstimate.swift`. `Contrib/Skills/gpeeks-waypoints/set_settings.py` has both models once more, without the surface; a number changed in `RideModel.swift` is to be changed there and in this document too.
 
@@ -20,7 +20,7 @@ power · drivetrain = ½ · air density · drag area · v³ + mass · g · (slop
 - **Rolling resistance** is that of the bike's tyres on asphalt, times a factor for the surface of the stretch.
 - **Downhill** the speed is at most the fastest speed of the settings, and less on steep descents.
 - **Offset**: the rider's own correction in km/h is added last, on every stretch.
-- Breaks per hour of riding and planned stops at waypoints are added to the riding time; they are not part of this model (see `times-and-daylight.md`).
+- Breaks per hour of riding and planned stops at waypoints are added to the riding time; they are not part of this model (see [`times-and-daylight.md`](times-and-daylight.md)).
 
 There is no wind, no drafting, no altitude, and no time lost in corners or at crossings.
 
@@ -48,7 +48,7 @@ None of these is a measured or an official value. They are common figures for a 
 
 ## Surface on a bike
 
-Where GPeeks knows the surface of a stretch (from OpenStreetMap, see `surface.md`), the rolling resistance of the bike is multiplied by a factor:
+Where GPeeks knows the surface of a stretch (from OpenStreetMap, see [`surface.md`](surface.md)), the rolling resistance of the bike is multiplied by a factor:
 
 | Surface | Factor |
 | --- | --- |
@@ -138,7 +138,7 @@ The surface, where it is known, takes a share of the speed:
 | Unknown | 1.0 |
 
 - Tobler's function is fitted to walking, from figures for marches on paths. For running it is used here for want of a better rule of the same simplicity: a runner loses less on gentle gradients and walks the steep ones, which the one curve does not tell apart.
-- The two surface factors are estimates of this app, chosen on 9 December 2026 and checked against nothing. The classes are those made for a bike (`surface.md`): they say what a way is made of, not how hard it is to walk. What makes a path slow on foot (roots, scree, steps) is rather in OpenStreetMap's `sac_scale` and `trail_visibility`, which GPeeks does not read.
+- The two surface factors are estimates of this app, chosen on 9 December 2026 and checked against nothing. The classes are those made for a bike ([`surface.md`](surface.md)): they say what a way is made of, not how hard it is to walk. What makes a path slow on foot (roots, scree, steps) is rather in OpenStreetMap's `sac_scale` and `trail_visibility`, which GPeeks does not read.
 - Tobler's own factor for leaving the path, 0.6, is not used: a GPX route is taken to follow a way.
 
 - The 300 m an hour for hiking are the figure of DIN 33466, the rule behind the times on signposts (4 km/h, 300 m up and 500 m down in an hour). The 600 m for running are an estimate of this app.

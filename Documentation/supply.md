@@ -8,7 +8,7 @@ The places are **suggestions**: they are not part of the file until one is taken
 
 ## Where they come from
 
-From the same OpenStreetMap extracts on the Mac that the surface is read from (see `surface.md`
+From the same OpenStreetMap extracts on the Mac that the surface is read from (see [`surface.md`](surface.md)
 for how they are chosen and downloaded). The track is never sent anywhere.
 
 All places within 1 km of the track are read, once, and kept (`~/Library/Caches/GPeeks/supply`).
@@ -65,7 +65,7 @@ finish are the ends. With a start time it also says when the rider is in that ga
 
 ## Open on arrival
 
-With a start time, each suggestion has the time the rider gets there (`times-and-daylight.md`) and
+With a start time, each suggestion has the time the rider gets there ([`times-and-daylight.md`](times-and-daylight.md)) and
 one of three answers:
 
 - **open**: the opening hours were read and say so;
@@ -111,7 +111,7 @@ could not read.
 
 With its setting on, GPeeks writes the suggestions on show to a file next to the GPX file,
 `route-supply.json` for `route.gpx`, for a program that plans the stops with them. Its format is
-in `file-format.md`.
+in [`file-format.md`](file-format.md).
 
 ## How wrong it can be
 

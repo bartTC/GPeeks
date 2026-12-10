@@ -1,6 +1,6 @@
 # Reading and writing the GPX file
 
-How GPeeks reads a GPX file and how it writes one. What the elements and attributes mean is not repeated here: that is in `file-format.md`.
+How GPeeks reads a GPX file and how it writes one. What the elements and attributes mean is not repeated here: that is in [`file-format.md`](file-format.md).
 
 In short: the file is read with an event parser (the same idea as SAX), and it is written without any XML library. Saving takes the text of the file as it is on disk, changes a few places in it with regular expressions and writes the whole text back.
 
@@ -93,7 +93,7 @@ The Python scripts of the skill, `add_waypoints.py` and `set_settings.py`, work 
   - A `<name>` written as CDATA is not changed when the waypoint is renamed: the pattern for the name stops at the first `<`. Tried.
   - Not tried, but it follows from the patterns: a `<wpt>` inside an XML comment is taken for a waypoint, and a `>` inside an attribute value ends the tag for them.
 
-Both tried cases are in `Documentation/known-issues.md`.
+Both tried cases are in [`Documentation/known-issues.md`](known-issues.md).
 
 ## Checking a change to the writer
 
