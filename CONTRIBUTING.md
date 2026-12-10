@@ -152,7 +152,9 @@ just ui stop
 ## Style and commits
 
 - `swift format` with the rules in `.swift-format` formats the code; the hooks
-  run it, the linter and the tests at each commit.
+  run it, the linter and the tests at each commit, and GitHub runs the linter
+  and the tests again at each push and pull request
+  (`.github/workflows/test.yml`).
 - A comment says why something is so, or what cannot be seen from the code.
   `/housekeeping` (`.claude/skills/housekeeping`) is the clean-up pass that
   keeps naming, structure and comments alike.
