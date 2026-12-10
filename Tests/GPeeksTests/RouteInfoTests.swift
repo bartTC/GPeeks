@@ -65,11 +65,11 @@ extension AllTests {
             #expect(try number(profile[5], "km") == 5)
             #expect(try number(profile[5], "ele_m") == 340)  // 30 points up at 8 m each
             #expect(try number(profile[11], "ele_m") == 350)
-            #expect(try number(profile[0], "riding_s") == 0)
-            // Riding time only grows.
-            let riding = try profile.map { try number($0, "riding_s") }
-            #expect(riding == riding.sorted())
-            #expect(riding.last == (try number(totals, "riding_s")))
+            #expect(try number(profile[0], "moving_s") == 0)
+            // Moving time only grows.
+            let moving = try profile.map { try number($0, "moving_s") }
+            #expect(moving == moving.sorted())
+            #expect(moving.last == (try number(totals, "moving_s")))
 
             let points = try list(info, "waypoints")
             #expect(points.map { $0["name"] as? String } == ["Brunnen", "CP1 Passhöhe"])
@@ -93,7 +93,7 @@ extension AllTests {
             // Without a start there is no time of day anywhere, and no night.
             let data = try #require(model.routeInfo(track: "in.gpx", sha256: "x"))
             let text = String(decoding: data, as: UTF8.self)
-            for key in ["arrival", "departure", "finish", "at_start", "at_end", "start", "night_riding_s"] {
+            for key in ["arrival", "departure", "finish", "at_start", "at_end", "start", "night_moving_s"] {
                 #expect(!text.contains("\"\(key)\":"))
             }
             #expect(try list(info, "dark").isEmpty)
@@ -106,8 +106,8 @@ extension AllTests {
         }
 
         /// What an assistant relies on to plan stops without GPeeks: the time since the start is
-        /// the riding time times one plus the breaks per hour over 60, and the stops before.
-        @Test func timesFollowFromRidingTimeBreaksAndStops() throws {
+        /// the moving time times one plus the breaks per hour over 60, and the stops before.
+        @Test func timesFollowFromMovingTimeBreaksAndStops() throws {
             let model = try opened()
             let start = try berlin("2027-07-23T06:00:00+02:00")
             model.fileSettings.start = start
@@ -123,11 +123,11 @@ extension AllTests {
             let info = try info(model)
 
             let totals = try #require(info["totals"] as? [String: Any])
-            let riding = try number(totals, "riding_s")
-            #expect(abs(try number(totals, "breaks_s") - riding * 0.1) <= 1)
+            let moving = try number(totals, "moving_s")
+            #expect(abs(try number(totals, "breaks_s") - moving * 0.1) <= 1)
             #expect(try number(totals, "stops_s") == 1800)
-            #expect(abs(try number(totals, "elapsed_s") - (riding * 1.1 + 1800)) <= 1)
-            #expect(abs(try date(totals, "finish").timeIntervalSince(start) - (riding * 1.1 + 1800)) <= 1)
+            #expect(abs(try number(totals, "elapsed_s") - (moving * 1.1 + 1800)) <= 1)
+            #expect(abs(try date(totals, "finish").timeIntervalSince(start) - (moving * 1.1 + 1800)) <= 1)
 
             let points = try list(info, "waypoints")
             // At the fountain the stop is still to come; it is in the time at the checkpoint.
@@ -159,7 +159,7 @@ extension AllTests {
             #expect(try number(dark[0], "from_km") == 0)
             let totals = try #require(info["totals"] as? [String: Any])
             #expect(abs(try number(dark[0], "to_km") - (try number(totals, "km"))) < 0.01)
-            #expect(abs(try number(totals, "night_riding_s") - (try number(totals, "riding_s"))) <= 1)
+            #expect(abs(try number(totals, "night_moving_s") - (try number(totals, "moving_s"))) <= 1)
             #expect(try list(info, "sun").isEmpty)
         }
 
@@ -192,8 +192,8 @@ extension AllTests {
             await model.surfaceDiskTask?.value
             #expect(model.surfaceSpans.map(\.kind) == [.gravel])
             // Gravel rolls harder than asphalt.
-            let slower = try #require(model.estimate?.ridingTime)
-            #expect(slower > (try #require(asphalt.estimate?.ridingTime)))
+            let slower = try #require(model.estimate?.movingTime)
+            #expect(slower > (try #require(asphalt.estimate?.movingTime)))
             let info = try info(model)
             #expect(info["surface_known"] as? Bool == true)
             #expect(info["surface_hint"] == nil)

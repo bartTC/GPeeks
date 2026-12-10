@@ -2148,7 +2148,7 @@ final class ViewerModel: ObservableObject {
         }
     }
 
-    /// Seconds from the start to reaching a distance: riding, breaks and planned stops.
+    /// Seconds from the start to reaching a distance: moving, breaks and planned stops.
     func elapsed(at distance: Double) -> Double? {
         estimate.map { $0.elapsedTime(at: distance) + stopTime(before: distance) }
     }
@@ -2171,13 +2171,13 @@ final class ViewerModel: ObservableObject {
         return (reserve, reserve < max(900, elapsed * 0.1) ? .tight : .ok)
     }
 
-    /// Seconds of riding at night within a part of the track.
-    func nightRidingTime(in range: ClosedRange<Double>) -> Double {
+    /// Seconds in motion at night within a part of the track.
+    func nightMovingTime(in range: ClosedRange<Double>) -> Double {
         guard let estimate else { return 0 }
         return darkSpans.filter(\.isNight).reduce(0) { sum, span in
             let lower = max(range.lowerBound, span.range.lowerBound)
             let upper = min(range.upperBound, span.range.upperBound)
-            return upper > lower ? sum + estimate.ridingTime(in: lower...upper) : sum
+            return upper > lower ? sum + estimate.movingTime(in: lower...upper) : sum
         }
     }
 

@@ -366,7 +366,7 @@
                 ]
             }
             state["sport"] = model.fileSettings.sport.rawValue
-            if let riding = model.estimate?.ridingTime { state["ridingSeconds"] = riding.rounded() }
+            if let moving = model.estimate?.movingTime { state["movingSeconds"] = moving.rounded() }
             if let window = model.window {
                 state["window"] = [
                     "number": window.windowNumber,

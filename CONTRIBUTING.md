@@ -190,7 +190,7 @@ map data on disk, which the tests do not use. They are at the end of
 
 | Mode | What it prints |
 | -- | -- |
-| `--stats file.gpx` | Length, ascent, climbs, descents, waypoints, riding time; with the surface, where it was found before. |
+| `--stats file.gpx` | Length, ascent, climbs, descents, waypoints, moving time; with the surface, where it was found before. |
 | `--surface file.gpx` | Downloads the map data if it is missing, reads the surface and prints the share of each kind. |
 | `--supply file.gpx` | The places of supply found in the map data on disk, and the opening hours that could not be read. |
 | `--hours "Mo-Fr 08:00-18:00"` | How GPeeks reads opening hours: a week, half hour by half hour. |

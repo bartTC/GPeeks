@@ -151,7 +151,7 @@ def foot_speed(grade, share, s):
     return max(0.25, v + s.get("offset", 0.0) / 3.6)
 
 
-def riding_seconds(stretches, step, s):
+def moving_seconds(stretches, step, s):
     """Seconds in motion. Fatigue takes a share of the power on a bike, of the speed on foot."""
     seconds = 0.0
     for grade in stretches:
@@ -305,7 +305,7 @@ def main():
         wanted, lo, hi = ("power", 20.0, 1500.0) if sport == "cycling" else ("flatspeed", 0.5, 40.0)
 
         def average(value):
-            return total / riding_seconds(stretches, step, dict(ride, **{wanted: value})) * 3.6
+            return total / moving_seconds(stretches, step, dict(ride, **{wanted: value})) * 3.6
 
         if average(hi) < args.speed:
             sys.exit("%.1f km/h is out of reach on this route with these settings (%.1f km/h at most): %s"
@@ -333,7 +333,7 @@ def main():
     if "start" in new:
         print("start     %s, day and night %s" % (new["start"], "on" if new.get("daynight") == "true" else "off"))
     if stretches:
-        seconds = riding_seconds(stretches, step, ride)
+        seconds = moving_seconds(stretches, step, ride)
         print("estimate  %s %s, %.1f km/h on average; %s with the breaks of the settings (stops at waypoints not counted)"
               % (hours(seconds), MOVING[sport], total / seconds * 3.6, hours(seconds * (1 + ride["pause"] / 60))))
         if sport == "cycling":

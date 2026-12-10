@@ -255,7 +255,7 @@ enum PaceSettings: Equatable {
     }
 }
 
-/// Time in motion along a track. It is called riding time throughout the code, whatever the sport.
+/// Time in motion along a track, called moving time in the code whatever the sport.
 ///
 /// On a bike it comes from a simple physical model: on every 100 m stretch the speed
 /// is the one at which the rider's power balances gravity, rolling resistance and air drag.
@@ -265,7 +265,7 @@ enum PaceSettings: Equatable {
 /// says what they are.
 struct TimeEstimate {
     private let step: Double
-    /// Seconds of riding up to each stretch boundary; one more entry than there are stretches.
+    /// Seconds in motion up to each stretch boundary; one more entry than there are stretches.
     private let cumulative: [Double]
     private let pauseFactor: Double
 
@@ -301,24 +301,24 @@ struct TimeEstimate {
         pauseFactor = 1 + settings.pauseMinutes / 60
     }
 
-    var ridingTime: Double { cumulative.last ?? 0 }
+    var movingTime: Double { cumulative.last ?? 0 }
 
-    /// Seconds of riding from the start to a distance along the track.
-    func ridingTime(at distance: Double) -> Double {
+    /// Seconds in motion from the start to a distance along the track.
+    func movingTime(at distance: Double) -> Double {
         let position = min(Double(cumulative.count - 1), max(0, distance / step))
         let index = min(cumulative.count - 2, Int(position))
         return cumulative[index] + (cumulative[index + 1] - cumulative[index]) * (position - Double(index))
     }
 
-    func ridingTime(in range: ClosedRange<Double>) -> Double {
-        ridingTime(at: range.upperBound) - ridingTime(at: range.lowerBound)
+    func movingTime(in range: ClosedRange<Double>) -> Double {
+        movingTime(at: range.upperBound) - movingTime(at: range.lowerBound)
     }
 
-    /// Riding time plus the stops from the settings.
-    func withPauses(_ riding: Double) -> Double { riding * pauseFactor }
+    /// Moving time plus the stops from the settings.
+    func withPauses(_ moving: Double) -> Double { moving * pauseFactor }
 
     /// Seconds since the start, stops included, on reaching a distance along the track.
-    func elapsedTime(at distance: Double) -> Double { withPauses(ridingTime(at: distance)) }
+    func elapsedTime(at distance: Double) -> Double { withPauses(movingTime(at: distance)) }
 
     /// Speed in m/s on a gradient given in per cent, at the settings' power or the one given.
     static func speed(grade: Double, settings: RideSettings, power: Double? = nil, surface: SurfaceKind = .unknown)

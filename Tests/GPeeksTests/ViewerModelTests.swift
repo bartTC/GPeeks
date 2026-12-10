@@ -547,9 +547,9 @@ extension AllTests {
         @Test func settingsOfTheRoute() throws {
             let model = try opened()
             model.fileSettings.ride = TimeEstimateTests.rider
-            let slow = try #require(model.estimate).ridingTime
+            let slow = try #require(model.estimate).movingTime
             model.fileSettings.ride.power = 250
-            let fast = try #require(model.estimate).ridingTime
+            let fast = try #require(model.estimate).movingTime
             #expect(fast < slow)
             #expect(model.undoName == "Change Settings")
             #expect(model.hasUnsavedChanges)
@@ -572,15 +572,15 @@ extension AllTests {
         @Test func sportOfTheRoute() throws {
             let model = try opened()
             model.fileSettings.ride = TimeEstimateTests.rider
-            let riding = try #require(model.estimate).ridingTime
+            let cycling = try #require(model.estimate).movingTime
             model.saveNow()
 
             model.fileSettings.sport = .hiking
             model.fileSettings.foot = TimeEstimateTests.hiker
             // 10 km with 400 m up at 5 km/h on the flat: 8016 s by hand (TimeEstimateTests).
-            let walking = try #require(model.estimate).ridingTime
+            let walking = try #require(model.estimate).movingTime
             #expect(abs(walking - 8016.5) / 8016.5 < 0.03)
-            #expect(walking > riding)
+            #expect(walking > cycling)
             #expect(model.hasUnsavedChanges)
             model.saveNow()
             #expect(try onDisk(model).settings?.sport == .hiking)
@@ -592,11 +592,11 @@ extension AllTests {
             #expect(model.fileSettings.sport == .cycling)
             model.redo()
             #expect(model.fileSettings.sport == .hiking)
-            #expect(try #require(model.estimate).ridingTime == walking)
+            #expect(try #require(model.estimate).movingTime == walking)
 
             model.fileSettings.sport = .cycling
             #expect(model.fileSettings.ride == TimeEstimateTests.rider)
-            #expect(try #require(model.estimate).ridingTime == riding)
+            #expect(try #require(model.estimate).movingTime == cycling)
         }
 
         /// On foot other gradients count: the climbs are found with the minimums for a route on

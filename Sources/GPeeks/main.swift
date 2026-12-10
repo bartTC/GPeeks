@@ -463,7 +463,7 @@ if let flag = arguments.firstIndex(of: "--benchmark-file"), arguments.count > fl
         let descents = GPXLoader.detectClimbs(
             t.stretches, minGain: limits.minGain, minGrade: limits.minGrade, descents: true)
         print(
-            "climbs=\(climbs.count) descents=\(descents.count) waypoints=\(t.waypoints.count) sport=\((t.settings ?? .defaults).sport.rawValue) riding=\(estimate.map { Format.duration($0.ridingTime) } ?? "-")"
+            "climbs=\(climbs.count) descents=\(descents.count) waypoints=\(t.waypoints.count) sport=\((t.settings ?? .defaults).sport.rawValue) moving=\(estimate.map { Format.duration($0.movingTime) } ?? "-")"
         )
         // With the surface, where it was found before: what rougher ground adds.
         if let surface = SurfaceLoader.cached(for: t),
@@ -472,7 +472,7 @@ if let flag = arguments.firstIndex(of: "--benchmark-file"), arguments.count > fl
             let shares = SurfaceKind.allCases.map { kind in
                 "\(kind) \(Int((Double(surface.filter { $0 == kind }.count) / Double(max(1, surface.count)) * 100).rounded())) %"
             }
-            print("riding with surface=\(Format.duration(rough.ridingTime)) (\(shares.joined(separator: ", ")))")
+            print("moving with surface=\(Format.duration(rough.movingTime)) (\(shares.joined(separator: ", ")))")
         }
         for w in t.waypoints.prefix(8) {
             print(

@@ -167,7 +167,7 @@ extension AllTests {
             guard !Self.knownIssues.contains(path) else { return }
             #expect(model.errorMessage == nil)
             let track = try #require(model.track)
-            #expect(model.estimate?.ridingTime.isFinite ?? true)
+            #expect(model.estimate?.movingTime.isFinite ?? true)
             #expect(model.climbs.allSatisfy { $0.gain.isFinite && $0.length > 0 })
 
             // On a map in no window, with everything on that can be.

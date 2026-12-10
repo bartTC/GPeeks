@@ -120,16 +120,16 @@ extension ViewerModel {
         totals.whole("min_ele_m", track.minElevation)
         totals.whole("max_ele_m", track.maxElevation)
         if let estimate {
-            let riding = estimate.ridingTime
-            totals.whole("riding_s", riding)
-            totals.whole("breaks_s", estimate.elapsedTime(at: total) - riding)
+            let moving = estimate.movingTime
+            totals.whole("moving_s", moving)
+            totals.whole("breaks_s", estimate.elapsedTime(at: total) - moving)
             totals.whole("stops_s", stopTime(before: total))
             totals.whole("elapsed_s", elapsed(at: total))
             totals.date("finish", clockTime(at: total))
-            if startDate != nil { totals.whole("night_riding_s", nightRidingTime(in: track.fullRange)) }
+            if startDate != nil { totals.whole("night_moving_s", nightMovingTime(in: track.fullRange)) }
         }
 
-        // Every kilometre, and the finish: what the riding time is made of, so that the times
+        // Every kilometre, and the finish: what the moving time is made of, so that the times
         // can be worked out anew for other stops and breaks.
         var profile: [RouteInfo.Line] = []
         if total > 0 {
@@ -139,7 +139,7 @@ extension ViewerModel {
                 var row = line()
                 row.km("km", distance)
                 row.whole("ele_m", track.points[track.pointIndex(at: distance)].elevation)
-                row.whole("riding_s", estimate?.ridingTime(at: distance))
+                row.whole("moving_s", estimate?.movingTime(at: distance))
                 profile.append(row)
             }
         }
@@ -183,8 +183,8 @@ extension ViewerModel {
             let stats = track.stats(in: stage.range)
             row.whole("ascent_m", stats.ascent)
             row.whole("descent_m", stats.descent)
-            row.whole("riding_s", estimate?.ridingTime(in: stage.range))
-            if startDate != nil { row.whole("night_riding_s", nightRidingTime(in: stage.range)) }
+            row.whole("moving_s", estimate?.movingTime(in: stage.range))
+            if startDate != nil { row.whole("night_moving_s", nightMovingTime(in: stage.range)) }
             row.whole("elapsed_s", elapsed(at: stage.range.upperBound))
             row.date("arrival", clockTime(at: stage.range.upperBound))
             return row
@@ -201,7 +201,7 @@ extension ViewerModel {
                 row.number("max_grade", climb.maxGrade, digits: 1)
                 row.int("category", climb.category)
                 row.int("same_as", climb.sameAs)
-                row.whole("riding_s", estimate?.ridingTime(in: climb.range))
+                row.whole("moving_s", estimate?.movingTime(in: climb.range))
                 row.date("at_start", clockTime(at: climb.startDistance))
                 row.date("at_end", clockTime(at: climb.endDistance))
                 return row

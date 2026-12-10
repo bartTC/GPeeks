@@ -341,18 +341,18 @@ struct ElevationPanel: View {
             }
         }
         if let estimate = model.estimate {
-            let riding = estimate.ridingTime(in: range)
+            let moving = estimate.movingTime(in: range)
             stat(
                 // Already in the user's language: as a key it finds no translation and is shown as it is.
                 LocalizedStringKey(model.fileSettings.sport.movingTime),
                 detail == 2
-                    ? Format.duration(riding) + " ("
+                    ? Format.duration(moving) + " ("
                         + String(
                             format: L("%@ with breaks"),
                             Format.duration(
-                                estimate.withPauses(riding)
+                                estimate.withPauses(moving)
                                     + model.stopTime(from: range.lowerBound, before: range.upperBound))) + ")"
-                    : Format.duration(riding)
+                    : Format.duration(moving)
             )
             .help(model.fileSettings.sport.estimateHelp)
             if detail >= 1, let from = model.clockTime(at: range.lowerBound),
@@ -400,7 +400,7 @@ struct ElevationPanel: View {
         } else if let time = model.clockTime(at: p.distance) {
             parts.append(model.clock(time))
         } else if let estimate = model.estimate {
-            parts.append(String(format: L("after %@"), Format.duration(estimate.ridingTime(at: p.distance))))
+            parts.append(String(format: L("after %@"), Format.duration(estimate.movingTime(at: p.distance))))
         }
         return parts.joined(separator: " · ")
     }
@@ -740,7 +740,7 @@ struct ElevationPanel: View {
         let half = max(300, (range.upperBound - range.lowerBound) / 50) / 2
         let from = max(0, distance - half)
         let to = min(track.totalDistance, distance + half)
-        let time = estimate.ridingTime(in: from...to)
+        let time = estimate.movingTime(in: from...to)
         return time > 0 ? (to - from) / time : nil
     }
 

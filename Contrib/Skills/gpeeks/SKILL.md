@@ -244,19 +244,19 @@ kilometre each in `profile`, every place of supply). Do not print it whole.
 "time_zone": "Europe/Berlin",
 "settings": {"start": "2027-07-23T06:00:00+02:00", "daynight": true, "sport": "cycling", "power": 150, "mass": 90, "bike": "gravel", "maxspeed": 45, "pause": 5, "fatigue": 1},
 "surface_known": true,
-"totals": {"km": 612.40, "ascent_m": 7840, "descent_m": 7810, "min_ele_m": 112, "max_ele_m": 2310, "riding_s": 101520, "breaks_s": 8460, "stops_s": 14400, "elapsed_s": 124380, "finish": "2027-07-24T16:33:00+02:00", "night_riding_s": 25740},
+"totals": {"km": 612.40, "ascent_m": 7840, "descent_m": 7810, "min_ele_m": 112, "max_ele_m": 2310, "moving_s": 101520, "breaks_s": 8460, "stops_s": 14400, "elapsed_s": 124380, "finish": "2027-07-24T16:33:00+02:00", "night_moving_s": 25740},
 "profile": [
-{"km": 0.00, "ele_m": 540, "riding_s": 0},
-{"km": 1.00, "ele_m": 548, "riding_s": 141}
+{"km": 0.00, "ele_m": 540, "moving_s": 0},
+{"km": 1.00, "ele_m": 548, "moving_s": 141}
 ],
 "waypoints": [
 {"name": "CP1 Bormio", "kind": "checkpoint", "lat": 46.467000, "lon": 10.370000, "km": 212.30, "ends_stage": true, "elapsed_s": 41820, "arrival": "2027-07-23T17:37:00+02:00", "stop_s": 3600, "departure": "2027-07-23T18:37:00+02:00", "cutoff": "2027-07-23T22:00:00+02:00", "reserve_s": 15780, "reserve": "ok"}
 ],
 "stages": [
-{"end": "CP1 Bormio", "from_km": 0.00, "to_km": 212.30, "ascent_m": 3120, "descent_m": 2890, "riding_s": 36400, "night_riding_s": 0, "elapsed_s": 41820, "arrival": "2027-07-23T17:37:00+02:00"}
+{"end": "CP1 Bormio", "from_km": 0.00, "to_km": 212.30, "ascent_m": 3120, "descent_m": 2890, "moving_s": 36400, "night_moving_s": 0, "elapsed_s": 41820, "arrival": "2027-07-23T17:37:00+02:00"}
 ],
 "climbs": [
-{"number": 1, "from_km": 98.20, "to_km": 119.80, "gain_m": 1530, "grade": 7.1, "max_grade": 11.4, "category": 0, "riding_s": 7920, "at_start": "2027-07-23T12:05:00+02:00", "at_end": "2027-07-23T14:17:00+02:00"}
+{"number": 1, "from_km": 98.20, "to_km": 119.80, "gain_m": 1530, "grade": 7.1, "max_grade": 11.4, "category": 0, "moving_s": 7920, "at_start": "2027-07-23T12:05:00+02:00", "at_end": "2027-07-23T14:17:00+02:00"}
 ],
 "descents": [],
 "dark": [
@@ -286,11 +286,11 @@ there are no times of day, no `dark` and no `sun`.
 | `settings` | what the estimate ran on, with the names of `gpeeks:settings` (below); for a file without settings, those GPeeks took for it |
 | `surface_known` | whether GPeeks has the surface; if not, its estimate takes asphalt everywhere |
 | `surface_hint` | only when the surface is not known: why, and what the user can do in GPeeks to have it |
-| `totals` | length, ascent, descent, lowest and highest point; riding time, breaks, planned stops, time from start to finish, the finish as a time of day, riding time at night |
-| `profile` | every kilometre and the finish: height and riding time from the start |
+| `totals` | length, ascent, descent, lowest and highest point; moving time, breaks, planned stops, time from start to finish, the finish as a time of day, moving time at night |
+| `profile` | every kilometre and the finish: height and moving time from the start |
 | `waypoints` | every waypoint, those off the track last (`off_track` instead of `km`); `hidden`; `ends_stage`; `elapsed_s` and `arrival` on getting there; `stop_s` and `departure` where it has a stop; `cutoff` with `reserve_s` and `reserve`: `late` misses it, `tight` is less than a tenth of the time on the road (at least 15 minutes) ahead of it |
-| `stages` | as GPeeks' table of stages: the waypoint each ends at (or `finish`), ascent, descent, riding time, riding time at night, the time on getting to its end |
-| `climbs`, `descents` | `grade` the average, `max_grade` the steepest 200 m, `category` 4 to 1 or 0 for hors catégorie, `same_as` the first time over the same road; riding time, and the times of day at the foot and the end |
+| `stages` | as GPeeks' table of stages: the waypoint each ends at (or `finish`), ascent, descent, moving time, moving time at night, the time on getting to its end |
+| `climbs`, `descents` | `grade` the average, `max_grade` the steepest 200 m, `category` 4 to 1 or 0 for hors catégorie, `same_as` the first time over the same road; moving time, and the times of day at the foot and the end |
 | `dark` | where the rider is in `twilight` (sun between −0.833° and −6°) or in the `night` (below −6°, a light is needed); the rest is daylight |
 | `sun` | every `sunset` and `sunrise` on the way, at a stop too |
 | `surface` | `asphalt`, `cobbles`, `compacted`, `gravel`, `dirt`, `unknown`, where GPeeks has it |
@@ -314,16 +314,16 @@ When you change stops or the breaks per hour, work the new times out yourself by
 GPeeks' own rule rather than waiting for the file:
 
 ```text
-elapsed = riding_s · (1 + pause / 60) + stop_s of every waypoint before this place
+elapsed = moving_s · (1 + pause / 60) + stop_s of every waypoint before this place
 arrival = start + elapsed
 ```
 
-`riding_s` is read from `profile` between the two kilometres around the place;
+`moving_s` is read from `profile` between the two kilometres around the place;
 `pause` and `start` are in `settings`. A stop counts from its waypoint on: the
 arrival there is before it, the departure after it. A changed time also moves
 `dark` and `sun` (a stop in the evening can move a climb into the night): look
 at the new arrivals against them, and read the file again once GPeeks has
-written it. What changes the riding time itself (power, weight, bike, the speed
+written it. What changes the moving time itself (power, weight, bike, the speed
 on foot) needs GPeeks or `set_settings.py` to work it out again.
 
 ### Places of supply
@@ -486,7 +486,7 @@ a thousandth.
 
 The script does not know the surface. GPeeks does, where it has OpenStreetMap's
 data for the region, and lets rougher ground roll harder: on a route that is
-mostly gravel its own riding time is longer than the one printed here (about a
+mostly gravel its own moving time is longer than the one printed here (about a
 tenth on Unbound Gravel), and a power found with `--speed` gives a lower average
 there. Say so when the route is not on asphalt. On foot the surface matters
 less: GPeeks takes a twentieth of the speed on gravel and a tenth on dirt.

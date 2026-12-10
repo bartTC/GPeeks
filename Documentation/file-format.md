@@ -246,19 +246,19 @@ reads it.
 "time_zone": "Europe/Berlin",
 "settings": {"start": "2027-07-23T06:00:00+02:00", "daynight": true, "sport": "cycling", "power": 150, "mass": 90, "bike": "gravel", "maxspeed": 45, "pause": 5, "fatigue": 1},
 "surface_known": true,
-"totals": {"km": 612.40, "ascent_m": 7840, "descent_m": 7810, "min_ele_m": 112, "max_ele_m": 2310, "riding_s": 101520, "breaks_s": 8460, "stops_s": 14400, "elapsed_s": 124380, "finish": "2027-07-24T16:33:00+02:00", "night_riding_s": 25740},
+"totals": {"km": 612.40, "ascent_m": 7840, "descent_m": 7810, "min_ele_m": 112, "max_ele_m": 2310, "moving_s": 101520, "breaks_s": 8460, "stops_s": 14400, "elapsed_s": 124380, "finish": "2027-07-24T16:33:00+02:00", "night_moving_s": 25740},
 "profile": [
-{"km": 0.00, "ele_m": 540, "riding_s": 0},
-{"km": 1.00, "ele_m": 548, "riding_s": 141}
+{"km": 0.00, "ele_m": 540, "moving_s": 0},
+{"km": 1.00, "ele_m": 548, "moving_s": 141}
 ],
 "waypoints": [
 {"name": "CP1 Bormio", "kind": "checkpoint", "lat": 46.467000, "lon": 10.370000, "km": 212.30, "ends_stage": true, "elapsed_s": 41820, "arrival": "2027-07-23T17:37:00+02:00", "stop_s": 3600, "departure": "2027-07-23T18:37:00+02:00", "cutoff": "2027-07-23T22:00:00+02:00", "reserve_s": 15780, "reserve": "ok"}
 ],
 "stages": [
-{"end": "CP1 Bormio", "from_km": 0.00, "to_km": 212.30, "ascent_m": 3120, "descent_m": 2890, "riding_s": 36400, "night_riding_s": 0, "elapsed_s": 41820, "arrival": "2027-07-23T17:37:00+02:00"}
+{"end": "CP1 Bormio", "from_km": 0.00, "to_km": 212.30, "ascent_m": 3120, "descent_m": 2890, "moving_s": 36400, "night_moving_s": 0, "elapsed_s": 41820, "arrival": "2027-07-23T17:37:00+02:00"}
 ],
 "climbs": [
-{"number": 1, "from_km": 98.20, "to_km": 119.80, "gain_m": 1530, "grade": 7.1, "max_grade": 11.4, "category": 0, "riding_s": 7920, "at_start": "2027-07-23T12:05:00+02:00", "at_end": "2027-07-23T14:17:00+02:00"}
+{"number": 1, "from_km": 98.20, "to_km": 119.80, "gain_m": 1530, "grade": 7.1, "max_grade": 11.4, "category": 0, "moving_s": 7920, "at_start": "2027-07-23T12:05:00+02:00", "at_end": "2027-07-23T14:17:00+02:00"}
 ],
 "descents": [],
 "dark": [
@@ -291,11 +291,11 @@ is left out: without a start there is no time of day anywhere and no `dark` and
 | `settings` | what the estimate ran on, with the names of `gpeeks:settings`: those of the file, or where it has none those GPeeks took for it |
 | `surface_known` | whether the surface was found; if not, the estimate takes asphalt everywhere |
 | `surface_hint` | only when the surface is not known: why, and what the user can do in GPeeks to have it |
-| `totals` | the whole route: length, ascent, descent, lowest and highest point; riding time, breaks, planned stops, time since the start at the finish, the finish as a time of day, and riding time at night |
-| `profile` | every kilometre and the finish: height, and the riding time from the start |
+| `totals` | the whole route: length, ascent, descent, lowest and highest point; moving time, breaks, planned stops, time since the start at the finish, the finish as a time of day, and moving time at night |
+| `profile` | every kilometre and the finish: height, and the moving time from the start |
 | `waypoints` | every waypoint, those off the track last: `off_track` instead of `km`; `hidden`; `ends_stage`; `elapsed_s` and `arrival` on getting there, `stop_s` and `departure` where it has a stop; `cutoff`, with `reserve_s` and `reserve` (`ok`, `tight`, `late`) |
-| `stages` | as the table of stages: where each ends (a waypoint's name, or `finish`), its ascent and descent, riding time, riding time at night, and the time on getting to its end |
-| `climbs`, `descents` | as the list of climbs: `grade` is the average, `category` 4 to 1 or 0 for hors catégorie, `same_as` the number of the first time over the same road; with the riding time and the times of day at its foot and its end |
+| `stages` | as the table of stages: where each ends (a waypoint's name, or `finish`), its ascent and descent, moving time, moving time at night, and the time on getting to its end |
+| `climbs`, `descents` | as the list of climbs: `grade` is the average, `category` 4 to 1 or 0 for hors catégorie, `same_as` the number of the first time over the same road; with the moving time and the times of day at its foot and its end |
 | `dark` | the parts of the track ridden in `twilight` (sun between −0.833° and −6°) or at `night` (below −6°); daylight is the rest |
 | `sun` | every `sunset` and `sunrise` on the way, at a stop too |
 | `surface` | the surface along the track, where it was found: `asphalt`, `cobbles`, `compacted`, `gravel`, `dirt`, `unknown` |
@@ -316,18 +316,18 @@ A place of supply:
 
 ### Working the times out anew
 
-The times follow from the riding time by the rule of
+The times follow from the moving time by the rule of
 [Times of day, daylight and stages](times-and-daylight.md):
 
 ```text
-elapsed = riding time · (1 + pause / 60) + planned stops before this place
+elapsed = moving time · (1 + pause / 60) + planned stops before this place
 ```
 
-`riding time` is that of `profile` at the place, read between the two kilometres
+`moving_s` is that of `profile` at the place, read between the two kilometres
 around it; `pause` is that of `settings`, in minutes per hour; a stop counts
 from its waypoint on, not at it. The arrival is the start plus `elapsed`. So a
 program that changes stops or the breaks per hour can work out every time itself
-without GPeeks. What changes the riding time (power, weight, bike, the speed on
+without GPeeks. What changes the moving time (power, weight, bike, the speed on
 foot, the track) needs GPeeks to work it out again; so do `dark` and `sun`,
 which move with every change of time.
 

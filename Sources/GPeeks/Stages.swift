@@ -163,7 +163,7 @@ struct StageTable: View {
     }
 
     /// A waypoint that ends no stage and has a stop: when the rider gets there. What a stage
-    /// has of length, ascent and riding time it has not.
+    /// has of length, ascent and moving time it has not.
     private func row(waypoint: Waypoint) -> some View {
         HStack(spacing: 0) {
             HStack(spacing: 7) {
@@ -256,7 +256,7 @@ struct StageTable: View {
         let cells: [(text: String, color: Color)] = [
             (Format.km(stage.range.upperBound - stage.range.lowerBound), .primary),
             (Format.metres(track.stats(in: stage.range).ascent), .primary),
-            (model.estimate.map { Format.duration($0.ridingTime(in: stage.range)) } ?? "", .primary),
+            (model.estimate.map { Format.duration($0.movingTime(in: stage.range)) } ?? "", .primary),
             (night(in: stage.range), .primary),
             (arrival(at: end), .primary),
             ("", .primary),
@@ -324,12 +324,12 @@ struct StageTable: View {
         .simultaneousGesture(TapGesture(count: 2).onEnded { model.setZoom(stage.range) })
     }
 
-    /// How much of a stage's riding time is at night (sun more than 6° below the horizon), and
+    /// How much of a stage's moving time is at night (sun more than 6° below the horizon), and
     /// what share of it that is: what the profile shows as its dark parts. Nothing without a
     /// start time or without night.
     private func night(in range: ClosedRange<Double>) -> String {
-        guard let total = model.estimate?.ridingTime(in: range), total > 0 else { return "" }
-        let seconds = model.nightRidingTime(in: range)
+        guard let total = model.estimate?.movingTime(in: range), total > 0 else { return "" }
+        let seconds = model.nightMovingTime(in: range)
         // Any night at all counts: a stage of a few hundred metres has less than a minute of it.
         guard seconds >= 1 else { return "" }
         return Format.duration(seconds) + " (\(Int((min(1, seconds / total) * 100).rounded())) %)"

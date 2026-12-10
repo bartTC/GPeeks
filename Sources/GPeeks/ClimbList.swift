@@ -221,7 +221,7 @@ struct SidePanel: View {
 
     private func details(_ climb: Climb) -> String {
         var parts = [Format.km(climb.length), String(format: L("max %@"), Format.percent(abs(climb.maxGrade)))]
-        if let estimate = model.estimate { parts.append(Format.duration(estimate.ridingTime(in: climb.range))) }
+        if let estimate = model.estimate { parts.append(Format.duration(estimate.movingTime(in: climb.range))) }
         if let category = climb.category { parts.append(category == 0 ? "HC" : String(format: L("Cat. %d"), category)) }
         return parts.joined(separator: " · ")
     }

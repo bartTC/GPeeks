@@ -318,8 +318,9 @@ for the bike, `FootModel` for hiking and running. The model itself is
 surface; a number changed in `RideModel.swift` is to be changed there and in
 this document too.
 
-The time in motion is called riding time in the code (`ridingTime`) whatever the
-sport. The interface says riding time, walking time or running time.
+The time in motion is called moving time in the code (`movingTime`) and in the
+route info file (`moving_s`) whatever the sport. The interface says riding time,
+walking time or running time.
 
 A file that names no sport is a route for a bike. The speed on flat ground is
 stored in km/h for both hiking and running (`flatspeed`); the route sport is

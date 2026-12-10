@@ -32,14 +32,14 @@ its start.
 At a distance along the track, the time since the start is
 
 ```text
-elapsed = riding time · (1 + breaks per hour / 60) + planned stops before this place
+elapsed = moving time · (1 + breaks per hour / 60) + planned stops before this place
 ```
 
-- **Riding time** is what the time estimate gives up to there: the time in
-  motion, which the interface calls walking time or running time for a route on
-  foot. What follows is the same for every sport.
+- **Moving time** is what the time estimate gives up to there: the time in
+  motion, which the interface calls riding time, walking time or running time by
+  the sport. What follows is the same for every sport.
 - **Breaks per hour** is a setting of the route, in minutes: the stops nobody
-  plans. They are spread evenly over the riding time.
+  plans. They are spread evenly over the moving time.
 - **Planned stops** are those of the waypoints: a meal, a sleep. A stop counts
   from its waypoint on, not at it: on arriving there, it is still to come.
 
@@ -103,8 +103,9 @@ needed to see the road.
 Neighbouring stretches of the same kind are one span. A stop moves everything
 after it: a night slept through at a waypoint is no night ridden.
 
-**Riding time at night**, in the table of stages, is the riding time within the
-spans of night. Dusk and dawn do not count, and neither do stops.
+**Moving time at night** (riding, walking or running time at night in the table
+of stages) is the moving time within the spans of night. Dusk and dawn do not
+count, and neither do stops.
 
 ### Sunset and sunrise
 

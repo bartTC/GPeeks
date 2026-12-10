@@ -15,7 +15,7 @@ struct CueSheet {
         /// What stands after the title, each a short text: how far from the entry before, the
         /// kind, the arrival, the cut-off, the stop.
         var facts: [String] = []
-        /// Where a stage ends: its length, ascent and riding time.
+        /// Where a stage ends: its length, ascent and moving time.
         var stage: String?
         var note: String?
         /// The place in Google Maps.
@@ -190,7 +190,7 @@ extension ViewerModel {
             guard let stage = stages.first(where: { $0.waypoint?.id == waypoint?.id }) else { return nil }
             var figures = [Format.km(stage.range.upperBound - stage.range.lowerBound)]
             if track.hasElevation { figures.append(Format.gain(track.stats(in: stage.range).ascent)) }
-            if let estimate { figures.append(Format.duration(estimate.ridingTime(in: stage.range))) }
+            if let estimate { figures.append(Format.duration(estimate.movingTime(in: stage.range))) }
             return L("Stage") + ": " + figures.joined(separator: " · ")
         }
         func facts(of waypoint: Waypoint, after previous: Double?) -> [String] {

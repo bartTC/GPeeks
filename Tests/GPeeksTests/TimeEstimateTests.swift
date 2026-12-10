@@ -49,14 +49,14 @@ extension AllTests {
         @Test func timeAlongTheTrack() throws {
             let track = try track()
             let estimate = try #require(TimeEstimate(track: track, settings: Self.rider))
-            let total = estimate.ridingTime
-            #expect(estimate.ridingTime(at: 0) == 0)
-            #expect(abs(estimate.ridingTime(at: track.totalDistance) - total) < 1e-6)
+            let total = estimate.movingTime
+            #expect(estimate.movingTime(at: 0) == 0)
+            #expect(abs(estimate.movingTime(at: track.totalDistance) - total) < 1e-6)
             #expect(
-                abs(estimate.ridingTime(in: 0...4_000) + estimate.ridingTime(in: 4_000...track.totalDistance) - total)
+                abs(estimate.movingTime(in: 0...4_000) + estimate.movingTime(in: 4_000...track.totalDistance) - total)
                     < 1e-6)
             // The 5 km of the climb take longer than the 5 km around it.
-            let climb = estimate.ridingTime(in: 2_000...7_000)
+            let climb = estimate.movingTime(in: 2_000...7_000)
             #expect(climb > total - climb)
             // Each part by its own speed: flat, up, down.
             let expected =
@@ -72,11 +72,11 @@ extension AllTests {
             var resting = Self.rider
             resting.pauseMinutes = 10
             let rested = try #require(TimeEstimate(track: track, settings: resting))
-            #expect(rested.ridingTime == fresh.ridingTime)
-            #expect(abs(rested.elapsedTime(at: track.totalDistance) - fresh.ridingTime * 7 / 6) < 1e-6)
+            #expect(rested.movingTime == fresh.movingTime)
+            #expect(abs(rested.elapsedTime(at: track.totalDistance) - fresh.movingTime * 7 / 6) < 1e-6)
             var tiring = Self.rider
             tiring.fatigue = 5
-            #expect(try #require(TimeEstimate(track: track, settings: tiring)).ridingTime > fresh.ridingTime)
+            #expect(try #require(TimeEstimate(track: track, settings: tiring)).movingTime > fresh.movingTime)
         }
 
         /// Tobler's function as a share of the speed on the flat: e^(−3.5 · |slope + 0.05|) / e^(−0.175).
@@ -115,26 +115,26 @@ extension AllTests {
         @Test func timeOnFootAlongTheTrack() throws {
             let track = try track()
             let estimate = try #require(TimeEstimate(track: track, settings: .onFoot(Self.hiker)))
-            #expect(abs(estimate.ridingTime - 8016.5) / 8016.5 < 0.03)
-            #expect(abs(estimate.ridingTime(in: 0...1_000) - 720) < 1)
+            #expect(abs(estimate.movingTime - 8016.5) / 8016.5 < 0.03)
+            #expect(abs(estimate.movingTime(in: 0...1_000) - 720) < 1)
 
             // Ten minutes of breaks an hour add a sixth to the time since the start.
             var resting = Self.hiker
             resting.pauseMinutes = 10
             let rested = try #require(TimeEstimate(track: track, settings: .onFoot(resting)))
-            #expect(rested.ridingTime == estimate.ridingTime)
-            #expect(abs(rested.elapsedTime(at: track.totalDistance) - estimate.ridingTime * 7 / 6) < 1e-6)
+            #expect(rested.movingTime == estimate.movingTime)
+            #expect(abs(rested.elapsedTime(at: track.totalDistance) - estimate.movingTime * 7 / 6) < 1e-6)
 
             // The speed fades with the hours: the first kilometre is as before, the whole takes longer.
             var tiring = Self.hiker
             tiring.fatigue = 10
             let tired = try #require(TimeEstimate(track: track, settings: .onFoot(tiring)))
-            #expect(tired.ridingTime > estimate.ridingTime)
+            #expect(tired.movingTime > estimate.movingTime)
             // It does not fade below 60 %: however fast one tires, the whole takes at most 1/0.6 as long.
             tiring.fatigue = 1_000
             let spent = try #require(TimeEstimate(track: track, settings: .onFoot(tiring)))
-            #expect(spent.ridingTime < estimate.ridingTime / 0.6)
-            #expect(spent.ridingTime > estimate.ridingTime / 0.6 * 0.95)
+            #expect(spent.movingTime < estimate.movingTime / 0.6)
+            #expect(spent.movingTime > estimate.movingTime / 0.6 * 0.95)
         }
 
         /// Uphill nobody gains more height in an hour than the settings say: at 300 m an hour a
@@ -160,9 +160,9 @@ extension AllTests {
             // The line: its 5 km at 8 % would be 302 m an hour and are held to 300, 3.75 km/h
             // and 4800 s; with the 1440 s of the flat and the 1813 s down that is 8053 s.
             let estimate = try #require(TimeEstimate(track: try track(), settings: .onFoot(hiker)))
-            #expect(abs(estimate.ridingTime - 8053) / 8053 < 0.03)
+            #expect(abs(estimate.movingTime - 8053) / 8053 < 0.03)
             let free = try #require(TimeEstimate(track: try track(), settings: .onFoot(Self.hiker)))
-            #expect(estimate.ridingTime > free.ridingTime)
+            #expect(estimate.movingTime > free.movingTime)
         }
 
         /// A runner's speed on the flat is typed and shown as a pace.
