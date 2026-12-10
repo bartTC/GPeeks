@@ -112,4 +112,10 @@ low-precision formulas of the Astronomical Almanac. It is good to about a tenth 
 is a minute of sunrise time. The height of the place and the hills around it are not in it: in a
 valley the sun is gone sooner.
 
-The time calculations are at the end of `Sources/GPeeks/ViewerModel.swift`; sun position is in `Sun.swift` and stages in `Stages.swift`.
+The daylight calculation is in `Sources/GPeeks/DaylightPlan.swift`, the sun position in `Sun.swift`, and stages in `Stages.swift`. Elapsed times and cut-offs are in `ViewerModel.swift`.
+
+## Calculation cost
+
+Daylight uses `PlannedStops` to build cumulative stop times once per recalculation. Each later query finds the first stop at or beyond its distance and uses the accumulated time before it. This keeps the same arrival rule, including hidden stops and excluding off-track waypoints, without summing every waypoint again for every stretch.
+
+On the generated release benchmark (20,001 points, 20,000 stretches, 1,000 stops), median daylight calculation time fell from about 66.6 ms to 6.2 ms on 10 December 2026. This is a local calculation measurement, excluding drawing and file I/O, not a guarantee of total UI response time. `just benchmark-calculations` reproduces the input and measurement.

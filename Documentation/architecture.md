@@ -130,6 +130,7 @@ to remember something for the length of a drag, it does so itself (the edge abov
 | `DeviceTable.swift` | What becomes of each waypoint on the device the file is written for. |
 | `RideModel.swift`, `TimeEstimate.swift` | The numbers of the time estimate (`RideModel` for a bike, `FootModel` on foot), and the model; also `Sport`, `RideSettings`, `FootSettings` and `ClimbSettings`. |
 | `Sun.swift` | Where the sun stands. |
+| `DaylightPlan.swift`, `PlannedStops.swift` | Daylight spans and sun crossings, with cumulative planned-stop times for repeated arrival queries. |
 | `Stages.swift` | The stages, and their table. |
 | `Elevation.swift` | `ElevationLoader`: heights from terrain tiles. |
 | `OSMData.swift` | The Geofabrik extracts and the PBF parser. |
