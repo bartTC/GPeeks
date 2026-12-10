@@ -67,6 +67,7 @@ Its old text is kept and patched (`GPXWriter.patched`). Only this is brought up 
 - `lat` and `lon`, where the waypoint was moved. A number that still stands for the same place keeps the digits the file gave it.
 - `<ele>`: changed, added, or removed for a waypoint moved off the track.
 - `<name>`, with what the device is to show behind it.
+- `<desc>`: the edited note, added or removed as needed.
 - `<cmt>`, but only where it is GPeeks' own text ("Cut-off …; Stop … min"). Somebody else's comment stays.
 - `<sym>` and `<type>`: removed and written again for the device chosen in the settings.
 - `gpeeks:waypoint` in `<extensions>`: removed and written again.
@@ -91,7 +92,8 @@ The Python scripts of the skill, `add_waypoints.py` and `set_settings.py`, work 
 
 - **The whole file is in memory as one string**, and each step searches it again. Two patterns were tried at every line of the file and took seconds on a long recorded ride; they now start at the tag (`<wpt`) or search `<metadata>` only. A new pattern must not begin with something that matches at every line, such as `[ \t]*`.
 - **Waypoint boundaries are scanned as XML text.** `XMLText` skips comments, CDATA and processing instructions, and respects quotes around attributes. Only direct children of `<gpx>` are replaced. Renaming changes the waypoint's own `<name>`, not a name inside another program's extension. The original source text is retained instead of serialising a new XML document.
-- Other field and metadata edits still use regular expressions; they have not all been converted to the scanner.
+- Waypoint height, name, note, comment and device fields are located as direct children. Their counterparts in foreign extensions and comments are preserved. Attribute edits use quoted attribute boundaries; coordinate-like text inside another value is not a coordinate. Own extension elements are identified by their namespace declaration, and self-closing extensions are reused.
+- Metadata, track-name and track-height edits still use regular expressions; they have not all been converted to the scanner.
 
 File encoding, CDATA names, hidden waypoint round trips and transferred waypoint fields are covered by `FilePreservationTests`. The remaining known compatibility limits are in [Known issues](known-issues.md).
 

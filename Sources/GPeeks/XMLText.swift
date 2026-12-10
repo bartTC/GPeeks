@@ -95,7 +95,7 @@ enum XMLText {
                 guard let open = stack.popLast(), open.name == name else { return [] }
                 guard depths.contains(stack.count + 1) else { continue }
                 let path = stack.map(\.name) + [name]
-                if paths.contains(path) {
+                if paths.contains(path) || paths.contains(Array(path.dropLast()) + ["*"]) {
                     found.append(
                         Element(
                             path: path, opening: index(open.start)..<index(open.end),
@@ -104,7 +104,7 @@ enum XMLText {
             } else if empty {
                 guard depths.contains(stack.count + 1) else { continue }
                 let path = stack.map(\.name) + [name]
-                if paths.contains(path) {
+                if paths.contains(path) || paths.contains(Array(path.dropLast()) + ["*"]) {
                     found.append(
                         Element(
                             path: path, opening: index(start)..<index(position), closing: nil,
@@ -120,4 +120,85 @@ enum XMLText {
     static func elements(in text: String, path: [String]) -> [Element] {
         elements(in: text, paths: [path])
     }
+    struct Attribute {
+        let name: String
+        let range: Range<String.Index>
+        let value: Range<String.Index>
+    }
+
+    /// Attribute boundaries in an already located opening tag. Values are skipped as quoted
+    /// units, so a word such as lat= inside another attribute's value is never an attribute.
+    static func attributes(in tag: String) -> [Attribute] {
+        let bytes = Array(tag.utf8)
+        var at = 1
+        var found: [Attribute] = []
+        func space(_ byte: UInt8) -> Bool { [9, 10, 13, 32].contains(byte) }
+        func index(_ offset: Int) -> String.Index { tag.utf8.index(tag.utf8.startIndex, offsetBy: offset) }
+        while at < bytes.count, !space(bytes[at]), bytes[at] != 62, bytes[at] != 47 { at += 1 }
+        while at < bytes.count {
+            while at < bytes.count, space(bytes[at]) { at += 1 }
+            guard at < bytes.count, bytes[at] != 47, bytes[at] != 62 else { break }
+            let start = at
+            while at < bytes.count, !space(bytes[at]), bytes[at] != 61 { at += 1 }
+            let name = String(decoding: bytes[start..<at], as: UTF8.self)
+            while at < bytes.count, space(bytes[at]) { at += 1 }
+            guard at < bytes.count, bytes[at] == 61 else { break }
+            at += 1
+            while at < bytes.count, space(bytes[at]) { at += 1 }
+            guard at < bytes.count, bytes[at] == 34 || bytes[at] == 39 else { break }
+            let quote = bytes[at]
+            at += 1
+            let value = at
+            while at < bytes.count, bytes[at] != quote { at += 1 }
+            guard at < bytes.count else { break }
+            at += 1
+            found.append(Attribute(name: name, range: index(start)..<index(at), value: index(value)..<index(at - 1)))
+        }
+        return found
+    }
+
+    private final class Text: NSObject, XMLParserDelegate {
+        var value = ""
+        func parser(_ parser: XMLParser, foundCharacters string: String) { value += string }
+        func parser(_ parser: XMLParser, foundCDATA data: Data) { value += String(decoding: data, as: UTF8.self) }
+    }
+
+    /// Decode character data without mistaking CDATA or XML entities for literal text.
+    static func decoded(_ fragment: String) -> String? {
+        let parser = XMLParser(data: Data(("<value>" + fragment + "</value>").utf8))
+        let text = Text()
+        parser.delegate = text
+        guard parser.parse() else { return nil }
+        return text.value
+    }
+
+    static func content(of element: Element, in text: String) -> String? {
+        guard let closing = element.closing else { return "" }
+        return decoded(String(text[element.opening.upperBound..<closing.lowerBound]))
+    }
+
+    static func lineStart(before index: String.Index, in text: String) -> String.Index {
+        var start = index
+        while start > text.startIndex, case let previous = text.index(before: start),
+            text[previous] == " " || text[previous] == "\t"
+        { start = previous }
+        return start
+    }
+
+    static func withWhitespace(_ range: Range<String.Index>, in text: String) -> Range<String.Index> {
+        var end = range.upperBound
+        while end < text.endIndex, text[end] == " " || text[end] == "\t" { end = text.index(after: end) }
+        if end < text.endIndex, text[end] == "\r" { end = text.index(after: end) }
+        if end < text.endIndex, text[end] == "\n" { end = text.index(after: end) }
+        return lineStart(before: range.lowerBound, in: text)..<end
+    }
+
+    static func afterOpeningLine(_ end: String.Index, in text: String) -> String.Index {
+        var at = end
+        while at < text.endIndex, text[at] == " " || text[at] == "\t" { at = text.index(after: at) }
+        if at < text.endIndex, text[at] == "\r" { at = text.index(after: at) }
+        if at < text.endIndex, text[at] == "\n" { at = text.index(after: at) }
+        return at
+    }
+
 }

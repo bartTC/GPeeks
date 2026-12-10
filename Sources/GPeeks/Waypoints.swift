@@ -470,62 +470,50 @@ enum GPXWriter {
         }
         var text = original
         if root.closing == nil {
-            let slash = text.index(root.opening.upperBound, offsetBy: -2)
-            text.replaceSubrange(slash..<root.opening.upperBound, with: "></wpt>")
+            text.replaceSubrange(
+                text.index(root.opening.upperBound, offsetBy: -2)..<root.opening.upperBound,
+                with: "></wpt>")
         }
-        func strip(_ pattern: String) {
-            text = text.replacingOccurrences(of: pattern, with: "", options: .regularExpression)
+        func child(_ name: String) -> XMLText.Element? {
+            XMLText.elements(in: text, path: ["wpt", name]).first
         }
-        /// The text between an element's tags.
-        func content(_ element: Substring) -> String {
-            element.replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-        }
+        func remove(_ element: XMLText.Element) { text.removeSubrange(XMLText.withWhitespace(element.range, in: text)) }
 
-        // The place, if the waypoint was moved: a number that still stands for the same place
-        // keeps the digits the file gave it.
         if let open = XMLText.elements(in: text, path: ["wpt"]).first?.opening {
             var tag = String(text[open])
-            func set(_ name: String, _ value: Double) {
-                guard let found = tag.range(of: "\\b\(name)\\s*=\\s*[\"'][^\"']*[\"']", options: .regularExpression)
-                else { return }
-                let old = tag[found].split(whereSeparator: { $0 == "\"" || $0 == "'" }).dropFirst().first.flatMap {
-                    Double($0)
-                }
-                if let old, abs(old - value) < 5e-7 { return }
-                tag.replaceSubrange(found, with: String(format: "\(name)=\"%.6f\"", value))
+            for (name, value) in [("lat", waypoint.coordinate.latitude), ("lon", waypoint.coordinate.longitude)] {
+                guard let attribute = XMLText.attributes(in: tag).first(where: { $0.name == name }) else { continue }
+                let old = XMLText.decoded(String(tag[attribute.value])).flatMap(Double.init)
+                if let old, abs(old - value) < 5e-7 { continue }
+                tag.replaceSubrange(attribute.value, with: String(format: "%.6f", value))
             }
-            set("lat", waypoint.coordinate.latitude)
-            set("lon", waypoint.coordinate.longitude)
             text.replaceSubrange(open, with: tag)
         }
-        // The height: that of the new place, or none for a waypoint moved off the track.
-        if let found = text.range(of: "[ \\t]*<ele\\b[^>]*>[^<]*</ele\\s*>[ \\t]*\\r?\\n?", options: .regularExpression)
-        {
+        if let height = child("ele") {
             if let elevation = waypoint.elevation {
-                if let old = Double(content(text[found])), abs(old - elevation) < 0.05 {
-                } else {
-                    text.replaceSubrange(found, with: String(format: "    <ele>%.1f</ele>\n", elevation))
+                let old = XMLText.content(of: height, in: text)?.trimmingCharacters(in: .whitespacesAndNewlines)
+                if old.flatMap(Double.init).map({ abs($0 - elevation) >= 0.05 }) ?? true {
+                    text.replaceSubrange(height.range, with: String(format: "<ele>%.1f</ele>", elevation))
                 }
             } else {
-                text.removeSubrange(found)
+                remove(height)
             }
         } else if let elevation = waypoint.elevation,
             let open = XMLText.elements(in: text, path: ["wpt"]).first?.opening
         {
             text.insert(contentsOf: String(format: "\n    <ele>%.1f</ele>", elevation), at: open.upperBound)
         }
-        strip("[ \\t]*<sym\\b[^>]*>[^<]*</sym\\s*>[ \\t]*\\r?\\n?")
-        strip("[ \\t]*<type\\b[^>]*>[^<]*</type\\s*>[ \\t]*\\r?\\n?")
-        strip(
-            "[ \\t]*<[A-Za-z0-9_]+:waypoint\\b[^>]*" + NSRegularExpression.escapedPattern(for: namespace)
-                + "[^>]*/>[ \\t]*\\r?\\n?")
-        strip("[ \\t]*<extensions>\\s*</extensions>[ \\t]*\\r?\\n?")
+        // Device fields belong to the waypoint, never to an example or a foreign extension.
+        for field in XMLText.elements(in: text, paths: [["wpt", "sym"], ["wpt", "type"]])
+            .sorted(by: { $0.range.lowerBound > $1.range.lowerBound })
+        { remove(field) }
+        for own in XMLText.elements(in: text, path: ["wpt", "extensions", "*"])
+            .filter({ isOwn($0, named: "waypoint", in: text) })
+            .sorted(by: { $0.range.lowerBound > $1.range.lowerBound })
+        { remove(own) }
 
-        // The name with what the device is to show with it. An escaped replacement: $ and \ in
-        // a name must not be read as references by the regular expression.
         let shown = escape(waypoint.name + (label(for: waypoint, in: zone, target: target) ?? ""))
-        if let name = XMLText.elements(in: text, path: ["wpt", "name"]).first {
+        if let name = child("name") {
             text.replaceSubrange(name.range, with: "<name>\(shown)</name>")
         } else {
             let children = XMLText.elements(
@@ -535,38 +523,66 @@ enum GPXWriter {
                 ?? XMLText.elements(in: text, path: ["wpt"]).first?.opening.upperBound
             if let before { text.insert(contentsOf: "\n    <name>\(shown)</name>", at: before) }
         }
-        // Cut-off and stop as text in <cmt>, as element(for:) writes them. A comment that is
-        // not ours is somebody's text and stays.
-        let comment = commentText(for: waypoint, in: zone).map { "    <cmt>\($0)</cmt>\n" } ?? ""
-        if let found = text.range(of: "[ \\t]*<cmt\\b[^>]*>[^<]*</cmt\\s*>[ \\t]*\\r?\\n?", options: .regularExpression)
-        {
-            let old = parts(of: content(text[found]))
-            let ours = !old.isEmpty && old.allSatisfy { $0.hasPrefix(cutoffPrefix) || $0.hasPrefix(stopPrefix) }
-            if ours { text.replaceSubrange(found, with: comment) }
-        } else if !comment.isEmpty, let name = text.range(of: "</name\\s*>[ \\t]*\\r?\\n?", options: .regularExpression)
-        {
-            // GPX wants <cmt> right after the name.
-            let lineEnd = text[text.index(before: name.upperBound)] == "\n"
-            text.insert(contentsOf: (lineEnd ? "" : "\n") + comment, at: name.upperBound)
+        let comment = commentText(for: waypoint, in: zone).map { "<cmt>" + escape($0) + "</cmt>" }
+        if let field = child("cmt") {
+            let old = parts(of: XMLText.content(of: field, in: text) ?? "")
+            if !old.isEmpty, old.allSatisfy({ $0.hasPrefix(cutoffPrefix) || $0.hasPrefix(stopPrefix) }) {
+                if let comment { text.replaceSubrange(field.range, with: comment) } else { remove(field) }
+            }
+        } else if let comment, let name = child("name") {
+            text.insert(contentsOf: "\n    " + comment, at: name.range.upperBound)
         }
-        let name = escape(waypoint.kind.gpxName(for: target))
-        // GPX wants <sym> and <type> before these.
-        if let next = text.range(
-            of: "[ \\t]*<(fix|sat|hdop|vdop|pdop|ageofdgpsdata|dgpsid|extensions)\\b|[ \\t]*</wpt",
-            options: .regularExpression)
-        {
-            text.insert(contentsOf: "    <sym>\(name)</sym>\n    <type>\(name)</type>\n", at: next.lowerBound)
+        let note = waypoint.note.flatMap { $0.isEmpty ? nil : "<desc>" + escape($0) + "</desc>" }
+        if let field = child("desc") {
+            if let note {
+                if XMLText.content(of: field, in: text) != waypoint.note {
+                    text.replaceSubrange(field.range, with: note)
+                }
+            } else {
+                remove(field)
+            }
+        } else if let note, let before = child("cmt") ?? child("name") {
+            text.insert(contentsOf: "\n    " + note, at: before.range.upperBound)
         }
-        if let open = text.range(of: "<extensions>[ \\t]*\\r?\\n?", options: .regularExpression) {
+        let device = escape(waypoint.kind.gpxName(for: target))
+        let later = Set(["fix", "sat", "hdop", "vdop", "pdop", "ageofdgpsdata", "dgpsid", "extensions"])
+        let before =
+            XMLText.elements(in: text, path: ["wpt", "*"])
+            .filter { later.contains($0.path.last ?? "") }.map { $0.range.lowerBound }.min()
+            ?? XMLText.elements(in: text, path: ["wpt"]).first?.closing?.lowerBound
+        if let before {
             text.insert(
-                contentsOf: "      \(ownElement(for: waypoint, in: zone, target: target))\n", at: open.upperBound)
-        } else if let close = text.range(of: "[ \\t]*</wpt", options: .regularExpression) {
+                contentsOf: "    <sym>\(device)</sym>\n    <type>\(device)</type>\n",
+                at: XMLText.lineStart(before: before, in: text))
+        }
+        let own = "      " + ownElement(for: waypoint, in: zone, target: target) + "\n"
+        if let extensions = child("extensions") {
+            if extensions.closing != nil {
+                let at = XMLText.afterOpeningLine(extensions.opening.upperBound, in: text)
+                let newline = text[text.index(before: at)] == "\n" ? "" : "\n"
+                text.insert(contentsOf: newline + own, at: at)
+            } else {
+                var open = String(text[extensions.opening])
+                open.removeLast(2)
+                text.replaceSubrange(extensions.range, with: open + ">\n" + own + "    </extensions>")
+            }
+        } else if let close = XMLText.elements(in: text, path: ["wpt"]).first?.closing {
             text.insert(
-                contentsOf:
-                    "    <extensions>\n      \(ownElement(for: waypoint, in: zone, target: target))\n    </extensions>\n",
-                at: close.lowerBound)
+                contentsOf: "    <extensions>\n" + own + "    </extensions>\n",
+                at: XMLText.lineStart(before: close.lowerBound, in: text))
         }
         return text
+    }
+
+    /// GPeeks declares the namespace on its own element. A similarly named foreign element
+    /// or text merely mentioning that namespace is not owned by this writer.
+    private static func isOwn(_ element: XMLText.Element, named name: String, in text: String) -> Bool {
+        let qualified = (element.path.last ?? "").split(separator: ":", maxSplits: 1)
+        guard qualified.count == 2, qualified[1] == name else { return false }
+        let tag = String(text[element.opening])
+        return XMLText.attributes(in: tag).contains {
+            $0.name == "xmlns:" + qualified[0] && XMLText.decoded(String(tag[$0.value])) == namespace
+        }
     }
 
     /// Cut-off and stop as the text of a waypoint's <cmt>; nil when it has neither.
@@ -676,28 +692,19 @@ enum GPXWriter {
         let elements = XMLText.elements(in: text, paths: [["gpx"], ["gpx", "wpt"]])
         // A waypoint moved into another document must bring inherited namespace declarations.
         let root = elements.first { $0.path == ["gpx"] }.map { String(text[$0.opening]) } ?? ""
-        let namespaces =
-            (try? NSRegularExpression(pattern: #"xmlns(?::[\w.-]+)?\s*=\s*(?:"[^"]*"|'[^']*')"#))
-            .map { regex in
-                regex.matches(in: root, range: NSRange(root.startIndex..., in: root)).compactMap {
-                    Range($0.range, in: root).map { String(root[$0]) }
-                }
-            } ?? []
+        let namespaces = XMLText.attributes(in: root)
+            .filter { $0.name == "xmlns" || $0.name.hasPrefix("xmlns:") }
+            .map { (name: $0.name, text: String(root[$0.range])) }
         return elements.filter { $0.path == ["gpx", "wpt"] }.map { element in
             var original = String(text[element.range])
             // Locate the end from the scanned opening, never from a quoted '>'.
             let opening = String(text[element.opening])
             let end = original.utf8.index(original.utf8.startIndex, offsetBy: opening.utf8.count - 1)
-            let missing = namespaces.filter { declaration in
-                let name = declaration.prefix { !$0.isWhitespace && $0 != "=" }
-                return opening.range(
-                    of: #"\b"# + NSRegularExpression.escapedPattern(for: String(name)) + #"\s*="#,
-                    options: .regularExpression) == nil
-            }
+            let declared = Set(XMLText.attributes(in: opening).map(\.name))
+            let missing = namespaces.filter { !declared.contains($0.name) }.map(\.text)
             if !missing.isEmpty {
                 let at = original.index(before: end)
-                original.insert(
-                    contentsOf: " " + missing.joined(separator: " "), at: original[at] == "/" ? at : end)
+                original.insert(contentsOf: " " + missing.joined(separator: " "), at: original[at] == "/" ? at : end)
             }
             return original
         }

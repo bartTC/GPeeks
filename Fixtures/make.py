@@ -297,6 +297,11 @@ written("xml-waypoint-boundaries.gpx", "Commented waypoint examples, a quoted gr
             .replace('<wpt lat=', '<wpt custom="a > b" lat=', 1)
             .replace("<name>Café Müller</name>", '<name><![CDATA[Café </name> Müller]]></name>')
             .replace("<sym>Food</sym>", '<sym>Food</sym><extensions><other:tag xmlns:other="urn:other"><name>Foreign name</name></other:tag></extensions>'))
+written("xml-waypoint-fields.gpx", "Quoted coordinate-like text, commented fields and foreign waypoint fields.",
+        "Move and rename a waypoint, change its note and save. Only its direct fields change; the comment, foreign fields and custom attribute survive.",
+        BASE.replace('<wpt lat=', '<wpt custom="lat=\'1\' lon=\'2\' > example" lat=', 1)
+            .replace("<name>Café Müller</name>", '<!-- <ele>888</ele><sym>Example symbol</sym><type>Example type</type> --><name>Café Müller</name>')
+            .replace("<sym>Food</sym>", '<sym>Food</sym><extensions custom="a > b"><other:data xmlns:other="urn:other"><ele>999</ele><sym>Foreign symbol</sym><type>Foreign type</type><desc>Foreign note</desc><cmt>Cut-off 2027-01-15T08:00:00Z</cmt></other:data></extensions>'))
 written("settings.gpx", "The settings GPeeks keeps in a file: start, day and night, the sport (cycling), rider and bike.",
         "The panel shows them; another file opened after it does not take them over.",
         BASE.replace("  </metadata>", f'    <extensions>\n      <gpeeks:settings {OWN} start="{START}" daynight="true" sport="cycling" power="210" mass="78.5" bike="road" maxspeed="60" pause="10" fatigue="2.5" offset="-1.5"/>\n    </extensions>\n  </metadata>'))

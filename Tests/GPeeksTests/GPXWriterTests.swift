@@ -52,6 +52,68 @@ extension AllTests {
             #expect(try GPXLoader.load(url: saved).waypoints[0].name == "Changed")
         }
 
+        @Test func editingWaypointFieldsKeepsForeignFieldsAndCommentedExamples() throws {
+            let foreign = """
+                <other:data xmlns:other="urn:other"><ele>999</ele><sym>Foreign symbol</sym><type>Foreign type</type><cmt>Cut-off 2027-01-15T08:00:00Z</cmt></other:data>
+                """
+            let comment = "<!-- <ele>888</ele><sym>Example symbol</sym><type>Example type</type> -->"
+            var original = Fixture.line().replacingOccurrences(
+                of: "<other:tag xmlns:other=\"urn:other\">kept</other:tag>", with: foreign)
+            if let height = original.range(of: "<ele>100</ele>") {
+                original.replaceSubrange(height, with: comment + "<ele>100</ele>")
+            }
+            let source = try Fixture.file(original)
+            var waypoints = try GPXLoader.load(url: source).waypoints
+            waypoints[0].elevation = 123
+            waypoints[0].stop = 600
+            let saved = try Fixture.saved(waypoints, from: source)
+            let text = try String(contentsOf: saved, encoding: .utf8)
+            #expect(text.contains(foreign))
+            #expect(text.contains(comment))
+            #expect(try GPXLoader.load(url: saved).waypoints[0].elevation == 123)
+        }
+
+        @Test func selfClosingWaypointExtensionsAreReused() throws {
+            let original = Fixture.line().replacingOccurrences(
+                of: "<extensions>\n      <other:tag xmlns:other=\"urn:other\">kept</other:tag>\n    </extensions>",
+                with: "<extensions custom=\"a > b\"/>")
+            let source = try Fixture.file(original)
+            var waypoints = try GPXLoader.load(url: source).waypoints
+            waypoints[0].stop = 600
+            let saved = try Fixture.saved(waypoints, from: source)
+            let text = try String(contentsOf: saved, encoding: .utf8)
+            #expect(text.contains(#"<extensions custom="a > b">"#))
+            #expect(try GPXLoader.load(url: saved).waypoints[0].stop == 600)
+        }
+
+        @Test func coordinatesAreNotReadFromAnotherAttributesValue() throws {
+            let original = Fixture.line().replacingOccurrences(
+                of: #"<wpt lat="53.618" lon="13.2">"#,
+                with: #"<wpt custom="lat='1' lon='2' > example" lat="53.618" lon="13.2">"#)
+            let source = try Fixture.file(original)
+            var waypoints = try GPXLoader.load(url: source).waypoints
+            waypoints[0].coordinate.latitude = 53.619
+            waypoints[0].coordinate.longitude = 13.201
+            let saved = try Fixture.saved(waypoints, from: source)
+            let text = try String(contentsOf: saved, encoding: .utf8)
+            #expect(text.contains(#"custom="lat='1' lon='2' > example""#))
+            let back = try GPXLoader.load(url: saved).waypoints[0]
+            #expect(abs(back.coordinate.latitude - 53.619) < 1e-8)
+            #expect(abs(back.coordinate.longitude - 13.201) < 1e-8)
+        }
+
+        @Test func editingAnExistingNoteIsSavedAndCanBeRemoved() throws {
+            let source = try source()
+            var waypoints = try GPXLoader.load(url: source).waypoints
+            waypoints[0].note = "Revised <note> & more"
+            let saved = try Fixture.saved(waypoints, from: source)
+            var back = try GPXLoader.load(url: saved).waypoints
+            #expect(back[0].note == "Revised <note> & more")
+            back[0].note = nil
+            let removed = try Fixture.saved(back, from: saved)
+            #expect(try GPXLoader.load(url: removed).waypoints[0].note == nil)
+        }
+
         private func source() throws -> URL { try Fixture.file(Fixture.line()) }
 
         /// Everything from the first <trk on: what GPeeks must never touch.
