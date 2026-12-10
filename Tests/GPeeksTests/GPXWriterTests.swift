@@ -114,6 +114,63 @@ extension AllTests {
             #expect(try GPXLoader.load(url: removed).waypoints[0].note == nil)
         }
 
+        @Test func metadataExamplesInCommentsAreNotEdited() throws {
+            let comment =
+                #"<!-- <metadata><extensions><gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" power="1"/></extensions></metadata> -->"#
+            let original = Fixture.line().replacingOccurrences(of: "<metadata>", with: comment + "<metadata>")
+            let source = try Fixture.file(original)
+            let waypoints = try GPXLoader.load(url: source).waypoints
+            var settings = FileSettings.defaults
+            settings.sport = .cycling
+            settings.ride.power = 222
+            let saved = try Fixture.saved(waypoints, settings: settings, from: source)
+            let text = try String(contentsOf: saved, encoding: .utf8)
+            #expect(text.contains(comment))
+            #expect(try GPXLoader.load(url: saved).settings?.ride.power == 222)
+        }
+
+        @Test(arguments: [
+            #"<metadata custom="a > b"/>"#,
+            #"<metadata custom="a > b"><name>Line</name><extensions custom="x > y"/></metadata>"#,
+        ])
+        func selfClosingMetadataContainersAreReused(_ metadata: String) throws {
+            let source = try Fixture.file(
+                Fixture.line().replacingOccurrences(
+                    of: "<metadata><name>Line</name></metadata>", with: metadata))
+            let waypoints = try GPXLoader.load(url: source).waypoints
+            var settings = FileSettings.defaults
+            settings.sport = .cycling
+            settings.ride.power = 222
+            let saved = try Fixture.saved(waypoints, settings: settings, from: source)
+            let text = try String(contentsOf: saved, encoding: .utf8)
+            #expect(XMLText.elements(in: text, path: ["gpx", "metadata"]).count == 1)
+            #expect(XMLText.elements(in: text, path: ["gpx", "metadata", "extensions"]).count == 1)
+            if metadata.contains("extensions custom") { #expect(text.contains(#"<extensions custom="x > y">"#)) }
+            #expect(try GPXLoader.load(url: saved).settings?.ride.power == 222)
+        }
+
+        @Test func metadataKeepsForeignAndNestedLookalikeExtensions() throws {
+            let foreign = #"<other:settings xmlns:other="urn:other" note="urn:gpeeks:gpx:1" power="111"/>"#
+            let nested =
+                #"<other:group xmlns:other="urn:other"><gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" power="111"/></other:group>"#
+            let example = #"<!-- <gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" power="1"/> -->"#
+            let metadata = "<metadata><extensions>" + foreign + nested + example + "</extensions></metadata>"
+            let source = try Fixture.file(
+                Fixture.line().replacingOccurrences(
+                    of: "<metadata><name>Line</name></metadata>", with: metadata))
+            let loaded = try GPXLoader.load(url: source)
+            #expect(loaded.settings == nil)
+            var settings = FileSettings.defaults
+            settings.sport = .cycling
+            settings.ride.power = 222
+            let saved = try Fixture.saved(loaded.waypoints, settings: settings, from: source)
+            let text = try String(contentsOf: saved, encoding: .utf8)
+            #expect(text.contains(foreign))
+            #expect(text.contains(nested))
+            #expect(text.contains(example))
+            #expect(try GPXLoader.load(url: saved).settings?.ride.power == 222)
+        }
+
         private func source() throws -> URL { try Fixture.file(Fixture.line()) }
 
         /// Everything from the first <trk on: what GPeeks must never touch.

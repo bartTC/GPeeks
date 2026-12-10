@@ -302,6 +302,10 @@ written("xml-waypoint-fields.gpx", "Quoted coordinate-like text, commented field
         BASE.replace('<wpt lat=', '<wpt custom="lat=\'1\' lon=\'2\' > example" lat=', 1)
             .replace("<name>Café Müller</name>", '<!-- <ele>888</ele><sym>Example symbol</sym><type>Example type</type> --><name>Café Müller</name>')
             .replace("<sym>Food</sym>", '<sym>Food</sym><extensions custom="a > b"><other:data xmlns:other="urn:other"><ele>999</ele><sym>Foreign symbol</sym><type>Foreign type</type><desc>Foreign note</desc><cmt>Cut-off 2027-01-15T08:00:00Z</cmt></other:data></extensions>'))
+written("xml-metadata-boundaries.gpx", "Commented metadata examples and foreign settings-like extensions.",
+        "Change the speed settings and hide a waypoint, then save. Real settings and hidden waypoints are stored in the real metadata; comments, foreign data and custom attributes survive.",
+        BASE.replace("  <metadata>", '<!-- <metadata><extensions><gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" power="1"/></extensions></metadata> -->\n  <metadata custom="a > b">', 1)
+            .replace("  </metadata>", '<extensions custom="x > y"><other:settings xmlns:other="urn:other" note="urn:gpeeks:gpx:1" power="111"/><other:group xmlns:other="urn:other"><gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" power="111"/></other:group><!-- <gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" power="1"/> --></extensions>\n  </metadata>', 1))
 written("settings.gpx", "The settings GPeeks keeps in a file: start, day and night, the sport (cycling), rider and bike.",
         "The panel shows them; another file opened after it does not take them over.",
         BASE.replace("  </metadata>", f'    <extensions>\n      <gpeeks:settings {OWN} start="{START}" daynight="true" sport="cycling" power="210" mass="78.5" bike="road" maxspeed="60" pause="10" fatigue="2.5" offset="-1.5"/>\n    </extensions>\n  </metadata>'))

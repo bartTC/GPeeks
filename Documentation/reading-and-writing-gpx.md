@@ -2,9 +2,9 @@
 
 How GPeeks reads a GPX file and how it writes one. What the elements and attributes mean is not repeated here: that is in [The GPeeks file format](file-format.md).
 
-Opening reads the route and plan; saving updates waypoints and route settings while preserving the original track and unrelated data. Heights and the track name change only when requested. Hidden waypoints and some XML encodings have limitations; see [Known issues](known-issues.md).
+Opening reads the route and plan; saving updates waypoints and route settings while preserving the original track and unrelated data. Heights and the track name change only when requested. What it still gets wrong is in [Known issues](known-issues.md).
 
-For developers, the sections below start with the save entry points, then trace reading and writing, their trade-offs and the checks required for changes. The reader uses an event parser; the writer patches the original file text rather than serialising a new XML document.
+For developers, the sections below start with the save entry points, then trace reading and writing, their trade-offs and the checks required for changes. The reader uses an event parser; the writer patches the original file text rather than serialising a new XML document: `XMLText` locates waypoint and metadata elements, and a small `XMLParser` decodes leaf text and entities. Track-name and track-height replacements still use regular expressions. The resulting text is written atomically.
 
 ## Who calls the writer
 
@@ -29,7 +29,7 @@ After a save, `ViewerModel.noteSources` gives every waypoint its new place among
 | `gpeeks:hidden` in `<metadata>` | a waypoint that is no `<wpt>` |
 | `<name>` of `<trk>`, `<rte>` or `<metadata>` | the name of the track |
 
-Everything else in the file is skipped: time stamps, links, other programs' extensions. GPeeks' own elements are recognised by the end of their name (`:waypoint`, `:settings`, `:hidden`) and by an attribute whose value is the namespace `urn:gpeeks:gpx:1`, so the prefix need not be `gpeeks`.
+Everything else in the file is skipped: time stamps, links, other programs' extensions. GPeeks' own elements are recognised by their qualified name, their actual namespace declaration on the element, and their direct parent in the GPX structure. The prefix need not be `gpeeks`. A namespace mentioned in an unrelated attribute or an element nested within foreign data does not claim ownership.
 
 After parsing, `GPXLoader` works out the distances, the stretches and the climbs, and places each waypoint along the track. A waypoint's `source` is the place of its `<wpt>` in the file; it is nil for a hidden waypoint and for one added in the app. The writer needs it to find the waypoint's text again.
 
@@ -93,7 +93,8 @@ The Python scripts of the skill, `add_waypoints.py` and `set_settings.py`, work 
 - **The whole file is in memory as one string**, and each step searches it again. Two patterns were tried at every line of the file and took seconds on a long recorded ride; they now start at the tag (`<wpt`) or search `<metadata>` only. A new pattern must not begin with something that matches at every line, such as `[ \t]*`.
 - **Waypoint boundaries are scanned as XML text.** `XMLText` skips comments, CDATA and processing instructions, and respects quotes around attributes. Only direct children of `<gpx>` are replaced. Renaming changes the waypoint's own `<name>`, not a name inside another program's extension. The original source text is retained instead of serialising a new XML document.
 - Waypoint height, name, note, comment and device fields are located as direct children. Their counterparts in foreign extensions and comments are preserved. Attribute edits use quoted attribute boundaries; coordinate-like text inside another value is not a coordinate. Own extension elements are identified by their namespace declaration, and self-closing extensions are reused.
-- Metadata, track-name and track-height edits still use regular expressions; they have not all been converted to the scanner.
+- Metadata and its direct extensions are scanned as real containers too. Commented examples and nested foreign lookalikes are preserved; self-closing containers retain their attributes when expanded. Empty containers are removed only if they have no comments or attributes to preserve.
+- Track-name and track-height edits still use regular expressions; they have not all been converted to the scanner.
 
 File encoding, CDATA names, hidden waypoint round trips and transferred waypoint fields are covered by `FilePreservationTests`. The remaining known compatibility limits are in [Known issues](known-issues.md).
 

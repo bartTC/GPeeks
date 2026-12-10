@@ -28,7 +28,7 @@ For ordinary use, save and share the GPX file itself: it carries your waypoints 
 - In a `<wpt>` that was in the file: `<link>`, `<time>`, other programs' extensions, and a `<cmt>` that is not GPeeks' own.
 - The layout of the file: indentation, line ends, the digits of numbers that were not changed.
 
-Where this does not hold (a waypoint that is hidden loses what other programs added to it; a file that is not UTF-8; a name in CDATA) is in [Known issues](known-issues.md).
+Declared encodings supported by the system, including UTF-8, ISO-8859-1, Windows-1252 and UTF-16, are saved as UTF-8 with a matching XML declaration. CDATA waypoint names can be renamed. Hidden or transferred waypoints retain their original XML, including foreign fields. Other compatibility limits are in [Known issues](known-issues.md).
 
 ## A waypoint
 
@@ -203,12 +203,10 @@ The places stand in riding order, one on each line. GPeeks only writes this file
 GPeeks' own elements are in the namespace `urn:gpeeks:gpx:1`. GPeeks writes them with the prefix `gpeeks` and declares the namespace on each element itself, not on `<gpx>`, so that an element can be copied or removed without touching the rest of the file.
 
 - All three elements are empty: everything is in attributes, and the element is closed with `/>` on one line.
-- On reading, an element is GPeeks' own when its name ends in `:waypoint`, `:settings` or `:hidden` and one of its attributes has the namespace as its value. So the prefix need not be `gpeeks`, but the namespace must be declared on the element itself.
+- On reading and writing, an element is GPeeks' own only when its prefix is declared on that element with the namespace above. The prefix need not be `gpeeks`; an unrelated attribute merely containing the namespace does not count. `waypoint` must be a direct child of the waypoint's `<extensions>`; `settings` and `hidden` must be direct children of `<metadata><extensions>`. Lookalikes nested inside a foreign element are not GPeeks data.
 - An attribute GPeeks does not know is skipped on reading and is gone after the next save: the elements are written anew each time.
 - There is no schema (XSD) for the namespace and no `xsi:schemaLocation` for it. The `1` in the name is the version; it changes if an attribute ever changes its meaning.
 
 ## Implementation and maintenance
-
-Declared encodings supported by the system, including UTF-8, ISO-8859-1, Windows-1252 and UTF-16, are saved as UTF-8 with a matching XML declaration. CDATA waypoint names can be renamed. Hidden or transferred waypoints retain their original XML, including foreign fields. Other compatibility limits are in [Known issues](known-issues.md).
 
 How the file is read and written, step by step, is in [Reading and writing the GPX file](reading-and-writing-gpx.md). The same format is described for users, with the two scripts that write it, in `Contrib/Skills/gpeeks-waypoints/SKILL.md`. A change to the format is a change there too.

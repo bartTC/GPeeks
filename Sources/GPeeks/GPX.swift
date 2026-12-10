@@ -667,14 +667,16 @@ private final class ParserDelegate: NSObject, XMLParserDelegate {
             if let place = Self.place(attributes) { waypoint = RawWaypoint(coordinate: place, index: waypointCount) }
             waypointCount += 1
         default:
-            if waypoint != nil, element.hasSuffix(":waypoint"), attributes.values.contains(GPXWriter.namespace) {
+            if waypoint != nil, path == ["gpx", "wpt", "extensions", element],
+                GPXWriter.isOwn(element, attributes: attributes, named: "waypoint")
+            {
                 waypoint?.own = attributes
-            } else if path.contains("metadata"), element.hasSuffix(":settings"),
-                attributes.values.contains(GPXWriter.namespace)
+            } else if path == ["gpx", "metadata", "extensions", element],
+                GPXWriter.isOwn(element, attributes: attributes, named: "settings")
             {
                 settings = attributes
-            } else if path.contains("metadata"), element.hasSuffix(":hidden"),
-                attributes.values.contains(GPXWriter.namespace), let place = Self.place(attributes)
+            } else if path == ["gpx", "metadata", "extensions", element],
+                GPXWriter.isOwn(element, attributes: attributes, named: "hidden"), let place = Self.place(attributes)
             {
                 // A hidden waypoint, see GPXWriter.hiddenElement(for:).
                 var hidden = RawWaypoint(coordinate: place, index: nil)

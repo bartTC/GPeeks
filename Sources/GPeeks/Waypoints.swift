@@ -341,52 +341,63 @@ enum GPXWriter {
     /// <metadata>, in place of those of that name it had.
     private static func text(_ original: String, own name: String, elements: [String]) -> String {
         var text = original
-        let old =
-            "[ \\t]*<[A-Za-z0-9_]+:\(name)\\b[^>]*" + NSRegularExpression.escapedPattern(for: namespace)
-            + "[^>]*/>[ \\t]*\\r?\\n?"
-        // Looked for in <metadata> only, where they are: over the whole of a long recorded
-        // ride this pattern, tried at every line, took seconds.
-        var had = false
-        if let metadata = text.range(of: "(?s)<metadata\\b[^>/]*>.*?</metadata\\s*>", options: .regularExpression) {
-            let before = String(text[metadata])
-            let after = before.replacingOccurrences(of: old, with: "", options: .regularExpression)
-            had = after != before
-            if had { text.replaceSubrange(metadata, with: after) }
-        }
-        guard !elements.isEmpty else {
-            // Nothing of ours left there: no empty <extensions> stays behind.
-            if had,
-                let metadata = text.range(of: "(?s)<metadata\\b[^>/]*>.*?</metadata\\s*>", options: .regularExpression),
-                let empty = text.range(
-                    of: "[ \\t]*<extensions>\\s*</extensions>[ \\t]*\\r?\\n?", options: .regularExpression,
-                    range: metadata)
-            {
-                text.removeSubrange(empty)
-            }
-            return text
-        }
         let own = elements.map { "      " + $0 + "\n" }.joined()
         let block = "    <extensions>\n" + own + "    </extensions>\n"
-        if let metadata = text.range(of: "(?s)<metadata\\b[^>/]*>.*?</metadata\\s*>", options: .regularExpression) {
-            if let open = text.range(
-                of: "<extensions\\b[^>/]*>[ \\t]*\\r?\\n?", options: .regularExpression, range: metadata)
-            {
-                text.insert(contentsOf: own, at: open.upperBound)
-            } else if let close = text.range(of: "[ \\t]*</metadata", options: .regularExpression, range: metadata) {
-                // <extensions> is the last thing GPX allows in <metadata>.
-                let lineStart =
-                    close.lowerBound == text.startIndex || text[text.index(before: close.lowerBound)] == "\n"
-                text.insert(contentsOf: (lineStart ? "" : "\n") + block, at: close.lowerBound)
-            }
-        } else if let empty = text.range(of: "<metadata\\s*/>", options: .regularExpression) {
-            text.replaceSubrange(empty, with: "<metadata>\n" + block + "  </metadata>")
-        } else if let root = text.range(of: "<gpx\\b[^>]*>[ \\t]*\\r?\\n?", options: .regularExpression) {
-            // <metadata> is the first thing in a GPX file.
-            let lineEnd = text[text.index(before: root.upperBound)] == "\n"
-            text.insert(
-                contentsOf: (lineEnd ? "" : "\n") + "  <metadata>\n" + block + "  </metadata>\n", at: root.upperBound)
+        guard let metadata = XMLText.elements(in: text, path: ["gpx", "metadata"]).first else {
+            guard !elements.isEmpty, let root = XMLText.elements(in: text, path: ["gpx"]).first else { return text }
+            let at = XMLText.afterOpeningLine(root.opening.upperBound, in: text)
+            let newline = text[text.index(before: at)] == "\n" ? "" : "\n"
+            text.insert(contentsOf: newline + "  <metadata>\n" + block + "  </metadata>\n", at: at)
+            return text
         }
+        // Scan only this real metadata container, not examples in comments or foreign subtrees.
+        var fragment = String(text[metadata.range])
+        let previous = XMLText.elements(in: fragment, path: ["metadata", "extensions", "*"])
+            .filter { isOwn($0, named: name, in: fragment) }
+        for element in previous.sorted(by: { $0.range.lowerBound > $1.range.lowerBound }) {
+            fragment.removeSubrange(XMLText.withWhitespace(element.range, in: fragment))
+        }
+        if elements.isEmpty {
+            if !previous.isEmpty {
+                for container in XMLText.elements(in: fragment, path: ["metadata", "extensions"])
+                    .sorted(by: { $0.range.lowerBound > $1.range.lowerBound })
+                {
+                    let tag = String(fragment[container.opening])
+                    let inside =
+                        container.closing.map { String(fragment[container.opening.upperBound..<$0.lowerBound]) } ?? ""
+                    // A comment or an unknown attribute is content worth keeping, even if no
+                    // recognised extension remains.
+                    if XMLText.attributes(in: tag).isEmpty,
+                        inside.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    {
+                        fragment.removeSubrange(XMLText.withWhitespace(container.range, in: fragment))
+                    }
+                }
+            }
+        } else if let container = XMLText.elements(in: fragment, path: ["metadata", "extensions"]).first {
+            append(own, to: container, closingIndent: "    ", in: &fragment)
+        } else if let container = XMLText.elements(in: fragment, path: ["metadata"]).first {
+            append(block, to: container, closingIndent: "  ", in: &fragment)
+        }
+        text.replaceSubrange(metadata.range, with: fragment)
         return text
+    }
+
+    /// Add children without losing attributes on self-closing containers or reserialising
+    /// their foreign contents. Metadata extensions go last, as the GPX schema requires.
+    private static func append(
+        _ content: String, to element: XMLText.Element, closingIndent: String, in text: inout String
+    ) {
+        if let closing = element.closing {
+            let at = XMLText.lineStart(before: closing.lowerBound, in: text)
+            let newline = at > text.startIndex && text[text.index(before: at)] == "\n" ? "" : "\n"
+            text.insert(contentsOf: newline + content, at: at)
+        } else {
+            var opening = String(text[element.opening])
+            opening.removeLast(2)
+            text.replaceSubrange(
+                element.range, with: opening + ">\n" + content + closingIndent + "</" + (element.path.last ?? "") + ">")
+        }
     }
 
     /// What is added to a waypoint's name in the file: the Karoo shows the name of an imported
@@ -577,12 +588,22 @@ enum GPXWriter {
     /// GPeeks declares the namespace on its own element. A similarly named foreign element
     /// or text merely mentioning that namespace is not owned by this writer.
     private static func isOwn(_ element: XMLText.Element, named name: String, in text: String) -> Bool {
-        let qualified = (element.path.last ?? "").split(separator: ":", maxSplits: 1)
-        guard qualified.count == 2, qualified[1] == name else { return false }
+        let qualified = element.path.last ?? ""
+        let parts = qualified.split(separator: ":", maxSplits: 1)
+        guard parts.count == 2 else { return false }
         let tag = String(text[element.opening])
-        return XMLText.attributes(in: tag).contains {
-            $0.name == "xmlns:" + qualified[0] && XMLText.decoded(String(tag[$0.value])) == namespace
-        }
+        guard let declaration = XMLText.attributes(in: tag).first(where: { $0.name == "xmlns:" + parts[0] }),
+            let namespace = XMLText.decoded(String(tag[declaration.value]))
+        else { return false }
+        return isOwn(qualified, attributes: [declaration.name: namespace], named: name)
+    }
+
+    /// Reading and writing use the same namespace rule. A foreign element cannot claim
+    /// ownership merely by mentioning our namespace in an unrelated attribute.
+    static func isOwn(_ element: String, attributes: [String: String], named name: String) -> Bool {
+        let qualified = element.split(separator: ":", maxSplits: 1)
+        guard qualified.count == 2, qualified[1] == name else { return false }
+        return attributes["xmlns:" + qualified[0]] == namespace
     }
 
     /// Cut-off and stop as the text of a waypoint's <cmt>; nil when it has neither.
