@@ -8,17 +8,17 @@ next checkpoint holds.
 
 GPeeks is not a GPX editor. It draws no routes and moves no track points, and that is on purpose:
 there are many good GPX editors and route planners, and each tool should do what it does best.
-They find a way from one place to another. GPeeks is made for what comes after, on long
-distances, multi-day tours and endurance events: planning your days and nights on that way.
+The route comes from the organiser of your event, or from the planner you like to draw in.
+GPeeks is made for what comes after, on long distances, multi-day tours and endurance events.
 
-For an ultra event the organiser usually hands out the route, and then everyone sits down and
-works out the rest alone. GPeeks does that work with you, faster and the same way every time:
-where day turns to night on the route, where you stop and for how long, and when you reach each
-checkpoint.
+Your plan is the waypoints on that route: checkpoints, stops, a place to sleep, food and water.
+For each one GPeeks says when you are there, whether it is day or night, and how much time is
+left before the cut-off. Move a stop or change your pace, and everything after it is worked out
+again.
 
-Set your pace and your stops against the cut-off times, and you see whether you still arrive in
-time, or whether the stops have to get shorter or the pace higher. It is the plan of the whole
-tour, from the start to the finish.
+The plan is kept in the GPX file itself. The same file goes onto your bike computer, and on a
+Hammerhead Karoo each waypoint arrives with a symbol the Karoo knows: food as food, water as
+water, a place to sleep as lodging.
 
 GPeeks has not been published yet.
 
