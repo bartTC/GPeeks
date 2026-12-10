@@ -68,6 +68,7 @@ extension AllTests {
             "files/xml-waypoint-boundaries.gpx": written,
             "files/xml-waypoint-fields.gpx": written,
             "files/xml-metadata-boundaries.gpx": written,
+            "files/xml-route-names.gpx": written,
             "files/settings.gpx": written,
             "files/settings-odd.gpx": written,
             "files/settings-hiking.gpx": written,

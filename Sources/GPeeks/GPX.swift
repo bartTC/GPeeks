@@ -730,9 +730,11 @@ private final class ParserDelegate: NSObject, XMLParserDelegate {
             if let waypoint { waypoints.append(waypoint) }
             waypoint = nil
         case "name":
-            // A track or route name is more specific than the file's metadata name.
-            if parent == "trk" || parent == "rte" || (parent == "metadata" && name == nil) {
-                if name == nil || parent != "metadata" { name = text }
+            // Names in a foreign nested track or metadata example are not this route's name.
+            if path == ["gpx", "trk", "name"] || path == ["gpx", "rte", "name"] {
+                name = text
+            } else if path == ["gpx", "metadata", "name"], name == nil {
+                name = text
             }
         case "trkpt", "rtept":
             if let point = current {

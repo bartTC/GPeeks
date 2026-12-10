@@ -4,7 +4,7 @@ How GPeeks reads a GPX file and how it writes one. What the elements and attribu
 
 Opening reads the route and plan; saving updates waypoints and route settings while preserving the original track and unrelated data. Heights and the track name change only when requested. What it still gets wrong is in [Known issues](known-issues.md).
 
-For developers, the sections below start with the save entry points, then trace reading and writing, their trade-offs and the checks required for changes. The reader uses an event parser; the writer patches the original file text rather than serialising a new XML document: `XMLText` locates waypoint and metadata elements, and a small `XMLParser` decodes leaf text and entities. Track-name and track-height replacements still use regular expressions. The resulting text is written atomically.
+For developers, the sections below start with the save entry points, then trace reading and writing, their trade-offs and the checks required for changes. The reader uses an event parser; the writer patches the original file text rather than serialising a new XML document: `XMLText` locates waypoint and metadata elements, and a small `XMLParser` decodes leaf text and entities. Track-height replacements still use regular expressions. The resulting text is written atomically.
 
 ## Who calls the writer
 
@@ -94,7 +94,8 @@ The Python scripts of the skill, `add_waypoints.py` and `set_settings.py`, work 
 - **Waypoint boundaries are scanned as XML text.** `XMLText` skips comments, CDATA and processing instructions, and respects quotes around attributes. Only direct children of `<gpx>` are replaced. Renaming changes the waypoint's own `<name>`, not a name inside another program's extension. The original source text is retained instead of serialising a new XML document.
 - Waypoint height, name, note, comment and device fields are located as direct children. Their counterparts in foreign extensions and comments are preserved. Attribute edits use quoted attribute boundaries; coordinate-like text inside another value is not a coordinate. Own extension elements are identified by their namespace declaration, and self-closing extensions are reused.
 - Metadata and its direct extensions are scanned as real containers too. Commented examples and nested foreign lookalikes are preserved; self-closing containers retain their attributes when expanded. Empty containers are removed only if they have no comments or attributes to preserve.
-- Track-name and track-height edits still use regular expressions; they have not all been converted to the scanner.
+- Route names are direct children of actual metadata, track or route elements. Commented examples, author names and foreign nested tracks are preserved; reading uses the same direct-parent rule. CDATA contents and quoted tag attributes do not affect the element boundaries.
+- Track-height edits still use regular expressions; they have not yet been converted to the scanner.
 
 File encoding, CDATA names, hidden waypoint round trips and transferred waypoint fields are covered by `FilePreservationTests`. The remaining known compatibility limits are in [Known issues](known-issues.md).
 

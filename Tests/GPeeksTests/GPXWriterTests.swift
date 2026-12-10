@@ -171,6 +171,45 @@ extension AllTests {
             #expect(try GPXLoader.load(url: saved).settings?.ride.power == 222)
         }
 
+        @Test func renamingTheRoutePreservesCommentedAndForeignNames() throws {
+            let comment =
+                "<!-- <trk><name>Example track</name></trk><metadata><name>Example metadata</name></metadata> -->"
+            let foreign = "<other:data xmlns:other=\"urn:other\"><name>Foreign route name</name></other:data>"
+            let original = Fixture.line().replacingOccurrences(of: "<metadata>", with: comment + "<metadata>")
+                .replacingOccurrences(of: "<trkseg>", with: "<extensions>" + foreign + "</extensions><trkseg>")
+            let renamed = GPXWriter.text(original, withName: "New route")
+            #expect(renamed.contains(comment))
+            #expect(renamed.contains(foreign))
+            #expect(try GPXLoader.load(url: Fixture.file(renamed)).name == "New route")
+        }
+
+        @Test func routeNameCDATAWithAClosingTagCanBeReplaced() throws {
+            let original = Fixture.line().replacingOccurrences(
+                of: "<name>Line</name>", with: "<name><![CDATA[Example </name> text]]></name>")
+            let renamed = GPXWriter.text(original, withName: "New & better")
+            #expect(try GPXLoader.load(url: Fixture.file(renamed)).name == "New & better")
+        }
+
+        @Test func anUnnamedTrackWithQuotedAttributesGetsItsOwnName() throws {
+            let original = Fixture.line().replacingOccurrences(of: "<name>Line</name>", with: "")
+                .replacingOccurrences(of: "<trk>", with: #"<trk custom="https://example.org/a > b">"#)
+            let renamed = GPXWriter.text(original, withName: "New route")
+            #expect(renamed.contains(#"custom="https://example.org/a > b""#))
+            #expect(XMLText.elements(in: renamed, path: ["gpx", "trk", "name"]).count == 1)
+            #expect(XMLText.elements(in: renamed, path: ["gpx", "metadata", "name"]).isEmpty)
+            #expect(try GPXLoader.load(url: Fixture.file(renamed)).name == "New route")
+        }
+
+        @Test func nestedForeignTracksDoNotRenameTheRoute() throws {
+            let foreign = "<other:data xmlns:other=\"urn:other\"><trk><name>Foreign route</name></trk></other:data>"
+            let original = Fixture.line().replacingOccurrences(
+                of: "<trkseg>", with: "<extensions>" + foreign + "</extensions><trkseg>")
+            #expect(try GPXLoader.load(url: Fixture.file(original)).name == "Line")
+            let renamed = GPXWriter.text(original, withName: "New route")
+            #expect(renamed.contains(foreign))
+            #expect(try GPXLoader.load(url: Fixture.file(renamed)).name == "New route")
+        }
+
         private func source() throws -> URL { try Fixture.file(Fixture.line()) }
 
         /// Everything from the first <trk on: what GPeeks must never touch.

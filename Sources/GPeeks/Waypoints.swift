@@ -642,43 +642,43 @@ enum GPXWriter {
     /// name in its first <trk> or <rte>, as the first thing in it, where GPX wants it.
     static func text(_ original: String, withName name: String) -> String {
         var text = original
-        let written = "<name>" + escape(name) + "</name>"
-        // Each element that can carry the name, with what ends the part of it the name can be
-        // in: the name comes first, before the points, and before the <author> of <metadata>,
-        // who has a <name> too.
-        let carriers = [
-            ("<(trk|rte)\\b[^>]*>", "<trkseg\\b|<rtept\\b|<extensions\\b|</(trk|rte)\\s*>"),
-            ("<metadata\\b[^>]*>", "<author\\b|<extensions\\b|</metadata\\s*>"),
-        ]
-        var opens: [(tag: Range<String.Index>, end: String)] = []
-        for (open, end) in carriers {
-            var from = text.startIndex
-            while let tag = text.range(of: open, options: .regularExpression, range: from..<text.endIndex) {
-                // One written as <trk/> has nothing in it.
-                if !text[tag].hasSuffix("/>") { opens.append((tag, end)) }
-                from = tag.upperBound
+        let escaped = escape(name)
+        let fields = XMLText.elements(
+            in: text,
+            paths: [
+                ["gpx", "trk", "name"], ["gpx", "rte", "name"], ["gpx", "metadata", "name"],
+            ])
+        if !fields.isEmpty {
+            for field in fields.sorted(by: { $0.range.lowerBound > $1.range.lowerBound }) {
+                // Keep the name element's attributes and closing-tag spelling; only its own
+                // character data belongs to this edit. CDATA is not scanned as markup.
+                let written: String
+                if let closing = field.closing {
+                    written = String(text[field.opening]) + escaped + String(text[closing])
+                } else {
+                    var opening = String(text[field.opening])
+                    opening.removeLast(2)
+                    written = opening + ">" + escaped + "</name>"
+                }
+                text.replaceSubrange(field.range, with: written)
             }
+            return text
         }
-        var replaced = false
-        // From the end of the file, so that the places further up stay where they are.
-        for (tag, end) in opens.sorted(by: { $0.tag.lowerBound > $1.tag.lowerBound }) {
-            let stop =
-                text.range(of: end, options: .regularExpression, range: tag.upperBound..<text.endIndex)?.lowerBound
-                ?? text.endIndex
-            if let old = text.range(
-                of: "(?s)<name\\b[^>]*/>|<name\\b[^>]*>.*?</name\\s*>", options: .regularExpression,
-                range: tag.upperBound..<stop)
-            {
-                text.replaceSubrange(old, with: written)
-                replaced = true
-            }
-        }
-        if replaced { return text }
-        // Named nowhere: into the first track or route, else into <metadata>.
+        // Named nowhere: use the first real, nonempty track or route, then metadata.
+        let carriers = XMLText.elements(in: text, paths: [["gpx", "trk"], ["gpx", "rte"], ["gpx", "metadata"]])
         let first =
-            text.range(of: "<(trk|rte)\\b[^>/]*>", options: .regularExpression)
-            ?? text.range(of: "<metadata\\b[^>/]*>", options: .regularExpression)
-        if let first { text.insert(contentsOf: "\n    " + written, at: first.upperBound) }
+            carriers.filter { $0.path.last != "metadata" && $0.closing != nil }
+            .min(by: { $0.range.lowerBound < $1.range.lowerBound })
+            ?? carriers.first(where: { $0.path.last == "metadata" })
+        if let first {
+            if first.closing != nil {
+                text.insert(contentsOf: "\n    <name>" + escaped + "</name>", at: first.opening.upperBound)
+            } else {
+                var opening = String(text[first.opening])
+                opening.removeLast(2)
+                text.replaceSubrange(first.range, with: opening + ">\n    <name>" + escaped + "</name>\n  </metadata>")
+            }
+        }
         return text
     }
 

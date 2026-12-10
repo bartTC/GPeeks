@@ -306,6 +306,11 @@ written("xml-metadata-boundaries.gpx", "Commented metadata examples and foreign 
         "Change the speed settings and hide a waypoint, then save. Real settings and hidden waypoints are stored in the real metadata; comments, foreign data and custom attributes survive.",
         BASE.replace("  <metadata>", '<!-- <metadata><extensions><gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" power="1"/></extensions></metadata> -->\n  <metadata custom="a > b">', 1)
             .replace("  </metadata>", '<extensions custom="x > y"><other:settings xmlns:other="urn:other" note="urn:gpeeks:gpx:1" power="111"/><other:group xmlns:other="urn:other"><gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" power="111"/></other:group><!-- <gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" power="1"/> --></extensions>\n  </metadata>', 1))
+written("xml-route-names.gpx", "CDATA route names, commented examples and a nested foreign track name.",
+        "Rename the route and save. Only actual metadata and track names change; the comment and nested foreign name remain intact.",
+        BASE.replace("<name>Umlaute äöü</name>", '<name custom="a > b"><![CDATA[Example </name> text]]></name>')
+            .replace("  <metadata>", '<!-- <trk><name>Example route</name></trk> -->\n  <metadata>', 1)
+            .replace("<trkseg>", '<extensions><other:data xmlns:other="urn:other"><trk><name>Foreign route</name></trk></other:data></extensions><trkseg>', 1))
 written("settings.gpx", "The settings GPeeks keeps in a file: start, day and night, the sport (cycling), rider and bike.",
         "The panel shows them; another file opened after it does not take them over.",
         BASE.replace("  </metadata>", f'    <extensions>\n      <gpeeks:settings {OWN} start="{START}" daynight="true" sport="cycling" power="210" mass="78.5" bike="road" maxspeed="60" pause="10" fatigue="2.5" offset="-1.5"/>\n    </extensions>\n  </metadata>'))
