@@ -1,26 +1,44 @@
 # Reading and writing the GPX file
 
-How GPeeks reads a GPX file and how it writes one. What the elements and attributes mean is not repeated here: that is in [The GPeeks file format](file-format.md).
+How GPeeks reads a GPX file and how it writes one. What the elements and
+attributes mean is not repeated here: that is in
+[The GPeeks file format](file-format.md).
 
-Opening reads the route and plan; saving updates waypoints and route settings while preserving the original track and unrelated data. Heights and the track name change only when requested. What it still gets wrong is in [Known issues](known-issues.md).
+Opening reads the route and plan; saving updates waypoints and route settings
+while preserving the original track and unrelated data. Heights and the track
+name change only when requested. What it still gets wrong is in
+[Known issues](known-issues.md).
 
-For developers, the sections below start with the save entry points, then trace reading and writing, their trade-offs and the checks required for changes. The reader uses an event parser; the writer patches the original file text rather than serialising a new XML document: `XMLText` locates waypoint and metadata elements, and a small `XMLParser` decodes leaf text and entities. Track-height replacements use the same XML boundaries and copy original text slices in a single pass. The resulting text is written atomically.
+For developers, the sections below start with the save entry points, then trace
+reading and writing, their trade-offs and the checks required for changes. The
+reader uses an event parser; the writer patches the original file text rather
+than serialising a new XML document: `XMLText` locates waypoint and metadata
+elements, and a small `XMLParser` decodes leaf text and entities. Track-height
+replacements use the same XML boundaries and copy original text slices in a
+single pass. The resulting text is written atomically.
 
 ## Who calls the writer
 
-- `ViewerModel.saveNow`: the automatic save, where it is switched on in the settings: two seconds after the last change, into the file it was last saved to.
+- `ViewerModel.saveNow`: the automatic save, where it is switched on in the
+  settings: two seconds after the last change, into the file it was last saved
+  to.
 - `ViewerModel.save`: Save and Save As.
 - `SharedGPX`: the share button writes a copy into a temporary folder.
 - The checks below.
 
-After a save, `ViewerModel.noteSources` gives every waypoint its new place among the file's `<wpt>` elements (`GPXWriter.sources`), also in the states that undo would bring back. Without that, the next save would patch the wrong element.
+After a save, `ViewerModel.noteSources` gives every waypoint its new place among
+the file's `<wpt>` elements (`GPXWriter.sources`), also in the states that undo
+would bring back. Without that, the next save would patch the wrong element.
 
 ## Reading
 
-`GPXLoader.load` in `Sources/GPeeks/GPX.swift` uses Foundation's `XMLParser`. It calls a delegate for every start tag, every run of text and every end tag, and builds no tree. The delegate, `ParserDelegate` in the same file, keeps only what GPeeks uses:
+`GPXLoader.load` in `Sources/GPeeks/GPX.swift` uses Foundation's `XMLParser`. It
+calls a delegate for every start tag, every run of text and every end tag, and
+builds no tree. The delegate, `ParserDelegate` in the same file, keeps only what
+GPeeks uses:
 
 | Element | What is kept |
-| --- | --- |
+| -- | -- |
 | `<trkseg>`, `<rte>` | a new segment |
 | `<trkpt>`, `<rtept>` | `lat`, `lon` and `<ele>` |
 | `<wpt>` | `lat`, `lon`, `<ele>`, `<name>`, `<cmt>`, `<desc>`, `<sym>`, `<type>`, and its place among the file's `<wpt>` elements, counted from 0 |
@@ -29,77 +47,167 @@ After a save, `ViewerModel.noteSources` gives every waypoint its new place among
 | `gpeeks:hidden` in `<metadata>` | a waypoint that is no `<wpt>` |
 | `<name>` of `<trk>`, `<rte>` or `<metadata>` | the name of the track |
 
-Track points belong directly to a real `<gpx><trk><trkseg>`, route points directly to `<gpx><rte>`, and waypoints directly to `<gpx>`. Their recognised fields must be direct children too. Points or field-like examples nested in foreign extensions do not change the route, its waypoint source indices or its height list.
+Track points belong directly to a real `<gpx><trk><trkseg>`, route points
+directly to `<gpx><rte>`, and waypoints directly to `<gpx>`. Their recognised
+fields must be direct children too. Points or field-like examples nested in
+foreign extensions do not change the route, its waypoint source indices or its
+height list.
 
-Everything else in the file is skipped: time stamps, links, other programs' extensions. GPeeks' own elements are recognised by their qualified name, their actual namespace declaration on the element, and their direct parent in the GPX structure. The prefix need not be `gpeeks`. A namespace mentioned in an unrelated attribute or an element nested within foreign data does not claim ownership.
+Everything else in the file is skipped: time stamps, links, other programs'
+extensions. GPeeks' own elements are recognised by their qualified name, their
+actual namespace declaration on the element, and their direct parent in the GPX
+structure. The prefix need not be `gpeeks`. A namespace mentioned in an
+unrelated attribute or an element nested within foreign data does not claim
+ownership.
 
-After parsing, `GPXLoader` works out the distances, the stretches and the climbs, and places each waypoint along the track. A waypoint's `source` is the place of its `<wpt>` in the file; it is nil for a hidden waypoint and for one added in the app. The writer needs it to find the waypoint's text again.
+After parsing, `GPXLoader` works out the distances, the stretches and the
+climbs, and places each waypoint along the track. A waypoint's `source` is the
+place of its `<wpt>` in the file; it is nil for a hidden waypoint and for one
+added in the app. The writer needs it to find the waypoint's text again.
 
 ## Writing
 
-`GPXWriter.write` in `Sources/GPeeks/Waypoints.swift` takes the waypoints, optionally the settings, the heights and a name for the track, a source file and a target file. The source is the file on disk, the target is the same file or a copy.
+`GPXWriter.write` in `Sources/GPeeks/Waypoints.swift` takes the waypoints,
+optionally the settings, the heights and a name for the track, a source file and
+a target file. The source is the file on disk, the target is the same file or a
+copy.
 
-GPeeks keeps the parsed route and plan, plus original waypoint XML for transferring or hiding waypoints. So the writer does not build the document: it reads the source again as text and changes only what GPeeks owns. The track, the metadata, other programs' extensions, the indentation and the digits of the numbers stay as they were. Of the track only two things are ever changed, and only when asked for: the heights and the name.
+GPeeks keeps the parsed route and plan, plus original waypoint XML for
+transferring or hiding waypoints. So the writer does not build the document: it
+reads the source again as text and changes only what GPeeks owns. The track, the
+metadata, other programs' extensions, the indentation and the digits of the
+numbers stay as they were. Of the track only two things are ever changed, and
+only when asked for: the heights and the name.
 
 The steps, in this order:
 
-1. **Read the source as text**, using its declared encoding, or UTF-8 when none is declared; UTF-16 is also detected from its byte-order mark or recognisable opening. Saving uses UTF-8 and updates the XML encoding declaration.
-2. **Heights**, if they were loaded, for a file that had none or in place of those it had (Edit > Replace Elevation Data…): in every `<trkpt>` and `<rtept>` the `<ele>` is replaced where it stands; a point without one gets it as its first child. A point written as `<trkpt … />` gets an end tag. A point whose `lat` and `lon` are no place on Earth is left as it is, since the loader leaves it out. The number of the other points in the text must be the number of heights, or the save fails.
-3. **Hidden waypoints**: the `gpeeks:hidden` elements in `<metadata>` are removed and written again from the waypoints that are hidden now.
+1. **Read the source as text**, using its declared encoding, or UTF-8 when none
+   is declared; UTF-16 is also detected from its byte-order mark or recognisable
+   opening. Saving uses UTF-8 and updates the XML encoding declaration.
+2. **Heights**, if they were loaded, for a file that had none or in place of
+   those it had (Edit > Replace Elevation Data…): in every `<trkpt>` and
+   `<rtept>` the `<ele>` is replaced where it stands; a point without one gets
+   it as its first child. A point written as `<trkpt … />` gets an end tag. A
+   point whose `lat` and `lon` are no place on Earth is left as it is, since the
+   loader leaves it out. The number of the other points in the text must be the
+   number of heights, or the save fails.
+3. **Hidden waypoints**: the `gpeeks:hidden` elements in `<metadata>` are
+   removed and written again from the waypoints that are hidden now.
 4. **Settings**: the same for `gpeeks:settings`, if settings were given.
-5. **The name of the track**, if it was changed (File > Rename…, or a double click on the name in the toolbar): see below.
-6. **Waypoints**: all `<wpt>` elements are cut out of the text and their texts kept. Then one block of `<wpt>` elements is put before the first `<trk>` or `<rte>`, in the order of the waypoints in the app.
-7. **Write** the text as UTF-8 with `.atomic`: to a temporary file that then takes the place of the target, so there is never half a file.
+5. **The name of the track**, if it was changed (File > Rename…, or a double
+   click on the name in the toolbar): see below.
+6. **Waypoints**: all `<wpt>` elements are cut out of the text and their texts
+   kept. Then one block of `<wpt>` elements is put before the first `<trk>` or
+   `<rte>`, in the order of the waypoints in the app.
+7. **Write** the text as UTF-8 with `.atomic`: to a temporary file that then
+   takes the place of the target, so there is never half a file.
 
-For steps 3 and 4, `<metadata>` and its `<extensions>` are made where the file has none, and an `<extensions>` left empty is removed.
+For steps 3 and 4, `<metadata>` and its `<extensions>` are made where the file
+has none, and an `<extensions>` left empty is removed.
 
 ### The name of the track
 
-The loader takes the name from the `<name>` of a `<trk>` or `<rte>`, the last one if there are several, else from the `<name>` of `<metadata>`, else from the name of the file. So `GPXWriter.text(_:withName:)` puts the new name into every one of these that is there: the `<name>` of each `<trk>` and `<rte>` that has one, and that of `<metadata>`. A track without a `<name>` beside one that has it stays without.
+The loader takes the name from the `<name>` of a `<trk>` or `<rte>`, the last
+one if there are several, else from the `<name>` of `<metadata>`, else from the
+name of the file. So `GPXWriter.text(_:withName:)` puts the new name into every
+one of these that is there: the `<name>` of each `<trk>` and `<rte>` that has
+one, and that of `<metadata>`. A track without a `<name>` beside one that has it
+stays without.
 
-- The `<name>` is looked for only in the part of the element where GPX puts it: before the first `<trkseg>`, `<rtept>` or `<extensions>`, and in `<metadata>` before `<author>`, who has a `<name>` of their own. The names of waypoints and of points are not touched.
-- A name written as CDATA or as an empty element (`<name/>`) is replaced as a whole.
-- A file that names its track nowhere gets a `<name>` as the first thing in its first `<trk>` or `<rte>`.
-- Saved without a change to the name, the file's names stay as they are, also where they differ from each other.
+- The `<name>` is looked for only in the part of the element where GPX puts it:
+  before the first `<trkseg>`, `<rtept>` or `<extensions>`, and in `<metadata>`
+  before `<author>`, who has a `<name>` of their own. The names of waypoints and
+  of points are not touched.
+- A name written as CDATA or as an empty element (`<name/>`) is replaced as a
+  whole.
+- A file that names its track nowhere gets a `<name>` as the first thing in its
+  first `<trk>` or `<rte>`.
+- Saved without a change to the name, the file's names stay as they are, also
+  where they differ from each other.
 
 ### A waypoint that was in the file
 
-Its old text is kept and patched (`GPXWriter.patched`). Only this is brought up to date:
+Its old text is kept and patched (`GPXWriter.patched`). Only this is brought up
+to date:
 
-- `lat` and `lon`, where the waypoint was moved. A number that still stands for the same place keeps the digits the file gave it.
+- `lat` and `lon`, where the waypoint was moved. A number that still stands for
+  the same place keeps the digits the file gave it.
 - `<ele>`: changed, added, or removed for a waypoint moved off the track.
 - `<name>`, with what the device is to show behind it.
 - `<desc>`: the edited note, added or removed as needed.
-- `<cmt>`, but only where it is GPeeks' own text ("Cut-off …; Stop … min"). Somebody else's comment stays.
-- `<sym>` and `<type>`: removed and written again for the device chosen in the settings.
+- `<cmt>`, but only where it is GPeeks' own text ("Cut-off …; Stop … min").
+  Somebody else's comment stays.
+- `<sym>` and `<type>`: removed and written again for the device chosen in the
+  settings.
 - `gpeeks:waypoint` in `<extensions>`: removed and written again.
 
-What GPeeks does not know of stays in the element as it was: `<link>`, `<time>`, other programs' extensions.
+What GPeeks does not know of stays in the element as it was: `<link>`, `<time>`,
+other programs' extensions.
 
 ### A new waypoint
 
-It is put together as text (`GPXWriter.element`), with the children in the order the GPX schema wants. `&`, `<` and `>` are escaped by a function of the writer's own; in attributes also `"`, and in the attributes of `gpeeks:hidden` line breaks and tabs.
+It is put together as text (`GPXWriter.element`), with the children in the order
+the GPX schema wants. `&`, `<` and `>` are escaped by a function of the writer's
+own; in attributes also `"`, and in the attributes of `gpeeks:hidden` line
+breaks and tabs.
 
 ### Where a hidden waypoint goes
 
-`WaypointExport` decides. With "Only the shown ones" a hidden waypoint is a `gpeeks:hidden` element in `<metadata>`, and its original `<wpt>` text is retained in the optional Base64 `xml` attribute. The same original is kept in memory when Replace Track carries a waypoint into another file. With "All, the hidden ones too" it is a `<wpt>` like the others, with `hidden="true"` in its `gpeeks:waypoint`.
+`WaypointExport` decides. With "Only the shown ones" a hidden waypoint is a
+`gpeeks:hidden` element in `<metadata>`, and its original `<wpt>` text is
+retained in the optional Base64 `xml` attribute. The same original is kept in
+memory when Replace Track carries a waypoint into another file. With "All, the
+hidden ones too" it is a `<wpt>` like the others, with `hidden="true"` in its
+`gpeeks:waypoint`.
 
 ## Why the file is not written with a parser
 
-A writer that produces the document from events or from a tree writes all of it anew. GPeeks would have to keep everything the parser skips now and write it out again, and the layout of the file and the form of its numbers would change with every save. Patching the text leaves a file that differs from the one opened only where something was changed, and GPeeks need not know what else a file can hold.
+A writer that produces the document from events or from a tree writes all of it
+anew. GPeeks would have to keep everything the parser skips now and write it out
+again, and the layout of the file and the form of its numbers would change with
+every save. Patching the text leaves a file that differs from the one opened
+only where something was changed, and GPeeks need not know what else a file can
+hold.
 
-The Python scripts of the skill, `add_waypoints.py` and `set_settings.py`, work on the text in the same way.
+The Python scripts of the skill, `add_waypoints.py` and `set_settings.py`, work
+on the text in the same way.
 
 ## What this costs
 
-- **The whole file is in memory as one string**, and each step searches it again. Two patterns were tried at every line of the file and took seconds on a long recorded ride; they now start at the tag (`<wpt`) or search `<metadata>` only. A new pattern must not begin with something that matches at every line, such as `[ \t]*`.
-- **Waypoint boundaries are scanned as XML text.** `XMLText` skips comments, CDATA and processing instructions, and respects quotes around attributes. Only direct children of `<gpx>` are replaced. Renaming changes the waypoint's own `<name>`, not a name inside another program's extension. The original source text is retained instead of serialising a new XML document.
-- Waypoint height, name, note, comment and device fields are located as direct children. Their counterparts in foreign extensions and comments are preserved. Attribute edits use quoted attribute boundaries; coordinate-like text inside another value is not a coordinate. Own extension elements are identified by their namespace declaration, and self-closing extensions are reused.
-- Metadata and its direct extensions are scanned as real containers too. Commented examples and nested foreign lookalikes are preserved; self-closing containers retain their attributes when expanded. Empty containers are removed only if they have no comments or attributes to preserve.
-- Route names are direct children of actual metadata, track or route elements. Commented examples, author names and foreign nested tracks are preserved; reading uses the same direct-parent rule. CDATA contents and quoted tag attributes do not affect the element boundaries.
-- Track-height edits use actual track/route points and their direct height fields. Commented and foreign nested points do not enter the geometry or the height list; quoted coordinate examples are not coordinates. Invalid points remain unchanged, duplicate direct heights become one, and a count mismatch fails before either source or target is written. XML declaration/encoding recognition still uses regular expressions and remains a separate area to review.
+- **The whole file is in memory as one string**, and each step searches it
+  again. Two patterns were tried at every line of the file and took seconds on a
+  long recorded ride; they now start at the tag (`<wpt`) or search `<metadata>`
+  only. A new pattern must not begin with something that matches at every line,
+  such as `[ \t]*`.
+- **Waypoint boundaries are scanned as XML text.** `XMLText` skips comments,
+  CDATA and processing instructions, and respects quotes around attributes. Only
+  direct children of `<gpx>` are replaced. Renaming changes the waypoint's own
+  `<name>`, not a name inside another program's extension. The original source
+  text is retained instead of serialising a new XML document.
+- Waypoint height, name, note, comment and device fields are located as direct
+  children. Their counterparts in foreign extensions and comments are preserved.
+  Attribute edits use quoted attribute boundaries; coordinate-like text inside
+  another value is not a coordinate. Own extension elements are identified by
+  their namespace declaration, and self-closing extensions are reused.
+- Metadata and its direct extensions are scanned as real containers too.
+  Commented examples and nested foreign lookalikes are preserved; self-closing
+  containers retain their attributes when expanded. Empty containers are removed
+  only if they have no comments or attributes to preserve.
+- Route names are direct children of actual metadata, track or route elements.
+  Commented examples, author names and foreign nested tracks are preserved;
+  reading uses the same direct-parent rule. CDATA contents and quoted tag
+  attributes do not affect the element boundaries.
+- Track-height edits use actual track/route points and their direct height
+  fields. Commented and foreign nested points do not enter the geometry or the
+  height list; quoted coordinate examples are not coordinates. Invalid points
+  remain unchanged, duplicate direct heights become one, and a count mismatch
+  fails before either source or target is written. XML declaration/encoding
+  recognition still uses regular expressions and remains a separate area to
+  review.
 
-File encoding, CDATA names, hidden waypoint round trips and transferred waypoint fields are covered by `FilePreservationTests`. The remaining known compatibility limits are in [Known issues](known-issues.md).
+File encoding, CDATA names, hidden waypoint round trips and transferred waypoint
+fields are covered by `FilePreservationTests`. The remaining known compatibility
+limits are in [Known issues](known-issues.md).
 
 ## Checking a change to the writer
 
@@ -113,4 +221,5 @@ BIN="$(swift build -c release --show-bin-path)/GPeeks"
 "$BIN" --elevation-test in.gpx out.gpx   # fetches heights and writes them
 ```
 
-`--edit-test` and `--settings-test` say whether the same waypoints or settings were read back. `diff in.gpx out.gpx` shows that nothing else changed.
+`--edit-test` and `--settings-test` say whether the same waypoints or settings
+were read back. `diff in.gpx out.gpx` shows that nothing else changed.

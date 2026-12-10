@@ -5,18 +5,20 @@ description: Add or edit waypoints in a GPX file so that GPeeks (Martin's macOS 
 
 # GPeeks waypoints in a GPX file
 
-GPeeks keeps everything in plain GPX 1.1. A waypoint is a `<wpt>` with three layers:
+GPeeks keeps everything in plain GPX 1.1. A waypoint is a `<wpt>` with three
+layers:
 
 1. `<name>`: what a device shows.
-2. `<sym>` and `<type>`: the device's own name for the kind of place. The Hammerhead Karoo
-   imports a waypoint only if both are exactly one of its nine types.
-3. `<extensions><gpeeks:waypoint …/></extensions>`: what the waypoint is to GPeeks. On
-   opening a file this wins over the other two.
+2. `<sym>` and `<type>`: the device's own name for the kind of place. The
+   Hammerhead Karoo imports a waypoint only if both are exactly one of its nine
+   types.
+3. `<extensions><gpeeks:waypoint …/></extensions>`: what the waypoint is to
+   GPeeks. On opening a file this wins over the other two.
 
 ## Use the script
 
-`add_waypoints.py` (next to this file) writes all of this correctly. Prefer it to editing
-the XML by hand.
+`add_waypoints.py` (next to this file) writes all of this correctly. Prefer it
+to editing the XML by hand.
 
 1. Write the waypoints as JSON, a list of objects:
 
@@ -29,7 +31,7 @@ the XML by hand.
    ```
 
    | key | meaning |
-   |---|---|
+   | -- | -- |
    | `name` | required; the plain name, without times |
    | `kind` | one of the kinds below; default `other` |
    | `km` | distance along the track; the waypoint is put on the track there |
@@ -40,50 +42,56 @@ the XML by hand.
    | `hidden` | `true`: GPeeks lists the waypoint greyed and does not draw it on the map or in the elevation profile, and no stage ends at it. It is not written as a `<wpt>`, so no device shows it (see "Hidden waypoints"); default `false` |
    | `stage` | `true` or `false`: whether a row of GPeeks' table of stages ends here. Leave it out to go by the kind: checkpoints, food and lodging end a stage, the others do not. A hidden waypoint ends no stage, whatever `stage` says |
 
-2. Run it. It writes the waypoints into the route file itself and changes nothing else of
-   it: the track, the waypoints it has and GPeeks' settings stay as they are.
+2. Run it. It writes the waypoints into the route file itself and changes
+   nothing else of it: the track, the waypoints it has and GPeeks' settings stay
+   as they are.
 
    ```bash
    python3 -I <this directory>/add_waypoints.py route.gpx waypoints.json
    # --out FILE writes a copy instead and leaves route.gpx alone;  --target plain, --lang en
    ```
 
-3. Read its output: each waypoint with the kilometre it landed on. A waypoint more than
-   100 m off the track is flagged; more than 1 km off, GPeeks lists it as "off the track"
-   ("abseits der Strecke") without distance or times. (1 km is GPeeks' default; the user
-   can lower the limit in its settings.) Fix the coordinates rather than leaving those.
+3. Read its output: each waypoint with the kilometre it landed on. A waypoint
+   more than 100 m off the track is flagged; more than 1 km off, GPeeks lists it
+   as "off the track" ("abseits der Strecke") without distance or times. (1 km
+   is GPeeks' default; the user can lower the limit in its settings.) Fix the
+   coordinates rather than leaving those.
 
-4. Check the result with `xmllint --noout`, and tell the user that the waypoints are in
-   their route file.
+4. Check the result with `xmllint --noout`, and tell the user that the waypoints
+   are in their route file.
 
 Working rules:
 
-- "Add … to my route" means the user's own GPX file: write into it. Do not make a copy next
-  to it (`--out`) unless the user asks for one; they open their route, do not find the
-  waypoints, and have a second file to clear away. Do not ask which of the two they want.
-- The route may be open in GPeeks. It notices the change within a few seconds and asks
-  whether to reload the file; with its setting "Reload the file without asking when another
-  program changes it" (Settings › General › Saving, off by default) the waypoints appear by
-  themselves. Who answers "Don't Reload" keeps the window as it was, and saving from it
-  writes over the new waypoints. So say once, when reporting: if the route is open in
-  GPeeks, it asks whether to reload, and "Reload" shows the new waypoints.
-- The script adds waypoints; it does not remove or merge. If the file already has some of
-  them, say so instead of adding duplicates.
-- Take cut-off times from the source in the event's local time and write the offset of
-  that place and date (for example `+02:00` for Central European Summer Time).
-- When the source gives a place name but no kilometre or coordinates, ask or look the
-  place up; do not guess coordinates.
-- "km" in a road book is often measured on another version of the route. If the track's
-  length differs from the road book's, say so, and prefer coordinates.
-- The file itself always has coordinates: a `km` is turned into the place on the track when
-  the script runs, and GPeeks works out the distance again from that place. In GPeeks the
-  user can still shift a waypoint along the track by typing a kilometre into "Position" in
-  its editor, so a position that is a little off need not be redone here.
+- "Add … to my route" means the user's own GPX file: write into it. Do not make
+  a copy next to it (`--out`) unless the user asks for one; they open their
+  route, do not find the waypoints, and have a second file to clear away. Do not
+  ask which of the two they want.
+- The route may be open in GPeeks. It notices the change within a few seconds
+  and asks whether to reload the file; with its setting "Reload the file without
+  asking when another program changes it" (Settings › General › Saving, off by
+  default) the waypoints appear by themselves. Who answers "Don't Reload" keeps
+  the window as it was, and saving from it writes over the new waypoints. So say
+  once, when reporting: if the route is open in GPeeks, it asks whether to
+  reload, and "Reload" shows the new waypoints.
+- The script adds waypoints; it does not remove or merge. If the file already
+  has some of them, say so instead of adding duplicates.
+- Take cut-off times from the source in the event's local time and write the
+  offset of that place and date (for example `+02:00` for Central European
+  Summer Time).
+- When the source gives a place name but no kilometre or coordinates, ask or
+  look the place up; do not guess coordinates.
+- "km" in a road book is often measured on another version of the route. If the
+  track's length differs from the road book's, say so, and prefer coordinates.
+- The file itself always has coordinates: a `km` is turned into the place on the
+  track when the script runs, and GPeeks works out the distance again from that
+  place. In GPeeks the user can still shift a waypoint along the track by typing
+  a kilometre into "Position" in its editor, so a position that is a little off
+  need not be redone here.
 
 ## Kinds
 
 | `kind` | meaning | Karoo `<sym>`/`<type>` | plain `<sym>`/`<type>` |
-|---|---|---|---|
+| -- | -- | -- | -- |
 | `food` | restaurant, café, aid station | Food | Food |
 | `water` | tap, fountain, cemetery | Water | Water |
 | `shop` | supermarket, shop | Food | Convenience Store |
@@ -98,9 +106,10 @@ Working rules:
 | `fuel` | petrol station | Food | Gas Station |
 | `other` | anything else | Generic | Generic |
 
-The Karoo's nine types, case-sensitive: Food, Water, Parking, Camping, Lodging, Geocache,
-Summit, Generic, Danger. Any other text in `<sym>` or `<type>`, or one of the two missing,
-and the Karoo drops the waypoint on import (tested December 2026).
+The Karoo's nine types, case-sensitive: Food, Water, Parking, Camping, Lodging,
+Geocache, Summit, Generic, Danger. Any other text in `<sym>` or `<type>`, or one
+of the two missing, and the Karoo drops the waypoint on import (tested December
+2026).
 
 ## The format, for reading or editing by hand
 
@@ -119,38 +128,43 @@ and the Karoo drops the waypoint on import (tested December 2026).
 </wpt>
 ```
 
-- Waypoints stand before the first `<trk>` or `<rte>`. Child order as above (GPX schema).
-- `gpeeks:waypoint` attributes, namespace `urn:gpeeks:gpx:1` declared on the element itself:
+- Waypoints stand before the first `<trk>` or `<rte>`. Child order as above (GPX
+  schema).
+- `gpeeks:waypoint` attributes, namespace `urn:gpeeks:gpx:1` declared on the
+  element itself:
   - `kind`: required, from the table.
   - `cutoff`: ISO 8601 with offset, no fractional seconds.
   - `stop`: whole minutes.
-  - `stage`: `"true"` or `"false"`: whether a stage ends at the waypoint in GPeeks' table of
-    stages. Left out when the kind decides: `checkpoint`, `food` and `lodging` end a stage,
-    the other kinds do not. Devices ignore it.
-  - `label`: exactly what was appended to `<name>`, including the leading " · ". GPeeks
-    removes it from the name on opening. Without `label`, the name is taken as it stands.
+  - `stage`: `"true"` or `"false"`: whether a stage ends at the waypoint in
+    GPeeks' table of stages. Left out when the kind decides: `checkpoint`,
+    `food` and `lodging` end a stage, the other kinds do not. Devices ignore it.
+  - `label`: exactly what was appended to `<name>`, including the leading " · ".
+    GPeeks removes it from the name on opening. Without `label`, the name is
+    taken as it stands.
   - `sym`: the original symbol of a waypoint that came from another program.
-- The name suffix exists because the Karoo shows nothing of an imported waypoint but its
-  name. Cut-off first ("bis Sa. 12:00" / "by Sat 12:00"), then the stop ("Pause 4:00 h",
-  "Pause 30 min"; from an hour on as h:mm). For a target other than the Karoo there is no
-  suffix and no `label`.
-- `<cmt>` repeats cut-off and stop as text ("Cut-off <ISO>; Stop <n> min"). GPeeks reads
-  each of them from there only when the extension does not give it.
-- GPeeks works out kilometre, arrival time and buffer itself from the position; none of
-  that is stored. A stop shifts all later times of day.
-- To change a waypoint by hand, change the attribute **and** the name suffix, `label` and
-  `<cmt>` together, or remove suffix and `label` both: GPeeks writes them again on its next save.
+- The name suffix exists because the Karoo shows nothing of an imported waypoint
+  but its name. Cut-off first ("bis Sa. 12:00" / "by Sat 12:00"), then the stop
+  ("Pause 4:00 h", "Pause 30 min"; from an hour on as h:mm). For a target other
+  than the Karoo there is no suffix and no `label`.
+- `<cmt>` repeats cut-off and stop as text ("Cut-off <ISO>; Stop <n> min").
+  GPeeks reads each of them from there only when the extension does not give it.
+- GPeeks works out kilometre, arrival time and buffer itself from the position;
+  none of that is stored. A stop shifts all later times of day.
+- To change a waypoint by hand, change the attribute **and** the name suffix,
+  `label` and `<cmt>` together, or remove suffix and `label` both: GPeeks writes
+  them again on its next save.
 - Escape `&`, `<`, `>` in text and also `"` in attributes.
 
 ## Hidden waypoints
 
-A waypoint hidden in GPeeks stays in its list, greyed, but is not drawn on the map or in the
-elevation profile, and it ends no stage: its row goes from the table of stages, and the stage
-runs on to the next waypoint that ends one.
+A waypoint hidden in GPeeks stays in its list, greyed, but is not drawn on the
+map or in the elevation profile, and it ends no stage: its row goes from the
+table of stages, and the stage runs on to the next waypoint that ends one.
 
-A device shows every `<wpt>` of a file; GPX has nothing to switch one off. So a hidden
-waypoint is no `<wpt>`: it stands in the `<extensions>` of `<metadata>`, as one element of
-GPeeks' own with all of it in attributes. Devices and other programs do not see it.
+A device shows every `<wpt>` of a file; GPX has nothing to switch one off. So a
+hidden waypoint is no `<wpt>`: it stands in the `<extensions>` of `<metadata>`,
+as one element of GPeeks' own with all of it in attributes. Devices and other
+programs do not see it.
 
 ```xml
 <metadata>
@@ -161,57 +175,69 @@ GPeeks' own with all of it in attributes. Devices and other programs do not see 
 </metadata>
 ```
 
-- `lat`, `lon`, `name` and `kind` are required; `ele` and `desc` stand for `<ele>` and `<desc>`.
-- `cutoff`, `stop`, `stage` and `sym` are as in `gpeeks:waypoint`. `stage` is kept
-  and counts again once the waypoint is shown.
+- `lat`, `lon`, `name` and `kind` are required; `ele` and `desc` stand for
+  `<ele>` and `<desc>`.
+- `cutoff`, `stop`, `stage` and `sym` are as in `gpeeks:waypoint`. `stage` is
+  kept and counts again once the waypoint is shown.
 - The name is the plain one: no suffix, no `label`, and there is no `<cmt>`.
 - In an attribute, also write a line break as `&#10;`.
 - One element per hidden waypoint, each on one line and closed with `/>`.
-- To hide a waypoint by hand, replace its `<wpt>` by such an element; to show it, the other
-  way round. GPeeks does this when the waypoint is hidden or shown there and the file saved.
-  Preserve the optional `xml` attribute: it contains the original `<wpt>` as UTF-8 Base64,
-  with inherited namespace declarations. GPeeks uses it to retain links, times and foreign
-  extensions when showing the waypoint again. When manually hiding an existing waypoint,
-  include that original XML rather than discarding it.
-- GPeeks has a setting to write all waypoints for the device ("Waypoints for the device":
-  "All, the hidden ones too"; the default is only the shown ones). Then a hidden waypoint
-  is a `<wpt>` with `hidden="true"` in `gpeeks:waypoint`, and devices show it. GPeeks reads both forms and writes the one its setting says on its
-  next save. Do not write this form unless the user wants hidden waypoints on the device.
+- To hide a waypoint by hand, replace its `<wpt>` by such an element; to show
+  it, the other way round. GPeeks does this when the waypoint is hidden or shown
+  there and the file saved. Preserve the optional `xml` attribute: it contains
+  the original `<wpt>` as UTF-8 Base64, with inherited namespace declarations.
+  GPeeks uses it to retain links, times and foreign extensions when showing the
+  waypoint again. When manually hiding an existing waypoint, include that
+  original XML rather than discarding it.
+- GPeeks has a setting to write all waypoints for the device ("Waypoints for the
+  device": "All, the hidden ones too"; the default is only the shown ones). Then
+  a hidden waypoint is a `<wpt>` with `hidden="true"` in `gpeeks:waypoint`, and
+  devices show it. GPeeks reads both forms and writes the one its setting says
+  on its next save. Do not write this form unless the user wants hidden
+  waypoints on the device.
 - With `add_waypoints.py`, `"hidden": true` writes this element.
 
 ## Suggested supply points
 
-GPeeks finds water, shops, petrol stations, food, lodging and toilets along a track in
-OpenStreetMap and shows them as suggestions. With its setting "Write the suggested supply
-points to a file next to the GPX file" (Settings › General › Saving, off by default) it also
-keeps them in a file next to the route: `route.gpx` has `route-supply.json`.
+GPeeks finds water, shops, petrol stations, food, lodging and toilets along a
+track in OpenStreetMap and shows them as suggestions. With its setting "Write
+the suggested supply points to a file next to the GPX file" (Settings › General
+› Saving, off by default) it also keeps them in a file next to the route:
+`route.gpx` has `route-supply.json`.
 
-When the user asks for places of supply along the route ("where do I get water", "a shop
-about every 80 km", "what is open in the night"):
+When the user asks for places of supply along the route ("where do I get water",
+"a shop about every 80 km", "what is open in the night"):
 
-1. Look for the file: next to the GPX file, or among the files attached to the chat.
-2. If it is there, plan with it. It has every place with its kilometre, and nothing has to
-   be looked up.
-3. If it is not there, say once that GPeeks can write it: switch on "Suggest supply points"
-   in the toolbar with the kinds wanted, and the setting above; the file then appears next
-   to the route. Offer to look the places up on the web or a map instead, and do what the
-   user chooses.
+1. Look for the file: next to the GPX file, or among the files attached to the
+   chat.
 
-   Do not only state that the file is missing. Explain why the file is the better way, so
-   that the user can choose, and give these reasons:
+2. If it is there, plan with it. It has every place with its kilometre, and
+   nothing has to be looked up.
 
-   - The data is already there. GPeeks has fetched these places from OpenStreetMap for its
-     own map, for the whole track; the file is that same data written out. Searching again
-     repeats work that is done.
-   - Searching yourself takes much longer: a long route is many queries along the track,
-     and each place found still needs its kilometre on the track and its detour worked out.
-   - The file has more than a search gives: the opening hours and, with a start time set,
-     whether a place is open when the rider gets there by GPeeks' estimate.
-   - The places are the very ones GPeeks shows on the map, so the waypoints match what the
-     user sees there. A search of your own may find others or miss some.
+3. If it is not there, say once that GPeeks can write it: switch on "Suggest
+   supply points" in the toolbar with the kinds wanted, and the setting above;
+   the file then appears next to the route. Offer to look the places up on the
+   web or a map instead, and do what the user chooses.
 
-Do not mention the file or the setting when the user did not ask for places found along the
-route, for example when they bring their own list or a road book.
+   Do not only state that the file is missing. Explain why the file is the
+   better way, so that the user can choose, and give these reasons:
+
+   - The data is already there. GPeeks has fetched these places from
+     OpenStreetMap for its own map, for the whole track; the file is that same
+     data written out. Searching again repeats work that is done.
+   - Searching yourself takes much longer: a long route is many queries along
+     the track, and each place found still needs its kilometre on the track and
+     its detour worked out.
+   - The file has more than a search gives: the opening hours and, with a start
+     time set, whether a place is open when the rider gets there by GPeeks'
+     estimate.
+   - The places are the very ones GPeeks shows on the map, so the waypoints
+     match what the user sees there. A search of your own may find others or
+     miss some.
+
+Do not mention the file or the setting when the user did not ask for places
+found along the route, for example when they bring their own list or a road
+book.
 
 ```json
 {
@@ -226,7 +252,7 @@ route, for example when they bring their own list or a road book.
 ```
 
 | key | meaning |
-|---|---|
+| -- | -- |
 | `track` | the GPX file the places were found for |
 | `kinds`, `reach` | what GPeeks was set to show: the kinds, and how many metres from the track at most |
 | `start` | the planned start; left out when the file has none |
@@ -239,25 +265,29 @@ route, for example when they bring their own list or a road book.
 | `arrival`, `open` | when the rider is there by GPeeks' estimate, and whether it is open then; only with a start, and `open` only where the hours say |
 | `osm` | the object in OpenStreetMap: `https://www.openstreetmap.org/<osm>` |
 
-- The places stand in riding order, one per line. A long route has thousands: read the file
-  with a script and filter there; do not print it whole.
-- The file holds what GPeeks showed when it was written: only the `kinds` and `reach` chosen
-  there, without the places that are waypoints already, and with arrivals as of the plan
-  saved then. If the user asks for a kind that `kinds` does not have, say that it has to be
-  switched on in GPeeks, or look those up yourself.
+- The places stand in riding order, one per line. A long route has thousands:
+  read the file with a script and filter there; do not print it whole.
+- The file holds what GPeeks showed when it was written: only the `kinds` and
+  `reach` chosen there, without the places that are waypoints already, and with
+  arrivals as of the plan saved then. If the user asks for a kind that `kinds`
+  does not have, say that it has to be switched on in GPeeks, or look those up
+  yourself.
 - If `track` is not the route at hand, the kilometres may not fit; say so.
-- Do not add all of them. Pick by what the user asks for: the gaps between places, a higher
-  `rank`, a small `offset`, `open` true. Where `open` is missing the hours are not known;
-  say so for a stop the plan depends on, such as the last water before a long gap.
-- Add the picked ones with `add_waypoints.py`: `lat` and `lon` (not `km`), the `kind`, the
-  `name` (without one, a plain word for the kind, such as "Water"), and the `hours` as
-  `note`. That is what GPeeks does when a suggestion is taken over there.
-- OpenStreetMap can be out of date. For a stop that must not fail, tell the user to check it.
+- Do not add all of them. Pick by what the user asks for: the gaps between
+  places, a higher `rank`, a small `offset`, `open` true. Where `open` is
+  missing the hours are not known; say so for a stop the plan depends on, such
+  as the last water before a long gap.
+- Add the picked ones with `add_waypoints.py`: `lat` and `lon` (not `km`), the
+  `kind`, the `name` (without one, a plain word for the kind, such as "Water"),
+  and the `hours` as `note`. That is what GPeeks does when a suggestion is taken
+  over there.
+- OpenStreetMap can be out of date. For a stop that must not fail, tell the user
+  to check it.
 
 ## The file's own settings
 
-GPeeks also keeps a few settings in the file, so that it opens again as it was left: one
-element in the `<extensions>` of `<metadata>`, in the same namespace.
+GPeeks also keeps a few settings in the file, so that it opens again as it was
+left: one element in the `<extensions>` of `<metadata>`, in the same namespace.
 
 ```xml
 <metadata>
@@ -269,33 +299,39 @@ element in the `<extensions>` of `<metadata>`, in the same namespace.
 </metadata>
 ```
 
-A route on foot has `sport="hiking"` or `sport="running"` and, in place of what is about the
-bike, one number: `<gpeeks:settings … sport="hiking" flatspeed="4.5" climbrate="300" pause="10" fatigue="1"/>`.
+A route on foot has `sport="hiking"` or `sport="running"` and, in place of what
+is about the bike, one number:
+`<gpeeks:settings … sport="hiking" flatspeed="4.5" climbrate="300" pause="10" fatigue="1"/>`.
 
-- `start`: the planned start, ISO 8601 with offset; `daynight`: whether day and night are shaded in the profile (the times of day need only the start).
-- `sport`: `cycling`, `hiking` or `running`. It says which model the time estimate uses and
-  which numbers the element has. An element without it is of a route for a bike.
-- What the time estimate assumes for a bike: `power` (W), `mass` (kg, rider with bike and
-  luggage), `bike` (`road`, `gravel`, `loaded`, `mountain`), `maxspeed` (km/h downhill).
-- What it assumes on foot: `flatspeed` (km/h on flat, firm ground) and `climbrate` (the most
-  metres of height gained in an hour). GPeeks makes the speed on
-  a gradient from it, by the shape of Tobler's hiking function: fastest at 5 % downhill,
-  slower the steeper it gets, up or down. Uphill no stretch is walked faster than `climbrate`
-  allows.
-- For every sport: `pause` (minutes stopped per hour in motion), `fatigue` (per cent lost
-  per hour, of the power on a bike, of the speed on foot), `offset` (km/h added to the speed
-  on every stretch, the user's own correction; may be negative, left out when 0).
-- The element has the numbers of its sport only: no `flatspeed` or `climbrate` for a bike, no `power`,
-  `mass`, `bike` or `maxspeed` on foot.
-- Each file has its own; nothing of this is shared between files. A missing attribute of the
-  estimate is filled with what was last used in the app; without `start` the file has no start.
-- `add_waypoints.py` leaves this element alone. Keep it, and the `gpeeks:hidden` elements
-  next to it, when editing a file by hand.
+- `start`: the planned start, ISO 8601 with offset; `daynight`: whether day and
+  night are shaded in the profile (the times of day need only the start).
+- `sport`: `cycling`, `hiking` or `running`. It says which model the time
+  estimate uses and which numbers the element has. An element without it is of a
+  route for a bike.
+- What the time estimate assumes for a bike: `power` (W), `mass` (kg, rider with
+  bike and luggage), `bike` (`road`, `gravel`, `loaded`, `mountain`), `maxspeed`
+  (km/h downhill).
+- What it assumes on foot: `flatspeed` (km/h on flat, firm ground) and
+  `climbrate` (the most metres of height gained in an hour). GPeeks makes the
+  speed on a gradient from it, by the shape of Tobler's hiking function: fastest
+  at 5 % downhill, slower the steeper it gets, up or down. Uphill no stretch is
+  walked faster than `climbrate` allows.
+- For every sport: `pause` (minutes stopped per hour in motion), `fatigue` (per
+  cent lost per hour, of the power on a bike, of the speed on foot), `offset`
+  (km/h added to the speed on every stretch, the user's own correction; may be
+  negative, left out when 0).
+- The element has the numbers of its sport only: no `flatspeed` or `climbrate`
+  for a bike, no `power`, `mass`, `bike` or `maxspeed` on foot.
+- Each file has its own; nothing of this is shared between files. A missing
+  attribute of the estimate is filled with what was last used in the app;
+  without `start` the file has no start.
+- `add_waypoints.py` leaves this element alone. Keep it, and the `gpeeks:hidden`
+  elements next to it, when editing a file by hand.
 
 ### Use `set_settings.py` for them
 
-`set_settings.py` (next to this file) reads and writes this element and runs the same
-time estimate as GPeeks. Prefer it to editing the XML by hand.
+`set_settings.py` (next to this file) reads and writes this element and runs the
+same time estimate as GPeeks. Prefer it to editing the XML by hand.
 
 ```bash
 python3 -I <this directory>/set_settings.py route.gpx                      # only show what the file has
@@ -309,7 +345,7 @@ python3 -I <this directory>/set_settings.py race.gpx --sport running --speed 8  
 ```
 
 | option | meaning |
-|---|---|
+| -- | -- |
 | `--start` | planned start, ISO 8601 **with UTC offset** of the place and date; turns day and night on |
 | `--daynight on\|off` | whether day and night are shaded in the profile (needs a start) |
 | `--sport` | `cycling`, `hiking` or `running`. A change of sport takes the numbers of the other sport out of the file, `pause`, `fatigue` and `offset` too: give them anew |
@@ -325,67 +361,81 @@ python3 -I <this directory>/set_settings.py race.gpx --sport running --speed 8  
 | `--fatigue` | per cent of the starting power, on foot of the starting speed, lost per hour in motion, down to 60 % at most |
 | `--offset` | km/h added to the speed on every stretch, e.g. `-1` when the estimate runs a little fast; `--offset=-1` for a negative one |
 
-What it does not get stays as the file has it; as with the waypoints, the user's own file
-is written, and what is said there about a route open in GPeeks holds here too. It prints the track, the settings the
-estimate ran on, the time in motion, the average and for a bike the watts per kilo. Read that
-back to the user. An option of the other sport (`--power` for a hike) is refused.
+What it does not get stays as the file has it; as with the waypoints, the user's
+own file is written, and what is said there about a route open in GPeeks holds
+here too. It prints the track, the settings the estimate ran on, the time in
+motion, the average and for a bike the watts per kilo. Read that back to the
+user. An option of the other sport (`--power` for a hike) is refused.
 
-The numbers of the model on foot, as in GPeeks (`Documentation/time-estimate.md` there):
-speed = `flatspeed` · e^(−3.5 · |slope + 0.05|) / e^(−0.175), slope as rise over run, so
-fastest at 5 % downhill; uphill at most `climbrate` metres of height an hour; fatigue takes its
-per cent of the speed and of that limit per hour, down to 60 %; nobody is slower than 0.9 km/h.
-Without settings GPeeks starts from 4.5 km/h and 300 m an hour for hiking, 10 km/h and 600 m an
-hour for running, no breaks and 1 % fatigue. `--speed` looks for a `flatspeed` between 0.5 and 40 km/h
-and writes it rounded up to a hundredth; `--pace` writes km/h to a thousandth.
+The numbers of the model on foot, as in GPeeks (`Documentation/time-estimate.md`
+there): speed = `flatspeed` · e^(−3.5 · |slope + 0.05|) / e^(−0.175), slope as
+rise over run, so fastest at 5 % downhill; uphill at most `climbrate` metres of
+height an hour; fatigue takes its per cent of the speed and of that limit per
+hour, down to 60 %; nobody is slower than 0.9 km/h. Without settings GPeeks
+starts from 4.5 km/h and 300 m an hour for hiking, 10 km/h and 600 m an hour for
+running, no breaks and 1 % fatigue. `--speed` looks for a `flatspeed` between
+0.5 and 40 km/h and writes it rounded up to a hundredth; `--pace` writes km/h to
+a thousandth.
 
-The script does not know the surface. GPeeks does, where it has OpenStreetMap's data for the
-region, and lets rougher ground roll harder: on a route that is mostly gravel its own riding
-time is longer than the one printed here (about a tenth on Unbound Gravel), and a power found
-with `--speed` gives a lower average there. Say so when the route is not on asphalt. On foot
-the surface matters less: GPeeks takes a twentieth of the speed on gravel and a tenth on dirt.
+The script does not know the surface. GPeeks does, where it has OpenStreetMap's
+data for the region, and lets rougher ground roll harder: on a route that is
+mostly gravel its own riding time is longer than the one printed here (about a
+tenth on Unbound Gravel), and a power found with `--speed` gives a lower average
+there. Say so when the route is not on asphalt. On foot the surface matters
+less: GPeeks takes a twentieth of the speed on gravel and a tenth on dirt.
 
 ### From what the user says to the options
 
-The user rarely knows their power; they know a speed and a weight. Work backwards:
+The user rarely knows their power; they know a speed and a weight. Work
+backwards:
 
-- "About a 30 average at 100 kg system weight" → `--speed 30 --mass 100`. The script finds
-  the power that gives exactly this average **on this route**, hills included, and writes it.
-- A weight without "system" is usually the rider alone: add the bike and luggage (road bike
-  about 8–9 kg, gravel 10–11 kg, loaded for bikepacking 15–25 kg), or ask.
-- Take the bike from the route and the event (road race → `road`, gravel event → `gravel`,
-  self-supported multi-day with bags → `loaded`). It changes the result a lot; say which one
-  you took.
-- "Average" normally means the moving average, which is what `--speed` wants. If the user
-  means the overall average including breaks, either set `--pause` to their breaks and give
-  the moving speed, or work it out: moving = overall × (1 + pause / 60).
-- `--speed` writes all six numbers of the estimate, because a worked-out power only holds
-  for the numbers it was worked out with. With fatigue above 0 the power written is the one
-  at the **start**; it fades from there, so it is higher than the average power of the ride.
-  If the user gave a speed for the whole ride and nothing about fading, keep the file's
-  fatigue and say what it is; `--fatigue 0` makes the written power the average power.
-- Check the result for sense before reporting it, by the watts per kilo of system weight
-  the script prints: below about 1.5 W/kg is an easy touring pace, 1.5–2.5 W/kg a trained
-  amateur over many hours, above 3 W/kg for hours is racing level. If the speed asks for
-  more than the user can plausibly hold for the length of this ride, say so and name the
-  likely cause (wrong bike kind, an average meant for a flat route, fatigue set high)
-  instead of silently writing it.
-- If the script says the speed is out of reach, the downhill limit (`--maxspeed`) or the
-  fading power is in the way; tell the user rather than raising them on your own.
-- On foot the user knows a speed or a pace. "I walk about 4.5 km/h" or "5 km/h on the flat" is
-  `--flatspeed`; a pace on the flat ("I run 5:30 on the road") is `--pace 5:30`, a pace per
-  mile is to be made one per kilometre first (divide by 1.609). "I do
-  about 3.5 km/h in the mountains" or a finishing time for this route ("the 100 km in 14 h" =
-  7.1 km/h, breaks taken off first) is an average: `--speed`, and the script finds the speed
-  on the flat that gives it on this route.
-- Take the sport from the route and the event (a trail, a trek, a pilgrim's way → `hiking`;
-  a trail race, an ultramarathon → `running`), and ask when it is not plain. A file that names
-  no sport is read as a route for a bike.
-- On foot, check the speed on the flat the script prints for sense: 4–5.5 km/h is a hiker,
-  with a heavy pack rather 3.5–4.5; 7–9 km/h an ultra runner over many hours, 10–13 km/h a
-  trained runner over a few. The model knows the gradient but not the path: on rough alpine
-  ground GPeeks is too fast, and a lower `--climbrate` (250 for scree and secured passages) or
-  a negative `--offset` has to say so. On a route with much climbing the maximum ascent per hour
-  decides the time more than the speed on the flat: ask for it, or keep the 300 of the
-  signposts and say so.
-- A start time is given in the local time of the start; write the offset of that place and
-  date. Setting the start does not move cut-offs; those are absolute times of their own.
+- "About a 30 average at 100 kg system weight" → `--speed 30 --mass 100`. The
+  script finds the power that gives exactly this average **on this route**,
+  hills included, and writes it.
+- A weight without "system" is usually the rider alone: add the bike and luggage
+  (road bike about 8–9 kg, gravel 10–11 kg, loaded for bikepacking 15–25 kg), or
+  ask.
+- Take the bike from the route and the event (road race → `road`, gravel event →
+  `gravel`, self-supported multi-day with bags → `loaded`). It changes the
+  result a lot; say which one you took.
+- "Average" normally means the moving average, which is what `--speed` wants. If
+  the user means the overall average including breaks, either set `--pause` to
+  their breaks and give the moving speed, or work it out: moving = overall × (1
+  \+ pause / 60).
+- `--speed` writes all six numbers of the estimate, because a worked-out power
+  only holds for the numbers it was worked out with. With fatigue above 0 the
+  power written is the one at the **start**; it fades from there, so it is
+  higher than the average power of the ride. If the user gave a speed for the
+  whole ride and nothing about fading, keep the file's fatigue and say what it
+  is; `--fatigue 0` makes the written power the average power.
+- Check the result for sense before reporting it, by the watts per kilo of
+  system weight the script prints: below about 1.5 W/kg is an easy touring pace,
+  1.5–2.5 W/kg a trained amateur over many hours, above 3 W/kg for hours is
+  racing level. If the speed asks for more than the user can plausibly hold for
+  the length of this ride, say so and name the likely cause (wrong bike kind, an
+  average meant for a flat route, fatigue set high) instead of silently writing
+  it.
+- If the script says the speed is out of reach, the downhill limit
+  (`--maxspeed`) or the fading power is in the way; tell the user rather than
+  raising them on your own.
+- On foot the user knows a speed or a pace. "I walk about 4.5 km/h" or "5 km/h
+  on the flat" is `--flatspeed`; a pace on the flat ("I run 5:30 on the road")
+  is `--pace 5:30`, a pace per mile is to be made one per kilometre first
+  (divide by 1.609). "I do about 3.5 km/h in the mountains" or a finishing time
+  for this route ("the 100 km in 14 h" = 7.1 km/h, breaks taken off first) is an
+  average: `--speed`, and the script finds the speed on the flat that gives it
+  on this route.
+- Take the sport from the route and the event (a trail, a trek, a pilgrim's way
+  → `hiking`; a trail race, an ultramarathon → `running`), and ask when it is
+  not plain. A file that names no sport is read as a route for a bike.
+- On foot, check the speed on the flat the script prints for sense: 4–5.5 km/h
+  is a hiker, with a heavy pack rather 3.5–4.5; 7–9 km/h an ultra runner over
+  many hours, 10–13 km/h a trained runner over a few. The model knows the
+  gradient but not the path: on rough alpine ground GPeeks is too fast, and a
+  lower `--climbrate` (250 for scree and secured passages) or a negative
+  `--offset` has to say so. On a route with much climbing the maximum ascent per
+  hour decides the time more than the speed on the flat: ask for it, or keep the
+  300 of the signposts and say so.
+- A start time is given in the local time of the start; write the offset of that
+  place and date. Setting the start does not move cut-offs; those are absolute
+  times of their own.

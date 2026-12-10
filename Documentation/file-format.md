@@ -1,13 +1,21 @@
 # The GPeeks file format
 
-What GPeeks keeps in a GPX file, and what it does not. A GPeeks file is a plain GPX 1.1 file: there is no format of GPeeks' own, only three elements of its own in the places GPX has for such things, and a few rules for the standard elements of a waypoint. Any program that reads GPX reads the file; what it does not know, it skips.
+What GPeeks keeps in a GPX file, and what it does not. A GPeeks file is a plain
+GPX 1.1 file: there is no format of GPeeks' own, only three elements of its own
+in the places GPX has for such things, and a few rules for the standard elements
+of a waypoint. Any program that reads GPX reads the file; what it does not know,
+it skips.
 
-For ordinary use, save and share the GPX file itself: it carries your waypoints and route settings. Hidden waypoints are stored in GPeeks extensions that other programs may discard; hiding a waypoint also loses extra data added to it by other programs. See [Known issues](known-issues.md) before moving a plan between tools.
+For ordinary use, save and share the GPX file itself: it carries your waypoints
+and route settings. Hidden waypoints are stored in GPeeks extensions that other
+programs may discard; hiding a waypoint also loses extra data added to it by
+other programs. See [Known issues](known-issues.md) before moving a plan between
+tools.
 
 ## In short
 
 | What | Where in the file |
-| --- | --- |
+| -- | -- |
 | A waypoint | `<wpt>`, with `gpeeks:waypoint` in its `<extensions>` |
 | A hidden waypoint | `gpeeks:hidden` in the `<extensions>` of `<metadata>` |
 | The settings of the route | `gpeeks:settings` in the `<extensions>` of `<metadata>` |
@@ -16,19 +24,34 @@ For ordinary use, save and share the GPX file itself: it carries your waypoints 
 
 ## What is not in the file
 
-- **Nothing GPeeks works out.** Kilometre of a waypoint, arrival, buffer, stages, climbs, the time estimate, the surface: all of it is worked out again from the track at every opening.
-- **No settings of the app.** Colours, the kind of map, what the map shows, the device waypoints are written for, the limit for "off the track" are in the app's settings and are the same for every file.
-- **No state of the window.** Zoom, selection and undo are gone when the file is closed.
-- **No OpenStreetMap data.** Surfaces and places of supply are read from the extracts on the Mac; only a suggestion taken over becomes a waypoint.
-- **No mark of GPeeks on the file.** `creator`, `<time>` and the rest of `<metadata>` stay as the file came.
+- **Nothing GPeeks works out.** Kilometre of a waypoint, arrival, buffer,
+  stages, climbs, the time estimate, the surface: all of it is worked out again
+  from the track at every opening.
+- **No settings of the app.** Colours, the kind of map, what the map shows, the
+  device waypoints are written for, the limit for "off the track" are in the
+  app's settings and are the same for every file.
+- **No state of the window.** Zoom, selection and undo are gone when the file is
+  closed.
+- **No OpenStreetMap data.** Surfaces and places of supply are read from the
+  extracts on the Mac; only a suggestion taken over becomes a waypoint.
+- **No mark of GPeeks on the file.** `creator`, `<time>` and the rest of
+  `<metadata>` stay as the file came.
 
 ## What GPeeks leaves alone
 
-- The track: points, segments, time stamps, and the extensions of other programs (heart rate, power, colours of the line). Only `<ele>` is written, and only in the case above.
-- In a `<wpt>` that was in the file: `<link>`, `<time>`, other programs' extensions, and a `<cmt>` that is not GPeeks' own.
-- The layout of the file: indentation, line ends, the digits of numbers that were not changed.
+- The track: points, segments, time stamps, and the extensions of other programs
+  (heart rate, power, colours of the line). Only `<ele>` is written, and only in
+  the case above.
+- In a `<wpt>` that was in the file: `<link>`, `<time>`, other programs'
+  extensions, and a `<cmt>` that is not GPeeks' own.
+- The layout of the file: indentation, line ends, the digits of numbers that
+  were not changed.
 
-Declared encodings supported by the system, including UTF-8, ISO-8859-1, Windows-1252 and UTF-16, are saved as UTF-8 with a matching XML declaration. CDATA waypoint names can be renamed. Hidden or transferred waypoints retain their original XML, including foreign fields. Other compatibility limits are in [Known issues](known-issues.md).
+Declared encodings supported by the system, including UTF-8, ISO-8859-1,
+Windows-1252 and UTF-16, are saved as UTF-8 with a matching XML declaration.
+CDATA waypoint names can be renamed. Hidden or transferred waypoints retain
+their original XML, including foreign fields. Other compatibility limits are in
+[Known issues](known-issues.md).
 
 ## A waypoint
 
@@ -47,12 +70,13 @@ Declared encodings supported by the system, including UTF-8, ISO-8859-1, Windows
 </wpt>
 ```
 
-A waypoint has three layers. The first two are for devices, the third is for GPeeks, and on reading the third wins.
+A waypoint has three layers. The first two are for devices, the third is for
+GPeeks, and on reading the third wins.
 
 ### The standard elements
 
 | Element | What GPeeks writes | What GPeeks reads |
-| --- | --- | --- |
+| -- | -- | -- |
 | `lat`, `lon` | the place, six decimals | the place; a waypoint at no place on Earth is left out |
 | `<ele>` | the height of the track there, one decimal; none for a waypoint off the track | the height, if between −500 and 9000 m |
 | `<name>` | the name, and for the Karoo the cut-off and the stop behind it | the name, without what `label` says was added |
@@ -60,14 +84,19 @@ A waypoint has three layers. The first two are for devices, the third is for GPe
 | `<desc>` | the note | the note |
 | `<sym>`, `<type>` | both the same text: the device's name for the kind | the kind, where there is no `gpeeks:waypoint` |
 
-- The name suffix exists because the Karoo shows nothing of an imported waypoint but its name. Cut-off first ("bis Sa. 12:00", "by Sat 12:00"), then the stop ("Pause 4:00 h", "Pause 30 min"), each led by " · ", in the language of the app. For the target "Plain names" there is no suffix.
-- A `<cmt>` that is not GPeeks' own text is somebody else's comment and stays as it is.
-- Waypoints stand before the first `<trk>` or `<rte>`, in the order of the waypoints in the app, with the children in the order of the GPX schema.
+- The name suffix exists because the Karoo shows nothing of an imported waypoint
+  but its name. Cut-off first ("bis Sa. 12:00", "by Sat 12:00"), then the stop
+  ("Pause 4:00 h", "Pause 30 min"), each led by " · ", in the language of the
+  app. For the target "Plain names" there is no suffix.
+- A `<cmt>` that is not GPeeks' own text is somebody else's comment and stays as
+  it is.
+- Waypoints stand before the first `<trk>` or `<rte>`, in the order of the
+  waypoints in the app, with the children in the order of the GPX schema.
 
 ### `gpeeks:waypoint`
 
 | Attribute | Value | Meaning |
-| --- | --- | --- |
+| -- | -- | -- |
 | `kind` | one of the kinds below | what the waypoint is; always written |
 | `cutoff` | ISO 8601 with offset, no fractions of a second | the latest time to be through |
 | `stop` | whole minutes, above 0 | the planned stay |
@@ -76,14 +105,18 @@ A waypoint has three layers. The first two are for devices, the third is for GPe
 | `label` | text | exactly what was added to `<name>`, with the leading " · "; taken off the name on reading |
 | `hidden` | `true` | the waypoint is hidden; only with "All, the hidden ones too", see below |
 
-Only `kind` is always there; each of the others is left out when it has nothing to say. A cut-off is written with the offset of the time zone the track is in.
+Only `kind` is always there; each of the others is left out when it has nothing
+to say. A cut-off is written with the offset of the time zone the track is in.
 
-Reading is forgiving: a `kind` GPeeks does not know, or a `<wpt>` without the element, gets its kind from `<sym>`, `<type>` and the name (`WaypointMapping`). A `cutoff` that is no such time and a `stop` that is no number above 0 count as not there. A `label` the name does not end with is ignored.
+Reading is forgiving: a `kind` GPeeks does not know, or a `<wpt>` without the
+element, gets its kind from `<sym>`, `<type>` and the name (`WaypointMapping`).
+A `cutoff` that is no such time and a `stop` that is no number above 0 count as
+not there. A `label` the name does not end with is ignored.
 
 ### The kinds
 
 | `kind` | Karoo `<sym>`/`<type>` | plain `<sym>`/`<type>` |
-| --- | --- | --- |
+| -- | -- | -- |
 | `food` | Food | Food |
 | `water` | Water | Water |
 | `shop` | Food | Convenience Store |
@@ -98,11 +131,14 @@ Reading is forgiving: a `kind` GPeeks does not know, or a `<wpt>` without the el
 | `fuel` | Food | Gas Station |
 | `other` | Generic | Generic |
 
-Which of the two columns is written is a setting of the app ("Waypoints for the device"), not of the file. Why the Karoo gets these and no others is in [Hammerhead Karoo: waypoint types](karoo-poi-types.md).
+Which of the two columns is written is a setting of the app ("Waypoints for the
+device"), not of the file. Why the Karoo gets these and no others is in
+[Hammerhead Karoo: waypoint types](karoo-poi-types.md).
 
 ## A hidden waypoint
 
-A device shows every `<wpt>` of a file, and GPX has nothing to switch one off. So a hidden waypoint is no `<wpt>`:
+A device shows every `<wpt>` of a file, and GPX has nothing to switch one off.
+So a hidden waypoint is no `<wpt>`:
 
 ```xml
 <metadata>
@@ -113,14 +149,22 @@ A device shows every `<wpt>` of a file, and GPX has nothing to switch one off. S
 </metadata>
 ```
 
-- `lat`, `lon`, `name` and `kind` are always written. Without a place on Earth in `lat` and `lon` the element is skipped on reading.
+- `lat`, `lon`, `name` and `kind` are always written. Without a place on Earth
+  in `lat` and `lon` the element is skipped on reading.
 - `ele` and `desc` stand for `<ele>` and `<desc>`.
-- Optional `xml` is the original `<wpt>` text encoded as UTF-8 Base64, including inherited namespace declarations. It preserves links, time stamps and foreign extensions while hidden. When shown again, this original is patched with the current GPeeks fields. Treat it as opaque data; it is not shown on a device.
-- `cutoff`, `stop`, `stage` and `sym` are as in `gpeeks:waypoint`. `stage` is kept and counts again once the waypoint is shown.
+- Optional `xml` is the original `<wpt>` text encoded as UTF-8 Base64, including
+  inherited namespace declarations. It preserves links, time stamps and foreign
+  extensions while hidden. When shown again, this original is patched with the
+  current GPeeks fields. Treat it as opaque data; it is not shown on a device.
+- `cutoff`, `stop`, `stage` and `sym` are as in `gpeeks:waypoint`. `stage` is
+  kept and counts again once the waypoint is shown.
 - The name is the plain one: there is no suffix, no `label` and no `<cmt>`.
-- One element for each hidden waypoint. A line break in an attribute is written as `&#10;`, a tab as `&#9;`.
+- One element for each hidden waypoint. A line break in an attribute is written
+  as `&#10;`, a tab as `&#9;`.
 
-With the app's setting "All, the hidden ones too" a hidden waypoint is a `<wpt>` like the others, with `hidden="true"` in its `gpeeks:waypoint`, and devices show it. GPeeks reads both forms and writes the one its setting says.
+With the app's setting "All, the hidden ones too" a hidden waypoint is a `<wpt>`
+like the others, with `hidden="true"` in its `gpeeks:waypoint`, and devices show
+it. GPeeks reads both forms and writes the one its setting says.
 
 ## The settings of the route
 
@@ -142,7 +186,7 @@ A route on foot has the speed on the flat in place of what is about the bike:
 ```
 
 | Attribute | Value | Meaning |
-| --- | --- | --- |
+| -- | -- | -- |
 | `start` | ISO 8601 with offset | the planned start; left out when there is none |
 | `daynight` | `true` or `false` | whether day and night are shaded in the profile; `true` only with a start |
 | `sport` | `cycling`, `hiking`, `running` | what the route is for: it says which model the time estimate uses and which of the attributes below the element has |
@@ -156,19 +200,30 @@ A route on foot has the speed on the flat in place of what is about the bike:
 | `fatigue` | per cent, 0 or more | lost per hour in motion: of the starting power on a bike, of the starting speed on foot |
 | `offset` | km/h, may be negative | added to the speed on every stretch; left out when 0 |
 
-- One element for each file. `sport`, `daynight` and the attributes of the sport are always written, but for `start` and `offset`; a number without a fraction is written without one.
-- The element has the numbers of its sport only. A route for a bike has no `flatspeed` and no `climbrate`, one on foot has no `power`, `mass`, `bike` or `maxspeed`; where one is there all the same, it is not read. A route switched to another sport in GPeeks starts from what was last used for that sport.
-- An element without `sport`, or with one GPeeks does not know, is of a route for a bike.
-- An attribute of the estimate that is missing, or whose value is out of its range, is filled with what was last used in the app for that sport. Without `start` the file has no start.
+- One element for each file. `sport`, `daynight` and the attributes of the sport
+  are always written, but for `start` and `offset`; a number without a fraction
+  is written without one.
+- The element has the numbers of its sport only. A route for a bike has no
+  `flatspeed` and no `climbrate`, one on foot has no `power`, `mass`, `bike` or
+  `maxspeed`; where one is there all the same, it is not read. A route switched
+  to another sport in GPeeks starts from what was last used for that sport.
+- An element without `sport`, or with one GPeeks does not know, is of a route
+  for a bike.
+- An attribute of the estimate that is missing, or whose value is out of its
+  range, is filled with what was last used in the app for that sport. Without
+  `start` the file has no start.
 - What the numbers do is in [Time estimate](time-estimate.md).
 
 ## Heights
 
-GPeeks writes `<ele>` into the track only when heights were fetched: for a file that had none, or with Edit > Replace Elevation Data…. They are ordinary GPX; nothing in the file says where they came from.
+GPeeks writes `<ele>` into the track only when heights were fetched: for a file
+that had none, or with Edit > Replace Elevation Data…. They are ordinary GPX;
+nothing in the file says where they came from.
 
 ## Suggested places of supply
 
-They are not in the GPX file. With the setting "Write the suggested supply points to a file next to the GPX file", `route.gpx` gets `route-supply.json`:
+They are not in the GPX file. With the setting "Write the suggested supply
+points to a file next to the GPX file", `route.gpx` gets `route-supply.json`:
 
 ```json
 {
@@ -183,7 +238,7 @@ They are not in the GPX file. With the setting "Write the suggested supply point
 ```
 
 | Key | Meaning |
-| --- | --- |
+| -- | -- |
 | `track` | the GPX file the places were found for |
 | `kinds`, `reach` | what GPeeks was set to show: the kinds, and how many metres from the track at most |
 | `start` | the planned start; left out when the file has none |
@@ -196,17 +251,35 @@ They are not in the GPX file. With the setting "Write the suggested supply point
 | `arrival`, `open` | when the rider is there by the estimate, and whether it is open then; only with a start, and `open` only where the hours say |
 | `osm` | the object in OpenStreetMap: `https://www.openstreetmap.org/<osm>` |
 
-The places stand in riding order, one on each line. GPeeks only writes this file and never reads it. It holds OpenStreetMap data: see [External services](external-services.md) for the credit it needs.
+The places stand in riding order, one on each line. GPeeks only writes this file
+and never reads it. It holds OpenStreetMap data: see
+[External services](external-services.md) for the credit it needs.
 
 ## The namespace
 
-GPeeks' own elements are in the namespace `urn:gpeeks:gpx:1`. GPeeks writes them with the prefix `gpeeks` and declares the namespace on each element itself, not on `<gpx>`, so that an element can be copied or removed without touching the rest of the file.
+GPeeks' own elements are in the namespace `urn:gpeeks:gpx:1`. GPeeks writes them
+with the prefix `gpeeks` and declares the namespace on each element itself, not
+on `<gpx>`, so that an element can be copied or removed without touching the
+rest of the file.
 
-- All three elements are empty: everything is in attributes, and the element is closed with `/>` on one line.
-- On reading and writing, an element is GPeeks' own only when its prefix is declared on that element with the namespace above. The prefix need not be `gpeeks`; an unrelated attribute merely containing the namespace does not count. `waypoint` must be a direct child of the waypoint's `<extensions>`; `settings` and `hidden` must be direct children of `<metadata><extensions>`. Lookalikes nested inside a foreign element are not GPeeks data.
-- An attribute GPeeks does not know is skipped on reading and is gone after the next save: the elements are written anew each time.
-- There is no schema (XSD) for the namespace and no `xsi:schemaLocation` for it. The `1` in the name is the version; it changes if an attribute ever changes its meaning.
+- All three elements are empty: everything is in attributes, and the element is
+  closed with `/>` on one line.
+- On reading and writing, an element is GPeeks' own only when its prefix is
+  declared on that element with the namespace above. The prefix need not be
+  `gpeeks`; an unrelated attribute merely containing the namespace does not
+  count. `waypoint` must be a direct child of the waypoint's `<extensions>`;
+  `settings` and `hidden` must be direct children of `<metadata><extensions>`.
+  Lookalikes nested inside a foreign element are not GPeeks data.
+- An attribute GPeeks does not know is skipped on reading and is gone after the
+  next save: the elements are written anew each time.
+- There is no schema (XSD) for the namespace and no `xsi:schemaLocation` for it.
+  The `1` in the name is the version; it changes if an attribute ever changes
+  its meaning.
 
 ## Implementation and maintenance
 
-How the file is read and written, step by step, is in [Reading and writing the GPX file](reading-and-writing-gpx.md). The same format is described for users, with the two scripts that write it, in `Contrib/Skills/gpeeks-waypoints/SKILL.md`. A change to the format is a change there too.
+How the file is read and written, step by step, is in
+[Reading and writing the GPX file](reading-and-writing-gpx.md). The same format
+is described for users, with the two scripts that write it, in
+`Contrib/Skills/gpeeks-waypoints/SKILL.md`. A change to the format is a change
+there too.

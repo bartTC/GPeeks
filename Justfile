@@ -147,6 +147,10 @@ format:
 lint:
     swift format lint --strict --recursive Sources Tests
 
+# Formats the Markdown by the options in .mdformat.toml, as the pre-commit hook does.
+format-docs:
+    pre-commit run mdformat --all-files
+
 # Every pre-commit hook, over all files.
 hooks:
     pre-commit run --all-files

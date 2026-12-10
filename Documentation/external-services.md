@@ -1,15 +1,19 @@
 # External services
 
-Every server GPeeks talks to, what it sends there, and under which terms the service and its data may be used. Checked on 9 December 2026 against the pages linked below; terms change, so check again before GPeeks is published.
+Every server GPeeks talks to, what it sends there, and under which terms the
+service and its data may be used. Checked on 9 December 2026 against the pages
+linked below; terms change, so check again before GPeeks is published.
 
-GPeeks has no server of its own, no account and no API key. Everything below is fetched by the app on the user's Mac.
+GPeeks has no server of its own, no account and no API key. Everything below is
+fetched by the app on the user's Mac.
 
-For what leaves the Mac and how to clear downloaded data, see [Data on the Mac and on the network](data-on-disk.md).
+For what leaves the Mac and how to clear downloaded data, see
+[Data on the Mac and on the network](data-on-disk.md).
 
 ## Services at a glance
 
 | Service | Used for | Address | Cost and access | Licence of the data |
-| --- | --- | --- | --- | --- |
+| -- | -- | -- | -- | -- |
 | OpenStreetMap standard tiles | Map style "OpenStreetMap" | `https://tile.openstreetmap.org/{z}/{x}/{y}.png` | Free, no key, best effort, bound to a usage policy | ODbL 1.0, © OpenStreetMap contributors |
 | CyclOSM tiles | Map style "CyclOSM" | `https://{a,b,c}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png` | Free, no key, fair use | Data ODbL 1.0; map style BSD-3-Clause |
 | Geofabrik download server | OpenStreetMap extracts for surface and supply | `https://download.geofabrik.de/index-v1.json` and the `.osm.pbf` files it lists | Free, no key | ODbL 1.0 |
@@ -20,67 +24,128 @@ For what leaves the Mac and how to clear downloaded data, see [Data on the Mac a
 
 ## OpenStreetMap standard tiles
 
-- **Sent:** the numbers of the tiles in view and the User-Agent `GPeeks/0.1 (macOS GPX viewer)`.
-- **Terms:** the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) of the OpenStreetMap Foundation. The data is free; the tile servers are not a free resource: they run on donations, with no guarantee, and an app can be blocked without notice. The policy asks for:
-  - a visible credit on the map. GPeeks shows "© OpenStreetMap contributors" at the top right of the map.
-  - a User-Agent that names the app. GPeeks sends one; it has no contact address in it, which the policy calls optional.
-  - a local cache that honours the server's caching headers, or keeps tiles at least 7 days where it cannot read them. GPeeks keeps every tile for 30 days and does not read the headers.
+- **Sent:** the numbers of the tiles in view and the User-Agent
+  `GPeeks/0.1 (macOS GPX viewer)`.
+- **Terms:** the
+  [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) of
+  the OpenStreetMap Foundation. The data is free; the tile servers are not a
+  free resource: they run on donations, with no guarantee, and an app can be
+  blocked without notice. The policy asks for:
+  - a visible credit on the map. GPeeks shows "© OpenStreetMap contributors" at
+    the top right of the map.
+  - a User-Agent that names the app. GPeeks sends one; it has no contact address
+    in it, which the policy calls optional.
+  - a local cache that honours the server's caching headers, or keeps tiles at
+    least 7 days where it cannot read them. GPeeks keeps every tile for 30 days
+    and does not read the headers.
   - no bulk download, no prefetching, no offline maps.
   - no heavy use: an app whose use degrades the service may be blocked.
-- **Licence of what is shown:** [ODbL 1.0](https://www.openstreetmap.org/copyright) for the data. Not public domain: credit is required.
+- **Licence of what is shown:**
+  [ODbL 1.0](https://www.openstreetmap.org/copyright) for the data. Not public
+  domain: credit is required.
 
 ## CyclOSM tiles
 
 - **Sent:** as above.
-- **Terms:** [cyclosm.org](https://www.cyclosm.org/) offers the tiles "under a fairuse tile policy"; the project's [README](https://github.com/cyclosm/cyclosm-cartocss-style) says they can be reused under the general OpenStreetMap tile usage policy, so the points above apply. The servers are run by OpenStreetMap France, a volunteer association. There is no published limit and no guarantee.
-- **Licence:** the data is ODbL 1.0, the map style BSD-3-Clause. GPeeks shows "© OpenStreetMap contributors · Map style: CyclOSM".
+- **Terms:** [cyclosm.org](https://www.cyclosm.org/) offers the tiles "under a
+  fairuse tile policy"; the project's
+  [README](https://github.com/cyclosm/cyclosm-cartocss-style) says they can be
+  reused under the general OpenStreetMap tile usage policy, so the points above
+  apply. The servers are run by OpenStreetMap France, a volunteer association.
+  There is no published limit and no guarantee.
+- **Licence:** the data is ODbL 1.0, the map style BSD-3-Clause. GPeeks shows "©
+  OpenStreetMap contributors · Map style: CyclOSM".
 
 ## Geofabrik download server
 
-- **Sent:** a request for the list of regions (kept for 30 days), then for the extract of each region the track runs through, with the User-Agent above. Geofabrik learns which regions, not the track.
-- **Terms:** ["This open data download service is offered free of charge by Geofabrik GmbH"](https://download.geofabrik.de/), a company in Karlsruhe. No key, no guarantee. The index file GPeeks reads is the one Geofabrik [documents for programs](https://download.geofabrik.de/technical.html).
-- **Licence:** ODbL 1.0, as all OpenStreetMap data. What GPeeks works out from it (surface of a stretch, places of supply) is shown with "© OpenStreetMap" in the surface legend. Waypoints taken over from the suggestions, and the `-supply.json` file next to a route, hold OpenStreetMap data too: whoever passes such a file on publicly has to credit OpenStreetMap.
+- **Sent:** a request for the list of regions (kept for 30 days), then for the
+  extract of each region the track runs through, with the User-Agent above.
+  Geofabrik learns which regions, not the track.
+- **Terms:**
+  ["This open data download service is offered free of charge by Geofabrik GmbH"](https://download.geofabrik.de/),
+  a company in Karlsruhe. No key, no guarantee. The index file GPeeks reads is
+  the one Geofabrik
+  [documents for programs](https://download.geofabrik.de/technical.html).
+- **Licence:** ODbL 1.0, as all OpenStreetMap data. What GPeeks works out from
+  it (surface of a stretch, places of supply) is shown with "© OpenStreetMap" in
+  the surface legend. Waypoints taken over from the suggestions, and the
+  `-supply.json` file next to a route, hold OpenStreetMap data too: whoever
+  passes such a file on publicly has to credit OpenStreetMap.
 
 ## Terrain Tiles
 
-- **Sent:** the numbers of the zoom 12 tiles the track runs through (a tile is about 6 km wide at 50° N). The points of the track are not sent. No User-Agent of GPeeks' own.
-- **Terms:** a public dataset in the [Registry of Open Data on AWS](https://registry.opendata.aws/terrain-tiles/), "managed by Mapzen, a Linux Foundation project". The bucket is public and needs no account. Mapzen the company closed in 2018; the tiles have stayed up since, but nobody promises that they will.
-- **Licence:** not one licence. The tiles are put together from many sources, listed in the dataset's [attribution page](https://github.com/tilezen/joerd/blob/master/docs/attribution.md), which is what the registry names as the licence:
-  - SRTM, GMTED2010, 3DEP (USGS) and ETOPO1 (NOAA): public domain, credit requested.
+- **Sent:** the numbers of the zoom 12 tiles the track runs through (a tile is
+  about 6 km wide at 50° N). The points of the track are not sent. No User-Agent
+  of GPeeks' own.
+- **Terms:** a public dataset in the
+  [Registry of Open Data on AWS](https://registry.opendata.aws/terrain-tiles/),
+  "managed by Mapzen, a Linux Foundation project". The bucket is public and
+  needs no account. Mapzen the company closed in 2018; the tiles have stayed up
+  since, but nobody promises that they will.
+- **Licence:** not one licence. The tiles are put together from many sources,
+  listed in the dataset's
+  [attribution page](https://github.com/tilezen/joerd/blob/master/docs/attribution.md),
+  which is what the registry names as the licence:
+  - SRTM, GMTED2010, 3DEP (USGS) and ETOPO1 (NOAA): public domain, credit
+    requested.
   - EU-DEM for Europe: Copernicus data, free and open, credit required.
-  - national models (Austria, Norway, the United Kingdom, Canada, Australia, New Zealand, Mexico, ArcticDEM): open licences of each country, credit required.
+  - national models (Austria, Norway, the United Kingdom, Canada, Australia, New
+    Zealand, Mexico, ArcticDEM): open licences of each country, credit required.
   - Credit is to "appear in a place that is reasonable to the medium".
-- **Credit:** the whole list is in About GPeeks, under "Data Sources" (`Credits` in `Services.swift`), with the credits for the maps and the OpenStreetMap data. A file GPeeks writes heights into carries no credit.
+- **Credit:** the whole list is in About GPeeks, under "Data Sources" (`Credits`
+  in `Services.swift`), with the credits for the maps and the OpenStreetMap
+  data. A file GPeeks writes heights into carries no credit.
 
 ## Apple MapKit
 
-- **Sent:** what MapKit sends for the part of the map in view, for the styles "Map", "Satellite" and "Hybrid". With the styles "OpenStreetMap" and "CyclOSM", GPeeks' own tiles replace Apple's map content.
-- **Terms:** part of macOS and used under Apple's terms for it, which were not read for this list. MapKit shows Apple's own credit and legal link on the map. The map data is proprietary (Apple and its suppliers) and may not be copied out of the map.
+- **Sent:** what MapKit sends for the part of the map in view, for the styles
+  "Map", "Satellite" and "Hybrid". With the styles "OpenStreetMap" and
+  "CyclOSM", GPeeks' own tiles replace Apple's map content.
+- **Terms:** part of macOS and used under Apple's terms for it, which were not
+  read for this list. MapKit shows Apple's own credit and legal link on the map.
+  The map data is proprietary (Apple and its suppliers) and may not be copied
+  out of the map.
 
 ## Apple geocoder
 
-- **Sent:** the first point of the track, once for each area of half a degree; the answer is kept in the settings. This is the one place where a point of the track leaves the Mac.
-- **Terms:** part of macOS, as MapKit. Apple limits how often an app may ask; GPeeks asks once when a file is opened.
+- **Sent:** the first point of the track, once for each area of half a degree;
+  the answer is kept in the settings. This is the one place where a point of the
+  track leaves the Mac.
+- **Terms:** part of macOS, as MapKit. Apple limits how often an app may ask;
+  GPeeks asks once when a file is opened.
 
 ## Google Maps
 
-- **Sent:** nothing by GPeeks. The menu item opens a link with the place, and for a place of supply its name, in the user's browser; from there on it is between the browser and Google.
-- **Terms:** such links are the documented [Maps URLs](https://developers.google.com/maps/documentation/urls/get-started), free and without a key; that page was not read again for this list.
+- **Sent:** nothing by GPeeks. The menu item opens a link with the place, and
+  for a place of supply its name, in the user's browser; from there on it is
+  between the browser and Google.
+- **Terms:** such links are the documented
+  [Maps URLs](https://developers.google.com/maps/documentation/urls/get-started),
+  free and without a key; that page was not read again for this list.
 
 ## Open points
 
-- **The tile cache and the caching headers.** The policy for `tile.openstreetmap.org` wants the headers honoured; GPeeks uses a fixed 30 days.
-- **A contact in the User-Agent.** Optional by the policy, but it is how the operators reach an app before blocking it.
-- **Publishing.** The two tile servers and Geofabrik are run on donations or as a courtesy, for moderate use. That suits one user; whether it suits an app with many users has to be settled with each operator before publishing.
+- **The tile cache and the caching headers.** The policy for
+  `tile.openstreetmap.org` wants the headers honoured; GPeeks uses a fixed 30
+  days.
+- **A contact in the User-Agent.** Optional by the policy, but it is how the
+  operators reach an app before blocking it.
+- **Publishing.** The two tile servers and Geofabrik are run on donations or as
+  a courtesy, for moderate use. That suits one user; whether it suits an app
+  with many users has to be settled with each operator before publishing.
 
 ## Code reference
 
-Server addresses are in `Sources/GPeeks/Services.swift`: change a moved server there.
+Server addresses are in `Sources/GPeeks/Services.swift`: change a moved server
+there.
 
-- **OpenStreetMap standard tiles:** `MapKind.tileSource` and `TileRenderer` in `MapView.swift`; the cache is `TileCache.swift`.
+- **OpenStreetMap standard tiles:** `MapKind.tileSource` and `TileRenderer` in
+  `MapView.swift`; the cache is `TileCache.swift`.
 - **CyclOSM tiles:** as above.
-- **Geofabrik download server:** `OSMExtracts` in `OSMData.swift`; `SurfaceLoader` and `SupplyLoader` read the files.
-- **Terrain Tiles:** `ElevationLoader` in `Elevation.swift`; used by "Load Elevation Data" and Edit > Replace Elevation Data….
+- **Geofabrik download server:** `OSMExtracts` in `OSMData.swift`;
+  `SurfaceLoader` and `SupplyLoader` read the files.
+- **Terrain Tiles:** `ElevationLoader` in `Elevation.swift`; used by "Load
+  Elevation Data" and Edit > Replace Elevation Data….
 - **Apple MapKit:** `TrackMapView` in `MapView.swift`.
 - **Apple geocoder:** `findTimeZone` in `ViewerModel.swift`.
 - **Google Maps:** `GoogleMaps` in `GPX.swift`.
