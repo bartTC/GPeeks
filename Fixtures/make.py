@@ -437,6 +437,14 @@ for folder, (title, about) in TITLES.items():
     readme += [f"| ~{folder}/{name}~ | {esc(a)} | {esc(look)} |" for f, name, a, look, _ in files if f == folder]
     readme.append("")
 readme += [
+    "## A large file", "",
+    "~just fixture-large~ writes ~large/monster.gpx~, a route far longer than anyone plans in one piece:",
+    "3,262 km and 130,498 points from Geraardsbergen to Istanbul, starting with 15 laps of the same 20 km",
+    "loop with one climb, then hills and high mountains, with 228 waypoints after the laps. It is for",
+    "trying by hand how GPeeks copes with a large file (~just fixture monster~ opens it). It is not in",
+    "git, it is the same every time, and neither the tests nor ~just smoke~ open it; ~large.py~ makes it.", "",
+]
+readme += [
     "## Cue sheets", "",
     "~cue-sheets/~ has the cue sheet of some of the files above as Markdown, as GPeeks is to write it:",
     "~cutoffs-and-stops.md~, ~hidden.md~ and ~names.md~ for the files of these names in ~waypoints/~.",

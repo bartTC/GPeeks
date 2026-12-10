@@ -121,6 +121,7 @@ extension AllTests {
             let files = try #require(FileManager.default.enumerator(at: Self.folder, includingPropertiesForKeys: nil))
                 .compactMap { $0 as? URL }.filter { $0.pathExtension == "gpx" }
                 .map { $0.path.dropFirst(Self.folder.path.count + 1).description }
+                .filter { !$0.hasPrefix("large/") }  // just fixture-large, for trying by hand
             #expect(Set(files) == Set(Self.expected.keys))
         }
 

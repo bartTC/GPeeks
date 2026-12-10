@@ -114,6 +114,14 @@ Files that cannot be opened, or that have something impossible in them.
 | `broken/not-a-number.gpx` | Heights and places that say NaN and inf, which a faulty export can write, among 38 good points. | No crash; such a height is no height, such a point is left out. |
 | `broken/huge-numbers.gpx` | Heights of a million metres, far below the sea floor and 1e300 among good ones. | No crash; the profile is whatever it is. |
 
+## A large file
+
+`just fixture-large` writes `large/monster.gpx`, a route far longer than anyone plans in one piece:
+3,262 km and 130,498 points from Geraardsbergen to Istanbul, starting with 15 laps of the same 20 km
+loop with one climb, then hills and high mountains, with 228 waypoints after the laps. It is for
+trying by hand how GPeeks copes with a large file (`just fixture monster` opens it). It is not in
+git, it is the same every time, and neither the tests nor `just smoke` open it; `large.py` makes it.
+
 ## Cue sheets
 
 `cue-sheets/` has the cue sheet of some of the files above as Markdown, as GPeeks is to write it:

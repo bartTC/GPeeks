@@ -26,6 +26,7 @@ just lint               # what the formatter cannot fix
 just hooks              # every pre-commit hook; they also run at each commit
 just check              # format, lint, tests and every fixture in the app
 just fixture <name>     # opens a fixture in GPeeks.app
+just fixture-large      # writes Fixtures/large/monster.gpx, 3,262 km, for trying a large file by hand
 just screenshots        # takes the pictures Screenshots/scenes.txt describes, in English
 just site-start         # serves the website in Website (Astro) for working on it
 just site-status        # says whether the website is being served, without starting it

@@ -176,6 +176,7 @@ A helper that is needed again and again becomes a recipe there.
 | `just hooks` | Every pre-commit hook, over all files. |
 | `just check` | Format, lint, tests and smoke: before a commit that is more than a line. |
 | `just fixtures`, `just fixtures-reset` | Writes the fixtures anew from `Fixtures/make.py`; brings them back as they are in git. |
+| `just fixture-large` | Writes `Fixtures/large/monster.gpx`, a route of 3,262 km for trying a large file by hand; not in git, not tested. |
 | `just clean` | Removes what the builds made. |
 
 The build should not print concurrency warnings from `ViewerModel.swift`.

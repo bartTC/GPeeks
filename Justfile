@@ -85,6 +85,7 @@ smoke: test-app
     Tools/uitest start
     trap 'Tools/uitest stop >/dev/null 2>&1 || true' EXIT
     for file in Fixtures/*/*.gpx; do
+        case "$file" in Fixtures/large/*) continue ;; esac
         Tools/uitest "open $PWD/$file" >/dev/null
         sleep 0.7
         if ! Tools/uitest state 2>/dev/null | grep -q '"ok":true'; then
@@ -158,6 +159,10 @@ hooks:
 # Writes the files in Fixtures and their list anew, from Fixtures/make.py.
 fixtures:
     python3 Fixtures/make.py
+
+# Writes Fixtures/large/monster.gpx, a route of 3,262 km for trying a large file by hand; not in git.
+fixture-large:
+    python3 Fixtures/large.py
 
 # Brings the fixtures back as they are in git, after GPeeks has written into them.
 fixtures-reset:
