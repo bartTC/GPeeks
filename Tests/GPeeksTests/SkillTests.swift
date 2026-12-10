@@ -25,6 +25,15 @@ extension AllTests {
             #expect(description.count <= 1024)
         }
 
+        /// The skill goes out to everybody who uses GPeeks: the description named its author
+        /// ("Martin's macOS viewer"), and Claude shows it to every user in the list of skills.
+        @Test func theSkillNamesNoPerson() throws {
+            for file in ["SKILL.md", "add_waypoints.py", "set_settings.py"] {
+                let text = try String(contentsOf: Self.folder.appendingPathComponent(file), encoding: .utf8)
+                #expect(!text.contains("Martin"), "\(file)")
+            }
+        }
+
         /// A skill's name is that of its folder: lower case, digits and hyphens, 64 at most.
         @Test func theNameIsThatOfTheFolder() throws {
             let name = try field("name")
