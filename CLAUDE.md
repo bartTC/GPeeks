@@ -190,6 +190,10 @@ If a change turns out wrong or the user does not want it, either amend the commi
 correction to what was just committed) or revert it (the change is to go). Do not leave
 uncommitted work in the tree.
 
+**Issues, pull requests and comments on GitHub are shown first.** Write out the title and the
+whole text in the conversation and create nothing until the user has read it and said yes,
+even when they asked for it. A change they ask for is shown again before it goes up.
+
 **The website is the exception.** Work on the Astro site in `Website` is not committed by
 itself: the user looks at each change first, and it is committed only when they say that all
 of it is done. Until then:
