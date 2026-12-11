@@ -59,7 +59,9 @@ For what leaves the Mac and how to clear downloaded data, see
 ## Geofabrik download server
 
 - **Sent:** a request for the list of regions (kept for 30 days), then for the
-  extract of each region the track runs through, with the User-Agent above.
+  extract of each region the track runs through, with the User-Agent above: up
+  to three at once, and a download that broke off asks the dated file for the
+  rest (`Range`, `If-Range`), as Geofabrik advises for slow connections.
   Geofabrik learns which regions, not the track.
 - **Terms:**
   ["This open data download service is offered free of charge by Geofabrik GmbH"](https://download.geofabrik.de/),

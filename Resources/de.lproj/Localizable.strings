@@ -150,6 +150,7 @@
 "Download" = "Laden";
 "Looking up the region …" = "Suche die Region …";
 "Downloading %@ …" = "Lade %@ …";
+"%@ of %@ MB" = "%@ von %@ MB";
 "Reading the map data …" = "Lese die Kartendaten …";
 "No map data is available for this region." = "Für diese Region gibt es keine Kartendaten.";
 "The list of map regions could not be loaded." = "Die Liste der Kartenregionen konnte nicht geladen werden.";

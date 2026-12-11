@@ -6,10 +6,15 @@ struct OSMExtract: Equatable {
     let id: String
     let name: String
     let url: URL
+    /// The folder of the downloaded files; the tests put them elsewhere.
+    var directory = OSMExtracts.directory
 
     /// Where the downloaded file is kept.
-    var file: URL { OSMExtracts.directory.appendingPathComponent(id + ".osm.pbf") }
+    var file: URL { directory.appendingPathComponent(id + ".osm.pbf") }
     var isDownloaded: Bool { FileManager.default.fileExists(atPath: file.path) }
+    /// What has arrived of a download that broke off, and what it was a download of.
+    var partFile: URL { directory.appendingPathComponent(id + ".osm.pbf.part") }
+    var partInfo: URL { directory.appendingPathComponent(id + ".osm.pbf.part.json") }
 }
 
 /// Finds and downloads the extracts a track needs.
@@ -159,19 +164,11 @@ enum OSMExtracts {
 
         init(report: @escaping @Sendable (Double) -> Void) { self.report = report }
 
-        /// Geofabrik redirects to the dated file over plain http; ask for it over https.
         func urlSession(
             _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
             newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void
         ) {
-            var secure = request
-            if let url = request.url, url.scheme == "http",
-                var parts = URLComponents(url: url, resolvingAgainstBaseURL: false)
-            {
-                parts.scheme = "https"
-                secure.url = parts.url
-            }
-            completionHandler(secure)
+            completionHandler(OSMExtracts.secure(request))
         }
 
         func urlSession(_ session: URLSession, didCreateTask task: URLSessionTask) {
@@ -181,84 +178,177 @@ enum OSMExtracts {
         }
     }
 
-    /// A download that tells how far it is with every piece that arrives. The async download
-    /// of URLSession reports its progress only in a few large steps.
-    private final class Download: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
+    /// Geofabrik redirects to the dated file over plain http; it is asked for over https.
+    fileprivate static func secure(_ request: URLRequest) -> URLRequest {
+        var secure = request
+        if let url = request.url, url.scheme == "http",
+            var parts = URLComponents(url: url, resolvingAgainstBaseURL: false)
+        {
+            parts.scheme = "https"
+            secure.url = parts.url
+        }
+        return secure
+    }
+
+    /// What is known of a download that broke off: the dated file the address of the extract
+    /// led to, and the ETag or Last-Modified that says whether it is still the same.
+    struct PartInfo: Codable, Equatable {
+        let url: URL
+        let validator: String
+    }
+
+    /// A download that tells how far it is with every piece that arrives, and writes what
+    /// arrives into the part file, so that a download that breaks off can go on from there.
+    private final class Download: NSObject, URLSessionDataDelegate, @unchecked Sendable {
         let extract: OSMExtract
+        let offset: Int64
         let progress: @Sendable (Int64, Int64) -> Void
         var continuation: CheckedContinuation<Void, Error>?
         var failure: Error?
+        var handle: FileHandle?
+        var written: Int64 = 0
+        var total: Int64 = -1
         var lastReport = Date.distantPast
 
-        init(extract: OSMExtract, progress: @escaping @Sendable (Int64, Int64) -> Void) {
+        init(extract: OSMExtract, offset: Int64, progress: @escaping @Sendable (Int64, Int64) -> Void) {
             self.extract = extract
+            self.offset = offset
             self.progress = progress
         }
 
-        /// Geofabrik redirects to the dated file over plain http; ask for it over https.
         func urlSession(
             _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
             newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void
         ) {
-            var secure = request
-            if let url = request.url, url.scheme == "http",
-                var parts = URLComponents(url: url, resolvingAgainstBaseURL: false)
-            {
-                parts.scheme = "https"
-                secure.url = parts.url
-            }
-            completionHandler(secure)
+            completionHandler(OSMExtracts.secure(request))
         }
 
         func urlSession(
-            _ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64,
-            totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64
-        ) {
-            // Ten times a second is plenty for a progress bar.
-            let now = Date()
-            guard now.timeIntervalSince(lastReport) >= 0.1 || totalBytesWritten == totalBytesExpectedToWrite else {
-                return
-            }
-            lastReport = now
-            progress(totalBytesWritten, totalBytesExpectedToWrite)
-        }
-
-        /// The file is gone when this returns, so it is moved to its place here.
-        func urlSession(
-            _ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL
+            _ session: URLSession, dataTask: URLSessionDataTask, didReceive response: URLResponse,
+            completionHandler: @escaping (URLSession.ResponseDisposition) -> Void
         ) {
             do {
-                guard (downloadTask.response as? HTTPURLResponse)?.statusCode == 200 else {
-                    throw SurfaceError(
-                        errorDescription: String(
-                            format: L("The map data for %@ could not be downloaded."), extract.name))
+                let http = response as? HTTPURLResponse
+                let manager = FileManager.default
+                switch http?.statusCode {
+                case 206
+                where offset > 0
+                    && (http?.value(forHTTPHeaderField: "Content-Range") ?? "").hasPrefix("bytes \(offset)-"):
+                    // The same file, from where the part ends.
+                    let handle = try FileHandle(forWritingTo: extract.partFile)
+                    try handle.seekToEnd()
+                    self.handle = handle
+                    written = offset
+                    total = response.expectedContentLength > 0 ? offset + response.expectedContentLength : -1
+                case 200:
+                    // A new download, or the file has changed since the part arrived: from the start.
+                    try manager.createDirectory(at: extract.directory, withIntermediateDirectories: true)
+                    try? manager.removeItem(at: extract.partInfo)
+                    guard manager.createFile(atPath: extract.partFile.path, contents: nil) else {
+                        throw CocoaError(.fileWriteUnknown)
+                    }
+                    handle = try FileHandle(forWritingTo: extract.partFile)
+                    written = 0
+                    total = response.expectedContentLength
+                    let validator =
+                        http?.value(forHTTPHeaderField: "ETag") ?? http?.value(forHTTPHeaderField: "Last-Modified")
+                    if let url = response.url, let validator {
+                        try JSONEncoder().encode(PartInfo(url: url, validator: validator)).write(to: extract.partInfo)
+                    }
+                case let status? where offset > 0 && [404, 410, 416].contains(status):
+                    // The dated file is gone, or the part is no beginning of it.
+                    throw OSMExtracts.Restart()
+                default:
+                    throw OSMExtracts.failed(extract)
                 }
-                try FileManager.default.createDirectory(at: OSMExtracts.directory, withIntermediateDirectories: true)
-                try? FileManager.default.removeItem(at: extract.file)
-                try FileManager.default.moveItem(at: location, to: extract.file)
+                completionHandler(.allow)
             } catch {
                 failure = error
+                completionHandler(.cancel)
             }
+        }
+
+        func urlSession(_ session: URLSession, dataTask: URLSessionDataTask, didReceive data: Data) {
+            do {
+                try handle?.write(contentsOf: data)
+                written += Int64(data.count)
+            } catch {
+                failure = error
+                dataTask.cancel()
+                return
+            }
+            // Ten times a second is plenty for a progress bar.
+            let now = Date()
+            guard now.timeIntervalSince(lastReport) >= 0.1 || written == total else { return }
+            lastReport = now
+            progress(written, total)
         }
 
         func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
-            if let error = error ?? failure { continuation?.resume(throwing: error) } else { continuation?.resume() }
+            try? handle?.close()
+            handle = nil
+            if failure == nil, error == nil {
+                do {
+                    if total > 0, written != total { throw OSMExtracts.failed(extract) }
+                    try? FileManager.default.removeItem(at: extract.file)
+                    try FileManager.default.moveItem(at: extract.partFile, to: extract.file)
+                    try? FileManager.default.removeItem(at: extract.partInfo)
+                    progress(written, total)
+                } catch {
+                    failure = error
+                }
+            }
+            if let error = failure ?? error { continuation?.resume(throwing: error) } else { continuation?.resume() }
             continuation = nil
             session.finishTasksAndInvalidate()
         }
     }
 
+    /// The answer to a download that went on from a part: start again.
+    struct Restart: Error {}
+
+    static func failed(_ extract: OSMExtract) -> SurfaceError {
+        SurfaceError(errorDescription: String(format: L("The map data for %@ could not be downloaded."), extract.name))
+    }
+
     /// Downloads an extract; progress gets the bytes that have arrived and the bytes in all
-    /// (0 or less if the server does not tell).
-    static func download(_ extract: OSMExtract, progress: @escaping @Sendable (Int64, Int64) -> Void) async throws {
-        var request = URLRequest(url: extract.url)
+    /// (0 or less if the server does not tell). A download that broke off goes on where it
+    /// stopped, as long as the dated file it was of is still the same; else it starts again.
+    static func download(
+        _ extract: OSMExtract, configuration: URLSessionConfiguration = .default,
+        progress: @escaping @Sendable (Int64, Int64) -> Void
+    ) async throws {
+        let manager = FileManager.default
+        let size = (try? manager.attributesOfItem(atPath: extract.partFile.path)[.size] as? Int64) ?? 0
+        if size > 0, let data = try? Data(contentsOf: extract.partInfo),
+            let info = try? JSONDecoder().decode(PartInfo.self, from: data)
+        {
+            var request = URLRequest(url: info.url)
+            request.setValue("bytes=\(size)-", forHTTPHeaderField: "Range")
+            request.setValue(info.validator, forHTTPHeaderField: "If-Range")
+            do {
+                try await run(request, extract, offset: size, configuration: configuration, progress: progress)
+                return
+            } catch is Restart {}
+        }
+        try? manager.removeItem(at: extract.partFile)
+        try? manager.removeItem(at: extract.partInfo)
+        try await run(
+            URLRequest(url: extract.url), extract, offset: 0, configuration: configuration, progress: progress)
+    }
+
+    private static func run(
+        _ request: URLRequest, _ extract: OSMExtract, offset: Int64, configuration: URLSessionConfiguration,
+        progress: @escaping @Sendable (Int64, Int64) -> Void
+    ) async throws {
+        var request = request
         request.setValue(Services.userAgent, forHTTPHeaderField: "User-Agent")
-        let download = Download(extract: extract, progress: progress)
+        let download = Download(extract: extract, offset: offset, progress: progress)
         // One queue for the delegate, so its calls come one after the other.
         let queue = OperationQueue()
         queue.maxConcurrentOperationCount = 1
-        let session = URLSession(configuration: .default, delegate: download, delegateQueue: queue)
-        let task = session.downloadTask(with: request)
+        let session = URLSession(configuration: configuration, delegate: download, delegateQueue: queue)
+        let task = session.dataTask(with: request)
         try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
                 queue.addOperation {
@@ -269,6 +359,61 @@ enum OSMExtracts {
         } onCancel: {
             task.cancel()
         }
+    }
+
+    /// Runs the body for each item, at most limit at a time, each with its place in the list.
+    /// The first error ends it: the others are cancelled.
+    static func forEach<Item: Sendable>(
+        _ items: [Item], atMost limit: Int, _ body: @escaping @Sendable (Int, Item) async throws -> Void
+    ) async throws {
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            var next = 0
+            func start() {
+                let index = next
+                let item = items[index]
+                group.addTask { try await body(index, item) }
+                next += 1
+            }
+            while next < min(limit, items.count) { start() }
+            while try await group.next() != nil {
+                if next < items.count { start() }
+            }
+        }
+    }
+}
+
+/// The progress of several downloads at once, as one bar and one count of megabytes that
+/// say the same: the bytes that have arrived of all the bytes, once every download has said
+/// how large it is; until then each download counts the same.
+final class CombinedProgress: @unchecked Sendable {
+    private let lock = NSLock()
+    private var written: [Int64]
+    private var totals: [Int64]
+
+    init(count: Int) {
+        written = Array(repeating: 0, count: count)
+        totals = Array(repeating: 0, count: count)
+    }
+
+    /// The megabytes for the label, and how far it is from 0 to 1.
+    func update(_ index: Int, written bytes: Int64, total: Int64) -> (megabytes: String, value: Double) {
+        lock.lock()
+        defer { lock.unlock() }
+        written[index] = bytes
+        totals[index] = total
+        let megabytes = { (bytes: Int64) in Format.whole(Double(bytes) / 1_000_000) }
+        let arrived = written.reduce(0, +)
+        if totals.allSatisfy({ $0 > 0 }) {
+            let whole = totals.reduce(0, +)
+            return (
+                String(format: L("%@ of %@ MB"), megabytes(arrived), megabytes(whole)),
+                min(1, Double(arrived) / Double(whole))
+            )
+        }
+        let value =
+            zip(written, totals).reduce(0.0) { $0 + ($1.1 > 0 ? min(1, Double($1.0) / Double($1.1)) : 0) }
+            / Double(max(1, written.count))
+        return (megabytes(arrived) + " MB", value)
     }
 }
 

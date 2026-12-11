@@ -27,18 +27,14 @@ enum MapDataLoader {
             try Task.checkCancellation()
             return .needsData(missing.map(\.name).joined(separator: ", "), total)
         }
-        for (number, extract) in missing.enumerated() {
-            try Task.checkCancellation()
-            let label = String(format: L("Downloading %@ …"), extract.name)
-            progress(label, label, Double(number) / Double(missing.count))
+        // Up to three regions at once: Geofabrik gives each connection only so much.
+        let label = String(format: L("Downloading %@ …"), missing.map(\.name).joined(separator: ", "))
+        progress(label, label, 0)
+        let combined = CombinedProgress(count: missing.count)
+        try await OSMExtracts.forEach(missing, atMost: 3) { index, extract in
             try await OSMExtracts.download(extract) { written, total in
-                let megabytes = { (bytes: Int64) in Format.whole(Double(bytes) / 1_000_000) }
-                let text =
-                    total > 0
-                    ? label + " " + megabytes(written) + " / " + megabytes(total) + " MB"
-                    : label + " " + megabytes(written) + " MB"
-                let value = total > 0 ? Double(written) / Double(total) : 0
-                progress(label, text, (Double(number) + value) / Double(missing.count))
+                let (megabytes, value) = combined.update(index, written: written, total: total)
+                progress(label, label + " " + megabytes, value)
             }
         }
         try Task.checkCancellation()

@@ -104,7 +104,14 @@ Then:
 
 2. **Downloading.** An extract that is not on the Mac yet is downloaded only
    once the user has agreed; GPeeks says which regions and how large they are.
-   An extract on disk is used as it is, however old.
+   An extract on disk is used as it is, however old. Up to three regions are
+   downloaded at once: Geofabrik gives each connection only a few megabytes a
+   second. One bar shows them all, with the megabytes of all of them. A download
+   that breaks off, or is cancelled, keeps what has arrived (`.osm.pbf.part`)
+   with the address of the dated file the region's address led to and its
+   `ETag`. The next download asks that file for the rest, with `Range` and
+   `If-Range`; if the file has changed the server sends it whole, and if it is
+   gone the download starts again from the region's address.
 
 3. **Reading.** The file is in PBF format. GPeeks reads it in two rounds, each
    over all parts of the file at once: first the nodes that lie in a corridor

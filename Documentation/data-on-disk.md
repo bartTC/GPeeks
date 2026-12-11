@@ -39,6 +39,7 @@ when needed.
 | -- | -- | -- | -- |
 | `tiles/osm`, `tiles/cyclosm` | Map tiles, as `z/x/y.png` | Up to the limit in Settings > Storage: 1 GB unless changed (250 MB to 5 GB) | By itself, see below; "Clear Cache" in the settings |
 | `osm/*.osm.pbf` | The OpenStreetMap extract of each region a track ran through | As large as the region, from some ten megabytes to more than a gigabyte. GPeeks says how much before it downloads | Only by "Delete" in the settings |
+| `osm/*.osm.pbf.part`, `osm/*.osm.pbf.part.json` | What has arrived of a download that broke off, and the dated file and its `ETag` it was of | Up to the size of the region | Taken up by the next download of the region, which goes on from there; "Delete" in the settings |
 | `osm/index-v1.json` | Geofabrik's list of regions | Small | Fetched anew after 30 days |
 | `surface/*.json` | The surface found for a track, one file for each track | Small | With the map data, by "Delete" |
 | `supply/*.json` | The places found along a track | Small | With the map data, by "Delete" |
