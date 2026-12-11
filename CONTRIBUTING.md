@@ -90,8 +90,9 @@ GPeeks is to make of it. A situation that showed a bug, or that was tried by
 hand, becomes a file there: add it to `make.py`, run `just fixtures`, and say in
 the test what is expected.
 
-With the setting to save every change immediately, GPeeks writes into the
-fixture it has open: `just fixtures-reset` brings the files back.
+`just fixture` opens a copy in a folder of its own, so that what GPeeks saves
+does not go into `Fixtures/`. A fixture opened some other way is written into
+like any file: `just fixtures-reset` brings the files back.
 
 ### The map
 
@@ -162,7 +163,7 @@ A helper that is needed again and again becomes a recipe there.
 | `just run [file.gpx]` | Builds and signs `GPeeks.app` in the root of the repository, quits the running one and opens the new one, with the file given or the one opened last. |
 | `just run-language en` | The same, with the app in that language, for this start only. |
 | `just build` | Only builds `GPeeks.app` (`Tools/build.sh`). |
-| `just fixture <name>` | Opens a fixture by a part of its name; without a name, lists them. |
+| `just fixture <name>` | Opens a copy of a fixture by a part of its name; without a name, lists them. |
 | `just benchmark-calculations` | Measures climbs and daylight on the UI actor in the isolated release test app, using a temporary generated plan; stops the app afterwards. |
 | `just benchmark-file file.gpx` | Measures GPX reading, writing and height replacement in a release build, without changing the input. |
 | `just stats file.gpx` | What the parser makes of a file, without a window. |

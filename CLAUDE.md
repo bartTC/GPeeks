@@ -26,7 +26,7 @@ just format             # format, by the rules in .swift-format
 just lint               # what the formatter cannot fix
 just hooks              # every pre-commit hook; they also run at each commit
 just check              # format, lint, tests and every fixture in the app
-just fixture <name>     # opens a fixture in GPeeks.app
+just fixture <name>     # opens a copy of a fixture in GPeeks.app
 just fixture-large      # writes Fixtures/large/monster.gpx, 3,262 km, for trying a large file by hand
 just skill-zip          # packs Contrib/Skills/gpeeks.zip anew, after every change to the skill
 just screenshots        # takes the pictures Screenshots/scenes.txt describes, in English

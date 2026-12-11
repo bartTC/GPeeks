@@ -40,7 +40,8 @@ _open file="" language="":
     fi
     open -a "{{ app }}" "$@"
 
-# Opens a fixture in GPeeks.app by a part of its name: `just fixture overlapping`. Without a name, lists them.
+# Opens a copy of a fixture in GPeeks.app by a part of its name: `just fixture overlapping`. Without a name, lists them.
+# A copy, in a folder of its own in TMPDIR: what GPeeks saves goes there and not into Fixtures.
 fixture name="":
     #!/bin/sh
     set -eu
@@ -53,8 +54,13 @@ fixture name="":
         echo "no fixture named like {{ name }}" >&2
         exit 1
     fi
-    echo "$file"
-    open -a "{{ app }}" "$file"
+    tmp="${TMPDIR:-/tmp}"
+    copies="${tmp%/}/GPeeks fixtures"
+    mkdir -p "$copies"
+    copy="$copies/$(basename "$file")"
+    cp "$file" "$copy"
+    echo "$file → $copy"
+    open -a "{{ app }}" "$copy"
 
 # What the parser makes of a file, without a window.
 stats file:
