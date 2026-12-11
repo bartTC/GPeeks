@@ -26,7 +26,7 @@ planning, supply and window terms.
 | band |  | A range of gradients with one colour. There are two scales of them, for a bike and on foot. | `GradePalette.Band` |
 | section | Abschnitt | The part of the track that is chosen or zoomed to. | `zoom`, `SectionStats` |
 | climb | Anstieg | A part of the track that goes up enough to count. | `Climb` |
-| descent | Abfahrt | The same downhill. In the code a descent is a `Climb` with a negative gain. | `Climb.isDescent` |
+| descent | Gefälle | The same downhill. In the code a descent is a `Climb` with a negative gain. | `Climb.isDescent` |
 | category |  | 4 to 1 and HC, as in road racing. None on a route on foot. | `Climb.category` |
 | elevation, height | Höhe | Metres above sea level. | `elevation` |
 | ascent | Anstieg | The metres climbed in all, on a track or a part of it. German has one word for this and for a climb. | `ascent` |
