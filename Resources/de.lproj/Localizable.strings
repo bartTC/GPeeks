@@ -323,6 +323,7 @@
 "Load Elevation Data" = "Höhendaten nachladen";
 "Loading elevation data …" = "Höhendaten werden geladen …";
 "Replace Elevation Data…" = "Höhendaten ersetzen …";
+"Reverse Track" = "Strecke umkehren";
 "Replace the elevation data of this file?" = "Die Höhendaten dieser Datei ersetzen?";
 "The heights of the track are replaced with publicly available elevation data. This only makes sense when the heights in the file are obviously wrong. Correct values do not become more accurate. This step cannot be undone." = "Die Höhen des Tracks werden durch öffentlich verfügbare Höhendaten ersetzt. Das ist nur sinnvoll, wenn die Höhen in der Datei offensichtlich fehlerhaft sind. Korrekte Werte werden dadurch nicht genauer. Dieser Schritt kann nicht rückgängig gemacht werden.";
 "The elevation data could not be loaded: %@" = "Die Höhendaten konnten nicht geladen werden: %@";

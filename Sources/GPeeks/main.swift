@@ -134,6 +134,9 @@ struct FileCommands: Commands {
             // Asks first: it is no step to undo.
             Button("Replace Elevation Data…") { ViewerModel.front?.askToReplaceElevation() }
                 .disabled(focused?.track == nil)
+            // No question and no step to undo: doing it again turns the track back.
+            Button("Reverse Track") { ViewerModel.front?.reverseTrack() }
+                .disabled(focused?.track == nil)
         }
         CommandGroup(before: .toolbar) {
             Button("Show Whole Track") { ViewerModel.front?.showWholeTrack() }

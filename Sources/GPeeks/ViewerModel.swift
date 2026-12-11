@@ -689,6 +689,7 @@ final class ViewerModel: ObservableObject {
             return
         }
         let edited = waypoints.first { $0.id == editingWaypoint }
+        reversedSinceSave = false
         adopt(loaded.settings)
         trackName = loaded.name
         savedName = loaded.name
@@ -853,6 +854,7 @@ final class ViewerModel: ObservableObject {
             adopt(loaded.settings)
         }
         track = loaded
+        reversedSinceSave = false
         trackName = loaded.name
         savedName = loaded.name
         renaming = false
@@ -1552,14 +1554,18 @@ final class ViewerModel: ObservableObject {
         @Sendable ([CLLocationCoordinate2D], [Double], @escaping @Sendable (Double) -> Void) async throws -> [Double]
     /// Where the heights come from: a test gives its own, so that it needs no network.
     var heightSource: HeightSource = { try await ElevationLoader.load($0, distances: $1, progress: $2) }
-    /// The heights that were fetched and are not in the file yet: saving writes them.
+    /// The heights that were fetched and are not in the file yet: saving writes them. In the
+    /// order of the track as the window has it.
     private var loadedElevations: [Double]?
+    /// Whether the track runs the other way round than in the file on disk: saving turns it there too.
+    private(set) var reversedSinceSave = false
 
     /// What the share button hands on: the file as saving would write it now.
     var shared: SharedGPX? {
         guard track != nil, let source = fileURL else { return nil }
         return SharedGPX(
-            source: source, waypoints: waypoints, settings: fileSettings, elevations: loadedElevations, zone: timeZone)
+            source: source, waypoints: waypoints, settings: fileSettings, elevations: loadedElevations,
+            reversed: reversedSinceSave, zone: timeZone)
     }
 
     private func resetElevation() {
@@ -1652,6 +1658,53 @@ final class ViewerModel: ObservableObject {
         // The map draws the track anew, now with its colours.
         loadCount += 1
         updateSurface()
+        waypointsChanged()
+    }
+
+    /// From the menu: the route the other way round, start and finish swapped. Everything is
+    /// worked out anew; saving writes the track that way. No step to undo: doing it again
+    /// turns it back.
+    func reverseTrack() {
+        guard let old = track else { return }
+        // The heights on their way are for the points in the order they have now.
+        if case .loading = elevationState { return }
+        endEditing()
+        let turned = GPXLoader.reversed(old)
+        track = turned
+        reversedSinceSave.toggle()
+        loadedElevations = loadedElevations.map { Array($0.reversed()) }
+        // Each waypoint finds its place as opening the saved file will find it, also in what
+        // undoing would bring back.
+        func place(_ list: inout [Waypoint]) {
+            for index in list.indices {
+                list[index].distance = GPXLoader.distance(of: list[index].coordinate, along: turned.points)
+            }
+            list.sort { ($0.distance ?? .infinity) < ($1.distance ?? .infinity) }
+        }
+        place(&waypoints)
+        changeSnapshots { place(&$0.waypoints) }
+        // The stretches are as many and as long as before: the surface is the same, backwards.
+        // What is still being worked out for the old order is of no use.
+        surfaceTask?.cancel()
+        surfaceTask = nil
+        surfaceDiskTask?.cancel()
+        surfaceDiskTask = nil
+        surfaceDiskTried = false
+        if case .loading = surfaceState { surfaceState = .idle }
+        let kinds = Array(surface.reversed())
+        surface = []
+        setSurface(kinds)
+        estimate = TimeEstimate(track: turned, settings: settings, surface: surface)
+        detectClimbs()
+        selectedSection = nil  // the numbering has changed
+        hoveredClimb = nil
+        hoverIndex = nil
+        profileMenuIndex = nil
+        setZoom(nil)
+        resetSupply()
+        updateSupply()
+        updateSurface()
+        findTimeZone(for: turned)
         waypointsChanged()
     }
 
@@ -1864,7 +1917,8 @@ final class ViewerModel: ObservableObject {
         guard pendingSave == nil, hasUnsavedChanges, track != nil, let source = fileURL else { return }
         let request = DocumentSave(
             waypoints: waypoints, settings: fileSettings, elevations: loadedElevations,
-            name: trackName == savedName ? nil : trackName, source: source, target: saveURL ?? source,
+            name: trackName == savedName ? nil : trackName, reversed: reversedSinceSave, source: source,
+            target: saveURL ?? source,
             zone: timeZone, device: .current, export: .current)
         saveSequence += 1
         let sequence = saveSequence
@@ -1884,6 +1938,7 @@ final class ViewerModel: ObservableObject {
         case .success:
             let request = job.request
             if loadedElevations == request.elevations { loadedElevations = nil }
+            if request.reversed { reversedSinceSave.toggle() }
             savedSettings = request.settings
             if let name = request.name { savedName = name }
             noteSources(saved: request.waypoints, device: request.device, export: request.export)
@@ -1911,8 +1966,10 @@ final class ViewerModel: ObservableObject {
             // Cut-offs are written with the offset of the track's time zone.
             try GPXWriter.write(
                 waypoints, settings: fileSettings, elevations: loadedElevations,
-                name: trackName == savedName ? nil : trackName, source: source, to: target, in: timeZone)
+                name: trackName == savedName ? nil : trackName, reversed: reversedSinceSave, source: source,
+                to: target, in: timeZone)
             loadedElevations = nil
+            reversedSinceSave = false
             savedSettings = fileSettings
             savedName = trackName
             noteSources()
@@ -1963,8 +2020,10 @@ final class ViewerModel: ObservableObject {
             // Cut-offs are written with the offset of the track's time zone.
             try GPXWriter.write(
                 waypoints, settings: fileSettings, elevations: loadedElevations,
-                name: trackName == savedName ? nil : trackName, source: source, to: target, in: timeZone)
+                name: trackName == savedName ? nil : trackName, reversed: reversedSinceSave, source: source,
+                to: target, in: timeZone)
             loadedElevations = nil
+            reversedSinceSave = false
             savedSettings = fileSettings
             savedName = trackName
             noteSources()

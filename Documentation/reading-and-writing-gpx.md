@@ -68,16 +68,16 @@ added in the app. The writer needs it to find the waypoint's text again.
 ## Writing
 
 `GPXWriter.write` in `Sources/GPeeks/Waypoints.swift` takes the waypoints,
-optionally the settings, the heights and a name for the track, a source file and
-a target file. The source is the file on disk, the target is the same file or a
-copy.
+optionally the settings, the heights, a name for the track and whether the track
+is to be turned round, a source file and a target file. The source is the file
+on disk, the target is the same file or a copy.
 
 GPeeks keeps the parsed route and plan, plus original waypoint XML for
 transferring or hiding waypoints. So the writer does not build the document: it
 reads the source again as text and changes only what GPeeks owns. The track, the
 metadata, other programs' extensions, the indentation and the digits of the
-numbers stay as they were. Of the track only two things are ever changed, and
-only when asked for: the heights and the name.
+numbers stay as they were. Of the track only three things are ever changed, and
+only when asked for: its direction, the heights and the name.
 
 The steps, in this order:
 
@@ -86,25 +86,38 @@ The steps, in this order:
    counts; one quoted in a comment further on, or an `encoding=` elsewhere, does
    not. UTF-16 is also detected from its byte-order mark or recognisable
    opening. Saving uses UTF-8 and updates the XML encoding declaration.
-2. **Heights**, if they were loaded, for a file that had none or in place of
+2. **Direction**, if the track was turned round (Edit > Reverse Track): the
+   points are moved, each as a whole with its height, time and extensions, so
+   that the last point of the last segment comes first. The segments stay where
+   they are, with their names and extensions; each takes in as many points as
+   its counterpart at the other end had, so that a gap between two segments
+   stays between the same two points. A point that lands in a `<rte>` from a
+   `<trkseg>`, or the other way round, takes the tag of its new place. Times in
+   the points are not changed and now run backwards. A point at no place on
+   Earth is not moved. `GPXLoader.reversed` turns the track in the window the
+   same way, so that the saved file, read again, gives the same distances to the
+   last digit. The window keeps no step to undo it: reversing again turns it
+   back.
+3. **Heights**, if they were loaded, for a file that had none or in place of
    those it had (Edit > Replace Elevation Data…): in every `<trkpt>` and
    `<rtept>` the `<ele>` is replaced where it stands; a point without one gets
    it as its first child. A point written as `<trkpt … />` gets an end tag. A
    point whose `lat` and `lon` are no place on Earth is left as it is, since the
    loader leaves it out. The number of the other points in the text must be the
-   number of heights, or the save fails.
-3. **Hidden waypoints**: the `gpeeks:hidden` elements in `<metadata>` are
+   number of heights, or the save fails. They are for the points in their new
+   order.
+4. **Hidden waypoints**: the `gpeeks:hidden` elements in `<metadata>` are
    removed and written again from the waypoints that are hidden now.
-4. **Settings**: the same for `gpeeks:settings`, if settings were given.
-5. **The name of the track**, if it was changed (File > Rename…, or a double
+5. **Settings**: the same for `gpeeks:settings`, if settings were given.
+6. **The name of the track**, if it was changed (File > Rename…, or a double
    click on the name in the toolbar): see below.
-6. **Waypoints**: all `<wpt>` elements are cut out of the text and their texts
+7. **Waypoints**: all `<wpt>` elements are cut out of the text and their texts
    kept. Then one block of `<wpt>` elements is put before the first `<trk>` or
    `<rte>`, in the order of the waypoints in the app.
-7. **Write** the text as UTF-8 with `.atomic`: to a temporary file that then
+8. **Write** the text as UTF-8 with `.atomic`: to a temporary file that then
    takes the place of the target, so there is never half a file.
 
-For steps 3 and 4, `<metadata>` and its `<extensions>` are made where the file
+For steps 4 and 5, `<metadata>` and its `<extensions>` are made where the file
 has none, and an `<extensions>` left empty is removed.
 
 ### The name of the track

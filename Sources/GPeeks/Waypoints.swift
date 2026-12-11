@@ -287,6 +287,7 @@ struct SharedGPX: Transferable {
     let waypoints: [Waypoint]
     let settings: FileSettings
     let elevations: [Double]?
+    let reversed: Bool
     let zone: TimeZone
 
     static var transferRepresentation: some TransferRepresentation {
@@ -309,7 +310,8 @@ struct SharedGPX: Transferable {
         let target = folder.appendingPathComponent(source.lastPathComponent)
         // Cut-offs are written with the offset of the track's time zone.
         try GPXWriter.write(
-            waypoints, settings: settings, elevations: elevations, source: source, to: target, in: zone)
+            waypoints, settings: settings, elevations: elevations, reversed: reversed, source: source, to: target,
+            in: zone)
         return target
     }
 }
@@ -748,9 +750,11 @@ enum GPXWriter {
     }
 
     /// Without settings, those the file has stay as they are; without a name, so does the track's.
-    /// elevations: a height for each of the file's track and route points, in place of those they have.
+    /// elevations: a height for each of the file's track and route points, in place of those they
+    /// have; with reversed, for the points in their new order. reversed: the track the other way round.
     static func write(
         _ waypoints: [Waypoint], settings: FileSettings? = nil, elevations: [Double]? = nil, name: String? = nil,
+        reversed: Bool = false,
         source: URL,
         to target: URL,
         in zone: TimeZone = Format.timeZone,
@@ -763,6 +767,7 @@ enum GPXWriter {
                 of: #"(?i)encoding\s*=\s*["'][^"']*["']"#, with: "encoding=\"UTF-8\"", options: .regularExpression)
             text.replaceSubrange(declaration, with: utf8)
         }
+        text = Self.text(text, reversingTrack: reversed)
         if let elevations { text = try Self.text(text, withElevations: elevations) }
         let portableOriginals = waypointTexts(in: text)
         var waypoints = waypoints
@@ -818,6 +823,84 @@ enum GPXWriter {
         }
         text.insert(contentsOf: block, at: at)
         try Data(text.utf8).write(to: target, options: .atomic)
+    }
+
+    /// The track the other way round, as GPXLoader.reversed has it: the points of the last
+    /// segment come first, each segment backwards. Each point is moved as a whole, with its
+    /// time and extensions; the segments themselves, with their names and extensions, stay
+    /// where they are and take in as many points as their counterpart at the other end had.
+    /// A point at no place on Earth is none of the track's and is not moved.
+    static func text(_ text: String, reversingTrack: Bool) -> String {
+        guard reversingTrack else { return text }
+        let containerPaths: Set<[String]> = [["gpx", "trk", "trkseg"], ["gpx", "rte"]]
+        let pointPaths: Set<[String]> = [["gpx", "trk", "trkseg", "trkpt"], ["gpx", "rte", "rtept"]]
+        let found = XMLText.elements(in: text, paths: containerPaths.union(pointPaths))
+            .sorted { $0.range.lowerBound < $1.range.lowerBound }
+        var containers: [(element: XMLText.Element, points: [XMLText.Element])] = []
+        for element in found {
+            if containerPaths.contains(element.path) {
+                containers.append((element, []))
+                continue
+            }
+            guard let last = containers.indices.last, containers[last].element.range.contains(element.range.lowerBound)
+            else { continue }
+            let opening = String(text[element.opening])
+            let attributes = XMLText.attributes(in: opening)
+            func value(_ name: String) -> String? {
+                guard let attribute = attributes.first(where: { $0.name == name }) else { return nil }
+                let raw = String(opening[attribute.value])
+                return raw.contains("&") ? XMLText.decoded(raw) : raw
+            }
+            guard GPXLoader.place(lat: value("lat"), lon: value("lon")) != nil else { continue }
+            containers[last].points.append(element)
+        }
+        // A segment without points is none of the track's, as for GPXLoader.
+        containers.removeAll { $0.points.isEmpty }
+        guard containers.map(\.points.count).reduce(0, +) > 1 else { return text }
+        var moved = containers.flatMap { $0.points.map { (tag: $0.path.last ?? "", text: String(text[$0.range])) } }
+        moved.reverse()
+
+        var result = ""
+        result.reserveCapacity(text.utf8.count)
+        var done = text.startIndex
+        var next = 0
+        for (index, container) in containers.enumerated() {
+            let slots = container.points
+            let count = containers[containers.count - 1 - index].points.count
+            let tag = container.element.path == ["gpx", "rte"] ? "rtept" : "trkpt"
+            // What stands between two points; for a point more than the segment had, the same again.
+            var separator =
+                "\n"
+                + String(
+                    text[XMLText.lineStart(before: slots[0].range.lowerBound, in: text)..<slots[0].range.lowerBound])
+            if slots.count > 1 {
+                let between = text[slots[slots.count - 2].range.upperBound..<slots[slots.count - 1].range.lowerBound]
+                if between.allSatisfy(\.isWhitespace) { separator = String(between) }
+            }
+            for place in 0..<count {
+                let point = moved[next]
+                next += 1
+                var written = point.text
+                if point.tag != tag {
+                    // A point of a route in a track segment, or the other way round.
+                    written = "<" + tag + written.dropFirst(point.tag.count + 1)
+                    if written.hasSuffix("</" + point.tag + ">") {
+                        written = String(written.dropLast(point.tag.count + 3)) + "</" + tag + ">"
+                    }
+                }
+                if place < slots.count {
+                    result += text[done..<slots[place].range.lowerBound]
+                    done = slots[place].range.upperBound
+                } else {
+                    result += separator
+                }
+                result += written
+            }
+            // Fewer points than the segment had: the places of the rest go.
+            if count < slots.count { done = slots[slots.count - 1].range.upperBound }
+        }
+        result += text[done...]
+        return result
     }
 
     /// Gives every track and route point its height: in place of the one it has, else as the

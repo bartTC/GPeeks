@@ -1037,7 +1037,10 @@ struct TrackMapView: NSViewRepresentable {
                 state.layoutClimbLabels(on: map)
             }
         }
-        if newTrack || state.showKm != showKmMarkers || state.units != units {
+        // The same track turned round: only start and finish change places, and the kilometres.
+        let turned = !newTrack && state.ends != Self.ends(of: track)
+        if turned { putEnds(on: container.map, state: state) }
+        if newTrack || turned || state.showKm != showKmMarkers || state.units != units {
             state.showKm = showKmMarkers
             state.units = units
             state.kmInterval = nil
@@ -1112,19 +1115,37 @@ struct TrackMapView: NSViewRepresentable {
         state.waypointAnnotations = []
         state.kmAnnotations = []
         state.endAnnotations = []
-        if let first = track.points.first, let last = track.points.last {
-            state.endAnnotations = [
-                EndAnnotation(isStart: true, coordinate: first.coordinate),
-                EndAnnotation(isStart: false, coordinate: last.coordinate),
-            ]
-            map.addAnnotations(state.endAnnotations)
-            map.addAnnotation(DotAnnotation(kind: .end, coordinate: last.coordinate))
-            map.addAnnotation(DotAnnotation(kind: .start, coordinate: first.coordinate))
-        }
+        state.endDots = []
+        putEnds(on: map, state: state)
         let bounds = track.segments.reduce(MKMapRect.null) {
             $0.union(MKPolyline(coordinates: $1, count: $1.count).boundingMapRect)
         }
         if !bounds.isNull { container.fit(bounds) }
+    }
+
+    /// The flags and dots of start and finish. A track turned round has them the other way.
+    private func putEnds(on map: MKMapView, state: Coordinator) {
+        map.removeAnnotations(state.endAnnotations + state.endDots)
+        state.endAnnotations = []
+        state.endDots = []
+        state.ends = Self.ends(of: track)
+        guard let first = track.points.first, let last = track.points.last else { return }
+        state.endAnnotations = [
+            EndAnnotation(isStart: true, coordinate: first.coordinate),
+            EndAnnotation(isStart: false, coordinate: last.coordinate),
+        ]
+        state.endDots = [
+            DotAnnotation(kind: .end, coordinate: last.coordinate),
+            DotAnnotation(kind: .start, coordinate: first.coordinate),
+        ]
+        map.addAnnotations(state.endAnnotations)
+        map.addAnnotations(state.endDots)
+    }
+
+    private static func ends(of track: GPXTrack) -> [Double] {
+        [track.points.first, track.points.last].flatMap {
+            [$0?.coordinate.latitude ?? .nan, $0?.coordinate.longitude ?? .nan]
+        }
     }
 
     /// A part of the track as a line that reaches exactly to the part's ends, so that
@@ -1327,6 +1348,9 @@ struct TrackMapView: NSViewRepresentable {
         fileprivate var kmAnnotations: [KmAnnotation] = []
         /// Start, then finish.
         fileprivate var endAnnotations: [EndAnnotation] = []
+        fileprivate var endDots: [DotAnnotation] = []
+        /// Where start and finish are: the same track turned round has them swapped.
+        var ends: [Double] = []
 
         /// Puts a marker every few kilometres or miles, as many as fit without crowding at this zoom.
         func updateKmMarkers(on map: MKMapView) {

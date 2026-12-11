@@ -189,6 +189,17 @@ extension AllTests {
             #expect(update() == Change(gone: ["DotAnnotation"]))
         }
 
+        /// The track turned round: start and finish change places, and nothing else is replaced.
+        @Test mutating func theTrackTurnedRound() {
+            scene.track = GPXLoader.reversed(scene.track)
+            #expect(
+                update()
+                    == Change(
+                        gone: ["DotAnnotation", "DotAnnotation", "EndAnnotation", "EndAnnotation"],
+                        new: ["DotAnnotation", "DotAnnotation", "EndAnnotation", "EndAnnotation"]))
+            #expect(update() == .none)
+        }
+
         @Test mutating func suggestedPlaces() {
             scene.supply = [place(1, at: 1_000), place(2, at: 3_000), place(3, at: 6_000)]
             #expect(update() == Change(new: ["SupplyAnnotation", "SupplyAnnotation", "SupplyAnnotation"]))

@@ -311,6 +311,38 @@ enum GPXLoader {
         return CLLocationCoordinate2D(latitude: lat, longitude: lon)
     }
 
+    /// The same track the other way round: the last point first, the segments in reverse order
+    /// and each of them backwards. Distances are summed up anew in the new order, as reading a
+    /// file written that way does, so that the two agree to the last digit.
+    static func reversed(_ track: GPXTrack) -> GPXTrack {
+        let lengths = track.segments.map(\.count)
+        var points: [TrackPoint] = []
+        points.reserveCapacity(track.points.count)
+        var distance = 0.0
+        // The points of the track lie segment after segment: the segments are cut off its end.
+        var end = track.points.count
+        for length in lengths.reversed() {
+            var previous: CLLocationCoordinate2D?
+            for old in track.points[(end - length)..<end].reversed() {
+                if let previous { distance += haversine(previous, old.coordinate) }
+                points.append(TrackPoint(coordinate: old.coordinate, elevation: old.elevation, distance: distance))
+                previous = old.coordinate
+            }
+            end -= length
+        }
+        let stretchCount = max(1, min(20_000, Int(distance / 100)))
+        let stretches = gradeSegments(points, from: 0, to: distance, count: stretchCount)
+        let elevations = points.compactMap(\.elevation)
+        let (ascent, descent) = climb(elevations)
+        let segments = track.segments.reversed().map { Array($0.reversed()) }
+        return GPXTrack(
+            name: track.name, segments: segments, points: points, totalDistance: distance,
+            ascent: ascent, descent: descent, minElevation: elevations.min(), maxElevation: elevations.max(),
+            stretches: stretches,
+            runs: runs(points, segmentLengths: segments.map(\.count), grades: stretches, totalDistance: distance),
+            waypoints: track.waypoints, settings: track.settings)
+    }
+
     /// The same track with a height for every point, once the heights were found elsewhere
     /// (ElevationLoader): for a file that has none, or in place of those it has.
     static func track(_ track: GPXTrack, withElevations heights: [Double]) -> GPXTrack {

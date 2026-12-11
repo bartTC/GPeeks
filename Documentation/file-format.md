@@ -20,6 +20,7 @@ tools.
 | A hidden waypoint | `gpeeks:hidden` in the `<extensions>` of `<metadata>` |
 | The settings of the route | `gpeeks:settings` in the `<extensions>` of `<metadata>` |
 | Heights of the track | `<ele>` of each `<trkpt>` and `<rtept>`, only after Replace Elevation Data or for a file that had none |
+| Direction of the track | the order of the `<trkpt>` and `<rtept>`, turned round after Reverse Track |
 | What GPeeks works out, and the suggested places of supply | not in the GPX file: `route.gpeeks.json` next to `route.gpx`, see [The route info file](#the-route-info-file) |
 
 ## What is not in the file
