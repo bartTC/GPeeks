@@ -465,7 +465,7 @@ struct SidePanel: View {
 /// The editor of one waypoint, shown in a popover beside its row. A view of its own that
 /// watches the model itself: its popover is given it once and never a new copy, so a text
 /// field in it keeps its cursor and its scroll position while the rest of the app redraws.
-private struct WaypointEditor: View {
+struct WaypointEditor: View {
     @ObservedObject var model: ViewerModel
     let id: Int
 

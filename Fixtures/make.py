@@ -244,6 +244,20 @@ simple("waypoints", "hidden.gpx", "Three waypoints to see and three hidden ones,
        "    <extensions>\n" + "".join(
            f'      <gpeeks:hidden {OWN} lat="{along(2500 + i * 3000)[0]:.6f}" lon="{LON:.6f}" name="Hidden {i + 1}" desc="Out of sight" kind="food"/>\n'
            for i in range(3)) + "    </extensions>\n")
+# Every kind of entry the side list has, on the road of same-climb-twice.gpx.
+WAY = UP + UP[::-1][1:] + UP[1:]
+simple("waypoints", "side-panel.gpx", "15 km up at 7 %, down and up again, with a start time, and a waypoint of every kind the list shows.",
+       "The side list in each of its states: climb 2 is the same as climb 1 (Cat. 2), a descent, and waypoints with a stop and a note, "
+       "a cut-off met and one missed, one off the track, one of kind other with its own symbol and one without, one hidden.",
+       WAY,
+       wpt(*along(1500, count=51), "Spring", "Water", own='kind="water" stop="10"', desc="Tap behind the chapel")
+       + wpt(*along(3000, count=51), "Bench", "Mystery")
+       + wpt(*along(4000, count=51), "Old oak")
+       + wpt(*along(4800, count=51), "Pass", "Generic", own='kind="checkpoint" cutoff="2027-07-23T12:00:00+02:00"')
+       + wpt(*along(2500, 2000, count=51), "Farm shop", "Shopping Center", own='kind="shop"')
+       + wpt(*along(5000, count=51), "Finish", "Generic", own='kind="checkpoint" cutoff="2027-07-23T06:10:00+02:00"'),
+       SETTINGS.replace("    </extensions>\n",
+                        f'      <gpeeks:hidden {OWN} lat="{along(2000, count=51)[0]:.6f}" lon="{LON:.6f}" name="Hidden spring" kind="water"/>\n    </extensions>\n'))
 NAMES = ["", "   ", "A", "Ä Ö Ü ß é ñ ø", "Bäckerei <Müller> & Söhne \"am Eck\"", "🚰 Wasser 💧", "مقهى", "東京駅",
          "Hütte $1 \\0 100 %", "Line one\nLine two", "x" * 300,
          "A name that is rather long, as a road book would have it: Refugio de montaña Collado de las Nieves (2.130 m)"]

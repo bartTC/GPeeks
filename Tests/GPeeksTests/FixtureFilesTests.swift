@@ -51,6 +51,8 @@ extension AllTests {
             "waypoints/off-track.gpx": .track(points: 101, km: 10.0, waypoints: 6),
             "waypoints/cutoffs-and-stops.gpx": .track(points: 2001, km: 200.0, waypoints: 6),
             "waypoints/stages.gpx": .track(points: 1001, km: 100.0, waypoints: 5),
+            // The road of same-climb-twice.gpx; six waypoints and a hidden one.
+            "waypoints/side-panel.gpx": .track(points: 151, km: 15.0, waypoints: 7),
             "waypoints/hidden.gpx": .track(points: 101, km: 10.0, waypoints: 6),
             "waypoints/names.gpx": .track(points: 101, km: 10.0, waypoints: 12),
             "waypoints/at-the-ends.gpx": .track(points: 101, km: 10.0, waypoints: 4),
@@ -335,6 +337,30 @@ extension AllTests {
             let track = try load("tracks/two-segments.gpx")
             #expect(track.segments.map(\.count) == [41, 41])
             #expect(try load("tracks/two-tracks.gpx").segments.map(\.count) == [41, 41])
+        }
+
+        /// Each kind of entry of the side list is in it once.
+        @Test func everyEntryOfTheSidePanel() throws {
+            let model = ViewerModel()
+            model.open(url: Self.url("waypoints/side-panel.gpx"))
+            // 5 km at 7 %: 35 000, the second category; the second ride up is the first again.
+            #expect(model.climbs.map(\.sameAs) == [nil, 1])
+            #expect(model.climbs.map(\.category) == [2, 2])
+            #expect(model.descents.count == 1)
+            func named(_ name: String) throws -> Waypoint { try #require(model.waypoints.first { $0.name == name }) }
+            #expect(try named("Spring").stop == 600)
+            #expect(try named("Spring").note == "Tap behind the chapel")
+            // Of kind other, with a symbol of another program and without one.
+            #expect(try named("Bench").kind == .other)
+            #expect(try named("Bench").symbol == "Mystery")
+            #expect(try named("Old oak").kind == .other)
+            #expect(try named("Old oak").symbol == nil)
+            // 2 km east of the road, beyond the 250 m that count as on the track.
+            #expect(try named("Farm shop").distance == nil)
+            #expect(try named("Hidden spring").hidden)
+            // Noon is hours after any arrival at the pass; ten minutes after the start nobody is at the finish.
+            #expect(model.cutoffReserve(for: try named("Pass"))?.state == .ok)
+            #expect(model.cutoffReserve(for: try named("Finish"))?.state == .late)
         }
 
         @Test func cutoffsEasyTightAndMissed() throws {
