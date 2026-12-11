@@ -32,8 +32,11 @@ struct SidePanel: View {
     static let showKey = "showClimbList"
     static let tabKey = "sidePanelTab"
     static let filterKey = "sectionFilter"
+    static let offTrackOpenKey = "offTrackWaypointsOpen"
     @AppStorage(SidePanel.tabKey) private var tab: Tab = .climbs
     @AppStorage(SidePanel.filterKey) private var filter: Filter = .climbs
+    /// Whether the waypoints off the track are shown under their heading, or folded away.
+    @AppStorage(SidePanel.offTrackOpenKey) private var offTrackOpen = true
     @AppStorage(ClimbSettings.minGainKey) private var minGain = ClimbSettings.defaultMinGain
     @AppStorage(ClimbSettings.minGradeKey) private var minGrade = ClimbSettings.defaultMinGrade
     /// The same two for a route on foot, which the pickers show then.
@@ -226,26 +229,15 @@ struct SidePanel: View {
             } else {
                 ScrollViewReader { scroll in
                     // A List, for its swipe to delete.
+                    let stages = model.stageNumbers
+                    let offTrack = model.waypointsOffTrack
                     List {
-                        ForEach(model.waypoints) { waypoint in
-                            VStack(spacing: 0) {
-                                row(waypoint)
-                                Divider().padding(.leading, 46)
-                            }
-                            // A plain List still keeps its rows 8 points from its edges.
-                            .padding(.horizontal, -8)
-                            .listRowInsets(EdgeInsets())
-                            .listRowSeparator(.hidden)
-                            .listRowBackground(Color.clear)
-                            .swipeActions(edge: .trailing) {
-                                Button("Delete", role: .destructive) { model.deleteWaypoint(waypoint.id) }
-                            }
-                            // The other way: hide the waypoint, or show it again.
-                            .swipeActions(edge: .leading) {
-                                Button(waypoint.hidden ? "Show" : "Hide") {
-                                    model.binding(waypoint.id, \.hidden, default: false).wrappedValue = !waypoint.hidden
-                                }
-                                .tint(.gray)
+                        ForEach(model.waypointsOnTrack) { listRow($0, stage: stages[$0.id]) }
+                        // The waypoints off the track last, under a heading that folds them away.
+                        if !offTrack.isEmpty {
+                            offTrackHeading(count: offTrack.count)
+                            if offTrackOpen {
+                                ForEach(offTrack) { listRow($0, stage: nil) }
                             }
                         }
                     }
@@ -254,7 +246,14 @@ struct SidePanel: View {
                     .environment(\.defaultMinListRowHeight, 0)
                     // The waypoint that was clicked on the map or above the profile comes into view.
                     .onChange(of: model.listReveal) { _, reveal in
-                        if let id = reveal?.waypointID { scroll.scrollTo(id, anchor: .center) }
+                        if let id = reveal?.waypointID {
+                            openOffTrack(for: id)
+                            scroll.scrollTo(id, anchor: .center)
+                        }
+                    }
+                    // The editor opens beside its row, so a folded row comes out first.
+                    .onChange(of: model.editingWaypoint) { _, id in
+                        if let id { openOffTrack(for: id) }
                     }
                     .onAppear {
                         // The click that made this list appear.
@@ -279,7 +278,67 @@ struct SidePanel: View {
         }
     }
 
-    private func row(_ waypoint: Waypoint) -> some View {
+    /// A row of the list of waypoints, with its divider and its swipes.
+    private func listRow(_ waypoint: Waypoint, stage: Int?) -> some View {
+        VStack(spacing: 0) {
+            row(waypoint, stage: stage)
+            Divider().padding(.leading, 46)
+        }
+        // A plain List still keeps its rows 8 points from its edges.
+        .padding(.horizontal, -8)
+        .listRowInsets(EdgeInsets())
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+        .swipeActions(edge: .trailing) {
+            Button("Delete", role: .destructive) { model.deleteWaypoint(waypoint.id) }
+        }
+        // The other way: hide the waypoint, or show it again.
+        .swipeActions(edge: .leading) {
+            Button(waypoint.hidden ? "Show" : "Hide") {
+                model.binding(waypoint.id, \.hidden, default: false).wrappedValue = !waypoint.hidden
+            }
+            .tint(.gray)
+        }
+    }
+
+    /// The heading over the waypoints off the track; a click folds them away or out again.
+    private func offTrackHeading(count: Int) -> some View {
+        VStack(spacing: 0) {
+            Button {
+                withAnimation(.easeInOut(duration: 0.15)) { offTrackOpen.toggle() }
+            } label: {
+                HStack(spacing: 10) {
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .rotationEffect(.degrees(offTrackOpen ? 90 : 0))
+                        .frame(width: 24)
+                    Text("Off the Track").fontWeight(.semibold)
+                    Text(verbatim: "\(count)").foregroundStyle(.secondary)
+                    Spacer(minLength: 0)
+                }
+                .font(.callout)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.primary.opacity(0.04))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help(offTrackOpen ? "Collapse the waypoints off the track" : "Expand the waypoints off the track")
+            Divider()
+        }
+        .padding(.horizontal, -8)
+        .listRowInsets(EdgeInsets())
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+    }
+
+    /// Folds the waypoints off the track out when the one with this id is among them.
+    private func openOffTrack(for id: Int) {
+        if !offTrackOpen, model.waypointsOffTrack.contains(where: { $0.id == id }) { offTrackOpen = true }
+    }
+
+    private func row(_ waypoint: Waypoint, stage: Int?) -> some View {
         HStack(alignment: .top, spacing: 0) {
             Button {
                 if model.editingWaypoint != waypoint.id { model.editingWaypoint = waypoint.id }
@@ -299,9 +358,17 @@ struct SidePanel: View {
                             .opacity(waypoint.hidden ? 0.6 : 1)
                     }
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(waypoint.name).fontWeight(.semibold).lineLimit(2)
-                            .font(.body)
-                            .foregroundStyle(.primary)
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            Text(waypoint.name).fontWeight(.semibold).lineLimit(2)
+                                .font(.body)
+                                .foregroundStyle(.primary)
+                            Spacer(minLength: 0)
+                            // The number of the stage that ends here, as the table of stages counts them.
+                            if let stage {
+                                Text("Stage \(stage)").fixedSize()
+                                    .help("A stage ends here")
+                            }
+                        }
                         Text(model.listPlace(of: waypoint))
                         if let cutoff = model.listCutoff(of: waypoint) {
                             Text(cutoff).foregroundStyle(

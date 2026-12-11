@@ -128,6 +128,22 @@ extension AllTests {
             #expect(model.listPlace(of: model.climbs[1]) == "from km 10.0 · 200 → 550 m · same as 1")
         }
 
+        /// The list in two parts, the waypoints off the track last, and the number of the stage
+        /// a waypoint ends. Pass at km 4.8 and Top at km 5.0 are checkpoints and end stages 1 and
+        /// 2; stage 3 ends at the finish. Spring and Farm shop are of kinds that end none.
+        @Test func stagesAndOffTrack() throws {
+            let model = try opened("waypoints/side-panel.gpx")
+            func named(_ name: String) throws -> Waypoint { try #require(model.waypoints.first { $0.name == name }) }
+            #expect(model.waypointsOffTrack.map(\.name) == ["Farm shop"])
+            #expect(
+                model.waypointsOnTrack.map(\.name) == ["Spring", "Hidden spring", "Bench", "Old oak", "Pass", "Top"])
+            #expect(model.stageNumbers == [try named("Pass").id: 1, try named("Top").id: 2])
+            // Hidden, Pass ends no stage: Top ends the first.
+            model.setHidden(true) { $0.name == "Pass" }
+            #expect(model.stageNumbers == [try named("Top").id: 1])
+            try draw(model, tab: .waypoints)
+        }
+
         /// A click on the map shows its entry in the list; a waypoint's key is "w" and its id.
         @Test func whichWaypointAnEntryIs() {
             #expect(ViewerModel.ListReveal(key: "w12", count: 1, at: .now).waypointID == 12)

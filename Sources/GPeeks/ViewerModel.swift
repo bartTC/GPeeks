@@ -2262,6 +2262,12 @@ final class ViewerModel: ObservableObject {
         return parts.joined(separator: " · ")
     }
 
+    /// The waypoints of the side list that lie along the track, in route order.
+    var waypointsOnTrack: [Waypoint] { waypoints.filter { $0.distance != nil } }
+
+    /// The waypoints off the track, which the side list puts last under a heading of their own.
+    var waypointsOffTrack: [Waypoint] { waypoints.filter { $0.distance == nil } }
+
     /// The cut-off, and how much time the estimate leaves before it or how late it arrives;
     /// nil without a cut-off.
     func listCutoff(of waypoint: Waypoint) -> String? {

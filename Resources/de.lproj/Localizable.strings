@@ -381,3 +381,8 @@
 "Pace on the flat" = "Pace in der Ebene";
 "The time is calculated for every 100 m stretch from your speed on flat ground and the grade: fastest slightly downhill, slower the steeper it gets, up or down. Uphill you gain no more height in an hour than the max ascent per hour. Speed drops by the speed loss, down to no less than 60 % of the starting value. Gravel and dirt are a little slower. The speed offset is added to the speed on every stretch: your own correction, faster or slower." = "Die Zeit wird für jeden 100-m-Abschnitt aus dem eigenen Tempo in der Ebene und der Steigung berechnet: am schnellsten leicht bergab, langsamer, je steiler es wird, bergauf wie bergab. Bergauf gewinnt man in einer Stunde nicht mehr Höhe als der maximale Aufstieg je Stunde. Das Tempo sinkt mit dem Tempoverlust bis auf höchstens 60 % des Ausgangswerts. Schotter und Erde sind etwas langsamer. Der Offset wird auf jedem Abschnitt zur Geschwindigkeit addiert: die eigene Korrektur, schneller oder langsamer.";
 "Max ascent per hour" = "Max. Aufstieg je Stunde";
+"Off the Track" = "Abseits der Strecke";
+"Stage %lld" = "Etappe %lld";
+"A stage ends here" = "Hier endet eine Etappe";
+"Collapse the waypoints off the track" = "Die Wegpunkte abseits der Strecke einklappen";
+"Expand the waypoints off the track" = "Die Wegpunkte abseits der Strecke aufklappen";

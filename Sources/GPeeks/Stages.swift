@@ -30,6 +30,16 @@ extension ViewerModel {
         return stages
     }
 
+    /// The number of the stage each waypoint ends, counted from 1 as the table of stages has
+    /// them, by the waypoint's id. A waypoint that ends no stage is not in it.
+    var stageNumbers: [Int: Int] {
+        var numbers: [Int: Int] = [:]
+        for (index, stage) in stages.enumerated() {
+            if let id = stage.waypoint?.id { numbers[id] = index + 1 }
+        }
+        return numbers
+    }
+
     /// The rows of the table of stages, in the order the athlete meets them: the start first,
     /// then the stages with the planned stops and the sunsets and sunrises put among them by
     /// time. A stage stands where the athlete arrives at its end, so a sunset on the way there
