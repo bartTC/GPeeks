@@ -6,6 +6,7 @@ original waypoint). Leave it intact: GPeeks uses it to restore foreign waypoint 
 
 Usage: set_settings.py ROUTE.gpx [--out COPY.gpx]
                        [--start 2027-07-23T06:00:00+02:00] [--daynight on|off]
+                       [--cutoff 2027-07-24T12:00:00+02:00|none]
                        [--sport cycling|hiking|running]
                        [--pause MINUTES] [--fatigue PERCENT] [--offset KMH]
           cycling:     [--power WATTS | --speed KMH] [--mass KG] [--bike road|gravel|loaded|mountain]
@@ -44,7 +45,7 @@ DEFAULTS = {
 }
 # What time in motion is called.
 MOVING = {"cycling": "riding", "hiking": "walking", "running": "running"}
-ORDER = ["start", "daynight", "sport", "power", "mass", "bike", "maxspeed", "flatspeed", "climbrate", "pause", "fatigue", "offset"]
+ORDER = ["start", "daynight", "cutoff", "sport", "power", "mass", "bike", "maxspeed", "flatspeed", "climbrate", "pause", "fatigue", "offset"]
 OWN = re.compile(r"[ \t]*<[A-Za-z0-9_]+:settings\b[^>]*" + re.escape(NAMESPACE) + r"[^>]*/>[ \t]*\r?\n?")
 
 
@@ -211,6 +212,7 @@ def main():
     parser.add_argument("--out", help="write a copy there and leave the route as it is")
     parser.add_argument("--start", help="planned start, ISO 8601 with UTC offset")
     parser.add_argument("--daynight", choices=["on", "off"], help="show day and night (needs a start)")
+    parser.add_argument("--cutoff", help="when the finish closes, ISO 8601 with UTC offset; none takes it out")
     parser.add_argument("--sport", choices=sorted(DEFAULTS), help="what the route is for")
     parser.add_argument("--power", type=float, help="average power while riding, in watts")
     parser.add_argument("--flatspeed", type=float, help="on foot: speed on flat, firm ground, in km/h")
@@ -274,6 +276,13 @@ def main():
             sys.exit("--start needs a UTC offset, e.g. 2027-07-23T06:00:00+02:00")
         new["start"] = when.replace(microsecond=0).isoformat().replace("+00:00", "Z")
         new["daynight"] = "true"
+    if args.cutoff == "none":
+        new.pop("cutoff", None)
+    elif args.cutoff:
+        when = datetime.fromisoformat(args.cutoff.replace("Z", "+00:00"))
+        if when.tzinfo is None:
+            sys.exit("--cutoff needs a UTC offset, e.g. 2027-07-24T12:00:00+02:00")
+        new["cutoff"] = when.replace(microsecond=0).isoformat().replace("+00:00", "Z")
     if args.daynight:
         if args.daynight == "on" and "start" not in new:
             sys.exit("--daynight on needs a start: give --start")
@@ -335,6 +344,8 @@ def main():
            for name in defaults]))
     if "start" in new:
         print("start     %s, day and night %s" % (new["start"], "on" if new.get("daynight") == "true" else "off"))
+    if "cutoff" in new:
+        print("cutoff    %s at the finish" % new["cutoff"])
     if stretches:
         seconds = moving_seconds(stretches, step, ride)
         print("estimate  %s %s, %.1f km/h on average; %s with the breaks of the settings (stops at waypoints not counted)"

@@ -804,6 +804,46 @@ extension AllTests {
             #expect(abs(try #require(model.cutoffReserve(for: model.waypoints[1])).seconds + 660) < 1e-6)
         }
 
+        /// The finish's cut-off: what the estimate leaves before it is read as before a waypoint's,
+        /// and needs a start time. Moving the start moves it by as much, in one step; setting a
+        /// start where there was none moves nothing.
+        @Test func theFinishCutOff() throws {
+            let model = try opened()
+            model.fileSettings.ride = TimeEstimateTests.rider
+            let track = try #require(model.track)
+            let elapsed = try #require(model.elapsed(at: track.totalDistance))
+            let start = Date(timeIntervalSince1970: 1_800_000_000)
+            let cutoff = start.addingTimeInterval(elapsed + 3_600)
+            model.fileSettings.cutoff = cutoff
+            #expect(model.finishCutoff == cutoff)
+            #expect(model.finishReserve == nil)
+
+            model.moveStart(to: start)
+            #expect(model.fileSettings.cutoff == cutoff)
+            let ok = try #require(model.finishReserve)
+            #expect(abs(ok.seconds - 3_600) < 1e-6)
+            #expect(ok.state == .ok)
+            // Under 15 minutes: tight; after the arrival: late.
+            model.fileSettings.cutoff = start.addingTimeInterval(elapsed + 600)
+            #expect(try #require(model.finishReserve).state == .tight)
+            model.fileSettings.cutoff = start.addingTimeInterval(elapsed - 60)
+            let late = try #require(model.finishReserve)
+            #expect(late.state == .late)
+            #expect(abs(late.seconds + 60) < 1e-6)
+            // A stop on the way makes it later still.
+            model.binding(1, \.stop, default: nil).wrappedValue = 600
+            #expect(abs(try #require(model.finishReserve).seconds + 660) < 1e-6)
+
+            // A day later: the cut-off too, and the reserve is the same.
+            model.moveStart(to: start.addingTimeInterval(86_400))
+            #expect(model.fileSettings.start == start.addingTimeInterval(86_400))
+            #expect(model.finishCutoff == start.addingTimeInterval(86_400 + elapsed - 60))
+            #expect(abs(try #require(model.finishReserve).seconds + 660) < 1e-6)
+            model.undo()
+            #expect(model.fileSettings.start == start)
+            #expect(model.finishCutoff == start.addingTimeInterval(elapsed - 60))
+        }
+
         @Test func zoomingIntoAPart() throws {
             let model = try opened()
             let track = try #require(model.track)

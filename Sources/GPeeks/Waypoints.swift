@@ -160,12 +160,12 @@ enum WaypointKind: String, CaseIterable, Identifiable {
 }
 
 /// What a GPX file keeps of the settings, so that it opens again as it was left: the planned
-/// start with day and night, the sport, and what the time estimate assumes for that sport. How
+/// start with day and night, when the finish closes, the sport, and what the time estimate assumes for that sport. How
 /// things are drawn (colours, flags, the kind of map) is not part of it and stays with the app.
 ///
 /// In the file it is one element of GPeeks' own in the <extensions> of <metadata>:
 /// <gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" start="2027-07-23T06:00:00+02:00"
-///     daynight="true" sport="cycling" power="150" mass="90" bike="gravel" maxspeed="45" pause="5" fatigue="1"
+///     daynight="true" cutoff="2027-07-23T19:30:00+02:00" sport="cycling" power="150" mass="90" bike="gravel" maxspeed="45" pause="5" fatigue="1"
 ///     offset="-1"/>
 /// and for a route on foot, in place of what is about the bike:
 ///     sport="hiking" flatspeed="4.5" climbrate="300" pause="10" fatigue="1"
@@ -173,6 +173,8 @@ struct FileSettings: Equatable {
     /// The planned start; nil until one is set.
     var start: Date?
     var dayNight: Bool
+    /// When the finish closes, as the event sets it; nil without one.
+    var cutoff: Date?
     var sport: Sport
     /// The settings of each sport. The file keeps those of its sport only; the others are as
     /// last used in any file, so that a route switched to another sport starts from them.
@@ -210,11 +212,12 @@ struct FileSettings: Equatable {
     var shownStart: Date? { start }
 
     init(
-        start: Date?, dayNight: Bool, sport: Sport = .cycling, ride: RideSettings = .lastUsed,
+        start: Date?, dayNight: Bool, cutoff: Date? = nil, sport: Sport = .cycling, ride: RideSettings = .lastUsed,
         hiking: FootSettings = .lastUsed(.hiking), running: FootSettings = .lastUsed(.running)
     ) {
         self.start = start
         self.dayNight = dayNight
+        self.cutoff = cutoff
         self.sport = sport
         self.ride = ride
         self.hiking = hiking
@@ -230,6 +233,7 @@ struct FileSettings: Equatable {
         }
         if let start = attributes["start"].flatMap(GPXWriter.date(from:)) { settings.start = start }
         if let dayNight = attributes["daynight"] { settings.dayNight = dayNight == "true" && settings.start != nil }
+        if let cutoff = attributes["cutoff"].flatMap(GPXWriter.date(from:)) { settings.cutoff = cutoff }
         settings.sport = attributes["sport"].flatMap(Sport.init(rawValue:)) ?? .cycling
         if settings.sport.onFoot {
             var foot = settings.foot
@@ -265,6 +269,7 @@ struct FileSettings: Equatable {
         var list: [(String, String)] = []
         if let start { list.append(("start", GPXWriter.text(for: start, in: zone))) }
         list.append(("daynight", String(dayNight && start != nil)))
+        if let cutoff { list.append(("cutoff", GPXWriter.text(for: cutoff, in: zone))) }
         list.append(("sport", sport.rawValue))
         if sport.onFoot {
             list += [

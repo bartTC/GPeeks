@@ -344,6 +344,7 @@ struct ContentView: View {
             waypoints: showWaypoints ? model.shownWaypoints : [],
             waypointVersion: model.waypointVersion,
             stageNumbers: model.stageNumbers,
+            finishCutoff: model.finishCutoff.map(model.clock),
             activeWaypoint: model.activeWaypoint,
             hoveredWaypoint: model.hoveredWaypoint,
             showKmMarkers: showKmMarkers, zoom: model.zoom, hoverIndex: model.hoverIndex,
@@ -466,6 +467,36 @@ struct ContentView: View {
                     }
                 }
                 .help("Planned start: gives the times of day and the sections in the dark")
+                // Moving the start moves it by as much (ViewerModel.moveStart).
+                HStack(spacing: 6) {
+                    Text("Finish cut-off")
+                    if let cutoff = model.finishCutoff {
+                        DatePicker(
+                            "Finish cut-off", selection: finishCutoff, displayedComponents: [.date, .hourAndMinute]
+                        )
+                        .labelsHidden()
+                        .environment(\.timeZone, model.timeZone)
+                        .environment(\.calendar, model.calendar)
+                        .controlSize(.small)
+                        // The time it leaves from the start, as the event may give it.
+                        if let start = model.fileSettings.start {
+                            Text(Format.duration(cutoff.timeIntervalSince(start))).font(.caption).monospacedDigit()
+                        }
+                        Spacer(minLength: 0)
+                        Button {
+                            model.fileSettings.cutoff = nil
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                        }
+                        .buttonStyle(.plain)
+                        .help("Remove the finish cut-off")
+                    } else {
+                        Spacer(minLength: 0)
+                        Button("Set Finish Cut-off") { model.fileSettings.cutoff = model.proposedFinishCutoff }
+                            .controlSize(.small)
+                    }
+                }
+                .help("When the finish closes, as the event sets it. Moving the start moves it along.")
             }
         }
         .toggleStyle(.switch)
@@ -518,6 +549,13 @@ struct ContentView: View {
         }
     }
 
+    /// When the finish closes; only read while there is a cut-off.
+    private var finishCutoff: Binding<Date> {
+        Binding(
+            get: { model.fileSettings.cutoff ?? model.proposedFinishCutoff },
+            set: { model.fileSettings.cutoff = $0 })
+    }
+
     /// The planned start as a Date; until one is chosen, tomorrow at six in the morning.
     private var startDate: Binding<Date> {
         Binding(
@@ -527,7 +565,7 @@ struct ContentView: View {
                 let tomorrow = calendar.date(byAdding: .day, value: 1, to: Date()) ?? Date()
                 return calendar.date(bySettingHour: 6, minute: 0, second: 0, of: tomorrow) ?? tomorrow
             },
-            set: { model.fileSettings.start = $0 }
+            set: { model.moveStart(to: $0) }
         )
     }
 

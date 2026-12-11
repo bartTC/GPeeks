@@ -1996,8 +1996,10 @@ final class ViewerModel: ObservableObject {
     }
 
     /// A cut-off to start from when the user switches one on: a little after the estimated arrival.
-    func proposedCutoff(for waypoint: Waypoint) -> Date {
-        let arrival = waypoint.distance.flatMap(clockTime(at:)) ?? startDate ?? Date().addingTimeInterval(86_400)
+    func proposedCutoff(for waypoint: Waypoint) -> Date { proposedCutoff(at: waypoint.distance) }
+
+    private func proposedCutoff(at distance: Double?) -> Date {
+        let arrival = distance.flatMap(clockTime(at:)) ?? startDate ?? Date().addingTimeInterval(86_400)
         let halfHour = 1800.0
         return Date(timeIntervalSince1970: ((arrival.timeIntervalSince1970 + 3600) / halfHour).rounded(.up) * halfHour)
     }
@@ -2223,7 +2225,37 @@ final class ViewerModel: ObservableObject {
         guard let cutoff = waypoint.cutoff, let distance = waypoint.distance,
             let elapsed = elapsed(at: distance), let arrival = clockTime(at: distance)
         else { return nil }
-        let reserve = cutoff.timeIntervalSince(arrival)
+        return Self.reserve(cutoff.timeIntervalSince(arrival), elapsed: elapsed)
+    }
+
+    /// When the finish closes; nil without a cut-off there.
+    var finishCutoff: Date? { fileSettings.cutoff }
+
+    /// What the estimate leaves before the finish closes, read as before a waypoint's cut-off;
+    /// nil without a start time.
+    var finishReserve: (seconds: Double, state: CutoffState)? {
+        guard let cutoff = fileSettings.cutoff, let track, let elapsed = elapsed(at: track.totalDistance),
+            let arrival = clockTime(at: track.totalDistance)
+        else { return nil }
+        return Self.reserve(cutoff.timeIntervalSince(arrival), elapsed: elapsed)
+    }
+
+    /// Moves the start; the finish's cut-off moves by as much, so that the time between them
+    /// stays and the start never comes after it. One step to undo.
+    func moveStart(to start: Date) {
+        var settings = fileSettings
+        if let old = settings.start, let cutoff = settings.cutoff {
+            settings.cutoff = cutoff.addingTimeInterval(start.timeIntervalSince(old))
+        }
+        settings.start = start
+        fileSettings = settings
+    }
+
+    /// A cut-off for the finish to start from: an hour after the estimated arrival, on the
+    /// half hour, as for a waypoint.
+    var proposedFinishCutoff: Date { proposedCutoff(at: track?.totalDistance) }
+
+    private static func reserve(_ reserve: Double, elapsed: Double) -> (seconds: Double, state: CutoffState) {
         if reserve < 0 { return (reserve, .late) }
         return (reserve, reserve < max(900, elapsed * 0.1) ? .tight : .ok)
     }

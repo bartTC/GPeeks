@@ -378,6 +378,9 @@ private class LabelAnnotation: MKPointAnnotation {
 private final class EndAnnotation: LabelAnnotation {
     let isStart: Bool
     var merged = false
+    /// When the finish closes, as a time of day or, without a start time, the limit; shown by
+    /// the finish's label, or by the start's where it stands for both.
+    var cutoff: String?
 
     init(isStart: Bool, coordinate: CLLocationCoordinate2D) {
         self.isStart = isStart
@@ -865,6 +868,8 @@ struct TrackMapView: NSViewRepresentable {
     let waypointVersion: Int
     /// The number of the stage each waypoint ends, by its id (ViewerModel.stageNumbers).
     var stageNumbers: [Int: Int] = [:]
+    /// When the finish closes, for its label; nil without a time limit.
+    var finishCutoff: String?
     /// Id of the waypoint that is being edited; its marker is drawn as the active one.
     let activeWaypoint: Int?
     /// Id of the waypoint under the mouse in the list or the profile; its marker is drawn as active too.
@@ -1061,6 +1066,15 @@ struct TrackMapView: NSViewRepresentable {
         // The same track turned round: only start and finish change places, and the kilometres.
         let turned = !newTrack && state.ends != Self.ends(of: track)
         if turned { putEnds(on: container.map, state: state) }
+        if newTrack || turned || state.finishCutoff != finishCutoff {
+            state.finishCutoff = finishCutoff
+            // The same labels, drawn again with the new text.
+            for end in state.endAnnotations {
+                end.cutoff = finishCutoff
+                end.drawn = -1
+            }
+            state.layoutClimbLabels(on: map)
+        }
         if newTrack || turned || state.showKm != showKmMarkers || state.units != units {
             state.showKm = showKmMarkers
             state.units = units
@@ -1375,6 +1389,7 @@ struct TrackMapView: NSViewRepresentable {
         fileprivate var endDots: [DotAnnotation] = []
         /// Where start and finish are: the same track turned round has them swapped.
         var ends: [Double] = []
+        var finishCutoff: String?
 
         /// Puts a marker every few kilometres or miles, as many as fit without crowding at this zoom.
         func updateKmMarkers(on map: MKMapView) {
@@ -1958,7 +1973,8 @@ struct TrackMapView: NSViewRepresentable {
                     .font: NSFont.systemFont(ofSize: end.isStart ? 9 : 12, weight: .semibold),
                     .foregroundColor: NSColor.white,
                 ])
-            let title = end.merged ? L("Start/Finish") : (end.isStart ? L("Start") : L("Finish"))
+            var title = end.merged ? L("Start/Finish") : (end.isStart ? L("Start") : L("Finish"))
+            if let cutoff = end.cutoff, !end.isStart || end.merged { title += "  ⚑ " + cutoff }
             let text = NSAttributedString(string: title, attributes: [.font: font, .foregroundColor: NSColor.black])
             return (number, text, end.isStart ? NSColor(red: 0.1, green: 0.55, blue: 0.23, alpha: 1) : .black)
         }

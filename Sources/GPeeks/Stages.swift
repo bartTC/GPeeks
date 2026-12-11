@@ -262,7 +262,7 @@ struct StageTable: View {
             (night(in: stage.range), .primary),
             (arrival(at: end), .primary),
             ("", .primary),
-            buffer(stage.waypoint),
+            stage.waypoint == nil ? finishBuffer : buffer(stage.waypoint),
         ]
         return HStack(spacing: 0) {
             HStack(spacing: 7) {
@@ -338,6 +338,15 @@ struct StageTable: View {
             return String(format: L("after %@"), Format.duration(elapsed + stop))
         }
         return ""
+    }
+
+    /// What the estimate leaves before the finish closes; without a start time, the cut-off itself.
+    private var finishBuffer: (text: String, color: Color) {
+        guard let cutoff = model.finishCutoff else { return ("", .primary) }
+        guard let reserve = model.finishReserve else { return (model.clock(cutoff), .primary) }
+        let text =
+            reserve.seconds >= 0 ? "+" + Format.duration(reserve.seconds) : "−" + Format.duration(-reserve.seconds)
+        return (text, reserve.state.color)
     }
 
     /// What the estimate leaves before the cut-off; without a start time, the cut-off itself.

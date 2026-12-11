@@ -250,6 +250,15 @@ simple("waypoints", "stages.gpx", "100 km with waypoints that end a stage by the
        + wpt(*along(45000, count=1001), "Checkpoint, ends none", "Generic", own='kind="checkpoint" stage="false"')
        + wpt(*along(60000, count=1001), "Water", "Water", own='kind="water"')
        + wpt(*along(80000, count=1001), "Hotel", "Lodging", own='kind="lodging" stop="300"'), SETTINGS)
+simple("waypoints", "finish-cutoff.gpx", "The 100 km of stages.gpx with a cut-off at the finish: it closes at 16:00, ten hours after the start at 6:00.",
+       "The finish's cut-off: 16:00 in the panel, with the 10:00 h since the start, and on the finish's label on the map; the reserve, about half an hour and tight, at the right end of the profile and in the last row of the table of stages. Moving the start moves the cut-off by as much.",
+       north(1001, rolling),
+       wpt(*along(15000, count=1001), "Water, ends a stage", "Water", own='kind="water" stage="true"')
+       + wpt(*along(30000, count=1001), "Checkpoint", "Generic", own='kind="checkpoint"')
+       + wpt(*along(45000, count=1001), "Checkpoint, ends none", "Generic", own='kind="checkpoint" stage="false"')
+       + wpt(*along(60000, count=1001), "Water", "Water", own='kind="water"')
+       + wpt(*along(80000, count=1001), "Hotel", "Lodging", own='kind="lodging" stop="300"'),
+       SETTINGS.replace('daynight="true"', 'daynight="true" cutoff="2027-07-23T16:00:00+02:00"'))
 simple("waypoints", "hidden.gpx", "Three waypoints to see and three hidden ones, which are kept in <metadata>.",
        "Hidden ones are greyed in the list and not on the map; showing one makes it a <wpt> again.", LINE,
        "".join(wpt(*along(1000 + i * 3000), f"Shown {i + 1}", "Water", own='kind="water"') for i in range(3)),

@@ -23,6 +23,7 @@ extension AllTests {
             var waypoints: [Waypoint]
             var waypointVersion = 1
             var stageNumbers: [Int: Int] = [:]
+            var finishCutoff: String?
             var activeWaypoint: Int?
             var hoveredWaypoint: Int?
             var showKmMarkers = false
@@ -40,7 +41,8 @@ extension AllTests {
                     track: track, loadCount: loadCount, fitCount: fitCount, kind: kind, units: units,
                     timeZone: TimeZone(identifier: "Europe/Berlin")!, colorByGrade: colorByGrade,
                     gradeSpans: gradeSpans, surfaceSpans: [], climbs: climbs, waypoints: waypoints,
-                    waypointVersion: waypointVersion, stageNumbers: stageNumbers, activeWaypoint: activeWaypoint,
+                    waypointVersion: waypointVersion, stageNumbers: stageNumbers, finishCutoff: finishCutoff,
+                    activeWaypoint: activeWaypoint,
                     hoveredWaypoint: hoveredWaypoint, showKmMarkers: showKmMarkers, zoom: zoom,
                     hoverIndex: hoverIndex, lineWidth: lineWidth, darkMode: darkMode, highlight: highlight,
                     onHoverClimb: { _ in }, onHoverWaypoint: { _, _ in }, onSelectClimb: { _ in },
@@ -190,6 +192,17 @@ extension AllTests {
                         new: ["WaypointAnnotation", "WaypointAnnotation"]))
 
             scene.waypointVersion += 1
+            #expect(update() == .none)
+        }
+
+        /// The finish's cut-off is in the finish's label, which is drawn again: neither it nor
+        /// anything else is replaced.
+        @Test mutating func theFinishCutOffInItsLabel() {
+            scene.finishCutoff = "Sat 19:30"
+            #expect(update() == .none)
+            scene.finishCutoff = "Sat 20:00"
+            #expect(update() == .none)
+            scene.finishCutoff = nil
             #expect(update() == .none)
         }
 

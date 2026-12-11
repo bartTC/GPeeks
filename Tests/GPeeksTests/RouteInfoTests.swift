@@ -145,6 +145,24 @@ extension AllTests {
             let settings = try #require(info["settings"] as? [String: Any])
             #expect(settings["start"] as? String == "2027-07-23T06:00:00+02:00")
             #expect(try number(settings, "pause") == 6)
+            #expect(totals["cutoff"] == nil)
+            #expect(totals["reserve_s"] == nil)
+        }
+
+        /// The finish's cut-off: among the settings as in the file, and in the totals with what the
+        /// estimate leaves before it.
+        @Test func theFinishCutOff() throws {
+            let model = try opened()
+            let start = try berlin("2027-07-23T06:00:00+02:00")
+            model.fileSettings.start = start
+            model.fileSettings.cutoff = start.addingTimeInterval(13.5 * 3600)
+            let info = try info(model)
+            #expect(
+                try #require(info["settings"] as? [String: Any])["cutoff"] as? String == "2027-07-23T19:30:00+02:00")
+            let totals = try #require(info["totals"] as? [String: Any])
+            #expect(try date(totals, "cutoff") == start.addingTimeInterval(13.5 * 3600))
+            #expect(abs(try number(totals, "reserve_s") - (13.5 * 3600 - (try number(totals, "elapsed_s")))) <= 1)
+            #expect(totals["reserve"] as? String == "ok")
         }
 
         /// Started at two in the morning in December, the whole route is in the night: at 53.6° N

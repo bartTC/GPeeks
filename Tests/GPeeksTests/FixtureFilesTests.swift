@@ -54,6 +54,7 @@ extension AllTests {
             "waypoints/off-track.gpx": .track(points: 101, km: 10.0, waypoints: 6),
             "waypoints/cutoffs-and-stops.gpx": .track(points: 2001, km: 200.0, waypoints: 6),
             "waypoints/stages.gpx": .track(points: 1001, km: 100.0, waypoints: 5),
+            "waypoints/finish-cutoff.gpx": .track(points: 1001, km: 100.0, waypoints: 5),
             // The road of same-climb-twice.gpx; six waypoints and a hidden one.
             "waypoints/side-panel.gpx": .track(points: 151, km: 15.0, waypoints: 7),
             "waypoints/hidden.gpx": .track(points: 101, km: 10.0, waypoints: 6),
@@ -261,6 +262,20 @@ extension AllTests {
             let waypoints = try load("waypoints/stages.gpx").waypoints
             #expect(waypoints.map(\.stageEnd) == [true, nil, false, nil, nil])
             #expect(waypoints.map(\.endsStage) == [true, true, false, false, true])
+        }
+
+        /// The finish closes at 16:00, ten hours after the start at 6:00. The estimate is a little
+        /// under ten hours with the hotel's five, so the reserve is less than a tenth of it: tight.
+        @Test func theFinishCutOffInAFile() throws {
+            let model = ViewerModel()
+            model.open(url: Self.url("waypoints/finish-cutoff.gpx"))
+            #expect(model.finishCutoff == GPXWriter.date(from: "2027-07-23T16:00:00+02:00"))
+            let track = try #require(model.track)
+            let elapsed = try #require(model.elapsed(at: track.totalDistance))
+            let reserve = try #require(model.finishReserve)
+            #expect(abs(reserve.seconds - (36_000 - elapsed)) < 1e-3)
+            #expect(reserve.seconds > 0 && reserve.seconds < elapsed / 10)
+            #expect(reserve.state == .tight)
         }
 
         @Test func settingsInAFile() throws {

@@ -447,6 +447,7 @@ struct ElevationPanel: View {
                 darkMarks
                 waypointMarks
                 cutoffMarks
+                finishMark
                 climbMarks(climbs, lift: padding * 0.6)
                 markers
             }
@@ -515,6 +516,12 @@ struct ElevationPanel: View {
                     if let frame = proxy.plotFrame {
                         let plot = geometry[frame]
                         let labels = labelPlaces(proxy: proxy, geometry: geometry)
+                        if let flag = finishFlag {
+                            finishLabel(flag)
+                                .frame(width: 160, alignment: .trailing)
+                                .position(x: plot.maxX - 80, y: plot.minY - 11)
+                                .help(model.finishCutoff.map { L("Finish cut-off") + " " + model.clock($0) } ?? "")
+                        }
                         // The line of a cut-off or stop that had to move up goes on to its label.
                         ForEach(labels.filter(\.lifted)) { label in
                             if let x = proxy.position(forX: xa(label.waypoint.distance ?? 0)) {
@@ -843,6 +850,36 @@ struct ElevationPanel: View {
         }
     }
 
+    /// The cut-off at the finish, when the finish is on show: what the estimate leaves before
+    /// it; without a start time, the cut-off itself.
+    private var finishFlag: (text: String, color: Color)? {
+        guard let cutoff = model.finishCutoff, range.contains(track.totalDistance) else { return nil }
+        guard let reserve = model.finishReserve else { return (model.clock(cutoff), .secondary) }
+        let text =
+            reserve.seconds >= 0 ? "+" + Format.duration(reserve.seconds) : "−" + Format.duration(-reserve.seconds)
+        return (text, reserve.state.color)
+    }
+
+    /// The line of the finish's cut-off, as that of a waypoint's.
+    @ChartContentBuilder
+    private var finishMark: some ChartContent {
+        if let flag = finishFlag {
+            RuleMark(x: .value("Distance", xa(track.totalDistance)))
+                .foregroundStyle(flag.color.opacity(0.8))
+                .lineStyle(StrokeStyle(lineWidth: 1))
+        }
+    }
+
+    /// The label of the finish's cut-off: a flag and the reserve, at the right end of the row of labels.
+    private func finishLabel(_ flag: (text: String, color: Color)) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: "flag.fill")
+            Text(flag.text).foregroundColor(flag.color).monospacedDigit()
+        }
+        .font(.caption.weight(.semibold))
+        .fixedSize()
+    }
+
     /// The colour of the line of a stop or a cut-off.
     private func flagColor(_ waypoint: Waypoint) -> Color {
         (waypoint.stop ?? 0) > 0
@@ -913,8 +950,8 @@ struct ElevationPanel: View {
             let free = index == 0 ? plot.minX : lefts[index - 1] + items[index - 1].width + 4
             lefts.append(max(item.center, free))
         }
-        // Pushed out on the right, they move back.
-        var limit = plot.maxX
+        // Pushed out on the right, they move back; clear of the finish's cut-off, which has the right end.
+        var limit = plot.maxX - (finishFlag.map { measure($0.text) + 26 } ?? 0)
         for index in items.indices.reversed() {
             lefts[index] = min(lefts[index], limit - items[index].width)
             limit = lefts[index] - 4

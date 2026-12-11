@@ -83,6 +83,14 @@ extension AllTests {
                 ])
         }
 
+        /// The finish's cut-off is the last fact of the finish, as a waypoint's is said.
+        @Test func theFinishCutOff() throws {
+            let model = try opened()
+            let cutoff = Date(timeIntervalSince1970: 1_800_050_000)
+            model.fileSettings.cutoff = cutoff
+            #expect(try #require(model.routePlan).timeline.last?.facts.last == "Cut-off " + model.clock(cutoff))
+        }
+
         /// A hidden waypoint is not on the way, and ends no stage; the list of all waypoints
         /// below has it, with the ones that are shown.
         @Test func aHiddenWaypointIsOnlyInTheListOfAll() throws {

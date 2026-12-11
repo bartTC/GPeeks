@@ -551,6 +551,29 @@ extension AllTests {
             #expect(text.components(separatedBy: "<gpeeks:settings").count - 1 == 1)
         }
 
+        /// When the finish closes is kept as the start is, after day and night; without it there is
+        /// no attribute. It is read without a start too; one that is no date is none.
+        @Test func theFinishCutOffInTheFile() throws {
+            let source = try source()
+            let waypoints = try GPXLoader.load(url: source).waypoints
+            let start = try #require(GPXWriter.date(from: "2027-07-23T06:00:00+02:00"))
+            let settings = FileSettings(start: start, dayNight: true, cutoff: start.addingTimeInterval(13.5 * 3600))
+            let target = try Fixture.saved(waypoints, settings: settings, from: source)
+            #expect(try GPXLoader.load(url: target).settings == settings)
+            let zone = try #require(TimeZone(identifier: "Europe/Berlin"))
+            #expect(
+                settings.element(in: zone).contains(
+                    #"start="2027-07-23T06:00:00+02:00" daynight="true" cutoff="2027-07-23T19:30:00+02:00" sport="cycling""#
+                ))
+            var none = settings
+            none.cutoff = nil
+            #expect(!none.element().contains("cutoff="))
+            #expect(
+                FileSettings(attributes: ["cutoff": "2027-07-30T12:00:00+02:00"]).cutoff
+                    == GPXWriter.date(from: "2027-07-30T12:00:00+02:00"))
+            #expect(FileSettings(attributes: ["cutoff": "soon"]).cutoff == nil)
+        }
+
         /// A route on foot keeps its sport and what that needs, and nothing of a bike.
         @Test func settingsOfARouteOnFoot() throws {
             let source = try source()

@@ -126,6 +126,11 @@ extension ViewerModel {
             totals.whole("stops_s", stopTime(before: total))
             totals.whole("elapsed_s", elapsed(at: total))
             totals.date("finish", clockTime(at: total))
+            totals.date("cutoff", finishCutoff)
+            if let reserve = finishReserve {
+                totals.whole("reserve_s", reserve.seconds)
+                totals.text("reserve", RouteInfo.name(reserve.state))
+            }
             if startDate != nil { totals.whole("night_moving_s", nightMovingTime(in: track.fullRange)) }
         }
 

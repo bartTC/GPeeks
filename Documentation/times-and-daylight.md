@@ -63,6 +63,14 @@ the estimated arrival.
 Without a start time there is no arrival to compare with, and the cut-off itself
 is shown.
 
+The finish can have a cut-off too, set beside the start time: when the finish
+closes, as the event gives it. Its reserve is read in the same way, and it is
+shown on the finish's label on the map, at the right end of the profile, in the
+last row of the table of stages and in the route plan. Moving the start moves it
+by as much, so that the time between them stays; setting a start where there was
+none moves nothing. Switched on, it starts as a waypoint's does, from the
+estimated arrival at the finish.
+
 ## Stages
 
 A stage is a part of the track that ends at a waypoint marked as the end of a
@@ -131,8 +139,8 @@ are in the zone of the Mac.
 A response from an earlier file generation is ignored, including when a newer
 file uses a cached zone. Callbacks apply their results on the MainActor.
 
-Cut-offs and the start time are written into the file with the offset of that
-zone.
+Cut-offs, the finish's among them, and the start time are written into the file
+with the offset of that zone.
 
 ### Where the sun stands
 

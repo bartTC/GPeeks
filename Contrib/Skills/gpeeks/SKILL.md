@@ -287,7 +287,7 @@ there are no times of day, no `dark` and no `sun`.
 | `settings` | what the estimate ran on, with the names of `gpeeks:settings` (below); for a file without settings, those GPeeks took for it |
 | `surface_known` | whether GPeeks has the surface; if not, its estimate takes asphalt everywhere |
 | `surface_hint` | only when the surface is not known: why, and what the user can do in GPeeks to have it |
-| `totals` | length, ascent, descent, lowest and highest point; moving time, breaks, planned stops, time from start to finish, the finish as a time of day, moving time at night |
+| `totals` | length, ascent, descent, lowest and highest point; moving time, breaks, planned stops, time from start to finish, the finish as a time of day, moving time at night; `cutoff` when the finish closes, with `reserve_s` and `reserve` as at a waypoint |
 | `profile` | every kilometre and the finish: height and moving time from the start |
 | `waypoints` | every waypoint, those off the track last (`off_track` instead of `km`); `hidden`; `ends_stage`; `elapsed_s` and `arrival` on getting there; `stop_s` and `departure` where it has a stop; `cutoff` with `reserve_s` and `reserve`: `late` misses it, `tight` is less than a tenth of the time on the road (at least 15 minutes) ahead of it |
 | `stages` | as GPeeks' table of stages: the waypoint each ends at (or `finish`), ascent, descent, moving time, moving time at night, the time on getting to its end |
@@ -401,8 +401,8 @@ left: one element in the `<extensions>` of `<metadata>`, in the same namespace.
 <metadata>
   <extensions>
     <gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" start="2027-07-23T06:00:00+02:00"
-        daynight="true" sport="cycling" power="150" mass="90" bike="gravel" maxspeed="45" pause="5" fatigue="1"
-        offset="-1"/>
+        daynight="true" cutoff="2027-07-24T12:00:00+02:00" sport="cycling" power="150" mass="90"
+        bike="gravel" maxspeed="45" pause="5" fatigue="1" offset="-1"/>
   </extensions>
 </metadata>
 ```
@@ -413,6 +413,9 @@ is about the bike, one number:
 
 - `start`: the planned start, ISO 8601 with offset; `daynight`: whether day and
   night are shaded in the profile (the times of day need only the start).
+- `cutoff`: when the finish closes, ISO 8601 with offset, as the event gives it;
+  left out when there is none. It is not a waypoint: no device sees it. Moving
+  the start in GPeeks moves it by as much.
 - `sport`: `cycling`, `hiking` or `running`. It says which model the time
   estimate uses and which numbers the element has. An element without it is of a
   route for a bike.
@@ -456,6 +459,7 @@ python3 -I <this directory>/set_settings.py race.gpx --sport running --speed 8  
 | -- | -- |
 | `--start` | planned start, ISO 8601 **with UTC offset** of the place and date; turns day and night on |
 | `--daynight on\|off` | whether day and night are shaded in the profile (needs a start) |
+| `--cutoff` | when the finish closes, ISO 8601 **with UTC offset**; `--cutoff none` takes it out |
 | `--sport` | `cycling`, `hiking` or `running`. A change of sport takes the numbers of the other sport out of the file, `pause`, `fatigue` and `offset` too: give them anew |
 | `--power` | cycling: average power while riding, in watts, at the start of the ride |
 | `--flatspeed` | on foot: the speed on flat, firm ground, in km/h, at the start |

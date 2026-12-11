@@ -176,8 +176,8 @@ it. GPeeks reads both forms and writes the one its setting says.
 <metadata>
   <extensions>
     <gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" start="2027-07-23T06:00:00+02:00"
-        daynight="true" sport="cycling" power="150" mass="90" bike="gravel" maxspeed="45" pause="5" fatigue="1"
-        offset="-1"/>
+        daynight="true" cutoff="2027-07-24T12:00:00+02:00" sport="cycling" power="150" mass="90"
+        bike="gravel" maxspeed="45" pause="5" fatigue="1" offset="-1"/>
   </extensions>
 </metadata>
 ```
@@ -193,6 +193,7 @@ A route on foot has the speed on the flat in place of what is about the bike:
 | -- | -- | -- |
 | `start` | ISO 8601 with offset | the planned start; left out when there is none |
 | `daynight` | `true` or `false` | whether day and night are shaded in the profile; `true` only with a start |
+| `cutoff` | ISO 8601 with offset | when the finish closes; left out when there is none. It needs no start; moving the start in GPeeks moves it by as much. No device sees it: it is not a waypoint |
 | `sport` | `cycling`, `hiking`, `running` | what the route is for: it says which model the time estimate uses and which of the attributes below the element has |
 | `power` | watts, at least 1 | cycling: average power while riding, at the start of the ride |
 | `mass` | kg, at least 1 | cycling: rider, bike and luggage together |
@@ -205,8 +206,8 @@ A route on foot has the speed on the flat in place of what is about the bike:
 | `offset` | km/h, may be negative | added to the speed on every stretch; left out when 0 |
 
 - One element for each file. `sport`, `daynight` and the attributes of the sport
-  are always written, but for `start` and `offset`; a number without a fraction
-  is written without one.
+  are always written, but for `start`, `cutoff` and `offset`; a number without a
+  fraction is written without one.
 - The element has the numbers of its sport only. A route for a bike has no
   `flatspeed` and no `climbrate`, one on foot has no `power`, `mass`, `bike` or
   `maxspeed`; where one is there all the same, it is not read. A route switched
@@ -293,7 +294,7 @@ is left out: without a start there is no time of day anywhere and no `dark` and
 | `settings` | what the estimate ran on, with the names of `gpeeks:settings`: those of the file, or where it has none those GPeeks took for it |
 | `surface_known` | whether the surface was found; if not, the estimate takes asphalt everywhere |
 | `surface_hint` | only when the surface is not known: why, and what the user can do in GPeeks to have it |
-| `totals` | the whole route: length, ascent, descent, lowest and highest point; moving time, breaks, planned stops, time since the start at the finish, the finish as a time of day, and moving time at night |
+| `totals` | the whole route: length, ascent, descent, lowest and highest point; moving time, breaks, planned stops, time since the start at the finish, the finish as a time of day, and moving time at night; with a cut-off at the finish `cutoff`, and with a start `reserve_s` and `reserve` as at a waypoint |
 | `profile` | every kilometre and the finish: height, and the moving time from the start |
 | `waypoints` | every waypoint, those off the track last: `off_track` instead of `km`; `hidden`; `ends_stage`; `elapsed_s` and `arrival` on getting there, `stop_s` and `departure` where it has a stop; `cutoff`, with `reserve_s` and `reserve` (`ok`, `tight`, `late`) |
 | `stages` | as the table of stages: where each ends (a waypoint's name, or `finish`), its ascent and descent, moving time, moving time at night, and the time on getting to its end |
