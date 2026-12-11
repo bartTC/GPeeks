@@ -154,8 +154,11 @@ enum SurfaceLoader {
             }
         }
         let grid = Grid(segments: segments)
-        let found = samples.map { grid.match($0) ?? .unknown }
+        return kinds(found: samples.map { grid.match($0) ?? .unknown }, stretchCount: stretchCount)
+    }
 
+    /// The surface of every stretch from what was found at each of its samples, in riding order.
+    static func kinds(found: [SurfaceKind], stretchCount: Int) -> [SurfaceKind] {
         // Each stretch takes what most of its samples say.
         var kinds = (0..<stretchCount).map { stretch -> SurfaceKind in
             var votes: [SurfaceKind: Int] = [:]
@@ -184,7 +187,7 @@ enum SurfaceLoader {
     ]
 
     /// Segments sorted into a grid, for finding the ones near a place.
-    private struct Grid {
+    struct Grid {
         struct Cell: Hashable { let x: Int32, y: Int32 }
 
         static let size = 0.002

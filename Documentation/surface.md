@@ -88,9 +88,12 @@ No way within 30 m: unknown.
 Then:
 
 - **A stretch takes what most of its three places say.** Places that say
-  "unknown" do not vote unless all three do.
+  "unknown" do not vote unless all three do. On a tie the kind higher in the
+  first table wins: asphalt before cobbles, compacted, gravel and dirt.
 - **A single stretch that differs** from the same surface before and after it
-  takes that surface: it is most likely a crossing or a path alongside.
+  takes that surface: it is most likely a crossing or a path alongside. This
+  goes from the start to the finish, and a stretch that has taken the surface of
+  its neighbours counts with that surface for the next.
 
 ## The map data
 
