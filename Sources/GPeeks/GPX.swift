@@ -201,6 +201,47 @@ struct GPXTrack {
             longitude: a.coordinate.longitude + (b.coordinate.longitude - a.coordinate.longitude) * t)
     }
 
+    /// A part of the track as lines that reach exactly to the part's ends, so that neighbouring
+    /// parts join: one line for each segment the part runs through, so that nothing is drawn
+    /// across the gap between two segments. A segment the part only touches gives no line.
+    func lines(in range: ClosedRange<Double>) -> [[CLLocationCoordinate2D]] {
+        var lines: [[CLLocationCoordinate2D]] = []
+        var first = 0
+        for segment in segments {
+            let last = first + segment.count - 1
+            defer { first = last + 1 }
+            guard segment.count > 1, last < points.count else { continue }
+            let from = max(range.lowerBound, points[first].distance)
+            let to = min(range.upperBound, points[last].distance)
+            guard to > from else { continue }
+            // The first point of the segment for which a test holds, found by halving.
+            let firstWhere = { (holds: (Double) -> Bool) -> Int in
+                var lo = first
+                var hi = last
+                while lo < hi {
+                    let mid = (lo + hi) / 2
+                    if holds(self.points[mid].distance) { hi = mid } else { lo = mid + 1 }
+                }
+                return lo
+            }
+            // The points strictly between the two ends lie from start up to end.
+            let start = firstWhere { $0 > from }
+            let end = firstWhere { $0 >= to }
+            let at = { (index: Int, distance: Double) -> CLLocationCoordinate2D in
+                let a = self.points[index - 1]
+                let b = self.points[index]
+                guard b.distance > a.distance else { return b.coordinate }
+                let t = min(1, max(0, (distance - a.distance) / (b.distance - a.distance)))
+                return CLLocationCoordinate2D(
+                    latitude: a.coordinate.latitude + (b.coordinate.latitude - a.coordinate.latitude) * t,
+                    longitude: a.coordinate.longitude + (b.coordinate.longitude - a.coordinate.longitude) * t)
+            }
+            lines.append(
+                [at(start, from)] + points[start..<end].map(\.coordinate) + [at(end, to)])
+        }
+        return lines
+    }
+
     func coordinates(in range: ClosedRange<Double>) -> [CLLocationCoordinate2D] {
         let a = pointIndex(at: range.lowerBound)
         let b = pointIndex(at: range.upperBound)

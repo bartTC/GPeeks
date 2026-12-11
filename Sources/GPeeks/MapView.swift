@@ -1061,11 +1061,9 @@ struct TrackMapView: NSViewRepresentable {
             // A band under the track, in a colour that stands out.
             state.highlightLines =
                 highlight.map { highlight in
-                    let coordinates =
-                        [track.coordinate(at: highlight.lowerBound)] + track.coordinates(in: highlight) + [
-                            track.coordinate(at: highlight.upperBound)
-                        ]
-                    return [SideLine.Line(points: coordinates.map(MKMapPoint.init), color: SideLine.signal)]
+                    track.lines(in: highlight).map {
+                        SideLine.Line(points: $0.map(MKMapPoint.init), color: SideLine.signal)
+                    }
                 } ?? []
             state.layoutSideLines(on: map)
         }
@@ -1148,14 +1146,10 @@ struct TrackMapView: NSViewRepresentable {
         }
     }
 
-    /// A part of the track as a line that reaches exactly to the part's ends, so that
-    /// neighbouring parts join.
-    private func line(for range: ClosedRange<Double>) -> MKPolyline {
-        let coordinates =
-            [track.coordinate(at: range.lowerBound)] + track.coordinates(in: range) + [
-                track.coordinate(at: range.upperBound)
-            ]
-        return MKPolyline(coordinates: coordinates, count: coordinates.count)
+    /// A part of the track as lines that reach exactly to the part's ends, so that
+    /// neighbouring parts join; one for each segment, none across a gap between them.
+    private func lines(for range: ClosedRange<Double>) -> [MKPolyline] {
+        track.lines(in: range).map { MKPolyline(coordinates: $0, count: $0.count) }
     }
 
     /// The track line itself: coloured by gradient or surface, or plain red.
@@ -1170,7 +1164,7 @@ struct TrackMapView: NSViewRepresentable {
             // One overlay per surface, asphalt first, so that what differs from it lies on top.
             let byKind = Dictionary(grouping: surfaceSpans) { $0.kind }
             for surface in byKind.keys.sorted(by: { $0.rawValue < $1.rawValue }) {
-                let overlay = MKMultiPolyline(byKind[surface]!.map { line(for: $0.range) })
+                let overlay = MKMultiPolyline(byKind[surface]!.flatMap { lines(for: $0.range) })
                 state.lineStyles[ObjectIdentifier(overlay)] = (NSColor(surface.color), lineWidth)
                 state.polylines.append(overlay)
             }
@@ -1184,8 +1178,7 @@ struct TrackMapView: NSViewRepresentable {
             // One overlay per gradient band, descents first, so climbs lie on top.
             let byBand = Dictionary(grouping: gradeSpans) { $0.band }
             for band in byBand.keys.sorted() {
-                let lines = byBand[band]!.map { line(for: $0.range) }
-                let overlay = MKMultiPolyline(lines)
+                let overlay = MKMultiPolyline(byBand[band]!.flatMap { lines(for: $0.range) })
                 state.lineStyles[ObjectIdentifier(overlay)] = (
                     GradePalette.all.indices.contains(band)
                         ? NSColor(GradePalette.all[band].color)

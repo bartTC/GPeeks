@@ -144,6 +144,11 @@ add("tracks", "two-segments.gpx", "One track in two <trkseg>, with 2 km missing 
     gpx("Two segments", "One track in two <trkseg>, with 2 km missing between them.",
         "  <trk>\n    <name>Two segments</name>\n    <trkseg>\n" + "".join(map(trkpt, LINE[:41])) + "    </trkseg>\n    <trkseg>\n"
         + "".join(map(trkpt, LINE[60:])) + "    </trkseg>\n  </trk>\n"))
+add("tracks", "two-segments-apart.gpx", "One track in two <trkseg>, the second 3 km east of where the first ends.",
+    "Coloured by gradient or by surface, as plain red: no line across the gap.",
+    gpx("Two segments apart", "One track in two <trkseg>, the second 3 km east of where the first ends.",
+        "  <trk>\n    <name>Two segments apart</name>\n    <trkseg>\n" + "".join(map(trkpt, LINE[:41])) + "    </trkseg>\n    <trkseg>\n"
+        + "".join(trkpt((lat, along(0, 3000)[1], ele)) for lat, lon, ele in LINE[60:]) + "    </trkseg>\n  </trk>\n"))
 add("tracks", "two-tracks.gpx", "Two <trk> in one file: 4 km, and 4 km further north and east.",
     "Both are shown as one route, one after the other.",
     gpx("Two tracks", "Two <trk> in one file: 4 km, and 4 km further north and east.",

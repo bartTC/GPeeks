@@ -33,6 +33,7 @@ extension AllTests {
             "tracks/mountains-120km.gpx": .track(points: 1201, km: 120.0),
             "tracks/same-climb-twice.gpx": .track(points: 151, km: 15.0),
             "tracks/two-segments.gpx": .track(points: 82, km: 8.0),
+            "tracks/two-segments-apart.gpx": .track(points: 82, km: 8.0),
             "tracks/two-tracks.gpx": .track(points: 82, km: 8.0),
             "tracks/route.gpx": .track(points: 11, km: 10.0),
             "tracks/one-point.gpx": .track(points: 1, km: 0),
@@ -337,6 +338,41 @@ extension AllTests {
             let track = try load("tracks/two-segments.gpx")
             #expect(track.segments.map(\.count) == [41, 41])
             #expect(try load("tracks/two-tracks.gpx").segments.map(\.count) == [41, 41])
+            #expect(try load("tracks/two-segments-apart.gpx").segments.map(\.count) == [41, 41])
+        }
+
+        /// A coloured part of the track (surface, gradient) that runs over the gap between two
+        /// segments is drawn as two lines, one up to the end of the first segment and one from
+        /// the start of the second: nothing is drawn across the gap.
+        @Test func colouredPartsStopAtTheGapBetweenSegments() throws {
+            let track = try load("tracks/two-segments.gpx")
+            let first = track.segments[0]
+            let second = track.segments[1]
+            // Points every 100 m; the first segment ends at its 41st point, at 4 km, and the
+            // second begins at the same distance: the gap counts nothing.
+            let gap = track.points[40].distance
+            #expect(track.points[41].distance == gap)
+            let whole = track.lines(in: track.fullRange)
+            #expect(whole.count == 2)
+            #expect(whole.map(\.count) == [41, 41])
+            #expect(whole.first?.last.map { Self.same($0, first[40]) } == true)
+            #expect(whole.last?.first.map { Self.same($0, second[0]) } == true)
+            // 50 m on each side of the gap: the last 50 m of the first segment and the first
+            // 50 m of the second, each from or to a point halfway between two track points.
+            let across = track.lines(in: (gap - 50)...(gap + 50))
+            #expect(across.map(\.count) == [2, 2])
+            #expect(across.first?.last.map { Self.same($0, first[40]) } == true)
+            #expect(across.last?.first.map { Self.same($0, second[0]) } == true)
+            // A part within one segment is one line.
+            // A part within one segment is one line: its two ends and the 9 points between.
+            #expect(track.lines(in: track.points[10].distance...track.points[20].distance).map(\.count) == [11])
+            // A part that only touches the end of a segment has nothing of it to draw: the
+            // second segment's first point, 4 points and the end at the fifth.
+            #expect(track.lines(in: gap...track.points[46].distance).map(\.count) == [6])
+        }
+
+        private static func same(_ a: CLLocationCoordinate2D, _ b: CLLocationCoordinate2D) -> Bool {
+            abs(a.latitude - b.latitude) < 1e-9 && abs(a.longitude - b.longitude) < 1e-9
         }
 
         /// Each kind of entry of the side list is in it once.
