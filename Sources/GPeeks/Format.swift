@@ -148,6 +148,11 @@ enum Format {
         date.formatted(style(.dateTime.weekday(.abbreviated).hour().minute(), zone))
     }
 
+    /// Weekday, date and time of day, e.g. "Sun 13 Dec, 09:00".
+    static func dateAndClock(_ date: Date, in zone: TimeZone) -> String {
+        date.formatted(style(.dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute(), zone))
+    }
+
     /// Time of day alone, e.g. "03:12".
     static func time(_ date: Date, in zone: TimeZone) -> String {
         date.formatted(style(.dateTime.hour().minute(), zone))

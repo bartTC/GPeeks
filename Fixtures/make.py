@@ -251,7 +251,7 @@ simple("waypoints", "stages.gpx", "100 km with waypoints that end a stage by the
        + wpt(*along(60000, count=1001), "Water", "Water", own='kind="water"')
        + wpt(*along(80000, count=1001), "Hotel", "Lodging", own='kind="lodging" stop="300"'), SETTINGS)
 simple("waypoints", "finish-cutoff.gpx", "The 100 km of stages.gpx with a cut-off at the finish: it closes at 16:00, ten hours after the start at 6:00.",
-       "The finish's cut-off: 16:00 in the panel, with the 10:00 h since the start, and on the finish's label on the map; the reserve, about half an hour and tight, at the right end of the profile and in the last row of the table of stages. Moving the start to another day moves it by as many days; another time on the same day not at all.",
+       "The finish's cut-off: 16:00 in the finish's row of the list of waypoints and in its editor, with the 10:00 h since the start, and on the finish's label on the map; the reserve, about half an hour and tight, at the right end of the profile and in the last row of the table of stages. Moving the start to another day moves it by as many days; another time on the same day not at all.",
        north(1001, rolling),
        wpt(*along(15000, count=1001), "Water, ends a stage", "Water", own='kind="water" stage="true"')
        + wpt(*along(30000, count=1001), "Checkpoint", "Generic", own='kind="checkpoint"')
@@ -260,7 +260,7 @@ simple("waypoints", "finish-cutoff.gpx", "The 100 km of stages.gpx with a cut-of
        + wpt(*along(80000, count=1001), "Hotel", "Lodging", own='kind="lodging" stop="300"'),
        SETTINGS.replace('daynight="true"', 'daynight="true" cutoff="2027-07-23T16:00:00+02:00"'))
 simple("waypoints", "cutoffs-that-cannot-be.gpx", "10 km with a start at 6:00 and cut-offs that cannot be: one before the start, one after the finish closes at 8:30, one earlier than the one before it.",
-       "Each is left as it is and said: in the waypoint's editor, beside the finish's cut-off in the panel (the finish closes before CP2's cut-off), and with a warning sign beside the buffer in the table of stages.",
+       "Each is left as it is and said: in the waypoint's editor, in the finish's row (the finish closes before CP2's cut-off), and with a warning sign beside the buffer in the table of stages.",
        LINE,
        wpt(*along(3000), "CP1 before the start", "Generic", own='kind="checkpoint" cutoff="2027-07-23T05:00:00+02:00"')
        + wpt(*along(6000), "CP2 after the finish", "Generic", own='kind="checkpoint" cutoff="2027-07-23T09:00:00+02:00"')
@@ -281,13 +281,13 @@ def settings(start=START, cutoff=None, daynight="true"):
 
 PLAUSIBLE = ("2027-07-23T07:00:00+02:00", "2027-07-23T08:00:00+02:00", "2027-07-23T09:00:00+02:00")
 simple("waypoints", "cutoffs-plausible.gpx", "10 km with a start at 6:00, checkpoints closing at 7:00, 8:00 and 9:00 and a finish closing the next day at 6:00.",
-       "Nothing to warn of: every cut-off with its reserve, no warning sign in the panel, the editor or the table of stages.",
+       "Nothing to warn of: every cut-off with its reserve, no warning in the list of waypoints, the editors or the table of stages.",
        LINE, checkpoints(*PLAUSIBLE), settings(cutoff="2027-07-24T06:00:00+02:00"))
 simple("waypoints", "cutoffs-without-start.gpx", "The cut-offs of cutoffs-plausible.gpx, and no start.",
        "The cut-offs as times of day, with no reserve and no warning: without a start nothing is before it.",
        LINE, checkpoints(*PLAUSIBLE), settings(start=None, cutoff="2027-07-24T06:00:00+02:00", daynight="false"))
 simple("waypoints", "finish-before-start.gpx", "10 km with a start on 23 July at 6:00 and a finish that closes the day before at 16:00.",
-       "The finish's cut-off is left as it is, with a warning sign beside it in the panel and in the last row of the table of stages: before the start.",
+       "The finish's cut-off is left as it is, with a warning in the finish's row of the list of waypoints and in the last row of the table of stages: before the start.",
        LINE, "", settings(cutoff="2027-07-22T16:00:00+02:00"))
 simple("waypoints", "cutoffs-last-year.gpx", "The checkpoints and finish of cutoffs-plausible.gpx a year early, as from last year's file, with this year's start.",
        "Every cut-off is before the start and said so, and none is changed.",
@@ -297,10 +297,10 @@ simple("waypoints", "cutoffs-mixed-offsets.gpx", "The times of cutoffs-plausible
        LINE, checkpoints("2027-07-23T07:00:00+02:00", "2027-07-23T02:00:00-04:00", "2027-07-23T07:00:00Z"),
        settings(start="2027-07-23T04:00:00Z", cutoff="2027-07-24T04:00:00Z"))
 simple("waypoints", "cutoffs-unreadable.gpx", "Cut-offs as an agent or a person may write them: 'morgen früh' at CP1, a time without an offset at CP2, a good one at CP3, 'Sa 12 Uhr' at the finish.",
-       "The file opens; a cut-off that cannot be read counts as none and is said, in the editor, in the table of stages and beside the finish in the panel, with the text the file has. Saving leaves them out.",
+       "The file opens; a cut-off that cannot be read counts as none and is said, in the rows of the list of waypoints, in the editor and in the table of stages, with the text the file has. Saving leaves them out.",
        LINE, checkpoints("morgen früh", "2027-07-23T08:00:00", "2027-07-23T09:00:00+02:00"), settings(cutoff="Sa 12 Uhr"))
 simple("files", "start-unreadable.gpx", "Settings whose start is 'nächsten Samstag 6 Uhr', with day and night on and a finish closing at 16:00.",
-       "No start, no day and night, the finish's cut-off as a time of day; beside Set Start Time a warning sign with the text the file has.",
+       "No start, no day and night, the finish's cut-off as a time of day; in the start's row of the list of waypoints a warning with the text the file has.",
        LINE, "", settings(start="nächsten Samstag 6 Uhr", cutoff="2027-07-23T16:00:00+02:00"))
 simple("files", "daynight-without-start.gpx", "Settings with day and night on and no start.",
        "Day and night are off, as they need a start; nothing to warn of.",

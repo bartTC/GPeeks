@@ -427,76 +427,6 @@ struct ContentView: View {
             if !model.waypoints.isEmpty {
                 option("Waypoints", isOn: $showWaypoints)
             }
-            if track.hasElevation {
-                // Always there: the times of day everywhere come from it. Whether day and
-                // night are shown is switched in the panel below, where they are shown.
-                HStack(spacing: 6) {
-                    Text("Start")
-                    if model.fileSettings.start != nil {
-                        DatePicker("Start", selection: startDate, displayedComponents: [.date, .hourAndMinute])
-                            .labelsHidden()
-                            // The time at the event, wherever the Mac is.
-                            .environment(\.timeZone, model.timeZone)
-                            .environment(\.calendar, model.calendar)
-                            .controlSize(.small)
-                        // Not to choose: it is the zone of the place where the track starts.
-                        Text(Format.offset(of: model.timeZone, at: startDate.wrappedValue))
-                            .font(.caption)
-                            .help(model.timeZone.identifier)
-                        Spacer(minLength: 0)
-                        Button {
-                            var settings = model.fileSettings
-                            settings.start = nil
-                            settings.dayNight = false
-                            model.fileSettings = settings
-                        } label: {
-                            Image(systemName: "xmark.circle.fill")
-                        }
-                        .buttonStyle(.plain)
-                        .help("Remove the start time")
-                    } else {
-                        Spacer(minLength: 0)
-                        WarningSign(text: model.startWarning)
-                        Button("Set Start Time") {
-                            // Tomorrow at six, to be changed; day and night come on with it.
-                            var settings = model.fileSettings
-                            settings.start = startDate.wrappedValue
-                            settings.dayNight = true
-                            model.fileSettings = settings
-                        }
-                        .controlSize(.small)
-                    }
-                }
-                .help("Planned start: gives the times of day and the sections in the dark")
-                // Moving the start to another day moves it by as many days (ViewerModel.moveStart).
-                HStack(spacing: 6) {
-                    Text("Finish cut-off")
-                    if let cutoff = model.finishCutoff {
-                        CutoffPicker(title: "Finish cut-off", date: finishCutoff, earliest: model.startDate)
-                            .environment(\.timeZone, model.timeZone)
-                            .environment(\.calendar, model.calendar)
-                            .controlSize(.small)
-                        // The time it leaves from the start, as the event may give it.
-                        if let start = model.fileSettings.start {
-                            Text(Format.duration(cutoff.timeIntervalSince(start))).font(.caption).monospacedDigit()
-                        }
-                        WarningSign(text: model.finishCutoffWarning)
-                        Spacer(minLength: 0)
-                        Button {
-                            model.fileSettings.cutoff = nil
-                        } label: {
-                            Image(systemName: "xmark.circle.fill")
-                        }
-                        .buttonStyle(.plain)
-                        .help("Remove the finish cut-off")
-                    } else {
-                        Spacer(minLength: 0)
-                        WarningSign(text: model.finishCutoffWarning)
-                        Button("Set Finish Cut-off") { model.fileSettings.cutoff = model.proposedFinishCutoff }
-                            .controlSize(.small)
-                    }
-                }
-            }
         }
         .toggleStyle(.switch)
         .controlSize(.mini)
@@ -549,25 +479,6 @@ struct ContentView: View {
     }
 
     /// When the finish closes; only read while there is a cut-off.
-    private var finishCutoff: Binding<Date> {
-        Binding(
-            get: { model.fileSettings.cutoff ?? model.proposedFinishCutoff },
-            set: { model.fileSettings.cutoff = $0 })
-    }
-
-    /// The planned start as a Date; until one is chosen, tomorrow at six in the morning.
-    private var startDate: Binding<Date> {
-        Binding(
-            get: {
-                if let start = model.fileSettings.start { return start }
-                let calendar = model.calendar
-                let tomorrow = calendar.date(byAdding: .day, value: 1, to: Date()) ?? Date()
-                return calendar.date(bySettingHour: 6, minute: 0, second: 0, of: tomorrow) ?? tomorrow
-            },
-            set: { model.moveStart(to: $0) }
-        )
-    }
-
     private func option(_ title: LocalizedStringKey, isOn: Binding<Bool>) -> some View {
         Toggle(isOn: isOn) {
             Text(title).frame(maxWidth: .infinity, alignment: .leading)
@@ -739,19 +650,6 @@ private struct EdgeHandle: NSViewRepresentable {
             start = nil
             // The drag may have ended away from the edge.
             if !bounds.contains(convert(event.locationInWindow, from: nil)) { NSCursor.arrow.set() }
-        }
-    }
-}
-
-/// An orange sign that says in its tooltip what is wrong; nothing when nothing is.
-struct WarningSign: View {
-    let text: String?
-
-    var body: some View {
-        if let text {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(.orange)
-                .help(text)
         }
     }
 }

@@ -143,6 +143,54 @@ extension AllTests {
             #expect(model.listPlace(of: model.climbs[1]) == "from km 10.0 · 200 → 550 m · same as 1")
         }
 
+        /// The first and the last row of the list of waypoints: the start with its day, time and
+        /// zone; the finish with the length of the track, the arrival and its cut-off, as a
+        /// waypoint's. Their editors and a waypoint's are never open together.
+        @Test func theRowsOfStartAndFinish() throws {
+            let before = Format.locale
+            defer { Format.locale = before }
+            Format.locale = Locale(identifier: "en_GB")
+            let model = try opened("waypoints/side-panel.gpx")
+            let start = try #require(model.fileSettings.start)
+            let track = try #require(model.track)
+            let arrival = try #require(model.clockTime(at: track.totalDistance))
+            // 23 July 2027, 06:00 at +02:00: the 23rd in any zone from −4 to +18 hours.
+            #expect(
+                model.listStart
+                    == "Fri 23 Jul at \(model.time(start)) · \(Format.offset(of: model.timeZone, at: start))")
+            #expect(model.listFinishPlace == "km 15.0 · \(model.clock(arrival))")
+            #expect(model.listFinishCutoff == nil)
+            model.fileSettings.cutoff = arrival.addingTimeInterval(3_600)
+            #expect(
+                model.listFinishCutoff == "Cut-off \(model.clock(arrival.addingTimeInterval(3_600))) · 1:00 h buffer")
+            model.fileSettings.cutoff = arrival.addingTimeInterval(-1_800)
+            #expect(
+                model.listFinishCutoff == "Cut-off \(model.clock(arrival.addingTimeInterval(-1_800))) · 0:30 h late")
+
+            // Without a start: no time of day, the time after the start, the cut-off alone.
+            model.removeStart()
+            #expect(model.fileSettings.start == nil && !model.fileSettings.dayNight)
+            #expect(model.listStart == nil)
+            let elapsed = try #require(model.elapsed(at: track.totalDistance))
+            #expect(model.listFinishPlace == "km 15.0 · after \(Format.duration(elapsed))")
+            #expect(model.listFinishCutoff == "Cut-off \(model.clock(arrival.addingTimeInterval(-1_800)))")
+            // Set again: tomorrow at six, with day and night; a start that is there stays.
+            model.setStart()
+            let tomorrow = try #require(model.calendar.date(byAdding: .day, value: 1, to: Date()))
+            let six = try #require(model.calendar.date(bySettingHour: 6, minute: 0, second: 0, of: tomorrow))
+            #expect(model.fileSettings.start == six && model.fileSettings.dayNight)
+            model.fileSettings.start = start
+            model.setStart()
+            #expect(model.fileSettings.start == start)
+
+            model.editingWaypoint = 1
+            model.editingEnd = .finish
+            #expect(model.editingWaypoint == nil)
+            model.editingWaypoint = 1
+            #expect(model.editingEnd == nil)
+            try draw(model, tab: .waypoints)
+        }
+
         /// The list in two parts, the waypoints off the track last, and the number of the stage
         /// a waypoint ends. Pass at km 4.8 and Top at km 5.0 are checkpoints and end stages 1 and
         /// 2; stage 3 ends at the finish. Spring and Farm shop are of kinds that end none.

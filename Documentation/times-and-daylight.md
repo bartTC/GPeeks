@@ -63,11 +63,16 @@ the estimated arrival.
 Without a start time there is no arrival to compare with, and the cut-off itself
 is shown.
 
-The finish can have a cut-off too, set beside the start time: when the finish
-closes, as the event gives it. Its reserve is read in the same way, and it is
-shown on the finish's label on the map, at the right end of the profile, in the
-last row of the table of stages and in the route plan. Switched on, it starts as
-a waypoint's does, from the estimated arrival at the finish.
+The start and the finish are the first and the last row of the list of
+waypoints, whatever waypoints the route has; a click opens their editor, as a
+waypoint's. The start's row has its day, time and zone, the finish's the length
+of the track, the arrival and the finish's cut-off with its reserve.
+
+The finish can have a cut-off too, set in its row: when the finish closes, as
+the event gives it. Its reserve is read in the same way, and it is shown on the
+finish's label on the map, at the right end of the profile, in the last row of
+the table of stages and in the route plan. Switched on, it starts as a
+waypoint's does, from the estimated arrival at the finish.
 
 ### Cut-offs and the start
 
@@ -79,9 +84,9 @@ from the event's rules alone. It is one step to undo. Setting a start where
 there was none moves nothing.
 
 With a start, no cut-off can be chosen before it. A cut-off that cannot be is
-left as it is, and GPeeks says so: in the waypoint's editor, beside the finish's
-cut-off in the panel, and with ⚠ beside the buffer in the table of stages, whose
-tooltip says what is wrong. Such a cut-off is
+left as it is, and GPeeks says so: in the row and the editor of the waypoint or
+the finish, and with ⚠ beside the buffer in the table of stages, whose tooltip
+says what is wrong. Such a cut-off is
 
 - a waypoint's before the start, after the finish closes, or earlier than the
   cut-off of a waypoint before it on the route (shown waypoints on the track
@@ -92,11 +97,11 @@ A file can bring such times, written by another program, an agent or by hand;
 GPeeks does not change them by itself.
 
 A start or cut-off in the file that cannot be read counts as none, and GPeeks
-says so with the text the file has: beside Set Start Time or the finish's
-cut-off in the panel, in the waypoint's editor and in the table of stages. A
-time of day without the offset of its zone (`2027-07-23T08:00:00`) is said as
-such: GPeeks does not guess the zone. Setting a time in its place ends the
-warning, and saving leaves the unreadable text out of the file.
+says so with the text the file has: in the row of the start, the finish or the
+waypoint, in its editor and in the table of stages. A time of day without the
+offset of its zone (`2027-07-23T08:00:00`) is said as such: GPeeks does not
+guess the zone. Setting a time in its place ends the warning, and saving leaves
+the unreadable text out of the file.
 
 ## Stages
 

@@ -27,6 +27,7 @@
             "set <key> <value>  (a setting in UserDefaults)",
             "waypoint add <metres> <kind>", "waypoint move <id> <metres>", "waypoint delete <id>",
             "waypoint hide <id>", "waypoint show <id>", "waypoint mark <id>", "waypoint edit <id>",
+            "end edit start|finish|none  (the editor of the start or the finish, the first and last row of the list of waypoints)",
             "routeplan  (the route plan as Markdown)", "hover profile <index>|none", "hover climb <key>|none",
             "hover stage <row>|none  (a row of the table of stages, from 1)",
             "hover waypoint <id>|none [list|profile]  (its row in the side panel, or its symbol above the profile)",
@@ -174,6 +175,15 @@
                     UserDefaults.standard.set(value, forKey: key)
                 } else {
                     UserDefaults.standard.set(text, forKey: key)
+                }
+            case "end":
+                let model = try model
+                guard try word(1) == "edit" else { throw Problem(text: "unknown: \(line)") }
+                switch try word(2) {
+                case "start": model.editingEnd = .start
+                case "finish": model.editingEnd = .finish
+                case "none": model.editingEnd = nil
+                default: throw Problem(text: "start, finish or none")
                 }
             case "waypoint":
                 let model = try model
@@ -353,6 +363,7 @@
             state["undo"] = model.undoName
             state["redo"] = model.redoName
             state["editing"] = model.editingWaypoint
+            state["editingEnd"] = model.editingEnd.map { $0 == .start ? "start" : "finish" }
             state["marked"] = model.markedWaypoint
             state["hoveredWaypoint"] = model.hoveredWaypoint
             state["hoveredClimb"] = model.hoveredClimb

@@ -181,6 +181,7 @@ final class ViewerModel: ObservableObject {
         hasUnsavedChanges = false
         autosaveFailed = false
         editingWaypoint = nil
+        editingEnd = nil
         markedWaypoint = nil
         hoverIndex = nil
         hoveredClimb = nil
@@ -307,7 +308,18 @@ final class ViewerModel: ObservableObject {
 
     /// Id of the waypoint shown in the editor of the side panel.
     @Published var editingWaypoint: Int? {
-        didSet { if editingWaypoint != nil, markedWaypoint != nil { markedWaypoint = nil } }
+        didSet {
+            if editingWaypoint != nil, markedWaypoint != nil { markedWaypoint = nil }
+            if editingWaypoint != nil, editingEnd != nil { editingEnd = nil }
+        }
+    }
+    /// The start and the finish of the route, the first and the last row of the list of
+    /// waypoints, where their times are set.
+    enum RouteEnd { case start, finish }
+    /// Which of start and finish has its editor open in the side panel. One editor at a time:
+    /// opening it closes a waypoint's.
+    @Published var editingEnd: RouteEnd? {
+        didSet { if editingEnd != nil, editingWaypoint != nil { editingWaypoint = nil } }
     }
     /// Id of a waypoint that is set off in the side panel, in the table of stages and on the
     /// map without its editor being open: the one whose stage was clicked. Opening an editor ends it.
@@ -862,6 +874,7 @@ final class ViewerModel: ObservableObject {
         waypointVersion += 1
         hasUnsavedChanges = false
         editingWaypoint = nil
+        editingEnd = nil
         markedWaypoint = nil
         fileURL = url
         saveURL = nil
@@ -2142,6 +2155,7 @@ final class ViewerModel: ObservableObject {
     /// which stays closed if it is. Its editor does not open: that is done in the list.
     func mark(waypoint id: Int) {
         if editingWaypoint != nil { editingWaypoint = nil }
+        if editingEnd != nil { editingEnd = nil }
         if markedWaypoint != id { markedWaypoint = id }
         let defaults = UserDefaults.standard
         guard defaults.object(forKey: SidePanel.showKey) as? Bool ?? true else { return }
@@ -2350,6 +2364,49 @@ final class ViewerModel: ObservableObject {
         return parts.joined(separator: " · ")
     }
 
+    /// A start where there is none: tomorrow at six in the morning, to be changed; day and night
+    /// come on with it.
+    func setStart() {
+        guard fileSettings.start == nil else { return }
+        let tomorrow = calendar.date(byAdding: .day, value: 1, to: Date()) ?? Date()
+        var settings = fileSettings
+        settings.start = calendar.date(bySettingHour: 6, minute: 0, second: 0, of: tomorrow) ?? tomorrow
+        settings.dayNight = true
+        fileSettings = settings
+    }
+
+    /// Takes the start away, and day and night with it, which need it; the cut-offs stay.
+    func removeStart() {
+        var settings = fileSettings
+        settings.start = nil
+        settings.dayNight = false
+        fileSettings = settings
+    }
+
+    /// The line under Start in the side list: its day and time, and the offset of the zone.
+    var listStart: String? {
+        guard let start = fileSettings.start else { return nil }
+        return Format.dateAndClock(start, in: timeZone) + " · " + Format.offset(of: timeZone, at: start)
+    }
+
+    /// The line under Finish: how long the track is, and when the finish is reached (or how
+    /// long after the start, without a start time).
+    var listFinishPlace: String? {
+        guard let track else { return nil }
+        var parts = [Format.position(track.totalDistance)]
+        if let time = clockTime(at: track.totalDistance) {
+            parts.append(clock(time))
+        } else if let elapsed = elapsed(at: track.totalDistance) {
+            parts.append(String(format: L("after %@"), Format.duration(elapsed)))
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    /// The finish's cut-off, as a waypoint's is shown; nil without one.
+    var listFinishCutoff: String? {
+        fileSettings.cutoff.map { cutoffText($0, reserve: finishReserve?.seconds) }
+    }
+
     /// The waypoints of the side list that lie along the track, in route order.
     var waypointsOnTrack: [Waypoint] { waypoints.filter { $0.distance != nil } }
 
@@ -2359,13 +2416,16 @@ final class ViewerModel: ObservableObject {
     /// The cut-off, and how much time the estimate leaves before it or how late it arrives;
     /// nil without a cut-off.
     func listCutoff(of waypoint: Waypoint) -> String? {
-        guard let cutoff = waypoint.cutoff else { return nil }
+        waypoint.cutoff.map { cutoffText($0, reserve: cutoffReserve(for: waypoint)?.seconds) }
+    }
+
+    private func cutoffText(_ cutoff: Date, reserve: Double?) -> String {
         var text = String(format: L("Cut-off %@"), clock(cutoff))
-        if let buffer = cutoffReserve(for: waypoint)?.seconds {
+        if let reserve {
             text +=
-                buffer >= 0
-                ? " · " + String(format: L("%@ buffer"), Format.duration(buffer))
-                : " · " + String(format: L("%@ late"), Format.duration(-buffer))
+                reserve >= 0
+                ? " · " + String(format: L("%@ buffer"), Format.duration(reserve))
+                : " · " + String(format: L("%@ late"), Format.duration(-reserve))
         }
         return text
     }

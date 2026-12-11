@@ -224,7 +224,8 @@ struct SidePanel: View {
 
     private var waypoints: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if model.waypoints.isEmpty {
+            // Start and finish are there with the heights, which the times of day need.
+            if model.waypoints.isEmpty && !track.hasElevation {
                 note("No waypoints yet. Right-click the map to add one.")
             } else {
                 ScrollViewReader { scroll in
@@ -232,7 +233,16 @@ struct SidePanel: View {
                     let stages = model.stageNumbers
                     let offTrack = model.waypointsOffTrack
                     List {
+                        if track.hasElevation { endRow(.start) }
+                        if model.waypoints.isEmpty {
+                            note("No waypoints yet. Right-click the map to add one.")
+                                .padding(.horizontal, -8)
+                                .listRowInsets(EdgeInsets())
+                                .listRowSeparator(.hidden)
+                                .listRowBackground(Color.clear)
+                        }
                         ForEach(model.waypointsOnTrack) { listRow($0, stage: stages[$0.id]) }
+                        if track.hasElevation { endRow(.finish) }
                         // The waypoints off the track last, under a heading that folds them away.
                         if !offTrack.isEmpty {
                             offTrackHeading(count: offTrack.count)
@@ -274,6 +284,70 @@ struct SidePanel: View {
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
+            }
+        }
+    }
+
+    /// The first or the last row of the list of waypoints: the start with its time, the finish
+    /// with its cut-off. A click opens their editor beside the row, as a waypoint's does.
+    private func endRow(_ end: ViewerModel.RouteEnd) -> some View {
+        VStack(spacing: 0) {
+            Button {
+                if model.editingEnd != end { model.editingEnd = end }
+            } label: {
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: end == .start ? "play.fill" : "flag.fill")
+                        .foregroundStyle(end == .start ? Color.green : Color.primary)
+                        .font(.title3)
+                        .frame(width: 24, height: 22)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(end == .start ? "Start" : "Finish").fontWeight(.semibold)
+                            .font(.body)
+                            .foregroundStyle(.primary)
+                        switch end {
+                        case .start:
+                            Text(model.listStart ?? L("No start time"))
+                        case .finish:
+                            if let place = model.listFinishPlace { Text(place) }
+                            if let cutoff = model.listFinishCutoff {
+                                Text(cutoff).foregroundStyle(model.finishReserve?.state.color ?? Color.secondary)
+                            }
+                        }
+                        if let warning = end == .start ? model.startWarning : model.finishCutoffWarning {
+                            Label(warning, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                        }
+                    }
+                    .monospacedDigit()
+                }
+                .rowStyle(selected: model.editingEnd == end)
+            }
+            .buttonStyle(.plain)
+            .contextMenu { endMenu(end) }
+            .background(
+                StayingPopover(isPresented: model.editingEnd == end) { RouteEndEditor(model: model, end: end) })
+            Divider().padding(.leading, 46)
+        }
+        .padding(.horizontal, -8)
+        .listRowInsets(EdgeInsets())
+        .listRowSeparator(.hidden)
+        .listRowBackground(Color.clear)
+    }
+
+    /// Set or remove the start's time or the finish's cut-off.
+    @ViewBuilder
+    private func endMenu(_ end: ViewerModel.RouteEnd) -> some View {
+        switch end {
+        case .start:
+            if model.fileSettings.start == nil {
+                Button("Set Start Time") { model.setStart() }
+            } else {
+                Button("Remove Start Time") { model.removeStart() }
+            }
+        case .finish:
+            if model.fileSettings.cutoff == nil {
+                Button("Set Finish Cut-off") { model.fileSettings.cutoff = model.proposedFinishCutoff }
+            } else {
+                Button("Remove Finish Cut-off") { model.fileSettings.cutoff = nil }
             }
         }
     }
@@ -374,6 +448,9 @@ struct SidePanel: View {
                             Text(cutoff).foregroundStyle(
                                 model.cutoffReserve(for: waypoint)?.state.color ?? Color.secondary)
                         }
+                        if let warning = model.cutoffWarning(for: waypoint) {
+                            Label(warning, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                        }
                         if let stop = model.listStop(of: waypoint) { Text(stop).foregroundStyle(Color.blue) }
                         if let note = waypoint.note, !note.isEmpty { Text(note).lineLimit(3) }
                     }
@@ -436,6 +513,99 @@ struct SidePanel: View {
             StayingPopover(isPresented: model.editingWaypoint == waypoint.id) {
                 WaypointEditor(model: model, id: waypoint.id)
             })
+    }
+}
+
+/// The editor of the start's time or of the finish's cut-off, in a popover beside its row.
+struct RouteEndEditor: View {
+    @ObservedObject var model: ViewerModel
+    let end: ViewerModel.RouteEnd
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            switch end {
+            case .start: start
+            case .finish: finish
+            }
+            if let warning = end == .start ? model.startWarning : model.finishCutoffWarning {
+                Label(warning, systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack {
+                Spacer()
+                Button("Done") { model.editingEnd = nil }
+                    .keyboardShortcut(.defaultAction)
+            }
+            .padding(.top, 4)
+        }
+        .padding(14)
+        .frame(width: 290, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private var start: some View {
+        Text("Start").font(.headline)
+        if let start = model.fileSettings.start {
+            HStack(spacing: 8) {
+                DatePicker(
+                    "Start", selection: Binding(get: { start }, set: { model.moveStart(to: $0) }),
+                    displayedComponents: [.date, .hourAndMinute]
+                )
+                .labelsHidden()
+                // The time at the event, wherever the Mac is.
+                .environment(\.timeZone, model.timeZone)
+                .environment(\.calendar, model.calendar)
+                // Not to choose: it is the zone of the place where the track starts.
+                Text(Format.offset(of: model.timeZone, at: start))
+                    .foregroundStyle(.secondary)
+                    .help(model.timeZone.identifier)
+                Spacer(minLength: 0)
+                Button {
+                    model.removeStart()
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                }
+                .buttonStyle(.plain)
+                .help("Remove the start time")
+            }
+        } else {
+            Button("Set Start Time") { model.setStart() }
+        }
+    }
+
+    @ViewBuilder
+    private var finish: some View {
+        Text("Finish").font(.headline)
+        Toggle(
+            "Cut-off time",
+            isOn: Binding(
+                get: { model.fileSettings.cutoff != nil },
+                set: { model.fileSettings.cutoff = $0 ? model.proposedFinishCutoff : nil }))
+        if let cutoff = model.fileSettings.cutoff {
+            HStack(spacing: 8) {
+                CutoffPicker(
+                    title: "Finish cut-off",
+                    date: Binding(get: { cutoff }, set: { model.fileSettings.cutoff = $0 }),
+                    earliest: model.startDate
+                )
+                .environment(\.timeZone, model.timeZone)
+                .environment(\.calendar, model.calendar)
+                // The time it leaves from the start, as the event may give it.
+                if let start = model.fileSettings.start {
+                    Text(Format.duration(cutoff.timeIntervalSince(start)))
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
+            }
+            if model.startDate == nil {
+                Text("With a start time, the buffer to the estimated arrival is shown.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
     }
 }
 
@@ -557,12 +727,10 @@ struct WaypointEditor: View {
                                 .environment(\.calendar, model.calendar)
                                 .padding(.leading, 18)
                                 if model.startDate == nil {
-                                    Text(
-                                        "With a start time (left: Start), the buffer to the estimated arrival is shown."
-                                    )
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                    .fixedSize(horizontal: false, vertical: true)
+                                    Text("With a start time, the buffer to the estimated arrival is shown.")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                        .fixedSize(horizontal: false, vertical: true)
                                 }
                             }
                             // Also for a cut-off in the file that could not be read.
