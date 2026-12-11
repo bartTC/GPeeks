@@ -182,6 +182,10 @@ format-docs:
 hooks:
     pre-commit run --all-files
 
+# Checks the translation of a language against the German one: missing and surplus lines, placeholders that differ from the English text. `just translation-check fr`.
+translation-check language:
+    python3 -I Tools/check-translation.py "{{ language }}"
+
 # Writes the files in Fixtures and their list anew, from Fixtures/make.py.
 fixtures:
     python3 Fixtures/make.py

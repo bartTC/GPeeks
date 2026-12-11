@@ -162,6 +162,7 @@ A helper that is needed again and again becomes a recipe there.
 | -- | -- |
 | `just run [file.gpx]` | Builds and signs `GPeeks.app` in the root of the repository, quits the running one and opens the new one, with the file given or the one opened last. |
 | `just run-language en` | The same, with the app in that language, for this start only. |
+| `just translation-check fr` | Checks a translation against the German one: lines missing or left over, placeholders that differ from the English text. |
 | `just build` | Only builds `GPeeks.app` (`Tools/build.sh`). |
 | `just fixture <name>` | Opens a copy of a fixture by a part of its name; without a name, lists them. |
 | `just benchmark-calculations` | Measures climbs and daylight on the UI actor in the isolated release test app, using a temporary generated plan; stops the app afterwards. |

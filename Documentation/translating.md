@@ -11,21 +11,102 @@ the result. To add a language, follow the checklist below.
 
 ## Adding a language
 
-1. Copy `Resources/de.lproj` to a folder of the new language, such as
-   `fr.lproj`, and translate the right side of every line in both files.
-2. Add the language to `CFBundleLocalizations` in `Info.plist`.
-3. `WaypointMapping.swift` has the words by which the kind of a waypoint from
+Nothing is compiled: the `.strings` files are copied into the app as they are,
+and the system reads them when the app starts. A language is a folder named by
+its code (`fr`, `it`, `es`, `pt-BR`) with two files in it.
+
+1. Copy the German folder, which has every text:
+
+   ```sh
+   cp -R Resources/de.lproj Resources/fr.lproj
+   ```
+
+2. Translate the right side of every line in both files, by the rules below.
+   Leave the left side as it is.
+
+3. Add the language to `CFBundleLocalizations` in `Info.plist`:
+
+   ```xml
+   <array><string>en</string><string>de</string><string>fr</string></array>
+   ```
+
+4. `WaypointMapping.swift` has the words by which the kind of a waypoint from
    another program is guessed, in English and German. Add those of the new
    language, where files in it are to be read.
-4. Build and look: `just run-language fr`. German is longer than English, and a
-   language may be longer still; column titles and buttons are where it shows.
+
+5. Check the files, build and look:
+
+   ```sh
+   just translation-check fr   # lines missing or left over, placeholders that differ
+   just run-language fr        # builds and opens GPeeks in French
+   ```
+
+   German is longer than English, and a language may be longer still; column
+   titles and buttons are where it shows.
 
 `Tools/build.sh` copies everything in `Resources` into the app, so a new folder
 needs no other change.
 
 ## Words
 
-One thing has one word, in each language. [Glossary](glossary.md) lists them.
+One thing has one word, in each language. [Glossary](glossary.md) lists them in
+English and German: a new language takes its words from there, and the same
+English word is translated the same way everywhere.
+
+Texts are short and plain: labels, column titles, a sentence in a tooltip at
+most. They are the same for every sport, not those of a bike: the names of the
+time in motion (riding, walking, running time) are the only texts that depend on
+it.
+
+## Rules for the strings file
+
+A line is a key, the translation and a semicolon:
+
+```text
+"Ends a stage" = "Etappenziel";
+"%d open on arrival, %d closed, %d unknown" = "%d bei Ankunft geöffnet, %d geschlossen, %d unbekannt";
+```
+
+- **The key is the English text exactly as it is in the source**, with every
+  space, full stop and placeholder. "…" is one character, not three dots, and
+  quotation marks are the curly ones (“ ”) where the source has them. A key that
+  differs by a single character finds nothing, and the text is shown in English.
+- **When the English text changes**, its line keeps the old key and is not found
+  any more. Nothing warns of it in the app: `just translation-check` lists such
+  lines as not in German, or not translated.
+- **The file is UTF-8.** Write letters as they are (é, ß, ł); only a quotation
+  mark inside a text (`\"`) and a line break (`\n`) need a backslash. Comments
+  are `/* … */`.
+- **Every line ends with a semicolon.** One that is missing breaks the whole
+  file: the app then shows everything in English. `plutil -lint` finds it; the
+  hooks run it at each commit, and `just translation-check` reads the files as
+  the system does.
+
+### Placeholders
+
+- `%@` stands for a text: a name, a distance with its unit, a time, a date,
+  already written the way the user's region writes them. `%d` stands for a whole
+  number.
+- The translation has the same placeholders as the key, as many and of the same
+  kind.
+- Where a language needs them in another order, number them: `%1$@`, `%2$@`.
+  Then every placeholder of that line has its number.
+- There are no plural rules: `"%d suggestions"` is one text for every number.
+  Choose words that read well for 1 as for 20, or put the number after a colon
+  (`"Vorschläge: %d"`).
+- A `%` that is not a placeholder, as in "60 %", stays as it is.
+
+### What is a key and what is not
+
+- Units are not translated: km, m, mi, ft, km/h, W, kg are the same in every
+  language. The one exception is `gain.unit`, the unit of metres climbed: "m" in
+  English, "Hm" in German. Its key is not an English text, so English has it in
+  `Resources/en.lproj/Localizable.strings`, the only line there.
+- `Resources/<language>.lproj/InfoPlist.strings` translates what the system
+  shows of the app: the kind of document in Finder ("GPX file") and the question
+  before GPeeks may make a note in Notes. Its key,
+  `NSAppleEventsUsageDescription`, is a name from `Info.plist`, not an English
+  text.
 
 ## How it works
 
@@ -33,40 +114,32 @@ One thing has one word, in each language. [Glossary](glossary.md) lists them.
 The translation of a text is found by the English text.
 
 - A text in a SwiftUI view (`Text("Stages")`, `Button("Save")`,
-  `Toggle("Ends a stage", …)`) is translated by itself.
+  `Toggle("Ends a stage", …)`) is translated by itself: a string literal there
+  is a `LocalizedStringKey`.
 - Any other string goes through `L("…")` (`Format.swift`): a text put together
-  with `String(format:)`, the title of an alert, the title of a kind. A string
-  that is not wrapped is shown in English in every language.
+  with `String(format:)`, the title of an alert, the title of a kind, a text
+  held in a variable. `Text(variable)` with a `String` is shown as it is, in
+  English in every language; `Text(LocalizedStringKey(variable))` looks it up.
+- Numbers go into a text with `String(format: L("%d suggestions"), count)`, not
+  by interpolation. `Text("\(count) suggestions")` would look for the key
+  `"%lld suggestions"`, which the strings files do not have.
 - `Text(verbatim:)` is for what must not be translated.
-
-**German** is in `Resources/de.lproj/Localizable.strings`, one line for each
-text:
-
-```text
-"Ends a stage" = "Etappenziel";
-"%d open on arrival, %d closed, %d unknown" = "%d bei Ankunft geöffnet, %d geschlossen, %d unbekannt";
-```
-
-- The left side is the English text exactly as it is in the source, with its
-  `%@` and `%d`. The right side has the same placeholders in the same order.
-- A text without a line is shown in English. Nothing warns of it: **a new text
-  needs its German line.**
-- `Resources/en.lproj/Localizable.strings` has only the few texts whose key is
-  not the text itself (`"gain.unit"`, which is "m" in English and "Hm" in
-  German).
-- `Resources/de.lproj/InfoPlist.strings` translates what the system shows of the
-  app.
+- A new text in the source needs its German line in the same change. A language
+  other than German that lacks it shows English until it is added;
+  `just translation-check <language>` lists what is missing.
 
 `just run-language de` and `just run-language en` start the app in a language
-whatever that of the system. The hooks check the files with `plutil -lint`: a
-missing semicolon breaks the whole file.
+whatever that of the system, for that start only. GPeeksTest.app takes the
+language as well, and a region for numbers and dates:
+`just ui start route.gpx fr fr_FR`.
 
 ## Units and numbers
 
 Units are a setting, not a language: metric or imperial, at first what the
 region of the system uses. Everything is kept and calculated in metres; the
 units only say how a number is shown. Numbers, dates and times are written as
-the system has them (`Format`).
+the system has them (`Format`), so a translation never writes a decimal comma or
+a date format of its own.
 
 ## What is not translated
 
