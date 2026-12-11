@@ -225,7 +225,7 @@ struct ContentView: View {
                 } label: {
                     Label("On the Device", systemImage: "checklist").imageScale(.large)
                 }
-                .help("What the bike computer shows of each waypoint, and which it does not get")
+                .help("What the GPS device shows of each waypoint, and which it does not get")
                 .disabled(model.track == nil)
                 .padding(.horizontal, 4)
             }

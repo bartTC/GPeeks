@@ -196,7 +196,7 @@ map data on disk, which the tests do not use. They are at the end of
 | `--surface file.gpx` | Downloads the map data if it is missing, reads the surface and prints the share of each kind. |
 | `--supply file.gpx` | The places of supply found in the map data on disk, and the opening hours that could not be read. |
 | `--hours "Mo-Fr 08:00-18:00"` | How GPeeks reads opening hours: a week, half hour by half hour. |
-| `--poi-test in.gpx out.gpx` | Adds one waypoint of every kind: a file for trying what a bike computer makes of them. |
+| `--poi-test in.gpx out.gpx` | Adds one waypoint of every kind: a file for trying what a GPS device makes of them. |
 | `--edit-test in.gpx out.gpx` | Changes the first waypoint as the editor would, writes, reads back and compares. |
 | `--settings-test in.gpx out.gpx` | Writes fixed settings into the file, reads back and compares. |
 | `--elevation-test in.gpx out.gpx` | Fetches heights for the file and writes them into a copy. |

@@ -50,7 +50,7 @@ planning, supply and window terms.
 | source |  | Which of the file's `<wpt>` elements a waypoint is. The writer needs it. | `Waypoint.source` |
 | stage | Etappe | A part of the track that ends at a waypoint where the rider stops, or at the finish. | `Stage` |
 | ends a stage | Etappenziel | Said of a waypoint, by its kind or set by hand. | `Waypoint.endsStage` |
-| device | Gerät | The bike computer the waypoints are written for. | `WaypointTarget` |
+| device | Gerät | The GPS device the waypoints are written for. | `WaypointTarget` |
 
 ## The plan
 

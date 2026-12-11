@@ -1,7 +1,7 @@
 import AppKit
 import UniformTypeIdentifiers
 
-/// The route as a text to take along on the phone, where a bike computer shows only a part of
+/// The route as a text to take along on the phone, where a GPS device shows only a part of
 /// what a waypoint says: first the way from start to finish with the waypoints that are shown,
 /// then every waypoint of the file where some are hidden or off the route. Made by
 /// ViewerModel.cueSheet; written as Markdown for a file and as formatted text for Notes.

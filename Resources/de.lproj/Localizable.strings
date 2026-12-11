@@ -250,7 +250,7 @@
 "Waypoints for the device" = "Wegpunkte für das Gerät";
 "Only the shown ones" = "Nur die eingeblendeten";
 "All, the hidden ones too" = "Alle, auch die ausgeblendeten";
-"Which waypoints a bike computer finds in the file. Hidden waypoints stay in the file either way. Applies from the next save." = "Welche Wegpunkte ein Radcomputer in der Datei findet. Ausgeblendete Wegpunkte bleiben in jedem Fall in der Datei. Gilt ab dem nächsten Sichern.";
+"Which waypoints a GPS device finds in the file. Hidden waypoints stay in the file either way. Applies from the next save." = "Welche Wegpunkte ein GPS-Gerät in der Datei findet. Ausgeblendete Wegpunkte bleiben in jedem Fall in der Datei. Gilt ab dem nächsten Sichern.";
 "Off the track beyond" = "Abseits der Strecke ab";
 "A waypoint further from the track than this has no kilometre and no times, and is not shown in the elevation profile." = "Ein Wegpunkt, der weiter von der Strecke entfernt ist, hat keinen Kilometer und keine Zeiten und erscheint nicht im Höhenprofil.";
 "Save the changes to the file?" = "Änderungen in der Datei sichern?";
@@ -343,7 +343,7 @@
 "Not saved: the file has “%@”" = "Nicht gesichert: Datei hat „%@“";
 "Not saved: no type in the file" = "Nicht gesichert: kein Typ in der Datei";
 "On the Device" = "Auf dem Gerät";
-"What the bike computer shows of each waypoint, and which it does not get" = "Was der Radcomputer von jedem Wegpunkt zeigt und welche er nicht bekommt";
+"What the GPS device shows of each waypoint, and which it does not get" = "Was das GPS-Gerät von jedem Wegpunkt zeigt und welche es nicht bekommt";
 "%@ is currently set as the target for waypoints in the settings." = "Im Moment ist %@ in den Einstellungen als Ziel für Wegpunkte gesetzt.";
 "The Karoo knows fewer waypoint types than this app. The table shows how each waypoint arrives on the device. Those marked yellow get a substitute type, which you can change in the Hammerhead dashboard after the import." = "Der Karoo kennt weniger Wegpunkt-Typen als diese App. Die Tabelle zeigt, wie jeder Wegpunkt auf dem Gerät ankommt. Gelb markierte bekommen einen Ersatztyp, den du nach dem Import im Hammerhead-Dashboard ändern kannst.";
 "Open in Google Maps" = "In Google Maps öffnen";

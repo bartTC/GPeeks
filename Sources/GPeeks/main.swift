@@ -230,7 +230,7 @@ if let flag = arguments.firstIndex(of: "--benchmark-file"), arguments.count > fl
     }
 } else if let flag = arguments.firstIndex(of: "--poi-test"), arguments.count > flag + 2 {
     // `GPeeks --poi-test in.gpx out.gpx` adds one waypoint of every kind, spread along the
-    // track: a file for trying out what a bike computer makes of them.
+    // track: a file for trying out what a GPS device makes of them.
     do {
         let source = URL(fileURLWithPath: arguments[flag + 1])
         let t = try GPXLoader.load(url: source)

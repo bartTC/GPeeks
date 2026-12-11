@@ -38,7 +38,7 @@ parser writes the file, and what that costs.
 
 ## A hidden waypoint is no `<wpt>`
 
-A bike computer shows every `<wpt>` it finds. A waypoint that is hidden is
+A GPS device shows every `<wpt>` it finds. A waypoint that is hidden is
 therefore moved into an element of GPeeks' own in `<metadata>`
 (`gpeeks:hidden`), unless the setting says that the device is to get all of
 them. What that costs is in [Known issues](known-issues.md).

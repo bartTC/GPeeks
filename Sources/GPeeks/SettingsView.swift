@@ -76,7 +76,7 @@ struct SettingsView: View {
                         ForEach(WaypointExport.allCases) { Text($0.title).tag($0.rawValue) }
                     }
                     .help(
-                        "Which waypoints a bike computer finds in the file. Hidden waypoints stay in the file either way. Applies from the next save."
+                        "Which waypoints a GPS device finds in the file. Hidden waypoints stay in the file either way. Applies from the next save."
                     )
                     Picker("Off the track beyond", selection: $offTrack) {
                         ForEach(GPXLoader.offTrackChoices, id: \.self) { metres in
