@@ -1189,14 +1189,8 @@ final class ViewerModel: ObservableObject {
             "\(startDate?.timeIntervalSince1970 ?? 0)|\(elapsed(at: track?.totalDistance ?? 0) ?? 0)|\(timeZone.identifier)"
         let key = "\(kinds.map(\.rawValue).sorted())|\(reach)|\(waypointVersion)|\(supply.count)|\(openOnly)|\(plan)"
         if let supplyMemo, supplyMemo.key == key { return supplyMemo.places }
-        let own = waypoints.map(\.coordinate)
-        // About 50 m: a place taken over as a waypoint is no suggestion any more.
-        var free = supply.filter { place in
-            kinds.contains(place.kind) && place.offset <= reach
-                && !own.contains {
-                    abs($0.latitude - place.latitude) < 0.00045 && abs($0.longitude - place.longitude) < 0.0007
-                }
-        }
+        var free = SupplyLoader.notTaken(
+            supply.filter { kinds.contains($0.kind) && $0.offset <= reach }, waypoints: waypoints.map(\.coordinate))
         if startDate != nil {
             for index in free.indices {
                 guard let arrival = clockTime(at: free[index].distance) else { continue }
@@ -1216,13 +1210,7 @@ final class ViewerModel: ObservableObject {
         guard let track else { return nil }
         let kinds = SupplySettings.kinds
         let places = shownSupply.map(\.distance) + waypoints.filter { kinds.contains($0.kind) }.compactMap(\.distance)
-        guard !places.isEmpty else { return nil }
-        let stops = ([0] + places + [track.totalDistance]).sorted()
-        var gap = 0.0...0.0
-        for (from, to) in zip(stops, stops.dropFirst()) where to - from > gap.upperBound - gap.lowerBound {
-            gap = from...to
-        }
-        return gap
+        return SupplyLoader.longestGap(between: places, length: track.totalDistance)
     }
 
     /// Makes a waypoint of a suggestion: with its name, its kind and its opening hours as the note.

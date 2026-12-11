@@ -1,3 +1,4 @@
+import CoreLocation
 import Foundation
 import Testing
 
@@ -109,6 +110,31 @@ extension AllTests {
             #expect(abs(near.offset - 0.001 * Self.degree) < 1e-6)
             let far = try #require(SupplyLoader.placed([Self.place(1, 0.001, 0.002)], along: Self.line + back).first)
             #expect(abs(far.distance - 0.002 * Self.degree) < 1e-6)
+        }
+
+        @Test func aPlaceWithin50MetresOfAWaypointIsNoSuggestion() {
+            // At 50° N a degree of latitude is 111,195 m, one of longitude 71,474 m.
+            let waypoint = CLLocationCoordinate2D(latitude: 50, longitude: 10)
+            func place(_ id: Int64, north: Double, east: Double) -> SupplyPlace {
+                SupplyPlace(
+                    id: id, kind: .water, name: "", hours: nil, rank: 1, latitude: 50 + north / 111_195,
+                    longitude: 10 + east / 71_474, distance: 0, offset: 0)
+            }
+            let places = [
+                place(1, north: 40, east: 0), place(2, north: 60, east: 0), place(3, north: 0, east: -40),
+                place(4, north: 0, east: 60), place(5, north: 30, east: 30),
+            ]
+            #expect(SupplyLoader.notTaken(places, waypoints: [waypoint]).map(\.id) == [2, 4])
+            #expect(SupplyLoader.notTaken(places, waypoints: []).map(\.id) == [1, 2, 3, 4, 5])
+        }
+
+        @Test func theLongestGapRunsFromTheStartOrToTheFinishToo() {
+            #expect(SupplyLoader.longestGap(between: [3_000, 4_000], length: 10_000) == 4_000...10_000)
+            #expect(SupplyLoader.longestGap(between: [6_000, 2_000], length: 10_000) == 2_000...6_000)
+            #expect(SupplyLoader.longestGap(between: [7_000], length: 10_000) == 0...7_000)
+            // Of two equal ones, the first.
+            #expect(SupplyLoader.longestGap(between: [5_000], length: 10_000) == 0...5_000)
+            #expect(SupplyLoader.longestGap(between: [], length: 10_000) == nil)
         }
 
         @Test func theKindsAndTheDistanceThePanelChooses() {

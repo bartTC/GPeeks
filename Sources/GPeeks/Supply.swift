@@ -167,6 +167,28 @@ enum SupplyLoader {
         return places.sorted { ($0.distance, $0.offset) < ($1.distance, $1.offset) }
     }
 
+    /// Those that are not within about 50 m of one of the waypoints: such a place has been
+    /// taken over as a waypoint, or the rider knew of it already.
+    static func notTaken(_ places: [SupplyPlace], waypoints: [CLLocationCoordinate2D]) -> [SupplyPlace] {
+        places.filter { place in
+            !waypoints.contains {
+                abs($0.latitude - place.latitude) < 0.00045 && abs($0.longitude - place.longitude) < 0.0007
+            }
+        }
+    }
+
+    /// The longest part of a track of this length without a place, the start and the finish
+    /// being its ends; the first of equal ones. Nil without any place.
+    static func longestGap(between distances: [Double], length: Double) -> ClosedRange<Double>? {
+        guard !distances.isEmpty else { return nil }
+        let stops = ([0] + distances + [length]).sorted()
+        var gap = 0.0...0.0
+        for (from, to) in zip(stops, stops.dropFirst()) where to - from > gap.upperBound - gap.lowerBound {
+            gap = from...to
+        }
+        return gap
+    }
+
     /// Those of the kinds wanted and near enough: every one of them, for the user to pick from.
     static func chosen(from places: [SupplyPlace], kinds: Set<WaypointKind>, reach: Double) -> [SupplyPlace] {
         places.filter { kinds.contains($0.kind) && $0.offset <= reach }
