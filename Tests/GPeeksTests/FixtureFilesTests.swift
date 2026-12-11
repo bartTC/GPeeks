@@ -55,6 +55,7 @@ extension AllTests {
             "waypoints/cutoffs-and-stops.gpx": .track(points: 2001, km: 200.0, waypoints: 6),
             "waypoints/stages.gpx": .track(points: 1001, km: 100.0, waypoints: 5),
             "waypoints/finish-cutoff.gpx": .track(points: 1001, km: 100.0, waypoints: 5),
+            "waypoints/cutoffs-that-cannot-be.gpx": .track(points: 101, km: 10.0, waypoints: 3),
             // The road of same-climb-twice.gpx; six waypoints and a hidden one.
             "waypoints/side-panel.gpx": .track(points: 151, km: 15.0, waypoints: 7),
             "waypoints/hidden.gpx": .track(points: 101, km: 10.0, waypoints: 6),
@@ -276,6 +277,20 @@ extension AllTests {
             #expect(abs(reserve.seconds - (36_000 - elapsed)) < 1e-3)
             #expect(reserve.seconds > 0 && reserve.seconds < elapsed / 10)
             #expect(reserve.state == .tight)
+        }
+
+        /// Each cut-off that cannot be is said, and none is changed.
+        @Test func cutOffsThatCannotBeInAFile() throws {
+            let url = Self.url("waypoints/cutoffs-that-cannot-be.gpx")
+            let model = ViewerModel()
+            model.open(url: url)
+            #expect(
+                model.waypoints.map(model.cutoffWarning(for:)) == [
+                    "Before the start", "After the finish closes",
+                    "Earlier than the cut-off at CP2 after the finish before it",
+                ])
+            #expect(model.finishCutoffWarning == "Earlier than the cut-off at CP2 after the finish")
+            #expect(model.waypoints.map(\.cutoff) == (try GPXLoader.load(url: url)).waypoints.map(\.cutoff))
         }
 
         @Test func settingsInAFile() throws {

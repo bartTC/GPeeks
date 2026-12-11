@@ -546,17 +546,23 @@ struct WaypointEditor: View {
                                             on ? model.proposedCutoff(for: waypoint) : nil
                                     }))
                             if let cutoff = waypoint.cutoff {
-                                DatePicker(
-                                    "Cut-off",
-                                    selection: Binding(
+                                CutoffPicker(
+                                    title: "Cut-off",
+                                    date: Binding(
                                         get: { cutoff },
                                         set: { model.binding(id, \.cutoff, default: nil).wrappedValue = $0 }),
-                                    displayedComponents: [.date, .hourAndMinute]
+                                    earliest: model.startDate
                                 )
-                                .labelsHidden()
                                 .environment(\.timeZone, model.timeZone)
                                 .environment(\.calendar, model.calendar)
                                 .padding(.leading, 18)
+                                if let warning = model.cutoffWarning(for: waypoint) {
+                                    Label(warning, systemImage: "exclamationmark.triangle.fill")
+                                        .font(.caption)
+                                        .foregroundStyle(.orange)
+                                        .padding(.leading, 18)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
                                 if model.startDate == nil {
                                     Text(
                                         "With a start time (left: Start), the buffer to the estimated arrival is shown."
@@ -829,5 +835,24 @@ struct ClimbBadge: View {
             .frame(minWidth: compact ? 16 : 24, minHeight: compact ? 15 : 20)
             .background(band.color, in: RoundedRectangle(cornerRadius: compact ? 4 : 5))
             .overlay(RoundedRectangle(cornerRadius: compact ? 4 : 5).stroke(.black.opacity(0.35), lineWidth: 0.5))
+    }
+}
+
+/// The date and time of a cut-off. Nothing before the start can be chosen; a cut-off that is
+/// before it already, as a file may bring, is shown as it is, with no limit, and left to the
+/// athlete, whom the warning beside it tells.
+struct CutoffPicker: View {
+    let title: LocalizedStringKey
+    @Binding var date: Date
+    let earliest: Date?
+
+    var body: some View {
+        if let earliest, date >= earliest {
+            DatePicker(title, selection: $date, in: earliest..., displayedComponents: [.date, .hourAndMinute])
+                .labelsHidden()
+        } else {
+            DatePicker(title, selection: $date, displayedComponents: [.date, .hourAndMinute])
+                .labelsHidden()
+        }
     }
 }

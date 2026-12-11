@@ -273,9 +273,14 @@ struct StageTable: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             ForEach(cells.indices, id: \.self) { index in
-                Text(cells[index].text)
-                    .foregroundStyle(cells[index].color)
+                let warning = index == cells.count - 1 ? warning(stage.waypoint) : nil
+                // What is wrong with the cut-off, as a sign beside its buffer and in its tooltip.
+                (warning == nil
+                    ? Text(cells[index].text).foregroundStyle(cells[index].color)
+                    : Text(Image(systemName: "exclamationmark.triangle.fill")).foregroundStyle(.orange)
+                        + Text(" ") + Text(cells[index].text).foregroundStyle(cells[index].color))
                     .frame(width: Self.columns[index].width, alignment: .trailing)
+                    .help(warning ?? "")
             }
         }
         .font(.callout)
@@ -347,6 +352,11 @@ struct StageTable: View {
         let text =
             reserve.seconds >= 0 ? "+" + Format.duration(reserve.seconds) : "−" + Format.duration(-reserve.seconds)
         return (text, reserve.state.color)
+    }
+
+    /// What is wrong with the cut-off at the end of a stage: a waypoint's, or for nil the finish's.
+    private func warning(_ waypoint: Waypoint?) -> String? {
+        waypoint.map(model.cutoffWarning(for:)) ?? model.finishCutoffWarning
     }
 
     /// What the estimate leaves before the cut-off; without a start time, the cut-off itself.

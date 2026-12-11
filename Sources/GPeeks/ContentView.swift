@@ -471,16 +471,18 @@ struct ContentView: View {
                 HStack(spacing: 6) {
                     Text("Finish cut-off")
                     if let cutoff = model.finishCutoff {
-                        DatePicker(
-                            "Finish cut-off", selection: finishCutoff, displayedComponents: [.date, .hourAndMinute]
-                        )
-                        .labelsHidden()
-                        .environment(\.timeZone, model.timeZone)
-                        .environment(\.calendar, model.calendar)
-                        .controlSize(.small)
+                        CutoffPicker(title: "Finish cut-off", date: finishCutoff, earliest: model.startDate)
+                            .environment(\.timeZone, model.timeZone)
+                            .environment(\.calendar, model.calendar)
+                            .controlSize(.small)
                         // The time it leaves from the start, as the event may give it.
                         if let start = model.fileSettings.start {
                             Text(Format.duration(cutoff.timeIntervalSince(start))).font(.caption).monospacedDigit()
+                        }
+                        if let warning = model.finishCutoffWarning {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundStyle(.orange)
+                                .help(warning)
                         }
                         Spacer(minLength: 0)
                         Button {

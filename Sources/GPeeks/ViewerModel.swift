@@ -2240,15 +2240,56 @@ final class ViewerModel: ObservableObject {
         return Self.reserve(cutoff.timeIntervalSince(arrival), elapsed: elapsed)
     }
 
-    /// Moves the start; the finish's cut-off moves by as much, so that the time between them
-    /// stays and the start never comes after it. One step to undo.
+    /// Moves the start. Another day moves every cut-off by as many days, at the same time of
+    /// day: the finish's and those of the waypoints, hidden ones too. Another time on the same
+    /// day moves none, so that a start corrected by a few minutes leaves the cut-offs that were
+    /// set from the event's rules alone. One step to undo. A start set where there was none
+    /// moves nothing.
     func moveStart(to start: Date) {
         var settings = fileSettings
-        if let old = settings.start, let cutoff = settings.cutoff {
-            settings.cutoff = cutoff.addingTimeInterval(start.timeIntervalSince(old))
+        var movedWaypoints = false
+        let days =
+            settings.start.flatMap {
+                calendar.dateComponents([.day], from: calendar.startOfDay(for: $0), to: calendar.startOfDay(for: start))
+                    .day
+            } ?? 0
+        if days != 0 {
+            func moved(_ date: Date) -> Date { calendar.date(byAdding: .day, value: days, to: date) ?? date }
+            settings.cutoff = settings.cutoff.map(moved)
+            for index in waypoints.indices {
+                guard let cutoff = waypoints[index].cutoff else { continue }
+                waypoints[index].cutoff = moved(cutoff)
+                movedWaypoints = true
+            }
         }
         settings.start = start
+        // Its step to undo has the waypoints as they were before, too.
         fileSettings = settings
+        if movedWaypoints { waypointsChanged() }
+    }
+
+    /// What is wrong with a waypoint's cut-off, said to the athlete; nil when nothing is. Such
+    /// a cut-off is left as it is: before the start, after the finish closes, or earlier than
+    /// that of a waypoint before it on the route (shown ones on the track only).
+    func cutoffWarning(for waypoint: Waypoint) -> String? {
+        guard let cutoff = waypoint.cutoff else { return nil }
+        if let startDate, cutoff < startDate { return L("Before the start") }
+        if let finish = fileSettings.cutoff, cutoff > finish { return L("After the finish closes") }
+        guard let distance = waypoint.distance, !waypoint.hidden else { return nil }
+        let before = waypoints.first { other in
+            guard let at = other.distance, let closes = other.cutoff, !other.hidden else { return false }
+            return at < distance && closes > cutoff
+        }
+        guard let before else { return nil }
+        return String(format: L("Earlier than the cut-off at %@ before it"), before.name)
+    }
+
+    /// What is wrong with the finish's cut-off: before the start, or before a waypoint's cut-off.
+    var finishCutoffWarning: String? {
+        guard let cutoff = fileSettings.cutoff else { return nil }
+        if let startDate, cutoff < startDate { return L("Before the start") }
+        guard let waypoint = waypoints.first(where: { ($0.cutoff ?? .distantPast) > cutoff }) else { return nil }
+        return String(format: L("Earlier than the cut-off at %@"), waypoint.name)
     }
 
     /// A cut-off for the finish to start from: an hour after the estimated arrival, on the

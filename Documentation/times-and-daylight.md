@@ -66,10 +66,30 @@ is shown.
 The finish can have a cut-off too, set beside the start time: when the finish
 closes, as the event gives it. Its reserve is read in the same way, and it is
 shown on the finish's label on the map, at the right end of the profile, in the
-last row of the table of stages and in the route plan. Moving the start moves it
-by as much, so that the time between them stays; setting a start where there was
-none moves nothing. Switched on, it starts as a waypoint's does, from the
-estimated arrival at the finish.
+last row of the table of stages and in the route plan. Switched on, it starts as
+a waypoint's does, from the estimated arrival at the finish.
+
+### Cut-offs and the start
+
+The cut-offs follow the start's day, not its time: moving the start to another
+day moves every cut-off by as many days, at the same time of day, the finish's
+and those of the waypoints, hidden ones too. Another time on the same day moves
+none, so that a start corrected by ten minutes leaves the cut-offs that were set
+from the event's rules alone. It is one step to undo. Setting a start where
+there was none moves nothing.
+
+With a start, no cut-off can be chosen before it. A cut-off that cannot be is
+left as it is, and GPeeks says so: in the waypoint's editor, beside the finish's
+cut-off in the panel, and with ⚠ beside the buffer in the table of stages, whose
+tooltip says what is wrong. Such a cut-off is
+
+- a waypoint's before the start, after the finish closes, or earlier than the
+  cut-off of a waypoint before it on the route (shown waypoints on the track
+  only);
+- the finish's before the start, or earlier than a waypoint's cut-off.
+
+A file can bring such times, written by another program or by hand; GPeeks does
+not change them by itself.
 
 ## Stages
 

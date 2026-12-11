@@ -844,6 +844,103 @@ extension AllTests {
             #expect(model.finishCutoff == start.addingTimeInterval(elapsed - 60))
         }
 
+        /// Moving the start to another day moves every cut-off by as many days, at the same time
+        /// of day: the finish's and the waypoints', a hidden one's too, in one step to undo.
+        /// Another time on the same day moves none, nor does a start set where there was none.
+        @Test func movingTheStartToAnotherDayMovesEveryCutOff() throws {
+            let model = try opened()
+            let start = model.calendar.date(
+                bySettingHour: 6, minute: 0, second: 0, of: Date(timeIntervalSince1970: 1_800_000_000))!
+            func at(_ hours: Double) -> Date { start.addingTimeInterval(hours * 3600) }
+            model.binding(1, \.cutoff, default: nil).wrappedValue = at(2)
+            model.binding(2, \.cutoff, default: nil).wrappedValue = at(5)
+            model.fileSettings.cutoff = at(10)
+            model.moveStart(to: start)
+            #expect(model.waypoints.map(\.cutoff) == [at(2), at(5)])
+            #expect(model.fileSettings.cutoff == at(10))
+            model.setHidden(true) { $0.id == 2 }
+
+            // The next day: everything a day later, and back in one step.
+            model.moveStart(to: at(24))
+            #expect(model.waypoints.map(\.cutoff) == [at(26), at(29)])
+            #expect(model.fileSettings.cutoff == at(34))
+            model.undo()
+            #expect(model.fileSettings.start == start)
+            #expect(model.waypoints.map(\.cutoff) == [at(2), at(5)])
+            #expect(model.fileSettings.cutoff == at(10))
+
+            // Ten minutes later, the same day (in January, no change of the clocks): nothing moves.
+            model.moveStart(to: at(1.0 / 6))
+            #expect(model.fileSettings.start == at(1.0 / 6))
+            #expect(model.waypoints.map(\.cutoff) == [at(2), at(5)])
+            #expect(model.fileSettings.cutoff == at(10))
+
+            // The next day at 5:50: a day, not 23 h 40.
+            model.moveStart(to: at(24 - 1.0 / 6))
+            #expect(model.waypoints.map(\.cutoff) == [at(26), at(29)])
+            #expect(model.fileSettings.cutoff == at(34))
+        }
+
+        /// A cut-off that cannot be is left as it is and said: a waypoint's before the start,
+        /// after the finish closes, or earlier than that of a shown waypoint before it on the
+        /// route; the finish's before the start or before a waypoint's. Without a start, nothing
+        /// is before it. Brunnen (1) is at 2 km, CP1 (2) at 7 km.
+        @Test func cutOffsThatCannotBe() throws {
+            let model = try opened()
+            let start = Date(timeIntervalSince1970: 1_800_000_000)
+            func at(_ hours: Double) -> Date { start.addingTimeInterval(hours * 3600) }
+            func warnings() -> [String?] { model.waypoints.map(model.cutoffWarning(for:)) }
+            model.fileSettings.start = start
+            model.binding(1, \.cutoff, default: nil).wrappedValue = at(2)
+            model.binding(2, \.cutoff, default: nil).wrappedValue = at(5)
+            model.fileSettings.cutoff = at(10)
+            #expect(warnings() == [nil, nil])
+            #expect(model.finishCutoffWarning == nil)
+
+            model.binding(2, \.cutoff, default: nil).wrappedValue = at(1)
+            #expect(warnings() == [nil, "Earlier than the cut-off at Brunnen before it"])
+            model.setHidden(true) { $0.id == 1 }
+            #expect(warnings() == [nil, nil])
+            model.setHidden(false) { $0.id == 1 }
+            model.binding(2, \.cutoff, default: nil).wrappedValue = at(5)
+
+            model.binding(1, \.cutoff, default: nil).wrappedValue = at(-1)
+            #expect(warnings() == ["Before the start", nil])
+            model.binding(1, \.cutoff, default: nil).wrappedValue = at(2)
+
+            model.fileSettings.cutoff = at(4)
+            #expect(model.finishCutoffWarning == "Earlier than the cut-off at CP1 Passhöhe")
+            #expect(warnings() == [nil, "After the finish closes"])
+            model.fileSettings.cutoff = at(-1)
+            #expect(model.finishCutoffWarning == "Before the start")
+
+            model.fileSettings.start = nil
+            model.fileSettings.cutoff = at(10)
+            model.binding(1, \.cutoff, default: nil).wrappedValue = at(-1)
+            #expect(warnings() == [nil, nil])
+            #expect(model.finishCutoffWarning == nil)
+            // Nothing was changed to make it right.
+            #expect(model.waypoints.map(\.cutoff) == [at(-1), at(5)])
+        }
+
+        /// A shown waypoint between counts, even where a hidden one before it has the same later
+        /// cut-off: C (6 km) closes before B (4 km), whatever A (2 km, hidden) has.
+        @Test func aHiddenWaypointHidesNoCutOffThatCannotBe() throws {
+            let points = [("A", 53.618), ("B", 53.636), ("C", 53.654)].map { name, lat in
+                "  <wpt lat=\"\(lat)\" lon=\"13.2\"><name>\(name)</name><sym>Generic</sym></wpt>\n"
+            }.joined()
+            let model = try opened(Fixture.line(waypoints: points))
+            let start = Date(timeIntervalSince1970: 1_800_000_000)
+            model.fileSettings.start = start
+            for (id, hours) in [(1, 4.0), (2, 4.0), (3, 3.0)] {
+                model.binding(id, \.cutoff, default: nil).wrappedValue = start.addingTimeInterval(hours * 3600)
+            }
+            model.setHidden(true) { $0.id == 1 }
+            #expect(model.waypoints.map(\.name) == ["A", "B", "C"])
+            #expect(
+                model.waypoints.map(model.cutoffWarning(for:)) == [nil, nil, "Earlier than the cut-off at B before it"])
+        }
+
         @Test func zoomingIntoAPart() throws {
             let model = try opened()
             let track = try #require(model.track)

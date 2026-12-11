@@ -259,6 +259,13 @@ simple("waypoints", "finish-cutoff.gpx", "The 100 km of stages.gpx with a cut-of
        + wpt(*along(60000, count=1001), "Water", "Water", own='kind="water"')
        + wpt(*along(80000, count=1001), "Hotel", "Lodging", own='kind="lodging" stop="300"'),
        SETTINGS.replace('daynight="true"', 'daynight="true" cutoff="2027-07-23T16:00:00+02:00"'))
+simple("waypoints", "cutoffs-that-cannot-be.gpx", "10 km with a start at 6:00 and cut-offs that cannot be: one before the start, one after the finish closes at 8:30, one earlier than the one before it.",
+       "Each is left as it is and said: in the waypoint's editor, beside the finish's cut-off in the panel (the finish closes before CP2's cut-off), and with a warning sign beside the buffer in the table of stages.",
+       LINE,
+       wpt(*along(3000), "CP1 before the start", "Generic", own='kind="checkpoint" cutoff="2027-07-23T05:00:00+02:00"')
+       + wpt(*along(6000), "CP2 after the finish", "Generic", own='kind="checkpoint" cutoff="2027-07-23T09:00:00+02:00"')
+       + wpt(*along(8000), "CP3 earlier than CP2", "Generic", own='kind="checkpoint" cutoff="2027-07-23T08:00:00+02:00"'),
+       SETTINGS.replace('daynight="true"', 'daynight="true" cutoff="2027-07-23T08:30:00+02:00"'))
 simple("waypoints", "hidden.gpx", "Three waypoints to see and three hidden ones, which are kept in <metadata>.",
        "Hidden ones are greyed in the list and not on the map; showing one makes it a <wpt> again.", LINE,
        "".join(wpt(*along(1000 + i * 3000), f"Shown {i + 1}", "Water", own='kind="water"') for i in range(3)),

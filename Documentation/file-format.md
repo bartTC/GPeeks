@@ -193,7 +193,7 @@ A route on foot has the speed on the flat in place of what is about the bike:
 | -- | -- | -- |
 | `start` | ISO 8601 with offset | the planned start; left out when there is none |
 | `daynight` | `true` or `false` | whether day and night are shaded in the profile; `true` only with a start |
-| `cutoff` | ISO 8601 with offset | when the finish closes; left out when there is none. It needs no start; moving the start in GPeeks moves it by as much. No device sees it: it is not a waypoint |
+| `cutoff` | ISO 8601 with offset | when the finish closes; left out when there is none. It needs no start; moving the start in GPeeks to another day moves it by as many days, a time on the same day not at all. No device sees it: it is not a waypoint |
 | `sport` | `cycling`, `hiking`, `running` | what the route is for: it says which model the time estimate uses and which of the attributes below the element has |
 | `power` | watts, at least 1 | cycling: average power while riding, at the start of the ride |
 | `mass` | kg, at least 1 | cycling: rider, bike and luggage together |
