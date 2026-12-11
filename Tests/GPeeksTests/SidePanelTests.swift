@@ -60,6 +60,81 @@ extension AllTests {
             try draw(model, tab: .waypoints)
         }
 
+        /// What the rows of the list say, in English and in kilometres. The times come from the
+        /// estimate, which has tests of its own; what is checked here is what each row is made of.
+        @Test func whatTheRowsSay() throws {
+            let before = Format.locale
+            defer { Format.locale = before }
+            Format.locale = Locale(identifier: "en_GB")
+            let model = try opened("waypoints/side-panel.gpx")
+            let estimate = try #require(model.estimate)
+            func at(_ metres: Double) throws -> Date { try #require(model.clockTime(at: metres)) }
+            func named(_ name: String) throws -> Waypoint { try #require(model.waypoints.first { $0.name == name }) }
+
+            // 5 km up at 7 % from 200 to 550 m, down the same road and up it again: 35 000 is the second category.
+            #expect(model.climbs.count == 2)
+            for climb in model.climbs {
+                let minutes = Format.duration(estimate.movingTime(in: climb.range))
+                #expect(model.listDetails(of: climb) == "5.0 km · max 7.0 % · \(minutes) · Cat. 2")
+            }
+            #expect(
+                model.listPlace(of: model.climbs[0]) == "from km 0.0 · \(model.clock(try at(0))) · 200 → 550 m")
+            #expect(
+                model.listPlace(of: model.climbs[1])
+                    == "from km 10.0 · \(model.clock(try at(model.climbs[1].startDistance))) · 200 → 550 m · same as 1")
+            // A descent has no category.
+            let descent = try #require(model.descents.first)
+            #expect(
+                model.listDetails(of: descent)
+                    == "5.0 km · max 7.0 % · \(Format.duration(estimate.movingTime(in: descent.range)))")
+            #expect(
+                model.listPlace(of: descent)
+                    == "from km 5.0 · \(model.clock(try at(descent.startDistance))) · 550 → 200 m")
+
+            // Where, when and what kind; of kind other the symbol another program gave, if any.
+            let spring = try named("Spring")
+            let springAt = try at(try #require(spring.distance))
+            #expect(model.listPlace(of: spring) == "km 1.5 · \(model.clock(springAt)) · Water")
+            #expect(model.listPlace(of: try named("Bench")).hasSuffix(" · Mystery"))
+            #expect(model.listPlace(of: try named("Old oak")) == "km 4.0 · \(model.clock(try at(4003.0)))")
+            #expect(model.listPlace(of: try named("Farm shop")) == "off the track")
+            // The stop of ten minutes, and the ride goes on ten minutes after the arrival.
+            #expect(
+                model.listStop(of: spring) == "Stop 10 min · on at \(model.clock(springAt.addingTimeInterval(600)))")
+            #expect(model.listStop(of: try named("Bench")) == nil)
+            // The buffer before a cut-off and the time by which one is missed: cut-off less arrival.
+            let pass = try named("Pass")
+            let passCutoff = try #require(pass.cutoff)
+            let buffer = passCutoff.timeIntervalSince(try at(try #require(pass.distance)))
+            #expect(buffer > 4 * 3600)
+            #expect(
+                model.listCutoff(of: pass)
+                    == "Cut-off \(model.clock(passCutoff)) · \(Format.duration(buffer)) buffer")
+            let top = try named("Top")
+            let topCutoff = try #require(top.cutoff)
+            let late = try at(try #require(top.distance)).timeIntervalSince(topCutoff)
+            #expect(late > 0)
+            #expect(model.listCutoff(of: top) == "Cut-off \(model.clock(topCutoff)) · \(Format.duration(late)) late")
+            #expect(model.listCutoff(of: spring) == nil)
+
+            // Without a start time: the time after the start instead of a time of day, no buffer
+            // and no time to go on.
+            model.fileSettings.start = nil
+            let springDistance = try #require(spring.distance)
+            let elapsed = try #require(model.elapsed(at: springDistance))
+            #expect(model.listPlace(of: spring) == "km 1.5 · after \(Format.duration(elapsed)) · Water")
+            #expect(model.listStop(of: spring) == "Stop 10 min")
+            #expect(model.listCutoff(of: pass) == "Cut-off \(model.clock(passCutoff))")
+            #expect(model.listPlace(of: model.climbs[1]) == "from km 10.0 · 200 → 550 m · same as 1")
+        }
+
+        /// A click on the map shows its entry in the list; a waypoint's key is "w" and its id.
+        @Test func whichWaypointAnEntryIs() {
+            #expect(ViewerModel.ListReveal(key: "w12", count: 1, at: .now).waypointID == 12)
+            #expect(ViewerModel.ListReveal(key: "c3", count: 1, at: .now).waypointID == nil)
+            #expect(ViewerModel.ListReveal(key: "d3", count: 1, at: .now).waypointID == nil)
+        }
+
         /// The editor of a waypoint with a stop and a note, and of one with a cut-off, whose
         /// date and time take a row more.
         @Test func editor() throws {

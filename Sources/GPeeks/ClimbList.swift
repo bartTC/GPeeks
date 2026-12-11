@@ -195,8 +195,8 @@ struct SidePanel: View {
                     }
                     .font(.body)
                     .foregroundStyle(.primary)
-                    Text(details(climb))
-                    Text(place(climb))
+                    Text(model.listDetails(of: climb))
+                    Text(model.listPlace(of: climb))
                 }
                 .monospacedDigit()
             }
@@ -217,23 +217,6 @@ struct SidePanel: View {
                 Button(L("Add Waypoint at Highest Point")) { model.addSummit(of: climb) }
             }
         }
-    }
-
-    private func details(_ climb: Climb) -> String {
-        var parts = [Format.km(climb.length), String(format: L("max %@"), Format.percent(abs(climb.maxGrade)))]
-        if let estimate = model.estimate { parts.append(Format.duration(estimate.movingTime(in: climb.range))) }
-        if let category = climb.category { parts.append(category == 0 ? "HC" : String(format: L("Cat. %d"), category)) }
-        return parts.joined(separator: " · ")
-    }
-
-    private func place(_ climb: Climb) -> String {
-        var parts = [String(format: L("from %@"), Format.position(climb.startDistance))]
-        if let time = model.clockTime(at: climb.startDistance) { parts.append(model.clock(time)) }
-        parts.append(Format.height(climb.startElevation) + " → " + Format.metres(climb.endElevation))
-        if let first = climb.sameAs {
-            parts.append(String(format: L("same as %@"), Climb.label(first, descent: climb.isDescent)))
-        }
-        return parts.joined(separator: " · ")
     }
 
     private var waypoints: some View {
@@ -271,12 +254,12 @@ struct SidePanel: View {
                     .environment(\.defaultMinListRowHeight, 0)
                     // The waypoint that was clicked on the map or above the profile comes into view.
                     .onChange(of: model.listReveal) { _, reveal in
-                        if let id = reveal.flatMap(Self.waypointID) { scroll.scrollTo(id, anchor: .center) }
+                        if let id = reveal?.waypointID { scroll.scrollTo(id, anchor: .center) }
                     }
                     .onAppear {
                         // The click that made this list appear.
                         if let reveal = model.listReveal, reveal.at.timeIntervalSinceNow > -1,
-                            let id = Self.waypointID(reveal)
+                            let id = reveal.waypointID
                         {
                             scroll.scrollTo(id, anchor: .center)
                         }
@@ -294,11 +277,6 @@ struct SidePanel: View {
                 .padding(.vertical, 8)
             }
         }
-    }
-
-    /// The waypoint a request to show a list entry is about, if it is about one.
-    private static func waypointID(_ reveal: ViewerModel.ListReveal) -> Int? {
-        reveal.key.hasPrefix("w") ? Int(reveal.key.dropFirst()) : nil
     }
 
     private func row(_ waypoint: Waypoint) -> some View {
@@ -324,11 +302,12 @@ struct SidePanel: View {
                         Text(waypoint.name).fontWeight(.semibold).lineLimit(2)
                             .font(.body)
                             .foregroundStyle(.primary)
-                        Text(place(waypoint))
-                        if let cutoff = waypoint.cutoff { cutoffLine(cutoff, waypoint) }
-                        if let stop = waypoint.stop, stop > 0 {
-                            Text(stopLine(stop, waypoint)).foregroundStyle(Color.blue)
+                        Text(model.listPlace(of: waypoint))
+                        if let cutoff = model.listCutoff(of: waypoint) {
+                            Text(cutoff).foregroundStyle(
+                                model.cutoffReserve(for: waypoint)?.state.color ?? Color.secondary)
                         }
+                        if let stop = model.listStop(of: waypoint) { Text(stop).foregroundStyle(Color.blue) }
                         if let note = waypoint.note, !note.isEmpty { Text(note).lineLimit(3) }
                     }
                     .monospacedDigit()
@@ -419,46 +398,6 @@ struct SidePanel: View {
             StayingPopover(isPresented: model.editingWaypoint == waypoint.id) {
                 WaypointEditor(model: model, id: waypoint.id)
             })
-    }
-
-    /// The cut-off, and how much time the estimate leaves before it.
-    private func cutoffLine(_ cutoff: Date, _ waypoint: Waypoint) -> some View {
-        let reserve = model.cutoffReserve(for: waypoint)
-        let buffer = reserve?.seconds
-        var text = String(format: L("Cut-off %@"), model.clock(cutoff))
-        if let buffer {
-            text +=
-                buffer >= 0
-                ? " · " + String(format: L("%@ buffer"), Format.duration(buffer))
-                : " · " + String(format: L("%@ late"), Format.duration(-buffer))
-        }
-        return Text(text)
-            .foregroundStyle(reserve?.state.color ?? Color.secondary)
-    }
-
-    /// The planned stop and, with a start time, when the ride goes on.
-    private func stopLine(_ stop: Double, _ waypoint: Waypoint) -> String {
-        var text = String(format: L("Stop %@"), Format.stop(stop))
-        if let arrival = waypoint.distance.flatMap(model.clockTime(at:)) {
-            text += " · " + String(format: L("on at %@"), model.clock(arrival.addingTimeInterval(stop)))
-        }
-        return text
-    }
-
-    private func place(_ waypoint: Waypoint) -> String {
-        guard let distance = waypoint.distance else { return L("off the track") }
-        var parts = [Format.position(distance)]
-        if let time = model.clockTime(at: distance) {
-            parts.append(model.clock(time))
-        } else if let elapsed = model.elapsed(at: distance) {
-            parts.append(String(format: L("after %@"), Format.duration(elapsed)))
-        }
-        if waypoint.kind != .other {
-            parts.append(waypoint.kind.title)
-        } else if let symbol = waypoint.symbol {
-            parts.append(symbol)
-        }
-        return parts.joined(separator: " · ")
     }
 }
 

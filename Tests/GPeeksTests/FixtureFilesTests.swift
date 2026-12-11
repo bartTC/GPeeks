@@ -358,9 +358,9 @@ extension AllTests {
             // 2 km east of the road, beyond the 250 m that count as on the track.
             #expect(try named("Farm shop").distance == nil)
             #expect(try named("Hidden spring").hidden)
-            // Noon is hours after any arrival at the pass; ten minutes after the start nobody is at the finish.
+            // Noon is hours after any arrival at the pass; ten minutes after the start nobody is at the top.
             #expect(model.cutoffReserve(for: try named("Pass"))?.state == .ok)
-            #expect(model.cutoffReserve(for: try named("Finish"))?.state == .late)
+            #expect(model.cutoffReserve(for: try named("Top"))?.state == .late)
         }
 
         @Test func cutoffsEasyTightAndMissed() throws {

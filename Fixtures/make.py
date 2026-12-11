@@ -255,7 +255,7 @@ simple("waypoints", "side-panel.gpx", "15 km up at 7 %, down and up again, with 
        + wpt(*along(4000, count=51), "Old oak")
        + wpt(*along(4800, count=51), "Pass", "Generic", own='kind="checkpoint" cutoff="2027-07-23T12:00:00+02:00"')
        + wpt(*along(2500, 2000, count=51), "Farm shop", "Shopping Center", own='kind="shop"')
-       + wpt(*along(5000, count=51), "Finish", "Generic", own='kind="checkpoint" cutoff="2027-07-23T06:10:00+02:00"'),
+       + wpt(*along(5000, count=51), "Top", "Generic", own='kind="checkpoint" cutoff="2027-07-23T06:10:00+02:00"'),
        SETTINGS.replace("    </extensions>\n",
                         f'      <gpeeks:hidden {OWN} lat="{along(2000, count=51)[0]:.6f}" lon="{LON:.6f}" name="Hidden spring" kind="water"/>\n    </extensions>\n'))
 NAMES = ["", "   ", "A", "Ä Ö Ü ß é ñ ø", "Bäckerei <Müller> & Söhne \"am Eck\"", "🚰 Wasser 💧", "مقهى", "東京駅",

@@ -423,6 +423,9 @@ final class ViewerModel: ObservableObject {
         let key: String
         let count: Int
         let at: Date
+
+        /// The waypoint it is about, if it is about one: their keys are "w" and the id.
+        var waypointID: Int? { key.hasPrefix("w") ? Int(key.dropFirst()) : nil }
     }
     @Published private(set) var listReveal: ListReveal?
 
@@ -2157,6 +2160,71 @@ final class ViewerModel: ObservableObject {
         let reserve = cutoff.timeIntervalSince(arrival)
         if reserve < 0 { return (reserve, .late) }
         return (reserve, reserve < max(900, elapsed * 0.1) ? .tight : .ok)
+    }
+
+    // MARK: What the side list says of an entry
+
+    /// The second line of a climb's row: its length, the steepest 200 m, the time it takes and
+    /// its category.
+    func listDetails(of climb: Climb) -> String {
+        var parts = [Format.km(climb.length), String(format: L("max %@"), Format.percent(abs(climb.maxGrade)))]
+        if let estimate { parts.append(Format.duration(estimate.movingTime(in: climb.range))) }
+        if let category = climb.category { parts.append(category == 0 ? "HC" : String(format: L("Cat. %d"), category)) }
+        return parts.joined(separator: " · ")
+    }
+
+    /// The third line of a climb's row: where it starts and when, from which height to which,
+    /// and which climb it is again.
+    func listPlace(of climb: Climb) -> String {
+        var parts = [String(format: L("from %@"), Format.position(climb.startDistance))]
+        if let time = clockTime(at: climb.startDistance) { parts.append(clock(time)) }
+        parts.append(Format.height(climb.startElevation) + " → " + Format.metres(climb.endElevation))
+        if let first = climb.sameAs {
+            parts.append(String(format: L("same as %@"), Climb.label(first, descent: climb.isDescent)))
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    /// The line under a waypoint's name: where it is along the track, when it is reached (or
+    /// how long after the start, without a start time) and its kind.
+    func listPlace(of waypoint: Waypoint) -> String {
+        guard let distance = waypoint.distance else { return L("off the track") }
+        var parts = [Format.position(distance)]
+        if let time = clockTime(at: distance) {
+            parts.append(clock(time))
+        } else if let elapsed = elapsed(at: distance) {
+            parts.append(String(format: L("after %@"), Format.duration(elapsed)))
+        }
+        if waypoint.kind != .other {
+            parts.append(waypoint.kind.title)
+        } else if let symbol = waypoint.symbol {
+            parts.append(symbol)
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    /// The cut-off, and how much time the estimate leaves before it or how late it arrives;
+    /// nil without a cut-off.
+    func listCutoff(of waypoint: Waypoint) -> String? {
+        guard let cutoff = waypoint.cutoff else { return nil }
+        var text = String(format: L("Cut-off %@"), clock(cutoff))
+        if let buffer = cutoffReserve(for: waypoint)?.seconds {
+            text +=
+                buffer >= 0
+                ? " · " + String(format: L("%@ buffer"), Format.duration(buffer))
+                : " · " + String(format: L("%@ late"), Format.duration(-buffer))
+        }
+        return text
+    }
+
+    /// The planned stop and, with a start time, when the ride goes on; nil without a stop.
+    func listStop(of waypoint: Waypoint) -> String? {
+        guard let stop = waypoint.stop, stop > 0 else { return nil }
+        var text = String(format: L("Stop %@"), Format.stop(stop))
+        if let arrival = waypoint.distance.flatMap(clockTime(at:)) {
+            text += " · " + String(format: L("on at %@"), clock(arrival.addingTimeInterval(stop)))
+        }
+        return text
     }
 
     /// Seconds in motion at night within a part of the track.
