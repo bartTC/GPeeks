@@ -4,7 +4,7 @@ import Foundation
 /// What GPeeks works out for the open route, as a JSON file next to the GPX file: the time
 /// estimate, night and day, the stages, the climbs, the surface and the suggested places of
 /// supply. Written for an assistant with the skill in Contrib/Skills, which reads the GPX file
-/// for what the rider set and this file for what follows from it. GPeeks only writes it.
+/// for what the athlete set and this file for what follows from it. GPeeks only writes it.
 /// Documentation/file-format.md has every key.
 enum RouteInfo {
     /// The setting: keep the file next to the GPX file.

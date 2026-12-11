@@ -139,7 +139,7 @@ just ui stop
 - **No explaining text in a view.** A view shows data, with short labels and
   column titles. What a view is for, where its data comes from and why it is so
   belongs in `Documentation/`, or in a tooltip at most. A short text that tells
-  the rider what something means for them, or what to do where a view is still
+  the athlete what something means for them, or what to do where a view is still
   empty, is fine.
 
 ## Style and commits

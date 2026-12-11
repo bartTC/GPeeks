@@ -31,7 +31,7 @@ struct DaylightPlan {
         }
         darkSpans = spans
 
-        // Sunsets and sunrises: where the sun's upper edge passes the horizon along the rider's
+        // Sunsets and sunrises: where the sun's upper edge passes the horizon along the athlete's
         // way through place and time. Looked at every five minutes at least, so that a night
         // slept through at a stop has its sunset and its sunrise.
         var events: [SunEvent] = []

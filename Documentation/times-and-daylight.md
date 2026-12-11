@@ -48,7 +48,7 @@ with its stop.
 
 ## The reserve before a cut-off
 
-A waypoint can have a cut-off: when the rider has to be through at the latest.
+A waypoint can have a cut-off: when the athlete has to be through at the latest.
 One that is switched on starts an hour after the estimated arrival, rounded up
 to the half hour; at a waypoint off the track an hour after the start, and
 without a start time a day and an hour from now. The reserve is the cut-off less
@@ -69,7 +69,7 @@ A stage is a part of the track that ends at a waypoint marked as the end of a
 stage, or at the finish.
 
 - **By its kind**, a stage ends at a checkpoint, at food and at lodging: where
-  the rider has to be by some time, eats or stays for long. Water, shops and
+  the athlete has to be by some time, eats or stays for long. Water, shops and
   warnings are on the way.
 - **By hand**, any waypoint can be set to end a stage, or not to, in its editor.
 - A hidden waypoint ends none, and neither does one off the track.
@@ -77,10 +77,10 @@ stage, or at the finish.
   place, end no stage of their own.
 - Without any such waypoint there are no stages.
 
-The table of stages has, in the order the rider meets them: the start, with the
-time the ride begins; each stage at the time of arriving at its end, the last of
-them the finish; each planned stop below its waypoint; and with day and night
-switched on each sunset and sunrise.
+The table of stages has, in the order the athlete meets them: the start, with
+the time the ride begins; each stage at the time of arriving at its end, the
+last of them the finish; each planned stop below its waypoint; and with day and
+night switched on each sunset and sunrise.
 
 ## Day and night
 
@@ -91,7 +91,7 @@ included, so a valley can lose direct sunlight earlier.
 ### Dusk and night along the track
 
 For the middle of every stretch of the track (about 100 m), GPeeks takes the
-time the rider is there and the height of the sun there and then:
+time the athlete is there and the height of the sun there and then:
 
 | Sun | The stretch is |
 | -- | -- |
@@ -113,7 +113,7 @@ count, and neither do stops.
 ### Sunset and sunrise
 
 A sunset or sunrise is where the upper edge of the sun passes the horizon along
-the rider's way through place and time. GPeeks looks at the end of every
+the athlete's way through place and time. GPeeks looks at the end of every
 stretch, and at least every five minutes where a step takes longer, which is at
 a stop: a night slept through has its sunset and its sunrise. The moment itself
 is read between the two looks around it.

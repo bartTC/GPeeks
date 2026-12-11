@@ -2307,7 +2307,7 @@ final class ViewerModel: ObservableObject {
         return result
     }
 
-    /// Works out where along the track it is dark when the rider gets there.
+    /// Works out where along the track it is dark when the athlete gets there.
     private func updateDaylight() {
         // Everything the plan is made of goes through here: the file of RouteInfo too.
         defer { routeInfoChanged() }

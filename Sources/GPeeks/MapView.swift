@@ -625,7 +625,7 @@ private final class SupplyAnnotation: MKPointAnnotation {
     var mapsURL: URL? { GoogleMaps.url(latitude: place.latitude, longitude: place.longitude, name: place.name) }
 
     /// The flag's badge and text: the kind's symbol on its colour, then the name. A place
-    /// that is closed when the rider gets there has a grey badge and its name in red.
+    /// that is closed when the athlete gets there has a grey badge and its name in red.
     var flag: (number: NSAttributedString, text: NSAttributedString, color: NSColor) {
         let closed = place.open == false
         let number: NSAttributedString

@@ -43,9 +43,9 @@ struct Waypoint: Identifiable {
     /// Metres along the track to the track point nearest to the waypoint; nil when the
     /// waypoint lies further off the track than the settings allow (GPXLoader.offTrack).
     var distance: Double?
-    /// When the rider has to be through here at the latest.
+    /// When the athlete has to be through here at the latest.
     var cutoff: Date?
-    /// Seconds the rider plans to stay here: a meal, a sleep.
+    /// Seconds the athlete plans to stay here: a meal, a sleep.
     var stop: Double?
     var elevation: Double?
     /// The file's <desc>.
@@ -66,13 +66,13 @@ struct Waypoint: Identifiable {
     var fileTypes: [String] = []
 
     /// The kinds of waypoint a stage ends at unless the waypoint says otherwise: where the
-    /// rider has to be by some time, eats or stays for long. Water, shops and warnings are on the way.
+    /// athlete has to be by some time, eats or stays for long. Water, shops and warnings are on the way.
     static let stageKinds: Set<WaypointKind> = [.checkpoint, .lodging, .food]
 
     var endsStage: Bool { stageEnd ?? Self.stageKinds.contains(kind) }
 
     /// The spot in Google Maps. Not a search for the name, as for a suggested place: the name
-    /// is the rider's own and need not be what the place is called.
+    /// is the athlete's own and need not be what the place is called.
     var mapsURL: URL? { GoogleMaps.url(latitude: coordinate.latitude, longitude: coordinate.longitude) }
 }
 

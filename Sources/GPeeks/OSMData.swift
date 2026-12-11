@@ -485,7 +485,7 @@ enum OSMFile {
 
     // MARK: Places
 
-    /// A place of a kind a rider looks for, as the file has it: a node, or the middle of a way.
+    /// A place of a kind an athlete looks for, as the file has it: a node, or the middle of a way.
     struct Place {
         /// The node's id; for a way its id, negative.
         let id: Int64

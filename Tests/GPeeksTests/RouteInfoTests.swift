@@ -111,7 +111,7 @@ extension AllTests {
             let model = try opened()
             let start = try berlin("2027-07-23T06:00:00+02:00")
             model.fileSettings.start = start
-            // The model keeps the rider's settings as those used last: what this sets goes back
+            // The model keeps the athlete's settings as those used last: what this sets goes back
             // after, or the tests that follow would run with it.
             let before = model.fileSettings.ride
             defer { model.fileSettings.ride = before }

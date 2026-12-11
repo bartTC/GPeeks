@@ -29,18 +29,18 @@ A place has one kilometre. On a track that passes it twice, it is listed at the
 nearer pass only.
 
 A suggestion within about 50 m of a waypoint of the file is not shown: it has
-been taken over, or the rider knew of it already.
+been taken over, or the athlete knew of it already.
 
 ## The longest gap
 
 The panel says which part of the track is the longest without a place of the
 chosen kinds. The suggestions on show count, and so do the file's own waypoints
 of those kinds; the start and the finish are the ends. With a start time it also
-says when the rider is in that gap.
+says when the athlete is in that gap.
 
 ## Open on arrival
 
-With a start time, each suggestion has the time the rider gets there
+With a start time, each suggestion has the time the athlete gets there
 ([Times of day, daylight and stages](times-and-daylight.md)) and one of three
 answers:
 
@@ -52,7 +52,7 @@ answers:
 nothing is known stay.
 
 The time is that of arriving. A stop planned at the place is not looked at: a
-shop that closes ten minutes after the rider arrives is open.
+shop that closes ten minutes after the athlete arrives is open.
 
 ## How wrong it can be
 

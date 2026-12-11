@@ -133,7 +133,7 @@ def speed(grade, power, s):
             lo = v
         else:
             hi = v
-    # The rider's own correction comes last, on top of what the model and its limits give.
+    # The athlete's own correction comes last, on top of what the model and its limits give.
     offset = s.get("offset", 0.0) / 3.6
     if grade >= 0:
         return max(1.0, lo + offset)

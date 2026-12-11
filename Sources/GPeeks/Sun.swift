@@ -21,8 +21,8 @@ enum Sun {
     }
 }
 
-/// The sun going down or coming up while the rider is under way, at a stop too: when, and how
-/// far along the track the rider is then.
+/// The sun going down or coming up while the athlete is under way, at a stop too: when, and how
+/// far along the track the athlete is then.
 struct SunEvent: Identifiable {
     let rising: Bool
     let time: Date

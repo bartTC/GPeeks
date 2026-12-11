@@ -436,7 +436,7 @@ struct WaypointEditor: View {
         if let waypoint = model.waypoints.first(where: { $0.id == id }) {
             VStack(alignment: .leading, spacing: 8) {
                 // One column of labels and one of fields, in three groups: what it is, where it is
-                // and how long the rider stays, and what it means for the plan. Rows with a label
+                // and how long the athlete stays, and what it means for the plan. Rows with a label
                 // of a set width, not a Grid: that made the column of labels twice as wide as
                 // its widest label.
                 VStack(alignment: .leading, spacing: 8) {

@@ -201,7 +201,7 @@ programs do not see it.
 ## What GPeeks works out: the route info file
 
 GPeeks works out from the route and its settings what is in no GPX file: when
-the rider is where, where it is dark, the stages, the climbs, the surface, and
+the athlete is where, where it is dark, the stages, the climbs, the surface, and
 the places of supply along the track. With its setting "Write the route's
 figures to a file for AI agents" (Settings › General › Saving, off by default)
 it writes all of it next to the route: `route.gpx` has `route.gpeeks.json`. This
@@ -211,7 +211,7 @@ yourself.
 Use it whenever a plan depends on time: where to sleep, whether a cut-off is
 reached, which part of the ride is in the night, whether a shop is open on
 arrival, whether a long stop moves a pass or a descent into the dark. For
-example: the `dark` list says the rider climbs from km 310 to km 455 in the
+example: the `dark` list says the athlete climbs from km 310 to km 455 in the
 night; a stop of four hours at the lodging at km 300 moves that part into the
 morning, and the `reserve_s` at the next checkpoint says whether that can be
 afforded.
@@ -291,7 +291,7 @@ there are no times of day, no `dark` and no `sun`.
 | `waypoints` | every waypoint, those off the track last (`off_track` instead of `km`); `hidden`; `ends_stage`; `elapsed_s` and `arrival` on getting there; `stop_s` and `departure` where it has a stop; `cutoff` with `reserve_s` and `reserve`: `late` misses it, `tight` is less than a tenth of the time on the road (at least 15 minutes) ahead of it |
 | `stages` | as GPeeks' table of stages: the waypoint each ends at (or `finish`), ascent, descent, moving time, moving time at night, the time on getting to its end |
 | `climbs`, `descents` | `grade` the average, `max_grade` the steepest 200 m, `category` 4 to 1 or 0 for hors catégorie, `same_as` the first time over the same road; moving time, and the times of day at the foot and the end |
-| `dark` | where the rider is in `twilight` (sun between −0.833° and −6°) or in the `night` (below −6°, a light is needed); the rest is daylight |
+| `dark` | where the athlete is in `twilight` (sun between −0.833° and −6°) or in the `night` (below −6°, a light is needed); the rest is daylight |
 | `sun` | every `sunset` and `sunrise` on the way, at a stop too |
 | `surface` | `asphalt`, `cobbles`, `compacted`, `gravel`, `dirt`, `unknown`, where GPeeks has it |
 | `supply` | only while GPeeks suggests supply points: the kinds and the distance from the track chosen there, and the places on show (below) |
@@ -353,7 +353,7 @@ When the user asks for places of supply along the route ("where do I get water",
      the track, and each place found still needs its kilometre on the track and
      its detour worked out.
    - The file has more than a search gives: the opening hours and, with a start
-     time set, whether a place is open when the rider gets there by GPeeks'
+     time set, whether a place is open when the athlete gets there by GPeeks'
      estimate.
    - The places are the very ones GPeeks shows on the map, so the waypoints
      match what the user sees there. A search of your own may find others or
@@ -371,7 +371,7 @@ along the route, for example when they bring their own list or a road book.
 | `name` | left out where OpenStreetMap has none (many taps and toilets) |
 | `rank` | 1 to 4, how much there is to get: a supermarket of a chain is 4, a kiosk 1 |
 | `hours` | OpenStreetMap's `opening_hours`, as written there; left out when unknown |
-| `arrival`, `open` | when the rider is there by GPeeks' estimate, and whether it is open then; only with a start, and `open` only where the hours say |
+| `arrival`, `open` | when the athlete is there by GPeeks' estimate, and whether it is open then; only with a start, and `open` only where the hours say |
 | `osm` | the object in OpenStreetMap: `https://www.openstreetmap.org/<osm>` |
 
 - The places are what GPeeks showed when the file was written: only the `kinds`

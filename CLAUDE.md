@@ -121,7 +121,7 @@ What follows is what to keep to.
 - **No explaining text in a view.** GPeeks is an app, not its documentation: a view shows
   data, with short labels and column titles. What a view is for, where its data comes from,
   when something was last tried and why it is so belongs in `Documentation/`, or in a tooltip
-  at most. A short text that tells the rider what something means for them, or what to do
+  at most. A short text that tells the athlete what something means for them, or what to do
   where a view is still empty, is fine.
 
 ## Tests

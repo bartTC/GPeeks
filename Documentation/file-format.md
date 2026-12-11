@@ -228,9 +228,9 @@ Not in the GPX file either: what GPeeks works out for the route. With the
 setting "Write the route's figures to a file for AI agents" (Settings › General
 › Saving, off by default), `route.gpx` gets `route.gpeeks.json`. It is meant for
 an assistant with the skill in `Contrib/Skills/gpeeks`, which reads the GPX file
-for what the rider set and this file for what follows from it: when the rider is
-where, where it is dark, how much of a stage is ridden at night, which climbs
-fall into the night, whether a cut-off is reached.
+for what the athlete set and this file for what follows from it: when the
+athlete is where, where it is dark, how much of a stage is ridden at night,
+which climbs fall into the night, whether a cut-off is reached.
 
 GPeeks writes the file when the route is opened, after each save, when it takes
 over a GPX file another program changed, and when what it works out changes (the
@@ -311,7 +311,7 @@ A place of supply:
 | `name` | left out where OpenStreetMap has none |
 | `rank` | 1 to 4, how much there is to get |
 | `hours` | OpenStreetMap's `opening_hours`, as written there; left out when unknown |
-| `arrival`, `open` | when the rider is there by the estimate, and whether it is open then; only with a start, and `open` only where the hours say |
+| `arrival`, `open` | when the athlete is there by the estimate, and whether it is open then; only with a start, and `open` only where the hours say |
 | `osm` | the object in OpenStreetMap: `https://www.openstreetmap.org/<osm>` |
 
 ### Working the times out anew

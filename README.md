@@ -36,7 +36,8 @@ GPeeks has not been published yet.
   (hiking, running) from a speed on the flat, and from it the time of day at
   every place of the route, the reserve before each cut-off, and the parts
   ridden at dusk and at night.
-- **Stages**: the route cut at the waypoints where the rider stops, as a table.
+- **Stages**: the route cut at the waypoints where the athlete stops, as a
+  table.
 - **The surface** and **places of supply** (water, shops, petrol stations, food,
   lodging) along the route, from OpenStreetMap, with opening hours checked
   against the time of arrival.

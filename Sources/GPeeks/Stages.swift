@@ -30,9 +30,9 @@ extension ViewerModel {
         return stages
     }
 
-    /// The rows of the table of stages, in the order the rider meets them: the start first,
+    /// The rows of the table of stages, in the order the athlete meets them: the start first,
     /// then the stages with the planned stops and the sunsets and sunrises put among them by
-    /// time. A stage stands where the rider arrives at its end, so a sunset on the way there
+    /// time. A stage stands where the athlete arrives at its end, so a sunset on the way there
     /// comes before it, and a stop at its end right after it. Empty when there are no stages.
     var stageLines: [StageLine] {
         let stages = stages
@@ -72,13 +72,13 @@ struct StageLine: Identifiable {
         case sun(SunEvent)
     }
     let id: String
-    /// Seconds since the start at which the rider is there.
+    /// Seconds since the start at which the athlete is there.
     let time: Double
     let content: Content
 }
 
 /// The stages as a table, in place of the elevation profile: how long each is, how much it
-/// climbs, how long it takes, and when the rider is there.
+/// climbs, how long it takes, and when the athlete is there.
 struct StageTable: View {
     let track: GPXTrack
     @EnvironmentObject private var model: ViewerModel
@@ -162,7 +162,7 @@ struct StageTable: View {
         .padding(.vertical, 5)
     }
 
-    /// A waypoint that ends no stage and has a stop: when the rider gets there. What a stage
+    /// A waypoint that ends no stage and has a stop: when the athlete gets there. What a stage
     /// has of length, ascent and moving time it has not.
     private func row(waypoint: Waypoint) -> some View {
         HStack(spacing: 0) {

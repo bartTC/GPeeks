@@ -177,7 +177,7 @@ extension ViewerModel {
         let total = track.totalDistance
         let stages = stages
 
-        /// When the rider is there: the time of day, or without a start time the time since the start.
+        /// When the athlete is there: the time of day, or without a start time the time since the start.
         func arrival(at distance: Double) -> String? {
             if let time = clockTime(at: distance) { return L("Arrival") + " " + clock(time) }
             if distance > 0, let elapsed = elapsed(at: distance) {
@@ -219,7 +219,7 @@ extension ViewerModel {
         var timeline = [
             CueSheet.Entry(kind: .start, distance: 0, title: L("Start"), facts: startDate.map { [clock($0)] } ?? [])
         ]
-        // The sun goes down and comes up where the rider is then; at a stop, after its waypoint.
+        // The sun goes down and comes up where the athlete is then; at a stop, after its waypoint.
         var sun = fileSettings.dayNight && startDate != nil ? sunEvents[...] : []
         func addSun(before distance: Double) {
             while let event = sun.first, event.distance < distance {

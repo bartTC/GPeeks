@@ -40,15 +40,15 @@ planning, supply and window terms.
 | waypoint | Wegpunkt | A place the file names: a `<wpt>`, or a hidden one. | `Waypoint` |
 | kind |  | What a waypoint is: food, water, shop, toilet, lodging, camping, checkpoint, summit, danger, parking, ferry, gas station, other. | `WaypointKind` |
 | checkpoint | Checkpoint | Where an event checks, feeds or repairs. The kind that usually has a cut-off. | `.checkpoint` |
-| cut-off | Cut-off | When the rider has to be through a waypoint at the latest. | `Waypoint.cutoff` |
-| stop | Pause | The time the rider plans to stay at a waypoint: a meal, a sleep. | `Waypoint.stop` |
+| cut-off | Cut-off | When the athlete has to be through a waypoint at the latest. | `Waypoint.cutoff` |
+| stop | Pause | The time the athlete plans to stay at a waypoint: a meal, a sleep. | `Waypoint.stop` |
 | breaks | Pausen je Stunde | Minutes of stopping per hour in motion that nobody plans. A setting of the route, not of a waypoint. | `RideSettings.pauseMinutes`, `FootSettings.pauseMinutes` |
 | reserve, buffer | Puffer | The time between the estimated arrival and the cut-off. "Reserve" in the code, "Buffer" in the interface. | `cutoffReserve` |
 | hidden | ausgeblendet | A waypoint not drawn on the map or in the profile. It stays in the list and still counts for the times. | `Waypoint.hidden` |
 | off the track | abseits der Strecke | A waypoint further from the track than the limit: it has no distance and no times. | `Waypoint.distance == nil` |
 | note | Notiz | A waypoint's `<desc>`. | `Waypoint.note` |
 | source |  | Which of the file's `<wpt>` elements a waypoint is. The writer needs it. | `Waypoint.source` |
-| stage | Etappe | A part of the track that ends at a waypoint where the rider stops, or at the finish. | `Stage` |
+| stage | Etappe | A part of the track that ends at a waypoint where the athlete stops, or at the finish. | `Stage` |
 | ends a stage | Etappenziel | Said of a waypoint, by its kind or set by hand. | `Waypoint.endsStage` |
 | device | Gerät | The GPS device the waypoints are written for. | `WaypointTarget` |
 
@@ -73,7 +73,7 @@ planning, supply and window terms.
 
 | Word | German | What it is | In the code |
 | -- | -- | -- | -- |
-| supply | Versorgung | Where a rider gets water, food or a bed. | `SupplyLoader` |
+| supply | Versorgung | Where an athlete gets water, food or a bed. | `SupplyLoader` |
 | place, suggestion | Versorgungspunkt | A place from OpenStreetMap near the track. A suggestion until it is taken over as a waypoint. | `SupplyPlace` |
 | reach |  | How far from the track a place may be. | `SupplyLoader.reach` |
 | rank |  | How much a place has to offer, 1 to 4. | `SupplyPlace.rank` |

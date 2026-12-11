@@ -803,7 +803,7 @@ struct ElevationPanel: View {
         }
     }
 
-    /// Dusk, dawn and night, as far as the rider is on the road then: a veil over the profile.
+    /// Dusk, dawn and night, as far as the athlete is on the road then: a veil over the profile.
     @ChartContentBuilder
     private var darkMarks: some ChartContent {
         ForEach(model.fileSettings.dayNight ? model.darkSpans.filter { $0.range.overlaps(range) } : []) { span in
@@ -1062,7 +1062,7 @@ struct ElevationPanel: View {
         Color(red: 0.05, green: 0.08, blue: 0.3).opacity(night ? nightShade : nightShade / 2)
     }
 
-    /// Dusk, dawn and night while the rider stays at a waypoint, in hours on the time axis.
+    /// Dusk, dawn and night while the athlete stays at a waypoint, in hours on the time axis.
     private func darkness(during waypoint: Waypoint, from: Double, to: Double) -> [DarkSpan] {
         guard model.fileSettings.dayNight, let start = model.startDate, to > from else { return [] }
         // Steps of at most five minutes, and no more than 400 of them for a very long stop.

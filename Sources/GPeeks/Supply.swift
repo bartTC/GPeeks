@@ -1,7 +1,7 @@
 import CoreLocation
 import SwiftUI
 
-/// A place from OpenStreetMap near the track where a rider gets water, food or a bed: a
+/// A place from OpenStreetMap near the track where an athlete gets water, food or a bed: a
 /// suggestion, not part of the file until it is taken over as a waypoint.
 struct SupplyPlace: Identifiable, Codable, Equatable {
     /// The node's id in OpenStreetMap; for a way its id, negative.
@@ -19,7 +19,7 @@ struct SupplyPlace: Identifiable, Codable, Equatable {
     let distance: Double
     /// Metres from that point to the place.
     let offset: Double
-    /// When the rider is there, and whether it is open then: both are worked out from the
+    /// When the athlete is there, and whether it is open then: both are worked out from the
     /// plan and not kept. Nil without a start time, or where the opening hours do not say.
     var arrival: Date? = nil
     var open: Bool? = nil
@@ -168,7 +168,7 @@ enum SupplyLoader {
     }
 
     /// Those that are not within about 50 m of one of the waypoints: such a place has been
-    /// taken over as a waypoint, or the rider knew of it already.
+    /// taken over as a waypoint, or the athlete knew of it already.
     static func notTaken(_ places: [SupplyPlace], waypoints: [CLLocationCoordinate2D]) -> [SupplyPlace] {
         places.filter { place in
             !waypoints.contains {
@@ -308,7 +308,7 @@ struct SupplyPanel: View {
         }
     }
 
-    /// Where the gap is, and with a start time when the rider is in it.
+    /// Where the gap is, and with a start time when the athlete is in it.
     private func gapPlace(_ gap: ClosedRange<Double>) -> String {
         let units = Units.current
         func number(_ metres: Double) -> String {

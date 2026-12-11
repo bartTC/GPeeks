@@ -56,7 +56,7 @@ asks first.
 
 `OpeningHours` reads days of the week with times, `off` and `24/7`. Whatever
 else is in the text makes the whole text unreadable, and the place then counts
-as "unknown": nothing is claimed that may be wrong. A rider who finds a shop
+as "unknown": nothing is claimed that may be wrong. An athlete who finds a shop
 closed that GPeeks called open has been let down more than one who was told that
 GPeeks does not know.
 
