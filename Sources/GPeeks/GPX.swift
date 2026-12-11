@@ -145,7 +145,7 @@ struct SectionStats {
 
 struct GPXTrack {
     let name: String
-    /// One entry per <trkseg> or <rte>; gaps between segments are not drawn.
+    /// One entry per <trkseg> or <rte>; the map draws the gaps between them dashed (gaps).
     let segments: [[CLLocationCoordinate2D]]
     let points: [TrackPoint]
     let totalDistance: Double
@@ -199,6 +199,62 @@ struct GPXTrack {
         return CLLocationCoordinate2D(
             latitude: a.coordinate.latitude + (b.coordinate.latitude - a.coordinate.latitude) * t,
             longitude: a.coordinate.longitude + (b.coordinate.longitude - a.coordinate.longitude) * t)
+    }
+
+    /// The gaps between segments, each a curve from the last point of one segment to the first
+    /// of the next: what the map draws dashed. Nothing else counts them, not even the distance.
+    var gaps: [[CLLocationCoordinate2D]] {
+        zip(segments, segments.dropFirst()).compactMap { before, after in
+            guard let end = before.last, let start = after.first else { return nil }
+            return Self.curve(from: end, leaving: Array(before.reversed()), to: start, arriving: after)
+        }
+    }
+
+    /// A cubic Bézier curve from one end of a gap to the other, in 32 steps. It leaves in the
+    /// direction the segment before ends in and arrives in the one the segment after starts in,
+    /// each taken over its last or first 200 m, so that one noisy point does not turn it.
+    /// The arms are a third of the gap long; a segment of one point gives no direction.
+    private static func curve(
+        from a: CLLocationCoordinate2D, leaving before: [CLLocationCoordinate2D], to b: CLLocationCoordinate2D,
+        arriving after: [CLLocationCoordinate2D]
+    ) -> [CLLocationCoordinate2D] {
+        // Flat metres around the start of the gap: good enough for a line that is only drawn.
+        let scale = cos(a.latitude * .pi / 180)
+        func flat(_ c: CLLocationCoordinate2D) -> (x: Double, y: Double) {
+            ((c.longitude - a.longitude) * 111_195 * scale, (c.latitude - a.latitude) * 111_195)
+        }
+        /// The direction from the point about 200 m along the points to the first of them.
+        func heading(_ points: [CLLocationCoordinate2D]) -> (x: Double, y: Double)? {
+            guard points.count > 1 else { return nil }
+            let tip = flat(points[0])
+            var far = flat(points[1])
+            for point in points.dropFirst() {
+                far = flat(point)
+                if hypot(far.x - tip.x, far.y - tip.y) >= 200 { break }
+            }
+            let length = hypot(tip.x - far.x, tip.y - far.y)
+            return length > 0 ? ((tip.x - far.x) / length, (tip.y - far.y) / length) : nil
+        }
+        let p0 = flat(a)
+        let p3 = flat(b)
+        let arm = hypot(p3.x - p0.x, p3.y - p0.y) / 3
+        guard arm > 0 else { return [a, b] }
+        let out = heading(before) ?? (0, 0)
+        let into = heading(after) ?? (0, 0)
+        // The segment after is walked from its start, so its heading points back into the gap.
+        let p1 = (x: p0.x + out.x * arm, y: p0.y + out.y * arm)
+        let p2 = (x: p3.x + into.x * arm, y: p3.y + into.y * arm)
+        let steps = 32
+        return (0...steps).map { step in
+            if step == 0 { return a }
+            if step == steps { return b }
+            let t = Double(step) / Double(steps)
+            let u = 1 - t
+            let x = u * u * u * p0.x + 3 * u * u * t * p1.x + 3 * u * t * t * p2.x + t * t * t * p3.x
+            let y = u * u * u * p0.y + 3 * u * u * t * p1.y + 3 * u * t * t * p2.y + t * t * t * p3.y
+            return CLLocationCoordinate2D(
+                latitude: a.latitude + y / 111_195, longitude: a.longitude + x / (111_195 * scale))
+        }
     }
 
     /// A part of the track as lines that reach exactly to the part's ends, so that neighbouring

@@ -120,6 +120,32 @@ extension AllTests {
             #expect(container.map.overlays.count == 2)
         }
 
+        /// A track in two segments has a dashed line across the gap between them, beside the
+        /// casing and the line; the coloured line itself does not cross it.
+        @Test mutating func theGapBetweenSegmentsIsDashed() throws {
+            scene.track = try GPXLoader.load(url: AllTests.FixtureFilesTests.url("tracks/two-segments-apart.gpx"))
+            scene.loadCount += 1
+            _ = update()
+            let overlays = container.map.overlays.compactMap { $0 as? MKMultiPolyline }
+            #expect(overlays.count == 3)
+            let dashed = overlays.filter {
+                (state.mapView(container.map, rendererFor: $0) as? MKMultiPolylineRenderer)?.lineDashPattern?.isEmpty
+                    == false
+            }
+            #expect(dashed.count == 1)
+            #expect(dashed.first?.polylines.count == 1)
+            #expect((dashed.first?.polylines.first?.pointCount ?? 0) > 2)
+            // Coloured by gradient, the gap is still there once, and still dashed.
+            scene.colorByGrade = true
+            scene.gradeSpans = [ViewerModel.GradeSpan(id: 0, range: scene.track.fullRange, band: 3)]
+            _ = update()
+            let again = container.map.overlays.compactMap { $0 as? MKMultiPolyline }.filter {
+                (state.mapView(container.map, rendererFor: $0) as? MKMultiPolylineRenderer)?.lineDashPattern?.isEmpty
+                    == false
+            }
+            #expect(again.count == 1)
+        }
+
         @Test mutating func nothingChangedNothingTouched() {
             #expect(update() == .none)
             // The waypoints say they changed, but none of them looks any different.

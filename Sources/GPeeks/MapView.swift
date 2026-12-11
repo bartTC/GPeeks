@@ -1187,6 +1187,18 @@ struct TrackMapView: NSViewRepresentable {
                 state.polylines.append(overlay)
             }
         }
+        // The gaps between segments, dashed in the plain colour of the track: the route goes on
+        // there, but the file has no way for it.
+        state.gapLines = nil
+        let gaps = track.gaps
+        if !gaps.isEmpty {
+            let overlay = MKMultiPolyline(gaps.map { MKPolyline(coordinates: $0, count: $0.count) })
+            state.lineStyles[ObjectIdentifier(overlay)] = (
+                NSColor(Color(hex: TrackColors.entry(for: kind, dark: darkMode).plain)), max(2, lineWidth * 0.6)
+            )
+            state.gapLines = overlay
+            state.polylines.append(overlay)
+        }
         map.addOverlays(state.polylines, level: .aboveLabels)
         state.layoutSideLines(on: map)
     }
@@ -1795,6 +1807,8 @@ struct TrackMapView: NSViewRepresentable {
         fileprivate var tileOverlay: TileOverlay?
         fileprivate weak var tileRenderer: TileRenderer?
         var polylines: [MKMultiPolyline] = []
+        /// The dashed lines across the gaps between segments, one of the polylines.
+        var gapLines: MKMultiPolyline?
         var highlightLines: [SideLine.Line] = []
         private var sideOverlays: [MKMultiPolyline] = []
 
@@ -1834,6 +1848,12 @@ struct TrackMapView: NSViewRepresentable {
                 renderer.lineWidth = style?.width ?? 3.5
                 renderer.lineCap = .round
                 renderer.lineJoin = .round
+                if lines === gapLines {
+                    renderer.lineCap = .butt
+                    renderer.lineDashPattern = [
+                        NSNumber(value: renderer.lineWidth * 2), NSNumber(value: renderer.lineWidth * 2),
+                    ]
+                }
                 return renderer
             }
             return MKOverlayRenderer(overlay: overlay)

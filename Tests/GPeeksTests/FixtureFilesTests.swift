@@ -371,6 +371,31 @@ extension AllTests {
             #expect(track.lines(in: gap...track.points[46].distance).map(\.count) == [6])
         }
 
+        /// The gap between two segments is one gap, a curve from the end of the first to the
+        /// start of the second; a track of one segment has none.
+        @Test func theGapBetweenTwoSegments() throws {
+            let track = try load("tracks/two-segments-apart.gpx")
+            #expect(track.gaps.count == 1)
+            let gap = try #require(track.gaps.first)
+            #expect(gap.count > 2)
+            #expect(gap.first.map { Self.same($0, track.segments[0][40]) } == true)
+            #expect(gap.last.map { Self.same($0, track.segments[1][0]) } == true)
+            // Both segments run due north, the second 2 km further north and 3 km east. The curve
+            // leaves the first going north and comes into the second going north: on its first
+            // and its last step it goes more than five times as far north as east.
+            func step(_ a: CLLocationCoordinate2D, _ b: CLLocationCoordinate2D) -> (north: Double, east: Double) {
+                (
+                    (b.latitude - a.latitude) * 111_195,
+                    (b.longitude - a.longitude) * 111_195 * cos(a.latitude * .pi / 180)
+                )
+            }
+            let first = step(gap[0], gap[1])
+            let last = step(gap[gap.count - 2], gap[gap.count - 1])
+            #expect(first.north > 0 && abs(first.east) < first.north / 5)
+            #expect(last.north > 0 && abs(last.east) < last.north / 5)
+            #expect(try load("tracks/line-10km.gpx").gaps.isEmpty)
+        }
+
         private static func same(_ a: CLLocationCoordinate2D, _ b: CLLocationCoordinate2D) -> Bool {
             abs(a.latitude - b.latitude) < 1e-9 && abs(a.longitude - b.longitude) < 1e-9
         }
