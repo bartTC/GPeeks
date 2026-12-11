@@ -8,6 +8,15 @@ struct StopField: NSViewRepresentable {
     @Binding var value: Double
     let choices: [Double]
 
+    /// The usual lengths, in seconds: those of the field's menu and of the list's.
+    static let choices: [Double] = [0, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 300, 360, 420, 480].map { $0 * 60 }
+
+    /// The usual lengths, and among them a length typed into the field that is none of them,
+    /// so that a menu can show it as the one chosen.
+    static func choices(with value: Double) -> [Double] {
+        value <= 0 || choices.contains(value) ? choices : (choices + [value]).sorted()
+    }
+
     static func text(_ seconds: Double) -> String { seconds > 0 ? Format.stop(seconds) : L("none") }
 
     /// What a typed text means in seconds: "12:00" is hours and minutes, a number alone is

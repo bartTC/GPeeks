@@ -1526,6 +1526,13 @@ final class ViewerModel: ObservableObject {
             })
     }
 
+    /// The planned stop at a waypoint in seconds, 0 for none: what the editor's field and the
+    /// menu of its row in the list set. None is no stop at all, not one of 0 minutes.
+    func stop(_ id: Int) -> Binding<Double> {
+        let stop = binding(id, \.stop, default: nil)
+        return Binding(get: { stop.wrappedValue ?? 0 }, set: { stop.wrappedValue = $0 > 0 ? $0 : nil })
+    }
+
     /// Hides or shows all the waypoints that match, in one step.
     func setHidden(_ hidden: Bool, where matches: (Waypoint) -> Bool) {
         var changed = false

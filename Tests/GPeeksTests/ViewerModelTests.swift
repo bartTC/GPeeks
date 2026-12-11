@@ -327,6 +327,28 @@ extension AllTests {
             #expect(model.waypoints[1].kind == .water)
         }
 
+        /// The stop chosen in the menu of a row in the list, or typed into the editor: a length
+        /// is a stop of that many seconds, "none" is no stop at all, and a choice is a step to undo.
+        @Test func settingAndRemovingAStop() throws {
+            let model = try opened()
+            let id = model.waypoints[0].id
+            #expect(model.waypoints[0].stop == nil)
+            #expect(model.stop(id).wrappedValue == 0)
+
+            model.stop(id).wrappedValue = 30 * 60
+            #expect(model.waypoints[0].stop == 1_800)
+            #expect(model.stop(id).wrappedValue == 1_800)
+            #expect(model.undoName == "Change Waypoint")
+            model.undo()
+            #expect(model.waypoints[0].stop == nil)
+            model.redo()
+            #expect(model.waypoints[0].stop == 1_800)
+
+            model.stop(id).wrappedValue = 0
+            #expect(model.waypoints[0].stop == nil)
+            #expect(model.stop(id).wrappedValue == 0)
+        }
+
         @Test func aNewChangeEndsRedo() throws {
             let model = try opened()
             model.deleteWaypoint(1)

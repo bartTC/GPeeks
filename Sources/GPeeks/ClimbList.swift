@@ -430,6 +430,12 @@ struct SidePanel: View {
                 model.setHidden(!waypoint.hidden) { $0.id == waypoint.id }
             }
             Toggle("Ends a stage", isOn: model.endsStage(waypoint))
+            // The stop set in two clicks, with the lengths of the editor's field.
+            Picker("Stop", selection: model.stop(waypoint.id)) {
+                ForEach(StopField.choices(with: waypoint.stop ?? 0), id: \.self) { seconds in
+                    Text(verbatim: StopField.text(seconds)).tag(seconds)
+                }
+            }
             Button(L("Open in Google Maps")) { model.openInMaps(waypoint: waypoint.id) }
             Divider()
             if model.waypoints.contains(where: { $0.kind == waypoint.kind && !$0.hidden }) {
@@ -474,9 +480,6 @@ struct SidePanel: View {
 struct WaypointEditor: View {
     @ObservedObject var model: ViewerModel
     let id: Int
-
-    private static let stopChoices: [Double] = [0, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 300, 360, 420, 480].map
-    { $0 * 60 }
 
     /// Whether this editor was opened for a waypoint that is still to be named; asked once.
     private func takeFocus() -> Bool {
@@ -553,13 +556,8 @@ struct WaypointEditor: View {
                     }
                     HStack(spacing: 8) {
                         label("Stop")
-                        StopField(
-                            value: Binding(
-                                get: { waypoint.stop ?? 0 },
-                                set: { model.binding(id, \.stop, default: nil).wrappedValue = $0 > 0 ? $0 : nil }),
-                            choices: Self.stopChoices
-                        )
-                        .frame(width: 100)
+                        StopField(value: model.stop(id), choices: StopField.choices)
+                            .frame(width: 100)
                     }
                     .help("Time planned here, for a meal or a sleep. It is added to all later times of day.")
                     Divider()

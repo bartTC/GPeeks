@@ -20,6 +20,21 @@ extension AllTests {
             store.removePersistentDomain(forName: "gpeeks-tests-side-panel")
         }
 
+        /// The lengths the menu of a row offers for its stop: none and the usual ones from 5 min
+        /// to 8 h, and a length typed into the editor that is none of them in its place among them,
+        /// so that the menu shows it as chosen.
+        @Test func stopMenuChoices() {
+            let usual = [0, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180, 240, 300, 360, 420, 480].map { Double($0) * 60 }
+            #expect(StopField.choices == usual)
+            #expect(StopField.choices(with: 0) == usual)
+            #expect(StopField.choices(with: 1_800) == usual)
+            #expect(
+                StopField.choices(with: 25 * 60)
+                    == [0, 5, 10, 15, 20, 25, 30, 45, 60, 90, 120, 180, 240, 300, 360, 420, 480].map { Double($0) * 60 }
+            )
+            #expect(StopField.choices(with: 600 * 60).last == 36_000)
+        }
+
         /// A copy of the file: GPeeks opens a file only once, and other tests' models keep theirs open.
         private func opened(_ path: String) throws -> ViewerModel {
             let text = try String(contentsOf: FixtureFilesTests.url(path), encoding: .utf8)
