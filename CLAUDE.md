@@ -21,6 +21,7 @@ just test-app           # builds GPeeksTest.app instead, with the code under #if
 just ui start file.gpx  # starts GPeeksTest.app in the background, to drive and look at (Tools/uitest)
 just smoke              # opens every fixture in GPeeksTest.app
 just test               # the tests in Tests/GPeeksTests; they also run at each commit
+just coverage           # the tests, and how much of each source file they ran; `just coverage html` marks every line
 just format             # format, by the rules in .swift-format
 just lint               # what the formatter cannot fix
 just hooks              # every pre-commit hook; they also run at each commit

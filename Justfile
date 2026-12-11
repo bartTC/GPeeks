@@ -74,6 +74,26 @@ benchmark-calculations: test-app
 test *args:
     swift test {{ args }}
 
+# Runs the tests and says how much of each source file they ran: `just coverage` prints the table, `just coverage html` opens every line marked.
+coverage format="report":
+    #!/bin/sh
+    set -eu
+    swift test --enable-code-coverage
+    dir=$(swift build --show-bin-path)
+    binary="$dir/GPeeksTests.xctest/Contents/MacOS/GPeeksTests"
+    profile="$dir/codecov/default.profdata"
+    ignore='(Tests|\.build)/'
+    case "{{ format }}" in
+        report)
+            xcrun llvm-cov export "$binary" -instr-profile="$profile" -ignore-filename-regex="$ignore" -summary-only \
+                | Tools/coverage.py ;;
+        html)
+            out="$dir/codecov/html"
+            xcrun llvm-cov show "$binary" -instr-profile="$profile" -ignore-filename-regex="$ignore" -format=html -output-dir="$out"
+            open "$out/index.html" ;;
+        *) echo "coverage: report or html, not {{ format }}" >&2; exit 1 ;;
+    esac
+
 # Builds GPeeksTest.app, the build a test can drive.
 test-app:
     Tools/build.sh --test-hooks
