@@ -10,13 +10,13 @@ enum ElevationLoader {
     private static let zoom = 12
     private static let size = 256
 
-    private struct Tile: Hashable {
+    struct Tile: Hashable {
         let x: Int
         let y: Int
     }
 
     /// Where a place lies in the grid of tiles: tile numbers with the fraction within the tile.
-    private static func position(_ place: CLLocationCoordinate2D) -> (x: Double, y: Double) {
+    static func position(_ place: CLLocationCoordinate2D) -> (x: Double, y: Double) {
         let n = Double(1 << zoom)
         let latitude = max(-85, min(85, place.latitude)) * .pi / 180
         let x = (place.longitude + 180) / 360 * n
@@ -47,29 +47,34 @@ enum ElevationLoader {
             }
         }
         let raw = positions.map { position -> Double in
-            let tile = Tile(x: Int(position.x), y: Int(position.y))
-            guard let heights = tiles[tile] else { return 0 }
-            // Between the centres of the four pixels around the place; at a tile's edge its last pixel counts.
-            let px = (position.x - Double(tile.x)) * Double(size) - 0.5
-            let py = (position.y - Double(tile.y)) * Double(size) - 0.5
-            let x0 = Int(px.rounded(.down))
-            let y0 = Int(py.rounded(.down))
-            let fx = px - Double(x0)
-            let fy = py - Double(y0)
-            func at(_ x: Int, _ y: Int) -> Double {
-                Double(heights[max(0, min(size - 1, y)) * size + max(0, min(size - 1, x))])
-            }
-            let top = at(x0, y0) * (1 - fx) + at(x0 + 1, y0) * fx
-            let bottom = at(x0, y0 + 1) * (1 - fx) + at(x0 + 1, y0 + 1) * fx
-            return top * (1 - fy) + bottom * fy
+            guard let heights = tiles[Tile(x: Int(position.x), y: Int(position.y))] else { return 0 }
+            return height(at: position, in: heights)
         }
         return smoothed(raw, distances: distances)
+    }
+
+    /// The height at a place, from the heights of the tile it lies in.
+    static func height(at position: (x: Double, y: Double), in heights: [Float]) -> Double {
+        let tile = Tile(x: Int(position.x), y: Int(position.y))
+        // Between the centres of the four pixels around the place; at a tile's edge its last pixel counts.
+        let px = (position.x - Double(tile.x)) * Double(size) - 0.5
+        let py = (position.y - Double(tile.y)) * Double(size) - 0.5
+        let x0 = Int(px.rounded(.down))
+        let y0 = Int(py.rounded(.down))
+        let fx = px - Double(x0)
+        let fy = py - Double(y0)
+        func at(_ x: Int, _ y: Int) -> Double {
+            Double(heights[max(0, min(size - 1, y)) * size + max(0, min(size - 1, x))])
+        }
+        let top = at(x0, y0) * (1 - fx) + at(x0 + 1, y0) * fx
+        let bottom = at(x0, y0 + 1) * (1 - fx) + at(x0 + 1, y0 + 1) * fx
+        return top * (1 - fy) + bottom * fy
     }
 
     /// The average over 100 m of track around each point. A terrain model knows the hillside,
     /// not the road cut into it: read point by point, a road along a slope goes up and down
     /// with every step to the side, which adds up to climbing that is not there.
-    private static func smoothed(_ heights: [Double], distances: [Double]) -> [Double] {
+    static func smoothed(_ heights: [Double], distances: [Double]) -> [Double] {
         guard heights.count == distances.count, heights.count > 2 else { return heights }
         var sums = [0.0]
         for height in heights { sums.append(sums[sums.count - 1] + height) }
@@ -93,10 +98,16 @@ enum ElevationLoader {
         request.timeoutInterval = 30
         let (data, response) = try await URLSession.shared.data(for: request)
         guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
-        // The bytes as the PNG has them: drawn into a context, colour matching could change them.
         guard let source = CGImageSourceCreateWithData(data as CFData, nil),
-            let image = CGImageSourceCreateImageAtIndex(source, 0, nil),
-            image.width == size, image.height == size, image.bitsPerComponent == 8,
+            let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
+        else { throw URLError(.cannotDecodeContentData) }
+        return try heights(in: image)
+    }
+
+    /// The heights a Terrarium tile codes in its pixels, row by row.
+    static func heights(in image: CGImage) throws -> [Float] {
+        // The bytes as the PNG has them: drawn into a context, colour matching could change them.
+        guard image.width == size, image.height == size, image.bitsPerComponent == 8,
             let pixels = image.dataProvider?.data, let bytes = CFDataGetBytePtr(pixels)
         else {
             throw URLError(.cannotDecodeContentData)
