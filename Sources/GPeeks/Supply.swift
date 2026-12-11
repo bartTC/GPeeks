@@ -116,7 +116,12 @@ enum SupplyLoader {
                 progress((Double(number) + value) / Double(files.count))
             }
         }
+        return placed(raw, along: points)
+    }
 
+    /// The places read within reach of the track, each at the point of the track nearest to it,
+    /// in riding order; each id once.
+    static func placed(_ raw: [OSMFile.Place], along points: [TrackPlace]) -> [SupplyPlace] {
         // The track's points in a grid, to find the nearest one to each place.
         struct Cell: Hashable { let x: Int32, y: Int32 }
         let size = 0.01
