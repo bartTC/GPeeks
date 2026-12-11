@@ -38,7 +38,7 @@ planning, supply and window terms.
 | Word | German | What it is | In the code |
 | -- | -- | -- | -- |
 | waypoint | Wegpunkt | A place the file names: a `<wpt>`, or a hidden one. | `Waypoint` |
-| kind |  | What a waypoint is: food, water, shop, toilet, lodging, camping, checkpoint, summit, danger, parking, ferry, gas station, other. | `WaypointKind` |
+| kind |  | What a waypoint is: food, water, shop, toilet, lodging, camping, checkpoint, summit, danger, parking, ferry, transport, gas station, other. | `WaypointKind` |
 | checkpoint | Checkpoint | Where an event checks, feeds or repairs. The kind that usually has a cut-off. | `.checkpoint` |
 | cut-off | Cut-off | When the athlete has to be through a waypoint at the latest. | `Waypoint.cutoff` |
 | stop | Pause | The time the athlete plans to stay at a waypoint: a meal, a sleep. | `Waypoint.stop` |

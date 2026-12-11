@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// A part of the track that ends at a waypoint marked as the end of a stage (by its kind:
-/// checkpoint, food, lodging, camping, ferry; or by hand in its editor), or at the finish.
+/// checkpoint, food, lodging, camping, ferry, transport; or by hand in its editor), or at the finish.
 struct Stage: Identifiable {
     let id: Int
     let range: ClosedRange<Double>

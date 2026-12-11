@@ -99,7 +99,14 @@
     <type>Restaurant</type>
   </wpt>
   <wpt lat="54.308480" lon="13.090000">
+    <name>Train to the valley</name>
+    <sym>Train Station</sym>
+    <type>Train Station</type>
+  </wpt>
+  <wpt lat="54.314150" lon="13.090000">
     <name>No type at all</name>
+    <time>2026-05-01T10:00:00Z</time>
+    <link href="https://example.org/15"><text>More</text></link>
   </wpt>
   <trk>
     <name>From other programs</name>

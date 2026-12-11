@@ -34,12 +34,14 @@ file again.
 | Danger | Danger |
 | Parking | Parking |
 | Ferry | Generic |
+| Transport | Generic |
 | Checkpoint | Generic |
 | Toilet | Generic |
 | Other | Generic |
 
 Control would suit a checkpoint better, Restroom a toilet, Convenience Store a
-shop, Gas Station a petrol station and Ferry a ferry, but the import drops them.
+shop, Gas Station a petrol station, Ferry a ferry and Transit Center a train or
+bus, but the import drops them.
 
 ## What the Karoo exports
 
@@ -108,7 +110,7 @@ order.
 | `summit` | Summit | Summit (peak with flag) | Summit |
 | `swimming` | Swimming | dropped | Other |
 | `trailhead` | Trailhead | dropped | Other |
-| `transit_center` | Transit Center | dropped | Other |
+| `transit_center` | Transit Center | dropped | Transport |
 | `viewpoint` | Viewpoint | dropped | Other |
 | `water` | Water | Water (bottle) | Water |
 | `winery` | Winery | dropped | Food |

@@ -77,10 +77,10 @@ extension AllTests {
         }
 
         /// Where the athlete stops for long or has to be by some time a stage ends by itself:
-        /// checkpoint, food, lodging, camping and ferry. The others are on the way.
+        /// checkpoint, food, lodging, camping, ferry and other transport. The others are on the way.
         @Test func kindsThatEndAStage() {
             let ends: [WaypointKind: Bool] = [
-                .checkpoint: true, .food: true, .lodging: true, .camping: true, .ferry: true,
+                .checkpoint: true, .food: true, .lodging: true, .camping: true, .ferry: true, .transport: true,
                 .water: false, .shop: false, .toilet: false, .summit: false, .danger: false,
                 .parking: false, .fuel: false, .other: false,
             ]

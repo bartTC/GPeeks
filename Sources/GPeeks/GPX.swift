@@ -66,9 +66,9 @@ struct Waypoint: Identifiable {
     var fileTypes: [String] = []
 
     /// The kinds of waypoint a stage ends at unless the waypoint says otherwise: where the
-    /// athlete has to be by some time, eats or stays for long, or waits for a ferry. Water,
-    /// shops and warnings are on the way.
-    static let stageKinds: Set<WaypointKind> = [.checkpoint, .food, .lodging, .camping, .ferry]
+    /// athlete has to be by some time, eats or stays for long, or waits for a ferry, a train or
+    /// a bus. Water, shops and warnings are on the way.
+    static let stageKinds: Set<WaypointKind> = [.checkpoint, .food, .lodging, .camping, .ferry, .transport]
 
     var endsStage: Bool { stageEnd ?? Self.stageKinds.contains(kind) }
 

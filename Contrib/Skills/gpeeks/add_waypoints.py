@@ -16,7 +16,7 @@ lat and lon (kept as given). stop is in minutes. cutoff is ISO 8601 with a UTC o
 "hidden": true keeps it off the map and the elevation profile in GPeeks, and off any device:
 it stays in GPeeks' list, but is written as an element of GPeeks' own in <metadata>, not as a <wpt>.
 "stage": true or false says whether a stage of GPeeks' table of stages ends there; without
-it checkpoints, food, lodging, camping and ferries end a stage and the other kinds do not. A hidden waypoint
+it checkpoints, food, lodging, camping, ferries and transport end a stage and the other kinds do not. A hidden waypoint
 ends no stage.
 
 The waypoints are written into ROUTE.gpx itself; with --out into a copy, and ROUTE.gpx is
@@ -29,13 +29,13 @@ from datetime import datetime
 from xml.sax.saxutils import escape
 
 NAMESPACE = "urn:gpeeks:gpx:1"
-KINDS = ["food", "water", "shop", "toilet", "lodging", "camping", "checkpoint", "summit", "danger", "parking", "ferry", "fuel", "other"]
+KINDS = ["food", "water", "shop", "toilet", "lodging", "camping", "checkpoint", "summit", "danger", "parking", "ferry", "transport", "fuel", "other"]
 KAROO = {"food": "Food", "shop": "Food", "fuel": "Food", "water": "Water", "lodging": "Lodging", "camping": "Camping",
          "summit": "Summit", "danger": "Danger", "parking": "Parking",
-         "toilet": "Generic", "checkpoint": "Generic", "ferry": "Generic", "other": "Generic"}
+         "toilet": "Generic", "checkpoint": "Generic", "ferry": "Generic", "transport": "Generic", "other": "Generic"}
 PLAIN = {"food": "Food", "water": "Water", "shop": "Convenience Store", "toilet": "Restroom", "lodging": "Lodging",
          "camping": "Campground", "checkpoint": "Control", "summit": "Summit", "danger": "Danger",
-         "parking": "Parking", "ferry": "Ferry", "fuel": "Gas Station", "other": "Generic"}
+         "parking": "Parking", "ferry": "Ferry", "transport": "Ground Transportation", "fuel": "Gas Station", "other": "Generic"}
 DAYS = {"de": ["Mo.", "Di.", "Mi.", "Do.", "Fr.", "Sa.", "So."], "en": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]}
 WORDS = {"de": ("bis %s", "Pause %s"), "en": ("by %s", "Stop %s")}
 DOT = " · "

@@ -180,14 +180,16 @@ add("tracks", "recorded-ride.gpx", "A ride as a bike computer records it: a time
 
 KINDS = [("food", "Food"), ("water", "Water"), ("shop", "Food"), ("toilet", "Generic"), ("lodging", "Lodging"),
          ("camping", "Camping"), ("checkpoint", "Generic"), ("summit", "Summit"), ("danger", "Danger"),
-         ("parking", "Parking"), ("ferry", "Generic"), ("fuel", "Generic"), ("other", "Generic")]
+         ("parking", "Parking"), ("ferry", "Generic"), ("transport", "Generic"), ("fuel", "Generic"),
+         ("other", "Generic")]
 simple("waypoints", "all-kinds.gpx", "One waypoint of every kind, as GPeeks writes them, 700 m apart.",
        "Every symbol and colour, on the map, in the profile and in the list.", LINE,
        "".join(wpt(*along(500 + i * 700), kind.capitalize(), sym, own=f'kind="{kind}"') for i, (kind, sym) in enumerate(KINDS)))
 FOREIGN = [("Aid station 1", "aid_station"), ("Fountain", "Drinking Water"), ("Summit", "Summit"), ("Left", "Left"),
            ("Tesco", "Convenience Store"), ("Hotel Post", "Lodging"), ("CAUTION – ROAD CROSSING", "stop"),
            ("Control 2", "Control"), ("WC", "Restroom"), ("Shell", "Gas Station"), ("Ferry to the island", "Ferry"),
-           ("Nice view", "Flag, Blue"), ("Bivvy", "Shelter"), ("Café Central", "Restaurant"), ("No type at all", None)]
+           ("Nice view", "Flag, Blue"), ("Bivvy", "Shelter"), ("Café Central", "Restaurant"), ("Train to the valley", "Train Station"),
+           ("No type at all", None)]
 simple("waypoints", "from-other-programs.gpx", "Waypoints as other programs write them: their own words in <sym> and <type>, links, times, extensions.",
        "The kind GPeeks guesses for each; after an edit and a save, links, times and extensions are still in the file.", LINE,
        "".join(wpt(*along(400 + i * 630), name, sym,

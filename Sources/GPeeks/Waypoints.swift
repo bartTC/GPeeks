@@ -57,7 +57,8 @@ enum WaypointTarget: String, CaseIterable, Identifiable {
 /// What a waypoint is, for its icon and colour here. The file keeps the kind itself in an
 /// extension (see GPXWriter); <sym> and <type> carry what the chosen device makes of it.
 enum WaypointKind: String, CaseIterable, Identifiable {
-    case food, water, shop, toilet, lodging, camping, checkpoint, summit, danger, parking, ferry, fuel, other
+    case food, water, shop, toilet, lodging, camping, checkpoint, summit, danger, parking, ferry, transport, fuel,
+        other
 
     var id: String { rawValue }
 
@@ -74,6 +75,7 @@ enum WaypointKind: String, CaseIterable, Identifiable {
         case .danger: return L("Danger")
         case .parking: return L("Parking")
         case .ferry: return L("Ferry")
+        case .transport: return L("Transport")
         case .fuel: return L("Gas Station")
         case .other: return L("Other")
         }
@@ -92,6 +94,7 @@ enum WaypointKind: String, CaseIterable, Identifiable {
         case .danger: return "exclamationmark.triangle.fill"
         case .parking: return "parkingsign"
         case .ferry: return "ferry.fill"
+        case .transport: return "tram.fill"
         case .fuel: return "fuelpump.fill"
         case .other: return "mappin"
         }
@@ -110,6 +113,7 @@ enum WaypointKind: String, CaseIterable, Identifiable {
         case .danger: return NSColor(red: 0.85, green: 0.55, blue: 0, alpha: 1)
         case .parking: return NSColor(red: 0.15, green: 0.4, blue: 0.75, alpha: 1)
         case .ferry: return .systemCyan
+        case .transport: return .systemPink
         case .fuel: return .systemMint
         case .other: return .systemGray
         }
@@ -131,8 +135,8 @@ enum WaypointKind: String, CaseIterable, Identifiable {
             case .summit: return "Summit"
             case .danger: return "Danger"
             case .parking: return "Parking"
-            // The dashboard has a type Ferry, but its import drops a waypoint of that name.
-            case .toilet, .checkpoint, .ferry, .other: return "Generic"
+            // The dashboard has types Ferry and Transit Center, but its import drops a waypoint of either name.
+            case .toilet, .checkpoint, .ferry, .transport, .other: return "Generic"
             }
         case .plain:
             switch self {
@@ -147,6 +151,7 @@ enum WaypointKind: String, CaseIterable, Identifiable {
             case .danger: return "Danger"
             case .parking: return "Parking"
             case .ferry: return "Ferry"
+            case .transport: return "Ground Transportation"
             case .fuel: return "Gas Station"
             case .other: return "Generic"
             }

@@ -40,7 +40,7 @@ to editing the XML by hand.
    | `stop` | planned stay in **minutes** (sleep, meal) |
    | `note` | free text, goes to `<desc>` |
    | `hidden` | `true`: GPeeks lists the waypoint greyed and does not draw it on the map or in the elevation profile, and no stage ends at it. It is not written as a `<wpt>`, so no device shows it (see "Hidden waypoints"); default `false` |
-   | `stage` | `true` or `false`: whether a row of GPeeks' table of stages ends here. Leave it out to go by the kind: checkpoints, food, lodging, camping and ferries end a stage, the others do not. A hidden waypoint ends no stage, whatever `stage` says |
+   | `stage` | `true` or `false`: whether a row of GPeeks' table of stages ends here. Leave it out to go by the kind: checkpoints, food, lodging, camping, ferries and transport end a stage, the others do not. A hidden waypoint ends no stage, whatever `stage` says |
 
 2. Run it. It writes the waypoints into the route file itself and changes
    nothing else of it: the track, the waypoints it has and GPeeks' settings stay
@@ -103,6 +103,7 @@ Working rules:
 | `danger` | hazard, bad surface, closed road | Danger | Danger |
 | `parking` | parking | Parking | Parking |
 | `ferry` | ferry | Generic | Ferry |
+| `transport` | train, bus, cable car, shuttle | Generic | Ground Transportation |
 | `fuel` | petrol station | Food | Gas Station |
 | `other` | anything else | Generic | Generic |
 

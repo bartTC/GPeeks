@@ -194,6 +194,7 @@
 "Danger" = "Gefahr";
 "Parking" = "Parkplatz";
 "Ferry" = "Fähre";
+"Transport" = "Transport";
 "Departure" = "Abfahrt";
 "Supply" = "Versorgung";
 "Suggest water, shops and other places for supply along the track, from OpenStreetMap (⌥⌘V)" = "Wasser, Läden und andere Versorgungspunkte entlang der Strecke vorschlagen, aus OpenStreetMap (⌥⌘V)";
@@ -296,7 +297,7 @@
 "No stages" = "Keine Etappen";
 "Mark a waypoint as the end of a stage." = "Markiere einen Wegpunkt als Etappenziel.";
 "Ends a stage" = "Etappenziel";
-"The table of stages below the map has a row that ends here. On by itself for checkpoints, food, lodging, camping and ferries." = "Die Etappentabelle unter der Karte hat eine Zeile, die hier endet. Von selbst an bei Checkpoints, Verpflegung, Unterkunft, Camping und Fähren.";
+"The table of stages below the map has a row that ends here. On by itself for checkpoints, food, lodging, camping, ferries and other transport." = "Die Etappentabelle unter der Karte hat eine Zeile, die hier endet. Von selbst an bei Checkpoints, Verpflegung, Unterkunft, Camping, Fähren und anderem Transport.";
 "Bottom panel" = "Unteres Panel";
 "Show or hide the panel below the map, with the elevation profile and the stages" = "Das Panel unter der Karte mit Höhenprofil und Etappen ein- oder ausblenden";
 "Sunset" = "Sonnenuntergang";

@@ -93,6 +93,14 @@
     </extensions>
   </wpt>
   <wpt lat="54.299300" lon="13.090000">
+    <name>Transport</name>
+    <sym>Generic</sym>
+    <type>Generic</type>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="transport"/>
+    </extensions>
+  </wpt>
+  <wpt lat="54.305600" lon="13.090000">
     <name>Fuel</name>
     <sym>Generic</sym>
     <type>Generic</type>
@@ -100,7 +108,7 @@
       <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="fuel"/>
     </extensions>
   </wpt>
-  <wpt lat="54.305600" lon="13.090000">
+  <wpt lat="54.311900" lon="13.090000">
     <name>Other</name>
     <sym>Generic</sym>
     <type>Generic</type>

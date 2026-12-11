@@ -43,8 +43,8 @@ extension AllTests {
             "tracks/southern-hemisphere.gpx": .track(points: 301, km: 30.0),
             "tracks/long-600km.gpx": .track(points: 6001, km: 600.0),
             "tracks/recorded-ride.gpx": line,
-            "waypoints/all-kinds.gpx": .track(points: 101, km: 10.0, waypoints: 13),
-            "waypoints/from-other-programs.gpx": .track(points: 101, km: 10.0, waypoints: 15),
+            "waypoints/all-kinds.gpx": .track(points: 101, km: 10.0, waypoints: 14),
+            "waypoints/from-other-programs.gpx": .track(points: 101, km: 10.0, waypoints: 16),
             "waypoints/overlapping.gpx": .track(points: 101, km: 10.0, waypoints: 12),
             "waypoints/crowded.gpx": .track(points: 101, km: 10.0, waypoints: 80),
             "waypoints/many-500.gpx": .track(points: 1001, km: 100.0, waypoints: 500),
@@ -210,7 +210,7 @@ extension AllTests {
             #expect(
                 kinds == [
                     .checkpoint, .water, .summit, .other, .shop, .lodging, .danger, .checkpoint, .toilet, .fuel,
-                    .ferry, .other, .lodging, .food, .other,
+                    .ferry, .other, .lodging, .food, .transport, .other,
                 ])
         }
 

@@ -21,6 +21,14 @@ enum WaypointMapping {
         (.lodging, ["lodging", "hotel", "shelter", "unterkunft"]),
         (.parking, ["parking", "parkplatz"]),
         (.ferry, ["ferry", "fähre"]),
+        // Any other means of transport the route takes: train, bus, cable car.
+        (
+            .transport,
+            [
+                "transport", "transit", "train", "railway", "bahnhof", "bus stop", "bus station", "haltestelle",
+                "tram", "cable car", "gondola", "seilbahn", "shuttle",
+            ]
+        ),
         (.summit, ["summit", "peak", "gipfel"]),
         (.fuel, ["gas station", "petrol", "fuel", "tankstelle"]),
         (.shop, ["store", "shop", "supermarket", "laden"]),
