@@ -456,6 +456,7 @@ struct ContentView: View {
                         .help("Remove the start time")
                     } else {
                         Spacer(minLength: 0)
+                        WarningSign(text: model.startWarning)
                         Button("Set Start Time") {
                             // Tomorrow at six, to be changed; day and night come on with it.
                             var settings = model.fileSettings
@@ -479,11 +480,7 @@ struct ContentView: View {
                         if let start = model.fileSettings.start {
                             Text(Format.duration(cutoff.timeIntervalSince(start))).font(.caption).monospacedDigit()
                         }
-                        if let warning = model.finishCutoffWarning {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .foregroundStyle(.orange)
-                                .help(warning)
-                        }
+                        WarningSign(text: model.finishCutoffWarning)
                         Spacer(minLength: 0)
                         Button {
                             model.fileSettings.cutoff = nil
@@ -494,6 +491,7 @@ struct ContentView: View {
                         .help("Remove the finish cut-off")
                     } else {
                         Spacer(minLength: 0)
+                        WarningSign(text: model.finishCutoffWarning)
                         Button("Set Finish Cut-off") { model.fileSettings.cutoff = model.proposedFinishCutoff }
                             .controlSize(.small)
                     }
@@ -741,6 +739,19 @@ private struct EdgeHandle: NSViewRepresentable {
             start = nil
             // The drag may have ended away from the edge.
             if !bounds.contains(convert(event.locationInWindow, from: nil)) { NSCursor.arrow.set() }
+        }
+    }
+}
+
+/// An orange sign that says in its tooltip what is wrong; nothing when nothing is.
+struct WarningSign: View {
+    let text: String?
+
+    var body: some View {
+        if let text {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .foregroundStyle(.orange)
+                .help(text)
         }
     }
 }

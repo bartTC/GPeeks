@@ -414,8 +414,10 @@ is about the bike, one number:
 - `start`: the planned start, ISO 8601 with offset; `daynight`: whether day and
   night are shaded in the profile (the times of day need only the start).
 - `cutoff`: when the finish closes, ISO 8601 with offset, as the event gives it;
-  left out when there is none. It is not a waypoint: no device sees it. Moving
-  the start in GPeeks to another day moves it by as many days.
+  left out when there is none. It is not a waypoint: no device sees it. Every
+  time GPeeks reads needs its UTC offset: one without, or one it cannot read,
+  counts as none, and GPeeks shows a warning for it. Moving the start in GPeeks
+  to another day moves it by as many days.
 - `sport`: `cycling`, `hiking` or `running`. It says which model the time
   estimate uses and which numbers the element has. An element without it is of a
   route for a bike.

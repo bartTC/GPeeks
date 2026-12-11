@@ -556,13 +556,6 @@ struct WaypointEditor: View {
                                 .environment(\.timeZone, model.timeZone)
                                 .environment(\.calendar, model.calendar)
                                 .padding(.leading, 18)
-                                if let warning = model.cutoffWarning(for: waypoint) {
-                                    Label(warning, systemImage: "exclamationmark.triangle.fill")
-                                        .font(.caption)
-                                        .foregroundStyle(.orange)
-                                        .padding(.leading, 18)
-                                        .fixedSize(horizontal: false, vertical: true)
-                                }
                                 if model.startDate == nil {
                                     Text(
                                         "With a start time (left: Start), the buffer to the estimated arrival is shown."
@@ -571,6 +564,14 @@ struct WaypointEditor: View {
                                     .foregroundStyle(.secondary)
                                     .fixedSize(horizontal: false, vertical: true)
                                 }
+                            }
+                            // Also for a cut-off in the file that could not be read.
+                            if let warning = model.cutoffWarning(for: waypoint) {
+                                Label(warning, systemImage: "exclamationmark.triangle.fill")
+                                    .font(.caption)
+                                    .foregroundStyle(.orange)
+                                    .padding(.leading, 18)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
                         }
                     }

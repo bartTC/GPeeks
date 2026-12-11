@@ -217,6 +217,9 @@ A route on foot has the speed on the flat in place of what is about the bike:
 - An attribute of the estimate that is missing, or whose value is out of its
   range, is filled with what was last used in the app for that sport. Without
   `start` the file has no start.
+- A `start` or `cutoff` that cannot be read, a time without its offset among
+  them, counts as none. GPeeks says so, with the text, and saving leaves it out;
+  the same for the `cutoff` of a waypoint.
 - What the numbers do is in [Time estimate](time-estimate.md).
 
 ## Heights

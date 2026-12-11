@@ -395,3 +395,5 @@
 "After the finish closes" = "Nach dem Zielschluss";
 "Earlier than the cut-off at %@ before it" = "Früher als der Cut-off bei %@ davor";
 "Earlier than the cut-off at %@" = "Früher als der Cut-off bei %@";
+"No time zone in the file: %@" = "In der Datei ohne Zeitzone: %@";
+"Cannot be read in the file: %@" = "In der Datei nicht lesbar: %@";

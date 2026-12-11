@@ -2272,7 +2272,7 @@ final class ViewerModel: ObservableObject {
     /// a cut-off is left as it is: before the start, after the finish closes, or earlier than
     /// that of a waypoint before it on the route (shown ones on the track only).
     func cutoffWarning(for waypoint: Waypoint) -> String? {
-        guard let cutoff = waypoint.cutoff else { return nil }
+        guard let cutoff = waypoint.cutoff else { return waypoint.unreadableCutoff.map(FileSettings.unreadableWarning) }
         if let startDate, cutoff < startDate { return L("Before the start") }
         if let finish = fileSettings.cutoff, cutoff > finish { return L("After the finish closes") }
         guard let distance = waypoint.distance, !waypoint.hidden else { return nil }
@@ -2284,9 +2284,17 @@ final class ViewerModel: ObservableObject {
         return String(format: L("Earlier than the cut-off at %@ before it"), before.name)
     }
 
-    /// What is wrong with the finish's cut-off: before the start, or before a waypoint's cut-off.
+    /// What is wrong with the start: only that the file has one that cannot be read.
+    var startWarning: String? {
+        fileSettings.start == nil ? fileSettings.unreadableStart.map(FileSettings.unreadableWarning) : nil
+    }
+
+    /// What is wrong with the finish's cut-off: before the start, or before a waypoint's cut-off,
+    /// or the file has one that cannot be read.
     var finishCutoffWarning: String? {
-        guard let cutoff = fileSettings.cutoff else { return nil }
+        guard let cutoff = fileSettings.cutoff else {
+            return fileSettings.unreadableCutoff.map(FileSettings.unreadableWarning)
+        }
         if let startDate, cutoff < startDate { return L("Before the start") }
         guard let waypoint = waypoints.first(where: { ($0.cutoff ?? .distantPast) > cutoff }) else { return nil }
         return String(format: L("Earlier than the cut-off at %@"), waypoint.name)

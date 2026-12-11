@@ -64,6 +64,9 @@ struct Waypoint: Identifiable {
     /// The texts of <sym> and <type> as the file on disk has them now, which is what a device
     /// gets: not what the next save would write. Empty for a waypoint that is no <wpt> there.
     var fileTypes: [String] = []
+    /// The text of the file's cut-off where it could not be read, to be said; nil when there is
+    /// none or it was read. Saving leaves it out.
+    var unreadableCutoff: String?
 
     /// The kinds of waypoint a stage ends at unless the waypoint says otherwise: where the
     /// athlete has to be by some time, eats or stays for long, or waits for a ferry, a train or
@@ -516,20 +519,23 @@ enum GPXLoader {
                     name = String(name.dropLast(label.count))
                 }
                 let note = entry.0.note?.trimmingCharacters(in: .whitespacesAndNewlines)
+                let cutoff =
+                    entry.0.own?["cutoff"].flatMap(GPXWriter.date(from:))
+                    ?? entry.0.comment.flatMap(GPXWriter.cutoff(fromComment:))
                 return Waypoint(
                     id: index + 1, name: name.isEmpty ? String(format: L("Waypoint %d"), index + 1) : name,
                     kind: entry.0.own?["kind"].flatMap(WaypointKind.init(rawValue:))
                         ?? WaypointMapping.kind(hints: entry.0.hints, name: name),
                     symbol: entry.0.own?["sym"] ?? entry.0.symbol,
                     coordinate: entry.0.coordinate, distance: entry.1,
-                    cutoff: entry.0.own?["cutoff"].flatMap(GPXWriter.date(from:))
-                        ?? entry.0.comment.flatMap(GPXWriter.cutoff(fromComment:)),
+                    cutoff: cutoff,
                     stop: entry.0.own?["stop"].flatMap(Double.init).flatMap { $0 > 0 && $0.isFinite ? $0 * 60 : nil }
                         ?? entry.0.comment.flatMap(GPXWriter.stop(fromComment:)),
                     elevation: entry.0.elevation, note: note?.isEmpty == false ? note : nil,
                     source: entry.0.index, originalXML: entry.0.originalXML, hidden: entry.0.own?["hidden"] == "true",
                     stageEnd: entry.0.own?["stage"].flatMap { $0 == "true" ? true : $0 == "false" ? false : nil },
-                    fileTypes: entry.0.hints)
+                    fileTypes: entry.0.hints,
+                    unreadableCutoff: cutoff == nil ? FileSettings.unreadable(entry.0.own?["cutoff"]) : nil)
             }
     }
 

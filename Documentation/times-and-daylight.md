@@ -88,8 +88,15 @@ tooltip says what is wrong. Such a cut-off is
   only);
 - the finish's before the start, or earlier than a waypoint's cut-off.
 
-A file can bring such times, written by another program or by hand; GPeeks does
-not change them by itself.
+A file can bring such times, written by another program, an agent or by hand;
+GPeeks does not change them by itself.
+
+A start or cut-off in the file that cannot be read counts as none, and GPeeks
+says so with the text the file has: beside Set Start Time or the finish's
+cut-off in the panel, in the waypoint's editor and in the table of stages. A
+time of day without the offset of its zone (`2027-07-23T08:00:00`) is said as
+such: GPeeks does not guess the zone. Setting a time in its place ends the
+warning, and saving leaves the unreadable text out of the file.
 
 ## Stages
 

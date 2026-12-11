@@ -56,6 +56,14 @@ extension AllTests {
             "waypoints/stages.gpx": .track(points: 1001, km: 100.0, waypoints: 5),
             "waypoints/finish-cutoff.gpx": .track(points: 1001, km: 100.0, waypoints: 5),
             "waypoints/cutoffs-that-cannot-be.gpx": .track(points: 101, km: 10.0, waypoints: 3),
+            "waypoints/cutoffs-plausible.gpx": .track(points: 101, km: 10.0, waypoints: 3),
+            "waypoints/cutoffs-without-start.gpx": .track(points: 101, km: 10.0, waypoints: 3),
+            "waypoints/finish-before-start.gpx": .track(points: 101, km: 10.0),
+            "waypoints/cutoffs-last-year.gpx": .track(points: 101, km: 10.0, waypoints: 3),
+            "waypoints/cutoffs-mixed-offsets.gpx": .track(points: 101, km: 10.0, waypoints: 3),
+            "waypoints/cutoffs-unreadable.gpx": .track(points: 101, km: 10.0, waypoints: 3),
+            "files/start-unreadable.gpx": .track(points: 101, km: 10.0),
+            "files/daynight-without-start.gpx": .track(points: 101, km: 10.0),
             // The road of same-climb-twice.gpx; six waypoints and a hidden one.
             "waypoints/side-panel.gpx": .track(points: 151, km: 15.0, waypoints: 7),
             "waypoints/hidden.gpx": .track(points: 101, km: 10.0, waypoints: 6),
@@ -291,6 +299,82 @@ extension AllTests {
                 ])
             #expect(model.finishCutoffWarning == "Earlier than the cut-off at CP2 after the finish")
             #expect(model.waypoints.map(\.cutoff) == (try GPXLoader.load(url: url)).waypoints.map(\.cutoff))
+        }
+
+        /// What a file's start and cut-offs are taken for, and what is said of them: nothing is
+        /// changed, a time that cannot be read counts as none, and each is said with its text.
+        struct Times: Sendable {
+            var start: String?
+            var finish: String?
+            var waypoints: [String?]
+            var startWarning: String? = nil
+            var finishWarning: String? = nil
+            var waypointWarnings: [String?] = [nil, nil, nil]
+            var dayNight = true
+        }
+
+        static let plausible = ["2027-07-23T07:00:00+02:00", "2027-07-23T08:00:00+02:00", "2027-07-23T09:00:00+02:00"]
+        static let times: [String: Times] = [
+            "waypoints/cutoffs-plausible.gpx": Times(
+                start: "2027-07-23T06:00:00+02:00", finish: "2027-07-24T06:00:00+02:00", waypoints: plausible),
+            "waypoints/cutoffs-without-start.gpx": Times(
+                start: nil, finish: "2027-07-24T06:00:00+02:00", waypoints: plausible, dayNight: false),
+            "waypoints/finish-before-start.gpx": Times(
+                start: "2027-07-23T06:00:00+02:00", finish: "2027-07-22T16:00:00+02:00", waypoints: [],
+                finishWarning: "Before the start", waypointWarnings: []),
+            "waypoints/cutoffs-last-year.gpx": Times(
+                start: "2027-07-23T06:00:00+02:00", finish: "2026-07-24T06:00:00+02:00",
+                waypoints: plausible.map { $0.replacingOccurrences(of: "2027", with: "2026") },
+                finishWarning: "Before the start", waypointWarnings: Array(repeating: "Before the start", count: 3)),
+            // The same moments as cutoffs-plausible.gpx, written with other offsets.
+            "waypoints/cutoffs-mixed-offsets.gpx": Times(
+                start: "2027-07-23T06:00:00+02:00", finish: "2027-07-24T06:00:00+02:00", waypoints: plausible),
+            "waypoints/cutoffs-unreadable.gpx": Times(
+                start: "2027-07-23T06:00:00+02:00", finish: nil, waypoints: [nil, nil, "2027-07-23T09:00:00+02:00"],
+                finishWarning: "Cannot be read in the file: Sa 12 Uhr",
+                waypointWarnings: [
+                    "Cannot be read in the file: morgen früh", "No time zone in the file: 2027-07-23T08:00:00", nil,
+                ]),
+            "files/start-unreadable.gpx": Times(
+                start: nil, finish: "2027-07-23T16:00:00+02:00", waypoints: [],
+                startWarning: "Cannot be read in the file: nächsten Samstag 6 Uhr", waypointWarnings: [],
+                dayNight: false),
+            "files/daynight-without-start.gpx": Times(
+                start: nil, finish: nil, waypoints: [], waypointWarnings: [], dayNight: false),
+        ]
+
+        @Test(arguments: times.keys.sorted())
+        func timesInAFile(_ path: String) throws {
+            let expected = try #require(Self.times[path])
+            let model = ViewerModel()
+            model.open(url: Self.url(path))
+            func date(_ text: String?) -> Date? { text.flatMap(GPXWriter.date(from:)) }
+            #expect(model.fileSettings.start == date(expected.start))
+            #expect(model.fileSettings.dayNight == expected.dayNight)
+            #expect(model.finishCutoff == date(expected.finish))
+            #expect(model.waypoints.map(\.cutoff) == expected.waypoints.map(date))
+            #expect(model.startWarning == expected.startWarning)
+            #expect(model.finishCutoffWarning == expected.finishWarning)
+            #expect(model.waypoints.map(model.cutoffWarning(for:)) == expected.waypointWarnings)
+            // Without a start, no reserve anywhere.
+            if expected.start == nil {
+                #expect(model.finishReserve == nil)
+                #expect(model.waypoints.allSatisfy { model.cutoffReserve(for: $0) == nil })
+            }
+        }
+
+        /// A cut-off set in place of one that could not be read is no longer said to be unreadable.
+        @Test func aCutOffSetInPlaceOfAnUnreadableOne() throws {
+            // A copy: timesInAFile has the file open at the same time, and a file is open in one window only.
+            let copy = try Fixture.folder().appendingPathComponent("cutoffs-unreadable.gpx")
+            try FileManager.default.copyItem(at: Self.url("waypoints/cutoffs-unreadable.gpx"), to: copy)
+            let model = ViewerModel()
+            model.open(url: copy)
+            let start = try #require(model.fileSettings.start)
+            model.binding(1, \.cutoff, default: nil).wrappedValue = start.addingTimeInterval(3_600)
+            model.fileSettings.cutoff = start.addingTimeInterval(36_000)
+            #expect(model.cutoffWarning(for: model.waypoints[0]) == nil)
+            #expect(model.finishCutoffWarning == nil)
         }
 
         @Test func settingsInAFile() throws {

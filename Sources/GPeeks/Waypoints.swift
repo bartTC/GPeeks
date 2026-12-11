@@ -175,6 +175,10 @@ struct FileSettings: Equatable {
     var dayNight: Bool
     /// When the finish closes, as the event sets it; nil without one.
     var cutoff: Date?
+    /// The texts of the file's start and finish cut-off where they could not be read, to be
+    /// said; nil when there is none or it was read. They are not written back.
+    var unreadableStart: String?
+    var unreadableCutoff: String?
     var sport: Sport
     /// The settings of each sport. The file keeps those of its sport only; the others are as
     /// last used in any file, so that a route switched to another sport starts from them.
@@ -208,6 +212,20 @@ struct FileSettings: Equatable {
         if sport.onFoot { foot.checked(for: sport).store(for: sport) } else { ride.checked.store() }
     }
 
+    /// The text of a time in the file that could not be read; nil for none or an empty one.
+    static func unreadable(_ text: String?) -> String? {
+        guard let text = text?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
+        return text
+    }
+
+    /// What is wrong with a time in the file that could not be read, said to the athlete: a
+    /// time of day without the offset of its zone, or something else.
+    static func unreadableWarning(_ text: String) -> String {
+        let local = text.range(of: #"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$"#, options: .regularExpression)
+        let format = local != nil ? L("No time zone in the file: %@") : L("Cannot be read in the file: %@")
+        return String(format: format, text)
+    }
+
     /// The start that times of day are worked out from, whether or not day and night are shaded.
     var shownStart: Date? { start }
 
@@ -231,9 +249,17 @@ struct FileSettings: Equatable {
         func number(_ key: String, atLeast least: Double) -> Double? {
             attributes[key].flatMap(Double.init).flatMap { $0 >= least ? $0 : nil }
         }
-        if let start = attributes["start"].flatMap(GPXWriter.date(from:)) { settings.start = start }
+        if let start = attributes["start"].flatMap(GPXWriter.date(from:)) {
+            settings.start = start
+        } else {
+            settings.unreadableStart = Self.unreadable(attributes["start"])
+        }
         if let dayNight = attributes["daynight"] { settings.dayNight = dayNight == "true" && settings.start != nil }
-        if let cutoff = attributes["cutoff"].flatMap(GPXWriter.date(from:)) { settings.cutoff = cutoff }
+        if let cutoff = attributes["cutoff"].flatMap(GPXWriter.date(from:)) {
+            settings.cutoff = cutoff
+        } else {
+            settings.unreadableCutoff = Self.unreadable(attributes["cutoff"])
+        }
         settings.sport = attributes["sport"].flatMap(Sport.init(rawValue:)) ?? .cycling
         if settings.sport.onFoot {
             var foot = settings.foot
