@@ -49,7 +49,9 @@ def haversine(a, b):
 
 def track_points(text):
     points = []
-    for tag in re.finditer(r"<(?:trkpt|rtept)\b([^>]*)>", text):
+    # A <rte> beside a <trk> is the plan the track was made from: GPeeks leaves it out.
+    point = "trkpt" if re.search(r"<trkpt\b", text) else "rtept"
+    for tag in re.finditer(r"<" + point + r"\b([^>]*)>", text):
         lat = re.search(r'\blat="([^"]+)"', tag.group(1))
         lon = re.search(r'\blon="([^"]+)"', tag.group(1))
         if lat and lon:

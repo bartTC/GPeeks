@@ -116,7 +116,8 @@ extension AllTests {
             #expect(try String(contentsOf: back, encoding: .utf8) == text)
         }
 
-        /// A route and a track in one file: a point that lands in the other kind takes its tag.
+        /// A route beside a track is the plan the track was made from (TomTom writes both): only
+        /// the track turns round, the route stays as it is.
         @Test func aRouteAndATrack() throws {
             let text = """
                 <?xml version="1.0" encoding="UTF-8"?>
@@ -135,10 +136,11 @@ extension AllTests {
                 """
             let written = try reversedText(text)
             let read = try GPXLoader.load(url: try Fixture.file(written))
-            #expect(Self.numbers(read) == [[6, 5], [1]])
-            #expect(written.contains("<rtept lat=\"47.006\""))
-            #expect(written.contains("<trkpt lat=\"47.001\" lon=\"8.0\"></trkpt>"))
-            #expect(!written.contains("<rtept lat=\"47.001\""))
+            #expect(Self.numbers(read) == [[6, 5]])
+            let expected = text.replacingOccurrences(of: Self.point(5), with: "#5")
+                .replacingOccurrences(of: Self.point(6), with: Self.point(5))
+                .replacingOccurrences(of: "#5", with: Self.point(6))
+            #expect(written == expected)
         }
 
         /// Heights that were fetched are for the points in their new order.

@@ -18,14 +18,14 @@ The distance of a point is the sum of the great-circle distances between the
 points before it (haversine, with an Earth of 6371 km radius). Heights do not
 count: a kilometre is a kilometre on the map.
 
-A file can have several segments (`<trkseg>`, or several `<trk>` or `<rte>`).
-They are one route, one after the other. The gap between the end of one and the
-start of the next is not counted. The map draws it as a dashed curve in the
-plain colour of the track, whatever the line is coloured by: a cubic Bézier
-curve that leaves in the direction the one segment ends in and arrives in the
-one the next begins in, each taken over its last or first 200 m, with arms a
-third of the gap long. Neither the colours of the line nor the profile take any
-part of it.
+A file can have several segments (`<trkseg>`, or several `<trk>` or `<rte>`; a
+`<rte>` beside a `<trk>` is the plan of the track and left out). They are one
+route, one after the other. The gap between the end of one and the start of the
+next is not counted. The map draws it as a dashed curve in the plain colour of
+the track, whatever the line is coloured by: a cubic Bézier curve that leaves in
+the direction the one segment ends in and arrives in the one the next begins in,
+each taken over its last or first 200 m, with arms a third of the gap long.
+Neither the colours of the line nor the profile take any part of it.
 
 A point whose `lat` and `lon` are no place on Earth is left out. A height below
 −500 m or above 9000 m is no height: the point is kept without one.

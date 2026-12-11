@@ -656,6 +656,33 @@ extension AllTests {
             )
         }
 
+        /// Beside a track, a route is the plan it was made from and none of the track's points:
+        /// the heights go to the track points only, and the route point keeps its own.
+        @Test func heightsPassARouteBesideATrack() throws {
+            let text = """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <gpx version="1.1" creator="TomTom MyDrive" xmlns="http://www.topografix.com/GPX/1/1">
+                  <rte>
+                    <rtept lat="53.6000" lon="13.2"><ele>5</ele></rtept>
+                  </rte>
+                  <trk>
+                    <trkseg>
+                      <trkpt lat="53.6000" lon="13.2"><ele>7</ele></trkpt>
+                      <trkpt lat="53.6009" lon="13.2"><ele>8</ele></trkpt>
+                    </trkseg>
+                  </trk>
+                </gpx>
+
+                """
+            let source = try Fixture.file(text)
+            let target = source.deletingLastPathComponent().appendingPathComponent("out.gpx")
+            try GPXWriter.write([], elevations: [1, 2], source: source, to: target)
+            #expect(
+                try String(contentsOf: target, encoding: .utf8)
+                    == text.replacingOccurrences(of: "<ele>7</ele>", with: "<ele>1.0</ele>")
+                    .replacingOccurrences(of: "<ele>8</ele>", with: "<ele>2.0</ele>"))
+        }
+
         /// A point at no place on Earth is none of the track's: it gets no height, and the
         /// heights of the others are not counted wrong because of it.
         @Test func heightsPassAPointThatIsNone() throws {

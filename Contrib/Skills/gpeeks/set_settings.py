@@ -56,9 +56,12 @@ def haversine(a, b):
 
 def profile(text):
     """(metres from the start, elevation or None) for every track point; segments are not joined."""
-    starts = [m.start() for m in re.finditer(r"<(?:trkseg|rte)\b", text)]
+    # A <rte> beside a <trk> is the plan the track was made from: GPeeks leaves it out.
+    kind = "trk" if re.search(r"<trkpt\b", text) else "rte"
+    starts = [m.start() for m in re.finditer(r"<(?:trkseg|rte)\b", text) if (m.group(0) == "<rte") == (kind == "rte")]
+    point = "trkpt" if kind == "trk" else "rtept"
     result, distance, previous, segment = [], 0.0, None, -1
-    for m in re.finditer(r"<(trkpt|rtept)\b([^>]*?)(?:/>|>(.*?)</\1\s*>)", text, re.S):
+    for m in re.finditer(r"<(" + point + r")\b([^>]*?)(?:/>|>(.*?)</\1\s*>)", text, re.S):
         lat = re.search(r'\blat="([^"]+)"', m.group(2))
         lon = re.search(r'\blon="([^"]+)"', m.group(2))
         if not (lat and lon):

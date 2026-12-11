@@ -350,6 +350,15 @@ enum GPXError: LocalizedError, Equatable {
 }
 
 enum GPXLoader {
+    /// The segments that make the track, without those that have no points. A <rte> beside a
+    /// <trk> is the plan the track was made from, its points those a device is to route through
+    /// (TomTom MyDrive writes both): it is left out. A file of routes alone is its routes.
+    static func trackSegments<Point>(_ segments: [[Point]], isRoute: [Bool]) -> [[Point]] {
+        let all = zip(segments, isRoute).filter { !$0.0.isEmpty }
+        let tracks = all.filter { !$0.1 }
+        return (tracks.isEmpty ? all : tracks).map(\.0)
+    }
+
     static func load(url: URL) throws -> GPXTrack {
         let data: Data
         do { data = try Data(contentsOf: url) } catch { throw GPXError.unreadable(error.localizedDescription) }
@@ -366,7 +375,7 @@ enum GPXLoader {
                 delegate.waypoints[index].originalXML = originals[source]
             }
         }
-        let raw = delegate.segments.filter { !$0.isEmpty }
+        let raw = trackSegments(delegate.segments, isRoute: delegate.isRoute)
         guard !raw.isEmpty else { throw GPXError.noPoints }
 
         var points: [TrackPoint] = []
@@ -772,6 +781,8 @@ private final class ParserDelegate: NSObject, XMLParserDelegate {
     }
 
     var segments: [[RawPoint]] = []
+    /// For each segment, whether it is a <rte>; see GPXLoader.trackSegments.
+    var isRoute: [Bool] = []
     var waypoints: [RawWaypoint] = []
     /// The attributes of GPeeks' own element in the <extensions> of <metadata>.
     var settings: [String: String]?
@@ -806,7 +817,10 @@ private final class ParserDelegate: NSObject, XMLParserDelegate {
         text = ""
         switch element {
         case "trkseg", "rte":
-            if path == ["gpx", "trk", "trkseg"] || path == ["gpx", "rte"] { segments.append([]) }
+            if path == ["gpx", "trk", "trkseg"] || path == ["gpx", "rte"] {
+                segments.append([])
+                isRoute.append(element == "rte")
+            }
         case "trkpt", "rtept":
             if isPointPath() { current = Self.place(attributes).map { RawPoint(coordinate: $0) } }
         case "wpt":
@@ -888,7 +902,10 @@ private final class ParserDelegate: NSObject, XMLParserDelegate {
         case "trkpt", "rtept":
             guard isPointPath() else { break }
             if let point = current {
-                if segments.isEmpty { segments.append([]) }
+                if segments.isEmpty {
+                    segments.append([])
+                    isRoute.append(false)
+                }
                 segments[segments.count - 1].append(point)
             }
             current = nil

@@ -24,6 +24,7 @@ What the track itself can be like.
 | `tracks/same-climb-twice.gpx` | 5 km up at 7 %, back down the same road, and up it again. | One label on the map for both times up, both in the list; a waypoint on the road has one place. |
 | `tracks/two-segments.gpx` | One track in two &lt;trkseg&gt;, with 2 km missing between them. | No line across the gap; distance does not count it. The heights jump by 160 m at the gap. |
 | `tracks/two-segments-apart.gpx` | One track in two &lt;trkseg&gt;, the second 3 km east of where the first ends. | Plain, coloured by gradient or by surface: only a dashed curve across the gap, leaving and arriving northwards. |
+| `tracks/track-and-route.gpx` | A &lt;rte&gt; of 3 points it was planned from, then the &lt;trk&gt; of the 10 km line, as TomTom MyDrive writes it. | Only the track: 10 km, no straight lines between the 3 points of the route, no dashed curve. |
 | `tracks/two-tracks.gpx` | Two &lt;trk&gt; in one file: 4 km, and 4 km further north and east. | Both are shown as one route, one after the other. |
 | `tracks/route.gpx` | A &lt;rte&gt; with &lt;rtept&gt; instead of a track, a point every kilometre. | A route is read like a track. |
 | `tracks/one-point.gpx` | A track of a single point. | Opens without a crash; there is nothing to show. |

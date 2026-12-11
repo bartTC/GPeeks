@@ -830,6 +830,23 @@ enum GPXWriter {
         try Data(text.utf8).write(to: target, options: .atomic)
     }
 
+    /// Where the points of the track are, as GPXLoader.trackSegments has it: the track points
+    /// if the file has any at a place on Earth, else the route points.
+    static func trackPointPaths(in text: String) -> Set<[String]> {
+        let track = ["gpx", "trk", "trkseg", "trkpt"]
+        let hasTrack = XMLText.elements(in: text, paths: [track]).contains { point in
+            let opening = String(text[point.opening])
+            let attributes = XMLText.attributes(in: opening)
+            func value(_ name: String) -> String? {
+                guard let attribute = attributes.first(where: { $0.name == name }) else { return nil }
+                let raw = String(opening[attribute.value])
+                return raw.contains("&") ? XMLText.decoded(raw) : raw
+            }
+            return GPXLoader.place(lat: value("lat"), lon: value("lon")) != nil
+        }
+        return hasTrack ? [track] : [track, ["gpx", "rte", "rtept"]]
+    }
+
     /// The track the other way round, as GPXLoader.reversed has it: the points of the last
     /// segment come first, each segment backwards. Each point is moved as a whole, with its
     /// time and extensions; the segments themselves, with their names and extensions, stay
@@ -837,8 +854,8 @@ enum GPXWriter {
     /// A point at no place on Earth is none of the track's and is not moved.
     static func text(_ text: String, reversingTrack: Bool) -> String {
         guard reversingTrack else { return text }
-        let containerPaths: Set<[String]> = [["gpx", "trk", "trkseg"], ["gpx", "rte"]]
-        let pointPaths: Set<[String]> = [["gpx", "trk", "trkseg", "trkpt"], ["gpx", "rte", "rtept"]]
+        let pointPaths = trackPointPaths(in: text)
+        let containerPaths = Set(pointPaths.map { Array($0.dropLast()) })
         let found = XMLText.elements(in: text, paths: containerPaths.union(pointPaths))
             .sorted { $0.range.lowerBound < $1.range.lowerBound }
         var containers: [(element: XMLText.Element, points: [XMLText.Element])] = []
@@ -912,7 +929,7 @@ enum GPXWriter {
     /// first thing in it, where GPX wants it. A point at no place on Earth is none of the
     /// track's (GPXLoader.place): it has no height among these and stays as it is.
     private static func text(_ text: String, withElevations elevations: [Double]) throws -> String {
-        let pointPaths: Set<[String]> = [["gpx", "trk", "trkseg", "trkpt"], ["gpx", "rte", "rtept"]]
+        let pointPaths = trackPointPaths(in: text)
         let paths = pointPaths.union(pointPaths.map { $0 + ["ele"] })
         let elements = XMLText.elements(in: text, paths: paths)
         var result = ""

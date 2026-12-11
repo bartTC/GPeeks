@@ -149,6 +149,11 @@ add("tracks", "two-segments-apart.gpx", "One track in two <trkseg>, the second 3
     gpx("Two segments apart", "One track in two <trkseg>, the second 3 km east of where the first ends.",
         "  <trk>\n    <name>Two segments apart</name>\n    <trkseg>\n" + "".join(map(trkpt, LINE[:41])) + "    </trkseg>\n    <trkseg>\n"
         + "".join(trkpt((lat, along(0, 3000)[1], ele)) for lat, lon, ele in LINE[60:]) + "    </trkseg>\n  </trk>\n"))
+add("tracks", "track-and-route.gpx", "A <rte> of 3 points it was planned from, then the <trk> of the 10 km line, as TomTom MyDrive writes it.",
+    "Only the track: 10 km, no straight lines between the 3 points of the route, no dashed curve.",
+    gpx("Track and route", "A <rte> of 3 points it was planned from, then the <trk> of the 10 km line, as TomTom MyDrive writes it.",
+        "  <rte>\n    <name>Track and route</name>\n" + trkpt(LINE[0], "rtept") + trkpt((LINE[50][0], along(0, 2000)[1], LINE[50][2]), "rtept")
+        + trkpt(LINE[100], "rtept") + "  </rte>\n" + track(LINE, "Track and route"), creator="TomTom MyDrive"))
 add("tracks", "two-tracks.gpx", "Two <trk> in one file: 4 km, and 4 km further north and east.",
     "Both are shown as one route, one after the other.",
     gpx("Two tracks", "Two <trk> in one file: 4 km, and 4 km further north and east.",

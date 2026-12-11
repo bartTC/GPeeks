@@ -35,6 +35,8 @@ extension AllTests {
             "tracks/two-segments.gpx": .track(points: 82, km: 8.0),
             "tracks/two-segments-apart.gpx": .track(points: 82, km: 8.0),
             "tracks/two-tracks.gpx": .track(points: 82, km: 8.0),
+            // The route is the plan of the track: only the track counts.
+            "tracks/track-and-route.gpx": line,
             "tracks/route.gpx": .track(points: 11, km: 10.0),
             "tracks/one-point.gpx": .track(points: 1, km: 0),
             "tracks/two-points.gpx": .track(points: 2, km: 15.0),
@@ -339,6 +341,8 @@ extension AllTests {
             #expect(track.segments.map(\.count) == [41, 41])
             #expect(try load("tracks/two-tracks.gpx").segments.map(\.count) == [41, 41])
             #expect(try load("tracks/two-segments-apart.gpx").segments.map(\.count) == [41, 41])
+            #expect(try load("tracks/track-and-route.gpx").segments.map(\.count) == [101])
+            #expect(try load("tracks/route.gpx").segments.map(\.count) == [11])
         }
 
         /// A coloured part of the track (surface, gradient) that runs over the gap between two
