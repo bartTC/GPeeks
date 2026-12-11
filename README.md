@@ -41,7 +41,7 @@ GPeeks has not been published yet.
 - **The surface** and **places of supply** (water, shops, petrol stations, food,
   lodging) along the route, from OpenStreetMap, with opening hours checked
   against the time of arrival.
-- **A cue sheet**: the route as a text to take along on the phone.
+- **A route plan**: the route as a text to take along on the phone.
 
 ## What it does not do
 

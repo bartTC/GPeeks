@@ -488,7 +488,7 @@ extension AllTests {
             #expect(model.trackName == "Round the lakes")
             #expect(model.undoName == "Rename Track")
             #expect(model.hasUnsavedChanges)
-            #expect(model.cueSheet?.title == "Round the lakes")
+            #expect(model.routePlan?.title == "Round the lakes")
             // Nothing is written until it is saved.
             #expect(try onDisk(model).name == "Line")
             model.saveNow()

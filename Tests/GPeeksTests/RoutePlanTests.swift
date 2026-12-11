@@ -5,9 +5,9 @@ import Testing
 @testable import GPeeks
 
 extension AllTests {
-    /// The cue sheet of Fixture.line: 10 km with a well (water) 2 km along it, which has a
+    /// The route plan of Fixture.line: 10 km with a well (water) 2 km along it, which has a
     /// note, and a checkpoint 7 km along it, where a stage ends.
-    @MainActor @Suite struct CueSheetTests {
+    @MainActor @Suite struct RoutePlanTests {
         init() {
             TestDefaults.pin()
             _ = NSApplication.shared
@@ -21,7 +21,7 @@ extension AllTests {
         }
 
         @Test func theWayFromStartToFinish() throws {
-            let sheet = try #require(try opened().cueSheet)
+            let sheet = try #require(try opened().routePlan)
             #expect(sheet.title == "Line")
             #expect(sheet.timeline.map(\.title) == ["Start", "Brunnen", "CP1 Passhöhe", "Finish"])
             #expect(sheet.timeline.map(\.kind) == [.start, .waypoint, .waypoint, .finish])
@@ -34,7 +34,7 @@ extension AllTests {
         }
 
         @Test func whatAnEntrySays() throws {
-            let sheet = try #require(try opened().cueSheet)
+            let sheet = try #require(try opened().routePlan)
             let well = sheet.timeline[1]
             let checkpoint = sheet.timeline[2]
             // How far from the entry before, then the kind, then when: without a start, the time since.
@@ -57,7 +57,7 @@ extension AllTests {
             let model = try opened()
             let start = Date(timeIntervalSince1970: 1_800_000_000)
             model.fileSettings.start = start
-            let sheet = try #require(model.cueSheet)
+            let sheet = try #require(model.routePlan)
             #expect(sheet.timeline.first?.facts == [model.clock(start)])
             // The finish is reached later the same day, in the time zone of the track.
             let arrival = try #require(model.clockTime(at: 10_000))
@@ -73,7 +73,7 @@ extension AllTests {
             let cutoff = Date(timeIntervalSince1970: 1_800_010_000)
             model.binding(2, \.cutoff, default: nil).wrappedValue = cutoff
             model.binding(2, \.stop, default: nil).wrappedValue = 1_800
-            let checkpoint = try #require(model.cueSheet).timeline[2]
+            let checkpoint = try #require(model.routePlan).timeline[2]
             let distance = try #require(checkpoint.distance)
             let arrival = try #require(model.clockTime(at: distance))
             #expect(
@@ -88,7 +88,7 @@ extension AllTests {
         @Test func aHiddenWaypointIsOnlyInTheListOfAll() throws {
             let model = try opened()
             model.setHidden(true) { $0.name == "CP1 Passhöhe" }
-            let sheet = try #require(model.cueSheet)
+            let sheet = try #require(model.routePlan)
             #expect(sheet.timeline.map(\.title) == ["Start", "Brunnen", "Finish"])
             #expect(sheet.timeline.allSatisfy { $0.stage == nil })
             #expect(sheet.all.map(\.title) == ["Brunnen", "CP1 Passhöhe"])
@@ -99,7 +99,7 @@ extension AllTests {
 
         @Test func asMarkdown() throws {
             let model = try opened()
-            var text = try #require(model.cueSheet).markdown
+            var text = try #require(model.routePlan).markdown
             #expect(text.hasPrefix("# Line\n\n"))
             #expect(
                 text.contains(
@@ -112,7 +112,7 @@ extension AllTests {
             #expect(text.split(separator: "\n").filter { $0.hasPrefix("- ") }.count == 4)
 
             model.setHidden(true) { $0.name == "Brunnen" }
-            text = try #require(model.cueSheet).markdown
+            text = try #require(model.routePlan).markdown
             #expect(text.contains("\n## All Waypoints\n\n- **"))
             #expect(text.split(separator: "\n").filter { $0.hasPrefix("- ") }.count == 3 + 2)
         }
@@ -122,14 +122,14 @@ extension AllTests {
             let model = ViewerModel()
             let waypoints = Fixture.waypoints.replacingOccurrences(of: "Brunnen", with: "Brunnen [alt] *kalt*")
             model.open(url: try Fixture.file(Fixture.line(waypoints: waypoints)))
-            let text = try #require(model.cueSheet).markdown
+            let text = try #require(model.routePlan).markdown
             #expect(text.contains(#"[Brunnen \[alt\] \*kalt\*](https://"#))
         }
 
         /// On the clipboard in both forms: formatted for what shows formatted text, Markdown
         /// as the plain text. A clipboard of the test's own, not the user's.
         @Test func onTheClipboard() throws {
-            let sheet = try #require(try opened().cueSheet)
+            let sheet = try #require(try opened().routePlan)
             let pasteboard = NSPasteboard(name: NSPasteboard.Name("GPeeksTests-" + UUID().uuidString))
             defer { pasteboard.releaseGlobally() }
             pasteboard.setString("what was there before", forType: .string)
@@ -144,7 +144,7 @@ extension AllTests {
             #expect(link?.absoluteString == "https://www.google.com/maps/search/?api=1&query=53.618000,13.200000")
         }
 
-        /// Whole cue sheets: a file of Fixtures as the Markdown that Fixtures/cue-sheets has for
+        /// Whole route plans: a file of Fixtures as the Markdown that Fixtures/route-plans has for
         /// it, to the letter. Numbers and days as in Britain, the words in English. Where the
         /// two differ, the text as it is now is written beside the test's other files, to
         /// compare; the expected file is changed by hand, once the difference is what is wanted.
@@ -158,12 +158,12 @@ extension AllTests {
             try FileManager.default.copyItem(at: FixtureFilesTests.url("waypoints/" + name + ".gpx"), to: copy)
             let model = ViewerModel()
             model.open(url: copy)
-            let text = try #require(model.cueSheet).markdown
-            let expected = try String(contentsOf: FixtureFilesTests.url("cue-sheets/" + name + ".md"), encoding: .utf8)
+            let text = try #require(model.routePlan).markdown
+            let expected = try String(contentsOf: FixtureFilesTests.url("route-plans/" + name + ".md"), encoding: .utf8)
             if text != expected {
                 let actual = try Fixture.folder().appendingPathComponent(name + ".md")
                 try text.write(to: actual, atomically: true, encoding: .utf8)
-                Issue.record("The cue sheet of \(name).gpx is not the expected one; as it is now: \(actual.path)")
+                Issue.record("The route plan of \(name).gpx is not the expected one; as it is now: \(actual.path)")
             }
         }
 
@@ -172,7 +172,7 @@ extension AllTests {
         /// with an empty line before the next.
         @Test func asHTML() throws {
             let model = try opened()
-            var text = try #require(model.cueSheet).html
+            var text = try #require(model.routePlan).html
             let gap = "<div><br></div>\n"
             #expect(text.hasPrefix("<h1>Line</h1>\n<div>"))
             #expect(text.contains("</div>\n" + gap + "<div><b>" + Format.position(0) + " · Start</b></div>\n" + gap))
@@ -188,7 +188,7 @@ extension AllTests {
             #expect(text.hasSuffix("</div>\n" + gap))
 
             model.setHidden(true) { $0.name == "Brunnen" }
-            text = try #require(model.cueSheet).html
+            text = try #require(model.routePlan).html
             #expect(text.contains(gap + "<h2>All Waypoints</h2>\n" + gap + "<div><b>"))
         }
 
@@ -200,7 +200,7 @@ extension AllTests {
                 of: "Brunnen", with: #"&lt;b&gt; &amp;amp; "Quelle" \ Tal"#)
             model.open(url: try Fixture.file(Fixture.line(waypoints: waypoints)))
             #expect(model.waypoints.first?.name == #"<b> &amp; "Quelle" \ Tal"#)
-            let sheet = try #require(model.cueSheet)
+            let sheet = try #require(model.routePlan)
             #expect(sheet.html.contains(#">&lt;b&gt; &amp;amp; &quot;Quelle&quot; \ Tal</a>"#))
             let script = sheet.notesScript
             #expect(
@@ -214,7 +214,7 @@ extension AllTests {
 
         @Test func asFormattedText() throws {
             let model = try opened()
-            let text = try #require(model.cueSheet).attributed
+            let text = try #require(model.routePlan).attributed
             #expect(text.string.hasPrefix("Line\n"))
             let name = (text.string as NSString).range(of: "Brunnen")
             #expect(name.location != NSNotFound)

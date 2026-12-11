@@ -123,9 +123,9 @@ loop with one climb, then hills and high mountains, with 228 waypoints after the
 trying by hand how GPeeks copes with a large file (`just fixture monster` opens it). It is not in
 git, it is the same every time, and neither the tests nor `just smoke` open it; `large.py` makes it.
 
-## Cue sheets
+## Route plans
 
-`cue-sheets/` has the cue sheet of some of the files above as Markdown, as GPeeks is to write it:
+`route-plans/` has the route plan of some of the files above as Markdown, as GPeeks is to write it:
 `cutoffs-and-stops.md`, `hidden.md` and `names.md` for the files of these names in `waypoints/`.
-They are written by hand, not by `make.py`: `CueSheetTests` compares each with what GPeeks makes of
+They are written by hand, not by `make.py`: `RoutePlanTests` compares each with what GPeeks makes of
 its file, with numbers and days as in Britain and the words in English.

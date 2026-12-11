@@ -355,12 +355,12 @@
 "Elevation data" = "Höhendaten";
 "This file cannot be read." = "Diese Datei kann nicht gelesen werden.";
 "Map Type" = "Kartentyp";
-"Copy Cue Sheet" = "Fahrplan kopieren";
-"Share Cue Sheet…" = "Fahrplan teilen …";
-"New Note with Cue Sheet" = "Neue Notiz mit Fahrplan";
+"Copy Route Plan" = "Routenplan kopieren";
+"Share Route Plan…" = "Routenplan teilen …";
+"New Note with Route Plan" = "Neue Notiz mit Routenplan";
 "The note could not be made: %@" = "Die Notiz konnte nicht angelegt werden: %@";
-"Save Cue Sheet as Markdown…" = "Fahrplan als Markdown sichern …";
-"Save Cue Sheet" = "Fahrplan sichern";
+"Save Route Plan as Markdown…" = "Routenplan als Markdown sichern …";
+"Save Route Plan" = "Routenplan sichern";
 "All Waypoints" = "Alle Wegpunkte";
 "Rename…" = "Umbenennen …";
 "Rename Track" = "Strecke umbenennen";

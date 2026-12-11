@@ -4,8 +4,8 @@ import UniformTypeIdentifiers
 /// The route as a text to take along on the phone, where a GPS device shows only a part of
 /// what a waypoint says: first the way from start to finish with the waypoints that are shown,
 /// then every waypoint of the file where some are hidden or off the route. Made by
-/// ViewerModel.cueSheet; written as Markdown for a file and as formatted text for Notes.
-struct CueSheet {
+/// ViewerModel.routePlan; written as Markdown for a file and as formatted text for Notes.
+struct RoutePlan {
     struct Entry {
         enum Kind { case start, waypoint, sun, finish }
         var kind: Kind
@@ -110,7 +110,7 @@ struct CueSheet {
             .replacingOccurrences(of: ">", with: "&gt;").replacingOccurrences(of: "\"", with: "&quot;")
     }
 
-    /// The AppleScript that has Notes make a note of the cue sheet and show it. Notes can be
+    /// The AppleScript that has Notes make a note of the route plan and show it. Notes can be
     /// told in no other way to take a formatted text: what is shared with it arrives plain.
     var notesScript: String {
         let body = html.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
@@ -156,8 +156,8 @@ struct CueSheet {
     }
 }
 
-extension CueSheet {
-    /// Puts the cue sheet on a clipboard in every form, so that what it is pasted into takes
+extension RoutePlan {
+    /// Puts the route plan on a clipboard in every form, so that what it is pasted into takes
     /// the one it can show: formatted text as HTML or RTF, an editor of plain text the Markdown.
     func write(to pasteboard: NSPasteboard) {
         let text = attributed
@@ -171,8 +171,8 @@ extension CueSheet {
 }
 
 extension ViewerModel {
-    /// The cue sheet of the open route as it is now; nil without a route.
-    var cueSheet: CueSheet? {
+    /// The route plan of the open route as it is now; nil without a route.
+    var routePlan: RoutePlan? {
         guard let track else { return nil }
         let total = track.totalDistance
         let stages = stages
@@ -217,14 +217,14 @@ extension ViewerModel {
         }
 
         var timeline = [
-            CueSheet.Entry(kind: .start, distance: 0, title: L("Start"), facts: startDate.map { [clock($0)] } ?? [])
+            RoutePlan.Entry(kind: .start, distance: 0, title: L("Start"), facts: startDate.map { [clock($0)] } ?? [])
         ]
         // The sun goes down and comes up where the athlete is then; at a stop, after its waypoint.
         var sun = fileSettings.dayNight && startDate != nil ? sunEvents[...] : []
         func addSun(before distance: Double) {
             while let event = sun.first, event.distance < distance {
                 timeline.append(
-                    CueSheet.Entry(
+                    RoutePlan.Entry(
                         kind: .sun, distance: event.distance,
                         title: (event.rising ? L("Sunrise") : L("Sunset")) + " " + clock(event.time)))
                 sun.removeFirst()
@@ -235,7 +235,7 @@ extension ViewerModel {
             guard let distance = waypoint.distance else { continue }
             addSun(before: distance)
             timeline.append(
-                CueSheet.Entry(
+                RoutePlan.Entry(
                     kind: .waypoint, distance: distance, title: title(of: waypoint),
                     facts: facts(of: waypoint, after: previous), stage: stage(endingAt: waypoint),
                     note: note(of: waypoint), link: waypoint.mapsURL))
@@ -243,15 +243,15 @@ extension ViewerModel {
         }
         addSun(before: .infinity)
         timeline.append(
-            CueSheet.Entry(
+            RoutePlan.Entry(
                 kind: .finish, distance: total, title: L("Finish"),
                 facts: ["+" + Format.km(total - previous)] + [arrival(at: total)].compactMap { $0 },
                 stage: stage(endingAt: nil)))
 
-        var all: [CueSheet.Entry] = []
+        var all: [RoutePlan.Entry] = []
         if waypoints.contains(where: { $0.hidden || $0.distance == nil }) {
             all = waypoints.map {
-                CueSheet.Entry(
+                RoutePlan.Entry(
                     kind: .waypoint, distance: $0.distance, title: title(of: $0), facts: facts(of: $0, after: nil),
                     note: note(of: $0), link: $0.mapsURL)
             }
@@ -261,28 +261,28 @@ extension ViewerModel {
         if track.hasElevation { summary.append(Format.gain(track.ascent)) }
         if let elapsed = elapsed(at: total) { summary.append(Format.duration(elapsed)) }
         let name = trackName.isEmpty ? fileURL?.deletingPathExtension().lastPathComponent ?? "" : trackName
-        return CueSheet(title: name, facts: summary, timeline: timeline, all: all)
+        return RoutePlan(title: name, facts: summary, timeline: timeline, all: all)
     }
 
-    /// From the menu: the cue sheet on the clipboard, to paste where it is wanted.
-    func copyCueSheet() {
-        cueSheet?.write(to: .general)
+    /// From the menu: the route plan on the clipboard, to paste where it is wanted.
+    func copyRoutePlan() {
+        routePlan?.write(to: .general)
     }
 
-    /// From the menu: the system's menu of where to share to, with the cue sheet as formatted
+    /// From the menu: the system's menu of where to share to, with the route plan as formatted
     /// text, which Notes makes a note of.
-    func shareCueSheet() {
-        guard let sheet = cueSheet, let view = window?.contentView else { return }
+    func shareRoutePlan() {
+        guard let sheet = routePlan, let view = window?.contentView else { return }
         let picker = NSSharingServicePicker(items: [sheet.attributed])
         // Below the toolbar, at its share button's end of the window.
         let corner = NSRect(x: view.bounds.maxX - 90, y: view.isFlipped ? 0 : view.bounds.maxY - 1, width: 1, height: 1)
         picker.show(relativeTo: corner, of: view, preferredEdge: .minY)
     }
 
-    /// From the menu: a new note in Notes with the cue sheet, formatted. The first time the
+    /// From the menu: a new note in Notes with the route plan, formatted. The first time the
     /// system asks whether GPeeks may control Notes.
-    func makeNoteOfCueSheet() {
-        guard let sheet = cueSheet else { return }
+    func makeNoteOfRoutePlan() {
+        guard let sheet = routePlan else { return }
         var problem: NSDictionary?
         NSAppleScript(source: sheet.notesScript)?.executeAndReturnError(&problem)
         if let problem {
@@ -291,12 +291,12 @@ extension ViewerModel {
         }
     }
 
-    /// From the menu: the cue sheet as a Markdown file, beside the GPX file unless the user
+    /// From the menu: the route plan as a Markdown file, beside the GPX file unless the user
     /// chooses another place.
-    func saveCueSheet() {
-        guard let sheet = cueSheet, let source = fileURL else { return }
+    func saveRoutePlan() {
+        guard let sheet = routePlan, let source = fileURL else { return }
         let panel = NSSavePanel()
-        panel.title = L("Save Cue Sheet")
+        panel.title = L("Save Route Plan")
         panel.allowedContentTypes = [UTType(filenameExtension: "md") ?? .plainText]
         panel.directoryURL = source.deletingLastPathComponent()
         panel.nameFieldStringValue = source.deletingPathExtension().lastPathComponent + ".md"

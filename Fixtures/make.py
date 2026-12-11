@@ -459,10 +459,10 @@ readme += [
     "git, it is the same every time, and neither the tests nor ~just smoke~ open it; ~large.py~ makes it.", "",
 ]
 readme += [
-    "## Cue sheets", "",
-    "~cue-sheets/~ has the cue sheet of some of the files above as Markdown, as GPeeks is to write it:",
+    "## Route plans", "",
+    "~route-plans/~ has the route plan of some of the files above as Markdown, as GPeeks is to write it:",
     "~cutoffs-and-stops.md~, ~hidden.md~ and ~names.md~ for the files of these names in ~waypoints/~.",
-    "They are written by hand, not by ~make.py~: ~CueSheetTests~ compares each with what GPeeks makes of",
+    "They are written by hand, not by ~make.py~: ~RoutePlanTests~ compares each with what GPeeks makes of",
     "its file, with numbers and days as in Britain and the words in English.", "",
 ]
 (HERE / "README.md").write_text("\n".join(readme).replace("~", chr(96)))

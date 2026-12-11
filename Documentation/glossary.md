@@ -67,7 +67,7 @@ planning, supply and window terms.
 | settings of the route |  | What the file keeps of the plan: start, day and night, the sport and what the estimate assumes for it (rider and bike, or a speed on foot). | `FileSettings` |
 | offset |  | Two things. Of the rider, walker or runner: km/h added to the speed of the model. Of a place of supply: metres from the track. | `RideSettings.offset`, `FootSettings.offset`, `SupplyPlace.offset` |
 | dusk, dawn, night | Dämmerung, Nacht | Sun below the horizon; night from 6° below. | `DarkSpan` |
-| cue sheet | Fahrplan | The route as a text for the phone. | `CueSheet` |
+| route plan | Routenplan | The route as a text for the phone. | `RoutePlan` |
 
 ## Supply
 

@@ -27,7 +27,7 @@
             "set <key> <value>  (a setting in UserDefaults)",
             "waypoint add <metres> <kind>", "waypoint move <id> <metres>", "waypoint delete <id>",
             "waypoint hide <id>", "waypoint show <id>", "waypoint mark <id>", "waypoint edit <id>",
-            "cuesheet  (the cue sheet as Markdown)", "hover profile <index>|none", "hover climb <key>|none",
+            "routeplan  (the route plan as Markdown)", "hover profile <index>|none", "hover climb <key>|none",
             "hover stage <row>|none  (a row of the table of stages, from 1)",
             "hover waypoint <id>|none [list|profile]  (its row in the side panel, or its symbol above the profile)",
             "climb <key>  (zooms to a climb, c1, or a descent, d1, as a double click on it does)", "undo",
@@ -249,7 +249,7 @@
             case "undo": try model.undo()
             case "redo": try model.redo()
             case "save": try model.saveNow()
-            case "cuesheet": return ["markdown": try model.cueSheet?.markdown ?? ""]
+            case "routeplan": return ["markdown": try model.routePlan?.markdown ?? ""]
             case "click":
                 let count = words.count > 3 ? Int(try number(3)) : 1
                 for click in 1...max(1, count) {
