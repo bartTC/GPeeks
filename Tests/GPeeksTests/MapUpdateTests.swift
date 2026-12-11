@@ -44,8 +44,7 @@ extension AllTests {
                     hoverIndex: hoverIndex, lineWidth: lineWidth, darkMode: darkMode, highlight: highlight,
                     onHoverClimb: { _ in }, onHoverWaypoint: { _, _ in }, onSelectClimb: { _ in },
                     onZoomClimb: { _ in }, onZoomWaypoint: { _ in }, onSelectWaypoint: { _ in },
-                    onAddWaypoint: { _, _ in }, onMoveWaypoint: { _, _ in }, onEditWaypoint: { _ in },
-                    onHideWaypoint: { _ in }, onDeleteWaypoint: { _ in }, panelInset: panelInset, supply: supply)
+                    onAddWaypoint: { _, _ in }, onMoveWaypoint: { _, _ in }, panelInset: panelInset, supply: supply)
             }
         }
 

@@ -551,12 +551,8 @@ struct ElevationPanel: View {
                             .padding(2)
                             .zIndex(model.editingWaypoint == label.id ? 1 : 0)
                             .onHover { inside in model.hover(waypoint: label.id, from: .profile, inside: inside) }
-                            // The menu its stage and its row in the list have.
-                            .contextMenu {
-                                Button(L("Edit")) { model.edit(waypoint: label.id) }
-                                Button(L("Hide")) { model.setHidden(true) { $0.id == label.id } }
-                                Button(L("Open in Google Maps")) { model.openInMaps(waypoint: label.id) }
-                            }
+                            // The menu its marker on the map, its stage and its row in the list have.
+                            .contextMenu { WaypointMenu(model: model, waypoint: label.waypoint) }
                             // A click sets the waypoint off and shows it in the side panel's list, as on the map.
                             .onTapGesture { model.mark(waypoint: label.id) }
                             // Beside the click, not instead of it: a click then does not wait for a second one.

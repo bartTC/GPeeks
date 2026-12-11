@@ -196,11 +196,7 @@ struct StageTable: View {
         .background(model.activeWaypoint == waypoint.id ? Color.accentColor.opacity(0.18) : .clear)
         .contentShape(Rectangle())
         .onTapGesture { model.mark(waypoint: waypoint.id) }
-        .contextMenu {
-            Button(L("Edit")) { model.edit(waypoint: waypoint.id) }
-            Toggle("Ends a stage", isOn: model.endsStage(waypoint))
-            Button(L("Open in Google Maps")) { model.openInMaps(waypoint: waypoint.id) }
-        }
+        .contextMenu { WaypointMenu(model: model, waypoint: waypoint) }
     }
 
     /// A planned stop: a row on a darker ground below that of its waypoint, with how long it
@@ -228,11 +224,7 @@ struct StageTable: View {
         .background(model.activeWaypoint == waypoint.id ? Color.accentColor.opacity(0.18) : Color.black.opacity(0.14))
         .contentShape(Rectangle())
         .onTapGesture { model.mark(waypoint: waypoint.id) }
-        .contextMenu {
-            Button(L("Edit")) { model.edit(waypoint: waypoint.id) }
-            Toggle("Ends a stage", isOn: model.endsStage(waypoint))
-            Button(L("Open in Google Maps")) { model.openInMaps(waypoint: waypoint.id) }
-        }
+        .contextMenu { WaypointMenu(model: model, waypoint: waypoint) }
     }
 
     /// A sunset or sunrise: a thick golden line through the table, with a pill at its left
@@ -319,15 +311,8 @@ struct StageTable: View {
             if let id = stage.waypoint?.id { model.mark(waypoint: id) }
         }
         .contextMenu {
-            if let waypoint = stage.waypoint {
-                let id = waypoint.id
-                Button(L("Edit")) { model.edit(waypoint: id) }
-                // Hidden, the waypoint ends no stage: its row goes, and the stage runs on to the next.
-                Button(L("Hide")) { model.setHidden(true) { $0.id == id } }
-                // Switched off, the row goes as well, and the waypoint stays on the map.
-                Toggle("Ends a stage", isOn: model.endsStage(waypoint))
-                Button(L("Open in Google Maps")) { model.openInMaps(waypoint: id) }
-            }
+            // Hidden, or no longer ending a stage, the waypoint's row goes and the stage runs on to the next.
+            if let waypoint = stage.waypoint { WaypointMenu(model: model, waypoint: waypoint) }
         }
         // A double click zooms the map, and the profile behind this table, to the stage.
         // Beside the click, not instead of it: a click then does not wait for a second one.

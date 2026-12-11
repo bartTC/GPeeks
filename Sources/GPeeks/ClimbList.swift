@@ -421,42 +421,7 @@ struct SidePanel: View {
                 ? Color.accentColor.opacity(0.18)
                 : model.hoveredWaypoint == waypoint.id ? Color.primary.opacity(0.08) : .clear
         )
-        .contextMenu {
-            // The same two first as in the table of stages.
-            Button(L("Edit")) {
-                if model.editingWaypoint != waypoint.id { model.editingWaypoint = waypoint.id }
-            }
-            Button(waypoint.hidden ? L("Show") : L("Hide")) {
-                model.setHidden(!waypoint.hidden) { $0.id == waypoint.id }
-            }
-            Toggle("Ends a stage", isOn: model.endsStage(waypoint))
-            // The stop set in two clicks, with the lengths of the editor's field.
-            Picker("Stop", selection: model.stop(waypoint.id)) {
-                ForEach(StopField.choices(with: waypoint.stop ?? 0), id: \.self) { seconds in
-                    Text(verbatim: StopField.text(seconds)).tag(seconds)
-                }
-            }
-            Button(L("Open in Google Maps")) { model.openInMaps(waypoint: waypoint.id) }
-            Divider()
-            if model.waypoints.contains(where: { $0.kind == waypoint.kind && !$0.hidden }) {
-                Button(String(format: L("Hide All “%@”"), waypoint.kind.title)) {
-                    model.setHidden(true) { $0.kind == waypoint.kind }
-                }
-            }
-            if model.waypoints.contains(where: { $0.kind == waypoint.kind && $0.hidden }) {
-                Button(String(format: L("Show All “%@”"), waypoint.kind.title)) {
-                    model.setHidden(false) { $0.kind == waypoint.kind }
-                }
-            }
-            Button(L("Hide All Others")) { model.setHidden(true) { $0.id != waypoint.id } }
-                .disabled(!model.waypoints.contains { $0.id != waypoint.id && !$0.hidden })
-            Divider()
-            Button(L("Show All")) { model.setHidden(false) { _ in true } }
-                .disabled(!model.waypoints.contains { $0.hidden })
-            // What the swipe does, for a mouse. Last and set apart: not next to hiding.
-            Divider()
-            Button(L("Delete"), role: .destructive) { model.deleteWaypoint(waypoint.id) }
-        }
+        .contextMenu { WaypointMenu(model: model, waypoint: waypoint) }
         // The waypoint under the mouse is set off here, on the map and in the profile.
         // Not while the list scrolls: the rows then only pass by. The next move of the mouse sets the row off.
         .onContinuousHover { phase in

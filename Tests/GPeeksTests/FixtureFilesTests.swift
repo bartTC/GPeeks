@@ -190,8 +190,7 @@ extension AllTests {
                 highlight: track.totalDistance > 0 ? track.fullRange : nil,
                 onHoverClimb: { _ in }, onHoverWaypoint: { _, _ in }, onSelectClimb: { _ in }, onZoomClimb: { _ in },
                 onZoomWaypoint: { _ in }, onSelectWaypoint: { _ in }, onAddWaypoint: { _, _ in },
-                onMoveWaypoint: { _, _ in }, onEditWaypoint: { _ in }, onHideWaypoint: { _ in },
-                onDeleteWaypoint: { _ in }
+                onMoveWaypoint: { _, _ in }
             ).update(container, state: state)
             #expect(container.map.overlays.count >= 2)
 

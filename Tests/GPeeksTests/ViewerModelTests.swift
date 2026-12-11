@@ -349,6 +349,93 @@ extension AllTests {
             #expect(model.stop(id).wrappedValue == 0)
         }
 
+        /// The menu of a waypoint, the same on the map, in the profile, in the table of stages and
+        /// in the list: what is about the waypoint itself, what is shown, and deleting. Only what
+        /// does something is in it. Brunnen (1, water, 2 km) and CP1 (2, checkpoint, 7 km).
+        @Test func theEntriesOfAWaypointsMenu() throws {
+            let model = try opened()
+            let track = try #require(model.track)
+            let own: [WaypointMenuEntry] = [.edit, .stop, .endsStage, .openInMaps]
+            // Two of two kinds, both shown: of its kind there is no other.
+            #expect(model.menu(for: 1) == [own, [.hide, .hideOthers], [.delete]])
+
+            model.perform(.hideOthers, on: 1)
+            #expect(model.waypoints.map(\.hidden) == [false, true])
+            #expect(model.undoName == "Hide Waypoints")
+            #expect(model.menu(for: 1) == [own, [.hide, .showAll], [.delete]])
+
+            model.perform(.showAll, on: 1)
+            model.perform(.hide, on: 1)
+            #expect(model.waypoints.map(\.hidden) == [true, false])
+            #expect(model.menu(for: 1) == [own, [.show, .hideOthers], [.delete]])
+            model.perform(.show, on: 1)
+
+            // A second water at 4 km (3): now there is more of its kind than itself.
+            model.addWaypoint(at: track.coordinate(at: 4_000), kind: .water)
+            #expect(model.waypoints.map(\.id) == [1, 3, 2])
+            #expect(model.menu(for: 1) == [own, [.hide, .hideKind, .hideOthers], [.delete]])
+            model.perform(.hideKind, on: 1)
+            #expect(model.waypoints.map(\.hidden) == [true, true, false])
+            #expect(model.menu(for: 2) == [own, [.hide, .showAll], [.delete]])
+            #expect(model.menu(for: 3) == [own, [.show, .hideOthers, .showKind, .showAll], [.delete]])
+            model.perform(.showKind, on: 3)
+            #expect(model.waypoints.map(\.hidden) == [false, false, false])
+
+            // The end of a stage, switched on for the water and off again: as it was.
+            model.perform(.endsStage, on: 1)
+            #expect(model.waypoints[0].endsStage)
+            model.perform(.endsStage, on: 1)
+            #expect(!model.waypoints[0].endsStage)
+            #expect(model.waypoints[0].stageEnd == nil)
+
+            model.perform(.delete, on: 3)
+            #expect(model.waypoints.map(\.id) == [1, 2])
+            model.undo()
+            #expect(model.waypoints.map(\.id) == [1, 3, 2])
+        }
+
+        /// A waypoint 13 km beside the track has no stop and ends no stage: neither is offered.
+        @Test func theMenuOfAWaypointOffTheTrack() throws {
+            let model = try opened()
+            model.addWaypoint(at: CLLocationCoordinate2D(latitude: 53.62, longitude: 13.4), kind: .water)
+            let id = try #require(model.waypoints.last).id
+            #expect(model.waypoints.last?.distance == nil)
+            #expect(model.menu(for: id).first == [.edit, .openInMaps])
+        }
+
+        /// The map's menu is AppKit's, built from the same entries: its items, the stop's
+        /// lengths with the one set checked, and what choosing an item does to the model.
+        @Test func theWaypointMenuOnTheMap() throws {
+            let model = try opened()
+            model.stop(1).wrappedValue = 25 * 60
+            let menu = try #require(model.waypointMenu(for: 1))
+            #expect(
+                menu.items.map { $0.isSeparatorItem ? "—" : $0.title } == [
+                    "Edit", "Stop", "Ends a stage", "Open in Google Maps", "—", "Hide", "Hide All Others", "—",
+                    "Delete",
+                ])
+            let stop = try #require(menu.items[1].submenu)
+            // The usual 16 and the 25 min typed in, among them.
+            #expect(stop.items.count == 17)
+            #expect(
+                stop.items.map(\.title).prefix(7) == [
+                    "none", "5 min", "10 min", "15 min", "20 min", "25 min", "30 min",
+                ])
+            #expect(stop.items.filter { $0.state == .on }.map(\.title) == ["25 min"])
+            #expect(menu.items[2].state == .off)
+
+            stop.performActionForItem(at: 0)
+            #expect(model.waypoints[0].stop == nil)
+            menu.performActionForItem(at: 2)
+            #expect(model.waypoints[0].endsStage)
+            menu.performActionForItem(at: 5)
+            #expect(model.waypoints[0].hidden)
+            menu.performActionForItem(at: 8)
+            #expect(model.waypoints.map(\.id) == [2])
+            model.undo()
+            #expect(model.waypoints.map(\.id) == [1, 2])
+        }
+
         @Test func aNewChangeEndsRedo() throws {
             let model = try opened()
             model.deleteWaypoint(1)

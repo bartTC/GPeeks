@@ -360,9 +360,7 @@ struct ContentView: View {
             onSelectClimb: selectClimb, onZoomClimb: zoomClimb, onZoomWaypoint: zoomWaypoint,
             onSelectWaypoint: selectWaypoint, onAddWaypoint: addWaypoint,
             onMoveWaypoint: moveWaypoint,
-            onEditWaypoint: { model.edit(waypoint: $0) },
-            onHideWaypoint: { id in model.setHidden(true) { $0.id == id } },
-            onDeleteWaypoint: { id in model.deleteWaypoint(id) },
+            waypointMenu: { model.waypointMenu(for: $0) },
             // The panel's 282 points, its padding and the gap to the window's edge.
             panelInset: mapPanelTab.isEmpty ? 0 : 282 + 20 + 10,
             supply: showSupply ? model.shownSupply : [],
