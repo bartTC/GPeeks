@@ -467,7 +467,7 @@ struct ContentView: View {
                     }
                 }
                 .help("Planned start: gives the times of day and the sections in the dark")
-                // Moving the start moves it by as much (ViewerModel.moveStart).
+                // Moving the start to another day moves it by as many days (ViewerModel.moveStart).
                 HStack(spacing: 6) {
                     Text("Finish cut-off")
                     if let cutoff = model.finishCutoff {
@@ -498,7 +498,6 @@ struct ContentView: View {
                             .controlSize(.small)
                     }
                 }
-                .help("When the finish closes, as the event sets it. Moving the start moves it along.")
             }
         }
         .toggleStyle(.switch)

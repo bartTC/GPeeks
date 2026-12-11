@@ -391,7 +391,6 @@
 "Finish cut-off" = "Zielschluss";
 "Set Finish Cut-off" = "Zielschluss setzen";
 "Remove the finish cut-off" = "Zielschluss entfernen";
-"When the finish closes, as the event sets it. Moving the start moves it along." = "Wann das Ziel schließt, wie die Veranstaltung es vorgibt. Wird der Start verschoben, wandert er mit.";
 "Before the start" = "Vor dem Start";
 "After the finish closes" = "Nach dem Zielschluss";
 "Earlier than the cut-off at %@ before it" = "Früher als der Cut-off bei %@ davor";
