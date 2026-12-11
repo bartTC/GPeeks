@@ -1,6 +1,6 @@
 import Foundation
 
-/// Where the sun stands, for telling day from dusk and night along the ride.
+/// Where the sun stands, for telling day from dusk and night along the route.
 enum Sun {
     /// The sun's height above the horizon in degrees, at a place and time. Good to about a
     /// tenth of a degree, which is a minute of sunrise time; from the low-precision formulas
@@ -31,7 +31,7 @@ struct SunEvent: Identifiable {
     var id: Date { time }
 }
 
-/// A part of the track ridden without daylight, given the start time and the time estimate.
+/// A part of the track covered without daylight, given the start time and the time estimate.
 struct DarkSpan: Identifiable {
     /// Metres from the start of the track.
     let range: ClosedRange<Double>

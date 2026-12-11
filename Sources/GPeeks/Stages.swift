@@ -63,7 +63,7 @@ extension ViewerModel {
 /// planned stop, or the sun going down or coming up.
 struct StageLine: Identifiable {
     enum Content {
-        /// Where the ride begins: the first row, always.
+        /// Where the route begins: the first row, always.
         case start
         case stage(Stage)
         /// A waypoint with a stop that ends no stage: where the stop's row belongs to.
@@ -139,8 +139,8 @@ struct StageTable: View {
         }
     }
 
-    /// Where the ride begins, with the time it does: as the last row is the finish, so that
-    /// the table has the whole of the ride from its first minute to its last.
+    /// Where the route begins, with the time it does: as the last row is the finish, so that
+    /// the table has the whole of the route from its first minute to its last.
     private var startRow: some View {
         HStack(spacing: 0) {
             HStack(spacing: 7) {
@@ -194,7 +194,7 @@ struct StageTable: View {
     }
 
     /// A planned stop: a row on a darker ground below that of its waypoint, with how long it
-    /// is and when the ride goes on.
+    /// is and when the athlete moves on.
     private func row(stop waypoint: Waypoint) -> some View {
         let distance = waypoint.distance ?? 0
         return HStack(spacing: 0) {
@@ -336,7 +336,7 @@ struct StageTable: View {
     }
 
     /// The time of day at the end of a stage, or without a start time the time since the start.
-    /// after: seconds stayed there, for the time the ride goes on.
+    /// after: seconds stayed there, for the time the athlete moves on.
     private func arrival(at distance: Double, after stop: Double = 0) -> String {
         if let time = model.clockTime(at: distance) { return model.clock(time.addingTimeInterval(stop)) }
         if let elapsed = model.elapsed(at: distance) {

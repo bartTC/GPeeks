@@ -147,7 +147,7 @@ extension AllTests {
             #expect(try number(settings, "pause") == 6)
         }
 
-        /// Started at two in the morning in December, the whole ride is in the night: at 53.6° N
+        /// Started at two in the morning in December, the whole route is in the night: at 53.6° N
         /// the sun rises after eight.
         @Test func aRideInTheNight() throws {
             let model = try opened()
@@ -164,7 +164,7 @@ extension AllTests {
         }
 
         /// Started at half past three in December, the sun sets on the way: at 53.6° N 13.2° E
-        /// about ten to four, and the ride takes longer than that.
+        /// about ten to four, and the route takes longer than that.
         @Test func theSunSetsOnTheWay() throws {
             let model = try opened()
             model.fileSettings.start = try berlin("2026-12-10T15:30:00+01:00")

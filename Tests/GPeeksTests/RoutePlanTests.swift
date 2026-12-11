@@ -65,7 +65,7 @@ extension AllTests {
             #expect(sheet.timeline.last?.facts.last == "Arrival " + model.clock(arrival))
         }
 
-        /// A cut-off is said as it is, a stop with the time the ride goes on: half an hour
+        /// A cut-off is said as it is, a stop with the time the athlete moves on: half an hour
         /// after the arrival.
         @Test func cutOffAndStop() throws {
             let model = try opened()

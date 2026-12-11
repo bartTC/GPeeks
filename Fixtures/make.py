@@ -137,7 +137,7 @@ simple("tracks", "mountains-120km.gpx", "120 km of rolling mountains: long climb
        [(HOME - (1200 - i) * STEP * 0.6, LON - (1200 - i) * STEP * 0.8 / math.cos(math.radians(HOME - 0.3)), round(mountains(i), 1)) for i in range(1201)])
 UP = north(51, lambda i: 200 + i * 7)
 simple("tracks", "same-climb-twice.gpx", "5 km up at 7 %, back down the same road, and up it again.",
-       "One label on the map for both rides up, both in the list; a waypoint on the road has one place.",
+       "One label on the map for both times up, both in the list; a waypoint on the road has one place.",
        UP + UP[::-1][1:] + UP[1:])
 add("tracks", "two-segments.gpx", "One track in two <trkseg>, with 2 km missing between them.",
     "No line across the gap; distance does not count it. The heights jump by 160 m at the gap.",

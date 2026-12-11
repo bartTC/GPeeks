@@ -213,7 +213,7 @@ files are not changed. The `timings` command is only compiled into the test app.
 
 This measures the calculation methods, including model updates, rather than
 total UI latency or frame rendering. Compare the same input and build
-configuration before and after a change; the stress plan is not a typical ride
+configuration before and after a change; the stress plan is not a typical route
 and the timings are not test thresholds. Its gentle gradients primarily stress
 daylight and planned stops; use a route with qualifying climbs and repeated laps
 to measure repeat matching. For another file, use `just ui start file.gpx`,

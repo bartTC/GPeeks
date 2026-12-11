@@ -91,7 +91,7 @@ enum GoogleMaps {
 /// A climb or descent found by GPXLoader.detectClimbs. Distances in metres from the start of
 /// the track. On a descent the gain and the gradients are negative.
 struct Climb: Identifiable {
-    /// Counts from 1 in riding order.
+    /// Counts from 1 in route order.
     let id: Int
     let startDistance: Double
     let endDistance: Double
@@ -100,9 +100,9 @@ struct Climb: Identifiable {
     /// Steepest 200 m of the climb, in per cent.
     let maxGrade: Double
     /// On a track that passes the same road more than once: the id of the first time this
-    /// climb was ridden, if this is not it.
+    /// climb was taken, if this is not it.
     var sameAs: Int?
-    /// On the first of several rides up the same climb: all their numbers, as "1·3".
+    /// On the first of several times up the same climb: all their numbers, as "1·3".
     var groupLabel: String?
     /// Of a route on foot: its colour is from the scale for that, and it has no category.
     var onFoot = false
@@ -157,7 +157,7 @@ struct GPXTrack {
     let stretches: [GradeSegment]
     /// The track cut up by gradient band, for colouring it on the map. Empty without elevation data.
     let runs: [TrackRun]
-    /// In riding order; waypoints off the track come last.
+    /// In route order; waypoints off the track come last.
     let waypoints: [Waypoint]
     /// The settings the file carries for itself, if it has any (see FileSettings).
     let settings: FileSettings?
@@ -550,7 +550,7 @@ enum GPXLoader {
     }
 
     /// The parts of a stretch of road that rise more steeply than the floor (metres per
-    /// step), in riding order: the part that gains the most over the floor, then the same
+    /// step), in route order: the part that gains the most over the floor, then the same
     /// for what lies before and after it.
     private static func steepParts(_ e: [Double], from: Int, to: Int, floor: Double) -> [(low: Int, peak: Int)] {
         guard to - from >= 2 else { return [] }

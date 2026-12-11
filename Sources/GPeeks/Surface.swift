@@ -118,7 +118,7 @@ enum SurfaceLoader {
     static let samplesPerStretch = 3
     fileprivate static let metresPerDegree = 111_195.0
 
-    /// Three places per stretch of the track, in riding order.
+    /// Three places per stretch of the track, in route order.
     static func samples(for track: GPXTrack) -> [Sample] {
         let count = track.stretchCount * samplesPerStretch
         guard count > 0, track.totalDistance > 0 else { return [] }
@@ -157,7 +157,7 @@ enum SurfaceLoader {
         return kinds(found: samples.map { grid.match($0) ?? .unknown }, stretchCount: stretchCount)
     }
 
-    /// The surface of every stretch from what was found at each of its samples, in riding order.
+    /// The surface of every stretch from what was found at each of its samples, in route order.
     static func kinds(found: [SurfaceKind], stretchCount: Int) -> [SurfaceKind] {
         // Each stretch takes what most of its samples say.
         var kinds = (0..<stretchCount).map { stretch -> SurfaceKind in

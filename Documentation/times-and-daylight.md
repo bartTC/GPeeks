@@ -78,9 +78,9 @@ stage, or at the finish.
 - Without any such waypoint there are no stages.
 
 The table of stages has, in the order the athlete meets them: the start, with
-the time the ride begins; each stage at the time of arriving at its end, the
-last of them the finish; each planned stop below its waypoint; and with day and
-night switched on each sunset and sunrise.
+the start time; each stage at the time of arriving at its end, the last of them
+the finish; each planned stop below its waypoint; and with day and night
+switched on each sunset and sunrise.
 
 ## Day and night
 
@@ -104,7 +104,7 @@ of its light by the air. −6° is the end of civil twilight, about when a light
 needed to see the road.
 
 Neighbouring stretches of the same kind are one span. A stop moves everything
-after it: a night slept through at a waypoint is no night ridden.
+after it: a night slept through at a waypoint is no night on the road.
 
 **Moving time at night** (riding, walking or running time at night in the table
 of stages) is the moving time within the spans of night. Dusk and dawn do not

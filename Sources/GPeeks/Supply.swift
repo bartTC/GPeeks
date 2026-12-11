@@ -93,7 +93,7 @@ enum SupplyLoader {
     /// A point of the track: where it is and how far along.
     typealias TrackPlace = (latitude: Double, longitude: Double, distance: Double)
 
-    /// All places within reach of the track, in riding order. Reports progress from 0 to 1.
+    /// All places within reach of the track, in route order. Reports progress from 0 to 1.
     static func load(points: [TrackPlace], files: [URL], progress: @escaping @Sendable (Double) -> Void) async throws
         -> [SupplyPlace]
     {
@@ -120,7 +120,7 @@ enum SupplyLoader {
     }
 
     /// The places read within reach of the track, each at the point of the track nearest to it,
-    /// in riding order; each id once.
+    /// in route order; each id once.
     static func placed(_ raw: [OSMFile.Place], along points: [TrackPlace]) -> [SupplyPlace] {
         // The track's points in a grid, to find the nearest one to each place.
         struct Cell: Hashable { let x: Int32, y: Int32 }

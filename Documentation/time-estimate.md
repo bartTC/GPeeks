@@ -251,7 +251,7 @@ factor:
   the same direction; where a way has no `surface` tag it is guessed from the
   kind of road. Wrong there, it is wrong here.
 
-What the factors do to the riding time, with each file's own settings
+What the factors do to the moving time, with each file's own settings
 (`GPeeks --stats file.gpx`, 8 December 2026):
 
 | Track | Surface | Without | With |
@@ -337,8 +337,8 @@ stored as `sport`.
   is carried and where it is paddled, and the current; none of that is in a GPX
   file, and GPeeks has no way to mark it. On water there is also no gradient and
   no surface, so climbs and gradient colours mean nothing there.
-- The factors are not checked against recorded rides. A ride with time stamps
+- The factors are not checked against recorded tracks. A track with time stamps
   and a known power would show whether the estimate with the surface is nearer
-  to the time ridden than the one without.
+  to the time taken than the one without.
 - Whether the rolling resistance of the mountain bike, 0.012, already assumes
   rough ground; then the factor counts it twice.

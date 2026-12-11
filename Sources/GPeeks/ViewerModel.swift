@@ -247,19 +247,19 @@ final class ViewerModel: ObservableObject {
     /// Climb.key of the climb or descent the zoom was set to, if any.
     @Published private(set) var selectedSection: String?
     @Published private(set) var estimate: TimeEstimate?
-    /// The climbs and descents of the track under the current ClimbSettings, in riding order.
+    /// The climbs and descents of the track under the current ClimbSettings, in route order.
     @Published private(set) var climbs: [Climb] = []
     @Published private(set) var descents: [Climb] = []
     /// The planned start, if the user has set one. Makes times of day and daylight available.
     @Published private(set) var startDate: Date?
-    /// The parts of the track ridden at dusk, dawn or night; empty without a start time.
+    /// The parts of the track covered at dusk, dawn or night; empty without a start time.
     @Published private(set) var darkSpans: [DarkSpan] = []
     /// Every sunset and sunrise between start and finish, in order; empty without a start time.
     @Published private(set) var sunEvents: [SunEvent] = []
     /// Most recently opened first.
     @Published private(set) var recentFiles: [URL] = []
 
-    /// The file's waypoints and those added here, in riding order; off the track last.
+    /// The file's waypoints and those added here, in route order; off the track last.
     @Published private(set) var waypoints: [Waypoint] = []
     /// The time zone at the start of the track; until it is known, the Mac's.
     @Published private(set) var timeZone = TimeZone.current
@@ -2217,7 +2217,7 @@ final class ViewerModel: ObservableObject {
         return text
     }
 
-    /// The planned stop and, with a start time, when the ride goes on; nil without a stop.
+    /// The planned stop and, with a start time, when the athlete moves on; nil without a stop.
     func listStop(of waypoint: Waypoint) -> String? {
         guard let stop = waypoint.stop, stop > 0 else { return nil }
         var text = String(format: L("Stop %@"), Format.stop(stop))
@@ -2276,7 +2276,7 @@ final class ViewerModel: ObservableObject {
                 minGrade: climbSettings.minGrade, descents: true, onFoot: onFoot), on: track)
     }
 
-    /// Finds climbs that are the same road ridden again, as on a track of several laps: most
+    /// Finds climbs that are the same road taken again, as on a track of several laps: most
     /// of the shorter one lies within 80 m of the other, and they are of similar length.
     private func markRepeats(_ list: [Climb], on track: GPXTrack) -> [Climb] {
         var result = list

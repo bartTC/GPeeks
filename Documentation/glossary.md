@@ -16,7 +16,7 @@ planning, supply and window terms.
 
 | Word | German | What it is | In the code |
 | -- | -- | -- | -- |
-| track | Strecke | The line of the route, whatever the file calls it: `<trk>` or `<rte>`. "Route" is used for the ride as a whole, with its waypoints and plan. | `GPXTrack` |
+| track | Strecke | The line of the route, whatever the file calls it: `<trk>` or `<rte>`. "Route" is used for the trip as a whole, with its waypoints and plan. | `GPXTrack` |
 | segment |  | A part of the track that the file keeps apart (`<trkseg>`, `<rte>`). Between two segments is a gap. | `GPXTrack.segments` |
 | point |  | A point of the track as it is in the file, with its distance from the start. | `TrackPoint` |
 | distance |  | Metres along the track from its start. Every place on the track is named by it. | `distance` |
@@ -61,7 +61,7 @@ planning, supply and window terms.
 | riding time, walking time, running time | Fahrzeit, Gehzeit, Laufzeit | Time in motion, without breaks and stops, as the interface calls it for each sport. The code and the route info file say moving time for all (`moving_s`). | `TimeEstimate.movingTime`, `Sport.movingTime` (the name in the interface) |
 | speed on the flat, pace on the flat | Tempo in der Ebene, Pace in der Ebene | On foot: the speed on flat, firm ground, the one number the model starts from. Hiking sets it in km/h, running as a pace (minutes for a kilometre or a mile); it is kept in km/h. On a bike it is a result, shown in the panel. | `FootSettings.pace` |
 | elapsed |  | Time since the start: moving time, breaks and planned stops. | `elapsed(at:)` |
-| start | Start | The planned start of the ride, a date and a time. | `FileSettings.start` |
+| start | Start | The planned start of the route, a date and a time. | `FileSettings.start` |
 | arrival, departure | Ankunft, Abfahrt | The time of day at a waypoint, before and after its stop. | `clockTime(at:)` |
 | maximum ascent per hour | Max. Aufstieg je Stunde | On foot: the most metres of height gained in an hour, a setting of the route. A limit, not an average. Uphill no stretch is walked faster than it allows. | `FootSettings.climbRate` |
 | settings of the route |  | What the file keeps of the plan: start, day and night, the sport and what the estimate assumes for it (rider and bike, or a speed on foot). | `FileSettings` |
@@ -85,6 +85,6 @@ planning, supply and window terms.
 | Word | German | What it is | In the code |
 | -- | -- | -- | -- |
 | start window |  | The window without a file: the recently opened files as cards. | `Dashboard` |
-| side panel | Seitenleiste | The panel on the right: climbs, descents and waypoints in riding order. | `SidePanel` |
+| side panel | Seitenleiste | The panel on the right: climbs, descents and waypoints in route order. | `SidePanel` |
 | flag | Fähnchen | A numbered label of a climb, or the label of a suggestion, on the map. |  |
 | marker |  | A waypoint on the map: its symbol in a pill on a line. |  |

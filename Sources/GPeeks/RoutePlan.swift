@@ -29,7 +29,7 @@ struct RoutePlan {
     var title: String
     /// Of the whole route: length, ascent, start, time.
     var facts: [String]
-    /// Start, the shown waypoints in riding order with sunsets and sunrises among them, finish.
+    /// Start, the shown waypoints in route order with sunsets and sunrises among them, finish.
     var timeline: [Entry]
     /// Every waypoint of the file; empty where the timeline has them all.
     var all: [Entry]
@@ -201,7 +201,7 @@ extension ViewerModel {
             if let cutoff = waypoint.cutoff { facts.append(L("Cut-off") + " " + clock(cutoff)) }
             if let stop = waypoint.stop, stop > 0 {
                 facts.append(String(format: L("Stop %@"), Format.stop(stop)))
-                // When the ride goes on, as the table of stages has it.
+                // When the athlete moves on, as the table of stages has it.
                 if let distance = waypoint.distance, let time = clockTime(at: distance) {
                     facts.append(L("Departure") + " " + clock(time.addingTimeInterval(stop)))
                 }

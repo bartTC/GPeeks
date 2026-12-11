@@ -123,7 +123,7 @@ enum WaypointKind: String, CaseIterable, Identifiable {
         switch target {
         case .karoo:
             switch self {
-            // A petrol station is where a long ride buys food and water at night.
+            // A petrol station is where a long route buys food and water at night.
             case .food, .shop, .fuel: return "Food"
             case .water: return "Water"
             case .lodging: return "Lodging"

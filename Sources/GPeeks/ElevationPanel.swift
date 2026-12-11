@@ -1029,7 +1029,7 @@ struct ElevationPanel: View {
     }
 
     /// On a time axis, a planned stop: nothing moves, so the profile is left out there and a
-    /// dotted line at the height of the place runs to a dotted line where the ride goes on.
+    /// dotted line at the height of the place runs to a dotted line where the athlete moves on.
     @ChartContentBuilder
     private func pauseMarks(upTo limit: Double) -> some ChartContent {
         if axis != .distance {

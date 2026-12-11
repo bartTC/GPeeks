@@ -76,8 +76,8 @@ extension AllTests {
             #expect(waypoints[1].endsStage)
         }
 
-        /// In riding order, whatever the order in the file; source still says which element it is.
-        @Test func waypointsInRidingOrder() throws {
+        /// In route order, whatever the order in the file; source still says which element it is.
+        @Test func waypointsInRouteOrder() throws {
             let reversed = """
                   <wpt lat="53.663" lon="13.2"><name>Late</name></wpt>
                   <wpt lat="53.618" lon="13.2"><name>Early</name></wpt>

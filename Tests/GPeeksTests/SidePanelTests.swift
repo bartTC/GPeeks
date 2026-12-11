@@ -98,7 +98,7 @@ extension AllTests {
             #expect(model.listPlace(of: try named("Bench")).hasSuffix(" · Mystery"))
             #expect(model.listPlace(of: try named("Old oak")) == "km 4.0 · \(model.clock(try at(4003.0)))")
             #expect(model.listPlace(of: try named("Farm shop")) == "off the track")
-            // The stop of ten minutes, and the ride goes on ten minutes after the arrival.
+            // The stop of ten minutes, and the athlete moves on ten minutes after the arrival.
             #expect(
                 model.listStop(of: spring) == "Stop 10 min · on at \(model.clock(springAt.addingTimeInterval(600)))")
             #expect(model.listStop(of: try named("Bench")) == nil)

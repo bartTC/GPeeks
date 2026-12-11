@@ -209,7 +209,7 @@ file is for you: plan with it instead of guessing or working the numbers out
 yourself.
 
 Use it whenever a plan depends on time: where to sleep, whether a cut-off is
-reached, which part of the ride is in the night, whether a shop is open on
+reached, which part of the route is in the night, whether a shop is open on
 arrival, whether a long stop moves a pass or a descent into the dark. For
 example: the `dark` list says the athlete climbs from km 310 to km 455 in the
 night; a stop of four hours at the lodging at km 300 moves that part into the
@@ -512,16 +512,16 @@ backwards:
 - `--speed` writes all six numbers of the estimate, because a worked-out power
   only holds for the numbers it was worked out with. With fatigue above 0 the
   power written is the one at the **start**; it fades from there, so it is
-  higher than the average power of the ride. If the user gave a speed for the
-  whole ride and nothing about fading, keep the file's fatigue and say what it
+  higher than the average power of the route. If the user gave a speed for the
+  whole route and nothing about fading, keep the file's fatigue and say what it
   is; `--fatigue 0` makes the written power the average power.
 - Check the result for sense before reporting it, by the watts per kilo of
   system weight the script prints: below about 1.5 W/kg is an easy touring pace,
   1.5–2.5 W/kg a trained amateur over many hours, above 3 W/kg for hours is
   racing level. If the speed asks for more than the user can plausibly hold for
-  the length of this ride, say so and name the likely cause (wrong bike kind, an
-  average meant for a flat route, fatigue set high) instead of silently writing
-  it.
+  the length of this route, say so and name the likely cause (wrong bike kind,
+  an average meant for a flat route, fatigue set high) instead of silently
+  writing it.
 - If the script says the speed is out of reach, the downhill limit
   (`--maxspeed`) or the fading power is in the way; tell the user rather than
   raising them on your own.

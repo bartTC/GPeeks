@@ -984,7 +984,7 @@ struct TrackMapView: NSViewRepresentable {
             map.addAnnotations(added)
         }
 
-        // A climb ridden several times gets one label, at its first time.
+        // A climb taken several times gets one label, at its first time.
         let climbs = climbs.filter { $0.sameAs == nil }
         // The labels carry the height gained, in metres or feet.
         let climbKey =

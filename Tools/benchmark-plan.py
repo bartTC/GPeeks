@@ -2,7 +2,7 @@
 """Measure route calculations in the isolated release test app, using a generated large plan.
 
 The temporary plan has 20,001 points over roughly 2,000 km and 1,000 five-minute stops.
-It is a stress case, not a representative ride or a pass/fail performance threshold.
+It is a stress case, not a representative route or a pass/fail performance threshold.
 """
 
 import json

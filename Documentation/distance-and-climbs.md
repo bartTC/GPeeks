@@ -46,7 +46,7 @@ stretches.
 **Descents** are found by the same search on the profile turned upside down,
 with the same two minimums. Their gain and their gradients are negative.
 
-Climbs and descents are numbered from 1, each in riding order.
+Climbs and descents are numbered from 1, each in route order.
 
 ### Category
 
@@ -121,7 +121,7 @@ no kilometre and no times, and comes last.
 Two things follow from "the nearest point":
 
 - On a track that passes a place twice, the waypoint has one place along it:
-  that of the nearest point, whichever ride past it that is.
+  that of the nearest point, whichever pass that is.
 - Where the points of a track are far apart, as in a route of straight lines,
   the place can be off by up to half the distance between two points.
 

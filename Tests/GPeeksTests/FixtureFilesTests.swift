@@ -332,7 +332,7 @@ extension AllTests {
             #expect(model.descents.count == 1)
         }
 
-        /// The gap between two segments is not ridden.
+        /// The gap between two segments is not covered.
         @Test func segments() throws {
             let track = try load("tracks/two-segments.gpx")
             #expect(track.segments.map(\.count) == [41, 41])
@@ -343,7 +343,7 @@ extension AllTests {
         @Test func everyEntryOfTheSidePanel() throws {
             let model = ViewerModel()
             model.open(url: Self.url("waypoints/side-panel.gpx"))
-            // 5 km at 7 %: 35 000, the second category; the second ride up is the first again.
+            // 5 km at 7 %: 35 000, the second category; the second time up is the first again.
             #expect(model.climbs.map(\.sameAs) == [nil, 1])
             #expect(model.climbs.map(\.category) == [2, 2])
             #expect(model.descents.count == 1)

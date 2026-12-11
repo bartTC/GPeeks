@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The panel on the right: the track's climbs, descents and waypoints in riding order.
+/// The panel on the right: the track's climbs, descents and waypoints in route order.
 /// Clicking an entry zooms the map and the profile to it.
 struct SidePanel: View {
     enum Tab: String, CaseIterable, Identifiable {

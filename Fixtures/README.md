@@ -21,7 +21,7 @@ What the track itself can be like.
 | `tracks/noisy-flat-20km.gpx` | 20 km flat, with heights that jump by up to 2 m as a GPS records them. | The ascent stays near 0 m: the noise is not counted as climbing. |
 | `tracks/steep.gpx` | 6 km: 1 km up at 25 %, 1 km flat, 1 km down at 25 %, 1 km up at 15 %, 1 km up at 30 %, 1 km flat. | Colours beyond the end of the palette (20+ %), speed on very steep ground both ways. |
 | `tracks/mountains-120km.gpx` | 120 km of rolling mountains: long climbs with short ones on them. | Many climbs and descents of different size; labels on the map and numbers in the profile that crowd. |
-| `tracks/same-climb-twice.gpx` | 5 km up at 7 %, back down the same road, and up it again. | One label on the map for both rides up, both in the list; a waypoint on the road has one place. |
+| `tracks/same-climb-twice.gpx` | 5 km up at 7 %, back down the same road, and up it again. | One label on the map for both times up, both in the list; a waypoint on the road has one place. |
 | `tracks/two-segments.gpx` | One track in two &lt;trkseg&gt;, with 2 km missing between them. | No line across the gap; distance does not count it. The heights jump by 160 m at the gap. |
 | `tracks/two-tracks.gpx` | Two &lt;trk&gt; in one file: 4 km, and 4 km further north and east. | Both are shown as one route, one after the other. |
 | `tracks/route.gpx` | A &lt;rte&gt; with &lt;rtept&gt; instead of a track, a point every kilometre. | A route is read like a track. |

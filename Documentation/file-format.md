@@ -229,7 +229,7 @@ setting "Write the route's figures to a file for AI agents" (Settings › Genera
 › Saving, off by default), `route.gpx` gets `route.gpeeks.json`. It is meant for
 an assistant with the skill in `Contrib/Skills/gpeeks`, which reads the GPX file
 for what the athlete set and this file for what follows from it: when the
-athlete is where, where it is dark, how much of a stage is ridden at night,
+athlete is where, where it is dark, how much of a stage is covered at night,
 which climbs fall into the night, whether a cut-off is reached.
 
 GPeeks writes the file when the route is opened, after each save, when it takes
@@ -277,7 +277,7 @@ reads it.
 }
 ```
 
-Every list has one entry on each line, in riding order. Distances are in
+Every list has one entry on each line, in route order. Distances are in
 kilometres along the track (`km`, `from_km`, `to_km`), heights and detours in
 metres (`_m`), durations in seconds (`_s`), whatever units the app shows. Times
 of day carry the offset of the track's time zone. A key whose value is unknown
@@ -296,7 +296,7 @@ is left out: without a start there is no time of day anywhere and no `dark` and
 | `waypoints` | every waypoint, those off the track last: `off_track` instead of `km`; `hidden`; `ends_stage`; `elapsed_s` and `arrival` on getting there, `stop_s` and `departure` where it has a stop; `cutoff`, with `reserve_s` and `reserve` (`ok`, `tight`, `late`) |
 | `stages` | as the table of stages: where each ends (a waypoint's name, or `finish`), its ascent and descent, moving time, moving time at night, and the time on getting to its end |
 | `climbs`, `descents` | as the list of climbs: `grade` is the average, `category` 4 to 1 or 0 for hors catégorie, `same_as` the number of the first time over the same road; with the moving time and the times of day at its foot and its end |
-| `dark` | the parts of the track ridden in `twilight` (sun between −0.833° and −6°) or at `night` (below −6°); daylight is the rest |
+| `dark` | the parts of the track covered in `twilight` (sun between −0.833° and −6°) or at `night` (below −6°); daylight is the rest |
 | `sun` | every `sunset` and `sunrise` on the way, at a stop too |
 | `surface` | the surface along the track, where it was found: `asphalt`, `cobbles`, `compacted`, `gravel`, `dirt`, `unknown` |
 | `supply` | only while supply points are suggested: the kinds and the distance from the track chosen, and the places on show, as below |

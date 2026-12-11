@@ -1,8 +1,8 @@
 # GPeeks
 
 A macOS app for looking at GPX routes of long-distance and multi-day adventures,
-before the ride: where it climbs, where there is water, when it gets dark, and
-whether the cut-off at the next checkpoint holds.
+before setting off: where it climbs, where there is water, when it gets dark,
+and whether the cut-off at the next checkpoint holds.
 
 ![The window of GPeeks with a route of 306 km on the map, its rest stops with their cut-off times in a list beside it, and the elevation profile below.](Screenshots/en/overview.png)
 
@@ -35,7 +35,7 @@ GPeeks has not been published yet.
 - **A time estimate** from power, weight and bike, or for a route on foot
   (hiking, running) from a speed on the flat, and from it the time of day at
   every place of the route, the reserve before each cut-off, and the parts
-  ridden at dusk and at night.
+  covered at dusk and at night.
 - **Stages**: the route cut at the waypoints where the athlete stops, as a
   table.
 - **The surface** and **places of supply** (water, shops, petrol stations, food,
@@ -45,7 +45,7 @@ GPeeks has not been published yet.
 
 ## What it does not do
 
-GPeeks plans no routes, records no rides and talks to no device. It has no
+GPeeks plans no routes, records no tracks and talks to no device. It has no
 account and no server of its own: the GPX file is the only thing it keeps of a
 route, and the file never leaves the Mac.
 

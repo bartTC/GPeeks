@@ -87,7 +87,7 @@ extension AllTests {
             #expect(found.map(\.id) == [1])
         }
 
-        @Test func eachPlaceOnceInRidingOrder() {
+        @Test func eachPlaceOnceInRouteOrder() {
             let found = SupplyLoader.placed(
                 [
                     Self.place(1, 0.002, 0.008), Self.place(2, 0.002, 0.003), Self.place(3, 0.001, 0.003),

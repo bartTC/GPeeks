@@ -180,7 +180,7 @@ extension AllTests {
             #expect(model.waypoints[1].elevation == nil)
         }
 
-        /// A7: ridden from north to south, the checkpoint comes first.
+        /// A7: taken from north to south, the checkpoint comes first.
         @Test func theWaypointsAreInTheOrderOfTheNewRoute() throws {
             let model = try opened()
             try replace(model, with: Route(reversed: true))
