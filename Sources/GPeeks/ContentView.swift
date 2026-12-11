@@ -343,6 +343,7 @@ struct ContentView: View {
             climbs: (showClimbPins ? model.climbs : []) + (showDescentPins ? model.descents : []),
             waypoints: showWaypoints ? model.shownWaypoints : [],
             waypointVersion: model.waypointVersion,
+            stageNumbers: model.stageNumbers,
             activeWaypoint: model.activeWaypoint,
             hoveredWaypoint: model.hoveredWaypoint,
             showKmMarkers: showKmMarkers, zoom: model.zoom, hoverIndex: model.hoverIndex,

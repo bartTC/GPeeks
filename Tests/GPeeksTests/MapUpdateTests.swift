@@ -22,6 +22,7 @@ extension AllTests {
             var climbs: [Climb]
             var waypoints: [Waypoint]
             var waypointVersion = 1
+            var stageNumbers: [Int: Int] = [:]
             var activeWaypoint: Int?
             var hoveredWaypoint: Int?
             var showKmMarkers = false
@@ -39,7 +40,7 @@ extension AllTests {
                     track: track, loadCount: loadCount, fitCount: fitCount, kind: kind, units: units,
                     timeZone: TimeZone(identifier: "Europe/Berlin")!, colorByGrade: colorByGrade,
                     gradeSpans: gradeSpans, surfaceSpans: [], climbs: climbs, waypoints: waypoints,
-                    waypointVersion: waypointVersion, activeWaypoint: activeWaypoint,
+                    waypointVersion: waypointVersion, stageNumbers: stageNumbers, activeWaypoint: activeWaypoint,
                     hoveredWaypoint: hoveredWaypoint, showKmMarkers: showKmMarkers, zoom: zoom,
                     hoverIndex: hoverIndex, lineWidth: lineWidth, darkMode: darkMode, highlight: highlight,
                     onHoverClimb: { _ in }, onHoverWaypoint: { _, _ in }, onSelectClimb: { _ in },
@@ -169,6 +170,27 @@ extension AllTests {
             scene.waypoints[1].coordinate.latitude += 0.002
             scene.waypointVersion += 1
             #expect(update() == Change(gone: ["WaypointAnnotation"], new: ["WaypointAnnotation"]))
+        }
+
+        /// The number of the stage a waypoint ends is on its marker. CP1, a checkpoint at 7 km,
+        /// ends the first stage; when Brunnen at 2 km comes to end one too, both numbers change.
+        /// Only the markers whose number changed are replaced.
+        @Test mutating func stageNumbersOnTheMarkers() {
+            #expect(model.stageNumbers == [2: 1])
+            scene.stageNumbers = model.stageNumbers
+            scene.waypointVersion += 1
+            #expect(update() == Change(gone: ["WaypointAnnotation"], new: ["WaypointAnnotation"]))
+
+            scene.stageNumbers = [1: 1, 2: 2]
+            scene.waypointVersion += 1
+            #expect(
+                update()
+                    == Change(
+                        gone: ["WaypointAnnotation", "WaypointAnnotation"],
+                        new: ["WaypointAnnotation", "WaypointAnnotation"]))
+
+            scene.waypointVersion += 1
+            #expect(update() == .none)
         }
 
         @Test mutating func waypointsAddedDeletedHidden() {

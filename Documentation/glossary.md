@@ -87,4 +87,4 @@ planning, supply and window terms.
 | start window |  | The window without a file: the recently opened files as cards. | `Dashboard` |
 | side panel | Seitenleiste | The panel on the right: climbs, descents and waypoints in route order. | `SidePanel` |
 | flag | Fähnchen | A numbered label of a climb, or the label of a suggestion, on the map. |  |
-| marker |  | A waypoint on the map: its symbol in a pill on a line. |  |
+| marker |  | A waypoint on the map: its symbol in a pill on a line, followed by its cut-off and stop, and at the end the number of the stage it ends, white on dark. |  |

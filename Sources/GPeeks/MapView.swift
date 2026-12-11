@@ -401,16 +401,28 @@ private final class ClimbAnnotation: LabelAnnotation {
 }
 
 /// A waypoint on the map: its symbol on its colour in a rounded pill, followed by the cut-off
-/// time and the planned stop if it has them. A pointer and a line straight down end in a dot
+/// time and the planned stop if it has them, and at its end the number of the stage it ends,
+/// white on dark as in no other place. A pointer and a line straight down end in a dot
 /// on the place. Unlike a climb's label the line is vertical and the box is round. The line
 /// is of the given length: longer for a marker that stands above another one.
 private func waypointPill(
-    symbol: String, symbolColor: NSColor, text: NSAttributedString?, color: NSColor,
+    symbol: String, symbolColor: NSColor, text: NSAttributedString?, color: NSColor, stage: Int? = nil,
     active: Bool = false, stem: CGFloat
 ) -> NSImage {
     let textSize = text?.size() ?? .zero
     let height = WaypointAnnotation.pillHeight
-    let size = NSSize(width: text == nil ? height : 3.5 + 20 + 5 + textSize.width + 10, height: height + stem)
+    let number = stage.map {
+        NSAttributedString(
+            string: "\($0)",
+            attributes: [
+                .font: NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .bold), .foregroundColor: NSColor.white,
+            ])
+    }
+    // As wide as the symbol's disc, wider for a number of two digits.
+    let badgeWidth = number.map { max(20, $0.size().width + 10) } ?? 0
+    var width = 3.5 + 20 + (text == nil ? 0 : 5 + textSize.width)
+    width += number != nil ? 5 + badgeWidth + 3.5 : text == nil ? 3.5 : 10
+    let size = NSSize(width: width, height: height + stem)
     return NSImage(size: size, flipped: false) { _ in
         let middle = size.width / 2
         // The waypoint being edited has a heavy frame, in the colour the frame has anyway.
@@ -459,6 +471,14 @@ private func waypointPill(
                     width: glyph.size.width, height: glyph.size.height))
         }
         text?.draw(at: NSPoint(x: disc.maxX + 5, y: body.midY - textSize.height / 2))
+        if let number {
+            let badge = NSRect(
+                x: body.maxX - (body.height - 20) / 2 - badgeWidth, y: body.midY - 10, width: badgeWidth, height: 20)
+            NSColor(white: 0.15, alpha: 1).setFill()
+            NSBezierPath(roundedRect: badge, xRadius: 10, yRadius: 10).fill()
+            let numberSize = number.size()
+            number.draw(at: NSPoint(x: badge.midX - numberSize.width / 2, y: badge.midY - numberSize.height / 2))
+        }
         return true
     }
 }
@@ -480,6 +500,8 @@ private final class WaypointAnnotation: MKPointAnnotation {
     /// The cut-off time and the planned stop, if the waypoint has them; they follow its symbol.
     let note: NSAttributedString?
     let noteColor: NSColor
+    /// The number of the stage it ends, as in the table of stages; nil if it ends none.
+    let stage: Int?
     /// All that the marker shows and where: a marker whose signature stays the same is left on the map.
     let signature: String
     static let pillHeight: CGFloat = 27
@@ -501,15 +523,16 @@ private final class WaypointAnnotation: MKPointAnnotation {
         let key = level * 2 + (active ? 1 : 0)
         if let image = pills[key] { return image }
         let image = waypointPill(
-            symbol: kind.systemImage, symbolColor: kind.nsColor, text: note, color: noteColor, active: active,
-            stem: stem)
+            symbol: kind.systemImage, symbolColor: kind.nsColor, text: note, color: noteColor, stage: stage,
+            active: active, stem: stem)
         pills[key] = image
         return image
     }
 
-    init(_ waypoint: Waypoint, zone: TimeZone) {
+    init(_ waypoint: Waypoint, zone: TimeZone, stage: Int? = nil) {
         id = waypoint.id
         kind = waypoint.kind
+        self.stage = stage
         let stop = waypoint.stop.flatMap { $0 > 0 ? "⏸ " + Format.stop($0) : nil }
         let cutoff = waypoint.cutoff.map { "⚑ " + Format.clock($0, in: zone) }
         let color: NSColor = stop != nil ? .systemBlue : waypoint.kind.nsColor
@@ -534,7 +557,7 @@ private final class WaypointAnnotation: MKPointAnnotation {
             note = text
         }
         signature =
-            "\(waypoint.id)|\(waypoint.kind.rawValue)|\(parts.joined(separator: "|"))|\(waypoint.coordinate.latitude),\(waypoint.coordinate.longitude)|\(waypoint.name)"
+            "\(waypoint.id)|\(waypoint.kind.rawValue)|\(parts.joined(separator: "|"))|\(stage ?? 0)|\(waypoint.coordinate.latitude),\(waypoint.coordinate.longitude)|\(waypoint.name)"
         super.init()
         coordinate = waypoint.coordinate
         title = waypoint.name
@@ -840,6 +863,8 @@ struct TrackMapView: NSViewRepresentable {
     let waypoints: [Waypoint]
     /// Changes whenever the waypoints do.
     let waypointVersion: Int
+    /// The number of the stage each waypoint ends, by its id (ViewerModel.stageNumbers).
+    var stageNumbers: [Int: Int] = [:]
     /// Id of the waypoint that is being edited; its marker is drawn as the active one.
     let activeWaypoint: Int?
     /// Id of the waypoint under the mouse in the list or the profile; its marker is drawn as active too.
@@ -1017,7 +1042,7 @@ struct TrackMapView: NSViewRepresentable {
                 state.waypointAnnotations.map { ($0.signature, $0) }, uniquingKeysWith: { first, _ in first })
             var all: [WaypointAnnotation] = []
             var added: [WaypointAnnotation] = []
-            for annotation in waypoints.map({ WaypointAnnotation($0, zone: timeZone) }) {
+            for annotation in waypoints.map({ WaypointAnnotation($0, zone: timeZone, stage: stageNumbers[$0.id]) }) {
                 if let same = old.removeValue(forKey: annotation.signature) {
                     all.append(same)
                 } else {
