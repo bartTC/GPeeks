@@ -141,10 +141,19 @@ enum OSMExtracts {
             let ys = all.map(\.1)
             return Region(
                 extract: OSMExtract(
-                    id: id.replacingOccurrences(of: "/", with: "_"), name: properties["name"] as? String ?? id, url: pbf
+                    id: id.replacingOccurrences(of: "/", with: "_"),
+                    name: (properties["name"] as? String).map(plain) ?? id,
+                    url: pbf
                 ),
                 west: xs.min()!, south: ys.min()!, east: xs.max()!, north: ys.max()!, polygons: polygons)
         }
+    }
+
+    /// A region's name as one line. Geofabrik writes some with HTML line breaks in them
+    /// ("Vestlandet<br />(Western Norway)"); each becomes a space.
+    static func plain(_ name: String) -> String {
+        name.replacingOccurrences(of: #"\s*<br\s*/?>\s*"#, with: " ", options: [.regularExpression, .caseInsensitive])
+            .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// The size of an extract's download in bytes, if the server tells.

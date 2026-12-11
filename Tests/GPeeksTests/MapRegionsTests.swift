@@ -62,6 +62,23 @@ extension AllTests {
             #expect(regions.map(\.extract.name) == ["Europe", "Germany", "Denmark", "asia/triangle"])
         }
 
+        /// Geofabrik writes some names with HTML line breaks in them, as Norway's parts:
+        /// "Vestlandet<br />(Western Norway)". They are shown as one line.
+        @Test func aNameWithLineBreaksOfHTML() throws {
+            let index = """
+                {"type": "FeatureCollection", "features": [
+                  {"properties": {"id": "europe/norway/vestland", "name": "Vestlandet<br />(Western Norway)",
+                                  "urls": {"pbf": "https://example.org/vestland.pbf"}},
+                   "geometry": {"type": "Polygon", "coordinates": [[[4, 58], [8, 58], [8, 63], [4, 63], [4, 58]]]}},
+                  {"properties": {"id": "europe/norway/ost", "name": "Østlandet<br>(Eastern<BR/>Norway) ",
+                                  "urls": {"pbf": "https://example.org/ost.pbf"}},
+                   "geometry": {"type": "Polygon", "coordinates": [[[8, 58], [12, 58], [12, 63], [8, 63], [8, 58]]]}}
+                ]}
+                """
+            let regions = try OSMExtracts.regions(from: Data(index.utf8))
+            #expect(regions.map(\.extract.name) == ["Vestlandet (Western Norway)", "Østlandet (Eastern Norway)"])
+        }
+
         @Test func aListThatIsNoIndexIsAnError() {
             #expect(throws: (any Error).self) { _ = try OSMExtracts.regions(from: Data("[]".utf8)) }
         }
