@@ -802,5 +802,71 @@ extension AllTests {
             #expect(summit.elevation == 500)
             #expect(model.waypointToName == summit.id)
         }
+
+        /// The surface of the stretches as parts of one kind along the track, and what share of a
+        /// part of the track each kind has: here asphalt for the first 40 stretches, gravel after.
+        @Test func surfaceAlongTheTrack() async throws {
+            var pinned = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+            pinned[ViewerModel.surfaceOnDiskKey] = true
+            UserDefaults.standard.setVolatileDomain(pinned, forName: UserDefaults.argumentDomain)
+            let model = ViewerModel()
+            model.surfaceOnDisk = { track in
+                (0..<track.stretchCount).map { $0 < 40 ? .asphalt : .gravel }
+            }
+            model.open(url: try Fixture.file(Fixture.line()))
+            await model.surfaceDiskTask?.value
+            let track = try #require(model.track)
+            let border = track.totalDistance * 40 / Double(track.stretchCount)
+            #expect(model.surfaceSpans.map(\.kind) == [.asphalt, .gravel])
+            #expect(model.surfaceSpans.map(\.range) == [0...border, border...track.totalDistance])
+            #expect(model.surfaceKind(at: border - 10) == .asphalt)
+            #expect(model.surfaceKind(at: border + 10) == .gravel)
+            // Before the start and past the finish: the first and the last stretch.
+            #expect(model.surfaceKind(at: -100) == .asphalt)
+            #expect(model.surfaceKind(at: track.totalDistance + 100) == .gravel)
+            // A third before the border, two thirds after it: largest share first.
+            let shares = model.surfaceShares(in: (border - 1_000)...(border + 2_000))
+            #expect(shares.map(\.kind) == [.gravel, .asphalt])
+            #expect(abs(shares[0].share - 2.0 / 3) < 1e-9)
+            #expect(abs(shares[1].share - 1.0 / 3) < 1e-9)
+            #expect(model.surfaceShares(in: 0...(border - 500)).map(\.kind) == [.asphalt])
+            #expect(model.surfaceShares(in: 20_000...30_000).isEmpty)
+        }
+
+        /// No surface found: no kind anywhere and no shares.
+        @Test func noSurface() throws {
+            let model = try opened()
+            #expect(model.surfaceKind(at: 1_000) == nil)
+            #expect(model.surfaceShares(in: 0...5_000).isEmpty)
+        }
+
+        /// The line climbs from 2 to 7 km and goes down from 7 to 10 km: only what is switched on
+        /// is coloured.
+        @Test func whatIsColoured() throws {
+            let model = try opened()
+            #expect(!model.isColoured(at: 1_000, climbs: true, descents: true))
+            #expect(model.isColoured(at: 4_500, climbs: true, descents: false))
+            #expect(!model.isColoured(at: 4_500, climbs: false, descents: true))
+            #expect(model.isColoured(at: 8_500, climbs: false, descents: true))
+            #expect(!model.isColoured(at: 8_500, climbs: true, descents: false))
+        }
+
+        /// A cut-off switched on starts an hour after the estimated arrival, rounded up to the
+        /// half hour.
+        @Test func theProposedCutOff() throws {
+            let model = try opened()
+            let start = Date(timeIntervalSince1970: 1_800_000_000)  // on the half hour
+            model.fileSettings.start = start
+            var atStart = try #require(model.waypoints.first)
+            atStart.distance = 0
+            #expect(model.proposedCutoff(for: atStart) == start.addingTimeInterval(3_600))
+            let checkpoint = try #require(model.waypoints.first { $0.name == "CP1 Passhöhe" })
+            let distance = try #require(checkpoint.distance)
+            let arrival = try #require(model.clockTime(at: distance))
+            let proposed = model.proposedCutoff(for: checkpoint)
+            #expect(proposed.timeIntervalSince1970.truncatingRemainder(dividingBy: 1_800) == 0)
+            #expect(proposed.timeIntervalSince(arrival) >= 3_600)
+            #expect(proposed.timeIntervalSince(arrival) < 3_600 + 1_800)
+        }
     }
 }

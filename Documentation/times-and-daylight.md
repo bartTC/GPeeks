@@ -49,7 +49,10 @@ with its stop.
 ## The reserve before a cut-off
 
 A waypoint can have a cut-off: when the rider has to be through at the latest.
-The reserve is the cut-off less the estimated arrival.
+One that is switched on starts an hour after the estimated arrival, rounded up
+to the half hour; at a waypoint off the track an hour after the start, and
+without a start time a day and an hour from now. The reserve is the cut-off less
+the estimated arrival.
 
 | Reserve | Read as |
 | -- | -- |
