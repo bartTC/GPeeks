@@ -103,7 +103,7 @@ GPeeks, and on reading the third wins.
 | `kind` | one of the kinds below | what the waypoint is; always written |
 | `cutoff` | ISO 8601 with offset, no fractions of a second | the latest time to be through |
 | `stop` | whole minutes, above 0 | the planned stay |
-| `stage` | `true` or `false` | whether a stage ends here; left out where the kind decides (`checkpoint`, `food` and `lodging` end one) |
+| `stage` | `true` or `false` | whether a stage ends here; left out where the kind decides (`checkpoint`, `food`, `lodging`, `camping` and `ferry` end one) |
 | `sym` | text | the symbol the waypoint came with from another program |
 | `label` | text | exactly what was added to `<name>`, with the leading " · "; taken off the name on reading |
 | `hidden` | `true` | the waypoint is hidden; only with "All, the hidden ones too", see below |

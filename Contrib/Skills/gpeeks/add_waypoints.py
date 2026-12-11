@@ -16,7 +16,7 @@ lat and lon (kept as given). stop is in minutes. cutoff is ISO 8601 with a UTC o
 "hidden": true keeps it off the map and the elevation profile in GPeeks, and off any device:
 it stays in GPeeks' list, but is written as an element of GPeeks' own in <metadata>, not as a <wpt>.
 "stage": true or false says whether a stage of GPeeks' table of stages ends there; without
-it checkpoints, food and lodging end a stage and the other kinds do not. A hidden waypoint
+it checkpoints, food, lodging, camping and ferries end a stage and the other kinds do not. A hidden waypoint
 ends no stage.
 
 The waypoints are written into ROUTE.gpx itself; with --out into a copy, and ROUTE.gpx is

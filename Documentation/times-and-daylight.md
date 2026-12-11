@@ -68,9 +68,10 @@ is shown.
 A stage is a part of the track that ends at a waypoint marked as the end of a
 stage, or at the finish.
 
-- **By its kind**, a stage ends at a checkpoint, at food and at lodging: where
-  the athlete has to be by some time, eats or stays for long. Water, shops and
-  warnings are on the way.
+- **By its kind**, a stage ends at a checkpoint, at food, at lodging, at a
+  campsite and at a ferry: where the athlete has to be by some time, eats,
+  sleeps or waits for the boat. Water, shops, summits and warnings are on the
+  way.
 - **By hand**, any waypoint can be set to end a stage, or not to, in its editor.
 - A hidden waypoint ends none, and neither does one off the track.
 - A stage is at least 50 m long: a checkpoint at the start, or two at the same

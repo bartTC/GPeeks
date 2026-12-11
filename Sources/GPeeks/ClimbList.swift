@@ -568,7 +568,7 @@ struct WaypointEditor: View {
                         label("")
                         Toggle("Ends a stage", isOn: model.endsStage(waypoint))
                             .help(
-                                "The table of stages below the map has a row that ends here. On by itself for checkpoints, food and lodging."
+                                "The table of stages below the map has a row that ends here. On by itself for checkpoints, food, lodging, camping and ferries."
                             )
                     }
                     HStack(alignment: .top, spacing: 8) {

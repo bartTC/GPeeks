@@ -296,7 +296,7 @@
 "No stages" = "Keine Etappen";
 "Mark a waypoint as the end of a stage." = "Markiere einen Wegpunkt als Etappenziel.";
 "Ends a stage" = "Etappenziel";
-"The table of stages below the map has a row that ends here. On by itself for checkpoints, food and lodging." = "Die Etappentabelle unter der Karte hat eine Zeile, die hier endet. Von selbst an bei Checkpoints, Verpflegung und Unterkunft.";
+"The table of stages below the map has a row that ends here. On by itself for checkpoints, food, lodging, camping and ferries." = "Die Etappentabelle unter der Karte hat eine Zeile, die hier endet. Von selbst an bei Checkpoints, Verpflegung, Unterkunft, Camping und Fähren.";
 "Bottom panel" = "Unteres Panel";
 "Show or hide the panel below the map, with the elevation profile and the stages" = "Das Panel unter der Karte mit Höhenprofil und Etappen ein- oder ausblenden";
 "Sunset" = "Sonnenuntergang";

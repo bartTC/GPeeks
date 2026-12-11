@@ -76,6 +76,21 @@ extension AllTests {
             #expect(waypoints[1].endsStage)
         }
 
+        /// Where the athlete stops for long or has to be by some time a stage ends by itself:
+        /// checkpoint, food, lodging, camping and ferry. The others are on the way.
+        @Test func kindsThatEndAStage() {
+            let ends: [WaypointKind: Bool] = [
+                .checkpoint: true, .food: true, .lodging: true, .camping: true, .ferry: true,
+                .water: false, .shop: false, .toilet: false, .summit: false, .danger: false,
+                .parking: false, .fuel: false, .other: false,
+            ]
+            #expect(Set(ends.keys) == Set(WaypointKind.allCases))
+            for kind in WaypointKind.allCases {
+                let waypoint = Waypoint(id: 0, name: "x", kind: kind, coordinate: .init(latitude: 0, longitude: 0))
+                #expect(waypoint.endsStage == ends[kind], "\(kind)")
+            }
+        }
+
         /// In route order, whatever the order in the file; source still says which element it is.
         @Test func waypointsInRouteOrder() throws {
             let reversed = """
