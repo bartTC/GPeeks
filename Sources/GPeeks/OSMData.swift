@@ -23,7 +23,7 @@ enum OSMExtracts {
 
     private static let indexURL = URL(string: Services.osmExtractIndex)!
 
-    private struct Region {
+    struct Region {
         let extract: OSMExtract
         let west: Double, south: Double, east: Double, north: Double
         /// Polygons of rings of (longitude, latitude); a polygon's first ring is its outline,
@@ -56,21 +56,19 @@ enum OSMExtracts {
     /// The smallest extracts that together cover the places. Only the list of regions is
     /// fetched for this; it is kept for a month.
     static func covering(_ places: [(latitude: Double, longitude: Double)]) async throws -> [OSMExtract] {
-        let regions = try await regions()
-        var chosen: [OSMExtract] = []
-        for place in places {
-            let best = regions.filter { $0.contains(latitude: place.latitude, longitude: place.longitude) }
-                .min { $0.boxArea < $1.boxArea }
-            if let best, !chosen.contains(best.extract) { chosen.append(best.extract) }
-        }
-        return chosen
+        covering(places, in: try await regions())
     }
 
     /// The extracts that cover the places, from the list of regions on disk, whatever its age;
     /// nil without one. Nothing is fetched.
     static func coveringOnDisk(_ places: [(latitude: Double, longitude: Double)]) throws -> [OSMExtract]? {
         guard let data = try? Data(contentsOf: directory.appendingPathComponent("index-v1.json")) else { return nil }
-        let regions = try regions(from: data)
+        return covering(places, in: try regions(from: data))
+    }
+
+    /// For each place the smallest region that holds it, by the area of its bounding box; each
+    /// extract once, in the order of the places.
+    static func covering(_ places: [(latitude: Double, longitude: Double)], in regions: [Region]) -> [OSMExtract] {
         var chosen: [OSMExtract] = []
         for place in places {
             let best = regions.filter { $0.contains(latitude: place.latitude, longitude: place.longitude) }
@@ -105,7 +103,7 @@ enum OSMExtracts {
         return try regions(from: data)
     }
 
-    private static func regions(from data: Data) throws -> [Region] {
+    static func regions(from data: Data) throws -> [Region] {
         guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
             let features = root["features"] as? [[String: Any]]
         else {
