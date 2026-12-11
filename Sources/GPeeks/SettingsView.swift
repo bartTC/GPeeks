@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The app's settings window, in tabs. What is set here holds for every file; the settings of
-/// one file are in RidePanel and in the file itself.
+/// one file are in SpeedPanel and in the file itself.
 struct SettingsView: View {
     @AppStorage(TileCache.limitKey) private var limitMB = TileCache.defaultLimitMB
     @AppStorage(ViewerModel.autosaveKey) private var autosave = false

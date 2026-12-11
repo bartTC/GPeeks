@@ -180,7 +180,7 @@ it does so itself (the edge above the profile in `ContentView.swift`).
 | `TileCache.swift` | The folder of map tiles and its size limit. |
 | `ElevationPanel.swift` | The panel below the map: figures, and the elevation profile. |
 | `ClimbList.swift` | The side panel: climbs, descents and waypoints, and the editor of a waypoint. |
-| `RidePanel.swift` | The panel for the sport and what its estimate assumes: rider and bike, or a speed on foot. |
+| `SpeedPanel.swift` | The panel for the sport and what its estimate assumes: rider and bike, or a speed on foot. |
 | `CueSheet.swift` | The route as a text. |
 | `SettingsView.swift` | The settings window. |
 | `Services.swift` | Addresses of other servers, and the credits. |

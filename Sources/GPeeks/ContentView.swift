@@ -380,7 +380,7 @@ struct ContentView: View {
                 }
             }
             if mapPanelTab == "speed", track.hasElevation {
-                RidePanel().frame(width: 282)
+                SpeedPanel().frame(width: 282)
             } else if mapPanelTab == "display" || mapPanelTab == "grade"
                 || (mapPanelTab == "speed" && !track.hasElevation)
             {

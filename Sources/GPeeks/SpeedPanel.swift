@@ -2,7 +2,7 @@ import SwiftUI
 
 /// What the time estimate is calculated from: the sport, and what its model needs. Shown in
 /// the panel on the map.
-struct RidePanel: View {
+struct SpeedPanel: View {
     /// The settings are those of the open file, not of the app.
     @EnvironmentObject private var model: ViewerModel
     /// Read so that the panel is drawn anew when the units change.
