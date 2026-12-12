@@ -86,7 +86,8 @@ extension WaypointTarget {
 }
 
 /// The waypoints as a table, in a window of its own opened from the toolbar: what the file says about each for
-/// the device chosen in the settings, and whether and how the device shows it. About the
+/// the device chosen in the settings, and whether and how the device shows it. The notes on
+/// the route, where it has any, are its first row: no device shows them. About the
 /// file, not about the ride, so it has no place among profile and stages.
 struct DeviceTable: View {
     @EnvironmentObject private var model: ViewerModel
@@ -106,7 +107,7 @@ struct DeviceTable: View {
     }
 
     @ViewBuilder private var table: some View {
-        if model.waypoints.isEmpty {
+        if model.waypoints.isEmpty && !model.hasNotes {
             VStack(spacing: 4) {
                 Text("No waypoints").font(.headline)
                 Text("Add one with a right click on the map or on the profile.")
@@ -138,6 +139,11 @@ struct DeviceTable: View {
                 Divider()
                 ScrollView {
                     LazyVStack(spacing: 0) {
+                        // First, as in the list of the side panel.
+                        if model.hasNotes {
+                            notesRow
+                            Divider()
+                        }
                         ForEach(model.waypoints) { waypoint in
                             row(waypoint)
                             Divider()
@@ -155,6 +161,32 @@ struct DeviceTable: View {
                 .padding(.top, 10)
             }
         }
+    }
+
+    /// The notes on the route as a whole, where it has any: they are in the file in an element
+    /// of GPeeks' own, which a device does not read, so none shows them.
+    private var notesRow: some View {
+        HStack(spacing: 0) {
+            HStack(spacing: 7) {
+                Image(systemName: "note.text").frame(width: 20)
+                Text("Notes").fontWeight(.medium)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(verbatim: "").frame(width: Self.positionWidth)
+            Text(verbatim: "").frame(maxWidth: .infinity).padding(.leading, 16)
+            Text(verbatim: "").frame(width: Self.typeWidth)
+            HStack(spacing: 6) {
+                Image(systemName: icon(.notWritten))
+                    .foregroundStyle(color(.notWritten))
+                    .frame(width: 18)
+                Text("Not on the device: only in GPeeks")
+            }
+            .frame(width: Self.statusWidth, alignment: .leading)
+        }
+        .font(.callout)
+        .lineLimit(1)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 5)
     }
 
     private func row(_ waypoint: Waypoint) -> some View {

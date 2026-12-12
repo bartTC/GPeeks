@@ -16,6 +16,16 @@ Start time, day and night, the sport, rider and bike are saved in the GPX file
 it is the only thing GPeeks keeps of a route. There is no library of routes and
 no database.
 
+## The notes on a route are no `<desc>`
+
+GPX has a place for a text about a file, the `<desc>` of `<metadata>`, and other
+programs fill it: a route planner with a description of its own, an event with
+that of its course. The notes are the athlete's, and may be nobody else's
+business, so they are kept apart in an element of GPeeks' own (`gpeeks:notes`):
+what another program wrote stays as it is, as everywhere in the file, and no
+program shows the notes as the description of the route. They are plain text.
+How it is set is for whatever shows it; the route plan writes it line by line.
+
 ## An assistant asks the running app, and no file is kept for it
 
 An assistant that plans stops needs the times, the night and the stages that

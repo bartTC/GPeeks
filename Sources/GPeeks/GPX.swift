@@ -165,6 +165,9 @@ struct GPXTrack {
     let waypoints: [Waypoint]
     /// The settings the file carries for itself, if it has any (see FileSettings).
     let settings: FileSettings?
+    /// The notes on the route as a whole, as the file carries them in an element of GPeeks' own
+    /// (GPXWriter.notesElement); empty where it has none.
+    var notes = ""
 
     var hasElevation: Bool { minElevation != nil }
     /// How many stretches of about 100 m the track has, whether or not it has heights: what
@@ -409,7 +412,8 @@ enum GPXLoader {
             stretches: stretches,
             runs: runs(points, segmentLengths: raw.map(\.count), grades: stretches, totalDistance: distance),
             waypoints: waypoints(delegate.waypoints, along: points),
-            settings: delegate.settings.map(FileSettings.init(attributes:))
+            settings: delegate.settings.map(FileSettings.init(attributes:)),
+            notes: delegate.notes ?? ""
         )
     }
 
@@ -450,7 +454,7 @@ enum GPXLoader {
             ascent: ascent, descent: descent, minElevation: elevations.min(), maxElevation: elevations.max(),
             stretches: stretches,
             runs: runs(points, segmentLengths: segments.map(\.count), grades: stretches, totalDistance: distance),
-            waypoints: track.waypoints, settings: track.settings)
+            waypoints: track.waypoints, settings: track.settings, notes: track.notes)
     }
 
     /// The same track with a height for every point, once the heights were found elsewhere
@@ -469,7 +473,7 @@ enum GPXLoader {
             runs: runs(
                 points, segmentLengths: track.segments.map(\.count), grades: stretches,
                 totalDistance: track.totalDistance),
-            waypoints: track.waypoints, settings: track.settings)
+            waypoints: track.waypoints, settings: track.settings, notes: track.notes)
     }
 
     /// The track point nearest to a place, and how far away it is in metres.
@@ -792,6 +796,10 @@ private final class ParserDelegate: NSObject, XMLParserDelegate {
     var waypoints: [RawWaypoint] = []
     /// The attributes of GPeeks' own element in the <extensions> of <metadata>.
     var settings: [String: String]?
+    /// The text of GPeeks' own element for the notes on the route, in the same place.
+    var notes: String?
+    /// True between the start and the end of that element.
+    private var inNotes = false
     var name: String?
     private var waypoint: RawWaypoint?
 
@@ -855,6 +863,10 @@ private final class ParserDelegate: NSObject, XMLParserDelegate {
                 hidden.elevation = Self.height(attributes["ele"])
                 hidden.own = attributes.merging(["hidden": "true"]) { $1 }
                 waypoints.append(hidden)
+            } else if path == ["gpx", "metadata", "extensions", element],
+                GPXWriter.isOwn(element, attributes: attributes, named: "notes")
+            {
+                inNotes = true
             }
         }
     }
@@ -916,7 +928,11 @@ private final class ParserDelegate: NSObject, XMLParserDelegate {
             }
             current = nil
         default:
-            break
+            // The notes are the text of their element, the first where a file has several.
+            if inNotes, path.count == 4 {
+                if notes == nil { notes = text }
+                inNotes = false
+            }
         }
     }
 }

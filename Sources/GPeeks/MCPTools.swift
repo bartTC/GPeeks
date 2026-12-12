@@ -95,8 +95,9 @@ enum MCPTools {
             description: """
                 One route in a few numbers: length, ascent and descent; the time estimate with its breaks \
                 and planned stops and the finish as a time of day; the settings the estimate runs on (start, \
-                sport, power and weight or the speed on foot); the time zone; how many waypoints, stages, \
-                climbs and descents it has; what GPeeks is still loading; and `view`, the part of the route \
+                sport, power and weight or the speed on foot); the time zone; `notes`, what the user has \
+                written down about the route as a whole, left out where there is nothing; how many waypoints, \
+                stages, climbs and descents it has; what GPeeks is still loading; and `view`, the part of the route \
                 the user has zoomed to, which is left out while the whole route is shown. Start here before \
                 asking for details.
                 """,
@@ -309,6 +310,23 @@ enum MCPTools {
                 """,
             arguments: [route] + settingsArguments, readOnly: false, destructive: true),
         Definition(
+            name: "set_notes", title: "Set the notes of a route",
+            description: """
+                Sets the notes on a route as a whole: free text of the user's about the tour, which GPeeks \
+                shows above the waypoints and puts into the route plan, and which no GPS device shows. \
+                `notes` in get_overview has the text there is. The text given takes the place of all of \
+                it: to add a line, give the old text with the line added. Plain text, with line breaks as \
+                they are; null or an empty text takes the notes away. One step that the user can undo in \
+                GPeeks. \(changes) The answer has the notes as they were before and as they are now, each \
+                left out where there are none.
+                """,
+            arguments: [
+                route,
+                Argument(
+                    name: "notes", type: "string", description: "The whole text of the notes. Null: none.",
+                    required: true, nullable: true),
+            ], readOnly: false, destructive: true),
+        Definition(
             name: "show", title: "Show something in the window",
             description: """
                 Shows the user something in GPeeks' window, which they have beside this conversation: a part \
@@ -498,6 +516,7 @@ enum MCPTools {
         case "update_waypoints": return try updateWaypoints(of: model, track, arguments)
         case "delete_waypoints": return try deleteWaypoints(of: model, arguments)
         case "set_settings": return try setSettings(of: model, track, arguments)
+        case "set_notes": return try setNotes(of: model, arguments)
         case "show": return try show(in: model, track, arguments)
         case "estimate_with": return try estimateWith(of: model, track, arguments)
         default: throw Problem(text: "GPeeks does not know the tool \(name).")
@@ -667,6 +686,9 @@ enum MCPTools {
             part("unsaved", model.hasUnsavedChanges ? "true" : "false"),
             part("time_zone", RouteInfo.quoted(model.timeZone.identifier)),
             part("settings", model.infoSettings.json),
+        ]
+        if model.hasNotes { parts.append(part("notes", RouteInfo.quoted(model.notes))) }
+        parts += [
             part("totals", model.infoTotals(of: track).json),
             part("surface_known", model.surfaceSpans.isEmpty ? "false" : "true"),
         ]
@@ -998,6 +1020,19 @@ enum MCPTools {
                 part("before", before), part("settings", model.infoSettings.json),
                 part("totals", model.infoTotals(of: track).json),
             ] + saving(model))
+    }
+
+    @MainActor private static func setNotes(of model: ViewerModel, _ arguments: [String: Any]) throws -> String {
+        guard given(arguments, "notes") else {
+            throw Problem(text: "The argument `notes` is missing: the whole text of the notes, or null for none.")
+        }
+        let text = try text(arguments, "notes") ?? ""
+        var answer: [String] = []
+        if model.hasNotes { answer.append(part("before", RouteInfo.quoted(model.notes))) }
+        // A text of nothing but spaces is no note.
+        model.setNotes(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "" : text)
+        if model.hasNotes { answer.append(part("notes", RouteInfo.quoted(model.notes))) }
+        return object(answer + saving(model))
     }
 
     /// What the route's times would be with other settings; nothing of the route or the window changes.

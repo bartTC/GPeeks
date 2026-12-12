@@ -352,6 +352,7 @@
 "Arrives with its own type" = "Kommt mit eigenem Typ an";
 "Arrives as %@: no type of its own" = "Kommt als %@ an: kein eigener Typ";
 "Not on the device: hidden" = "Nicht auf dem Gerät: ausgeblendet";
+"Not on the device: only in GPeeks" = "Nicht auf dem Gerät: nur in GPeeks";
 "Written; not tried on a device" = "Geschrieben; auf keinem Gerät ausprobiert";
 "(hidden here)" = "(hier ausgeblendet)";
 "Not saved: the file has “%@”" = "Nicht gesichert: Datei hat „%@“";
@@ -399,6 +400,13 @@
 "A stage ends here" = "Hier endet eine Etappe";
 "Collapse the waypoints off the track" = "Die Wegpunkte abseits der Strecke einklappen";
 "Expand the waypoints off the track" = "Die Wegpunkte abseits der Strecke aufklappen";
+"Notes" = "Notizen";
+"No notes yet. Click to write some." = "Noch keine Notizen. Klicken, um welche zu schreiben.";
+"Edit Notes" = "Notizen bearbeiten";
+"Collapse the notes" = "Die Notizen einklappen";
+"Expand the notes" = "Die Notizen aufklappen";
+"Collapse the waypoints" = "Die Wegpunkte einklappen";
+"Expand the waypoints" = "Die Wegpunkte aufklappen";
 "Finish cut-off" = "Zielschluss";
 "Set Finish Cut-off" = "Zielschluss setzen";
 "Remove the finish cut-off" = "Zielschluss entfernen";

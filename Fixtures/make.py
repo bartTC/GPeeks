@@ -340,6 +340,13 @@ simple("waypoints", "finish-at-the-top.gpx", "10 km up at 5 % from 100 m to a fi
        "In the profile the hotel's symbol stands at the top right, where the finish's cut-off is: the cut-off stands a row higher, with its line going on up to it, and the symbol does not lie on it.",
        north(101, lambda i: 100 + i * 5), wpt(*along(10000), "Hotel at the top", "Lodging", own='kind="lodging"'),
        settings(cutoff="2027-07-23T12:00:00+02:00"))
+NOTES = ("Ferry at Altefähr: the last one leaves at 18:30, cash only.\nTyres 40 mm at 2.5 bar & <no> mudguards\n\n"
+         "- lights charged\n- spare tube\n# not a heading")
+simple("waypoints", "route-notes.gpx", "10 km with a start time, a well and a checkpoint, and notes on the route as a whole: four lines and an empty one, with signs of XML and of Markdown.",
+       "The notes above the waypoints in the side list, their editor beside the row; in the route plan below the figures, line by line; "
+       "in the window of what the device shows, their row says that no device shows them.",
+       LINE, wpt(*along(2000), "Well", "Water", own='kind="water"') + wpt(*along(7000), "CP1", "Generic", own='kind="checkpoint"'),
+       SETTINGS.replace("    </extensions>\n", f"      <gpeeks:notes {OWN}>{esc(NOTES)}</gpeeks:notes>\n    </extensions>\n"))
 simple("waypoints", "odd-values.gpx", "Waypoints whose own values make no sense: an unknown kind, a negative stop, a cut-off that is no date, no name.",
        "Each is read as far as it makes sense; nothing crashes.", LINE,
        wpt(*along(1000), "Unknown kind", "Water", own='kind="spaceport"') + wpt(*along(2000), "Negative stop", "Food", own='kind="food" stop="-30"')
@@ -532,7 +539,8 @@ readme += [
 readme += [
     "## Route plans", "",
     "~route-plans/~ has the route plan of some of the files above as Markdown, as GPeeks is to write it:",
-    "~cutoffs-and-stops.md~, ~hidden.md~ and ~names.md~ for the files of these names in ~waypoints/~.",
+    "~cutoffs-and-stops.md~, ~hidden.md~, ~names.md~ and ~route-notes.md~ for the files of these names in",
+    "~waypoints/~.",
     "They are written by hand, not by ~make.py~: ~RoutePlanTests~ compares each with what GPeeks makes of",
     "its file, with numbers and days as in Britain and the words in English.", "",
 ]

@@ -27,6 +27,8 @@
             "waypoint add <metres> <kind>", "waypoint move <id> <metres>", "waypoint delete <id>",
             "waypoint hide <id>", "waypoint show <id>", "waypoint mark <id>", "waypoint edit <id>",
             "end edit start|finish|none  (the editor of the start or the finish, the first and last row of the list of waypoints)",
+            "notes edit|done  (the editor of the route's notes, beside their row above the waypoints)",
+            "notes set <text>  (the notes of the route; \\n in the text is a line break, no text takes them away)",
             "routeplan  (the route plan as Markdown)", "hover profile <index>|none", "hover climb <key>|none",
             "hover stage <row>|none  (a row of the table of stages, from 1)",
             "hover waypoint <id>|none [list|profile]  (its row in the side panel, or its symbol above the profile)",
@@ -162,6 +164,16 @@
                 case "finish": model.editingEnd = .finish
                 case "none": model.editingEnd = nil
                 default: throw Problem(text: "start, finish or none")
+                }
+            case "notes":
+                let model = try model
+                switch try word(1) {
+                case "edit": model.editingNotes = true
+                case "done": model.editingNotes = false
+                case "set":
+                    let text = String(line.dropFirst(9)).trimmingCharacters(in: .whitespaces)
+                    model.setNotes(text.replacingOccurrences(of: "\\n", with: "\n"))
+                default: throw Problem(text: "edit, done or set")
                 }
             case "waypoint":
                 let model = try model
@@ -354,6 +366,8 @@
             state["redo"] = model.redoName
             state["editing"] = model.editingWaypoint
             state["editingEnd"] = model.editingEnd.map { $0 == .start ? "start" : "finish" }
+            state["editingNotes"] = model.editingNotes
+            state["notes"] = model.notes
             state["marked"] = model.markedWaypoint
             state["hoveredWaypoint"] = model.hoveredWaypoint
             state["hoveredClimb"] = model.hoveredClimb

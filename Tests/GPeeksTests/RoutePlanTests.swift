@@ -134,6 +134,33 @@ extension AllTests {
             #expect(text.contains(#"[Brunnen \[alt\] \*kalt\*](https://"#))
         }
 
+        /// The notes on the route stand below its figures, before the way from start to finish:
+        /// every line a line again, an empty one between two parts, and what would be a
+        /// heading or a rule in Markdown as it was typed. A list stays a list.
+        @Test func theNotesOnTheRoute() throws {
+            let model = try opened()
+            #expect(try #require(model.routePlan).notes == nil)
+            model.setNotes("\nFerry at 14:00 *sharp*\n- lights\n\n# 1 first\n---\n")
+            let sheet = try #require(model.routePlan)
+            #expect(sheet.notes == "Ferry at 14:00 *sharp*\n- lights\n\n# 1 first\n---")
+            let facts = sheet.facts.joined(separator: " · ")
+            #expect(
+                sheet.markdown.hasPrefix(
+                    "# Line\n\n" + facts + "\n\n" + #"Ferry at 14:00 \*sharp\*"# + "  \n- lights\n\n"
+                        + "\\# 1 first  \n\\---\n\n- **"))
+            let gap = "<div><br></div>\n"
+            #expect(
+                sheet.html.contains(
+                    "</div>\n" + gap + "<div>Ferry at 14:00 *sharp*</div>\n<div>- lights</div>\n" + gap
+                        + "<div># 1 first</div>\n<div>---</div>\n" + gap + "<div><b>"))
+            #expect(
+                sheet.attributed.string.hasPrefix(
+                    "Line\n" + facts + "\n\nFerry at 14:00 *sharp*\n- lights\n\n# 1 first\n---\n\n"))
+            // Nothing but spaces is no note.
+            model.setNotes("  \n")
+            #expect(try #require(model.routePlan).notes == nil)
+        }
+
         /// On the clipboard in both forms: formatted for what shows formatted text, Markdown
         /// as the plain text. A clipboard of the test's own, not the user's.
         @Test func onTheClipboard() throws {
@@ -156,7 +183,7 @@ extension AllTests {
         /// it, to the letter. Numbers and days as in Britain, the words in English. Where the
         /// two differ, the text as it is now is written beside the test's other files, to
         /// compare; the expected file is changed by hand, once the difference is what is wanted.
-        @Test(arguments: ["cutoffs-and-stops", "hidden", "names"])
+        @Test(arguments: ["cutoffs-and-stops", "hidden", "names", "route-notes"])
         func aWholeFile(_ name: String) throws {
             let before = Format.locale
             defer { Format.locale = before }

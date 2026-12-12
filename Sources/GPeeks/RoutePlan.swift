@@ -2,8 +2,9 @@ import AppKit
 import UniformTypeIdentifiers
 
 /// The route as a text to take along on the phone, where a GPS device shows only a part of
-/// what a waypoint says: first the way from start to finish with the waypoints that are shown,
-/// then every waypoint of the file where some are hidden or off the route. Made by
+/// what a waypoint says: first the notes on the route as a whole, then the way from start to
+/// finish with the waypoints that are shown, then every waypoint of the file where some are
+/// hidden or off the route. Made by
 /// ViewerModel.routePlan; written as Markdown for a file and as formatted text for Notes.
 struct RoutePlan {
     struct Entry {
@@ -29,6 +30,8 @@ struct RoutePlan {
     var title: String
     /// Of the whole route: length, ascent, start, time.
     var facts: [String]
+    /// The athlete's notes on the route as a whole, below its figures; nil without any.
+    var notes: String?
     /// Start, the shown waypoints in route order with sunsets and sunrises among them, finish.
     var timeline: [Entry]
     /// Every waypoint of the file; empty where the timeline has them all.
@@ -42,6 +45,7 @@ struct RoutePlan {
     var markdown: String {
         var text = "# " + Self.escaped(title) + "\n\n"
         if !facts.isEmpty { text += facts.joined(separator: Self.separator) + "\n\n" }
+        if let notes { text += Self.markdown(notes: notes) + "\n\n" }
         text += timeline.map(Self.markdown).joined()
         if !all.isEmpty {
             text += "\n## " + L("All Waypoints") + "\n\n" + all.map(Self.markdown).joined()
@@ -62,6 +66,28 @@ struct RoutePlan {
             text += "\n  - " + escaped(line.replacingOccurrences(of: "\n", with: " "))
         }
         return text + "\n"
+    }
+
+    /// The lines of a text of the user's, a line break of any kind between them.
+    private static func lines(of text: String) -> [String] {
+        text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).map(String.init)
+    }
+
+    /// The notes as they were typed: every line a line again, which Markdown makes of two
+    /// spaces at the end of the line before, and an empty line a new paragraph, which needs
+    /// none. A line that begins as a list item is one in Markdown too, and reads the same; one
+    /// that would be a heading, a quotation or a rule is made plain.
+    private static func markdown(notes: String) -> String {
+        let plain = lines(of: notes).map { line -> String in
+            var text = escaped(line.trimmingCharacters(in: .whitespaces))
+            let rule = !text.isEmpty && text.allSatisfy { "-=".contains($0) }
+            if rule || text.hasPrefix("#") || text.hasPrefix(">") { text = "\\" + text }
+            return text
+        }
+        return plain.indices.map { index in
+            let last = index == plain.count - 1 || plain[index + 1].isEmpty
+            return plain[index] + (plain[index].isEmpty || last ? "" : "  ")
+        }.joined(separator: "\n")
     }
 
     /// A text of the user's with the signs that mean something to Markdown made plain.
@@ -85,6 +111,10 @@ struct RoutePlan {
         let gap = "<div><br></div>\n"
         var text = "<h1>" + Self.html(title) + "</h1>\n"
         if !facts.isEmpty { text += "<div>" + Self.html(facts.joined(separator: Self.separator)) + "</div>\n" }
+        if let notes {
+            // An empty line of the notes is an empty line here too.
+            text += gap + Self.lines(of: notes).map { $0.isEmpty ? gap : "<div>" + Self.html($0) + "</div>\n" }.joined()
+        }
         text += gap + timeline.map { Self.html($0) + gap }.joined()
         if !all.isEmpty {
             text += "<h2>" + Self.html(L("All Waypoints")) + "</h2>\n" + gap + all.map { Self.html($0) + gap }.joined()
@@ -146,6 +176,7 @@ struct RoutePlan {
         }
         add(title + "\n", NSFont.boldSystemFont(ofSize: 24))
         if !facts.isEmpty { add(facts.joined(separator: Self.separator) + "\n", body) }
+        if let notes { add("\n" + Self.lines(of: notes).joined(separator: "\n") + "\n", body) }
         add("\n", body)
         timeline.forEach(add)
         if !all.isEmpty {
@@ -262,7 +293,9 @@ extension ViewerModel {
         if track.hasElevation { summary.append(Format.gain(track.ascent)) }
         if let elapsed = elapsed(at: total) { summary.append(Format.duration(elapsed)) }
         let name = trackName.isEmpty ? fileURL?.deletingPathExtension().lastPathComponent ?? "" : trackName
-        return RoutePlan(title: name, facts: summary, timeline: timeline, all: all)
+        return RoutePlan(
+            title: name, facts: summary,
+            notes: hasNotes ? notes.trimmingCharacters(in: .whitespacesAndNewlines) : nil, timeline: timeline, all: all)
     }
 
     /// From the menu: the route plan on the clipboard, to paste where it is wanted.

@@ -132,7 +132,7 @@ file's path, such as `78e44345`.
 | Tool | Takes | Answers |
 | -- | -- | -- |
 | `list_routes` | nothing | every open route: id, name, file, length, whether it has changes not saved, whether its window is in front |
-| `get_overview` | `route` | length, ascent and descent; the time estimate with breaks, planned stops and the finish; the settings the estimate runs on; the time zone; how many waypoints, stages, climbs and descents; what is still loading; `view`, the part zoomed to |
+| `get_overview` | `route` | length, ascent and descent; the time estimate with breaks, planned stops and the finish; the settings the estimate runs on; the time zone; `notes`, what the user has written down about the route as a whole; how many waypoints, stages, climbs and descents; what is still loading; `view`, the part zoomed to |
 | `get_section` | `route`, `from_km`, `to_km` | the same numbers for any part: length, ascent, descent, lowest and highest point, moving time, breaks and stops, when the athlete enters and leaves it, how much of it is at night, the surface in per cent |
 | `get_profile` | `route`; `from_km`, `to_km`, `step_km` (1 unless given, 0.1 at least) | a row at every step: `km`, `ele_m`, and `moving_s` since the start |
 | `get_waypoints` | `route`; `from_km`, `to_km`, `kinds`, `include_hidden` | every waypoint with its `id`, name, kind, place and kilometre, arrival, stop and departure, cut-off and reserve (`ok`, `tight`, `late`), whether a stage ends there, and its note; one off the track has `off_track` and is listed only when no part is asked for |
@@ -152,6 +152,7 @@ file's path, such as `78e44345`.
 | `update_waypoints` | `route`, `waypoints`: each with its `id` and what is to change | changes only what is given; `null` takes a cut-off, a stop or a note away; answers each as it was before and as it is after |
 | `delete_waypoints` | `route`, `ids` | deletes them; answers each in full |
 | `set_settings` | `route`; `start`, `cutoff`, `daynight`, `sport`; by bike `power`, `mass`, `bike`, `maxspeed`; on foot `flatspeed`, `climbrate`; `pause`, `fatigue`, `offset` | sets what is given, under the names of `gpeeks:settings` in [the file](file-format.md#the-settings-of-the-route); answers the settings before and now, and the new totals |
+| `set_notes` | `route`, `notes` | puts the text in the place of the notes on the route, all of them: to add a line, the old text is given with it. `null` or an empty text takes them away; answers the notes before and now |
 
 ### Showing
 

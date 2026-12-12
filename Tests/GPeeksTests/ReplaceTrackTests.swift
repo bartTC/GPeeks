@@ -140,6 +140,20 @@ extension AllTests {
             #expect(first.note == "Hinter der Kirche")
         }
 
+        /// The notes on the route are the athlete's, as the waypoints are: they stay, whatever
+        /// notes the file with the new route has, and are a change to save in it.
+        @Test func theNotesAreKept() throws {
+            let model = try opened(Fixture.line(waypoints: ""))
+            model.setNotes("Ferry at 14:00")
+            model.saveNow()
+            let other = "<extensions><gpeeks:notes \(Self.own)>Those of the other file</gpeeks:notes></extensions>"
+            let url = try replace(model, with: Route(lon: 13.2004, metadata: other))
+            #expect(model.notes == "Ferry at 14:00")
+            #expect(model.hasUnsavedChanges)
+            model.saveNow()
+            #expect(try GPXLoader.load(url: url).notes == "Ferry at 14:00")
+        }
+
         /// A3
         @Test func aHiddenWaypointStaysHidden() throws {
             let model = try opened()

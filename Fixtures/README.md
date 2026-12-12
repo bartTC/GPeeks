@@ -62,6 +62,7 @@ What waypoints can be like, on the 10 km line unless it says otherwise.
 | `waypoints/names.gpx` | Names that are empty, long, in other scripts, with emoji, with signs that mean something to XML and to regular expressions. | Pills and rows do not break the layout; each name is the same after a save. |
 | `waypoints/at-the-ends.gpx` | A waypoint exactly at the start, one exactly at the finish, and both again 30 m beside them. | Markers and the Start/Finish flags do not cover each other; times at km 0 and at the end. |
 | `waypoints/finish-at-the-top.gpx` | 10 km up at 5 % from 100 m to a finish at 600 m, the highest point, with a hotel there and a finish closing at 12:00. | In the profile the hotel's symbol stands at the top right, where the finish's cut-off is: the cut-off stands a row higher, with its line going on up to it, and the symbol does not lie on it. |
+| `waypoints/route-notes.gpx` | 10 km with a start time, a well and a checkpoint, and notes on the route as a whole: four lines and an empty one, with signs of XML and of Markdown. | The notes above the waypoints in the side list, their editor beside the row; in the route plan below the figures, line by line; in the window of what the device shows, their row says that no device shows them. |
 | `waypoints/odd-values.gpx` | Waypoints whose own values make no sense: an unknown kind, a negative stop, a cut-off that is no date, no name. | Each is read as far as it makes sense; nothing crashes. |
 
 ## How the file is written
@@ -139,6 +140,7 @@ git, it is the same every time, and neither the tests nor `just smoke` open it; 
 ## Route plans
 
 `route-plans/` has the route plan of some of the files above as Markdown, as GPeeks is to write it:
-`cutoffs-and-stops.md`, `hidden.md` and `names.md` for the files of these names in `waypoints/`.
+`cutoffs-and-stops.md`, `hidden.md`, `names.md` and `route-notes.md` for the files of these names in
+`waypoints/`.
 They are written by hand, not by `make.py`: `RoutePlanTests` compares each with what GPeeks makes of
 its file, with numbers and days as in Britain and the words in English.

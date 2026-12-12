@@ -7,6 +7,8 @@ repos:
     rev: v6.0.0
     hooks:
       - id: trailing-whitespace
+        # A route plan as GPeeks writes it: two spaces at the end of a line of the notes are a line break.
+        exclude: '^Fixtures/route-plans/'
       - id: end-of-file-fixer
         # Icon Composer writes icon.json without a newline at its end.
         exclude: ^AppIcon\.icon/

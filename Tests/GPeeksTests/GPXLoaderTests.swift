@@ -118,6 +118,37 @@ extension AllTests {
             #expect(throws: GPXError.self) { try GPXLoader.load(url: url) }
         }
 
+        /// Fixture.line with something in the <extensions> of its <metadata>.
+        private func line(metadata extensions: String) -> String {
+            Fixture.line().replacingOccurrences(
+                of: "<metadata><name>Line</name></metadata>",
+                with: "<metadata><name>Line</name><extensions>" + extensions + "</extensions></metadata>")
+        }
+
+        /// The notes on the route are the text of GPeeks' own element in <metadata>: with its
+        /// line breaks, and with the signs of XML as they were meant. The prefix may be any.
+        @Test func notesOnTheRoute() throws {
+            let own = #"xmlns:gpeeks="urn:gpeeks:gpx:1""#
+            let text = line(
+                metadata: "<gpeeks:notes \(own)>Ferry at 14:00\n\nTom &amp; Jerry &lt;fast&gt;</gpeeks:notes>")
+            #expect(try GPXLoader.load(url: Fixture.file(text)).notes == "Ferry at 14:00\n\nTom & Jerry <fast>")
+            let prefixed = line(metadata: #"<g:notes xmlns:g="urn:gpeeks:gpx:1">Book ahead</g:notes>"#)
+            #expect(try GPXLoader.load(url: Fixture.file(prefixed)).notes == "Book ahead")
+            // A file without the element has none.
+            #expect(try track().notes == "")
+        }
+
+        /// What is no note on the route: an element of that name in another namespace or in
+        /// none, and GPeeks' own inside another program's element.
+        @Test(arguments: [
+            #"<gpeeks:notes xmlns:gpeeks="urn:other">Not ours</gpeeks:notes>"#,
+            "<notes>No namespace</notes>",
+            #"<other:box xmlns:other="urn:other"><gpeeks:notes xmlns:gpeeks="urn:gpeeks:gpx:1">Nested</gpeeks:notes></other:box>"#,
+        ])
+        func whatIsNoNoteOnTheRoute(extensions: String) throws {
+            #expect(try GPXLoader.load(url: Fixture.file(line(metadata: extensions))).notes == "")
+        }
+
         @Test(arguments: [
             (["Water"], "x", WaypointKind.water),
             (["aid_station"], "x", .checkpoint),

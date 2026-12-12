@@ -322,6 +322,7 @@ struct SharedGPX: Transferable {
     let source: URL
     let waypoints: [Waypoint]
     let settings: FileSettings
+    let notes: String
     let elevations: [Double]?
     let reversed: Bool
     let zone: TimeZone
@@ -346,8 +347,8 @@ struct SharedGPX: Transferable {
         let target = folder.appendingPathComponent(source.lastPathComponent)
         // Cut-offs are written with the offset of the track's time zone.
         try GPXWriter.write(
-            waypoints, settings: settings, elevations: elevations, reversed: reversed, source: source, to: target,
-            in: zone)
+            waypoints, settings: settings, notes: notes, elevations: elevations, reversed: reversed, source: source,
+            to: target, in: zone)
         return target
     }
 }
@@ -383,6 +384,23 @@ enum GPXWriter {
     /// The text of a file with the settings put into its <metadata>, in place of those it had.
     static func text(_ original: String, with settings: FileSettings, in zone: TimeZone = Format.timeZone) -> String {
         text(original, own: "settings", elements: [settings.element(in: zone)])
+    }
+
+    /// The notes on the route as a whole as they stand in the file: an element of GPeeks' own in
+    /// the <extensions> of <metadata>, with the text as its content, line breaks as they are:
+    /// <gpeeks:notes xmlns:gpeeks="urn:gpeeks:gpx:1">Ferry at 14:00, book ahead</gpeeks:notes>.
+    /// No device reads it. Nil for a text of nothing but spaces, which is no note.
+    static func notesElement(for notes: String) -> String? {
+        guard !notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        // A carriage return written as it is would be read back as a line feed.
+        let text = escape(notes).replacingOccurrences(of: "\r", with: "&#13;")
+        return "<gpeeks:notes xmlns:gpeeks=\"\(namespace)\">" + text + "</gpeeks:notes>"
+    }
+
+    /// The text of a file with the notes put into its <metadata>, in place of those it had;
+    /// without any, the file has none either.
+    static func text(_ original: String, withNotes notes: String) -> String {
+        text(original, own: "notes", elements: notesElement(for: notes).map { [$0] } ?? [])
     }
 
     /// The text of a file with elements of GPeeks' own put into the <extensions> of its
@@ -785,11 +803,13 @@ enum GPXWriter {
         }
     }
 
-    /// Without settings, those the file has stay as they are; without a name, so does the track's.
+    /// Without settings, those the file has stay as they are; without notes, so do the file's;
+    /// without a name, so does the track's.
     /// elevations: a height for each of the file's track and route points, in place of those they
     /// have; with reversed, for the points in their new order. reversed: the track the other way round.
     static func write(
-        _ waypoints: [Waypoint], settings: FileSettings? = nil, elevations: [Double]? = nil, name: String? = nil,
+        _ waypoints: [Waypoint], settings: FileSettings? = nil, notes: String? = nil, elevations: [Double]? = nil,
+        name: String? = nil,
         reversed: Bool = false,
         source: URL,
         to target: URL,
@@ -817,6 +837,7 @@ enum GPXWriter {
             text, own: "hidden",
             elements: waypoints.filter { !export.includes($0) }.map { hiddenElement(for: $0, in: zone) })
         if let settings { text = Self.text(text, with: settings, in: zone) }
+        if let notes { text = Self.text(text, withNotes: notes) }
         if let name { text = Self.text(text, withName: name) }
         // Only actual top-level waypoints are replaced. Commented examples stay byte-for-byte.
         let existing = XMLText.elements(in: text, path: ["gpx", "wpt"])

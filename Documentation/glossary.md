@@ -66,6 +66,7 @@ planning, supply and window terms.
 | arrival, departure | Ankunft, Abfahrt | The time of day at a waypoint, before and after its stop. | `clockTime(at:)` |
 | maximum ascent per hour | Max. Aufstieg je Stunde | On foot: the most metres of height gained in an hour, a setting of the route. A limit, not an average. Uphill no stretch is walked faster than it allows. | `FootSettings.climbRate` |
 | settings of the route |  | What the file keeps of the plan: start, day and night, the sport and what the estimate assumes for it (rider and bike, or a speed on foot). | `FileSettings` |
+| notes | Notizen | What the athlete has written down about the route as a whole: plain text above the waypoints in the side panel and in the route plan, kept in the file (`gpeeks:notes`). No device shows them. Not a waypoint's note, which is its `<desc>`. | `ViewerModel.notes` |
 | offset |  | Two things. Of the rider, walker or runner: km/h added to the speed of the model. Of a place of supply: metres from the track. | `RideSettings.offset`, `FootSettings.offset`, `SupplyPlace.offset` |
 | dusk, dawn, night | Dämmerung, Nacht | Sun below the horizon; night from 6° below. | `DarkSpan` |
 | route plan | Routenplan | The route as a text for the phone. | `RoutePlan` |

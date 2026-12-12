@@ -182,6 +182,7 @@ final class ViewerModel: ObservableObject {
         autosaveFailed = false
         editingWaypoint = nil
         editingEnd = nil
+        editingNotes = false
         markedWaypoint = nil
         hoverIndex = nil
         hoveredClimb = nil
@@ -196,6 +197,8 @@ final class ViewerModel: ObservableObject {
         descents = []
         savedSettings = .defaults
         fileSettings = .defaults
+        notes = ""
+        savedNotes = ""
         startDate = nil
         darkSpans = []
         sunEvents = []
@@ -306,11 +309,30 @@ final class ViewerModel: ObservableObject {
         fileChanged()
     }
 
+    /// The notes on the route as a whole: free text of the athlete's about the tour, shown
+    /// above the waypoints and in the route plan, and kept in the file in an element of GPeeks'
+    /// own, which no device reads. Empty for none.
+    @Published private(set) var notes = ""
+    /// The notes as the file has them: other ones are a change to save.
+    private var savedNotes = ""
+    /// Whether there are notes: a text of nothing but spaces and line breaks is none.
+    var hasNotes: Bool { !notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    /// Takes the text of the notes, as it is typed or as an assistant gives it.
+    func setNotes(_ text: String) {
+        guard track != nil, text != notes else { return }
+        notes = text
+        // The letters typed one after the other are one step to take back.
+        record(L("Edit Notes"), key: "notes")
+        fileChanged()
+    }
+
     /// Id of the waypoint shown in the editor of the side panel.
     @Published var editingWaypoint: Int? {
         didSet {
             if editingWaypoint != nil, markedWaypoint != nil { markedWaypoint = nil }
             if editingWaypoint != nil, editingEnd != nil { editingEnd = nil }
+            if editingWaypoint != nil, editingNotes { editingNotes = false }
         }
     }
     /// The start and the finish of the route, the first and the last row of the list of
@@ -319,7 +341,19 @@ final class ViewerModel: ObservableObject {
     /// Which of start and finish has its editor open in the side panel. One editor at a time:
     /// opening it closes a waypoint's.
     @Published var editingEnd: RouteEnd? {
-        didSet { if editingEnd != nil, editingWaypoint != nil { editingWaypoint = nil } }
+        didSet {
+            if editingEnd != nil, editingWaypoint != nil { editingWaypoint = nil }
+            if editingEnd != nil, editingNotes { editingNotes = false }
+        }
+    }
+    /// Whether the editor of the route's notes is open in the side panel, beside their row above
+    /// the waypoints. Opening it closes the editor of a waypoint or of an end, as they close it.
+    @Published var editingNotes = false {
+        didSet {
+            guard editingNotes else { return }
+            if editingWaypoint != nil { editingWaypoint = nil }
+            if editingEnd != nil { editingEnd = nil }
+        }
     }
     /// Id of a waypoint that is set off in the side panel, in the table of stages and on the
     /// map without its editor being open: the one whose stage was clicked. Opening an editor ends it.
@@ -705,6 +739,8 @@ final class ViewerModel: ObservableObject {
         adopt(loaded.settings)
         trackName = loaded.name
         savedName = loaded.name
+        notes = loaded.notes
+        savedNotes = loaded.notes
         estimate = TimeEstimate(track: track, settings: settings, surface: surface)
         waypoints = loaded.waypoints
         editingWaypoint = edited.flatMap { old in
@@ -863,7 +899,9 @@ final class ViewerModel: ObservableObject {
             savedSettings = loaded.settings ?? .defaults
         } else {
             adopt(loaded.settings)
+            notes = loaded.notes
         }
+        savedNotes = loaded.notes
         track = loaded
         reversedSinceSave = false
         trackName = loaded.name
@@ -874,6 +912,7 @@ final class ViewerModel: ObservableObject {
         hasUnsavedChanges = false
         editingWaypoint = nil
         editingEnd = nil
+        editingNotes = false
         markedWaypoint = nil
         fileURL = url
         saveURL = nil
@@ -952,10 +991,11 @@ final class ViewerModel: ObservableObject {
                 kept.append(other)
             }
             kept.sort { ($0.distance ?? .infinity) < ($1.distance ?? .infinity) }
-            // Only the route is taken from the other file: start time and ride settings stay ours.
+            // Only the route is taken from the other file: start time, ride settings and notes stay ours.
             show(loaded, waypoints: kept, from: url, keepSettings: true)
             if carried > 0 { waypointsChanged() }  // they are not in the new file yet
             if fileSettings != savedSettings { fileChanged() }  // nor are our settings
+            if notes != savedNotes { fileChanged() }  // nor our notes
 
             if astray > 0 {
                 notice = Notice(
@@ -1657,7 +1697,7 @@ final class ViewerModel: ObservableObject {
     var shared: SharedGPX? {
         guard track != nil, let source = fileURL else { return nil }
         return SharedGPX(
-            source: source, waypoints: waypoints, settings: fileSettings, elevations: loadedElevations,
+            source: source, waypoints: waypoints, settings: fileSettings, notes: notes, elevations: loadedElevations,
             reversed: reversedSinceSave, zone: timeZone)
     }
 
@@ -1808,10 +1848,13 @@ final class ViewerModel: ObservableObject {
         var waypoints: [Waypoint]
         var settings: FileSettings
         var name = ""
+        var notes = ""
     }
 
     /// The state as it is now.
-    private var snapshot: Snapshot { Snapshot(waypoints: waypoints, settings: fileSettings, name: trackName) }
+    private var snapshot: Snapshot {
+        Snapshot(waypoints: waypoints, settings: fileSettings, name: trackName, notes: notes)
+    }
 
     /// A change that can be taken back: the state before it, and its name for the menu.
     private struct Step {
@@ -1939,6 +1982,7 @@ final class ViewerModel: ObservableObject {
         waypoints = snapshot.waypoints
         fileSettings = snapshot.settings
         trackName = snapshot.name
+        notes = snapshot.notes
         restoring = false
         recorded = snapshot
         lastChange = nil
@@ -2021,7 +2065,7 @@ final class ViewerModel: ObservableObject {
         autosave = nil
         guard pendingSave == nil, hasUnsavedChanges, track != nil, let source = fileURL else { return }
         let request = DocumentSave(
-            waypoints: waypoints, settings: fileSettings, elevations: loadedElevations,
+            waypoints: waypoints, settings: fileSettings, notes: notes, elevations: loadedElevations,
             name: trackName == savedName ? nil : trackName, reversed: reversedSinceSave, source: source,
             target: saveURL ?? source,
             zone: timeZone, device: .current, export: .current)
@@ -2045,6 +2089,7 @@ final class ViewerModel: ObservableObject {
             if loadedElevations == request.elevations { loadedElevations = nil }
             if request.reversed { reversedSinceSave.toggle() }
             savedSettings = request.settings
+            savedNotes = request.notes
             if let name = request.name { savedName = name }
             noteSources(saved: request.waypoints, device: request.device, export: request.export)
             fileURL = request.target
@@ -2069,12 +2114,13 @@ final class ViewerModel: ObservableObject {
         do {
             // Cut-offs are written with the offset of the track's time zone.
             try GPXWriter.write(
-                waypoints, settings: fileSettings, elevations: loadedElevations,
+                waypoints, settings: fileSettings, notes: notes, elevations: loadedElevations,
                 name: trackName == savedName ? nil : trackName, reversed: reversedSinceSave, source: source,
                 to: target, in: timeZone)
             loadedElevations = nil
             reversedSinceSave = false
             savedSettings = fileSettings
+            savedNotes = notes
             savedName = trackName
             noteSources()
             fileURL = target
@@ -2124,12 +2170,13 @@ final class ViewerModel: ObservableObject {
         do {
             // Cut-offs are written with the offset of the track's time zone.
             try GPXWriter.write(
-                waypoints, settings: fileSettings, elevations: loadedElevations,
+                waypoints, settings: fileSettings, notes: notes, elevations: loadedElevations,
                 name: trackName == savedName ? nil : trackName, reversed: reversedSinceSave, source: source,
                 to: target, in: timeZone)
             loadedElevations = nil
             reversedSinceSave = false
             savedSettings = fileSettings
+            savedNotes = notes
             savedName = trackName
             noteSources()
             fileURL = target
@@ -2238,6 +2285,7 @@ final class ViewerModel: ObservableObject {
     func mark(waypoint id: Int) {
         if editingWaypoint != nil { editingWaypoint = nil }
         if editingEnd != nil { editingEnd = nil }
+        if editingNotes { editingNotes = false }
         if markedWaypoint != id { markedWaypoint = id }
         let defaults = UserDefaults.standard
         guard defaults.object(forKey: SidePanel.showKey) as? Bool ?? true else { return }

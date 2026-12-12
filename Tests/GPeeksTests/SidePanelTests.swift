@@ -207,6 +207,25 @@ extension AllTests {
             try draw(model, tab: .waypoints)
         }
 
+        /// The notes above the waypoints: none yet, some of several lines, with their editor
+        /// open, and with the parts of the list folded away under their headings.
+        @Test func notesAndFoldedParts() throws {
+            let model = try opened("waypoints/side-panel.gpx")
+            try draw(model, tab: .waypoints)
+            model.setNotes("Ferry at 14:00\nbook ahead\n\n- lights")
+            try draw(model, tab: .waypoints)
+            model.editingNotes = true
+            try draw(model, tab: .waypoints)
+            model.editingNotes = false
+            for key in [SidePanel.notesOpenKey, SidePanel.waypointsOpenKey, SidePanel.offTrackOpenKey] {
+                store.set(false, forKey: key)
+            }
+            try draw(model, tab: .waypoints)
+            // The editor: a field 340 points wide in a margin of 14.
+            let size = NSHostingView(rootView: RouteNotesEditor(model: model)).fittingSize
+            #expect(size.width == 368)
+        }
+
         /// A click on the map shows its entry in the list; a waypoint's key is "w" and its id.
         @Test func whichWaypointAnEntryIs() {
             #expect(ViewerModel.ListReveal(key: "w12", count: 1, at: .now).waypointID == 12)

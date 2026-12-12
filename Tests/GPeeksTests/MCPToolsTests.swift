@@ -901,6 +901,37 @@ extension AllTests {
             #expect(model.undoName == nil)
         }
 
+        /// The notes on the route: the overview has them once there are any, set_notes puts a
+        /// text in the place of what was there, and null takes them away. One step each.
+        @Test func theNotesOfARoute() throws {
+            let model = try opened()
+            #expect(try call("get_overview", model)["notes"] == nil)
+            let first = try call("set_notes", model, ["notes": "Ferry at 14:00\nbook ahead"])
+            #expect(first["before"] == nil)
+            #expect(first["notes"] as? String == "Ferry at 14:00\nbook ahead")
+            #expect(first["unsaved"] as? Bool == true)
+            #expect(first["autosave"] as? Bool == false)
+            #expect(model.notes == "Ferry at 14:00\nbook ahead")
+            #expect(model.undoName == "Edit Notes")
+            #expect(try call("get_overview", model)["notes"] as? String == "Ferry at 14:00\nbook ahead")
+            // The route plan has them below its first line of figures.
+            let id = try #require(MCPTools.routeID(of: model))
+            let plan = try MCPTools.call("get_route_plan", arguments: ["route": id], models: [model])
+            #expect(plan.contains("\n\nFerry at 14:00  \nbook ahead\n\n- **"))
+
+            let second = try call("set_notes", model, ["notes": NSNull()])
+            #expect(second["before"] as? String == "Ferry at 14:00\nbook ahead")
+            #expect(second["notes"] == nil)
+            #expect(!model.hasNotes)
+            #expect(try call("get_overview", model)["notes"] == nil)
+            // Nothing but spaces is none either.
+            _ = try call("set_notes", model, ["notes": "  \n"])
+            #expect(model.notes == "")
+
+            #expect(problem("set_notes", model, [:])?.contains("`notes` is missing") == true)
+            #expect(problem("set_notes", model, ["notes": 5])?.contains("has to be a text") == true)
+        }
+
         /// Without its start a route has no night to shade either.
         @Test func theStartIsTakenAwayWithNull() throws {
             let model = try opened()

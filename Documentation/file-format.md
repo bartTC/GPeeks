@@ -1,16 +1,16 @@
 # The GPeeks file format
 
 What GPeeks keeps in a GPX file, and what it does not. A GPeeks file is a plain
-GPX 1.1 file: there is no format of GPeeks' own, only three elements of its own
+GPX 1.1 file: there is no format of GPeeks' own, only four elements of its own
 in the places GPX has for such things, and a few rules for the standard elements
 of a waypoint. Any program that reads GPX reads the file; what it does not know,
 it skips.
 
-For ordinary use, save and share the GPX file itself: it carries your waypoints
-and route settings. Hidden waypoints are stored in GPeeks extensions that other
-programs may discard; hiding a waypoint also loses extra data added to it by
-other programs. See [Known issues](known-issues.md) before moving a plan between
-tools.
+For ordinary use, save and share the GPX file itself: it carries your waypoints,
+route settings and notes. Hidden waypoints are stored in GPeeks extensions that
+other programs may discard; hiding a waypoint also loses extra data added to it
+by other programs. See [Known issues](known-issues.md) before moving a plan
+between tools.
 
 ## In short
 
@@ -19,6 +19,7 @@ tools.
 | A waypoint | `<wpt>`, with `gpeeks:waypoint` in its `<extensions>` |
 | A hidden waypoint | `gpeeks:hidden` in the `<extensions>` of `<metadata>` |
 | The settings of the route | `gpeeks:settings` in the `<extensions>` of `<metadata>` |
+| The notes on the route | `gpeeks:notes` in the `<extensions>` of `<metadata>` |
 | Heights of the track | `<ele>` of each `<trkpt>`, or of each `<rtept>` in a file without a track, only after Replace Elevation Data or for a file that had none |
 | Direction of the track | the order of the `<trkpt>`, or of the `<rtept>` in a file without a track, turned round after Reverse Track |
 | What GPeeks works out, and the suggested places of supply | in no file: see [What is not in the file](#what-is-not-in-the-file) |
@@ -222,6 +223,32 @@ A route on foot has the speed on the flat in place of what is about the bike:
   the same for the `cutoff` of a waypoint.
 - What the numbers do is in [Time estimate](time-estimate.md).
 
+## The notes on the route
+
+```xml
+<metadata>
+  <extensions>
+    <gpeeks:notes xmlns:gpeeks="urn:gpeeks:gpx:1">Ferry at Altefähr: the last one leaves at 18:30.
+Tyres 40 mm &amp; mudguards, lights charged</gpeeks:notes>
+  </extensions>
+</metadata>
+```
+
+What the athlete has written down about the route as a whole: plain text, which
+GPeeks shows above the waypoints and puts into the route plan.
+
+- The text is the content of the element, with its line breaks as they are and
+  `&`, `<` and `>` escaped; a carriage return is written as `&#13;`. The element
+  has no attribute but its namespace.
+- It is plain text: nothing in it is formatting to GPeeks, which shows it as it
+  was typed.
+- One element for each file, left out when there are no notes: a text of nothing
+  but spaces and line breaks is none. Of several in a file the first is read.
+- No device shows the notes: a device does not read the element.
+- It is not the `<desc>` of `<metadata>`. That is the description another
+  program gave the file, and it stays as it is; why the notes are kept apart
+  from it is in [Decisions](decisions.md).
+
 ## Heights
 
 GPeeks writes `<ele>` into the track only when heights were fetched: for a file
@@ -235,14 +262,16 @@ with the prefix `gpeeks` and declares the namespace on each element itself, not
 on `<gpx>`, so that an element can be copied or removed without touching the
 rest of the file.
 
-- All three elements are empty: everything is in attributes, and the element is
-  closed with `/>` on one line.
+- `waypoint`, `settings` and `hidden` are empty: everything is in attributes,
+  and the element is closed with `/>` on one line. `notes` has its text as its
+  content.
 - On reading and writing, an element is GPeeks' own only when its prefix is
   declared on that element with the namespace above. The prefix need not be
   `gpeeks`; an unrelated attribute merely containing the namespace does not
   count. `waypoint` must be a direct child of the waypoint's `<extensions>`;
-  `settings` and `hidden` must be direct children of `<metadata><extensions>`.
-  Lookalikes nested inside a foreign element are not GPeeks data.
+  `settings`, `hidden` and `notes` must be direct children of
+  `<metadata><extensions>`. Lookalikes nested inside a foreign element are not
+  GPeeks data.
 - An attribute GPeeks does not know is skipped on reading and is gone after the
   next save: the elements are written anew each time.
 - There is no schema (XSD) for the namespace and no `xsi:schemaLocation` for it.

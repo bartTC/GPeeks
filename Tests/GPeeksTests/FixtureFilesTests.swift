@@ -70,6 +70,7 @@ extension AllTests {
             "waypoints/names.gpx": .track(points: 101, km: 10.0, waypoints: 12),
             "waypoints/finish-at-the-top.gpx": .track(points: 101, km: 10.0, waypoints: 1),
             "waypoints/at-the-ends.gpx": .track(points: 101, km: 10.0, waypoints: 4),
+            "waypoints/route-notes.gpx": .track(points: 101, km: 10.0, waypoints: 2),
             "waypoints/odd-values.gpx": .track(points: 101, km: 10.0, waypoints: 6),
             "files/latin1.gpx": written,
             "files/utf8-bom.gpx": written,
@@ -376,6 +377,19 @@ extension AllTests {
             model.fileSettings.cutoff = start.addingTimeInterval(36_000)
             #expect(model.cutoffWarning(for: model.waypoints[0]) == nil)
             #expect(model.finishCutoffWarning == nil)
+        }
+
+        /// The notes as make.py has them: four lines, an empty one after the second, with signs
+        /// of XML in the second and of Markdown in the last three. The settings stand beside them.
+        @Test func notesInAFile() throws {
+            let track = try load("waypoints/route-notes.gpx")
+            #expect(
+                track.notes
+                    == "Ferry at Altefähr: the last one leaves at 18:30, cash only.\n"
+                    + "Tyres 40 mm at 2.5 bar & <no> mudguards\n\n- lights charged\n- spare tube\n# not a heading")
+            #expect(track.settings?.start == GPXWriter.date(from: "2027-07-23T06:00:00+02:00"))
+            // No other file has any.
+            #expect(try load("files/settings.gpx").notes == "")
         }
 
         @Test func settingsInAFile() throws {

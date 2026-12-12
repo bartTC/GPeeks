@@ -4,10 +4,10 @@ How GPeeks reads a GPX file and how it writes one. What the elements and
 attributes mean is not repeated here: that is in
 [The GPeeks file format](file-format.md).
 
-Opening reads the route and plan; saving updates waypoints and route settings
-while preserving the original track and unrelated data. Heights and the track
-name change only when requested. What it still gets wrong is in
-[Known issues](known-issues.md).
+Opening reads the route and plan; saving updates waypoints, route settings and
+the notes on the route while preserving the original track and unrelated data.
+Heights and the track name change only when requested. What it still gets wrong
+is in [Known issues](known-issues.md).
 
 For developers, the sections below start with the save entry points, then trace
 reading and writing, their trade-offs and the checks required for changes. The
@@ -45,6 +45,7 @@ GPeeks uses:
 | `gpeeks:waypoint` in a `<wpt>` | all its attributes |
 | `gpeeks:settings` in `<metadata>` | all its attributes, which become `FileSettings` |
 | `gpeeks:hidden` in `<metadata>` | a waypoint that is no `<wpt>` |
+| `gpeeks:notes` in `<metadata>` | its text, the notes on the route; of several the first |
 | `<name>` of `<trk>`, `<rte>` or `<metadata>` | the name of the track |
 
 A `<rte>` in a file that also has track points is left out: it is the plan the
@@ -74,9 +75,9 @@ added in the app. The writer needs it to find the waypoint's text again.
 ## Writing
 
 `GPXWriter.write` in `Sources/GPeeks/Waypoints.swift` takes the waypoints,
-optionally the settings, the heights, a name for the track and whether the track
-is to be turned round, a source file and a target file. The source is the file
-on disk, the target is the same file or a copy.
+optionally the settings, the notes on the route, the heights, a name for the
+track and whether the track is to be turned round, a source file and a target
+file. The source is the file on disk, the target is the same file or a copy.
 
 GPeeks keeps the parsed route and plan, plus original waypoint XML for
 transferring or hiding waypoints. So the writer does not build the document: it
@@ -115,15 +116,17 @@ The steps, in this order:
 4. **Hidden waypoints**: the `gpeeks:hidden` elements in `<metadata>` are
    removed and written again from the waypoints that are hidden now.
 5. **Settings**: the same for `gpeeks:settings`, if settings were given.
-6. **The name of the track**, if it was changed (File > Rename…, or a double
+6. **Notes**: the same for `gpeeks:notes`, if notes were given; without a text
+   the file has no such element afterwards.
+7. **The name of the track**, if it was changed (File > Rename…, or a double
    click on the name in the toolbar): see below.
-7. **Waypoints**: all `<wpt>` elements are cut out of the text and their texts
+8. **Waypoints**: all `<wpt>` elements are cut out of the text and their texts
    kept. Then one block of `<wpt>` elements is put before the first `<trk>` or
    `<rte>`, in the order of the waypoints in the app.
-8. **Write** the text as UTF-8 with `.atomic`: to a temporary file that then
+9. **Write** the text as UTF-8 with `.atomic`: to a temporary file that then
    takes the place of the target, so there is never half a file.
 
-For steps 4 and 5, `<metadata>` and its `<extensions>` are made where the file
+For steps 4 to 6, `<metadata>` and its `<extensions>` are made where the file
 has none, and an `<extensions>` left empty is removed.
 
 ### The name of the track
@@ -170,7 +173,8 @@ other programs' extensions.
 It is put together as text (`GPXWriter.element`), with the children in the order
 the GPX schema wants. `&`, `<` and `>` are escaped by a function of the writer's
 own; in attributes also `"`, and in the attributes of `gpeeks:hidden` line
-breaks and tabs.
+breaks and tabs. The notes on the route are the content of their element, where
+a line break stays one; only a carriage return is written as `&#13;`.
 
 ### Where a hidden waypoint goes
 

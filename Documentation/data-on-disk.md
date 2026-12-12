@@ -88,9 +88,9 @@ to.
 
 ### The GPX file
 
-Waypoints and the settings of the route are saved into the GPX file itself: by
-Save, or two seconds after each change where the setting says so.
-[The GPeeks file format](file-format.md) says what GPeeks writes and what it
+Waypoints, the settings of the route and the notes on it are saved into the GPX
+file itself: by Save, or two seconds after each change where the setting says
+so. [The GPeeks file format](file-format.md) says what GPeeks writes and what it
 leaves alone. Nothing is written next to it.
 
 ### The socket for assistants: `~/Library/Application Support/GPeeks`

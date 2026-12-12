@@ -615,6 +615,87 @@ extension AllTests {
             #expect(model.trackName == "Round the lakes")
         }
 
+        /// The notes on the route: typed, they are a change to save and one step to take back,
+        /// however many letters; saved, they are in the file, and the waypoints as before.
+        @Test func notesOnTheRoute() throws {
+            let model = try opened()
+            #expect(model.notes == "")
+            #expect(!model.hasNotes)
+            model.setNotes("F")
+            model.setNotes("Ferry")
+            model.setNotes("Ferry at 14:00\nbook ahead")
+            #expect(model.hasNotes)
+            #expect(model.undoName == "Edit Notes")
+            #expect(model.hasUnsavedChanges)
+            // Nothing is written until it is saved.
+            #expect(try onDisk(model).notes == "")
+            model.saveNow()
+            #expect(try onDisk(model).notes == "Ferry at 14:00\nbook ahead")
+            #expect(try onDisk(model).waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
+            #expect(!model.hasUnsavedChanges)
+            // The same text again is no change.
+            model.setNotes("Ferry at 14:00\nbook ahead")
+            #expect(!model.hasUnsavedChanges)
+
+            // Taken back after saving, no notes are a change to save again.
+            model.undo()
+            #expect(model.notes == "")
+            #expect(model.undoName == nil)
+            #expect(model.hasUnsavedChanges)
+            model.saveNow()
+            #expect(try onDisk(model).notes == "")
+            #expect(try !text(model).contains("gpeeks:notes"))
+            model.redo()
+            #expect(model.notes == "Ferry at 14:00\nbook ahead")
+
+            // Nothing but spaces and line breaks is no note.
+            model.setNotes(" \n")
+            #expect(!model.hasNotes)
+            model.saveNow()
+            #expect(try !text(model).contains("gpeeks:notes"))
+        }
+
+        /// The notes are those of the file that is open: a file brings its own, the next file
+        /// has none of them, and none are left when it is closed.
+        @Test func theNotesAreThoseOfTheFileThatIsOpen() throws {
+            let own = #"<gpeeks:notes xmlns:gpeeks="urn:gpeeks:gpx:1">Ferry at 14:00</gpeeks:notes>"#
+            let model = try opened(
+                Fixture.line().replacingOccurrences(
+                    of: "<metadata><name>Line</name></metadata>",
+                    with: "<metadata><name>Line</name><extensions>" + own + "</extensions></metadata>"))
+            #expect(model.notes == "Ferry at 14:00")
+            #expect(!model.hasUnsavedChanges)
+            #expect(model.undoName == nil)
+            // Another change, saved, leaves them in the file.
+            model.rename(to: "Round the lakes")
+            model.saveNow()
+            #expect(try onDisk(model).notes == "Ferry at 14:00")
+            model.open(url: try Fixture.file(Fixture.line(), name: "other.gpx"))
+            #expect(model.notes == "")
+            model.setNotes("Other")
+            model.saveNow()
+            model.closeFile()
+            #expect(model.notes == "")
+        }
+
+        /// One editor at a time in the side panel: that of the notes closes a waypoint's and
+        /// that of the start or the finish, and each of them closes that of the notes.
+        @Test func theEditorOfTheNotesIsTheOnlyOneOpen() throws {
+            let model = try opened()
+            model.editingWaypoint = 1
+            model.editingNotes = true
+            #expect(model.editingWaypoint == nil)
+            model.editingEnd = .start
+            #expect(!model.editingNotes)
+            model.editingNotes = true
+            #expect(model.editingEnd == nil)
+            model.editingWaypoint = 1
+            #expect(!model.editingNotes)
+            model.editingNotes = true
+            model.mark(waypoint: 2)
+            #expect(!model.editingNotes)
+        }
+
         /// No name, and the name it has, are no change.
         @Test func aNameThatIsNone() throws {
             let model = try opened()

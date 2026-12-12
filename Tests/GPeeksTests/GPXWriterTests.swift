@@ -723,6 +723,75 @@ extension AllTests {
                     #"<trkpt lat="153.6090" lon="13.2"><ele>100</ele>"#))
         }
 
+        /// The notes on the route go into <metadata> as an element of GPeeks' own, with their
+        /// line breaks and with the signs of XML made plain; the track and the waypoints stay.
+        @Test func notesOnTheRoute() throws {
+            let source = try source()
+            let waypoints = try GPXLoader.load(url: source).waypoints
+            let target = source.deletingLastPathComponent().appendingPathComponent("out.gpx")
+            let notes = "Ferry at 14:00, book ahead\n\nTom & Jerry <fast> \"quoted\""
+            try GPXWriter.write(waypoints, notes: notes, source: source, to: target)
+            let text = try String(contentsOf: target, encoding: .utf8)
+            #expect(
+                text.contains(
+                    #"<gpeeks:notes xmlns:gpeeks="urn:gpeeks:gpx:1">Ferry at 14:00, book ahead"#
+                        + "\n\n" + #"Tom &amp; Jerry &lt;fast&gt; "quoted"</gpeeks:notes>"#))
+            let back = try GPXLoader.load(url: target)
+            #expect(back.notes == notes)
+            #expect(back.name == "Line")
+            #expect(Fixture.told(back.waypoints) == Fixture.told(waypoints))
+            #expect(try trackText(target) == (try trackText(source)))
+
+            // Written without notes, those of the file stay.
+            try GPXWriter.write(waypoints, source: target, to: target)
+            #expect(try GPXLoader.load(url: target).notes == notes)
+            // Other notes take their place: there is one element, not two.
+            try GPXWriter.write(waypoints, notes: "Other", source: target, to: target)
+            let again = try String(contentsOf: target, encoding: .utf8)
+            #expect(again.components(separatedBy: "<gpeeks:notes ").count - 1 == 1)
+            #expect(try GPXLoader.load(url: target).notes == "Other")
+        }
+
+        /// Notes of nothing but spaces are none: the element goes, and with it the <extensions>
+        /// that were made for it. The settings beside the notes stay.
+        @Test func noNotesOnTheRoute() throws {
+            let source = try source()
+            let waypoints = try GPXLoader.load(url: source).waypoints
+            let target = source.deletingLastPathComponent().appendingPathComponent("out.gpx")
+            try GPXWriter.write(waypoints, notes: "Ferry at 14:00", source: source, to: target)
+            try GPXWriter.write(waypoints, notes: " \n ", source: target, to: target)
+            let none = try String(contentsOf: target, encoding: .utf8)
+            #expect(!none.contains("gpeeks:notes"))
+            let metadata = none[
+                try #require(none.range(of: "<metadata>"))
+                    .upperBound..<(try #require(none.range(of: "</metadata>")))
+                    .lowerBound]
+            #expect(metadata.trimmingCharacters(in: .whitespacesAndNewlines) == "<name>Line</name>")
+            #expect(try GPXLoader.load(url: target).notes == "")
+            #expect(try GPXLoader.load(url: target).name == "Line")
+
+            let settings = FileSettings(start: Date(timeIntervalSince1970: 1_800_000_000), dayNight: true)
+            try GPXWriter.write(waypoints, settings: settings, notes: "Ferry at 14:00", source: source, to: target)
+            try GPXWriter.write(waypoints, notes: "", source: target, to: target)
+            let back = try GPXLoader.load(url: target)
+            #expect(back.notes == "")
+            #expect(back.settings?.start == settings.start)
+            // And the other way round: new settings leave the notes.
+            try GPXWriter.write(waypoints, notes: "Ferry at 14:00", source: target, to: target)
+            try GPXWriter.write(
+                waypoints, settings: FileSettings(start: nil, dayNight: false), source: target, to: target)
+            #expect(try GPXLoader.load(url: target).notes == "Ferry at 14:00")
+            #expect(try GPXLoader.load(url: target).settings?.start == nil)
+        }
+
+        /// A carriage return in the notes, as a text pasted from Windows has it, is read back
+        /// as it was: written as it is, XML would make a line feed of it.
+        @Test func aCarriageReturnInTheNotes() throws {
+            let text = GPXWriter.text(Fixture.line(), withNotes: "one\r\ntwo")
+            #expect(text.contains(">one&#13;\ntwo</gpeeks:notes>"))
+            #expect(try GPXLoader.load(url: try Fixture.file(text)).notes == "one\r\ntwo")
+        }
+
         @Test func cutoffAndStopFromAComment() {
             #expect(
                 GPXWriter.cutoff(fromComment: "Cut-off 2027-01-15T08:00:00Z")

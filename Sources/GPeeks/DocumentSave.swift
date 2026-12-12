@@ -4,6 +4,7 @@ import Foundation
 struct DocumentSave {
     let waypoints: [Waypoint]
     let settings: FileSettings
+    let notes: String
     let elevations: [Double]?
     let name: String?
     /// The track the other way round than in the source.
@@ -16,7 +17,7 @@ struct DocumentSave {
 
     func write() throws {
         try GPXWriter.write(
-            waypoints, settings: settings, elevations: elevations, name: name, reversed: reversed,
+            waypoints, settings: settings, notes: notes, elevations: elevations, name: name, reversed: reversed,
             source: source, to: target, in: zone, device: device, export: export)
     }
 }

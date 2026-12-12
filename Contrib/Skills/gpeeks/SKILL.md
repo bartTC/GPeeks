@@ -1,6 +1,6 @@
 ---
 name: gpeeks
-description: Works with GPX routes for GPeeks, a macOS app for long-distance and multi-day adventures by bike or on foot, in the file itself, whether GPeeks is open or not. Adds waypoints (food, water, lodging, checkpoints) with cut-off times and planned stops; sets the route's settings in the file (start time, sport, power, weight, bike, speed on foot, breaks, fatigue) and works out the power or speed from an average the user expects ("about 30 km/h at 100 kg"). Use when asked to put waypoints, checkpoints, cut-offs, sleep or meal stops into a GPX route, to find water, shops, food or lodging along it, to set start time, speed, pace, power or weight, to plan stops around the night, a cut-off or a climb, or to explain or check the GPeeks file format.
+description: Works with GPX routes for GPeeks, a macOS app for long-distance and multi-day adventures by bike or on foot, in the file itself, whether GPeeks is open or not. Adds waypoints (food, water, lodging, checkpoints) with cut-off times and planned stops; sets the route's settings in the file (start time, sport, power, weight, bike, speed on foot, breaks, fatigue), reads and writes the user's notes on the route, and works out the power or speed from an average the user expects ("about 30 km/h at 100 kg"). Use when asked to put waypoints, checkpoints, cut-offs, sleep or meal stops into a GPX route, to find water, shops, food or lodging along it, to set start time, speed, pace, power or weight, to plan stops around the night, a cut-off or a climb, or to explain or check the GPeeks file format.
 ---
 
 # GPeeks waypoints in a GPX file
@@ -199,6 +199,35 @@ programs do not see it.
   waypoints on the device.
 - With `add_waypoints.py`, `"hidden": true` writes this element.
 
+## Notes on the route
+
+GPeeks keeps what the user has written down about the route as a whole (what to
+pack, when the ferry leaves, whom to call) in one more element in the
+`<extensions>` of `<metadata>`, with the text as its content:
+
+```xml
+<metadata>
+  <extensions>
+    <gpeeks:notes xmlns:gpeeks="urn:gpeeks:gpx:1">Ferry at Altefähr: the last one leaves at 18:30.
+Tyres 40 mm &amp; mudguards, lights charged</gpeeks:notes>
+  </extensions>
+</metadata>
+```
+
+- Plain text with its line breaks as they are; escape `&`, `<` and `>`. GPeeks
+  shows it above the waypoints and puts it into the route plan, as it was typed:
+  nothing in it is formatting.
+- One element for each file; none when there are no notes. No device shows it.
+- It is the user's own text. Read it before planning: it may say what the plan
+  has to keep to. Add to it only when asked, and then keep what is there: the
+  whole text is written anew, so give the old lines with the new one.
+- `set_settings.py route.gpx --notes "…"` writes it, `--notes none` takes it
+  out; without `--notes` the script prints the notes the file has and leaves
+  them alone. With the tools of GPeeks, `get_overview` has them as `notes` and
+  `set_notes` sets them.
+- It is not the `<desc>` of `<metadata>`, which is the description another
+  program gave the file: leave that as it is.
+
 ## What GPeeks works out
 
 GPeeks works out from the route and its settings what is in no GPX file: when
@@ -309,7 +338,7 @@ is about the bike, one number:
   attribute of the estimate is filled with what was last used in the app;
   without `start` the file has no start.
 - `add_waypoints.py` leaves this element alone. Keep it, and the `gpeeks:hidden`
-  elements next to it, when editing a file by hand.
+  and `gpeeks:notes` elements next to it, when editing a file by hand.
 
 ### Use `set_settings.py` for them
 
@@ -344,6 +373,7 @@ python3 -I <this directory>/set_settings.py race.gpx --sport running --speed 8  
 | `--pause` | minutes stopped per hour in motion, on top of the stops planned at waypoints |
 | `--fatigue` | per cent of the starting power, on foot of the starting speed, lost per hour in motion, down to 60 % at most |
 | `--offset` | km/h added to the speed on every stretch, e.g. `-1` when the estimate runs a little fast; `--offset=-1` for a negative one |
+| `--notes` | the notes on the route as a whole, plain text, in place of those the file has; `--notes none` takes them out. Not a setting of the estimate: see "Notes on the route" |
 
 What it does not get stays as the file has it; as with the waypoints, the user's
 own file is written, and what is said there about a route open in GPeeks holds

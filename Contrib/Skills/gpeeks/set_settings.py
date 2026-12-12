@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Set the settings GPeeks keeps in a GPX file: the planned start and what the time estimate assumes.
+"""Set the settings GPeeks keeps in a GPX file: the planned start and what the time estimate assumes,
+and the user's notes on the route.
 
 Existing gpeeks:hidden elements may carry an opaque xml attribute (UTF-8 Base64 of the
 original waypoint). Leave it intact: GPeeks uses it to restore foreign waypoint fields.
@@ -9,6 +10,7 @@ Usage: set_settings.py ROUTE.gpx [--out COPY.gpx]
                        [--cutoff 2027-07-24T12:00:00+02:00|none]
                        [--sport cycling|hiking|running]
                        [--pause MINUTES] [--fatigue PERCENT] [--offset KMH]
+                       [--notes TEXT|none]
           cycling:     [--power WATTS | --speed KMH] [--mass KG] [--bike road|gravel|loaded|mountain]
                        [--maxspeed KMH]
           on foot:     [--flatspeed KMH | --pace M:SS | --speed KMH] [--climbrate METRES]
@@ -25,12 +27,16 @@ flat (--flatspeed) that gives it. --pace is --flatspeed said as the time a kilom
 flat, as runners say it: 6:00 is 10 km/h. It uses the same model as GPeeks, but without the surface:
 on gravel and dirt GPeeks itself is slower than this.
 
+--notes is the text the user has written down about the route as a whole, plain text with its line
+breaks; it takes the place of the notes the file has, and none takes them out. No device shows them.
+
 The settings are written into ROUTE.gpx itself; with --out into a copy, and ROUTE.gpx is left
-alone. The track and the waypoints are not changed; only GPeeks' own element in <metadata> is written.
+alone. The track and the waypoints are not changed; only GPeeks' own elements in <metadata> are written.
 Only the standard library is used.
 """
 import argparse, math, re, sys
 from datetime import datetime
+from html import unescape
 
 NAMESPACE = "urn:gpeeks:gpx:1"
 # Drag area in m2 and rolling resistance, as in GPeeks (RideModel.swift). GPeeks also makes
@@ -47,6 +53,8 @@ DEFAULTS = {
 MOVING = {"cycling": "riding", "hiking": "walking", "running": "running"}
 ORDER = ["start", "daynight", "cutoff", "sport", "power", "mass", "bike", "maxspeed", "flatspeed", "climbrate", "pause", "fatigue", "offset"]
 OWN = re.compile(r"[ \t]*<[A-Za-z0-9_]+:settings\b[^>]*" + re.escape(NAMESPACE) + r"[^>]*/>[ \t]*\r?\n?")
+# The notes on the route: an element of GPeeks' own with the text as its content.
+NOTES = re.compile(r"[ \t]*<([A-Za-z0-9_]+):notes\b[^>]*" + re.escape(NAMESPACE) + r"[^>]*>(.*?)</\1:notes\s*>[ \t]*\r?\n?", re.S)
 
 
 def haversine(a, b):
@@ -181,9 +189,12 @@ def pace(kmh):
     return "%d:%02d min/km" % (seconds // 60, seconds % 60)
 
 
-def put(text, element):
-    """The text of the file with GPeeks' element in its <metadata>, in place of the one it had."""
-    text = OWN.sub("", text)
+def put(text, element, old=OWN):
+    """The text of the file with GPeeks' element in its <metadata>, in place of the one it had;
+    without an element, with the one it had taken out."""
+    text = old.sub("", text)
+    if element is None:
+        return text
     own = "      " + element + "\n"
     block = "    <extensions>\n" + own + "    </extensions>\n"
     metadata = re.search(r"<metadata\b[^>/]*>.*?</metadata\s*>", text, re.S)
@@ -226,6 +237,7 @@ def main():
     parser.add_argument("--pause", type=float, help="minutes stopped per hour in motion")
     parser.add_argument("--fatigue", type=float, help="per cent of the power, on foot of the speed, lost per hour in motion")
     parser.add_argument("--offset", type=float, help="km/h added to the speed on every stretch; may be negative")
+    parser.add_argument("--notes", help="the notes on the route as a whole, plain text; none takes them out")
     args = parser.parse_args()
     if args.power is not None and args.speed is not None:
         sys.exit("give --power or --speed, not both")
@@ -360,15 +372,29 @@ def main():
         print("note      not in the file: %s. GPeeks uses what the app has set for these, which may differ from its defaults."
               % ", ".join(assumed))
 
-    if new == stored:
+    # The notes on the route: those of the file, or the ones given in their place.
+    had = NOTES.search(text)
+    before = unescape(had.group(2)) if had else ""
+    notes = before if args.notes is None else "" if args.notes == "none" else args.notes
+    if not notes.strip():
+        notes = ""
+    if notes:
+        print("notes     " + notes.replace("\n", "\n          "))
+
+    if new == stored and notes == before:
         print("nothing to write")
         return
-    names = [n for n in ORDER if n in new] + [n for n in new if n not in ORDER]
-    element = '<gpeeks:settings xmlns:gpeeks="%s" ' % NAMESPACE + " ".join('%s="%s"' % (n, new[n]) for n in names) + "/>"
+    if new != stored:
+        names = [n for n in ORDER if n in new] + [n for n in new if n not in ORDER]
+        element = '<gpeeks:settings xmlns:gpeeks="%s" ' % NAMESPACE + " ".join('%s="%s"' % (n, new[n]) for n in names) + "/>"
+        text = put(text, element)
+    if notes != before:
+        escaped = notes.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\r", "&#13;")
+        text = put(text, '<gpeeks:notes xmlns:gpeeks="%s">%s</gpeeks:notes>' % (NAMESPACE, escaped) if notes else None, NOTES)
     out = args.out or args.route
     with open(out, "w", encoding="utf-8") as f:
-        f.write(put(text, element))
-    print("wrote the settings to %s" % out)
+        f.write(text)
+    print("wrote the %s to %s" % (" and the ".join(w for w, changed in (("settings", new != stored), ("notes", notes != before)) if changed), out))
 
 
 if __name__ == "__main__":

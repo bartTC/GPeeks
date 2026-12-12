@@ -184,7 +184,7 @@ it does so itself (the edge above the profile in `ContentView.swift`).
 | `GPX.swift` | `GPXLoader` and what it returns: track, points, stretches, climbs, waypoints. |
 | `Waypoints.swift` | `WaypointKind`, `FileSettings`, the devices, and `GPXWriter`. |
 | `WaypointMapping.swift` | The words by which the kind of a waypoint from another program is guessed. |
-| `DeviceTable.swift` | What becomes of each waypoint on the device the file is written for. |
+| `DeviceTable.swift` | What becomes of each waypoint, and of the notes on the route, on the device the file is written for. |
 | `RideModel.swift`, `TimeEstimate.swift` | The numbers of the time estimate (`RideModel` for a bike, `FootModel` on foot), and the model; also `Sport`, `RideSettings`, `FootSettings` and `ClimbSettings`. |
 | `Sun.swift` | Where the sun stands. |
 | `DaylightPlan.swift`, `PlannedStops.swift` | Daylight spans and sun crossings, with cumulative planned-stop times for repeated arrival queries. |
@@ -202,7 +202,7 @@ it does so itself (the edge above the profile in `ContentView.swift`).
 | `MapView.swift` | The map: tiles, annotations, overlays, `updateNSView`. |
 | `TileCache.swift` | The folder of map tiles and its size limit. |
 | `ElevationPanel.swift` | The panel below the map: figures, and the elevation profile. |
-| `ClimbList.swift` | The side panel: climbs, descents and waypoints, and the editor of a waypoint. |
+| `ClimbList.swift` | The side panel: climbs, descents and waypoints, the notes on the route above the waypoints, and the editors of a waypoint and of the notes. |
 | `WaypointMenu.swift` | The menu of a waypoint, the same on the map, in the profile, in the table of stages and in the list. |
 | `SpeedPanel.swift` | The panel for the sport and what its estimate assumes: rider and bike, or a speed on foot. |
 | `RoutePlan.swift` | The route as a text. |
