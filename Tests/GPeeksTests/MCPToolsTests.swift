@@ -961,6 +961,71 @@ extension AllTests {
             #expect(!model.hasUnsavedChanges)
         }
 
+        // MARK: Showing
+
+        /// What the window shows follows the tool; the route stays as it is.
+        @Test func theWindowShowsWhatIsAskedFor() throws {
+            let model = try opened()
+            let part = try call("show", model, ["from_km": 2, "to_km": 7])
+            #expect(part["shown"] as? String == "part")
+            #expect(model.zoom == 2000...7000)
+            let view = try #require(part["view"] as? [String: Any])
+            #expect(try number(view, "from_km") == 2)
+            #expect(try number(view, "to_km") == 7)
+
+            // Nothing but the route: all of it again, and the map fits it in.
+            let fits = model.fitCount
+            let whole = try call("show", model)
+            #expect(whole["shown"] as? String == "route")
+            #expect(whole["view"] == nil)
+            #expect(model.zoom == nil)
+            #expect(model.fitCount == fits + 1)
+            // From the start to beyond the finish is the whole route too.
+            _ = try call("show", model, ["from_km": 5])
+            #expect(model.zoom?.lowerBound == 5000)
+            #expect(try call("show", model, ["from_km": 0, "to_km": 50])["shown"] as? String == "route")
+            #expect(model.zoom == nil)
+
+            // The checkpoint at 7 km: set off, with 2.5 km to either side.
+            let checkpoint = try call("show", model, ["waypoint": "\(model.waypointMark)-2"])
+            #expect(checkpoint["shown"] as? String == "waypoint")
+            #expect(model.markedWaypoint == 2)
+            let around = try #require(model.zoom)
+            #expect(abs(around.lowerBound - 4500) < 50)
+            #expect(abs(around.upperBound - 9500) < 50)
+
+            // The climb from 2 to 7 km with 35 % of its 5 km before and after it; the descent
+            // from 7 km to the finish with 1 km before it, and the finish after it.
+            let climb = try call("show", model, ["climb": 1])
+            #expect(climb["shown"] as? String == "climb")
+            #expect(model.selectedSection == "c1")
+            let up = try #require(climb["view"] as? [String: Any])
+            #expect(abs(try number(up, "from_km") - 0.25) < 0.15)
+            #expect(abs(try number(up, "to_km") - 8.75) < 0.15)
+            #expect(try call("show", model, ["descent": 1])["shown"] as? String == "descent")
+            #expect(model.selectedSection == "d1")
+            #expect(abs(try #require(model.zoom).lowerBound - 6000) < 150)
+
+            #expect(!model.hasUnsavedChanges)
+            #expect(model.undoName == nil)
+        }
+
+        @Test func whatCannotBeShownIsSaid() throws {
+            let model = try opened()
+            _ = try call("show", model, ["from_km": 2, "to_km": 7])
+            #expect(problem("show", model, ["climb": 5])?.contains("it has 1") == true)
+            #expect(problem("show", model, ["descent": 2])?.contains("with `descents`") == true)
+            #expect(
+                problem("show", model, ["climb": 1, "from_km": 2, "to_km": 4])?.contains("One thing at a time") == true)
+            #expect(
+                problem("show", model, ["climb": 1, "waypoint": "\(model.waypointMark)-1"])?.contains("One thing")
+                    == true)
+            #expect(problem("show", model, ["from_km": 2, "to_km": 2.02])?.contains("at least 50 m") == true)
+            #expect(problem("show", model, ["waypoint": "\(model.waypointMark)-9"])?.contains("No waypoint") == true)
+            // The window still shows what it showed.
+            #expect(model.zoom == 2000...7000)
+        }
+
         /// The app's end of the socket: a line with the tool and its arguments in, a line with
         /// the text or the reason out.
         @Test func theSocketsLinesCarryTheToolsAnswerOrItsReason() throws {

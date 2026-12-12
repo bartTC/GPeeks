@@ -348,6 +348,26 @@ enum MCPTools {
                     name: "offset", type: "number",
                     description: "Added to the speed the model gives, in km/h, on every stretch; negative is slower."),
             ], readOnly: false, destructive: true),
+        Definition(
+            name: "show", title: "Show something in the window",
+            description: """
+                Shows the user something in GPeeks' window, which they have beside this conversation: a part \
+                of the route from one kilometre to another, zoomed to on the map and in the profile; a \
+                waypoint by its `id`, set off on the map, in the profile and in the list, with a few \
+                kilometres around it; a climb or a descent by its number, with some road before and after \
+                it; or, with nothing but the route, the whole route again. One of these at a time. It \
+                changes what the window shows and nothing of the route. `view` in the answer is the part \
+                shown, left out for the whole route.
+                """,
+            arguments: [
+                route, from, to,
+                Argument(
+                    name: "waypoint", type: "string", description: "The id of a waypoint, as get_waypoints gives it."),
+                Argument(name: "climb", type: "integer", description: "The number of a climb, as get_climbs gives it."),
+                Argument(
+                    name: "descent", type: "integer",
+                    description: "The number of a descent, as get_climbs gives it with `descents`."),
+            ], readOnly: false),
     ]
 
     /// Said of every tool that changes a route.
@@ -463,6 +483,7 @@ enum MCPTools {
         case "update_waypoints": return try updateWaypoints(of: model, track, arguments)
         case "delete_waypoints": return try deleteWaypoints(of: model, arguments)
         case "set_settings": return try setSettings(of: model, track, arguments)
+        case "show": return try show(in: model, track, arguments)
         default: throw Problem(text: "GPeeks does not know the tool \(name).")
         }
     }
@@ -955,6 +976,56 @@ enum MCPTools {
                 part("before", before), part("settings", model.infoSettings.json),
                 part("totals", model.infoTotals(of: track).json),
             ] + saving(model))
+    }
+
+    // MARK: Showing
+
+    @MainActor private static func show(in model: ViewerModel, _ track: GPXTrack, _ arguments: [String: Any]) throws
+        -> String
+    {
+        func said(_ key: String) -> Bool { given(arguments, key) && !(arguments[key] is NSNull) }
+        let stretch = said("from_km") || said("to_km")
+        let things = ["waypoint", "climb", "descent"].filter(said)
+        guard things.count + (stretch ? 1 : 0) <= 1 else {
+            throw Problem(
+                text: "One thing at a time: a part with `from_km` and `to_km`, a `waypoint`, a `climb` or a `descent`.")
+        }
+        var shown = "route"
+        if stretch {
+            let range = try range(arguments, of: track)
+            guard range.upperBound - range.lowerBound >= 50 else {
+                throw Problem(text: "A part to show is at least 50 m long.")
+            }
+            if range == track.fullRange {
+                model.showWholeTrack()
+            } else {
+                model.setZoom(range)
+                shown = "part"
+            }
+        } else if things == ["waypoint"] {
+            model.show(waypoint: try waypoint(arguments["waypoint"], in: model))
+            shown = "waypoint"
+        } else if let thing = things.first, let number = try number(arguments, thing) {
+            let descent = thing == "descent"
+            let all = descent ? model.descents : model.climbs
+            guard let climb = all.first(where: { Double($0.id) == number }) else {
+                throw Problem(
+                    text: "The route has no \(thing) with the number \(String(format: "%g", number)): it has "
+                        + "\(all.count), which get_climbs lists\(descent ? " with `descents`" : "").")
+            }
+            model.zoom(to: climb)
+            shown = thing
+        } else {
+            model.showWholeTrack()
+        }
+        var parts = [part("shown", RouteInfo.quoted(shown))]
+        if let zoom = model.zoom {
+            var view = RouteInfo.Line(model.timeZone)
+            view.km("from_km", zoom.lowerBound)
+            view.km("to_km", zoom.upperBound)
+            parts.append(part("view", view.json))
+        }
+        return object(parts)
     }
 
     /// The places of supply the arguments choose from those found along the track; `places` is
