@@ -17,6 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #endif
         // An instance that a test drives stays behind what the user is working in.
         if !driven { NSApp.activate(ignoringOtherApps: true) }
+        AgentAccess.follow()
         TileCache.shared.prune()
         // No panel that asks for a file: the empty window offers to open one, and lists the
         // files opened last.
@@ -496,6 +497,10 @@ if let flag = arguments.firstIndex(of: "--benchmark-file"), arguments.count > fl
         print("error: \(error.localizedDescription)")
         exit(1)
     }
+} else if arguments.contains("--mcp") {
+    // `GPeeks --mcp` is what an assistant starts to use GPeeks' tools: it speaks the Model
+    // Context Protocol on standard input and output and hands each call to the running app.
+    MCPServer.runStdio()
 } else {
     GPeeksApp.main()
 }

@@ -1,7 +1,6 @@
 #if TESTHOOKS
     import AppKit
     import MapKit
-    import Network
 
     /// Only in builds made with `just test-app`, which make GPeeksTest.app; never in GPeeks.
     ///
@@ -48,35 +47,13 @@
             "quit",
         ]
 
-        private static var listener: NWListener?
+        private static var socket: LineSocket?
 
         /// Starts listening if the app was started for a test. False otherwise.
         static func start() -> Bool {
             guard let path = UserDefaults.standard.string(forKey: "testSocket") else { return false }
-            try? FileManager.default.removeItem(atPath: path)
-            let parameters = NWParameters.tcp
-            parameters.requiredLocalEndpoint = .unix(path: path)
-            guard let listener = try? NWListener(using: parameters) else { return false }
-            listener.newConnectionHandler = { connection in
-                connection.start(queue: .main)
-                receive(from: connection, after: Data())
-            }
-            listener.start(queue: .main)
-            self.listener = listener
-            return true
-        }
-
-        private nonisolated static func receive(from connection: NWConnection, after earlier: Data) {
-            connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { data, _, done, error in
-                let all = earlier + (data ?? Data())
-                guard let end = all.firstIndex(of: 10) else {
-                    if done || error != nil { connection.cancel() } else { receive(from: connection, after: all) }
-                    return
-                }
-                let line = String(decoding: all[..<end], as: UTF8.self)
-                let reply = MainActor.assumeIsolated { answer(to: line) }
-                connection.send(content: reply + Data([10]), completion: .contentProcessed { _ in connection.cancel() })
-            }
+            socket = LineSocket(path: path) { answer(to: $0) }
+            return socket != nil
         }
 
         private static func answer(to line: String) -> Data {

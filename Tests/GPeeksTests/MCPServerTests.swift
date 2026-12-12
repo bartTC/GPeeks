@@ -1,0 +1,190 @@
+import Foundation
+import Testing
+
+@testable import GPeeks
+
+extension AllTests {
+    /// The protocol `GPeeks --mcp` speaks with an assistant: a line of JSON-RPC in, a line out.
+    /// What a tool does is not looked at here: the calls go to a stand-in.
+    @Suite struct MCPServerTests {
+        private func reply(
+            _ line: String, call: (String, [String: Any]) -> MCPServer.ToolResult = { _, _ in .init(text: "") }
+        ) throws -> [String: Any] {
+            let answered = MCPServer.reply(to: line, call: call)
+            let text = try #require(answered)
+            let object = try JSONSerialization.jsonObject(with: Data(text.utf8))
+            return try #require(object as? [String: Any])
+        }
+
+        private func result(_ reply: [String: Any]) throws -> [String: Any] {
+            #expect(reply["jsonrpc"] as? String == "2.0")
+            #expect(reply["error"] == nil)
+            return try #require(reply["result"] as? [String: Any])
+        }
+
+        private func errorCode(_ reply: [String: Any]) throws -> Int {
+            #expect(reply["result"] == nil)
+            let error = try #require(reply["error"] as? [String: Any])
+            #expect(error["message"] is String)
+            return try #require(error["code"] as? Int)
+        }
+
+        /// The first line Claude Desktop sends, as it was seen on 12 December 2026.
+        @Test func theHandshakeIsAnsweredWithTheVersionAskedFor() throws {
+            let asked =
+                #"{"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{"extensions":{"io.modelcontextprotocol/ui":{"mimeTypes":["text/html;profile=mcp-app"]}}},"clientInfo":{"name":"claude-ai","version":"0.1.0"}},"jsonrpc":"2.0","id":0}"#
+            let reply = try reply(asked)
+            #expect(reply["id"] as? Int == 0)
+            let result = try result(reply)
+            #expect(result["protocolVersion"] as? String == "2025-11-25")
+            // Tools, and nothing else that a server may offer.
+            let capabilities = try #require(result["capabilities"] as? [String: Any])
+            #expect(Array(capabilities.keys) == ["tools"])
+            let server = try #require(result["serverInfo"] as? [String: Any])
+            #expect(server["name"] as? String == "gpeeks")
+            #expect(server["version"] is String)
+            #expect((result["instructions"] as? String)?.contains("list_routes") == true)
+        }
+
+        @Test func anOlderVersionIsSpokenAsAsked() throws {
+            let line = #"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2024-11-05"}}"#
+            #expect(try result(try reply(line))["protocolVersion"] as? String == "2024-11-05")
+        }
+
+        /// The protocol has the server name a version it speaks; the client then decides.
+        @Test func aVersionThisDoesNotKnowIsAnsweredWithTheNewestItKnows() throws {
+            let line = #"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2031-01-01"}}"#
+            #expect(try result(try reply(line))["protocolVersion"] as? String == "2025-11-25")
+        }
+
+        @Test func aNotificationIsNotAnswered() {
+            let called = { (_: String, _: [String: Any]) -> MCPServer.ToolResult in .init(text: "") }
+            #expect(
+                MCPServer.reply(to: #"{"jsonrpc":"2.0","method":"notifications/initialized"}"#, call: called) == nil)
+            #expect(
+                MCPServer.reply(
+                    to: #"{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":3}}"#, call: called)
+                    == nil)
+            // Nor an answer to something this never asked.
+            #expect(MCPServer.reply(to: #"{"jsonrpc":"2.0","id":9,"result":{}}"#, call: called) == nil)
+        }
+
+        @Test func pingIsAnsweredWithNothing() throws {
+            #expect(try result(try reply(#"{"jsonrpc":"2.0","id":"p","method":"ping"}"#)).isEmpty)
+        }
+
+        @Test func theToolsAreListedWithWhatTheyTake() throws {
+            let reply = try reply(#"{"method":"tools/list","params":{},"jsonrpc":"2.0","id":1}"#)
+            let tools = try #require(try result(reply)["tools"] as? [[String: Any]])
+            #expect(tools.map { $0["name"] as? String } == ["list_routes", "get_overview"])
+            for tool in tools {
+                #expect((tool["description"] as? String)?.isEmpty == false)
+                let schema = try #require(tool["inputSchema"] as? [String: Any])
+                #expect(schema["type"] as? String == "object")
+                // Both only read, and neither reaches beyond GPeeks.
+                let hints = try #require(tool["annotations"] as? [String: Any])
+                #expect(hints["readOnlyHint"] as? Bool == true)
+                #expect(hints["openWorldHint"] as? Bool == false)
+            }
+            // list_routes takes nothing; get_overview needs the route.
+            let none = try #require(tools[0]["inputSchema"] as? [String: Any])
+            #expect(none["properties"] == nil)
+            #expect(none["required"] == nil)
+            let one = try #require(tools[1]["inputSchema"] as? [String: Any])
+            #expect(one["required"] as? [String] == ["route"])
+            let route = try #require((one["properties"] as? [String: Any])?["route"] as? [String: Any])
+            #expect(route["type"] as? String == "string")
+        }
+
+        @Test func aCallGoesToTheToolAndItsTextComesBack() throws {
+            var seen: [(String, [String: Any])] = []
+            let line =
+                #"{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"get_overview","arguments":{"route":"a3f9c21e"}}}"#
+            let reply = try reply(line) { tool, arguments in
+                seen.append((tool, arguments))
+                return .init(text: "{\"km\": 10.00}")
+            }
+            #expect(seen.count == 1)
+            #expect(seen.first?.0 == "get_overview")
+            #expect(seen.first?.1["route"] as? String == "a3f9c21e")
+            #expect(reply["id"] as? Int == 7)
+            let result = try result(reply)
+            #expect(result["isError"] as? Bool == false)
+            let content = try #require(result["content"] as? [[String: Any]])
+            #expect(content.count == 1)
+            #expect(content[0]["type"] as? String == "text")
+            #expect(content[0]["text"] as? String == "{\"km\": 10.00}")
+        }
+
+        @Test func aToolThatTakesNothingIsCalledWithoutArguments() throws {
+            var seen: [String: Any]?
+            let line = #"{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"list_routes"}}"#
+            _ = try result(
+                try reply(line) { _, arguments in
+                    seen = arguments
+                    return .init(text: "{}")
+                })
+            #expect(seen?.isEmpty == true)
+        }
+
+        /// The assistant is to read why and try again: that is an answer, not an error of the protocol.
+        @Test func aToolThatFailsAnswersWithItsReason() throws {
+            let line =
+                #"{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"get_overview","arguments":{}}}"#
+            let result = try result(try reply(line) { _, _ in .init(text: "No route is open.", isError: true) })
+            #expect(result["isError"] as? Bool == true)
+            #expect((result["content"] as? [[String: Any]])?.first?["text"] as? String == "No route is open.")
+        }
+
+        @Test func whatCannotBeCarriedOutIsAnErrorOfTheProtocol() throws {
+            var calls = 0
+            let counting = { (_: String, _: [String: Any]) -> MCPServer.ToolResult in
+                calls += 1
+                return .init(text: "")
+            }
+            // A tool that is not in the list.
+            let unknown = #"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"delete_everything"}}"#
+            #expect(try errorCode(try reply(unknown, call: counting)) == -32602)
+            // Arguments that are no object.
+            let list =
+                #"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_routes","arguments":[1]}}"#
+            #expect(try errorCode(try reply(list, call: counting)) == -32602)
+            #expect(calls == 0)
+            // A method this does not have: also what a client of a later revision asks first.
+            let later = #"{"jsonrpc":"2.0","id":"d","method":"server/discover","params":{}}"#
+            #expect(try errorCode(try reply(later)) == -32601)
+            #expect(try errorCode(try reply(#"{"jsonrpc":"2.0","id":1,"method":"resources/list"}"#)) == -32601)
+            // What is no JSON, and JSON that is no request.
+            let broken = try reply("not json")
+            #expect(try errorCode(broken) == -32700)
+            #expect(broken["id"] is NSNull)
+            #expect(try errorCode(try reply("[1, 2]")) == -32600)
+            #expect(try errorCode(try reply(#"{"jsonrpc":"2.0","id":4}"#)) == -32600)
+        }
+
+        @Test func anIdComesBackAsItCame() throws {
+            let reply = try reply(#"{"jsonrpc":"2.0","id":"call-12","method":"ping"}"#)
+            #expect(reply["id"] as? String == "call-12")
+        }
+
+        /// The transport ends a message at the line break: a text of several lines must not have one.
+        @Test func anAnswerIsOneLineWhateverTheToolSays() throws {
+            let line = #"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_routes"}}"#
+            let said = "{\n\"routes\": [\n{\"name\": \"Tour d'Ötztal / Süd\"}\n]}"
+            let answered = MCPServer.reply(to: line) { _, _ in .init(text: said) }
+            let text = try #require(answered)
+            #expect(!text.contains("\n"))
+            let result = try result(try reply(line) { _, _ in .init(text: said) })
+            #expect((result["content"] as? [[String: Any]])?.first?["text"] as? String == said)
+        }
+
+        /// No app listens at the path: the assistant is told what to do, as the answer of the tool.
+        @Test func withoutTheAppTheToolSaysThatGPeeksDoesNotAnswer() throws {
+            let path = try Fixture.folder().appendingPathComponent("nobody.sock").path
+            let result = MCPServer.viaApp("list_routes", [:], socket: path)
+            #expect(result.isError)
+            #expect(result.text == MCPServer.notAnswering)
+            #expect(result.text.contains("Let AI agents read and change the open routes"))
+        }
+    }
+}

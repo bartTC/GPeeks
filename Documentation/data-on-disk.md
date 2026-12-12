@@ -28,6 +28,13 @@ Nothing is fetched for the surface, the supply and the heights until the user
 asks for it. The surface of a route is worked out without being asked for, but
 only from map data that is on the Mac already.
 
+With "Let AI agents read and change the open routes" (Settings › General, off by
+default), an assistant on this Mac that the user has set up for it, such as
+Claude Desktop, can ask GPeeks for the routes that are open: their names, the
+paths of their files and what GPeeks works out for them. GPeeks sends none of it
+anywhere itself. What the assistant does with what it reads is up to that
+assistant: one that runs at a provider sends it there.
+
 ## What is kept, and where
 
 ### Caches: `~/Library/Caches/GPeeks`
@@ -89,6 +96,14 @@ to.
   supply on show), only where its setting is on. See
   [The route info file](file-format.md#the-route-info-file).
 
+### The socket for assistants: `~/Library/Application Support/GPeeks`
+
+While "Let AI agents read and change the open routes" is on and GPeeks runs,
+`local.gpeeks.viewer.sock` is there: the socket by which `GPeeks --mcp`, the
+process an assistant starts, reaches the running app. Only the user's own
+programs can open it. It holds no data, and it is taken away when the setting is
+turned off.
+
 Nothing else is written. There is no library of routes and no database.
 
 ## The test app
@@ -96,7 +111,8 @@ Nothing else is written. There is no library of routes and no database.
 `GPeeksTest.app` is another app to the system, `local.gpeeks.viewer.test`. Its
 settings are deleted at every start, so they are those of a new installation. It
 shares the caches folder with GPeeks. While it runs, its socket is in
-`$TMPDIR/gpeeks-uitest`.
+`$TMPDIR/gpeeks-uitest`; its socket for assistants is
+`local.gpeeks.viewer.test.sock`, beside that of GPeeks.
 
 The tests (`just test`) write to none of this. They use no network and pin the
 settings they depend on for the length of the run.

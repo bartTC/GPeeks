@@ -7,6 +7,7 @@ struct SettingsView: View {
     @AppStorage(ViewerModel.autosaveKey) private var autosave = false
     @AppStorage(ViewerModel.autoreloadKey) private var autoreload = false
     @AppStorage(RouteInfo.writeKey) private var routeInfo = false
+    @AppStorage(AgentAccess.key) private var agentAccess = false
     @AppStorage(ElevationPanel.nightShadeKey) private var nightShade = ElevationPanel.defaultNightShade
     @AppStorage(WaypointTarget.key) private var target = WaypointTarget.karoo.rawValue
     @AppStorage(WaypointExport.key) private var export = WaypointExport.shown.rawValue
@@ -37,6 +38,11 @@ struct SettingsView: View {
                     }
                 } header: {
                     Text("Saving")
+                }
+                Section {
+                    Toggle("Let AI agents read and change the open routes", isOn: $agentAccess)
+                } header: {
+                    Text("AI agents")
                 }
             }
             .formStyle(.grouped)

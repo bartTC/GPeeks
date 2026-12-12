@@ -76,6 +76,12 @@ enum RouteInfo {
         }
     }
 
+    /// For an assistant, where the surface is not known: why, and what the user can do about it.
+    static let surfaceHint =
+        "The surface is not known: the OpenStreetMap data of this region is not on this Mac. "
+        + "The estimate takes asphalt everywhere. To have it, choose Surface among the colours "
+        + "in GPeeks' toolbar and agree to download the map data."
+
     static func name(_ state: CutoffState) -> String {
         switch state {
         case .ok: return "ok"
@@ -94,26 +100,24 @@ extension ViewerModel {
         return used
     }
 
-    /// The file's text for the route as the window has it now; sha256 is that of the GPX file
-    /// on disk. Nil without a track. Units are metric whatever the app shows: km, metres, seconds.
-    func routeInfo(track name: String, sha256: String) -> Data? {
-        guard let track else { return nil }
-        let zone = timeZone
-        func line() -> RouteInfo.Line { RouteInfo.Line(zone) }
-        let total = track.totalDistance
-
-        var settings = line()
-        for (key, value) in usedSettings.attributes(in: zone) {
-            if key == "start" {
-                settings.text(key, value)
-            } else if value == "true" || value == "false" || Double(value) != nil {
+    /// The settings the estimate ran on, as one object with the names of <gpeeks:settings>.
+    var infoSettings: RouteInfo.Line {
+        var settings = RouteInfo.Line(timeZone)
+        for (key, value) in usedSettings.attributes(in: timeZone) {
+            if key != "start", value == "true" || value == "false" || Double(value) != nil {
                 settings.raw(key, value)
             } else {
                 settings.text(key, value)
             }
         }
+        return settings
+    }
 
-        var totals = line()
+    /// The whole route in numbers: its length and heights, and where there is an estimate the
+    /// moving time, breaks, planned stops, the finish and what its cut-off leaves.
+    func infoTotals(of track: GPXTrack) -> RouteInfo.Line {
+        let total = track.totalDistance
+        var totals = RouteInfo.Line(timeZone)
         totals.km("km", total)
         totals.whole("ascent_m", track.ascent)
         totals.whole("descent_m", track.descent)
@@ -133,6 +137,19 @@ extension ViewerModel {
             }
             if startDate != nil { totals.whole("night_moving_s", nightMovingTime(in: track.fullRange)) }
         }
+        return totals
+    }
+
+    /// The file's text for the route as the window has it now; sha256 is that of the GPX file
+    /// on disk. Nil without a track. Units are metric whatever the app shows: km, metres, seconds.
+    func routeInfo(track name: String, sha256: String) -> Data? {
+        guard let track else { return nil }
+        let zone = timeZone
+        func line() -> RouteInfo.Line { RouteInfo.Line(zone) }
+        let total = track.totalDistance
+
+        let settings = infoSettings
+        let totals = infoTotals(of: track)
 
         // Every kilometre, and the finish: what the moving time is made of, so that the times
         // can be worked out anew for other stops and breaks.
@@ -246,12 +263,7 @@ extension ViewerModel {
         text += ",\n\"surface_known\": " + (surfaceSpans.isEmpty ? "false" : "true")
         if surfaceSpans.isEmpty {
             // For an assistant: what the user can do about it, should the surface matter.
-            text +=
-                ",\n\"surface_hint\": "
-                + RouteInfo.quoted(
-                    "The surface is not known: the OpenStreetMap data of this region is not on this Mac. "
-                        + "The estimate takes asphalt everywhere. To have it, choose Surface among the colours "
-                        + "in GPeeks' toolbar and agree to download the map data.")
+            text += ",\n\"surface_hint\": " + RouteInfo.quoted(RouteInfo.surfaceHint)
         }
         text += ",\n\"totals\": " + totals.json
         text += ",\n\"profile\": " + RouteInfo.list(profile)
