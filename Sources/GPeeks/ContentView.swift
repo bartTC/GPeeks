@@ -350,6 +350,7 @@ struct ContentView: View {
             onSelectWaypoint: selectWaypoint, onAddWaypoint: addWaypoint,
             onMoveWaypoint: moveWaypoint,
             waypointMenu: { model.waypointMenu(for: $0) },
+            climbMenu: { model.climbMenu(for: $0) },
             // The panel's 282 points, its padding and the gap to the window's edge.
             panelInset: showDisplayPanel ? 282 + 20 + 10 : 0,
             supply: showSupply ? model.shownSupply : [],

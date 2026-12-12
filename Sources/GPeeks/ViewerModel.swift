@@ -1420,14 +1420,21 @@ final class ViewerModel: ObservableObject {
     /// so that typing gives the new waypoint its name. The editor's name field takes it from here.
     var waypointToName: Int?
 
-    /// Adds a summit at the highest point of a climb, ready to be named.
+    /// Adds a summit at the highest point of a climb, or at the lowest point of a descent, ready
+    /// to be named. The bottom of a descent has the symbol of a summit too: it is the same kind
+    /// of place, where the way up or down ends, and there is no kind of its own for it.
     func addSummit(of climb: Climb) {
         guard let track else { return }
         let first = track.pointIndex(at: climb.startDistance)
         let last = track.pointIndex(at: climb.endDistance)
         guard first <= last else { return }
-        let top = track.points[first...last].max { ($0.elevation ?? -.infinity) < ($1.elevation ?? -.infinity) }
-        guard let top else { return }
+        let points = track.points[first...last]
+        // A point without a height is neither the top nor the bottom.
+        let place =
+            climb.isDescent
+            ? points.min { ($0.elevation ?? .infinity) < ($1.elevation ?? .infinity) }
+            : points.max { ($0.elevation ?? -.infinity) < ($1.elevation ?? -.infinity) }
+        guard let top = place else { return }
         addWaypoint(at: top.coordinate, kind: .summit, distance: top.distance)
         waypointToName = editingWaypoint
         if let id = editingWaypoint { revealInList("w\(id)") }

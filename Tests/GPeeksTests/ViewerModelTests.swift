@@ -1202,6 +1202,39 @@ extension AllTests {
             #expect(model.waypointToName == summit.id)
         }
 
+        /// A descent has its lowest point for a waypoint, with the symbol of a summit: the 3 km
+        /// down at 5 % from 500 m end at 350 m, 10 km along the line.
+        @Test func aWaypointAtTheBottomOfADescent() throws {
+            let model = try opened()
+            model.addSummit(of: try #require(model.descents.first))
+            let bottom = try #require(model.waypoints.first { $0.kind == .summit })
+            #expect(abs(try #require(bottom.distance) - 10_000) < 120)
+            #expect(bottom.elevation == 350)
+            #expect(model.waypointToName == bottom.id)
+        }
+
+        /// The menu of a climb or descent is the same wherever it opens: the top of a climb, the
+        /// bottom of a descent. The map's is AppKit's, with the same entry, and choosing it puts
+        /// the waypoint there.
+        @Test func theMenuOfAClimbOrDescent() throws {
+            let model = try opened()
+            let climb = try #require(model.climbs.first)
+            let descent = try #require(model.descents.first)
+            #expect(model.menu(for: climb) == [.highestPoint])
+            #expect(model.menu(for: descent) == [.lowestPoint])
+            let up = try #require(model.climbMenu(for: climb.key))
+            #expect(up.items.map(\.title) == ["Add Waypoint at Highest Point"])
+            let down = try #require(model.climbMenu(for: descent.key))
+            #expect(down.items.map(\.title) == ["Add Waypoint at Lowest Point"])
+            // No menu for a climb there is not.
+            #expect(model.climbMenu(for: "c9") == nil)
+
+            down.performActionForItem(at: 0)
+            #expect(model.waypoints.first { $0.kind == .summit }?.elevation == 350)
+            up.performActionForItem(at: 0)
+            #expect(model.waypoints.filter { $0.kind == .summit }.compactMap(\.elevation).sorted() == [350, 500])
+        }
+
         /// The surface of the stretches as parts of one kind along the track, and what share of a
         /// part of the track each kind has: here asphalt for the first 40 stretches, gravel after.
         @Test func surfaceAlongTheTrack() async throws {

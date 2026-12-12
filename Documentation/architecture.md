@@ -204,6 +204,7 @@ it does so itself (the edge above the profile in `ContentView.swift`).
 | `ElevationPanel.swift` | The panel below the map: figures, and the elevation profile. |
 | `ClimbList.swift` | The side panel: the route as a whole (what the estimate assumes, and the notes), climbs, descents and waypoints, and the editor of a waypoint. |
 | `WaypointMenu.swift` | The menu of a waypoint, the same on the map, in the profile, in the table of stages and in the list. |
+| `ClimbMenu.swift` | The menu of a climb or descent, the same on its flag on the map, on its number above the profile and in the list. |
 | `SpeedPanel.swift` | The sport and what its estimate assumes: rider and bike, or a speed on foot. Shown on the Route tab of the side panel. |
 | `RoutePlan.swift` | The route as a text. |
 | `SettingsView.swift` | The settings window. |

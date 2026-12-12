@@ -207,11 +207,8 @@ struct SidePanel: View {
         }
         // A click marks, a double click zooms: on the map, above the profile and here.
         .simultaneousGesture(TapGesture(count: 2).onEnded { model.zoom(to: climb) })
-        .contextMenu {
-            if !climb.isDescent {
-                Button(L("Add Waypoint at Highest Point")) { model.addSummit(of: climb) }
-            }
-        }
+        // The menu its number above the profile and its flag on the map have.
+        .contextMenu { ClimbMenu(model: model, climb: climb) }
     }
 
     private var waypoints: some View {

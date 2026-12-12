@@ -984,6 +984,8 @@ struct TrackMapView: NSViewRepresentable {
     let onMoveWaypoint: (Int, CLLocationCoordinate2D) -> Void
     /// The menu of a right click on a waypoint's symbol: that of WaypointMenu.
     var waypointMenu: (Int) -> NSMenu? = { _ in nil }
+    /// The menu of a right click on the flag of a climb or descent, by its key: that of ClimbMenu.
+    var climbMenu: (String) -> NSMenu? = { _ in nil }
     /// The width of the panel that floats over the map at the left, 0 while it is closed.
     var panelInset: CGFloat = 0
     /// Suggested places for supply, see SupplyPlace.
@@ -1068,6 +1070,7 @@ struct TrackMapView: NSViewRepresentable {
         state.onAddWaypoint = onAddWaypoint
         state.onMoveWaypoint = onMoveWaypoint
         state.waypointMenu = waypointMenu
+        state.climbMenu = climbMenu
         state.onAdoptSupply = onAdoptSupply
         if newTrack || state.supplyKey != supply {
             state.supplyKey = supply
@@ -1363,6 +1366,7 @@ struct TrackMapView: NSViewRepresentable {
         var onAddWaypoint: ((CLLocationCoordinate2D, WaypointKind) -> Void)?
         var onMoveWaypoint: ((Int, CLLocationCoordinate2D) -> Void)?
         var waypointMenu: ((Int) -> NSMenu?)?
+        var climbMenu: ((String) -> NSMenu?)?
         private var menuCoordinate: CLLocationCoordinate2D?
 
         /// The place on the track if the coordinate is within 25 points of the line on screen,
@@ -1595,16 +1599,21 @@ struct TrackMapView: NSViewRepresentable {
         }
 
         /// Right click on the map: a menu of the kinds of waypoint to put there. On a waypoint's
-        /// symbol: the menu it has everywhere, see WaypointMenu.
+        /// symbol, or on the flag of a climb or descent: the menu it has everywhere, see
+        /// WaypointMenu and ClimbMenu.
         @objc func secondaryClick(_ recognizer: NSClickGestureRecognizer) {
             guard let map = recognizer.view as? MKMapView, track != nil else { return }
             let point = recognizer.location(in: map)
-            let hit = waypointAnnotations.first { annotation in
+            func isHit(_ annotation: MKAnnotation) -> Bool {
                 guard let view = map.view(for: annotation), !view.isHidden else { return false }
                 return view.convert(view.bounds, to: map).contains(point)
             }
-            if let hit {
+            if let hit = waypointAnnotations.first(where: isHit) {
                 waypointMenu?(hit.id)?.popUp(positioning: nil, at: point, in: map)
+                return
+            }
+            if let hit = climbAnnotations.first(where: isHit) {
+                climbMenu?(hit.climb.key)?.popUp(positioning: nil, at: point, in: map)
                 return
             }
             // Close to the line, the waypoint goes onto the track itself.

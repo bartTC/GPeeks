@@ -614,6 +614,8 @@ struct ElevationPanel: View {
                                     }
                                     .onTapGesture { model.clicked(climb: climb) }
                                     .simultaneousGesture(TapGesture(count: 2).onEnded { model.zoom(to: climb) })
+                                    // The menu its row in the list and its flag on the map have.
+                                    .contextMenu { ClimbMenu(model: model, climb: climb) }
                                     .position(x: plot.minX + x, y: plot.minY + y - 10)
                             }
                         }
