@@ -1,0 +1,221 @@
+# GPeeks and an AI assistant: the MCP server
+
+Let an assistant such as Claude work on the routes you have open: ask it where
+the night begins, which shop is open when you get there, or to put the
+checkpoints of an event in as waypoints, and watch the map follow. For that
+GPeeks is a server of the
+[Model Context Protocol](https://modelcontextprotocol.io) (MCP). It is off until
+you turn it on.
+
+For ordinary use: turn on **Let AI agents read and change the open routes** in
+Settings › General, tell the assistant how to start GPeeks (see below), and keep
+GPeeks open beside the conversation. What the assistant changes shows in the
+window at once, and each change is one step of Undo. The assistant never saves:
+GPeeks saves by itself where its setting says so, and otherwise you do.
+
+GPeeks sends nothing anywhere for this. What the assistant reads goes where that
+assistant sends it: see
+[Data on the Mac and on the network](data-on-disk.md#what-leaves-the-mac).
+
+The first sections are for using it. From [How it works](#how-it-works) on, the
+document describes the tools and the protocol for whoever works on them.
+
+## Connecting an assistant
+
+The assistant starts GPeeks itself, with `--mcp`, and talks to that process. For
+Claude Desktop, this goes into
+`~/Library/Application Support/Claude/claude_desktop_config.json` (Settings ›
+Developer › Edit Config there), with the path of GPeeks as it is on the Mac:
+
+```json
+{
+  "mcpServers": {
+    "gpeeks": {
+      "command": "/Applications/GPeeks.app/Contents/MacOS/GPeeks",
+      "args": ["--mcp"]
+    }
+  }
+}
+```
+
+Claude Desktop reads the file when it starts. Any other program that starts an
+MCP server as a command and speaks with it over standard input and output is set
+up the same way.
+
+If a tool answers "GPeeks does not answer", GPeeks is not open or the setting is
+off. Neither needs the assistant to be started again.
+
+## What to ask for
+
+The tools give an assistant what the window shows and let it change what a click
+changes:
+
+- "Where am I when it gets dark, and how much of the second climb is in the
+  night?"
+- "Find water about every 50 km and add the places as waypoints."
+- "Put a sleep of four hours at the hotel in Röbel. Do I still make the cut-off
+  at CP3?"
+- "What power do I need to finish before the finish closes?"
+- "Show me the part between the two ferries."
+
+The assistant sees which routes are open and which window is in front, so "this
+route" is the one you are looking at.
+
+## How it works
+
+Two processes, and the route is in one of them only.
+
+- **`GPeeks --mcp`** is started by the assistant and speaks MCP on standard
+  input and output, one JSON-RPC message on each line. It opens no window and
+  holds no route. The handshake and the list of tools it answers itself, so the
+  assistant can start it while GPeeks is not running.
+- **The running app** carries out every call of a tool. While the setting is on
+  it listens on a socket in the file system,
+  `~/Library/Application Support/GPeeks/local.gpeeks.viewer.sock`, which only
+  the user's own programs can open. `GPeeks --mcp` sends it one line for each
+  call, `{"tool": …, "arguments": …}`, and gets one line back, `{"text": …}` or
+  `{"error": …}`. It waits 30 seconds for it.
+
+In the app a tool is one more caller of `ViewerModel`, as a view is: it reads
+what a view reads and calls what a click calls. Nothing is worked out for an
+assistant that the window does not work out too, with one exception,
+`estimate_with`, which runs the estimate with settings the route does not have.
+
+## Routes and their ids
+
+`list_routes` gives the routes open in the windows. Every other tool takes one
+of them as `route`, by its id: the first eight hex digits of the SHA-256 of the
+file's path, such as `78e44345`.
+
+- The id stays the same for as long as the file stays where it is, over a
+  restart of GPeeks too. A file that is moved or renamed has another.
+- An id of no open route is refused, with the list of those that are open.
+- There is no "window in front" as a default: between two calls the user may
+  have clicked another window. `list_routes` says which is in front.
+
+## What every tool keeps to
+
+- **Units.** Distances are kilometres along the track (`km`, `from_km`,
+  `to_km`), heights and distances from the track metres (`_m`), durations
+  seconds (`_s`), whatever units the app shows. Times of day carry the UTC
+  offset of the route's time zone. A key whose value is not known is left out:
+  without a start there is no time of day anywhere.
+- **A part of the route** is `from_km` to `to_km`. One that ends beyond the
+  finish ends there; one that begins beyond it, or ends before it begins, is
+  refused.
+- **No list is longer than 200 rows.** One that would be says so: the profile
+  takes a wider step and names it, the places of supply say how many were left
+  out, the surface gives its shares only.
+- **What is missing is said.** Where the surface or the places are not known, or
+  a route has no start, the answer has a hint that says what the user can do in
+  GPeeks. No tool downloads map data.
+- **An argument a tool does not know is refused**, with the list of those it
+  takes.
+- **A call that cannot be carried out in full changes nothing.** Its answer is
+  an error with a sentence that says what is wrong.
+- The answer of a tool is JSON as text, with one row of a list on each line.
+
+## The tools
+
+### Reading
+
+| Tool | Takes | Answers |
+| -- | -- | -- |
+| `list_routes` | nothing | every open route: id, name, file, length, whether it has changes not saved, whether its window is in front |
+| `get_overview` | `route` | length, ascent and descent; the time estimate with breaks, planned stops and the finish; the settings the estimate runs on; the time zone; how many waypoints, stages, climbs and descents; what is still loading; `view`, the part zoomed to |
+| `get_section` | `route`, `from_km`, `to_km` | the same numbers for any part: length, ascent, descent, lowest and highest point, moving time, breaks and stops, when the athlete enters and leaves it, how much of it is at night, the surface in per cent |
+| `get_profile` | `route`; `from_km`, `to_km`, `step_km` (1 unless given, 0.1 at least) | a row at every step: `km`, `ele_m`, and `moving_s` since the start |
+| `get_waypoints` | `route`; `from_km`, `to_km`, `kinds`, `include_hidden` | every waypoint with its `id`, name, kind, place and kilometre, arrival, stop and departure, cut-off and reserve (`ok`, `tight`, `late`), whether a stage ends there, and its note; one off the track has `off_track` and is listed only when no part is asked for |
+| `get_stages` | `route` | the table of stages: where each ends, kilometres, ascent and descent, moving time, moving time at night, time at its end |
+| `get_climbs` | `route`; `from_km`, `to_km`, `descents`, `min_category` | the climbs, or the descents: number, from and to, gain, average and steepest gradient, category, moving time, times of day at the foot and the top, `same_as` |
+| `get_daylight` | `route`; `from_km`, `to_km` | `dark`, the parts covered at twilight or at night, and `sun`, every sunset and sunrise on the way |
+| `get_surface` | `route`; `from_km`, `to_km` | `shares_pct` of each surface, and the stretches in route order |
+| `find_supply` | `route`; `from_km`, `to_km`, `kinds` (water, shop and fuel unless given), `reach_m` (300 unless given, 1000 at most), `min_rank`, `open_at_arrival` | places of supply: kilometre, distance from the track, kind, name, place, rank, opening hours, arrival and whether open then; without those that are waypoints already |
+| `get_route_plan` | `route` | the route as the text GPeeks makes for the phone, in the language and units of the app |
+| `estimate_with` | `route`, and what `set_settings` takes | the times with other settings, and nothing changed: the settings tried, `totals` with them beside `current_totals`, every waypoint with a cut-off and its reserve, `dark` and `sun` |
+
+### Changing
+
+| Tool | Takes | Does |
+| -- | -- | -- |
+| `add_waypoints` | `route`, `waypoints`: each with `km`, or `lat` and `lon`, or all three; `name`, `kind`, `cutoff`, `stop_s`, `note`, `hidden`, `ends_stage` | adds them; answers each with its `id` and its times |
+| `update_waypoints` | `route`, `waypoints`: each with its `id` and what is to change | changes only what is given; `null` takes a cut-off, a stop or a note away; answers each as it was before and as it is after |
+| `delete_waypoints` | `route`, `ids` | deletes them; answers each in full |
+| `set_settings` | `route`; `start`, `cutoff`, `daynight`, `sport`; by bike `power`, `mass`, `bike`, `maxspeed`; on foot `flatspeed`, `climbrate`; `pause`, `fatigue`, `offset` | sets what is given, under the names of `gpeeks:settings` in [the file](file-format.md#the-settings-of-the-route); answers the settings before and now, and the new totals |
+
+### Showing
+
+| Tool | Takes | Does |
+| -- | -- | -- |
+| `show` | `route`, and one of: `from_km` and `to_km`; `waypoint`; `climb`; `descent`; nothing | zooms the map and the profile to that part, to the waypoint (set off as by a click), to the climb or the descent; with nothing but the route, shows the whole of it again. It changes what the window shows and nothing of the route |
+
+The description an assistant is given of each tool and of each argument is in
+`MCPTools.definitions`; `tools/list` answers it.
+
+## The id of a waypoint
+
+`get_waypoints` gives every waypoint an `id` such as `k3f-7`, and the tools that
+change or show a waypoint take it.
+
+- It is the waypoint's number in the window after a mark of three characters.
+  The mark is another each time GPeeks reads the file: on opening, and on
+  reading it anew after another program changed it.
+- The numbers begin again with each reading, so without the mark an id from
+  before would name another waypoint. With it, such an id is refused, with a
+  sentence that says to ask `get_waypoints` again.
+- For as long as the file is not read anew, an id holds through every change,
+  the user's too.
+
+## What a change does
+
+- **It goes the way of a click.** A tool calls what the window calls, so the
+  map, the profile, the lists and every time follow at once.
+- **One call is one step of Undo**, whatever it changes: ten waypoints added are
+  taken back together. The step is in the Edit menu as any other.
+- **No tool saves.** A change leaves the route as a change by hand does: with
+  "Save all changes to the GPX file immediately" GPeeks writes the file within
+  seconds, otherwise it stays unsaved until the user saves. Every answer of a
+  changing tool says which: `autosave` and `unsaved`.
+- **The answer has what was before.** There is no tool to undo: an assistant
+  takes a change back by setting the values of before again, or adding what it
+  deleted, and the user with Undo.
+
+## What it does not do
+
+- Open, close or save a file: it works on the routes that are open.
+- Change the track: reversing it, replacing its heights or the track itself is
+  for the menus.
+- Change the settings of the app, such as colours, units or what the map shows.
+- Download map data, or look for places further than the 1000 m GPeeks looks.
+
+## The protocol
+
+- GPeeks speaks MCP as it is opened with `initialize`, in the revisions
+  `2025-11-25`, `2025-06-18`, `2025-03-26` and `2024-11-05`. It answers with the
+  revision asked for where it is one of these, and with the newest otherwise.
+- It answers `initialize`, `ping`, `tools/list` and `tools/call`, and has no
+  capability but `tools`. A notification gets no answer. Any other method is
+  answered with the error −32601: a client of a later revision, which asks
+  `server/discover` first, falls back to `initialize` on that.
+- A tool that could not be carried out answers `isError` with its sentence, not
+  an error of the protocol; that is kept for a call of an unknown tool (−32602)
+  and for what is no JSON-RPC.
+- Every tool has `readOnlyHint`, and `openWorldHint` false, since none reaches
+  beyond the Mac. Those that change have `destructiveHint`: false for
+  `add_waypoints` and `show`, true for the others.
+
+As of December 2026, Claude Desktop opens with `initialize` and the revision
+`2025-11-25`.
+
+## Code reference
+
+`MCPServer` (`Sources/GPeeks/MCPServer.swift`) is the protocol and
+`GPeeks --mcp`. `MCPTools` and `AgentAccess` (`MCPTools.swift`) are the tools
+and the setting with its socket. `LineSocket` (`LineSocket.swift`) is the
+socket, which the test app uses too. The rows a tool answers with are built in
+`RouteInfo.swift`, the times in `RouteTimes.swift`.
+
+A tool is tested without a window and without a socket: `MCPToolsTests` calls it
+on a model and reads the JSON, `MCPServerTests` gives the protocol its lines. A
+new tool, or a new argument, gets its tests there, its row here, and its
+description in `MCPTools.definitions`.

@@ -82,6 +82,7 @@ The file, the Mac and the network:
 - [The GPeeks file format](Documentation/file-format.md) and
   [reading and writing the GPX file](Documentation/reading-and-writing-gpx.md)
 - [Data on the Mac and on the network](Documentation/data-on-disk.md)
+- [GPeeks and an AI assistant: the MCP server](Documentation/mcp-server.md)
 - [External services](Documentation/external-services.md) and their terms
 - [Known issues](Documentation/known-issues.md)
 

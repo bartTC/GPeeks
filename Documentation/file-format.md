@@ -28,7 +28,8 @@ tools.
 - **Nothing GPeeks works out.** Kilometre of a waypoint, arrival, buffer,
   stages, climbs, the time estimate, the surface: all of it is worked out again
   from the track at every opening. An assistant that wants these numbers asks
-  the running app for them.
+  the running app for them: see
+  [GPeeks and an AI assistant: the MCP server](mcp-server.md).
 - **No settings of the app.** Colours, the kind of map, what the map shows, the
   device waypoints are written for, the limit for "off the track" are in the
   app's settings and are the same for every file.

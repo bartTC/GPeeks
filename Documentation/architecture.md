@@ -146,6 +146,17 @@ source, so these terms are something a release has to meet: a new or changed
 service gets its credit in `Credits` (About GPeeks) and its terms in that
 document.
 
+## An assistant reaches the running app
+
+GPeeks is a server of the Model Context Protocol: an assistant starts
+`GPeeks --mcp` (`MCPServer`), which holds no route and hands every call of a
+tool to the running app over a socket (`LineSocket`, `AgentAccess`). There a
+tool (`MCPTools`) is one more caller of `ViewerModel`: it reads what a view
+reads and calls what a click calls, so a change by an assistant is a step of
+Undo and is saved as any other. The rows it answers with are built in
+`RouteInfo.swift`. See
+[GPeeks and an AI assistant: the MCP server](mcp-server.md).
+
 ## Texts
 
 English is in the source; German is in `Resources/de.lproj/Localizable.strings`.

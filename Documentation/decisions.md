@@ -28,7 +28,8 @@ state to keep in step with the window, and one that says nothing of changes not
 yet saved. There is no command line mode that works them out without a window
 either: the app is open in almost every case, and a second GPeeks working on the
 same file beside it would only get in the way. Without the app, the skill in
-`Contrib/Skills/gpeeks` changes the GPX file itself.
+`Contrib/Skills/gpeeks` changes the GPX file itself. The tools are in
+[GPeeks and an AI assistant: the MCP server](mcp-server.md).
 
 ## The GPX file is written as text, not as a document
 

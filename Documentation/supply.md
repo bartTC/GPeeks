@@ -15,8 +15,8 @@ Missing or outdated OpenStreetMap data can affect both places and hours; public
 holidays are not checked.
 
 First come the distances, gaps and opening status used for planning. The later
-sections describe data selection, supported opening-hour rules and the optional
-suggestions file.
+sections describe data selection, supported opening-hour rules and what an
+assistant is given.
 
 ## Where a place is along the track
 
@@ -144,7 +144,8 @@ An assistant connected to GPeeks asks for the places with the tool
 `find_supply`. It answers from everything GPeeks found for the track, up to the
 1000 m it looks, whatever kinds and distance the panel shows, and leaves out the
 places that are waypoints already. With a start it says when the athlete is at
-each place and whether it is open then.
+each place and whether it is open then. See
+[GPeeks and an AI assistant: the MCP server](mcp-server.md).
 
 ## Code reference
 

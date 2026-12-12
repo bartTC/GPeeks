@@ -44,6 +44,7 @@ There is nothing else to install: the package has no dependencies.
 | how a number is worked out (climbs, heights, surface, supply, opening hours, daylight) | its document under `Documentation/` |
 | a server GPeeks talks to | `Services.swift`, `Credits` in the same file, and `Documentation/external-services.md` |
 | what is kept on disk | `Documentation/data-on-disk.md` |
+| a tool for an assistant, or one of its arguments (`MCPTools.swift`) | its description in `MCPTools.definitions`, its row in `Documentation/mcp-server.md`, and `Contrib/Skills/gpeeks/SKILL.md` where it names the tool |
 | a text in the interface | its German line in `Resources/de.lproj/Localizable.strings` |
 | something GPeeks is known to get wrong | `Documentation/known-issues.md` and `KnownIssuesTests.swift` |
 | a word for a thing | `Documentation/glossary.md` |
@@ -203,6 +204,10 @@ map data on disk, which the tests do not use. They are at the end of
 | `--elevation-test in.gpx out.gpx` | Fetches heights for the file and writes them into a copy. |
 
 They are called as `GPeeks.app/Contents/MacOS/GPeeks --stats file.gpx`.
+
+`--mcp` is no such mode: it is what an assistant starts to reach the running
+app, and prints nothing for a person. See
+[GPeeks and an AI assistant: the MCP server](Documentation/mcp-server.md).
 
 ## Measuring route calculations
 

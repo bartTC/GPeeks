@@ -88,4 +88,7 @@ planning, supply and window terms.
 | start window |  | The window without a file: the recently opened files as cards. | `Dashboard` |
 | side panel | Seitenleiste | The panel on the right: climbs, descents and waypoints in route order. | `SidePanel` |
 | flag | Fähnchen | A numbered label of a climb, or the label of a suggestion, on the map. |  |
+| assistant | KI-Agent | A program such as Claude Desktop that reads and changes the open routes for the user, through the tools GPeeks gives it. "AI agent" in the interface. | `MCPTools`, `AgentAccess` |
+| tool |  | One thing an assistant can ask of GPeeks or have it do, such as `get_waypoints`. | `MCPTools.definitions` |
+| id of a route, id of a waypoint |  | What an assistant names a route or a waypoint by: the first eight hex digits of the SHA-256 of the file's path; the waypoint's number after a mark that is another each time the file is read. | `MCPTools.routeID`, `MCPTools.waypointID` |
 | marker |  | A waypoint on the map: its symbol in a pill on a line, followed by its cut-off and stop, and at the end the number of the stage it ends, white on dark. |  |

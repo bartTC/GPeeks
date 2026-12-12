@@ -33,7 +33,8 @@ default), an assistant on this Mac that the user has set up for it, such as
 Claude Desktop, can ask GPeeks for the routes that are open: their names, the
 paths of their files and what GPeeks works out for them. GPeeks sends none of it
 anywhere itself. What the assistant does with what it reads is up to that
-assistant: one that runs at a provider sends it there.
+assistant: one that runs at a provider sends it there. See
+[GPeeks and an AI assistant: the MCP server](mcp-server.md).
 
 ## What is kept, and where
 
