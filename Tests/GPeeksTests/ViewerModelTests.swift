@@ -1199,17 +1199,20 @@ extension AllTests {
             let summit = try #require(model.waypoints.first { $0.kind == .summit })
             #expect(abs(try #require(summit.distance) - 7_000) < 120)
             #expect(summit.elevation == 500)
+            #expect(summit.name == "Summit")
             #expect(model.waypointToName == summit.id)
         }
 
         /// A descent has its lowest point for a waypoint, with the symbol of a summit: the 3 km
-        /// down at 5 % from 500 m end at 350 m, 10 km along the line.
+        /// down at 5 % from 500 m end at 350 m, 10 km along the line. It is no summit, so it is
+        /// not named one: "Valley", until the athlete types its name.
         @Test func aWaypointAtTheBottomOfADescent() throws {
             let model = try opened()
             model.addSummit(of: try #require(model.descents.first))
             let bottom = try #require(model.waypoints.first { $0.kind == .summit })
             #expect(abs(try #require(bottom.distance) - 10_000) < 120)
             #expect(bottom.elevation == 350)
+            #expect(bottom.name == "Valley")
             #expect(model.waypointToName == bottom.id)
         }
 

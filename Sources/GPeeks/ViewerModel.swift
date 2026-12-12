@@ -1422,7 +1422,8 @@ final class ViewerModel: ObservableObject {
 
     /// Adds a summit at the highest point of a climb, or at the lowest point of a descent, ready
     /// to be named. The bottom of a descent has the symbol of a summit too: it is the same kind
-    /// of place, where the way up or down ends, and there is no kind of its own for it.
+    /// of place, where the way up or down ends, and there is no kind of its own for it. Only
+    /// its name, until one is typed, is not that of the kind: a valley is no summit.
     func addSummit(of climb: Climb) {
         guard let track else { return }
         let first = track.pointIndex(at: climb.startDistance)
@@ -1435,19 +1436,23 @@ final class ViewerModel: ObservableObject {
             ? points.min { ($0.elevation ?? .infinity) < ($1.elevation ?? .infinity) }
             : points.max { ($0.elevation ?? -.infinity) < ($1.elevation ?? -.infinity) }
         guard let top = place else { return }
-        addWaypoint(at: top.coordinate, kind: .summit, distance: top.distance)
+        addWaypoint(
+            at: top.coordinate, kind: .summit, distance: top.distance, name: climb.isDescent ? L("Valley") : nil)
         waypointToName = editingWaypoint
         if let id = editingWaypoint { revealInList("w\(id)") }
     }
 
-    /// Adds a waypoint at a place and opens it in the editor.
-    func addWaypoint(at coordinate: CLLocationCoordinate2D, kind: WaypointKind, distance known: Double? = nil) {
+    /// Adds a waypoint at a place and opens it in the editor. Its name is that of its kind,
+    /// unless another is given.
+    func addWaypoint(
+        at coordinate: CLLocationCoordinate2D, kind: WaypointKind, distance known: Double? = nil, name: String? = nil
+    ) {
         guard let track else { return }
         // Never an id that a deleted waypoint had: undoing brings that one back.
         let id = max(lastWaypointID, waypoints.map(\.id).max() ?? 0) + 1
         lastWaypointID = id
         var waypoint = Waypoint(
-            id: id, name: kind.title, kind: kind, symbol: nil, coordinate: coordinate,
+            id: id, name: name ?? kind.title, kind: kind, symbol: nil, coordinate: coordinate,
             distance: known ?? GPXLoader.distance(of: coordinate, along: track.points))
         if let distance = waypoint.distance {
             waypoint.elevation = track.points[track.pointIndex(at: distance)].elevation

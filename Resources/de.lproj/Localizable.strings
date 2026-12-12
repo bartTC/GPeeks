@@ -188,6 +188,7 @@
 "%d of the %d waypoints are now more than 100 m from the route. Check their places." = "%d der %d Wegpunkte liegen jetzt mehr als 100 m neben der Strecke. Prüfe ihre Lage.";
 "Camping" = "Camping";
 "Summit" = "Gipfel";
+"Valley" = "Tal";
 "Danger" = "Gefahr";
 "Parking" = "Parkplatz";
 "Ferry" = "Fähre";
