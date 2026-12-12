@@ -1017,16 +1017,24 @@ final class ViewerModel: ObservableObject {
     private func noteRecent(_ url: URL) {
         // Test runs are started with -skipRecents YES, so they leave the list alone.
         if UserDefaults.standard.bool(forKey: "skipRecents") { return }
-        let list = Self.recents(recentFiles, opening: url)
-        UserDefaults.standard.set(list.map(\.path), forKey: Self.recentKey)
-        // Every window lists the same files.
-        for model in Self.all { model.recentFiles = list }
+        Self.keep(Self.recents(recentFiles, opening: url))
     }
 
     func removeRecent(_ url: URL) {
-        let list = recentFiles.filter { $0.path != url.path }
-        UserDefaults.standard.set(list.map(\.path), forKey: Self.recentKey)
-        for model in Self.all { model.recentFiles = list }
+        Self.keep(recentFiles.filter { $0.path != url.path })
+    }
+
+    /// Empties the list of the files opened lately, for the menu's Clear Menu. The files stay
+    /// where they are, and one that is open stays open.
+    static func clearRecents() {
+        keep([])
+    }
+
+    /// The list of the files opened lately as it is from now on: in the settings, and in every
+    /// window, since all of them list the same files.
+    private static func keep(_ list: [URL]) {
+        UserDefaults.standard.set(list.map(\.path), forKey: recentKey)
+        for model in all { model.recentFiles = list }
     }
 
     // MARK: Supply

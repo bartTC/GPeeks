@@ -108,6 +108,11 @@ struct FileCommands: Commands {
                 ForEach(recentFiles, id: \.self) { url in
                     Button(url.lastPathComponent) { ViewerModel.front?.openInBackground(url: url) }
                 }
+                Divider()
+                // Only with the start window in front, which shows the list and so what goes:
+                // over a route that is open nothing would be seen to happen.
+                Button("Clear Menu") { ViewerModel.clearRecents() }
+                    .disabled(focused?.track != nil)
             }
             .disabled(recentFiles.isEmpty)
             Divider()

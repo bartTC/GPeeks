@@ -1119,6 +1119,37 @@ extension AllTests {
             #expect(list.filter { $0 == url(60) }.count == 1)
         }
 
+        /// Clear Menu empties the list of the files opened lately, in every window and in the
+        /// settings, so that a window opened afterwards has none either. Nothing else goes: the
+        /// file that is open stays open, and it stays on disk.
+        @Test func clearingTheFilesOpenedLately() throws {
+            let defaults = UserDefaults.standard
+            defaults.removeObject(forKey: "recentFiles")
+            // Here the list is kept, as in the app; the other tests leave it alone.
+            var pinned = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
+            pinned["skipRecents"] = false
+            defaults.setVolatileDomain(pinned, forName: UserDefaults.argumentDomain)
+            defer {
+                defaults.removeObject(forKey: "recentFiles")
+                TestDefaults.pin()
+            }
+            let first = try opened()
+            let second = try opened()
+            let files = [try #require(second.fileURL), try #require(first.fileURL)]
+            // Every window lists the same files, the latest first.
+            #expect(first.recentFiles.map(\.path) == files.map(\.path))
+            #expect(second.recentFiles.map(\.path) == files.map(\.path))
+
+            ViewerModel.clearRecents()
+            #expect(first.recentFiles.isEmpty)
+            #expect(second.recentFiles.isEmpty)
+            #expect(defaults.stringArray(forKey: "recentFiles") == [])
+            #expect(ViewerModel().recentFiles.isEmpty)
+            #expect(first.track != nil)
+            #expect(first.fileURL?.path == files[1].path)
+            #expect(files.allSatisfy { FileManager.default.fileExists(atPath: $0.path) })
+        }
+
         @Test func aSummitOnAClimb() throws {
             let model = try opened()
             model.addSummit(of: try #require(model.climbs.first))

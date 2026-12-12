@@ -77,7 +77,9 @@ installation has it.
 - The settings of the app: units, kind of map, what is shown and coloured, what
   counts as a climb, the device, the limits.
 - **The files opened lately**, as paths, up to 100. A file that is gone is not
-  offered but stays in the list, since a drive may only not be connected.
+  offered but stays in the list, since a drive may only not be connected. File ›
+  Open Recent › Clear Menu empties the list, with the start window in front; a
+  single file is taken off it there, by its menu.
 - **The sport, and rider and bike or the speed on foot, as last set** in any
   file: what a file without settings of its own starts from. Each sport has its
   own.
