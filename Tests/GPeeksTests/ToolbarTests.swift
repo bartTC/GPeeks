@@ -190,6 +190,18 @@ extension AllTests {
             #expect(UserDefaults.standard.string(forKey: MapKind.key) == MapKind.standard.rawValue)
         }
 
+        /// The tooltip of an item names the key that does the same: the plain digits for the
+        /// three panels, in the order of the View menu, and the digits with ⌥ for the maps.
+        /// The maps had ⌘1 to ⌘5, and the tooltips of the panels named no key.
+        @Test func theTooltipsNameTheKeys() throws {
+            let bar = WindowToolbar(model: ViewerModel())
+            #expect(try item(.map, of: bar).view?.toolTip == "Map type (⌥⌘1 to ⌥⌘5)")
+            #expect(try item(.displayPanel, of: bar).toolTip?.hasSuffix(" (⌘1)") == true)
+            #expect(try item(.panel, of: bar).toolTip?.hasSuffix(" (⌘2)") == true)
+            #expect(try item(.bottomPanel, of: bar).toolTip?.hasSuffix(" (⌘3)") == true)
+            #expect(try item(.fit, of: bar).toolTip?.hasSuffix(" (⌘0)") == true)
+        }
+
         /// The share button hands on a file of the same name as the one open, with the track in it.
         @Test func sharingHandsOnTheFile() throws {
             let model = try opened()

@@ -147,7 +147,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSPopoverDelegate, NSSha
             }
             choice.target = self
             choice.action = #selector(chooseMap(_:))
-            choice.toolTip = L("Map type (⌘1 to ⌘5)")
+            choice.toolTip = L("Map type (⌥⌘1 to ⌥⌘5)")
             item.view = choice
             item.label = L("Map")
             item.paletteLabel = L("Map")
@@ -191,16 +191,16 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSPopoverDelegate, NSSha
         case .displayPanel:
             return toggle(
                 kind, symbol: "eye", label: L("Display"),
-                help: L("Show or hide the panel on the map, with the colours of the track and its markers"),
+                help: L("Show or hide the panel on the map, with the colours of the track and its markers (⌘1)"),
                 #selector(toggleDisplayPanel))
         case .bottomPanel:
             return toggle(
                 kind, symbol: "rectangle.bottomthird.inset.filled", label: L("Bottom panel"),
-                help: L("Show or hide the panel below the map, with the elevation profile and the stages"),
+                help: L("Show or hide the panel below the map, with the elevation profile and the stages (⌘3)"),
                 #selector(toggleBottomPanel))
         case .panel:
             return toggle(
-                kind, symbol: "sidebar.right", label: L("Side panel"), help: L("Show or hide the side panel"),
+                kind, symbol: "sidebar.right", label: L("Side panel"), help: L("Show or hide the side panel (⌘2)"),
                 #selector(toggleSidePanel))
         }
     }

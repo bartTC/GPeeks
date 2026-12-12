@@ -118,6 +118,27 @@ What it costs: the items are written in AppKit, and the panels under two of them
 (supply, the name of the track) are popovers of AppKit's that hold a SwiftUI
 view. Everything else in the window stays SwiftUI.
 
+## ⌘1 to ⌘3 switch the panels, and the maps have ⌥
+
+The plain digits show and hide the three panels around the map, in the order of
+the View menu: ⌘1 the display panel, ⌘2 the side panel, ⌘3 profile and stages.
+The five maps have the same digits with ⌥, ⌥⌘1 to ⌥⌘5, in the order of the
+toolbar's menu.
+
+Apple's own apps mostly have it the other way round: ⌘ and a digit chooses one
+of several views of the content (Finder, Calendar, Maps), and Preview has ⌘1 to
+⌘3 for how the pages are shown and ⌥⌘1 to ⌥⌘6 for its sidebar. That is a habit
+and no rule, and Xcode has the digits on its navigators. What decided it is that
+the easiest keys go to what is done most: a panel is shown and hidden many times
+while a route is looked at, the map is chosen once.
+
+Not ⇧ for the maps: ⇧⌘3 to ⇧⌘5 take pictures of the screen in every app. And no
+second key for a panel beside its digit (the side panel had ⌃⌘I, profile and
+stages ⌥⌘P): an entry of a menu shows one key.
+
+What it costs: who comes from Apple Maps presses ⌘1 for the map and hides a
+panel.
+
 ## No Xcode project, and nothing that needs full Xcode
 
 GPeeks is a Swift package that builds and tests with the command line tools

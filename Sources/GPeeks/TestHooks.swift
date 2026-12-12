@@ -46,6 +46,7 @@
             "toolbar done  (closes it, as its button does)",
             "toolbar insert <identifier> <index>  (as dragging an item in does; NSToolbarSpaceItem and NSToolbarFlexibleSpaceItem are the spaces)",
             "toolbar remove <index>",
+            "shortcuts  (every entry of the menu bar that has a key, with its menu and the key as the menu shows it)",
             "device  (opens the window that says what the device shows)",
             "sport <cycling|hiking|running>  (sets what the route is for, as the tab Route of the side panel does)",
             "windows  (the numbers of the windows there are to see, the file's first, and where that is on the screen)",
@@ -362,6 +363,21 @@
                         String(describing: $0)
                     },
                 ]
+            case "shortcuts":
+                func keys(_ item: NSMenuItem) -> String {
+                    let marks: [(NSEvent.ModifierFlags, String)] = [
+                        (.control, "⌃"), (.option, "⌥"), (.shift, "⇧"), (.command, "⌘"),
+                    ]
+                    let held = marks.filter { item.keyEquivalentModifierMask.contains($0.0) }.map(\.1)
+                    return held.joined() + item.keyEquivalent.uppercased()
+                }
+                func entries(_ menu: NSMenu) -> [[String: String]] {
+                    menu.items.flatMap { item -> [[String: String]] in
+                        let own = ["menu": menu.title, "title": item.title, "keys": keys(item)]
+                        return (item.keyEquivalent.isEmpty ? [] : [own]) + (item.submenu.map(entries) ?? [])
+                    }
+                }
+                return ["shortcuts": entries(NSApp.mainMenu ?? NSMenu())]
             case "quit":
                 // Without the question about unsaved changes, which nobody would answer.
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { exit(0) }

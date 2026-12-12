@@ -89,6 +89,19 @@ struct FileCommands: Commands {
     @AppStorage(MapKind.key) private var mapKind: MapKind = .standard
     @AppStorage(SupplySettings.showKey) private var showSupply = false
 
+    /// The keys of the numbered entries of the View menu. The plain digits switch the three
+    /// panels, in the order of the menu: a panel is shown and hidden more often than the map
+    /// is changed. The maps have the same digits with ⌥, in the order of the toolbar's menu;
+    /// not with ⇧, since ⇧⌘3 to ⇧⌘5 are the system's pictures of the screen.
+    static let displayPanelShortcut = KeyboardShortcut("1")
+    static let sidePanelShortcut = KeyboardShortcut("2")
+    static let profilePanelShortcut = KeyboardShortcut("3")
+
+    static func shortcut(for map: MapKind) -> KeyboardShortcut {
+        let number = (MapKind.allCases.firstIndex(of: map) ?? 0) + 1
+        return KeyboardShortcut(KeyEquivalent(Character(String(number))), modifiers: [.command, .option])
+    }
+
     /// The latest of the files opened lately: the start window shows them all.
     private var recentFiles: [URL] {
         Array(
@@ -150,10 +163,10 @@ struct FileCommands: Commands {
                 .keyboardShortcut("0")
                 .disabled(focused?.track == nil)
             Divider()
-            // The maps, ⌘1 to ⌘5 in the order of the toolbar's menu; the one shown has the tick.
-            ForEach(Array(MapKind.allCases.enumerated()), id: \.element) { index, kind in
+            // The maps, ⌥⌘1 to ⌥⌘5 in the order of the toolbar's menu; the one shown has the tick.
+            ForEach(MapKind.allCases) { kind in
                 Toggle(kind.title, isOn: Binding(get: { mapKind == kind }, set: { _ in mapKind = kind }))
-                    .keyboardShortcut(KeyEquivalent(Character(String(index + 1))))
+                    .keyboardShortcut(Self.shortcut(for: kind))
             }
             Divider()
             // With the tick while they are on; kinds and distance are chosen in the toolbar's panel.
@@ -162,14 +175,15 @@ struct FileCommands: Commands {
                 .disabled(focused?.track == nil)
             Divider()
             // The parts of the window, where the Mac has them: in the View menu, beside the
-            // toolbar's own entry, each named for what choosing it does.
+            // toolbar's own entry, each named for what choosing it does. ⌘1 to ⌘3.
             Button(showDisplayPanel ? "Hide Display Panel" : "Show Display Panel") { showDisplayPanel.toggle() }
+                .keyboardShortcut(Self.displayPanelShortcut)
             Button(showSidePanel ? "Hide Side Panel" : "Show Side Panel") { showSidePanel.toggle() }
-                .keyboardShortcut("i", modifiers: [.command, .control])
+                .keyboardShortcut(Self.sidePanelShortcut)
             Button(showProfilePanel ? "Hide Profile and Stages" : "Show Profile and Stages") {
                 showProfilePanel.toggle()
             }
-            .keyboardShortcut("p", modifiers: [.command, .option])
+            .keyboardShortcut(Self.profilePanelShortcut)
             Divider()
         }
         CommandGroup(replacing: .saveItem) {

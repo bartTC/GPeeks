@@ -41,7 +41,7 @@
 "Close the file and go back to the list of files" = "Datei schließen und zurück zur Liste der Dateien";
 "Map style" = "Kartenstil";
 "Side panel" = "Seitenleiste";
-"Show or hide the side panel" = "Seitenleiste ein- oder ausblenden";
+"Show or hide the side panel (⌘2)" = "Seitenleiste ein- oder ausblenden (⌘2)";
 "Error" = "Fehler";
 "Kilometre markers" = "Kilometermarken";
 "Day/Night" = "Tag/Nacht";
@@ -300,13 +300,13 @@
 "Ends a stage" = "Etappenziel";
 "The table of stages below the map has a row that ends here. On by itself for checkpoints, food, lodging, camping, ferries and other transport." = "Die Etappentabelle unter der Karte hat eine Zeile, die hier endet. Von selbst an bei Checkpoints, Verpflegung, Unterkunft, Camping, Fähren und anderem Transport.";
 "Bottom panel" = "Unteres Panel";
-"Show or hide the panel below the map, with the elevation profile and the stages" = "Das Panel unter der Karte mit Höhenprofil und Etappen ein- oder ausblenden";
+"Show or hide the panel below the map, with the elevation profile and the stages (⌘3)" = "Das Panel unter der Karte mit Höhenprofil und Etappen ein- oder ausblenden (⌘3)";
 "Sunset" = "Sonnenuntergang";
 "Sunrise" = "Sonnenaufgang";
 "Riding time at night" = "Fahrzeit Nachts";
 "Hide Display Panel" = "Anzeige ausblenden";
 "Show Display Panel" = "Anzeige einblenden";
-"Show or hide the panel on the map, with the colours of the track and its markers" = "Das Panel auf der Karte mit den Farben der Strecke und ihren Markierungen ein- oder ausblenden";
+"Show or hide the panel on the map, with the colours of the track and its markers (⌘1)" = "Das Panel auf der Karte mit den Farben der Strecke und ihren Markierungen ein- oder ausblenden (⌘1)";
 "Hide Side Panel" = "Seitenleiste ausblenden";
 "Show Side Panel" = "Seitenleiste einblenden";
 "Hide Profile and Stages" = "Profil und Etappen ausblenden";
@@ -337,7 +337,7 @@
 "The elevation data could not be loaded: %@" = "Die Höhendaten konnten nicht geladen werden: %@";
 "Fetches a height for every point of the track from publicly available elevation data. Saving writes the heights into the file." = "Holt für jeden Punkt des Tracks eine Höhe aus öffentlich verfügbaren Höhendaten. Beim Sichern werden die Höhen in die Datei geschrieben.";
 "the file's track points do not match the loaded heights" = "die Trackpunkte der Datei passen nicht zu den geladenen Höhen";
-"Map type (⌘1 to ⌘5)" = "Kartentyp (⌘1 bis ⌘5)";
+"Map type (⌥⌘1 to ⌥⌘5)" = "Kartentyp (⌥⌘1 bis ⌥⌘5)";
 "No waypoints" = "Keine Wegpunkte";
 "Add one with a right click on the map or on the profile." = "Füge einen mit einem Rechtsklick auf die Karte oder das Profil hinzu.";
 "Position" = "Position";
