@@ -2,6 +2,7 @@ import AppKit
 import CoreLocation
 import Foundation
 import MapKit
+import SwiftUI
 import Testing
 
 @testable import GPeeks
@@ -19,6 +20,7 @@ extension AllTests {
             var units = Units.metric
             var colorByGrade = false
             var gradeSpans: [ViewerModel.GradeSpan] = []
+            var surfaceSpans: [SurfaceSpan] = []
             var climbs: [Climb]
             var waypoints: [Waypoint]
             var waypointVersion = 1
@@ -40,7 +42,7 @@ extension AllTests {
                 TrackMapView(
                     track: track, loadCount: loadCount, fitCount: fitCount, kind: kind, units: units,
                     timeZone: TimeZone(identifier: "Europe/Berlin")!, colorByGrade: colorByGrade,
-                    gradeSpans: gradeSpans, surfaceSpans: [], climbs: climbs, waypoints: waypoints,
+                    gradeSpans: gradeSpans, surfaceSpans: surfaceSpans, climbs: climbs, waypoints: waypoints,
                     waypointVersion: waypointVersion, stageNumbers: stageNumbers, finishCutoff: finishCutoff,
                     activeWaypoint: activeWaypoint,
                     hoveredWaypoint: hoveredWaypoint, showKmMarkers: showKmMarkers, zoom: zoom,
@@ -337,6 +339,62 @@ extension AllTests {
             #expect(wider.gone.isEmpty && wider.new.isEmpty)
             #expect(wider.overlaysNew == wider.overlaysGone)
             #expect(update() == .none)
+        }
+
+        /// The gradient lies on the surface: with both shown, the line has the colours of the
+        /// surface, and a climb that is coloured lies on it in the colour of its gradient. What is
+        /// no climb is not drawn over in the neutral colour: there the surface shows. Without the
+        /// surface it is, as before.
+        @Test mutating func theGradientLiesOnTheSurface() throws {
+            func rgb(_ color: NSColor?) -> [Int] {
+                guard let color = color?.usingColorSpace(.sRGB) else { return [] }
+                return [color.redComponent, color.greenComponent, color.blueComponent].map { Int(($0 * 255).rounded()) }
+            }
+            func colours() -> [[Int]] {
+                container.map.overlays.map { rgb(state.lineStyles[ObjectIdentifier($0)]?.color) }
+            }
+            let total = scene.track.totalDistance
+            let neutral = rgb(NSColor(Color(hex: TrackColors.entry(for: .standard, dark: false).flat)))
+            let salmon = rgb(NSColor(GradePalette.all[7].color))
+            scene.surfaceSpans = [
+                SurfaceSpan(id: 0, range: 0...4_000, kind: .asphalt),
+                SurfaceSpan(id: 1, range: 4_000...total, kind: .gravel),
+            ]
+            _ = update()
+            // The casing and one line for each surface.
+            #expect(
+                colours().dropFirst() == [
+                    rgb(NSColor(SurfaceKind.asphalt.color)), rgb(NSColor(SurfaceKind.gravel.color)),
+                ])
+
+            // A climb from 2 to 7 km at 8 %, the rest of the track is none.
+            scene.colorByGrade = true
+            scene.gradeSpans = [
+                ViewerModel.GradeSpan(id: 0, range: 0...2_000, band: ViewerModel.neutralBand),
+                ViewerModel.GradeSpan(id: 1, range: 2_000...7_000, band: 7),
+                ViewerModel.GradeSpan(id: 2, range: 7_000...total, band: ViewerModel.neutralBand),
+            ]
+            let coloured = update()
+            #expect(coloured.gone.isEmpty && coloured.new.isEmpty)
+            #expect(
+                colours().dropFirst() == [
+                    rgb(NSColor(SurfaceKind.asphalt.color)), rgb(NSColor(SurfaceKind.gravel.color)), salmon,
+                ])
+            let climb = try #require(container.map.overlays.last as? MKMultiPolyline)
+            #expect(climb.polylines.count == 1)
+            #expect(update() == .none)
+
+            // Without the surface: what is no climb in the neutral colour, the climb on it.
+            scene.surfaceSpans = []
+            _ = update()
+            #expect(colours().dropFirst() == [neutral, salmon])
+
+            // All of it off: the one line in the colour of the track.
+            scene.colorByGrade = false
+            scene.gradeSpans = []
+            _ = update()
+            #expect(container.map.overlays.count == 2)
+            #expect(colours().last == rgb(NSColor(Color(hex: TrackColors.entry(for: .standard, dark: false).plain))))
         }
 
         @Test mutating func kilometreMarks() {

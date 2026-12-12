@@ -116,6 +116,10 @@ sport of the route says which one it is:
 On the map, neighbouring points whose stretch falls into the same band are one
 line.
 
+Only climbs and descents that are coloured have these colours. The rest of the
+track is neutral or, where the surface is shown, in the colours of its
+[surface](surface.md): the gradient lies on the surface.
+
 ## Waypoints along the track
 
 A waypoint's place along the track is the distance of the track point nearest to

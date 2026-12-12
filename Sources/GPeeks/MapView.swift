@@ -935,11 +935,11 @@ struct TrackMapView: NSViewRepresentable {
     var units = Units.metric
     /// The time zone of the track: the cut-offs on the waypoints' markers are times of day there.
     var timeZone = TimeZone.current
-    /// Whether the track line shows the gradient colours; else those of the surface or plain red.
+    /// Whether the climbs and descents on the track line have the colours of their gradient.
     let colorByGrade: Bool
     /// The track in parts of one gradient colour each; used when colorByGrade is set.
     let gradeSpans: [ViewerModel.GradeSpan]
-    /// The surface along the track; when not empty, the line shows it instead of the gradient.
+    /// The surface along the track; when not empty, the line shows it, and the gradient lies on it.
     let surfaceSpans: [SurfaceSpan]
     /// The climbs and descents to label on the map; empty to show none.
     let climbs: [Climb]
@@ -1271,7 +1271,8 @@ struct TrackMapView: NSViewRepresentable {
         track.lines(in: range).map { MKPolyline(coordinates: $0, count: $0.count) }
     }
 
-    /// The track line itself: coloured by gradient or surface, or plain red.
+    /// The track line itself: in the colours of its surface, with the gradient of the climbs and
+    /// descents on it, in either of the two alone, or plain red.
     private func drawTrack(on map: MKMapView, state: Coordinator) {
         map.removeOverlays(state.polylines)
 
@@ -1279,6 +1280,7 @@ struct TrackMapView: NSViewRepresentable {
         let casing = MKMultiPolyline(track.segments.map { MKPolyline(coordinates: $0, count: $0.count) })
         state.lineStyles = [ObjectIdentifier(casing): (NSColor.black.withAlphaComponent(0.55), lineWidth + 3)]
         state.polylines = [casing]
+        let graded = colorByGrade && !gradeSpans.isEmpty
         if !surfaceSpans.isEmpty {
             // One overlay per surface, asphalt first, so that what differs from it lies on top.
             let byKind = Dictionary(grouping: surfaceSpans) { $0.kind }
@@ -1287,16 +1289,19 @@ struct TrackMapView: NSViewRepresentable {
                 state.lineStyles[ObjectIdentifier(overlay)] = (NSColor(surface.color), lineWidth)
                 state.polylines.append(overlay)
             }
-        } else if !colorByGrade || gradeSpans.isEmpty {
+        } else if !graded {
             let line = MKMultiPolyline(track.segments.map { MKPolyline(coordinates: $0, count: $0.count) })
             state.lineStyles[ObjectIdentifier(line)] = (
                 NSColor(Color(hex: TrackColors.entry(for: kind, dark: darkMode).plain)), lineWidth
             )
             state.polylines.append(line)
-        } else {
-            // One overlay per gradient band, descents first, so climbs lie on top.
+        }
+        if graded {
+            // One overlay per gradient band, descents first, so climbs lie on top. They lie on
+            // the surface too: there, what is no climb or descent is not drawn over in the
+            // neutral colour, so that the surface shows between them.
             let byBand = Dictionary(grouping: gradeSpans) { $0.band }
-            for band in byBand.keys.sorted() {
+            for band in byBand.keys.sorted() where surfaceSpans.isEmpty || GradePalette.all.indices.contains(band) {
                 let overlay = MKMultiPolyline(byBand[band]!.flatMap { lines(for: $0.range) })
                 state.lineStyles[ObjectIdentifier(overlay)] = (
                     GradePalette.all.indices.contains(band)

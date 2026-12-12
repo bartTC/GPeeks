@@ -70,7 +70,7 @@ struct ContentView: View {
                                     }
                                     .zIndex(1)
                                 ElevationPanel(
-                                    track: track, colorByGrade: colorMode(track) == .grade, showClimbs: showClimbPins,
+                                    track: track, colorByGrade: gradeColoured(track), showClimbs: showClimbPins,
                                     showDescents: showDescentPins,
                                     showWaypoints: showWaypoints
                                 )
@@ -318,7 +318,7 @@ struct ContentView: View {
         // Read here, so that the map is made again the moment the supply's panel changes one:
         // the model reads the same values from the defaults.
         _ = (supplyKinds, supplyReach, supplyOpenOnly)
-        let byGrade = colorMode(track) == .grade
+        let byGrade = gradeColoured(track)
         return TrackMapView(
             track: track, loadCount: model.loadCount, fitCount: model.fitCount, kind: mapKind, units: model.units,
             timeZone: model.timeZone,
@@ -374,59 +374,37 @@ struct ContentView: View {
         .padding(.bottom, 10)
     }
 
-    /// What the colours of the track and of the profile show, in the three settings it is kept in.
-    private var colors: ColorChoice {
-        get { ColorChoice(surface: showSurface, climbs: colorClimbs, descents: colorDescents) }
-        nonmutating set {
-            if showSurface != newValue.surface { showSurface = newValue.surface }
-            if colorClimbs != newValue.climbs { colorClimbs = newValue.climbs }
-            if colorDescents != newValue.descents { colorDescents = newValue.descents }
-        }
-    }
-
-    private func colorMode(_ track: GPXTrack) -> ColorChoice.Mode { colors.mode(hasElevation: track.hasElevation) }
-
-    private func changeColors(_ change: (inout ColorChoice) -> Void) {
-        var choice = colors
-        change(&choice)
-        colors = choice
+    /// Whether climbs or descents have the colours of their gradient: a track without heights
+    /// has none to colour.
+    private func gradeColoured(_ track: GPXTrack) -> Bool {
+        track.hasElevation && (colorClimbs || colorDescents)
     }
 
     /// Everything that says how the route is drawn, on the map and in the profile, in the one
-    /// place: what its colours show, and which marks stand on it. A choice that does not apply
+    /// place: what its colours show, and which marks stand on it. Three switches for the
+    /// colours, each by itself: the surface, and on it the gradient of the climbs and of the
+    /// descents; all three off is the plain colour of the track. A choice that does not apply
     /// is not there, rather than greyed: a track without heights has no switches for the
     /// gradient, and the colour by the average comes with the gradient coloured.
     private func displayOptions(_ track: GPXTrack) -> some View {
-        let mode = colorMode(track)
-        return VStack(alignment: .leading, spacing: 7) {
+        VStack(alignment: .leading, spacing: 7) {
             Text("Colors").fontWeight(.semibold)
+            // The surface first: it is the ground the colours of the gradient lie on.
+            option("Show surface", isOn: $showSurface)
+                .help(
+                    "The surface along the track, from OpenStreetMap data of the region. The colours of climbs and descents lie on top of it. The track itself is not sent anywhere."
+                )
             if track.hasElevation {
-                option(
-                    "Color climbs",
-                    isOn: Binding(get: { colors.climbsColoured }, set: { on in changeColors { $0.color(climbs: on) } })
-                )
-                .help("The colours of the climbs on the map and in the profile.")
-                option(
-                    "Color descents",
-                    isOn: Binding(
-                        get: { colors.descentsColoured }, set: { on in changeColors { $0.color(descents: on) } })
-                )
-                .help("The blue colours of the descents on the map and in the profile.")
-            }
-            option(
-                "Color by surface",
-                isOn: Binding(get: { showSurface }, set: { on in changeColors { $0.color(surface: on) } })
-            )
-            .help(
-                "The surface along the track, from OpenStreetMap data of the region, in place of the colours of the gradient. The track itself is not sent anywhere."
-            )
-            // Last of the group: a switch that comes and goes above another would move that one
-            // away from under the pointer that has just switched it.
-            if mode == .grade {
-                option("Color by average grade", isOn: $averageColor)
-                    .help(
-                        "Off: each 100 m of a climb or descent in the colour of its own gradient. On: the whole climb or descent in the one colour of its average gradient."
-                    )
+                option("Color climbs", isOn: $colorClimbs)
+                    .help("The colours of the climbs on the map and in the profile.")
+                option("Color descents", isOn: $colorDescents)
+                    .help("The blue colours of the descents on the map and in the profile.")
+                if colorClimbs || colorDescents {
+                    option("Color by average grade", isOn: $averageColor)
+                        .help(
+                            "Off: each 100 m of a climb or descent in the colour of its own gradient. On: the whole climb or descent in the one colour of its average gradient."
+                        )
+                }
             }
             // A line between the two groups: both have rows for climbs and descents, and a
             // heading alone is read past.
@@ -448,10 +426,10 @@ struct ContentView: View {
     }
 
     /// What the colours mean, at the top right of the map: the scale of the gradient, or the
-    /// surfaces with their share of the part of the track on show. Never both.
+    /// surfaces with their share of the part of the track on show; both where both are shown.
     @ViewBuilder
     private func legends(_ track: GPXTrack) -> some View {
-        let grade = colorMode(track) == .grade
+        let grade = gradeColoured(track)
         let shares =
             showSurface && model.surfaceState == .idle ? model.surfaceShares(in: model.zoom ?? track.fullRange) : []
         // Until the surface is there, its place is taken by what is going on with the map data:

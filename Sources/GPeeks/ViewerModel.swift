@@ -466,9 +466,9 @@ final class ViewerModel: ObservableObject {
     func revealInList(_ key: String) {
         listReveal = ListReveal(key: key, count: (listReveal?.count ?? 0) + 1, at: Date())
     }
-    /// Settings of the gradient colours (see ColorChoice): whether climbs are coloured at all,
-    /// and whether they have flags; the same for descents; and a whole climb or descent in the
-    /// one colour of its average instead of every stretch in its own.
+    /// Settings of the gradient colours: whether climbs are coloured at all, and whether they
+    /// have flags; the same for descents; and a whole climb or descent in the one colour of its
+    /// average instead of every stretch in its own.
     nonisolated static let showClimbsKey = "showClimbPins"
     nonisolated static let showWaypointsKey = "showWaypoints"
     nonisolated static let colorClimbsKey = "showClimbColors"
@@ -509,6 +509,25 @@ final class ViewerModel: ObservableObject {
     func isColoured(at distance: Double, climbs colourClimbs: Bool, descents: Bool) -> Bool {
         (colourClimbs && climbs.contains { $0.range.contains(distance) })
             || (descents && self.descents.contains { $0.range.contains(distance) })
+    }
+
+    /// What a place on the track is drawn in: nothing of its own, the colour of a band of the
+    /// gradient (index into GradePalette.all), or that of its surface.
+    enum Fill: Equatable {
+        case plain
+        case grade(Int)
+        case surface(SurfaceKind)
+    }
+
+    /// The gradient lies on the surface: a climb or descent that is coloured has the colour of
+    /// its gradient, the rest of the track that of its surface where that is shown and known,
+    /// and plain where neither is.
+    func fill(at distance: Double, grade: Double, detail: Bool, climbs: Bool, descents: Bool, surface: Bool) -> Fill {
+        if isColoured(at: distance, climbs: climbs, descents: descents) {
+            return .grade(gradeBand(at: distance, grade: grade, detail: detail, climbs: climbs, descents: descents))
+        }
+        if surface, let kind = surfaceKind(at: distance) { return .surface(kind) }
+        return .plain
     }
 
     /// The whole track cut into parts of one colour, for the line on the map.

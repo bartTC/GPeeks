@@ -1275,6 +1275,47 @@ extension AllTests {
             #expect(model.surfaceShares(in: 0...5_000).isEmpty)
         }
 
+        /// What a place on the track is drawn in. The gradient lies on the surface: a climb or
+        /// descent that is coloured has the colour of its gradient, the rest of the track that of
+        /// its surface where that is shown, and with neither it is plain. The line climbs from 2
+        /// to 7 km and goes down at 5 % from 7 to 10 km; the first 4 km are asphalt, the rest gravel.
+        @Test func theGradientLiesOnTheSurface() async throws {
+            var pinned = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
+            pinned[ViewerModel.surfaceOnDiskKey] = true
+            UserDefaults.standard.setVolatileDomain(pinned, forName: UserDefaults.argumentDomain)
+            let model = ViewerModel()
+            model.surfaceOnDisk = { track in
+                (0..<track.stretchCount).map { $0 < 40 ? .asphalt : .gravel }
+            }
+            model.open(url: try Fixture.file(Fixture.line()))
+            await model.surfaceDiskTask?.value
+            func fill(_ distance: Double, grade: Double, climbs: Bool, descents: Bool, surface: Bool)
+                -> ViewerModel.Fill
+            {
+                model.fill(
+                    at: distance, grade: grade, detail: true, climbs: climbs, descents: descents, surface: surface)
+            }
+            // Everything on: the surface on the flat, the gradient on the climb and the descent.
+            #expect(fill(1_000, grade: 0, climbs: true, descents: true, surface: true) == .surface(.asphalt))
+            #expect(fill(4_500, grade: 9, climbs: true, descents: true, surface: true) == .grade(7))
+            // Azure, from −6 %: the third band of a bike.
+            #expect(fill(8_500, grade: -5, climbs: true, descents: true, surface: true) == .grade(2))
+            // A climb or descent that is not coloured shows the surface under it.
+            #expect(fill(4_500, grade: 9, climbs: false, descents: true, surface: true) == .surface(.gravel))
+            #expect(fill(8_500, grade: -5, climbs: true, descents: false, surface: true) == .surface(.gravel))
+            // Without the surface, what is no coloured climb is plain.
+            #expect(fill(1_000, grade: 0, climbs: true, descents: true, surface: false) == .plain)
+            #expect(fill(8_500, grade: -5, climbs: true, descents: false, surface: false) == .plain)
+            #expect(fill(4_500, grade: 9, climbs: true, descents: false, surface: false) == .grade(7))
+            // All three off.
+            #expect(fill(4_500, grade: 9, climbs: false, descents: false, surface: false) == .plain)
+
+            // The surface asked for, and not known: plain as without it.
+            let unknown = try opened()
+            #expect(
+                unknown.fill(at: 1_000, grade: 0, detail: true, climbs: true, descents: true, surface: true) == .plain)
+        }
+
         /// The line climbs from 2 to 7 km and goes down from 7 to 10 km: only what is switched on
         /// is coloured.
         @Test func whatIsColoured() throws {

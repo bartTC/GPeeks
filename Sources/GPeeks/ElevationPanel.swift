@@ -5,7 +5,7 @@ import SwiftUI
 /// the elevation profile or, in its place, the table of stages.
 struct ElevationPanel: View {
     let track: GPXTrack
-    /// Whether the profile is filled with the gradient colours or in one colour.
+    /// Whether the climbs and descents of the profile have the colours of their gradient.
     let colorByGrade: Bool
     /// Whether the climbs and the descents are marked with their numbers above the profile.
     let showClimbs: Bool
@@ -423,12 +423,8 @@ struct ElevationPanel: View {
 
         return withAxis(
             Chart {
-                if colorBySurface {
-                    areas(surfaceRuns, floor: floor, fading: true) { SurfaceKind(rawValue: $0)?.color }
-                } else if colorByGrade {
-                    areas(gradeRuns, floor: floor) {
-                        GradePalette.all.indices.contains($0) ? GradePalette.all[$0].color : nil
-                    }
+                if colorBySurface || colorByGrade {
+                    areas(fillRuns, floor: floor)
                 } else {
                     plainArea(points, floor: floor)
                 }
@@ -648,48 +644,27 @@ struct ElevationPanel: View {
 
     /// Neighbouring stretches of one colour, as one area: separate areas side by side would
     /// leave hairlines between them.
-    private struct GradeRun: Identifiable {
+    private struct FillRun: Identifiable {
         let id: Int
-        let band: Int
-        let plain: Bool
+        let fill: ViewerModel.Fill
         var points: [ProfilePoint]
     }
 
-    private var gradeRuns: [GradeRun] {
-        var runs: [GradeRun] = []
-        for g in model.visibleGrades {
-            let middle = (g.startKm + g.endKm) * 500
-            let band = model.gradeBand(
-                at: middle, grade: g.grade, detail: !averageColor, climbs: colorClimbs, descents: colorDescents)
-            // What is no climb or descent (or one whose colour is switched off) gets no gradient
-            // colour, but the plain look of the profile.
-            let plain = !model.isColoured(at: middle, climbs: colorClimbs, descents: colorDescents)
-            if let last = runs.last, last.plain == plain, plain || last.band == band {
-                runs[runs.count - 1].points.removeLast()
-            } else {
-                runs.append(GradeRun(id: g.id, band: band, plain: plain, points: []))
-            }
-            runs[runs.count - 1].points.append(
-                ProfilePoint(id: g.id * 2, km: xd(g.startKm * 1000), elevation: g.startElevation))
-            runs[runs.count - 1].points.append(
-                ProfilePoint(id: g.id * 2 + 1, km: xa(g.endKm * 1000), elevation: g.endElevation))
-        }
-        return runs
-    }
-
-    /// Whether the profile is filled with the colours of the surface: when that is what the
-    /// colours show and it is known.
+    /// Whether the profile has the colours of the surface: when that is shown and known.
     private var colorBySurface: Bool { showSurface && !model.surfaceSpans.isEmpty }
 
-    /// The same for the surface; band is the kind of surface.
-    private var surfaceRuns: [GradeRun] {
-        var runs: [GradeRun] = []
+    /// What the profile is filled with, as the line on the map: the surface, the gradient of the
+    /// climbs and descents that are coloured on it, and plain where neither is.
+    private var fillRuns: [FillRun] {
+        var runs: [FillRun] = []
         for g in model.visibleGrades {
-            let kind = model.surfaceKind(at: (g.startKm + g.endKm) * 500) ?? .unknown
-            if let last = runs.last, last.band == kind.rawValue {
+            let fill = model.fill(
+                at: (g.startKm + g.endKm) * 500, grade: g.grade, detail: !averageColor,
+                climbs: colorByGrade && colorClimbs, descents: colorByGrade && colorDescents, surface: colorBySurface)
+            if let last = runs.last, last.fill == fill {
                 runs[runs.count - 1].points.removeLast()
             } else {
-                runs.append(GradeRun(id: g.id, band: kind.rawValue, plain: false, points: []))
+                runs.append(FillRun(id: g.id, fill: fill, points: []))
             }
             runs[runs.count - 1].points.append(
                 ProfilePoint(id: g.id * 2, km: xd(g.startKm * 1000), elevation: g.startElevation))
@@ -699,21 +674,10 @@ struct ElevationPanel: View {
         return runs
     }
 
-    /// The profile filled in the colours of the gradient or of the surface: each run in the
-    /// colour of its band, and plain where it has none.
     @ChartContentBuilder
-    private func areas(_ runs: [GradeRun], floor: Double, fading: Bool = false, color: @escaping (Int) -> Color?)
-        -> some ChartContent
-    {
+    private func areas(_ runs: [FillRun], floor: Double) -> some ChartContent {
         ForEach(runs) { run in
-            // fading: the colour thins out towards the bottom, as the plain look of the profile does.
-            let style =
-                (run.plain ? nil : color(run.band)).map {
-                    fading
-                        ? AnyShapeStyle(
-                            LinearGradient(colors: [$0, $0.opacity(0.3)], startPoint: .top, endPoint: .bottom))
-                        : AnyShapeStyle($0)
-                } ?? AnyShapeStyle(Self.plainFill)
+            let style = Self.style(of: run.fill)
             ForEach(run.points) { p in
                 AreaMark(
                     x: .value("Distance", p.km), yStart: .value("Base", floor),
@@ -721,6 +685,20 @@ struct ElevationPanel: View {
                 )
                 .foregroundStyle(style)
             }
+        }
+    }
+
+    /// The gradient in its full colour; the surface thinning out towards the bottom, as the
+    /// plain look of the profile does.
+    private static func style(of fill: ViewerModel.Fill) -> AnyShapeStyle {
+        switch fill {
+        case .grade(let band) where GradePalette.all.indices.contains(band):
+            AnyShapeStyle(GradePalette.all[band].color)
+        case .surface(let kind):
+            AnyShapeStyle(
+                LinearGradient(colors: [kind.color, kind.color.opacity(0.3)], startPoint: .top, endPoint: .bottom))
+        default:
+            AnyShapeStyle(plainFill)
         }
     }
 
