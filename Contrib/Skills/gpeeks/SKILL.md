@@ -75,6 +75,10 @@ Working rules:
   reload, and "Reload" shows the new waypoints.
 - The script adds waypoints; it does not remove or merge. If the file already
   has some of them, say so instead of adding duplicates.
+- Start and finish need no waypoint of their own: GPeeks shows both itself, the
+  last stage ends at the finish, and the time the finish closes is `--cutoff` of
+  `set_settings.py`. A place that lies there, such as a hotel or a station at
+  the end, is a waypoint like any other.
 - Take cut-off times from the source in the event's local time and write the
   offset of that place and date (for example `+02:00` for Central European
   Summer Time).

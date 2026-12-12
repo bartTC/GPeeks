@@ -148,7 +148,7 @@ file's path, such as `78e44345`.
 
 | Tool | Takes | Does |
 | -- | -- | -- |
-| `add_waypoints` | `route`, `waypoints`: each with `km`, or `lat` and `lon`, or all three; `name`, `kind`, `cutoff`, `stop_s`, `note`, `hidden`, `ends_stage` | adds them; answers each with its `id` and its times |
+| `add_waypoints` | `route`, `waypoints`: each with `km`, or `lat` and `lon`, or all three; `name`, `kind`, `cutoff`, `stop_s`, `note`, `hidden`, `ends_stage` | adds them; answers each with its `id` and its times. Its description says that start and finish need no waypoint of their own, since GPeeks shows both, the last stage ends at the finish and its cut-off is `cutoff` of `set_settings`, and that a place lying there, such as a hotel at the end, is a waypoint like any other |
 | `update_waypoints` | `route`, `waypoints`: each with its `id` and what is to change | changes only what is given; `null` takes a cut-off, a stop or a note away; answers each as it was before and as it is after |
 | `delete_waypoints` | `route`, `ids` | deletes them; answers each in full |
 | `set_settings` | `route`; `start`, `cutoff`, `daynight`, `sport`; by bike `power`, `mass`, `bike`, `maxspeed`; on foot `flatspeed`, `climbrate`; `pause`, `fatigue`, `offset` | sets what is given, under the names of `gpeeks:settings` in [the file](file-format.md#the-settings-of-the-route); answers the settings before and now, and the new totals |

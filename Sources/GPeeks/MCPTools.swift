@@ -254,7 +254,10 @@ enum MCPTools {
                 needs a place: `km` puts it onto the track there; `lat` and `lon` put it where the thing \
                 itself is, such as a shop beside the road, and GPeeks finds its kilometre; with all three \
                 `km` says where along the track it counts, which matters where the track passes a place \
-                twice. They show on the map at once. \(changes) The answer has each new waypoint with its \
+                twice. Start and finish need no waypoint of their own: GPeeks shows both itself, the last \
+                stage ends at the finish, and the time the finish closes is `cutoff` in set_settings. A \
+                place that lies there, such as a hotel or a station at the end, is a waypoint like any \
+                other. They show on the map at once. \(changes) The answer has each new waypoint with its \
                 `id` and its times.
                 """,
             arguments: [
