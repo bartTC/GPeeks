@@ -126,9 +126,11 @@ just ui stop
   be told or asked yet gets a new command in `TestHooks.swift`.
 - The test app is another app to the system (`local.gpeeks.viewer.test`): it has
   settings of its own, which every start resets, it stays in the background, and
-  its mouse events go into its own queue. Clicks, keys and scrolls are never
-  sent to the screen (System Events, a `CGEvent` posted to the system): they
-  would land in whatever is in front.
+  its mouse events go into its own queue. It is started unattended and asks no
+  question (unsaved changes, a file changed by another program), which nobody
+  would answer. Clicks, keys and scrolls are never sent to the screen (System
+  Events, a `CGEvent` posted to the system): they would land in whatever is in
+  front.
 - MapKit draws neither map nor track while a window is wholly covered; `state`
   says whether the window is visible. A picture of a covered window proves
   nothing about the map.

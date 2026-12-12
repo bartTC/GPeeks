@@ -181,7 +181,8 @@ just ui stop
   something the app cannot be told or asked yet gets a new command there.
 - The test app is another app to the system (`local.gpeeks.viewer.test`): it has settings of
   its own, which every start resets, it stays in the background, and its mouse events go into
-  its own queue. Never send clicks, keys or scrolls to the screen (System Events, CGEvent
+  its own queue. It is started unattended and asks no question (unsaved changes, a file
+  changed by another program): nobody would answer, and every command after it would wait. Never send clicks, keys or scrolls to the screen (System Events, CGEvent
   posted to the system): they land in whatever the user is working in.
 - `just screenshots` is the one exception: its pictures are taken from the screen, so that they
   show the colours of an active app and the glass of a popover, and for that the test app comes

@@ -48,7 +48,9 @@ start)
     file=${2:-}
     language=${3:-}
     region=${4:-}
-    set -- -testSocket "$SOCKET" -ApplePersistenceIgnoreState YES
+    # Unattended: the app asks no question (unsaved changes, a file changed by another program),
+    # since nobody answers it and every command after it would wait.
+    set -- -testSocket "$SOCKET" -ApplePersistenceIgnoreState YES -unattended YES
     if [ -n "$language" ]; then
         set -- "$@" -AppleLanguages "($language)"
     fi
