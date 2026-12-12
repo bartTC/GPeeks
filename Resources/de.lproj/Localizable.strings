@@ -156,7 +156,6 @@
 "The map data file could not be read." = "Die Kartendatei konnte nicht gelesen werden.";
 "Color" = "Farbe";
 "Plain" = "Aus";
-"What the colours of the track show, on the map and in the profile: the gradient, or the surface from OpenStreetMap data of the region. The track itself is not sent anywhere." = "Was die Farben der Strecke auf der Karte und im Profil zeigen: die Steigung oder den Untergrund aus OpenStreetMap-Daten der Region. Die Strecke selbst wird nirgendwohin übertragen.";
 "same as %@" = "wie Nr. %@";
 "Colors" = "Farben";
 "Average of the climb" = "Schnitt des Anstiegs";
