@@ -8,7 +8,6 @@ struct ContentView: View {
     @EnvironmentObject private var model: ViewerModel
     @AppStorage(MapKind.key) private var mapKind: MapKind = .standard
     @Environment(\.colorScheme) private var colorScheme
-    @AppStorage(ViewerModel.colorByGradeKey) private var colorByGrade = true
     @AppStorage(ViewerModel.showClimbsKey) private var showClimbPins = true
     @AppStorage(ViewerModel.showDescentsKey) private var showDescentPins = false
     @AppStorage("showKmMarkers") private var showKmMarkers = true
@@ -375,11 +374,10 @@ struct ContentView: View {
         .padding(.bottom, 10)
     }
 
-    /// What the colours of the track and of the profile show, in the four settings it is kept in.
+    /// What the colours of the track and of the profile show, in the three settings it is kept in.
     private var colors: ColorChoice {
-        get { ColorChoice(byGrade: colorByGrade, surface: showSurface, climbs: colorClimbs, descents: colorDescents) }
+        get { ColorChoice(surface: showSurface, climbs: colorClimbs, descents: colorDescents) }
         nonmutating set {
-            if colorByGrade != newValue.byGrade { colorByGrade = newValue.byGrade }
             if showSurface != newValue.surface { showSurface = newValue.surface }
             if colorClimbs != newValue.climbs { colorClimbs = newValue.climbs }
             if colorDescents != newValue.descents { colorDescents = newValue.descents }
@@ -396,31 +394,35 @@ struct ContentView: View {
 
     /// Everything that says how the route is drawn, on the map and in the profile, in the one
     /// place: what its colours show, and which marks stand on it. A choice that does not apply
-    /// is not there, rather than greyed: those of the gradient come with the colours set to it.
+    /// is not there, rather than greyed: a track without heights has no switches for the
+    /// gradient, and the colour by the average comes with the gradient coloured.
     private func displayOptions(_ track: GPXTrack) -> some View {
         let mode = colorMode(track)
         return VStack(alignment: .leading, spacing: 7) {
             Text("Colors").fontWeight(.semibold)
-            Picker("Colors", selection: Binding(get: { mode }, set: { mode in changeColors { $0.choose(mode) } })) {
-                Text("Off").tag(ColorChoice.Mode.none)
-                if track.hasElevation { Text("Grade").tag(ColorChoice.Mode.grade) }
-                Text("Surface").tag(ColorChoice.Mode.surface)
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .controlSize(.small)
-            .help("What the colours of the track and of the profile show: the gradient, the surface, or nothing.")
-            if mode == .grade {
+            if track.hasElevation {
                 option(
                     "Color climbs",
-                    isOn: Binding(get: { colorClimbs }, set: { on in changeColors { $0.color(climbs: on) } })
+                    isOn: Binding(get: { colors.climbsColoured }, set: { on in changeColors { $0.color(climbs: on) } })
                 )
                 .help("The colours of the climbs on the map and in the profile.")
                 option(
                     "Color descents",
-                    isOn: Binding(get: { colorDescents }, set: { on in changeColors { $0.color(descents: on) } })
+                    isOn: Binding(
+                        get: { colors.descentsColoured }, set: { on in changeColors { $0.color(descents: on) } })
                 )
                 .help("The blue colours of the descents on the map and in the profile.")
+            }
+            option(
+                "Color by surface",
+                isOn: Binding(get: { showSurface }, set: { on in changeColors { $0.color(surface: on) } })
+            )
+            .help(
+                "The surface along the track, from OpenStreetMap data of the region, in place of the colours of the gradient. The track itself is not sent anywhere."
+            )
+            // Last of the group: a switch that comes and goes above another would move that one
+            // away from under the pointer that has just switched it.
+            if mode == .grade {
                 option("Color by average grade", isOn: $averageColor)
                     .help(
                         "Off: each 100 m of a climb or descent in the colour of its own gradient. On: the whole climb or descent in the one colour of its average gradient."

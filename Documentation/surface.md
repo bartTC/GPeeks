@@ -13,8 +13,8 @@ shown or not, but then only from what is already on the Mac: the surface found
 for the route before, or the map data downloaded before. It downloads nothing
 for that and asks nothing over the network, not even for the list of regions,
 which is taken from disk however old it is. Where that is not enough, the
-surface stays unknown until it is shown (Surface among the colours in the
-Display panel on the map), and then GPeeks asks to download what is missing.
+surface stays unknown until it is shown (Color by surface in the Display panel
+on the map), and then GPeeks asks to download what is missing.
 
 The colours describe an estimate, not a survey of the route. Nearby parallel
 roads and missing map tags can give the wrong surface. Unknown surface is

@@ -156,7 +156,6 @@
 "The map data file could not be read." = "Die Kartendatei konnte nicht gelesen werden.";
 "Color" = "Farbe";
 "Plain" = "Aus";
-"Grade" = "Steigung";
 "What the colours of the track show, on the map and in the profile: the gradient, or the surface from OpenStreetMap data of the region. The track itself is not sent anywhere." = "Was die Farben der Strecke auf der Karte und im Profil zeigen: die Steigung oder den Untergrund aus OpenStreetMap-Daten der Region. Die Strecke selbst wird nirgendwohin übertragen.";
 "same as %@" = "wie Nr. %@";
 "Colors" = "Farben";
@@ -245,11 +244,11 @@
 "Surface cache" = "Untergrund-Cache";
 "Grade colors" = "Steigungsfarben";
 "Width of the track" = "Breite der Strecke";
-"Off" = "Aus";
-"What the colours of the track and of the profile show: the gradient, the surface, or nothing." = "Was die Farben von Track und Höhenprofil zeigen: die Steigung, den Untergrund oder nichts.";
 "The numbered labels on the map and above the profile." = "Die nummerierten Fähnchen auf der Karte und über dem Höhenprofil.";
 "Markers" = "Markierungen";
 "Color climbs" = "Anstiege einfärben";
+"Color by surface" = "Untergrund einfärben";
+"The surface along the track, from OpenStreetMap data of the region, in place of the colours of the gradient. The track itself is not sent anywhere." = "Der Untergrund entlang der Strecke aus OpenStreetMap-Daten der Region, anstelle der Steigungsfarben. Die Strecke selbst wird nirgendwohin übertragen.";
 "Color descents" = "Gefälle einfärben";
 "Color by average grade" = "Farbe nach Durchschnittssteigung";
 "The colours of the climbs on the map and in the profile." = "Die Farben der Anstiege auf der Karte und im Höhenprofil.";

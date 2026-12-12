@@ -469,7 +469,6 @@ final class ViewerModel: ObservableObject {
     /// Settings of the gradient colours (see ColorChoice): whether climbs are coloured at all,
     /// and whether they have flags; the same for descents; and a whole climb or descent in the
     /// one colour of its average instead of every stretch in its own.
-    nonisolated static let colorByGradeKey = "colorByGrade"
     nonisolated static let showClimbsKey = "showClimbPins"
     nonisolated static let showWaypointsKey = "showWaypoints"
     nonisolated static let colorClimbsKey = "showClimbColors"
