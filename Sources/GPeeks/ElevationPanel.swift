@@ -515,11 +515,14 @@ struct ElevationPanel: View {
                         }
                     if let frame = proxy.plotFrame {
                         let plot = geometry[frame]
-                        let labels = labelPlaces(proxy: proxy, geometry: geometry)
+                        let places = labelPlaces(proxy: proxy, geometry: geometry)
+                        let labels = places.labels
                         if let flag = finishFlag {
                             finishLabel(flag)
                                 .frame(width: 160, alignment: .trailing)
-                                .position(x: plot.maxX - 80, y: plot.minY - 11)
+                                .position(
+                                    x: plot.maxX - 80, y: plot.minY - 11 - (places.finishLifted ? Self.labelRow : 0)
+                                )
                                 .help(model.finishCutoff.map { L("Finish cut-off") + " " + model.clock($0) } ?? "")
                         }
                         // The line of a cut-off or stop that had to move up goes on to its label.
@@ -532,6 +535,16 @@ struct ElevationPanel: View {
                                 .stroke(flagColor(label.waypoint), lineWidth: (label.waypoint.stop ?? 0) > 0 ? 2 : 1)
                                 .allowsHitTesting(false)
                             }
+                        }
+                        if places.finishLifted, let flag = finishFlag,
+                            let x = proxy.position(forX: xa(track.totalDistance))
+                        {
+                            Path { path in
+                                path.move(to: CGPoint(x: plot.minX + x, y: plot.minY))
+                                path.addLine(to: CGPoint(x: plot.minX + x, y: plot.minY - Self.labelRow))
+                            }
+                            .stroke(flag.color.opacity(0.8), lineWidth: 1)
+                            .allowsHitTesting(false)
                         }
                         // A line from each symbol down to its place on the profile.
                         Path { path in
@@ -887,7 +900,7 @@ struct ElevationPanel: View {
     }
 
     /// The height of a row of labels above the chart.
-    private static let labelRow: CGFloat = 22
+    static let labelRow: CGFloat = 22
 
     private var flagged: [Waypoint] {
         model.shownWaypoints.filter {
@@ -913,8 +926,9 @@ struct ElevationPanel: View {
 
     /// Where the labels of cut-offs and stops go, above the chart: each over its line if there
     /// is room; where two would overlap, they stand side by side instead.
-    private func labelPlaces(proxy: ChartProxy, geometry: GeometryProxy) -> [PlacedLabel] {
-        guard let frame = proxy.plotFrame else { return [] }
+    private func labelPlaces(proxy: ChartProxy, geometry: GeometryProxy) -> (labels: [PlacedLabel], finishLifted: Bool)
+    {
+        guard let frame = proxy.plotFrame else { return ([], false) }
         let plot = geometry[frame]
         let font = NSFont.monospacedDigitSystemFont(
             ofSize: NSFont.preferredFont(forTextStyle: .caption1).pointSize, weight: .semibold)
@@ -951,7 +965,8 @@ struct ElevationPanel: View {
             lefts.append(max(item.center, free))
         }
         // Pushed out on the right, they move back; clear of the finish's cut-off, which has the right end.
-        var limit = plot.maxX - (finishFlag.map { measure($0.text) + 26 } ?? 0)
+        let finishWidth = finishFlag.map { measure($0.text) + 26 }
+        var limit = plot.maxX - (finishWidth ?? 0)
         for index in items.indices.reversed() {
             lefts[index] = min(lefts[index], limit - items[index].width)
             limit = lefts[index] - 4
@@ -961,42 +976,82 @@ struct ElevationPanel: View {
                 waypoint: items[$0].waypoint, center: lefts[$0] + items[$0].width / 2,
                 inside: insides[items[$0].waypoint.id])
         }
-        guard showWaypoints else { return placed }
+        guard showWaypoints else { return (placed, false) }
 
-        // The other waypoints show their symbol a little above their place on the profile, on a
-        // line about as long as the symbol is high; where that is still free of other symbols.
-        var taken: [CGRect] = []
-        let half: CGFloat = 11
         // The plot is lower by a row while labels are moved up. Whether one has to move is worked
         // out for the plot at its full height, so that the answer does not change with the move.
         let stretch = plot.height > 0 && model.profileLabelLift ? (plot.height + Self.labelRow) / plot.height : 1
-        for waypoint in model.shownWaypoints where waypoint.cutoff == nil && (waypoint.stop ?? 0) <= 0 {
+        let others = model.shownWaypoints.filter { $0.cutoff == nil && ($0.stop ?? 0) <= 0 }
+        let places: [(id: Int, x: CGFloat, y: CGFloat)] = others.compactMap { waypoint in
             guard let distance = waypoint.distance, range.contains(distance),
                 let x = proxy.position(forX: xa(distance)),
                 let y = proxy.position(forY: track.points[track.pointIndex(at: distance)].elevation ?? 0)
-            else { continue }
-            let center = min(plot.maxX - half, max(plot.minX + half, plot.minX + x))
-            // Near the top of the profile the line is shorter: the symbol stays within the row above the plot.
-            let middle = max(half - Self.labelRow, y - 2 * half - 8)
-            let box = CGRect(x: center - half - 1, y: middle - half - 1, width: 2 * half + 2, height: 2 * half + 2)
-            if taken.contains(where: { $0.intersects(box) }) { continue }
-            taken.append(box)
-            placed.append(PlacedLabel(waypoint: waypoint, center: center, iconOnly: true, y: middle))
-            // A symbol that reaches above the plot is where the labels are: those in its way move up.
-            if max(half - Self.labelRow, y * stretch - 2 * half - 8) - half < 0 {
-                for index in items.indices
-                where lefts[index] - 2 < center + half && lefts[index] + items[index].width + 2 > center - half {
-                    placed[index].lifted = true
-                }
-            }
+            else { return nil }
+            return (waypoint.id, x, y)
         }
-        let lift = placed.contains { $0.lifted }
+        let symbols = Self.symbols(
+            at: places, in: plot, stretch: stretch,
+            labels: items.indices.map { RowLabel(left: lefts[$0], width: items[$0].width) },
+            finish: finishWidth.map { RowLabel(left: plot.maxX - $0, width: $0) })
+        for symbol in symbols.symbols {
+            guard let waypoint = others.first(where: { $0.id == symbol.id }) else { continue }
+            placed.append(PlacedLabel(waypoint: waypoint, center: symbol.center, iconOnly: true, y: symbol.y))
+        }
+        for index in symbols.lifted { placed[index].lifted = true }
+        let lift = !symbols.lifted.isEmpty || symbols.finishLifted
         if lift != model.profileLabelLift {
             Task { @MainActor in
                 if model.profileLabelLift != lift { model.profileLabelLift = lift }
             }
         }
-        return placed
+        return (placed, symbols.finishLifted)
+    }
+
+    /// A label in the row above the plot, of a cut-off or a stop: where it begins and how wide it is.
+    struct RowLabel {
+        let left: CGFloat
+        let width: CGFloat
+    }
+
+    /// Where the symbols go, and what they push up a row.
+    struct SymbolPlaces {
+        /// A symbol's middle: `center` across the panel, `y` in points below the top of the plot.
+        var symbols: [(id: Int, center: CGFloat, y: CGFloat)] = []
+        /// The labels in the way of a symbol, by their place in the list given.
+        var lifted: Set<Int> = []
+        var finishLifted = false
+    }
+
+    /// The waypoints without cut-off or stop show their symbol a little above their place on the
+    /// profile, on a line about as long as the symbol is high, where that is still free of other
+    /// symbols. `places` are those places in the plot, from its left and its top. A symbol that
+    /// reaches above the plot is where the labels are: those in its way move up a row.
+    static func symbols(
+        at places: [(id: Int, x: CGFloat, y: CGFloat)], in plot: CGRect, stretch: CGFloat, labels: [RowLabel],
+        finish: RowLabel?
+    ) -> SymbolPlaces {
+        var result = SymbolPlaces()
+        var taken: [CGRect] = []
+        let half: CGFloat = 11
+        for place in places {
+            let center = min(plot.maxX - half, max(plot.minX + half, plot.minX + place.x))
+            // Near the top of the profile the line is shorter: the symbol stays within the row above the plot.
+            let middle = max(half - labelRow, place.y - 2 * half - 8)
+            let box = CGRect(x: center - half - 1, y: middle - half - 1, width: 2 * half + 2, height: 2 * half + 2)
+            if taken.contains(where: { $0.intersects(box) }) { continue }
+            taken.append(box)
+            result.symbols.append((place.id, center, middle))
+            guard max(half - labelRow, place.y * stretch - 2 * half - 8) - half < 0 else { continue }
+            for (index, label) in labels.enumerated()
+            where label.left - 2 < center + half && label.left + label.width + 2 > center - half {
+                result.lifted.insert(index)
+            }
+            // The finish's cut-off is one of them, at the right end of the row.
+            if let finish, finish.left - 2 < center + half, finish.left + finish.width + 2 > center - half {
+                result.finishLifted = true
+            }
+        }
+        return result
     }
 
     /// A waypoint's symbol on its colour, as on the map.

@@ -336,6 +336,10 @@ simple("waypoints", "at-the-ends.gpx", "A waypoint exactly at the start, one exa
        wpt(*along(0), "At the start", "Food", own='kind="food" stop="20"') + wpt(*along(0, 30), "Beside the start", "Parking", own='kind="parking"')
        + wpt(*along(10000), "At the finish", "Generic", own='kind="checkpoint" cutoff="2027-07-23T09:00:00+02:00"')
        + wpt(*along(10000, 30), "Beside the finish", "Lodging", own='kind="lodging"'), SETTINGS)
+simple("waypoints", "finish-at-the-top.gpx", "10 km up at 5 % from 100 m to a finish at 600 m, the highest point, with a hotel there and a finish closing at 12:00.",
+       "In the profile the hotel's symbol stands at the top right, where the finish's cut-off is: the cut-off stands a row higher, with its line going on up to it, and the symbol does not lie on it.",
+       north(101, lambda i: 100 + i * 5), wpt(*along(10000), "Hotel at the top", "Lodging", own='kind="lodging"'),
+       settings(cutoff="2027-07-23T12:00:00+02:00"))
 simple("waypoints", "odd-values.gpx", "Waypoints whose own values make no sense: an unknown kind, a negative stop, a cut-off that is no date, no name.",
        "Each is read as far as it makes sense; nothing crashes.", LINE,
        wpt(*along(1000), "Unknown kind", "Water", own='kind="spaceport"') + wpt(*along(2000), "Negative stop", "Food", own='kind="food" stop="-30"')

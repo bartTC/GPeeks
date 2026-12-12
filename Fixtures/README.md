@@ -61,6 +61,7 @@ What waypoints can be like, on the 10 km line unless it says otherwise.
 | `waypoints/side-panel.gpx` | 15 km up at 7 %, down and up again, with a start time, and a waypoint of every kind the list shows. | The side list in each of its states: climb 2 is the same as climb 1 (Cat. 2), a descent, and waypoints with a stop and a note, a cut-off met and one missed, one off the track, one of kind other with its own symbol and one without, one hidden. |
 | `waypoints/names.gpx` | Names that are empty, long, in other scripts, with emoji, with signs that mean something to XML and to regular expressions. | Pills and rows do not break the layout; each name is the same after a save. |
 | `waypoints/at-the-ends.gpx` | A waypoint exactly at the start, one exactly at the finish, and both again 30 m beside them. | Markers and the Start/Finish flags do not cover each other; times at km 0 and at the end. |
+| `waypoints/finish-at-the-top.gpx` | 10 km up at 5 % from 100 m to a finish at 600 m, the highest point, with a hotel there and a finish closing at 12:00. | In the profile the hotel's symbol stands at the top right, where the finish's cut-off is: the cut-off stands a row higher, with its line going on up to it, and the symbol does not lie on it. |
 | `waypoints/odd-values.gpx` | Waypoints whose own values make no sense: an unknown kind, a negative stop, a cut-off that is no date, no name. | Each is read as far as it makes sense; nothing crashes. |
 
 ## How the file is written

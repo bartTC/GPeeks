@@ -68,6 +68,7 @@ extension AllTests {
             "waypoints/side-panel.gpx": .track(points: 151, km: 15.0, waypoints: 7),
             "waypoints/hidden.gpx": .track(points: 101, km: 10.0, waypoints: 6),
             "waypoints/names.gpx": .track(points: 101, km: 10.0, waypoints: 12),
+            "waypoints/finish-at-the-top.gpx": .track(points: 101, km: 10.0, waypoints: 1),
             "waypoints/at-the-ends.gpx": .track(points: 101, km: 10.0, waypoints: 4),
             "waypoints/odd-values.gpx": .track(points: 101, km: 10.0, waypoints: 6),
             "files/latin1.gpx": written,
