@@ -288,8 +288,8 @@ struct FileSettings: Equatable {
         return element + "/>"
     }
 
-    /// The attributes of the element, in the order they are written; also the settings of
-    /// RouteInfo's file.
+    /// The attributes of the element, in the order they are written; also the settings an
+    /// assistant is given (RouteInfo).
     func attributes(in zone: TimeZone = Format.timeZone) -> [(String, String)] {
         func text(_ value: Double) -> String { value == value.rounded() ? String(Int(value)) : String(value) }
         var list: [(String, String)] = []

@@ -138,13 +138,13 @@ What is read:
 reads it, or "not read". `GPeeks --supply file.gpx` prints what was found along
 a file, and the opening hours it could not read.
 
-## The suggestions in a file
+## The places for an assistant
 
-With its setting on, GPeeks writes the suggestions on show, with the rest of
-what it works out for the route, to a file next to the GPX file,
-`route.gpeeks.json` for `route.gpx`, for an assistant that plans the stops with
-them. Its format is in
-[The route info file](file-format.md#the-route-info-file).
+An assistant connected to GPeeks asks for the places with the tool
+`find_supply`. It answers from everything GPeeks found for the track, up to the
+1000 m it looks, whatever kinds and distance the panel shows, and leaves out the
+places that are waypoints already. With a start it says when the athlete is at
+each place and whether it is open then.
 
 ## Code reference
 

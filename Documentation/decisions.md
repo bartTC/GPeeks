@@ -16,17 +16,19 @@ Start time, day and night, the sport, rider and bike are saved in the GPX file
 it is the only thing GPeeks keeps of a route. There is no library of routes and
 no database.
 
-## What GPeeks works out goes into a file beside the route, not to a command
+## An assistant asks the running app, and no file is kept for it
 
 An assistant that plans stops needs the times, the night and the stages that
 GPeeks works out, and nothing it could read from the GPX file alone gives them.
-GPeeks writes them to `route.gpeeks.json` while the route is open, and takes up
-the assistant's changes to the GPX file as they come, so the user sees on the
-map what the assistant does. There is no command line mode that works them out
-without a window: the app is open in almost every case, and a second GPeeks
-working on the same file beside it would only get in the way. The SHA-256 of the
-GPX file in the route info file tells an assistant whether the numbers are those
-of the file as it is now.
+GPeeks is a server of the Model Context Protocol for that: the assistant asks
+the app that is running, one tool for each part of a route, and what it changes
+goes through the same model as a click, so the user sees it on the map at once
+and can undo it. A file with these numbers beside the route would be a second
+state to keep in step with the window, and one that says nothing of changes not
+yet saved. There is no command line mode that works them out without a window
+either: the app is open in almost every case, and a second GPeeks working on the
+same file beside it would only get in the way. Without the app, the skill in
+`Contrib/Skills/gpeeks` changes the GPX file itself.
 
 ## The GPX file is written as text, not as a document
 

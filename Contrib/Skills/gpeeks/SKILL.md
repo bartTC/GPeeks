@@ -1,6 +1,6 @@
 ---
 name: gpeeks
-description: Works with GPX routes for GPeeks, a macOS app for long-distance and multi-day adventures by bike or on foot. Adds waypoints (food, water, lodging, checkpoints) with cut-off times and planned stops; sets the route's settings in the file (start time, sport, power, weight, bike, speed on foot, breaks, fatigue) and works out the power or speed from an average the user expects ("about 30 km/h at 100 kg"). Plans with what GPeeks works out and writes next to the route (route.gpeeks.json): arrival times, night, stages, climbs, surface, cut-off reserves and places of supply. Use when asked to put waypoints, checkpoints, cut-offs, sleep or meal stops into a GPX route, to find water, shops, food or lodging along it, to set start time, speed, pace, power or weight, to plan stops around the night, a cut-off or a climb, or to explain or check the GPeeks file format.
+description: Works with GPX routes for GPeeks, a macOS app for long-distance and multi-day adventures by bike or on foot, in the file itself, whether GPeeks is open or not. Adds waypoints (food, water, lodging, checkpoints) with cut-off times and planned stops; sets the route's settings in the file (start time, sport, power, weight, bike, speed on foot, breaks, fatigue) and works out the power or speed from an average the user expects ("about 30 km/h at 100 kg"). Use when asked to put waypoints, checkpoints, cut-offs, sleep or meal stops into a GPX route, to find water, shops, food or lodging along it, to set start time, speed, pace, power or weight, to plan stops around the night, a cut-off or a climb, or to explain or check the GPeeks file format.
 ---
 
 # GPeeks waypoints in a GPX file
@@ -151,7 +151,7 @@ of the two missing, and the Karoo drops the waypoint on import (tested December
   GPeeks reads each of them from there only when the extension does not give it.
 - GPeeks works out kilometre, arrival time and buffer itself from the position;
   none of that is stored in the GPX file. A stop shifts all later times of day.
-  What GPeeks works out is in the route info file, see below.
+  What GPeeks works out is in no file, see below.
 - To change a waypoint by hand, change the attribute **and** the name suffix,
   `label` and `<cmt>` together, or remove suffix and `label` both: GPeeks writes
   them again on its next save.
@@ -199,195 +199,65 @@ programs do not see it.
   waypoints on the device.
 - With `add_waypoints.py`, `"hidden": true` writes this element.
 
-## What GPeeks works out: the route info file
+## What GPeeks works out
 
 GPeeks works out from the route and its settings what is in no GPX file: when
 the athlete is where, where it is dark, the stages, the climbs, the surface, and
-the places of supply along the track. With its setting "Write the route's
-figures to a file for AI agents" (Settings › General › Saving, off by default)
-it writes all of it next to the route: `route.gpx` has `route.gpeeks.json`. This
-file is for you: plan with it instead of guessing or working the numbers out
-yourself.
+the places of supply along the track. None of it is written anywhere, and the
+scripts here do not work it out; `set_settings.py` prints the time in motion
+over the whole route and nothing more.
 
-Use it whenever a plan depends on time: where to sleep, whether a cut-off is
-reached, which part of the route is in the night, whether a shop is open on
-arrival, whether a long stop moves a pass or a descent into the dark. For
-example: the `dark` list says the athlete climbs from km 310 to km 455 in the
-night; a stop of four hours at the lodging at km 300 moves that part into the
-morning, and the `reserve_s` at the next checkpoint says whether that can be
-afforded.
+If the tools of GPeeks are among your tools (`list_routes`, `get_overview`,
+`get_waypoints`, `find_supply` and the others), GPeeks is connected and the
+route may be open in its window. Then use them for that route instead of the
+scripts: they answer all of the above, and they add and change waypoints and
+settings in the window itself, where the user sees each change at once and can
+undo it. Do not write the file of a route with a script while you change the
+same route with the tools.
 
-1. Look for the file: next to the GPX file, or among the files attached to the
-   chat.
+Without them, work on the file, and do not guess what only GPeeks knows:
 
-2. Check that it belongs to the GPX file as it is now: its `sha256` is that of
-   the GPX file's bytes (`shasum -a 256 route.gpx`). GPeeks writes it anew a
-   second after it has taken over a change, so after `add_waypoints.py` or
-   `set_settings.py` wait a few seconds and read it again, and compare once
-   more. If the hash still differs, the route is not open in GPeeks, GPeeks
-   asked whether to reload and was not answered, or the window has changes not
-   yet saved: say so, and plan with the rule below rather than with the old
-   times.
+- The finish follows from what `set_settings.py` prints: the start, plus the
+  time in motion times one plus the breaks per hour over 60, plus every planned
+  stop.
 
-3. If the file is not there, say once that GPeeks can write it: the setting
-   above, with the route open. Do not only state that it is missing; say what it
-   gives: the times GPeeks shows, the night, the stages and climbs, the surface,
-   and the places of supply on show. Then go on with what the GPX file and
-   `set_settings.py` give.
+  ```text
+  time from start to finish = moving time · (1 + pause / 60) + every planned stop
+  ```
 
-Read it with a script and filter there; a long route has thousands of lines (a
-kilometre each in `profile`, every place of supply). Do not print it whole.
+- The arrival at a place on the way, the time in hand before a cut-off, and the
+  part of the route in the night are not to be had from the file. Say so when a
+  plan depends on them, and that GPeeks shows them once the route is open there.
 
-```json
-{
-"track": "route.gpx",
-"sha256": "4f1c…",
-"time_zone": "Europe/Berlin",
-"settings": {"start": "2027-07-23T06:00:00+02:00", "daynight": true, "sport": "cycling", "power": 150, "mass": 90, "bike": "gravel", "maxspeed": 45, "pause": 5, "fatigue": 1},
-"surface_known": true,
-"totals": {"km": 612.40, "ascent_m": 7840, "descent_m": 7810, "min_ele_m": 112, "max_ele_m": 2310, "moving_s": 101520, "breaks_s": 8460, "stops_s": 14400, "elapsed_s": 124380, "finish": "2027-07-24T16:33:00+02:00", "night_moving_s": 25740},
-"profile": [
-{"km": 0.00, "ele_m": 540, "moving_s": 0},
-{"km": 1.00, "ele_m": 548, "moving_s": 141}
-],
-"waypoints": [
-{"name": "CP1 Bormio", "kind": "checkpoint", "lat": 46.467000, "lon": 10.370000, "km": 212.30, "ends_stage": true, "elapsed_s": 41820, "arrival": "2027-07-23T17:37:00+02:00", "stop_s": 3600, "departure": "2027-07-23T18:37:00+02:00", "cutoff": "2027-07-23T22:00:00+02:00", "reserve_s": 15780, "reserve": "ok"}
-],
-"stages": [
-{"end": "CP1 Bormio", "from_km": 0.00, "to_km": 212.30, "ascent_m": 3120, "descent_m": 2890, "moving_s": 36400, "night_moving_s": 0, "elapsed_s": 41820, "arrival": "2027-07-23T17:37:00+02:00"}
-],
-"climbs": [
-{"number": 1, "from_km": 98.20, "to_km": 119.80, "gain_m": 1530, "grade": 7.1, "max_grade": 11.4, "category": 0, "moving_s": 7920, "at_start": "2027-07-23T12:05:00+02:00", "at_end": "2027-07-23T14:17:00+02:00"}
-],
-"descents": [],
-"dark": [
-{"kind": "twilight", "from_km": 301.10, "to_km": 309.90, "at_start": "2027-07-23T21:12:00+02:00", "at_end": "2027-07-23T21:47:00+02:00"},
-{"kind": "night", "from_km": 309.90, "to_km": 455.00, "at_start": "2027-07-23T21:47:00+02:00", "at_end": "2027-07-24T05:31:00+02:00"}
-],
-"sun": [
-{"event": "sunset", "km": 301.10, "time": "2027-07-23T21:12:00+02:00"}
-],
-"surface": [
-{"kind": "asphalt", "from_km": 0.00, "to_km": 41.70}
-],
-"supply": {"kinds": ["water", "shop", "fuel"], "reach_m": 300, "places": [
-{"km": 41.87, "offset_m": 35, "kind": "shop", "name": "Spar", "lat": 47.265400, "lon": 11.392800, "rank": 4, "hours": "Mo-Sa 07:00-19:00", "arrival": "2027-07-23T07:52:00+02:00", "open": true, "osm": "node/123456"}
-]}
-}
-```
-
-Distances are kilometres along the track, heights and detours metres (`_m`),
-durations seconds (`_s`), always, whatever the app shows. Times of day have the
-offset of the track's time zone. What is not known is left out: without a start
-there are no times of day, no `dark` and no `sun`.
-
-| key | meaning |
-| -- | -- |
-| `track`, `sha256` | the GPX file the numbers belong to, and the SHA-256 of its bytes then |
-| `settings` | what the estimate ran on, with the names of `gpeeks:settings` (below); for a file without settings, those GPeeks took for it |
-| `surface_known` | whether GPeeks has the surface; if not, its estimate takes asphalt everywhere |
-| `surface_hint` | only when the surface is not known: why, and what the user can do in GPeeks to have it |
-| `totals` | length, ascent, descent, lowest and highest point; moving time, breaks, planned stops, time from start to finish, the finish as a time of day, moving time at night; `cutoff` when the finish closes, with `reserve_s` and `reserve` as at a waypoint |
-| `profile` | every kilometre and the finish: height and moving time from the start |
-| `waypoints` | every waypoint, those off the track last (`off_track` instead of `km`); `hidden`; `ends_stage`; `elapsed_s` and `arrival` on getting there; `stop_s` and `departure` where it has a stop; `cutoff` with `reserve_s` and `reserve`: `late` misses it, `tight` is less than a tenth of the time on the road (at least 15 minutes) ahead of it |
-| `stages` | as GPeeks' table of stages: the waypoint each ends at (or `finish`), ascent, descent, moving time, moving time at night, the time on getting to its end |
-| `climbs`, `descents` | `grade` the average, `max_grade` the steepest 200 m, `category` 4 to 1 or 0 for hors catégorie, `same_as` the first time over the same road; moving time, and the times of day at the foot and the end |
-| `dark` | where the athlete is in `twilight` (sun between −0.833° and −6°) or in the `night` (below −6°, a light is needed); the rest is daylight |
-| `sun` | every `sunset` and `sunrise` on the way, at a stop too |
-| `surface` | `asphalt`, `cobbles`, `compacted`, `gravel`, `dirt`, `unknown`, where GPeeks has it |
-| `supply` | only while GPeeks suggests supply points: the kinds and the distance from the track chosen there, and the places on show (below) |
-
-### When the surface is not known
-
-GPeeks works out the surface only from OpenStreetMap data already on the Mac and
-downloads nothing unasked. Without that data `surface_known` is `false`, the
-estimate takes asphalt everywhere, and `surface_hint` says what the user can do.
-Ask the user to load it only when the surface matters for what you are asked: a
-route with gravel or trails, where asphalt everywhere makes the times too short,
-or a question about the ground itself. Then say what to do: choose Surface among
-the colours in GPeeks' toolbar and agree to download the map data; GPeeks then
-writes the file anew with the surface and the times that follow from it. For a
-road route, or when the times need not be exact, go on without it.
-
-### Working the times out after a change
-
-When you change stops or the breaks per hour, work the new times out yourself by
-GPeeks' own rule rather than waiting for the file:
-
-```text
-elapsed = moving_s · (1 + pause / 60) + stop_s of every waypoint before this place
-arrival = start + elapsed
-```
-
-`moving_s` is read from `profile` between the two kilometres around the place;
-`pause` and `start` are in `settings`. A stop counts from its waypoint on: the
-arrival there is before it, the departure after it. A changed time also moves
-`dark` and `sun` (a stop in the evening can move a climb into the night): look
-at the new arrivals against them, and read the file again once GPeeks has
-written it. What changes the moving time itself (power, weight, bike, the speed
-on foot) needs GPeeks or `set_settings.py` to work it out again.
+- The script does not know the surface; see below for what that does to its
+  time.
 
 ### Places of supply
 
 GPeeks finds water, shops, petrol stations, food, lodging and toilets along a
-track in OpenStreetMap and shows them as suggestions. While "Suggest supply
-points" is switched on in its toolbar, the file has them under `supply`.
+track in OpenStreetMap. When the user asks for places of supply along the route
+("where do I get water", "a shop about every 80 km", "what is open in the
+night"):
 
-When the user asks for places of supply along the route ("where do I get water",
-"a shop about every 80 km", "what is open in the night"):
+1. With the tools of GPeeks, ask `find_supply`. It has every place with its
+   kilometre, its detour, the opening hours, and with a start whether it is open
+   when the athlete gets there. Nothing has to be looked up.
 
-1. If the file has `supply`, plan with it. It has every place with its
-   kilometre, and nothing has to be looked up.
+2. Without them, look the places up on the web or a map. Say once that GPeeks
+   has these places itself ("Suggest supply points" in its toolbar) and gives
+   them to an assistant it is connected to, which is quicker and matches what
+   the user sees on the map.
 
-2. If it has none, or there is no file, say once that GPeeks can give them:
-   switch on "Suggest supply points" in the toolbar with the kinds wanted, and
-   the setting above. Offer to look the places up on the web or a map instead,
-   and do what the user chooses.
+Do not mention this when the user did not ask for places found along the route,
+for example when they bring their own list or a road book.
 
-   Do not only state that they are missing. Explain why GPeeks' places are the
-   better way, so that the user can choose, and give these reasons:
-
-   - The data is already there. GPeeks has fetched these places from
-     OpenStreetMap for its own map, for the whole track; the file is that same
-     data written out. Searching again repeats work that is done.
-   - Searching yourself takes much longer: a long route is many queries along
-     the track, and each place found still needs its kilometre on the track and
-     its detour worked out.
-   - The file has more than a search gives: the opening hours and, with a start
-     time set, whether a place is open when the athlete gets there by GPeeks'
-     estimate.
-   - The places are the very ones GPeeks shows on the map, so the waypoints
-     match what the user sees there. A search of your own may find others or
-     miss some.
-
-Do not mention them or the setting when the user did not ask for places found
-along the route, for example when they bring their own list or a road book.
-
-| key | meaning |
-| -- | -- |
-| `kinds`, `reach_m` | what GPeeks was set to show: the kinds, and how many metres from the track at most |
-| `km` | kilometres along the track to the point nearest to the place |
-| `offset_m` | metres from that point to the place: the detour one way, as the crow flies |
-| `kind` | one of the kinds above |
-| `name` | left out where OpenStreetMap has none (many taps and toilets) |
-| `rank` | 1 to 4, how much there is to get: a supermarket of a chain is 4, a kiosk 1 |
-| `hours` | OpenStreetMap's `opening_hours`, as written there; left out when unknown |
-| `arrival`, `open` | when the athlete is there by GPeeks' estimate, and whether it is open then; only with a start, and `open` only where the hours say |
-| `osm` | the object in OpenStreetMap: `https://www.openstreetmap.org/<osm>` |
-
-- The places are what GPeeks showed when the file was written: only the `kinds`
-  and `reach_m` chosen there, without the places that are waypoints already. If
-  the user asks for a kind that `kinds` does not have, say that it has to be
-  switched on in GPeeks, or look those up yourself.
 - Do not add all of them. Pick by what the user asks for: the gaps between
-  places, a higher `rank`, a small `offset_m`, `open` true. Where `open` is
-  missing the hours are not known; say so for a stop the plan depends on, such
-  as the last water before a long gap. After you add stops, the arrivals of the
-  places after them move: work them out by the rule above before relying on
-  `open`.
-- Add the picked ones with `add_waypoints.py`: `lat` and `lon` (not `km`), the
-  `kind`, the `name` (without one, a plain word for the kind, such as "Water"),
-  and the `hours` as `note`. That is what GPeeks does when a suggestion is taken
+  places, how much there is to get (a supermarket rather than a kiosk), a small
+  detour, open on arrival. Where the hours are not known, say so for a stop the
+  plan depends on, such as the last water before a long gap.
+- Add the picked ones as waypoints with `lat` and `lon` (not `km`), the `kind`,
+  the `name` (without one, a plain word for the kind, such as "Water"), and the
+  opening hours as `note`. That is what GPeeks does when a suggestion is taken
   over there.
 - OpenStreetMap can be out of date. For a stop that must not fail, tell the user
   to check it.

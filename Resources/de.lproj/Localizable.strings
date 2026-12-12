@@ -219,8 +219,6 @@
 "Stopped time per hour" = "Standzeit je Stunde";
 "Only climbs and descents that pass the thresholds in the side panel are coloured. Average of the climb: each in the one colour of its average gradient. Every stretch: each 100 m within them in the colour of its own gradient." = "Eingefärbt werden nur Anstiege und Gefälle, die über den Schwellen in der Seitenleiste liegen. Schnitt des Anstiegs: jeder in der einen Farbe seiner Durchschnittssteigung. Jeder Abschnitt: je 100 m darin in der Farbe der eigenen Steigung.";
 "Reload the file without asking when another program changes it" = "Datei ohne Nachfrage neu laden, wenn ein anderes Programm sie ändert";
-"Write the route's figures to a file for AI agents" = "Berechnete Routendaten für KI-Agenten in eine Datei schreiben";
-"Creates a file [name].gpeeks.json in the same folder as the GPX file" = "Erzeugt eine Datei [Name].gpeeks.json im selben Ordner wie die GPX-Datei";
 "AI agents" = "KI-Agenten";
 "Let AI agents read and change the open routes" = "KI-Agenten dürfen die geöffneten Routen lesen und ändern";
 "The file was changed by another program" = "Die Datei wurde von einem anderen Programm geändert";

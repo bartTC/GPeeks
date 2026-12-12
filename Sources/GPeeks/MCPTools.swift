@@ -801,7 +801,7 @@ enum MCPTools {
 
     // MARK: Changing a route
 
-    /// A waypoint as a tool answers it: as in the file of RouteInfo, with its id and its note.
+    /// A waypoint as a tool answers it: the row of RouteInfo, with its id and its note.
     @MainActor private static func row(of waypoint: Waypoint, in model: ViewerModel) -> RouteInfo.Line {
         var row = model.infoWaypoint(waypoint, id: waypointID(of: waypoint, in: model))
         row.text("note", waypoint.note)

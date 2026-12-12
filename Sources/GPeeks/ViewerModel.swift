@@ -843,7 +843,6 @@ final class ViewerModel: ObservableObject {
         if zone != timeZone {
             timeZone = zone
             waypointVersion += 1
-            routeInfoChanged()
         }
     }
 
@@ -1028,49 +1027,6 @@ final class ViewerModel: ObservableObject {
         supplyMemo = nil
     }
 
-    // MARK: Route info
-
-    private var routeInfoWork: DispatchWorkItem?
-    private var routeInfoFailed = false
-    /// Whether the file of RouteInfo is to be written after a moment.
-    var routeInfoPending: Bool { routeInfoWork != nil }
-
-    /// What the file of RouteInfo holds may have changed: the plan, the surface, the places,
-    /// the time zone, the file's name or what it holds on disk. Writes it after a moment, where
-    /// the setting asks for it.
-    private func routeInfoChanged() {
-        routeInfoWork?.cancel()
-        routeInfoWork = nil
-        guard RouteInfo.write, track != nil, fileURL != nil else { return }
-        let work = DispatchWorkItem { [weak self] in self?.writeRouteInfo() }
-        routeInfoWork = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: work)
-    }
-
-    /// Writes the file of RouteInfo, if the window shows what the GPX file holds: with changes
-    /// not yet saved its numbers would belong to no file. The save to come writes it then.
-    func writeRouteInfo() {
-        routeInfoWork?.cancel()
-        routeInfoWork = nil
-        guard RouteInfo.write, track != nil, !hasUnsavedChanges, pendingSave == nil, let gpx = fileURL,
-            let source = try? Data(contentsOf: gpx),
-            let data = routeInfo(track: gpx.lastPathComponent, sha256: RouteInfo.sha256(of: source))
-        else { return }
-        let url = RouteInfo.url(for: gpx)
-        // Not written again as it is: a folder that is synced would send it each time.
-        if let old = try? Data(contentsOf: url), old == data { return }
-        do {
-            try data.write(to: url, options: .atomic)
-            routeInfoFailed = false
-        } catch {
-            // Tell once, not on every further change.
-            if !routeInfoFailed {
-                errorMessage = String(format: L("Saving failed: %@"), error.localizedDescription)
-            }
-            routeInfoFailed = true
-        }
-    }
-
     /// Finds the places along the track if the user wants them suggested and they are not
     /// there yet. Map data that is missing is only downloaded once the user has agreed.
     func updateSupply(retry: Bool = false, download: Bool = false) {
@@ -1085,7 +1041,6 @@ final class ViewerModel: ObservableObject {
             supply = cached
             supplyLoaded = true
             supplyState = .idle
-            routeInfoChanged()
             return
         }
         let points: [SupplyLoader.TrackPlace] = track.points.map {
@@ -1132,7 +1087,6 @@ final class ViewerModel: ObservableObject {
                 self.supply = found
                 self.supplyLoaded = true
                 self.supplyState = .idle
-                self.routeInfoChanged()
                 // The surface was waiting for the same map data; not shown, it can be worked out now.
                 if case .needsData = self.surfaceState { self.updateSurface(download: true) }
                 if self.surface.isEmpty {
@@ -1262,8 +1216,8 @@ final class ViewerModel: ObservableObject {
 
     /// Works out the surface if it is not there yet. Shown, it is fetched as needed, and map
     /// data that is missing is only downloaded once the user has agreed (download). Not shown,
-    /// it is worked out only from what is on this Mac, for the time estimate and the file of
-    /// RouteInfo: nothing is downloaded, nothing is asked, and nothing is said when it is not there.
+    /// it is worked out only from what is on this Mac, for the time estimate and for what an
+    /// assistant asks: nothing is downloaded, nothing is asked, and nothing is said when it is not there.
     func updateSurface(retry: Bool = false, download: Bool = false) {
         guard let track, track.totalDistance > 0, surface.isEmpty else { return }
         guard UserDefaults.standard.bool(forKey: Self.showSurfaceKey) else {
@@ -2098,7 +2052,6 @@ final class ViewerModel: ObservableObject {
             hasUnsavedChanges = documentRevision != job.revision
             autosaveFailed = false
             noteStamp()
-            routeInfoChanged()
             if hasUnsavedChanges, autosaveOn { fileChanged() }
         case .failure(let error):
             if !autosaveFailed { errorMessage = String(format: L("Saving failed: %@"), error.localizedDescription) }
@@ -2129,7 +2082,6 @@ final class ViewerModel: ObservableObject {
             hasUnsavedChanges = false
             autosaveFailed = false
             noteStamp()
-            routeInfoChanged()
         } catch {
             // Tell once, not on every further change.
             if !autosaveFailed {
@@ -2186,7 +2138,6 @@ final class ViewerModel: ObservableObject {
             autosaveFailed = false
             noteStamp()
             noteRecent(target)
-            routeInfoChanged()
         } catch {
             errorMessage = String(format: L("Saving failed: %@"), error.localizedDescription)
         }
@@ -2655,8 +2606,6 @@ final class ViewerModel: ObservableObject {
 
     /// Works out where along the track it is dark when the athlete gets there.
     private func updateDaylight() {
-        // Everything the plan is made of goes through here: the file of RouteInfo too.
-        defer { routeInfoChanged() }
         guard let track, let estimate, let startDate else {
             darkSpans = []
             sunEvents = []
@@ -2680,7 +2629,6 @@ final class ViewerModel: ObservableObject {
         writeForDevice()
         updateSurface()
         updateSupply()
-        routeInfoChanged()
 
         // What counts as off the track has changed: every waypoint finds its place anew. Nothing
         // of that is in the file, so this is no change to save.

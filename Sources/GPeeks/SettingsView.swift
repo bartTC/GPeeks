@@ -6,7 +6,6 @@ struct SettingsView: View {
     @AppStorage(TileCache.limitKey) private var limitMB = TileCache.defaultLimitMB
     @AppStorage(ViewerModel.autosaveKey) private var autosave = false
     @AppStorage(ViewerModel.autoreloadKey) private var autoreload = false
-    @AppStorage(RouteInfo.writeKey) private var routeInfo = false
     @AppStorage(AgentAccess.key) private var agentAccess = false
     @AppStorage(ElevationPanel.nightShadeKey) private var nightShade = ElevationPanel.defaultNightShade
     @AppStorage(WaypointTarget.key) private var target = WaypointTarget.karoo.rawValue
@@ -31,11 +30,6 @@ struct SettingsView: View {
                 Section {
                     Toggle("Save all changes to the GPX file immediately", isOn: $autosave)
                     Toggle("Reload the file without asking when another program changes it", isOn: $autoreload)
-                    Toggle(isOn: $routeInfo) {
-                        Text("Write the route's figures to a file for AI agents")
-                        // The second line is small, under the first.
-                        Text("Creates a file [name].gpeeks.json in the same folder as the GPX file")
-                    }
                 } header: {
                     Text("Saving")
                 }

@@ -1,23 +1,12 @@
 import CryptoKit
 import Foundation
 
-/// What GPeeks works out for the open route, as a JSON file next to the GPX file: the time
-/// estimate, night and day, the stages, the climbs, the surface and the suggested places of
-/// supply. Written for an assistant with the skill in Contrib/Skills, which reads the GPX file
-/// for what the athlete set and this file for what follows from it. GPeeks only writes it.
-/// Documentation/file-format.md has every key.
+/// What GPeeks works out for an open route, as the JSON an assistant is given (MCPTools): the
+/// time estimate, night and day, the stages, the climbs, the surface and the places of supply,
+/// each as rows of one line. Kilometres along the track, metres, seconds, and times of day with
+/// the offset of the route's time zone, whatever units the app shows.
 enum RouteInfo {
-    /// The setting: keep the file next to the GPX file.
-    static let writeKey = "routeInfoFile"
-    static var write: Bool { UserDefaults.standard.bool(forKey: writeKey) }
-
-    /// route.gpx has route.gpeeks.json.
-    static func url(for gpx: URL) -> URL {
-        gpx.deletingLastPathComponent().appendingPathComponent(
-            gpx.deletingPathExtension().lastPathComponent + ".gpeeks.json")
-    }
-
-    /// The SHA-256 of the GPX file as it is on disk, in hex: the file's numbers belong to that file.
+    /// A SHA-256 in hex.
     static func sha256(of data: Data) -> String {
         SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
     }
@@ -28,7 +17,7 @@ enum RouteInfo {
         return data.flatMap { String(data: $0, encoding: .utf8) } ?? "\"\""
     }
 
-    /// One object of the file on one line, its keys in the order they are added. What is nil is left out.
+    /// One object on one line, its keys in the order they are added. What is nil is left out.
     struct Line {
         private(set) var pairs: [String] = []
         private let dates: ISO8601DateFormatter
@@ -64,7 +53,7 @@ enum RouteInfo {
         lines.isEmpty ? "[]" : "[\n" + lines.map(\.json).joined(separator: ",\n") + "\n]"
     }
 
-    /// The name a surface has in the file.
+    /// The name a surface has for an assistant.
     static func name(_ surface: SurfaceKind) -> String {
         switch surface {
         case .asphalt: return "asphalt"
@@ -165,7 +154,7 @@ extension ViewerModel {
     }
 
     /// A waypoint with where it is and when the athlete is there. `id` is what an assistant
-    /// names it by (MCPTools); the file has none.
+    /// names it by (MCPTools).
     func infoWaypoint(_ waypoint: Waypoint, id: String? = nil) -> RouteInfo.Line {
         infoWaypoint(waypoint, id: id, times: times)
     }
@@ -283,38 +272,5 @@ extension ViewerModel {
         row.flag("open", place.open)
         row.text("osm", place.id < 0 ? "way/\(-place.id)" : "node/\(place.id)")
         return row
-    }
-
-    /// The file's text for the route as the window has it now; sha256 is that of the GPX file
-    /// on disk. Nil without a track. Units are metric whatever the app shows: km, metres, seconds.
-    func routeInfo(track name: String, sha256: String) -> Data? {
-        guard let track else { return nil }
-        var text = "{\n\"track\": " + RouteInfo.quoted(name)
-        text += ",\n\"sha256\": " + RouteInfo.quoted(sha256)
-        text += ",\n\"time_zone\": " + RouteInfo.quoted(timeZone.identifier)
-        text += ",\n\"settings\": " + infoSettings.json
-        text += ",\n\"surface_known\": " + (surfaceSpans.isEmpty ? "false" : "true")
-        if surfaceSpans.isEmpty {
-            // For an assistant: what the user can do about it, should the surface matter.
-            text += ",\n\"surface_hint\": " + RouteInfo.quoted(RouteInfo.surfaceHint)
-        }
-        text += ",\n\"totals\": " + infoTotals(of: track).json
-        // Every kilometre, and the finish.
-        text += ",\n\"profile\": " + RouteInfo.list(infoProfile(of: track, in: track.fullRange, step: 1000))
-        text += ",\n\"waypoints\": " + RouteInfo.list(waypoints.map { infoWaypoint($0) })
-        text += ",\n\"stages\": " + RouteInfo.list(infoStages(of: track))
-        text += ",\n\"climbs\": " + RouteInfo.list(climbs.map(infoClimb))
-        text += ",\n\"descents\": " + RouteInfo.list(descents.map(infoClimb))
-        text += ",\n\"dark\": " + RouteInfo.list(darkSpans.map(infoDark))
-        text += ",\n\"sun\": " + RouteInfo.list(sunEvents.map(infoSun))
-        text += ",\n\"surface\": " + RouteInfo.list(surfaceSpans.map(infoSurface))
-        if SupplySettings.shown, supplyLoaded {
-            let chosen = SupplySettings.kinds
-            let kinds = SupplyLoader.kinds.filter(chosen.contains).map { RouteInfo.quoted($0.rawValue) }
-            text += ",\n\"supply\": {\"kinds\": [" + kinds.joined(separator: ", ") + "]"
-            text += String(format: ", \"reach_m\": %.0f", SupplySettings.reach)
-            text += ", \"places\": " + RouteInfo.list(shownSupply.map(infoSupply)) + "}"
-        }
-        return Data((text + "\n}\n").utf8)
     }
 }

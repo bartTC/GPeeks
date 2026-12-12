@@ -5,7 +5,8 @@ import Testing
 @testable import GPeeks
 
 extension AllTests {
-    /// The file of RouteInfo: what GPeeks works out for a route, for an assistant to plan with.
+    /// What GPeeks works out for a route, for an assistant to plan with: the rows of RouteInfo as
+    /// the tools of MCPTools give them, all of a route together.
     /// The numbers are those of Fixture.line: 10 km north, 2 km flat at 100 m, 5 km up at 8 %
     /// to 500 m, 3 km down at 5 % to 350 m; a point every 0.0009°, about 100 m.
     @MainActor @Suite struct RouteInfoTests {
@@ -21,10 +22,27 @@ extension AllTests {
             return model
         }
 
-        private func info(_ model: ViewerModel, sha256: String = "x") throws -> [String: Any] {
-            let data = try #require(model.routeInfo(track: "in.gpx", sha256: sha256))
-            let object = try JSONSerialization.jsonObject(with: data)
-            return try #require(object as? [String: Any])
+        /// What each of the tools that read a route says of it, as its text.
+        private func said(_ model: ViewerModel) throws -> [String] {
+            let route = try #require(MCPTools.routeID(of: model))
+            let tools: [(String, [String: Any])] = [
+                ("get_overview", [:]), ("get_profile", [:]), ("get_waypoints", [:]), ("get_stages", [:]),
+                ("get_climbs", [:]), ("get_climbs", ["descents": true]), ("get_daylight", [:]), ("get_surface", [:]),
+            ]
+            return try tools.map { tool, more in
+                try MCPTools.call(
+                    tool, arguments: more.merging(["route": route]) { first, _ in first }, models: [model])
+            }
+        }
+
+        /// All of it as one object: the keys of every answer together.
+        private func info(_ model: ViewerModel) throws -> [String: Any] {
+            var all: [String: Any] = [:]
+            for text in try said(model) {
+                let object = try JSONSerialization.jsonObject(with: Data(text.utf8))
+                all.merge(try #require(object as? [String: Any])) { _, later in later }
+            }
+            return all
         }
 
         private func list(_ info: [String: Any], _ key: String) throws -> [[String: Any]] {
@@ -55,8 +73,6 @@ extension AllTests {
             #expect(try number(totals, "max_ele_m") == 500)
             #expect(info["time_zone"] as? String == "Europe/Berlin")
             #expect(info["surface_known"] as? Bool == false)
-            // Supply is not shown: the file says nothing of it.
-            #expect(info["supply"] == nil)
 
             // Every kilometre and the finish, about 7 m after the tenth.
             let profile = try list(info, "profile")
@@ -91,8 +107,7 @@ extension AllTests {
             #expect(try list(info, "descents").count == 1)
 
             // Without a start there is no time of day anywhere, and no night.
-            let data = try #require(model.routeInfo(track: "in.gpx", sha256: "x"))
-            let text = String(decoding: data, as: UTF8.self)
+            let text = try said(model).joined(separator: "\n")
             for key in ["arrival", "departure", "finish", "at_start", "at_end", "start", "night_moving_s"] {
                 #expect(!text.contains("\"\(key)\":"))
             }
@@ -149,8 +164,8 @@ extension AllTests {
             #expect(totals["reserve_s"] == nil)
         }
 
-        /// The finish's cut-off: among the settings as in the file, and in the totals with what the
-        /// estimate leaves before it.
+        /// The finish's cut-off: among the settings as in the GPX file, and in the totals with what
+        /// the estimate leaves before it.
         @Test func theFinishCutOff() throws {
             let model = try opened()
             let start = try berlin("2027-07-23T06:00:00+02:00")
@@ -197,8 +212,8 @@ extension AllTests {
         }
 
         /// The surface used to come only once it was shown: until then the estimate took asphalt
-        /// everywhere and the file said nothing of the surface. Now it is worked out from what is
-        /// on the Mac whether shown or not; here that is gravel all along.
+        /// everywhere and an assistant was told nothing of the surface. Now it is worked out from
+        /// what is on the Mac whether shown or not; here that is gravel all along.
         @Test func theSurfaceComesFromTheMacWithoutBeingShown() async throws {
             var pinned = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
             pinned[ViewerModel.surfaceOnDiskKey] = true
@@ -219,8 +234,8 @@ extension AllTests {
         }
 
         /// Without map data on the Mac nothing is downloaded and nothing asked: the surface stays
-        /// unknown, and the file says what the user can do about it.
-        @Test func withoutMapDataTheFileSaysHowToGetTheSurface() async throws {
+        /// unknown, and the assistant is told what the user can do about it.
+        @Test func withoutMapDataTheAssistantIsToldHowToGetTheSurface() async throws {
             var pinned = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
             pinned[ViewerModel.surfaceOnDiskKey] = true
             UserDefaults.standard.setVolatileDomain(pinned, forName: UserDefaults.argumentDomain)
@@ -247,83 +262,6 @@ extension AllTests {
         private actor Tries {
             private(set) var value = 0
             func count() { value += 1 }
-        }
-
-        private func writing() {
-            var pinned = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
-            pinned[RouteInfo.writeKey] = true
-            UserDefaults.standard.setVolatileDomain(pinned, forName: UserDefaults.argumentDomain)
-        }
-
-        private func written(_ model: ViewerModel) throws -> [String: Any] {
-            let gpx = try #require(model.fileURL)
-            let url = RouteInfo.url(for: gpx)
-            let object = try JSONSerialization.jsonObject(with: Data(contentsOf: url))
-            return try #require(object as? [String: Any])
-        }
-
-        @Test func theFileIsNamedAfterTheGPXFile() {
-            let url = RouteInfo.url(for: URL(fileURLWithPath: "/tmp/Race Across.gpx"))
-            #expect(url.lastPathComponent == "Race Across.gpx".replacingOccurrences(of: ".gpx", with: ".gpeeks.json"))
-        }
-
-        @Test func withoutTheSettingNoFileIsWritten() throws {
-            let model = try opened()
-            #expect(!model.routeInfoPending)
-            model.writeRouteInfo()
-            let gpx = try #require(model.fileURL)
-            #expect(!FileManager.default.fileExists(atPath: RouteInfo.url(for: gpx).path))
-        }
-
-        /// With the setting, opening a file writes it, with the hash of the GPX file on disk.
-        @Test func openingWritesTheFileWithTheHashOfTheGPXFile() throws {
-            writing()
-            let model = try opened()
-            #expect(model.routeInfoPending)
-            model.writeRouteInfo()
-            let gpx = try Data(contentsOf: #require(model.fileURL))
-            let info = try written(model)
-            #expect(info["sha256"] as? String == RouteInfo.sha256(of: gpx))
-            #expect(info["track"] as? String == "in.gpx")
-        }
-
-        /// Changes not yet saved belong to no file: the file waits for the save.
-        @Test func unsavedChangesAreNotWritten() throws {
-            writing()
-            let model = try opened()
-            model.writeRouteInfo()
-            model.deleteWaypoint(model.waypoints[0].id)
-            model.writeRouteInfo()
-            #expect(try list(try written(model), "waypoints").count == 2)
-            model.saveNow()
-            #expect(model.routeInfoPending)
-            model.writeRouteInfo()
-            #expect(try list(try written(model), "waypoints").count == 1)
-        }
-
-        /// An assistant changes the GPX file and GPeeks takes it over: the file follows. Reloading
-        /// wrote nothing before, so the times stayed those of the plan before the change.
-        @Test func aFileChangedByAnotherProgramIsWrittenAnew() throws {
-            writing()
-            var pinned = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
-            pinned[ViewerModel.autoreloadKey] = true
-            UserDefaults.standard.setVolatileDomain(pinned, forName: UserDefaults.argumentDomain)
-            let model = try opened()
-            model.writeRouteInfo()
-            #expect(!model.routeInfoPending)
-            let url = try #require(model.fileURL)
-            let changed = Data(Fixture.line(waypoints: "").utf8)
-            try changed.write(to: url)
-            try FileManager.default.setAttributes(
-                [.modificationDate: Date().addingTimeInterval(60)], ofItemAtPath: url.path)
-            model.checkFile()
-            model.checkFile()
-            #expect(model.waypoints.isEmpty)
-            #expect(model.routeInfoPending)
-            model.writeRouteInfo()
-            let info = try written(model)
-            #expect(info["sha256"] as? String == RouteInfo.sha256(of: changed))
-            #expect(try list(info, "waypoints").isEmpty)
         }
     }
 }

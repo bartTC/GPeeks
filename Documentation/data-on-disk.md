@@ -4,11 +4,11 @@ What GPeeks keeps on the Mac, where, how large it gets and how to be rid of it;
 and what leaves the Mac. The services themselves and their terms are in
 [External services](external-services.md).
 
-Your plan is kept in the GPX file, with an optional supply JSON beside it.
-Downloaded maps and calculated surface and supply results are caches. Use
-**Settings > Storage** to see their size and clear them; deleting caches leaves
-your GPX plan intact. Regional map data is not updated automatically: delete it
-there to download newer data next time it is needed.
+Your plan is kept in the GPX file, and in nothing beside it. Downloaded maps and
+calculated surface and supply results are caches. Use **Settings > Storage** to
+see their size and clear them; deleting caches leaves your GPX plan intact.
+Regional map data is not updated automatically: delete it there to download
+newer data next time it is needed.
 
 ## What leaves the Mac
 
@@ -85,16 +85,12 @@ installation has it.
 The keys are in the code as `static let …Key` on the type each setting belongs
 to.
 
-### Next to the GPX file
+### The GPX file
 
-- **The GPX file itself.** Waypoints and the settings of the route are saved
-  into it: by Save, or two seconds after each change where the setting says so.
-  [The GPeeks file format](file-format.md) says what GPeeks writes and what it
-  leaves alone.
-- **`route.gpeeks.json`** next to `route.gpx`, with what GPeeks works out for
-  the route (times, night, stages, climbs, surface, the suggested places of
-  supply on show), only where its setting is on. See
-  [The route info file](file-format.md#the-route-info-file).
+Waypoints and the settings of the route are saved into the GPX file itself: by
+Save, or two seconds after each change where the setting says so.
+[The GPeeks file format](file-format.md) says what GPeeks writes and what it
+leaves alone. Nothing is written next to it.
 
 ### The socket for assistants: `~/Library/Application Support/GPeeks`
 
