@@ -1,3 +1,4 @@
+import CoreLocation
 import Foundation
 
 /// The tools GPeeks offers an assistant over MCP: what each is called and takes, and what it
@@ -18,11 +19,20 @@ enum MCPTools {
         var values: [String] = []
         /// A list of such values, not one.
         var list = false
+        /// What an object has, where it is one.
+        var fields: [Argument] = []
+        /// Whether null may be given, which takes the value away.
+        var nullable = false
 
         var json: [String: Any] {
-            var entry: [String: Any] = ["type": type]
+            var entry: [String: Any] = ["type": nullable ? [type, "null"] : type]
             if !values.isEmpty { entry["enum"] = values }
-            if list { return ["type": "array", "items": entry, "description": description] }
+            if !fields.isEmpty {
+                entry["properties"] = Dictionary(uniqueKeysWithValues: fields.map { ($0.name, $0.json) })
+                entry["required"] = fields.filter(\.required).map(\.name)
+                entry["additionalProperties"] = false
+            }
+            if list { return ["type": "array", "items": entry, "minItems": 1, "description": description] }
             entry["description"] = description
             return entry
         }
@@ -36,6 +46,9 @@ enum MCPTools {
         var arguments: [Argument] = []
         /// Whether it leaves the route as it is.
         var readOnly = true
+        /// Of one that changes the route: whether it takes something away or puts another value
+        /// in its place, and does not only add.
+        var destructive = false
 
         /// The tool as an entry of the protocol's list of tools.
         var json: [String: Any] {
@@ -44,10 +57,11 @@ enum MCPTools {
                 schema["properties"] = Dictionary(uniqueKeysWithValues: arguments.map { ($0.name, $0.json) })
                 schema["required"] = arguments.filter(\.required).map(\.name)
             }
+            // Nothing here reaches beyond GPeeks.
+            var hints: [String: Any] = ["readOnlyHint": readOnly, "openWorldHint": false]
+            if !readOnly { hints["destructiveHint"] = destructive }
             return [
-                "name": name, "title": title, "description": description, "inputSchema": schema,
-                // Nothing here reaches beyond GPeeks.
-                "annotations": ["readOnlyHint": readOnly, "openWorldHint": false],
+                "name": name, "title": title, "description": description, "inputSchema": schema, "annotations": hints,
             ]
         }
     }
@@ -232,6 +246,146 @@ enum MCPTools {
                 tools are better.
                 """,
             arguments: [route]),
+        Definition(
+            name: "add_waypoints", title: "Add waypoints",
+            description: """
+                Adds waypoints to a route, all of them in one step that the user can undo in GPeeks. Each \
+                needs a place: `km` puts it onto the track there; `lat` and `lon` put it where the thing \
+                itself is, such as a shop beside the road, and GPeeks finds its kilometre; with all three \
+                `km` says where along the track it counts, which matters where the track passes a place \
+                twice. They show on the map at once. \(changes) The answer has each new waypoint with its \
+                `id` and its times.
+                """,
+            arguments: [
+                route,
+                Argument(
+                    name: "waypoints", type: "object", description: "The waypoints to add.", required: true, list: true,
+                    fields: waypointFields),
+            ], readOnly: false),
+        Definition(
+            name: "update_waypoints", title: "Change waypoints",
+            description: """
+                Changes waypoints of a route, all of them in one step that the user can undo in GPeeks. Each \
+                is named by its `id` from get_waypoints; of the rest only what is given changes. `cutoff`, \
+                `stop_s` and `note` are taken away with null. \(changes) The answer has each waypoint as it \
+                was before and as it is after, so that a change can be taken back by setting the values of \
+                before again.
+                """,
+            arguments: [
+                route,
+                Argument(
+                    name: "waypoints", type: "object", description: "The waypoints to change, each with its id.",
+                    required: true, list: true,
+                    fields: [
+                        Argument(
+                            name: "id", type: "string",
+                            description: "The id of the waypoint, as get_waypoints gives it.",
+                            required: true)
+                    ] + waypointFields),
+            ], readOnly: false, destructive: true),
+        Definition(
+            name: "delete_waypoints", title: "Delete waypoints",
+            description: """
+                Deletes waypoints of a route, all of them in one step that the user can undo in GPeeks. \
+                \(changes) The answer has each deleted waypoint in full, so that it can be added again. To \
+                keep a waypoint for the time estimate but off the map and the GPS device, hide it with \
+                update_waypoints instead.
+                """,
+            arguments: [
+                route,
+                Argument(
+                    name: "ids", type: "string", description: "The ids of the waypoints, as get_waypoints gives them.",
+                    required: true, list: true),
+            ], readOnly: false, destructive: true),
+        Definition(
+            name: "set_settings", title: "Set the settings of a route",
+            description: """
+                Sets what belongs to a route and is kept in its file: the start, the cut-off of the finish, \
+                the sport, and what the time estimate assumes for it. Only what is given changes, in one \
+                step that the user can undo in GPeeks; the names are those of `settings` in get_overview. \
+                By bike the estimate runs on `power`, `mass`, `bike` and `maxspeed`; on foot on \
+                `flatspeed` and `climbrate`. Every time of the route follows at once. \(changes) The answer \
+                has the settings as they were before and as they are now, and the new totals.
+                """,
+            arguments: [
+                route,
+                Argument(
+                    name: "start", type: "string",
+                    description:
+                        "The planned start, as 2027-07-23T06:00:00+02:00, with the offset of its zone. Null: none.",
+                    nullable: true),
+                Argument(
+                    name: "cutoff", type: "string",
+                    description: "When the finish closes, in the same form. Null: none.", nullable: true),
+                Argument(
+                    name: "daynight", type: "boolean",
+                    description: "Whether night and twilight are shaded on the map and in the profile. Needs a start."),
+                Argument(
+                    name: "sport", type: "string", description: "Which model gives the speed.",
+                    values: Sport.allCases.map(\.rawValue)),
+                Argument(name: "power", type: "number", description: "By bike: average power while riding, in watts."),
+                Argument(name: "mass", type: "number", description: "By bike: rider, bike and luggage, in kg."),
+                Argument(
+                    name: "bike", type: "string",
+                    description: "By bike: the kind of bike; loaded is touring or bikepacking.",
+                    values: BikeKind.allCases.map(\.rawValue)),
+                Argument(
+                    name: "maxspeed", type: "number",
+                    description: "By bike: the fastest the rider lets the bike run downhill, in km/h."),
+                Argument(
+                    name: "flatspeed", type: "number", description: "On foot: the speed on flat, firm ground, in km/h."),
+                Argument(
+                    name: "climbrate", type: "number",
+                    description: "On foot: the most height gained in an hour, in metres."),
+                Argument(
+                    name: "pause", type: "number",
+                    description: "Minutes of breaks in every hour on the way; 0 for none."),
+                Argument(
+                    name: "fatigue", type: "number",
+                    description: "Per cent of the power or speed at the start that is lost with every hour; 0 for none."
+                ),
+                Argument(
+                    name: "offset", type: "number",
+                    description: "Added to the speed the model gives, in km/h, on every stretch; negative is slower."),
+            ], readOnly: false, destructive: true),
+    ]
+
+    /// Said of every tool that changes a route.
+    private static let changes =
+        "Nothing is saved by the tool: with `autosave` true in the answer GPeeks writes the file by itself "
+        + "within seconds, else it stays `unsaved` until the user saves."
+
+    /// What can be set of a waypoint.
+    private static let waypointFields = [
+        Argument(
+            name: "name", type: "string", description: "Its name. A new waypoint without one has that of its kind."),
+        Argument(
+            name: "kind", type: "string",
+            description: """
+                What it is; other where nothing fits. A stage ends at a checkpoint, food, lodging, camping, \
+                ferry or transport, unless `ends_stage` says otherwise.
+                """,
+            values: WaypointKind.allCases.map(\.rawValue)),
+        Argument(name: "km", type: "number", description: "Its place along the track, in kilometres from the start."),
+        Argument(name: "lat", type: "number", description: "Its latitude in degrees; with `lon`."),
+        Argument(name: "lon", type: "number", description: "Its longitude in degrees; with `lat`."),
+        Argument(
+            name: "cutoff", type: "string",
+            description: """
+                When the athlete has to be through at the latest, as 2027-07-23T19:30:00+02:00, with the \
+                offset of its zone. Null: none.
+                """,
+            nullable: true),
+        Argument(
+            name: "stop_s", type: "number",
+            description:
+                "A planned stop there in seconds: a meal, a sleep. It moves every time after it. Null or 0: none.",
+            nullable: true),
+        Argument(name: "note", type: "string", description: "A note, the file's <desc>. Null: none.", nullable: true),
+        Argument(
+            name: "hidden", type: "boolean",
+            description: "True keeps it off the map and off the GPS device; its stop and cut-off still count."),
+        Argument(name: "ends_stage", type: "boolean", description: "Whether a stage ends there, whatever its kind."),
     ]
 
     /// Why a tool could not be carried out, said to the assistant.
@@ -305,6 +459,10 @@ enum MCPTools {
             let places = model.supplyLoaded ? model.supply : SupplyLoader.cached(for: track)
             return try supply(of: model, track, places: places, arguments)
         case "get_route_plan": return model.routePlan?.markdown ?? ""
+        case "add_waypoints": return try addWaypoints(to: model, track, arguments)
+        case "update_waypoints": return try updateWaypoints(of: model, track, arguments)
+        case "delete_waypoints": return try deleteWaypoints(of: model, arguments)
+        case "set_settings": return try setSettings(of: model, track, arguments)
         default: throw Problem(text: "GPeeks does not know the tool \(name).")
         }
     }
@@ -343,6 +501,54 @@ enum MCPTools {
             throw Problem(text: "The argument `\(key)` has to be true or false.")
         }
         return number.boolValue
+    }
+
+    private static func text(_ arguments: [String: Any], _ key: String) throws -> String? {
+        guard let value = arguments[key], !(value is NSNull) else { return nil }
+        guard let text = value as? String else { throw Problem(text: "The argument `\(key)` has to be a text.") }
+        return text
+    }
+
+    /// One of a few words among the arguments, as the thing it names.
+    private static func choice<Value: RawRepresentable & CaseIterable>(_ arguments: [String: Any], _ key: String) throws
+        -> Value? where Value.RawValue == String
+    {
+        guard let text = try text(arguments, key) else { return nil }
+        guard let value = Value(rawValue: text) else {
+            let allowed = Value.allCases.map(\.rawValue).joined(separator: ", ")
+            throw Problem(text: "The argument `\(key)` has to be one of: \(allowed).")
+        }
+        return value
+    }
+
+    /// A time among the arguments; nil where it is left out or null.
+    private static func time(_ arguments: [String: Any], _ key: String) throws -> Date? {
+        guard let text = try text(arguments, key) else { return nil }
+        guard let date = GPXWriter.date(from: text) else {
+            throw Problem(
+                text: "The argument `\(key)` has to be a time with the offset of its zone, as "
+                    + "2027-07-23T19:30:00+02:00, or null for none.")
+        }
+        return date
+    }
+
+    /// A number that is at least so much.
+    private static func number(_ arguments: [String: Any], _ key: String, atLeast least: Double) throws -> Double? {
+        guard let value = try number(arguments, key) else { return nil }
+        guard value >= least else {
+            throw Problem(text: String(format: "The argument `\(key)` has to be %g or more.", least))
+        }
+        return value
+    }
+
+    /// Whether the arguments say something of a key, null included, which takes a value away.
+    private static func given(_ arguments: [String: Any], _ key: String) -> Bool { arguments[key] != nil }
+
+    /// Throws for a key that is not among those a thing takes.
+    private static func check(_ arguments: [String: Any], takes allowed: [String], of what: String) throws {
+        if let unknown = arguments.keys.sorted().first(where: { !allowed.contains($0) }) {
+            throw Problem(text: "\(what) has no `\(unknown)`. It takes: \(allowed.joined(separator: ", ")).")
+        }
     }
 
     /// A list of words among the arguments, each one of those allowed.
@@ -501,11 +707,7 @@ enum MCPTools {
             if let kinds, !kinds.contains(waypoint.kind.rawValue) { return false }
             // One off the track is in no part of it.
             return waypoint.distance.map(range.contains) ?? !part
-        }.map { waypoint -> RouteInfo.Line in
-            var row = model.infoWaypoint(waypoint, id: waypointID(of: waypoint, in: model))
-            row.text("note", waypoint.note)
-            return row
-        }
+        }.map { row(of: $0, in: model) }
         return "{\"waypoints\": " + RouteInfo.list(rows) + "}"
     }
 
@@ -558,6 +760,201 @@ enum MCPTools {
             parts.append(part("surface", RouteInfo.list(spans.map(model.infoSurface))))
         }
         return object(parts)
+    }
+
+    // MARK: Changing a route
+
+    /// A waypoint as a tool answers it: as in the file of RouteInfo, with its id and its note.
+    @MainActor private static func row(of waypoint: Waypoint, in model: ViewerModel) -> RouteInfo.Line {
+        var row = model.infoWaypoint(waypoint, id: waypointID(of: waypoint, in: model))
+        row.text("note", waypoint.note)
+        return row
+    }
+
+    /// Whether the route has changes that are not in its file, and whether GPeeks writes them by itself.
+    @MainActor private static func saving(_ model: ViewerModel) -> [String] {
+        [
+            part("unsaved", model.hasUnsavedChanges ? "true" : "false"),
+            part("autosave", model.autosaveOn ? "true" : "false"),
+        ]
+    }
+
+    /// The waypoint an id names.
+    @MainActor private static func waypoint(_ id: Any?, in model: ViewerModel) throws -> Waypoint {
+        guard let id = id as? String else {
+            throw Problem(text: "The `id` of a waypoint is missing: get_waypoints gives it.")
+        }
+        let parts = id.split(separator: "-", omittingEmptySubsequences: false)
+        if parts.count == 2, parts[0] != model.waypointMark, Int(parts[1]) != nil {
+            throw Problem(
+                text: "The id \(id) is from before GPeeks read the file anew, and the waypoints are numbered "
+                    + "afresh since: get_waypoints gives the ids they have now.")
+        }
+        guard parts.count == 2, let number = Int(parts[1]),
+            let waypoint = model.waypoints.first(where: { $0.id == number })
+        else {
+            throw Problem(text: "No waypoint has the id \(id). get_waypoints lists the waypoints there are.")
+        }
+        return waypoint
+    }
+
+    /// The objects of a list among the arguments, at least one.
+    private static func objects(_ arguments: [String: Any], _ key: String) throws -> [[String: Any]] {
+        guard let list = arguments[key] as? [[String: Any]], !list.isEmpty else {
+            throw Problem(text: "The argument `\(key)` has to be a list of at least one object.")
+        }
+        return list
+    }
+
+    /// What an object among the arguments sets of a waypoint.
+    private static func edit(_ object: [String: Any], on track: GPXTrack, new: Bool) throws -> ViewerModel.WaypointEdit
+    {
+        try check(object, takes: (new ? [] : ["id"]) + waypointFields.map(\.name), of: "A waypoint")
+        var edit = ViewerModel.WaypointEdit()
+        if let name = try text(object, "name") {
+            guard !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                throw Problem(text: "The name of a waypoint cannot be empty.")
+            }
+            edit.name = name
+        }
+        edit.kind = try choice(object, "kind")
+        let latitude = try number(object, "lat")
+        let longitude = try number(object, "lon")
+        guard (latitude == nil) == (longitude == nil) else { throw Problem(text: "`lat` and `lon` go together.") }
+        if let latitude, let longitude {
+            guard (-90...90).contains(latitude), (-180...180).contains(longitude) else {
+                throw Problem(text: "`lat` is between -90 and 90 degrees, `lon` between -180 and 180.")
+            }
+            edit.coordinate = CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
+        }
+        if let km = try number(object, "km") {
+            // The finish is rounded to 10 m where a tool says it.
+            guard km >= 0, km * 1000 <= track.totalDistance + 10 else {
+                throw Problem(
+                    text: String(
+                        format: "The route is %.2f km long: `km` has to be between 0 and that.",
+                        track.totalDistance / 1000))
+            }
+            edit.distance = km * 1000
+        }
+        if new, edit.coordinate == nil, edit.distance == nil {
+            throw Problem(text: "A new waypoint needs a place: `km` along the track, or `lat` and `lon`.")
+        }
+        if given(object, "cutoff") { edit.cutoff = .some(try time(object, "cutoff")) }
+        if given(object, "stop_s") { edit.stop = .some(try number(object, "stop_s", atLeast: 0)) }
+        if given(object, "note") { edit.note = .some(try text(object, "note")) }
+        edit.hidden = try flag(object, "hidden")
+        edit.endsStage = try flag(object, "ends_stage")
+        return edit
+    }
+
+    @MainActor private static func addWaypoints(to model: ViewerModel, _ track: GPXTrack, _ arguments: [String: Any])
+        throws
+        -> String
+    {
+        // All of them are read before any is added: one that cannot be leaves the route as it is.
+        let edits = try objects(arguments, "waypoints").map { try edit($0, on: track, new: true) }
+        let ids = model.addWaypoints(edits)
+        let added = ids.compactMap { id in model.waypoints.first { $0.id == id } }
+        return object([part("added", RouteInfo.list(added.map { row(of: $0, in: model) }))] + saving(model))
+    }
+
+    @MainActor private static func updateWaypoints(of model: ViewerModel, _ track: GPXTrack, _ arguments: [String: Any])
+        throws
+        -> String
+    {
+        let edits = try objects(arguments, "waypoints").map { object in
+            (id: try waypoint(object["id"], in: model).id, edit: try edit(object, on: track, new: false))
+        }
+        var ids: [Int] = []
+        for id in edits.map(\.id) where !ids.contains(id) { ids.append(id) }
+        func rows() -> [String] {
+            ids.compactMap { id in model.waypoints.first { $0.id == id } }.map { row(of: $0, in: model).json }
+        }
+        let before = rows()
+        model.changeWaypoints(edits)
+        let changed = zip(before, rows()).map { "{\"before\": \($0),\n \"after\": \($1)}" }
+        return object([part("changed", "[\n" + changed.joined(separator: ",\n") + "\n]")] + saving(model))
+    }
+
+    @MainActor private static func deleteWaypoints(of model: ViewerModel, _ arguments: [String: Any]) throws -> String {
+        guard let ids = arguments["ids"] as? [Any], !ids.isEmpty else {
+            throw Problem(text: "The argument `ids` has to be a list of at least one id of a waypoint.")
+        }
+        var gone: [Waypoint] = []
+        for id in ids {
+            let waypoint = try waypoint(id, in: model)
+            if !gone.contains(where: { $0.id == waypoint.id }) { gone.append(waypoint) }
+        }
+        let deleted = gone.map { row(of: $0, in: model) }
+        model.deleteWaypoints(Set(gone.map(\.id)))
+        return object([part("deleted", RouteInfo.list(deleted))] + saving(model))
+    }
+
+    @MainActor private static func setSettings(of model: ViewerModel, _ track: GPXTrack, _ arguments: [String: Any])
+        throws
+        -> String
+    {
+        let byBike = ["power", "mass", "bike", "maxspeed"]
+        let onFoot = ["flatspeed", "climbrate"]
+        let names = ["start", "cutoff", "daynight", "sport"] + byBike + onFoot + ["pause", "fatigue", "offset"]
+        try check(arguments, takes: ["route"] + names, of: "A route")
+        guard names.contains(where: { given(arguments, $0) }) else {
+            throw Problem(text: "Nothing to set. A route takes: \(names.joined(separator: ", ")).")
+        }
+        var next = model.fileSettings
+        if let sport: Sport = try choice(arguments, "sport") { next.sport = sport }
+        if given(arguments, "start") {
+            next.start = try time(arguments, "start")
+            // Day and night need the start.
+            if next.start == nil { next.dayNight = false }
+        }
+        if given(arguments, "cutoff") { next.cutoff = try time(arguments, "cutoff") }
+        if let shaded = try flag(arguments, "daynight") {
+            guard !shaded || next.start != nil else {
+                throw Problem(text: "Night can only be shaded for a route with a start: give `start` too.")
+            }
+            next.dayNight = shaded
+        }
+        // What is of the other sport is said, not passed over: the estimate would not change with it.
+        let foreign = (next.sport.onFoot ? byBike : onFoot).first { given(arguments, $0) && !(arguments[$0] is NSNull) }
+        if let foreign {
+            throw Problem(
+                text: next.sport.onFoot
+                    ? "`\(foreign)` is of a route by bike, and this one is \(next.sport.rawValue): on foot the "
+                        + "estimate runs on `flatspeed` and `climbrate`. To change the sport, give `sport` too."
+                    : "`\(foreign)` is of a route on foot, and this one is cycling: by bike the estimate runs "
+                        + "on `power`, `mass`, `bike` and `maxspeed`. To change the sport, give `sport` too.")
+        }
+        // The least of each number is the least the file is read with.
+        let pause = try number(arguments, "pause", atLeast: 0)
+        let fatigue = try number(arguments, "fatigue", atLeast: 0)
+        let offset = try number(arguments, "offset")
+        if next.sport.onFoot {
+            var foot = next.foot
+            if let speed = try number(arguments, "flatspeed", atLeast: 0.1) { foot.pace = speed }
+            if let rate = try number(arguments, "climbrate", atLeast: 1) { foot.climbRate = rate }
+            if let pause { foot.pauseMinutes = pause }
+            if let fatigue { foot.fatigue = fatigue }
+            if let offset { foot.offset = offset }
+            next.foot = foot
+        } else {
+            if let power = try number(arguments, "power", atLeast: 1) { next.ride.power = power }
+            if let mass = try number(arguments, "mass", atLeast: 1) { next.ride.mass = mass }
+            if let bike: BikeKind = try choice(arguments, "bike") { next.ride.bike = bike }
+            if let speed = try number(arguments, "maxspeed", atLeast: 1) { next.ride.maxSpeed = speed }
+            if let pause { next.ride.pauseMinutes = pause }
+            if let fatigue { next.ride.fatigue = fatigue }
+            if let offset { next.ride.offset = offset }
+        }
+        let before = model.infoSettings.json
+        // One value for all of it: one step to undo.
+        model.setFileSettings(next)
+        return object(
+            [
+                part("before", before), part("settings", model.infoSettings.json),
+                part("totals", model.infoTotals(of: track).json),
+            ] + saving(model))
     }
 
     /// The places of supply the arguments choose from those found along the track; `places` is

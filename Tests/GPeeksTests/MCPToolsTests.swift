@@ -596,6 +596,371 @@ extension AllTests {
             #expect(text.contains("CP1 Passhöhe"))
         }
 
+        // MARK: Changing a route
+
+        private func pairs(_ answer: [String: Any]) throws -> [(before: [String: Any], after: [String: Any])] {
+            try rows(answer, "changed").map {
+                (try #require($0["before"] as? [String: Any]), try #require($0["after"] as? [String: Any]))
+            }
+        }
+
+        /// Three at once: one onto the track at 5 km; one beside it where the thing is, 33 m east
+        /// of the point at 3 km; and one that lies at 4 km but counts at 9 km, as given.
+        @Test func waypointsAreAddedInOneStep() throws {
+            let model = try opened()
+            let mark = model.waypointMark
+            let answer = try call(
+                "add_waypoints", model,
+                [
+                    "waypoints": [
+                        ["km": 5, "kind": "food", "name": "Hütte", "stop_s": 1800, "note": "Kuchen"],
+                        ["lat": 53.627, "lon": 13.2005, "kind": "shop"],
+                        [
+                            "km": 9, "lat": 53.636, "lon": 13.2, "kind": "water", "ends_stage": true,
+                            "cutoff": "2027-07-23T12:00:00+02:00",
+                        ],
+                    ]
+                ])
+            // In the order given, numbered on from the two of the file.
+            let new = try rows(answer, "added")
+            #expect(new.map { $0["id"] as? String } == ["\(mark)-3", "\(mark)-4", "\(mark)-5"])
+            // One without a name has that of its kind.
+            #expect(new.map { $0["name"] as? String } == ["Hütte", "Shop", "Water"])
+            #expect(new.map { $0["kind"] as? String } == ["food", "shop", "water"])
+            #expect(try number(new[0], "km") == 5)
+            // On the track: 5 km north of 53.6° N are 0.045° of latitude.
+            #expect(abs(try number(new[0], "lat") - 53.645) < 0.0005)
+            #expect(try number(new[0], "lon") == 13.2)
+            #expect(try number(new[0], "stop_s") == 1800)
+            #expect(new[0]["note"] as? String == "Kuchen")
+            #expect(abs(try number(new[1], "km") - 3) < 0.05)
+            #expect(try number(new[1], "lat") == 53.627)
+            #expect(try number(new[1], "lon") == 13.2005)
+            #expect(try number(new[2], "km") == 9)
+            #expect(try number(new[2], "lat") == 53.636)
+            #expect(new[2]["cutoff"] as? String == "2027-07-23T12:00:00+02:00")
+            // A stage ends where food is, and at the water because that was said.
+            #expect(new.map { $0["ends_stage"] as? Bool } == [true, false, true])
+            // Not saved, and the tests' GPeeks does not save by itself.
+            #expect(answer["unsaved"] as? Bool == true)
+            #expect(answer["autosave"] as? Bool == false)
+
+            // The window has them in the order of the route, and no editor opens for them.
+            #expect(model.waypoints.map(\.name) == ["Brunnen", "Shop", "Hütte", "CP1 Passhöhe", "Water"])
+            #expect(model.waypoints[2].elevation == 340)
+            #expect(model.editingWaypoint == nil)
+            #expect(model.hasUnsavedChanges)
+            // All three are one step.
+            #expect(model.undoName == "Add Waypoints")
+            model.undo()
+            #expect(model.waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
+            #expect(model.undoName == nil)
+
+            // One alone is named as one, and never gets the id of one that was taken back.
+            let one = try rows(try call("add_waypoints", model, ["waypoints": [["km": 1]]]), "added")
+            #expect(one.map { $0["id"] as? String } == ["\(mark)-6"])
+            #expect(one.map { $0["kind"] as? String } == ["other"])
+            #expect(model.undoName == "Add Waypoint")
+        }
+
+        /// What cannot be is said, and nothing is added then, the ones before it neither.
+        @Test func aWaypointThatCannotBeAddedLeavesTheRouteAsItIs() throws {
+            let model = try opened()
+            func refused(_ waypoints: [[String: Any]]) -> String? {
+                problem("add_waypoints", model, ["waypoints": waypoints])
+            }
+            let good: [String: Any] = ["km": 5, "kind": "food"]
+            #expect(refused([good, ["name": "Nowhere"]])?.contains("needs a place") == true)
+            // The line is 10.01 km long.
+            #expect(refused([good, ["km": 11]])?.contains("10.01 km long") == true)
+            #expect(refused([good, ["km": -1]])?.contains("between 0") == true)
+            #expect(refused([good, ["lat": 53.6]])?.contains("go together") == true)
+            #expect(refused([good, ["lat": 153.6, "lon": 13.2]])?.contains("-90 and 90") == true)
+            #expect(refused([good, ["km": 5, "colour": "red"]])?.contains("no `colour`") == true)
+            // A new waypoint has no id to give.
+            #expect(refused([good, ["km": 5, "id": "abc-9"]])?.contains("no `id`") == true)
+            #expect(refused([good, ["km": 5, "kind": "castle"]])?.contains("checkpoint") == true)
+            #expect(refused([good, ["km": 5, "name": "  "]])?.contains("cannot be empty") == true)
+            #expect(refused([good, ["km": 5, "stop_s": -60]])?.contains("0 or more") == true)
+            // A time without the offset of its zone is no time: nobody knows when it is.
+            #expect(refused([good, ["km": 5, "cutoff": "2027-07-23T12:00:00"]])?.contains("offset") == true)
+            #expect(refused([])?.contains("at least one") == true)
+            #expect(problem("add_waypoints", model, [:])?.contains("at least one") == true)
+            #expect(model.waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
+            #expect(model.undoName == nil)
+            #expect(!model.hasUnsavedChanges)
+        }
+
+        /// Two waypoints changed in one call: the answer has each as it was and as it is.
+        @Test func waypointsAreChangedInOneStep() throws {
+            let model = try opened()
+            let start = try berlin("2027-07-23T06:00:00+02:00")
+            model.fileSettings.start = start
+            let mark = model.waypointMark
+            let changed = try pairs(
+                try call(
+                    "update_waypoints", model,
+                    [
+                        "waypoints": [
+                            ["id": "\(mark)-1", "name": "Dorfbrunnen", "note": NSNull()],
+                            ["id": "\(mark)-2", "kind": "food", "stop_s": 1200, "cutoff": "2027-07-23T10:00:00+02:00"],
+                        ]
+                    ]))
+            #expect(changed.count == 2)
+            #expect(changed[0].before["name"] as? String == "Brunnen")
+            #expect(changed[0].before["note"] as? String == "Hinter der Kirche")
+            #expect(changed[0].after["name"] as? String == "Dorfbrunnen")
+            #expect(changed[0].after["note"] == nil)
+            // What was not given stays.
+            #expect(changed[0].after["kind"] as? String == "water")
+            #expect(changed[0].after["id"] as? String == "\(mark)-1")
+            #expect(changed[1].before["kind"] as? String == "checkpoint")
+            #expect(changed[1].before["stop_s"] == nil)
+            #expect(changed[1].before["cutoff"] == nil)
+            #expect(changed[1].after["kind"] as? String == "food")
+            #expect(changed[1].after["name"] as? String == "CP1 Passhöhe")
+            #expect(try number(changed[1].after, "stop_s") == 1200)
+            #expect(changed[1].after["cutoff"] as? String == "2027-07-23T10:00:00+02:00")
+            // Four hours for 7 km: hours to spare; and the stop is between arriving and leaving.
+            #expect(changed[1].after["reserve"] as? String == "ok")
+            let arrival = try berlin(try #require(changed[1].after["arrival"] as? String))
+            #expect(
+                try berlin(try #require(changed[1].after["departure"] as? String)).timeIntervalSince(arrival) == 1200)
+
+            // Both are one step, and it takes back both.
+            #expect(model.undoName == "Change Waypoints")
+            model.undo()
+            #expect(model.waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
+            #expect(model.waypoints.map(\.kind) == [.water, .checkpoint])
+            #expect(model.waypoints[0].note == "Hinter der Kirche")
+            #expect(model.waypoints[1].stop == nil)
+        }
+
+        @Test func aWaypointIsMovedHiddenAndFreedOfItsTimes() throws {
+            let model = try opened()
+            let well = "\(model.waypointMark)-1"
+            let pass = "\(model.waypointMark)-2"
+            func change(_ id: String, _ values: [String: Any]) throws -> (before: [String: Any], after: [String: Any]) {
+                var waypoint = values
+                waypoint["id"] = id
+                return try #require(try pairs(try call("update_waypoints", model, ["waypoints": [waypoint]])).first)
+            }
+            // Onto the track at 8 km: beyond the checkpoint at 7 km, at 500 m less 1 km at 5 %.
+            let moved = try change(well, ["km": 8])
+            #expect(abs(try number(moved.before, "km") - 2) < 0.05)
+            #expect(try number(moved.after, "km") == 8)
+            #expect(abs(try number(moved.after, "lat") - 53.672) < 0.0005)
+            #expect(model.waypoints.map(\.name) == ["CP1 Passhöhe", "Brunnen"])
+            #expect(model.waypoints[1].elevation == 450)
+            #expect(model.undoName == "Change Waypoint")
+
+            // A checkpoint ends a stage until it is said not to; said to again, it follows its kind.
+            #expect(try change(pass, ["ends_stage": false]).after["ends_stage"] as? Bool == false)
+            #expect(model.waypoints[0].stageEnd == false)
+            #expect(try change(pass, ["ends_stage": true]).after["ends_stage"] as? Bool == true)
+            #expect(model.waypoints[0].stageEnd == nil)
+
+            // A stop and a cut-off, and both away again: with null, the stop also with 0.
+            let timed = try change(pass, ["stop_s": 600, "cutoff": "2027-07-23T10:00:00+02:00"])
+            #expect(try number(timed.after, "stop_s") == 600)
+            let freed = try change(pass, ["stop_s": 0, "cutoff": NSNull()])
+            #expect(freed.before["cutoff"] as? String == "2027-07-23T10:00:00+02:00")
+            #expect(freed.after["stop_s"] == nil)
+            #expect(freed.after["cutoff"] == nil)
+            #expect(model.waypoints[0].stop == nil)
+            #expect(model.waypoints[0].cutoff == nil)
+            #expect(try change(pass, ["stop_s": 600]).after["stop_s"] != nil)
+            #expect(try change(pass, ["stop_s": NSNull()]).after["stop_s"] == nil)
+
+            let hidden = try change(well, ["hidden": true])
+            #expect(hidden.before["hidden"] == nil)
+            #expect(hidden.after["hidden"] as? Bool == true)
+            #expect(model.waypoints[1].hidden)
+        }
+
+        /// The same values again are no change: no step to undo, and nothing to save.
+        @Test func aChangeThatChangesNothingIsNoStep() throws {
+            let model = try opened()
+            let answer = try call(
+                "update_waypoints", model,
+                ["waypoints": [["id": "\(model.waypointMark)-1", "name": "Brunnen", "kind": "water", "stop_s": 0]]])
+            let same = try #require(try pairs(answer).first)
+            #expect(same.before["name"] as? String == same.after["name"] as? String)
+            #expect(answer["unsaved"] as? Bool == false)
+            #expect(model.undoName == nil)
+            #expect(!model.hasUnsavedChanges)
+        }
+
+        @Test func aWaypointThatIsNotThereIsNotChanged() throws {
+            let model = try opened()
+            let mark = model.waypointMark
+            let other = mark == "aaa" ? "bbb" : "aaa"
+            func refused(_ tool: String, _ arguments: [String: Any]) -> String? { problem(tool, model, arguments) }
+            let good: [String: Any] = ["id": "\(mark)-1", "name": "Dorfbrunnen"]
+            // An id from before the file was read anew, with the mark of then.
+            #expect(
+                refused("update_waypoints", ["waypoints": [good, ["id": "\(other)-2", "name": "x"]]])?
+                    .contains("read the file anew") == true)
+            #expect(
+                refused("update_waypoints", ["waypoints": [good, ["id": "\(mark)-9", "name": "x"]]])?
+                    .contains("No waypoint has the id \(mark)-9") == true)
+            #expect(
+                refused("update_waypoints", ["waypoints": [good, ["id": "2"]]])?.contains("No waypoint has the id 2")
+                    == true)
+            #expect(refused("update_waypoints", ["waypoints": [good, ["name": "x"]]])?.contains("is missing") == true)
+            #expect(
+                refused("update_waypoints", ["waypoints": [good, ["id": "\(mark)-2", "km": 30]]])?.contains("10.01 km")
+                    == true)
+            #expect(
+                refused("delete_waypoints", ["ids": ["\(mark)-1", "\(other)-2"]])?.contains("read the file anew")
+                    == true)
+            #expect(
+                refused("delete_waypoints", ["ids": ["\(mark)-1", "\(mark)-9"]])?.contains("No waypoint has the id")
+                    == true)
+            #expect(refused("delete_waypoints", ["ids": [String]()])?.contains("at least one") == true)
+            // Nothing of any of these calls was carried out.
+            #expect(model.waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
+            #expect(model.undoName == nil)
+        }
+
+        /// Deleted waypoints come back in the answer in full, and with one Undo in the window.
+        @Test func waypointsAreDeletedInOneStep() throws {
+            let model = try opened()
+            let mark = model.waypointMark
+            let answer = try call("delete_waypoints", model, ["ids": ["\(mark)-2", "\(mark)-1", "\(mark)-2"]])
+            let deleted = try rows(answer, "deleted")
+            // Each once, in the order asked for.
+            #expect(deleted.map { $0["name"] as? String } == ["CP1 Passhöhe", "Brunnen"])
+            #expect(deleted[1]["note"] as? String == "Hinter der Kirche")
+            #expect(deleted[1]["kind"] as? String == "water")
+            #expect(try number(deleted[1], "lat") == 53.618)
+            #expect(answer["unsaved"] as? Bool == true)
+            #expect(model.waypoints.isEmpty)
+            #expect(model.undoName == "Delete Waypoints")
+            model.undo()
+            // The same waypoints under the same ids.
+            #expect(
+                try rows(try call("get_waypoints", model), "waypoints").map { $0["id"] as? String }
+                    == ["\(mark)-1", "\(mark)-2"])
+            _ = try call("delete_waypoints", model, ["ids": ["\(mark)-1"]])
+            #expect(model.waypoints.map(\.name) == ["CP1 Passhöhe"])
+            #expect(model.undoName == "Delete Waypoint")
+        }
+
+        /// A start, and a rider of 100 W: the answer has the settings before and after and the
+        /// new totals. Twice the power is faster, and each call is a step of its own.
+        @Test func theSettingsOfARouteAreSet() throws {
+            // What a rider is set to is remembered for the next file: the tests after this one find it as it was.
+            let remembered = RideSettings.lastUsed
+            defer { remembered.store() }
+            let model = try opened()
+            let first = try call(
+                "set_settings", model,
+                ["start": "2027-07-23T06:00:00+02:00", "daynight": true, "power": 100, "mass": 80, "bike": "road"])
+            let before = try #require(first["before"] as? [String: Any])
+            #expect(before["start"] == nil)
+            #expect(before["daynight"] as? Bool == false)
+            // As GPeeks has a rider at first.
+            #expect(try number(before, "power") == 150)
+            #expect(before["bike"] as? String == "gravel")
+            let settings = try #require(first["settings"] as? [String: Any])
+            #expect(settings["start"] as? String == "2027-07-23T06:00:00+02:00")
+            #expect(settings["daynight"] as? Bool == true)
+            #expect(try number(settings, "power") == 100)
+            #expect(try number(settings, "mass") == 80)
+            #expect(settings["bike"] as? String == "road")
+            // What was not given stays.
+            #expect(try number(settings, "maxspeed") == 45)
+            #expect(settings["sport"] as? String == "cycling")
+            let slow = try #require(first["totals"] as? [String: Any])
+            let finish = try berlin(try #require(slow["finish"] as? String))
+            #expect(
+                abs(finish.timeIntervalSince(try berlin("2027-07-23T06:00:00+02:00")) - (try number(slow, "elapsed_s")))
+                    <= 1)
+            #expect(first["unsaved"] as? Bool == true)
+            #expect(first["autosave"] as? Bool == false)
+            #expect(model.fileSettings.ride.power == 100)
+            #expect(model.undoName == "Change Settings")
+
+            let second = try call("set_settings", model, ["power": 200, "cutoff": "2027-07-23T19:30:00+02:00"])
+            #expect(try number(try #require(second["before"] as? [String: Any]), "power") == 100)
+            let fast = try #require(second["totals"] as? [String: Any])
+            #expect(try number(fast, "moving_s") < (try number(slow, "moving_s")))
+            #expect(fast["cutoff"] as? String == "2027-07-23T19:30:00+02:00")
+            // Thirteen and a half hours for 10 km.
+            #expect(fast["reserve"] as? String == "ok")
+
+            // The second call is taken back by itself, then the first.
+            model.undo()
+            #expect(model.fileSettings.ride.power == 100)
+            #expect(model.fileSettings.cutoff == nil)
+            #expect(model.fileSettings.start != nil)
+            model.undo()
+            #expect(model.fileSettings.start == nil)
+            #expect(model.fileSettings.ride.power == 150)
+            #expect(model.undoName == nil)
+        }
+
+        /// Without its start a route has no night to shade either.
+        @Test func theStartIsTakenAwayWithNull() throws {
+            let model = try opened()
+            _ = try call("set_settings", model, ["start": "2027-07-23T06:00:00+02:00", "daynight": true])
+            #expect(model.fileSettings.dayNight)
+            let answer = try call("set_settings", model, ["start": NSNull()])
+            let settings = try #require(answer["settings"] as? [String: Any])
+            #expect(settings["start"] == nil)
+            #expect(settings["daynight"] as? Bool == false)
+            #expect(model.fileSettings.start == nil)
+            #expect(try #require(answer["totals"] as? [String: Any])["finish"] == nil)
+        }
+
+        /// On foot the estimate runs on other numbers: 10 km at 5 km/h on the flat are two hours
+        /// at the least, and the 400 m up make it more.
+        @Test func aRouteBecomesOneOnFoot() throws {
+            let remembered = FootSettings.lastUsed(.hiking)
+            defer { remembered.store(for: .hiking) }
+            let model = try opened()
+            let cycling = try number(
+                try #require(try call("get_overview", model)["totals"] as? [String: Any]), "moving_s")
+            let answer = try call(
+                "set_settings", model, ["sport": "hiking", "flatspeed": 5, "climbrate": 400, "pause": 5])
+            let settings = try #require(answer["settings"] as? [String: Any])
+            #expect(settings["sport"] as? String == "hiking")
+            #expect(try number(settings, "flatspeed") == 5)
+            #expect(try number(settings, "climbrate") == 400)
+            #expect(try number(settings, "pause") == 5)
+            // Those of the bike are not of this route any more.
+            #expect(settings["power"] == nil)
+            let totals = try #require(answer["totals"] as? [String: Any])
+            #expect(try number(totals, "moving_s") > 7200)
+            #expect(try number(totals, "moving_s") > cycling)
+            // Five minutes of breaks in every hour.
+            #expect(abs(try number(totals, "breaks_s") - (try number(totals, "moving_s")) / 12) <= 2)
+            #expect(model.fileSettings.sport == .hiking)
+        }
+
+        @Test func settingsThatCannotBeAreSaidAndNothingIsSet() throws {
+            let model = try opened()
+            func refused(_ arguments: [String: Any]) -> String? { problem("set_settings", model, arguments) }
+            #expect(refused([:])?.contains("Nothing to set") == true)
+            #expect(refused(["speed": 30])?.contains("no `speed`") == true)
+            #expect(refused(["daynight": true])?.contains("with a start") == true)
+            #expect(refused(["start": "tomorrow at six"])?.contains("offset") == true)
+            #expect(refused(["power": 0])?.contains("1 or more") == true)
+            #expect(refused(["pause": -5])?.contains("0 or more") == true)
+            #expect(refused(["bike": "tandem"])?.contains("gravel") == true)
+            #expect(refused(["sport": "kayaking"])?.contains("hiking") == true)
+            // The numbers of the other sport would change nothing, so they are not taken in silence.
+            #expect(refused(["power": 200, "flatspeed": 5])?.contains("of a route on foot") == true)
+            #expect(refused(["sport": "running", "power": 200])?.contains("of a route by bike") == true)
+            // A good value beside a bad one is not set either.
+            #expect(refused(["power": 222, "mass": 0])?.contains("1 or more") == true)
+            #expect(model.fileSettings.ride.power == 150)
+            #expect(model.fileSettings.sport == .cycling)
+            #expect(model.undoName == nil)
+            #expect(!model.hasUnsavedChanges)
+        }
+
         /// The app's end of the socket: a line with the tool and its arguments in, a line with
         /// the text or the reason out.
         @Test func theSocketsLinesCarryTheToolsAnswerOrItsReason() throws {

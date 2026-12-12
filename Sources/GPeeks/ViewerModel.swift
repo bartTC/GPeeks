@@ -1566,6 +1566,117 @@ final class ViewerModel: ObservableObject {
         waypointsChanged()
     }
 
+    // MARK: Several waypoints at once
+
+    /// What is set of a waypoint when several are added or changed in one step, as an assistant
+    /// does (MCPTools): each part only where it is given.
+    struct WaypointEdit {
+        var name: String?
+        var kind: WaypointKind?
+        /// Where it is. With a distance too, that is its place along the track as given: where
+        /// the track passes a place twice, the nearest point could be on the other pass.
+        var coordinate: CLLocationCoordinate2D?
+        /// Metres along the track; without a coordinate the waypoint is put onto the track there.
+        var distance: Double?
+        /// A cut-off, or none; left out, it stays.
+        var cutoff: Date??
+        /// A planned stop in seconds, or none.
+        var stop: Double??
+        var note: String??
+        var hidden: Bool?
+        /// Whether a stage ends there; what its kind says anyway is not kept as set by hand.
+        var endsStage: Bool?
+    }
+
+    private static func apply(_ edit: WaypointEdit, to waypoint: inout Waypoint, on track: GPXTrack) {
+        if let name = edit.name { waypoint.name = name }
+        if let kind = edit.kind { waypoint.kind = kind }
+        let along = edit.distance.map { min(track.totalDistance, max(0, $0)) }
+        if let coordinate = edit.coordinate {
+            waypoint.coordinate = coordinate
+            waypoint.distance = along ?? GPXLoader.distance(of: coordinate, along: track.points)
+        } else if let along {
+            waypoint.coordinate = track.coordinate(at: along)
+            waypoint.distance = along
+        }
+        if edit.coordinate != nil || along != nil {
+            waypoint.elevation = waypoint.distance.flatMap { track.points[track.pointIndex(at: $0)].elevation }
+        }
+        if let cutoff = edit.cutoff { waypoint.cutoff = cutoff }
+        if let stop = edit.stop { waypoint.stop = stop.flatMap { $0 > 0 ? $0 : nil } }
+        if let note = edit.note { waypoint.note = note.flatMap { $0.isEmpty ? nil : $0 } }
+        if let hidden = edit.hidden { waypoint.hidden = hidden }
+        if let ends = edit.endsStage {
+            waypoint.stageEnd = ends == Waypoint.stageKinds.contains(waypoint.kind) ? nil : ends
+        }
+    }
+
+    /// Whether two states of a waypoint are the same in all that an edit can set.
+    private static func same(_ a: Waypoint, _ b: Waypoint) -> Bool {
+        a.name == b.name && a.kind == b.kind && a.coordinate.latitude == b.coordinate.latitude
+            && a.coordinate.longitude == b.coordinate.longitude && a.distance == b.distance && a.cutoff == b.cutoff
+            && a.stop == b.stop && a.note == b.note && a.hidden == b.hidden && a.stageEnd == b.stageEnd
+    }
+
+    private func sortWaypoints() {
+        waypoints.sort { ($0.distance ?? .infinity) < ($1.distance ?? .infinity) }
+    }
+
+    /// Adds waypoints in one step to undo and gives their ids, in the order given; one without
+    /// a place is left out. A waypoint without a name has that of its kind. The editor stays
+    /// closed: nobody at the window asked for them.
+    @discardableResult func addWaypoints(_ edits: [WaypointEdit]) -> [Int] {
+        guard let track else { return [] }
+        var ids: [Int] = []
+        for edit in edits where edit.coordinate != nil || edit.distance != nil {
+            // Never an id that a deleted waypoint had: undoing brings that one back.
+            let id = max(lastWaypointID, waypoints.map(\.id).max() ?? 0) + 1
+            lastWaypointID = id
+            let kind = edit.kind ?? .other
+            var waypoint = Waypoint(
+                id: id, name: kind.title, kind: kind, symbol: nil, coordinate: track.coordinate(at: 0), distance: nil)
+            Self.apply(edit, to: &waypoint, on: track)
+            waypoints.append(waypoint)
+            ids.append(id)
+        }
+        guard !ids.isEmpty else { return [] }
+        sortWaypoints()
+        record(L(ids.count == 1 ? "Add Waypoint" : "Add Waypoints"))
+        waypointsChanged()
+        return ids
+    }
+
+    /// Changes waypoints in one step to undo; an id that no waypoint has is passed over, and
+    /// where nothing comes out different there is no step.
+    func changeWaypoints(_ edits: [(id: Int, edit: WaypointEdit)]) {
+        guard let track else { return }
+        var changed = waypoints
+        var different = false
+        for (id, edit) in edits {
+            guard let index = changed.firstIndex(where: { $0.id == id }) else { continue }
+            let old = changed[index]
+            Self.apply(edit, to: &changed[index], on: track)
+            if !Self.same(old, changed[index]) { different = true }
+        }
+        guard different else { return }
+        waypoints = changed
+        sortWaypoints()
+        record(L(Set(edits.map(\.id)).count == 1 ? "Change Waypoint" : "Change Waypoints"))
+        waypointsChanged()
+    }
+
+    /// Deletes waypoints in one step to undo.
+    func deleteWaypoints(_ ids: Set<Int>) {
+        let gone = waypoints.filter { ids.contains($0.id) }.count
+        guard gone > 0 else { return }
+        waypoints.removeAll { ids.contains($0.id) }
+        if let id = editingWaypoint, ids.contains(id) { editingWaypoint = nil }
+        if let id = markedWaypoint, ids.contains(id) { markedWaypoint = nil }
+        if let id = hoveredWaypoint, ids.contains(id) { clearHoveredWaypoint() }
+        record(L(gone == 1 ? "Delete Waypoint" : "Delete Waypoints"))
+        waypointsChanged()
+    }
+
     // MARK: Elevation
 
     enum ElevationState: Equatable {
@@ -2393,6 +2504,14 @@ final class ViewerModel: ObservableObject {
         settings.start = calendar.date(bySettingHour: 6, minute: 0, second: 0, of: tomorrow) ?? tomorrow
         settings.dayNight = true
         fileSettings = settings
+    }
+
+    /// Sets the file's settings as a step to undo of its own, as an assistant does (MCPTools):
+    /// not gathered with a change just before or after, as the steps of a number in a field are.
+    func setFileSettings(_ settings: FileSettings) {
+        lastChange = nil
+        fileSettings = settings
+        lastChange = nil
     }
 
     /// Takes the start away, and day and night with it, which need it; the cut-offs stay.

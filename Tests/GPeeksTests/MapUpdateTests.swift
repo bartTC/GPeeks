@@ -227,6 +227,39 @@ extension AllTests {
             #expect(update() == Change(new: ["WaypointAnnotation", "WaypointAnnotation"]))
         }
 
+        /// Several waypoints added, changed and deleted in one step each, as an assistant does:
+        /// the markers that were there stay on the map, whatever the list is sorted into.
+        @Test mutating func severalWaypointsInOneStep() {
+            let ids = model.addWaypoints([
+                ViewerModel.WaypointEdit(kind: .food, distance: 4_000),
+                ViewerModel.WaypointEdit(kind: .water, distance: 9_000),
+                ViewerModel.WaypointEdit(kind: .shop, distance: 500),
+            ])
+            #expect(ids == [3, 4, 5])
+            scene.waypoints = model.waypoints
+            scene.waypointVersion += 1
+            #expect(update() == Change(new: ["WaypointAnnotation", "WaypointAnnotation", "WaypointAnnotation"]))
+
+            // Two of the five are changed, one of them to before all the others.
+            model.changeWaypoints([
+                (id: 3, edit: ViewerModel.WaypointEdit(name: "Hütte")),
+                (id: 4, edit: ViewerModel.WaypointEdit(distance: 100)),
+            ])
+            #expect(model.waypoints.first?.id == 4)
+            scene.waypoints = model.waypoints
+            scene.waypointVersion += 1
+            #expect(
+                update()
+                    == Change(
+                        gone: ["WaypointAnnotation", "WaypointAnnotation"],
+                        new: ["WaypointAnnotation", "WaypointAnnotation"]))
+
+            model.deleteWaypoints([3, 5])
+            scene.waypoints = model.waypoints
+            scene.waypointVersion += 1
+            #expect(update() == Change(gone: ["WaypointAnnotation", "WaypointAnnotation"]))
+        }
+
         /// The marker of the waypoint that is edited or under the mouse is drawn anew; no
         /// marker leaves the map for it.
         @Test mutating func theActiveWaypoint() {

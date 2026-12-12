@@ -18,8 +18,10 @@ enum MCPServer {
     /// What the assistant is told once, with the handshake.
     static let instructions = """
         GPeeks is a macOS app for planning long routes by bike or on foot from a GPX file. These tools read \
-        the routes that are open in its windows, with what GPeeks works out for them; the user sees the app \
-        beside this conversation. Call list_routes first: every other tool takes the id of a route. \
+        the routes that are open in its windows, with what GPeeks works out for them, and change their \
+        waypoints and settings; the user sees the app beside this conversation, and every change in it at \
+        once. A change is one step the user can undo there. Call list_routes first: every other tool takes \
+        the id of a route. \
         Distances are in kilometres along the track (km, from_km, to_km), heights in metres (_m), durations \
         in seconds (_s), whatever units the app shows. Times of day carry the UTC offset of the route's time \
         zone. A key whose value is not known is left out.

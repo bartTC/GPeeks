@@ -319,6 +319,9 @@
 "Delete All Waypoints" = "Alle Wegpunkte löschen";
 "Rename Waypoint" = "Wegpunkt umbenennen";
 "Change Waypoint" = "Wegpunkt ändern";
+"Add Waypoints" = "Wegpunkte hinzufügen";
+"Change Waypoints" = "Wegpunkte ändern";
+"Delete Waypoints" = "Wegpunkte löschen";
 "Hide Waypoints" = "Wegpunkte ausblenden";
 "Show Waypoints" = "Wegpunkte einblenden";
 "Change Settings" = "Einstellungen ändern";

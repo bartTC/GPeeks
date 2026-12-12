@@ -79,16 +79,39 @@ extension AllTests {
             #expect(
                 tools.map { $0["name"] as? String } == [
                     "list_routes", "get_overview", "get_section", "get_profile", "get_waypoints", "get_stages",
-                    "get_climbs", "get_daylight", "get_surface", "find_supply", "get_route_plan",
+                    "get_climbs", "get_daylight", "get_surface", "find_supply", "get_route_plan", "add_waypoints",
+                    "update_waypoints", "delete_waypoints", "set_settings",
                 ])
+            // The first eleven only read; of the four that change a route, adding alone takes
+            // nothing away. None reaches beyond GPeeks.
+            let changing = [
+                "add_waypoints": false, "update_waypoints": true, "delete_waypoints": true, "set_settings": true,
+            ]
             for tool in tools {
                 #expect((tool["description"] as? String)?.isEmpty == false)
                 let schema = try #require(tool["inputSchema"] as? [String: Any])
                 #expect(schema["type"] as? String == "object")
-                // Both only read, and neither reaches beyond GPeeks.
                 let hints = try #require(tool["annotations"] as? [String: Any])
-                #expect(hints["readOnlyHint"] as? Bool == true)
+                let destructive = changing[try #require(tool["name"] as? String)]
+                #expect(hints["readOnlyHint"] as? Bool == (destructive == nil))
+                #expect(hints["destructiveHint"] as? Bool == destructive)
                 #expect(hints["openWorldHint"] as? Bool == false)
+            }
+            // A list of waypoints, each an object: to change one its id is needed, to add one nothing is,
+            // and a cut-off may be null, which takes it away.
+            for (index, needed) in [(11, [String]()), (12, ["id"])] {
+                let schema = try #require(tools[index]["inputSchema"] as? [String: Any])
+                #expect(schema["required"] as? [String] == ["route", "waypoints"])
+                let list = try #require((schema["properties"] as? [String: Any])?["waypoints"] as? [String: Any])
+                #expect(list["type"] as? String == "array")
+                let item = try #require(list["items"] as? [String: Any])
+                #expect(item["type"] as? String == "object")
+                #expect(item["required"] as? [String] == needed)
+                #expect(item["additionalProperties"] as? Bool == false)
+                let fields = try #require(item["properties"] as? [String: Any])
+                #expect(fields["km"] != nil)
+                #expect((fields["id"] != nil) == (index == 12))
+                #expect((fields["cutoff"] as? [String: Any])?["type"] as? [String] == ["string", "null"])
             }
             // list_routes takes nothing; get_overview needs the route.
             let none = try #require(tools[0]["inputSchema"] as? [String: Any])
