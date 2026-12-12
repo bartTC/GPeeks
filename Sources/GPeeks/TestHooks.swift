@@ -31,7 +31,8 @@
             "routeplan  (the route plan as Markdown)", "hover profile <index>|none", "hover climb <key>|none",
             "hover stage <row>|none  (a row of the table of stages, from 1)",
             "hover waypoint <id>|none [list|profile]  (its row in the side panel, or its symbol above the profile)",
-            "climb <key>  (zooms to a climb, c1, or a descent, d1, as a double click on it does)", "undo",
+            "climb <key> [click]  (zooms to a climb, c1, or a descent, d1, as a double click on it does; with click it is marked and shown in the list, as one click on its flag does)",
+            "undo",
             "redo", "save", "rename <name>  (gives the track that name)",
             "rename  (opens the panel that asks for the name)",
             "click <x> <y> [count]", "drag <x1> <y1> <x2> <y2>", "scroll <x> <y> <dx> <dy>",
@@ -242,7 +243,7 @@
                 guard let climb = (model.climbs + model.descents).first(where: { $0.key == key }) else {
                     throw Problem(text: "no climb \(key)")
                 }
-                model.zoom(to: climb)
+                if words.count > 2, words[2] == "click" { model.clicked(climb: climb) } else { model.zoom(to: climb) }
             case "rename":
                 let name = String(line.dropFirst(6)).trimmingCharacters(in: .whitespaces)
                 if name.isEmpty { try model.askForName() } else { try model.rename(to: name) }

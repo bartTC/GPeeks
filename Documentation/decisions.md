@@ -139,6 +139,26 @@ stages ⌥⌘P): an entry of a menu shows one key.
 What it costs: who comes from Apple Maps presses ⌘1 for the map and hides a
 panel.
 
+## The descents and the waypoints off the track are folded away below their lists
+
+The Grades tab of the side panel lists the climbs, the Waypoints tab the
+waypoints on the track. Below each is the part that is looked at less: the
+descents, and the waypoints off the track, under a heading with their number
+that folds them away or out. Both are folded away until the heading is clicked,
+or one of their entries on the map or above the profile. They then stay as they
+are, in every window and for every file, as a list folded in the Finder does.
+
+Climbs and descents were two lists behind a switch above the thresholds. The
+switch looked as if the thresholds were those of the list chosen; they hold for
+both.
+
+Not done: a part that folds away again by itself once nothing in it is set off
+(rows would move under the mouse), and a state of its own for each file (a list
+would fold with every file opened, whatever the user did before).
+
+What it costs: with many climbs the heading of the descents is far down the
+list.
+
 ## No Xcode project, and nothing that needs full Xcode
 
 GPeeks is a Swift package that builds and tests with the command line tools

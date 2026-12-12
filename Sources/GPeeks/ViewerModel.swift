@@ -329,6 +329,8 @@ final class ViewerModel: ObservableObject {
         didSet {
             if editingWaypoint != nil, markedWaypoint != nil { markedWaypoint = nil }
             if editingWaypoint != nil, editingEnd != nil { editingEnd = nil }
+            // The editor opens beside its row, so a folded row comes out first.
+            if let editingWaypoint { unfoldOffTrack(for: editingWaypoint) }
         }
     }
     /// The start and the finish of the route, the first and the last row of the list of
@@ -2290,19 +2292,28 @@ final class ViewerModel: ObservableObject {
     /// click zooms to it (zoom(to:)).
     func clicked(climb: Climb) {
         mark(climb: climb)
+        if climb.isDescent { unfold(SidePanel.descentsOpenKey) }
         let defaults = UserDefaults.standard
         guard defaults.object(forKey: SidePanel.showKey) as? Bool ?? true else { return }
         // Settings are only written when they change: every write makes settingsChanged run.
         let tab = SidePanel.Tab.climbs.rawValue
         if (defaults.string(forKey: SidePanel.tabKey) ?? tab) != tab { defaults.set(tab, forKey: SidePanel.tabKey) }
-        // The list that has it: the climbs or the descents.
-        let filter = (climb.isDescent ? SidePanel.Filter.descents : SidePanel.Filter.climbs).rawValue
-        if SidePanel.Filter(rawValue: defaults.string(forKey: SidePanel.filterKey) ?? "") ?? .climbs
-            != SidePanel.Filter(rawValue: filter)
-        {
-            defaults.set(filter, forKey: SidePanel.filterKey)
-        }
         revealInList(climb.key)
+    }
+
+    /// Folds out the lower part of a list in the side panel, which is folded away until it is
+    /// wanted: the descents below the climbs, the waypoints off the track below the others.
+    /// Done for an entry that is set off from outside the list, also while the side panel is
+    /// closed, so that the entry is there to see when the panel opens. The part stays folded
+    /// out until the user folds it away.
+    private func unfold(_ key: String) {
+        // Settings are only written when they change: every write makes settingsChanged run.
+        if !UserDefaults.standard.bool(forKey: key) { UserDefaults.standard.set(true, forKey: key) }
+    }
+
+    /// The same for a waypoint, if it is one off the track.
+    private func unfoldOffTrack(for id: Int) {
+        if waypoints.contains(where: { $0.id == id && $0.distance == nil }) { unfold(SidePanel.offTrackOpenKey) }
     }
 
     /// A click on a waypoint's symbol on the map or above the profile, or on its stage: the
@@ -2312,6 +2323,7 @@ final class ViewerModel: ObservableObject {
         if editingWaypoint != nil { editingWaypoint = nil }
         if editingEnd != nil { editingEnd = nil }
         if markedWaypoint != id { markedWaypoint = id }
+        unfoldOffTrack(for: id)
         let defaults = UserDefaults.standard
         guard defaults.object(forKey: SidePanel.showKey) as? Bool ?? true else { return }
         // Settings are only written when they change: every write makes settingsChanged run.

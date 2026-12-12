@@ -2,11 +2,11 @@ import SwiftUI
 
 /// The panel on the right. Its first tab has what belongs to the route as a whole and is kept
 /// in its file: what the time estimate assumes, and the notes. The others list the track's
-/// climbs, descents and waypoints in route order; clicking an entry zooms the map and the
-/// profile to it.
+/// climbs and its waypoints in route order, each with a part below that is folded away until
+/// it is wanted: the descents, and the waypoints off the track.
 struct SidePanel: View {
     enum Tab: String, CaseIterable, Identifiable {
-        /// Climbs and descents share a tab; Filter says which of them it lists.
+        /// Climbs and descents share a tab: the descents are below the climbs, folded away.
         case route, climbs, waypoints
         var id: String { rawValue }
         var title: String {
@@ -18,28 +18,19 @@ struct SidePanel: View {
         }
     }
 
-    /// Which of climbs and descents the list shows.
-    enum Filter: String, CaseIterable, Identifiable {
-        case climbs, descents
-        var id: String { rawValue }
-        var title: String {
-            switch self {
-            case .climbs: return L("Climbs")
-            case .descents: return L("Descents")
-            }
-        }
-    }
-
     let track: GPXTrack
     @EnvironmentObject private var model: ViewerModel
     static let showKey = "showClimbList"
     static let tabKey = "sidePanelTab"
-    static let filterKey = "sectionFilter"
     static let offTrackOpenKey = "offTrackWaypointsOpen"
+    static let descentsOpenKey = "descentsOpen"
     @AppStorage(SidePanel.tabKey) private var tab: Tab = .climbs
-    @AppStorage(SidePanel.filterKey) private var filter: Filter = .climbs
-    /// Whether the waypoints off the track are shown under their heading, or folded away.
-    @AppStorage(SidePanel.offTrackOpenKey) private var offTrackOpen = true
+    /// Whether the lower part of a list is shown under its heading, or folded away: the
+    /// waypoints off the track, and the descents. Folded away until the user folds it out or
+    /// clicks one of its entries on the map or above the profile (ViewerModel.unfold); it then
+    /// stays as it is, in every window and for every file.
+    @AppStorage(SidePanel.offTrackOpenKey) private var offTrackOpen = false
+    @AppStorage(SidePanel.descentsOpenKey) private var descentsOpen = false
     @AppStorage(ClimbSettings.minGainKey) private var minGain = ClimbSettings.defaultMinGain
     @AppStorage(ClimbSettings.minGradeKey) private var minGrade = ClimbSettings.defaultMinGrade
     /// The same two for a route on foot, which the pickers show then.
@@ -63,12 +54,7 @@ struct SidePanel: View {
             case .route:
                 route
             case .climbs:
-                switch filter {
-                case .climbs:
-                    sections(model.climbs, empty: "No climbs above the threshold.")
-                case .descents:
-                    sections(model.descents, empty: "No descents above the threshold.")
-                }
+                grades
             case .waypoints:
                 waypoints
             }
@@ -108,46 +94,57 @@ struct SidePanel: View {
     /// What counts as a climb or descent; applies to the lists, the map and the profile. How
     /// they are drawn there is chosen in the Display panel on the map, with all else of the kind.
     private var thresholds: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            Picker("Show", selection: $filter) {
-                ForEach(Filter.allCases) { Text($0.title).tag($0) }
+        HStack(spacing: 4) {
+            Text("from")
+            Picker("Minimum gain", selection: onFoot ? $footMinGain : $minGain) {
+                ForEach(ClimbSettings.gainChoices, id: \.self) { Text(Format.gain(Double($0))).tag($0) }
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            HStack(spacing: 4) {
-                Text("from")
-                Picker("Minimum gain", selection: onFoot ? $footMinGain : $minGain) {
-                    ForEach(ClimbSettings.gainChoices, id: \.self) { Text(Format.gain(Double($0))).tag($0) }
-                }
-                Text("and")
-                Picker("Minimum grade", selection: onFoot ? $footMinGrade : $minGrade) {
-                    ForEach(onFoot ? ClimbSettings.footGradeChoices : ClimbSettings.gradeChoices, id: \.self) {
-                        Text(verbatim: "⌀ \($0) %").tag($0)
-                    }
+            Text("and")
+            Picker("Minimum grade", selection: onFoot ? $footMinGrade : $minGrade) {
+                ForEach(onFoot ? ClimbSettings.footGradeChoices : ClimbSettings.gradeChoices, id: \.self) {
+                    Text(verbatim: "⌀ \($0) %").tag($0)
                 }
             }
-            .labelsHidden()
-            .fixedSize()
-            .font(.callout)
-            .help("A climb or descent only counts from this gain and average grade")
         }
+        .labelsHidden()
+        .fixedSize()
         .font(.callout)
+        .help("A climb or descent only counts from this gain and average grade")
         .controlSize(.small)
         .padding(.horizontal, 10)
         .padding(.bottom, 9)
     }
 
+    /// The climbs in route order and, below them, the descents under a heading that folds them
+    /// away, as the waypoints off the track are below the others.
     @ViewBuilder
-    private func sections(_ list: [Climb], empty: LocalizedStringKey) -> some View {
-        if list.isEmpty {
-            note(track.hasElevation ? empty : "This file has no elevation data.")
+    private var grades: some View {
+        if !track.hasElevation {
+            note("This file has no elevation data.")
+        } else if model.climbs.isEmpty && model.descents.isEmpty {
+            note("No climbs or descents above the threshold.")
         } else {
             ScrollViewReader { scroll in
                 ScrollView {
                     LazyVStack(spacing: 0) {
-                        ForEach(list, id: \.key) { climb in
+                        if model.climbs.isEmpty {
+                            noteText("No climbs above the threshold.")
+                            Divider()
+                        }
+                        ForEach(model.climbs, id: \.key) { climb in
                             row(climb)
                             Divider().padding(.leading, 46)
+                        }
+                        if !model.descents.isEmpty {
+                            foldHeading(
+                                "Descents", count: model.descents.count, open: $descentsOpen,
+                                collapse: "Collapse the descents", expand: "Expand the descents")
+                            if descentsOpen {
+                                ForEach(model.descents, id: \.key) { descent in
+                                    row(descent)
+                                    Divider().padding(.leading, 46)
+                                }
+                            }
                         }
                     }
                 }
@@ -165,15 +162,20 @@ struct SidePanel: View {
         }
     }
 
+    /// What a list says instead of its entries, with the room below it left empty.
     private func note(_ text: LocalizedStringKey) -> some View {
         VStack {
-            Text(text)
-                .foregroundStyle(.secondary)
-                .font(.callout)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(12)
+            noteText(text)
             Spacer()
         }
+    }
+
+    private func noteText(_ text: LocalizedStringKey) -> some View {
+        Text(text)
+            .foregroundStyle(.secondary)
+            .font(.callout)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(12)
     }
 
     private func row(_ climb: Climb) -> some View {
@@ -234,7 +236,15 @@ struct SidePanel: View {
                         if track.hasElevation { endRow(.finish) }
                         // The waypoints off the track last, under a heading that folds them away.
                         if !offTrack.isEmpty {
-                            offTrackHeading(count: offTrack.count)
+                            foldHeading(
+                                "Off the Track", count: offTrack.count, open: $offTrackOpen,
+                                collapse: "Collapse the waypoints off the track",
+                                expand: "Expand the waypoints off the track"
+                            )
+                            .padding(.horizontal, -8)
+                            .listRowInsets(EdgeInsets())
+                            .listRowSeparator(.hidden)
+                            .listRowBackground(Color.clear)
                             if offTrackOpen {
                                 ForEach(offTrack) { listRow($0, stage: nil) }
                             }
@@ -243,16 +253,10 @@ struct SidePanel: View {
                     .listStyle(.plain)
                     .scrollContentBackground(.hidden)
                     .environment(\.defaultMinListRowHeight, 0)
-                    // The waypoint that was clicked on the map or above the profile comes into view.
+                    // The waypoint that was clicked on the map or above the profile comes into view;
+                    // the model has folded its part of the list out before.
                     .onChange(of: model.listReveal) { _, reveal in
-                        if let id = reveal?.waypointID {
-                            openOffTrack(for: id)
-                            scroll.scrollTo(id, anchor: .center)
-                        }
-                    }
-                    // The editor opens beside its row, so a folded row comes out first.
-                    .onChange(of: model.editingWaypoint) { _, id in
-                        if let id { openOffTrack(for: id) }
+                        if let id = reveal?.waypointID { scroll.scrollTo(id, anchor: .center) }
                     }
                     .onAppear {
                         // The click that made this list appear.
@@ -364,18 +368,23 @@ struct SidePanel: View {
         }
     }
 
-    /// The heading over the waypoints off the track; a click folds them away or out again.
-    private func offTrackHeading(count: Int) -> some View {
+    /// The heading over the lower part of a list, with the number of its entries: the descents
+    /// below the climbs, the waypoints off the track below the others. A click folds the part
+    /// away or out again.
+    private func foldHeading(
+        _ title: LocalizedStringKey, count: Int, open: Binding<Bool>, collapse: LocalizedStringKey,
+        expand: LocalizedStringKey
+    ) -> some View {
         VStack(spacing: 0) {
             Button {
-                withAnimation(.easeInOut(duration: 0.15)) { offTrackOpen.toggle() }
+                withAnimation(.easeInOut(duration: 0.15)) { open.wrappedValue.toggle() }
             } label: {
                 HStack(spacing: 10) {
                     Image(systemName: "chevron.right")
                         .font(.caption.weight(.semibold))
-                        .rotationEffect(.degrees(offTrackOpen ? 90 : 0))
+                        .rotationEffect(.degrees(open.wrappedValue ? 90 : 0))
                         .frame(width: 24)
-                    Text("Off the Track").fontWeight(.semibold)
+                    Text(title).fontWeight(.semibold)
                     Text(verbatim: "\(count)").foregroundStyle(.secondary)
                     Spacer(minLength: 0)
                 }
@@ -387,18 +396,9 @@ struct SidePanel: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help(offTrackOpen ? "Collapse the waypoints off the track" : "Expand the waypoints off the track")
+            .help(open.wrappedValue ? collapse : expand)
             Divider()
         }
-        .padding(.horizontal, -8)
-        .listRowInsets(EdgeInsets())
-        .listRowSeparator(.hidden)
-        .listRowBackground(Color.clear)
-    }
-
-    /// Folds the waypoints off the track out when the one with this id is among them.
-    private func openOffTrack(for id: Int) {
-        if !offTrackOpen, model.waypointsOffTrack.contains(where: { $0.id == id }) { offTrackOpen = true }
     }
 
     private func row(_ waypoint: Waypoint, stage: Int?) -> some View {

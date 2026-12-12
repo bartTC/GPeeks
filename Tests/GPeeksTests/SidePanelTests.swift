@@ -44,10 +44,13 @@ extension AllTests {
             return model
         }
 
-        /// Lays the view out once, at the size the panel has in a window.
-        private func draw(_ model: ViewerModel, tab: SidePanel.Tab, filter: SidePanel.Filter = .climbs) throws {
+        /// Lays the view out once, at the size the panel has in a window: with the lower part
+        /// of a list (the descents, the waypoints off the track) folded away, as it is until it
+        /// is wanted, or folded out.
+        private func draw(_ model: ViewerModel, tab: SidePanel.Tab, unfolded: Bool = false) throws {
             store.set(tab.rawValue, forKey: SidePanel.tabKey)
-            store.set(filter.rawValue, forKey: SidePanel.filterKey)
+            store.set(unfolded, forKey: SidePanel.descentsOpenKey)
+            store.set(unfolded, forKey: SidePanel.offTrackOpenKey)
             let panel = SidePanel(track: try #require(model.track))
                 .environmentObject(model)
                 .defaultAppStorage(store)
@@ -62,9 +65,12 @@ extension AllTests {
             // Without a start time a waypoint has the time after the start instead of a time of day.
             if !withStart { model.fileSettings.start = nil }
             #expect((model.startDate != nil) == withStart)
-            try draw(model, tab: .climbs, filter: .climbs)
-            try draw(model, tab: .climbs, filter: .descents)
-            try draw(model, tab: .waypoints)
+            // The file has a descent below its climbs and a waypoint off the track below the others.
+            #expect(!model.descents.isEmpty && !model.waypointsOffTrack.isEmpty)
+            for unfolded in [false, true] {
+                try draw(model, tab: .climbs, unfolded: unfolded)
+                try draw(model, tab: .waypoints, unfolded: unfolded)
+            }
         }
 
         /// No heights: the note instead of climbs; no waypoints: the note how to add one.
@@ -73,6 +79,14 @@ extension AllTests {
             #expect(model.climbs.isEmpty && model.waypoints.isEmpty)
             try draw(model, tab: .climbs)
             try draw(model, tab: .waypoints)
+            // No climb above the threshold, and a descent below the note that says so: the line
+            // turned round is 3 km up at 5 % and 5 km down at 8 %, and on foot both need 6 %.
+            let down = ViewerModel()
+            down.open(url: try Fixture.file(Fixture.line()))
+            down.fileSettings.sport = .hiking
+            down.reverseTrack()
+            #expect(down.climbs.isEmpty && down.descents.count == 1)
+            for unfolded in [false, true] { try draw(down, tab: .climbs, unfolded: unfolded) }
         }
 
         /// What the rows of the list say, in English and in kilometres. The times come from the
@@ -222,9 +236,49 @@ extension AllTests {
             let flat = try opened("tracks/no-elevation.gpx")
             flat.setNotes("Ferry at 14:00")
             try draw(flat, tab: .route)
-            // The waypoints off the track folded away under their heading.
-            store.set(false, forKey: SidePanel.offTrackOpenKey)
-            try draw(model, tab: .waypoints)
+        }
+
+        /// The descents below the climbs and the waypoints off the track below the others are
+        /// folded away until one of them is clicked on the map or above the profile, or the
+        /// editor of such a waypoint opens: then its part of the list folds out, also while the
+        /// side panel is closed, so that what is set off is there to see when it opens. A climb
+        /// and a waypoint on the track fold nothing out.
+        @Test func aClickFoldsOutThePartOfTheListItIsIn() throws {
+            let defaults = UserDefaults.standard
+            let keys = [SidePanel.descentsOpenKey, SidePanel.offTrackOpenKey, SidePanel.tabKey, SidePanel.showKey]
+            keys.forEach(defaults.removeObject)
+            defer { keys.forEach(defaults.removeObject) }
+            let model = try opened("waypoints/side-panel.gpx")
+            func named(_ name: String) throws -> Waypoint { try #require(model.waypoints.first { $0.name == name }) }
+
+            model.clicked(climb: try #require(model.climbs.first))
+            #expect(!defaults.bool(forKey: SidePanel.descentsOpenKey))
+            model.clicked(climb: try #require(model.descents.first))
+            #expect(defaults.bool(forKey: SidePanel.descentsOpenKey))
+            #expect(model.listReveal?.key == "d1")
+
+            model.mark(waypoint: try named("Spring").id)
+            #expect(!defaults.bool(forKey: SidePanel.offTrackOpenKey))
+            model.mark(waypoint: try named("Farm shop").id)
+            #expect(defaults.bool(forKey: SidePanel.offTrackOpenKey))
+            #expect(defaults.string(forKey: SidePanel.tabKey) == SidePanel.Tab.waypoints.rawValue)
+
+            // The editor of a waypoint off the track, which opens beside its row.
+            defaults.removeObject(forKey: SidePanel.offTrackOpenKey)
+            model.editingWaypoint = try named("Spring").id
+            #expect(!defaults.bool(forKey: SidePanel.offTrackOpenKey))
+            model.editingWaypoint = try named("Farm shop").id
+            #expect(defaults.bool(forKey: SidePanel.offTrackOpenKey))
+            model.editingWaypoint = nil
+
+            // With the side panel closed its tab stays as it is, and the part still folds out.
+            keys.forEach(defaults.removeObject)
+            defaults.set(false, forKey: SidePanel.showKey)
+            model.clicked(climb: try #require(model.descents.first))
+            model.mark(waypoint: try named("Farm shop").id)
+            #expect(defaults.string(forKey: SidePanel.tabKey) == nil)
+            #expect(defaults.bool(forKey: SidePanel.descentsOpenKey))
+            #expect(defaults.bool(forKey: SidePanel.offTrackOpenKey))
         }
 
         /// A click on the map shows its entry in the list; a waypoint's key is "w" and its id.

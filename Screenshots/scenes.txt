@@ -43,7 +43,6 @@ map center 53.30222 12.85023 9.755
 scene supply
 file Iceland Ring Road.gpx
 window size 1126 767
-set sectionFilter climbs
 set showClimbColors false
 set showClimbList false
 set showClimbPins false

@@ -9,7 +9,7 @@
 "Waypoints" = "Wegpunkte";
 "List" = "Liste";
 "No climbs above the threshold." = "Keine Anstiege über der Schwelle.";
-"No descents above the threshold." = "Keine Gefälle über der Schwelle.";
+"No climbs or descents above the threshold." = "Keine Anstiege oder Gefälle über der Schwelle.";
 "from" = "ab";
 "and" = "und";
 "Minimum gain" = "Mindesthöhe";
@@ -394,6 +394,8 @@
 "A stage ends here" = "Hier endet eine Etappe";
 "Collapse the waypoints off the track" = "Die Wegpunkte abseits der Strecke einklappen";
 "Expand the waypoints off the track" = "Die Wegpunkte abseits der Strecke aufklappen";
+"Collapse the descents" = "Die Gefälle einklappen";
+"Expand the descents" = "Die Gefälle aufklappen";
 "Notes" = "Notizen";
 "Edit Notes" = "Notizen bearbeiten";
 "Finish cut-off" = "Zielschluss";
