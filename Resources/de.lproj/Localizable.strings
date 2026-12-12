@@ -247,7 +247,7 @@
 "Markers" = "Markierungen";
 "Color climbs" = "Anstiege einfärben";
 "Show surface" = "Untergrund anzeigen";
-"The surface along the track, from OpenStreetMap data of the region. The colours of climbs and descents lie on top of it. The track itself is not sent anywhere." = "Der Untergrund entlang der Strecke aus OpenStreetMap-Daten der Region. Die Farben der Anstiege und Gefälle liegen darüber. Die Strecke selbst wird nirgendwohin übertragen.";
+"The surface along the track, from OpenStreetMap data of the region. The colours of climbs and descents lie on top of it." = "Der Untergrund entlang der Strecke aus OpenStreetMap-Daten der Region. Die Farben der Anstiege und Gefälle liegen darüber.";
 "Color descents" = "Gefälle einfärben";
 "Color by average grade" = "Farbe nach Durchschnittssteigung";
 "The colours of the climbs on the map and in the profile." = "Die Farben der Anstiege auf der Karte und im Höhenprofil.";

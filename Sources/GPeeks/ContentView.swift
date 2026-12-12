@@ -392,7 +392,7 @@ struct ContentView: View {
             // The surface first: it is the ground the colours of the gradient lie on.
             option("Show surface", isOn: $showSurface)
                 .help(
-                    "The surface along the track, from OpenStreetMap data of the region. The colours of climbs and descents lie on top of it. The track itself is not sent anywhere."
+                    "The surface along the track, from OpenStreetMap data of the region. The colours of climbs and descents lie on top of it."
                 )
             if track.hasElevation {
                 option("Color climbs", isOn: $colorClimbs)
