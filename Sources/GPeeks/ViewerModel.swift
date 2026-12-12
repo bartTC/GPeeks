@@ -1522,8 +1522,28 @@ final class ViewerModel: ObservableObject {
         waypointsChanged()
     }
 
-    /// From the menu: every waypoint of the file goes, the hidden ones too.
-    /// One step to undo.
+    /// The menu's: asks first. It is one step to undo, but it takes every waypoint at once, and
+    /// with automatic saving the file has lost them a moment later. Without a waypoint there
+    /// is nothing to ask.
+    func askToDeleteAllWaypoints() {
+        guard !waypoints.isEmpty, askDeleteAll() else { return }
+        deleteAllWaypoints()
+    }
+
+    /// Asks whether every waypoint is to go. A test answers in its place.
+    var askDeleteAll: () -> Bool = {
+        // No one is there to answer: they go, as the menu's entry says.
+        if UserDefaults.standard.bool(forKey: ViewerModel.unattendedKey) { return true }
+        let alert = NSAlert()
+        alert.messageText = L("Delete all waypoints?")
+        alert.informativeText = L(
+            "Every waypoint of this route is deleted, the hidden ones too.")
+        alert.addButton(withTitle: L("Delete")).hasDestructiveAction = true
+        alert.addButton(withTitle: L("Cancel"))
+        return alert.runModal() == .alertFirstButtonReturn
+    }
+
+    /// Every waypoint of the file goes, the hidden ones too. One step to undo.
     func deleteAllWaypoints() {
         guard !waypoints.isEmpty else { return }
         waypoints.removeAll()

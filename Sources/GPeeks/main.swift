@@ -148,8 +148,8 @@ struct FileCommands: Commands {
                 .keyboardShortcut("c", modifiers: [.command, .option])
                 .disabled(focused?.track == nil)
             Divider()
-            // No question first: it is one step to undo.
-            Button("Delete All Waypoints") { ViewerModel.front?.deleteAllWaypoints() }
+            // Asks first, though it is one step to undo: it takes them all at once.
+            Button("Delete All Waypoints…") { ViewerModel.front?.askToDeleteAllWaypoints() }
                 .disabled(focused?.waypoints.isEmpty ?? true)
             // Asks first: it is no step to undo.
             Button("Replace Elevation Data…") { ViewerModel.front?.askToReplaceElevation() }

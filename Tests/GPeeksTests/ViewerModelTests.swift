@@ -581,6 +581,37 @@ extension AllTests {
             #expect(try onDisk(model).waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
         }
 
+        /// Delete All Waypoints in the menu asks first. With no for an answer every waypoint
+        /// stays, and there is nothing to undo or to save; with yes they all go in one step.
+        /// Without a waypoint there is nothing to ask.
+        @Test func deletingAllAsksFirst() throws {
+            let model = try opened()
+            var asked = 0
+            model.askDeleteAll = {
+                asked += 1
+                return false
+            }
+            model.askToDeleteAllWaypoints()
+            #expect(asked == 1)
+            #expect(model.waypoints.map(\.id) == [1, 2])
+            #expect(model.undoName == nil && !model.hasUnsavedChanges)
+
+            model.askDeleteAll = {
+                asked += 1
+                return true
+            }
+            model.askToDeleteAllWaypoints()
+            #expect(asked == 2)
+            #expect(model.waypoints.isEmpty)
+            #expect(model.undoName == "Delete All Waypoints")
+            model.undo()
+            #expect(model.waypoints.map(\.id) == [1, 2])
+
+            model.deleteAllWaypoints()
+            model.askToDeleteAllWaypoints()
+            #expect(asked == 2)
+        }
+
         /// The track of Fixture.line is named "Line".
         @Test func renamingTheTrack() throws {
             let model = try opened()
