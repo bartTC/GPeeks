@@ -19,11 +19,13 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSPopoverDelegate, NSSha
         var identifier: NSToolbarItem.Identifier { NSToolbarItem.Identifier(rawValue) }
     }
 
-    /// A new toolbar, from the left: the file and its name, a space that parts them from the
-    /// rest, what acts on the route, and last the switches of the three panels around the map.
+    /// A new toolbar, from the left: the file and its name; after a flexible space the map and
+    /// the button that shows the whole track on it; after another one what acts on the route;
+    /// and, a fixed space apart, the switches of the three panels around the map.
     static let defaultItems: [NSToolbarItem.Identifier] =
-        [Item.open, .name].map(\.identifier) + [.flexibleSpace]
-        + [Item.map, .fit, .supply, .device, .share, .displayPanel, .bottomPanel, .panel].map(\.identifier)
+        [Item.open, .name].map(\.identifier) + [.flexibleSpace] + [Item.map, .fit].map(\.identifier) + [.flexibleSpace]
+        + [Item.supply, .device, .share].map(\.identifier) + [.space]
+        + [Item.displayPanel, .bottomPanel, .panel].map(\.identifier)
     /// What the user can put into the toolbar: every item, and both kinds of space.
     static let allowedItems: [NSToolbarItem.Identifier] = Item.allCases.map(\.identifier) + [.space, .flexibleSpace]
 

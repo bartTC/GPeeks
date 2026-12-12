@@ -53,40 +53,51 @@ extension AllTests {
             #expect(bar.toolbarImmovableItemIdentifiers(bar.toolbar).isEmpty)
         }
 
-        /// The switch of the side panel, the last item, taken to the front.
-        @Test func aSwitchOfAPanelStandsWhereItIsPut() {
+        /// A new toolbar, from the left: the file and its name; after a flexible space the map
+        /// and the button that shows the whole track on it; after another one what acts on the
+        /// route; and, a fixed space apart, the three switches of the panels.
+        @Test func aNewToolbar() {
             let (bar, window) = arranged()
             defer { window.toolbar = nil }
             #expect(
                 identifiers(bar) == [
-                    "open", "name", "NSToolbarFlexibleSpaceItem", "map", "fit", "supply", "device", "share",
-                    "displayPanel", "bottomPanel", "panel",
+                    "open", "name", "NSToolbarFlexibleSpaceItem", "map", "fit", "NSToolbarFlexibleSpaceItem", "supply",
+                    "device", "share", "NSToolbarSpaceItem", "displayPanel", "bottomPanel", "panel",
                 ])
-            bar.toolbar.removeItem(at: 10)
+            #expect(bar.toolbarDefaultItemIdentifiers(bar.toolbar).map(\.rawValue) == identifiers(bar))
+        }
+
+        /// The switch of the side panel, the last item, taken to the front.
+        @Test func aSwitchOfAPanelStandsWhereItIsPut() {
+            let (bar, window) = arranged()
+            defer { window.toolbar = nil }
+            bar.toolbar.removeItem(at: 12)
             bar.toolbar.insertItem(withItemIdentifier: WindowToolbar.Item.panel.identifier, at: 0)
             #expect(
                 identifiers(bar) == [
-                    "panel", "open", "name", "NSToolbarFlexibleSpaceItem", "map", "fit", "supply", "device",
-                    "share", "displayPanel", "bottomPanel",
+                    "panel", "open", "name", "NSToolbarFlexibleSpaceItem", "map", "fit", "NSToolbarFlexibleSpaceItem",
+                    "supply", "device", "share", "NSToolbarSpaceItem", "displayPanel", "bottomPanel",
                 ])
         }
 
         /// A second flexible space was gone again once the sheet was closed, and a fixed one
-        /// was not offered at all.
+        /// was not offered at all. Here: a flexible one between the first item and the name,
+        /// and two fixed ones after the supply's button.
         @Test func spacesOfBothKindsAsOftenAsWanted() {
             let (bar, window) = arranged()
             defer { window.toolbar = nil }
             let allowed = bar.toolbarAllowedItemIdentifiers(bar.toolbar)
             #expect(allowed.contains(.space))
             #expect(allowed.contains(.flexibleSpace))
-            bar.toolbar.insertItem(withItemIdentifier: .flexibleSpace, at: 5)
-            bar.toolbar.insertItem(withItemIdentifier: .space, at: 7)
+            bar.toolbar.insertItem(withItemIdentifier: .flexibleSpace, at: 1)
             bar.toolbar.insertItem(withItemIdentifier: .space, at: 8)
+            bar.toolbar.insertItem(withItemIdentifier: .space, at: 9)
             #expect(
                 identifiers(bar) == [
-                    "open", "name", "NSToolbarFlexibleSpaceItem", "map", "fit", "NSToolbarFlexibleSpaceItem",
-                    "supply", "NSToolbarSpaceItem", "NSToolbarSpaceItem", "device", "share", "displayPanel",
-                    "bottomPanel", "panel",
+                    "open", "NSToolbarFlexibleSpaceItem", "name", "NSToolbarFlexibleSpaceItem", "map", "fit",
+                    "NSToolbarFlexibleSpaceItem", "supply", "NSToolbarSpaceItem", "NSToolbarSpaceItem", "device",
+                    "share",
+                    "NSToolbarSpaceItem", "displayPanel", "bottomPanel", "panel",
                 ])
         }
 
