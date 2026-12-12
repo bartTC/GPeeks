@@ -70,7 +70,9 @@ settings.
 - `ViewerModel` is tested without a window (`ViewerModelTests`): what a view
   would call is called, and what it would read is checked. The settings such a
   test depends on are pinned in `TestDefaults` (`Fixture.swift`), so that a run
-  does not depend on the one before.
+  does not depend on the one before. One of them is `unattended`: with it the
+  model asks no question (unsaved changes, a file changed by another program),
+  so that no test waits at a dialog nobody answers.
 - The suites run one after the other, inside `AllTests`: they share what is
   global in the app (`Format.timeZone`, UserDefaults).
 - What `Documentation/known-issues.md` lists is in `KnownIssuesTests.swift` as a

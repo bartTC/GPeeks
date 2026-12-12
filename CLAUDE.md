@@ -147,7 +147,9 @@ which needs full Xcode). They open no window, use no network and read none of th
   test. The user is not to have to ask.
 - `ViewerModel` is tested without a window (`ViewerModelTests`): what a view would call is
   called, and what it would read is checked. The settings such a test depends on are pinned in
-  `TestDefaults`, so that a run does not depend on the one before.
+  `TestDefaults`, so that a run does not depend on the one before. One of them is `unattended`:
+  with it the model asks no question (unsaved changes, a file changed by another program), so
+  that no test waits at a dialog nobody answers.
 - The files for the tests are made up, so that every number a test expects can be worked out
   from their description: in `Fixture.swift` what a single test needs, in `Fixtures/` the
   archive. No files from `_gpx_samples`, which is not in the repository.

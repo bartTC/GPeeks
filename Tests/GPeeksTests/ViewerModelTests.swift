@@ -655,6 +655,22 @@ extension AllTests {
             #expect(try !text(model).contains("gpeeks:notes"))
         }
 
+        /// A test has no one to answer: closing a file with unsaved changes asks nothing and
+        /// lets them go, where the app would wait at its question. The file stays as it was.
+        @Test func noQuestionIsAskedWhereNoOneAnswers() throws {
+            let model = try opened()
+            let url = try #require(model.fileURL)
+            let before = try text(model)
+            model.setNotes("Ferry at 14:00")
+            #expect(model.hasUnsavedChanges)
+            #expect(model.confirmDiscard())
+            model.closeFile()
+            #expect(model.track == nil)
+            #expect(try String(contentsOf: url, encoding: .utf8) == before)
+            // Nor about a file that another program has changed: the default answer leaves the window as it is.
+            #expect(!ViewerModel().askReload(true))
+        }
+
         /// The notes are those of the file that is open: a file brings its own, the next file
         /// has none of them, and none are left when it is closed.
         @Test func theNotesAreThoseOfTheFileThatIsOpen() throws {

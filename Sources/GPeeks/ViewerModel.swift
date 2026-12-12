@@ -709,6 +709,8 @@ final class ViewerModel: ObservableObject {
     /// Asks whether to take over the file as another program left it; `unsaved` says whether
     /// the window has changes that this would discard. A test answers in its place.
     var askReload: (_ unsaved: Bool) -> Bool = { unsaved in
+        // No one is there to answer: the window stays as it is.
+        if UserDefaults.standard.bool(forKey: ViewerModel.unattendedKey) { return false }
         let alert = NSAlert()
         alert.messageText = L("The file was changed by another program")
         alert.informativeText = L(
@@ -2190,10 +2192,16 @@ final class ViewerModel: ObservableObject {
         }
     }
 
+    /// Set where no one is there to answer a question, as in the tests (TestDefaults): none is
+    /// asked then. Unsaved changes are let go, and a file changed by another program is not
+    /// read anew. Never set in the app's own settings.
+    nonisolated static let unattendedKey = "unattended"
+
     /// Asks what to do with unsaved waypoints. False if the user wants to stay.
     func confirmDiscard() -> Bool {
         if autosaveOn { saveNow() }
         guard hasUnsavedChanges else { return true }
+        if UserDefaults.standard.bool(forKey: Self.unattendedKey) { return true }
         let alert = NSAlert()
         alert.messageText = L("Save the changes to the file?")
         alert.informativeText = L("The changes to waypoints and settings will be lost otherwise.")

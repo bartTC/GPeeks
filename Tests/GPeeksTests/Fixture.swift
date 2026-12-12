@@ -18,6 +18,8 @@ enum TestDefaults {
                 ViewerModel.autosaveKey: false, "skipRecents": true,
                 // A file changed by another program is asked about.
                 ViewerModel.autoreloadKey: false,
+                // No one answers a question in a test: none is asked, so that no test waits at a dialog.
+                ViewerModel.unattendedKey: true,
                 // Nothing is looked for in map data.
                 ViewerModel.showSurfaceKey: false, ViewerModel.surfaceOnDiskKey: false, SupplySettings.showKey: false,
                 // The time zones at the start of Fixture.line and of the tracks in Fixtures, by the
