@@ -139,6 +139,23 @@ extension AllTests {
             #expect((try item(.name, of: bar).view as? NSTextField)?.stringValue == "Round the Bodden")
         }
 
+        /// The buttons are the toolbar's own, which the system gives one size and one place: they
+        /// were bare pictures in a size of our choosing, larger than the switches beside them
+        /// and not on one line with them.
+        @Test func theButtonsAreDrawnByTheSystem() throws {
+            let bar = WindowToolbar(model: try opened())
+            for kind in [WindowToolbar.Item.open, .fit, .device] {
+                let button = try item(kind, of: bar)
+                #expect(button.isBordered, "\(kind)")
+                #expect(
+                    button.image?.symbolConfiguration
+                        == NSImage(systemSymbolName: "eye", accessibilityDescription: nil)?.symbolConfiguration,
+                    "\(kind)")
+            }
+            // The first item is named in the sheet that arranges the toolbar as it is in the toolbar.
+            #expect(try item(.open, of: bar).paletteLabel == "All Files")
+        }
+
         private func find<Kind: NSView>(_ kind: Kind.Type, in view: NSView?) -> Kind? {
             guard let view else { return nil }
             return (view as? Kind) ?? view.subviews.lazy.compactMap { find(kind, in: $0) }.first

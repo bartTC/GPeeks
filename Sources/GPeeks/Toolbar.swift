@@ -205,8 +205,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSPopoverDelegate, NSSha
     }
 
     private static func symbol(_ name: String) -> NSImage {
-        let image = NSImage(systemSymbolName: name, accessibilityDescription: nil) ?? NSImage()
-        return image.withSymbolConfiguration(NSImage.SymbolConfiguration(scale: .large)) ?? image
+        NSImage(systemSymbolName: name, accessibilityDescription: nil) ?? NSImage()
     }
 
     private func button(_ kind: Item, symbol: String, label: String, help: String, _ action: Selector) -> NSToolbarItem
@@ -218,6 +217,9 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSPopoverDelegate, NSSha
         item.toolTip = help
         item.target = self
         item.action = action
+        // The button of a toolbar, as other apps have it: the system gives the symbol its
+        // size, its room and its ground. Without this the bare picture stands there.
+        item.isBordered = true
         return item
     }
 
@@ -257,6 +259,8 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSPopoverDelegate, NSSha
             let label = open ? L("All Files") : L("Open")
             if item.label != label {
                 item.label = label
+                // The sheet that arranges the toolbar shows this name, under the same symbol.
+                item.paletteLabel = label
                 item.image = Self.symbol(open ? "chevron.backward" : "folder")
                 item.toolTip = open ? L("Close the file and go back to the list of files") : L("Open a GPX file")
             }
