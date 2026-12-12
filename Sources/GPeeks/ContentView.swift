@@ -391,14 +391,9 @@ struct ContentView: View {
             Text("Colors").fontWeight(.semibold)
             // The surface first: it is the ground the colours of the gradient lie on.
             option("Show surface", isOn: $showSurface)
-                .help(
-                    "The surface along the track, from OpenStreetMap data of the region. The colours of climbs and descents lie on top of it."
-                )
             if track.hasElevation {
                 option("Color climbs", isOn: $colorClimbs)
-                    .help("The colours of the climbs on the map and in the profile.")
                 option("Color descents", isOn: $colorDescents)
-                    .help("The blue colours of the descents on the map and in the profile.")
                 if colorClimbs || colorDescents {
                     option("Color by average grade", isOn: $averageColor)
                         .help(
@@ -416,9 +411,7 @@ struct ContentView: View {
             }
             if track.hasElevation {
                 option("Climbs", isOn: $showClimbPins)
-                    .help("The numbered labels on the map and above the profile.")
                 option("Descents", isOn: $showDescentPins)
-                    .help("The numbered labels on the map and above the profile.")
             }
         }
         .toggleStyle(.switch)
