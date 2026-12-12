@@ -139,6 +139,28 @@ extension AllTests {
             #expect((try item(.name, of: bar).view as? NSTextField)?.stringValue == "Round the Bodden")
         }
 
+        private func find<Kind: NSView>(_ kind: Kind.Type, in view: NSView?) -> Kind? {
+            guard let view else { return nil }
+            return (view as? Kind) ?? view.subviews.lazy.compactMap { find(kind, in: $0) }.first
+        }
+
+        /// The item of the map says "Map:" and, in a menu beside it, which map is shown. The
+        /// menu was titled "Map Type" whatever was chosen. Apple's map is the first, by its name.
+        @Test func theMapItemShowsTheMapThatIsChosen() throws {
+            UserDefaults.standard.set(MapKind.satellite.rawValue, forKey: MapKind.key)
+            defer { UserDefaults.standard.removeObject(forKey: MapKind.key) }
+            let bar = WindowToolbar(model: ViewerModel())
+            let map = try item(.map, of: bar)
+            #expect(find(NSTextField.self, in: map.view)?.stringValue == "Map:")
+            let menu = try #require(find(NSPopUpButton.self, in: map.view))
+            #expect(menu.itemTitles == ["Apple Maps", "Satellite", "Hybrid", "OpenStreetMap", "CyclOSM"])
+            #expect(menu.titleOfSelectedItem == "Satellite")
+            // Choosing another one, as a click in the menu does.
+            menu.selectItem(at: 0)
+            #expect(menu.sendAction(menu.action, to: menu.target))
+            #expect(UserDefaults.standard.string(forKey: MapKind.key) == MapKind.standard.rawValue)
+        }
+
         /// The share button hands on a file of the same name as the one open, with the track in it.
         @Test func sharingHandsOnTheFile() throws {
             let model = try opened()

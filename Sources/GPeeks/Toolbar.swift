@@ -133,21 +133,34 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSPopoverDelegate, NSSha
             item.menuFormRepresentation = entry
             return item
         case .map:
-            // What it chooses, not what is chosen: that has the tick in the menu.
-            let item = NSMenuToolbarItem(itemIdentifier: kind.identifier)
-            item.title = L("Map Type")
-            item.label = L("Map Type")
-            item.paletteLabel = L("Map Type")
-            item.toolTip = L("Map type (⌘1 to ⌘5)")
-            item.showsIndicator = true
+            // "Map:" and beside it a menu that shows the map chosen: what is on the map can
+            // be read from the toolbar, as from the tick in the View menu.
+            let item = NSToolbarItem(itemIdentifier: kind.identifier)
+            let choice = NSPopUpButton(frame: .zero, pullsDown: false)
+            choice.bezelStyle = .toolbar
+            for map in MapKind.allCases {
+                choice.addItem(withTitle: map.title)
+                choice.lastItem?.representedObject = map.rawValue
+            }
+            choice.target = self
+            choice.action = #selector(chooseMap(_:))
+            choice.toolTip = L("Map type (⌘1 to ⌘5)")
+            let row = NSStackView(views: [NSTextField(labelWithString: L("Map:")), choice])
+            row.spacing = 6
+            item.view = row
+            item.label = L("Map")
+            item.paletteLabel = L("Map")
+            // In the menu of a window too narrow for the toolbar: the maps as a menu of their own.
+            let entry = NSMenuItem(title: L("Map"), action: nil, keyEquivalent: "")
             let menu = NSMenu()
             for map in MapKind.allCases {
-                let entry = NSMenuItem(title: map.title, action: #selector(chooseMap(_:)), keyEquivalent: "")
-                entry.target = self
-                entry.representedObject = map.rawValue
-                menu.addItem(entry)
+                let line = NSMenuItem(title: map.title, action: #selector(chooseMap(_:)), keyEquivalent: "")
+                line.target = self
+                line.representedObject = map.rawValue
+                menu.addItem(line)
             }
-            item.menu = menu
+            entry.submenu = menu
+            item.menuFormRepresentation = entry
             return item
         case .fit:
             return button(
@@ -252,7 +265,12 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSPopoverDelegate, NSSha
             if let field = item.view as? NSTextField, field.stringValue != name { field.stringValue = name }
         case .map:
             let chosen = UserDefaults.standard.string(forKey: MapKind.key) ?? MapKind.standard.rawValue
-            for entry in (item as? NSMenuToolbarItem)?.menu.items ?? [] {
+            if let choice = (item.view as? NSStackView)?.views.last as? NSPopUpButton,
+                choice.selectedItem?.representedObject as? String != chosen
+            {
+                choice.selectItem(at: choice.indexOfItem(withRepresentedObject: chosen))
+            }
+            for entry in item.menuFormRepresentation?.submenu?.items ?? [] {
                 entry.state = entry.representedObject as? String == chosen ? .on : .off
             }
         case .fit, .device: enabled = open
@@ -278,8 +296,10 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSPopoverDelegate, NSSha
 
     @objc private func rename() { model?.askForName() }
 
-    @objc private func chooseMap(_ entry: NSMenuItem) {
-        guard let kind = entry.representedObject as? String else { return }
+    /// From the menu in the toolbar, or from an entry of the menu that stands for it.
+    @objc private func chooseMap(_ sender: Any) {
+        let entry = (sender as? NSPopUpButton)?.selectedItem ?? sender as? NSMenuItem
+        guard let kind = entry?.representedObject as? String else { return }
         UserDefaults.standard.set(kind, forKey: MapKind.key)
     }
 

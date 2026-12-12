@@ -18,7 +18,7 @@ enum MapKind: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .standard: return L("Map")
+        case .standard: return "Apple Maps"
         case .satellite: return L("Satellite")
         case .hybrid: return L("Hybrid")
         case .osm: return "OpenStreetMap"
