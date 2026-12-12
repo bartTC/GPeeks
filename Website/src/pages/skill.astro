@@ -62,7 +62,7 @@ const examples = [
 		title: "Find water and food",
 		q: "Where can I fill my bottles? One place about every 50 km.",
 		a: [
-			"GPeeks has written its suggestions next to the route, so I chose from those: 6 places, none more than 80 m off the route.",
+			"I looked for taps and fountains along your route and chose 6 places, none more than 80 m off it.",
 			"• km 41.9, tap at the cemetery, Feldberg",
 			"• km 97.2, fountain, Wesenberg",
 			"• km 148.0, tap at the harbour, Röbel",
@@ -70,7 +70,7 @@ const examples = [
 			"Their opening hours are in the notes where OpenStreetMap has them. Check the one at km 148 before you rely on it: the longest gap follows it."
 		],
 		shows: "The route with the six water waypoints the agent chose, one of them open with its note.",
-		text: "GPeeks finds water, shops, petrol stations, food and lodging along the route and can write them to a file next to it. The agent reads that file and picks by what you ask for: the gaps, the detour, what is open when you get there. Without the file it searches the web, which takes longer."
+		text: "The agent looks for water, shops, petrol stations, food and lodging along the route and picks by what you ask for: the gaps, the detour, what is open when you get there. With the skill alone it searches the web. Connected to GPeeks, which you switch on in its settings under AI Integration, it asks the app instead: GPeeks has every place along the route already, with its kilometre and its opening hours."
 	},
 	{
 		id: "settings",
@@ -243,7 +243,7 @@ const examples = [
 					<p>As GPeeks itself, the skill leaves the track alone. Only waypoints and GPeeks' own settings are written.</p>
 				</Card>
 				<Card title="Places from GPeeks or from the web">
-					<p>The agent can look a place up on the web as it would anything else. The suggestions of GPeeks are the faster way: the map data is already on your Mac, with the kilometre and the opening hours of every place.</p>
+					<p>The agent can look a place up on the web as it would anything else. Connected to GPeeks, it asks the app, which is the faster way: the map data is already on your Mac, with the kilometre and the opening hours of every place.</p>
 					<p>Either can be out of date. Check a stop that the plan depends on.</p>
 				</Card>
 				<Card title="The agent works where you let it">
