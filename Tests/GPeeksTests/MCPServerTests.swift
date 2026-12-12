@@ -76,7 +76,11 @@ extension AllTests {
         @Test func theToolsAreListedWithWhatTheyTake() throws {
             let reply = try reply(#"{"method":"tools/list","params":{},"jsonrpc":"2.0","id":1}"#)
             let tools = try #require(try result(reply)["tools"] as? [[String: Any]])
-            #expect(tools.map { $0["name"] as? String } == ["list_routes", "get_overview"])
+            #expect(
+                tools.map { $0["name"] as? String } == [
+                    "list_routes", "get_overview", "get_section", "get_profile", "get_waypoints", "get_stages",
+                    "get_climbs", "get_daylight", "get_surface", "find_supply", "get_route_plan",
+                ])
             for tool in tools {
                 #expect((tool["description"] as? String)?.isEmpty == false)
                 let schema = try #require(tool["inputSchema"] as? [String: Any])

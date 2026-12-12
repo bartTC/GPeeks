@@ -140,65 +140,59 @@ extension ViewerModel {
         return totals
     }
 
-    /// The file's text for the route as the window has it now; sha256 is that of the GPX file
-    /// on disk. Nil without a track. Units are metric whatever the app shows: km, metres, seconds.
-    func routeInfo(track name: String, sha256: String) -> Data? {
-        guard let track else { return nil }
-        let zone = timeZone
-        func line() -> RouteInfo.Line { RouteInfo.Line(zone) }
-        let total = track.totalDistance
+    /// Height and moving time since the start at every step along a part of the track, and at
+    /// its end: what the moving time is made of, so that the times can be worked out anew for
+    /// other stops and breaks.
+    func infoProfile(of track: GPXTrack, in range: ClosedRange<Double>, step: Double) -> [RouteInfo.Line] {
+        guard track.totalDistance > 0 else { return [] }
+        var marks = Array(stride(from: range.lowerBound, through: range.upperBound, by: step))
+        if let last = marks.last, range.upperBound - last >= 1 { marks.append(range.upperBound) }
+        return marks.map { distance in
+            var row = RouteInfo.Line(timeZone)
+            row.km("km", distance)
+            row.whole("ele_m", track.points[track.pointIndex(at: distance)].elevation)
+            row.whole("moving_s", estimate?.movingTime(at: distance))
+            return row
+        }
+    }
 
-        let settings = infoSettings
-        let totals = infoTotals(of: track)
-
-        // Every kilometre, and the finish: what the moving time is made of, so that the times
-        // can be worked out anew for other stops and breaks.
-        var profile: [RouteInfo.Line] = []
-        if total > 0 {
-            var marks = Array(stride(from: 0.0, through: total, by: 1000))
-            if let last = marks.last, total - last >= 1 { marks.append(total) }
-            for distance in marks {
-                var row = line()
-                row.km("km", distance)
-                row.whole("ele_m", track.points[track.pointIndex(at: distance)].elevation)
-                row.whole("moving_s", estimate?.movingTime(at: distance))
-                profile.append(row)
+    /// A waypoint with where it is and when the athlete is there. `id` is what an assistant
+    /// names it by (MCPTools); the file has none.
+    func infoWaypoint(_ waypoint: Waypoint, id: String? = nil) -> RouteInfo.Line {
+        var row = RouteInfo.Line(timeZone)
+        row.text("id", id)
+        row.text("name", waypoint.name)
+        row.text("kind", waypoint.kind.rawValue)
+        row.number("lat", waypoint.coordinate.latitude, digits: 6)
+        row.number("lon", waypoint.coordinate.longitude, digits: 6)
+        if let distance = waypoint.distance {
+            row.km("km", distance)
+        } else {
+            row.flag("off_track", true)
+        }
+        if waypoint.hidden { row.flag("hidden", true) }
+        row.flag("ends_stage", waypoint.endsStage && !waypoint.hidden && waypoint.distance != nil)
+        if let distance = waypoint.distance {
+            row.whole("elapsed_s", elapsed(at: distance))
+            let arrival = clockTime(at: distance)
+            row.date("arrival", arrival)
+            if let stop = waypoint.stop, stop > 0 {
+                row.whole("stop_s", stop)
+                row.date("departure", arrival?.addingTimeInterval(stop))
             }
         }
-
-        var points: [RouteInfo.Line] = []
-        for waypoint in waypoints {
-            var row = line()
-            row.text("name", waypoint.name)
-            row.text("kind", waypoint.kind.rawValue)
-            row.number("lat", waypoint.coordinate.latitude, digits: 6)
-            row.number("lon", waypoint.coordinate.longitude, digits: 6)
-            if let distance = waypoint.distance {
-                row.km("km", distance)
-            } else {
-                row.flag("off_track", true)
-            }
-            if waypoint.hidden { row.flag("hidden", true) }
-            row.flag("ends_stage", waypoint.endsStage && !waypoint.hidden && waypoint.distance != nil)
-            if let distance = waypoint.distance {
-                row.whole("elapsed_s", elapsed(at: distance))
-                let arrival = clockTime(at: distance)
-                row.date("arrival", arrival)
-                if let stop = waypoint.stop, stop > 0 {
-                    row.whole("stop_s", stop)
-                    row.date("departure", arrival?.addingTimeInterval(stop))
-                }
-            }
-            row.date("cutoff", waypoint.cutoff)
-            if let reserve = cutoffReserve(for: waypoint) {
-                row.whole("reserve_s", reserve.seconds)
-                row.text("reserve", RouteInfo.name(reserve.state))
-            }
-            points.append(row)
+        row.date("cutoff", waypoint.cutoff)
+        if let reserve = cutoffReserve(for: waypoint) {
+            row.whole("reserve_s", reserve.seconds)
+            row.text("reserve", RouteInfo.name(reserve.state))
         }
+        return row
+    }
 
-        let stageRows = stages.map { stage -> RouteInfo.Line in
-            var row = line()
+    /// The table of stages, a row for each.
+    func infoStages(of track: GPXTrack) -> [RouteInfo.Line] {
+        stages.map { stage in
+            var row = RouteInfo.Line(timeZone)
             row.text("end", stage.waypoint?.name ?? "finish")
             row.km("from_km", stage.range.lowerBound)
             row.km("to_km", stage.range.upperBound)
@@ -211,90 +205,100 @@ extension ViewerModel {
             row.date("arrival", clockTime(at: stage.range.upperBound))
             return row
         }
+    }
 
-        func climbRows(_ list: [Climb]) -> [RouteInfo.Line] {
-            list.map { climb in
-                var row = line()
-                row.int("number", climb.id)
-                row.km("from_km", climb.startDistance)
-                row.km("to_km", climb.endDistance)
-                row.whole("gain_m", climb.gain)
-                row.number("grade", climb.averageGrade, digits: 1)
-                row.number("max_grade", climb.maxGrade, digits: 1)
-                row.int("category", climb.category)
-                row.int("same_as", climb.sameAs)
-                row.whole("moving_s", estimate?.movingTime(in: climb.range))
-                row.date("at_start", clockTime(at: climb.startDistance))
-                row.date("at_end", clockTime(at: climb.endDistance))
-                return row
-            }
-        }
+    /// A climb or a descent, with when the athlete is at its foot and at its top.
+    func infoClimb(_ climb: Climb) -> RouteInfo.Line {
+        var row = RouteInfo.Line(timeZone)
+        row.int("number", climb.id)
+        row.km("from_km", climb.startDistance)
+        row.km("to_km", climb.endDistance)
+        row.whole("gain_m", climb.gain)
+        row.number("grade", climb.averageGrade, digits: 1)
+        row.number("max_grade", climb.maxGrade, digits: 1)
+        row.int("category", climb.category)
+        row.int("same_as", climb.sameAs)
+        row.whole("moving_s", estimate?.movingTime(in: climb.range))
+        row.date("at_start", clockTime(at: climb.startDistance))
+        row.date("at_end", clockTime(at: climb.endDistance))
+        return row
+    }
 
-        let dark = darkSpans.map { span -> RouteInfo.Line in
-            var row = line()
-            row.text("kind", span.isNight ? "night" : "twilight")
-            row.km("from_km", span.range.lowerBound)
-            row.km("to_km", span.range.upperBound)
-            row.date("at_start", clockTime(at: span.range.lowerBound))
-            row.date("at_end", clockTime(at: span.range.upperBound))
-            return row
-        }
+    /// A part of the track covered at dusk, dawn or night.
+    func infoDark(_ span: DarkSpan) -> RouteInfo.Line {
+        var row = RouteInfo.Line(timeZone)
+        row.text("kind", span.isNight ? "night" : "twilight")
+        row.km("from_km", span.range.lowerBound)
+        row.km("to_km", span.range.upperBound)
+        row.date("at_start", clockTime(at: span.range.lowerBound))
+        row.date("at_end", clockTime(at: span.range.upperBound))
+        return row
+    }
 
-        let sun = sunEvents.map { event -> RouteInfo.Line in
-            var row = line()
-            row.text("event", event.rising ? "sunrise" : "sunset")
-            row.km("km", event.distance)
-            row.date("time", event.time)
-            return row
-        }
+    /// A sunset or sunrise on the way.
+    func infoSun(_ event: SunEvent) -> RouteInfo.Line {
+        var row = RouteInfo.Line(timeZone)
+        row.text("event", event.rising ? "sunrise" : "sunset")
+        row.km("km", event.distance)
+        row.date("time", event.time)
+        return row
+    }
 
-        let surface = surfaceSpans.map { span -> RouteInfo.Line in
-            var row = line()
-            row.text("kind", RouteInfo.name(span.kind))
-            row.km("from_km", span.range.lowerBound)
-            row.km("to_km", span.range.upperBound)
-            return row
-        }
+    /// A part of the track with one surface.
+    func infoSurface(_ span: SurfaceSpan) -> RouteInfo.Line {
+        var row = RouteInfo.Line(timeZone)
+        row.text("kind", RouteInfo.name(span.kind))
+        row.km("from_km", span.range.lowerBound)
+        row.km("to_km", span.range.upperBound)
+        return row
+    }
 
+    /// A place of supply beside the track.
+    func infoSupply(_ place: SupplyPlace) -> RouteInfo.Line {
+        var row = RouteInfo.Line(timeZone)
+        row.km("km", place.distance)
+        row.whole("offset_m", place.offset)
+        row.text("kind", place.kind.rawValue)
+        row.text("name", place.name.isEmpty ? nil : place.name)
+        row.number("lat", place.latitude, digits: 6)
+        row.number("lon", place.longitude, digits: 6)
+        row.int("rank", place.rank)
+        row.text("hours", place.hours)
+        row.date("arrival", place.arrival)
+        row.flag("open", place.open)
+        row.text("osm", place.id < 0 ? "way/\(-place.id)" : "node/\(place.id)")
+        return row
+    }
+
+    /// The file's text for the route as the window has it now; sha256 is that of the GPX file
+    /// on disk. Nil without a track. Units are metric whatever the app shows: km, metres, seconds.
+    func routeInfo(track name: String, sha256: String) -> Data? {
+        guard let track else { return nil }
         var text = "{\n\"track\": " + RouteInfo.quoted(name)
         text += ",\n\"sha256\": " + RouteInfo.quoted(sha256)
-        text += ",\n\"time_zone\": " + RouteInfo.quoted(zone.identifier)
-        text += ",\n\"settings\": " + settings.json
+        text += ",\n\"time_zone\": " + RouteInfo.quoted(timeZone.identifier)
+        text += ",\n\"settings\": " + infoSettings.json
         text += ",\n\"surface_known\": " + (surfaceSpans.isEmpty ? "false" : "true")
         if surfaceSpans.isEmpty {
             // For an assistant: what the user can do about it, should the surface matter.
             text += ",\n\"surface_hint\": " + RouteInfo.quoted(RouteInfo.surfaceHint)
         }
-        text += ",\n\"totals\": " + totals.json
-        text += ",\n\"profile\": " + RouteInfo.list(profile)
-        text += ",\n\"waypoints\": " + RouteInfo.list(points)
-        text += ",\n\"stages\": " + RouteInfo.list(stageRows)
-        text += ",\n\"climbs\": " + RouteInfo.list(climbRows(climbs))
-        text += ",\n\"descents\": " + RouteInfo.list(climbRows(descents))
-        text += ",\n\"dark\": " + RouteInfo.list(dark)
-        text += ",\n\"sun\": " + RouteInfo.list(sun)
-        text += ",\n\"surface\": " + RouteInfo.list(surface)
+        text += ",\n\"totals\": " + infoTotals(of: track).json
+        // Every kilometre, and the finish.
+        text += ",\n\"profile\": " + RouteInfo.list(infoProfile(of: track, in: track.fullRange, step: 1000))
+        text += ",\n\"waypoints\": " + RouteInfo.list(waypoints.map { infoWaypoint($0) })
+        text += ",\n\"stages\": " + RouteInfo.list(infoStages(of: track))
+        text += ",\n\"climbs\": " + RouteInfo.list(climbs.map(infoClimb))
+        text += ",\n\"descents\": " + RouteInfo.list(descents.map(infoClimb))
+        text += ",\n\"dark\": " + RouteInfo.list(darkSpans.map(infoDark))
+        text += ",\n\"sun\": " + RouteInfo.list(sunEvents.map(infoSun))
+        text += ",\n\"surface\": " + RouteInfo.list(surfaceSpans.map(infoSurface))
         if SupplySettings.shown, supplyLoaded {
             let chosen = SupplySettings.kinds
             let kinds = SupplyLoader.kinds.filter(chosen.contains).map { RouteInfo.quoted($0.rawValue) }
-            let places = shownSupply.map { place -> RouteInfo.Line in
-                var row = line()
-                row.km("km", place.distance)
-                row.whole("offset_m", place.offset)
-                row.text("kind", place.kind.rawValue)
-                row.text("name", place.name.isEmpty ? nil : place.name)
-                row.number("lat", place.latitude, digits: 6)
-                row.number("lon", place.longitude, digits: 6)
-                row.int("rank", place.rank)
-                row.text("hours", place.hours)
-                row.date("arrival", place.arrival)
-                row.flag("open", place.open)
-                row.text("osm", place.id < 0 ? "way/\(-place.id)" : "node/\(place.id)")
-                return row
-            }
             text += ",\n\"supply\": {\"kinds\": [" + kinds.joined(separator: ", ") + "]"
             text += String(format: ", \"reach_m\": %.0f", SupplySettings.reach)
-            text += ", \"places\": " + RouteInfo.list(places) + "}"
+            text += ", \"places\": " + RouteInfo.list(shownSupply.map(infoSupply)) + "}"
         }
         return Data((text + "\n}\n").utf8)
     }

@@ -1207,19 +1207,27 @@ final class ViewerModel: ObservableObject {
             "\(startDate?.timeIntervalSince1970 ?? 0)|\(elapsed(at: track?.totalDistance ?? 0) ?? 0)|\(timeZone.identifier)"
         let key = "\(kinds.map(\.rawValue).sorted())|\(reach)|\(waypointVersion)|\(supply.count)|\(openOnly)|\(plan)"
         if let supplyMemo, supplyMemo.key == key { return supplyMemo.places }
-        var free = SupplyLoader.notTaken(
-            supply.filter { kinds.contains($0.kind) && $0.offset <= reach }, waypoints: waypoints.map(\.coordinate))
-        if startDate != nil {
-            for index in free.indices {
-                guard let arrival = clockTime(at: free[index].distance) else { continue }
-                free[index].arrival = arrival
-                free[index].open = free[index].hours.flatMap { OpeningHours($0) }?.isOpen(at: arrival, in: timeZone)
-            }
-        }
+        var free = timed(
+            SupplyLoader.notTaken(
+                supply.filter { kinds.contains($0.kind) && $0.offset <= reach }, waypoints: waypoints.map(\.coordinate))
+        )
         if openOnly { free.removeAll { $0.open == false } }
         let places = SupplyLoader.chosen(from: free, kinds: kinds, reach: reach)
         supplyMemo = (key, places)
         return places
+    }
+
+    /// The places with when the athlete is at each and whether it is open then, as far as its
+    /// opening hours can be read; as they are without a start time.
+    func timed(_ places: [SupplyPlace]) -> [SupplyPlace] {
+        guard startDate != nil else { return places }
+        var timed = places
+        for index in timed.indices {
+            guard let arrival = clockTime(at: timed[index].distance) else { continue }
+            timed[index].arrival = arrival
+            timed[index].open = timed[index].hours.flatMap { OpeningHours($0) }?.isOpen(at: arrival, in: timeZone)
+        }
+        return timed
     }
 
     /// The longest part of the track without a place of the chosen kinds, counting the
@@ -1766,6 +1774,17 @@ final class ViewerModel: ObservableObject {
     private var restoring = false
     /// The highest id a waypoint of this file has had, deleted ones included.
     private var lastWaypointID = 0
+    /// Stands before the id by which an assistant names a waypoint (MCPTools), and is another
+    /// each time the waypoints are read from a file: their ids are counted anew then, and an id
+    /// from before would name another waypoint.
+    private(set) var waypointMark = ViewerModel.newMark(after: "")
+
+    private nonisolated static func newMark(after old: String) -> String {
+        let letters = Array("abcdefghijklmnopqrstuvwxyz0123456789")
+        var mark = old
+        while mark == old { mark = String((0..<3).map { _ in letters.randomElement() ?? "a" }) }
+        return mark
+    }
 
     /// A file was opened, read anew or closed: nothing before that can be taken back.
     private func resetHistory() {
@@ -1774,6 +1793,7 @@ final class ViewerModel: ObservableObject {
         lastChange = nil
         recorded = snapshot
         lastWaypointID = waypoints.map(\.id).max() ?? 0
+        waypointMark = Self.newMark(after: waypointMark)
     }
 
     /// Notes a change that was just made, so that it can be taken back. Changes with the same
