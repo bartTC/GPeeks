@@ -177,13 +177,14 @@ it does so itself (the edge above the profile in `ContentView.swift`).
 | `RideModel.swift`, `TimeEstimate.swift` | The numbers of the time estimate (`RideModel` for a bike, `FootModel` on foot), and the model; also `Sport`, `RideSettings`, `FootSettings` and `ClimbSettings`. |
 | `Sun.swift` | Where the sun stands. |
 | `DaylightPlan.swift`, `PlannedStops.swift` | Daylight spans and sun crossings, with cumulative planned-stop times for repeated arrival queries. |
+| `RouteTimes.swift` | When the athlete is where, for one set of settings: time since the start, time of day, the reserve before a cut-off, moving time at night. The window has those of the file's settings; an assistant asks for others. |
 | `Stages.swift` | The stages, and their table. |
 | `Elevation.swift` | `ElevationLoader`: heights from terrain tiles. |
 | `OSMData.swift` | The Geofabrik extracts and the PBF parser. |
 | `Surface.swift` | `SurfaceKind` and `SurfaceLoader`. |
 | `Supply.swift` | `SupplyLoader` and the panel. |
 | `RouteInfo.swift` | The file of what GPeeks works out for a route, for an assistant (`route.gpeeks.json`). |
-| `MCPServer.swift`, `MCPTools.swift` | GPeeks as a server of the Model Context Protocol for an assistant: the protocol and `GPeeks --mcp`, which the assistant starts; and the tools, with what each answers from the routes open in the windows. |
+| `MCPServer.swift`, `MCPTools.swift` | GPeeks as a server of the Model Context Protocol for an assistant: the protocol and `GPeeks --mcp`, which the assistant starts; and the tools, with what each answers from the routes open in the windows and what it changes there. |
 | `LineSocket.swift` | The socket in the file system by which `GPeeks --mcp` reaches the running app, and `Tools/uitest` the test app. |
 | `OpeningHours.swift` | OpenStreetMap's `opening_hours`, as far as GPeeks reads it. |
 | `MapView.swift` | The map: tiles, annotations, overlays, `updateNSView`. |

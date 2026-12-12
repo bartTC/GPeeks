@@ -307,47 +307,7 @@ enum MCPTools {
                 `flatspeed` and `climbrate`. Every time of the route follows at once. \(changes) The answer \
                 has the settings as they were before and as they are now, and the new totals.
                 """,
-            arguments: [
-                route,
-                Argument(
-                    name: "start", type: "string",
-                    description:
-                        "The planned start, as 2027-07-23T06:00:00+02:00, with the offset of its zone. Null: none.",
-                    nullable: true),
-                Argument(
-                    name: "cutoff", type: "string",
-                    description: "When the finish closes, in the same form. Null: none.", nullable: true),
-                Argument(
-                    name: "daynight", type: "boolean",
-                    description: "Whether night and twilight are shaded on the map and in the profile. Needs a start."),
-                Argument(
-                    name: "sport", type: "string", description: "Which model gives the speed.",
-                    values: Sport.allCases.map(\.rawValue)),
-                Argument(name: "power", type: "number", description: "By bike: average power while riding, in watts."),
-                Argument(name: "mass", type: "number", description: "By bike: rider, bike and luggage, in kg."),
-                Argument(
-                    name: "bike", type: "string",
-                    description: "By bike: the kind of bike; loaded is touring or bikepacking.",
-                    values: BikeKind.allCases.map(\.rawValue)),
-                Argument(
-                    name: "maxspeed", type: "number",
-                    description: "By bike: the fastest the rider lets the bike run downhill, in km/h."),
-                Argument(
-                    name: "flatspeed", type: "number", description: "On foot: the speed on flat, firm ground, in km/h."),
-                Argument(
-                    name: "climbrate", type: "number",
-                    description: "On foot: the most height gained in an hour, in metres."),
-                Argument(
-                    name: "pause", type: "number",
-                    description: "Minutes of breaks in every hour on the way; 0 for none."),
-                Argument(
-                    name: "fatigue", type: "number",
-                    description: "Per cent of the power or speed at the start that is lost with every hour; 0 for none."
-                ),
-                Argument(
-                    name: "offset", type: "number",
-                    description: "Added to the speed the model gives, in km/h, on every stretch; negative is slower."),
-            ], readOnly: false, destructive: true),
+            arguments: [route] + settingsArguments, readOnly: false, destructive: true),
         Definition(
             name: "show", title: "Show something in the window",
             description: """
@@ -368,6 +328,61 @@ enum MCPTools {
                     name: "descent", type: "integer",
                     description: "The number of a descent, as get_climbs gives it with `descents`."),
             ], readOnly: false),
+        Definition(
+            name: "estimate_with", title: "Try other settings",
+            description: """
+                Works out the times a route would have with other settings, and changes nothing: no \
+                setting, no step to undo, nothing in the window. It takes what set_settings takes; what is \
+                not given is as the route has it. For "what if I ride at 180 W", "what if I start at five", \
+                or to find the power or the speed that reaches a cut-off, by trying values and comparing. \
+                The answer has the settings tried; `totals` with them and `current_totals` as the route is; \
+                `cutoffs`, every waypoint that has a cut-off with its arrival and the reserve left; and the \
+                parts in the dark and the sunsets and sunrises on the way, as get_daylight gives them. \
+                Planned stops and the surface are those of the route.
+                """,
+            arguments: [route] + settingsArguments),
+    ]
+
+    /// What can be set of a route: the arguments of set_settings and estimate_with.
+    private static let settingsArguments = [
+        Argument(
+            name: "start", type: "string",
+            description:
+                "The planned start, as 2027-07-23T06:00:00+02:00, with the offset of its zone. Null: none.",
+            nullable: true),
+        Argument(
+            name: "cutoff", type: "string",
+            description: "When the finish closes, in the same form. Null: none.", nullable: true),
+        Argument(
+            name: "daynight", type: "boolean",
+            description: "Whether night and twilight are shaded on the map and in the profile. Needs a start."),
+        Argument(
+            name: "sport", type: "string", description: "Which model gives the speed.",
+            values: Sport.allCases.map(\.rawValue)),
+        Argument(name: "power", type: "number", description: "By bike: average power while riding, in watts."),
+        Argument(name: "mass", type: "number", description: "By bike: rider, bike and luggage, in kg."),
+        Argument(
+            name: "bike", type: "string",
+            description: "By bike: the kind of bike; loaded is touring or bikepacking.",
+            values: BikeKind.allCases.map(\.rawValue)),
+        Argument(
+            name: "maxspeed", type: "number",
+            description: "By bike: the fastest the rider lets the bike run downhill, in km/h."),
+        Argument(
+            name: "flatspeed", type: "number", description: "On foot: the speed on flat, firm ground, in km/h."),
+        Argument(
+            name: "climbrate", type: "number",
+            description: "On foot: the most height gained in an hour, in metres."),
+        Argument(
+            name: "pause", type: "number",
+            description: "Minutes of breaks in every hour on the way; 0 for none."),
+        Argument(
+            name: "fatigue", type: "number",
+            description: "Per cent of the power or speed at the start that is lost with every hour; 0 for none."
+        ),
+        Argument(
+            name: "offset", type: "number",
+            description: "Added to the speed the model gives, in km/h, on every stretch; negative is slower."),
     ]
 
     /// Said of every tool that changes a route.
@@ -484,6 +499,7 @@ enum MCPTools {
         case "delete_waypoints": return try deleteWaypoints(of: model, arguments)
         case "set_settings": return try setSettings(of: model, track, arguments)
         case "show": return try show(in: model, track, arguments)
+        case "estimate_with": return try estimateWith(of: model, track, arguments)
         default: throw Problem(text: "GPeeks does not know the tool \(name).")
         }
     }
@@ -912,18 +928,12 @@ enum MCPTools {
         return object([part("deleted", RouteInfo.list(deleted))] + saving(model))
     }
 
-    @MainActor private static func setSettings(of model: ViewerModel, _ track: GPXTrack, _ arguments: [String: Any])
-        throws
-        -> String
-    {
+    /// The settings of a route with what the arguments say of them in place.
+    private static func settings(_ arguments: [String: Any], in current: FileSettings) throws -> FileSettings {
         let byBike = ["power", "mass", "bike", "maxspeed"]
         let onFoot = ["flatspeed", "climbrate"]
-        let names = ["start", "cutoff", "daynight", "sport"] + byBike + onFoot + ["pause", "fatigue", "offset"]
-        try check(arguments, takes: ["route"] + names, of: "A route")
-        guard names.contains(where: { given(arguments, $0) }) else {
-            throw Problem(text: "Nothing to set. A route takes: \(names.joined(separator: ", ")).")
-        }
-        var next = model.fileSettings
+        try check(arguments, takes: ["route"] + settingsArguments.map(\.name), of: "A route")
+        var next = current
         if let sport: Sport = try choice(arguments, "sport") { next.sport = sport }
         if given(arguments, "start") {
             next.start = try time(arguments, "start")
@@ -968,6 +978,18 @@ enum MCPTools {
             if let fatigue { next.ride.fatigue = fatigue }
             if let offset { next.ride.offset = offset }
         }
+        return next
+    }
+
+    @MainActor private static func setSettings(of model: ViewerModel, _ track: GPXTrack, _ arguments: [String: Any])
+        throws -> String
+    {
+        // What cannot be is said first: a name the route has not is not the same as none at all.
+        let next = try settings(arguments, in: model.fileSettings)
+        let names = settingsArguments.map(\.name)
+        guard names.contains(where: { given(arguments, $0) }) else {
+            throw Problem(text: "Nothing to set. A route takes: \(names.joined(separator: ", ")).")
+        }
         let before = model.infoSettings.json
         // One value for all of it: one step to undo.
         model.setFileSettings(next)
@@ -976,6 +998,25 @@ enum MCPTools {
                 part("before", before), part("settings", model.infoSettings.json),
                 part("totals", model.infoTotals(of: track).json),
             ] + saving(model))
+    }
+
+    /// What the route's times would be with other settings; nothing of the route or the window changes.
+    @MainActor private static func estimateWith(of model: ViewerModel, _ track: GPXTrack, _ arguments: [String: Any])
+        throws -> String
+    {
+        let tried = try settings(arguments, in: model.fileSettings)
+        let times = model.times(with: tried)
+        let timed = model.waypoints.filter { $0.cutoff != nil && $0.distance != nil }
+        return object([
+            part("settings", model.infoSettings(of: tried).json),
+            part("totals", model.infoTotals(of: track, times: times, cutoff: tried.cutoff).json),
+            part("current_totals", model.infoTotals(of: track).json),
+            part(
+                "cutoffs",
+                RouteInfo.list(timed.map { model.infoWaypoint($0, id: waypointID(of: $0, in: model), times: times) })),
+            part("dark", RouteInfo.list((times?.darkSpans ?? []).map { model.infoDark($0, times: times) })),
+            part("sun", RouteInfo.list((times?.sunEvents ?? []).map(model.infoSun))),
+        ])
     }
 
     // MARK: Showing

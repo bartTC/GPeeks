@@ -961,6 +961,109 @@ extension AllTests {
             #expect(!model.hasUnsavedChanges)
         }
 
+        // MARK: Trying other settings
+
+        /// What a rider of 300 W would take, worked out beside the route: nothing of the route
+        /// changes, and nothing is remembered for the next file.
+        @Test func otherSettingsAreTriedWithoutSettingThem() throws {
+            let model = try opened()
+            let remembered = RideSettings.lastUsed
+            let answer = try call("estimate_with", model, ["power": 300, "start": "2027-07-23T06:00:00+02:00"])
+            let settings = try #require(answer["settings"] as? [String: Any])
+            #expect(try number(settings, "power") == 300)
+            #expect(settings["start"] as? String == "2027-07-23T06:00:00+02:00")
+            // What was not given is as the route has it.
+            #expect(
+                try number(settings, "mass")
+                    == (try number(try #require(try call("get_overview", model)["settings"] as? [String: Any]), "mass"))
+            )
+            let tried = try #require(answer["totals"] as? [String: Any])
+            let current = try #require(answer["current_totals"] as? [String: Any])
+            // Twice the power is faster; the route itself has no start and so no finish.
+            #expect(try number(tried, "moving_s") < (try number(current, "moving_s")))
+            #expect(try number(tried, "km") == (try number(current, "km")))
+            #expect(tried["finish"] != nil)
+            #expect(current["finish"] == nil)
+
+            #expect(model.fileSettings.ride.power == remembered.power)
+            #expect(model.fileSettings.start == nil)
+            #expect(!model.hasUnsavedChanges)
+            #expect(model.undoName == nil)
+            #expect(RideSettings.lastUsed == remembered)
+            // With nothing to try it is the route as it is.
+            let same = try call("estimate_with", model)
+            #expect(
+                (same["totals"] as? NSDictionary) == (same["current_totals"] as? NSDictionary))
+        }
+
+        /// What was tried is what comes of setting it: the totals, the checkpoint with its
+        /// cut-off, and the dark on the way are the same from estimate_with as from the tools
+        /// that read the route once set_settings has set the same.
+        @Test func whatIsTriedIsWhatSettingItGives() throws {
+            let remembered = RideSettings.lastUsed
+            defer { remembered.store() }
+            let model = try opened()
+            let mark = model.waypointMark
+            // A stop of a quarter of an hour at the well, and the checkpoint at 7 km closes at six in the evening.
+            _ = try call(
+                "update_waypoints", model,
+                [
+                    "waypoints": [
+                        ["id": "\(mark)-1", "stop_s": 900],
+                        ["id": "\(mark)-2", "cutoff": "2026-12-10T18:00:00+01:00"],
+                    ]
+                ])
+            // Started at half past three in December, the sun sets on the way.
+            let values: [String: Any] = [
+                "start": "2026-12-10T15:30:00+01:00", "cutoff": "2026-12-10T19:00:00+01:00", "power": 120, "pause": 10,
+            ]
+            let tried = try call("estimate_with", model, values)
+            #expect(try rows(tried, "sun").map { $0["event"] as? String } == ["sunset"])
+            #expect(try rows(tried, "dark").isEmpty == false)
+            let cutoffs = try rows(tried, "cutoffs")
+            // Only the checkpoint has a cut-off. Lifting 90 kg by 400 m is 353 kJ, at 120 W 49 minutes
+            // for that alone; with the flat, the breaks and the stop about an hour and a half of the
+            // two and a half there are, which leaves more than the quarter of an hour that is tight.
+            #expect(cutoffs.map { $0["id"] as? String } == ["\(mark)-2"])
+            #expect(cutoffs[0]["reserve"] as? String == "ok")
+
+            let set = try call("set_settings", model, values)
+            #expect((tried["totals"] as? NSDictionary) == (set["totals"] as? NSDictionary))
+            #expect((tried["settings"] as? NSDictionary) == (set["settings"] as? NSDictionary))
+            let checkpoint = try #require(try rows(try call("get_waypoints", model), "waypoints").last)
+            #expect((cutoffs[0] as NSDictionary) == (checkpoint as NSDictionary))
+            let daylight = try call("get_daylight", model)
+            #expect((tried["dark"] as? NSArray) == (daylight["dark"] as? NSArray))
+            #expect((tried["sun"] as? NSArray) == (daylight["sun"] as? NSArray))
+        }
+
+        /// The checkpoint at 7 km closes ten minutes after the start: no rider is there by then.
+        /// It closes six hours after it: every rider is.
+        @Test func aCutOffThatIsMissedWithTheSettingsTried() throws {
+            let model = try opened()
+            _ = try call(
+                "update_waypoints", model,
+                ["waypoints": [["id": "\(model.waypointMark)-2", "cutoff": "2027-07-23T06:10:00+02:00"]]])
+            let late = try #require(
+                try rows(try call("estimate_with", model, ["start": "2027-07-23T06:00:00+02:00"]), "cutoffs").first)
+            #expect(late["reserve"] as? String == "late")
+            #expect(try number(late, "reserve_s") < 0)
+            // The reserve is the cut-off less the arrival.
+            let arrival = try berlin(try #require(late["arrival"] as? String))
+            #expect(
+                abs(
+                    (try berlin("2027-07-23T06:10:00+02:00")).timeIntervalSince(arrival)
+                        - (try number(late, "reserve_s"))) <= 1)
+            let early = try #require(
+                try rows(try call("estimate_with", model, ["start": "2027-07-23T00:10:00+02:00"]), "cutoffs").first)
+            #expect(early["reserve"] as? String == "ok")
+            // Without a start nothing can be said of a cut-off.
+            #expect(try #require(try rows(try call("estimate_with", model), "cutoffs").first)["reserve"] == nil)
+            // What cannot be set cannot be tried either.
+            #expect(problem("estimate_with", model, ["power": 0])?.contains("1 or more") == true)
+            #expect(problem("estimate_with", model, ["speed": 30])?.contains("no `speed`") == true)
+        }
+
         // MARK: Showing
 
         /// What the window shows follows the tool; the route stays as it is.

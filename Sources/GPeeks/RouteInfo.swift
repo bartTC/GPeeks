@@ -94,16 +94,19 @@ enum RouteInfo {
 extension ViewerModel {
     /// The settings the estimate ran on, with the names of <gpeeks:settings>: those of the file,
     /// or where it has none those GPeeks took for it, checked as the estimate checks them.
-    private var usedSettings: FileSettings {
-        var used = fileSettings
+    private func used(_ settings: FileSettings) -> FileSettings {
+        var used = settings
         if used.sport.onFoot { used.foot = used.foot.checked(for: used.sport) } else { used.ride = used.ride.checked }
         return used
     }
 
     /// The settings the estimate ran on, as one object with the names of <gpeeks:settings>.
-    var infoSettings: RouteInfo.Line {
+    var infoSettings: RouteInfo.Line { infoSettings(of: fileSettings) }
+
+    /// The same for other settings: those an assistant tries (MCPTools).
+    func infoSettings(of tried: FileSettings) -> RouteInfo.Line {
         var settings = RouteInfo.Line(timeZone)
-        for (key, value) in usedSettings.attributes(in: timeZone) {
+        for (key, value) in used(tried).attributes(in: timeZone) {
             if key != "start", value == "true" || value == "false" || Double(value) != nil {
                 settings.raw(key, value)
             } else {
@@ -116,6 +119,11 @@ extension ViewerModel {
     /// The whole route in numbers: its length and heights, and where there is an estimate the
     /// moving time, breaks, planned stops, the finish and what its cut-off leaves.
     func infoTotals(of track: GPXTrack) -> RouteInfo.Line {
+        infoTotals(of: track, times: times, cutoff: finishCutoff)
+    }
+
+    /// The same for other times and another cut-off of the finish: those of settings an assistant tries.
+    func infoTotals(of track: GPXTrack, times: RouteTimes?, cutoff: Date?) -> RouteInfo.Line {
         let total = track.totalDistance
         var totals = RouteInfo.Line(timeZone)
         totals.km("km", total)
@@ -123,19 +131,19 @@ extension ViewerModel {
         totals.whole("descent_m", track.descent)
         totals.whole("min_ele_m", track.minElevation)
         totals.whole("max_ele_m", track.maxElevation)
-        if let estimate {
-            let moving = estimate.movingTime
+        if let times {
+            let moving = times.estimate.movingTime
             totals.whole("moving_s", moving)
-            totals.whole("breaks_s", estimate.elapsedTime(at: total) - moving)
-            totals.whole("stops_s", stopTime(before: total))
-            totals.whole("elapsed_s", elapsed(at: total))
-            totals.date("finish", clockTime(at: total))
-            totals.date("cutoff", finishCutoff)
-            if let reserve = finishReserve {
+            totals.whole("breaks_s", times.estimate.elapsedTime(at: total) - moving)
+            totals.whole("stops_s", times.stopTime(before: total))
+            totals.whole("elapsed_s", times.elapsed(at: total))
+            totals.date("finish", times.clockTime(at: total))
+            totals.date("cutoff", cutoff)
+            if let reserve = times.reserve(before: cutoff, at: total) {
                 totals.whole("reserve_s", reserve.seconds)
                 totals.text("reserve", RouteInfo.name(reserve.state))
             }
-            if startDate != nil { totals.whole("night_moving_s", nightMovingTime(in: track.fullRange)) }
+            if times.start != nil { totals.whole("night_moving_s", times.nightMovingTime(in: track.fullRange)) }
         }
         return totals
     }
@@ -159,6 +167,11 @@ extension ViewerModel {
     /// A waypoint with where it is and when the athlete is there. `id` is what an assistant
     /// names it by (MCPTools); the file has none.
     func infoWaypoint(_ waypoint: Waypoint, id: String? = nil) -> RouteInfo.Line {
+        infoWaypoint(waypoint, id: id, times: times)
+    }
+
+    /// The same for other times: those of settings an assistant tries.
+    func infoWaypoint(_ waypoint: Waypoint, id: String?, times: RouteTimes?) -> RouteInfo.Line {
         var row = RouteInfo.Line(timeZone)
         row.text("id", id)
         row.text("name", waypoint.name)
@@ -173,8 +186,8 @@ extension ViewerModel {
         if waypoint.hidden { row.flag("hidden", true) }
         row.flag("ends_stage", waypoint.endsStage && !waypoint.hidden && waypoint.distance != nil)
         if let distance = waypoint.distance {
-            row.whole("elapsed_s", elapsed(at: distance))
-            let arrival = clockTime(at: distance)
+            row.whole("elapsed_s", times?.elapsed(at: distance))
+            let arrival = times?.clockTime(at: distance)
             row.date("arrival", arrival)
             if let stop = waypoint.stop, stop > 0 {
                 row.whole("stop_s", stop)
@@ -182,7 +195,7 @@ extension ViewerModel {
             }
         }
         row.date("cutoff", waypoint.cutoff)
-        if let reserve = cutoffReserve(for: waypoint) {
+        if let reserve = times?.reserve(before: waypoint.cutoff, at: waypoint.distance) {
             row.whole("reserve_s", reserve.seconds)
             row.text("reserve", RouteInfo.name(reserve.state))
         }
@@ -225,13 +238,15 @@ extension ViewerModel {
     }
 
     /// A part of the track covered at dusk, dawn or night.
-    func infoDark(_ span: DarkSpan) -> RouteInfo.Line {
+    func infoDark(_ span: DarkSpan) -> RouteInfo.Line { infoDark(span, times: times) }
+
+    func infoDark(_ span: DarkSpan, times: RouteTimes?) -> RouteInfo.Line {
         var row = RouteInfo.Line(timeZone)
         row.text("kind", span.isNight ? "night" : "twilight")
         row.km("from_km", span.range.lowerBound)
         row.km("to_km", span.range.upperBound)
-        row.date("at_start", clockTime(at: span.range.lowerBound))
-        row.date("at_end", clockTime(at: span.range.upperBound))
+        row.date("at_start", times?.clockTime(at: span.range.lowerBound))
+        row.date("at_end", times?.clockTime(at: span.range.upperBound))
         return row
     }
 

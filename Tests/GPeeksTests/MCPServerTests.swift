@@ -80,7 +80,7 @@ extension AllTests {
                 tools.map { $0["name"] as? String } == [
                     "list_routes", "get_overview", "get_section", "get_profile", "get_waypoints", "get_stages",
                     "get_climbs", "get_daylight", "get_surface", "find_supply", "get_route_plan", "add_waypoints",
-                    "update_waypoints", "delete_waypoints", "set_settings", "show",
+                    "update_waypoints", "delete_waypoints", "set_settings", "show", "estimate_with",
                 ])
             // The first eleven only read; of the four that change a route, adding alone takes
             // nothing away; show changes the window and no route. None reaches beyond GPeeks.

@@ -2341,36 +2341,43 @@ final class ViewerModel: ObservableObject {
         }
     }
 
-    /// Seconds spent at the planned stops of the waypoints in a part of the track. A stop
-    /// counts from its waypoint on, not at it: arriving there, it is still to come.
-    func stopTime(from lower: Double = -.infinity, before upper: Double) -> Double {
-        waypoints.reduce(0) { sum, waypoint in
-            guard let distance = waypoint.distance, let stop = waypoint.stop, distance >= lower, distance < upper else {
-                return sum
-            }
-            return sum + stop
+    /// When the athlete is where, with the settings of the file; nil without an estimate.
+    var times: RouteTimes? {
+        estimate.map {
+            RouteTimes(estimate: $0, start: startDate, waypoints: waypoints, darkSpans: darkSpans, sunEvents: sunEvents)
         }
     }
 
-    /// Seconds from the start to reaching a distance: moving, breaks and planned stops.
-    func elapsed(at distance: Double) -> Double? {
-        estimate.map { $0.elapsedTime(at: distance) + stopTime(before: distance) }
+    /// The same with other settings, for the track, the surface and the waypoints of the
+    /// window: what an assistant asks for to try them (MCPTools). Nothing of the window changes.
+    func times(with settings: FileSettings) -> RouteTimes? {
+        guard let track, let estimate = TimeEstimate(track: track, settings: settings.pace, surface: surface) else {
+            return nil
+        }
+        let plan = settings.shownStart.map {
+            DaylightPlan(track: track, estimate: estimate, startDate: $0, waypoints: waypoints)
+        }
+        return RouteTimes(
+            estimate: estimate, start: settings.shownStart, waypoints: waypoints, darkSpans: plan?.darkSpans ?? [],
+            sunEvents: plan?.sunEvents ?? [])
     }
+
+    /// Seconds spent at the planned stops of the waypoints in a part of the track. A stop
+    /// counts from its waypoint on, not at it: arriving there, it is still to come.
+    func stopTime(from lower: Double = -.infinity, before upper: Double) -> Double {
+        RouteTimes.stopTime(of: waypoints, from: lower, before: upper)
+    }
+
+    /// Seconds from the start to reaching a distance: moving, breaks and planned stops.
+    func elapsed(at distance: Double) -> Double? { times?.elapsed(at: distance) }
 
     /// Time of day on reaching a distance along the track; nil without a start time.
-    func clockTime(at distance: Double) -> Date? {
-        guard let startDate, let elapsed = elapsed(at: distance) else { return nil }
-        return startDate.addingTimeInterval(elapsed)
-    }
+    func clockTime(at distance: Double) -> Date? { times?.clockTime(at: distance) }
 
     /// How much time the estimate leaves before a waypoint's cut-off (negative: too late), and
-    /// how that is to be read. Tight is a reserve under a tenth of the time on the road until
-    /// there, so being a tenth slower than planned would miss it; never less than 15 minutes.
+    /// how that is to be read (RouteTimes.reserve).
     func cutoffReserve(for waypoint: Waypoint) -> (seconds: Double, state: CutoffState)? {
-        guard let cutoff = waypoint.cutoff, let distance = waypoint.distance,
-            let elapsed = elapsed(at: distance), let arrival = clockTime(at: distance)
-        else { return nil }
-        return Self.reserve(cutoff.timeIntervalSince(arrival), elapsed: elapsed)
+        times?.reserve(before: waypoint.cutoff, at: waypoint.distance)
     }
 
     /// When the finish closes; nil without a cut-off there.
@@ -2379,10 +2386,7 @@ final class ViewerModel: ObservableObject {
     /// What the estimate leaves before the finish closes, read as before a waypoint's cut-off;
     /// nil without a start time.
     var finishReserve: (seconds: Double, state: CutoffState)? {
-        guard let cutoff = fileSettings.cutoff, let track, let elapsed = elapsed(at: track.totalDistance),
-            let arrival = clockTime(at: track.totalDistance)
-        else { return nil }
-        return Self.reserve(cutoff.timeIntervalSince(arrival), elapsed: elapsed)
+        times?.reserve(before: fileSettings.cutoff, at: track?.totalDistance)
     }
 
     /// Moves the start. Another day moves every cut-off by as many days, at the same time of
@@ -2448,11 +2452,6 @@ final class ViewerModel: ObservableObject {
     /// A cut-off for the finish to start from: an hour after the estimated arrival, on the
     /// half hour, as for a waypoint.
     var proposedFinishCutoff: Date { proposedCutoff(at: track?.totalDistance) }
-
-    private static func reserve(_ reserve: Double, elapsed: Double) -> (seconds: Double, state: CutoffState) {
-        if reserve < 0 { return (reserve, .late) }
-        return (reserve, reserve < max(900, elapsed * 0.1) ? .tight : .ok)
-    }
 
     // MARK: What the side list says of an entry
 
@@ -2581,12 +2580,7 @@ final class ViewerModel: ObservableObject {
 
     /// Seconds in motion at night within a part of the track.
     func nightMovingTime(in range: ClosedRange<Double>) -> Double {
-        guard let estimate else { return 0 }
-        return darkSpans.filter(\.isNight).reduce(0) { sum, span in
-            let lower = max(range.lowerBound, span.range.lowerBound)
-            let upper = min(range.upperBound, span.range.upperBound)
-            return upper > lower ? sum + estimate.movingTime(in: lower...upper) : sum
-        }
+        times?.nightMovingTime(in: range) ?? 0
     }
 
     #if TESTHOOKS
