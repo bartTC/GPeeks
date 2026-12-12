@@ -778,7 +778,18 @@ private final class DotAnnotation: MKPointAnnotation {
 /// the map view's own area and a little late, so while scrolling, the leading edge shows up
 /// unrendered (black). With a margin, that edge lies outside the visible part.
 final class MapContainer: NSView {
-    let map = MKMapView()
+    let map = LaidOutMap()
+
+    /// A map view that says when it has laid itself out: only then has MapKit set the part of
+    /// the world that goes with a new size, and a zoom set earlier is undone.
+    final class LaidOutMap: MKMapView {
+        var laidOut: (() -> Void)?
+
+        override func layout() {
+            super.layout()
+            laidOut?()
+        }
+    }
 
     /// How far the map view extends beyond the visible area on every side.
     var margin: CGFloat = 0 {
@@ -797,6 +808,7 @@ final class MapContainer: NSView {
         map.showsScale = true
         map.showsZoomControls = true
         addSubview(map)
+        map.laidOut = { [unowned self] in sizeChecked() }
     }
 
     @available(*, unavailable)
@@ -830,6 +842,24 @@ final class MapContainer: NSView {
         }
     }
 
+    /// What the map showed when the user last moved or zoomed it, or a track was fitted in: its
+    /// middle, its map points per point, and the size of the visible part then. Made larger or
+    /// smaller, the map shows this part again, as large as fits.
+    private var shown: (center: MKMapPoint, scale: Double, size: CGSize)?
+    /// The middle and scale the last change of size gave the map: when the map reports it, it is
+    /// not something the user chose.
+    private var resized: (center: MKMapPoint, scale: Double)?
+    /// The size of the visible part the last time the map was laid out.
+    private var size = CGSize.zero
+    /// While keepShown sets the camera: MapKit may report the change at once.
+    private var keeping = false
+
+    /// The middle of the map and its map points per point.
+    private var view: (center: MKMapPoint, scale: Double)? {
+        guard map.bounds.width > 0 else { return nil }
+        return (MKMapPoint(map.centerCoordinate), map.visibleMapRect.width / Double(map.bounds.width))
+    }
+
     override func layout() {
         super.layout()
         map.frame = bounds.insetBy(dx: -margin, dy: -margin)
@@ -837,6 +867,57 @@ final class MapContainer: NSView {
             pendingFit = nil
             fit(rect)
         }
+    }
+
+    /// Called by the map's delegate when the part it shows has changed and come to rest. What
+    /// the user moved or zoomed to, or what was fitted in, is what the map keeps from then on;
+    /// not what a change of size did, which is reported while the size is not yet the one
+    /// laid out, or is what keepShown set.
+    func regionChanged() {
+        guard !keeping, bounds.size == size, size.width > 0, size.height > 0, let now = view, now.scale > 0 else {
+            return
+        }
+        if let done = resized, abs(done.scale - now.scale) < done.scale * 1e-3,
+            done.center.distance(to: now.center) < now.scale * 0.5
+        {
+            return
+        }
+        resized = nil
+        shown = (now.center, now.scale, size)
+    }
+
+    /// After the map has laid itself out: whether the visible part has another size than the
+    /// last time.
+    private func sizeChecked() {
+        guard bounds.width > 0, bounds.height > 0, bounds.size != size else { return }
+        let old = size
+        size = bounds.size
+        if old.width > 0, old.height > 0 {
+            keepShown(at: old)
+        } else if let now = view, now.scale > 0 {
+            // The first size: what the map shows now, the track fitted in, is what it keeps.
+            shown = (now.center, now.scale, size)
+        }
+    }
+
+    /// Zooms so that the part of the world the map showed before its size changed fills the
+    /// new size as far as it fits: a window made larger shows the track larger, not more of the
+    /// land around it. Counted from what the user last chose, so that the map comes back to it
+    /// when the size does, however many sizes lay in between.
+    private func keepShown(at old: CGSize) {
+        guard let now = view, now.scale > 0, let camera = map.camera.copy() as? MKMapCamera else { return }
+        // What MapKit made of the new size is not what the user chose; with a margin it is
+        // neither the old scale nor the old part.
+        guard let shown else { return }
+        let scale = shown.scale * max(shown.size.width / size.width, shown.size.height / size.height)
+        // The camera keeps the tilt and the turn the user gave the map; its distance is in
+        // proportion to the scale.
+        camera.centerCoordinate = shown.center.coordinate
+        camera.centerCoordinateDistance *= scale / now.scale
+        keeping = true
+        map.camera = camera
+        keeping = false
+        resized = view
     }
 }
 
@@ -1864,6 +1945,7 @@ struct TrackMapView: NSViewRepresentable {
         }
 
         func mapView(_ mapView: MKMapView, regionDidChangeAnimated animated: Bool) {
+            (mapView.superview as? MapContainer)?.regionChanged()
             tileRenderer?.focusChanged(to: mapView.visibleMapRect)
             tileRenderer?.settled()
             updateKmMarkers(on: mapView)

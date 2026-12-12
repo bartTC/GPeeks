@@ -116,6 +116,14 @@ by `addAnnotations(all)`, or the same for overlays, makes everything on the map
 flicker once, and the user sees it at every click. This mistake has been made
 and reported many times, which is why `MapUpdateTests` exists.
 
+When the window, and with it the map, gets larger or smaller, the map shows the
+same part of the world as before, as large as it fits (`MapContainer`): a window
+made full screen shows the track larger, not more of the land around it. That
+part is what the user last moved or zoomed to, or the track fitted in; a change
+of size does not count, so the map comes back to it when the size does. MapKit's
+own way, which keeps the scale, would show the track small in the middle of a
+large window. `MapSizeTests` holds this.
+
 GPeeks is always dark, whatever the system is set to (`AppDelegate`).
 
 ## OpenStreetMap data stays on the Mac
