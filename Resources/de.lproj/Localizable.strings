@@ -276,7 +276,7 @@
 "from %@" = "ab %@";
 "General" = "Allgemein";
 "Storage" = "Speicher";
-"Recently edited" = "Zuletzt bearbeitet";
+"Recently opened" = "Zuletzt geöffnet";
 "Today" = "Heute";
 "Yesterday" = "Gestern";
 "Previous 7 Days" = "Letzte 7 Tage";

@@ -153,7 +153,7 @@ struct Dashboard: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 HStack(spacing: 12) {
-                    Text("Recently edited").font(.title2.weight(.semibold))
+                    Text("Recently opened").font(.title2.weight(.semibold))
                     Spacer()
                     Picker("Sort by", selection: $sort) {
                         Text("Date").tag("date")
