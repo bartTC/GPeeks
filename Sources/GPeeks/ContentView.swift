@@ -412,11 +412,12 @@ struct ContentView: View {
             .help("What the colours of the track and of the profile show: the gradient, the surface, or nothing.")
             if mode == .grade {
                 option(
-                    "Climbs", isOn: Binding(get: { colorClimbs }, set: { on in changeColors { $0.color(climbs: on) } })
+                    "Color climbs",
+                    isOn: Binding(get: { colorClimbs }, set: { on in changeColors { $0.color(climbs: on) } })
                 )
                 .help("The colours of the climbs on the map and in the profile.")
                 option(
-                    "Descents",
+                    "Color descents",
                     isOn: Binding(get: { colorDescents }, set: { on in changeColors { $0.color(descents: on) } })
                 )
                 .help("The blue colours of the descents on the map and in the profile.")
@@ -425,7 +426,10 @@ struct ContentView: View {
                         "Off: each 100 m of a climb or descent in the colour of its own gradient. On: the whole climb or descent in the one colour of its average gradient."
                     )
             }
-            Text("Markers").fontWeight(.semibold).padding(.top, 4)
+            // A line between the two groups: both have rows for climbs and descents, and a
+            // heading alone is read past.
+            Divider().padding(.vertical, 3)
+            Text("Markers").fontWeight(.semibold)
             option(model.units == .metric ? "Kilometre markers" : "Mile markers", isOn: $showKmMarkers)
             if !model.waypoints.isEmpty {
                 option("Waypoints", isOn: $showWaypoints)
