@@ -395,7 +395,7 @@ struct ContentView: View {
                 option("Color climbs", isOn: $colorClimbs)
                 option("Color descents", isOn: $colorDescents)
                 if colorClimbs || colorDescents {
-                    option("Color by average grade", isOn: $averageColor)
+                    option("Average grade", isOn: $averageColor)
                         .help(
                             "On: every climb and descent has one colour from start to end, that of its average gradient. Off: the colour changes along the way with how steep it is at each place."
                         )
