@@ -325,7 +325,7 @@ extension AllTests {
         /// Another colouring draws the line anew, and nothing that stands on it.
         @Test mutating func theColoursOfTheLine() {
             scene.colorByGrade = true
-            scene.gradeSpans = model.gradeSpans(detail: true, descentDetail: true, climbs: true, descents: true)
+            scene.gradeSpans = model.gradeSpans(detail: true, climbs: true, descents: true)
             let coloured = update()
             #expect(coloured.gone.isEmpty && coloured.new.isEmpty)
             #expect(coloured.overlaysGone == 2)
@@ -388,11 +388,11 @@ extension AllTests {
         /// on the map is touched.
         @Test mutating func theSportOfTheRoute() {
             scene.colorByGrade = true
-            scene.gradeSpans = model.gradeSpans(detail: true, descentDetail: true, climbs: true, descents: true)
+            scene.gradeSpans = model.gradeSpans(detail: true, climbs: true, descents: true)
             _ = update()
             model.fileSettings.sport = .hiking
             scene.climbs = model.climbs + model.descents
-            scene.gradeSpans = model.gradeSpans(detail: true, descentDetail: true, climbs: true, descents: true)
+            scene.gradeSpans = model.gradeSpans(detail: true, climbs: true, descents: true)
             let change = update()
             #expect(change.gone == ["ClimbAnnotation", "ClimbAnnotation"])
             // The descent at 5 % is none on foot.
@@ -403,7 +403,7 @@ extension AllTests {
             // Hiking to running changes nothing that the map shows.
             model.fileSettings.sport = .running
             scene.climbs = model.climbs + model.descents
-            scene.gradeSpans = model.gradeSpans(detail: true, descentDetail: true, climbs: true, descents: true)
+            scene.gradeSpans = model.gradeSpans(detail: true, climbs: true, descents: true)
             #expect(update() == .none)
         }
 

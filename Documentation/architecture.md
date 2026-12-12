@@ -209,6 +209,6 @@ it does so itself (the edge above the profile in `ContentView.swift`).
 | `SettingsView.swift` | The settings window. |
 | `Services.swift` | Addresses of other servers, and the credits. |
 | `Format.swift` | `L()`, units, and how numbers, times and dates are written. |
-| `GradePalette.swift`, `TrackColors.swift` | The colours of the gradient, and of the track on each kind of map. |
+| `GradePalette.swift`, `TrackColors.swift`, `ColorChoice.swift` | The colours of the gradient, and of the track on each kind of map; and what the colours show (nothing, the gradient or the surface), as the Display panel chooses it. |
 | `StepField.swift`, `StopField.swift`, `WaypointCallout.swift` | Small views. |
 | `TestHooks.swift` | What `GPeeksTest.app` can be told and asked; only in builds with `TESTHOOKS`. |

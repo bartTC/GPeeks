@@ -195,7 +195,7 @@ extension AllTests {
             container.map.delegate = state
             TrackMapView(
                 track: track, loadCount: 1, kind: .standard, timeZone: model.timeZone, colorByGrade: true,
-                gradeSpans: model.gradeSpans(detail: true, descentDetail: true, climbs: true, descents: true),
+                gradeSpans: model.gradeSpans(detail: true, climbs: true, descents: true),
                 surfaceSpans: [], climbs: model.climbs + model.descents, waypoints: model.shownWaypoints,
                 waypointVersion: 1, activeWaypoint: nil, hoveredWaypoint: nil, showKmMarkers: true, zoom: nil,
                 hoverIndex: 0, lineWidth: 3.5, darkMode: true,

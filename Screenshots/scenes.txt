@@ -31,10 +31,10 @@ map center 53.41694 12.85936 9.902
 scene stages
 window size 1177 812
 set colorByGrade false
-set mapPanelTab
 set profileAxis clock
 set profilePanelHeight 438.734375
 set profilePanelView stages
+set showDisplayPanel false
 set showSurface false
 set sidePanelTab waypoints
 wait 1
@@ -44,10 +44,10 @@ scene supply
 file Iceland Ring Road.gpx
 window size 1126 767
 set colorByGrade false
-set mapPanelTab
 set sectionFilter climbs
 set showClimbList false
 set showClimbPins false
+set showDisplayPanel false
 set showKmMarkers true
 set showProfilePanel false
 set showSupply true

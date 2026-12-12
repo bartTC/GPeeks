@@ -787,6 +787,49 @@ extension AllTests {
             #expect(try #require(model.estimate).movingTime == cycling)
         }
 
+        /// One setting says for climbs and descents alike whether each stretch has the colour of
+        /// its own gradient or the whole of them the one of its average. The track: 1 km flat,
+        /// 2 km up at 4 % and 2 km at 10 % (280 m in 4 km, 7 % on average), 1 km flat, 2 km down
+        /// at 5 % and 2 km at 9 % (7 % on average again), 1 km flat.
+        @Test func aWholeClimbOrDescentInTheColourOfItsAverage() throws {
+            let points = (0...110).map { index -> String in
+                let height: Int
+                switch index {
+                case ...10: height = 100
+                case ...30: height = 100 + (index - 10) * 4
+                case ...50: height = 180 + (index - 30) * 10
+                case ...60: height = 380
+                case ...80: height = 380 - (index - 60) * 5
+                case ...100: height = 280 - (index - 80) * 9
+                default: height = 100
+                }
+                return String(
+                    format: "<trkpt lat=\"%.4f\" lon=\"13.2\"><ele>%d</ele></trkpt>\n", 53.6 + Double(index) * 0.0009,
+                    height)
+            }.joined()
+            let model = try opened(
+                """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <gpx version="1.1" creator="Somebody else" xmlns="http://www.topografix.com/GPX/1/1">
+                <trk><name>Two gradients</name><trkseg>
+                \(points)</trkseg></trk>
+                </gpx>
+                """)
+            #expect(model.climbs.count == 1)
+            #expect(model.descents.count == 1)
+            /// Where the bands of the coloured parts begin, on the scale of a bike.
+            func bands(detail: Bool) -> Set<Double> {
+                Set(
+                    model.gradeSpans(detail: detail, climbs: true, descents: true).map(\.band)
+                        .filter { $0 != ViewerModel.neutralBand }.map { GradePalette.all[$0].threshold })
+            }
+            // By its average the climb is all yellow (from 5 %), the descent all blue (from −10 %).
+            #expect(bands(detail: false) == [5, -10])
+            // Each stretch by itself: mint (from 2 %) and salmon (from 8 %) up, azure (from −6 %)
+            // and blue down; between two gradients the heights are smoothed through other bands.
+            #expect(bands(detail: true).isSuperset(of: [2, 8, -6, -10]))
+        }
+
         /// On foot other gradients count: the climbs are found with the minimums for a route on
         /// foot, have no category, and take their colour from the scale that runs to 40 %.
         @Test func climbsAndColoursOnFoot() throws {
@@ -797,7 +840,7 @@ extension AllTests {
             #expect(model.climbs.count == 1)
             #expect(model.descents.count == 1)
             #expect(model.climbs[0].category == 2)
-            let bike = model.gradeSpans(detail: true, descentDetail: true, climbs: true, descents: true)
+            let bike = model.gradeSpans(detail: true, climbs: true, descents: true)
             #expect(bike.count == 3)
             #expect(bike.first?.band == ViewerModel.neutralBand)
             #expect(bike.last?.band == 2)
@@ -811,7 +854,7 @@ extension AllTests {
             #expect(model.climbs[0].category == nil)
             // 8 % are in the band from 5 to 10 % there: the sixth of the scale on foot.
             #expect(GradePalette.band(for: model.climbs[0]).label == "5")
-            let foot = model.gradeSpans(detail: true, descentDetail: true, climbs: true, descents: true)
+            let foot = model.gradeSpans(detail: true, climbs: true, descents: true)
             #expect(
                 foot.map(\.band) == [ViewerModel.neutralBand, GradePalette.bike.count + 5, ViewerModel.neutralBand])
             #expect(GradePalette.all[GradePalette.bike.count + 5].label == "5")

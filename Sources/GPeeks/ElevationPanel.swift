@@ -15,8 +15,7 @@ struct ElevationPanel: View {
     @AppStorage(ViewerModel.showSurfaceKey) private var showSurface = false
     @AppStorage(ElevationPanel.showSpeedKey) private var showSpeed = false
     static let showSpeedKey = "showSpeedLine"
-    @AppStorage(ViewerModel.climbAverageKey) private var climbAverage = false
-    @AppStorage(ViewerModel.descentAverageKey) private var descentAverage = false
+    @AppStorage(ViewerModel.averageColorKey) private var averageColor = false
     @AppStorage(ViewerModel.colorDescentsKey) private var colorDescents = false
     @AppStorage(ViewerModel.colorClimbsKey) private var colorClimbs = true
     @AppStorage(ElevationPanel.nightShadeKey) private var nightShade = ElevationPanel.defaultNightShade
@@ -659,8 +658,7 @@ struct ElevationPanel: View {
         for g in model.visibleGrades {
             let middle = (g.startKm + g.endKm) * 500
             let band = model.gradeBand(
-                at: middle, grade: g.grade, detail: !climbAverage, descentDetail: !descentAverage, climbs: colorClimbs,
-                descents: colorDescents)
+                at: middle, grade: g.grade, detail: !averageColor, climbs: colorClimbs, descents: colorDescents)
             // What is no climb or descent (or one whose colour is switched off) gets no gradient
             // colour, but the plain look of the profile.
             let plain = !model.isColoured(at: middle, climbs: colorClimbs, descents: colorDescents)

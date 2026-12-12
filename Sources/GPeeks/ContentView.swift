@@ -14,19 +14,19 @@ struct ContentView: View {
     @AppStorage("showKmMarkers") private var showKmMarkers = true
     @AppStorage(ViewerModel.lineWidthKey) private var lineWidth = ViewerModel.defaultLineWidth
     @AppStorage(SidePanel.showKey) private var showClimbList = true
+    /// Whether the panel on the map, with what is drawn on it, is there.
+    static let showDisplayKey = "showDisplayPanel"
+    @AppStorage(ContentView.showDisplayKey) private var showDisplayPanel = true
     @AppStorage(ViewerModel.showWaypointsKey) private var showWaypoints = true
     /// Whether the panel below the map, with profile and stages, is there at all.
     @AppStorage(ElevationPanel.showKey) private var showProfilePanel = true
-    /// Whether the panel on the map is open: "display", or "" when it is closed to its button.
-    @AppStorage("mapPanelTab") private var mapPanelTab = "display"
     @AppStorage(ViewerModel.showSurfaceKey) private var showSurface = false
     // Read here so that the map follows what the supply's panel chooses.
     @AppStorage(SupplySettings.showKey) private var showSupply = false
     @AppStorage(SupplySettings.kindsKey) private var supplyKinds = SupplySettings.defaultKinds
     @AppStorage(SupplySettings.reachKey) private var supplyReach = SupplyLoader.defaultReach
     @AppStorage(SupplySettings.openOnlyKey) private var supplyOpenOnly = false
-    @AppStorage(ViewerModel.climbAverageKey) private var climbAverage = false
-    @AppStorage(ViewerModel.descentAverageKey) private var descentAverage = false
+    @AppStorage(ViewerModel.averageColorKey) private var averageColor = false
     @AppStorage(ViewerModel.colorDescentsKey) private var colorDescents = false
     @AppStorage(ViewerModel.colorClimbsKey) private var colorClimbs = true
     /// The height of the panel below the map, as dragged at its upper edge.
@@ -49,7 +49,9 @@ struct ContentView: View {
                                         attribution
                                     }
                                 }
-                                .overlay(alignment: .topLeading) { displayPanel(track) }
+                                .overlay(alignment: .topLeading) {
+                                    if showDisplayPanel { displayPanel(track) }
+                                }
                             if showProfilePanel {
                                 // The edge between map and panel is dragged to make the panel higher or lower;
                                 // a double click gives it its first height again.
@@ -69,7 +71,7 @@ struct ContentView: View {
                                     }
                                     .zIndex(1)
                                 ElevationPanel(
-                                    track: track, colorByGrade: colorMode(track) == 1, showClimbs: showClimbPins,
+                                    track: track, colorByGrade: colorMode(track) == .grade, showClimbs: showClimbPins,
                                     showDescents: showDescentPins,
                                     showWaypoints: showWaypoints
                                 )
@@ -139,7 +141,7 @@ struct ContentView: View {
             }
             // The symbols are large: shown with their names below them ("Icon and Text"), they
             // would else be smaller than alone. An item that is no button gets its name from
-            // a label around it, whose "icon" is the item: the name, the colours, the map.
+            // a label around it, whose "icon" is the item: the name, the map.
             ToolbarItem(id: "name") {
                 // A double click on the name asks for another one, as File > Rename… does.
                 ToolbarTitle(name: model.track == nil ? "GPeeks" : model.trackName, window: model.windowWidth) {
@@ -148,31 +150,6 @@ struct ContentView: View {
                 .popover(isPresented: $model.renaming, arrowEdge: .bottom) {
                     RenamePanel().environmentObject(model)
                 }
-            }
-            if #available(macOS 26.0, *) {
-                ToolbarSpacer(.fixed)
-            }
-            ToolbarItem(id: "colors") {
-                // What the colours of the track and of the profile show. Its first choice
-                // says what the switch is about; "Off" alone did not.
-                Picker(
-                    "Colors",
-                    selection: Binding(
-                        get: { colorMode(hasElevation: model.track?.hasElevation ?? false) },
-                        set: { mode in
-                            colorByGrade = mode == 1
-                            showSurface = mode == 2
-                            // Grade with neither climbs nor descents coloured would show nothing.
-                            if mode == 1, !colorClimbs, !colorDescents { colorClimbs = true }
-                        })
-                ) {
-                    Text("No Colors").tag(0)
-                    if model.track?.hasElevation ?? true { Text("Grade").tag(1) }
-                    Text("Surface").tag(2)
-                }
-                .pickerStyle(.segmented)
-                .disabled(model.track == nil)
-                .help("What the colours of the track and of the profile show: the gradient, the surface, or nothing.")
             }
             if #available(macOS 26.0, *) {
                 ToolbarSpacer(.flexible)
@@ -233,6 +210,17 @@ struct ContentView: View {
                 shareButton
                     .padding(.horizontal, 4)
             }
+            // The three parts of the window around the map, each with its switch: the panel on
+            // the map, the one below it, the one beside it.
+            ToolbarItem(id: "displayPanel") {
+                Toggle(isOn: $showDisplayPanel) {
+                    Label("Display", systemImage: "eye").imageScale(.large)
+                }
+                .help("Show or hide the panel on the map, with the colours of the track and its markers")
+                .disabled(model.track == nil)
+                .padding(.horizontal, 4)
+            }
+            .customizationBehavior(.disabled)
             ToolbarItem(id: "bottomPanel") {
                 Toggle(isOn: $showProfilePanel) {
                     Label("Bottom panel", systemImage: "rectangle.bottomthird.inset.filled").imageScale(.large)
@@ -331,14 +319,13 @@ struct ContentView: View {
         // Read here, so that the map is made again the moment the supply's panel changes one:
         // the model reads the same values from the defaults.
         _ = (supplyKinds, supplyReach, supplyOpenOnly)
+        let byGrade = colorMode(track) == .grade
         return TrackMapView(
             track: track, loadCount: model.loadCount, fitCount: model.fitCount, kind: mapKind, units: model.units,
             timeZone: model.timeZone,
-            colorByGrade: colorMode(track) == 1,
-            gradeSpans: colorMode(track) == 1 && (colorClimbs || colorDescents)
-                ? model.gradeSpans(
-                    detail: !climbAverage, descentDetail: !descentAverage, climbs: colorClimbs, descents: colorDescents)
-                : [],
+            colorByGrade: byGrade,
+            gradeSpans: byGrade
+                ? model.gradeSpans(detail: !averageColor, climbs: colorClimbs, descents: colorDescents) : [],
             surfaceSpans: showSurface ? model.surfaceSpans : [],
             climbs: (showClimbPins ? model.climbs : []) + (showDescentPins ? model.descents : []),
             waypoints: showWaypoints ? model.shownWaypoints : [],
@@ -364,18 +351,19 @@ struct ContentView: View {
             onMoveWaypoint: moveWaypoint,
             waypointMenu: { model.waypointMenu(for: $0) },
             // The panel's 282 points, its padding and the gap to the window's edge.
-            panelInset: mapPanelTab == "display" ? 282 + 20 + 10 : 0,
+            panelInset: showDisplayPanel ? 282 + 20 + 10 : 0,
             supply: showSupply ? model.shownSupply : [],
             onAdoptSupply: { model.adoptSupply($0) })
     }
 
-    /// Floats over the map, below the scale: what is drawn on the map and in the profile, under
-    /// a button that closes the panel to itself and opens it again.
+    /// Floats over the map, below the scale: what is drawn on the map and in the profile. On a
+    /// map too low for them the choices scroll, rather than run out over the profile.
     private func displayPanel(_ track: GPXTrack) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            panelTab("display", "Display", systemImage: "eye")
-            if mapPanelTab == "display" { displayOptions(track).frame(width: 282) }
+        ViewThatFits(in: .vertical) {
+            displayOptions(track)
+            ScrollView { displayOptions(track) }
         }
+        .frame(width: 282)
         .font(.callout)
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
@@ -383,38 +371,69 @@ struct ContentView: View {
         .shadow(color: .black.opacity(0.2), radius: 3, y: 1)
         .padding(.leading, 10)
         .padding(.top, 46)
+        .padding(.bottom, 10)
     }
 
-    private func panelTab(_ id: String, _ title: LocalizedStringKey, systemImage: String) -> some View {
-        Button {
-            mapPanelTab = mapPanelTab == id ? "" : id
-        } label: {
-            Label(title, systemImage: systemImage)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 3)
-                .background(
-                    mapPanelTab == id ? Color.accentColor.opacity(0.3) : Color.primary.opacity(0.08),
-                    in: RoundedRectangle(cornerRadius: 5)
-                )
-                .contentShape(Rectangle())
+    /// What the colours of the track and of the profile show, in the four settings it is kept in.
+    private var colors: ColorChoice {
+        get { ColorChoice(byGrade: colorByGrade, surface: showSurface, climbs: colorClimbs, descents: colorDescents) }
+        nonmutating set {
+            if colorByGrade != newValue.byGrade { colorByGrade = newValue.byGrade }
+            if showSurface != newValue.surface { showSurface = newValue.surface }
+            if colorClimbs != newValue.climbs { colorClimbs = newValue.climbs }
+            if colorDescents != newValue.descents { colorDescents = newValue.descents }
         }
-        .buttonStyle(.plain)
-        .help("Show or hide what the map and the profile show")
     }
 
-    /// What the colours of the track and of the profile show: 0 nothing, 1 the gradient, 2 the
-    /// surface. Only ever one of them; kept in the two settings there were before.
-    private func colorMode(_ track: GPXTrack) -> Int { colorMode(hasElevation: track.hasElevation) }
+    private func colorMode(_ track: GPXTrack) -> ColorChoice.Mode { colors.mode(hasElevation: track.hasElevation) }
 
-    private func colorMode(hasElevation: Bool) -> Int {
-        showSurface ? 2 : (colorByGrade && hasElevation && (colorClimbs || colorDescents) ? 1 : 0)
+    private func changeColors(_ change: (inout ColorChoice) -> Void) {
+        var choice = colors
+        change(&choice)
+        colors = choice
     }
 
+    /// Everything that says how the route is drawn, on the map and in the profile, in the one
+    /// place: what its colours show, and which marks stand on it. A choice that does not apply
+    /// is not there, rather than greyed: those of the gradient come with the colours set to it.
     private func displayOptions(_ track: GPXTrack) -> some View {
-        VStack(alignment: .leading, spacing: 7) {
+        let mode = colorMode(track)
+        return VStack(alignment: .leading, spacing: 7) {
+            Text("Colors").fontWeight(.semibold)
+            Picker("Colors", selection: Binding(get: { mode }, set: { mode in changeColors { $0.choose(mode) } })) {
+                Text("Off").tag(ColorChoice.Mode.none)
+                if track.hasElevation { Text("Grade").tag(ColorChoice.Mode.grade) }
+                Text("Surface").tag(ColorChoice.Mode.surface)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .controlSize(.small)
+            .help("What the colours of the track and of the profile show: the gradient, the surface, or nothing.")
+            if mode == .grade {
+                option(
+                    "Climbs", isOn: Binding(get: { colorClimbs }, set: { on in changeColors { $0.color(climbs: on) } })
+                )
+                .help("The colours of the climbs on the map and in the profile.")
+                option(
+                    "Descents",
+                    isOn: Binding(get: { colorDescents }, set: { on in changeColors { $0.color(descents: on) } })
+                )
+                .help("The blue colours of the descents on the map and in the profile.")
+                option("Color by average grade", isOn: $averageColor)
+                    .help(
+                        "Off: each 100 m of a climb or descent in the colour of its own gradient. On: the whole climb or descent in the one colour of its average gradient."
+                    )
+            }
+            Text("Markers").fontWeight(.semibold).padding(.top, 4)
             option(model.units == .metric ? "Kilometre markers" : "Mile markers", isOn: $showKmMarkers)
             if !model.waypoints.isEmpty {
                 option("Waypoints", isOn: $showWaypoints)
+            }
+            if track.hasElevation {
+                option("Climbs", isOn: $showClimbPins)
+                    .help("The numbered labels on the map and above the profile.")
+                option("Descents", isOn: $showDescentPins)
+                    .help("The numbered labels on the map and above the profile.")
             }
         }
         .toggleStyle(.switch)
@@ -425,7 +444,7 @@ struct ContentView: View {
     /// surfaces with their share of the part of the track on show. Never both.
     @ViewBuilder
     private func legends(_ track: GPXTrack) -> some View {
-        let grade = colorMode(track) == 1 && (colorClimbs || colorDescents)
+        let grade = colorMode(track) == .grade
         let shares =
             showSurface && model.surfaceState == .idle ? model.surfaceShares(in: model.zoom ?? track.fullRange) : []
         // Until the surface is there, its place is taken by what is going on with the map data:

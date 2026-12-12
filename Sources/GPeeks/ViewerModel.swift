@@ -466,15 +466,14 @@ final class ViewerModel: ObservableObject {
     func revealInList(_ key: String) {
         listReveal = ListReveal(key: key, count: (listReveal?.count ?? 0) + 1, at: Date())
     }
-    /// Settings of the gradient colours: a whole climb, or a whole descent, in the one colour of
-    /// its average instead of every stretch in its own; and whether descents are coloured at
-    /// all, and whether they have flags; the same for climbs.
+    /// Settings of the gradient colours (see ColorChoice): whether climbs are coloured at all,
+    /// and whether they have flags; the same for descents; and a whole climb or descent in the
+    /// one colour of its average instead of every stretch in its own.
     nonisolated static let colorByGradeKey = "colorByGrade"
     nonisolated static let showClimbsKey = "showClimbPins"
     nonisolated static let showWaypointsKey = "showWaypoints"
     nonisolated static let colorClimbsKey = "showClimbColors"
-    nonisolated static let climbAverageKey = "climbAverageColor"
-    nonisolated static let descentAverageKey = "descentAverageColor"
+    nonisolated static let averageColorKey = "averageColor"
     nonisolated static let colorDescentsKey = "colorDescents"
     nonisolated static let showDescentsKey = "showDescentPins"
     nonisolated static let lineWidthKey = "trackLineWidth"
@@ -493,17 +492,14 @@ final class ViewerModel: ObservableObject {
 
     /// The colour of a place on the track: within a climb or descent that of its own gradient
     /// (detail) or of the average gradient of the whole climb, and grey outside of them.
-    func gradeBand(
-        at distance: Double, grade: Double, detail: Bool, descentDetail: Bool, climbs colourClimbs: Bool, descents: Bool
-    ) -> Int {
+    func gradeBand(at distance: Double, grade: Double, detail: Bool, climbs colourClimbs: Bool, descents: Bool) -> Int {
         // Only the climbs and descents that the settings let through are coloured: what is
         // too small to count as a climb stays plain.
         if colourClimbs, let climb = climbs.first(where: { $0.range.contains(distance) }) {
             return GradePalette.bandIndex(forGrade: detail ? grade : climb.averageGrade, onFoot: climb.onFoot)
         }
         if descents, let descent = self.descents.first(where: { $0.range.contains(distance) }) {
-            return GradePalette.bandIndex(
-                forGrade: descentDetail ? grade : descent.averageGrade, onFoot: descent.onFoot)
+            return GradePalette.bandIndex(forGrade: detail ? grade : descent.averageGrade, onFoot: descent.onFoot)
         }
         // Outside of them the track has no colour of the scale: a gentle rise within a climb
         // is green, the same rise elsewhere is not.
@@ -517,12 +513,11 @@ final class ViewerModel: ObservableObject {
     }
 
     /// The whole track cut into parts of one colour, for the line on the map.
-    func gradeSpans(detail: Bool, descentDetail: Bool, climbs: Bool, descents: Bool) -> [GradeSpan] {
+    func gradeSpans(detail: Bool, climbs: Bool, descents: Bool) -> [GradeSpan] {
         guard let track, !track.stretches.isEmpty else { return [] }
         let bands = track.stretches.map {
             gradeBand(
-                at: ($0.startKm + $0.endKm) * 500, grade: $0.grade, detail: detail, descentDetail: descentDetail,
-                climbs: climbs, descents: descents)
+                at: ($0.startKm + $0.endKm) * 500, grade: $0.grade, detail: detail, climbs: climbs, descents: descents)
         }
         var spans: [GradeSpan] = []
         var start = 0

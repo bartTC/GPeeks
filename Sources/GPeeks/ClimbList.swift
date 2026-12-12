@@ -46,14 +46,6 @@ struct SidePanel: View {
     private var onFoot: Bool { model.fileSettings.sport.onFoot }
     @AppStorage(ClimbSettings.footMinGainKey) private var footMinGain = ClimbSettings.defaultMinGain
     @AppStorage(ClimbSettings.footMinGradeKey) private var footMinGrade = ClimbSettings.defaultFootMinGrade
-    @AppStorage(ViewerModel.showClimbsKey) private var showClimbPins = true
-    @AppStorage(ViewerModel.showDescentsKey) private var showDescentPins = false
-    @AppStorage(ViewerModel.climbAverageKey) private var climbAverage = false
-    @AppStorage(ViewerModel.descentAverageKey) private var descentAverage = false
-    @AppStorage(ViewerModel.colorDescentsKey) private var colorDescents = false
-    @AppStorage(ViewerModel.colorClimbsKey) private var colorClimbs = true
-    @AppStorage(ViewerModel.colorByGradeKey) private var colorByGrade = true
-    @AppStorage(ViewerModel.showSurfaceKey) private var showSurface = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -113,7 +105,8 @@ struct SidePanel: View {
         }
     }
 
-    /// What counts as a climb or descent; applies to the lists, the map and the profile.
+    /// What counts as a climb or descent; applies to the lists, the map and the profile. How
+    /// they are drawn there is chosen in the Display panel on the map, with all else of the kind.
     private var thresholds: some View {
         VStack(alignment: .leading, spacing: 7) {
             Picker("Show", selection: $filter) {
@@ -137,45 +130,11 @@ struct SidePanel: View {
             .fixedSize()
             .font(.callout)
             .help("A climb or descent only counts from this gain and average grade")
-            // How the climbs, or the descents, are shown on the map and in the profile: each
-            // with the list of its own.
-            switch filter {
-            case .climbs:
-                Toggle("Color climbs", isOn: $colorClimbs)
-                    .disabled(showSurface || !colorByGrade)
-                    .help(
-                        "The colours of the climbs on the map and in the profile. Only with the colours set to Grade.")
-                Toggle("Color by the climb's average", isOn: $climbAverage)
-                    .disabled(showSurface || !colorByGrade || !colorClimbs)
-                    .help(
-                        "Off: each 100 m of a climb in the colour of its own gradient. On: the whole climb in the one colour of its average gradient. Only with the colours set to Grade."
-                    )
-                Toggle("Mark climbs", isOn: $showClimbPins)
-                    .help("The numbered labels on the map and above the profile.")
-            case .descents:
-                Toggle("Color descents", isOn: $colorDescents)
-                    .disabled(showSurface || !colorByGrade)
-                    .help(
-                        "The blue colours of the descents on the map and in the profile. Only with the colours set to Grade."
-                    )
-                Toggle("Color by the descent's average", isOn: $descentAverage)
-                    .disabled(showSurface || !colorByGrade || !colorDescents)
-                    .help(
-                        "Off: each 100 m of a descent in the colour of its own gradient. On: the whole descent in the one colour of its average gradient. Only with the colours set to Grade."
-                    )
-                Toggle("Mark descents", isOn: $showDescentPins)
-                    .help("The numbered labels on the map and above the profile.")
-            }
         }
         .font(.callout)
         .controlSize(.small)
         .padding(.horizontal, 10)
         .padding(.bottom, 9)
-        // The last of the two switched off: nothing is coloured by grade any more, and the
-        // choice in the toolbar says so. Choosing Grade there colours the climbs again.
-        .onChange(of: colorClimbs || colorDescents) { _, coloured in
-            if !coloured, colorByGrade, !showSurface { colorByGrade = false }
-        }
     }
 
     @ViewBuilder

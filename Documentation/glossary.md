@@ -87,6 +87,7 @@ planning, supply and window terms.
 | Word | German | What it is | In the code |
 | -- | -- | -- | -- |
 | start window |  | The window without a file: the recently opened files as cards. | `Dashboard` |
+| display panel | Anzeige | The panel on the map, shown and hidden by its button in the toolbar. The one place that says how the route is drawn on the map and in the profile: what the colours show (nothing, the gradient, the surface) and which marks stand on it (kilometre markers, waypoints, climbs, descents). | `ContentView.displayPanel`, `ColorChoice` |
 | side panel | Seitenleiste | The panel on the right, with three tabs: Route, for what belongs to the route as a whole (what the time estimate assumes, and the notes), and climbs, descents and waypoints in route order. | `SidePanel` |
 | flag | Fähnchen | A numbered label of a climb, or the label of a suggestion, on the map. |  |
 | assistant | KI-Agent | A program such as Claude Desktop that reads and changes the open routes for the user, through the tools GPeeks gives it. "AI agent" in the interface. | `MCPTools`, `AgentAccess` |

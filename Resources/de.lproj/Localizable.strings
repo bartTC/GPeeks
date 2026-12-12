@@ -5,8 +5,6 @@
 "Grades" = "Steigungen";
 "Show" = "Anzeigen";
 "Flags" = "Fähnchen";
-"Color climbs" = "Anstiege einfärben";
-"Mark descents" = "Gefälle markieren";
 "Color: the gradient colours on the map and in the profile. Flags: the numbered labels on the map and above the profile." = "Farbe: die Steigungsfarben auf der Karte und im Profil. Fähnchen: die nummerierten Schilder auf der Karte und über dem Profil.";
 "Waypoints" = "Wegpunkte";
 "List" = "Liste";
@@ -45,10 +43,8 @@
 "Side panel" = "Seitenleiste";
 "Show or hide the side panel" = "Seitenleiste ein- oder ausblenden";
 "Error" = "Fehler";
-"Mark climbs" = "Anstiege markieren";
 "Kilometre markers" = "Kilometermarken";
 "Day/Night" = "Tag/Nacht";
-"No Colors" = "Färbung aus";
 "Dusk, night and dawn as a veil over the profile, and sunset and sunrise in the stages (needs a start time)" = "Dämmerung und Nacht als Schleier über dem Profil, Sonnenuntergang und -aufgang in den Etappen (braucht eine Startzeit)";
 "Set Start Time" = "Startzeit setzen";
 "Remove the start time" = "Startzeit entfernen";
@@ -137,7 +133,6 @@
 "Max speed downhill" = "Höchsttempo bergab";
 "Breaks per hour" = "Pausen je Stunde";
 "Power loss per hour" = "Leistungsabfall je Stunde";
-"Show or hide what the map and the profile show" = "Ein- oder ausblenden, was Karte und Profil zeigen";
 "Asphalt" = "Asphalt";
 "Cobbles & paving" = "Pflaster";
 "Compacted" = "Feinschotter";
@@ -166,7 +161,6 @@
 "Colors" = "Farben";
 "Average of the climb" = "Schnitt des Anstiegs";
 "Every stretch" = "Jeder Abschnitt";
-"Color descents" = "Gefälle einfärben";
 "Average of the climb: each climb and descent in the one colour of its average gradient, the rest grey. Every stretch: each 100 m in the colour of its own gradient." = "Schnitt des Anstiegs: jeder Anstieg und jedes Gefälle in der einen Farbe der Durchschnittssteigung, der Rest grau. Jeder Abschnitt: je 100 m in der Farbe der eigenen Steigung.";
 "The colours show when Color is set to Grade." = "Die Farben erscheinen, wenn „Farbe“ auf „Steigung“ steht.";
 "Switch On" = "Einschalten";
@@ -252,13 +246,12 @@
 "Off" = "Aus";
 "What the colours of the track and of the profile show: the gradient, the surface, or nothing." = "Was die Farben von Track und Höhenprofil zeigen: die Steigung, den Untergrund oder nichts.";
 "The numbered labels on the map and above the profile." = "Die nummerierten Fähnchen auf der Karte und über dem Höhenprofil.";
-"Color by the climb's average" = "Farbe nach Schnitt des Anstiegs";
-"Color by the descent's average" = "Farbe nach Schnitt des Gefälles";
-"Off: each 100 m of a climb in the colour of its own gradient. On: the whole climb in the one colour of its average gradient. Only with the colours set to Grade." = "Aus: je 100 m eines Anstiegs in der Farbe der eigenen Steigung. An: der ganze Anstieg in der einen Farbe seiner Durchschnittssteigung. Nur wenn die Farben auf Steigung stehen.";
-"Off: each 100 m of a descent in the colour of its own gradient. On: the whole descent in the one colour of its average gradient. Only with the colours set to Grade." = "Aus: je 100 m eines Gefälles in der Farbe der eigenen Neigung. An: das ganze Gefälle in der einen Farbe seiner Durchschnittsneigung. Nur wenn die Farben auf Steigung stehen.";
+"Markers" = "Markierungen";
+"Color by average grade" = "Farbe nach Durchschnittssteigung";
+"The colours of the climbs on the map and in the profile." = "Die Farben der Anstiege auf der Karte und im Höhenprofil.";
+"The blue colours of the descents on the map and in the profile." = "Die Blautöne der Gefälle auf der Karte und im Höhenprofil.";
+"Off: each 100 m of a climb or descent in the colour of its own gradient. On: the whole climb or descent in the one colour of its average gradient." = "Aus: je 100 m eines Anstiegs oder Gefälles in der Farbe der eigenen Steigung. An: der ganze Anstieg oder das ganze Gefälle in der einen Farbe seiner Durchschnittssteigung.";
 "The numbered labels on the map and above the profile, and the blue colours of the descents." = "Die nummerierten Fähnchen auf der Karte und über dem Höhenprofil und die Blautöne der Gefälle.";
-"The blue colours of the descents on the map and in the profile. Only with the colours set to Grade." = "Die Blautöne der Gefälle auf der Karte und im Höhenprofil. Nur wenn die Farben auf Steigung stehen.";
-"The colours of the climbs on the map and in the profile. Only with the colours set to Grade." = "Die Farben der Anstiege auf der Karte und im Höhenprofil. Nur wenn die Farben auf Steigung stehen.";
 "Waypoints for the device" = "Wegpunkte für das Gerät";
 "Only the shown ones" = "Nur die eingeblendeten";
 "All, the hidden ones too" = "Alle, auch die ausgeblendeten";
@@ -314,6 +307,9 @@
 "Sunset" = "Sonnenuntergang";
 "Sunrise" = "Sonnenaufgang";
 "Riding time at night" = "Fahrzeit Nachts";
+"Hide Display Panel" = "Anzeige ausblenden";
+"Show Display Panel" = "Anzeige einblenden";
+"Show or hide the panel on the map, with the colours of the track and its markers" = "Das Panel auf der Karte mit den Farben der Strecke und ihren Markierungen ein- oder ausblenden";
 "Hide Side Panel" = "Seitenleiste ausblenden";
 "Show Side Panel" = "Seitenleiste einblenden";
 "Hide Profile and Stages" = "Profil und Etappen ausblenden";

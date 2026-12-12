@@ -85,6 +85,7 @@ struct FileCommands: Commands {
     @Environment(\.openWindow) private var openWindow
     @AppStorage(ElevationPanel.showKey) private var showProfilePanel = true
     @AppStorage(SidePanel.showKey) private var showSidePanel = true
+    @AppStorage(ContentView.showDisplayKey) private var showDisplayPanel = true
     @AppStorage(MapKind.key) private var mapKind: MapKind = .standard
     @AppStorage(SupplySettings.showKey) private var showSupply = false
 
@@ -162,6 +163,7 @@ struct FileCommands: Commands {
             Divider()
             // The parts of the window, where the Mac has them: in the View menu, beside the
             // toolbar's own entry, each named for what choosing it does.
+            Button(showDisplayPanel ? "Hide Display Panel" : "Show Display Panel") { showDisplayPanel.toggle() }
             Button(showSidePanel ? "Hide Side Panel" : "Show Side Panel") { showSidePanel.toggle() }
                 .keyboardShortcut("i", modifiers: [.command, .control])
             Button(showProfilePanel ? "Hide Profile and Stages" : "Show Profile and Stages") {
