@@ -69,6 +69,10 @@ What follows is what to keep to.
 - **No `@State`.** It is a macro whose compiler plugin comes only with full Xcode. State of a
   view is in `ViewerModel` or in `@AppStorage`. A UserDefaults key is a `static let …Key` on
   the type the setting belongs to, used by `@AppStorage` and `UserDefaults` alike.
+- **The toolbar is AppKit's.** `WindowToolbar` (`Toolbar.swift`) is the delegate of an
+  `NSToolbar`; SwiftUI's `.toolbar` is not used, since it drops the spaces a user drags in
+  (`Documentation/decisions.md`). An item is a case of `WindowToolbar.Item`; no item is held
+  in its place, and both kinds of space are allowed. `ToolbarTests` holds that.
 - **Two places for settings.** Those of the app are in UserDefaults (`SettingsView`). Those of
   one route (start time, day and night, the sport, and rider and bike or a speed on foot) are
   `FileSettings` and are saved in the GPX file itself.

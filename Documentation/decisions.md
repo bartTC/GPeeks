@@ -100,6 +100,24 @@ and 20 waypoints measured about 0.42 s to read and 0.35 s to write on 10
 December 2026, including portable namespace capture. These are local timings,
 not a guarantee for other files or disks.
 
+## The toolbar is AppKit's, not SwiftUI's
+
+The toolbar of a window is an `NSToolbar` with a delegate of GPeeks' own
+(`WindowToolbar`), the same thing the Finder has. The user moves every item,
+takes it out, and puts in fixed and flexible spaces as often as wanted; the
+system keeps the arrangement, and all windows share it.
+
+SwiftUI's `.toolbar(id:)` is laid over an `NSToolbar` too, but keeps a list of
+its own of what stands in it. It offers only the spaces the code names, and when
+the user clicks Done it brings the toolbar back to its list: a space dragged in
+was shown while arranging and gone afterwards. It also measures an item once, so
+that the name of a file needed a view made anew for every name. None of this can
+be set right from outside, so the toolbar is not made with it.
+
+What it costs: the items are written in AppKit, and the panels under two of them
+(supply, the name of the track) are popovers of AppKit's that hold a SwiftUI
+view. Everything else in the window stays SwiftUI.
+
 ## No Xcode project, and nothing that needs full Xcode
 
 GPeeks is a Swift package that builds and tests with the command line tools

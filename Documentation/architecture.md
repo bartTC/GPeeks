@@ -5,8 +5,8 @@ not done the usual way is in [Decisions](decisions.md).
 
 GPeeks is a Swift package with one executable target (`Sources/GPeeks`, one flat
 folder), one test target and no dependencies. The interface is SwiftUI, with
-AppKit where SwiftUI does not reach: the map, some text fields, popovers, the
-windows.
+AppKit where SwiftUI does not reach: the map, the toolbar, some text fields,
+popovers, the windows.
 
 Start with the file-to-window flow to follow a feature. Changes to behaviour
 belong in the window’s `ViewerModel`; views read it and call it. Route settings
@@ -175,7 +175,8 @@ it does so itself (the edge above the profile in `ContentView.swift`).
 | -- | -- |
 | `main.swift` | The app, its windows and menus, and the command line modes. |
 | `ViewerModel.swift` | The model of a window: file, track, waypoints, undo, saving, and what is loaded for them. |
-| `ContentView.swift` | The window: toolbar, map, the panels around it. |
+| `ContentView.swift` | The window: map, the panels around it. |
+| `Toolbar.swift` | The toolbar of a window: an `NSToolbar` whose items read the model and call it. |
 | `Dashboard.swift` | The window without a file: the recently opened files as cards. |
 | `DocumentReader.swift`, `DocumentSave.swift` | Background file reads and automatic writes, with immutable save requests. |
 | `MapDataLoader.swift` | Shared map-region lookup, consent and downloads. |

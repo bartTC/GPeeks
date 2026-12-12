@@ -96,14 +96,7 @@ struct ContentView: View {
             }
         }
         .frame(minWidth: 940, minHeight: 520)
-        // The width of the window, in steps, for the title in the toolbar.
-        .background {
-            GeometryReader { space in
-                Color.clear.onChange(of: (space.size.width / 20).rounded(.down) * 20, initial: true) { _, width in
-                    if model.windowWidth.value != width { model.windowWidth.value = width }
-                }
-            }
-        }
+        // The toolbar is not made here: it is AppKit's, see WindowToolbar.
         .navigationTitle(model.track == nil ? "GPeeks" : model.trackName)
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
             guard let provider = providers.first else { return false }
@@ -111,131 +104,6 @@ struct ContentView: View {
                 if let url { DispatchQueue.main.async { model.openInBackground(url: url) } }
             }
             return true
-        }
-        // One toolbar in which every item can be moved anywhere or taken out. For that no item
-        // has a place of its own: .navigation holds one at the leading edge, .primaryAction at
-        // the trailing one. The window's title is not in it (see windowToolbarStyle in
-        // main.swift): it takes all the room up to the trailing items, so that nothing can
-        // stand beside it; the file's name is an item instead. The items come in this order,
-        // from the left, and the flexible space parts them into a left and a right group.
-        .toolbar(id: "main") {
-            ToolbarItem(id: "open") {
-                // With a file open: back to the list of files, which offers to open another.
-                // There, where there is nothing to go back to: the panel for choosing a file.
-                if model.track != nil {
-                    Button {
-                        model.closeFile()
-                    } label: {
-                        Label("All Files", systemImage: "chevron.backward").imageScale(.large)
-                    }
-                    .help("Close the file and go back to the list of files")
-                } else {
-                    Button {
-                        model.showOpenPanel()
-                    } label: {
-                        Label("Open", systemImage: "folder").imageScale(.large)
-                    }
-                    .help("Open a GPX file")
-                }
-            }
-            // The symbols are large: shown with their names below them ("Icon and Text"), they
-            // would else be smaller than alone. An item that is no button gets its name from
-            // a label around it, whose "icon" is the item: the name, the map.
-            ToolbarItem(id: "name") {
-                // A double click on the name asks for another one, as File > Rename… does.
-                ToolbarTitle(name: model.track == nil ? "GPeeks" : model.trackName, window: model.windowWidth) {
-                    model.askForName()
-                }
-                .popover(isPresented: $model.renaming, arrowEdge: .bottom) {
-                    RenamePanel().environmentObject(model)
-                }
-            }
-            if #available(macOS 26.0, *) {
-                ToolbarSpacer(.flexible)
-            }
-            ToolbarItem(id: "map") {
-                // A menu with a title of its own: a picker in menu style starts out without
-                // a title in the toolbar, until something is chosen.
-                Label {
-                    Text("Map Type")
-                } icon: {
-                    Menu {
-                        Picker("Map Type", selection: $mapKind) {
-                            ForEach(MapKind.allCases) { Text($0.title).tag($0) }
-                        }
-                        .pickerStyle(.inline)
-                        .labelsHidden()
-                    } label: {
-                        // What it chooses, not what is chosen: that has the tick in the menu.
-                        Text("Map Type")
-                    }
-                    .help("Map type (⌘1 to ⌘5)")
-                }
-            }
-            ToolbarItem(id: "fit") {
-                Button {
-                    model.showWholeTrack()
-                } label: {
-                    Label("Whole Track", systemImage: "arrow.up.left.and.arrow.down.right").imageScale(.large)
-                }
-                .help("Show the whole track on the map and in the profile (⌘0)")
-                .disabled(model.track == nil)
-                .padding(.horizontal, 4)
-            }
-            ToolbarItem(id: "supply") {
-                // A switch to look at, a button to click: it is lit while supply points are
-                // suggested, and a click opens the panel, where that is switched.
-                Toggle(isOn: Binding(get: { showSupply }, set: { _ in model.showSupplyPanel.toggle() })) {
-                    Label("Supply", systemImage: "cart.badge.plus").imageScale(.large)
-                }
-                .help("Suggest water, shops and other places for supply along the track, from OpenStreetMap (⌥⌘V)")
-                .disabled(model.track == nil)
-                .popover(isPresented: $model.showSupplyPanel, arrowEdge: .bottom) {
-                    SupplyPanel().environmentObject(model)
-                }
-                .padding(.horizontal, 4)
-            }
-            ToolbarItem(id: "device") {
-                Button {
-                    model.showDeviceTable()
-                } label: {
-                    Label("On the Device", systemImage: "checklist").imageScale(.large)
-                }
-                .help("What the GPS device shows of each waypoint, and which it does not get")
-                .disabled(model.track == nil)
-                .padding(.horizontal, 4)
-            }
-            ToolbarItem(id: "share") {
-                shareButton
-                    .padding(.horizontal, 4)
-            }
-            // The three parts of the window around the map, each with its switch: the panel on
-            // the map, the one below it, the one beside it.
-            ToolbarItem(id: "displayPanel") {
-                Toggle(isOn: $showDisplayPanel) {
-                    Label("Display", systemImage: "eye").imageScale(.large)
-                }
-                .help("Show or hide the panel on the map, with the colours of the track and its markers")
-                .disabled(model.track == nil)
-                .padding(.horizontal, 4)
-            }
-            .customizationBehavior(.disabled)
-            ToolbarItem(id: "bottomPanel") {
-                Toggle(isOn: $showProfilePanel) {
-                    Label("Bottom panel", systemImage: "rectangle.bottomthird.inset.filled").imageScale(.large)
-                }
-                .help("Show or hide the panel below the map, with the elevation profile and the stages")
-                .padding(.horizontal, 4)
-            }
-            .customizationBehavior(.disabled)
-            ToolbarItem(id: "panel") {
-                Toggle(isOn: $showClimbList) {
-                    Label("Side panel", systemImage: "sidebar.right").imageScale(.large)
-                }
-                .help("Show or hide the side panel")
-                .padding(.horizontal, 4)
-            }
-            .customizationBehavior(.disabled)
         }
         .alert(
             "Error",
@@ -258,21 +126,6 @@ struct ContentView: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(model.notice?.text ?? "")
-        }
-    }
-
-    @ViewBuilder private var shareButton: some View {
-        if let shared = model.shared {
-            ShareLink(item: shared, preview: SharePreview(shared.source.lastPathComponent)) {
-                Label("Share", systemImage: "square.and.arrow.up").imageScale(.large)
-            }
-            .help("Share the GPX file")
-        } else {
-            Button {
-            } label: {
-                Label("Share", systemImage: "square.and.arrow.up").imageScale(.large)
-            }
-            .disabled(true)
         }
     }
 
@@ -484,42 +337,8 @@ struct ContentView: View {
     }
 }
 
-/// The name of the file in the toolbar, in a label that names the item. It gives way to the buttons: in a narrow window it is
-/// cut short so that all of them still fit, in a wide one it has more room.
-private struct ToolbarTitle: View {
-    let name: String
-    @ObservedObject var window: WindowWidth
-    /// What a double click on the name does.
-    let rename: () -> Void
-    /// What the other items of the toolbar take together, in points.
-    private static let others: CGFloat = 730
-
-    var body: some View {
-        let most = min(360, max(120, window.value - Self.others))
-        Label {
-            Text("Track")
-        } icon: {
-            Text(name)
-                .font(.headline)
-                .lineLimit(1)
-                .padding(.horizontal, 4)
-                // As wide as the name, up to the limit.
-                .frame(maxWidth: most)
-                .fixedSize(horizontal: true, vertical: false)
-                .contentShape(Rectangle())
-                .onTapGesture(count: 2, perform: rename)
-                .help("Double-click to rename the track")
-        }
-        // A new view for each name and limit: the toolbar measures an item once, so that the
-        // name of a file opened from the list of files was cut to the width of "GPeeks", or ran
-        // over its neighbours. The whole item is new, the label with it: a new name within
-        // the same label is not measured again.
-        .id("\(name) \(most)")
-    }
-}
-
 /// The panel under the track's name in the toolbar that asks for another name.
-private struct RenamePanel: View {
+struct RenamePanel: View {
     @EnvironmentObject private var model: ViewerModel
 
     var body: some View {
@@ -530,6 +349,8 @@ private struct RenamePanel: View {
                 .onSubmit { model.commitName() }
             Button("OK") { model.commitName() }
                 .keyboardShortcut(.defaultAction)
+                // As wide as its text: beside the field it was cut to "…".
+                .fixedSize()
         }
         .padding(12)
     }

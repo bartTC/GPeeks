@@ -41,6 +41,11 @@
             "window front  (before the windows of other programs, which keep the keyboard)",
             "window loose  (unties a popover from the window, so that `shot` can take each alone; it no longer follows the window)",
             "supply panel on|off  (the panel behind the toolbar's button)",
+            "toolbar  (the items of the toolbar in their order, those the user can put in, and what the system has saved of it)",
+            "toolbar customize  (opens the sheet that arranges the toolbar)",
+            "toolbar done  (closes it, as its button does)",
+            "toolbar insert <identifier> <index>  (as dragging an item in does; NSToolbarSpaceItem and NSToolbarFlexibleSpaceItem are the spaces)",
+            "toolbar remove <index>",
             "device  (opens the window that says what the device shows)",
             "sport <cycling|hiking|running>  (sets what the route is for, as the tab Route of the side panel does)",
             "windows  (the numbers of the windows there are to see, the file's first, and where that is on the screen)",
@@ -321,6 +326,42 @@
                     $0.isVisible && ($0.identifier?.rawValue.contains("Settings") ?? false)
                 }
                 return ["number": window?.windowNumber ?? 0]
+            case "toolbar":
+                guard let window = try model.window, let toolbar = window.toolbar else {
+                    throw Problem(text: "no toolbar")
+                }
+                switch words.count > 1 ? words[1] : "" {
+                case "insert":
+                    toolbar.insertItem(withItemIdentifier: .init(try word(2)), at: Int(try number(3)))
+                case "remove": toolbar.removeItem(at: Int(try number(2)))
+                case "customize": toolbar.runCustomizationPalette(nil)
+                case "done":
+                    func buttons(_ view: NSView) -> [NSButton] {
+                        (view as? NSButton).map { [$0] } ?? [] + view.subviews.flatMap(buttons)
+                    }
+                    let sheets = window.sheets
+                    let all = sheets.flatMap { $0.contentView.map(buttons) ?? [] }
+                    guard let done = sheets.first?.defaultButtonCell?.controlView as? NSButton ?? all.last else {
+                        throw Problem(text: "no Done: \(sheets.count) sheets, buttons \(all.map(\.title))")
+                    }
+                    done.performClick(nil)
+                default: break
+                }
+                let domain = UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "") ?? [:]
+                return [
+                    "identifier": toolbar.identifier,
+                    "delegate": toolbar.delegate.map { String(describing: type(of: $0)) } ?? "none",
+                    "items": toolbar.items.map(\.itemIdentifier.rawValue),
+                    "visible": (toolbar.visibleItems ?? []).map(\.itemIdentifier.rawValue),
+                    "allowed": toolbar.delegate?.toolbarAllowedItemIdentifiers?(toolbar).map(\.rawValue) ?? [],
+                    "default": toolbar.delegate?.toolbarDefaultItemIdentifiers?(toolbar).map(\.rawValue) ?? [],
+                    "customizable": toolbar.allowsUserCustomization, "autosaves": toolbar.autosavesConfiguration,
+                    "running": toolbar.customizationPaletteIsRunning,
+                    "sheets": window.sheets.map { String(describing: type(of: $0)) },
+                    "saved": domain.filter { $0.key.localizedCaseInsensitiveContains("toolbar") }.mapValues {
+                        String(describing: $0)
+                    },
+                ]
             case "quit":
                 // Without the question about unsaved changes, which nobody would answer.
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { exit(0) }

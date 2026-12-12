@@ -339,7 +339,7 @@ struct SharedGPX: Transferable {
     static func file(for item: SharedGPX) async throws -> URL { try item.written() }
 
     /// The copy, under the file's own name in a folder of its own.
-    private func written() throws -> URL {
+    func written() throws -> URL {
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent("GPeeks-share", isDirectory: true)
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
