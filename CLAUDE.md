@@ -200,6 +200,18 @@ If a change turns out wrong or the user does not want it, either amend the commi
 correction to what was just committed) or revert it (the change is to go). Do not leave
 uncommitted work in the tree.
 
+**A commit message is a title and a description.** The title is one short line, 70 characters
+at most, that says what is so now, in the words of somebody who uses the app. After an empty
+line comes the description, which may be as long as it takes:
+
+- what changed, and above all why it was done;
+- what was thought about on the way: the other ways that were looked at, and what was decided
+  not to do and for what reason, so that nobody has to guess later or tries it again;
+- the tests, and what was only tried by hand.
+
+The log has commits that are one line of many hundreds of characters. They are no model: do
+not take the shape of a message from the commits before it.
+
 **Issues, pull requests and comments on GitHub are shown first.** Write out the title and the
 whole text in the conversation and create nothing until the user has read it and said yes,
 even when they asked for it. A change they ask for is shown again before it goes up.

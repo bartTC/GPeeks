@@ -152,8 +152,10 @@ just ui stop
 - A comment says why something is so, or what cannot be seen from the code.
   `/housekeeping` (`.claude/skills/housekeeping`) is the clean-up pass that
   keeps naming, structure and comments alike.
-- One commit for one change. Its message is a sentence that says what is so now,
-  in the words of somebody who uses the app, as the log has them.
+- One commit for one change. Its message is a short title, 70 characters at
+  most, that says what is so now, in the words of somebody who uses the app, and
+  after an empty line a description as long as it takes: why it was done, what
+  else was thought about, and what was decided not to do.
 - Open work is in the GitHub issues.
 
 ## The recipes
