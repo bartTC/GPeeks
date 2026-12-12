@@ -316,7 +316,7 @@ enum MCPTools {
             name: "set_notes", title: "Set the notes of a route",
             description: """
                 Sets the notes on a route as a whole: free text of the user's about the tour, which GPeeks \
-                shows above the waypoints and puts into the route plan, and which no GPS device shows. \
+                shows in the side panel and puts into the route plan, and which no GPS device shows. \
                 `notes` in get_overview has the text there is. The text given takes the place of all of \
                 it: to add a line, give the old text with the line added. Plain text, with line breaks as \
                 they are; null or an empty text takes the notes away. One step that the user can undo in \

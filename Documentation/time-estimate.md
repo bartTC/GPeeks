@@ -4,9 +4,9 @@ The time estimate tells you how long you are expected to be **in motion** along
 a route: riding, walking or running. Breaks and planned stops are added
 separately to work out your arrival times.
 
-Choose the route's sport and adjust its settings in the **Speed** panel on the
-map. Cycling uses power, weight and bike type; hiking and running use your speed
-on flat ground and your maximum ascent per hour.
+Choose the route's sport and adjust its settings on the **Route** tab of the
+side panel. Cycling uses power, weight and bike type; hiking and running use
+your speed on flat ground and your maximum ascent per hour.
 
 Treat the result as a planning estimate. The models have not been checked
 against recorded rides, walks or runs. Wind, technical terrain and other

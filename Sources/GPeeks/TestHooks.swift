@@ -27,7 +27,6 @@
             "waypoint add <metres> <kind>", "waypoint move <id> <metres>", "waypoint delete <id>",
             "waypoint hide <id>", "waypoint show <id>", "waypoint mark <id>", "waypoint edit <id>",
             "end edit start|finish|none  (the editor of the start or the finish, the first and last row of the list of waypoints)",
-            "notes edit|done  (the editor of the route's notes, beside their row above the waypoints)",
             "notes set <text>  (the notes of the route; \\n in the text is a line break, no text takes them away)",
             "routeplan  (the route plan as Markdown)", "hover profile <index>|none", "hover climb <key>|none",
             "hover stage <row>|none  (a row of the table of stages, from 1)",
@@ -43,7 +42,7 @@
             "window loose  (unties a popover from the window, so that `shot` can take each alone; it no longer follows the window)",
             "supply panel on|off  (the panel behind the toolbar's button)",
             "device  (opens the window that says what the device shows)",
-            "sport <cycling|hiking|running>  (sets what the route is for, as the panel Speed does)",
+            "sport <cycling|hiking|running>  (sets what the route is for, as the tab Route of the side panel does)",
             "windows  (the numbers of the windows there are to see, the file's first, and where that is on the screen)",
             "mask <screen.png> <window.png> <out.png>  (the picture of the screen, cut to the shape of the window)",
             "compose <out.png> <number>=<png> …  (pictures of several windows as one, each where its window is)",
@@ -167,14 +166,9 @@
                 }
             case "notes":
                 let model = try model
-                switch try word(1) {
-                case "edit": model.editingNotes = true
-                case "done": model.editingNotes = false
-                case "set":
-                    let text = String(line.dropFirst(9)).trimmingCharacters(in: .whitespaces)
-                    model.setNotes(text.replacingOccurrences(of: "\\n", with: "\n"))
-                default: throw Problem(text: "edit, done or set")
-                }
+                guard try word(1) == "set" else { throw Problem(text: "set") }
+                let text = String(line.dropFirst(9)).trimmingCharacters(in: .whitespaces)
+                model.setNotes(text.replacingOccurrences(of: "\\n", with: "\n"))
             case "waypoint":
                 let model = try model
                 guard let track = model.track else { throw Problem(text: "no file open") }
@@ -366,7 +360,6 @@
             state["redo"] = model.redoName
             state["editing"] = model.editingWaypoint
             state["editingEnd"] = model.editingEnd.map { $0 == .start ? "start" : "finish" }
-            state["editingNotes"] = model.editingNotes
             state["notes"] = model.notes
             state["marked"] = model.markedWaypoint
             state["hoveredWaypoint"] = model.hoveredWaypoint

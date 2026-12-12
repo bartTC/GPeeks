@@ -202,9 +202,9 @@ it does so itself (the edge above the profile in `ContentView.swift`).
 | `MapView.swift` | The map: tiles, annotations, overlays, `updateNSView`. |
 | `TileCache.swift` | The folder of map tiles and its size limit. |
 | `ElevationPanel.swift` | The panel below the map: figures, and the elevation profile. |
-| `ClimbList.swift` | The side panel: climbs, descents and waypoints, the notes on the route above the waypoints, and the editors of a waypoint and of the notes. |
+| `ClimbList.swift` | The side panel: the route as a whole (what the estimate assumes, and the notes), climbs, descents and waypoints, and the editor of a waypoint. |
 | `WaypointMenu.swift` | The menu of a waypoint, the same on the map, in the profile, in the table of stages and in the list. |
-| `SpeedPanel.swift` | The panel for the sport and what its estimate assumes: rider and bike, or a speed on foot. |
+| `SpeedPanel.swift` | The sport and what its estimate assumes: rider and bike, or a speed on foot. Shown on the Route tab of the side panel. |
 | `RoutePlan.swift` | The route as a text. |
 | `SettingsView.swift` | The settings window. |
 | `Services.swift` | Addresses of other servers, and the credits. |

@@ -694,24 +694,6 @@ extension AllTests {
             #expect(model.notes == "")
         }
 
-        /// One editor at a time in the side panel: that of the notes closes a waypoint's and
-        /// that of the start or the finish, and each of them closes that of the notes.
-        @Test func theEditorOfTheNotesIsTheOnlyOneOpen() throws {
-            let model = try opened()
-            model.editingWaypoint = 1
-            model.editingNotes = true
-            #expect(model.editingWaypoint == nil)
-            model.editingEnd = .start
-            #expect(!model.editingNotes)
-            model.editingNotes = true
-            #expect(model.editingEnd == nil)
-            model.editingWaypoint = 1
-            #expect(!model.editingNotes)
-            model.editingNotes = true
-            model.mark(waypoint: 2)
-            #expect(!model.editingNotes)
-        }
-
         /// No name, and the name it has, are no change.
         @Test func aNameThatIsNone() throws {
             let model = try opened()

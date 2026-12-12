@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// What the time estimate is calculated from: the sport, and what its model needs. Shown in
-/// the panel on the map.
+/// the side panel, on its tab for the route as a whole.
 struct SpeedPanel: View {
     /// The settings are those of the open file, not of the app.
     @EnvironmentObject private var model: ViewerModel
@@ -53,8 +53,7 @@ struct SpeedPanel: View {
                         StepField(value: shownPace, minimum: 60, step: 5, pace: true)
                             .frame(width: 54)
                             .accessibilityLabel(Text("Pace on the flat"))
-                        Text("/" + Units.current.distanceName).foregroundStyle(Self.text)
-                            .frame(width: 32, alignment: .leading)
+                        Text("/" + Units.current.distanceName).frame(width: 32, alignment: .leading)
                     }
                 } else {
                     number("Speed on flat ground", value: shown(\.foot.pace), unit: Units.current.speedName)
@@ -63,8 +62,7 @@ struct SpeedPanel: View {
                     StepField(value: shownClimbRate, minimum: 0, step: 50)
                         .frame(width: 54)
                         .accessibilityLabel(Text("Max ascent per hour"))
-                    Text(Units.current.heightName + "/h").foregroundStyle(Self.text)
-                        .frame(width: 32, alignment: .leading)
+                    Text(Units.current.heightName + "/h").frame(width: 32, alignment: .leading)
                 }
                 number("Stopped time per hour", value: $model.fileSettings.foot.pauseMinutes, unit: "min")
                 number("Speed loss per hour", value: $model.fileSettings.foot.fatigue, unit: "%")
@@ -113,16 +111,9 @@ struct SpeedPanel: View {
         )
     }
 
-    private static let text = Color(
-        nsColor: NSColor(name: nil) {
-            $0.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? .white : .black
-        })
-
     private func row<Content: View>(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) -> some View {
         HStack(spacing: 6) {
-            // Pure white in dark mode: the system's text colour is only 85 % white, which looks
-            // grey on the panel's material.
-            Text(title).foregroundStyle(Self.text)
+            Text(title)
             Spacer(minLength: 4)
             content()
         }
@@ -135,7 +126,7 @@ struct SpeedPanel: View {
             StepField(value: value, minimum: minimum)
                 .frame(width: 54)
                 .accessibilityLabel(Text(title))
-            Text(unit).foregroundStyle(Self.text).frame(width: 32, alignment: .leading)
+            Text(unit).frame(width: 32, alignment: .leading)
         }
     }
 

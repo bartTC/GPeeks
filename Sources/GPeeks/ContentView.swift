@@ -17,7 +17,7 @@ struct ContentView: View {
     @AppStorage(ViewerModel.showWaypointsKey) private var showWaypoints = true
     /// Whether the panel below the map, with profile and stages, is there at all.
     @AppStorage(ElevationPanel.showKey) private var showProfilePanel = true
-    /// Which tab of the panel on the map is open: "display", "speed", or "" for none.
+    /// Whether the panel on the map is open: "display", or "" when it is closed to its button.
     @AppStorage("mapPanelTab") private var mapPanelTab = "display"
     @AppStorage(ViewerModel.showSurfaceKey) private var showSurface = false
     // Read here so that the map follows what the supply's panel chooses.
@@ -364,28 +364,17 @@ struct ContentView: View {
             onMoveWaypoint: moveWaypoint,
             waypointMenu: { model.waypointMenu(for: $0) },
             // The panel's 282 points, its padding and the gap to the window's edge.
-            panelInset: mapPanelTab.isEmpty ? 0 : 282 + 20 + 10,
+            panelInset: mapPanelTab == "display" ? 282 + 20 + 10 : 0,
             supply: showSupply ? model.shownSupply : [],
             onAdoptSupply: { model.adoptSupply($0) })
     }
 
-    /// Floats over the map, below the scale: tabs for what is drawn on the map and in the
-    /// profile, and for what the time estimate assumes. Clicking the open tab closes the panel.
+    /// Floats over the map, below the scale: what is drawn on the map and in the profile, under
+    /// a button that closes the panel to itself and opens it again.
     private func displayPanel(_ track: GPXTrack) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 4) {
-                panelTab("display", "Display", systemImage: "eye")
-                if track.hasElevation {
-                    panelTab("speed", "Speed", systemImage: "speedometer")
-                }
-            }
-            if mapPanelTab == "speed", track.hasElevation {
-                SpeedPanel().frame(width: 282)
-            } else if mapPanelTab == "display" || mapPanelTab == "grade"
-                || (mapPanelTab == "speed" && !track.hasElevation)
-            {
-                displayOptions(track).frame(width: 282)
-            }
+            panelTab("display", "Display", systemImage: "eye")
+            if mapPanelTab == "display" { displayOptions(track).frame(width: 282) }
         }
         .font(.callout)
         .padding(.horizontal, 10)
@@ -410,7 +399,7 @@ struct ContentView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .help("Show or hide this part of the panel")
+        .help("Show or hide what the map and the profile show")
     }
 
     /// What the colours of the track and of the profile show: 0 nothing, 1 the gradient, 2 the

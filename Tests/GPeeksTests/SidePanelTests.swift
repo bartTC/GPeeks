@@ -207,23 +207,24 @@ extension AllTests {
             try draw(model, tab: .waypoints)
         }
 
-        /// The notes above the waypoints: none yet, some of several lines, with their editor
-        /// open, and with the parts of the list folded away under their headings.
-        @Test func notesAndFoldedParts() throws {
+        /// The tab for the route as a whole, the first of the three: what the estimate assumes
+        /// for each sport, and the notes below it, none yet and some of several lines. A track
+        /// without heights has no estimate, and the notes alone.
+        @Test func theRouteAsAWhole() throws {
+            #expect(SidePanel.Tab.allCases == [.route, .climbs, .waypoints])
             let model = try opened("waypoints/side-panel.gpx")
-            try draw(model, tab: .waypoints)
-            model.setNotes("Ferry at 14:00\nbook ahead\n\n- lights")
-            try draw(model, tab: .waypoints)
-            model.editingNotes = true
-            try draw(model, tab: .waypoints)
-            model.editingNotes = false
-            for key in [SidePanel.notesOpenKey, SidePanel.waypointsOpenKey, SidePanel.offTrackOpenKey] {
-                store.set(false, forKey: key)
+            for sport in Sport.allCases {
+                model.fileSettings.sport = sport
+                try draw(model, tab: .route)
             }
+            model.setNotes("Ferry at 14:00\nbook ahead\n\n- lights")
+            try draw(model, tab: .route)
+            let flat = try opened("tracks/no-elevation.gpx")
+            flat.setNotes("Ferry at 14:00")
+            try draw(flat, tab: .route)
+            // The waypoints off the track folded away under their heading.
+            store.set(false, forKey: SidePanel.offTrackOpenKey)
             try draw(model, tab: .waypoints)
-            // The editor: a field 340 points wide in a margin of 14.
-            let size = NSHostingView(rootView: RouteNotesEditor(model: model)).fittingSize
-            #expect(size.width == 368)
         }
 
         /// A click on the map shows its entry in the list; a waypoint's key is "w" and its id.

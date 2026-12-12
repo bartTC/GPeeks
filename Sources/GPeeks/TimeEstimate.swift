@@ -43,11 +43,13 @@ enum Sport: String, CaseIterable, Identifiable {
     var estimateHelp: String {
         switch self {
         case .cycling:
-            return L("Estimated riding time. Power, weight, bike, breaks and fatigue are set under “Speed” on the map.")
+            return L(
+                "Estimated riding time. Power, weight, bike, breaks and fatigue are set under “Route” in the side panel."
+            )
         case .hiking:
-            return L("Estimated walking time. Speed, breaks and fatigue are set under “Speed” on the map.")
+            return L("Estimated walking time. Speed, breaks and fatigue are set under “Route” in the side panel.")
         case .running:
-            return L("Estimated running time. Speed, breaks and fatigue are set under “Speed” on the map.")
+            return L("Estimated running time. Speed, breaks and fatigue are set under “Route” in the side panel.")
         }
     }
 }

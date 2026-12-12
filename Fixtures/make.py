@@ -343,7 +343,7 @@ simple("waypoints", "finish-at-the-top.gpx", "10 km up at 5 % from 100 m to a fi
 NOTES = ("Ferry at Altefähr: the last one leaves at 18:30, cash only.\nTyres 40 mm at 2.5 bar & <no> mudguards\n\n"
          "- lights charged\n- spare tube\n# not a heading")
 simple("waypoints", "route-notes.gpx", "10 km with a start time, a well and a checkpoint, and notes on the route as a whole: four lines and an empty one, with signs of XML and of Markdown.",
-       "The notes above the waypoints in the side list, their editor beside the row; in the route plan below the figures, line by line; "
+       "The notes on the tab Route of the side panel, below what the estimate assumes; in the route plan below the figures, line by line; "
        "in the window of what the device shows, their row says that no device shows them.",
        LINE, wpt(*along(2000), "Well", "Water", own='kind="water"') + wpt(*along(7000), "CP1", "Generic", own='kind="checkpoint"'),
        SETTINGS.replace("    </extensions>\n", f"      <gpeeks:notes {OWN}>{esc(NOTES)}</gpeeks:notes>\n    </extensions>\n"))
@@ -416,7 +416,7 @@ written("settings.gpx", "The settings GPeeks keeps in a file: start, day and nig
         "The panel shows them; another file opened after it does not take them over.",
         BASE.replace("  </metadata>", f'    <extensions>\n      <gpeeks:settings {OWN} start="{START}" daynight="true" sport="cycling" power="210" mass="78.5" bike="road" maxspeed="60" pause="10" fatigue="2.5" offset="-1.5"/>\n    </extensions>\n  </metadata>'))
 written("settings-hiking.gpx", "The settings of a route on foot: the sport is hiking, with a speed on the flat in place of rider and bike.",
-        "The panel Speed shows hiking and its five numbers; the times are walking times, about 2:40 h for the 10 km.",
+        "The tab Route of the side panel shows hiking and its five numbers; the times are walking times, about 2:40 h for the 10 km.",
         BASE.replace("  </metadata>", f'    <extensions>\n      <gpeeks:settings {OWN} start="{START}" daynight="true" sport="hiking" flatspeed="4.5" climbrate="350" pause="10" fatigue="1.5" offset="-0.2"/>\n    </extensions>\n  </metadata>'))
 written("settings-odd.gpx", "Settings that cannot be: no power, a bike that does not exist, a start that is no date.",
         "Each falls back to its default; day and night are off without a start.",

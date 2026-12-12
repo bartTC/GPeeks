@@ -235,7 +235,7 @@ Tyres 40 mm &amp; mudguards, lights charged</gpeeks:notes>
 ```
 
 What the athlete has written down about the route as a whole: plain text, which
-GPeeks shows above the waypoints and puts into the route plan.
+GPeeks shows in the side panel and puts into the route plan.
 
 - The text is the content of the element, with its line breaks as they are and
   `&`, `<` and `>` escaped; a carriage return is written as `&#13;`. The element

@@ -182,7 +182,6 @@ final class ViewerModel: ObservableObject {
         autosaveFailed = false
         editingWaypoint = nil
         editingEnd = nil
-        editingNotes = false
         markedWaypoint = nil
         hoverIndex = nil
         hoveredClimb = nil
@@ -310,7 +309,7 @@ final class ViewerModel: ObservableObject {
     }
 
     /// The notes on the route as a whole: free text of the athlete's about the tour, shown
-    /// above the waypoints and in the route plan, and kept in the file in an element of GPeeks'
+    /// in the side panel and in the route plan, and kept in the file in an element of GPeeks'
     /// own, which no device reads. Empty for none.
     @Published private(set) var notes = ""
     /// The notes as the file has them: other ones are a change to save.
@@ -332,7 +331,6 @@ final class ViewerModel: ObservableObject {
         didSet {
             if editingWaypoint != nil, markedWaypoint != nil { markedWaypoint = nil }
             if editingWaypoint != nil, editingEnd != nil { editingEnd = nil }
-            if editingWaypoint != nil, editingNotes { editingNotes = false }
         }
     }
     /// The start and the finish of the route, the first and the last row of the list of
@@ -343,16 +341,6 @@ final class ViewerModel: ObservableObject {
     @Published var editingEnd: RouteEnd? {
         didSet {
             if editingEnd != nil, editingWaypoint != nil { editingWaypoint = nil }
-            if editingEnd != nil, editingNotes { editingNotes = false }
-        }
-    }
-    /// Whether the editor of the route's notes is open in the side panel, beside their row above
-    /// the waypoints. Opening it closes the editor of a waypoint or of an end, as they close it.
-    @Published var editingNotes = false {
-        didSet {
-            guard editingNotes else { return }
-            if editingWaypoint != nil { editingWaypoint = nil }
-            if editingEnd != nil { editingEnd = nil }
         }
     }
     /// Id of a waypoint that is set off in the side panel, in the table of stages and on the
@@ -914,7 +902,6 @@ final class ViewerModel: ObservableObject {
         hasUnsavedChanges = false
         editingWaypoint = nil
         editingEnd = nil
-        editingNotes = false
         markedWaypoint = nil
         fileURL = url
         saveURL = nil
@@ -2293,7 +2280,6 @@ final class ViewerModel: ObservableObject {
     func mark(waypoint id: Int) {
         if editingWaypoint != nil { editingWaypoint = nil }
         if editingEnd != nil { editingEnd = nil }
-        if editingNotes { editingNotes = false }
         if markedWaypoint != id { markedWaypoint = id }
         let defaults = UserDefaults.standard
         guard defaults.object(forKey: SidePanel.showKey) as? Bool ?? true else { return }

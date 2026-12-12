@@ -219,7 +219,7 @@ Tyres 40 mm &amp; mudguards, lights charged</gpeeks:notes>
 ```
 
 - Plain text with its line breaks as they are; escape `&`, `<` and `>`. GPeeks
-  shows it above the waypoints and puts it into the route plan, as it was typed:
+  shows it in its side panel and puts it into the route plan, as it was typed:
   nothing in it is formatting.
 - One element for each file; none when there are no notes. No device shows it.
 - It is the user's own text. Read it before planning: it may say what the plan

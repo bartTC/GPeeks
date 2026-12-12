@@ -1,15 +1,17 @@
 import SwiftUI
 
-/// The panel on the right: the track's climbs, descents and waypoints in route order, and above
-/// the waypoints the notes on the route as a whole.
-/// Clicking an entry zooms the map and the profile to it.
+/// The panel on the right. Its first tab has what belongs to the route as a whole and is kept
+/// in its file: what the time estimate assumes, and the notes. The others list the track's
+/// climbs, descents and waypoints in route order; clicking an entry zooms the map and the
+/// profile to it.
 struct SidePanel: View {
     enum Tab: String, CaseIterable, Identifiable {
         /// Climbs and descents share a tab; Filter says which of them it lists.
-        case climbs, waypoints
+        case route, climbs, waypoints
         var id: String { rawValue }
         var title: String {
             switch self {
+            case .route: return L("Route")
             case .climbs: return L("Grades")
             case .waypoints: return L("Waypoints")
             }
@@ -34,15 +36,10 @@ struct SidePanel: View {
     static let tabKey = "sidePanelTab"
     static let filterKey = "sectionFilter"
     static let offTrackOpenKey = "offTrackWaypointsOpen"
-    static let waypointsOpenKey = "trackWaypointsOpen"
-    static let notesOpenKey = "routeNotesOpen"
     @AppStorage(SidePanel.tabKey) private var tab: Tab = .climbs
     @AppStorage(SidePanel.filterKey) private var filter: Filter = .climbs
     /// Whether the waypoints off the track are shown under their heading, or folded away.
     @AppStorage(SidePanel.offTrackOpenKey) private var offTrackOpen = true
-    /// The same for the notes on the route and for the waypoints on the track, start and finish with them.
-    @AppStorage(SidePanel.notesOpenKey) private var notesOpen = true
-    @AppStorage(SidePanel.waypointsOpenKey) private var waypointsOpen = true
     @AppStorage(ClimbSettings.minGainKey) private var minGain = ClimbSettings.defaultMinGain
     @AppStorage(ClimbSettings.minGradeKey) private var minGrade = ClimbSettings.defaultMinGrade
     /// The same two for a route on foot, which the pickers show then.
@@ -68,9 +65,11 @@ struct SidePanel: View {
             .padding(.horizontal, 10)
             .padding(.top, 9)
             .padding(.bottom, 7)
-            if tab != .waypoints, track.hasElevation { thresholds }
+            if tab == .climbs, track.hasElevation { thresholds }
             Divider()
             switch tab {
+            case .route:
+                route
             case .climbs:
                 switch filter {
                 case .climbs:
@@ -82,8 +81,36 @@ struct SidePanel: View {
                 waypoints
             }
         }
-        .frame(width: 270)
+        .frame(width: 280)
         .background(.background)
+    }
+
+    /// The route as a whole: what its time estimate assumes, which needs the heights, and below
+    /// it the notes, in a field that takes the height that is left and is written in as it stands.
+    private var route: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if track.hasElevation {
+                SpeedPanel()
+                    .font(.callout)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 10)
+                Divider()
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Notes").font(.callout).fontWeight(.semibold)
+                TextEditor(text: Binding(get: { model.notes }, set: { model.setNotes($0) }))
+                    .font(.callout)
+                    .scrollContentBackground(.hidden)
+                    .padding(.horizontal, 2)
+                    .padding(.vertical, 5)
+                    .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 7))
+                    .overlay(RoundedRectangle(cornerRadius: 7).stroke(Color.primary.opacity(0.15), lineWidth: 0.5))
+                    .frame(maxHeight: .infinity)
+                    .accessibilityLabel(Text("Notes"))
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+        }
     }
 
     /// What counts as a climb or descent; applies to the lists, the map and the profile.
@@ -230,24 +257,15 @@ struct SidePanel: View {
 
     private var waypoints: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ScrollViewReader { scroll in
-                // A List, for its swipe to delete.
-                let stages = model.stageNumbers
-                let onTrack = model.waypointsOnTrack
-                let offTrack = model.waypointsOffTrack
-                List {
-                    // In three parts, each under a heading that folds it away: what the athlete
-                    // has written down about the route, the way from start to finish, and the
-                    // waypoints off the track.
-                    heading(
-                        "Notes", count: nil, open: $notesOpen, collapse: "Collapse the notes",
-                        expand: "Expand the notes")
-                    if notesOpen { notesRow }
-                    heading(
-                        "Waypoints", count: onTrack.count, open: $waypointsOpen, collapse: "Collapse the waypoints",
-                        expand: "Expand the waypoints")
-                    if waypointsOpen {
-                        // Start and finish are there with the heights, which the times of day need.
+            // Start and finish are there with the heights, which the times of day need.
+            if model.waypoints.isEmpty && !track.hasElevation {
+                note("No waypoints yet. Right-click the map to add one.")
+            } else {
+                ScrollViewReader { scroll in
+                    // A List, for its swipe to delete.
+                    let stages = model.stageNumbers
+                    let offTrack = model.waypointsOffTrack
+                    List {
                         if track.hasElevation { endRow(.start) }
                         if model.waypoints.isEmpty {
                             note("No waypoints yet. Right-click the map to add one.")
@@ -256,49 +274,37 @@ struct SidePanel: View {
                                 .listRowSeparator(.hidden)
                                 .listRowBackground(Color.clear)
                         }
-                        ForEach(onTrack) { listRow($0, stage: stages[$0.id]) }
+                        ForEach(model.waypointsOnTrack) { listRow($0, stage: stages[$0.id]) }
                         if track.hasElevation { endRow(.finish) }
-                    }
-                    if !offTrack.isEmpty {
-                        heading(
-                            "Off the Track", count: offTrack.count, open: $offTrackOpen,
-                            collapse: "Collapse the waypoints off the track",
-                            expand: "Expand the waypoints off the track")
-                        if offTrackOpen {
-                            ForEach(offTrack) { listRow($0, stage: nil) }
+                        // The waypoints off the track last, under a heading that folds them away.
+                        if !offTrack.isEmpty {
+                            offTrackHeading(count: offTrack.count)
+                            if offTrackOpen {
+                                ForEach(offTrack) { listRow($0, stage: nil) }
+                            }
                         }
                     }
-                }
-                .listStyle(.plain)
-                .scrollContentBackground(.hidden)
-                .environment(\.defaultMinListRowHeight, 0)
-                // The waypoint that was clicked on the map or above the profile comes into view.
-                .onChange(of: model.listReveal) { _, reveal in
-                    if let id = reveal?.waypointID {
-                        unfold(for: id)
-                        scroll.scrollTo(id, anchor: .center)
+                    .listStyle(.plain)
+                    .scrollContentBackground(.hidden)
+                    .environment(\.defaultMinListRowHeight, 0)
+                    // The waypoint that was clicked on the map or above the profile comes into view.
+                    .onChange(of: model.listReveal) { _, reveal in
+                        if let id = reveal?.waypointID {
+                            openOffTrack(for: id)
+                            scroll.scrollTo(id, anchor: .center)
+                        }
                     }
-                }
-                // An editor opens beside its row, so a folded row comes out first.
-                .onChange(of: model.editingWaypoint) { _, id in
-                    if let id { unfold(for: id) }
-                }
-                .onChange(of: model.editingEnd) { _, end in
-                    if end != nil, !waypointsOpen { waypointsOpen = true }
-                }
-                .onChange(of: model.editingNotes) { _, editing in
-                    if editing, !notesOpen { notesOpen = true }
-                }
-                // Folded away, the notes have no row for their editor to stand beside.
-                .onChange(of: notesOpen) { _, open in
-                    if !open, model.editingNotes { model.editingNotes = false }
-                }
-                .onAppear {
-                    // The click that made this list appear.
-                    if let reveal = model.listReveal, reveal.at.timeIntervalSinceNow > -1,
-                        let id = reveal.waypointID
-                    {
-                        scroll.scrollTo(id, anchor: .center)
+                    // The editor opens beside its row, so a folded row comes out first.
+                    .onChange(of: model.editingWaypoint) { _, id in
+                        if let id { openOffTrack(for: id) }
+                    }
+                    .onAppear {
+                        // The click that made this list appear.
+                        if let reveal = model.listReveal, reveal.at.timeIntervalSinceNow > -1,
+                            let id = reveal.waypointID
+                        {
+                            scroll.scrollTo(id, anchor: .center)
+                        }
                     }
                 }
             }
@@ -313,36 +319,6 @@ struct SidePanel: View {
                 .padding(.vertical, 8)
             }
         }
-    }
-
-    /// The notes on the route as a whole, the first row of the list: the text itself, or where
-    /// there is none yet what a click does. A click opens their editor beside the row.
-    private var notesRow: some View {
-        VStack(spacing: 0) {
-            Button {
-                if !model.editingNotes { model.editingNotes = true }
-            } label: {
-                Group {
-                    if model.hasNotes {
-                        Text(model.notes.trimmingCharacters(in: .whitespacesAndNewlines))
-                            .font(.callout)
-                            .foregroundStyle(.primary)
-                            .lineLimit(8)
-                            .multilineTextAlignment(.leading)
-                    } else {
-                        Text("No notes yet. Click to write some.").font(.callout)
-                    }
-                }
-                .rowStyle(selected: model.editingNotes)
-            }
-            .buttonStyle(.plain)
-            .background(StayingPopover(isPresented: model.editingNotes) { RouteNotesEditor(model: model) })
-            Divider()
-        }
-        .padding(.horizontal, -8)
-        .listRowInsets(EdgeInsets())
-        .listRowSeparator(.hidden)
-        .listRowBackground(Color.clear)
     }
 
     /// The first or the last row of the list of waypoints: the start with its time, the finish
@@ -432,23 +408,19 @@ struct SidePanel: View {
         }
     }
 
-    /// The heading over a part of the list, with how many entries the part has where that says
-    /// something; a click folds the part away or out again.
-    private func heading(
-        _ title: LocalizedStringKey, count: Int?, open: Binding<Bool>, collapse: LocalizedStringKey,
-        expand: LocalizedStringKey
-    ) -> some View {
+    /// The heading over the waypoints off the track; a click folds them away or out again.
+    private func offTrackHeading(count: Int) -> some View {
         VStack(spacing: 0) {
             Button {
-                withAnimation(.easeInOut(duration: 0.15)) { open.wrappedValue.toggle() }
+                withAnimation(.easeInOut(duration: 0.15)) { offTrackOpen.toggle() }
             } label: {
                 HStack(spacing: 10) {
                     Image(systemName: "chevron.right")
                         .font(.caption.weight(.semibold))
-                        .rotationEffect(.degrees(open.wrappedValue ? 90 : 0))
+                        .rotationEffect(.degrees(offTrackOpen ? 90 : 0))
                         .frame(width: 24)
-                    Text(title).fontWeight(.semibold)
-                    if let count { Text(verbatim: "\(count)").foregroundStyle(.secondary) }
+                    Text("Off the Track").fontWeight(.semibold)
+                    Text(verbatim: "\(count)").foregroundStyle(.secondary)
                     Spacer(minLength: 0)
                 }
                 .font(.callout)
@@ -459,7 +431,7 @@ struct SidePanel: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help(open.wrappedValue ? collapse : expand)
+            .help(offTrackOpen ? "Collapse the waypoints off the track" : "Expand the waypoints off the track")
             Divider()
         }
         .padding(.horizontal, -8)
@@ -468,13 +440,9 @@ struct SidePanel: View {
         .listRowBackground(Color.clear)
     }
 
-    /// Folds out the part of the list that has the waypoint with this id.
-    private func unfold(for id: Int) {
-        if model.waypointsOffTrack.contains(where: { $0.id == id }) {
-            if !offTrackOpen { offTrackOpen = true }
-        } else if !waypointsOpen {
-            waypointsOpen = true
-        }
+    /// Folds the waypoints off the track out when the one with this id is among them.
+    private func openOffTrack(for id: Int) {
+        if !offTrackOpen, model.waypointsOffTrack.contains(where: { $0.id == id }) { offTrackOpen = true }
     }
 
     private func row(_ waypoint: Waypoint, stage: Int?) -> some View {
@@ -671,33 +639,6 @@ struct RouteEndEditor: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
-    }
-}
-
-/// The editor of the route's notes, in a popover beside their row: a field of plain text and
-/// nothing else. A view of its own that watches the model itself, as WaypointEditor is.
-struct RouteNotesEditor: View {
-    @ObservedObject var model: ViewerModel
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Notes").font(.headline)
-            TextEditor(text: Binding(get: { model.notes }, set: { model.setNotes($0) }))
-                .font(.body)
-                .scrollContentBackground(.hidden)
-                .padding(.horizontal, 2)
-                .padding(.vertical, 5)
-                .background(Color.primary.opacity(0.08), in: RoundedRectangle(cornerRadius: 7))
-                .overlay(RoundedRectangle(cornerRadius: 7).stroke(Color.primary.opacity(0.15), lineWidth: 0.5))
-                .frame(width: 340, height: 220)
-            HStack {
-                Spacer()
-                // The return key is the field's, for a new line.
-                Button("Done") { model.editingNotes = false }
-                    .keyboardShortcut(.return, modifiers: .command)
-            }
-        }
-        .padding(14)
     }
 }
 
