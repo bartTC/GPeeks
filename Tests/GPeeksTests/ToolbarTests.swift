@@ -161,15 +161,16 @@ extension AllTests {
             return (view as? Kind) ?? view.subviews.lazy.compactMap { find(kind, in: $0) }.first
         }
 
-        /// The item of the map says "Map:" and, in a menu beside it, which map is shown. The
-        /// menu was titled "Map Type" whatever was chosen. Apple's map is the first, by its name.
+        /// The item of the map is a menu that shows which map is on, and nothing beside it:
+        /// "Apple Maps" says what it is. The menu was titled "Map Type" whatever was chosen,
+        /// then had "Map:" before it. Apple's map is the first, by its name.
         @Test func theMapItemShowsTheMapThatIsChosen() throws {
             UserDefaults.standard.set(MapKind.satellite.rawValue, forKey: MapKind.key)
             defer { UserDefaults.standard.removeObject(forKey: MapKind.key) }
             let bar = WindowToolbar(model: ViewerModel())
             let map = try item(.map, of: bar)
-            #expect(find(NSTextField.self, in: map.view)?.stringValue == "Map:")
-            let menu = try #require(find(NSPopUpButton.self, in: map.view))
+            #expect(find(NSTextField.self, in: map.view) == nil)
+            let menu = try #require(map.view as? NSPopUpButton)
             #expect(menu.itemTitles == ["Apple Maps", "Satellite", "Hybrid", "OpenStreetMap", "CyclOSM"])
             #expect(menu.titleOfSelectedItem == "Satellite")
             // Choosing another one, as a click in the menu does.

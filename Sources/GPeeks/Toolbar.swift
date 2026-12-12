@@ -133,8 +133,9 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSPopoverDelegate, NSSha
             item.menuFormRepresentation = entry
             return item
         case .map:
-            // "Map:" and beside it a menu that shows the map chosen: what is on the map can
-            // be read from the toolbar, as from the tick in the View menu.
+            // A menu that shows the map chosen: what is on the map can be read from the
+            // toolbar, as from the tick in the View menu. No word before it: the names of the
+            // maps say what it is.
             let item = NSToolbarItem(itemIdentifier: kind.identifier)
             let choice = NSPopUpButton(frame: .zero, pullsDown: false)
             choice.bezelStyle = .toolbar
@@ -145,9 +146,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSPopoverDelegate, NSSha
             choice.target = self
             choice.action = #selector(chooseMap(_:))
             choice.toolTip = L("Map type (⌘1 to ⌘5)")
-            let row = NSStackView(views: [NSTextField(labelWithString: L("Map:")), choice])
-            row.spacing = 6
-            item.view = row
+            item.view = choice
             item.label = L("Map")
             item.paletteLabel = L("Map")
             // In the menu of a window too narrow for the toolbar: the maps as a menu of their own.
@@ -269,9 +268,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSPopoverDelegate, NSSha
             if let field = item.view as? NSTextField, field.stringValue != name { field.stringValue = name }
         case .map:
             let chosen = UserDefaults.standard.string(forKey: MapKind.key) ?? MapKind.standard.rawValue
-            if let choice = (item.view as? NSStackView)?.views.last as? NSPopUpButton,
-                choice.selectedItem?.representedObject as? String != chosen
-            {
+            if let choice = item.view as? NSPopUpButton, choice.selectedItem?.representedObject as? String != chosen {
                 choice.selectItem(at: choice.indexOfItem(withRepresentedObject: chosen))
             }
             for entry in item.menuFormRepresentation?.submenu?.items ?? [] {
