@@ -196,6 +196,7 @@ it does so itself (the edge above the profile in `ContentView.swift`).
 | `Supply.swift` | `SupplyLoader` and the panel. |
 | `RouteInfo.swift` | What GPeeks works out for a route as rows of JSON: what the tools for an assistant answer with. |
 | `MCPServer.swift`, `MCPTools.swift` | GPeeks as a server of the Model Context Protocol for an assistant: the protocol and `GPeeks --mcp`, which the assistant starts; and the tools, with what each answers from the routes open in the windows and what it changes there. |
+| `AgentSetup.swift` | How an assistant is told to start GPeeks: the extension for Claude Desktop (`.mcpb`), made for the app where it lies, and the entry for a configuration by hand. |
 | `LineSocket.swift` | The socket in the file system by which `GPeeks --mcp` reaches the running app, and `Tools/uitest` the test app. |
 | `OpeningHours.swift` | OpenStreetMap's `opening_hours`, as far as GPeeks reads it. |
 | `MapView.swift` | The map: tiles, annotations, overlays, `updateNSView`. |

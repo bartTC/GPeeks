@@ -28,12 +28,12 @@ Nothing is fetched for the surface, the supply and the heights until the user
 asks for it. The surface of a route is worked out without being asked for, but
 only from map data that is on the Mac already.
 
-With "Let AI agents read and change the open routes" (Settings › General, off by
-default), an assistant on this Mac that the user has set up for it, such as
-Claude Desktop, can ask GPeeks for the routes that are open: their names, the
-paths of their files and what GPeeks works out for them. GPeeks sends none of it
-anywhere itself. What the assistant does with what it reads is up to that
-assistant: one that runs at a provider sends it there. See
+With "Enable MCP server" (Settings › AI Integration, off by default), an
+assistant on this Mac that the user has set up for it, such as Claude Desktop,
+can ask GPeeks for the routes that are open: their names, the paths of their
+files and what GPeeks works out for them. GPeeks sends none of it anywhere
+itself. What the assistant does with what it reads is up to that assistant: one
+that runs at a provider sends it there. See
 [GPeeks and an AI assistant: the MCP server](mcp-server.md).
 
 ## What is kept, and where
@@ -95,11 +95,13 @@ leaves alone. Nothing is written next to it.
 
 ### The socket for assistants: `~/Library/Application Support/GPeeks`
 
-While "Let AI agents read and change the open routes" is on and GPeeks runs,
-`local.gpeeks.viewer.sock` is there: the socket by which `GPeeks --mcp`, the
-process an assistant starts, reaches the running app. Only the user's own
-programs can open it. It holds no data, and it is taken away when the setting is
-turned off.
+While "Enable MCP server" is on and GPeeks runs, `local.gpeeks.viewer.sock` is
+there: the socket by which `GPeeks --mcp`, the process an assistant starts,
+reaches the running app. Only the user's own programs can open it. It holds no
+data, and it is taken away when the setting is turned off.
+
+"Add to Claude Desktop…" writes the extension, `GPeeks.mcpb`, into the folder
+for temporary files, which the system clears by itself.
 
 Nothing else is written. There is no library of routes and no database.
 

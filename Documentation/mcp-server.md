@@ -7,11 +7,11 @@ GPeeks is a server of the
 [Model Context Protocol](https://modelcontextprotocol.io) (MCP). It is off until
 you turn it on.
 
-For ordinary use: turn on **Let AI agents read and change the open routes** in
-Settings › General, tell the assistant how to start GPeeks (see below), and keep
-GPeeks open beside the conversation. What the assistant changes shows in the
-window at once, and each change is one step of Undo. The assistant never saves:
-GPeeks saves by itself where its setting says so, and otherwise you do.
+For ordinary use: turn on **Enable MCP server** in Settings › AI Integration,
+add GPeeks to the assistant with the button below it, and keep GPeeks open
+beside the conversation. What the assistant changes shows in the window at once,
+and each change is one step of Undo. The assistant never saves: GPeeks saves by
+itself where its setting says so, and otherwise you do.
 
 GPeeks sends nothing anywhere for this. What the assistant reads goes where that
 assistant sends it: see
@@ -22,28 +22,38 @@ document describes the tools and the protocol for whoever works on them.
 
 ## Connecting an assistant
 
-The assistant starts GPeeks itself, with `--mcp`, and talks to that process. For
-Claude Desktop, this goes into
-`~/Library/Application Support/Claude/claude_desktop_config.json` (Settings ›
-Developer › Edit Config there), with the path of GPeeks as it is on the Mac:
+Everything for it is in Settings › AI Integration.
 
-```json
-{
-  "mcpServers": {
-    "gpeeks": {
-      "command": "/Applications/GPeeks.app/Contents/MacOS/GPeeks",
-      "args": ["--mcp"]
+- **Enable MCP server** turns it on. It is off unless you turn it on.
+
+- **Add to Claude Desktop…** makes an extension for Claude Desktop and opens it
+  there, where Claude Desktop asks whether to install it. The extension holds no
+  copy of GPeeks: it starts the app where it lies on the Mac. After GPeeks is
+  moved to another folder, add it again.
+
+- **By hand**, for Claude Desktop or any other assistant that starts an MCP
+  server as a command: the tab shows the entry for the app as it lies on the
+  Mac, to copy. In Claude Desktop it goes into the `mcpServers` of
+  `~/Library/Application Support/Claude/claude_desktop_config.json` (Settings ›
+  Developer › Edit Config there), which Claude Desktop reads when it starts:
+
+  ```json
+  {
+    "mcpServers": {
+      "gpeeks": {
+        "command": "/Applications/GPeeks.app/Contents/MacOS/GPeeks",
+        "args": ["--mcp"]
+      }
     }
   }
-}
-```
+  ```
 
-Claude Desktop reads the file when it starts. Any other program that starts an
-MCP server as a command and speaks with it over standard input and output is set
-up the same way.
-
-If a tool answers "GPeeks does not answer", GPeeks is not open or the setting is
+If a tool answers "GPeeks does not answer", GPeeks is not open or the server is
 off. Neither needs the assistant to be started again.
+
+The same tab links to the skill in `Contrib/Skills/gpeeks`, which tells an
+assistant how a route is kept in its GPX file, for changing it while GPeeks is
+closed.
 
 ## What to ask for
 
@@ -210,10 +220,13 @@ As of December 2026, Claude Desktop opens with `initialize` and the revision
 ## Code reference
 
 `MCPServer` (`Sources/GPeeks/MCPServer.swift`) is the protocol and
-`GPeeks --mcp`. `MCPTools` and `AgentAccess` (`MCPTools.swift`) are the tools
-and the setting with its socket. `LineSocket` (`LineSocket.swift`) is the
-socket, which the test app uses too. The rows a tool answers with are built in
-`RouteInfo.swift`, the times in `RouteTimes.swift`.
+`GPeeks --mcp`. `AgentSetup` (`AgentSetup.swift`) makes the extension for Claude
+Desktop, a `.mcpb` file with a manifest and a script that starts the app, and
+the entry for a configuration by hand; `AgentSetupTests` has both. `MCPTools`
+and `AgentAccess` (`MCPTools.swift`) are the tools and the setting with its
+socket. `LineSocket` (`LineSocket.swift`) is the socket, which the test app uses
+too. The rows a tool answers with are built in `RouteInfo.swift`, the times in
+`RouteTimes.swift`.
 
 A tool is tested without a window and without a socket: `MCPToolsTests` calls it
 on a model and reads the JSON, `MCPServerTests` gives the protocol its lines. A

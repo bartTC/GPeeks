@@ -3,6 +3,13 @@ import SwiftUI
 /// The app's settings window, in tabs. What is set here holds for every file; the settings of
 /// one file are in SpeedPanel and in the file itself.
 struct SettingsView: View {
+    /// The tab that is shown, and shown again the next time.
+    static let tabKey = "settingsTab"
+    enum Tab: String, CaseIterable {
+        case general, display, waypoints, storage, agents
+    }
+
+    @AppStorage(SettingsView.tabKey) private var tab = Tab.general.rawValue
     @AppStorage(TileCache.limitKey) private var limitMB = TileCache.defaultLimitMB
     @AppStorage(ViewerModel.autosaveKey) private var autosave = false
     @AppStorage(ViewerModel.autoreloadKey) private var autoreload = false
@@ -19,7 +26,7 @@ struct SettingsView: View {
     private static let limits = [250, 500, 1024, 2048, 5120]
 
     var body: some View {
-        TabView {
+        TabView(selection: $tab) {
             Form {
                 Section {
                     Picker("Units", selection: $units) {
@@ -33,14 +40,10 @@ struct SettingsView: View {
                 } header: {
                     Text("Saving")
                 }
-                Section {
-                    Toggle("Let AI agents read and change the open routes", isOn: $agentAccess)
-                } header: {
-                    Text("AI agents")
-                }
             }
             .formStyle(.grouped)
             .tabItem { Label("General", systemImage: "gearshape") }
+            .tag(Tab.general.rawValue)
             Form {
                 Section {
                     Slider(value: $lineWidth, in: 2...9, step: 0.5) {
@@ -67,6 +70,7 @@ struct SettingsView: View {
             }
             .formStyle(.grouped)
             .tabItem { Label("Display", systemImage: "paintbrush") }
+            .tag(Tab.display.rawValue)
             Form {
                 Section {
                     Picker("Waypoint symbols for", selection: $target) {
@@ -94,6 +98,7 @@ struct SettingsView: View {
             }
             .formStyle(.grouped)
             .tabItem { Label("Waypoints", systemImage: "mappin.and.ellipse") }
+            .tag(Tab.waypoints.rawValue)
             Form {
                 Section {
                     Picker("Maximum size", selection: $limitMB) {
@@ -128,6 +133,44 @@ struct SettingsView: View {
             }
             .formStyle(.grouped)
             .tabItem { Label("Storage", systemImage: "internaldrive") }
+            .tag(Tab.storage.rawValue)
+            Form {
+                Section {
+                    Toggle(isOn: $agentAccess) {
+                        Text("Enable MCP server")
+                        // The second line is small, under the first.
+                        Text("AI agents such as Claude can read and change the open routes")
+                    }
+                } header: {
+                    Text("MCP server")
+                }
+                Section {
+                    LabeledContent("Claude Desktop") {
+                        Button("Add to Claude Desktop…") { AgentSetup.addToClaudeDesktop() }
+                    }
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("By hand, for any AI agent: add this to the MCP servers in its configuration.")
+                        Text(verbatim: AgentSetup.configuration(executable: AgentSetup.executable))
+                            .font(.system(.callout, design: .monospaced))
+                            .textSelection(.enabled)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button("Copy") { AgentSetup.copyConfiguration() }
+                    }
+                } header: {
+                    Text("Connect an AI agent")
+                }
+                Section {
+                    Text(
+                        "The GPeeks skill tells an AI agent how GPeeks keeps a route in its GPX file, to change it while GPeeks is closed."
+                    )
+                    if let page = URL(string: Services.skillPage) { Link("Get the skill", destination: page) }
+                } header: {
+                    Text("Skill")
+                }
+            }
+            .formStyle(.grouped)
+            .tabItem { Label("AI Integration", systemImage: "sparkles") }
+            .tag(Tab.agents.rawValue)
         }
         .onAppear { surface.refresh() }
         .frame(width: 480)

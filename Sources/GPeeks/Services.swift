@@ -26,6 +26,10 @@ enum Services {
     /// Google Maps' search, opened in the browser; what is searched for follows.
     static let googleMapsSearch = "https://www.google.com/maps/search/"
 
+    /// Where the skill for an assistant is to be had. A placeholder: the folder of the skill in
+    /// the repository, until the website has a page for it.
+    static let skillPage = "https://github.com/bartTC/GPeeks/tree/main/Contrib/Skills"
+
     /// The address of one tile: a template with its placeholders filled in.
     static func tile(_ template: String, z: Int, x: Int, y: Int) -> URL? {
         URL(

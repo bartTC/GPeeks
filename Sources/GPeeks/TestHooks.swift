@@ -35,6 +35,7 @@
             "rename  (opens the panel that asks for the name)",
             "click <x> <y> [count]", "drag <x1> <y1> <x2> <y2>", "scroll <x> <y> <dx> <dy>",
             "about  (opens About GPeeks and answers the number of its window, for `shot`)",
+            "settings <general|display|waypoints|storage|agents>  (opens the settings on that tab and answers the number of their window, for `shot`; 0 while it is still opening: ask again)",
             "window size <width> <height>",
             "window front  (before the windows of other programs, which keep the keyboard)",
             "window loose  (unties a popover from the window, so that `shot` can take each alone; it no longer follows the window)",
@@ -302,6 +303,18 @@
                 guard let panel = NSApp.windows.first(where: { $0.isVisible && !before.contains($0.windowNumber) })
                 else { throw Problem(text: "no About window") }
                 return ["number": panel.windowNumber]
+            case "settings":
+                let tab = try word(1)
+                guard SettingsView.Tab(rawValue: tab) != nil else { throw Problem(text: "no such tab: \(tab)") }
+                UserDefaults.standard.set(tab, forKey: SettingsView.tabKey)
+                // The menu's own item, as the user would choose it.
+                let item = NSApp.mainMenu?.items.first?.submenu?.items.first { $0.keyEquivalent == "," }
+                guard let item, let action = item.action else { throw Problem(text: "no Settings in the menu") }
+                NSApp.sendAction(action, to: item.target, from: item)
+                let window = NSApp.windows.first {
+                    $0.isVisible && ($0.identifier?.rawValue.contains("Settings") ?? false)
+                }
+                return ["number": window?.windowNumber ?? 0]
             case "quit":
                 // Without the question about unsaved changes, which nobody would answer.
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { exit(0) }

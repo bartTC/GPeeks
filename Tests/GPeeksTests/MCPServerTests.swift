@@ -212,7 +212,7 @@ extension AllTests {
             let result = MCPServer.viaApp("list_routes", [:], socket: path)
             #expect(result.isError)
             #expect(result.text == MCPServer.notAnswering)
-            #expect(result.text.contains("Let AI agents read and change the open routes"))
+            #expect(result.text.contains("Enable MCP server"))
         }
     }
 }

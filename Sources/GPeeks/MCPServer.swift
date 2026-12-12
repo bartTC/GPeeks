@@ -35,8 +35,8 @@ enum MCPServer {
 
     /// Said in place of a tool's answer when the app cannot be reached.
     static let notAnswering =
-        "GPeeks does not answer. It has to be open, and \"Let AI agents read and change the open routes\" "
-        + "has to be on in its settings, under General."
+        "GPeeks does not answer. It has to be open, and \"Enable MCP server\" has to be on in its settings, "
+        + "under AI Integration."
 
     // MARK: The protocol
 

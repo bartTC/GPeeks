@@ -94,7 +94,8 @@ What follows is what to keep to.
   an assistant starts `GPeeks --mcp` (`MCPServer`), which hands each call of a tool to the
   running app over a socket. A tool (`MCPTools`) is one more caller of `ViewerModel`, as a
   view is, and answers with the rows of `RouteInfo`; it does no work of its own beside the
-  model and saves nothing. `Documentation/mcp-server.md` has every tool: a new tool or
+  model and saves nothing. `AgentSetup` makes what connects an assistant (Settings › AI
+  Integration). `Documentation/mcp-server.md` has every tool: a new tool or
   argument is a change there, and in `MCPToolsTests`.
 - **Addresses of other servers** (map tiles, Geofabrik, terrain tiles, Google Maps) and the
   User-Agent are in `Services.swift` and nowhere else; `Documentation/external-services.md`
