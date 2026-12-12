@@ -248,7 +248,7 @@
 "Show surface" = "Untergrund anzeigen";
 "Color descents" = "Gefälle einfärben";
 "Color by average grade" = "Farbe nach Durchschnittssteigung";
-"Off: each 100 m of a climb or descent in the colour of its own gradient. On: the whole climb or descent in the one colour of its average gradient." = "Aus: je 100 m eines Anstiegs oder Gefälles in der Farbe der eigenen Steigung. An: der ganze Anstieg oder das ganze Gefälle in der einen Farbe seiner Durchschnittssteigung.";
+"On: every climb and descent has one colour from start to end, that of its average gradient. Off: the colour changes along the way with how steep it is at each place." = "An: Jeder Anstieg und jedes Gefälle hat von Anfang bis Ende eine Farbe, die seiner Durchschnittssteigung. Aus: Die Farbe wechselt unterwegs, je nachdem, wie steil es an der Stelle ist.";
 "Waypoints for the device" = "Wegpunkte für das Gerät";
 "Only the shown ones" = "Nur die eingeblendeten";
 "All, the hidden ones too" = "Alle, auch die ausgeblendeten";
