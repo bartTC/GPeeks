@@ -41,7 +41,7 @@ planning, supply and window terms.
 | kind |  | What a waypoint is: food, water, shop, toilet, lodging, camping, checkpoint, summit, danger, parking, ferry, transport, gas station, other. | `WaypointKind` |
 | checkpoint | Checkpoint | Where an event checks, feeds or repairs. The kind that usually has a cut-off. | `.checkpoint` |
 | cut-off | Cut-off | When the athlete has to be through a waypoint at the latest. | `Waypoint.cutoff` |
-| finish cut-off | Zielschluss | When the finish closes; a setting of the route, set in the finish's row of the list of waypoints. | `FileSettings.cutoff` |
+| finish time | Zielzeit | When the finish closes: the cut-off of the finish, which the file and the code call so, under the name it has in the interface. A setting of the route, set in the finish's row of the list of waypoints, by a button as the start's time is. | `FileSettings.cutoff` |
 | stop | Pause | The time the athlete plans to stay at a waypoint: a meal, a sleep. | `Waypoint.stop` |
 | breaks | Pausen je Stunde | Minutes of stopping per hour in motion that nobody plans. A setting of the route, not of a waypoint. | `RideSettings.pauseMinutes`, `FootSettings.pauseMinutes` |
 | reserve, buffer | Puffer | The time between the estimated arrival and the cut-off. "Reserve" in the code, "Buffer" in the interface. | `cutoffReserve` |

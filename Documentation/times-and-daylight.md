@@ -49,10 +49,10 @@ with its stop.
 ## The reserve before a cut-off
 
 A waypoint can have a cut-off: when the athlete has to be through at the latest.
-One that is switched on starts an hour after the estimated arrival, rounded up
-to the half hour; at a waypoint off the track an hour after the start, and
-without a start time a day and an hour from now. The reserve is the cut-off less
-the estimated arrival.
+One that is set starts an hour after the estimated arrival, rounded up to the
+half hour; at a waypoint off the track an hour after the start, and without a
+start time a day and an hour from now. The reserve is the cut-off less the
+estimated arrival.
 
 | Reserve | Read as |
 | -- | -- |
@@ -68,11 +68,16 @@ waypoints, whatever waypoints the route has; a click opens their editor, as a
 waypoint's. The start's row has its day, time and zone, the finish's the length
 of the track, the arrival and the finish's cut-off with its reserve.
 
-The finish can have a cut-off too, set in its row: when the finish closes, as
-the event gives it. Its reserve is read in the same way, and it is shown on the
-finish's label on the map, at the right end of the profile, in the last row of
-the table of stages and in the route plan. Switched on, it starts as a
-waypoint's does, from the estimated arrival at the finish.
+The finish can have a cut-off too, which the interface calls the finish time:
+when the finish closes, as the event gives it. It is set in its row. Its reserve
+is read in the same way, and it is shown on the finish's label on the map, at
+the right end of the profile, in the last row of the table of stages and in the
+route plan. Set, it starts as a waypoint's does, from the estimated arrival at
+the finish.
+
+The three times are set in the same way: where there is none, the editor has a
+button (Set Start Time, Set Finish Time, and Set Cut-off Time for a waypoint),
+and where there is one, its date and time with a button that takes it away.
 
 ### Cut-offs and the start
 

@@ -176,10 +176,13 @@ extension AllTests {
             #expect(model.listFinishCutoff == nil)
             model.fileSettings.cutoff = arrival.addingTimeInterval(3_600)
             #expect(
-                model.listFinishCutoff == "Cut-off \(model.clock(arrival.addingTimeInterval(3_600))) · 1:00 h buffer")
+                model.listFinishCutoff
+                    == "Finish time \(model.clock(arrival.addingTimeInterval(3_600))) · 1:00 h buffer"
+            )
             model.fileSettings.cutoff = arrival.addingTimeInterval(-1_800)
             #expect(
-                model.listFinishCutoff == "Cut-off \(model.clock(arrival.addingTimeInterval(-1_800))) · 0:30 h late")
+                model.listFinishCutoff == "Finish time \(model.clock(arrival.addingTimeInterval(-1_800))) · 0:30 h late"
+            )
 
             // Without a start: no time of day, the time after the start, the cut-off alone.
             model.removeStart()
@@ -187,7 +190,7 @@ extension AllTests {
             #expect(model.listStart == nil)
             let elapsed = try #require(model.elapsed(at: track.totalDistance))
             #expect(model.listFinishPlace == "km 15.0 · after \(Format.duration(elapsed))")
-            #expect(model.listFinishCutoff == "Cut-off \(model.clock(arrival.addingTimeInterval(-1_800)))")
+            #expect(model.listFinishCutoff == "Finish time \(model.clock(arrival.addingTimeInterval(-1_800)))")
             // Set again: tomorrow at six, with day and night; a start that is there stays.
             model.setStart()
             let tomorrow = try #require(model.calendar.date(byAdding: .day, value: 1, to: Date()))
@@ -196,6 +199,18 @@ extension AllTests {
             model.fileSettings.start = start
             model.setStart()
             #expect(model.fileSettings.start == start)
+            // The finish's time, set as the start's is, by a button in its editor and in the menu
+            // of its row: the one proposed, an hour after the arrival on the half hour. One that
+            // is there stays; removing it takes it away.
+            model.fileSettings.cutoff = nil
+            let proposed = model.proposedFinishCutoff
+            model.setFinishCutoff()
+            #expect(model.fileSettings.cutoff == proposed)
+            model.fileSettings.cutoff = proposed.addingTimeInterval(7_200)
+            model.setFinishCutoff()
+            #expect(model.fileSettings.cutoff == proposed.addingTimeInterval(7_200))
+            model.removeFinishCutoff()
+            #expect(model.fileSettings.cutoff == nil)
 
             model.editingWaypoint = 1
             model.editingEnd = .finish
@@ -288,18 +303,23 @@ extension AllTests {
             #expect(ViewerModel.ListReveal(key: "d3", count: 1, at: .now).waypointID == nil)
         }
 
-        /// The editor of a waypoint with a stop and a note, and of one with a cut-off, whose
-        /// date and time take a row more.
+        /// The editor of a waypoint with a stop and a note, without a cut-off and with one. The
+        /// cut-off is set by a button, as the times of start and finish are, and its date and
+        /// time stand where the button stood: the editor does not grow by a row, which with the
+        /// room between two rows is more than 25 points. It did, while a switch stood above them.
         @Test func editor() throws {
             let model = try opened("waypoints/side-panel.gpx")
-            func height(_ name: String) throws -> CGFloat {
-                let waypoint = try #require(model.waypoints.first { $0.name == name })
-                let size = NSHostingView(rootView: WaypointEditor(model: model, id: waypoint.id)).fittingSize
+            let spring = try #require(model.waypoints.first { $0.name == "Spring" })
+            func height() -> CGFloat {
+                let size = NSHostingView(rootView: WaypointEditor(model: model, id: spring.id)).fittingSize
                 #expect(size.width == 340)
                 return size.height
             }
-            let spring = try height("Spring")
-            #expect(try height("Pass") > spring + 10)
+            #expect(spring.cutoff == nil)
+            let without = height()
+            model.binding(spring.id, \.cutoff, default: nil).wrappedValue = model.proposedCutoff(for: spring)
+            #expect(model.waypoints.first { $0.id == spring.id }?.cutoff != nil)
+            #expect(abs(height() - without) < 10)
         }
     }
 }

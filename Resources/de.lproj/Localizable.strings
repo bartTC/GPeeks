@@ -25,7 +25,8 @@
 "%@ late" = "%@ zu spät";
 "Kind" = "Art";
 "Note" = "Notiz";
-"Cut-off time" = "Cut-off-Zeit";
+"Set Cut-off Time" = "Cut-off-Zeit setzen";
+"Remove the cut-off time" = "Cut-off-Zeit entfernen";
 "Delete" = "Löschen";
 "Done" = "Fertig";
 "off the track" = "abseits der Strecke";
@@ -401,11 +402,12 @@
 "Expand the descents" = "Die Gefälle aufklappen";
 "Notes" = "Notizen";
 "Edit Notes" = "Notizen bearbeiten";
-"Finish cut-off" = "Zielschluss";
-"Set Finish Cut-off" = "Zielschluss setzen";
-"Remove the finish cut-off" = "Zielschluss entfernen";
+"Finish time" = "Zielzeit";
+"Finish time %@" = "Zielzeit %@";
+"Set Finish Time" = "Zielzeit setzen";
+"Remove the finish time" = "Zielzeit entfernen";
 "Before the start" = "Vor dem Start";
-"After the finish closes" = "Nach dem Zielschluss";
+"After the finish closes" = "Nach der Zielzeit";
 "Earlier than the cut-off at %@ before it" = "Früher als der Cut-off bei %@ davor";
 "Earlier than the cut-off at %@" = "Früher als der Cut-off bei %@";
 "No time zone in the file: %@" = "In der Datei ohne Zeitzone: %@";
@@ -413,4 +415,4 @@
 "With a start time, the buffer to the estimated arrival is shown." = "Mit einer Startzeit wird der Puffer zur geschätzten Ankunft angezeigt.";
 "No start time" = "Keine Startzeit";
 "Remove Start Time" = "Startzeit entfernen";
-"Remove Finish Cut-off" = "Zielschluss entfernen";
+"Remove Finish Time" = "Zielzeit entfernen";

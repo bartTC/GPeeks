@@ -326,7 +326,7 @@ struct SidePanel: View {
         .listRowBackground(Color.clear)
     }
 
-    /// Set or remove the start's time or the finish's cut-off.
+    /// Set or remove the start's time or the finish's.
     @ViewBuilder
     private func endMenu(_ end: ViewerModel.RouteEnd) -> some View {
         switch end {
@@ -338,9 +338,9 @@ struct SidePanel: View {
             }
         case .finish:
             if model.fileSettings.cutoff == nil {
-                Button("Set Finish Cut-off") { model.fileSettings.cutoff = model.proposedFinishCutoff }
+                Button("Set Finish Time") { model.setFinishCutoff() }
             } else {
-                Button("Remove Finish Cut-off") { model.fileSettings.cutoff = nil }
+                Button("Remove Finish Time") { model.removeFinishCutoff() }
             }
         }
     }
@@ -505,7 +505,9 @@ struct SidePanel: View {
     }
 }
 
-/// The editor of the start's time or of the finish's cut-off, in a popover beside its row.
+/// The editor of the start's time or of the finish's, in a popover beside its row. Both are
+/// set in the same way: a button where there is none, and with one its date and time and the
+/// button that takes it away. A waypoint's cut-off is set so too (WaypointEditor).
 struct RouteEndEditor: View {
     @ObservedObject var model: ViewerModel
     let end: ViewerModel.RouteEnd
@@ -567,15 +569,10 @@ struct RouteEndEditor: View {
     @ViewBuilder
     private var finish: some View {
         Text("Finish").font(.headline)
-        Toggle(
-            "Cut-off time",
-            isOn: Binding(
-                get: { model.fileSettings.cutoff != nil },
-                set: { model.fileSettings.cutoff = $0 ? model.proposedFinishCutoff : nil }))
         if let cutoff = model.fileSettings.cutoff {
             HStack(spacing: 8) {
                 CutoffPicker(
-                    title: "Finish cut-off",
+                    title: "Finish time",
                     date: Binding(get: { cutoff }, set: { model.fileSettings.cutoff = $0 }),
                     earliest: model.startDate
                 )
@@ -587,6 +584,14 @@ struct RouteEndEditor: View {
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
                 }
+                Spacer(minLength: 0)
+                Button {
+                    model.removeFinishCutoff()
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                }
+                .buttonStyle(.plain)
+                .help("Remove the finish time")
             }
             if model.startDate == nil {
                 Text("With a start time, the buffer to the estimated arrival is shown.")
@@ -594,6 +599,8 @@ struct RouteEndEditor: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+        } else {
+            Button("Set Finish Time") { model.setFinishCutoff() }
         }
     }
 }
@@ -615,7 +622,7 @@ struct WaypointEditor: View {
     /// As wide as the widest label of the editor, in the language shown.
     private static let labelWidth: CGFloat = {
         let font = NSFont.systemFont(ofSize: NSFont.systemFontSize)
-        let widths = ["Name", "Kind", "Note", "Position", "Stop"].map {
+        let widths = ["Name", "Kind", "Note", "Position", "Stop", "Cut-off"].map {
             (L($0) as NSString).size(withAttributes: [.font: font]).width
         }
         return ceil(widths.max() ?? 0) + 1
@@ -685,7 +692,7 @@ struct WaypointEditor: View {
                     }
                     .help("Time planned here, for a meal or a sleep. It is added to all later times of day.")
                     Divider()
-                    // The two switches stand where the fields begin.
+                    // The switch stands where the fields begin.
                     HStack(spacing: 8) {
                         label("")
                         Toggle("Ends a stage", isOn: model.endsStage(waypoint))
@@ -693,44 +700,49 @@ struct WaypointEditor: View {
                                 "The table of stages below the map has a row that ends here. On by itself for checkpoints, food, lodging, camping, ferries and other transport."
                             )
                     }
-                    HStack(alignment: .top, spacing: 8) {
-                        label("")
-                        VStack(alignment: .leading, spacing: 6) {
-                            Toggle(
-                                "Cut-off time",
-                                isOn: Binding(
-                                    get: { waypoint.cutoff != nil },
-                                    set: { on in
-                                        model.binding(id, \.cutoff, default: nil).wrappedValue =
-                                            on ? model.proposedCutoff(for: waypoint) : nil
-                                    }))
+                    // The cut-off, set as the times of start and finish are: a button where there
+                    // is none, and with one its date and time and the button that takes it away.
+                    let cutoffTime = model.binding(id, \.cutoff, default: nil)
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 8) {
                             if let cutoff = waypoint.cutoff {
+                                label("Cut-off")
                                 CutoffPicker(
                                     title: "Cut-off",
-                                    date: Binding(
-                                        get: { cutoff },
-                                        set: { model.binding(id, \.cutoff, default: nil).wrappedValue = $0 }),
+                                    date: Binding(get: { cutoff }, set: { cutoffTime.wrappedValue = $0 }),
                                     earliest: model.startDate
                                 )
                                 .environment(\.timeZone, model.timeZone)
                                 .environment(\.calendar, model.calendar)
-                                .padding(.leading, 18)
-                                if model.startDate == nil {
-                                    Text("With a start time, the buffer to the estimated arrival is shown.")
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                        .fixedSize(horizontal: false, vertical: true)
+                                Spacer(minLength: 0)
+                                Button {
+                                    cutoffTime.wrappedValue = nil
+                                } label: {
+                                    Image(systemName: "xmark.circle.fill")
                                 }
+                                .buttonStyle(.plain)
+                                .help("Remove the cut-off time")
+                            } else {
+                                label("")
+                                Button("Set Cut-off Time") {
+                                    cutoffTime.wrappedValue = model.proposedCutoff(for: waypoint)
+                                }
+                            }
+                        }
+                        Group {
+                            if waypoint.cutoff != nil, model.startDate == nil {
+                                Text("With a start time, the buffer to the estimated arrival is shown.")
+                                    .foregroundStyle(.secondary)
                             }
                             // Also for a cut-off in the file that could not be read.
                             if let warning = model.cutoffWarning(for: waypoint) {
-                                Label(warning, systemImage: "exclamationmark.triangle.fill")
-                                    .font(.caption)
-                                    .foregroundStyle(.orange)
-                                    .padding(.leading, 18)
-                                    .fixedSize(horizontal: false, vertical: true)
+                                Label(warning, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange)
                             }
                         }
+                        .font(.caption)
+                        .fixedSize(horizontal: false, vertical: true)
+                        // Where the fields begin.
+                        .padding(.leading, Self.labelWidth + 8)
                     }
                 }
                 HStack {

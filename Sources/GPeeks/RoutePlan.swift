@@ -247,7 +247,7 @@ extension ViewerModel {
             waypoint.note.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
         }
 
-        let finishCutoffFact = finishCutoff.map { L("Cut-off") + " " + clock($0) }
+        let finishCutoffFact = finishCutoff.map { L("Finish time") + " " + clock($0) }
         var timeline = [
             RoutePlan.Entry(kind: .start, distance: 0, title: L("Start"), facts: startDate.map { [clock($0)] } ?? [])
         ]

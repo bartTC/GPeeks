@@ -518,7 +518,7 @@ struct ElevationPanel: View {
                                 .position(
                                     x: plot.maxX - 80, y: plot.minY - 11 - (places.finishLifted ? Self.labelRow : 0)
                                 )
-                                .help(model.finishCutoff.map { L("Finish cut-off") + " " + model.clock($0) } ?? "")
+                                .help(model.finishCutoff.map { L("Finish time") + " " + model.clock($0) } ?? "")
                         }
                         // The line of a cut-off or stop that had to move up goes on to its label.
                         ForEach(labels.filter(\.lifted)) { label in

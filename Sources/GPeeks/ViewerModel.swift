@@ -2577,6 +2577,19 @@ final class ViewerModel: ObservableObject {
         fileSettings = settings
     }
 
+    /// A time for the finish where it has none: the one proposed, to be changed. From the button
+    /// in the finish's editor and the menu of its row, as the start's (setStart). What the file
+    /// and the code call the finish's cut-off, the interface calls the finish time.
+    func setFinishCutoff() {
+        guard fileSettings.cutoff == nil else { return }
+        fileSettings.cutoff = proposedFinishCutoff
+    }
+
+    /// Takes the finish's time away.
+    func removeFinishCutoff() {
+        if fileSettings.cutoff != nil { fileSettings.cutoff = nil }
+    }
+
     /// The line under Start in the side list: its day and time, and the offset of the zone.
     var listStart: String? {
         guard let start = fileSettings.start else { return nil }
@@ -2596,9 +2609,9 @@ final class ViewerModel: ObservableObject {
         return parts.joined(separator: " · ")
     }
 
-    /// The finish's cut-off, as a waypoint's is shown; nil without one.
+    /// The finish's cut-off, as a waypoint's is shown, under its name of finish time; nil without one.
     var listFinishCutoff: String? {
-        fileSettings.cutoff.map { cutoffText($0, reserve: finishReserve?.seconds) }
+        fileSettings.cutoff.map { cutoffText($0, reserve: finishReserve?.seconds, name: "Finish time %@") }
     }
 
     /// The waypoints of the side list that lie along the track, in route order.
@@ -2613,8 +2626,8 @@ final class ViewerModel: ObservableObject {
         waypoint.cutoff.map { cutoffText($0, reserve: cutoffReserve(for: waypoint)?.seconds) }
     }
 
-    private func cutoffText(_ cutoff: Date, reserve: Double?) -> String {
-        var text = String(format: L("Cut-off %@"), clock(cutoff))
+    private func cutoffText(_ cutoff: Date, reserve: Double?, name: String = "Cut-off %@") -> String {
+        var text = String(format: L(name), clock(cutoff))
         if let reserve {
             text +=
                 reserve >= 0
