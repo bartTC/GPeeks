@@ -180,7 +180,7 @@ file's path, such as `78e44345`.
 | Tool | Takes | Does |
 | -- | -- | -- |
 | `show` | `route`, and one of: `from_km` and `to_km`; `waypoint`; `climb`; `descent`; nothing | zooms the map and the profile to that part, to the waypoint (set off as by a click), to the climb or the descent; with nothing but the route, shows the whole of it again. It changes what the window shows and nothing of the route |
-| `take_picture` | `route`; `of` (`map` unless given, or `profile`); and what `show` takes | zooms as `show` does and takes a picture of the map or of the elevation profile; answers `file`, the path of the PNG file on the Mac, `width_px` and `height_px`, `view`, and the picture itself, smaller. See [A picture](#a-picture) |
+| `take_picture` | `route`; `of` (`map` unless given, or `profile`); and what `show` takes | takes a picture of the map or of the elevation profile, of that part, waypoint, climb or descent, or of the whole route. The picture is drawn by itself, always at the same size: the window is not zoomed. Answers `file`, the path of the PNG file on the Mac, `width_px` and `height_px`, `view`, `display`, and the picture itself, smaller. See [A picture](#a-picture) |
 | `set_display` | any of: `map` (`standard`, `satellite`, `hybrid`, `osm`, `cyclosm`); `surface`, `climb_colours`, `descent_colours`, `average_gradient`; `km_markers`, `waypoints`, `climbs`, `descents` (each true or false) | sets the kind of map and the switches of the display panel, as the user does; only what is given changes. It takes no route: these are settings of the app. Answers `before` and `display`, both in full. See [What the window draws](#what-the-window-draws) |
 
 The description an assistant is given of each tool and of each argument is in
@@ -265,31 +265,41 @@ and for a picture that is to show one thing and not everything.
 - **The surface** is shown as by its switch: where it is not known yet GPeeks
   works it out, and asks the user in its window before it downloads map data.
   The tool downloads none.
-- **A picture after a change waits as any other**: for the tiles of another kind
-  of map, about five seconds where none of them is on the Mac yet.
+- **A picture is drawn as the display says**, though not in the window: the map
+  of a picture has the kind of map and the switches as they are when it is
+  taken. After a change to another kind of map it waits for those tiles, about
+  three seconds where none of them is on the Mac yet.
 
 ## A picture
 
 `take_picture` is for a report that is to show the route and not only describe
 it, and for the user to look at.
 
-- **The map is the one in the window**: the kind of map, the colours of the
-  track, the flags of the climbs, the markers of the waypoints and the kilometre
-  marks, as the window has them after the zoom and as `set_display` sets them.
-  The panels that float over the map and the map's own controls are not in it.
-  In its corner it says whose map it is, which the window says beside the map.
-  It is as large as the map in the window, with the pixels of the screen.
-- **The profile is drawn anew**, 1000 by 300 points with two pixels to the
-  point: the figures of the part and the profile below them, with the colours
-  and marks of the window and without its switches. That needs no window, and is
-  the same whether the panel is open or shows the stages.
-- **It waits for the map.** After the zoom the map loads and draws; the picture
-  is taken when nothing on it has changed for 0.6 seconds. After 15 seconds
-  without that the answer is an error that says to ask again.
-- **The window has to be seen.** MapKit draws no map in a window that is
-  minimised, on another desktop or wholly behind other windows. The answer is
-  then an error that says so, and the window is not zoomed. The profile does not
-  need it.
+- **A picture is drawn by itself**, not taken of the window. So it has the same
+  size each time, whatever the window of the route is like: small, hidden behind
+  others, minimised, or on a screen smaller than the picture. And the window
+  stays as it is: it is not zoomed, and nothing in it is marked.
+- **The map is 1200 by 800 points**, with the pixels of the main screen: 2400 by
+  1600 on a Retina display, 1200 by 800 on one with one pixel to the point. It
+  is a map of its own in a window that never comes onto the screen, which MapKit
+  loads and draws all the same. On it is what the window has on its map: the
+  kind of map, the colours of the track, the flags of the climbs, the markers of
+  the waypoints and the kilometre marks, as `set_display` sets them. The panels
+  that float over the map in the window and the map's own controls are not in
+  it. In its corner it says whose map it is, which the window says beside the
+  map.
+- **The profile is 1000 by 300 points**, with two pixels to the point: the
+  figures of the part and the profile below them, with the colours and marks of
+  the window and without its switches. It is the same whether the panel is open
+  or shows the stages.
+- **What it shows is what `show` would zoom to**: a part as given, a climb or
+  descent with 35 % of its length to either side, a waypoint with 2.5 km of the
+  track to either side and its marker set off. `view` in the answer is that
+  part, left out for the whole route.
+- **It waits for the map.** The map loads and draws; the picture is taken when
+  MapKit has drawn its map to the end and nothing on it has changed for 0.6
+  seconds, about a second and a half in all where the map is on the Mac already.
+  After 15 seconds without that the answer is an error that says to ask again.
 - **It writes a file**, the one tool that does: a PNG in the folder
   `GPeeks Pictures` among the temporary files of the system, named after the
   file of the route, what the picture is of and the part it shows, such as
@@ -361,7 +371,8 @@ description in `MCPTools.definitions`. `MCPPromptsTests` reads the text of a
 prompt: that every tool it names is there and only reads, so a tool that is
 renamed cannot stay behind in it. The display is read and set in settings of the
 test's own, so that none of the app's is touched. `RoutePictureTests` has the
-files of the pictures and the profile, `MapUpdateTests` that the flags and
-markers are in a picture of the map. That the map is waited for and how a
-picture looks is tried in the test app:
+files of the pictures, the profile, and the map a picture is taken of: its size,
+the part it shows, and that the model stays where the window is.
+`MapUpdateTests` has that the flags and markers are in a picture of the map.
+That the map is waited for and how a picture looks is tried in the test app:
 `just ui tool take_picture '{"route": …}'` calls a tool as an assistant does.

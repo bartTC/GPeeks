@@ -58,7 +58,7 @@ asked for a report in the user's own words writes it without these rules. And
 the assistant copies the figures, and may copy one wrongly; the route plan is
 GPeeks' own text, the same each time.
 
-## GPeeks takes the pictures of its map itself, and writes them to a file
+## GPeeks draws the pictures of a route itself, at a size of their own
 
 An assistant can ask for a picture of the map or the profile, to put into a
 report. The system's way to a picture of a window, ScreenCaptureKit, asks the
@@ -66,9 +66,23 @@ user to let GPeeks record the screen, for a picture of its own window. So the
 map view draws itself into a bitmap, which gives the map and the track, and the
 flags and markers, which that leaves out, are drawn into it one by one where
 they stand. MapKit's own snapshots were not taken: they have Apple's map only,
-without the OpenStreetMap tiles and without anything GPeeks puts on the map. The
-profile is not cut out of the window but drawn anew, so that it needs no window
-and has no switches in it.
+without the OpenStreetMap tiles and without anything GPeeks puts on the map.
+
+At first the picture was of the map in the route's window. It then was as large
+and as wide as that map happened to be, a flat strip in a small window, there
+was none of a window behind others, and every picture zoomed the window the user
+was looking at. So a picture has a map of its own, made for it and gone after:
+the same view the window has, in a window that never comes onto the screen.
+MapKit loads and draws a map there, also one larger than the screen. What it
+does not always do there is say that the map has come to rest, which is when the
+kilometre marks and the labels are thinned out; the picture has that done itself
+before it is taken. The profile is drawn anew too, and reads its part from the
+model, which is at that part only while the profile is drawn.
+
+The size is fixed, 1200 by 800 points for the map, and no argument: a report
+wants its pictures alike, and an assistant would have to choose well each time.
+The pixels are those of the main screen, since a map drawn for one pixel to the
+point cannot be given two.
 
 The picture goes two ways, since assistants differ in what they can reach. A
 smaller one is in the answer itself: an assistant whose program keeps the
@@ -89,10 +103,10 @@ says how these are.
 
 They are settings of the app and stay as an assistant leaves them. Arguments of
 `take_picture` that hold for one picture and spring back were looked at and not
-taken: the picture is of the map in the window, which would switch there and
-back before the user's eyes at every picture, and "show me the surface" could
-not be asked for. Instead the answer has what was before, and the description of
-the tool says to set back what was changed for a picture only.
+taken: "show me the surface" could not be asked for with them, and there would
+be two ways to say how a route is drawn. Instead the answer has what was before,
+and the description of the tool says to set back what was changed for a picture
+only.
 
 Units, the width of the line and what counts as a climb stay the user's. They
 change what every figure and every window says, and nothing an assistant is

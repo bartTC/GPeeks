@@ -367,16 +367,17 @@ enum MCPTools {
         Definition(
             name: "take_picture", title: "Picture of the map or the profile",
             description: """
-                Takes a picture of a route as GPeeks shows it and writes it as a PNG file, for a report or \
+                Takes a picture of a route as GPeeks draws it and writes it as a PNG file, for a report or \
                 for the user to look at: the map with the track, the flags of the climbs and the waypoints, \
                 or with `of` the elevation profile. It takes what `show` takes, a part of the route from one \
                 kilometre to another, a waypoint by its `id`, a climb or a descent by its number, or nothing \
-                but the route for the whole of it, and zooms GPeeks' window there as `show` does; the window \
-                stays so. The answer has `file`, the path of the picture on the user's Mac, its size in \
-                pixels, `view`, the part shown, `display`, what the window draws, which set_display sets, and \
-                the picture itself, smaller. The picture says nothing \
-                that the other tools do not say more exactly: take the figures from them. The map is drawn \
-                only while GPeeks' window can be seen, and the answer takes as long as the map does to load.
+                but the route for the whole of it. The picture is drawn by itself and always at the same \
+                size, 1200 by 800 points for the map and 1000 by 300 for the profile: GPeeks' window is not \
+                zoomed and need not be seen. It is drawn as `display` in the answer says, which set_display \
+                sets. The answer has `file`, the path of the picture on the user's Mac, its size in pixels, \
+                `view`, the part shown, and the picture itself, smaller. The picture says nothing that the \
+                other tools do not say more exactly: take the figures from them. The answer takes as long as \
+                the map does to load.
                 """,
             arguments: [
                 route,
@@ -1158,13 +1159,23 @@ enum MCPTools {
     @MainActor private static func show(in model: ViewerModel, _ track: GPXTrack, _ arguments: [String: Any]) throws
         -> String
     {
-        object(view(try zoom(model, track, to: arguments), in: model))
+        let shown = try zoom(model, track, to: arguments)
+        return object(view(shown, part: model.zoom, in: model))
     }
 
-    /// Zooms the window to what the arguments name, as `show` and `take_picture` do: a part, a
-    /// waypoint, a climb or a descent, and with none of these the whole route. Gives what that is.
-    @MainActor private static func zoom(_ model: ViewerModel, _ track: GPXTrack, to arguments: [String: Any]) throws
-        -> String
+    /// What `show` and `take_picture` are asked for.
+    private enum Target {
+        case route
+        case part(ClosedRange<Double>)
+        case waypoint(Waypoint)
+        /// With the name of its argument: `climb` or `descent`.
+        case climb(Climb, String)
+    }
+
+    /// What the arguments name: a part, a waypoint, a climb or a descent, and with none of these
+    /// the whole route. Nothing is changed by asking.
+    @MainActor private static func target(_ model: ViewerModel, _ track: GPXTrack, _ arguments: [String: Any]) throws
+        -> Target
     {
         func said(_ key: String) -> Bool { given(arguments, key) && !(arguments[key] is NSNull) }
         let stretch = said("from_km") || said("to_km")
@@ -1173,21 +1184,14 @@ enum MCPTools {
             throw Problem(
                 text: "One thing at a time: a part with `from_km` and `to_km`, a `waypoint`, a `climb` or a `descent`.")
         }
-        var shown = "route"
         if stretch {
             let range = try range(arguments, of: track)
             guard range.upperBound - range.lowerBound >= 50 else {
                 throw Problem(text: "A part to show is at least 50 m long.")
             }
-            if range == track.fullRange {
-                model.showWholeTrack()
-            } else {
-                model.setZoom(range)
-                shown = "part"
-            }
+            return range == track.fullRange ? .route : .part(range)
         } else if things == ["waypoint"] {
-            model.show(waypoint: try waypoint(arguments["waypoint"], in: model))
-            shown = "waypoint"
+            return .waypoint(try waypoint(arguments["waypoint"], in: model))
         } else if let thing = things.first, let number = try number(arguments, thing) {
             let descent = thing == "descent"
             let all = descent ? model.descents : model.climbs
@@ -1196,18 +1200,37 @@ enum MCPTools {
                     text: "The route has no \(thing) with the number \(String(format: "%g", number)): it has "
                         + "\(all.count), which get_climbs lists\(descent ? " with `descents`" : "").")
             }
-            model.zoom(to: climb)
-            shown = thing
-        } else {
-            model.showWholeTrack()
+            return .climb(climb, thing)
         }
-        return shown
+        return .route
     }
 
-    /// What the window shows after that, as the parts of an answer: `shown`, and `view` for a part.
-    @MainActor private static func view(_ shown: String, in model: ViewerModel) -> [String] {
+    /// Zooms the window to what the arguments name, as `show` does. Gives what that is.
+    @MainActor private static func zoom(_ model: ViewerModel, _ track: GPXTrack, to arguments: [String: Any]) throws
+        -> String
+    {
+        switch try target(model, track, arguments) {
+        case .route:
+            model.showWholeTrack()
+            return "route"
+        case .part(let range):
+            model.setZoom(range)
+            return "part"
+        case .waypoint(let waypoint):
+            model.show(waypoint: waypoint)
+            return "waypoint"
+        case .climb(let climb, let thing):
+            model.zoom(to: climb)
+            return thing
+        }
+    }
+
+    /// What is shown, as the parts of an answer: `shown`, `view` for a part, and `display`.
+    @MainActor private static func view(_ shown: String, part zoom: ClosedRange<Double>?, in model: ViewerModel)
+        -> [String]
+    {
         var parts = [part("shown", RouteInfo.quoted(shown))]
-        if let zoom = model.zoom {
+        if let zoom {
             var view = RouteInfo.Line(model.timeZone)
             view.km("from_km", zoom.lowerBound)
             view.km("to_km", zoom.upperBound)
@@ -1263,25 +1286,35 @@ enum MCPTools {
         try check(
             arguments, takes: ["route", "of", "from_km", "to_km", "waypoint", "climb", "descent"], of: "A picture")
         let subject: RoutePicture.Subject = try choice(arguments, "of") ?? .map
-        // Before the window is zoomed: a picture that cannot be taken leaves it as it is.
-        let map = subject == .map ? try RoutePicture.container(of: model) : nil
         guard subject == .map || track.hasElevation else {
             throw Problem(text: "The route has no heights, so there is no profile to take a picture of.")
         }
-        let shown = try zoom(model, track, to: arguments)
+        // The part the window would zoom to, without zooming it: the picture is drawn by itself.
+        var shown = "route"
+        var range: ClosedRange<Double>?
+        var active: Int?
+        switch try target(model, track, arguments) {
+        case .route: break
+        case .part(let part):
+            (shown, range) = ("part", part)
+        case .waypoint(let waypoint):
+            (shown, range, active) = ("waypoint", model.range(around: waypoint), waypoint.id)
+        case .climb(let climb, let thing):
+            (shown, range) = (thing, model.range(around: climb))
+        }
+        let part = model.part(range)
         let picture: NSBitmapImageRep
-        if let map {
-            picture = try await RoutePicture.map(in: map)
-        } else {
-            picture = try RoutePicture.profile(of: model, track: track)
+        switch subject {
+        case .map: picture = try await RoutePicture.map(of: model, track: track, part: part, active: active)
+        case .profile: picture = try RoutePicture.profile(of: model, track: track, part: part)
         }
         let file = try RoutePicture.write(
-            picture, named: RoutePicture.name(of: model.fileURL, subject: subject, part: model.zoom), to: folder)
-        var parts = view(shown, in: model)
-        parts.append(part("of", RouteInfo.quoted(subject.rawValue)))
-        parts.append(part("file", RouteInfo.quoted(file.path)))
-        parts.append(part("width_px", String(picture.pixelsWide)))
-        parts.append(part("height_px", String(picture.pixelsHigh)))
+            picture, named: RoutePicture.name(of: model.fileURL, subject: subject, part: part), to: folder)
+        var parts = view(shown, part: part, in: model)
+        parts.append(self.part("of", RouteInfo.quoted(subject.rawValue)))
+        parts.append(self.part("file", RouteInfo.quoted(file.path)))
+        parts.append(self.part("width_px", String(picture.pixelsWide)))
+        parts.append(self.part("height_px", String(picture.pixelsHigh)))
         return Picture(text: object(parts), preview: RoutePicture.preview(of: picture))
     }
 

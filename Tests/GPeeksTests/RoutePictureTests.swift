@@ -1,13 +1,15 @@
 import AppKit
 import Foundation
+import MapKit
 import Testing
 
 @testable import GPeeks
 
 extension AllTests {
     /// The pictures an assistant asks for with take_picture: how their files are named and
-    /// written, the small picture that goes back with an answer, and the profile, which is drawn
-    /// without a window. The picture of the map needs a window that can be seen, and no test has one.
+    /// written, the small picture that goes back with an answer, the profile, and the map a
+    /// picture is taken of, with its size and the part it shows. That map is loaded and drawn
+    /// by MapKit, over the network, which no test waits for.
     @MainActor @Suite struct RoutePictureTests {
         init() {
             TestDefaults.pin()
@@ -45,8 +47,8 @@ extension AllTests {
 
         /// 1024 pixels on the longer side at most; the other side in proportion.
         @Test func thePictureThatGoesBackIsMadeSmaller() {
-            // The map of a window of 1100 by 800 points on a screen with two pixels to the point.
-            #expect(RoutePicture.previewSize(wide: 1638, high: 970) == (1024, 606))
+            // The map, 1200 by 800 points with two pixels to the point: 1600 × 1024 / 2400 = 682.7.
+            #expect(RoutePicture.previewSize(wide: 2400, high: 1600) == (1024, 683))
             // The profile: 600 × 1024 / 2000 = 307.2.
             #expect(RoutePicture.previewSize(wide: 2000, high: 600) == (1024, 307))
             #expect(RoutePicture.previewSize(wide: 600, high: 2000) == (307, 1024))
@@ -108,15 +110,64 @@ extension AllTests {
             #expect(throws: MCPTools.Problem.self) { try RoutePicture.profile(of: model, track: track) }
         }
 
-        @Test func aRouteInNoWindowHasNoMapToTakeAPictureOf() throws {
+        /// A part of the route is drawn while the model is at the whole of it, and the model is
+        /// there again after: the window does not follow a picture.
+        @Test func theProfileOfAPartLeavesTheWindowAsItIs() throws {
             let model = ViewerModel()
             model.open(url: try Fixture.file(Fixture.line()))
-            do {
-                _ = try RoutePicture.container(of: model)
-                Issue.record("a map was found where there is no window")
-            } catch let problem as MCPTools.Problem {
-                #expect(problem.text.contains("no window with a map"))
-            }
+            let track = try #require(model.track)
+            let whole = try RoutePicture.profile(of: model, track: track)
+            let part = try RoutePicture.profile(of: model, track: track, part: 2_000...7_000)
+            #expect(part.pixelsWide == 2000)
+            #expect(part.pixelsHigh == 600)
+            #expect(
+                part.representation(using: .png, properties: [:]) != whole.representation(using: .png, properties: [:]))
+            #expect(model.zoom == nil)
+            // And from a part the window is at.
+            model.setZoom(1_000...3_000)
+            _ = try RoutePicture.profile(of: model, track: track)
+            #expect(model.zoom == 1_000...3_000)
+        }
+
+        /// The map of a picture is 1200 by 800 points, whatever the window of the route is
+        /// like: here there is none. All of the track is on it, with what the display has on.
+        @Test func theMapOfAPictureHasASizeOfItsOwn() throws {
+            let model = ViewerModel()
+            model.open(url: try Fixture.file(Fixture.line()))
+            let track = try #require(model.track)
+            let stage = RoutePicture.Stage()
+            #expect(stage.container.bounds.size == CGSize(width: 1200, height: 800))
+            stage.show(model, track, part: nil, active: nil)
+            #expect(stage.container.bounds.size == CGSize(width: 1200, height: 800))
+            let seen = stage.container.map.visibleMapRect
+            let first = try #require(track.points.first)
+            let last = try #require(track.points.last)
+            #expect(seen.contains(MKMapPoint(first.coordinate)))
+            #expect(seen.contains(MKMapPoint(last.coordinate)))
+            let names = Set(stage.container.map.annotations.map { String(describing: type(of: $0)) })
+            // The flag of the climb, the two waypoints, start and finish.
+            #expect(names.isSuperset(of: ["ClimbAnnotation", "WaypointAnnotation", "EndAnnotation"]))
+        }
+
+        /// A part of the route fills the map: from 4 to 6 km of the line of 10 km, neither its
+        /// start nor its finish is on it. The model stays at the whole route.
+        @Test func theMapOfAPictureShowsThePartAskedFor() throws {
+            let model = ViewerModel()
+            model.open(url: try Fixture.file(Fixture.line()))
+            let track = try #require(model.track)
+            let whole = RoutePicture.Stage()
+            whole.show(model, track, part: nil, active: nil)
+            let stage = RoutePicture.Stage()
+            stage.show(model, track, part: 4_000...6_000, active: nil)
+            let seen = stage.container.map.visibleMapRect
+            #expect(seen.contains(MKMapPoint(track.coordinate(at: 4_000))))
+            #expect(seen.contains(MKMapPoint(track.coordinate(at: 6_000))))
+            let first = try #require(track.points.first)
+            let last = try #require(track.points.last)
+            #expect(!seen.contains(MKMapPoint(first.coordinate)))
+            #expect(!seen.contains(MKMapPoint(last.coordinate)))
+            #expect(seen.height < whole.container.map.visibleMapRect.height / 2)
+            #expect(model.zoom == nil)
         }
     }
 }

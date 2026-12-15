@@ -2,9 +2,10 @@ import AppKit
 import MapKit
 import SwiftUI
 
-/// A picture of what GPeeks shows of a route, which an assistant asks for with `take_picture` to
-/// put into a report: the map as the window has it, or the panel with the elevation profile.
-/// The picture is written as a PNG file, and a smaller one goes back with the answer.
+/// A picture of a route as GPeeks draws it, which an assistant asks for with `take_picture` to
+/// put into a report: the map or the elevation profile, each drawn anew at a size of its own,
+/// so that the picture is the same whatever the window of the route is like, and the window
+/// stays as it is. The picture is written as a PNG file, and a smaller one goes back with the answer.
 @MainActor
 enum RoutePicture {
     /// What a picture is of.
@@ -17,6 +18,9 @@ enum RoutePicture {
     /// How long the map has to stay as it is before it counts as drawn: a tile that has come
     /// is drawn a moment later, and nothing says when.
     static let rest: TimeInterval = 0.6
+    /// The size of the picture of the map, in points, whatever the window of the route is like.
+    /// It has the pixels of the main screen: two to the point on a Retina display.
+    nonisolated static let mapSize = CGSize(width: 1200, height: 800)
     /// The size of the picture of the profile, in points; it has two pixels to the point.
     static let profileSize = CGSize(width: 1000, height: 300)
     /// The longer side of the picture that goes back with the answer, in pixels at most.
@@ -29,32 +33,52 @@ enum RoutePicture {
 
     // MARK: The map
 
-    /// The map of the route's window, where there is one to take a picture of. Asked before the
-    /// window is zoomed, so that a picture that cannot be taken changes nothing.
-    static func container(of model: ViewerModel) throws -> MapContainer {
-        guard let window = model.window, let container = MapContainer.find(in: window.contentView) else {
-            throw MCPTools.Problem(text: "The route has no window with a map in GPeeks to take a picture of.")
+    /// A map of its own for one picture, at the size every picture of the map has. It is in a
+    /// window that never comes onto the screen: MapKit loads and draws a map there all the
+    /// same, and the window gives it the pixels of the main screen. So the picture is as large
+    /// whatever the window of the route is like, hidden, small or on a small screen, and
+    /// nothing in that window moves.
+    @MainActor struct Stage {
+        let container = MapContainer()
+        fileprivate let state = TrackMapView.Coordinator()
+        fileprivate let window: NSWindow
+
+        init(size: CGSize = RoutePicture.mapSize) {
+            container.map.delegate = state
+            window = NSWindow(
+                contentRect: NSRect(origin: .zero, size: size), styleMask: .borderless, backing: .buffered, defer: true)
+            window.isReleasedWhenClosed = false
+            window.contentView = container
+            container.frame = NSRect(origin: .zero, size: size)
+            container.layoutSubtreeIfNeeded()
         }
-        // MapKit draws neither map nor track while nothing of the window can be seen.
-        guard window.occlusionState.contains(.visible) else {
-            throw MCPTools.Problem(
-                text: "GPeeks' window cannot be seen: it is minimised, on another desktop or wholly behind other "
-                    + "windows, and the map is not drawn there. The user has to bring it where it can be seen.")
+
+        /// Puts the route on the map and has it show the part, or all of it.
+        func show(_ model: ViewerModel, _ track: GPXTrack, part: ClosedRange<Double>?, active: Int?) {
+            // A track that is new to a map is shown whole; a part is zoomed to from there.
+            RoutePicture.scene(of: model, track: track, zoom: nil, active: active).update(container, state: state)
+            guard let part else { return }
+            RoutePicture.scene(of: model, track: track, zoom: part, active: active).update(container, state: state)
         }
-        return container
     }
 
-    /// The map as it is once it has come to rest. The zoom an assistant asked for reaches the map
-    /// with the next update of the window; then the map moves, loads and draws, so it is asked
-    /// until nothing has changed for a moment.
-    static func map(in container: MapContainer) async throws -> NSBitmapImageRep {
+    /// The map with the route on it, showing the part or all of it, once it has loaded and
+    /// drawn. Nothing says when a map is done, so it is asked: MapKit has to have drawn its map
+    /// to the end once, and nothing may have changed for a moment after.
+    static func map(
+        of model: ViewerModel, track: GPXTrack, part: ClosedRange<Double>?, active: Int?
+    ) async throws -> NSBitmapImageRep {
+        let stage = Stage()
+        stage.show(model, track, part: part, active: active)
+        let container = stage.container
         let began = Date()
         var before: MKMapRect?
         var quiet: Date?
         while true {
             try await Task.sleep(nanoseconds: 100_000_000)
             let now = container.map.visibleMapRect
-            let still = !container.isDrawing && before.map { MKMapRectEqualToRect($0, now) } == true
+            let still =
+                container.renderings > 0 && !container.isDrawing && before.map { MKMapRectEqualToRect($0, now) } == true
             before = now
             if !still {
                 quiet = nil
@@ -70,6 +94,12 @@ enum RoutePicture {
                         patience))
             }
         }
+        // The markers of the kilometres and the labels for the part the map has come to: those
+        // that are new get their views with the next turn, and are then thinned out.
+        container.settle()
+        try await Task.sleep(nanoseconds: 300_000_000)
+        container.settle()
+        try await Task.sleep(nanoseconds: 100_000_000)
         let kind = UserDefaults.standard.string(forKey: MapKind.key).flatMap(MapKind.init(rawValue:)) ?? .standard
         guard let picture = container.picture(credit: kind.credit) else {
             throw MCPTools.Problem(text: "GPeeks could not take a picture of the map.")
@@ -77,13 +107,46 @@ enum RoutePicture {
         return picture
     }
 
+    /// The map as the window draws it, with the settings of the display panel, for a map of its
+    /// own: the part to show is given, not the one the window is at, and nothing on it answers
+    /// the mouse.
+    static func scene(
+        of model: ViewerModel, track: GPXTrack, zoom: ClosedRange<Double>?, active: Int?
+    ) -> TrackMapView {
+        let defaults = UserDefaults.standard
+        let kind = defaults.string(forKey: MapKind.key).flatMap(MapKind.init(rawValue:)) ?? .standard
+        let climbs = DisplaySetting.climbColours.isOn()
+        let descents = DisplaySetting.descentColours.isOn()
+        let byGrade = track.hasElevation && (climbs || descents)
+        let width = defaults.object(forKey: ViewerModel.lineWidthKey) as? Double ?? ViewerModel.defaultLineWidth
+        let dark = NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+        return TrackMapView(
+            track: track, loadCount: model.loadCount, kind: kind, units: model.units, timeZone: model.timeZone,
+            colorByGrade: byGrade,
+            gradeSpans: byGrade
+                ? model.gradeSpans(detail: !DisplaySetting.averageGradient.isOn(), climbs: climbs, descents: descents)
+                : [],
+            surfaceSpans: DisplaySetting.surface.isOn() ? model.surfaceSpans : [],
+            climbs: (DisplaySetting.climbs.isOn() ? model.climbs : [])
+                + (DisplaySetting.descents.isOn() ? model.descents : []),
+            waypoints: DisplaySetting.waypoints.isOn() ? model.shownWaypoints : [],
+            waypointVersion: model.waypointVersion, stageNumbers: model.stageNumbers,
+            finishCutoff: model.finishCutoff.map(model.clock), activeWaypoint: active, hoveredWaypoint: nil,
+            showKmMarkers: DisplaySetting.kmMarkers.isOn(), zoom: zoom, hoverIndex: nil, lineWidth: width,
+            darkMode: dark, highlight: nil, onHoverClimb: { _ in }, onHoverWaypoint: { _, _ in },
+            onSelectClimb: { _ in }, onZoomClimb: { _ in }, onZoomWaypoint: { _ in }, onSelectWaypoint: { _ in },
+            onAddWaypoint: { _, _ in }, onMoveWaypoint: { _, _ in })
+    }
+
     // MARK: The profile
 
-    /// The figures and the profile of the panel below the map, drawn anew at a size of its own:
-    /// that needs no window, and is the same whether the panel is open, shows the stages in the
-    /// profile's place, or how high the user has dragged it. What it colours and marks is what
-    /// the window does.
-    static func profile(of model: ViewerModel, track: GPXTrack) throws -> NSBitmapImageRep {
+    /// The figures and the profile of the panel below the map for a part of the route or all of
+    /// it, drawn anew at a size of its own: that needs no window, and is the same whether the
+    /// panel is open, shows the stages in the profile's place, or how high the user has dragged
+    /// it. What it colours and marks is what the window does.
+    static func profile(
+        of model: ViewerModel, track: GPXTrack, part: ClosedRange<Double>? = nil
+    ) throws -> NSBitmapImageRep {
         guard track.hasElevation else {
             throw MCPTools.Problem(text: "The route has no heights, so there is no profile to take a picture of.")
         }
@@ -99,7 +162,8 @@ enum RoutePicture {
         .environment(\.colorScheme, dark ? .dark : .light)
         let renderer = ImageRenderer(content: panel)
         renderer.scale = 2
-        guard let image = renderer.cgImage else {
+        // The panel reads the part from the model, which is at it only while this is drawn.
+        guard let image = model.looking(at: part, { renderer.cgImage }) else {
             throw MCPTools.Problem(text: "GPeeks could not draw the profile.")
         }
         return NSBitmapImageRep(cgImage: image)

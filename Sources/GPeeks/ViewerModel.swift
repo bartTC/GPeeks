@@ -2280,14 +2280,30 @@ final class ViewerModel: ObservableObject {
         fitCount += 1
     }
 
+    /// What a zoom to a range shows: the range as far as it lies on the track, and nil, the
+    /// whole track, where that is all of it or less than 50 m.
+    func part(_ range: ClosedRange<Double>?) -> ClosedRange<Double>? {
+        guard let track, let range else { return nil }
+        let lower = max(0, range.lowerBound)
+        let upper = min(track.totalDistance, range.upperBound)
+        guard upper - lower >= 50, upper - lower < track.totalDistance else { return nil }
+        return lower...upper
+    }
+
+    /// Has the model at a part of the track while something is read from it, and at what the
+    /// window shows again after: a picture of another part, which the window is not to follow.
+    /// It is back before the window is drawn again.
+    func looking<Result>(at range: ClosedRange<Double>?, _ read: () throws -> Result) rethrows -> Result {
+        let (before, section) = (zoom, selectedSection)
+        guard part(range) != before else { return try read() }
+        setZoom(range)
+        defer { setZoom(before, section: section) }
+        return try read()
+    }
+
     func setZoom(_ range: ClosedRange<Double>?, section: String? = nil) {
         guard let track else { return }
-        var clamped: ClosedRange<Double>?
-        if let range {
-            let lower = max(0, range.lowerBound)
-            let upper = min(track.totalDistance, range.upperBound)
-            if upper - lower >= 50, upper - lower < track.totalDistance { clamped = lower...upper }
-        }
+        let clamped = part(range)
         zoom = clamped
         selectedSection = clamped == nil ? nil : section
         dragSelection = nil
@@ -2297,9 +2313,19 @@ final class ViewerModel: ObservableObject {
 
     /// Zooms to a climb or descent with some road before and after it.
     func zoom(to climb: Climb) {
-        // The climb takes about three fifths of the width: enough around it to see where it lies.
+        setZoom(range(around: climb), section: climb.key)
+    }
+
+    /// A climb or descent with some road before and after it: it takes about three fifths of
+    /// the width, enough around it to see where it lies.
+    func range(around climb: Climb) -> ClosedRange<Double> {
         let margin = max(1000, climb.length * 0.35)
-        setZoom((climb.startDistance - margin)...(climb.endDistance + margin), section: climb.key)
+        return (climb.startDistance - margin)...(climb.endDistance + margin)
+    }
+
+    /// 2.5 km of the track to either side of a waypoint; nil for one that has no place on it.
+    func range(around waypoint: Waypoint) -> ClosedRange<Double>? {
+        waypoint.distance.map { ($0 - 2500)...($0 + 2500) }
     }
 
     /// Marks a climb or descent as the selected one, without zooming.
@@ -2381,8 +2407,8 @@ final class ViewerModel: ObservableObject {
         if editingWaypoint != nil { editingWaypoint = nil }
         if markedWaypoint != waypoint.id { markedWaypoint = waypoint.id }
         revealInList("w\(waypoint.id)")
-        guard let distance = waypoint.distance else { return }
-        setZoom((distance - 2500)...(distance + 2500))
+        guard let range = range(around: waypoint) else { return }
+        setZoom(range)
     }
 
     /// Turns the range dragged out in the profile into the zoom, unless it is tiny.

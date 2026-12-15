@@ -931,15 +931,16 @@ final class MapContainer: NSView {
 }
 
 extension MapContainer {
-    /// The map in a window; nil where the window shows no route.
-    static func find(in view: NSView?) -> MapContainer? {
-        guard let view else { return nil }
-        if let container = view as? MapContainer { return container }
-        return view.subviews.lazy.compactMap { find(in: $0) }.first
-    }
-
     /// Whether the map still has something to load or to draw.
     var isDrawing: Bool { (map.delegate as? TrackMapView.Coordinator)?.isDrawing ?? false }
+
+    /// How often MapKit has drawn its map to the end.
+    var renderings: Int { (map.delegate as? TrackMapView.Coordinator)?.renderings ?? 0 }
+
+    /// Puts the markers of the kilometres and the labels where the part the map shows now wants
+    /// them, as the map does by itself when it has come to rest: a map that is in no window on
+    /// the screen is not always told so.
+    func settle() { (map.delegate as? TrackMapView.Coordinator)?.settle(on: map) }
 
     /// A picture of the part of the map that can be seen, with the pixels of the screen it is on,
     /// and in its corner whose map it is. The map view draws the map and the track into it; what
@@ -2027,7 +2028,19 @@ struct TrackMapView: NSViewRepresentable {
 
         func mapViewWillStartRenderingMap(_ mapView: MKMapView) { rendering = true }
 
-        func mapViewDidFinishRenderingMap(_ mapView: MKMapView, fullyRendered: Bool) { rendering = false }
+        /// How often MapKit has drawn its map to the end, with nothing left to load.
+        private(set) var renderings = 0
+
+        func mapViewDidFinishRenderingMap(_ mapView: MKMapView, fullyRendered: Bool) {
+            rendering = false
+            if fullyRendered { renderings += 1 }
+        }
+
+        /// What the end of a move does to what stands on the map.
+        func settle(on map: MKMapView) {
+            updateKmMarkers(on: map)
+            layoutClimbLabels(on: map)
+        }
 
         func mapViewDidChangeVisibleRegion(_ mapView: MKMapView) {
             markerMoved()
@@ -2039,8 +2052,7 @@ struct TrackMapView: NSViewRepresentable {
             (mapView.superview as? MapContainer)?.regionChanged()
             tileRenderer?.focusChanged(to: mapView.visibleMapRect)
             tileRenderer?.settled()
-            updateKmMarkers(on: mapView)
-            layoutClimbLabels(on: mapView)
+            settle(on: mapView)
         }
 
         func mapView(_ mapView: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {

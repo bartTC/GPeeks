@@ -1286,10 +1286,11 @@ extension AllTests {
             }
         }
 
-        /// The profile needs no window: the picture is written, the window is zoomed as by
-        /// `show`, and the route is as it was.
+        /// The profile needs no window: the picture is written, and the window stays where it
+        /// was, at another part, with the route as it was.
         @Test func aPictureOfTheProfileIsWrittenToAFile() async throws {
             let model = try opened()
+            model.setZoom(1_000...3_000)
             let folder = try Fixture.folder()
             let arguments: [String: Any] = [
                 "route": try #require(MCPTools.routeID(of: model)), "of": "profile", "from_km": 2, "to_km": 7,
@@ -1298,7 +1299,7 @@ extension AllTests {
             let answer = try object(taken.text)
             #expect(answer["shown"] as? String == "part")
             #expect(answer["of"] as? String == "profile")
-            #expect(model.zoom == 2000...7000)
+            #expect(model.zoom == 1_000...3_000)
             let view = try #require(answer["view"] as? [String: Any])
             #expect(try number(view, "from_km") == 2)
             #expect(try number(view, "to_km") == 7)
@@ -1316,23 +1317,41 @@ extension AllTests {
             #expect(small.pixelsWide == 1024)
             #expect(!model.hasUnsavedChanges)
 
-            // A climb, as `show` takes it; nothing but the route is the whole of it.
-            let climb = try await MCPTools.picture(
-                ["route": arguments["route"] ?? "", "of": "profile", "climb": 1], models: [model], into: folder)
-            #expect(try object(climb.text)["shown"] as? String == "climb")
+            // A climb, as `show` takes it, with 35 % of its 5 km to either side: 0.25 to 8.75 km.
+            let climb = try object(
+                try await MCPTools.picture(
+                    ["route": arguments["route"] ?? "", "of": "profile", "climb": 1], models: [model], into: folder
+                ).text)
+            #expect(climb["shown"] as? String == "climb")
+            let around = try #require(climb["view"] as? [String: Any])
+            #expect(abs(try number(around, "from_km") - 0.25) < 0.1)
+            #expect(abs(try number(around, "to_km") - 8.75) < 0.1)
+            // A waypoint with 2.5 km to either side, as far as the track goes: the one at 2 km.
+            let id = try #require(model.waypoints.first.map { MCPTools.waypointID(of: $0, in: model) })
+            let waypoint = try object(
+                try await MCPTools.picture(
+                    ["route": arguments["route"] ?? "", "of": "profile", "waypoint": id], models: [model], into: folder
+                ).text)
+            #expect(waypoint["shown"] as? String == "waypoint")
+            let beside = try #require(waypoint["view"] as? [String: Any])
+            #expect(try number(beside, "from_km") == 0)
+            #expect(abs(try number(beside, "to_km") - 4.5) < 0.1)
+            // Nothing but the route is the whole of it.
             let whole = try await MCPTools.picture(
                 ["route": arguments["route"] ?? "", "of": "profile"], models: [model], into: folder)
             #expect(
                 try object(whole.text)["file"] as? String == folder.appendingPathComponent("in-profile-whole.png").path)
-            #expect(model.zoom == nil)
+            #expect(try object(whole.text)["view"] == nil)
+            #expect(model.zoom == 1_000...3_000)
+            #expect(model.markedWaypoint == nil)
         }
 
         /// What cannot be taken says why, and leaves the window as it was.
         @Test func aPictureThatCannotBeTakenChangesNothing() async throws {
             let model = try opened()
-            // No test has a window: the map is not there to take a picture of.
-            #expect(await pictureProblem(model, ["from_km": 2, "to_km": 7])?.contains("no window with a map") == true)
-            #expect(await pictureProblem(model, ["of": "map", "climb": 1])?.contains("no window with a map") == true)
+            // Of the map too, before any map is made for it.
+            #expect(await pictureProblem(model, ["of": "map", "climb": 5])?.contains("it has 1") == true)
+            #expect(await pictureProblem(model, ["from_km": 2, "to_km": 2.01])?.contains("at least 50 m") == true)
             #expect(await pictureProblem(model, ["of": "window"])?.contains("one of: map, profile") == true)
             #expect(
                 await pictureProblem(model, ["of": "profile", "size": 2])?.contains("A picture has no `size`") == true)

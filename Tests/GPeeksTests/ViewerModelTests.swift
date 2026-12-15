@@ -1114,6 +1114,54 @@ extension AllTests {
             #expect(model.fitCount == fits + 1)
         }
 
+        /// What a picture of another part does: the model is at that part while it is read, and
+        /// where the window was again after, with what was marked there. The map is not told
+        /// to fit the track in anew.
+        @Test func lookingAtAPartLeavesTheWindowWhereItWas() throws {
+            let model = try opened()
+            model.setZoom(1_000...5_000, section: "c1")
+            let fits = model.fitCount
+            let seen = model.looking(at: 6_000...9_000) {
+                (model.zoom, model.sectionStats?.distance ?? 0)
+            }
+            #expect(seen.0 == 6_000...9_000)
+            #expect(abs(seen.1 - 3_000) < 1)
+            #expect(model.zoom == 1_000...5_000)
+            #expect(model.selectedSection == "c1")
+            #expect(abs(try #require(model.sectionStats).distance - 4_000) < 1)
+            // The whole route seen from a part, and a part seen from the whole route.
+            #expect(model.looking(at: nil) { model.zoom } == nil)
+            #expect(model.zoom == 1_000...5_000)
+            model.setZoom(nil)
+            #expect(model.looking(at: -500...4_500) { model.zoom } == 0...4_500)
+            #expect(model.zoom == nil)
+            #expect(model.sectionStats == nil)
+            #expect(model.fitCount == fits)
+        }
+
+        /// The line climbs from 2 to 7 km; its waypoints are at 2 and at 7 km.
+        @Test func thePartsAZoomShows() throws {
+            let model = try opened()
+            #expect(model.part(-500...5_000) == 0...5_000)
+            #expect(model.part(1_000...1_020) == nil)
+            #expect(model.part(0...20_000) == nil)
+            #expect(model.part(nil) == nil)
+            // A climb of 5 km with 35 % of its length to either side: 0.25 to 8.75 km.
+            let climb = try #require(model.climbs.first)
+            let around = model.range(around: climb)
+            #expect(abs(around.lowerBound - 250) < 100)
+            #expect(abs(around.upperBound - 8_750) < 100)
+            // A waypoint with 2.5 km to either side: −0.5 to 4.5 km around the one at 2 km.
+            let first = try #require(model.waypoints.first)
+            let beside = try #require(model.range(around: first))
+            #expect(abs(beside.lowerBound + 500) < 100)
+            #expect(abs(beside.upperBound - 4_500) < 100)
+            // One that has no place on the track has no part to show.
+            var lost = first
+            lost.distance = nil
+            #expect(model.range(around: lost) == nil)
+        }
+
         @Test func replacingTheHeightsOfAFile() async throws {
             let model = try opened()
             #expect(model.climbs.count == 1)
