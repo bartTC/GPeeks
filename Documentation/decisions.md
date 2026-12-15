@@ -88,18 +88,28 @@ pictures ever be wanted larger.
 
 The picture goes two ways, since assistants differ in what they can reach. One
 is in the answer itself: an assistant whose program keeps the pictures of an
-answer can put that one into a document. The same PNG is also a file, for an
+answer can put that one into a document. The same picture is also a file, for an
 assistant that can read the files of the Mac or hands the path to another
 program there. The file is among the temporary files: no tool writes where the
 user keeps things.
 
-The picture in the answer is the PNG of the file, as it is. Twice it was made
-smaller for the program that asks, first to a JPEG of 1024 pixels, then to
-whatever fitted into 700,000 bytes, after reports that Claude Desktop refuses
-the answer of a tool above 1 MB. Both went: there are several such programs,
-each changes from week to week, and a limit taken from one of them is wrong for
-the next and soon for the same. GPeeks gives a picture at one size and at its
-full quality; what a program makes of it is that program's matter.
+The picture in the answer is the file, as it is. Twice it was made smaller for
+the program that asks, first to a JPEG of 1024 pixels, then to whatever fitted
+into 700,000 bytes, after reports that Claude Desktop refuses the answer of a
+tool above 1 MB. Both went: there are several such programs, each changes from
+week to week, and a limit taken from one of them is wrong for the next and soon
+for the same; another refused a map above 4 MiB a day later. GPeeks gives a
+picture at one size and one quality; what a program makes of it is that
+program's matter.
+
+The map is a JPEG at nine tenths of the full quality, the profile a PNG. As PNG
+a map with much on it was 6 to 8 megabytes, and no program took it; as JPEG it
+is under 2, and on a map the loss is not seen. That is a choice of the kind of
+file for every picture of a map, the one in the file and the one saved from the
+menu too, and no limit of a program. WebP was looked at: macOS reads it and does
+not write it, and GPeeks has no library of others. HEIC and AVIF it writes, and
+they are lighter still, but the programs of assistants do not take them. The
+profile is a tenth of a megabyte as PNG, and its letters stay sharp.
 
 The athlete saves the same pictures from the File menu (Save Picture, Map or
 Profile). It is the one function, at the size of an assistant's picture and with

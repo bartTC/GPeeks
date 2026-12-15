@@ -43,8 +43,8 @@ GPeeks has not been published yet.
   against the time of arrival.
 - **Notes** on the route as a whole, in plain text, kept in the GPX file.
 - **A route plan**: the route as a text to take along on the phone.
-- **Pictures**: the map or the elevation profile as a PNG file, always at the
-  same size, of what the window shows.
+- **Pictures**: the map or the elevation profile as a picture file, always at
+  the same size, of what the window shows.
 
 ## What it does not do
 

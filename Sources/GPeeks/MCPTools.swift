@@ -367,7 +367,7 @@ enum MCPTools {
         Definition(
             name: "take_picture", title: "Picture of the map or the profile",
             description: """
-                Takes a picture of a route as GPeeks draws it and writes it as a PNG file, for a report or \
+                Takes a picture of a route as GPeeks draws it and writes it to a file, for a report or \
                 for the user to look at: the map with the track, the flags of the climbs and the waypoints, \
                 or with `of` the elevation profile. It takes what `show` takes, a part of the route from one \
                 kilometre to another, a waypoint by its `id`, a climb or a descent by its number, or nothing \
@@ -377,7 +377,8 @@ enum MCPTools {
                 \(RoutePicture.pixels(RoutePicture.profileSize).high) for the profile: GPeeks' window is not \
                 zoomed and need not be seen. It is drawn as `display` in the answer says, which set_display \
                 sets. The answer has `file`, the path of the picture on the user's Mac, its size in pixels, \
-                `view`, the part shown, and the picture itself, the same PNG. The picture says nothing that the \
+                `view`, the part shown, and the picture itself, the same as the file: the map as JPEG, the \
+                profile as PNG. The picture says nothing that the \
                 other tools do not say more exactly: take the figures from them. The answer takes as long as \
                 the map does to load.
                 """,
@@ -554,7 +555,7 @@ enum MCPTools {
     // MARK: From the socket
 
     /// Answers a line from `GPeeks --mcp`, {"tool": …, "arguments": {…}}, with {"text": …} or
-    /// {"error": …}; a picture goes along as {"image": …}, its PNG in base64.
+    /// {"error": …}; a picture goes along as {"image": …}, its file in base64, with its kind as {"imageType": …}.
     @MainActor static func answer(to line: String) async -> Data {
         var reply: [String: Any]
         do {
@@ -565,7 +566,8 @@ enum MCPTools {
             if tool == "take_picture" {
                 let picture = try await picture(arguments, models: ViewerModel.all)
                 reply = ["text": picture.text]
-                reply["image"] = picture.png.base64EncodedString()
+                reply["image"] = picture.data.base64EncodedString()
+                reply["imageType"] = picture.type
             } else {
                 reply = ["text": try call(tool, arguments: arguments)]
             }
@@ -1275,8 +1277,9 @@ enum MCPTools {
     /// What `take_picture` answers: its text, and the picture that goes back with it.
     struct Picture {
         let text: String
-        /// The picture as it is in its file.
-        let png: Data
+        /// The picture as it is in its file, and what the protocol calls its kind.
+        let data: Data
+        let type: String
     }
 
     /// Zooms as `show` does, takes the picture of the map or the profile and writes it to a file.
@@ -1311,15 +1314,15 @@ enum MCPTools {
         case .map: picture = try await RoutePicture.map(of: model, track: track, part: part, active: active)
         case .profile: picture = try RoutePicture.profile(of: model, track: track, part: part)
         }
-        let png = try RoutePicture.png(of: picture)
+        let data = try RoutePicture.data(of: picture, subject: subject)
         let file = try RoutePicture.write(
-            png, named: RoutePicture.name(of: model.fileURL, subject: subject, part: part), to: folder)
+            data, named: RoutePicture.name(of: model.fileURL, subject: subject, part: part), to: folder)
         var parts = view(shown, part: part, in: model)
         parts.append(self.part("of", RouteInfo.quoted(subject.rawValue)))
         parts.append(self.part("file", RouteInfo.quoted(file.path)))
         parts.append(self.part("width_px", String(picture.pixelsWide)))
         parts.append(self.part("height_px", String(picture.pixelsHigh)))
-        return Picture(text: object(parts), png: png)
+        return Picture(text: object(parts), data: data, type: subject.mimeType)
     }
 
     /// The places of supply the arguments choose from those found along the track; `places` is

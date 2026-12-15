@@ -31,8 +31,9 @@ enum MCPServer {
     struct ToolResult {
         let text: String
         var isError = false
-        /// A picture that goes with the text: a PNG in base64, as the protocol carries it.
+        /// A picture that goes with the text, in base64 as the protocol carries it, and its kind.
         var image: String?
+        var imageType = "image/png"
     }
 
     /// Said in place of a tool's answer when the app cannot be reached.
@@ -82,7 +83,7 @@ enum MCPServer {
             let result = call(name, arguments)
             var content: [[String: Any]] = [["type": "text", "text": result.text]]
             if let image = result.image {
-                content.append(["type": "image", "data": image, "mimeType": "image/png"])
+                content.append(["type": "image", "data": image, "mimeType": result.imageType])
             }
             return success(id, ["content": content, "isError": result.isError])
         case "prompts/list":
@@ -137,7 +138,11 @@ enum MCPServer {
         guard let line = try? ask(socket: path, line: text(["tool": tool, "arguments": arguments])),
             let answer = (try? JSONSerialization.jsonObject(with: Data(line.utf8))) as? [String: Any]
         else { return ToolResult(text: notAnswering, isError: true) }
-        if let text = answer["text"] as? String { return ToolResult(text: text, image: answer["image"] as? String) }
+        if let text = answer["text"] as? String {
+            return ToolResult(
+                text: text, image: answer["image"] as? String,
+                imageType: answer["imageType"] as? String ?? "image/png")
+        }
         return ToolResult(text: answer["error"] as? String ?? notAnswering, isError: true)
     }
 

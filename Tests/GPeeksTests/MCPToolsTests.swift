@@ -1312,7 +1312,8 @@ extension AllTests {
             #expect(written.pixelsWide == 2000)
             #expect(written.pixelsHigh == 600)
             // The picture that goes back is the file itself, byte for byte.
-            #expect(taken.png == (try Data(contentsOf: file)))
+            #expect(taken.data == (try Data(contentsOf: file)))
+            #expect(taken.type == "image/png")
             #expect(!model.hasUnsavedChanges)
 
             // A climb, as `show` takes it, with 35 % of its 5 km to either side: 0.25 to 8.75 km.
@@ -1374,8 +1375,9 @@ extension AllTests {
                     let text = try? MCPTools.call(
                         request?["tool"] as? String ?? "", arguments: request?["arguments"] as? [String: Any] ?? [:],
                         models: [model])
-                    // A picture goes along as base64; here three bytes stand for one.
-                    return Data(MCPServer.text(["text": text ?? "", "image": "QUJD"]).utf8)
+                    // A picture goes along as base64, with its kind; here three bytes stand for one.
+                    return Data(
+                        MCPServer.text(["text": text ?? "", "image": "QUJD", "imageType": "image/jpeg"]).utf8)
                 })
             defer { socket.stop() }
             // Off the main actor, which answers: the caller waits, as the other process does.
@@ -1393,6 +1395,7 @@ extension AllTests {
             #expect(overview["route"] as? String == id)
             #expect(overview["name"] as? String == "Line")
             #expect(result.image == "QUJD")
+            #expect(result.imageType == "image/jpeg")
             // For this user alone.
             let mode = try FileManager.default.attributesOfItem(atPath: path)[.posixPermissions] as? Int
             #expect(mode.map { $0 & 0o077 } == 0)

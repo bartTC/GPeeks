@@ -7,13 +7,25 @@ import UniformTypeIdentifiers
 /// put into a report and the athlete saves from the File menu: the map or the elevation
 /// profile, each drawn anew at a size of its own,
 /// so that the picture is the same whatever the window of the route is like, and the window
-/// stays as it is. The picture is written as a PNG file, and the same PNG goes back with the answer:
-/// GPeeks makes it no smaller for whoever asks.
+/// stays as it is. The picture is written to a file, the map as JPEG and the profile as PNG, and
+/// the same file goes back with the answer: GPeeks makes it no smaller for whoever asks.
 @MainActor
 enum RoutePicture {
     /// What a picture is of.
     enum Subject: String, CaseIterable {
         case map, profile
+
+        // The kind of file a picture is. The map is a JPEG: as PNG a map is between one and
+        // eight megabytes, more than the programs of assistants take in an answer, as JPEG
+        // between half a megabyte and two, and on a map the difference is not seen. The profile is a PNG: it
+        // is a tenth of a megabyte as it is, and its letters and lines stay sharp.
+
+        /// The ending of the name of its file.
+        nonisolated var ending: String { self == .map ? "jpg" : "png" }
+        /// What the protocol calls its kind.
+        nonisolated var mimeType: String { self == .map ? "image/jpeg" : "image/png" }
+        /// Its kind for a save dialog.
+        nonisolated var contentType: UTType { self == .map ? .jpeg : .png }
     }
 
     /// How long the map is waited for, in seconds: `GPeeks --mcp` waits 30 for the answer.
@@ -31,6 +43,8 @@ enum RoutePicture {
     nonisolated static let profileSize = CGSize(width: 1000, height: 300)
     /// The pixels a picture has to the point, whatever screen the Mac has.
     nonisolated static let scale: CGFloat = 2
+    /// The quality of the JPEG of a map, of 1.
+    nonisolated static let mapQuality = 0.9
 
     /// The pixels of a picture of that size in points: 2400 by 1600 for the map, 2000 by 600 for
     /// the profile.
@@ -202,23 +216,26 @@ enum RoutePicture {
     static func name(of file: URL?, subject: Subject, part: ClosedRange<Double>?) -> String {
         let route = file?.deletingPathExtension().lastPathComponent ?? "route"
         let shown = part.map { String(format: "km-%.1f-%.1f", $0.lowerBound / 1000, $0.upperBound / 1000) } ?? "whole"
-        return "\(route)-\(subject.rawValue)-\(shown).png"
+        return "\(route)-\(subject.rawValue)-\(shown).\(subject.ending)"
     }
 
-    /// The picture as PNG, as it is written to its file.
-    static func png(of picture: NSBitmapImageRep) throws -> Data {
-        guard let data = picture.representation(using: .png, properties: [:]) else {
-            throw MCPTools.Problem(text: "GPeeks could not make a PNG of the picture.")
-        }
-        return data
+    /// The picture as it is written to its file and goes back with an answer: a map as JPEG,
+    /// a profile as PNG.
+    static func data(of picture: NSBitmapImageRep, subject: Subject) throws -> Data {
+        let made =
+            subject == .map
+            ? picture.representation(using: .jpeg, properties: [.compressionFactor: mapQuality])
+            : picture.representation(using: .png, properties: [:])
+        guard let made else { throw MCPTools.Problem(text: "GPeeks could not make a file of the picture.") }
+        return made
     }
 
-    /// Writes the PNG of a picture into the folder and gives where it is.
-    static func write(_ png: Data, named name: String, to folder: URL = folder) throws -> URL {
+    /// Writes a picture into the folder and gives where it is.
+    static func write(_ data: Data, named name: String, to folder: URL = folder) throws -> URL {
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             let url = folder.appendingPathComponent(name)
-            try png.write(to: url, options: .atomic)
+            try data.write(to: url, options: .atomic)
             return url
         } catch {
             throw MCPTools.Problem(text: "GPeeks could not write the picture: \(error.localizedDescription)")
@@ -229,7 +246,7 @@ enum RoutePicture {
 // MARK: - From the menu
 
 extension ViewerModel {
-    /// From the menu: the map or the profile as a PNG file, where the user chooses, beside the
+    /// From the menu: the map as a JPEG file or the profile as a PNG, where the user chooses, beside the
     /// GPX file unless they choose another place. It is the picture an assistant gets, at the
     /// same size and drawn as the display panel says, of what the window shows: the part it is
     /// zoomed to or the whole route, and for the map what the user has moved or zoomed it to
@@ -238,7 +255,7 @@ extension ViewerModel {
         guard track != nil, let source = fileURL else { return }
         let panel = NSSavePanel()
         panel.title = L("Save Picture")
-        panel.allowedContentTypes = [.png]
+        panel.allowedContentTypes = [subject.contentType]
         panel.directoryURL = source.deletingLastPathComponent()
         panel.nameFieldStringValue = pictureName(of: subject)
         guard panel.runModal() == .OK, let url = panel.url else { return }
@@ -250,7 +267,7 @@ extension ViewerModel {
     /// shows no part that has a name.
     func pictureName(of subject: RoutePicture.Subject) -> String {
         if subject == .map, mapMovedTo != nil {
-            return (fileURL?.deletingPathExtension().lastPathComponent ?? "route") + "-map.png"
+            return (fileURL?.deletingPathExtension().lastPathComponent ?? "route") + "-map." + subject.ending
         }
         return RoutePicture.name(of: fileURL, subject: subject, part: zoom)
     }
@@ -265,7 +282,7 @@ extension ViewerModel {
     /// told in the window.
     func writePicture(of subject: RoutePicture.Subject, to url: URL) async {
         guard let track else { return }
-        let png: Data
+        let made: Data
         do {
             let picture: NSBitmapImageRep
             switch subject {
@@ -274,7 +291,7 @@ extension ViewerModel {
                     of: self, track: track, part: zoom, active: activeWaypoint, world: mapMovedTo)
             case .profile: picture = try RoutePicture.profile(of: self, track: track, part: zoom)
             }
-            png = try RoutePicture.png(of: picture)
+            made = try RoutePicture.data(of: picture, subject: subject)
         } catch {
             // The words of such a problem are for an assistant; the map that did not load in
             // time is the one that happens.
@@ -284,7 +301,7 @@ extension ViewerModel {
             return
         }
         do {
-            try png.write(to: url, options: .atomic)
+            try made.write(to: url, options: .atomic)
         } catch {
             errorMessage = String(format: L("Saving failed: %@"), error.localizedDescription)
         }

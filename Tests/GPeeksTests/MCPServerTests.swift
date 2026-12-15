@@ -181,20 +181,30 @@ extension AllTests {
             #expect(content[0]["text"] as? String == "{\"km\": 10.00}")
         }
 
-        /// A picture comes after the text, as the PNG in base64 that the app handed over.
+        /// A picture comes after the text, in base64 and of the kind the app handed over: a map
+        /// is a JPEG, a profile a PNG.
         @Test func aPictureComesBackBesideTheText() throws {
             let line =
                 #"{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"take_picture","arguments":{"route":"a3f9c21e"}}}"#
-            let result = try result(
-                try reply(line) { _, _ in .init(text: "{\"file\": \"/tmp/a.png\"}", image: "QUJD") })
-            #expect(result["isError"] as? Bool == false)
-            let content = try #require(result["content"] as? [[String: Any]])
+            let map = try self.result(
+                try reply(line) { _, _ in
+                    .init(text: "{\"file\": \"/tmp/a.jpg\"}", image: "QUJD", imageType: "image/jpeg")
+                })
+            #expect(map["isError"] as? Bool == false)
+            let content = try #require(map["content"] as? [[String: Any]])
             #expect(content.count == 2)
             #expect(content[0]["type"] as? String == "text")
-            #expect(content[0]["text"] as? String == "{\"file\": \"/tmp/a.png\"}")
+            #expect(content[0]["text"] as? String == "{\"file\": \"/tmp/a.jpg\"}")
             #expect(content[1]["type"] as? String == "image")
             #expect(content[1]["data"] as? String == "QUJD")
-            #expect(content[1]["mimeType"] as? String == "image/png")
+            #expect(content[1]["mimeType"] as? String == "image/jpeg")
+
+            let profile = try self.result(
+                try reply(line) { _, _ in
+                    .init(text: "{\"file\": \"/tmp/a.png\"}", image: "QUJD", imageType: "image/png")
+                })
+            let second = try #require(profile["content"] as? [[String: Any]])
+            #expect(second[1]["mimeType"] as? String == "image/png")
         }
 
         @Test func aToolThatTakesNothingIsCalledWithoutArguments() throws {

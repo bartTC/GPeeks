@@ -104,8 +104,8 @@ Two processes, and the route is in one of them only.
   `~/Library/Application Support/GPeeks/local.gpeeks.viewer.sock`, which only
   the user's own programs can open. `GPeeks --mcp` sends it one line for each
   call, `{"tool": …, "arguments": …}`, and gets one line back, `{"text": …}` or
-  `{"error": …}`; a picture goes along as `{"image": …}`, its PNG in base64. It
-  waits 30 seconds for it.
+  `{"error": …}`; a picture goes along as `{"image": …}`, its file in base64,
+  with its kind as `{"imageType": …}`. It waits 30 seconds for it.
 
 In the app a tool is one more caller of `ViewerModel`, as a view is: it reads
 what a view reads and calls what a click calls. Nothing is worked out for an
@@ -180,7 +180,7 @@ file's path, such as `78e44345`.
 | Tool | Takes | Does |
 | -- | -- | -- |
 | `show` | `route`, and one of: `from_km` and `to_km`; `waypoint`; `climb`; `descent`; nothing | zooms the map and the profile to that part, to the waypoint (set off as by a click), to the climb or the descent; with nothing but the route, shows the whole of it again. It changes what the window shows and nothing of the route |
-| `take_picture` | `route`; `of` (`map` unless given, or `profile`); and what `show` takes | takes a picture of the map or of the elevation profile, of that part, waypoint, climb or descent, or of the whole route. The picture is drawn by itself, always at the same size: the window is not zoomed. Answers `file`, the path of the PNG file on the Mac, `width_px` and `height_px`, `view`, `display`, and the picture itself. See [A picture](#a-picture) |
+| `take_picture` | `route`; `of` (`map` unless given, or `profile`); and what `show` takes | takes a picture of the map or of the elevation profile, of that part, waypoint, climb or descent, or of the whole route. The picture is drawn by itself, always at the same size: the window is not zoomed. Answers `file`, the path of the picture on the Mac (the map a JPEG, the profile a PNG), `width_px` and `height_px`, `view`, `display`, and the picture itself. See [A picture](#a-picture) |
 | `set_display` | any of: `map` (`standard`, `satellite`, `hybrid`, `osm`, `cyclosm`); `surface`, `climb_colours`, `descent_colours`, `average_gradient`; `km_markers`, `waypoints`, `climbs`, `descents` (each true or false) | sets the kind of map and the switches of the display panel, as the user does; only what is given changes. It takes no route: these are settings of the app. Answers `before` and `display`, both in full. See [What the window draws](#what-the-window-draws) |
 
 The description an assistant is given of each tool and of each argument is in
@@ -303,18 +303,22 @@ it, and for the user to look at.
   MapKit has drawn its map to the end and nothing on it has changed for 0.6
   seconds, about a second and a half in all where the map is on the Mac already.
   After 15 seconds without that the answer is an error that says to ask again.
-- **It writes a file**, the one tool that does: a PNG in the folder
-  `GPeeks Pictures` among the temporary files of the system, named after the
-  file of the route, what the picture is of and the part it shows, such as
-  `tour-map-km-45.0-68.3.png`. The same picture asked for again takes the place
-  of the one before. `file` in the answer is its path. An assistant that cannot
-  read the files of the Mac has the picture of the answer.
+- **It writes a file**, the one tool that does: into the folder
+  `GPeeks Pictures` among the temporary files, which the system clears by
+  itself. The name says the route, what the picture is of and the part, as in
+  `tour-map-km-45.0-68.3.jpg`. The same picture asked for again takes the place
+  of the one before. An assistant that can read the files of the Mac, or hands
+  the path to another program there, has the picture by its path.
+- **The map is a JPEG, the profile a PNG.** As PNG a map is between one and
+  eight megabytes, by what is on it, and the programs of assistants refuse an
+  answer that large; as JPEG at nine tenths of the full quality
+  (`RoutePicture.mapQuality`) it is between half a megabyte and two, and on a
+  map the difference is not seen. The profile stays a PNG: it is a tenth of a
+  megabyte, and its letters and lines stay as sharp as they were drawn.
 - **The same picture goes back with the answer**, as an image beside the text:
-  the PNG of the file, byte for byte. GPeeks makes it no smaller and no other
-  kind of file for the program that asks: a picture has one size and one
-  quality, and what a program does with an answer of some megabytes is its own
-  matter. A profile is about a tenth of a megabyte, a map between one and eight,
-  by what is on it.
+  the file, byte for byte. GPeeks makes it no smaller for the program that asks:
+  a picture has one size and one quality, and what a program does with an answer
+  of a megabyte or two is its own matter.
 - **A picture is no source of figures.** What it shows the other tools say
   exactly; the description of the tool says to take the figures from them.
 
@@ -347,7 +351,7 @@ it, and for the user to look at.
   `add_waypoints`, `show`, `take_picture` and `set_display`, true for the
   others.
 - The answer of a tool is one text; `take_picture` has an image after it,
-  `image/png`.
+  `image/jpeg` for the map and `image/png` for the profile.
 
 As of December 2026, Claude Desktop opens with `initialize` and the revision
 `2025-11-25`.

@@ -32,33 +32,75 @@ extension AllTests {
         }
 
         private func read(_ url: URL) throws -> NSBitmapImageRep {
-            try #require(NSBitmapImageRep(data: try Data(contentsOf: url)))
+            try read(try Data(contentsOf: url))
+        }
+
+        private func read(_ data: Data) throws -> NSBitmapImageRep {
+            try #require(NSBitmapImageRep(data: data))
         }
 
         @Test func theNameSaysTheRouteWhatItIsOfAndWhichPart() {
             let file = URL(fileURLWithPath: "/tmp/Tour d'Ötztal.gpx")
-            #expect(RoutePicture.name(of: file, subject: .map, part: nil) == "Tour d'Ötztal-map-whole.png")
+            #expect(RoutePicture.name(of: file, subject: .map, part: nil) == "Tour d'Ötztal-map-whole.jpg")
             // Climb 4 of the fixture with the mountains, as the window zooms to it: 45.02 to 68.31 km.
             #expect(
                 RoutePicture.name(of: file, subject: .profile, part: 45_020...68_310)
                     == "Tour d'Ötztal-profile-km-45.0-68.3.png")
-            #expect(RoutePicture.name(of: nil, subject: .map, part: 0...500) == "route-map-km-0.0-0.5.png")
+            #expect(RoutePicture.name(of: nil, subject: .map, part: 0...500) == "route-map-km-0.0-0.5.jpg")
+        }
+
+        /// A map is written as JPEG at nine tenths of the full quality, a profile as PNG; the
+        /// name of the file, the kind the protocol is told and the save dialog go by the same.
+        /// The JPEG has the pixels of the picture, and is not the full quality: that one is
+        /// heavier for a picture in which no pixel is like the one beside it.
+        @Test func aMapIsAJPEGAndAProfileAPNG() throws {
+            #expect(RoutePicture.mapQuality == 0.9)
+            #expect(RoutePicture.Subject.map.ending == "jpg")
+            #expect(RoutePicture.Subject.map.mimeType == "image/jpeg")
+            #expect(RoutePicture.Subject.map.contentType == .jpeg)
+            #expect(RoutePicture.Subject.profile.ending == "png")
+            #expect(RoutePicture.Subject.profile.mimeType == "image/png")
+            #expect(RoutePicture.Subject.profile.contentType == .png)
+
+            let made = NSBitmapImageRep(
+                bitmapDataPlanes: nil, pixelsWide: 200, pixelsHigh: 100, bitsPerSample: 8, samplesPerPixel: 4,
+                hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)
+            let noise = try #require(made)
+            let bytes = try #require(noise.bitmapData)
+            var seed: UInt32 = 7
+            for index in 0..<(noise.bytesPerRow * 100) {
+                seed = seed &* 1_664_525 &+ 1_013_904_223
+                bytes[index] = index % 4 == 3 ? 255 : UInt8(truncatingIfNeeded: seed >> 16)
+            }
+            let map = try RoutePicture.data(of: noise, subject: .map)
+            #expect(Array(map.prefix(3)) == [0xFF, 0xD8, 0xFF])
+            #expect(try read(map).pixelsWide == 200)
+            #expect(try read(map).pixelsHigh == 100)
+            let full = try #require(noise.representation(using: .jpeg, properties: [.compressionFactor: 1.0]))
+            #expect(map.count < full.count)
+            let profile = try RoutePicture.data(of: noise, subject: .profile)
+            #expect(Array(profile.prefix(4)) == [0x89, 0x50, 0x4E, 0x47])
+            #expect(try read(profile).pixelsWide == 200)
         }
 
         /// The folder is made when the first picture is written; the same picture asked for
         /// again takes the place of the one before.
-        @Test func aPictureIsWrittenAsPNG() throws {
+        @Test func aPictureIsWrittenToItsFile() throws {
             let folder = try Fixture.folder().appendingPathComponent("Pictures", isDirectory: true)
             let url = try RoutePicture.write(
-                try RoutePicture.png(of: try picture(wide: 40, high: 30)), named: "a-map-whole.png", to: folder)
-            #expect(url.path == folder.appendingPathComponent("a-map-whole.png").path)
+                try RoutePicture.data(of: try picture(wide: 40, high: 30), subject: .profile),
+                named: "a-profile-whole.png",
+                to: folder)
+            #expect(url.path == folder.appendingPathComponent("a-profile-whole.png").path)
             #expect(Array(try Data(contentsOf: url).prefix(4)) == [0x89, 0x50, 0x4E, 0x47])
             #expect(try read(url).pixelsWide == 40)
             #expect(try read(url).pixelsHigh == 30)
             _ = try RoutePicture.write(
-                try RoutePicture.png(of: try picture(wide: 20, high: 10)), named: "a-map-whole.png", to: folder)
+                try RoutePicture.data(of: try picture(wide: 20, high: 10), subject: .profile),
+                named: "a-profile-whole.png",
+                to: folder)
             #expect(try read(url).pixelsWide == 20)
-            #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == ["a-map-whole.png"])
+            #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == ["a-profile-whole.png"])
         }
 
         /// 1000 by 300 points with two pixels to the point, whatever the window is like, and
@@ -120,9 +162,9 @@ extension AllTests {
             let file = try Fixture.file(Fixture.line())
             model.open(url: file)
             let route = file.deletingPathExtension().lastPathComponent
-            #expect(model.pictureName(of: .map) == "\(route)-map-whole.png")
+            #expect(model.pictureName(of: .map) == "\(route)-map-whole.jpg")
             model.setZoom(2_000...7_000)
-            #expect(model.pictureName(of: .map) == "\(route)-map-km-2.0-7.0.png")
+            #expect(model.pictureName(of: .map) == "\(route)-map-km-2.0-7.0.jpg")
             #expect(model.pictureName(of: .profile) == "\(route)-profile-km-2.0-7.0.png")
         }
 
@@ -133,8 +175,9 @@ extension AllTests {
             let model = ViewerModel()
             model.open(url: try Fixture.file(Fixture.line()))
             let track = try #require(model.track)
-            let whole = try RoutePicture.png(of: try RoutePicture.profile(of: model, track: track))
-            let part = try RoutePicture.png(of: try RoutePicture.profile(of: model, track: track, part: 2_000...7_000))
+            let whole = try RoutePicture.data(of: try RoutePicture.profile(of: model, track: track), subject: .profile)
+            let part = try RoutePicture.data(
+                of: try RoutePicture.profile(of: model, track: track, part: 2_000...7_000), subject: .profile)
             let folder = try Fixture.folder()
 
             let first = folder.appendingPathComponent("whole.png")
@@ -291,7 +334,11 @@ extension AllTests {
             let picture = try #require(stage.container.picture(credit: "Apple Maps"))
             #expect(picture.pixelsWide == 2400)
             #expect(picture.pixelsHigh == 1600)
-            #expect(try #require(NSBitmapImageRep(data: try RoutePicture.png(of: picture))).pixelsWide == 2400)
+            // And its file, a JPEG, has as many.
+            let file = try RoutePicture.data(of: picture, subject: .map)
+            #expect(Array(file.prefix(3)) == [0xFF, 0xD8, 0xFF])
+            #expect(try #require(NSBitmapImageRep(data: file)).pixelsWide == 2400)
+            #expect(try #require(NSBitmapImageRep(data: file)).pixelsHigh == 1600)
         }
 
         /// A part of the route fills the map: from 4 to 6 km of the line of 10 km, neither its

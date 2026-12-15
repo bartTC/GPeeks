@@ -106,10 +106,10 @@ data, and it is taken away when the setting is turned off.
 for temporary files, which the system clears by itself.
 
 A picture an assistant asks for (`take_picture`) is written there too, into the
-folder `GPeeks Pictures`: a PNG of the map or of the elevation profile. The same
-picture asked for again takes the place of the one before. The same picture goes
-to the assistant with the answer, and with it where that assistant sends what it
-reads.
+folder `GPeeks Pictures`: a JPEG of the map or a PNG of the elevation profile.
+The same picture asked for again takes the place of the one before. The same
+picture goes to the assistant with the answer, and with it where that assistant
+sends what it reads.
 
 File › Save Picture writes the same kind of picture where the user chooses,
 beside the GPX file unless they choose another place.
