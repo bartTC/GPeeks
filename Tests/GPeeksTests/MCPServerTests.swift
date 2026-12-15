@@ -181,7 +181,7 @@ extension AllTests {
             #expect(content[0]["text"] as? String == "{\"km\": 10.00}")
         }
 
-        /// A picture comes after the text, as the JPEG in base64 that the app handed over.
+        /// A picture comes after the text, as the PNG in base64 that the app handed over.
         @Test func aPictureComesBackBesideTheText() throws {
             let line =
                 #"{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"take_picture","arguments":{"route":"a3f9c21e"}}}"#
@@ -194,7 +194,7 @@ extension AllTests {
             #expect(content[0]["text"] as? String == "{\"file\": \"/tmp/a.png\"}")
             #expect(content[1]["type"] as? String == "image")
             #expect(content[1]["data"] as? String == "QUJD")
-            #expect(content[1]["mimeType"] as? String == "image/jpeg")
+            #expect(content[1]["mimeType"] as? String == "image/png")
         }
 
         @Test func aToolThatTakesNothingIsCalledWithoutArguments() throws {

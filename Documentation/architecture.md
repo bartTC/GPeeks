@@ -210,7 +210,7 @@ it does so itself (the edge above the profile in `ContentView.swift`).
 | `ClimbMenu.swift` | The menu of a climb or descent, the same on its flag on the map, on its number above the profile and in the list. |
 | `SpeedPanel.swift` | The sport and what its estimate assumes: rider and bike, or a speed on foot. Shown on the Route tab of the side panel. |
 | `RoutePlan.swift` | The route as a text. |
-| `RoutePicture.swift` | The route as a picture, which an assistant asks for: the map, a map of its own at a fixed size in a window that never comes onto the screen, once it has loaded and drawn, or the elevation profile drawn anew; the PNG file it is written to and the smaller picture that goes back with the answer. |
+| `RoutePicture.swift` | The route as a picture, which an assistant asks for: the map, a map of its own at a fixed size in a window that never comes onto the screen, once it has loaded and drawn, or the elevation profile drawn anew; the PNG file it is written to, which goes back with the answer as it is. The sizes of the pictures are set there. |
 | `SettingsView.swift` | The settings window. |
 | `Services.swift` | Addresses of other servers, and the credits. |
 | `Format.swift` | `L()`, units, and how numbers, times and dates are written. |

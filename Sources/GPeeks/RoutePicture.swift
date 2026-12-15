@@ -5,7 +5,8 @@ import SwiftUI
 /// A picture of a route as GPeeks draws it, which an assistant asks for with `take_picture` to
 /// put into a report: the map or the elevation profile, each drawn anew at a size of its own,
 /// so that the picture is the same whatever the window of the route is like, and the window
-/// stays as it is. The picture is written as a PNG file, and a smaller one goes back with the answer.
+/// stays as it is. The picture is written as a PNG file, and the same PNG goes back with the answer:
+/// GPeeks makes it no smaller for whoever asks.
 @MainActor
 enum RoutePicture {
     /// What a picture is of.
@@ -18,13 +19,22 @@ enum RoutePicture {
     /// How long the map has to stay as it is before it counts as drawn: a tile that has come
     /// is drawn a moment later, and nothing says when.
     static let rest: TimeInterval = 0.6
+    // The size of every picture is set here and nowhere else: these three say it, the tool's
+    // description and the documentation name the pixels that follow from them, and
+    // RoutePictureTests holds that a picture comes out with exactly these.
+
     /// The size of the picture of the map, in points, whatever the window of the route is like.
-    /// It has the pixels of the main screen: two to the point on a Retina display.
     nonisolated static let mapSize = CGSize(width: 1200, height: 800)
-    /// The size of the picture of the profile, in points; it has two pixels to the point.
-    static let profileSize = CGSize(width: 1000, height: 300)
-    /// The longer side of the picture that goes back with the answer, in pixels at most.
-    static let previewSide = 1024
+    /// The size of the picture of the profile, in points.
+    nonisolated static let profileSize = CGSize(width: 1000, height: 300)
+    /// The pixels a picture has to the point, whatever screen the Mac has.
+    nonisolated static let scale: CGFloat = 2
+
+    /// The pixels of a picture of that size in points: 2400 by 1600 for the map, 2000 by 600 for
+    /// the profile.
+    nonisolated static func pixels(_ size: CGSize) -> (wide: Int, high: Int) {
+        (Int((size.width * scale).rounded()), Int((size.height * scale).rounded()))
+    }
 
     /// Where the pictures are written: among the temporary files, which the system clears by itself.
     nonisolated static var folder: URL {
@@ -35,7 +45,7 @@ enum RoutePicture {
 
     /// A map of its own for one picture, at the size every picture of the map has. It is in a
     /// window that never comes onto the screen: MapKit loads and draws a map there all the
-    /// same, and the window gives it the pixels of the main screen. So the picture is as large
+    /// same, and the window says how many pixels a point has. So the picture is as large
     /// whatever the window of the route is like, hidden, small or on a small screen, and
     /// nothing in that window moves.
     @MainActor struct Stage {
@@ -43,10 +53,19 @@ enum RoutePicture {
         fileprivate let state = TrackMapView.Coordinator()
         fileprivate let window: NSWindow
 
-        init(size: CGSize = RoutePicture.mapSize) {
+        /// A window that says itself how many pixels a point has, whatever screen the Mac has:
+        /// what is in it is drawn for that many, and a picture of it has them.
+        private final class Window: NSWindow {
+            var scale: CGFloat = RoutePicture.scale
+            override var backingScaleFactor: CGFloat { scale }
+        }
+
+        init(size: CGSize = RoutePicture.mapSize, scale: CGFloat = RoutePicture.scale) {
             container.map.delegate = state
-            window = NSWindow(
+            let window = Window(
                 contentRect: NSRect(origin: .zero, size: size), styleMask: .borderless, backing: .buffered, defer: true)
+            window.scale = scale
+            self.window = window
             window.isReleasedWhenClosed = false
             window.contentView = container
             container.frame = NSRect(origin: .zero, size: size)
@@ -145,7 +164,7 @@ enum RoutePicture {
     /// panel is open, shows the stages in the profile's place, or how high the user has dragged
     /// it. What it colours and marks is what the window does.
     static func profile(
-        of model: ViewerModel, track: GPXTrack, part: ClosedRange<Double>? = nil
+        of model: ViewerModel, track: GPXTrack, part: ClosedRange<Double>? = nil, size: CGSize = profileSize
     ) throws -> NSBitmapImageRep {
         guard track.hasElevation else {
             throw MCPTools.Problem(text: "The route has no heights, so there is no profile to take a picture of.")
@@ -158,10 +177,10 @@ enum RoutePicture {
             forPicture: true
         )
         .environmentObject(model)
-        .frame(width: profileSize.width, height: profileSize.height)
+        .frame(width: size.width, height: size.height)
         .environment(\.colorScheme, dark ? .dark : .light)
         let renderer = ImageRenderer(content: panel)
-        renderer.scale = 2
+        renderer.scale = scale
         // The panel reads the part from the model, which is at it only while this is drawn.
         guard let image = model.looking(at: part, { renderer.cgImage }) else {
             throw MCPTools.Problem(text: "GPeeks could not draw the profile.")
@@ -179,49 +198,23 @@ enum RoutePicture {
         return "\(route)-\(subject.rawValue)-\(shown).png"
     }
 
-    /// Writes the picture as PNG into the folder and gives where it is.
-    static func write(_ picture: NSBitmapImageRep, named name: String, to folder: URL = folder) throws -> URL {
+    /// The picture as PNG, as it is written to its file.
+    static func png(of picture: NSBitmapImageRep) throws -> Data {
         guard let data = picture.representation(using: .png, properties: [:]) else {
             throw MCPTools.Problem(text: "GPeeks could not make a PNG of the picture.")
         }
+        return data
+    }
+
+    /// Writes the PNG of a picture into the folder and gives where it is.
+    static func write(_ png: Data, named name: String, to folder: URL = folder) throws -> URL {
         do {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             let url = folder.appendingPathComponent(name)
-            try data.write(to: url, options: .atomic)
+            try png.write(to: url, options: .atomic)
             return url
         } catch {
             throw MCPTools.Problem(text: "GPeeks could not write the picture: \(error.localizedDescription)")
         }
-    }
-
-    // MARK: The picture that goes back with the answer
-
-    /// The size of a picture made small enough to go back with an answer: its longer side is
-    /// `previewSide` pixels at most, and a picture that is smaller stays as it is.
-    static func previewSize(wide: Int, high: Int) -> (wide: Int, high: Int) {
-        let longer = max(wide, high)
-        guard longer > previewSide else { return (wide, high) }
-        let factor = Double(previewSide) / Double(longer)
-        return (max(1, Int((Double(wide) * factor).rounded())), max(1, Int((Double(high) * factor).rounded())))
-    }
-
-    /// The picture as JPEG at that size: a tenth of the PNG, which an answer cannot carry.
-    static func preview(of picture: NSBitmapImageRep) -> Data? {
-        let size = previewSize(wide: picture.pixelsWide, high: picture.pixelsHigh)
-        guard
-            let small = NSBitmapImageRep(
-                bitmapDataPlanes: nil, pixelsWide: size.wide, pixelsHigh: size.high, bitsPerSample: 8,
-                samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0,
-                bitsPerPixel: 0),
-            let context = NSGraphicsContext(bitmapImageRep: small)
-        else { return nil }
-        NSGraphicsContext.saveGraphicsState()
-        NSGraphicsContext.current = context
-        context.imageInterpolation = .high
-        picture.draw(
-            in: NSRect(x: 0, y: 0, width: size.wide, height: size.high), from: .zero, operation: .copy, fraction: 1,
-            respectFlipped: false, hints: nil)
-        NSGraphicsContext.restoreGraphicsState()
-        return small.representation(using: .jpeg, properties: [.compressionFactor: 0.8])
     }
 }

@@ -1311,10 +1311,8 @@ extension AllTests {
             #expect(try number(answer, "height_px") == 600)
             #expect(written.pixelsWide == 2000)
             #expect(written.pixelsHigh == 600)
-            // The picture that goes back: 1024 wide, as JPEG.
-            let preview = try #require(taken.preview)
-            let small = try #require(NSBitmapImageRep(data: preview))
-            #expect(small.pixelsWide == 1024)
+            // The picture that goes back is the file itself, byte for byte.
+            #expect(taken.png == (try Data(contentsOf: file)))
             #expect(!model.hasUnsavedChanges)
 
             // A climb, as `show` takes it, with 35 % of its 5 km to either side: 0.25 to 8.75 km.

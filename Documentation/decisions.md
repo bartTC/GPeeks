@@ -79,18 +79,27 @@ kilometre marks and the labels are thinned out; the picture has that done itself
 before it is taken. The profile is drawn anew too, and reads its part from the
 model, which is at that part only while the profile is drawn.
 
-The size is fixed, 1200 by 800 points for the map, and no argument: a report
-wants its pictures alike, and an assistant would have to choose well each time.
-The pixels are those of the main screen, since a map drawn for one pixel to the
-point cannot be given two.
+The size is fixed and no argument: 2400 by 1600 pixels for the map, 2000 by 600
+for the profile. A report wants its pictures alike, and an assistant would have
+to choose well each time. The pixels do not follow the screen of the Mac either:
+the window of the picture's map says that a point has two, and MapKit draws for
+that many. The three numbers are in one place in `RoutePicture`, should the
+pictures ever be wanted larger.
 
-The picture goes two ways, since assistants differ in what they can reach. A
-smaller one is in the answer itself: an assistant whose program keeps the
-pictures of an answer can put that one into a document, and it is enough for a
-printed page. The PNG at its full size is a file, for an assistant that can read
-the files of the Mac or hands the path to another program there; an answer
-cannot carry it. The file is among the temporary files: no tool writes where the
+The picture goes two ways, since assistants differ in what they can reach. One
+is in the answer itself: an assistant whose program keeps the pictures of an
+answer can put that one into a document. The same PNG is also a file, for an
+assistant that can read the files of the Mac or hands the path to another
+program there. The file is among the temporary files: no tool writes where the
 user keeps things.
+
+The picture in the answer is the PNG of the file, as it is. Twice it was made
+smaller for the program that asks, first to a JPEG of 1024 pixels, then to
+whatever fitted into 700,000 bytes, after reports that Claude Desktop refuses
+the answer of a tool above 1 MB. Both went: there are several such programs,
+each changes from week to week, and a limit taken from one of them is wrong for
+the next and soon for the same. GPeeks gives a picture at one size and at its
+full quality; what a program makes of it is that program's matter.
 
 ## An assistant sets what the window draws, and no other setting of the app
 

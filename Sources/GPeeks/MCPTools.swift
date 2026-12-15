@@ -372,10 +372,12 @@ enum MCPTools {
                 or with `of` the elevation profile. It takes what `show` takes, a part of the route from one \
                 kilometre to another, a waypoint by its `id`, a climb or a descent by its number, or nothing \
                 but the route for the whole of it. The picture is drawn by itself and always at the same \
-                size, 1200 by 800 points for the map and 1000 by 300 for the profile: GPeeks' window is not \
+                size, \(RoutePicture.pixels(RoutePicture.mapSize).wide) by \(RoutePicture.pixels(RoutePicture.mapSize).high) \
+                pixels for the map and \(RoutePicture.pixels(RoutePicture.profileSize).wide) by \
+                \(RoutePicture.pixels(RoutePicture.profileSize).high) for the profile: GPeeks' window is not \
                 zoomed and need not be seen. It is drawn as `display` in the answer says, which set_display \
                 sets. The answer has `file`, the path of the picture on the user's Mac, its size in pixels, \
-                `view`, the part shown, and the picture itself, smaller. The picture says nothing that the \
+                `view`, the part shown, and the picture itself, the same PNG. The picture says nothing that the \
                 other tools do not say more exactly: take the figures from them. The answer takes as long as \
                 the map does to load.
                 """,
@@ -552,7 +554,7 @@ enum MCPTools {
     // MARK: From the socket
 
     /// Answers a line from `GPeeks --mcp`, {"tool": …, "arguments": {…}}, with {"text": …} or
-    /// {"error": …}; a picture goes along as {"image": …}, a JPEG in base64.
+    /// {"error": …}; a picture goes along as {"image": …}, its PNG in base64.
     @MainActor static func answer(to line: String) async -> Data {
         var reply: [String: Any]
         do {
@@ -563,7 +565,7 @@ enum MCPTools {
             if tool == "take_picture" {
                 let picture = try await picture(arguments, models: ViewerModel.all)
                 reply = ["text": picture.text]
-                if let preview = picture.preview { reply["image"] = preview.base64EncodedString() }
+                reply["image"] = picture.png.base64EncodedString()
             } else {
                 reply = ["text": try call(tool, arguments: arguments)]
             }
@@ -1270,10 +1272,11 @@ enum MCPTools {
 
     // MARK: A picture
 
-    /// What `take_picture` answers: its text, and the picture small enough to go back with it, as JPEG.
+    /// What `take_picture` answers: its text, and the picture that goes back with it.
     struct Picture {
         let text: String
-        let preview: Data?
+        /// The picture as it is in its file.
+        let png: Data
     }
 
     /// Zooms as `show` does, takes the picture of the map or the profile and writes it to a file.
@@ -1308,14 +1311,15 @@ enum MCPTools {
         case .map: picture = try await RoutePicture.map(of: model, track: track, part: part, active: active)
         case .profile: picture = try RoutePicture.profile(of: model, track: track, part: part)
         }
+        let png = try RoutePicture.png(of: picture)
         let file = try RoutePicture.write(
-            picture, named: RoutePicture.name(of: model.fileURL, subject: subject, part: part), to: folder)
+            png, named: RoutePicture.name(of: model.fileURL, subject: subject, part: part), to: folder)
         var parts = view(shown, part: part, in: model)
         parts.append(self.part("of", RouteInfo.quoted(subject.rawValue)))
         parts.append(self.part("file", RouteInfo.quoted(file.path)))
         parts.append(self.part("width_px", String(picture.pixelsWide)))
         parts.append(self.part("height_px", String(picture.pixelsHigh)))
-        return Picture(text: object(parts), preview: RoutePicture.preview(of: picture))
+        return Picture(text: object(parts), png: png)
     }
 
     /// The places of supply the arguments choose from those found along the track; `places` is

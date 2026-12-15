@@ -31,7 +31,7 @@ enum MCPServer {
     struct ToolResult {
         let text: String
         var isError = false
-        /// A picture that goes with the text: a JPEG in base64, as the protocol carries it.
+        /// A picture that goes with the text: a PNG in base64, as the protocol carries it.
         var image: String?
     }
 
@@ -82,7 +82,7 @@ enum MCPServer {
             let result = call(name, arguments)
             var content: [[String: Any]] = [["type": "text", "text": result.text]]
             if let image = result.image {
-                content.append(["type": "image", "data": image, "mimeType": "image/jpeg"])
+                content.append(["type": "image", "data": image, "mimeType": "image/png"])
             }
             return success(id, ["content": content, "isError": result.isError])
         case "prompts/list":

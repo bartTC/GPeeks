@@ -7,7 +7,7 @@ import Testing
 
 extension AllTests {
     /// The pictures an assistant asks for with take_picture: how their files are named and
-    /// written, the small picture that goes back with an answer, the profile, and the map a
+    /// written, the profile, and the map a
     /// picture is taken of, with its size and the part it shows. That map is loaded and drawn
     /// by MapKit, over the network, which no test waits for.
     @MainActor @Suite struct RoutePictureTests {
@@ -45,36 +45,18 @@ extension AllTests {
             #expect(RoutePicture.name(of: nil, subject: .map, part: 0...500) == "route-map-km-0.0-0.5.png")
         }
 
-        /// 1024 pixels on the longer side at most; the other side in proportion.
-        @Test func thePictureThatGoesBackIsMadeSmaller() {
-            // The map, 1200 by 800 points with two pixels to the point: 1600 × 1024 / 2400 = 682.7.
-            #expect(RoutePicture.previewSize(wide: 2400, high: 1600) == (1024, 683))
-            // The profile: 600 × 1024 / 2000 = 307.2.
-            #expect(RoutePicture.previewSize(wide: 2000, high: 600) == (1024, 307))
-            #expect(RoutePicture.previewSize(wide: 600, high: 2000) == (307, 1024))
-            // What is small enough stays as it is.
-            #expect(RoutePicture.previewSize(wide: 819, high: 485) == (819, 485))
-            #expect(RoutePicture.previewSize(wide: 1024, high: 1024) == (1024, 1024))
-        }
-
-        @Test func thePictureThatGoesBackIsAJPEG() throws {
-            let data = try #require(RoutePicture.preview(of: try picture(wide: 2000, high: 600)))
-            #expect(Array(data.prefix(3)) == [0xFF, 0xD8, 0xFF])
-            let small = try #require(NSBitmapImageRep(data: data))
-            #expect(small.pixelsWide == 1024)
-            #expect(small.pixelsHigh == 307)
-        }
-
         /// The folder is made when the first picture is written; the same picture asked for
         /// again takes the place of the one before.
         @Test func aPictureIsWrittenAsPNG() throws {
             let folder = try Fixture.folder().appendingPathComponent("Pictures", isDirectory: true)
-            let url = try RoutePicture.write(try picture(wide: 40, high: 30), named: "a-map-whole.png", to: folder)
+            let url = try RoutePicture.write(
+                try RoutePicture.png(of: try picture(wide: 40, high: 30)), named: "a-map-whole.png", to: folder)
             #expect(url.path == folder.appendingPathComponent("a-map-whole.png").path)
             #expect(Array(try Data(contentsOf: url).prefix(4)) == [0x89, 0x50, 0x4E, 0x47])
             #expect(try read(url).pixelsWide == 40)
             #expect(try read(url).pixelsHigh == 30)
-            _ = try RoutePicture.write(try picture(wide: 20, high: 10), named: "a-map-whole.png", to: folder)
+            _ = try RoutePicture.write(
+                try RoutePicture.png(of: try picture(wide: 20, high: 10)), named: "a-map-whole.png", to: folder)
             #expect(try read(url).pixelsWide == 20)
             #expect(try FileManager.default.contentsOfDirectory(atPath: folder.path) == ["a-map-whole.png"])
         }
@@ -147,6 +129,65 @@ extension AllTests {
             let names = Set(stage.container.map.annotations.map { String(describing: type(of: $0)) })
             // The flag of the climb, the two waypoints, start and finish.
             #expect(names.isSuperset(of: ["ClimbAnnotation", "WaypointAnnotation", "EndAnnotation"]))
+        }
+
+        /// The sizes are set in one place. As they are: the map 1200 by 800 points, the profile
+        /// 1000 by 300, two pixels to the point, which the description of the tool says in pixels.
+        @Test func theSizesOfThePicturesAreSetInOnePlace() throws {
+            #expect(RoutePicture.mapSize == CGSize(width: 1200, height: 800))
+            #expect(RoutePicture.profileSize == CGSize(width: 1000, height: 300))
+            #expect(RoutePicture.scale == 2)
+            #expect(RoutePicture.pixels(RoutePicture.mapSize) == (2400, 1600))
+            #expect(RoutePicture.pixels(RoutePicture.profileSize) == (2000, 600))
+            let tool = try #require(MCPTools.definitions.first { $0.name == "take_picture" })
+            #expect(tool.description.contains("2400 by 1600 pixels for the map and 2000 by 600 for the profile"))
+        }
+
+        /// Another size gives another picture, with two pixels to each of its points: the map
+        /// at 600 by 400 points is 1200 by 800 pixels, the profile at 500 by 150 is 1000 by 300.
+        @Test func aPictureIsAsLargeAsItsSizeSays() throws {
+            let model = ViewerModel()
+            model.open(url: try Fixture.file(Fixture.line()))
+            let track = try #require(model.track)
+            let stage = RoutePicture.Stage(size: CGSize(width: 600, height: 400))
+            stage.show(model, track, part: nil, active: nil)
+            let map = try #require(stage.container.picture(credit: "Apple Maps"))
+            #expect(map.pixelsWide == 1200)
+            #expect(map.pixelsHigh == 800)
+            let profile = try RoutePicture.profile(of: model, track: track, size: CGSize(width: 500, height: 150))
+            #expect(profile.pixelsWide == 1000)
+            #expect(profile.pixelsHigh == 300)
+        }
+
+        /// It is the map's own window that says how many pixels a point has, and not the screen
+        /// of the Mac: no screen has three to the point where another has two, and a map told
+        /// three is 1800 by 1200 pixels at 600 by 400 points, one told one is 600 by 400.
+        @Test func theScreenDoesNotSayHowLargeAPictureIs() throws {
+            let model = ViewerModel()
+            model.open(url: try Fixture.file(Fixture.line()))
+            let track = try #require(model.track)
+            for (scale, wide, high) in [(3.0, 1800, 1200), (1.0, 600, 400)] {
+                let stage = RoutePicture.Stage(size: CGSize(width: 600, height: 400), scale: scale)
+                stage.show(model, track, part: nil, active: nil)
+                let map = try #require(stage.container.picture(credit: "Apple Maps"))
+                #expect(map.pixelsWide == wide)
+                #expect(map.pixelsHigh == high)
+            }
+        }
+
+        /// A picture of that map is 2400 by 1600 pixels, two to the point, whatever screen the Mac
+        /// of the test has: the map's own window says how many pixels a point has. No map is
+        /// waited for here; the size is there before one is drawn.
+        @Test func aPictureOfTheMapIsAlwaysAsManyPixels() throws {
+            let model = ViewerModel()
+            model.open(url: try Fixture.file(Fixture.line()))
+            let track = try #require(model.track)
+            let stage = RoutePicture.Stage()
+            stage.show(model, track, part: 2_000...7_000, active: nil)
+            let picture = try #require(stage.container.picture(credit: "Apple Maps"))
+            #expect(picture.pixelsWide == 2400)
+            #expect(picture.pixelsHigh == 1600)
+            #expect(try #require(NSBitmapImageRep(data: try RoutePicture.png(of: picture))).pixelsWide == 2400)
         }
 
         /// A part of the route fills the map: from 4 to 6 km of the line of 10 km, neither its

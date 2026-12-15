@@ -107,7 +107,7 @@ for temporary files, which the system clears by itself.
 
 A picture an assistant asks for (`take_picture`) is written there too, into the
 folder `GPeeks Pictures`: a PNG of the map or of the elevation profile. The same
-picture asked for again takes the place of the one before. A smaller copy goes
+picture asked for again takes the place of the one before. The same picture goes
 to the assistant with the answer, and with it where that assistant sends what it
 reads.
 

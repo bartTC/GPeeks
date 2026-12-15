@@ -104,7 +104,7 @@ Two processes, and the route is in one of them only.
   `~/Library/Application Support/GPeeks/local.gpeeks.viewer.sock`, which only
   the user's own programs can open. `GPeeks --mcp` sends it one line for each
   call, `{"tool": …, "arguments": …}`, and gets one line back, `{"text": …}` or
-  `{"error": …}`; a picture goes along as `{"image": …}`, a JPEG in base64. It
+  `{"error": …}`; a picture goes along as `{"image": …}`, its PNG in base64. It
   waits 30 seconds for it.
 
 In the app a tool is one more caller of `ViewerModel`, as a view is: it reads
@@ -180,7 +180,7 @@ file's path, such as `78e44345`.
 | Tool | Takes | Does |
 | -- | -- | -- |
 | `show` | `route`, and one of: `from_km` and `to_km`; `waypoint`; `climb`; `descent`; nothing | zooms the map and the profile to that part, to the waypoint (set off as by a click), to the climb or the descent; with nothing but the route, shows the whole of it again. It changes what the window shows and nothing of the route |
-| `take_picture` | `route`; `of` (`map` unless given, or `profile`); and what `show` takes | takes a picture of the map or of the elevation profile, of that part, waypoint, climb or descent, or of the whole route. The picture is drawn by itself, always at the same size: the window is not zoomed. Answers `file`, the path of the PNG file on the Mac, `width_px` and `height_px`, `view`, `display`, and the picture itself, smaller. See [A picture](#a-picture) |
+| `take_picture` | `route`; `of` (`map` unless given, or `profile`); and what `show` takes | takes a picture of the map or of the elevation profile, of that part, waypoint, climb or descent, or of the whole route. The picture is drawn by itself, always at the same size: the window is not zoomed. Answers `file`, the path of the PNG file on the Mac, `width_px` and `height_px`, `view`, `display`, and the picture itself. See [A picture](#a-picture) |
 | `set_display` | any of: `map` (`standard`, `satellite`, `hybrid`, `osm`, `cyclosm`); `surface`, `climb_colours`, `descent_colours`, `average_gradient`; `km_markers`, `waypoints`, `climbs`, `descents` (each true or false) | sets the kind of map and the switches of the display panel, as the user does; only what is given changes. It takes no route: these are settings of the app. Answers `before` and `display`, both in full. See [What the window draws](#what-the-window-draws) |
 
 The description an assistant is given of each tool and of each argument is in
@@ -279,19 +279,22 @@ it, and for the user to look at.
   size each time, whatever the window of the route is like: small, hidden behind
   others, minimised, or on a screen smaller than the picture. And the window
   stays as it is: it is not zoomed, and nothing in it is marked.
-- **The map is 1200 by 800 points**, with the pixels of the main screen: 2400 by
-  1600 on a Retina display, 1200 by 800 on one with one pixel to the point. It
-  is a map of its own in a window that never comes onto the screen, which MapKit
-  loads and draws all the same. On it is what the window has on its map: the
-  kind of map, the colours of the track, the flags of the climbs, the markers of
-  the waypoints and the kilometre marks, as `set_display` sets them. The panels
-  that float over the map in the window and the map's own controls are not in
-  it. In its corner it says whose map it is, which the window says beside the
-  map.
-- **The profile is 1000 by 300 points**, with two pixels to the point: the
-  figures of the part and the profile below them, with the colours and marks of
-  the window and without its switches. It is the same whether the panel is open
-  or shows the stages.
+- **The map is 2400 by 1600 pixels**, always: 1200 by 800 points with two pixels
+  to the point, whatever screen the Mac has. It is a map of its own in a window
+  that never comes onto the screen, which MapKit loads and draws all the same,
+  and which says itself how many pixels a point has. On it is what the window
+  has on its map: the kind of map, the colours of the track, the flags of the
+  climbs, the markers of the waypoints and the kilometre marks, as `set_display`
+  sets them. The panels that float over the map in the window and the map's own
+  controls are not in it. In its corner it says whose map it is, which the
+  window says beside the map.
+- **The profile is 2000 by 600 pixels**, always: 1000 by 300 points with two
+  pixels to the point. It has the figures of the part and the profile below
+  them, with the colours and marks of the window and without its switches, and
+  is the same whether the panel is open or shows the stages.
+- **The sizes are set in one place**, `RoutePicture.mapSize`, `profileSize` and
+  `scale`; the description of the tool names the pixels that follow from them.
+  No argument changes them.
 - **What it shows is what `show` would zoom to**: a part as given, a climb or
   descent with 35 % of its length to either side, a waypoint with 2.5 km of the
   track to either side and its marker set off. `view` in the answer is that
@@ -305,11 +308,13 @@ it, and for the user to look at.
   file of the route, what the picture is of and the part it shows, such as
   `tour-map-km-45.0-68.3.png`. The same picture asked for again takes the place
   of the one before. `file` in the answer is its path. An assistant that cannot
-  read the files of the Mac has the smaller picture only.
-- **A smaller picture goes back with the answer**, as an image beside the text:
-  a JPEG with 1024 pixels on its longer side at most, since an answer cannot
-  carry the PNG. An assistant whose program keeps the pictures of an answer can
-  put this one into its document; it is enough for a printed page.
+  read the files of the Mac has the picture of the answer.
+- **The same picture goes back with the answer**, as an image beside the text:
+  the PNG of the file, byte for byte. GPeeks makes it no smaller and no other
+  kind of file for the program that asks: a picture has one size and one
+  quality, and what a program does with an answer of some megabytes is its own
+  matter. A profile is about a tenth of a megabyte, a map between one and eight,
+  by what is on it.
 - **A picture is no source of figures.** What it shows the other tools say
   exactly; the description of the tool says to take the figures from them.
 
@@ -342,7 +347,7 @@ it, and for the user to look at.
   `add_waypoints`, `show`, `take_picture` and `set_display`, true for the
   others.
 - The answer of a tool is one text; `take_picture` has an image after it,
-  `image/jpeg`.
+  `image/png`.
 
 As of December 2026, Claude Desktop opens with `initialize` and the revision
 `2025-11-25`.
