@@ -82,12 +82,13 @@ extension AllTests {
                     "list_routes", "get_overview", "get_section", "get_profile", "get_waypoints", "get_stages",
                     "get_climbs", "get_daylight", "get_surface", "find_supply", "get_route_plan", "add_waypoints",
                     "update_waypoints", "delete_waypoints", "set_settings", "set_notes", "show", "estimate_with",
+                    "take_picture",
                 ])
             // The first eleven only read; of the five that change a route, adding alone takes
-            // nothing away; show changes the window and no route. None reaches beyond GPeeks.
+            // nothing away; show and take_picture change the window and no route. None reaches beyond GPeeks.
             let changing = [
                 "add_waypoints": false, "update_waypoints": true, "delete_waypoints": true, "set_settings": true,
-                "set_notes": true, "show": false,
+                "set_notes": true, "show": false, "take_picture": false,
             ]
             for tool in tools {
                 #expect((tool["description"] as? String)?.isEmpty == false)
@@ -177,6 +178,22 @@ extension AllTests {
             #expect(content.count == 1)
             #expect(content[0]["type"] as? String == "text")
             #expect(content[0]["text"] as? String == "{\"km\": 10.00}")
+        }
+
+        /// A picture comes after the text, as the JPEG in base64 that the app handed over.
+        @Test func aPictureComesBackBesideTheText() throws {
+            let line =
+                #"{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"take_picture","arguments":{"route":"a3f9c21e"}}}"#
+            let result = try result(
+                try reply(line) { _, _ in .init(text: "{\"file\": \"/tmp/a.png\"}", image: "QUJD") })
+            #expect(result["isError"] as? Bool == false)
+            let content = try #require(result["content"] as? [[String: Any]])
+            #expect(content.count == 2)
+            #expect(content[0]["type"] as? String == "text")
+            #expect(content[0]["text"] as? String == "{\"file\": \"/tmp/a.png\"}")
+            #expect(content[1]["type"] as? String == "image")
+            #expect(content[1]["data"] as? String == "QUJD")
+            #expect(content[1]["mimeType"] as? String == "image/jpeg")
         }
 
         @Test func aToolThatTakesNothingIsCalledWithoutArguments() throws {

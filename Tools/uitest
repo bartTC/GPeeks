@@ -9,6 +9,8 @@
 #                                 writes them, and opens the file
 # Tools/uitest help               the commands the app takes
 # Tools/uitest <command>          sends one, e.g. `state`, `map pan 0.5 0`; prints the answer (JSON)
+# Tools/uitest tool <name> [json]  calls a tool of the MCP server as an assistant does, with its
+#                                 arguments as JSON in one word: tool take_picture '{"route":"…"}'
 # Tools/uitest shot <out.png> [n]  a picture of the app's window, wherever it is on the screen, with
 #                                 what is open over it (a popover, another window) where it is;
 #                                 with a number, of that window alone (as `about` answers it)

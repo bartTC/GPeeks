@@ -1,3 +1,4 @@
+import AppKit
 import CoreLocation
 import Foundation
 
@@ -362,6 +363,32 @@ enum MCPTools {
                 Planned stops and the surface are those of the route.
                 """,
             arguments: [route] + settingsArguments),
+        Definition(
+            name: "take_picture", title: "Picture of the map or the profile",
+            description: """
+                Takes a picture of a route as GPeeks shows it and writes it as a PNG file, for a report or \
+                for the user to look at: the map with the track, the flags of the climbs and the waypoints, \
+                or with `of` the elevation profile. It takes what `show` takes, a part of the route from one \
+                kilometre to another, a waypoint by its `id`, a climb or a descent by its number, or nothing \
+                but the route for the whole of it, and zooms GPeeks' window there as `show` does; the window \
+                stays so. The answer has `file`, the path of the picture on the user's Mac, its size in \
+                pixels, `view`, the part shown, and the picture itself, smaller. The picture says nothing \
+                that the other tools do not say more exactly: take the figures from them. The map is drawn \
+                only while GPeeks' window can be seen, and the answer takes as long as the map does to load.
+                """,
+            arguments: [
+                route,
+                Argument(
+                    name: "of", type: "string", description: "What the picture is of. Left out: the map.",
+                    values: RoutePicture.Subject.allCases.map(\.rawValue)),
+                from, to,
+                Argument(
+                    name: "waypoint", type: "string", description: "The id of a waypoint, as get_waypoints gives it."),
+                Argument(name: "climb", type: "integer", description: "The number of a climb, as get_climbs gives it."),
+                Argument(
+                    name: "descent", type: "integer",
+                    description: "The number of a descent, as get_climbs gives it with `descents`."),
+            ], readOnly: false),
     ]
 
     /// What can be set of a route: the arguments of set_settings and estimate_with.
@@ -467,14 +494,21 @@ enum MCPTools {
     // MARK: From the socket
 
     /// Answers a line from `GPeeks --mcp`, {"tool": …, "arguments": {…}}, with {"text": …} or
-    /// {"error": …}.
-    @MainActor static func answer(to line: String) -> Data {
+    /// {"error": …}; a picture goes along as {"image": …}, a JPEG in base64.
+    @MainActor static func answer(to line: String) async -> Data {
         var reply: [String: Any]
         do {
             guard let request = (try? JSONSerialization.jsonObject(with: Data(line.utf8))) as? [String: Any],
                 let tool = request["tool"] as? String
             else { throw Problem(text: "GPeeks could not read what was asked of it.") }
-            reply = ["text": try call(tool, arguments: request["arguments"] as? [String: Any] ?? [:])]
+            let arguments = request["arguments"] as? [String: Any] ?? [:]
+            if tool == "take_picture" {
+                let picture = try await picture(arguments, models: ViewerModel.all)
+                reply = ["text": picture.text]
+                if let preview = picture.preview { reply["image"] = preview.base64EncodedString() }
+            } else {
+                reply = ["text": try call(tool, arguments: arguments)]
+            }
         } catch let problem as Problem {
             reply = ["error": problem.text]
         } catch {
@@ -522,6 +556,8 @@ enum MCPTools {
         case "set_notes": return try setNotes(of: model, arguments)
         case "show": return try show(in: model, track, arguments)
         case "estimate_with": return try estimateWith(of: model, track, arguments)
+        // The one tool that does not answer at once: the map has to draw first.
+        case "take_picture": throw Problem(text: "A picture takes a moment: MCPTools.picture answers take_picture.")
         default: throw Problem(text: "GPeeks does not know the tool \(name).")
         }
     }
@@ -1062,6 +1098,14 @@ enum MCPTools {
     @MainActor private static func show(in model: ViewerModel, _ track: GPXTrack, _ arguments: [String: Any]) throws
         -> String
     {
+        object(view(try zoom(model, track, to: arguments), in: model))
+    }
+
+    /// Zooms the window to what the arguments name, as `show` and `take_picture` do: a part, a
+    /// waypoint, a climb or a descent, and with none of these the whole route. Gives what that is.
+    @MainActor private static func zoom(_ model: ViewerModel, _ track: GPXTrack, to arguments: [String: Any]) throws
+        -> String
+    {
         func said(_ key: String) -> Bool { given(arguments, key) && !(arguments[key] is NSNull) }
         let stretch = said("from_km") || said("to_km")
         let things = ["waypoint", "climb", "descent"].filter(said)
@@ -1097,6 +1141,11 @@ enum MCPTools {
         } else {
             model.showWholeTrack()
         }
+        return shown
+    }
+
+    /// What the window shows after that, as the parts of an answer: `shown`, and `view` for a part.
+    @MainActor private static func view(_ shown: String, in model: ViewerModel) -> [String] {
         var parts = [part("shown", RouteInfo.quoted(shown))]
         if let zoom = model.zoom {
             var view = RouteInfo.Line(model.timeZone)
@@ -1104,7 +1153,47 @@ enum MCPTools {
             view.km("to_km", zoom.upperBound)
             parts.append(part("view", view.json))
         }
-        return object(parts)
+        return parts
+    }
+
+    // MARK: A picture
+
+    /// What `take_picture` answers: its text, and the picture small enough to go back with it, as JPEG.
+    struct Picture {
+        let text: String
+        let preview: Data?
+    }
+
+    /// Zooms as `show` does, takes the picture of the map or the profile and writes it to a file.
+    /// The one tool that takes time: the map has to load and draw what it was zoomed to.
+    @MainActor static func picture(
+        _ arguments: [String: Any], models: [ViewerModel], into folder: URL = RoutePicture.folder
+    ) async throws -> Picture {
+        let model = try chosen(arguments, among: models.filter { $0.track != nil && $0.fileURL != nil })
+        guard let track = model.track else { throw Problem(text: "The route has no track.") }
+        try check(
+            arguments, takes: ["route", "of", "from_km", "to_km", "waypoint", "climb", "descent"], of: "A picture")
+        let subject: RoutePicture.Subject = try choice(arguments, "of") ?? .map
+        // Before the window is zoomed: a picture that cannot be taken leaves it as it is.
+        let map = subject == .map ? try RoutePicture.container(of: model) : nil
+        guard subject == .map || track.hasElevation else {
+            throw Problem(text: "The route has no heights, so there is no profile to take a picture of.")
+        }
+        let shown = try zoom(model, track, to: arguments)
+        let picture: NSBitmapImageRep
+        if let map {
+            picture = try await RoutePicture.map(in: map)
+        } else {
+            picture = try RoutePicture.profile(of: model, track: track)
+        }
+        let file = try RoutePicture.write(
+            picture, named: RoutePicture.name(of: model.fileURL, subject: subject, part: model.zoom), to: folder)
+        var parts = view(shown, in: model)
+        parts.append(part("of", RouteInfo.quoted(subject.rawValue)))
+        parts.append(part("file", RouteInfo.quoted(file.path)))
+        parts.append(part("width_px", String(picture.pixelsWide)))
+        parts.append(part("height_px", String(picture.pixelsHigh)))
+        return Picture(text: object(parts), preview: RoutePicture.preview(of: picture))
     }
 
     /// The places of supply the arguments choose from those found along the track; `places` is
@@ -1199,7 +1288,7 @@ enum AgentAccess {
             let path = socketPath
             try? FileManager.default.createDirectory(
                 atPath: (path as NSString).deletingLastPathComponent, withIntermediateDirectories: true)
-            socket = LineSocket(path: path) { MCPTools.answer(to: $0) }
+            socket = LineSocket(path: path) { await MCPTools.answer(to: $0) }
         } else if !wanted, let open = socket {
             open.stop()
             socket = nil

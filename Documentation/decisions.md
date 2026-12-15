@@ -58,6 +58,26 @@ asked for a report in the user's own words writes it without these rules. And
 the assistant copies the figures, and may copy one wrongly; the route plan is
 GPeeks' own text, the same each time.
 
+## GPeeks takes the pictures of its map itself, and writes them to a file
+
+An assistant can ask for a picture of the map or the profile, to put into a
+report. The system's way to a picture of a window, ScreenCaptureKit, asks the
+user to let GPeeks record the screen, for a picture of its own window. So the
+map view draws itself into a bitmap, which gives the map and the track, and the
+flags and markers, which that leaves out, are drawn into it one by one where
+they stand. MapKit's own snapshots were not taken: they have Apple's map only,
+without the OpenStreetMap tiles and without anything GPeeks puts on the map. The
+profile is not cut out of the window but drawn anew, so that it needs no window
+and has no switches in it.
+
+The picture goes two ways, since assistants differ in what they can reach. A
+smaller one is in the answer itself: an assistant whose program keeps the
+pictures of an answer can put that one into a document, and it is enough for a
+printed page. The PNG at its full size is a file, for an assistant that can read
+the files of the Mac or hands the path to another program there; an answer
+cannot carry it. The file is among the temporary files: no tool writes where the
+user keeps things.
+
 ## The GPX file is written as text, not as a document
 
 Saving takes the text of the file on disk and replaces only the `<wpt>` elements

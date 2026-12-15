@@ -114,6 +114,26 @@ extension AllTests {
                 longitude: spot.longitude + 0.001, distance: distance, offset: 66)
         }
 
+        /// The map view draws the map and the track into a picture; what stands on the map as a
+        /// view of its own, flags and markers, is drawn into it one by one. The map is 900 by 600.
+        @Test func aPictureOfTheMapHasItsFlagsAndMarkers() throws {
+            let with = try #require(container.picture(credit: "Somebody's map"))
+            #expect(with.pixelsWide >= 900)
+            #expect(with.pixelsWide * 600 == with.pixelsHigh * 900)
+            let views = container.map.annotations.compactMap { container.map.view(for: $0) }
+            #expect(!views.isEmpty)
+            views.forEach { $0.isHidden = true }
+            let without = try #require(container.picture(credit: "Somebody's map"))
+            #expect(
+                with.representation(using: .png, properties: [:])
+                    != without.representation(using: .png, properties: [:]))
+            // Whose map it is stands in the picture: another credit is another picture.
+            let other = try #require(container.picture(credit: "Nobody's"))
+            #expect(
+                other.representation(using: .png, properties: [:])
+                    != without.representation(using: .png, properties: [:]))
+        }
+
         @Test func whatANewTrackPutsOn() {
             #expect(count("WaypointAnnotation") == 2)
             #expect(count("ClimbAnnotation") == 2)

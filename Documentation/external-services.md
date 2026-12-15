@@ -33,7 +33,8 @@ For what leaves the Mac and how to clear downloaded data, see
   free resource: they run on donations, with no guarantee, and an app can be
   blocked without notice. The policy asks for:
   - a visible credit on the map. GPeeks shows "© OpenStreetMap contributors" at
-    the top right of the map.
+    the top right of the map, and in the corner of a picture of the map that an
+    assistant asks for, which leaves the window.
   - a User-Agent that names the app. GPeeks sends one; it has no contact address
     in it, which the policy calls optional.
   - a local cache that honours the server's caching headers, or keeps tiles at
@@ -108,7 +109,9 @@ For what leaves the Mac and how to clear downloaded data, see
 - **Terms:** part of macOS and used under Apple's terms for it, which were not
   read for this list. MapKit shows Apple's own credit and legal link on the map.
   The map data is proprietary (Apple and its suppliers) and may not be copied
-  out of the map.
+  out of the map. A picture of the map that an assistant asks for has Apple's
+  map in it with these styles, and "Apple Maps" in its corner, not Apple's own
+  credit and legal link: see the open points.
 
 ## Apple geocoder
 
@@ -134,6 +137,10 @@ For what leaves the Mac and how to clear downloaded data, see
   days.
 - **A contact in the User-Agent.** Optional by the policy, but it is how the
   operators reach an app before blocking it.
+- **A picture of Apple's map.** `take_picture` takes a picture of the map as the
+  window has it, in Apple's styles too, and the picture leaves the app. Apple's
+  terms were not read for whether it may. Before publishing this has to be
+  settled, or pictures of the map are taken of the OpenStreetMap styles only.
 - **Publishing.** The two tile servers and Geofabrik are run on donations or as
   a courtesy, for moderate use. That suits one user; whether it suits an app
   with many users has to be settled with each operator before publishing.

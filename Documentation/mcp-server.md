@@ -67,6 +67,7 @@ changes:
   at CP3?"
 - "What power do I need to finish before the finish closes?"
 - "Show me the part between the two ferries."
+- "Take a picture of the hardest climb, of the map and of its profile."
 
 The assistant sees which routes are open and which window is in front, so "this
 route" is the one you are looking at.
@@ -102,7 +103,8 @@ Two processes, and the route is in one of them only.
   `~/Library/Application Support/GPeeks/local.gpeeks.viewer.sock`, which only
   the user's own programs can open. `GPeeks --mcp` sends it one line for each
   call, `{"tool": …, "arguments": …}`, and gets one line back, `{"text": …}` or
-  `{"error": …}`. It waits 30 seconds for it.
+  `{"error": …}`; a picture goes along as `{"image": …}`, a JPEG in base64. It
+  waits 30 seconds for it.
 
 In the app a tool is one more caller of `ViewerModel`, as a view is: it reads
 what a view reads and calls what a click calls. Nothing is worked out for an
@@ -177,6 +179,7 @@ file's path, such as `78e44345`.
 | Tool | Takes | Does |
 | -- | -- | -- |
 | `show` | `route`, and one of: `from_km` and `to_km`; `waypoint`; `climb`; `descent`; nothing | zooms the map and the profile to that part, to the waypoint (set off as by a click), to the climb or the descent; with nothing but the route, shows the whole of it again. It changes what the window shows and nothing of the route |
+| `take_picture` | `route`; `of` (`map` unless given, or `profile`); and what `show` takes | zooms as `show` does and takes a picture of the map or of the elevation profile; answers `file`, the path of the PNG file on the Mac, `width_px` and `height_px`, `view`, and the picture itself, smaller. See [A picture](#a-picture) |
 
 The description an assistant is given of each tool and of each argument is in
 `MCPTools.definitions`; `tools/list` answers it.
@@ -239,6 +242,41 @@ change or show a waypoint take it.
   takes a change back by setting the values of before again, or adding what it
   deleted, and the user with Undo.
 
+## A picture
+
+`take_picture` is for a report that is to show the route and not only describe
+it, and for the user to look at.
+
+- **The map is the one in the window**: the kind of map, the colours of the
+  track, the flags of the climbs, the markers of the waypoints and the kilometre
+  marks, as the window has them after the zoom. The panels that float over the
+  map and the map's own controls are not in it. In its corner it says whose map
+  it is, which the window says beside the map. It is as large as the map in the
+  window, with the pixels of the screen.
+- **The profile is drawn anew**, 1000 by 300 points with two pixels to the
+  point: the figures of the part and the profile below them, with the colours
+  and marks of the window and without its switches. That needs no window, and is
+  the same whether the panel is open or shows the stages.
+- **It waits for the map.** After the zoom the map loads and draws; the picture
+  is taken when nothing on it has changed for 0.6 seconds. After 15 seconds
+  without that the answer is an error that says to ask again.
+- **The window has to be seen.** MapKit draws no map in a window that is
+  minimised, on another desktop or wholly behind other windows. The answer is
+  then an error that says so, and the window is not zoomed. The profile does not
+  need it.
+- **It writes a file**, the one tool that does: a PNG in the folder
+  `GPeeks Pictures` among the temporary files of the system, named after the
+  file of the route, what the picture is of and the part it shows, such as
+  `tour-map-km-45.0-68.3.png`. The same picture asked for again takes the place
+  of the one before. `file` in the answer is its path. An assistant that cannot
+  read the files of the Mac has the smaller picture only.
+- **A smaller picture goes back with the answer**, as an image beside the text:
+  a JPEG with 1024 pixels on its longer side at most, since an answer cannot
+  carry the PNG. An assistant whose program keeps the pictures of an answer can
+  put this one into its document; it is enough for a printed page.
+- **A picture is no source of figures.** What it shows the other tools say
+  exactly; the description of the tool says to take the figures from them.
+
 ## What it does not do
 
 - Open, close or save a file: it works on the routes that are open.
@@ -263,7 +301,9 @@ change or show a waypoint take it.
 - A prompt is answered as one message of the user, a text.
 - Every tool has `readOnlyHint`, and `openWorldHint` false, since none reaches
   beyond the Mac. Those that change have `destructiveHint`: false for
-  `add_waypoints` and `show`, true for the others.
+  `add_waypoints`, `show` and `take_picture`, true for the others.
+- The answer of a tool is one text; `take_picture` has an image after it,
+  `image/jpeg`.
 
 As of December 2026, Claude Desktop opens with `initialize` and the revision
 `2025-11-25`.
@@ -279,11 +319,17 @@ lists neither tools nor prompts and says that the server names both
 the prompts. `MCPTools` and `AgentAccess` (`MCPTools.swift`) are the tools and
 the setting with its socket. `LineSocket` (`LineSocket.swift`) is the socket,
 which the test app uses too. The rows a tool answers with are built in
-`RouteInfo.swift`, the times in `RouteTimes.swift`.
+`RouteInfo.swift`, the times in `RouteTimes.swift`. `RoutePicture`
+(`RoutePicture.swift`) takes the pictures: the map with `MapContainer.picture`
+in `MapView.swift`, the profile from `ElevationPanel`.
 
 A tool is tested without a window and without a socket: `MCPToolsTests` calls it
 on a model and reads the JSON, `MCPServerTests` gives the protocol its lines. A
 new tool, or a new argument, gets its tests there, its row here, and its
 description in `MCPTools.definitions`. `MCPPromptsTests` reads the text of a
 prompt: that every tool it names is there and only reads, so a tool that is
-renamed cannot stay behind in it.
+renamed cannot stay behind in it. `RoutePictureTests` has the files of the
+pictures and the profile, `MapUpdateTests` that the flags and markers are in a
+picture of the map. That the map is waited for and how a picture looks is tried
+in the test app: `just ui tool take_picture '{"route": …}'` calls a tool as an
+assistant does.

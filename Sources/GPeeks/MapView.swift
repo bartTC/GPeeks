@@ -28,6 +28,9 @@ enum MapKind: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    /// Whose map it is, as a picture of it says in its corner.
+    var credit: String { tileSource?.attribution ?? "Apple Maps" }
+
     var tileSource: TileSource? {
         switch self {
         case .osm:
@@ -116,6 +119,13 @@ private final class TileRenderer: MKOverlayRenderer {
     private var focus = MKMapRect.world
     private var latestZ = 0
     private var droppedSinceSettle = false
+
+    /// Whether a tile is still looked for on disk, waits for its download or is being downloaded.
+    var busy: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return !checking.isEmpty || !queued.isEmpty || !active.isEmpty
+    }
 
     init(tiles: TileOverlay) {
         self.tiles = tiles
@@ -899,7 +909,6 @@ final class MapContainer: NSView {
             shown = (now.center, now.scale, size)
         }
     }
-
     /// Zooms so that the part of the world the map showed before its size changed fills the
     /// new size as far as it fits: a window made larger shows the track larger, not more of the
     /// land around it. Counted from what the user last chose, so that the map comes back to it
@@ -918,6 +927,65 @@ final class MapContainer: NSView {
         map.camera = camera
         keeping = false
         resized = view
+    }
+}
+
+extension MapContainer {
+    /// The map in a window; nil where the window shows no route.
+    static func find(in view: NSView?) -> MapContainer? {
+        guard let view else { return nil }
+        if let container = view as? MapContainer { return container }
+        return view.subviews.lazy.compactMap { find(in: $0) }.first
+    }
+
+    /// Whether the map still has something to load or to draw.
+    var isDrawing: Bool { (map.delegate as? TrackMapView.Coordinator)?.isDrawing ?? false }
+
+    /// A picture of the part of the map that can be seen, with the pixels of the screen it is on,
+    /// and in its corner whose map it is. The map view draws the map and the track into it; what
+    /// stands on the map as a view of its own (flags, markers, dots) it leaves out, so each of
+    /// these is drawn where it is, the lower ones first. The map's controls are not in it.
+    func picture(credit: String) -> NSBitmapImageRep? {
+        let visible = map.convert(bounds, from: self)
+        guard visible.width >= 1, visible.height >= 1,
+            let picture = map.bitmapImageRepForCachingDisplay(in: visible)
+        else { return nil }
+        map.cacheDisplay(in: visible, to: picture)
+        guard let context = NSGraphicsContext(bitmapImageRep: picture) else { return picture }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = context
+        defer { NSGraphicsContext.restoreGraphicsState() }
+
+        // The picture has its origin at the bottom left, the map at the top left.
+        func placed(_ frame: NSRect) -> NSRect {
+            var rect = frame.offsetBy(dx: -visible.minX, dy: -visible.minY)
+            if map.isFlipped { rect.origin.y = visible.height - rect.maxY }
+            return rect
+        }
+        let views = map.annotations.compactMap { map.view(for: $0) }.filter { !$0.isHidden && $0.alphaValue > 0 }
+        let order = views.first?.superview?.subviews ?? []
+        func rank(_ view: NSView) -> Int { order.firstIndex { $0 === view } ?? 0 }
+        for view in views.sorted(by: { rank($0) < rank($1) }) {
+            let frame = view.convert(view.bounds, to: map)
+            guard frame.intersects(visible), frame.width >= 1, frame.height >= 1,
+                let part = view.bitmapImageRepForCachingDisplay(in: view.bounds)
+            else { continue }
+            // Such a bitmap comes as it is in memory: what the view does not draw on has to be clear.
+            if let data = part.bitmapData { memset(data, 0, part.bytesPerRow * part.pixelsHigh) }
+            view.cacheDisplay(in: view.bounds, to: part)
+            part.draw(
+                in: placed(frame), from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: false, hints: nil)
+        }
+
+        // The window says whose map it is beside the map; a picture that goes elsewhere says it itself.
+        let text = NSAttributedString(
+            string: credit, attributes: [.font: NSFont.systemFont(ofSize: 10), .foregroundColor: NSColor.white])
+        let size = text.size()
+        let box = NSRect(x: visible.width - size.width - 14, y: 6, width: size.width + 8, height: size.height + 4)
+        NSColor.black.withAlphaComponent(0.55).setFill()
+        NSBezierPath(roundedRect: box, xRadius: 4, yRadius: 4).fill()
+        text.draw(at: NSPoint(x: box.minX + 4, y: box.minY + 2))
+        return picture
     }
 }
 
@@ -1951,6 +2019,15 @@ struct TrackMapView: NSViewRepresentable {
             }
             return MKOverlayRenderer(overlay: overlay)
         }
+
+        /// While MapKit draws its own map: between the two calls below.
+        private var rendering = false
+        /// Whether the map still has something to load or to draw, MapKit's own map or the tiles.
+        var isDrawing: Bool { rendering || tileRenderer?.busy == true }
+
+        func mapViewWillStartRenderingMap(_ mapView: MKMapView) { rendering = true }
+
+        func mapViewDidFinishRenderingMap(_ mapView: MKMapView, fullyRendered: Bool) { rendering = false }
 
         func mapViewDidChangeVisibleRegion(_ mapView: MKMapView) {
             markerMoved()

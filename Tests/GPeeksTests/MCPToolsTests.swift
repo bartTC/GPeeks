@@ -1162,21 +1162,93 @@ extension AllTests {
 
         /// The app's end of the socket: a line with the tool and its arguments in, a line with
         /// the text or the reason out.
-        @Test func theSocketsLinesCarryTheToolsAnswerOrItsReason() throws {
+        @Test func theSocketsLinesCarryTheToolsAnswerOrItsReason() async throws {
             let listed = try object(
-                String(decoding: MCPTools.answer(to: #"{"tool":"list_routes","arguments":{}}"#), as: UTF8.self))
+                String(decoding: await MCPTools.answer(to: #"{"tool":"list_routes","arguments":{}}"#), as: UTF8.self))
             #expect(listed["error"] == nil)
             let text = try #require(listed["text"] as? String)
             #expect(try object(text)["routes"] is [Any])
             let failed = try object(
-                String(decoding: MCPTools.answer(to: #"{"tool":"get_overview","arguments":{}}"#), as: UTF8.self))
+                String(decoding: await MCPTools.answer(to: #"{"tool":"get_overview","arguments":{}}"#), as: UTF8.self))
             #expect(failed["text"] == nil)
             #expect((failed["error"] as? String)?.contains("route") == true)
             for line in ["nonsense", #"{"tool":"mow_the_lawn"}"#] {
-                let answer = MCPTools.answer(to: line)
+                let answer = await MCPTools.answer(to: line)
                 #expect(!answer.contains(10))
                 #expect(try object(String(decoding: answer, as: UTF8.self))["error"] is String)
             }
+        }
+
+        // MARK: A picture
+
+        private func pictureProblem(_ model: ViewerModel, _ more: [String: Any]) async -> String? {
+            var arguments = more
+            arguments["route"] = MCPTools.routeID(of: model)
+            do {
+                _ = try await MCPTools.picture(arguments, models: [model], into: try Fixture.folder())
+                return nil
+            } catch {
+                return (error as? MCPTools.Problem)?.text
+            }
+        }
+
+        /// The profile needs no window: the picture is written, the window is zoomed as by
+        /// `show`, and the route is as it was.
+        @Test func aPictureOfTheProfileIsWrittenToAFile() async throws {
+            let model = try opened()
+            let folder = try Fixture.folder()
+            let arguments: [String: Any] = [
+                "route": try #require(MCPTools.routeID(of: model)), "of": "profile", "from_km": 2, "to_km": 7,
+            ]
+            let taken = try await MCPTools.picture(arguments, models: [model], into: folder)
+            let answer = try object(taken.text)
+            #expect(answer["shown"] as? String == "part")
+            #expect(answer["of"] as? String == "profile")
+            #expect(model.zoom == 2000...7000)
+            let view = try #require(answer["view"] as? [String: Any])
+            #expect(try number(view, "from_km") == 2)
+            #expect(try number(view, "to_km") == 7)
+            // The file of the route is in.gpx.
+            let file = folder.appendingPathComponent("in-profile-km-2.0-7.0.png")
+            #expect(answer["file"] as? String == file.path)
+            let written = try #require(NSBitmapImageRep(data: try Data(contentsOf: file)))
+            #expect(try number(answer, "width_px") == 2000)
+            #expect(try number(answer, "height_px") == 600)
+            #expect(written.pixelsWide == 2000)
+            #expect(written.pixelsHigh == 600)
+            // The picture that goes back: 1024 wide, as JPEG.
+            let preview = try #require(taken.preview)
+            let small = try #require(NSBitmapImageRep(data: preview))
+            #expect(small.pixelsWide == 1024)
+            #expect(!model.hasUnsavedChanges)
+
+            // A climb, as `show` takes it; nothing but the route is the whole of it.
+            let climb = try await MCPTools.picture(
+                ["route": arguments["route"] ?? "", "of": "profile", "climb": 1], models: [model], into: folder)
+            #expect(try object(climb.text)["shown"] as? String == "climb")
+            let whole = try await MCPTools.picture(
+                ["route": arguments["route"] ?? "", "of": "profile"], models: [model], into: folder)
+            #expect(
+                try object(whole.text)["file"] as? String == folder.appendingPathComponent("in-profile-whole.png").path)
+            #expect(model.zoom == nil)
+        }
+
+        /// What cannot be taken says why, and leaves the window as it was.
+        @Test func aPictureThatCannotBeTakenChangesNothing() async throws {
+            let model = try opened()
+            // No test has a window: the map is not there to take a picture of.
+            #expect(await pictureProblem(model, ["from_km": 2, "to_km": 7])?.contains("no window with a map") == true)
+            #expect(await pictureProblem(model, ["of": "map", "climb": 1])?.contains("no window with a map") == true)
+            #expect(await pictureProblem(model, ["of": "window"])?.contains("one of: map, profile") == true)
+            #expect(
+                await pictureProblem(model, ["of": "profile", "size": 2])?.contains("A picture has no `size`") == true)
+            #expect(
+                await pictureProblem(model, ["of": "profile", "climb": 1, "from_km": 2, "to_km": 4])?
+                    .contains("One thing at a time") == true)
+            #expect(await pictureProblem(model, ["of": "profile", "climb": 5])?.contains("it has 1") == true)
+            #expect(model.zoom == nil)
+            // The tools that answer at once do not take it.
+            #expect(problem("take_picture", model, ["of": "profile"]) != nil)
         }
 
         /// The whole way from `GPeeks --mcp` to the app: over a socket in the file system.
@@ -1191,7 +1263,8 @@ extension AllTests {
                     let text = try? MCPTools.call(
                         request?["tool"] as? String ?? "", arguments: request?["arguments"] as? [String: Any] ?? [:],
                         models: [model])
-                    return Data(MCPServer.text(["text": text ?? ""]).utf8)
+                    // A picture goes along as base64; here three bytes stand for one.
+                    return Data(MCPServer.text(["text": text ?? "", "image": "QUJD"]).utf8)
                 })
             defer { socket.stop() }
             // Off the main actor, which answers: the caller waits, as the other process does.
@@ -1208,6 +1281,7 @@ extension AllTests {
             let overview = try object(result.text)
             #expect(overview["route"] as? String == id)
             #expect(overview["name"] as? String == "Line")
+            #expect(result.image == "QUJD")
             // For this user alone.
             let mode = try FileManager.default.attributesOfItem(atPath: path)[.posixPermissions] as? Int
             #expect(mode.map { $0 & 0o077 } == 0)

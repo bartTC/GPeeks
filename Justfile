@@ -123,8 +123,9 @@ smoke: test-app
     done
 
 # Drives GPeeksTest.app: `just ui start file.gpx`, `just ui state`, `just ui map pan 0.5 0`, `just ui shot out.png`, `just ui stop`.
+[positional-arguments]
 ui *command:
-    Tools/uitest {{ command }}
+    Tools/uitest "$@"
 
 # Everything before a commit that is more than a line: format, lint, tests, every fixture in the app.
 check: format lint test smoke

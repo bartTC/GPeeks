@@ -3,7 +3,8 @@ import Network
 
 /// A socket in the file system, which other programs of the same user reach by its path. Each
 /// connection sends one line and gets one line back; then it is closed. A line is answered on
-/// the main actor, where the models of the windows are.
+/// the main actor, where the models of the windows are; the answer may take its time, as a
+/// picture of the map does, and the app goes on meanwhile.
 @MainActor
 final class LineSocket {
     private let listener: NWListener
@@ -11,7 +12,7 @@ final class LineSocket {
 
     /// Listens at the path, in place of a socket that an earlier run has left there. Nil when
     /// no listener can be made for the path.
-    init?(path: String, answer: @escaping @MainActor (String) -> Data) {
+    init?(path: String, answer: @escaping @MainActor (String) async -> Data) {
         try? FileManager.default.removeItem(atPath: path)
         let parameters = NWParameters.tcp
         parameters.requiredLocalEndpoint = .unix(path: path)
@@ -36,7 +37,7 @@ final class LineSocket {
     }
 
     private nonisolated static func receive(
-        from connection: NWConnection, after earlier: Data, answer: @escaping @MainActor (String) -> Data
+        from connection: NWConnection, after earlier: Data, answer: @escaping @MainActor (String) async -> Data
     ) {
         connection.receive(minimumIncompleteLength: 1, maximumLength: 65536) { data, _, done, error in
             let all = earlier + (data ?? Data())
@@ -49,8 +50,10 @@ final class LineSocket {
                 return
             }
             let line = String(decoding: all[..<end], as: UTF8.self)
-            let reply = MainActor.assumeIsolated { answer(line) }
-            connection.send(content: reply + Data([10]), completion: .contentProcessed { _ in connection.cancel() })
+            Task { @MainActor in
+                let reply = await answer(line)
+                connection.send(content: reply + Data([10]), completion: .contentProcessed { _ in connection.cancel() })
+            }
         }
     }
 }

@@ -15,6 +15,7 @@
         /// of the window at half its pixels.
         static let commands = [
             "help", "state", "open <path>", "close  (back to the start window)",
+            "tool <name> [arguments as JSON]  (calls a tool of the MCP server, as an assistant does)",
             "replace <path>  (Replace Track with that file)", "zoom <from> <to>",
             "whole", "timings  (median milliseconds for climbs and daylight over seven recalculations)",
             "map pan <dx> <dy>  (in widths and heights of what the map shows)",
@@ -61,14 +62,15 @@
         /// Starts listening if the app was started for a test. False otherwise.
         static func start() -> Bool {
             guard let path = UserDefaults.standard.string(forKey: "testSocket") else { return false }
-            socket = LineSocket(path: path) { answer(to: $0) }
+            socket = LineSocket(path: path) { await answer(to: $0) }
             return socket != nil
         }
 
-        private static func answer(to line: String) -> Data {
+        private static func answer(to line: String) async -> Data {
             var reply: [String: Any]
             do {
-                reply = try run(line.trimmingCharacters(in: .whitespacesAndNewlines))
+                let command = line.trimmingCharacters(in: .whitespacesAndNewlines)
+                reply = command.hasPrefix("tool ") ? try await tool(command) : try run(command)
                 reply["ok"] = true
             } catch let problem as Problem {
                 reply = ["ok": false, "error": problem.text]
@@ -80,6 +82,24 @@
 
         private struct Problem: Error {
             let text: String
+        }
+
+        /// Calls a tool of MCPTools as an assistant does, by the line that comes over its socket,
+        /// and answers what the tool said. A picture is too long to print: its length is said.
+        private static func tool(_ line: String) async throws -> [String: Any] {
+            let words = line.split(separator: " ", maxSplits: 2).map(String.init)
+            guard words.count >= 2 else { throw Problem(text: "tool <name> [arguments as JSON]") }
+            var arguments: [String: Any] = [:]
+            if words.count > 2 {
+                guard let given = (try? JSONSerialization.jsonObject(with: Data(words[2].utf8))) as? [String: Any]
+                else { throw Problem(text: "the arguments are no JSON object: \(words[2])") }
+                arguments = given
+            }
+            let answer = await MCPTools.answer(to: MCPServer.text(["tool": words[1], "arguments": arguments]))
+            var said = (try? JSONSerialization.jsonObject(with: answer)) as? [String: Any] ?? [:]
+            if let problem = said["error"] as? String { throw Problem(text: problem) }
+            if let image = said["image"] as? String { said["image"] = "\(image.count) characters of base64" }
+            return said
         }
 
         private static var model: ViewerModel {

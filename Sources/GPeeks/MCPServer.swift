@@ -31,6 +31,8 @@ enum MCPServer {
     struct ToolResult {
         let text: String
         var isError = false
+        /// A picture that goes with the text: a JPEG in base64, as the protocol carries it.
+        var image: String?
     }
 
     /// Said in place of a tool's answer when the app cannot be reached.
@@ -78,7 +80,11 @@ enum MCPServer {
                 return failure(id, -32602, "The arguments of tools/call must be an object")
             }
             let result = call(name, arguments)
-            return success(id, ["content": [["type": "text", "text": result.text]], "isError": result.isError])
+            var content: [[String: Any]] = [["type": "text", "text": result.text]]
+            if let image = result.image {
+                content.append(["type": "image", "data": image, "mimeType": "image/jpeg"])
+            }
+            return success(id, ["content": content, "isError": result.isError])
         case "prompts/list":
             return success(id, ["prompts": MCPPrompts.definitions.map(\.json)])
         case "prompts/get":
@@ -131,7 +137,7 @@ enum MCPServer {
         guard let line = try? ask(socket: path, line: text(["tool": tool, "arguments": arguments])),
             let answer = (try? JSONSerialization.jsonObject(with: Data(line.utf8))) as? [String: Any]
         else { return ToolResult(text: notAnswering, isError: true) }
-        if let text = answer["text"] as? String { return ToolResult(text: text) }
+        if let text = answer["text"] as? String { return ToolResult(text: text, image: answer["image"] as? String) }
         return ToolResult(text: answer["error"] as? String ?? notAnswering, isError: true)
     }
 

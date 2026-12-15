@@ -11,6 +11,9 @@ struct ElevationPanel: View {
     let showClimbs: Bool
     let showDescents: Bool
     let showWaypoints: Bool
+    /// Drawn for a picture and not in a window: the figures and the profile, without the
+    /// switches and buttons, which only a window draws and nobody can press in a picture.
+    var forPicture = false
     static let showKey = "showProfilePanel"
     @AppStorage(ViewerModel.showSurfaceKey) private var showSurface = false
     @AppStorage(ElevationPanel.showSpeedKey) private var showSpeed = false
@@ -23,8 +26,9 @@ struct ElevationPanel: View {
     static let defaultNightShade = 0.5
     @AppStorage("profileAxis") private var axisChoice = "km"
     /// What the panel shows: the elevation profile, or the table of stages in its place.
-    @AppStorage("profilePanelView") private var panelView = "profile"
-    private var showStages: Bool { panelView == "stages" }
+    @AppStorage(ElevationPanel.viewKey) private var panelView = "profile"
+    static let viewKey = "profilePanelView"
+    private var showStages: Bool { !forPicture && panelView == "stages" }
     @EnvironmentObject private var model: ViewerModel
 
     /// What runs along the bottom of the profile: distance, time since the start or time of day.
@@ -155,7 +159,7 @@ struct ElevationPanel: View {
         VStack(alignment: .leading, spacing: 6) {
             // The tabs of the panel at the left; at the right what the panel shows is chosen. Not in the line of the figures below: that one
             // is full already, and on a small window the switches covered half of it.
-            if track.hasElevation {
+            if track.hasElevation, !forPicture {
                 HStack(spacing: 8) {
                     Picker("View", selection: $panelView) {
                         Text("Profile").tag("profile")
@@ -223,7 +227,7 @@ struct ElevationPanel: View {
             HStack(spacing: 10) {
                 stats
                 // Heights in place of the file's are being fetched; without any, the panel says so below.
-                if track.hasElevation, case .loading(let value) = model.elevationState {
+                if track.hasElevation, !forPicture, case .loading(let value) = model.elevationState {
                     ProgressView(value: value)
                         .controlSize(.small)
                         .frame(width: 120)
@@ -295,18 +299,20 @@ struct ElevationPanel: View {
     private func statsRow(detail: Int) -> some View {
         HStack(spacing: detail == 0 ? 14 : 18) {
             if let section = model.sectionStats {
-                Button {
-                    model.setZoom(nil)
-                } label: {
-                    if detail == 2 {
-                        Label("Whole track", systemImage: "arrow.left.and.right")
-                    } else {
-                        Image(systemName: "arrow.left.and.right")
-                            .accessibilityLabel("Whole track")
+                if !forPicture {
+                    Button {
+                        model.setZoom(nil)
+                    } label: {
+                        if detail == 2 {
+                            Label("Whole track", systemImage: "arrow.left.and.right")
+                        } else {
+                            Image(systemName: "arrow.left.and.right")
+                                .accessibilityLabel("Whole track")
+                        }
                     }
+                    .controlSize(.small)
+                    .help("Leave the section and show the whole track")
                 }
-                .controlSize(.small)
-                .help("Leave the section and show the whole track")
                 stat(
                     LocalizedStringKey(Units.current.distanceName),
                     (range.lowerBound / Units.current.distance).formatted(.number.precision(.fractionLength(1)))
