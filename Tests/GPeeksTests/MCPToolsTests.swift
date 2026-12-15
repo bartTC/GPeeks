@@ -1179,6 +1179,100 @@ extension AllTests {
             }
         }
 
+        // MARK: What the window draws
+
+        /// Settings of a test's own, which no view reads and no run before has written.
+        private func ownDefaults() throws -> (defaults: UserDefaults, name: String) {
+            let name = "GPeeksTests-" + UUID().uuidString
+            return (try #require(UserDefaults(suiteName: name)), name)
+        }
+
+        /// Until the user sets them: Apple's map, the climbs coloured, and the markers of the
+        /// kilometres, the waypoints and the climbs.
+        @Test func theDisplayIsSaidAsItIs() throws {
+            let own = try ownDefaults()
+            defer { own.defaults.removePersistentDomain(forName: own.name) }
+            let display = try object(MCPTools.display(in: own.defaults))
+            #expect(display["map"] as? String == "standard")
+            let on = ["climb_colours", "km_markers", "waypoints", "climbs"]
+            let off = ["surface", "descent_colours", "average_gradient", "descents"]
+            for name in on { #expect(display[name] as? Bool == true, "\(name)") }
+            for name in off { #expect(display[name] as? Bool == false, "\(name)") }
+            #expect(display.count == 9)
+
+            // The overview and what `show` answers have it too.
+            let model = try opened()
+            #expect(try call("get_overview", model)["display"] is [String: Any])
+            #expect(try call("show", model, ["climb": 1])["display"] is [String: Any])
+        }
+
+        /// Only what is given changes, in the settings the views read: the key of each switch
+        /// is the one its view has.
+        @Test func theDisplayIsSetAsTheUserSetsIt() throws {
+            let own = try ownDefaults()
+            defer { own.defaults.removePersistentDomain(forName: own.name) }
+            // What was written, not what is read: the tests pin some of these settings, and a
+            // pinned one is read as pinned whatever is written.
+            func written(_ key: String) -> Any? { own.defaults.persistentDomain(forName: own.name)?[key] }
+            let answer = try object(
+                try MCPTools.setDisplay(["map": "cyclosm", "climbs": false, "descents": true], in: own.defaults))
+            let before = try #require(answer["before"] as? [String: Any])
+            let now = try #require(answer["display"] as? [String: Any])
+            #expect(before["map"] as? String == "standard")
+            #expect(before["climbs"] as? Bool == true)
+            #expect(before["descents"] as? Bool == false)
+            #expect(now["map"] as? String == "cyclosm")
+            #expect(now["climbs"] as? Bool == false)
+            #expect(now["descents"] as? Bool == true)
+            // What was not given is as before.
+            for name in ["surface", "climb_colours", "descent_colours", "average_gradient", "km_markers", "waypoints"] {
+                #expect(now[name] as? Bool == before[name] as? Bool, "\(name)")
+            }
+            #expect(written("mapKind") as? String == "cyclosm")
+            #expect(written("showClimbPins") as? Bool == false)
+            #expect(written("showDescentPins") as? Bool == true)
+            #expect(written("showWaypoints") == nil)
+
+            // Every switch, by its key.
+            let keys = [
+                "surface": "showSurface", "climb_colours": "showClimbColors", "descent_colours": "colorDescents",
+                "average_gradient": "averageColor", "km_markers": "showKmMarkers", "waypoints": "showWaypoints",
+                "climbs": "showClimbPins", "descents": "showDescentPins",
+            ]
+            for (name, key) in keys {
+                _ = try MCPTools.setDisplay([name: true], in: own.defaults)
+                #expect(written(key) as? Bool == true, "\(name)")
+                let back = try object(try MCPTools.setDisplay([name: false], in: own.defaults))
+                #expect(written(key) as? Bool == false, "\(name)")
+                #expect((back["display"] as? [String: Any])?[name] as? Bool == false, "\(name)")
+            }
+        }
+
+        /// A call with a mistake in it sets nothing, the part that was right neither.
+        @Test func aDisplayThatCannotBeSetChangesNothing() throws {
+            let own = try ownDefaults()
+            defer { own.defaults.removePersistentDomain(forName: own.name) }
+            func problem(_ arguments: [String: Any]) -> String? {
+                do {
+                    _ = try MCPTools.setDisplay(arguments, in: own.defaults)
+                    return nil
+                } catch {
+                    return (error as? MCPTools.Problem)?.text
+                }
+            }
+            #expect(problem([:])?.contains("Nothing to set") == true)
+            #expect(
+                problem(["climbs": false, "map": "google"])?.contains(
+                    "one of: standard, satellite, hybrid, osm, cyclosm") == true)
+            #expect(
+                problem(["climbs": false, "waypoints": "off"])?.contains("`waypoints` has to be true or false") == true)
+            #expect(problem(["climbs": false, "units": "imperial"])?.contains("The display has no `units`") == true)
+            // It is of the app: it takes no route.
+            #expect(problem(["climbs": false, "route": "a3f9c21e"])?.contains("The display has no `route`") == true)
+            #expect(own.defaults.object(forKey: "showClimbPins") == nil)
+            #expect(own.defaults.object(forKey: "mapKind") == nil)
+        }
+
         // MARK: A picture
 
         private func pictureProblem(_ model: ViewerModel, _ more: [String: Any]) async -> String? {

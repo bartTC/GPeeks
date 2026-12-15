@@ -140,7 +140,8 @@ For what leaves the Mac and how to clear downloaded data, see
 - **A picture of Apple's map.** `take_picture` takes a picture of the map as the
   window has it, in Apple's styles too, and the picture leaves the app. Apple's
   terms were not read for whether it may. Before publishing this has to be
-  settled, or pictures of the map are taken of the OpenStreetMap styles only.
+  settled, or pictures of the map are taken of the OpenStreetMap styles only. An
+  assistant can choose these itself (`set_display`); nothing tells it to yet.
 - **Publishing.** The two tile servers and Geofabrik are run on donations or as
   a courtesy, for moderate use. That suits one user; whether it suits an app
   with many users has to be settled with each operator before publishing.

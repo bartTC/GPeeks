@@ -98,7 +98,9 @@ What follows is what to keep to.
   an assistant starts `GPeeks --mcp` (`MCPServer`), which hands each call of a tool to the
   running app over a socket. A tool (`MCPTools`) is one more caller of `ViewerModel`, as a
   view is, and answers with the rows of `RouteInfo`; it does no work of its own beside the
-  model and saves nothing. `AgentSetup` makes what connects an assistant (Settings › AI
+  model and saves no route. Two reach past the model: `take_picture` writes a picture among
+  the temporary files, and `set_display` sets the switches of the display panel and the kind
+  of map, the only settings of the app a tool sets. `AgentSetup` makes what connects an assistant (Settings › AI
   Integration). `Documentation/mcp-server.md` has every tool: a new tool or
   argument is a change there, and in `MCPToolsTests`. A prompt (`MCPPrompts`) is a text the
   user picks in the assistant, such as the one for a report: it names tools to read and holds

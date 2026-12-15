@@ -87,14 +87,12 @@ enum RoutePicture {
         guard track.hasElevation else {
             throw MCPTools.Problem(text: "The route has no heights, so there is no profile to take a picture of.")
         }
-        let defaults = UserDefaults.standard
-        func on(_ key: String, unless set: Bool) -> Bool { defaults.object(forKey: key) as? Bool ?? set }
-        let coloured = on(ViewerModel.colorClimbsKey, unless: true) || on(ViewerModel.colorDescentsKey, unless: false)
+        let coloured = DisplaySetting.climbColours.isOn() || DisplaySetting.descentColours.isOn()
         let dark = NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
         let panel = ElevationPanel(
-            track: track, colorByGrade: coloured, showClimbs: on(ViewerModel.showClimbsKey, unless: true),
-            showDescents: on(ViewerModel.showDescentsKey, unless: false),
-            showWaypoints: on(ViewerModel.showWaypointsKey, unless: true), forPicture: true
+            track: track, colorByGrade: coloured, showClimbs: DisplaySetting.climbs.isOn(),
+            showDescents: DisplaySetting.descents.isOn(), showWaypoints: DisplaySetting.waypoints.isOn(),
+            forPicture: true
         )
         .environmentObject(model)
         .frame(width: profileSize.width, height: profileSize.height)

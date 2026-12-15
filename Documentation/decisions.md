@@ -78,6 +78,26 @@ the files of the Mac or hands the path to another program there; an answer
 cannot carry it. The file is among the temporary files: no tool writes where the
 user keeps things.
 
+## An assistant sets what the window draws, and no other setting of the app
+
+At first no tool changed a setting of the app. That held until an assistant
+could show a part of the route and take its picture: asked for a climb, it
+zoomed there, and the flags of the climbs were off, or the picture of the whole
+route had eighty markers of waypoints on it. So `set_display` sets what the
+display panel and the choice of map set, and every answer that shows something
+says how these are.
+
+They are settings of the app and stay as an assistant leaves them. Arguments of
+`take_picture` that hold for one picture and spring back were looked at and not
+taken: the picture is of the map in the window, which would switch there and
+back before the user's eyes at every picture, and "show me the surface" could
+not be asked for. Instead the answer has what was before, and the description of
+the tool says to set back what was changed for a picture only.
+
+Units, the width of the line and what counts as a climb stay the user's. They
+change what every figure and every window says, and nothing an assistant is
+asked to show needs them.
+
 ## The GPX file is written as text, not as a document
 
 Saving takes the text of the file on disk and replaces only the `<wpt>` elements

@@ -10,7 +10,7 @@ struct ContentView: View {
     @Environment(\.colorScheme) private var colorScheme
     @AppStorage(ViewerModel.showClimbsKey) private var showClimbPins = true
     @AppStorage(ViewerModel.showDescentsKey) private var showDescentPins = false
-    @AppStorage("showKmMarkers") private var showKmMarkers = true
+    @AppStorage(DisplaySetting.kmMarkersKey) private var showKmMarkers = true
     @AppStorage(ViewerModel.lineWidthKey) private var lineWidth = ViewerModel.defaultLineWidth
     @AppStorage(SidePanel.showKey) private var showClimbList = true
     /// Whether the panel on the map, with what is drawn on it, is there.
@@ -338,6 +338,44 @@ struct ContentView: View {
 }
 
 /// The panel under the track's name in the toolbar that asks for another name.
+/// A switch of the display panel, for whoever reads or sets it without a view: an assistant
+/// with `set_display`, and the picture of the profile. Each has the name an assistant knows it
+/// by, its key in the settings of the app, and what it is until the user sets it, which is
+/// what the views that show it start from too.
+enum DisplaySetting: String, CaseIterable {
+    case surface
+    case climbColours = "climb_colours"
+    case descentColours = "descent_colours"
+    case averageGradient = "average_gradient"
+    case kmMarkers = "km_markers"
+    case waypoints, climbs, descents
+
+    static let kmMarkersKey = "showKmMarkers"
+
+    var key: String {
+        switch self {
+        case .surface: return ViewerModel.showSurfaceKey
+        case .climbColours: return ViewerModel.colorClimbsKey
+        case .descentColours: return ViewerModel.colorDescentsKey
+        case .averageGradient: return ViewerModel.averageColorKey
+        case .kmMarkers: return Self.kmMarkersKey
+        case .waypoints: return ViewerModel.showWaypointsKey
+        case .climbs: return ViewerModel.showClimbsKey
+        case .descents: return ViewerModel.showDescentsKey
+        }
+    }
+
+    /// On until the user turns it off, or off until they turn it on.
+    var unlessSet: Bool {
+        switch self {
+        case .climbColours, .kmMarkers, .waypoints, .climbs: return true
+        case .surface, .descentColours, .averageGradient, .descents: return false
+        }
+    }
+
+    func isOn(in defaults: UserDefaults = .standard) -> Bool { defaults.object(forKey: key) as? Bool ?? unlessSet }
+}
+
 struct RenamePanel: View {
     @EnvironmentObject private var model: ViewerModel
 

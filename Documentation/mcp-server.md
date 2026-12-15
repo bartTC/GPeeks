@@ -68,6 +68,7 @@ changes:
 - "What power do I need to finish before the finish closes?"
 - "Show me the part between the two ferries."
 - "Take a picture of the hardest climb, of the map and of its profile."
+- "Show me the third climb on the CyclOSM map, with the surface."
 
 The assistant sees which routes are open and which window is in front, so "this
 route" is the one you are looking at.
@@ -180,6 +181,7 @@ file's path, such as `78e44345`.
 | -- | -- | -- |
 | `show` | `route`, and one of: `from_km` and `to_km`; `waypoint`; `climb`; `descent`; nothing | zooms the map and the profile to that part, to the waypoint (set off as by a click), to the climb or the descent; with nothing but the route, shows the whole of it again. It changes what the window shows and nothing of the route |
 | `take_picture` | `route`; `of` (`map` unless given, or `profile`); and what `show` takes | zooms as `show` does and takes a picture of the map or of the elevation profile; answers `file`, the path of the PNG file on the Mac, `width_px` and `height_px`, `view`, and the picture itself, smaller. See [A picture](#a-picture) |
+| `set_display` | any of: `map` (`standard`, `satellite`, `hybrid`, `osm`, `cyclosm`); `surface`, `climb_colours`, `descent_colours`, `average_gradient`; `km_markers`, `waypoints`, `climbs`, `descents` (each true or false) | sets the kind of map and the switches of the display panel, as the user does; only what is given changes. It takes no route: these are settings of the app. Answers `before` and `display`, both in full. See [What the window draws](#what-the-window-draws) |
 
 The description an assistant is given of each tool and of each argument is in
 `MCPTools.definitions`; `tools/list` answers it.
@@ -242,6 +244,30 @@ change or show a waypoint take it.
   takes a change back by setting the values of before again, or adding what it
   deleted, and the user with Undo.
 
+## What the window draws
+
+`set_display` is for the user who asks to see something that is switched off,
+and for a picture that is to show one thing and not everything.
+
+- **It is the display panel and the choice of map**, and nothing else of the
+  settings: the map below the track, the three switches for the colours of the
+  track with the one for the average gradient, and the four for the marks on it.
+  A switch the panel leaves out for a route, such as those of the gradient on a
+  track without heights, is set all the same and shows nothing there.
+- **`display` says how it is**, in the answers of `get_overview`, `show` and
+  `take_picture`: the kind of map and every switch. So an assistant that is
+  asked for a climb sees that the flags of the climbs are off, and turns them on
+  first; the description of the tool says to.
+- **It holds for the app**, as the switches do: for every window, and after the
+  conversation. The description of the tool says to set back what was changed
+  only for a picture, to `before` in the answer, and to leave what the user
+  asked to see.
+- **The surface** is shown as by its switch: where it is not known yet GPeeks
+  works it out, and asks the user in its window before it downloads map data.
+  The tool downloads none.
+- **A picture after a change waits as any other**: for the tiles of another kind
+  of map, about five seconds where none of them is on the Mac yet.
+
 ## A picture
 
 `take_picture` is for a report that is to show the route and not only describe
@@ -249,10 +275,10 @@ it, and for the user to look at.
 
 - **The map is the one in the window**: the kind of map, the colours of the
   track, the flags of the climbs, the markers of the waypoints and the kilometre
-  marks, as the window has them after the zoom. The panels that float over the
-  map and the map's own controls are not in it. In its corner it says whose map
-  it is, which the window says beside the map. It is as large as the map in the
-  window, with the pixels of the screen.
+  marks, as the window has them after the zoom and as `set_display` sets them.
+  The panels that float over the map and the map's own controls are not in it.
+  In its corner it says whose map it is, which the window says beside the map.
+  It is as large as the map in the window, with the pixels of the screen.
 - **The profile is drawn anew**, 1000 by 300 points with two pixels to the
   point: the figures of the part and the profile below them, with the colours
   and marks of the window and without its switches. That needs no window, and is
@@ -282,7 +308,9 @@ it, and for the user to look at.
 - Open, close or save a file: it works on the routes that are open.
 - Change the track: reversing it, replacing its heights or the track itself is
   for the menus.
-- Change the settings of the app, such as colours, units or what the map shows.
+- Change the settings of the app beyond what the window draws (`set_display`):
+  units, the width of the line, what counts as a climb, the rider and the bike
+  of a route without settings, saving by itself.
 - Download map data, or look for places further than the 1000 m GPeeks looks.
 
 ## The protocol
@@ -301,7 +329,8 @@ it, and for the user to look at.
 - A prompt is answered as one message of the user, a text.
 - Every tool has `readOnlyHint`, and `openWorldHint` false, since none reaches
   beyond the Mac. Those that change have `destructiveHint`: false for
-  `add_waypoints`, `show` and `take_picture`, true for the others.
+  `add_waypoints`, `show`, `take_picture` and `set_display`, true for the
+  others.
 - The answer of a tool is one text; `take_picture` has an image after it,
   `image/jpeg`.
 
@@ -319,17 +348,20 @@ lists neither tools nor prompts and says that the server names both
 the prompts. `MCPTools` and `AgentAccess` (`MCPTools.swift`) are the tools and
 the setting with its socket. `LineSocket` (`LineSocket.swift`) is the socket,
 which the test app uses too. The rows a tool answers with are built in
-`RouteInfo.swift`, the times in `RouteTimes.swift`. `RoutePicture`
-(`RoutePicture.swift`) takes the pictures: the map with `MapContainer.picture`
-in `MapView.swift`, the profile from `ElevationPanel`.
+`RouteInfo.swift`, the times in `RouteTimes.swift`. `DisplaySetting`
+(`ContentView.swift`) is the switches of the display panel by the names an
+assistant knows them by. `RoutePicture` (`RoutePicture.swift`) takes the
+pictures: the map with `MapContainer.picture` in `MapView.swift`, the profile
+from `ElevationPanel`.
 
 A tool is tested without a window and without a socket: `MCPToolsTests` calls it
 on a model and reads the JSON, `MCPServerTests` gives the protocol its lines. A
 new tool, or a new argument, gets its tests there, its row here, and its
 description in `MCPTools.definitions`. `MCPPromptsTests` reads the text of a
 prompt: that every tool it names is there and only reads, so a tool that is
-renamed cannot stay behind in it. `RoutePictureTests` has the files of the
-pictures and the profile, `MapUpdateTests` that the flags and markers are in a
-picture of the map. That the map is waited for and how a picture looks is tried
-in the test app: `just ui tool take_picture '{"route": …}'` calls a tool as an
-assistant does.
+renamed cannot stay behind in it. The display is read and set in settings of the
+test's own, so that none of the app's is touched. `RoutePictureTests` has the
+files of the pictures and the profile, `MapUpdateTests` that the flags and
+markers are in a picture of the map. That the map is waited for and how a
+picture looks is tried in the test app:
+`just ui tool take_picture '{"route": …}'` calls a tool as an assistant does.

@@ -339,7 +339,8 @@ enum MCPTools {
                 kilometres around it; a climb or a descent by its number, with some road before and after \
                 it; or, with nothing but the route, the whole route again. One of these at a time. It \
                 changes what the window shows and nothing of the route. `view` in the answer is the part \
-                shown, left out for the whole route.
+                shown, left out for the whole route; `display` is what the window draws of a route, which \
+                set_display sets: a flag or a marker that is switched off there is not seen.
                 """,
             arguments: [
                 route, from, to,
@@ -372,7 +373,8 @@ enum MCPTools {
                 kilometre to another, a waypoint by its `id`, a climb or a descent by its number, or nothing \
                 but the route for the whole of it, and zooms GPeeks' window there as `show` does; the window \
                 stays so. The answer has `file`, the path of the picture on the user's Mac, its size in \
-                pixels, `view`, the part shown, and the picture itself, smaller. The picture says nothing \
+                pixels, `view`, the part shown, `display`, what the window draws, which set_display sets, and \
+                the picture itself, smaller. The picture says nothing \
                 that the other tools do not say more exactly: take the figures from them. The map is drawn \
                 only while GPeeks' window can be seen, and the answer takes as long as the map does to load.
                 """,
@@ -388,6 +390,61 @@ enum MCPTools {
                 Argument(
                     name: "descent", type: "integer",
                     description: "The number of a descent, as get_climbs gives it with `descents`."),
+            ], readOnly: false),
+        Definition(
+            name: "set_display", title: "Set what the window draws",
+            description: """
+                Sets how GPeeks draws a route on the map and in the profile, as the user does with the \
+                switches of the display panel and the choice of map: which map lies below the track, what \
+                the colours of the track show, and which marks stand on it. Only what is given changes. \
+                `show`, `take_picture` and `get_overview` answer `display`, how it is now: where what the \
+                user asks to see is switched off there, such as the flags of the climbs for a climb, turn \
+                it on before showing it or taking its picture. These are settings of the app and not of a \
+                route: they hold for every window and stay after this conversation. So what you change \
+                only for a picture you set back afterwards, to `before` in the answer; what the user asked \
+                to see stays. The answer has `before` and `display`, both in full.
+                """,
+            arguments: [
+                Argument(
+                    name: "map", type: "string",
+                    description: """
+                        The map below the track: standard is Apple Maps, satellite and hybrid are Apple's \
+                        pictures from above without and with roads, osm is OpenStreetMap, cyclosm is \
+                        CyclOSM, a map for cycling.
+                        """,
+                    values: MapKind.allCases.map(\.rawValue)),
+                Argument(
+                    name: "surface", type: "boolean",
+                    description: """
+                        The track in the colours of its surface, with their legend. Where the surface is \
+                        not known yet GPeeks works it out, and asks the user in its window before it \
+                        downloads map data.
+                        """),
+                Argument(
+                    name: "climb_colours", type: "boolean",
+                    description: "The climbs in the colours of their gradient, on the map and in the profile."),
+                Argument(
+                    name: "descent_colours", type: "boolean",
+                    description: "The descents in the colours of their gradient."),
+                Argument(
+                    name: "average_gradient", type: "boolean",
+                    description: """
+                        Every climb and descent in one colour, that of its average gradient, instead of \
+                        colours that change with how steep it is at each place. Seen only with \
+                        climb_colours or descent_colours.
+                        """),
+                Argument(
+                    name: "km_markers", type: "boolean",
+                    description: "The kilometre markers along the track; mile markers where GPeeks shows miles."),
+                Argument(
+                    name: "waypoints", type: "boolean",
+                    description: "The markers of the waypoints, on the map and above the profile."),
+                Argument(
+                    name: "climbs", type: "boolean",
+                    description:
+                        "The flags of the climbs on the map, with gain and gradient, and their numbers above the profile."
+                ),
+                Argument(name: "descents", type: "boolean", description: "The same for the descents."),
             ], readOnly: false),
     ]
 
@@ -530,6 +587,8 @@ enum MCPTools {
     ) throws -> String {
         let routes = models.filter { $0.track != nil && $0.fileURL != nil }
         if name == "list_routes" { return listRoutes(routes, front: front) }
+        // Of the app, not of a route.
+        if name == "set_display" { return try setDisplay(arguments) }
         guard definitions.contains(where: { $0.name == name }) else {
             throw Problem(text: "GPeeks does not know the tool \(name). It may be older than what asked for it.")
         }
@@ -740,6 +799,7 @@ enum MCPTools {
             view.km("to_km", zoom.upperBound)
             parts.append(part("view", view.json))
         }
+        parts.append(part("display", display()))
         return object(parts)
     }
 
@@ -1153,7 +1213,36 @@ enum MCPTools {
             view.km("to_km", zoom.upperBound)
             parts.append(part("view", view.json))
         }
+        parts.append(part("display", display()))
         return parts
+    }
+
+    // MARK: What the window draws
+
+    /// The kind of map and the switches of the display panel as they are: `display` in an answer.
+    static func display(in defaults: UserDefaults = .standard) -> String {
+        let kind = defaults.string(forKey: MapKind.key).flatMap(MapKind.init(rawValue:)) ?? .standard
+        let switches = DisplaySetting.allCases.map { part($0.rawValue, $0.isOn(in: defaults) ? "true" : "false") }
+        return "{" + ([part("map", RouteInfo.quoted(kind.rawValue))] + switches).joined(separator: ", ") + "}"
+    }
+
+    /// Sets what is given of them, as the user does in the window: the views follow the settings.
+    /// Everything is read before anything is set, so that a call with a mistake changes nothing.
+    static func setDisplay(_ arguments: [String: Any], in defaults: UserDefaults = .standard) throws -> String {
+        let names = ["map"] + DisplaySetting.allCases.map(\.rawValue)
+        try check(arguments, takes: names, of: "The display")
+        let kind: MapKind? = try choice(arguments, "map")
+        var switches: [(setting: DisplaySetting, on: Bool)] = []
+        for setting in DisplaySetting.allCases {
+            if let on = try flag(arguments, setting.rawValue) { switches.append((setting, on)) }
+        }
+        guard kind != nil || !switches.isEmpty else {
+            throw Problem(text: "Nothing to set. The display takes: \(names.joined(separator: ", ")).")
+        }
+        let before = display(in: defaults)
+        if let kind { defaults.set(kind.rawValue, forKey: MapKind.key) }
+        for change in switches { defaults.set(change.on, forKey: change.setting.key) }
+        return object([part("before", before), part("display", display(in: defaults))])
     }
 
     // MARK: A picture
