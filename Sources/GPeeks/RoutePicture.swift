@@ -1,9 +1,11 @@
 import AppKit
 import MapKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// A picture of a route as GPeeks draws it, which an assistant asks for with `take_picture` to
-/// put into a report: the map or the elevation profile, each drawn anew at a size of its own,
+/// put into a report and the athlete saves from the File menu: the map or the elevation
+/// profile, each drawn anew at a size of its own,
 /// so that the picture is the same whatever the window of the route is like, and the window
 /// stays as it is. The picture is written as a PNG file, and the same PNG goes back with the answer:
 /// GPeeks makes it no smaller for whoever asks.
@@ -72,12 +74,17 @@ enum RoutePicture {
             container.layoutSubtreeIfNeeded()
         }
 
-        /// Puts the route on the map and has it show the part, or all of it.
-        func show(_ model: ViewerModel, _ track: GPXTrack, part: ClosedRange<Double>?, active: Int?) {
+        /// Puts the route on the map and has it show the part, or all of it; or that part of
+        /// the world, where one is given: what the user has moved the map of the window to.
+        func show(
+            _ model: ViewerModel, _ track: GPXTrack, part: ClosedRange<Double>?, active: Int?, world: MKMapRect? = nil
+        ) {
             // A track that is new to a map is shown whole; a part is zoomed to from there.
             RoutePicture.scene(of: model, track: track, zoom: nil, active: active).update(container, state: state)
-            guard let part else { return }
-            RoutePicture.scene(of: model, track: track, zoom: part, active: active).update(container, state: state)
+            if let part {
+                RoutePicture.scene(of: model, track: track, zoom: part, active: active).update(container, state: state)
+            }
+            if let world { container.show(world) }
         }
     }
 
@@ -85,10 +92,10 @@ enum RoutePicture {
     /// drawn. Nothing says when a map is done, so it is asked: MapKit has to have drawn its map
     /// to the end once, and nothing may have changed for a moment after.
     static func map(
-        of model: ViewerModel, track: GPXTrack, part: ClosedRange<Double>?, active: Int?
+        of model: ViewerModel, track: GPXTrack, part: ClosedRange<Double>?, active: Int?, world: MKMapRect? = nil
     ) async throws -> NSBitmapImageRep {
         let stage = Stage()
-        stage.show(model, track, part: part, active: active)
+        stage.show(model, track, part: part, active: active, world: world)
         let container = stage.container
         let began = Date()
         var before: MKMapRect?
@@ -215,6 +222,71 @@ enum RoutePicture {
             return url
         } catch {
             throw MCPTools.Problem(text: "GPeeks could not write the picture: \(error.localizedDescription)")
+        }
+    }
+}
+
+// MARK: - From the menu
+
+extension ViewerModel {
+    /// From the menu: the map or the profile as a PNG file, where the user chooses, beside the
+    /// GPX file unless they choose another place. It is the picture an assistant gets, at the
+    /// same size and drawn as the display panel says, of what the window shows: the part it is
+    /// zoomed to or the whole route, and for the map what the user has moved or zoomed it to
+    /// by hand. The place is asked for first: the map then takes a moment to load.
+    func savePicture(of subject: RoutePicture.Subject) {
+        guard track != nil, let source = fileURL else { return }
+        let panel = NSSavePanel()
+        panel.title = L("Save Picture")
+        panel.allowedContentTypes = [.png]
+        panel.directoryURL = source.deletingLastPathComponent()
+        panel.nameFieldStringValue = pictureName(of: subject)
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        Task { await writePicture(of: subject, to: url) }
+    }
+
+    /// The name such a picture is given unless the user writes another: that of the route's
+    /// file, what the picture is of, and the part the window is zoomed to. A map moved by hand
+    /// shows no part that has a name.
+    func pictureName(of subject: RoutePicture.Subject) -> String {
+        if subject == .map, mapMovedTo != nil {
+            return (fileURL?.deletingPathExtension().lastPathComponent ?? "route") + "-map.png"
+        }
+        return RoutePicture.name(of: fileURL, subject: subject, part: zoom)
+    }
+
+    /// The part of the world the map of the window shows, where the user has moved or zoomed
+    /// it by hand; nil while it shows what the window is zoomed to, and without a window.
+    var mapMovedTo: MKMapRect? {
+        window?.contentView.flatMap(MapContainer.find)?.movedTo
+    }
+
+    /// Draws the picture of what the window shows and writes it to the file. What goes wrong is
+    /// told in the window.
+    func writePicture(of subject: RoutePicture.Subject, to url: URL) async {
+        guard let track else { return }
+        let png: Data
+        do {
+            let picture: NSBitmapImageRep
+            switch subject {
+            case .map:
+                picture = try await RoutePicture.map(
+                    of: self, track: track, part: zoom, active: activeWaypoint, world: mapMovedTo)
+            case .profile: picture = try RoutePicture.profile(of: self, track: track, part: zoom)
+            }
+            png = try RoutePicture.png(of: picture)
+        } catch {
+            // The words of such a problem are for an assistant; the map that did not load in
+            // time is the one that happens.
+            errorMessage =
+                subject == .map
+                ? L("The map did not load in time for the picture. Try again.") : L("The picture could not be made.")
+            return
+        }
+        do {
+            try png.write(to: url, options: .atomic)
+        } catch {
+            errorMessage = String(format: L("Saving failed: %@"), error.localizedDescription)
         }
     }
 }

@@ -111,6 +111,9 @@ picture asked for again takes the place of the one before. The same picture goes
 to the assistant with the answer, and with it where that assistant sends what it
 reads.
 
+File › Save Picture writes the same kind of picture where the user chooses,
+beside the GPX file unless they choose another place.
+
 Nothing else is written. There is no library of routes and no database.
 
 ## The test app

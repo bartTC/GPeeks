@@ -850,6 +850,38 @@ final class MapContainer: NSView {
             camera.heading = heading
             map.camera = camera
         }
+        fitted = view
+    }
+
+    /// The middle and scale the last fitting gave the map: while the map is there, the user has
+    /// not moved it.
+    private var fitted: (center: MKMapPoint, scale: Double)?
+
+    /// The part of the world that can be seen, where the user has moved or zoomed the map by
+    /// hand; nil while the map shows what was last fitted in, the track or a part of it. A
+    /// change of the window's size is no move: it is counted from what the user last chose.
+    var movedTo: MKMapRect? {
+        guard let shown, let now = view, now.scale > 0 else { return nil }
+        if let fitted, abs(shown.scale - fitted.scale) < fitted.scale * 1e-3,
+            hypot(shown.center.x - fitted.center.x, shown.center.y - fitted.center.y) < fitted.scale
+        {
+            return nil
+        }
+        let wide = Double(bounds.width) * now.scale
+        let high = Double(bounds.height) * now.scale
+        return MKMapRect(x: now.center.x - wide / 2, y: now.center.y - high / 2, width: wide, height: high)
+    }
+
+    /// Zooms so that rect fills the visible part to its edges, as far as its shape allows: what
+    /// another map shows, for a picture of it.
+    func show(_ rect: MKMapRect) {
+        map.setVisibleMapRect(rect, edgePadding: NSEdgeInsets(), animated: false)
+    }
+
+    /// The map of the window the view is in, if it has one.
+    static func find(in view: NSView) -> MapContainer? {
+        if let container = view as? MapContainer { return container }
+        return view.subviews.lazy.compactMap(find).first
     }
 
     /// What the map showed when the user last moved or zoomed it, or a track was fitted in: its

@@ -217,6 +217,15 @@ struct FileCommands: Commands {
                 .disabled(focused?.track == nil)
             Button("Save Route Plan as Markdown…") { ViewerModel.front?.saveRoutePlan() }
                 .disabled(focused?.track == nil)
+            Divider()
+            // The map or the profile as a picture, at the size an assistant gets it, of the part
+            // the window is zoomed to.
+            Menu("Save Picture") {
+                Button("Map…") { ViewerModel.front?.savePicture(of: .map) }
+                Button("Profile…") { ViewerModel.front?.savePicture(of: .profile) }
+                    .disabled(focused?.track?.hasElevation != true)
+            }
+            .disabled(focused?.track == nil)
         }
     }
 }

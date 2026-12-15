@@ -16,6 +16,7 @@
         static let commands = [
             "help", "state", "open <path>", "close  (back to the start window)",
             "tool <name> [arguments as JSON]  (calls a tool of the MCP server, as an assistant does)",
+            "picture map|profile <path>  (File › Save Picture, written to that path: the part the window is zoomed to)",
             "replace <path>  (Replace Track with that file)", "zoom <from> <to>",
             "whole", "timings  (median milliseconds for climbs and daylight over seven recalculations)",
             "map pan <dx> <dy>  (in widths and heights of what the map shows)",
@@ -70,7 +71,13 @@
             var reply: [String: Any]
             do {
                 let command = line.trimmingCharacters(in: .whitespacesAndNewlines)
-                reply = command.hasPrefix("tool ") ? try await tool(command) : try run(command)
+                if command.hasPrefix("tool ") {
+                    reply = try await tool(command)
+                } else if command.hasPrefix("picture ") {
+                    reply = try await picture(command)
+                } else {
+                    reply = try run(command)
+                }
                 reply["ok"] = true
             } catch let problem as Problem {
                 reply = ["ok": false, "error": problem.text]
@@ -100,6 +107,20 @@
             if let problem = said["error"] as? String { throw Problem(text: problem) }
             if let image = said["image"] as? String { said["image"] = "\(image.count) characters of base64" }
             return said
+        }
+
+        /// What File › Save Picture does once the user has chosen a place: the picture of the
+        /// part the window is zoomed to, written to the path.
+        private static func picture(_ line: String) async throws -> [String: Any] {
+            let words = line.split(separator: " ", maxSplits: 2).map(String.init)
+            guard words.count == 3, let subject = RoutePicture.Subject(rawValue: words[1]) else {
+                throw Problem(text: "picture map|profile <path>")
+            }
+            let model = try model
+            model.errorMessage = nil
+            await model.writePicture(of: subject, to: URL(fileURLWithPath: words[2]))
+            if let problem = model.errorMessage { throw Problem(text: problem) }
+            return ["file": words[2]]
         }
 
         private static var model: ViewerModel {

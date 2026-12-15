@@ -101,6 +101,18 @@ each changes from week to week, and a limit taken from one of them is wrong for
 the next and soon for the same. GPeeks gives a picture at one size and at its
 full quality; what a program makes of it is that program's matter.
 
+The athlete saves the same pictures from the File menu (Save Picture, Map or
+Profile). It is the one function, at the size of an assistant's picture and with
+the display as it is set, and it shows what the window shows. For the map that
+is what the map has on it: where the athlete has moved or zoomed it by hand,
+that part of the world, and else the part the window is zoomed to or the whole
+route. At first only the zoomed part counted, and a map zoomed in by hand gave a
+picture of the whole route: nobody keeps in mind what was last clicked, the map
+is what is seen. The picture has another shape than the map of the window, so it
+shows all of that map and more at two of its sides. The profile goes by the part
+the window is zoomed to, as the profile of the window does. The place is asked
+for before the picture is drawn, since the map takes a moment to load.
+
 ## An assistant sets what the window draws, and no other setting of the app
 
 At first no tool changed a setting of the app. That held until an assistant

@@ -374,6 +374,11 @@
 "The note could not be made: %@" = "Die Notiz konnte nicht angelegt werden: %@";
 "Save Route Plan as Markdown…" = "Routenplan als Markdown sichern …";
 "Save Route Plan" = "Routenplan sichern";
+"Save Picture" = "Bild sichern";
+"Map…" = "Karte …";
+"Profile…" = "Profil …";
+"The map did not load in time for the picture. Try again." = "Die Karte wurde für das Bild nicht rechtzeitig geladen. Versuche es noch einmal.";
+"The picture could not be made." = "Das Bild konnte nicht erstellt werden.";
 "All Waypoints" = "Alle Wegpunkte";
 "Rename…" = "Umbenennen …";
 "Rename Track" = "Strecke umbenennen";

@@ -111,6 +111,110 @@ extension AllTests {
             #expect(model.zoom == 1_000...3_000)
         }
 
+        // MARK: From the menu
+
+        /// File › Save Picture names the file after the route, what the picture is of and the
+        /// part the window is zoomed to: the line of 10 km, zoomed to 2 to 7 km.
+        @Test func thePictureOfTheMenuIsNamedAfterWhatTheWindowShows() throws {
+            let model = ViewerModel()
+            let file = try Fixture.file(Fixture.line())
+            model.open(url: file)
+            let route = file.deletingPathExtension().lastPathComponent
+            #expect(model.pictureName(of: .map) == "\(route)-map-whole.png")
+            model.setZoom(2_000...7_000)
+            #expect(model.pictureName(of: .map) == "\(route)-map-km-2.0-7.0.png")
+            #expect(model.pictureName(of: .profile) == "\(route)-profile-km-2.0-7.0.png")
+        }
+
+        /// The picture that is saved is of the part the window is zoomed to, at the size every
+        /// picture of the profile has, 2000 by 600 pixels, and is written where the user said.
+        /// The window stays at its part.
+        @Test func thePictureOfTheMenuIsOfThePartTheWindowIsZoomedTo() async throws {
+            let model = ViewerModel()
+            model.open(url: try Fixture.file(Fixture.line()))
+            let track = try #require(model.track)
+            let whole = try RoutePicture.png(of: try RoutePicture.profile(of: model, track: track))
+            let part = try RoutePicture.png(of: try RoutePicture.profile(of: model, track: track, part: 2_000...7_000))
+            let folder = try Fixture.folder()
+
+            let first = folder.appendingPathComponent("whole.png")
+            await model.writePicture(of: .profile, to: first)
+            #expect(try Data(contentsOf: first) == whole)
+
+            model.setZoom(2_000...7_000)
+            let second = folder.appendingPathComponent("part.png")
+            await model.writePicture(of: .profile, to: second)
+            #expect(try Data(contentsOf: second) == part)
+            #expect(part != whole)
+            #expect(try read(second).pixelsWide == 2000)
+            #expect(try read(second).pixelsHigh == 600)
+            #expect(model.zoom == 2_000...7_000)
+            #expect(model.errorMessage == nil)
+        }
+
+        /// A place that cannot be written to is told in the window, and so is a profile of a
+        /// route without heights; neither leaves a file.
+        @Test func aPictureThatCannotBeSavedIsTold() async throws {
+            let model = ViewerModel()
+            model.open(url: try Fixture.file(Fixture.line()))
+            let nowhere = try Fixture.folder().appendingPathComponent("no such folder/profile.png")
+            await model.writePicture(of: .profile, to: nowhere)
+            #expect(model.errorMessage?.hasPrefix("Saving failed") == true)
+            #expect(!FileManager.default.fileExists(atPath: nowhere.path))
+
+            let flat = ViewerModel()
+            let plain = Fixture.line().replacingOccurrences(
+                of: #"<ele>\d+</ele>"#, with: "", options: .regularExpression)
+            flat.open(url: try Fixture.file(plain))
+            #expect(try #require(flat.track).hasElevation == false)
+            let there = try Fixture.folder().appendingPathComponent("profile.png")
+            await flat.writePicture(of: .profile, to: there)
+            #expect(flat.errorMessage == "The picture could not be made.")
+            #expect(!FileManager.default.fileExists(atPath: there.path))
+        }
+
+        /// A map knows whether the user has moved it. With the line fitted in it has not been;
+        /// zoomed in by hand to a third around 5 km of the line it has, and says the part of
+        /// the world it shows; with the line fitted in again it has not.
+        @Test func aMapSaysWhatItWasMovedToByHand() throws {
+            let model = ViewerModel()
+            model.open(url: try Fixture.file(Fixture.line()))
+            let track = try #require(model.track)
+            let window = RoutePicture.Stage(size: CGSize(width: 900, height: 500))
+            window.show(model, track, part: nil, active: nil)
+            let container = window.container
+            container.regionChanged()
+            #expect(container.movedTo == nil)
+
+            let fitted = container.map.visibleMapRect
+            let middle = MKMapPoint(track.coordinate(at: 5_000))
+            let near = MKMapRect(
+                x: middle.x - fitted.width / 6, y: middle.y - fitted.height / 6, width: fitted.width / 3,
+                height: fitted.height / 3)
+            container.map.setVisibleMapRect(near, animated: false)
+            container.regionChanged()
+            let moved = try #require(container.movedTo)
+            #expect(abs(moved.midX - middle.x) < fitted.width / 100)
+            #expect(abs(moved.midY - middle.y) < fitted.height / 100)
+            #expect(abs(moved.width - fitted.width / 3) < fitted.width / 100)
+
+            // And a picture of it shows that part of the world: at 3 to 2 where the window is
+            // at 9 to 5, so all of its height and more to the sides, around the same middle.
+            let stage = RoutePicture.Stage()
+            stage.show(model, track, part: nil, active: nil, world: moved)
+            let seen = stage.container.map.visibleMapRect
+            #expect(abs(seen.midX - middle.x) < fitted.width / 100)
+            #expect(abs(seen.midY - middle.y) < fitted.height / 100)
+            #expect(seen.width >= moved.width * 0.99)
+            #expect(seen.height >= moved.height * 0.99)
+            #expect(seen.width < fitted.width / 2)
+            #expect(!seen.contains(MKMapPoint(try #require(track.points.first).coordinate)))
+
+            container.fit(fitted)
+            container.regionChanged()
+            #expect(container.movedTo == nil)
+        }
+
         /// The map of a picture is 1200 by 800 points, whatever the window of the route is
         /// like: here there is none. All of the track is on it, with what the display has on.
         @Test func theMapOfAPictureHasASizeOfItsOwn() throws {
