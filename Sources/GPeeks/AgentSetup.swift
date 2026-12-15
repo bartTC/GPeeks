@@ -34,6 +34,7 @@ enum AgentSetup {
     // MARK: The extension
 
     /// The extension's manifest.json. Its version has three numbers, as the format asks: 0.1 is 0.1.0.
+    /// It lists neither tools nor prompts: both are what the server names when it is asked.
     static func manifest(version: String) -> String {
         let numbers = version.split(separator: ".").map(String.init)
         let manifest: [String: Any] = [
@@ -52,6 +53,8 @@ enum AgentSetup {
                     "command": "${__dirname}/server/gpeeks-mcp", "args": [String](), "env": [String: String](),
                 ],
             ],
+            "tools_generated": true,
+            "prompts_generated": true,
             "compatibility": ["platforms": ["darwin"]],
         ]
         let data = try? JSONSerialization.data(

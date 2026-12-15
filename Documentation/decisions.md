@@ -41,6 +41,23 @@ same file beside it would only get in the way. Without the app, the skill in
 `Contrib/Skills/gpeeks` changes the GPX file itself. The tools are in
 [GPeeks and an AI assistant: the MCP server](mcp-server.md).
 
+## A report is a prompt that names the tools, and no tool that gives the data again
+
+An assistant can write the document an athlete keeps of a route: the figures,
+the way, and what to watch out for. For that GPeeks gives it a prompt, a text
+the user picks, which names the tools to read and the parts of a report, and
+holds nothing of a route. A tool that answered everything for a report in one
+piece would give every figure a second time, with a description and tests of its
+own, and a long route does not fit into one answer: no list is longer than 200
+rows. The route plan GPeeks writes itself is not the report either: its form is
+fixed, while an assistant can follow the structure the user wants, write for the
+place the report goes to, and say what matters on this route.
+
+It has a price. A prompt reaches the assistant only when the user picks it: one
+asked for a report in the user's own words writes it without these rules. And
+the assistant copies the figures, and may copy one wrongly; the route plan is
+GPeeks' own text, the same each time.
+
 ## The GPX file is written as text, not as a document
 
 Saving takes the text of the file on disk and replaces only the `<wpt>` elements

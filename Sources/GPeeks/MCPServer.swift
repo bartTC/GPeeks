@@ -4,9 +4,9 @@ import Foundation
 /// Desktop uses the tools of MCPTools on the routes open in GPeeks.
 ///
 /// The assistant starts `GPeeks --mcp` and speaks with it over standard input and output, a
-/// JSON-RPC message on each line. That process holds no route: it answers the handshake and
-/// the list of tools itself, so that it can be started while GPeeks is not running, and hands
-/// every call of a tool to the running app over the socket of AgentAccess.
+/// JSON-RPC message on each line. That process holds no route: it answers the handshake, the
+/// list of tools and the prompts of MCPPrompts itself, so that it can be started while GPeeks is
+/// not running, and hands every call of a tool to the running app over the socket of AgentAccess.
 ///
 /// It speaks the protocol as it is opened with `initialize`. A client of a later revision,
 /// which asks `server/discover` first, is told that this method is not known and falls back
@@ -62,7 +62,7 @@ enum MCPServer {
                 id,
                 [
                     "protocolVersion": asked.flatMap { versions.contains($0) ? $0 : nil } ?? versions[0],
-                    "capabilities": ["tools": [String: Any]()],
+                    "capabilities": ["tools": [String: Any](), "prompts": [String: Any]()],
                     "serverInfo": ["name": "gpeeks", "title": "GPeeks", "version": appVersion],
                     "instructions": instructions,
                 ])
@@ -79,6 +79,16 @@ enum MCPServer {
             }
             let result = call(name, arguments)
             return success(id, ["content": [["type": "text", "text": result.text]], "isError": result.isError])
+        case "prompts/list":
+            return success(id, ["prompts": MCPPrompts.definitions.map(\.json)])
+        case "prompts/get":
+            guard let name = params["name"] as? String,
+                let prompt = MCPPrompts.definitions.first(where: { $0.name == name }),
+                let text = MCPPrompts.text(of: name)
+            else { return failure(id, -32602, "Unknown prompt: \(params["name"] as? String ?? "")") }
+            // What the user would have typed: one message of theirs.
+            let message: [String: Any] = ["role": "user", "content": ["type": "text", "text": text]]
+            return success(id, ["description": prompt.description, "messages": [message]])
         default:
             return failure(id, -32601, "Method not found: \(method)")
         }

@@ -71,14 +71,32 @@ changes:
 The assistant sees which routes are open and which window is in front, so "this
 route" is the one you are looking at.
 
+## A report on a route
+
+Besides the tools GPeeks gives the assistant a prompt, **Route report**
+(`route_report`): a text you pick in the assistant instead of typing it, where
+the assistant lists what its servers offer, such as a menu at the message field
+or a slash command. With it the assistant reads the route in front and writes a
+report to keep and take along: the figures of the route, what matters on it, the
+stages, the way with every waypoint, the climbs, the night, the surface, and
+where water and food are far apart.
+
+What you write beside the prompt comes first: which route, which parts, how
+long, and where the report is to go, such as a notes app. Without that it is
+Markdown, in the language and the units of GPeeks.
+
+The report is the assistant's text: it reads the figures from GPeeks and writes
+them down, and what it says matters is its own reading. The way as GPeeks itself
+writes it, the same each time, is the route plan in the File menu.
+
 ## How it works
 
 Two processes, and the route is in one of them only.
 
 - **`GPeeks --mcp`** is started by the assistant and speaks MCP on standard
   input and output, one JSON-RPC message on each line. It opens no window and
-  holds no route. The handshake and the list of tools it answers itself, so the
-  assistant can start it while GPeeks is not running.
+  holds no route. The handshake, the list of tools and the prompts it answers
+  itself, so the assistant can start it while GPeeks is not running.
 - **The running app** carries out every call of a tool. While the setting is on
   it listens on a socket in the file system,
   `~/Library/Application Support/GPeeks/local.gpeeks.viewer.sock`, which only
@@ -163,6 +181,36 @@ file's path, such as `78e44345`.
 The description an assistant is given of each tool and of each argument is in
 `MCPTools.definitions`; `tools/list` answers it.
 
+## The prompts
+
+A prompt is a text the user picks in the assistant, which then stands in the
+conversation as a message of theirs. The assistant is not told of the prompts
+and cannot ask for one.
+
+| Prompt | Takes | Asks the assistant |
+| -- | -- | -- |
+| `route_report` | nothing | to write a report on the route the user names, or else on the one in front: which tools to read first, what holds for every figure, the parts of the report in their order, and its form |
+
+- **A prompt holds nothing of a route.** It names the tools to read, and what a
+  report says comes from the rows every other answer comes from: no figure is
+  given a second time. So `GPeeks --mcp` answers a prompt by itself, while
+  GPeeks is not running too.
+- **Every figure is one a tool answered.** The text has the assistant work out
+  no time, no distance and no height, and say at the end what a tool could not
+  tell, with the hint of the tool.
+- **It names only tools that read**: `list_routes`, `get_overview`,
+  `get_stages`, `get_waypoints`, `get_climbs`, `get_daylight`, `get_surface`,
+  `find_supply`, and `get_section` for any other part. A report changes nothing.
+- **What the user says comes first.** The parts and the form the text lists are
+  for where the user has said nothing: their own structure, style and length,
+  and the place the report goes to, are followed instead.
+- **Two things in the text are the app's.** The language GPeeks is shown in is
+  that of the report where the user has written nothing. Where GPeeks shows
+  miles and feet the report has them too, converted by the assistant from the
+  kilometres and metres of the tools, the one sum it is to do.
+
+The text is in `MCPPrompts`; `prompts/list` and `prompts/get` answer it.
+
 ## The id of a waypoint
 
 `get_waypoints` gives every waypoint an `id` such as `k3f-7`, and the tools that
@@ -204,13 +252,15 @@ change or show a waypoint take it.
 - GPeeks speaks MCP as it is opened with `initialize`, in the revisions
   `2025-11-25`, `2025-06-18`, `2025-03-26` and `2024-11-05`. It answers with the
   revision asked for where it is one of these, and with the newest otherwise.
-- It answers `initialize`, `ping`, `tools/list` and `tools/call`, and has no
-  capability but `tools`. A notification gets no answer. Any other method is
-  answered with the error −32601: a client of a later revision, which asks
-  `server/discover` first, falls back to `initialize` on that.
+- It answers `initialize`, `ping`, `tools/list`, `tools/call`, `prompts/list`
+  and `prompts/get`, and has the capabilities `tools` and `prompts` and no
+  other. Neither list changes while it runs. A notification gets no answer. Any
+  other method is answered with the error −32601: a client of a later revision,
+  which asks `server/discover` first, falls back to `initialize` on that.
 - A tool that could not be carried out answers `isError` with its sentence, not
-  an error of the protocol; that is kept for a call of an unknown tool (−32602)
-  and for what is no JSON-RPC.
+  an error of the protocol; that is kept for a call of an unknown tool and for
+  an unknown prompt (both −32602), and for what is no JSON-RPC.
+- A prompt is answered as one message of the user, a text.
 - Every tool has `readOnlyHint`, and `openWorldHint` false, since none reaches
   beyond the Mac. Those that change have `destructiveHint`: false for
   `add_waypoints` and `show`, true for the others.
@@ -223,13 +273,17 @@ As of December 2026, Claude Desktop opens with `initialize` and the revision
 `MCPServer` (`Sources/GPeeks/MCPServer.swift`) is the protocol and
 `GPeeks --mcp`. `AgentSetup` (`AgentSetup.swift`) makes the extension for Claude
 Desktop, a `.mcpb` file with a manifest and a script that starts the app, and
-the entry for a configuration by hand; `AgentSetupTests` has both. `MCPTools`
-and `AgentAccess` (`MCPTools.swift`) are the tools and the setting with its
-socket. `LineSocket` (`LineSocket.swift`) is the socket, which the test app uses
-too. The rows a tool answers with are built in `RouteInfo.swift`, the times in
-`RouteTimes.swift`.
+the entry for a configuration by hand; `AgentSetupTests` has both. The manifest
+lists neither tools nor prompts and says that the server names both
+(`tools_generated`, `prompts_generated`). `MCPPrompts` (`MCPPrompts.swift`) is
+the prompts. `MCPTools` and `AgentAccess` (`MCPTools.swift`) are the tools and
+the setting with its socket. `LineSocket` (`LineSocket.swift`) is the socket,
+which the test app uses too. The rows a tool answers with are built in
+`RouteInfo.swift`, the times in `RouteTimes.swift`.
 
 A tool is tested without a window and without a socket: `MCPToolsTests` calls it
 on a model and reads the JSON, `MCPServerTests` gives the protocol its lines. A
 new tool, or a new argument, gets its tests there, its row here, and its
-description in `MCPTools.definitions`.
+description in `MCPTools.definitions`. `MCPPromptsTests` reads the text of a
+prompt: that every tool it names is there and only reads, so a tool that is
+renamed cannot stay behind in it.

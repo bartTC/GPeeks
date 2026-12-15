@@ -100,7 +100,9 @@ What follows is what to keep to.
   view is, and answers with the rows of `RouteInfo`; it does no work of its own beside the
   model and saves nothing. `AgentSetup` makes what connects an assistant (Settings › AI
   Integration). `Documentation/mcp-server.md` has every tool: a new tool or
-  argument is a change there, and in `MCPToolsTests`.
+  argument is a change there, and in `MCPToolsTests`. A prompt (`MCPPrompts`) is a text the
+  user picks in the assistant, such as the one for a report: it names tools to read and holds
+  no data of a route, so nothing is given twice.
 - **Addresses of other servers** (map tiles, Geofabrik, terrain tiles, Google Maps) and the
   User-Agent are in `Services.swift` and nowhere else; `Documentation/external-services.md`
   says what each service is and under which terms it may be used. GPeeks is to be released as

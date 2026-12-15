@@ -154,7 +154,9 @@ tool to the running app over a socket (`LineSocket`, `AgentAccess`). There a
 tool (`MCPTools`) is one more caller of `ViewerModel`: it reads what a view
 reads and calls what a click calls, so a change by an assistant is a step of
 Undo and is saved as any other. The rows it answers with are built in
-`RouteInfo.swift`. See
+`RouteInfo.swift`. A prompt (`MCPPrompts`) is a text the user picks in the
+assistant, such as the one for a report on a route: it names tools to read and
+holds nothing of a route. See
 [GPeeks and an AI assistant: the MCP server](mcp-server.md).
 
 ## Texts
@@ -196,7 +198,7 @@ it does so itself (the edge above the profile in `ContentView.swift`).
 | `Surface.swift` | `SurfaceKind` and `SurfaceLoader`. |
 | `Supply.swift` | `SupplyLoader` and the panel. |
 | `RouteInfo.swift` | What GPeeks works out for a route as rows of JSON: what the tools for an assistant answer with. |
-| `MCPServer.swift`, `MCPTools.swift` | GPeeks as a server of the Model Context Protocol for an assistant: the protocol and `GPeeks --mcp`, which the assistant starts; and the tools, with what each answers from the routes open in the windows and what it changes there. |
+| `MCPServer.swift`, `MCPTools.swift`, `MCPPrompts.swift` | GPeeks as a server of the Model Context Protocol for an assistant: the protocol and `GPeeks --mcp`, which the assistant starts; the tools, with what each answers from the routes open in the windows and what it changes there; and the prompts, the texts a user picks in the assistant. |
 | `AgentSetup.swift` | How an assistant is told to start GPeeks: the extension for Claude Desktop (`.mcpb`), made for the app where it lies, and the entry for a configuration by hand. |
 | `LineSocket.swift` | The socket in the file system by which `GPeeks --mcp` reaches the running app, and `Tools/uitest` the test app. |
 | `OpeningHours.swift` | OpenStreetMap's `opening_hours`, as far as GPeeks reads it. |

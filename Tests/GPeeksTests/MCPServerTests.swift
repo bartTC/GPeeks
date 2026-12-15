@@ -37,9 +37,10 @@ extension AllTests {
             #expect(reply["id"] as? Int == 0)
             let result = try result(reply)
             #expect(result["protocolVersion"] as? String == "2025-11-25")
-            // Tools, and nothing else that a server may offer.
+            // Tools and prompts, and nothing else that a server may offer; neither list changes while it runs.
             let capabilities = try #require(result["capabilities"] as? [String: Any])
-            #expect(Array(capabilities.keys) == ["tools"])
+            #expect(capabilities.keys.sorted() == ["prompts", "tools"])
+            #expect((capabilities["prompts"] as? [String: Any])?.isEmpty == true)
             let server = try #require(result["serverInfo"] as? [String: Any])
             #expect(server["name"] as? String == "gpeeks")
             #expect(server["version"] is String)
@@ -124,6 +125,40 @@ extension AllTests {
             #expect(route["type"] as? String == "string")
         }
 
+        @Test func thePromptsAreListed() throws {
+            let reply = try reply(#"{"method":"prompts/list","params":{},"jsonrpc":"2.0","id":1}"#)
+            let prompts = try #require(try result(reply)["prompts"] as? [[String: Any]])
+            #expect(prompts.map { $0["name"] as? String } == ["route_report"])
+            #expect(prompts[0]["title"] as? String == "Route report")
+            #expect((prompts[0]["description"] as? String)?.isEmpty == false)
+            // It takes nothing: the user is asked for nothing before it is sent.
+            #expect(prompts[0]["arguments"] == nil)
+        }
+
+        /// A prompt is answered by this process alone: it holds no route, so the app is not asked.
+        @Test func aPromptComesAsOneMessageOfTheUserWithoutTheApp() throws {
+            var calls = 0
+            let line = #"{"jsonrpc":"2.0","id":5,"method":"prompts/get","params":{"name":"route_report"}}"#
+            let counting = { (_: String, _: [String: Any]) -> MCPServer.ToolResult in
+                calls += 1
+                return .init(text: "")
+            }
+            let answered = MCPServer.reply(to: line, call: counting)
+            // Its text has many lines; the answer is one.
+            #expect(try #require(answered).contains("\n") == false)
+            let result = try result(try reply(line, call: counting))
+            #expect(calls == 0)
+            #expect((result["description"] as? String)?.isEmpty == false)
+            let messages = try #require(result["messages"] as? [[String: Any]])
+            #expect(messages.count == 1)
+            #expect(messages[0]["role"] as? String == "user")
+            let content = try #require(messages[0]["content"] as? [String: Any])
+            #expect(content["type"] as? String == "text")
+            let text = try #require(content["text"] as? String)
+            #expect(text.hasPrefix("Write a report on a route that is open in GPeeks"))
+            #expect(text.contains("\n- get_overview: "))
+        }
+
         @Test func aCallGoesToTheToolAndItsTextComesBack() throws {
             var seen: [(String, [String: Any])] = []
             let line =
@@ -177,6 +212,11 @@ extension AllTests {
             let list =
                 #"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_routes","arguments":[1]}}"#
             #expect(try errorCode(try reply(list, call: counting)) == -32602)
+            // A prompt that is not in the list, and none named.
+            let noPrompt = #"{"jsonrpc":"2.0","id":1,"method":"prompts/get","params":{"name":"get_overview"}}"#
+            #expect(try errorCode(try reply(noPrompt, call: counting)) == -32602)
+            #expect(
+                try errorCode(try reply(#"{"jsonrpc":"2.0","id":1,"method":"prompts/get"}"#, call: counting)) == -32602)
             #expect(calls == 0)
             // A method this does not have: also what a client of a later revision asks first.
             let later = #"{"jsonrpc":"2.0","id":"d","method":"server/discover","params":{}}"#

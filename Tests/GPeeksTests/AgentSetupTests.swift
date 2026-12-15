@@ -67,6 +67,11 @@ extension AllTests {
             #expect(server["entry_point"] as? String == "server/gpeeks-mcp")
             let config = try #require(server["mcp_config"] as? [String: Any])
             #expect(config["command"] as? String == "$" + "{__dirname}/server/gpeeks-mcp")
+            // It lists no tool and no prompt, and says that the server names both when asked.
+            #expect(manifest["tools"] == nil)
+            #expect(manifest["prompts"] == nil)
+            #expect(manifest["tools_generated"] as? Bool == true)
+            #expect(manifest["prompts_generated"] as? Bool == true)
             #expect(try read("1")["version"] as? String == "1.0.0")
             #expect(try read("1.2.3")["version"] as? String == "1.2.3")
         }
