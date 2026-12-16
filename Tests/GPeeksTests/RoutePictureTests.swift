@@ -242,7 +242,7 @@ extension AllTests {
             #expect(abs(moved.width - fitted.width / 3) < fitted.width / 100)
 
             // And a picture of it shows that part of the world: at 3 to 2 where the window is
-            // at 9 to 5, so all of its height and more to the sides, around the same middle.
+            // at 9 to 5, so all of its width and more above and below, around the same middle.
             let stage = RoutePicture.Stage()
             stage.show(model, track, part: nil, active: nil, world: moved)
             let seen = stage.container.map.visibleMapRect
@@ -252,6 +252,70 @@ extension AllTests {
             #expect(seen.height >= moved.height * 0.99)
             #expect(seen.width < fitted.width / 2)
             #expect(!seen.contains(MKMapPoint(try #require(track.points.first).coordinate)))
+
+            container.fit(fitted)
+            container.regionChanged()
+            #expect(container.movedTo == nil)
+        }
+
+        /// The part of the world that can be seen in a map: where the map says the corners of
+        /// its container are. A map of tiles is larger than its container on every side.
+        private func seen(in container: MapContainer) -> MKMapRect {
+            let bounds = container.bounds
+            let one = MKMapPoint(
+                container.map.convert(CGPoint(x: bounds.minX, y: bounds.minY), toCoordinateFrom: container))
+            let other = MKMapPoint(
+                container.map.convert(CGPoint(x: bounds.maxX, y: bounds.maxY), toCoordinateFrom: container))
+            return MKMapRect(
+                x: min(one.x, other.x), y: min(one.y, other.y), width: abs(other.x - one.x),
+                height: abs(other.y - one.y))
+        }
+
+        /// A map of tiles (OpenStreetMap, CyclOSM) reaches 512 points beyond what can be seen
+        /// of it on every side. Zoomed in by hand to a third around 5 km of the line, it says
+        /// the part of the world that can be seen, from edge to edge of the 900 by 500 points
+        /// of the window, and not a smaller part in its middle; and the picture, a map of tiles
+        /// as well, shows that part whole and no more than its other shape asks for: all of its
+        /// width, around the same middle.
+        @Test func aMapOfTilesSaysWhatCanBeSeenOfIt() throws {
+            UserDefaults.standard.set(MapKind.osm.rawValue, forKey: MapKind.key)
+            defer { UserDefaults.standard.removeObject(forKey: MapKind.key) }
+            let model = ViewerModel()
+            model.open(url: try Fixture.file(Fixture.line()))
+            let track = try #require(model.track)
+            let window = RoutePicture.Stage(size: CGSize(width: 900, height: 500))
+            window.show(model, track, part: nil, active: nil)
+            let container = window.container
+            #expect(container.margin == 512)
+            #expect(container.map.bounds.size == CGSize(width: 900 + 1024, height: 500 + 1024))
+            container.regionChanged()
+            #expect(container.movedTo == nil)
+
+            let fitted = seen(in: container)
+            let middle = MKMapPoint(track.coordinate(at: 5_000))
+            let near = MKMapRect(
+                x: middle.x - fitted.width / 6, y: middle.y - fitted.height / 6, width: fitted.width / 3,
+                height: fitted.height / 3)
+            container.map.setVisibleMapRect(near, animated: false)
+            container.regionChanged()
+            let moved = try #require(container.movedTo)
+            let visible = seen(in: container)
+            #expect(abs(moved.midX - middle.x) < visible.width / 100)
+            #expect(abs(moved.midY - middle.y) < visible.height / 100)
+            #expect(abs(moved.minX - visible.minX) < visible.width / 100)
+            #expect(abs(moved.maxX - visible.maxX) < visible.width / 100)
+            #expect(abs(moved.minY - visible.minY) < visible.height / 100)
+            #expect(abs(moved.maxY - visible.maxY) < visible.height / 100)
+
+            let stage = RoutePicture.Stage()
+            stage.show(model, track, part: nil, active: nil, world: moved)
+            let picture = seen(in: stage.container)
+            #expect(abs(picture.midX - middle.x) < visible.width / 100)
+            #expect(abs(picture.midY - middle.y) < visible.height / 100)
+            // At 3 to 2 where the window is at 9 to 5: as wide, and with more above and below.
+            #expect(abs(picture.width - visible.width) < visible.width / 100)
+            #expect(picture.height > visible.height)
+            #expect(abs(picture.height - visible.width / 1.5) < visible.height / 100)
 
             container.fit(fitted)
             container.regionChanged()

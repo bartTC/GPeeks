@@ -896,10 +896,25 @@ final class MapContainer: NSView {
     /// While keepShown sets the camera: MapKit may report the change at once.
     private var keeping = false
 
-    /// The middle of the map and its map points per point.
+    /// The middle of what can be seen of the map, and its map points per point. The map is asked
+    /// where places of the container are in the world: a map of tiles reaches beyond the
+    /// container by the margin on every side, and what MapKit calls its visible part is what is
+    /// inside the margin, not all of the map view, so the size of the map view says nothing.
     private var view: (center: MKMapPoint, scale: Double)? {
-        guard map.bounds.width > 0 else { return nil }
-        return (MKMapPoint(map.centerCoordinate), map.visibleMapRect.width / Double(map.bounds.width))
+        guard bounds.width > 0, map.bounds.width > 0 else { return nil }
+        func place(_ x: CGFloat) -> MKMapPoint {
+            MKMapPoint(map.convert(CGPoint(x: x, y: bounds.midY), toCoordinateFrom: self))
+        }
+        // Half the width around the middle: on a tilted map the scale there, and less of the
+        // world than all of the width where the map shows much of it.
+        let left = place(bounds.midX - bounds.width / 4)
+        let right = place(bounds.midX + bounds.width / 4)
+        var across = right.x - left.x
+        // Over the 180th meridian the map points start again.
+        if abs(across) > MKMapSize.world.width / 2 {
+            across -= across.sign == .minus ? -MKMapSize.world.width : MKMapSize.world.width
+        }
+        return (place(bounds.midX), hypot(across, right.y - left.y) / Double(bounds.width / 2))
     }
 
     override func layout() {

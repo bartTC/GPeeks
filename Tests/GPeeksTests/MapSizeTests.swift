@@ -25,8 +25,19 @@ extension AllTests {
             let middle = MKMapPoint(CLLocationCoordinate2D(latitude: 47, longitude: 11))
             container.map.setVisibleMapRect(
                 MKMapRect(x: middle.x - 3000, y: middle.y - 2000, width: 6000, height: 4000), animated: false)
-            scale = container.map.visibleMapRect.width / container.map.bounds.width
+            scale = Self.scale(of: container)
             center = MKMapPoint(container.map.centerCoordinate)
+        }
+
+        /// The map points per point of what can be seen: how far apart in the world the map
+        /// says the left and the right edge of its container are, by the width of the container.
+        /// Not by the width of the map view, which with a margin is wider than what can be seen.
+        private static func scale(of container: MapContainer) -> Double {
+            let bounds = container.bounds
+            func place(_ x: CGFloat) -> MKMapPoint {
+                MKMapPoint(container.map.convert(CGPoint(x: x, y: bounds.midY), toCoordinateFrom: container))
+            }
+            return (place(bounds.maxX).x - place(bounds.minX).x) / Double(bounds.width)
         }
 
         private func resize(_ width: CGFloat, _ height: CGFloat) {
@@ -34,7 +45,7 @@ extension AllTests {
             container.layoutSubtreeIfNeeded()
         }
 
-        private var nowScale: Double { container.map.visibleMapRect.width / container.map.bounds.width }
+        private var nowScale: Double { Self.scale(of: container) }
 
         /// Whether the middle is where it was, to within a point.
         private var sameMiddle: Bool { MKMapPoint(container.map.centerCoordinate).distance(to: center) < scale }
@@ -86,13 +97,20 @@ extension AllTests {
             #expect(MKMapPoint(map.centerCoordinate).distance(to: chosen) < 5)
         }
 
-        /// A tile map renders beyond the visible part on every side; it is the visible part that counts.
+        /// A tile map renders beyond the visible part on every side; it is the visible part that
+        /// counts: twice as large it shows the same part twice as large, half as wide it zooms
+        /// out to half, and back at its size it is as it was.
         @Test func withAMarginForTiles() {
             container.margin = 512
             container.layoutSubtreeIfNeeded()
             let scale = nowScale
             resize(1200, 800)
             #expect(near(nowScale, scale / 2))
+            #expect(sameMiddle)
+            resize(300, 400)
+            #expect(near(nowScale, scale * 2))
+            resize(600, 400)
+            #expect(near(nowScale, scale))
             #expect(sameMiddle)
         }
     }
