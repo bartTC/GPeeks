@@ -9,6 +9,15 @@ struct TileSource {
     let attribution: String
     /// Folder name of this source in the on-disk tile cache.
     let cacheName: String
+
+    /// The zoom level of the tiles to draw at a scale MapKit asks for: the one whose tiles are
+    /// 256 points wide there, so that the letters of the map are as large as its makers drew
+    /// them. MapKit counts the scale in pixels: on a screen with two pixels to a point it is
+    /// twice the points per map point, and tiles taken by it alone would be a level finer and
+    /// half as large, with letters too small to read.
+    static func level(zoomScale: Double, pixelsPerPoint: Double, maximum: Int) -> Int {
+        max(0, min(maximum, Int((log2(zoomScale / max(1, pixelsPerPoint)) + 20).rounded())))
+    }
 }
 
 enum MapKind: String, CaseIterable, Identifiable {
@@ -127,6 +136,13 @@ private final class TileRenderer: MKOverlayRenderer {
         return !checking.isEmpty || !queued.isEmpty || !active.isEmpty
     }
 
+    /// The zoom level of the tiles that were last drawn.
+    var level: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return latestZ
+    }
+
     init(tiles: TileOverlay) {
         self.tiles = tiles
         super.init(overlay: tiles)
@@ -138,7 +154,8 @@ private final class TileRenderer: MKOverlayRenderer {
 
     // MapKit calls this from several background threads at once.
     override func draw(_ mapRect: MKMapRect, zoomScale: MKZoomScale, in context: CGContext) {
-        let z = max(0, min(tiles.maximumZ, Int((log2(Double(zoomScale)) + 20).rounded())))
+        let z = TileSource.level(
+            zoomScale: Double(zoomScale), pixelsPerPoint: Double(contentScaleFactor), maximum: tiles.maximumZ)
         let size = Self.worldSize / Double(1 << z)
         let last = (1 << z) - 1
         let xs = max(0, Int(floor(mapRect.minX / size)))...min(last, Int(floor((mapRect.maxX - 1e-6) / size)))
@@ -824,6 +841,35 @@ final class MapContainer: NSView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
+    /// Whether the map keeps to whole zoom levels where its zoom is set for it: at a change of
+    /// size, and where a track is fitted in. A map of tiles has pictures of whole levels only,
+    /// and between two of them they are drawn larger or smaller than they are, and blurred.
+    var wholeLevels = false
+
+    /// The map points per point of the nearest whole zoom level that shows no less than scale
+    /// does: a power of two, since a tile is 256 points wide and the world is 256 · 2²⁰ map
+    /// points. A scale that is a whole level but for what is lost in working it out stays there.
+    static func wholeLevel(showing scale: Double) -> Double {
+        pow(2, (log2(scale) - 0.001).rounded(.up))
+    }
+
+    /// Zooms out to the next whole zoom level, where the map keeps to them and is between two:
+    /// after something else than the track or the size has set what it shows, such as another
+    /// kind of map.
+    func toWholeLevel() {
+        guard wholeLevels, let now = view, now.scale > 0, let camera = map.camera.copy() as? MKMapCamera else {
+            return
+        }
+        let whole = Self.wholeLevel(showing: now.scale)
+        guard abs(whole - now.scale) > now.scale * 1e-4 else { return }
+        camera.centerCoordinateDistance *= whole / now.scale
+        map.camera = camera
+    }
+
+    /// The zoom level of what can be seen, as a server of tiles counts it: a whole number where
+    /// a tile is drawn as large as it is.
+    var level: Double? { view.map { 20 - log2($0.scale) } }
+
     private var pendingFit: MKMapRect?
     /// Room to keep free at the left when the track is fitted in: the width of the panel that
     /// floats over the map there, while it is open.
@@ -850,6 +896,7 @@ final class MapContainer: NSView {
             camera.heading = heading
             map.camera = camera
         }
+        toWholeLevel()
         fitted = view
     }
 
@@ -965,7 +1012,8 @@ final class MapContainer: NSView {
         // What MapKit made of the new size is not what the user chose; with a margin it is
         // neither the old scale nor the old part.
         guard let shown else { return }
-        let scale = shown.scale * max(shown.size.width / size.width, shown.size.height / size.height)
+        var scale = shown.scale * max(shown.size.width / size.width, shown.size.height / size.height)
+        if wholeLevels { scale = Self.wholeLevel(showing: scale) }
         // The camera keeps the tilt and the turn the user gave the map; its distance is in
         // proportion to the scale.
         camera.centerCoordinate = shown.center.coordinate
@@ -1133,7 +1181,14 @@ struct TrackMapView: NSViewRepresentable {
     }
 
     func updateNSView(_ container: MapContainer, context: Context) {
+        // Only the map of a window keeps to whole levels: a picture of the route has its own
+        // map, which shows what it is asked to.
+        let tiles = kind.tileSource != nil
+        let switched = container.wholeLevels != tiles
+        container.wholeLevels = tiles
         update(container, state: context.coordinator)
+        // After the update, which lays out the margin of a map of tiles.
+        if switched { container.toWholeLevel() }
     }
 
     /// Brings the map up to date with what this view says, changing only what differs from what
@@ -2072,6 +2127,9 @@ struct TrackMapView: NSViewRepresentable {
         private var rendering = false
         /// Whether the map still has something to load or to draw, MapKit's own map or the tiles.
         var isDrawing: Bool { rendering || tileRenderer?.busy == true }
+
+        /// The zoom level of the tiles on the map, where it is one of tiles.
+        var tileLevel: Int? { tileRenderer?.level }
 
         func mapViewWillStartRenderingMap(_ mapView: MKMapView) { rendering = true }
 

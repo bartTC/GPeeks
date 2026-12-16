@@ -124,6 +124,20 @@ of size does not count, so the map comes back to it when the size does. MapKit's
 own way, which keeps the scale, would show the track small in the middle of a
 large window. `MapSizeTests` holds this.
 
+A map of tiles keeps to whole zoom levels there, and where the track or a part
+of it is fitted in (`MapContainer.wholeLevels`). A tile server has pictures of
+whole levels only, and between two of them the tiles are drawn larger or smaller
+than they are, and blurred. The map takes the next level that still shows all of
+the part, so it may show up to twice as much around it. A zoom by hand stays
+where the user put it. Apple's maps are drawn anew for every scale and need none
+of this.
+
+The tiles drawn are those that are 256 points wide (`TileSource.level`). On a
+screen with two pixels to a point, a pixel of a tile is two by two of the
+screen, and the letters of the map are as large as its makers drew them. A level
+finer, the tiles would be exact to the pixel and the letters half as large, too
+small to read.
+
 GPeeks is always dark, whatever the system is set to (`AppDelegate`).
 
 ## OpenStreetMap data stays on the Mac

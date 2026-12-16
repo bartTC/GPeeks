@@ -495,6 +495,11 @@
                     "annotationsShown": Dictionary(grouping: shown.map(name)) { $0 }.mapValues(\.count),
                     "overlays": map.overlays.count,
                 ]
+                if let level = (map.superview as? MapContainer)?.level, var held = state["map"] as? [String: Any] {
+                    held["level"] = (level * 1000).rounded() / 1000
+                    held["tiles"] = (map.delegate as? TrackMapView.Coordinator)?.tileLevel
+                    state["map"] = held
+                }
             }
             return state
         }
