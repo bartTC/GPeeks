@@ -12,6 +12,7 @@
 	--color-panel: #f5f6f8;
 	--color-paper: #ffffff;
 	--color-track: #ff3b30;
+	--color-action: #f26500;
 	--color-marker: #ffe45c;
 	--color-on-dark: #dbd3d3;
 	--color-line-on-dark: rgb(255 255 255 / 0.2);
@@ -127,17 +128,41 @@
 	}
 }
 
-@layer base {
-	/* What is only of use with JavaScript: Alpine takes the attribute off when it starts. */
-	[x-cloak] {
-		display: none;
-	}
+/* Keep this above display utilities such as flex until Alpine removes the attribute. */
+[x-cloak] {
+	display: none;
 }
 
 @layer components {
 	/* On a dark band the ring of the focus is white. */
 	.on-dark :focus-visible {
 		@apply outline-paper;
+	}
+
+	/* Let the orange lines grow from the left on each line of a wrapping link. */
+	.action-link,
+	.text-link,
+	.prose a {
+		box-decoration-break: clone;
+		background-repeat: no-repeat;
+		background-image: linear-gradient(var(--color-action) 0 0), linear-gradient(var(--rule, transparent) 0 0);
+		background-position: left bottom;
+		background-size: 0% 2px, 100% 1px;
+		transition: background-size 0.25s ease-out;
+
+		&:focus-visible,
+		&:hover {
+			background-size: 100% 2px, 100% 1px;
+		}
+
+		@media (forced-colors: active), print {
+			text-decoration: underline;
+		}
+	}
+
+	.text-link {
+		@apply w-fit font-medium text-ink;
+		--rule: var(--color-line);
 	}
 
 	/* Text that comes from Markdown, where no element has a class: a page of the documentation. */
@@ -175,7 +200,8 @@
 		}
 
 		a {
-			@apply text-ink underline decoration-1 underline-offset-3 transition-colors hover:text-muted;
+			@apply text-ink;
+			--rule: currentColor;
 		}
 
 		strong {
@@ -258,6 +284,12 @@
 			@apply pl-4;
 		}
 	}
+}
+
+/* Follow the window outline and let the shadow extend beyond the image. */
+@utility screenshot-shadow {
+	filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.16))
+		drop-shadow(0 clamp(4px, 0.7vw, 8px) clamp(6px, 1vw, 12px) rgb(0 0 0 / 0.18));
 }
 
 /* As wide as the grid, with the padding at the edge of the window. */

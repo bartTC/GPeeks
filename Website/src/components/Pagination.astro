@@ -1,0 +1,57 @@
+---
+import SelectionMarker from './SelectionMarker.astro';
+
+interface Props {
+	label: string;
+	items: string[];
+	// The zero-based selection in the surrounding Alpine scope.
+	model: string;
+	// For a tablist, the prefix of the panel IDs, e.g. "device" for "device-0".
+	tabs?: string;
+	variant?: 'pill' | 'underline';
+	class?: string;
+}
+
+const { label, items, model, tabs, variant = 'pill', class: className } = Astro.props;
+const pill = variant === 'pill';
+const padding = items.length >= 4
+	? 'px-1 text-small tablet:px-2 desktop:px-5 desktop:text-label'
+	: items.length === 3
+		? 'px-2 text-small tablet:px-5 tablet:text-label'
+		: 'px-3 text-label tablet:px-5';
+---
+
+<div
+	class:list={[
+		'relative mx-auto flex w-fit max-w-full',
+		pill ? 'gap-1 overflow-x-auto rounded-full bg-ink p-1' : 'gap-6',
+		className,
+	]}
+	role={tabs ? 'tablist' : 'group'}
+	aria-label={label}
+	x-cloak
+>
+	<SelectionMarker class={pill ? 'inset-y-1 rounded-full bg-paper' : 'bottom-0 h-0.5 bg-track'} />
+	{items.map((item, index) => (
+		<button
+			type="button"
+			class:list={[
+				'relative shrink-0 cursor-pointer font-medium whitespace-nowrap transition-colors aria-pressed:text-ink aria-selected:text-ink',
+				pill ? 'h-10 rounded-full text-paper focus-visible:outline-paper' : 'h-11 text-small hover:text-ink',
+				pill && padding,
+			]}
+			x-on:click={`${model} = ${index}`}
+			x-bind:aria-pressed={tabs ? undefined : `${model} === ${index}`}
+			role={tabs ? 'tab' : undefined}
+			id={tabs && `${tabs}-tab-${index}`}
+			aria-controls={tabs && `${tabs}-${index}`}
+			x-bind:aria-selected={tabs && `${model} === ${index}`}
+			x-bind:tabindex={tabs && `${model} === ${index} ? 0 : -1`}
+			x-on:focus={tabs && `${model} = ${index}`}
+			x-on:keydown.left.prevent={tabs && `document.getElementById('${tabs}-tab-${(index + items.length - 1) % items.length}').focus()`}
+			x-on:keydown.right.prevent={tabs && `document.getElementById('${tabs}-tab-${(index + 1) % items.length}').focus()`}
+		>
+			{item}
+		</button>
+	))}
+</div>

@@ -1,11 +1,11 @@
 ---
 import type { ImageMetadata } from 'astro';
 import { Image } from 'astro:assets';
+import Pagination from './Pagination.astro';
 
 // A few pictures of the app that show one thing step by step: one picture is in view, and a
-// bar of buttons on its lower edge ("Step 1", "Step 2") changes to another. Nothing moves by
-// itself. The pictures are to have the same size; the first one sets the shape. Without
-// JavaScript the bar is not there and the first picture stands alone.
+// bar of buttons below it changes to another. All pictures share one grid cell so the tallest
+// sets its height. Without JavaScript the bar is hidden and the first picture stands alone.
 export interface Frame {
 	image: ImageMetadata;
 	alt: string;
@@ -19,51 +19,43 @@ interface Props {
 	frames: Frame[];
 	widths: number[];
 	sizes: string;
+	label?: string;
+	eager?: boolean;
 }
 
-const { frames, widths, sizes } = Astro.props;
+const { frames, widths, sizes, label = 'Steps', eager = false } = Astro.props;
 const described = frames.some((frame) => frame.text);
 ---
 
-<div x-data="{ step: 0 }">
-<div class:list={['relative', !described && 'mb-6']}>
-	{
-		frames.map((frame, index) => (
-			<Image
-				class:list={[
-					'w-full cursor-zoom-in',
-					index > 0 && 'pointer-events-none absolute inset-0 h-full object-cover object-top opacity-0',
-				]}
-				src={frame.image}
-				alt={frame.alt}
-				widths={widths}
-				sizes={sizes}
-				x-bind:style={index > 0 ? `step >= ${index} ? 'opacity: 1; pointer-events: auto' : ''` : undefined}
-				data-zoom
-			/>
-		))
-	}
-	<div class="absolute inset-x-0 -bottom-6 flex justify-center" x-cloak>
-		<div class="flex gap-1 rounded-full bg-ink p-1 shadow-lg ring-2 ring-paper" role="group" aria-label="Steps">
-			{
-				frames.map((frame, index) => (
-					<button
-						class="h-10 rounded-full px-5 text-label font-medium transition-colors"
-						type="button"
-						x-on:click={`step = ${index}`}
-						x-bind:aria-pressed={`step === ${index}`}
-						x-bind:class={`step === ${index} ? 'bg-paper text-ink' : 'text-on-dark hover:text-paper'`}
-					>
-						{frame.label ?? `Step ${index + 1}`}
-					</button>
-				))
-			}
-		</div>
+<div x-data="{ step: 0 }" x-init="$watch('step', value => $dispatch('picture-step', value))">
+	<div class="grid grid-cols-1 items-center">
+		{
+			frames.map((frame, index) => (
+				<Image
+					class="col-start-1 row-start-1 w-full cursor-zoom-in inert:opacity-0 screenshot-shadow"
+					src={frame.image}
+					alt={frame.alt}
+					widths={widths}
+					sizes={sizes}
+					loading={eager && index === 0 ? 'eager' : 'lazy'}
+					inert={index > 0}
+					x-bind:inert={`step !== ${index}`}
+					data-zoom
+				/>
+			))
+		}
 	</div>
-</div>
+	<div class="mt-4 flex justify-center" x-cloak>
+		<Pagination
+			label={label}
+			items={frames.map((frame, index) => frame.label ?? `Step ${index + 1}`)}
+			model="step"
+			class="shadow-lg ring-2 ring-paper"
+		/>
+	</div>
 	{
 		described && (
-			<div class="mt-10 grid text-center text-base text-ink">
+			<div class="mt-4 grid text-center text-base text-ink" aria-live="polite">
 				{frames.map((frame, index) => (
 					<p
 						class:list={['col-start-1 row-start-1 mx-auto max-w-measure', index > 0 && 'invisible']}

@@ -1,59 +1,42 @@
 ---
-import type { ImageMetadata } from 'astro';
 import { Image } from 'astro:assets';
 import PictureNote from './PictureNote.astro';
 import PictureSteps, { type Frame } from './PictureSteps.astro';
 
-// One thing GPeeks does: a picture of the app, and beside it a heading, a hairline and two or
-// three sentences on a large grey panel. The panel comes from the edge of the window on the
-// side of the text and reaches behind the picture, which lies across its edge; with `flip` the
-// picture is on the right. With `frames` the picture is several, shown step by step
-// (`PictureSteps.astro`). Features stand below each other with 20 px between them. On a
-// phone the panel is the whole section and the text stands below the picture.
 interface Props {
+	id: string;
 	title: string;
-	image: ImageMetadata;
-	alt: string;
-	flip?: boolean;
+	picture: Frame;
 	frames?: Frame[];
-	// What the picture is to show once it is taken; the one there stands in for it.
-	shows?: string;
-	// A name for links to the feature.
-	id?: string;
-	// The level of its heading: 2 on a page of features, 3 below a heading of the page.
-	level?: 2 | 3;
+	flip?: boolean;
+	// Some screenshots already include the native window shadow.
+	shadow?: boolean;
 }
 
-const { title, image, alt, flip = false, frames, shows, id, level = 2 } = Astro.props;
-const Heading = level === 2 ? 'h2' : 'h3';
-const widths = [640, 840, 1280, 1680];
-const sizes = '(min-width: 1364px) 730px, (min-width: 1200px) 55vw, calc(100vw - 48px)';
+const { id, title, picture, frames, flip = false, shadow = true } = Astro.props;
+const widths = [640, 960, 1440, 2160];
+const sizes = '(min-width: 1316px) 730px, (min-width: 1200px) 56vw, (min-width: 810px) calc(100vw - 48px), calc(100vw - 40px)';
 ---
 
-<section id={id} class="relative mt-5 scroll-mt-5">
-	<div
-		class:list={[
-			'absolute inset-0 bg-panel desktop:w-3/5',
-			flip ? 'desktop:right-auto desktop:slant-right' : 'desktop:left-auto desktop:slant-left',
-		]}
-	>
-	</div>
-	<div class="page relative grid w-full items-center gap-x-16 gap-y-8 py-10 desktop:grid-cols-12">
-		<div class:list={['desktop:col-span-7', flip && 'desktop:order-last']}>
-			{
-				frames ? (
-					<PictureSteps frames={frames} widths={widths} sizes={sizes} />
-				) : (
-					<Image class="w-full cursor-zoom-in" src={image} alt={alt} widths={widths} sizes={sizes} data-zoom />
-				)
-			}
-			{shows && <PictureNote>{shows}</PictureNote>}
-		</div>
-		<div class="desktop:col-span-5">
-			<Heading class="text-h1">{title}</Heading>
-			<div class="mt-8 flex max-w-measure flex-col gap-4 border-t border-line pt-8 text-large">
+<section id={id} class="relative mt-5 scroll-mt-20">
+	<div class:list={[
+		'absolute inset-0 bg-panel desktop:w-3/5',
+		flip ? 'desktop:slant-right' : 'desktop:left-auto desktop:slant-left',
+	]}></div>
+	<div class="page relative grid grid-cols-1 items-center gap-x-6 gap-y-8 py-10 tablet:py-16 desktop:grid-cols-12">
+		<div class:list={['desktop:col-span-5', flip ? 'desktop:pr-10' : 'desktop:order-last desktop:pl-10']}>
+			<h3 class="text-h2">{title}</h3>
+			<div class="mt-5 flex max-w-measure flex-col gap-4 text-large">
 				<slot />
 			</div>
+		</div>
+		<div class="desktop:col-span-7">
+			{frames ? (
+				<PictureSteps frames={frames} widths={widths} sizes={sizes} label={title} />
+			) : (
+				<Image class:list={['w-full cursor-zoom-in', shadow && 'screenshot-shadow']} src={picture.image} alt={picture.alt} widths={widths} sizes={sizes} data-zoom />
+			)}
+			{Astro.slots.has('picture-note') && <PictureNote><slot name="picture-note" /></PictureNote>}
 		</div>
 	</div>
 </section>

@@ -1,0 +1,225 @@
+---
+import { Image } from 'astro:assets';
+import skill from '../../../Contrib/Skills/gpeeks.zip?url';
+import start from '../../../Screenshots/en/mcp-start.png';
+import earlier from '../../../Screenshots/en/mcp-earlier.png';
+import Button from '../components/Button.astro';
+import CallBand from '../components/CallBand.astro';
+import Card from '../components/Card.astro';
+import DarkBand from '../components/DarkBand.astro';
+import PictureSteps from '../components/PictureSteps.astro';
+import Section from '../components/Section.astro';
+import { pictures } from '../features';
+import Base from '../layouts/Base.astro';
+import { downloadURL, requirement } from '../site';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const docs = `${base}/docs/mcp-server/`;
+const plans = [
+	{
+		image: start,
+		alt: 'The notes on the Zugspitze hike give 18:30 for the last cable car. An 08:00 start puts arrival at 20:04, 1 hour 34 minutes late.',
+		label: 'Original plan',
+	},
+	{
+		image: earlier,
+		alt: 'GPeeks shows the updated 05:30 start and a 17:34 arrival with 56 minutes to spare.',
+		label: 'Updated plan',
+	},
+];
+const widths = [640, 960, 1440, 2160];
+const sizes = '(min-width: 1316px) 730px, (min-width: 1200px) 56vw, (min-width: 810px) calc(100vw - 48px), calc(100vw - 40px)';
+---
+
+<Base title="MCP server" dark>
+	<DarkBand>
+		<div class="page grid items-center gap-y-10 py-10 tablet:py-16 desktop:grid-cols-12 desktop:gap-x-6 desktop:py-20">
+			<div class="desktop:col-span-5 desktop:pr-8">
+				<h1 class="text-title text-paper">The GPeeks MCP server</h1>
+				<p class="mt-6 max-w-lead text-large text-on-dark">
+					Connect your AI assistant to the routes you have open on your Mac. Ask about a climb,
+					try a different start or add stops. GPeeks calculates the times and updates the map as you go.
+				</p>
+				<div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+					<Button href="#connect" dark large>Connect your assistant</Button>
+					<a class="action-link text-label font-medium text-paper" href={docs}>Read the docs <span aria-hidden="true">↗</span></a>
+				</div>
+				<div class="mt-10 max-w-measure border-l-2 border-track pl-5">
+					<p class="text-h4 font-medium text-paper">“Show me the first cut-off I’ll miss.”</p>
+					<p class="mt-3 text-on-dark">
+						You’ll reach Alt Schönau at 19:48, after the 19:30 cut-off. I’ve highlighted it at km 243.6.
+					</p>
+				</div>
+			</div>
+			<Image
+				class="screenshot-shadow w-full cursor-zoom-in desktop:col-span-7"
+				src={pictures.cutOffs.image}
+				alt={pictures.cutOffs.alt}
+				widths={widths}
+				sizes={sizes}
+				loading="eager"
+				data-zoom
+			/>
+		</div>
+	</DarkBand>
+
+	<section id="connect" class="page section grid items-start gap-y-10 desktop:grid-cols-12 desktop:gap-x-6">
+		<div class="desktop:col-span-4">
+			<h2 class="text-h1">Connect your assistant</h2>
+			<p class="mt-4 max-w-measure text-large">
+				GPeeks has a built-in server for the Model Context Protocol (MCP).
+				It’s off by default. You can turn it off again in the same place.
+			</p>
+		</div>
+		<ol class="ml-5 max-w-doc desktop:col-span-7 desktop:col-start-6">
+			<li class="relative border-l-2 border-track pb-10 pl-8">
+				<span class="absolute -top-1 -left-5 flex size-10 items-center justify-center rounded-full border-2 border-track bg-paper font-medium text-ink" aria-hidden="true">1</span>
+				<h3 class="text-h3">Turn on the server</h3>
+				<p class="mt-3 text-large">
+					In GPeeks, open <strong>Settings › AI Integration</strong> and turn on <strong>Enable MCP server</strong>.
+				</p>
+			</li>
+			<li class="relative border-l-2 border-track pb-10 pl-8">
+				<span class="absolute -top-1 -left-5 flex size-10 items-center justify-center rounded-full border-2 border-track bg-paper font-medium text-ink" aria-hidden="true">2</span>
+				<h3 class="text-h3">Add GPeeks to your assistant</h3>
+				<p class="mt-3 text-large">
+					For <strong>Claude Desktop</strong>, click <strong>Add to Claude Desktop…</strong> and confirm
+					the extension in Claude. If you move GPeeks to another folder, add it again.
+				</p>
+				<p class="mt-4 text-large">
+					For <strong>ChatGPT</strong>, you’ll need a workspace that supports
+					<a class="text-link" href="https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt">custom MCP connections</a>.
+					Use <a class="text-link" href="https://developers.openai.com/api/docs/guides/secure-mcp-tunnels">OpenAI’s Secure MCP Tunnel</a>
+					to reach GPeeks on your Mac.
+				</p>
+				<p class="mt-4 text-large">
+					If your assistant can run a local MCP command, click <strong>Copy</strong> below the configuration.
+					Paste the entry into its MCP configuration. GPeeks includes the path to the app and
+					the <code>--mcp</code> argument. <a class="text-link" href={`${docs}#connecting-an-assistant`}>See the configuration</a>
+				</p>
+			</li>
+			<li class="relative pl-8">
+				<span class="absolute -top-1 -left-5 flex size-10 items-center justify-center rounded-full border-2 border-track bg-paper font-medium text-ink" aria-hidden="true">3</span>
+				<h3 class="text-h3">Open a route and ask a question</h3>
+				<p class="mt-3 text-large">
+					Keep GPeeks open and ask your assistant “How much climbing is there in the last 20 km?”
+					If you have several routes open, bring the one you mean to the front.
+				</p>
+			</li>
+		</ol>
+	</section>
+
+	<section id="example" class="bg-panel" x-data="{ updated: false }" x-on:picture-step="updated = $event.detail === 1">
+		<div class="page section grid items-center gap-y-10 desktop:grid-cols-12 desktop:gap-x-6">
+			<div class="desktop:col-span-5 desktop:col-start-8 desktop:pl-8">
+				<p class="mb-5 text-label font-medium">Example conversation · Zugspitze</p>
+				<div class="grid max-w-measure" aria-live="polite">
+					<div class="col-start-1 row-start-1" x-bind:class="updated && 'invisible'">
+						<h2 class="text-h1">“We’re starting at <mark>08:00</mark>.”</h2>
+						<p class="mt-6 text-large">
+							You’d miss the last cable car down. Your notes say it leaves at 18:30.
+							At your planned pace, you’d reach the summit at 20:04.
+						</p>
+						<p class="mt-4 text-large">
+							Leaving at 05:30 would get you there at 17:34. Shall I move your start to 05:30?
+						</p>
+					</div>
+					<div class="invisible col-start-1 row-start-1" x-bind:style="updated ? 'visibility: visible' : ''">
+						<h2 class="text-h1">“Yes, let’s leave at <mark>05:30</mark>.”</h2>
+						<p class="mt-6 text-large">
+							I’ve moved your start to 05:30 and kept your pace and breaks the same.
+							GPeeks now puts you at the summit at 17:34.
+						</p>
+						<p class="mt-4 text-large">That leaves 56 minutes before the last cable car down.</p>
+					</div>
+				</div>
+				<p class="mt-6 max-w-measure border-t border-line pt-5">
+					In this example the assistant checks an earlier start with GPeeks before it asks
+					to update the plan. The departure time comes from the group’s route notes.
+				</p>
+			</div>
+			<div class="desktop:col-span-7 desktop:col-start-1 desktop:row-start-1">
+				<PictureSteps frames={plans} widths={widths} sizes={sizes} />
+			</div>
+		</div>
+	</section>
+
+	<Section title="What else can you ask?">
+		<Fragment slot="lead">
+			<p>
+				The server offers <a class="text-link" href={`${docs}#the-tools`}>20 tools</a> for reading a route,
+				changing the plan and showing a place on the map. You can ask in your own words.
+			</p>
+		</Fragment>
+		<Card title="“Add the checkpoints from this road book.”">
+			Give your assistant the road book. It can put the checkpoints on the open route with their
+			cut-off times. The list shows how much time you have in hand at each one.
+		</Card>
+		<Card title="“Where can I buy food after 100 km?”">
+			GPeeks checks the places in the map data on your Mac against your estimated arrival.
+			Ask for shops within 300 metres of the track and check any opening hours you’ll depend on.
+		</Card>
+		<Card title="“Send me the profile of the longest climb.”">
+			Your assistant can get a picture of the elevation profile or a map of that climb.
+			GPeeks draws it separately so you keep your place in the window.
+		</Card>
+	</Section>
+
+	<section class="page pb-16 tablet:pb-20 desktop:pb-25">
+		<div class="grid gap-y-6 border-t border-line pt-10 desktop:grid-cols-12 desktop:gap-x-6">
+			<h2 class="text-h2 desktop:col-span-4">Take a route report with you</h2>
+			<div class="flex max-w-doc flex-col gap-4 text-large desktop:col-span-7 desktop:col-start-5">
+				<p>
+					If your assistant has a menu of MCP prompts, choose <strong>Route report</strong>.
+					The assistant reads the figures from GPeeks and writes up your stages, climbs,
+					night sections and the longest gaps between food and water.
+				</p>
+				<p>
+					Ask for a short version for your phone or a closer look at one stage. The report
+					leaves the route untouched. <a class="text-link" href={`${docs}#a-report-on-a-route`}>How the report works</a>
+				</p>
+			</div>
+		</div>
+	</section>
+
+	<Section title="What stays in your hands" grey>
+		<Fragment slot="lead">
+			<p>
+				Your assistant works with the same plan you see in the window. You can follow every change
+				on the map, in the waypoint list and on the profile.
+			</p>
+		</Fragment>
+		<Card title="One change, one Undo" href={`${docs}#what-a-change-does`}>
+			If your assistant adds seven checkpoints in one call, one Undo removes all seven.
+			If GPeeks can’t apply the whole batch, it leaves the plan untouched.
+		</Card>
+		<Card title="You decide when to save" href={`${docs}#what-it-does-not-do`}>
+			The server works on open routes and leaves the track alone. GPeeks saves changes
+			automatically if you’ve turned that on. Otherwise you save them yourself.
+		</Card>
+		<Card title="What your assistant can see" href={`${base}/docs/data-on-disk/#what-leaves-the-mac`}>
+			The server runs on your Mac. Your assistant can read open routes, including file paths,
+			and may send that information to its provider.
+		</Card>
+	</Section>
+
+	<section id="skill" class="page section grid items-center gap-x-6 gap-y-6 desktop:grid-cols-12">
+		<h2 class="text-h2 desktop:col-span-4">Working with GPeeks closed?</h2>
+		<p class="max-w-measure desktop:col-span-5">
+			The optional skill lets an assistant edit waypoints, stops and settings directly in a GPX file.
+			Import the ZIP into an assistant that supports skills and can run Python, then give it the file.
+			Open the result in GPeeks to review the plan.
+		</p>
+		<div class="desktop:col-span-3 desktop:justify-self-end">
+			<Button href={skill} download="gpeeks.zip" kind="secondary">Download the skill</Button>
+		</div>
+	</section>
+
+	<CallBand title="Plan your next route with GPeeks.">
+		<Fragment slot="actions">
+			<Button href={downloadURL} dark large>Download GPeeks</Button>
+			<Button href={docs} dark large kind="secondary">MCP documentation</Button>
+		</Fragment>
+		<p>GPeeks is free and needs a Mac with {requirement}.</p>
+	</CallBand>
+</Base>

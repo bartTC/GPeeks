@@ -12,11 +12,11 @@ interface Props {
 	question: string;
 	// The answer, a paragraph or a row of a list for each entry.
 	answer: string[];
-	// The folder the agent may read and write in, named below the field for the question.
-	folder: string;
+	// The MCP server shown below the field for the question.
+	connection: string;
 }
 
-const { title, question, answer, folder } = Astro.props;
+const { title, question, answer, connection } = Astro.props;
 const total = answer.join(' ').split(' ').length;
 
 const paper = '#faf9f5';
@@ -26,7 +26,8 @@ const serif = "ui-serif, 'Iowan Old Style', Georgia, serif";
 ---
 
 <div
-	class="flex aspect-square flex-col overflow-hidden border border-line text-small text-ink shadow-lg"
+	class="flex min-h-112 w-full flex-col overflow-hidden border border-line text-small text-ink shadow-lg"
+	x-bind:class="animated && 'aspect-square'"
 	style={`background: ${paper}; border-radius: 0.75rem`}
 	x-data=`{
 		question: ${JSON.stringify(question)},
@@ -37,6 +38,8 @@ const serif = "ui-serif, 'Iowan Old Style', Georgia, serif";
 		sent: true,
 		thinking: false,
 		visible: false,
+		animated: !matchMedia('(prefers-reduced-motion: reduce)').matches,
+		following: true,
 		wait(ms) {
 			return new Promise((done) => setTimeout(done, ms));
 		},
@@ -52,7 +55,21 @@ const serif = "ui-serif, 'Iowan Old Style', Georgia, serif";
 			return words.slice(0, Math.max(0, this.said - before)).join(' ');
 		},
 		async init() {
-			if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+			if (!this.animated) return;
+			await this.$nextTick();
+			// Follow new lines inside the chat. Scrolling up pauses following and replay.
+			const messages = this.$refs.messages;
+			let previous = 0;
+			messages.addEventListener('scroll', () => {
+				if (messages.scrollTop < previous) this.following = false;
+				if (messages.scrollTop + messages.clientHeight >= messages.scrollHeight - 1) this.following = true;
+				previous = messages.scrollTop;
+			});
+			const resize = new ResizeObserver(() => {
+				if (this.following) messages.scrollTo({ top: messages.scrollHeight, behavior: 'smooth' });
+			});
+			resize.observe(this.$refs.reply);
+			resize.observe(messages);
 			new IntersectionObserver(([entry]) => (this.visible = entry.isIntersecting), { threshold: 0.5 }).observe(this.$el);
 			while (true) {
 				this.typed = 0;
@@ -71,11 +88,12 @@ const serif = "ui-serif, 'Iowan Old Style', Georgia, serif";
 				this.thinking = false;
 				while (this.said < ${total}) {
 					this.said += 1;
-					await this.wait(60);
+					await this.pause(110);
 				}
 				await this.wait(400);
 				this.$dispatch('agent-done');
 				await this.pause(9000);
+				while (!this.following) await this.wait(300);
 			}
 		},
 	}`
@@ -86,15 +104,15 @@ const serif = "ui-serif, 'Iowan Old Style', Georgia, serif";
 		<span class="size-3 rounded-full" style="background: #28c840"></span>
 		<span class="absolute inset-x-0 text-center font-medium text-muted">{title}</span>
 	</div>
-	<div class="flex flex-1 flex-col gap-4 overflow-hidden px-5 pt-3">
-		<p class="ml-10 self-end px-4 py-2" style={`background: ${bubble}; border-radius: 1rem`} x-show="sent">
+	<div x-ref="messages" class="flex flex-auto flex-col gap-4 overflow-y-auto px-4 py-3 desktop:px-5">
+		<p class="ml-4 shrink-0 self-end px-4 py-2 desktop:ml-10" style={`background: ${bubble}; border-radius: 1rem`} x-show="sent">
 			{question}
 		</p>
 		<p class="flex items-center gap-2 text-muted" x-cloak x-show="thinking">
 			<span class="size-2.5 animate-pulse rounded-full" style={`background: ${accent}`}></span>
 			Thinking…
 		</p>
-		<div class="flex flex-col gap-1 text-base" style={`font-family: ${serif}`} x-show="!thinking">
+		<div x-ref="reply" class="flex shrink-0 flex-col gap-1 desktop:text-base" style={`font-family: ${serif}`} x-show="!thinking">
 			{answer.map((text, index) => <p x-text={`line(${index})`}>{text}</p>)}
 		</div>
 	</div>
@@ -110,10 +128,10 @@ const serif = "ui-serif, 'Iowan Old Style', Georgia, serif";
 		<div class="flex items-center justify-between gap-3">
 			<span class="flex h-7 min-w-0 items-center gap-1.5 rounded-full border border-line px-2.5 text-text">
 				<svg class="size-4 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
-					<path d="M1.5 4.5 V12.5 H14.5 V5.5 H8 L6.5 3.5 H1.5 Z" stroke-linejoin="round"></path>
+					<path d="M6 5 8 3a3.54 3.54 0 0 1 5 5l-2 2M5 6 3 8a3.54 3.54 0 0 0 5 5l2-2M5.5 10.5l5-5" stroke-linecap="round"></path>
 				</svg>
-				<span class="sr-only">Has access to the folder</span>
-				<span class="truncate">{folder}</span>
+				<span class="sr-only">Connected to</span>
+				<span class="truncate">{connection}</span>
 			</span>
 			<span
 				class="flex size-8 shrink-0 items-center justify-center text-paper"

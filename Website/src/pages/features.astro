@@ -1,35 +1,299 @@
 ---
+import { Image } from 'astro:assets';
+import waypoints from '../../../Screenshots/en/waypoints.png';
+import deviceCheck from '../../../Screenshots/en/on-the-device.png';
+import before from '../../../Screenshots/en/road-book-empty.png';
+import after from '../../../Screenshots/en/road-book.png';
+import Agent from '../components/Agent.astro';
 import Button from '../components/Button.astro';
 import CallBand from '../components/CallBand.astro';
+import DarkBand from '../components/DarkBand.astro';
 import Feature from '../components/Feature.astro';
+import FeatureNav from '../components/FeatureNav.astro';
+import Pair from '../components/Pair.astro';
+import PictureSteps from '../components/PictureSteps.astro';
 import TitleBand from '../components/TitleBand.astro';
-import { features } from '../features';
+import { analysis, daylight, pictures, sports, stops, supply } from '../features';
 import Base from '../layouts/Base.astro';
 import { downloadURL, requirement } from '../site';
 
-// Everything GPeeks does, one feature below the other; the home page shows three of them and
-// links to the rest here.
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const chapter = 'mb-4 flex items-center gap-3 text-label font-medium before:h-0.5 before:w-8 before:bg-track';
+const fileFeatures = [
+	{
+		id: 'replace-track',
+		title: 'Replace the track',
+		text: 'If an organiser sends a revised GPX, keep the stops, deadlines, notes and pace you’ve already set. GPeeks checks the waypoints against the new track so you can review any that now lie off the route.',
+	},
+	{
+		id: 'reverse',
+		title: 'Go the other way',
+		text: 'Reverse the track to see the climbs from the other side. The waypoints fall into their new order, and GPeeks recalculates the times for that direction.',
+	},
+	{
+		id: 'heights',
+		title: 'Fill in missing heights',
+		text: 'Load terrain elevations for a track without heights, or replace unreliable data. Check bridges and tunnels, where the terrain can differ from the road.',
+		doc: 'elevation-data',
+	},
+	{
+		id: 'cue-sheet',
+		title: 'Take the plan on your phone',
+		text: 'Copy the route plan, share it, save it as Markdown or send it straight to Apple Notes. It includes your notes, stage distances, stops, cut-offs, sunrise and sunset, with links to the places on the map.',
+	},
+	{
+		id: 'pictures',
+		title: 'Share a map or profile',
+		text: 'Zoom to a tricky descent or a meeting point. Save the map as a JPEG or the elevation profile as a PNG. The image has a fixed resolution, whatever the size of your window.',
+	},
+	{
+		id: 'gpx',
+		title: 'Keep one GPX file',
+		text: 'Save by hand or automatically. GPeeks keeps track data such as power and heart rate from other apps. Share the file from the toolbar to give someone else the route and your plan.',
+		doc: 'reading-and-writing-gpx',
+	},
+];
 ---
 
 <Base title="Features" dark>
 	<TitleBand title="Features" overview />
-	<div class="pt-11 pb-16 tablet:pt-20 tablet:pb-25">
-		{
-			features.map((feature, index) => (
-				<Feature
-					id={feature.id}
-					title={feature.title}
-					image={feature.picture.image}
-					alt={feature.picture.alt}
-					flip={index % 2 === 1}
-					frames={feature.frames}
-				shows={feature.shows}
+
+	<FeatureNav />
+
+	<section id="day-and-night" class="scroll-mt-14 tablet:scroll-mt-16">
+		<div class="page pt-12 pb-10 tablet:pt-16 tablet:pb-16">
+			<div class="grid items-end gap-y-5 desktop:grid-cols-12 desktop:gap-x-6">
+				<div class="desktop:col-span-7">
+					<p class={chapter}>01 · Daylight &amp; time planning</p>
+					<h2 class="text-h1">Will you make it <mark>before dark</mark>?</h2>
+				</div>
+				<p class="max-w-measure text-large desktop:col-span-5">
+					Change the start time on this hike up the Zugspitze. The pace, breaks and 2,427 metres
+					of climbing stay the same. Watch the light change on the final ascent.
+				</p>
+			</div>
+			<div class="mt-8 tablet:mt-10 [&_img]:rounded-[min(0.75rem,2vw)]">
+				<PictureSteps
+					frames={daylight}
+					widths={[640, 960, 1440, 2000]}
+					sizes="(min-width: 1316px) 1268px, (min-width: 810px) calc(100vw - 48px), calc(100vw - 40px)"
+					label="Start time on the Zugspitze hike"
+					eager
+				/>
+			</div>
+			<div class="mt-10 grid gap-6 border-t border-line pt-6 tablet:grid-cols-2 desktop:gap-16">
+				<p>
+					GPeeks estimates when you’ll reach each point on the track. Add a lunch break
+					and you can see if you’ll still reach the next shop before it closes or the next
+					checkpoint before its cut-off.
+				</p>
+				<p>
+					Light shading marks dusk and dawn. Darker bands show night. Stop to sleep
+					and only the time you spend moving in the dark counts towards your night total.{' '}
+					<a class="text-link" href={`${base}/docs/times-and-daylight/`}>How daylight works</a>
+				</p>
+			</div>
+		</div>
+		<div id="stages" class="scroll-mt-20">
+			<Feature id="stops" title="How much time is there for lunch?" picture={stops[0]} frames={stops} flip>
+				<p>
+					An hour in Röbel moves the finish of this 306 km ride from 21:18 to 22:18.
+					The stage table shows exactly which arrivals move with it.
+				</p>
+				<p>
+					Choose which waypoints end a stage. Compare distance, ascent, time in motion,
+					night riding and arrival at each one. Short breaks per hour and longer stops at
+					specific places both count towards your arrival time.
+				</p>
+			</Feature>
+		</div>
+		<Feature id="cut-offs" title="Find the first missed cut-off" picture={pictures.cutOffs}>
+			<p>
+				Starting at 04:45 leaves seven minutes at Nossentiner Hütte. The next stop,
+				Alt Schönau, closes at 19:30. You’re due there at 19:48.
+			</p>
+			<p>
+				Set deadlines at checkpoints and at the finish. The colours show where you have
+				time to spare, where the margin is tight and where you’ll be late.
+				Move the event to another day and the deadlines move with it.
+			</p>
+		</Feature>
+	</section>
+
+	<section id="waypoints" class="scroll-mt-14 tablet:scroll-mt-16 pb-16 tablet:pb-25">
+		<div class="page pt-16 pb-6 tablet:pt-25 tablet:pb-10">
+			<p class={chapter}>02 · Waypoints &amp; supply</p>
+			<h2 class="max-w-doc text-h1">Where can you refill your bottles?</h2>
+		</div>
+		<Feature id="supply" title="Find the longest gap" picture={supply[0]} frames={supply} flip>
+			<p>
+				Follow the Ring Road across northern Iceland. Search for water, narrow the distance
+				from the track and keep the places you want. GPeeks shows the longest stretch without
+				a source and when you’ll cross it.
+			</p>
+			<p>
+				You can also look for shops, food, petrol stations, toilets and lodging.
+				Opening times from OpenStreetMap are checked against your arrival. Unknown hours
+				stay visible. The distance to a place is a straight line, so check the way there.
+			</p>
+			<a class="text-link" href={`${base}/docs/supply/`}>How suggestions work</a>
+		</Feature>
+		<Feature
+			id="waypoint-editor"
+			title="Give each stop a purpose"
+			picture={{ image: waypoints, alt: 'The rest stops of the MSR ride on the map, in the waypoint list and above the elevation profile.' }}
+		>
+			<p>
+				Right-click on the map or the profile to add a waypoint. Choose from 14 kinds,
+				from a campsite to a ferry. Drag it into place, add a note and set how long you’ll stay.
+			</p>
+			<p>
+				Hide a whole group to clear the map or keep a backup stop just for yourself.
+				You decide which points go into the GPX for your bike computer.
+			</p>
+			<Fragment slot="picture-note">
+				MSR 2027 mit geöffnetem Wegpunkt „Rest Stop Röbel“. Bitte den Editor mit Pausendauer,
+				Kontrollschluss und Etappenende zeigen. Karte und Höhenprofil sollten sichtbar bleiben.
+			</Fragment>
+		</Feature>
+		<Feature
+			id="device"
+			shadow={false}
+			title="Will your stops show up?"
+			picture={{ image: deviceCheck, alt: 'Hammerhead Karoo Check in GPeeks. Green ticks confirm that all seven MSR rest stops keep their Food type.' }}
+			flip
+		>
+			<p>
+				Some bike computers skip waypoints if they don’t recognise the type.
+				In <strong>Settings › Waypoints</strong>, set “Waypoint symbols for” to
+				Hammerhead Karoo or Plain names.
+			</p>
+			<p>
+				Open <strong>On the Device</strong> in the toolbar to check which waypoints the GPX file
+				will include and what names and types they’ll have.
+			</p>
+			<p>
+				Here, seven green ticks show that the Karoo recognises all seven food stops.
+				A shop would also appear as <strong>Food</strong>. GPeeks flags that change in yellow.
+			</p>
+			<a class="text-link" href={`${base}/docs/karoo-poi-types/`}>How the Karoo handles waypoint types</a>
+		</Feature>
+	</section>
+
+	<section id="mcp" class="scroll-mt-14 tablet:scroll-mt-16">
+		<DarkBand>
+			<div class="page pt-16 pb-10 tablet:pt-25 tablet:pb-16">
+				<p class:list={[chapter, 'text-on-dark']}>03 · AI &amp; MCP</p>
+				<h2 class="text-title text-paper">Talk to your route</h2>
+			</div>
+			<div class="text-on-dark">
+				<Pair
+					wide={before}
+					wideAlt="The MSR route before adding checkpoints. The finish is at 21:18."
+					wideAfter={{ image: after, alt: 'Seven stops on the MSR route with their cut-offs and an hour in Röbel. The finish is now at 22:18.' }}
+					squareAlt=""
 				>
-					<p>{feature.text}</p>
-				</Feature>
-			))
-		}
-	</div>
+					<Agent
+						slot="square"
+						title="Claude"
+						connection="GPeeks"
+						question="The organiser sent me a GPX with no waypoints. Can you add the feed stations and their cut-off times? I’d like an hour’s break at one of them around halfway."
+						answer={[
+							'Sure! I found seven feed stations on last year’s route. I’ve added them and their cut-off times, assuming they’ll be the same this year.',
+							'Röbel is almost exactly halfway at km 151.2, so I’ve scheduled your break there from 11:27 to 12:27.',
+							'Even with that hour off the bike, you’ll reach Groß Vielen at 20:20 with 1 hour 40 minutes to spare before the last cut-off. Enjoy the ride!',
+						]}
+					/>
+					<p>
+						In this example, Claude adds the missing waypoints and plans a break in Röbel.
+						GPeeks updates the map and arrival times as you watch.
+					</p>
+					<p>
+						Keep GPeeks open and ask Claude or ChatGPT to change your start time,
+						switch to satellite view or zoom in on a climb.
+						<a class="action-link mt-2 block w-fit font-medium text-paper" href={`${base}/mcp/#connect`}>Connect your assistant →</a>
+					</p>
+				</Pair>
+			</div>
+		</DarkBand>
+	</section>
+
+	<section id="analysis" class="page section scroll-mt-14 tablet:scroll-mt-16">
+		<p class={chapter}>04 · Route analysis</p>
+		<h2 class="text-h1">Get to know the terrain</h2>
+		<div class="mt-10 grid grid-cols-1 gap-x-6 gap-y-12 tablet:mt-16 tablet:grid-cols-2 tablet:gap-y-16">
+			{analysis.map(({ id, title, image, alt, text }) => (
+				<article id={id} class="scroll-mt-20">
+					<Image
+						class="screenshot-shadow w-full cursor-zoom-in"
+						src={image}
+						alt={alt}
+						widths={[480, 720, 960, 1280, 1600]}
+						sizes="(min-width: 1316px) 622px, (min-width: 810px) calc(50vw - 36px), calc(100vw - 40px)"
+						data-zoom
+					/>
+					<h3 class="mt-6 text-h3">{title}</h3>
+					<p class="mt-3 max-w-measure">{text}</p>
+				</article>
+			))}
+		</div>
+	</section>
+
+	<section id="time-estimate" class="scroll-mt-14 tablet:scroll-mt-16 bg-panel">
+		<div class="page section grid grid-cols-1 items-center gap-y-10 desktop:grid-cols-12 desktop:gap-x-6">
+			<div class="desktop:col-span-5 desktop:pr-10">
+				<p class={chapter}>05 · Time estimates</p>
+				<h2 class="text-h1">Plan at your own pace</h2>
+				<div class="mt-6 flex max-w-measure flex-col gap-4 text-large">
+					<p>
+						On a bike, set your power, total weight and bike type. A loaded touring bike
+						and a road bike roll differently. You can limit your downhill speed, too.
+					</p>
+					<p>
+						For a hike or run, start with your walking speed or running pace on flat ground
+						and how many metres you can climb in an hour.
+					</p>
+					<p>
+						GPeeks estimates each 100 m stretch using the slope and the surface it knows.
+						Allow for fatigue and regular breaks to see how the second half of a long day changes.
+					</p>
+					<a class="text-link" href={`${base}/docs/time-estimate/`}>How the estimate works</a>
+				</div>
+			</div>
+			<div class="desktop:col-span-7">
+				<PictureSteps
+					frames={sports}
+					widths={[640, 960, 1440, 2160]}
+					sizes="(min-width: 1316px) 730px, (min-width: 1200px) 56vw, (min-width: 810px) calc(100vw - 48px), calc(100vw - 40px)"
+					label="Sport"
+				/>
+			</div>
+		</div>
+	</section>
+
+	<section id="files" class="page section grid scroll-mt-14 tablet:scroll-mt-16 items-start gap-y-10 desktop:grid-cols-12 desktop:gap-x-6">
+		<div class="desktop:sticky desktop:top-25 desktop:col-span-4">
+			<p class={chapter}>06 · GPX files &amp; sharing</p>
+			<h2 class="text-h1">Your route, your file</h2>
+			<p class="mt-5 max-w-measure text-large">
+				GPeeks saves your waypoints, breaks, cut-offs, notes and pace settings in the GPX file
+				on your Mac. Open it on another Mac and GPeeks recalculates the arrival times from your plan.
+			</p>
+			<a class="text-link mt-4 inline-block" href={`${base}/docs/file-format/`}>What’s in the GPX file</a>
+		</div>
+		<div class="divide-y divide-line border-y border-line desktop:col-span-7 desktop:col-start-6">
+			{fileFeatures.map(({ id, title, text, doc }) => (
+				<article id={id} class="grid scroll-mt-20 items-baseline gap-x-6 gap-y-3 py-6 tablet:grid-cols-[2fr_3fr]">
+					<h3 class="text-h4">{title}</h3>
+					<p>
+						{text}
+						{doc && <a class="text-link mt-2 block" href={`${base}/docs/${doc}/`}>Read more<span class="sr-only"> about {title}</span> →</a>}
+					</p>
+				</article>
+			))}
+		</div>
+	</section>
+
 	<CallBand title="Look at your next route before you ride it.">
 		<Fragment slot="actions">
 			<Button href={downloadURL} dark large>Download</Button>

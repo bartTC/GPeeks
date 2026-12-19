@@ -10,8 +10,7 @@ export const downloadURL = `${sourceURL}/releases/latest`;
 // The pages of the site, as the header and the footer list them; a path is without the base.
 export const pages = [
   { title: 'Features', path: '/features/' },
-  { title: 'Concepts', path: '/concepts/' },
-  { title: 'Skill', path: '/skill/' },
+  { title: 'MCP', path: '/mcp/' },
   { title: 'Documentation', path: '/docs/' },
 ];
 

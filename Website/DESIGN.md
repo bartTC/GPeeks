@@ -8,7 +8,7 @@ hairlines, and grey panels that sit off the grid. This document is the source of
 A new idea is measured against the principles below and then written down here.
 
 Built so far: the theme, the styles of plain elements, the header, the footer, the title band,
-the contour lines, the pages of the documentation, and the whole home page (its features still share the three pictures there are) (`src/styles/global.css`,
+the contour lines, the pages of the documentation, and the whole home page (`src/styles/global.css`,
 `src/components`, `src/layouts/Base.astro`, `src/pages`). Everything else is still to come.
 
 ## Principles
@@ -18,11 +18,10 @@ the contour lines, the pages of the documentation, and the whole home page (its 
    stock photos and no illustrations.
 2. **One ink, one typeface.** Near-black on white, a handful of greys, and Mona Sans in two
    weights. Hierarchy comes from size and space, not from colour or bold type.
-3. **Colour belongs to the route.** The only colour of the site itself is the red of the track
-   on the map, and it is used as a line, never as a surface. Every other colour on a page comes
-   from a screenshot.
-4. **Square and flat.** No rounded cards, no shadows, no gradients. What separates two things
-   is space, a hairline or a grey panel. Only buttons are round.
+3. **Colour belongs to the route.** Use track red for route lines and orange for the
+   active chapter and link underlines. Keep both accents to thin lines.
+4. **Square and flat.** Separate sections with space, a hairline or a grey panel. Reserve
+   shadows for app windows and controls. Keep the corners of the original screenshots.
 5. **Off the grid on purpose.** A grey panel runs to one edge of the window, and a picture or a
    heading overlaps it. This is what keeps so plain a page from looking like a form. It is
    used once in a section, not everywhere.
@@ -42,6 +41,7 @@ the contour lines, the pages of the documentation, and the whole home page (its 
 | `--panel` | `#f5f6f8` | Grey panels, code blocks, table heads |
 | `--paper` | `#ffffff` | The page |
 | `--track` | `#ff3b30` | The track line: rules and marks, see below |
+| `--action` | `#f26500` | Link underlines and the current chapter on Features |
 | `--marker` | `#ffe45c` | Behind a marked word, see Marker |
 
 On a dark band the same roles are: `--paper` for headings and buttons, `#dbd3d3` for running
@@ -86,8 +86,7 @@ Sizes are in px here and in `rem` in the code; between the breakpoints a size gr
 - The opening heading also uses Title.
 - A heading is short enough for two lines on a desktop, and is set with `text-wrap: balance`.
 - Running text is never wider than 580 px next to something else, and 800 px on a page of the
-  documentation. The text below the heading of the home page is 750 px wide, so that its first
-  sentence fills one line.
+  documentation. The introduction beside the screenshot takes five columns on desktop.
 - Numbers that stand below each other (tables, the figures of the app) use
   `font-variant-numeric: tabular-nums`.
 - Headings are in sentence case: "Where the water is", not "Where The Water Is".
@@ -114,11 +113,15 @@ Sizes are in px here and in `rem` in the code; between the breakpoints a size gr
 ## Shapes
 
 - **Corners:** 0 for pictures, panels, bands, code blocks and tables. Fully round
-  (`border-radius: 999px`) for buttons and for the round arrow buttons. Nothing in between.
+  (`border-radius: 999px`) for buttons and for the round arrow buttons. The daylight profiles
+  at the top of Features match the agent window's 12 px corners, scaled down on phones.
 - **Lines:** 1 px in `--line`, across the whole width of what they belong to. A line stands
   above a card, below the header, between the rows of a list. A box with a border on four
   sides does not exist.
-- **Shadows:** none. The one exception is the window of a screenshot, which brings its own.
+- **Shadows** follow the outline of each app window. Use `screenshot-shadow` and let the
+  shadow extend past the grid without reducing the picture. Keep the larger shadow on
+  the home page beside the devices. The Karoo check already includes a shadow, and the
+  screens inside a bike computer sit flush with the case.
 - **Icons:** line drawings with a stroke of 1.5 px in `--ink`, 24 px in text and 48 px on a
   card. They are our own SVG files or from one open set, not SF Symbols, which may not be used
   on a website. Which set is still to be decided.
@@ -141,12 +144,10 @@ Sizes are in px here and in `rem` in the code; between the breakpoints a size gr
 ### Header
 
 The icon of the app (44 px, exported from `Design/AppIcon.icon` into `src/assets/app-icon.png`)
-and the name on the left, the navigation beside it, one primary button on the right
-("Download", which leads to the newest release; the address is in `src/site.ts`). On a phone
-the name is left out and the icon stands alone. 100 px high on a desktop, with a hairline below it that runs over the whole width of
-the window. Above a dark band it is in plain `--ink` with white text, without the contour lines;
-everywhere else it is white with ink text. It does not stick to the top. On a phone the navigation is a list
-below the logo that a button opens; without JavaScript it is simply shown.
+and the name on the left, Features, MCP and Documentation in the centre and the download link on the right.
+The row is 80 px high with a hairline below. On phones the links have a row of their own,
+wrapping as needed, and the download stays beside the logo. The header uses the colour of
+the band that follows it, without the contour lines.
 
 ### Buttons
 
@@ -155,15 +156,16 @@ below the logo that a button opens; without JavaScript it is simply shown.
 | Primary | ink, white text | white, ink text |
 | Secondary | white, 1 px `--line`, ink text | transparent, 1 px white at 40 %, white text |
 
-Fully round, 48 px high (56 px in the header and the hero, from a tablet on), 28 px of padding
+Fully round, 48 px high (56 px in the closing band from a tablet on), 28 px of padding
 left and right (20 px on a phone),
 Label type. A primary button that leads somewhere ends in an arrow "→"; a secondary one has
 none. There is one primary button in a group, and at most two buttons side by side. On a
 phone they are as wide as the column and stand below each other. Hover: the primary one turns
 to `--ink-soft`, the secondary one gets an ink border; the change takes 0.2 s.
 
-A link in running text is ink and underlined, with the underline 1 px thick and 3 px below the
-text. On hover it turns to `--text-muted`.
+A link in running text has a 1 px underline. Action links start without one. On hover or
+keyboard focus, let a 2 px orange line grow from the left over 250 ms. Each line of a
+wrapping link gets its own underline. With reduced motion, show it immediately.
 
 ### Head of a section
 
@@ -173,17 +175,11 @@ has no small label above its heading and no number.
 
 ### Hero
 
-The home page starts with a dark band in `--ink` over the full width, on which the header
-stands too. On the band: the Display heading, and a text of three lines at most. The button to
-download is the one in the header, right above; the hero has none of its own.
-
-After the last word of the heading stands the trail (see Trail), 92 px high on a desktop,
-72 px on a tablet and 48 px on a phone.
-
-Below the text stands a screenshot of the whole window, as wide as the container; on a
-desktop it stands 80 px in from each side. It hangs
-out of the band by the space of a section, onto a grey panel that follows the band: the
-window lies across the edge between the two.
+The home page starts on the dark contour band. The name and trail sit above the short
+description in five columns. The app fills the other seven and reaches 64 px into the
+white below. Below desktop width the screenshot follows the text, extending 40 px onto
+white. On very narrow screens the trail may wrap below the name. The download stays in
+the header.
 
 ### Trail
 
@@ -244,8 +240,12 @@ one or two paragraphs in Text large in the six columns next to it, with no colum
 between them. Below the head, where the section has more to say, a row of cards. On white, or
 over the full width on `--panel`, with the space of a section above and below.
 
-The first section below the hero is the intro, which says what GPeeks is at more length and
-has no cards.
+### Main features
+
+Below the devices on the home page, six short links lead straight to sections on
+Features. Place them in two columns on a grey panel, one on phones. A hairline above
+each link and an arrow at the end make the whole row easy to pick out. Keep the link
+to the full page beside the heading.
 
 ### Feature
 
@@ -267,70 +267,79 @@ right in one and on the left in the next.
 
 ### Picture steps
 
-One thing shown in two or three steps (`PictureSteps.astro`): a picture of the app, and on its
-lower edge a bar of buttons, "Step 1", "Step 2", that changes to the picture of that step. A
-feature takes it in place of its one picture (`frames`).
+With `frames`, a feature shows two to four pictures of the app in the same place
+(`PictureSteps.astro`). Use `Pagination.astro` for the buttons below the pictures and for
+both controls on the bike computers. The buttons and chapter links share
+`SelectionMarker.astro`. The indicator moves and resizes in 300 ms, immediately on
+resize or with reduced motion.
 
-- The bar is a pill in `--ink` with a white ring of 2 px and a shadow, centred on the lower edge of the picture and
-  half over it, so that it reads as part of the picture and not of the page. The step in view
-  is a pill in white with ink text; the others are text in `--on-dark`. Buttons of 40 px.
-  A button says "Step 1", or in two or three words what its step shows ("No stop", "A stop
-  of 4 h").
-- Below the bar, centred under the picture, one or two sentences in Text say what the step in
-  view is. The texts of all steps take the room of the longest, so that nothing below moves.
+- Centre the bar 16 px below the pictures so the time axis and the last row stay visible.
+  The bar is a pill in `--ink` with a white ring of 2 px and a shadow. The selected button
+  is white with ink text. The others use `--paper`. Each button is 40 px high.
+- Name the difference on the buttons when possible, for example "No stop" and "1 h stop",
+  or show the start and arrival times of each plan.
+- Optional captions sit 16 px below the bar in Text, centred. All steps reserve the height
+  of the longest caption.
 - Nothing moves by itself.
-- The pictures of one row are taken alike: the same window size, the same panels open at the
-  same sizes, the same part of the map. Only what the step changes may differ. The first
-  picture sets the shape; another one is cut to it.
+- Keep the window size, panels and map position the same between shots where possible.
+  Show every picture in full at its own aspect ratio. They share one grid cell as tall as
+  the tallest picture so the buttons stay in place.
 - Without JavaScript the bar is not there and the first picture stands alone, so the text
   beside it must not depend on the second.
 
 ### Pair
 
-A larger section for something that takes two pictures to show, such as the skill for agents:
+A larger section for something that takes two pictures to show, such as an assistant adding stops to a route,
 the app and the conversation with the agent (`Pair.astro`). A Heading 1 on top; below it the
 two pictures side by side, a wide one (4:3) on the left over four sevenths of the width and a
 square one on the right over three, so that both are equally high; below them the text in
-Text large, in two columns. Here the pictures are cut to their shape and square at the
-corners. A picture that is not taken yet is a box in `--panel` that says what will be there.
+Text large, in two columns. Fit each picture in full inside its box. A picture that is
+not taken yet is a box in `--panel` that says what will be there.
 On a phone the pictures and the columns of text stand below each other.
 
 ### Divider band
 
 A title that parts a page in two (`DividerBand.astro`): a dark band in `--ink` over the full
 width, with the contour lines, and on it one word or two in Title size, marked as with the
-highlighter (ink on `--marker`) and leaning by two degrees as the opening of the home page
-does. 100 px above and below the word on a desktop, 64 px on a phone, where it stands
-straight. Nothing else is on the band: no text, no button.
+highlighter (ink on `--marker`) and leaning by two degrees. 100 px above and below the
+word on a desktop, 64 px on a phone, where it stands straight. Nothing else is on the band: no text, no button.
 
 It stands where a page turns from one kind of content to another and names what comes now,
-as "Ideas" does on the page of the skill between the setup and the examples. It is no
+for example between setup and examples. It is no
 heading of a section: a section keeps its heading on the left edge. One on a page is the
 rule, and not right after the title band or before the dark band at the end.
 
 ### Picture note
 
-While the pictures of the app are still to be taken, a picture on the site is a stand-in, and
-a note below it says what the real one is to show (`PictureNote.astro`): the words "Picture
-to come" marked as with the highlighter, and after them the description in Small type and
-ink. A feature has its description in `features.ts` (`shows`), a Pair in `wideShows`. The
-note is for working on the site: when the picture is taken, its description is removed and
-the note is gone with it. None may be left when the site is published.
+The site owner supplies screenshots. Keep the current picture in place until the new
+one arrives. Add a short German description of the desired view directly below it with
+`PictureNote.astro`. Mention the route, the part of the window in view and the selection.
+The local development site marks the note as “Bildwunsch”. It stays out of the production
+build. Remove the note when the picture is replaced.
 
 ### Device
 
-A made-up bike computer (`Device.astro`), where a photo of one would stand: an upright dark
-body with buttons at its sides, on a grey square. Its screen shows two numbers, the route in
-our red on a light map with the waypoints as round symbols, and the list of the next waypoints
-with the distance to each. It is one drawing (SVG), is drawn after no device in particular and
-bears no name. As with the agent window, its colours and round corners are those of the thing
-shown and are written in the component.
+Show a bike computer in full in a square (`Devices.astro`). Trim the empty space around
+the case in the layout. Position the 480 × 800 display over the original picture in
+the case's own coordinates. Keep the screen PNGs in `Screenshots/Device` separate so
+they can be replaced individually. Clicking the screen opens the original at full size.
 
-In a Pair with the picture of the app it says what the opening says: the waypoints of the
-plan are the waypoints on the handlebar. Such a Pair has no title, follows the opening
-closely, and has the arrow: a large bent arrow in the red of the track with a white edge and
-a shadow, lying over both pictures where they meet and pointing from the app to the device.
+Use the dark bar for the device and two text buttons below it for Map and Waypoints.
+The white background of the selected name and the red underline of the selected view
+slide to the next label and adjust to its width in 300 ms. Snap into place on resize
+and for reduced motion. Keep the chosen view when someone switches devices.
+
+Wahoo and Coros each have a short invitation to help test GPeeks. Link to the project's
+GitHub issues and hide the view buttons on those two tabs. Show this invitation in both
+the local preview and the public build.
+
+The Pair after the opening shows how the waypoints of the plan appear on the handlebar.
+It has no title. A curved arrow in the red of the track with a white edge and a shadow points
+from the app to the device in the space between the two pictures.
 The arrow is not shown on a phone, where the two stand below each other.
+
+On smaller screens the device selector uses Small type and less padding so that the
+four names fit below the picture. The selector can scroll inside the column when needed.
 
 ### Agent window
 
@@ -345,9 +354,8 @@ not in the theme and are used nowhere else.
 - The answer stands on the left without a bubble, in a serif: a sentence, a short list, a
   closing sentence.
 - At the bottom is the field for the question, white with corners of 16 px. Below its text: a
-  chip with the outline of a folder and the folder the agent has access to
-  (`~/Documents/GPX Files`), and a square button in the accent (`#d97757`) with an arrow up.
-  The chip says that an agent works only where it was let in.
+  chip identifying the connected MCP server and a square button in the accent (`#d97757`)
+  with an arrow up. Give the chat enough height for the full answer on narrow screens.
 
 It plays one exchange:
 
@@ -355,13 +363,13 @@ It plays one exchange:
 2. It is sent: the field is empty again, the question is a bubble, and "Thinking…" stands
    there for two and a half seconds beside a dot in the accent.
 3. The answer comes word by word.
-4. It says that it is done. In a Pair the wide picture then dims for a moment, as if the app
-   read the file again, and becomes the picture of what the agent did (`wideAfter`).
+4. It says that it is done. In a Pair the wide picture then dims for a moment, and becomes the picture of what the agent did (`wideAfter`).
 
-After nine seconds it starts again, and it runs only while it is in view. Without JavaScript,
-and for someone who has asked for less motion, the whole exchange stands there at once. What
-the agent says is an example and reads like one: short, with numbers that fit the picture
-beside it. No logo of the app is drawn.
+As the answer appears, scroll only the conversation. Scrolling up pauses following
+and replay until the reader returns to the bottom. After nine seconds the exchange
+starts again. Without JavaScript or with reduced motion the window expands to show
+the whole exchange and its final picture at once. Keep the figures in the answer
+consistent with the accompanying picture.
 
 ### Lightbox
 
@@ -410,59 +418,61 @@ on the right. For the one thing the page asks of the reader, which is to downloa
 
 ### The home page
 
-The page tells one thing first and adds to it step by step: each part says a little more
-than the one before and takes what was said as known. First the one sentence (not an editor,
-a planner for everything along the way), then the principle in three paragraphs, then the
-principle as a picture (the app, the arrow, the device), then the features that follow from
-it, then how the work is taken off you (the agent), and last the reasons behind it and the
-terms. A part that needs something explained further down is in the wrong place.
+Open with what you can plan on a Mac. Show how an existing GPX track becomes a plan
+by setting a pace and adding stops. Pair the app with a bike computer and follow it
+with the six feature links. Keep the timing examples and the assistant conversation
+on Features. Close with a compact band for the download, source, system requirement
+and a short note about where the plan is saved.
 
-From top to bottom: the hero; the opening, and right below it the app beside a bike
-computer with the arrow between them; under "The main features" three features in full and the others as cards that link to the page
-of the features; the pair of pictures for the skill; the ideas behind GPeeks as
-cards, each a link to its section on the page of the concepts; a section with cards on open
-source and what it costs; the dark band; the footer.
+### The MCP server
 
-### The page of the skill
+The navigation calls the page MCP and links to `/mcp/`.
+The dark opening pairs the name of the server and a question about a missed cut-off with
+the app window showing the answer. The first action jumps to setup. The second opens the
+server documentation.
 
-"Skill" (`skill.astro`) is where the skill for agents is got and shown at work. From top to
-bottom: the title band; "Setup", with one of its three steps shown at a time: the heading stands in the left columns
-level with the step, and above both, over the columns of the step, is a bar
-of three buttons as that of the picture steps (fully round, in ink, the chosen one white), each
-with its number and a word, and below a hairline the step itself, a Heading 2 and what belongs
-to it: the button that downloads the ZIP file; a card each for how it is installed in Claude
-and in ChatGPT; the setting of GPeeks that reads a changed file again by itself, with a
-picture of the settings beside it in which that switch has a ring around it (the ring is drawn
-by the page, in the red of the track and as with a pen, over a plain picture of the window). Without JavaScript all three stand below each other;
-the divider band "Ideas"; below the band
-the examples, each a
-Pair with a title: the app on the left, the agent window with the prompt and the answer on the
-right, the note of what the picture is to show, and one paragraph; on grey, what the skill
-leaves to the user, as cards; the dark band.
+Keep all three connection steps visible. A red route line joins the numbered stops.
+Group setup instructions by assistant. The settings in GPeeks supply the correct
+path for the user's Mac.
 
-The first sections are built as the sections of every page: the heading in the first four
-columns, what belongs to it from the fifth. The ZIP file is the one in `Contrib/Skills`, taken
-into the site when it is built, so there is no second copy. Several agent windows stand on
-this page: each plays only while it is in view, and its picture answers only to its own.
+On a grey panel, the group states a start time. The assistant checks it against the last
+cable car in their notes and offers to make a change. The buttons switch the conversation
+and the app window together, from the original plan to the one the group agreed to.
+Give examples of what the assistant can do with the open plan, including Route report.
+Explain what happens to edits and route data beside links to the relevant documentation.
+
+Keep the skill for work on a closed file at the end, with a secondary download button.
+The ZIP comes from `Contrib/Skills` when the site is built. There is only one copy.
 
 ### The page of the features
 
-"Features" (`features.astro`) has everything GPeeks does: a title band, then one feature below
-the other, the panel on the right and on the left in turn, each with a name for links, and the
-dark band at the end. The features, their texts and pictures are in `features.ts`, which also
-says which three the home page shows.
+The dark opening leads to six chapters at `/features/`. A white row of links stays at
+the top as the page scrolls. A thin orange line marks the current chapter. Selecting a
+link scrolls to the chapter in the same 300 ms as the line moves. On small screens
+the links scroll horizontally to keep the selection in view. Each chapter starts with
+its number and name, followed by a question or an action.
 
-### The page of the concepts
+1. Daylight and time planning. Show the app's exported profile across the page, with a choice
+   of three start times below it. Pair the stage table and cut-offs with their explanations.
+2. Waypoints and supply. Walk through a search for water, show the waypoint editor and
+   finish with a zoomable Karoo check at `#device`. The home page shows real device
+   screens. The check shows the names and types GPeeks writes and predicts Karoo symbols.
+3. MCP. On the dark contour band, show the assistant and the open route together. Keep
+   the explanation and the link to the connection instructions below the pictures.
+4. Route analysis. Use a two-column gallery with a full app window and a short explanation
+   for each feature. On phones each item has a row of its own.
+5. Time estimates. Use the picture controls to switch between the three sports.
+6. GPX files and exports. Keep the final reference compact, with links to the full details.
 
-"Core concepts" (`concepts.astro`) explains the ideas the home page only names: a title band,
-then a section for each idea, white and grey in turn, each with a name for links (`id`), and
-the dark band at the end. A section is a heading, a text of one or two paragraphs, and where
-there is more to say a row of cards or pictures.
+Keep each image whole. Buttons sit below the image. When space is tight, reduce the
+horizontal padding on the buttons and allow the group to scroll. A section at a link target
+starts below the navigation. Explain the time at each point in the daylight chapter
+and how the plan travels with the file in the GPX chapter.
 
 ### Footer
 
 White, with a hairline above it that runs over the whole width of the window. The name and one sentence on the left, two or three short
-lists of links on the right (the documentation, the source, the licences), and a last line in
+lists of links on the right (navigation, project, data and privacy), and a last line in
 Small with the credits that `Documentation/external-services.md` asks for.
 
 ### Contour lines

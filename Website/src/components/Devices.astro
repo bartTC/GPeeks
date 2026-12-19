@@ -1,68 +1,104 @@
 ---
-import type { ImageMetadata } from 'astro';
 import { Image } from 'astro:assets';
+import garmin from '../assets/garmin-edge-1050.png';
+import karoo from '../assets/karoo.png';
+import garminMap from '../../../Screenshots/Device/Garmin/waypoint-map.png';
+import garminList from '../../../Screenshots/Device/Garmin/waypoint-list.png';
+import karooMap from '../../../Screenshots/Device/Hammerhead/waypoint-map.png';
+import karooList from '../../../Screenshots/Device/Hammerhead/waypoint-list.png';
+import Pagination from './Pagination.astro';
+import { issuesURL } from '../site';
 
-// The bike computers the file goes onto, one at a time in a square, with a bar of tabs that
-// switches between them. The bar is 48 px high and sits on the lower edge of the square, half
-// of it inside and half below. One without a picture yet is a grey box that says what will be
-// there. Stands in a `Pair` in place of its square picture.
-interface Device {
-	// The maker, as the tab names it.
-	name: string;
-	image?: ImageMetadata;
-	alt: string;
+// Measure the square crop and screen in the original product photo. The screen
+// covers the sample display with a small overlap and keeps the PNG's aspect ratio.
+const devices = [
+	{
+		name: 'Hammerhead',
+		photo: karoo,
+		crop: { x: 75, y: 70, size: 1290 },
+		screen: { x: 471, y: 251, width: 498, radius: '4% / 2.4%' },
+		views: [
+			{ image: karooMap, alt: 'Hammerhead Karoo showing the MSR route and food stops near Neubrandenburg.' },
+			{ image: karooList, alt: 'Hammerhead Karoo showing the cut-offs at Alt Schönau and Groß Vielen.' },
+		],
+	},
+	{
+		name: 'Garmin',
+		photo: garmin,
+		crop: { x: 151, y: 141, size: 1640 },
+		screen: { x: 674, y: 421, width: 594, radius: '2.5% / 1.5%' },
+		views: [
+			{ image: garminMap, alt: 'Garmin Edge 1050 showing the food stop in Feldberg on the MSR route.' },
+			{ image: garminList, alt: 'Garmin Edge 1050 listing course points and distances, including Röbel at 151.5 km.' },
+		],
+	},
+];
+const names = [...devices.map(({ name }) => name), 'Wahoo', 'Coros'];
+const views = ['Map', 'Waypoints'];
+
+function position(x: number, y: number, width: number, size: number) {
+	return { left: `${100 * x / size}%`, top: `${100 * y / size}%`, width: `${100 * width / size}%` };
 }
-
-interface Props {
-	devices: Device[];
-}
-
-const { devices } = Astro.props;
 ---
 
-<div x-data="{ device: 0 }">
+<div id="devices" x-data="{ device: 0, view: 0 }">
 	{
-		devices.map((device, index) => (
-			<div
-				role="tabpanel"
-				aria-label={device.name}
-				x-show={`device === ${index}`}
-				style={index > 0 ? 'display: none' : undefined}
-			>
-				{device.image ? (
-					<Image
-						class="aspect-square w-full object-cover"
-						src={device.image}
-						alt={device.alt}
-						widths={[480, 720, 1080]}
-						sizes="(min-width: 1364px) 530px, (min-width: 810px) 43vw, calc(100vw - 40px)"
-					/>
-				) : (
-					<div class="flex aspect-square items-center justify-center bg-panel p-6 text-center text-small text-muted">
-						{device.alt}
-					</div>
-				)}
-			</div>
-		))
-	}
-	<div
-		class="relative mx-auto -mt-6 flex w-fit max-w-full gap-1 overflow-x-auto rounded-full bg-ink p-1"
-		role="tablist"
-		aria-label="The bike computer"
-	>
-		{
-			devices.map((device, index) => (
-				<button
-					type="button"
-					role="tab"
-					class="flex h-10 shrink-0 cursor-pointer items-center rounded-full px-5 text-label font-medium whitespace-nowrap transition-colors"
-					x-bind:class={`device === ${index} ? 'bg-paper text-ink' : 'text-paper'`}
-					x-bind:aria-selected={`device === ${index}`}
-					x-on:click={`device = ${index}`}
+		names.map((name, index) => {
+			const model = devices[index];
+			return (
+				<div
+					class="relative aspect-square overflow-clip"
+					id={`device-${index}`}
+					role="tabpanel"
+					aria-labelledby={`device-tab-${index}`}
+					hidden={index > 0}
+					x-bind:hidden={`device !== ${index}`}
 				>
-					{device.name}
-				</button>
-			))
-		}
+					{model ? (
+						<div class="absolute" style={position(-model.crop.x, -model.crop.y, model.photo.width, model.crop.size)}>
+							<Image
+								class="w-full"
+								src={model.photo}
+								alt=""
+								loading="eager"
+								fetchpriority="low"
+								widths={[480, 720, 1080, 1440]}
+								sizes="(min-width: 1316px) 620px, (min-width: 810px) 50vw, 115vw"
+							/>
+							<div class="absolute" style={position(model.screen.x, model.screen.y, model.screen.width, model.photo.width)}>
+								{model.views.map(({ image, alt }, i) => (
+									<img
+										class="w-full cursor-zoom-in"
+										src={image.src}
+										width={image.width}
+										height={image.height}
+										alt={alt}
+										style={{ borderRadius: model.screen.radius }}
+										hidden={i > 0}
+										x-bind:hidden={`view !== ${i}`}
+										data-zoom
+									/>
+								))}
+							</div>
+						</div>
+					) : (
+						<div class="flex h-full flex-col items-center justify-center gap-3 bg-panel p-4 text-center text-small tablet:pl-16 desktop:gap-5 desktop:pr-20 desktop:pl-28 desktop:text-base">
+							<h3 class="text-h3">Ride with a <mark>{name}</mark>?</h3>
+							<p class="max-w-80">
+								GPeeks is open source. We don’t have a {name} bike computer to test with yet.
+								Could you lend us one or share screenshots of the map and waypoint list?
+							</p>
+							<a class="action-link font-medium text-ink" href={issuesURL}>
+								Get in touch on GitHub <span aria-hidden="true">↗</span>
+							</a>
+						</div>
+					)}
+				</div>
+			);
+		})
+	}
+	<Pagination label="Bike computer" items={names} model="device" tabs="device" />
+	<div x-bind:class={`device >= ${devices.length} && 'invisible'`}>
+		<Pagination label="Device screen" items={views} model="view" variant="underline" class="mt-1" />
 	</div>
 </div>

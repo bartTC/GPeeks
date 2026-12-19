@@ -1,9 +1,10 @@
 ---
-// A note below a picture that only stands in for the one to be taken: it says what the picture
-// is to show. For working on the site; it goes when the picture is there.
+// A request for a replacement picture. Only show it on the local development site.
 ---
 
-<p class="mt-4 flex items-baseline gap-3 text-small text-ink">
-	<mark class="shrink-0 font-medium">Picture to come</mark>
-	<span><slot /></span>
-</p>
+{import.meta.env.DEV && (
+	<p lang="de" class="mt-3 max-w-doc text-small text-text in-[.on-dark]:text-on-dark">
+		<mark class="mr-2 font-medium">Bildwunsch</mark>
+		<slot />
+	</p>
+)}

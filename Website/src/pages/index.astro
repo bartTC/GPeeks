@@ -1,28 +1,33 @@
 ---
-import karoo from '../assets/karoo.png';
-import Devices from '../components/Devices.astro';
-import Agent from '../components/Agent.astro';
+import home from '../../../Screenshots/en/home.png';
+import waypoints from '../../../Screenshots/en/waypoints.png';
 import Button from '../components/Button.astro';
-import CallBand from '../components/CallBand.astro';
-import Card from '../components/Card.astro';
-import Feature from '../components/Feature.astro';
+import DarkBand from '../components/DarkBand.astro';
+import Devices from '../components/Devices.astro';
 import Hero from '../components/Hero.astro';
 import Opening from '../components/Opening.astro';
 import Pair from '../components/Pair.astro';
-import Section from '../components/Section.astro';
-import { mainFeatures, otherFeatures, pictures } from '../features';
 import Base from '../layouts/Base.astro';
-import { downloadURL, issuesURL, requirement, sourceURL } from '../site';
+import { downloadURL, requirement, sourceURL } from '../site';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const features = `${base}/features/`;
+const link = 'action-link font-medium text-ink';
+const topics = [
+	['day-and-night', 'Daylight and darkness'],
+	['cut-offs', 'Checkpoint cut-offs'],
+	['supply', 'Food and water stops'],
+	['analysis', 'Climbs and surfaces'],
+	['time-estimate', 'Pace and arrival times'],
+	['files', 'GPX files and sharing'],
+];
 ---
 
 <Base dark>
-	<Hero title="GPeeks" image={pictures.overview.image} alt={pictures.overview.alt}>
+	<Hero title="GPeeks" image={home} alt="The 306 km MSR route in GPeeks, with kilometre markers, seven rest stops and the elevation profile.">
 		<p>
-			A macOS app for looking at GPX routes of long-distance and multi-day adventures. Check before
-			the ride where it climbs, where the water is, when it gets dark, and whether the cut-off at the
-			next checkpoint holds.
+			Plan long rides, hikes and runs on your Mac. See where you’ll be at sunset,
+			where to refill your bottles and whether you’ll make the next cut-off.
 		</p>
 	</Hero>
 
@@ -39,157 +44,53 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 		</p>
 	</Opening>
 
-	<Pair wide={pictures.overview.image} wideAlt={pictures.overview.alt} squareAlt="" arrow wideWhole
-		wideShows="The app with the waypoints of the plan and nothing else open: each with its symbol and its time on the map, the same ones in the list, and day and night on the profile below. The three rest stops the device lists are in view.">
-		<Devices
-			slot="square"
-			devices={[
-				{ name: 'Hammerhead', image: karoo, alt: 'A Hammerhead Karoo bike computer seen from the front, with a map and a route on its screen.' },
-				{ name: 'Garmin', alt: 'A Garmin bike computer with the waypoints of the plan on its screen.' },
-				{ name: 'Wahoo', alt: 'A Wahoo bike computer with the waypoints of the plan on its screen.' },
-				{ name: 'Coros', alt: 'A Coros bike computer with the waypoints of the plan on its screen.' },
-			]}
-		/>
+	<Pair wide={waypoints} wideAlt="The first three rest stops on the MSR map and all seven in the waypoint list and above the elevation profile." squareAlt="" arrow windowShadow>
+		<Devices slot="square" />
 		<p>
-			<strong>In GPeeks:</strong> the waypoints on the map and in the list, each with the time you are there and the time left before its cut-off, and the night as a darker stretch of the profile.
+			Add a break or a cut-off to any stop. Use <strong class="font-medium text-ink">On the Device</strong>{' '}
+			to preview waypoint names and types before you transfer the GPX file.
+			<a class={`mt-2 block w-fit ${link}`} href={`${features}#waypoint-editor`}>Plan your stops →</a>
 		</p>
 		<p>
-			<strong>On the bike computer:</strong> the same file, and the same waypoints as the device shows them, with its own symbols and the distance to the next ones.
+			Import the GPX as usual. Some devices shorten names. Our Garmin Edge 1050 shows
+			“Rest Stop Feldberg” as “Rest Stop Feldb”.
+			<a class={`mt-2 block w-fit ${link}`} href={`${features}#device`}>See the waypoint check →</a>
 		</p>
 	</Pair>
 
-	<div class="page mb-5 tablet:mb-7">
-		<h2 class="text-h1">The main features</h2>
-	</div>
-	{
-		mainFeatures.map((feature, index) => (
-			<Feature
-				title={feature.title}
-				image={feature.picture.image}
-				alt={feature.picture.alt}
-				flip={index % 2 === 1}
-				frames={feature.frames}
-				shows={feature.shows}
-				level={3}
-			>
-				<p>{feature.text}</p>
-			</Feature>
-		))
-	}
-	<div class="page mt-16 tablet:mt-25">
-		<h3 class="text-h3">And what else GPeeks does</h3>
-		<div class="mt-10 grid gap-x-6 gap-y-10 tablet:grid-cols-2 desktop:grid-cols-4">
-			{
-				otherFeatures.map((feature) => (
-					<Card title={feature.title} href={`${base}/features/#${feature.id}`}>
-						<p>{feature.text.split('. ')[0].replace(/\.$/, '')}.</p>
-					</Card>
-				))
-			}
+	<nav class="bg-panel" aria-labelledby="main-features">
+		<div class="page grid gap-y-6 py-10 tablet:py-12 desktop:grid-cols-12 desktop:gap-x-6 desktop:py-16">
+			<div class="flex flex-wrap items-baseline justify-between gap-3 desktop:col-span-4 desktop:flex-col desktop:justify-start">
+				<h2 id="main-features" class="text-h2">More features</h2>
+				<a class={link} href={features}>View all<span class="sr-only"> features</span> <span aria-hidden="true">→</span></a>
+			</div>
+			<ul class="grid gap-x-10 tablet:grid-cols-2 desktop:col-span-8 desktop:gap-x-16">
+				{topics.map(([id, title]) => (
+					<li class="border-t border-line">
+						<a class="group flex min-h-12 items-center justify-between gap-3 py-3 text-large font-medium text-ink hover:text-muted" href={`${features}#${id}`}>
+							{title}
+							<span class="transition-transform group-hover:translate-x-1 group-focus-visible:translate-x-1" aria-hidden="true">→</span>
+						</a>
+					</li>
+				))}
+			</ul>
 		</div>
-	</div>
+	</nav>
 
-	<Pair
-		title="Let an agent read the road book"
-		wide={pictures.overview.image}
-		wideAlt="The window of GPeeks with the waypoints an agent has put into the route."
-		wideShows="Two pictures of the same view: the route before the agent ran, and after it with the four shops as waypoints. The second one appears when the answer is done."
-		squareAlt=""
-	>
-		<Agent
-			slot="square"
-			title="Claude"
-			folder="~/Documents/GPX Files"
-			question="Can you add all Lidl shops along the route as waypoints?"
-			answer={[
-				'I looked up the Lidl shops along this route and found 4 within 300 m of it:',
-				'• km 78.9, Lidl Neustrelitz',
-				'• km 151.6, Lidl Röbel',
-				'• km 212.4, Lidl Waren (Müritz)',
-				'• km 301.2, Lidl Neubrandenburg',
-				'They are in MSR 2027.gpx now, as waypoints of the kind Shop. GPeeks shows them as soon as it has read the file again.',
-			]}
-		/>
-		<p>
-			The road book of an event is a PDF, a table or a web page, and its checkpoints, cut-off times
-			and places to sleep have to get into the route somehow. GPeeks comes with a skill for AI
-			agents such as Claude that does it: give the agent the route and the road book, and it writes
-			the waypoints into the GPX file.
-		</p>
-		<p>
-			It can also find water, shops and places to sleep along the way, and set the start time and
-			what the time estimate assumes. Open the file in GPeeks and the
-			plan is there, to look at and to change. An agent does none of this by itself: it works only
-			in the folder on your Mac that you give it access to.
-		</p>
-	</Pair>
-
-	<Section title="The ideas behind GPeeks">
-		<Fragment slot="lead">
-			<p>
-				A few ideas run through the whole app. Knowing them makes the rest easy to follow; each is
-				explained on a page of its own.
-			</p>
-		</Fragment>
-		<Card title="Not a GPX editor" href={`${base}/concepts/#not-an-editor`}>
-			The route comes from elsewhere: the organiser, or the planner you like. GPeeks plans on it.
-		</Card>
-		<Card title="Everything gets a time of day" href={`${base}/concepts/#time-of-day`}>
-			From the start time and the estimate, every point of the route gets a time. Day and night,
-			cut-offs and opening hours all hang on it.
-		</Card>
-		<Card title="The plan is in the GPX file" href={`${base}/concepts/#plan-in-the-file`}>
-			Waypoints, cut-offs, stops and settings are in the file itself. Pass on the file, and you
-			pass on the plan.
-		</Card>
-		<Card title="When the route changes, the plan stays" href={`${base}/concepts/#route-changes`}>
-			A new version of the route replaces the old one, and what you worked out is kept.
-		</Card>
-		<Card title="For the device and for GPeeks at once" href={`${base}/concepts/#device`}>
-			A waypoint is written so that a Karoo shows it and GPeeks knows more about it. A hidden
-			waypoint is seen by GPeeks alone.
-		</Card>
-		<Card title="What other programs wrote stays" href={`${base}/concepts/#what-others-wrote`}>
-			GPeeks changes only its own parts of a file.
-		</Card>
-		<Card title="The route stays on your Mac" href={`${base}/concepts/#on-your-mac`}>
-			No account and no server. The data of OpenStreetMap is downloaded and read on the Mac.
-		</Card>
-		<Card title="Every number can be looked up" href={`${base}/concepts/#numbers`}>
-			How distance, climbs, time and daylight come about is written down, one document for each,
-			and what GPeeks is known to get wrong is on a list.
-		</Card>
-		<Card title="Hand work to an agent" href={`${base}/concepts/#agent`}>
-			With the skill, an agent writes the checkpoints of a road book into the route.
-		</Card>
-	</Section>
-
-	<Section title="Free and open source">
-		<Fragment slot="lead">
-			<p>
-				GPeeks costs nothing, and its source is open: to read, to build yourself and to change.
-			</p>
-		</Fragment>
-		<Card title="The source" href={sourceURL}>
-			<p>A Swift package with no dependencies. It builds with the command line tools of Xcode alone.</p>
-		</Card>
-		<Card title="Something wrong?" href={issuesURL}>
-			<p>
-				Problems and wishes are issues on GitHub. A GPX file that shows the problem helps most.
-			</p>
-		</Card>
-		<Card title="How it works" href={`${base}/docs/`}>
-			<p>
-				Every number GPeeks shows is written down: how climbs are found, how the time estimate comes
-				about, what counts as a place of supply.
-			</p>
-		</Card>
-	</Section>
-
-	<CallBand title="Look at your next route before you ride it.">
-		<Fragment slot="actions">
-			<Button href={downloadURL} dark large>Download</Button>
-		</Fragment>
-		<p>GPeeks is free and needs a Mac with {requirement}.</p>
-	</CallBand>
+	<DarkBand>
+		<div class="page flex flex-wrap items-center justify-between gap-x-10 gap-y-6 py-12 tablet:py-16">
+			<div class="max-w-measure text-on-dark">
+				<h2 class="text-h2 text-paper">Free and open source</h2>
+				<p class="mt-3">Your plan lives in the GPX file on your Mac. No account required.</p>
+				<a class="action-link mt-2 inline-block font-medium text-paper" href={`${base}/docs/data-on-disk/`}>How GPeeks handles your data →</a>
+			</div>
+			<div class="w-full tablet:w-auto">
+				<div class="grid gap-3 tablet:grid-cols-2 tablet:gap-4">
+					<Button href={downloadURL} dark large>Download GPeeks</Button>
+					<Button href={sourceURL} dark large kind="secondary">Source on GitHub</Button>
+				</div>
+				<p class="mt-3 text-small text-on-dark">Requires {requirement}.</p>
+			</div>
+		</div>
+	</DarkBand>
 </Base>

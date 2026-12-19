@@ -13,15 +13,16 @@ const lists = [
 		links: [
 			{ title: 'Download', href: downloadURL },
 			{ title: 'Source on GitHub', href: sourceURL },
+			{ title: 'Known issues', href: `${base}/docs/known-issues/` },
 			{ title: 'Report a problem', href: issuesURL },
 		],
 	},
 	{
-		title: 'Data',
+		title: 'Data & privacy',
 		links: [
-			{ title: 'On the Mac and on the network', href: `${base}/docs/data-on-disk/` },
+			{ title: 'What leaves your Mac', href: `${base}/docs/data-on-disk/#what-leaves-the-mac` },
+			{ title: 'GPX file format', href: `${base}/docs/file-format/` },
 			{ title: 'External services', href: `${base}/docs/external-services/` },
-			{ title: 'Known issues', href: `${base}/docs/known-issues/` },
 		],
 	},
 ];
@@ -32,7 +33,7 @@ const lists = [
 		<div class="tablet:col-span-3">
 			<p class="mb-2 text-h4 font-medium text-ink">GPeeks</p>
 			<p class="max-w-80 text-small text-muted">
-				A macOS app for looking at GPX routes of long-distance and multi-day adventures. For {requirement}.
+				GPX planning for cycling, hiking and running on {requirement}.
 			</p>
 		</div>
 		<div class="grid grid-cols-2 gap-x-6 gap-y-8 tablet:col-span-4 tablet:grid-cols-3">
@@ -58,9 +59,9 @@ const lists = [
 		<div class="page flex items-center gap-6 py-6">
 			<p class="text-small text-muted">
 				Maps, surface and places of supply: ©
-				<a class="underline hover:text-ink" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, under the Open Database License. Map style CyclOSM. Extracts by Geofabrik GmbH. Heights
+				<a class="text-link font-normal text-muted" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, under the Open Database License. Map style CyclOSM. Extracts by Geofabrik GmbH. Heights
 				from Terrain Tiles by Mapzen.
-				<a class="underline hover:text-ink" href={`${base}/docs/external-services/`}>All services and their terms</a>
+				<a class="text-link font-normal text-muted" href={`${base}/docs/external-services/`}>All services and their terms</a>
 			</p>
 			<a
 				class="ml-auto flex size-12 shrink-0 items-center justify-center rounded-full border border-line text-label font-medium text-ink transition-colors hover:border-ink"

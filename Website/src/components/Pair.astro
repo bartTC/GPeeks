@@ -14,39 +14,38 @@ interface Props {
 	title?: string;
 	wide?: ImageMetadata;
 	wideAlt: string;
-	wideAfter?: ImageMetadata;
+	wideAfter?: { image: ImageMetadata; alt: string };
 	square?: ImageMetadata;
 	squareAlt: string;
-	// A large arrow over both, from the wide one to the square one: what is on the left goes to
+	// An arrow between the pictures, from the wide one to the square one: what is on the left goes to
 	// what is on the right. Not on a phone, where they stand below each other.
 	arrow?: boolean;
 	// What the wide picture is to show once it is taken; the one there stands in for it.
 	wideShows?: string;
-	// The wide picture is shown whole, scaled into its box, at its left edge and centred in its
-	// height, on white with a shadow, instead of filling the box and losing what does not fit.
-	wideWhole?: boolean;
+	// Leave room for the shadow of the app window on white.
+	windowShadow?: boolean;
 }
 
-const { title, wide, wideAlt, wideAfter, square, squareAlt, arrow = false, wideShows, wideWhole = false } = Astro.props;
-const widths = [640, 960, 1440];
+const { title, wide, wideAlt, wideAfter, square, squareAlt, arrow = false, wideShows, windowShadow = false } = Astro.props;
+const widths = [640, 960, 1440, 2160];
 const sizes = '(min-width: 1364px) 712px, (min-width: 810px) 57vw, calc(100vw - 40px)';
 // The shadow is a filter, so it follows the outline of what is in the picture (a window with
 // its round corners) and not the box. The picture stands at the left edge of the grid, in line
 // with the text, and its shadow reaches out of the grid there; the padding on the right keeps
 // the shadow off what stands beside it. It is the
 // shadow of a window in front on macOS: wide, soft and mostly below, with a thin dark edge.
-const fit = wideWhole
-	? 'object-contain object-left pr-6 tablet:pr-10 [filter:drop-shadow(0_0_1px_rgb(0_0_0/0.4))_drop-shadow(0_22px_30px_rgb(0_0_0/0.45))]'
-	: 'object-cover object-left-top';
+const fit = windowShadow
+	? 'object-left pr-6 tablet:pr-10 [filter:drop-shadow(0_0_1px_rgb(0_0_0/0.4))_drop-shadow(0_22px_30px_rgb(0_0_0/0.45))]'
+	: 'screenshot-shadow';
 const box = 'flex items-center justify-center bg-panel p-6 text-center text-small text-muted';
 ---
 
 <section class:list={['page section', !title && 'pt-0 tablet:pt-0 desktop:pt-0']}>
 	{title && <h2 class="mb-10 max-w-doc text-h1 tablet:mb-12 desktop:mb-16">{title}</h2>}
 	<div
-		class="relative grid gap-6 tablet:grid-cols-7"
-		x-data=`{
-			after: false,
+		class="relative grid grid-cols-1 gap-6 tablet:grid-cols-7"
+		x-data={wideAfter ? `{
+			after: matchMedia('(prefers-reduced-motion: reduce)').matches,
 			busy: false,
 			async reload() {
 				this.busy = true;
@@ -54,14 +53,14 @@ const box = 'flex items-center justify-center bg-panel p-6 text-center text-smal
 				this.after = true;
 				this.busy = false;
 			},
-		}`
-		x-on:agent-start="after = false"
-		x-on:agent-done="reload()"
+		}` : undefined}
+		x-on:agent-start={wideAfter ? 'after = false' : undefined}
+		x-on:agent-done={wideAfter ? 'reload()' : undefined}
 	>
 		{
 			arrow && (
 				<svg
-					class="pointer-events-none absolute top-1/2 left-4/7 z-10 hidden w-40 -translate-x-1/2 -translate-y-1/2 drop-shadow-lg tablet:block desktop:w-56"
+					class="pointer-events-none absolute top-1/2 left-4/7 z-10 ml-3 hidden w-28 -translate-x-1/2 -translate-y-1/2 drop-shadow-lg tablet:block desktop:ml-8 desktop:w-40"
 					viewBox="0 0 224 120"
 					fill="none"
 					aria-hidden="true"
@@ -78,27 +77,29 @@ const box = 'flex items-center justify-center bg-panel p-6 text-center text-smal
 			)
 		}
 		<div
-			class:list={['relative tablet:col-span-4', wideWhole ? 'bg-paper' : 'bg-ink']}
+			class:list={['relative self-center tablet:col-span-4', windowShadow ? 'bg-paper' : 'bg-ink']}
 		>
 			{
 				wide ? (
-					<div class="transition-opacity duration-300" x-bind:class="busy && 'opacity-20'">
+					<div class="transition-opacity duration-300" x-bind:class={wideAfter ? "busy && 'opacity-20'" : undefined}>
 						<Image
-							class:list={['aspect-4/3 w-full cursor-zoom-in', fit]}
+							class:list={['aspect-4/3 w-full cursor-zoom-in object-contain', fit]}
 							src={wide}
 							alt={wideAlt}
+							style={wideAfter ? 'display: none' : undefined}
+							x-show={wideAfter ? '!after' : undefined}
 							widths={widths}
 							sizes={sizes}
 							data-zoom
 						/>
 						{wideAfter && (
 							<Image
-								class:list={['pointer-events-none absolute inset-0 aspect-4/3 w-full cursor-zoom-in opacity-0', fit]}
-								src={wideAfter}
-								alt=""
+								class:list={['aspect-4/3 w-full cursor-zoom-in object-contain', fit]}
+								src={wideAfter.image}
+								alt={wideAfter.alt}
 								widths={widths}
 								sizes={sizes}
-								x-bind:style="after ? 'opacity: 1; pointer-events: auto' : ''"
+								x-show="after"
 								data-zoom
 							/>
 						)}
@@ -114,7 +115,7 @@ const box = 'flex items-center justify-center bg-panel p-6 text-center text-smal
 					<slot name="square" />
 				) : square ? (
 					<Image
-						class="aspect-square w-full object-cover object-left-top"
+						class="aspect-square w-full object-contain"
 						src={square}
 						alt={squareAlt}
 						widths={[480, 720, 1080]}

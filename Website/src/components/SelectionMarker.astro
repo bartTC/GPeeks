@@ -1,0 +1,39 @@
+---
+// The parent is the positioning context. Its buttons or links own the selection.
+interface Props {
+	class: string;
+}
+---
+
+<span
+	data-selection-marker
+	aria-hidden="true"
+	class:list={[
+		'pointer-events-none absolute left-0 transition-[transform,width] duration-300 ease-out',
+		Astro.props.class,
+	]}
+></span>
+
+<script>
+	for (const marker of document.querySelectorAll<HTMLElement>('[data-selection-marker]')) {
+		const bar = marker.parentElement!;
+		const attributes = ['aria-current', 'aria-selected', 'aria-pressed'];
+		function place(animate: boolean) {
+			const active = bar.querySelector<HTMLElement>('[aria-current="location"], [aria-selected="true"], [aria-pressed="true"]');
+			if (!active?.offsetWidth) return;
+			marker.style.transitionDuration = animate && marker.style.width ? '' : '0s';
+			marker.style.width = active.offsetWidth + 'px';
+			marker.style.transform = 'translateX(' + active.offsetLeft + 'px)';
+		}
+
+		// Follow selection changes, but snap to the new layout when fonts or widths change.
+		const selection = new MutationObserver(() => place(true));
+		const layout = new ResizeObserver(() => place(false));
+		layout.observe(bar);
+		for (const item of bar.querySelectorAll('a, button')) {
+			selection.observe(item, { attributeFilter: attributes });
+			layout.observe(item);
+		}
+		place(false);
+	}
+</script>

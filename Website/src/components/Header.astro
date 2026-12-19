@@ -6,7 +6,7 @@ import Button from './Button.astro';
 
 // The top of every page: the icon of the app and the name on the left, the navigation beside it,
 // the button to download GPeeks on the right, and a hairline below that runs over the whole
-// width of the window. On a dark band it is white. On a phone there is no room for the name.
+// width of the window. On a dark band it is white.
 interface Props {
 	dark?: boolean;
 }
@@ -17,17 +17,17 @@ const path = Astro.url.pathname;
 ---
 
 <header class:list={['border-b', dark ? 'on-dark border-line-on-dark' : 'border-line']}>
-	<div class="page flex h-18 items-center gap-4 tablet:h-21 tablet:gap-10 desktop:h-25">
-		<a class:list={['flex items-center gap-3 text-h4 font-medium', dark ? 'text-paper' : 'text-ink']} href={`${base}/`}>
+	<div class="page grid grid-cols-[1fr_auto] items-center gap-y-2 py-3 tablet:h-20 tablet:grid-cols-[1fr_auto_1fr] tablet:gap-x-4 tablet:py-0">
+		<a class:list={['flex items-center justify-self-start gap-3 text-h4 font-medium', dark ? 'text-paper' : 'text-ink']} href={`${base}/`}>
 			<Image src={icon} alt="" width={44} height={44} densities={[1, 2]} loading="eager" />
-			<span class="sr-only tablet:not-sr-only">GPeeks</span>
+			<span>GPeeks</span>
 		</a>
-		<nav class="flex flex-wrap gap-x-8 gap-y-2" aria-label="Main">
+		<nav class="col-span-2 row-start-2 flex flex-wrap justify-between gap-x-1 text-small tablet:col-span-1 tablet:col-start-2 tablet:row-start-1 tablet:gap-x-5 desktop:gap-x-8" aria-label="Main">
 			{
 				pages.map((page) => (
 					<a
 						class:list={[
-							'border-b-2 border-transparent py-2 text-label font-medium transition-colors aria-[current=page]:border-track',
+							'border-b-2 border-transparent flex min-h-11 items-center font-medium tablet:text-label transition-colors aria-[current=page]:border-track',
 							dark ? 'text-paper hover:text-on-dark' : 'text-ink hover:text-muted',
 						]}
 						href={base + page.path}
@@ -38,6 +38,6 @@ const path = Astro.url.pathname;
 				))
 			}
 		</nav>
-		<Button class="ml-auto" href={downloadURL} dark={dark} large>Download</Button>
+		<Button class="col-start-2 row-start-1 justify-self-end tablet:col-start-3" href={downloadURL} dark={dark}>Download</Button>
 	</div>
 </header>
