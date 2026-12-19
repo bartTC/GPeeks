@@ -10,6 +10,7 @@
 #   settle <seconds>    how long the map gets to draw before the picture
 # Then the scenes: `scene <name>`, and below it what the app is told, one command a line.
 # The commands are those of `just ui help`; `wait <seconds>` waits.
+# A final `picture profile` exports the elevation profile instead of capturing the window.
 # `route <tool> <json>` calls a tool with the open route. In update_waypoints
 # give the waypoint's unique name as "match" in place of its temporary id.
 #
@@ -205,6 +206,318 @@ route set_settings {"start":"2027-07-03T05:30:00+02:00","cutoff":"2027-07-03T18:
 wait 1
 set sidePanelTab waypoints
 map center 47.44450 11.03300 11.900
+hover profile none
+
+scene daylight-night
+file Zugspitze via Reintal.gpx
+set profileAxis clock
+set showClimbColors false
+set showClimbPins false
+set nightShade 0.75
+waypoint hide 3
+waypoint hide 4
+route update_waypoints {"waypoints":[{"match":"Bockhütte","cutoff":null},{"match":"Reintalangerhütte (1,369 m)","cutoff":null}]}
+route set_settings {"start":"2027-07-03T11:30:00+02:00","cutoff":null}
+wait 1
+hover profile none
+picture profile
+
+scene daylight-dusk
+file Zugspitze via Reintal.gpx
+set profileAxis clock
+set showClimbColors false
+set showClimbPins false
+set nightShade 0.75
+waypoint hide 3
+waypoint hide 4
+route update_waypoints {"waypoints":[{"match":"Bockhütte","cutoff":null},{"match":"Reintalangerhütte (1,369 m)","cutoff":null}]}
+route set_settings {"start":"2027-07-03T09:30:00+02:00","cutoff":null}
+wait 1
+hover profile none
+picture profile
+
+scene daylight-day
+file Zugspitze via Reintal.gpx
+set profileAxis clock
+set showClimbColors false
+set showClimbPins false
+set nightShade 0.75
+waypoint hide 3
+waypoint hide 4
+route update_waypoints {"waypoints":[{"match":"Bockhütte","cutoff":null},{"match":"Reintalangerhütte (1,369 m)","cutoff":null}]}
+route set_settings {"start":"2027-07-03T05:30:00+02:00","cutoff":null}
+wait 1
+hover profile none
+picture profile
+
+scene water-route
+file Iceland Ring Road.gpx
+window size 1080 740
+set showClimbColors false
+set showClimbPins false
+set showDisplayPanel false
+set showProfilePanel false
+set showKmMarkers true
+set showClimbList false
+waypoint hide 11
+waypoint hide 10
+waypoint hide 9
+waypoint hide 8
+waypoint hide 7
+waypoint hide 6
+waypoint hide 5
+waypoint hide 4
+waypoint hide 3
+wait 1
+map center 65.84000 -18.38000 8.205
+
+scene water-search
+file Iceland Ring Road.gpx
+window size 1080 740
+set showClimbColors false
+set showClimbPins false
+set showDisplayPanel false
+set showProfilePanel false
+set showKmMarkers true
+set showClimbList false
+waypoint hide 11
+waypoint hide 10
+waypoint hide 9
+waypoint hide 8
+waypoint hide 7
+waypoint hide 6
+waypoint hide 5
+waypoint hide 4
+waypoint hide 3
+set supplyKinds water
+set supplyReach 500
+set showSupply true
+supply panel on
+wait 1
+map center 65.84000 -18.38000 8.205
+
+scene water-filter
+file Iceland Ring Road.gpx
+window size 1080 740
+set showClimbColors false
+set showClimbPins false
+set showDisplayPanel false
+set showProfilePanel false
+set showKmMarkers true
+set showClimbList false
+waypoint hide 11
+waypoint hide 10
+waypoint hide 9
+waypoint hide 8
+waypoint hide 7
+waypoint hide 6
+waypoint hide 5
+waypoint hide 4
+waypoint hide 3
+set supplyKinds water
+set supplyReach 300
+set showSupply true
+supply panel on
+wait 1
+map center 65.84000 -18.38000 8.205
+
+scene water-stops
+file Iceland Ring Road.gpx
+window size 1080 740
+set showClimbColors false
+set showClimbPins false
+set showDisplayPanel false
+set showProfilePanel false
+set showKmMarkers true
+set showClimbList false
+waypoint hide 11
+waypoint hide 10
+waypoint hide 9
+waypoint hide 8
+waypoint hide 7
+waypoint hide 6
+waypoint hide 5
+waypoint hide 4
+waypoint hide 3
+route add_waypoints {"waypoints":[{"lat":65.504503,"lon":-20.376703,"kind":"water"},{"lat":65.682468,"lon":-18.091658,"kind":"water"}]}
+wait 1
+map center 65.84000 -18.38000 8.205
+
+scene map
+file Iceland Ring Road.gpx
+window size 1160 770
+set showClimbColors false
+set showClimbPins false
+set showDisplayPanel false
+set showProfilePanel false
+set showClimbList false
+set showWaypoints false
+set showKmMarkers true
+wait 1
+map center 64.70000 -17.96000 7.320
+
+scene elevation
+window size 1160 770
+set profileAxis km
+set showClimbColors false
+set showClimbPins false
+set showDisplayPanel false
+set showKmMarkers false
+set showClimbList false
+set profilePanelHeight 355
+set showSpeedLine true
+wait 1
+map center 53.42500 12.90000 9.060
+hover profile none
+
+scene climbs
+file Iceland Ring Road.gpx
+window size 1160 770
+set sidePanelTab climbs
+set showDisplayPanel false
+set showKmMarkers false
+set showWaypoints false
+set profilePanelHeight 320
+set showClimbColors true
+set colorDescents true
+set showDescentPins true
+zoom 417000 527000
+climb c3 click
+wait 1
+map center 65.73000 -17.50000 9.400
+hover profile none
+
+scene surface
+file Zugspitze via Reintal.gpx
+window size 1160 770
+set profileAxis km
+set showClimbColors false
+set showClimbPins false
+set showKmMarkers false
+set showDisplayPanel false
+set showWaypoints false
+set showClimbList false
+set showSurface true
+set profilePanelHeight 283
+wait 1
+map center 47.44450 11.05240 11.900
+hover profile none
+
+scene gradient
+file Iceland Ring Road.gpx
+window size 1160 770
+set profileAxis km
+set showClimbColors true
+set colorDescents true
+set showClimbPins false
+set showWaypoints false
+set showKmMarkers false
+set showDisplayPanel false
+set showClimbList false
+set profilePanelHeight 300
+climb c3
+wait 1
+hover profile none
+
+scene section
+set showClimbColors false
+window size 1160 770
+set showClimbPins false
+set showDisplayPanel false
+set showClimbList false
+set showKmMarkers false
+set showWaypoints false
+set profilePanelHeight 288
+set profileAxis clock
+zoom 78000 122000
+wait 1
+map center 53.28500 12.91137 10.850
+hover profile none
+
+scene sport-cycling
+window size 1080 810
+set profileAxis km
+set showClimbColors false
+set showClimbPins false
+set showDisplayPanel false
+set showSurface false
+set showKmMarkers false
+set showWaypoints false
+set profilePanelHeight 320
+set showSpeedLine true
+route set_settings {"sport":"cycling","start":null,"daynight":false,"offset":0}
+wait 1
+set sidePanelTab route
+map center 53.42500 12.90000 9.370
+hover profile none
+
+scene sport-hiking
+file Zugspitze via Reintal.gpx
+window size 1080 810
+set profileAxis km
+set showClimbColors false
+set showClimbPins false
+set showDisplayPanel false
+set showSurface false
+set showKmMarkers false
+set showWaypoints false
+set profilePanelHeight 320
+set showSpeedLine true
+route set_settings {"sport":"hiking","start":null,"cutoff":null,"daynight":false,"flatspeed":4,"climbrate":300,"pause":10,"fatigue":1}
+wait 1
+set sidePanelTab route
+map center 47.44450 11.03300 11.900
+hover profile none
+
+scene sport-running
+file Zugspitze via Reintal.gpx
+window size 1080 810
+set profileAxis km
+set showClimbColors false
+set showClimbPins false
+set showDisplayPanel false
+set showSurface false
+set showKmMarkers false
+set showWaypoints false
+set profilePanelHeight 320
+set showSpeedLine true
+route set_settings {"sport":"running","start":null,"cutoff":null,"daynight":false,"flatspeed":10,"climbrate":600,"pause":2,"fatigue":1}
+wait 1
+set sidePanelTab route
+map center 47.44450 11.03300 11.900
+hover profile none
+
+scene road-book
+window size 1080 810
+set profileAxis clock
+set showClimbColors false
+set showClimbPins false
+set showDisplayPanel false
+set showSurface false
+set sidePanelTab waypoints
+set showKmMarkers false
+wait 1
+map center 53.42500 12.90000 9.430
+hover profile none
+
+scene road-book-empty
+window size 1080 810
+set profileAxis clock
+set showClimbColors false
+set showClimbPins false
+set showDisplayPanel false
+set showSurface false
+set sidePanelTab waypoints
+set showKmMarkers false
+waypoint delete 7
+waypoint delete 6
+waypoint delete 5
+waypoint delete 4
+waypoint delete 3
+waypoint delete 2
+waypoint delete 1
+wait 1
+map center 53.42500 12.90000 9.430
 hover profile none
 
 scene agent-before

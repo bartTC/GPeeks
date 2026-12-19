@@ -7,6 +7,7 @@ Tools/screenshots <name> …   only these
 For each picture GPeeksTest.app (`just test-app`) is started anew, with fresh settings and in the
 language of scenes.txt (English), is told what the scene says (the commands of `just ui help`), and is photographed once
 nothing is being loaded any more. The pictures are Screenshots/<language>/<scene>.png.
+End a scene with "picture profile" to use the app's PNG export of the profile instead.
 
 A picture is taken from the screen, so that it shows what a user sees: the colours of an active
 app, the glass of a popover. For that GPeeksTest.app comes to the front and takes the keyboard
@@ -140,6 +141,9 @@ def take(scene, commands, language, region, common):
     out.parent.mkdir(parents=True, exist_ok=True)
     file = next((line[1] for line in commands if isinstance(line, tuple)), common["file"])
     commands = [line for line in commands if not isinstance(line, tuple)]
+    profile = commands[-1:] == ["picture profile"]
+    if profile:
+        commands.pop()
     if not file or not file.exists():
         raise RuntimeError(f"{scene}: no file at {file}")
     started = subprocess.run([UITEST, "start", str(file), language, region], capture_output=True, text=True)
@@ -148,7 +152,8 @@ def take(scene, commands, language, region, common):
     try:
         if common["size"]:
             tell("window", "size", *common["size"].split())
-        tell("window", "front")
+        if not profile:
+            tell("window", "front")
         for command in commands:
             word, _, rest = command.partition(" ")
             if word == "wait":
@@ -158,6 +163,9 @@ def take(scene, commands, language, region, common):
             else:
                 tell(*command.split())
         wait_until_loaded(scene)
+        if profile:
+            tell("picture", "profile", str(out))
+            return out
         # What the map and the lists still draw after the last command.
         time.sleep(common["settle"])
         hold_the_map(scene, commands, common["settle"])
