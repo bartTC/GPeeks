@@ -10,6 +10,8 @@
 #   settle <seconds>    how long the map gets to draw before the picture
 # Then the scenes: `scene <name>`, and below it what the app is told, one command a line.
 # The commands are those of `just ui help`; `wait <seconds>` waits.
+# `route <tool> <json>` calls a tool with the open route. In update_waypoints
+# give the waypoint's unique name as "match" in place of its temporary id.
 #
 # A scene need not be written by hand: `just ui start <file>`, set the app up with the mouse
 # (panels, the part of the map, the zoom of the profile, a waypoint), and `just ui scene`
@@ -56,3 +58,128 @@ set supplyKinds fuel
 supply panel on
 wait 1
 map center 64.82306 -17.68735 7.113
+
+scene home
+window size 1238 876
+set profileAxis clock
+set showClimbColors false
+set showClimbPins false
+set showDisplayPanel false
+set showSurface false
+set sidePanelTab waypoints
+wait 1
+map center 53.42500 12.90000 9.570
+
+scene waypoints
+window size 1080 810
+set profileAxis clock
+set showClimbColors false
+set showClimbPins false
+set showDisplayPanel false
+set showSurface false
+set sidePanelTab waypoints
+set showKmMarkers false
+wait 1
+map center 53.32500 13.11000 10.440
+
+scene cut-offs
+window size 1080 810
+set profileAxis clock
+set showClimbColors false
+set showClimbPins false
+set showDisplayPanel false
+set showSurface false
+set sidePanelTab waypoints
+set showKmMarkers false
+route set_settings {"start":"2027-05-29T04:45:00+02:00"}
+waypoint mark 6
+wait 1
+map center 53.42500 12.90000 9.430
+
+scene no-stop
+window size 1080 810
+set profileAxis clock
+set showClimbColors false
+set showClimbPins false
+set showDisplayPanel false
+set showSurface false
+set sidePanelTab waypoints
+set profilePanelHeight 420
+set profilePanelView stages
+set showClimbList false
+set showKmMarkers false
+route update_waypoints {"waypoints":[{"match":"Rest Stop Röbel","stop_s":0}]}
+wait 1
+map center 53.42500 12.90000 8.960
+
+scene stop
+window size 1080 810
+set profileAxis clock
+set showClimbColors false
+set showClimbPins false
+set showDisplayPanel false
+set showSurface false
+set sidePanelTab waypoints
+set profilePanelHeight 420
+set profilePanelView stages
+set showClimbList false
+set showKmMarkers false
+wait 1
+map center 53.42500 12.90000 8.960
+
+scene day-and-night
+window size 1080 810
+set profileAxis clock
+set showClimbColors false
+set showClimbPins false
+set showDisplayPanel false
+set showSurface false
+set sidePanelTab waypoints
+set showClimbList false
+set profilePanelHeight 340
+set showWaypoints false
+set showKmMarkers false
+zoom 0 95000
+wait 1
+map center 53.45400 13.29000 10.000
+
+scene agent-before
+window size 1080 810
+set profileAxis clock
+set showClimbColors false
+set showClimbPins false
+set showDisplayPanel false
+set showSurface false
+set sidePanelTab waypoints
+waypoint delete 7
+waypoint delete 6
+waypoint delete 5
+waypoint delete 4
+waypoint delete 3
+waypoint delete 2
+waypoint delete 1
+set showKmMarkers false
+set showProfilePanel false
+wait 1
+map center 53.42500 12.90000 9.650
+
+scene agent-after
+window size 1080 810
+set profileAxis clock
+set showClimbColors false
+set showClimbPins false
+set showDisplayPanel false
+set showSurface false
+set sidePanelTab waypoints
+waypoint delete 7
+waypoint delete 6
+waypoint delete 5
+waypoint delete 4
+waypoint delete 3
+waypoint delete 2
+waypoint delete 1
+set showKmMarkers false
+set showProfilePanel false
+route add_waypoints {"waypoints":[{"km":78.9,"kind":"shop","name":"Lidl Neustrelitz"},{"km":151.6,"kind":"shop","name":"Lidl Röbel"},{"km":212.4,"kind":"shop","name":"Lidl Waren (Müritz)"},{"km":301.2,"kind":"shop","name":"Lidl Neubrandenburg"}]}
+wait 1
+map center 53.42500 12.90000 9.650

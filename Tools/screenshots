@@ -77,6 +77,26 @@ def stop():
         time.sleep(0.1)
 
 
+def route_tool(command):
+    """Resolve the route and waypoint IDs anew each time the test app opens the file."""
+    name, arguments = command.split(maxsplit=1)
+    args = json.loads(arguments)
+    routes = json.loads(tell("tool", "list_routes")["text"])["routes"]
+    if len(routes) != 1:
+        raise RuntimeError("expected just the route of the screenshot")
+    args["route"] = routes[0]["route"]
+    if name == "update_waypoints":
+        query = json.dumps({"route": args["route"]})
+        points = json.loads(tell("tool", "get_waypoints", query)["text"])["waypoints"]
+        for edit in args["waypoints"]:
+            label = edit.pop("match")
+            ids = [point["id"] for point in points if point["name"] == label]
+            if len(ids) != 1:
+                raise RuntimeError(f"expected exactly one waypoint named {label}")
+            edit["id"] = ids[0]
+    tell("tool", name, json.dumps(args, ensure_ascii=False))
+
+
 def front_app():
     """The bundle id of the app that is active now, or None."""
     asn = subprocess.run(["lsappinfo", "front"], capture_output=True, text=True).stdout.strip()
@@ -128,13 +148,13 @@ def take(scene, commands, language, region, common):
     try:
         if common["size"]:
             tell("window", "size", *common["size"].split())
-        activated = subprocess.run([UITEST, "activate"], capture_output=True, text=True)
-        if activated.returncode != 0:
-            raise RuntimeError(f"{scene}: {activated.stderr.strip()}")
+        tell("window", "front")
         for command in commands:
             word, _, rest = command.partition(" ")
             if word == "wait":
                 time.sleep(float(rest))
+            elif word == "route":
+                route_tool(rest)
             else:
                 tell(*command.split())
         wait_until_loaded(scene)
@@ -144,6 +164,11 @@ def take(scene, commands, language, region, common):
         state = wait_until_loaded(scene)
         if not state.get("window", {}).get("visible"):
             raise RuntimeError(f"{scene}: the window of GPeeks Test is not to be seen on the screen")
+        # MapKit needs a visible window, but only the actual exposure needs keyboard focus.
+        activated = subprocess.run([UITEST, "activate"], capture_output=True, text=True)
+        if activated.returncode != 0:
+            raise RuntimeError(f"{scene}: {activated.stderr.strip()}")
+        time.sleep(0.5)
         shot = subprocess.run([UITEST, "screen", str(out)], capture_output=True, text=True)
         if shot.returncode != 0 or not out.exists():
             raise RuntimeError(f"{scene}: no picture: {shot.stderr.strip()}")
