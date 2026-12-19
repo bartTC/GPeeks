@@ -165,6 +165,48 @@ wait 1
 map center 47.44450 11.05240 11.840
 hover profile none
 
+# The MCP example uses the time in the party's notes as the finish cut-off.
+# Leave out the hut deadlines from the original plan for a different connection.
+scene mcp-start
+file Zugspitze via Reintal.gpx
+window size 1080 810
+set profileAxis clock
+set showClimbColors false
+set showClimbPins false
+set showDisplayPanel false
+set showSurface false
+set profilePanelHeight 320
+set showKmMarkers false
+waypoint delete 4
+waypoint delete 3
+route update_waypoints {"waypoints":[{"match":"Bockhütte","cutoff":null,"note":null},{"match":"Reintalangerhütte (1,369 m)","cutoff":null,"note":null}]}
+route set_notes {"notes":"Last cable car down at 18:30. We need to be at the summit station before then."}
+route set_settings {"start":"2027-07-03T08:00:00+02:00","cutoff":"2027-07-03T18:30:00+02:00"}
+wait 1
+set sidePanelTab route
+map center 47.44450 11.03300 11.900
+hover profile none
+
+scene mcp-earlier
+file Zugspitze via Reintal.gpx
+window size 1080 810
+set profileAxis clock
+set showClimbColors false
+set showClimbPins false
+set showDisplayPanel false
+set showSurface false
+set profilePanelHeight 320
+set showKmMarkers false
+waypoint delete 4
+waypoint delete 3
+route update_waypoints {"waypoints":[{"match":"Bockhütte","cutoff":null,"note":null},{"match":"Reintalangerhütte (1,369 m)","cutoff":null,"note":null}]}
+route set_notes {"notes":"Last cable car down at 18:30. We need to be at the summit station before then."}
+route set_settings {"start":"2027-07-03T05:30:00+02:00","cutoff":"2027-07-03T18:30:00+02:00"}
+wait 1
+set sidePanelTab waypoints
+map center 47.44450 11.03300 11.900
+hover profile none
+
 scene agent-before
 window size 1080 810
 set profileAxis clock
