@@ -122,10 +122,9 @@ picture you looked at and which you did not.
 
 ## Committing
 
-The route, `scenes.txt` and the pictures are outside `Website`, so each step is committed
-right away, as `CLAUDE.md` says: the new route with its bare scene, a change to the route, the
-finished scene with its pictures. The check for large files leaves the pictures out. Putting
-a picture into a page of the website is work on the website and waits for the user.
+Follow the Git rules in `CLAUDE.md`. Commit each step right away, including the new route
+with its bare scene, changes to the route, the finished scene with its pictures and any
+website changes that use them. The check for large files leaves the pictures out.
 
 ## What to tell the user
 

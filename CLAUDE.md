@@ -202,8 +202,9 @@ just ui stop
 
 ## Git
 
-Commit every change right away, as soon as it is built and the app is relaunched: one commit
-per change the user asked for. Do not collect changes or wait to be asked.
+Commit every change, including work in `Website`, as soon as the relevant checks pass.
+For app changes, build and relaunch the app first. For website changes, run `just site-build`.
+Make one commit per change the user asked for. Do not collect changes or wait to be asked.
 
 If a change turns out wrong or the user does not want it, either amend the commit (a
 correction to what was just committed) or revert it (the change is to go). Do not leave
@@ -225,20 +226,13 @@ not take the shape of a message from the commits before it.
 whole text in the conversation and create nothing until the user has read it and said yes,
 even when they asked for it. A change they ask for is shown again before it goes up.
 
-**The website is the exception.** Work on the Astro site in `Website` is not committed by
-itself: the user looks at each change first, and it is committed only when they say that all
-of it is done. Until then:
+## Website development server
 
-- Say regularly where things stand, at the end of each change at the latest: what is done,
-  what is still open, and which files are changed and not yet committed (`git status`).
-- Do not amend, revert or commit on your own in between; ask when it looks finished.
-- The server of the website is the user's: they start it with `just site-start` in a terminal
-  of their own. Do not start, stop or restart it, and start no Astro server in the background
-  (`astro dev --background`, `astro preview`). `just site-status` says whether it runs; what it
-  logged is in the user's terminal, so ask for it. `just site-build` checks that the site builds. To look
-  at a page, use the server that runs; if none runs, ask the user to start it.
-- A change outside `Website` that comes up along the way (the app, the documentation, the
-  `Justfile`) is still committed right away, as above, and without the files of the website.
+The user starts the website with `just site-start` in their own terminal. Do not start,
+stop or restart it, or start an Astro server in the background (`astro dev --background`,
+`astro preview`). Check whether it is running with `just site-status`. Ask the user for
+logs from their terminal if needed. To view a page, use the running server. If it is
+stopped, ask the user to start it.
 
 ## Map: never redraw what has not changed
 
