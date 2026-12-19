@@ -128,23 +128,42 @@ wait 1
 map center 53.42500 12.90000 8.960
 
 scene day-and-night
+file Zugspitze via Reintal.gpx
 window size 1080 810
 set profileAxis clock
 set showClimbColors false
 set showClimbPins false
 set showDisplayPanel false
 set showSurface false
-set sidePanelTab waypoints
 set showClimbList false
 set profilePanelHeight 340
-set showWaypoints false
+set nightShade 0.75
 set showKmMarkers false
-zoom 0 95000
+waypoint hide 3
+waypoint hide 4
+route set_settings {"start":"2027-07-03T11:30:00+02:00"}
 wait 1
-map center 53.45400 13.29000 10.000
+map center 47.44450 11.05240 11.840
+hover profile none
 
 scene day-and-night-early
 file Zugspitze via Reintal.gpx
+window size 1080 810
+set profileAxis clock
+set showClimbColors false
+set showClimbPins false
+set showDisplayPanel false
+set showSurface false
+set showClimbList false
+set profilePanelHeight 340
+set nightShade 0.75
+set showKmMarkers false
+waypoint hide 3
+waypoint hide 4
+route set_settings {"start":"2027-07-03T05:30:00+02:00"}
+wait 1
+map center 47.44450 11.05240 11.840
+hover profile none
 
 scene agent-before
 window size 1080 810
