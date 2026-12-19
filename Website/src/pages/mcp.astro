@@ -1,5 +1,6 @@
 ---
 import skill from '../../../Contrib/Skills/gpeeks.zip?url';
+import skillManifest from '../../../Contrib/Skills/gpeeks/manifest.json';
 import start from '../../../Screenshots/en/mcp-start.png';
 import earlier from '../../../Screenshots/en/mcp-earlier.png';
 import Button from '../components/Button.astro';
@@ -11,12 +12,17 @@ import MCPTools from '../components/MCPTools.astro';
 import Opening from '../components/Opening.astro';
 import PictureSteps from '../components/PictureSteps.astro';
 import Section from '../components/Section.astro';
+import SetupStep from '../components/SetupStep.astro';
+import SetupSteps from '../components/SetupSteps.astro';
 import TitleBand from '../components/TitleBand.astro';
 import Base from '../layouts/Base.astro';
 import { downloadURL, requirement } from '../site';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const docs = `${base}/docs/mcp-server/`;
+const skillUpdated = new Date(skillManifest.updated).toLocaleDateString('en-GB', {
+	day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
+});
 const plans = [
 	{
 		image: start,
@@ -64,50 +70,38 @@ const widths = [640, 960, 1440, 2160];
 		</p>
 	</Opening>
 
-	<section id="connect" class="page grid items-start gap-y-10 pt-10 pb-16 tablet:pt-16 tablet:pb-25 desktop:grid-cols-12 desktop:gap-x-6 desktop:pb-31">
-		<div class="desktop:col-span-4">
-			<h2 class="text-h1">Connect your assistant</h2>
-			<p class="mt-4 max-w-measure text-large">
-				The server is off by default. You can turn it off again in the same place.
+	<SetupSteps id="connect" title="Connect your assistant" numbered afterOpening>
+		<p slot="lead">The server is off by default. You can turn it off again in the same place.</p>
+		<SetupStep title="Turn on the server">
+			<p>
+				In GPeeks, open <strong>Settings › AI Integration</strong> and turn on <strong>Enable MCP server</strong>.
 			</p>
-		</div>
-		<ol class="ml-5 max-w-doc desktop:col-span-7 desktop:col-start-6">
-			<li class="relative border-l-2 border-track pb-10 pl-8">
-				<span class="absolute -top-1 -left-5 flex size-10 items-center justify-center rounded-full border-2 border-track bg-paper font-medium text-ink" aria-hidden="true">1</span>
-				<h3 class="text-h3">Turn on the server</h3>
-				<p class="mt-3 text-large">
-					In GPeeks, open <strong>Settings › AI Integration</strong> and turn on <strong>Enable MCP server</strong>.
-				</p>
-			</li>
-			<li class="relative border-l-2 border-track pb-10 pl-8">
-				<span class="absolute -top-1 -left-5 flex size-10 items-center justify-center rounded-full border-2 border-track bg-paper font-medium text-ink" aria-hidden="true">2</span>
-				<h3 class="text-h3">Add GPeeks to your assistant</h3>
-				<p class="mt-3 text-large">
-					For <strong>Claude Desktop</strong>, click <strong>Add to Claude Desktop…</strong> and confirm
-					the extension in Claude. If you move GPeeks to another folder, add it again.
-				</p>
-				<p class="mt-4 text-large">
-					For <strong>ChatGPT</strong>, you’ll need a workspace that supports{' '}
-					<a class="text-link" href="https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt">custom MCP connections</a>.
-					Use <a class="text-link" href="https://developers.openai.com/api/docs/guides/secure-mcp-tunnels">OpenAI’s Secure MCP Tunnel</a>{' '}
-					to reach GPeeks on your Mac.
-				</p>
-				<p class="mt-4 text-large">
-					If your assistant can run a local MCP command, click <strong>Copy</strong> below the configuration.
-					Paste the entry into its MCP configuration. GPeeks includes the path to the app and
-					the <code>--mcp</code> argument. <a class="text-link" href={`${docs}#connecting-an-assistant`}>See the configuration</a>
-				</p>
-			</li>
-			<li class="relative pl-8">
-				<span class="absolute -top-1 -left-5 flex size-10 items-center justify-center rounded-full border-2 border-track bg-paper font-medium text-ink" aria-hidden="true">3</span>
-				<h3 class="text-h3">Open a route and ask a question</h3>
-				<p class="mt-3 text-large">
-					Keep GPeeks open and ask your assistant “How much climbing is there in the last 20 km?”
-					If you have several routes open, bring the one you mean to the front.
-				</p>
-			</li>
-		</ol>
-	</section>
+		</SetupStep>
+		<SetupStep title="Add GPeeks to your assistant">
+			<p>
+				For <strong>Claude Desktop</strong>, click <strong>Add to Claude Desktop…</strong> and confirm
+				the extension in Claude. If you move GPeeks to another folder, add it again.
+			</p>
+			<p>
+				For <strong>ChatGPT</strong>, you’ll need a workspace that supports{' '}
+				<a class="text-link" href="https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt">custom MCP connections</a>.
+				Use <a class="text-link" href="https://developers.openai.com/api/docs/guides/secure-mcp-tunnels">OpenAI’s Secure MCP Tunnel</a>{' '}
+				to reach GPeeks on your Mac.
+			</p>
+			<p>
+				If your assistant can run a local MCP command, click <strong>Copy</strong> below the configuration.
+				Paste the entry into its MCP configuration. GPeeks includes the path to the app and
+				the <code>--mcp</code> argument. <a class="text-link" href={`${docs}#connecting-an-assistant`}>See the configuration</a>
+			</p>
+		</SetupStep>
+		<SetupStep title="Open a route and ask a question">
+			<p>
+				Keep GPeeks open and ask your assistant “How much climbing is there in the last 20 km?”
+				Your assistant can list all the routes open in GPeeks. If you have several open,
+				just name the route or ask about the one in the front window.
+			</p>
+		</SetupStep>
+	</SetupSteps>
 
 	<section id="example" class="bg-panel">
 		<div class="page py-16 tablet:py-25">
@@ -163,17 +157,55 @@ const widths = [640, 960, 1440, 2160];
 		</Card>
 	</Section>
 
-	<section id="skill" class="page section grid items-center gap-x-6 gap-y-6 desktop:grid-cols-12">
-		<h2 class="text-h2 desktop:col-span-4">Working with GPeeks closed?</h2>
-		<p class="max-w-measure desktop:col-span-5">
-			The optional skill lets an assistant edit waypoints, stops and settings directly in a GPX file.
-			Import the ZIP into an assistant that supports skills and can run Python, then give it the file.
-			Open the result in GPeeks to review the plan.
-		</p>
-		<div class="desktop:col-span-3 desktop:justify-self-end">
-			<Button href={skill} download="gpeeks.zip" kind="secondary">Download the skill</Button>
-		</div>
-	</section>
+	<SetupSteps id="skill" title="Use the GPeeks skill">
+		<Fragment slot="lead">
+			<p>
+				A skill gives an AI assistant instructions for a specific task. The GPeeks skill explains{' '}
+				<a class="text-link" href={`${base}/docs/file-format/`}>how GPeeks stores your plan</a> in a standard GPX file.
+			</p>
+			<p>
+				Use it when GPeeks is closed or you can’t connect over MCP. Your assistant can edit
+				the file directly, even if you don’t own a Mac.
+			</p>
+			<div class="mt-6 w-full border-t border-line pt-10 desktop:mt-8 desktop:pt-12">
+				<Button href={skill} download="gpeeks.zip" kind="secondary">Download the skill</Button>
+				<p class="mt-2 text-small text-muted">
+					Version {skillManifest.version} · Updated <time datetime={skillManifest.updated}>{skillUpdated}</time>
+				</p>
+			</div>
+		</Fragment>
+		<SetupStep title="Add the skill to your assistant">
+			<p>
+				Import the ZIP into an assistant that supports skills and can run Python. The two
+				scripts in the ZIP let your assistant add waypoints, stops and cut-off times, set
+				your start time and pace, and save notes.
+			</p>
+		</SetupStep>
+		<SetupStep title="Give your assistant a GPX file">
+			<p>
+				For the Zugspitze hike, you could ask “Add the Bockhütte at km 9.4 as a one-hour
+				lunch stop. I walk at 4 km/h on level ground. How much time will I spend walking?”
+			</p>
+			<p>
+				The skill can estimate your total walking time. For arrival times at each hut and
+				the daylight left after lunch, <a class="text-link" href="#connect">connect your assistant to GPeeks via MCP</a>.
+			</p>
+		</SetupStep>
+		<SetupStep title="Edit a batch of GPX files">
+			<p>
+				An agent with access to your route folder can apply the same changes to many files
+				in one go. Try “Set the bike to gravel for all 30 GPX files in this folder and allow
+				five minutes of rest per hour of riding. Save the updated copies in a new folder.”
+			</p>
+		</SetupStep>
+		<SetupStep title="See changes in GPeeks">
+			<p>
+				If you have the same GPX file open in GPeeks, turn on automatic reloading in{' '}
+				<strong>Settings › General › Saving</strong>. When your assistant saves the file, you’ll see
+				the changes within seconds. If you have unsaved edits, GPeeks asks before reloading.
+			</p>
+		</SetupStep>
+	</SetupSteps>
 
 	<CallBand title="Plan your next route with GPeeks.">
 		<Fragment slot="actions">

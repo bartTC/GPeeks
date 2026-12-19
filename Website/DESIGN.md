@@ -429,10 +429,16 @@ show how an assistant can change an open plan and check the new times against
 cut-offs. Separate the introduction from setup with a hairline. Save the first
 screenshots for the demonstration.
 
-Keep all three setup steps visible on white, joined by a red route line. Explain
-how to enable the server, connect the chosen assistant and open a route. Group
-the options for Claude Desktop, ChatGPT and local commands within step two.
-Get the machine-specific configuration from the app's settings.
+Use `SetupSteps.astro` and `SetupStep.astro` for both Connect and Skill. Keep the
+title, introduction and any download together in the first four columns. Start
+the instructions in column six. Use `numbered` for Connect to join the steps
+with a red route line. Skill uses plain headings for independent tasks. Below
+desktop width, stack the instructions under the introduction.
+
+For Connect, explain how to enable the server, connect the chosen assistant
+and select an open route by name or by its window. Group the options for
+Claude Desktop, ChatGPT and local commands within step two. Get the
+machine-specific configuration from the app's settings.
 
 Place a full-width grey demonstration at `#example` after setup. From tablet width,
 give the Zugspitze screenshots seven columns and the dark Claude Code window five.
@@ -446,10 +452,19 @@ for the server. Keep `MCPTools.astro` in sync with `MCPTools.definitions`, using
 the tool names as link targets and plain labels in the list. On desktop keep the
 group heading beside two columns of actions. On phones use one column.
 
-Follow with Route report and linked explanations of Undo, saving and data access.
-End the content with `#skill`, a small fallback for editing the GPX
-while GPeeks is closed. Its secondary download button uses
-`Contrib/Skills/gpeeks.zip` directly. Keep the closing action focused on GPeeks.
+Keep Route report under Tools in the chapter navigation. Privacy covers Undo,
+saving and data access. End the content with `#skill`. Explain what a skill is
+and how an assistant can edit the GPX file without a Mac or an MCP connection.
+Use a short request from the hike to illustrate what the scripts can do and
+which calculations need the running app. Include a batch example and explain
+automatic reloading when the assistant edits the same file. Link to the file
+format and use `Contrib/Skills/gpeeks.zip` for the secondary download button.
+Separate the download from the introduction with a hairline. Leave 40 px
+above and below the line, increasing to 48 px on desktop.
+Show the version and update date from `Contrib/Skills/gpeeks/manifest.json`
+8 px below the button in Small. Run `just skill-zip` after editing the skill. It updates
+the manifest and ZIP together, keeping the version for identical content.
+Keep the closing action focused on GPeeks.
 
 ### Documentation
 
