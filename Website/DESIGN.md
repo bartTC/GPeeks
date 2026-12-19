@@ -211,9 +211,14 @@ repeats on each line. Keep the SVG fill and `--color-marker` in sync.
 
 ### Section and cards
 
-On the MCP page, `Section.astro` explains what the reader controls.
-Use Heading 1 over four columns and a Text large introduction in the next six. The
-optional row of cards follows on white or on a full-width grey panel.
+Place introductory text **below the section heading** at every screen width.
+Align their left edges, leave 16 px between them and limit the text to 800 px
+with `max-w-doc`. Reserve the split title and introduction for the page
+[opening](#opening) on Home and MCP.
+
+On the MCP page, `Section.astro` explains what the reader controls. Set the title
+in Heading 1 and the introduction in Text large. The optional row of cards follows
+on white or on a full-width grey panel.
 
 Give each `Card.astro` a hairline, 24 px of top padding, a Heading 4 and a short paragraph.
 A linked card has one target and a ↗ in the top right. Show one per row on phones,
@@ -255,8 +260,9 @@ Reuse `Pagination.astro` for picture steps, bike computer tabs and their screen 
 The labels stay still while a single `SelectionMarker.astro` moves behind or below them.
 Features and MCP share `ChapterNav.astro`. Each page supplies its own ordered list
 of section IDs and labels. The sticky white bar uses the same marker with real anchor
-links. It is 56 px high on phones and 64 px from tablet width. Keep each chapter in
-a top-level section so direct links clear the bar.
+links. On phones the bar is 56 px high with at least 12 px between links. From
+tablet width it is 64 px high with at least 24 px between links. Keep each
+chapter in a top-level section so direct links clear the bar.
 
 | Control | Selection | Visible indicator |
 |---|---|---|
@@ -416,8 +422,8 @@ action. Give the first three chapters the most space.
 ### The MCP server
 
 Keep just “MCP Server” on the dark contour band. Follow it with the same chapter
-bar as Features, from Overview through Connect, Demo, Tools, Route report and
-Undo & privacy to Skill. Use the [opening](#opening) on white to explain the
+bar as Features, from Overview through Connect, Demo, Tools and Privacy to
+Skill. Use the [opening](#opening) on white to explain the
 Model Context Protocol and the built-in server. Use the lunch stop in Röbel to
 show how an assistant can change an open plan and check the new times against
 cut-offs. Separate the introduction from setup with a hairline. Save the first
