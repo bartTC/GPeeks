@@ -3,9 +3,8 @@
 // header above it is in ink too, without the lines (Base with dark).
 //
 // The lines are a picture made when the site is built (contours.svg). Where the reader has a
-// pointer and allows motion, a script draws the same lines again on a canvas, and the land
-// under the pointer rises a little: two ways to try, `?contours=rise` (the default) and
-// `?contours=magnify`.
+// pointer and allows motion, a script draws the same lines again on a canvas, and a low hill
+// rises under the pointer.
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
@@ -19,25 +18,17 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 	// How far the effect reaches from the pointer, in px, and how strong it is at the pointer.
 	const reach = 170;
-	const rise = 0.9; // in units of the landscape, whose levels are 0.16 apart
-	const magnify = 0.4; // share by which the land under the pointer is drawn larger
+	const rise = 0.35; // in units of the landscape, whose levels are 0.16 apart
 	// Share of the way to its goal that the strength and the place go in one frame.
 	const easeStrength = 0.07;
 	const easePlace = 0.14;
-
-	const variant = new URLSearchParams(location.search).get('contours') === 'magnify' ? 'magnify' : 'rise';
 
 	function shaped(cx: number, cy: number, strength: number): Height {
 		if (strength < 0.001) return landscape;
 		return (x, y) => {
 			const dx = x - cx;
 			const dy = y - cy;
-			const bell = strength * Math.exp(-(dx * dx + dy * dy) / (reach * reach));
-			if (variant === 'magnify') {
-				const pull = 1 - magnify * bell;
-				return landscape(cx + dx * pull, cy + dy * pull);
-			}
-			return landscape(x, y) + rise * bell;
+			return landscape(x, y) + rise * strength * Math.exp(-(dx * dx + dy * dy) / (reach * reach));
 		};
 	}
 
