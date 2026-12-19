@@ -111,9 +111,9 @@ The examples below are rounded pixel sizes at three viewport widths. The theme u
 
 ## Shapes
 
-- Keep panels, bands, code blocks and tables square. Use fully round buttons, selection
-  pills and circular controls. Match the daylight profiles to the agent window's 12 px
-  corners, scaling them down on narrow phones with `min(0.75rem, 2vw)`.
+- Keep bands, code blocks, tables and full-width panels square. Use fully round buttons,
+  selection pills and circular controls. Match the daylight profiles to the agent
+  window's 12 px corners, scaling them down on narrow phones with `min(0.75rem, 2vw)`.
 - A 1 px hairline separates the header, cards and list rows. Leave the sides of cards open.
 - Use simple arrows for links and the custom SVG trail for the brand. Hide decorative
   marks from screen readers.
@@ -334,9 +334,10 @@ the app to the device. Hide it when the two pictures stack.
   corner radius. Keep it flush with the case. Zoom opens the screen alone.
 - Start with Hammerhead and Map. Keep the chosen view when changing device. Support
   left and right arrow keys on the device tabs.
-- Wahoo and Coros show a public invitation to lend a device or share screenshots
-  through GitHub issues. Hide the screen choices but reserve their space. These
-  invitations stay in the published site.
+- Wahoo and Coros invite readers to lend a device or share screenshots through
+  GitHub issues. Fit the grey background to the invitation with 24 px corners and
+  32 px vertical padding, increasing to 48 px on desktop. Keep the tabs in place
+  and reserve the space for the hidden screen choices.
 - Explain the normal GPX import and show a concrete difference, such as the shortened
   name on the Garmin. Link to the waypoint editor and the On the Device check on
   Features. Distinguish the app's prediction from a screenshot taken on the device.
