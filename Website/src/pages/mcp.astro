@@ -6,6 +6,7 @@ import earlier from '../../../Screenshots/en/mcp-earlier.png';
 import Button from '../components/Button.astro';
 import CallBand from '../components/CallBand.astro';
 import Card from '../components/Card.astro';
+import ChapterNav from '../components/ChapterNav.astro';
 import PictureSteps from '../components/PictureSteps.astro';
 import Section from '../components/Section.astro';
 import TitleBand from '../components/TitleBand.astro';
@@ -34,7 +35,17 @@ const sizes = '(min-width: 1316px) 730px, (min-width: 1200px) 56vw, (min-width: 
 <Base title="MCP Server" dark>
 	<TitleBand title="MCP Server" overview />
 
-	<div class="page">
+	<ChapterNav label="MCP chapters" chapters={[
+		['overview', 'Overview'],
+		['connect', 'Connect'],
+		['example', 'Demo'],
+		['tools', 'Tools'],
+		['route-report', 'Route report'],
+		['control', 'Undo & privacy'],
+		['skill', 'Skill'],
+	]} />
+
+	<section id="overview" class="page">
 		<div class="grid items-center gap-y-6 border-b border-line py-10 tablet:gap-y-10 tablet:py-16 desktop:grid-cols-12 desktop:gap-x-6">
 			<div class="desktop:col-span-5 desktop:pr-8">
 				<p class="max-w-measure text-h3 font-medium text-ink">
@@ -64,7 +75,7 @@ const sizes = '(min-width: 1316px) 730px, (min-width: 1200px) 56vw, (min-width: 
 				data-zoom
 			/>
 		</div>
-	</div>
+	</section>
 
 	<section id="connect" class="page grid items-start gap-y-10 pt-10 pb-16 tablet:pt-16 tablet:pb-25 desktop:grid-cols-12 desktop:gap-x-6 desktop:pb-31">
 		<div class="desktop:col-span-4">
@@ -146,7 +157,7 @@ const sizes = '(min-width: 1316px) 730px, (min-width: 1200px) 56vw, (min-width: 
 		</div>
 	</section>
 
-	<Section title="What else can you ask?">
+	<Section id="tools" title="What else can you ask?">
 		<Fragment slot="lead">
 			<p>
 				The server offers <a class="text-link" href={`${docs}#the-tools`}>20 tools</a> for reading a route,
@@ -167,7 +178,7 @@ const sizes = '(min-width: 1316px) 730px, (min-width: 1200px) 56vw, (min-width: 
 		</Card>
 	</Section>
 
-	<section class="page pb-16 tablet:pb-20 desktop:pb-25">
+	<section id="route-report" class="page pb-16 tablet:pb-20 desktop:pb-25">
 		<div class="grid gap-y-6 border-t border-line pt-10 desktop:grid-cols-12 desktop:gap-x-6">
 			<h2 class="text-h2 desktop:col-span-4">Take a route report with you</h2>
 			<div class="flex max-w-doc flex-col gap-4 text-large desktop:col-span-7 desktop:col-start-5">
@@ -184,7 +195,7 @@ const sizes = '(min-width: 1316px) 730px, (min-width: 1200px) 56vw, (min-width: 
 		</div>
 	</section>
 
-	<Section title="What stays in your hands" grey>
+	<Section id="control" title="What stays in your hands" grey>
 		<Fragment slot="lead">
 			<p>
 				Your assistant works with the same plan you see in the window. You can follow every change

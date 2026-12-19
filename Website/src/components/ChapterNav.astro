@@ -1,17 +1,15 @@
 ---
 import SelectionMarker from './SelectionMarker.astro';
 
-const chapters = [
-	['day-and-night', 'Daylight'],
-	['waypoints', 'Waypoints'],
-	['mcp', 'MCP'],
-	['analysis', 'Analysis'],
-	['time-estimate', 'Time estimates'],
-	['files', 'GPX files'],
-];
+interface Props {
+	label: string;
+	chapters: [id: string, title: string][];
+}
+
+const { label, chapters } = Astro.props;
 ---
 
-<nav class="sticky top-0 z-30 h-14 border-b border-line bg-paper tablet:h-16" aria-label="Feature chapters">
+<nav class="chapter-nav" aria-label={label}>
 	<div class="page relative flex h-full justify-between gap-6 overflow-x-auto [scrollbar-width:none]" data-chapters>
 		<SelectionMarker class="bottom-0 h-0.5 bg-action" />
 		{chapters.map(([id, title]) => (

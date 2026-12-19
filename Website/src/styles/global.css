@@ -165,6 +165,15 @@
 		--rule: var(--color-line);
 	}
 
+	/* Keep chapter links and direct URL fragments clear of the sticky bar. */
+	.chapter-nav {
+		@apply sticky top-0 z-30 h-14 border-b border-line bg-paper tablet:h-16;
+	}
+
+	.chapter-nav ~ section[id] {
+		@apply scroll-mt-14 tablet:scroll-mt-16;
+	}
+
 	/* Text that comes from Markdown, where no element has a class: a page of the documentation. */
 	.prose {
 		@apply text-large;

@@ -249,14 +249,17 @@ then give the result, such as the arrival time and distance covered in darkness.
 
 Reuse `Pagination.astro` for picture steps, bike computer tabs and their screen choices.
 The labels stay still while a single `SelectionMarker.astro` moves behind or below them.
-The Features chapter bar uses the same marker with real anchor links.
+Features and MCP share `ChapterNav.astro`. Each page supplies its own ordered list
+of section IDs and labels. The sticky white bar uses the same marker with real anchor
+links. It is 56 px high on phones and 64 px from tablet width. Keep each chapter in
+a top-level section so direct links clear the bar.
 
 | Control | Selection | Visible indicator |
 |---|---|---|
 | Picture steps | `aria-pressed` | White pill on ink |
 | Bike computer | `aria-selected` | White pill on ink |
 | Map / Waypoints | `aria-pressed` | 2 px track-red underline |
-| Features chapters | `aria-current="location"` | 2 px orange underline |
+| Chapter links | `aria-current="location"` | 2 px orange underline |
 
 Move the marker and adjust its width together in 300 ms. Place it immediately on
 initial layout, font changes and resize. Keep the selected text legible in ink.
@@ -377,9 +380,8 @@ Keep the full timing comparisons and the assistant conversation on Features.
 
 ### Features
 
-After the title band, `FeatureNav.astro` stays at the top on white. The bar is 56 px
-high on phones and 64 px from tablet width. Preserve the links below so the home
-page and shared URLs can take readers straight to an example.
+Place the chapter bar directly after the title band. Preserve the links below so the
+home page and shared URLs can take readers straight to an example.
 
 | Chapter | Target | What the reader can try or see |
 |---|---|---|
@@ -409,7 +411,9 @@ action. Give the first three chapters the most space.
 
 ### The MCP server
 
-Keep just “MCP Server” on the dark contour band. On white below it, explain the
+Keep just “MCP Server” on the dark contour band. Follow it with the same chapter
+bar as Features, from Overview through Connect, Demo, Tools, Route report and
+Undo & privacy to Skill. On white below it, explain the
 Model Context Protocol in plain language. Use the lunch stop in Röbel to show how
 an assistant can change an open plan and check the new times against cut-offs.
 Give the introduction five columns and the full app window seven. Stack the text
@@ -497,7 +501,7 @@ without widening the page.
 | Pills, underlines and chapter jumps | 300 ms | Move and resize the selection as the view changes. |
 | Lightbox | Immediate | Open and close in place. |
 
-On Features, mark the selected chapter for the entire jump and land below the
+On Features and MCP, mark the selected chapter for the entire jump and land below the
 sticky bar. Keep the active link in view by scrolling the bar horizontally when
 needed. Let wheel, touch, keyboard and history navigation interrupt the jump.
 When the reader scrolls normally, follow the chapter in view.
