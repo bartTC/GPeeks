@@ -1,0 +1,39 @@
+---
+// Temporary transcript for the two views of the Zugspitze plan.
+const exchanges = [
+	{
+		question: 'Lorem ipsum dolor sit amet, consectetur adipiscing elit?',
+		reply: 'Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam.',
+	},
+	{
+		question: 'Duis aute irure dolor in reprehenderit?',
+		reply: 'In voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat.',
+	},
+];
+---
+
+<div class="flex h-full flex-col overflow-hidden rounded-[0.75rem] bg-ink text-paper screenshot-shadow" aria-hidden="true">
+	<div class="relative flex h-10 shrink-0 items-center gap-2 border-b border-line-on-dark bg-ink-soft px-4">
+		<span class="size-3 rounded-full bg-[#ff5f57]"></span>
+		<span class="size-3 rounded-full bg-[#febc2e]"></span>
+		<span class="size-3 rounded-full bg-[#28c840]"></span>
+		<span class="absolute inset-x-0 text-center text-small font-medium">Claude Code</span>
+	</div>
+	<div class="flex flex-1 flex-col gap-4 p-4 font-mono text-small leading-normal desktop:gap-6 desktop:p-6 desktop:text-base">
+		<p class="text-on-dark"><span class="text-action">✻</span> GPeeks · Zugspitze</p>
+		<div class="grid">
+			{exchanges.map(({ question, reply }, index) => (
+				<div
+					class:list={['col-start-1 row-start-1', index > 0 && 'invisible']}
+					x-bind:style={`step === ${index} ? 'visibility: visible' : 'visibility: hidden'`}
+				>
+					<p class="flex gap-2 bg-ink-soft px-3 py-2"><span>❯</span>{question}</p>
+					<p class="mt-4 flex gap-2 text-on-dark"><span class="text-action">●</span>{reply}</p>
+				</div>
+			))}
+		</div>
+		<div class="mt-auto flex items-center gap-3 border-y border-line-on-dark py-2 desktop:py-3">
+			❯ <span class="h-5 w-2 bg-paper"></span>
+		</div>
+	</div>
+</div>

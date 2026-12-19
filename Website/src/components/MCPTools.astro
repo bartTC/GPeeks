@@ -1,0 +1,69 @@
+---
+// Keep one entry per tool in MCPTools.definitions. The names double as link targets.
+const groups = [
+	{
+		title: 'Read',
+		about: 'Ask about a route or try a different plan without changing anything in GPeeks.',
+		tools: {
+			list_routes: ['Open routes', 'See which routes are open, where their files are stored and which have unsaved changes.'],
+			get_overview: ['The whole route', 'Check distance, climbing, planned stops, notes and your estimated finish time.'],
+			get_section: ['Any section', 'Pick two points along the track and find out how much climbing, riding time and darkness lie between them.'],
+			get_profile: ['Elevation profile', 'Follow the elevation and time in motion kilometre by kilometre, or in shorter intervals.'],
+			get_waypoints: ['Stops and cut-offs', 'Read waypoint notes, arrivals and departures. See how much time you have left at each checkpoint.'],
+			get_stages: ['Stages', 'Compare distance, ascent, time in motion and time in the dark for each stage.'],
+			get_climbs: ['Climbs and descents', 'Find the steepest slopes and see when you’ll reach the foot and top of each climb.'],
+			get_daylight: ['Daylight and darkness', 'Find out where the sun will set and which stretches you’ll cover at dusk, at night or at dawn.'],
+			get_surface: ['Surfaces', 'Locate gravel and paved stretches and compare how much of the route each covers.'],
+			find_supply: ['Food, water and supplies', 'Find places near the track and check which ones are likely to be open when you arrive.'],
+			get_route_plan: ['Your plan as text', 'Get the same route plan you can take on your phone, in the language and units you use in GPeeks.'],
+			estimate_with: ['Alternative plans', 'Try an earlier start or a slower pace and compare arrival times, cut-offs and hours of darkness.'],
+		},
+	},
+	{
+		title: 'Write',
+		about: 'Edit your plan, change what you see in the app or create a picture on your Mac.',
+		tools: {
+			add_waypoints: ['Add stops', 'Put feed stations, water stops or a place to sleep on the route, complete with breaks and deadlines.'],
+			update_waypoints: ['Edit waypoints', 'Move or rename a stop, change a break, hide a backup option or mark the end of a stage.'],
+			set_settings: ['Adjust the plan', 'Set a start time and finish cut-off. Change your sport, pace, bike setup, regular breaks or fatigue estimate.'],
+			set_notes: ['Write route notes', 'Record the last cable car time, replace the trip notes or clear them altogether.'],
+			show: ['Focus the map and profile', 'Zoom in on a waypoint, section, climb or descent, then return to the whole route.'],
+			set_display: ['Change the display', 'Switch to satellite view, colour the track by surface or show distance markers. These settings apply across windows.'],
+			take_picture: ['Create a picture', 'Get a map or elevation profile of the whole route or one climb. GPeeks creates a temporary image and keeps your current view.'],
+		},
+	},
+	{
+		title: 'Delete',
+		about: 'Remove stops from your plan. One Undo brings back all the waypoints removed together.',
+		tools: {
+			delete_waypoints: ['Remove waypoints', 'Delete one or more stops and keep the track intact. To keep a stop, ask your assistant to clear just its note, break or cut-off.'],
+		},
+	},
+];
+const count = groups.reduce((sum, group) => sum + Object.keys(group.tools).length, 0);
+const docs = import.meta.env.BASE_URL.replace(/\/$/, '') + '/docs/mcp-server/#the-tools';
+---
+
+<section id="tools" class="page section">
+	<h2 class="text-h1">What your assistant can do</h2>
+	<p class="mt-4 max-w-doc text-large">
+		One switch in GPeeks enables all <a class="text-link" href={docs}>{count} tools</a>.
+		Here’s what your assistant can read, write and delete.
+	</p>
+	{groups.map(({ title, about, tools }) => (
+		<div class="mt-10 grid items-start gap-y-6 border-t border-line pt-6 tablet:mt-16 desktop:grid-cols-12 desktop:gap-x-6">
+			<div class="desktop:sticky desktop:top-25 desktop:col-span-3">
+				<h3 class="text-h2">{title}</h3>
+				<p class="mt-3 max-w-measure">{about}</p>
+			</div>
+			<dl class="grid gap-x-10 gap-y-6 tablet:grid-cols-2 desktop:col-span-8 desktop:col-start-5">
+				{Object.entries(tools).map(([name, [label, text]]) => (
+					<div id={name} class="scroll-mt-20">
+						<dt class="text-large font-medium text-ink">{label}</dt>
+						<dd class="mt-1">{text}</dd>
+					</div>
+				))}
+			</dl>
+		</div>
+	))}
+</section>

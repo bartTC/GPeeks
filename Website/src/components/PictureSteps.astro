@@ -25,25 +25,48 @@ interface Props {
 
 const { frames, widths, sizes, label = 'Steps', eager = false } = Astro.props;
 const described = frames.some((frame) => frame.text);
+const paired = Astro.slots.has('beside');
 ---
 
-<div x-data="{ step: 0 }" x-init="$watch('step', value => $dispatch('picture-step', value))">
-	<div class="grid grid-cols-1 items-center">
-		{
-			frames.map((frame, index) => (
-				<Image
-					class="col-start-1 row-start-1 w-full cursor-zoom-in inert:opacity-0 screenshot-shadow"
-					src={frame.image}
-					alt={frame.alt}
-					widths={widths}
-					sizes={sizes}
-					loading={eager && index === 0 ? 'eager' : 'lazy'}
-					inert={index > 0}
-					x-bind:inert={`step !== ${index}`}
-					data-zoom
-				/>
-			))
+<div
+	x-data={`{
+		step: 0,
+		start: null,
+		swipe(event) {
+			if (!this.start) return;
+			const end = event.changedTouches[0];
+			const dx = end.clientX - this.start.clientX;
+			const dy = end.clientY - this.start.clientY;
+			this.start = null;
+			if (Math.abs(dx) < 40 || Math.abs(dx) <= Math.abs(dy)) return;
+			this.step = Math.max(0, Math.min(${frames.length - 1}, this.step - Math.sign(dx)));
 		}
+	}`}
+>
+	<div class:list={[paired && 'grid grid-cols-1 gap-6 tablet:grid-cols-12']}>
+		<div
+			class:list={['grid touch-pan-y touch-pinch-zoom grid-cols-1 items-center', paired && 'tablet:col-span-7']}
+			x-on:touchstart.passive="start = $event.touches.length === 1 ? $event.touches[0] : null"
+			x-on:touchcancel="start = null"
+			x-on:touchend="swipe($event)"
+		>
+			{
+				frames.map((frame, index) => (
+					<Image
+						class="col-start-1 row-start-1 w-full cursor-zoom-in inert:opacity-0 screenshot-shadow"
+						src={frame.image}
+						alt={frame.alt}
+						widths={widths}
+						sizes={sizes}
+						loading={eager && index === 0 ? 'eager' : 'lazy'}
+						inert={index > 0}
+						x-bind:inert={`step !== ${index}`}
+						data-zoom
+					/>
+				))
+			}
+		</div>
+		{paired && <div class="tablet:col-span-5"><slot name="beside" /></div>}
 	</div>
 	<div class="mt-4 flex justify-center" x-cloak>
 		<Pagination

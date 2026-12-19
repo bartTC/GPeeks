@@ -7,6 +7,8 @@ import Button from '../components/Button.astro';
 import CallBand from '../components/CallBand.astro';
 import Card from '../components/Card.astro';
 import ChapterNav from '../components/ChapterNav.astro';
+import ClaudeCode from '../components/ClaudeCode.astro';
+import MCPTools from '../components/MCPTools.astro';
 import PictureSteps from '../components/PictureSteps.astro';
 import Section from '../components/Section.astro';
 import TitleBand from '../components/TitleBand.astro';
@@ -21,11 +23,13 @@ const plans = [
 		image: start,
 		alt: 'The notes on the Zugspitze hike give 18:30 for the last cable car. An 08:00 start puts arrival at 20:04, 1 hour 34 minutes late.',
 		label: 'Original plan',
+		text: 'The group plans to start at 08:00. Their notes say the last cable car leaves at 18:30. GPeeks puts them at the summit at 20:04.',
 	},
 	{
 		image: earlier,
 		alt: 'GPeeks shows the updated 05:30 start and a 17:34 arrival with 56 minutes to spare.',
 		label: 'Updated plan',
+		text: 'The group accepts the assistant’s suggestion to start at 05:30. They’ll reach the summit at 17:34, with 56 minutes to spare.',
 	},
 ];
 const widths = [640, 960, 1440, 2160];
@@ -122,61 +126,21 @@ const sizes = '(min-width: 1316px) 730px, (min-width: 1200px) 56vw, (min-width: 
 		</ol>
 	</section>
 
-	<section id="example" class="bg-panel" x-data="{ updated: false }" x-on:picture-step="updated = $event.detail === 1">
-		<div class="page section grid items-center gap-y-10 desktop:grid-cols-12 desktop:gap-x-6">
-			<div class="desktop:col-span-5 desktop:col-start-8 desktop:pl-8">
-				<p class="mb-5 text-label font-medium">Example conversation · Zugspitze</p>
-				<div class="grid max-w-measure" aria-live="polite">
-					<div class="col-start-1 row-start-1" x-bind:class="updated && 'invisible'">
-						<h2 class="text-h1">“We’re starting at <mark>08:00</mark>.”</h2>
-						<p class="mt-6 text-large">
-							You’d miss the last cable car down. Your notes say it leaves at 18:30.
-							At your planned pace, you’d reach the summit at 20:04.
-						</p>
-						<p class="mt-4 text-large">
-							Leaving at 05:30 would get you there at 17:34. Shall I move your start to 05:30?
-						</p>
-					</div>
-					<div class="invisible col-start-1 row-start-1" x-bind:style="updated ? 'visibility: visible' : ''">
-						<h2 class="text-h1">“Yes, let’s leave at <mark>05:30</mark>.”</h2>
-						<p class="mt-6 text-large">
-							I’ve moved your start to 05:30 and kept your pace and breaks the same.
-							GPeeks now puts you at the summit at 17:34.
-						</p>
-						<p class="mt-4 text-large">That leaves 56 minutes before the last cable car down.</p>
-					</div>
-				</div>
-				<p class="mt-6 max-w-measure border-t border-line pt-5">
-					In this example the assistant checks an earlier start with GPeeks before it asks
-					to update the plan. The departure time comes from the group’s route notes.
-				</p>
-			</div>
-			<div class="desktop:col-span-7 desktop:col-start-1 desktop:row-start-1">
-				<PictureSteps frames={plans} widths={widths} sizes={sizes} />
-			</div>
+	<section id="example" class="bg-panel">
+		<div class="page py-16 tablet:py-25">
+			<h2 class="mb-10 text-h1">Will we catch the last cable car?</h2>
+			<PictureSteps
+				frames={plans}
+				widths={widths}
+				sizes="(min-width: 1316px) 730px, (min-width: 810px) 56vw, calc(100vw - 40px)"
+				label="Zugspitze hike"
+			>
+				<ClaudeCode slot="beside" />
+			</PictureSteps>
 		</div>
 	</section>
 
-	<Section id="tools" title="What else can you ask?">
-		<Fragment slot="lead">
-			<p>
-				The server offers <a class="text-link" href={`${docs}#the-tools`}>20 tools</a> for reading a route,
-				changing the plan and showing a place on the map. You can ask in your own words.
-			</p>
-		</Fragment>
-		<Card title="“Add the checkpoints from this road book.”">
-			Give your assistant the road book. It can put the checkpoints on the open route with their
-			cut-off times. The list shows how much time you have in hand at each one.
-		</Card>
-		<Card title="“Where can I buy food after 100 km?”">
-			GPeeks checks the places in the map data on your Mac against your estimated arrival.
-			Ask for shops within 300 metres of the track and check any opening hours you’ll depend on.
-		</Card>
-		<Card title="“Send me the profile of the longest climb.”">
-			Your assistant can get a picture of the elevation profile or a map of that climb.
-			GPeeks draws it separately so you keep your place in the window.
-		</Card>
-	</Section>
+	<MCPTools />
 
 	<section id="route-report" class="page pb-16 tablet:pb-20 desktop:pb-25">
 		<div class="grid gap-y-6 border-t border-line pt-10 desktop:grid-cols-12 desktop:gap-x-6">

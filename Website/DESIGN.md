@@ -200,15 +200,15 @@ The opening ends 40 px above the pictures on phones and 64 px on larger screens.
 ### Marker
 
 Use `<mark>` sparingly on light backgrounds to pick out a word or value worth noticing.
-Examples include “planner” in the opening, “before dark” on Features and the start time
-in the MCP comparison. Leave the documentation and dark page titles unmarked.
+Examples include “planner” in the opening and “before dark” on Features.
+Leave the documentation and dark page titles unmarked.
 
 The uneven yellow stroke in `global.css` extends a quarter of an em past the text and
 repeats on each line. Keep the SVG fill and `--color-marker` in sync.
 
 ### Section and cards
 
-On the MCP page, `Section.astro` groups examples or explains what the reader controls.
+On the MCP page, `Section.astro` explains what the reader controls.
 Use Heading 1 over four columns and a Text large introduction in the next six. The
 optional row of cards follows on white or on a full-width grey panel.
 
@@ -242,8 +242,9 @@ then give the result, such as the arrival time and distance covered in darkness.
 - Centre the pill 16 px below the pictures with a 2 px white ring and a shadow. Put
   optional centred captions 16 px below it. Reserve the height of the longest caption
   and announce the selected caption politely.
-- Change steps on request. Without JavaScript, show the first picture and its caption
-  and hide the controls. Make the first step understandable on its own.
+- Change steps with the buttons or a horizontal swipe on the picture. Keep vertical
+  scrolling, pinch zoom and tap to enlarge available. Without JavaScript, show the
+  first picture and its caption and hide the controls.
 
 ### Pagination and selection
 
@@ -425,14 +426,20 @@ how to enable the server, connect the chosen assistant and open a route. Group
 the options for Claude Desktop, ChatGPT and local commands within step two.
 Get the machine-specific configuration from the app's settings.
 
-In the grey Zugspitze example at `#example`, the group says “We’re starting at
-08:00.” The assistant notices the last cable car in the route notes, checks an
-earlier start and asks before changing the plan. Let the reader switch between
-Original plan and Updated plan. Change the conversation and screenshot together
-using the `picture-step` event. Keep the note about the source of the departure time.
+Place a full-width grey demonstration at `#example` after setup. From tablet width,
+give the Zugspitze screenshots seven columns and the dark Claude Code window five.
+On phones stack the two. Use the `beside` slot of `PictureSteps.astro` to change the
+terminal transcript, screenshot and caption together. Keep the last cable car time
+from the route notes and the result of the earlier start in the captions.
 
-Follow with examples, Route report and linked explanations of Undo, saving and
-data access. End the content with `#skill`, a small fallback for editing the GPX
+At `#tools`, describe each tool once in everyday language. Group the actions under
+Read, Write and Delete. These describe what each tool does. GPeeks has one switch
+for the server. Keep `MCPTools.astro` in sync with `MCPTools.definitions`, using
+the tool names as link targets and plain labels in the list. On desktop keep the
+group heading beside two columns of actions. On phones use one column.
+
+Follow with Route report and linked explanations of Undo, saving and data access.
+End the content with `#skill`, a small fallback for editing the GPX
 while GPeeks is closed. Its secondary download button uses
 `Contrib/Skills/gpeeks.zip` directly. Keep the closing action focused on GPeeks.
 
