@@ -548,9 +548,9 @@ own heading, “Working on GPeeks”. All articles use the `prose` class in `glo
 - **Quotes:** a block in `--ink` with white text set in the middle, 40 px of padding above and
   below.
 - **Lists:** the marker in `--text-muted`, 8 px between items.
-- **Links:** ink and underlined, as everywhere in running text. A link to another document is
-  written in the Markdown as one to its file (`known-issues.md`), which is what works on
-  GitHub; the site turns it into the link to that document's page (`markdown.mjs`).
+- **Links** use the same underline as links in running text. Keep Markdown links relative
+  to the source file for GitHub. The site uses the documentation collection to find the
+  corresponding page and preserve any section anchor (`docs.ts`).
 
 ## Motion
 

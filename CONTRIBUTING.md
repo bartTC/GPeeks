@@ -1,8 +1,7 @@
 # Working on GPeeks
 
-How to build, try and test GPeeks, and what a change has to bring with it. How
-the code is laid out is in
-[Documentation/architecture.md](Documentation/architecture.md).
+How to build, try and test GPeeks, and what a change has to bring with it. See
+[Architecture](Documentation/architecture.md) for how the code is organised.
 
 For a first run: install the tools below, then use `just run`. For a change:
 find the relevant code, make the change with its tests and documentation, and

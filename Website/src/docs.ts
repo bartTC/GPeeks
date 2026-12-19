@@ -1,20 +1,44 @@
+import { posix } from "node:path";
 import { getCollection, render } from "astro:content";
 import readme from "../../README.md?raw";
+
+// Resolve links against the live collection, including when Astro reuses cached
+// Markdown. A path is relative to the source file, not to the website's /docs/.
+// Replace only the path in a Markdown-generated anchor, leaving queries and
+// fragments intact. GitHub and local editors still use the original file links.
+function resolveLinks(html: string, source: string, ids: Map<string, string>) {
+  const directory = posix.dirname(source);
+  return html.replace(
+    /<a href="(?!\/)([^"?#:]+\.md)(?=["?#])/g,
+    (match, file: string) => {
+      const id = ids.get(posix.join(directory, file));
+      return id ? `<a href="../${id}/` : match;
+    },
+  );
+}
 
 // The first heading becomes the title. Keep the source path relative to the README
 // so its links can be matched to the collection even when a file lives at the root.
 export async function allDocs() {
   const entries = await getCollection("docs");
+  const ids = new Map<string, string>();
+  for (const { filePath, id } of entries) {
+    if (filePath) ids.set(filePath, id);
+  }
   const docs = await Promise.all(
     entries.map(async (entry) => {
+      const { filePath, rendered } = entry;
+      const page = rendered && filePath
+        ? { ...rendered, html: resolveLinks(rendered.html, filePath, ids) }
+        : rendered;
       const { Content, headings, remarkPluginFrontmatter } =
-        await render(entry);
+        await render({ ...entry, rendered: page });
       const title: string = remarkPluginFrontmatter.title ?? entry.id;
       // The headings of the text for its contents: `##` and `###`, with the ids Astro gave them.
       const contents = headings.filter(
         (heading) => heading.depth === 2 || heading.depth === 3,
       );
-      const source = entry.filePath?.replace(/^\.\.\//, "");
+      const source = filePath?.replace(/^\.\.\//, "");
       return { id: entry.id, source, title, Content, contents };
     }),
   );
