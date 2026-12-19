@@ -1,8 +1,8 @@
 import { getCollection, render } from "astro:content";
 import readme from "../../README.md?raw";
 
-// The documents have no frontmatter: the title of one is its first heading, which remarkTitle
-// (markdown.mjs) takes out of the text.
+// The first heading becomes the title. Keep the source path relative to the README
+// so its links can be matched to the collection even when a file lives at the root.
 export async function allDocs() {
   const entries = await getCollection("docs");
   const docs = await Promise.all(
@@ -14,7 +14,8 @@ export async function allDocs() {
       const contents = headings.filter(
         (heading) => heading.depth === 2 || heading.depth === 3,
       );
-      return { id: entry.id, title, Content, contents };
+      const source = entry.filePath?.replace(/^\.\.\//, "");
+      return { id: entry.id, source, title, Content, contents };
     }),
   );
   return docs.sort((a, b) => a.title.localeCompare(b.title));
@@ -72,8 +73,10 @@ export async function docGroups(
     const said = links.length === 1 ? line.split(/\):\s*/)[1] : undefined;
     const about = said && said[0].toUpperCase() + said.slice(1);
     for (const [, text, target] of links) {
-      const id = target.match(/^Documentation\/(.+)\.md$/)?.[1];
-      if (!id) {
+      const doc = docs.find((doc) => doc.source === target);
+      if (!doc) {
+        if (target.startsWith("Documentation/") || target === "CONTRIBUTING.md")
+          throw new Error(`README.md links to ${target}, which is not there`);
         group.links.push({
           title: text,
           href: `${sourceURL}/blob/main/${target}`,
@@ -82,13 +85,10 @@ export async function docGroups(
         });
         continue;
       }
-      const doc = docs.find((doc) => doc.id === id);
-      if (!doc)
-        throw new Error(`README.md links to ${target}, which is not there`);
-      listed.add(id);
+      listed.add(doc.id);
       group.links.push({
         title: doc.title,
-        href: `${base}/docs/${id}/`,
+        href: `${base}/docs/${doc.id}/`,
         about,
         external: false,
       });
@@ -97,7 +97,7 @@ export async function docGroups(
 
   const missing = docs
     .filter((doc) => !listed.has(doc.id))
-    .map((doc) => `Documentation/${doc.id}.md`);
+    .map((doc) => doc.source ?? doc.id);
   if (missing.length)
     throw new Error(
       `Not listed under "## Documentation" in README.md: ${missing.join(", ")}`,

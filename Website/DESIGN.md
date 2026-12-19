@@ -521,8 +521,9 @@ document that the README does not list stops the build.
 
 ### A page of the documentation
 
-The documents of `Documentation/` are rendered as they are, so their look is the look of plain
-Markdown. It is the class `prose` in `global.css`.
+The site renders the Markdown files in `Documentation/` and the repository's
+`CONTRIBUTING.md` in place. The latter appears at `/docs/contributing/` under its
+own heading, “Working on GPeeks”. All articles use the `prose` class in `global.css`.
 
 - A title band, then one column of 800 px at most that starts at the fifth column of the grid,
   to the right of the line the title stands on. The text does not use the whole width.
