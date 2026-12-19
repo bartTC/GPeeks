@@ -16,7 +16,8 @@ import cyclOSM from "../../Screenshots/en/mountain-quest/cyclosm.png";
 import profile from "../../Screenshots/en/elevation.png";
 import climbs from "../../Screenshots/en/mountain-quest/climbs.png";
 import surface from "../../Screenshots/en/mountain-quest/surface.png";
-import gradient from "../../Screenshots/en/gradient.png";
+import gradient from "../../Screenshots/en/alps/gradient.png";
+import average from "../../Screenshots/en/alps/average.png";
 import section from "../../Screenshots/en/section.png";
 import cycling from "../../Screenshots/en/sport-cycling.png";
 import hiking from "../../Screenshots/en/sport-hiking.png";
@@ -83,8 +84,11 @@ export const analysis = [
     text: "See how much of a section is asphalt, gravel, dirt or cobbles. GPeeks estimates the surface from OpenStreetMap data on your Mac and factors it into the time estimate.",
   },
   {
-    id: "gradient", title: "Find the steepest stretches", image: gradient,
-    alt: "A close look at an Icelandic climb with changes in gradient shown in colour.",
+    id: "gradient", title: "Find the steepest stretches",
+    frames: [
+      { image: gradient, label: "Gradient", alt: "Bands of colour on the Alpine route and profile show how the gradient changes within each climb." },
+      { image: average, label: "Average", alt: "Each climb has a single colour for its average gradient. The two longest climbs appear in yellow." },
+    ] satisfies Frame[],
     text: "Colour the track by the gradient at each point to find a steep ramp. Switch to the average to compare whole climbs at a glance.",
   },
   {

@@ -57,22 +57,28 @@ with sync_playwright() as playwright:
     expect(pictures.nth(3)).to_have_css("opacity", "1")
     expect(captions.nth(3)).to_be_visible()
 
-    maps = page.locator("#map")
-    controls = maps.get_by_role("group", name="Choose your map")
-    expect(controls.get_by_role("button")).to_have_count(4)
+    galleries = [
+        ("#map", "#profile", "Choose your map", ["Apple Maps", "Satellite", "OpenStreetMap", "CyclOSM"]),
+        ("#gradient", "#section", "Find the steepest stretches", ["Gradient", "Average"]),
+    ]
     for width in (1280, 390):
         page.set_viewport_size({"width": width, "height": 800})
-        maps.scroll_into_view_if_needed()
-        frame = maps.locator("img").first.bounding_box()
-        bar = controls.bounding_box()
-        assert frame["y"] < bar["y"] < bar["y"] + bar["height"] < frame["y"] + frame["height"]
-        if width == 1280:
-            top = maps.locator("h3").bounding_box()["y"]
-            assert abs(top - page.locator("#profile h3").bounding_box()["y"]) < 1
-        for label in ("Satellite", "OpenStreetMap", "CyclOSM", "Apple Maps"):
-            button = controls.get_by_role("button", name=label, exact=True)
-            button.click()
-            expect(button).to_have_attribute("aria-pressed", "true")
-            expect(maps.get_by_alt_text(label)).to_have_css("opacity", "1")
-            expect(page.locator("dialog")).not_to_be_visible()
+        for selector, neighbour, title, labels in galleries:
+            gallery = page.locator(selector)
+            gallery.scroll_into_view_if_needed()
+            controls = gallery.get_by_role("group", name=title)
+            expect(controls.get_by_role("button")).to_have_count(len(labels))
+            frame = gallery.locator("img").first.bounding_box()
+            bar = controls.bounding_box()
+            assert frame["y"] < bar["y"] < bar["y"] + bar["height"] < frame["y"] + frame["height"]
+            if width == 1280:
+                top = gallery.locator("h3").bounding_box()["y"]
+                assert abs(top - page.locator(f"{neighbour} h3").bounding_box()["y"]) < 1
+            for index, label in enumerate(labels):
+                button = controls.get_by_role("button", name=label, exact=True)
+                button.click()
+                expect(button).to_have_attribute("aria-pressed", "true")
+                expect(gallery.locator("img").nth(index)).to_have_css("opacity", "1")
+                expect(gallery.locator("img:not([inert])")).to_have_count(1)
+                expect(page.locator("dialog")).not_to_be_visible()
     browser.close()
