@@ -1,9 +1,118 @@
 ---
 // A band in ink over the full width, with the contour lines of the app's dashboard on it. The
 // header above it is in ink too, without the lines (Base with dark).
+//
+// The lines are a picture made when the site is built (contours.svg). Where the reader has a
+// pointer and allows motion, a script draws the same lines again on a canvas, and the land
+// under the pointer rises a little: two ways to try, `?contours=rise` (the default) and
+// `?contours=magnify`.
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
-<div class="on-dark bg-ink" style={`background-image: url(${base}/contours.svg)`}>
+<div class="on-dark relative isolate bg-ink" style={`background-image: url(${base}/contours.svg)`} data-contours>
+	<canvas class="pointer-events-none absolute inset-0 -z-10 size-full" aria-hidden="true"></canvas>
 	<slot />
 </div>
+
+<script>
+	import { landscape, segments, type Height, type Segment } from '../contours';
+
+	// How far the effect reaches from the pointer, in px, and how strong it is at the pointer.
+	const reach = 170;
+	const rise = 0.9; // in units of the landscape, whose levels are 0.16 apart
+	const magnify = 0.4; // share by which the land under the pointer is drawn larger
+	// Share of the way to its goal that the strength and the place go in one frame.
+	const easeStrength = 0.07;
+	const easePlace = 0.14;
+
+	const variant = new URLSearchParams(location.search).get('contours') === 'magnify' ? 'magnify' : 'rise';
+
+	function shaped(cx: number, cy: number, strength: number): Height {
+		if (strength < 0.001) return landscape;
+		return (x, y) => {
+			const dx = x - cx;
+			const dy = y - cy;
+			const bell = strength * Math.exp(-(dx * dx + dy * dy) / (reach * reach));
+			if (variant === 'magnify') {
+				const pull = 1 - magnify * bell;
+				return landscape(cx + dx * pull, cy + dy * pull);
+			}
+			return landscape(x, y) + rise * bell;
+		};
+	}
+
+	function stroke(context: CanvasRenderingContext2D, lines: Segment[], width: number, opacity: number) {
+		context.beginPath();
+		for (const [p, q] of lines) {
+			context.moveTo(p[0], p[1]);
+			context.lineTo(q[0], q[1]);
+		}
+		context.lineWidth = width;
+		context.strokeStyle = `rgb(255 255 255 / ${opacity})`;
+		context.stroke();
+	}
+
+	function animate(band: HTMLElement) {
+		const canvas = band.querySelector('canvas')!;
+		const context = canvas.getContext('2d');
+		if (!context) return;
+		let width = 0;
+		let height = 0;
+		let target = { x: 0, y: 0, strength: 0 };
+		let now = { x: 0, y: 0, strength: 0 };
+		let frame = 0;
+
+		const draw = () => {
+			const ratio = devicePixelRatio || 1;
+			context.setTransform(ratio, 0, 0, ratio, 0, 0);
+			context.clearRect(0, 0, width, height);
+			context.lineCap = 'round';
+			context.lineJoin = 'round';
+			const { thin, thick } = segments(width, height, shaped(now.x, now.y, now.strength));
+			stroke(context, thin, 1, 0.055);
+			stroke(context, thick, 1.2, 0.11);
+		};
+		const step = () => {
+			now.strength += (target.strength - now.strength) * easeStrength;
+			now.x += (target.x - now.x) * easePlace;
+			now.y += (target.y - now.y) * easePlace;
+			draw();
+			const settled =
+				Math.abs(target.strength - now.strength) < 0.002 &&
+				Math.abs(target.x - now.x) < 0.5 &&
+				Math.abs(target.y - now.y) < 0.5;
+			frame = settled ? 0 : requestAnimationFrame(step);
+		};
+		const start = () => {
+			if (!frame) frame = requestAnimationFrame(step);
+		};
+
+		new ResizeObserver(() => {
+			const ratio = devicePixelRatio || 1;
+			width = band.clientWidth;
+			height = band.clientHeight;
+			canvas.width = Math.round(width * ratio);
+			canvas.height = Math.round(height * ratio);
+			draw();
+			band.style.backgroundImage = 'none';
+		}).observe(band);
+
+		band.addEventListener('pointermove', (event) => {
+			const box = band.getBoundingClientRect();
+			const x = event.clientX - box.left;
+			const y = event.clientY - box.top;
+			// Coming in, the rise starts where the pointer is, not where it last left.
+			if (target.strength === 0 && now.strength < 0.01) now = { ...now, x, y };
+			target = { x, y, strength: 1 };
+			start();
+		});
+		band.addEventListener('pointerleave', () => {
+			target = { ...target, strength: 0 };
+			start();
+		});
+	}
+
+	if (matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches) {
+		document.querySelectorAll<HTMLElement>('[data-contours]').forEach(animate);
+	}
+</script>

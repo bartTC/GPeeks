@@ -1,9 +1,11 @@
 // Contour lines of a made-up landscape, as the dashboard of GPeeks draws them behind its cards
 // (ContourBackground in Sources/GPeeks/Dashboard.swift): the same landscape, the same levels,
-// the same two weights of line. Here they become one SVG picture that lies on the dark bands.
+// the same two weights of line. Here they become one SVG picture that lies on the dark bands,
+// and in the browser the band draws them again on a canvas, with the land raised under the
+// pointer (DarkBand.astro).
 
 /** Height of the landscape at a place, in px. */
-function height(x: number, y: number): number {
+export function landscape(x: number, y: number): number {
 	return (
 		Math.sin(x / 190 + 1.3) * Math.cos(y / 230 - 0.4) +
 		0.6 * Math.sin((x + y) / 310 + 2.1) +
@@ -12,14 +14,19 @@ function height(x: number, y: number): number {
 	);
 }
 
-type Point = [number, number];
-type Segment = [Point, Point];
+export type Point = [number, number];
+export type Segment = [Point, Point];
+export type Height = (x: number, y: number) => number;
 
 const cell = 8;
 const interval = 0.16;
 
 /** Marching squares: where a level crosses the edges of a cell, a short line joins the crossings. */
-function segments(width: number, height_: number): { thin: Segment[]; thick: Segment[] } {
+export function segments(
+	width: number,
+	height_: number,
+	height: Height = landscape,
+): { thin: Segment[]; thick: Segment[] } {
 	const columns = Math.ceil(width / cell) + 1;
 	const rows = Math.ceil(height_ / cell) + 1;
 	const heights = new Float64Array(columns * rows);
