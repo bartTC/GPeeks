@@ -245,8 +245,11 @@ window size, open panels and map position steady where possible. Label each step
 with the change, such as “No stop” and “1 h stop”, or a start time. A caption can
 then give the result, such as the arrival time and distance covered in darkness.
 
-- Stack the pictures in one grid cell. The tallest picture sets the height. Only the
-  selected image is visible and interactive.
+- Stack the pictures in one grid cell. The tallest picture sets the height. Apply
+  the shadow to the shared frame while it holds a screenshot.
+- Preload each picture at the size the browser chooses. Give later steps lower
+  priority. Keep the current picture and caption together until the next picture
+  is decoded. Only the latest selection may replace them.
 - Centre the pill 16 px below the pictures with a 2 px white ring and a shadow. Put
   optional centred captions 16 px below it. Reserve the height of the longest caption
   and announce the selected caption politely.

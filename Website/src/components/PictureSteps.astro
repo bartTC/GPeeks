@@ -22,10 +22,9 @@ interface Props {
 	widths: number[];
 	sizes: string;
 	label?: string;
-	eager?: boolean;
 }
 
-const { frames, widths, sizes, label = 'Steps', eager = false } = Astro.props;
+const { frames, widths, sizes, label = 'Steps' } = Astro.props;
 const described = frames.some((frame) => frame.text);
 const paired = Astro.slots.has('beside');
 ---
@@ -33,6 +32,16 @@ const paired = Astro.slots.has('beside');
 <div
 	x-data={`{
 		step: 0,
+		shown: 0,
+		prepare(slides) {
+			// Decode the browser's chosen sizes in parallel. File links are ready immediately.
+			const ready = Array.from(slides, slide => slide.decode?.().catch(() => {}));
+			this.$watch('step', async index => {
+				await ready[index];
+				// A later selection may already have overtaken this one.
+				if (this.step === index) this.shown = index;
+			});
+		},
 		// Only explicit choices move a companion view. Reading it can update step directly.
 		get choice() { return this.step; },
 		set choice(index) {
@@ -54,7 +63,11 @@ const paired = Astro.slots.has('beside');
 >
 	<div class:list={[paired && 'grid grid-cols-1 gap-6 tablet:grid-cols-12']}>
 		<div
-			class:list={['grid touch-pan-y touch-pinch-zoom grid-cols-1 items-center', paired && 'tablet:col-span-7']}
+			class:list={[
+				'grid touch-pan-y touch-pinch-zoom grid-cols-1 items-center has-[img:not([inert])]:screenshot-shadow',
+				paired && 'tablet:col-span-7',
+			]}
+			x-init="prepare($el.children)"
 			x-on:touchstart.passive="start = $event.touches.length === 1 ? $event.touches[0] : null"
 			x-on:touchcancel="start = null"
 			x-on:touchend="swipe($event)"
@@ -64,20 +77,22 @@ const paired = Astro.slots.has('beside');
 					<div
 						class="col-start-1 row-start-1 inert:invisible"
 						inert={index > 0}
-						x-bind:inert={`step !== ${index}`}
+						x-bind:inert={`shown !== ${index}`}
 					>
 						<FileDownload {...frame.file} />
 					</div>
 				) : (
 					<Image
-						class="col-start-1 row-start-1 w-full cursor-zoom-in inert:opacity-0 screenshot-shadow"
+						class="col-start-1 row-start-1 w-full cursor-zoom-in inert:opacity-0"
 						src={frame.image}
 						alt={frame.alt}
 						widths={widths}
 						sizes={sizes}
-						loading={eager && index === 0 ? 'eager' : 'lazy'}
+						loading="eager"
+						fetchpriority={index > 0 ? 'low' : 'auto'}
+						decoding="sync"
 						inert={index > 0}
-						x-bind:inert={`step !== ${index}`}
+						x-bind:inert={`shown !== ${index}`}
 						data-zoom
 					/>
 				))
@@ -106,7 +121,7 @@ const paired = Astro.slots.has('beside');
 				{frames.map((frame, index) => (
 					<p
 						class:list={['col-start-1 row-start-1 mx-auto max-w-measure', index > 0 && 'invisible']}
-						x-bind:style={`step === ${index} ? 'visibility: visible' : 'visibility: hidden'`}
+						x-bind:style={`shown === ${index} ? 'visibility: visible' : 'visibility: hidden'`}
 					>
 						{frame.text}
 					</p>
