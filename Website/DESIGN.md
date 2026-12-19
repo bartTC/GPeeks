@@ -375,6 +375,10 @@ Open a `data-zoom` image by clicking or with Enter or Space. Close it with Escap
 a click anywhere in the dialog or the 48 px round close button. Keep opening and
 closing immediate. Leave the logo, trail and device cases out of the lightbox.
 
+For a demonstration over a screenshot, use the `picture-overlay` slot of
+`Feature.astro`. Let clicks pass through to the screenshot. Mark the part to keep
+in the enlarged view with `data-zoom-overlay` and position it relative to the image.
+
 ### Dark bands and titles
 
 Use `DarkBand.astro` for the dark openings, the MCP demonstration within Features
@@ -568,9 +572,11 @@ sticky bar. Keep the active link in view by scrolling the bar horizontally when
 needed. Let wheel, touch, keyboard and history navigation interrupt the jump.
 When the reader scrolls normally, follow the chapter in view.
 
-Keep sections visible on load. The [agent window](#agent-window) is the only
-self-playing demonstration. With `prefers-reduced-motion: reduce`, make changes
-immediate, use ordinary anchor navigation and show the completed conversation.
+Keep sections visible on load. Play the [agent window](#agent-window) and the
+waypoint menu only in view. In `WaypointMenu.astro`, a pointer opens the menu on
+the route and clicks away again every eight seconds. Leave the menu open in the
+lightbox and without JavaScript. With `prefers-reduced-motion: reduce`, also leave
+it open, show the completed conversation and use ordinary anchor navigation.
 
 ## Accessibility
 

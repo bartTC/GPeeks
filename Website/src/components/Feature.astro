@@ -34,7 +34,10 @@ const sizes = '(min-width: 1316px) 730px, (min-width: 1200px) 56vw, (min-width: 
 			{frames ? (
 				<PictureSteps frames={frames} widths={widths} sizes={sizes} label={title} />
 			) : (
-				<Image class:list={['w-full cursor-zoom-in', shadow && 'screenshot-shadow']} src={picture.image} alt={picture.alt} widths={widths} sizes={sizes} data-zoom />
+				<div class="relative">
+					<Image class:list={['w-full cursor-zoom-in', shadow && 'screenshot-shadow']} src={picture.image} alt={picture.alt} widths={widths} sizes={sizes} data-zoom />
+					<slot name="picture-overlay" />
+				</div>
 			)}
 			{Astro.slots.has('picture-note') && <PictureNote><slot name="picture-note" /></PictureNote>}
 		</div>

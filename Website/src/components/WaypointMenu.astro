@@ -1,0 +1,83 @@
+---
+import menu from '../../../Screenshots/en/add-waypoint-menu.png';
+---
+
+<div class="pointer-events-none absolute inset-0" data-waypoint-demo aria-hidden="true">
+	<img
+		class="menu pointer-events-none"
+		src={menu.src}
+		width={menu.width}
+		height={menu.height}
+		alt=""
+		data-zoom-overlay
+	/>
+	<svg class="mouse" viewBox="0 0 18 24">
+		<path
+			d="M1 1v18l4.8-4.6L9.5 23l4-1.8-3.7-8.4H17Z"
+			fill="black" stroke="white" stroke-width="1.5" stroke-linejoin="round"
+		/>
+	</svg>
+</div>
+
+<script>
+	const observer = new IntersectionObserver((entries) => {
+		for (const entry of entries) entry.target.toggleAttribute('data-playing', entry.isIntersecting);
+	});
+	for (const demo of document.querySelectorAll('[data-waypoint-demo]')) observer.observe(demo);
+</script>
+
+<style>
+	/* The bend between Neustrelitz and Feldberg in waypoints.png (957, 460). */
+	.menu, .mouse {
+		position: absolute;
+		left: 44.3%;
+		top: 28.4%;
+	}
+
+	.menu {
+		/* The transparent margin includes the original macOS shadow. */
+		width: 27.5%;
+		translate: -14% -8%;
+		transform-origin: 14% 8%;
+	}
+
+	/* Use the space above the pointer for larger text on narrow screens. */
+	@media (max-width: 36rem) {
+		.menu {
+			width: 35%;
+			translate: -9% -25%;
+			transform-origin: 9% 25%;
+		}
+	}
+
+	.mouse {
+		display: none;
+		width: clamp(14px, 2.5%, 26px);
+		transform-origin: top left;
+		filter: drop-shadow(0 1px 2px rgb(0 0 0 / 55%));
+	}
+
+	/* The still view, including the lightbox, keeps the menu open. */
+	@media (prefers-reduced-motion: no-preference) {
+		[data-playing] .mouse {
+			display: block;
+			animation: point 8s ease-in-out infinite;
+		}
+
+		[data-playing] .menu {
+			animation: popup 8s ease-out infinite;
+		}
+	}
+
+	@keyframes point {
+		0%, 5%, 81%, 85%, 100% { transform: translate(-380%, 240%); }
+		16%, 19%, 22%, 72% { transform: none; }
+		20% { transform: scale(0.8); }
+		83% { transform: translate(-380%, 240%) scale(0.8); }
+	}
+
+	@keyframes popup {
+		0%, 20%, 85%, 100% { opacity: 0; transform: scale(0.97); }
+		22%, 83% { opacity: 1; transform: none; }
+	}
+</style>

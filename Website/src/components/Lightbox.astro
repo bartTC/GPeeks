@@ -6,10 +6,12 @@
 
 <dialog
 	id="lightbox"
-	class="m-0 h-dvh max-h-none w-screen max-w-none cursor-zoom-out items-center justify-center bg-paper p-4 backdrop:bg-paper open:flex tablet:p-10"
+	class="m-0 h-dvh max-h-none w-screen max-w-none cursor-zoom-out items-center justify-center bg-paper p-4 [container-type:size] backdrop:bg-paper open:flex tablet:p-10"
 	aria-label="Picture"
 >
-	<img class="max-h-full max-w-full object-contain" alt="" />
+	<div class="relative">
+		<img class="max-h-[100cqh] max-w-[100cqw] object-contain" alt="" />
+	</div>
 	<form method="dialog">
 		<button
 			class="absolute top-4 right-4 flex size-12 cursor-pointer items-center justify-center rounded-full border border-line bg-paper text-h4 text-ink transition-colors hover:border-ink tablet:top-6 tablet:right-6"
@@ -38,6 +40,10 @@
 	function open(picture: HTMLImageElement) {
 		large.src = widest(picture);
 		large.alt = picture.alt;
+		// Copy only the still overlay. Its position is relative to the fitted image.
+		const overlay = picture.parentElement?.querySelector('[data-zoom-overlay]');
+		dialog.querySelector('[data-zoom-overlay]')?.remove();
+		if (overlay) large.after(overlay.cloneNode(true));
 		dialog.showModal();
 	}
 

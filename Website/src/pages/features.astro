@@ -11,6 +11,7 @@ import Feature from '../components/Feature.astro';
 import Pair from '../components/Pair.astro';
 import PictureSteps from '../components/PictureSteps.astro';
 import TitleBand from '../components/TitleBand.astro';
+import WaypointMenu from '../components/WaypointMenu.astro';
 import { analysis, daylight, pictures, sports, stops, supply } from '../features';
 import Base from '../layouts/Base.astro';
 
@@ -143,8 +144,9 @@ const fileFeatures = [
 		<Feature
 			id="waypoint-editor"
 			title="Give each stop a purpose"
-			picture={{ image: waypoints, alt: 'The rest stops of the MSR ride on the map, in the waypoint list and above the elevation profile.' }}
+			picture={{ image: waypoints, alt: 'The Add Waypoint menu opens on the MSR route between Neustrelitz and Feldberg, with 14 choices from Food to Other.' }}
 		>
+			<WaypointMenu slot="picture-overlay" />
 			<p>
 				Right-click on the map or the profile to add a waypoint. Choose from 14 kinds,
 				from a campsite to a ferry. Drag it into place, add a note and set how long you’ll stay.
@@ -153,10 +155,6 @@ const fileFeatures = [
 				Hide a whole group to clear the map or keep a backup stop just for yourself.
 				You decide which points go into the GPX for your bike computer.
 			</p>
-			<Fragment slot="picture-note">
-				MSR 2027 mit geöffnetem Wegpunkt „Rest Stop Röbel“. Bitte den Editor mit Pausendauer,
-				Kontrollschluss und Etappenende zeigen. Karte und Höhenprofil sollten sichtbar bleiben.
-			</Fragment>
 		</Feature>
 		<Feature
 			id="device"
