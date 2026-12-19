@@ -146,6 +146,10 @@ the contour band, with a hairline between them.
 From tablet width the row is 80 px high. On phones the links have a second row and
 the download stays beside the logo. Read the links and download target from `src/site.ts`.
 
+In the browser tab, keep just the orange waypoint and its white ring on a rounded
+green-to-teal tile. Omit the route, contour lines and cutlery at this size. Use
+`public/favicon.svg` as the source for the 16, 32 and 48 px sizes in `favicon.ico`.
+
 ### Buttons and links
 
 | Kind | On white | On a dark band |
