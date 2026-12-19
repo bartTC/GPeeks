@@ -11,7 +11,7 @@ import filter from "../../Screenshots/en/water-filter.png";
 import water from "../../Screenshots/en/water-stops.png";
 import map from "../../Screenshots/en/map.png";
 import profile from "../../Screenshots/en/elevation.png";
-import climbs from "../../Screenshots/en/climbs.png";
+import climbs from "../../Screenshots/en/mountain-quest/climbs.png";
 import surface from "../../Screenshots/en/mountain-quest/surface.png";
 import gradient from "../../Screenshots/en/gradient.png";
 import section from "../../Screenshots/en/section.png";
@@ -66,7 +66,7 @@ export const analysis = [
   },
   {
     id: "climbs", title: "Pick out the climbs", image: climbs,
-    alt: "Numbered climbs and descents in northern Iceland, with a list of gradients and elevation gains.",
+    alt: "The Grades list beside the Mountain Quest map shows that climb 8 gains 631 m over 6.7 km at an average gradient of 9.4%.",
     text: "Set how much height and gradient count as a climb or descent. See its length, the steepest 200 m and, for cycling, its category. Repeated climbs share a label on the map.",
   },
   {
