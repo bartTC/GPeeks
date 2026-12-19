@@ -175,11 +175,13 @@
                         animated: false)
                 case "zoom": zoom(map, by: try number(2), animated: false)
                 case "center":
-                    guard map.bounds.width > 0 else { throw Problem(text: "the map has no size yet") }
-                    // The zoom level as web maps count it: at level 0 the world is 256 points wide,
-                    // and each level doubles that. So a picture shows the same however large the map is.
-                    let width = MKMapSize.world.width * map.bounds.width / (256 * pow(2, try number(4)))
-                    let height = width * map.bounds.height / map.bounds.width
+                    // MapKit fits the rectangle inside the safe area. On tile maps the map view
+                    // extends 512 points beyond the visible container on each side.
+                    let size = (map.superview as? MapContainer)?.bounds.size ?? map.bounds.size
+                    guard size.width > 0, size.height > 0 else { throw Problem(text: "the map has no size yet") }
+                    let scale = MKMapSize.world.width / (256 * pow(2, try number(4)))
+                    let width = size.width * scale
+                    let height = size.height * scale
                     let middle = MKMapPoint(CLLocationCoordinate2D(latitude: try number(2), longitude: try number(3)))
                     map.setVisibleMapRect(
                         MKMapRect(x: middle.x - width / 2, y: middle.y - height / 2, width: width, height: height),
@@ -566,10 +568,9 @@
             } else if let index = model.hoverIndex {
                 lines.append("hover profile \(index)")
             }
-            if let map = try? map, map.bounds.width > 0 {
+            if let map = try? map, let level = (map.superview as? MapContainer)?.level {
                 let rect = map.visibleMapRect
                 let middle = MKMapPoint(x: rect.midX, y: rect.midY).coordinate
-                let level = log2(MKMapSize.world.width * map.bounds.width / (256 * rect.width))
                 // The map first follows the settings and the zoom, on its own time.
                 lines.append("wait 1")
                 lines.append(String(format: "map center %.5f %.5f %.3f", middle.latitude, middle.longitude, level))
