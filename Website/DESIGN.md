@@ -80,9 +80,9 @@ The examples below are rounded pixel sizes at three viewport widths. The theme u
 | Small | 14 | 14 | 14 | 1.71 | 400 | muted |
 | Label | 16 | 17 | 18 | 1.1 | 500 | ink |
 
-- Match **GPeeks**, **Features** and **Documentation** at every width with
-  `text-display desktop:text-title`. This gives all three a 72 px title on desktop.
-  The opening below the hero and the MCP page title use `text-title` throughout.
+- Match **GPeeks**, **Features**, **MCP Server** and **Documentation** at every width
+  with `text-display desktop:text-title`. This gives all four a 72 px title on desktop.
+  The opening below the home page hero uses `text-title` throughout.
 - Choose the heading level for the document outline and the size for its role.
   Balance headings across lines. An `h2` starting a chapter can use `text-h1`.
 - Use `max-w-measure` (580 px) beside an image, `max-w-lead` (750 px) in the hero
@@ -339,7 +339,7 @@ and the closing download bands. The contour lines begin below the header hairlin
 build time. Draw thin white lines at 5.5% opacity and every fifth line at 11%.
 Keep them on ink, behind the content.
 
-- **Overview.** Features and Documentation use `TitleBand.astro` with `overview`.
+- **Overview.** Features, MCP Server and Documentation use `TitleBand.astro` with `overview`.
   Show only the white title, aligned with the logo. Leave 40 px above and below it
   on phones and 64 px from tablet width. Narrow the letters on small screens with
   the font's width axis so “Documentation” fits at the shared size.
@@ -409,9 +409,12 @@ action. Give the first three chapters the most space.
 
 ### The MCP server
 
-Start with the running app. On the dark opening, pair a question about the first
-missed cut-off with the window showing the answer. The primary action leads to
-`#connect`. The secondary link opens `/docs/mcp-server/`.
+Keep just “MCP Server” on the dark contour band. On white below it, explain the
+Model Context Protocol in plain language. Use the lunch stop in Röbel to show how
+an assistant can change an open plan and check the new times against cut-offs.
+Give the introduction five columns and the full app window seven. Stack the text
+above the picture on smaller screens. Keep the introduction free of buttons and
+pull quotes. A hairline separates it from the setup steps.
 
 Keep all three setup steps visible on white, joined by a red route line. Explain
 how to enable the server, connect the chosen assistant and open a route. Group
