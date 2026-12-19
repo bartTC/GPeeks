@@ -1,0 +1,21 @@
+---
+interface Props {
+	title: string;
+	dark?: boolean;
+}
+
+const { title, dark = false } = Astro.props;
+---
+
+<div
+	class:list={[
+		'relative flex h-10 shrink-0 items-center gap-2 px-4 text-small',
+		dark ? 'border-b border-line-on-dark bg-ink-soft text-paper' : 'text-muted',
+	]}
+	aria-hidden="true"
+>
+	<span class="size-3 rounded-full bg-[#ff5f57]"></span>
+	<span class="size-3 rounded-full bg-[#febc2e]"></span>
+	<span class="size-3 rounded-full bg-[#28c840]"></span>
+	<span class="absolute inset-x-0 truncate px-19 text-center font-medium">{title}</span>
+</div>

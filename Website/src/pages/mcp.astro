@@ -1,16 +1,14 @@
 ---
 import skill from '../../../Contrib/Skills/gpeeks.zip?url';
 import skillManifest from '../../../Contrib/Skills/gpeeks/manifest.json';
-import start from '../../../Screenshots/en/mcp-start.png';
-import earlier from '../../../Screenshots/en/mcp-earlier.png';
+import { zugspitze } from '../assets/zugspitze';
 import Button from '../components/Button.astro';
 import CallBand from '../components/CallBand.astro';
 import Card from '../components/Card.astro';
 import ChapterNav from '../components/ChapterNav.astro';
-import ClaudeCode from '../components/ClaudeCode.astro';
+import ConversationDemo from '../components/ConversationDemo.astro';
 import MCPTools from '../components/MCPTools.astro';
 import Opening from '../components/Opening.astro';
-import PictureSteps from '../components/PictureSteps.astro';
 import Section from '../components/Section.astro';
 import SetupStep from '../components/SetupStep.astro';
 import SetupSteps from '../components/SetupSteps.astro';
@@ -23,21 +21,6 @@ const docs = `${base}/docs/mcp-server/`;
 const skillUpdated = new Date(skillManifest.updated).toLocaleDateString('en-GB', {
 	day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
 });
-const plans = [
-	{
-		image: start,
-		alt: 'The notes on the Zugspitze hike give 18:30 for the last cable car. An 08:00 start puts arrival at 20:04, 1 hour 34 minutes late.',
-		label: 'Original plan',
-		text: 'The group plans to start at 08:00. Their notes say the last cable car leaves at 18:30. GPeeks puts them at the summit at 20:04.',
-	},
-	{
-		image: earlier,
-		alt: 'GPeeks shows the updated 05:30 start and a 17:34 arrival with 56 minutes to spare.',
-		label: 'Updated plan',
-		text: 'The group accepts the assistant’s suggestion to start at 05:30. They’ll reach the summit at 17:34, with 56 minutes to spare.',
-	},
-];
-const widths = [640, 960, 1440, 2160];
 ---
 
 <Base title="MCP Server" dark>
@@ -105,15 +88,11 @@ const widths = [640, 960, 1440, 2160];
 
 	<section id="example" class="bg-panel">
 		<div class="page py-16 tablet:py-25">
-			<h2 class="mb-10 text-h1">Will we catch the last cable car?</h2>
-			<PictureSteps
-				frames={plans}
-				widths={widths}
-				sizes="(min-width: 1316px) 730px, (min-width: 810px) 56vw, calc(100vw - 40px)"
-				label="Zugspitze hike"
-			>
-				<ClaudeCode slot="beside" />
-			</PictureSteps>
+			<h2 class="mb-10 text-h1">Planning a hike with Claude and GPeeks</h2>
+			<ConversationDemo {...zugspitze} />
+			<p class="mx-auto mt-4 max-w-measure text-center text-small">
+				We planned this hike in Claude Desktop using Opus with effort set to Medium.
+			</p>
 		</div>
 	</section>
 

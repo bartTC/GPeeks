@@ -1,22 +1,24 @@
 ---
 import type { ImageMetadata } from 'astro';
 import { Image } from 'astro:assets';
+import FileDownload, { type Props as Download } from './FileDownload.astro';
 import Pagination from './Pagination.astro';
 
 // A few pictures of the app that show one thing step by step: one picture is in view, and a
 // bar of buttons below it changes to another. All pictures share one grid cell so the tallest
 // sets its height. Without JavaScript the bar is hidden and the first picture stands alone.
-export interface Frame {
-	image: ImageMetadata;
-	alt: string;
+interface Caption {
 	// What the button of this step says, in place of "Step 1": "No stop", "A stop of 4 h".
 	label?: string;
 	// A sentence or two below the pictures that says what this step is.
 	text?: string;
 }
 
+export type Frame = Caption & { image: ImageMetadata; alt: string };
+export type Step = Frame | (Caption & { file: Download });
+
 interface Props {
-	frames: Frame[];
+	frames: Step[];
 	widths: number[];
 	sizes: string;
 	label?: string;
@@ -31,6 +33,12 @@ const paired = Astro.slots.has('beside');
 <div
 	x-data={`{
 		step: 0,
+		// Only explicit choices move a companion view. Reading it can update step directly.
+		get choice() { return this.step; },
+		set choice(index) {
+			this.step = index;
+			this.$dispatch('picture-step', index);
+		},
 		start: null,
 		swipe(event) {
 			if (!this.start) return;
@@ -39,7 +47,8 @@ const paired = Astro.slots.has('beside');
 			const dy = end.clientY - this.start.clientY;
 			this.start = null;
 			if (Math.abs(dx) < 40 || Math.abs(dx) <= Math.abs(dy)) return;
-			this.step = Math.max(0, Math.min(${frames.length - 1}, this.step - Math.sign(dx)));
+			const index = this.step - Math.sign(dx);
+			if (index >= 0 && index < ${frames.length}) this.choice = index;
 		}
 	}`}
 >
@@ -51,7 +60,15 @@ const paired = Astro.slots.has('beside');
 			x-on:touchend="swipe($event)"
 		>
 			{
-				frames.map((frame, index) => (
+				frames.map((frame, index) => 'file' in frame ? (
+					<div
+						class="col-start-1 row-start-1 inert:invisible"
+						inert={index > 0}
+						x-bind:inert={`step !== ${index}`}
+					>
+						<FileDownload {...frame.file} />
+					</div>
+				) : (
 					<Image
 						class="col-start-1 row-start-1 w-full cursor-zoom-in inert:opacity-0 screenshot-shadow"
 						src={frame.image}
@@ -66,16 +83,23 @@ const paired = Astro.slots.has('beside');
 				))
 			}
 		</div>
-		{paired && <div class="tablet:col-span-5"><slot name="beside" /></div>}
+		{paired && <div class="relative min-w-0 tablet:col-span-5"><slot name="beside" /></div>}
 	</div>
 	<div class="mt-4 flex justify-center" x-cloak>
 		<Pagination
 			label={label}
 			items={frames.map((frame, index) => frame.label ?? `Step ${index + 1}`)}
-			model="step"
+			model="choice"
 			class="shadow-lg ring-2 ring-paper"
 		/>
 	</div>
+	{frames.slice(1).map((frame) => 'file' in frame && (
+		<noscript>
+			<a class="text-link mx-auto mt-4 block" href={frame.file.href} download={frame.file.filename}>
+				Download {frame.file.filename}
+			</a>
+		</noscript>
+	))}
 	{
 		described && (
 			<div class="mt-4 grid text-center text-base text-ink" aria-live="polite">

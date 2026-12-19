@@ -1,0 +1,32 @@
+---
+export interface Props {
+	href: string;
+	filename: string;
+	detail?: string;
+}
+
+const { href, filename, detail } = Astro.props;
+const extension = filename.split('.').pop()!.toUpperCase();
+---
+
+<a
+	class="group mx-auto flex w-fit flex-col items-center gap-2 text-center text-ink"
+	href={href}
+	download={filename}
+>
+	<svg
+		class="mb-2 w-24 screenshot-shadow transition-transform group-hover:-translate-y-1 tablet:w-28"
+		viewBox="0 0 96 116"
+		aria-hidden="true"
+	>
+		<path d="M17 2h45l30 30v73a9 9 0 0 1-9 9H17a9 9 0 0 1-9-9V11a9 9 0 0 1 9-9Z" class="fill-paper" />
+		<path d="M62 2v22a8 8 0 0 0 8 8h22Z" class="fill-line" />
+		<rect x="1" y="52" width="72" height="34" rx="5" class="fill-track" />
+		<text x="37" y="76" text-anchor="middle" class="fill-paper text-[20px] font-bold">{extension}</text>
+	</svg>
+	<span class="text-large font-medium wrap-anywhere">{filename}</span>
+	<span class="text-small">
+		<span class="action-link font-medium group-hover:[background-size:100%_2px,100%_1px]">Download ↓</span>
+		{detail && <span class="text-text"> · {detail}</span>}
+	</span>
+</a>

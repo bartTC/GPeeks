@@ -1,4 +1,6 @@
 ---
+import WindowTitleBar from './WindowTitleBar.astro';
+
 // A made-up window of an agent at work, in place of a recording, drawn after a chat app on the
 // Mac: a question is typed letter by letter into the field at the bottom and sent, the agent
 // thinks, and its answer comes word by word. Its colours, round corners and serif are those of
@@ -98,12 +100,7 @@ const serif = "ui-serif, 'Iowan Old Style', Georgia, serif";
 		},
 	}`
 >
-	<div class="relative flex h-10 shrink-0 items-center gap-2 px-4" aria-hidden="true">
-		<span class="size-3 rounded-full" style="background: #ff5f57"></span>
-		<span class="size-3 rounded-full" style="background: #febc2e"></span>
-		<span class="size-3 rounded-full" style="background: #28c840"></span>
-		<span class="absolute inset-x-0 text-center font-medium text-muted">{title}</span>
-	</div>
+	<WindowTitleBar title={title} />
 	<div x-ref="messages" class="flex flex-auto flex-col gap-4 overflow-y-auto px-4 py-3 desktop:px-5">
 		<p class="ml-4 shrink-0 self-end px-4 py-2 desktop:ml-10" style={`background: ${bubble}; border-radius: 1rem`} x-show="sent">
 			{question}

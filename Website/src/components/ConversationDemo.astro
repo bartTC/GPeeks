@@ -1,0 +1,201 @@
+---
+import type { MarkdownInstance } from 'astro';
+import PictureSteps, { type Step } from './PictureSteps.astro';
+import WindowTitleBar from './WindowTitleBar.astro';
+
+interface Props {
+	label: string;
+	title: string;
+	transcript: Pick<MarkdownInstance<{}>, 'compiledContent' | 'getHeadings'>;
+	// Each level-three heading names a step. Match by slug so reordering the conversation
+	// also moves its pictures and downloads. Block quotes are the reader's prompts.
+	media: Record<string, Step>;
+}
+
+const { label, title, transcript, media } = Astro.props;
+const headings = transcript.getHeadings().filter(({ depth }) => depth === 3);
+const frames = headings.map(({ slug, text }) => {
+	if (!media[slug]) throw new Error(`Missing media for “${text}” in ${label}`);
+	return { ...media[slug], label: text };
+});
+if (!frames.length || frames.length !== Object.keys(media).length) {
+	throw new Error(`Expected one image or file per ### heading in ${label}`);
+}
+
+// Two conversations on one page can both have a "PDF" step. Keep the Markdown
+// slugs local to the media lookup instead of turning them into page-wide anchors.
+const messages = (await transcript.compiledContent()).replace(/(<h[3-6]) id="[^"]*"/g, '$1');
+---
+
+<div data-conversation>
+	<PictureSteps
+		frames={frames}
+		widths={[640, 960, 1440, 2160]}
+		sizes="(min-width: 1316px) 730px, (min-width: 810px) 56vw, calc(100vw - 40px)"
+		label={label}
+	>
+		<div
+			slot="beside"
+			class="on-dark flex h-[clamp(18rem,42svh,26rem)] flex-col overflow-hidden rounded-[0.75rem] bg-ink text-paper screenshot-shadow tablet:absolute tablet:inset-0 tablet:h-auto"
+		>
+			<WindowTitleBar title={title} dark />
+			<div
+				class="transcript flex-1 overflow-y-auto px-4 text-small leading-normal text-on-dark -outline-offset-3 [color-scheme:dark] desktop:px-6 desktop:text-base"
+				tabindex="0"
+				role="region"
+				aria-label={`${label} · ${title} conversation`}
+				x-on:reading="step = $event.detail"
+			>
+				<div class="relative flow-root pb-4" data-messages set:html={messages} />
+			</div>
+		</div>
+	</PictureSteps>
+</div>
+
+<script>
+	const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+	for (const demo of document.querySelectorAll<HTMLElement>('[data-conversation]')) {
+		const chat = demo.querySelector<HTMLElement>('.transcript')!;
+		const messages = chat.querySelector<HTMLElement>('[data-messages]')!;
+		const headings = Array.from(messages.querySelectorAll('h3'));
+		let current = 0;
+		let progress = 0;
+		let frame = 0;
+		let pending = 0;
+		let width = 0;
+
+		function lengthOf(index: number) {
+			const end = headings[index + 1]?.offsetTop ?? messages.offsetHeight;
+			return end - headings[index].offsetTop;
+		}
+
+		// Scroll only the transcript. A direct jump skips the pictures in between.
+		function jump(index: number) {
+			clearTimeout(pending);
+			cancelAnimationFrame(frame);
+			current = index;
+			progress = 0;
+			const from = chat.scrollTop;
+			const to = headings[index].offsetTop;
+			if (reduced.matches || from === to) {
+				frame = 0;
+				chat.scrollTop = to;
+				return;
+			}
+			const start = performance.now();
+			function move(now: number) {
+				const t = Math.min(1, Math.max(0, (now - start) / 300));
+				chat.scrollTop = to + (from - to) * (1 - t) ** 3;
+				frame = t < 1 ? requestAnimationFrame(move) : 0;
+			}
+			frame = requestAnimationFrame(move);
+		}
+
+		function follow() {
+			// A pending scroll event can arrive before ResizeObserver after a reflow.
+			if (frame || chat.clientWidth !== width) return;
+			let index = 0;
+			for (let i = 1; i < headings.length; i++) {
+				const lead = Math.min(chat.clientHeight / 4, lengthOf(i - 1) / 2);
+				if (headings[i].offsetTop > chat.scrollTop + lead) break;
+				index = i;
+			}
+			progress = (chat.scrollTop - headings[index].offsetTop) / lengthOf(index);
+			if (index === current) return;
+			current = index;
+			// Skip sections crossed in a flick. Scrolling inside one section never resets the wait.
+			clearTimeout(pending);
+			pending = window.setTimeout(() => {
+				chat.dispatchEvent(new CustomEvent('reading', { detail: index }));
+			}, 75);
+		}
+
+		demo.addEventListener('picture-step', (event) => jump((event as CustomEvent<number>).detail));
+		chat.addEventListener('scroll', follow);
+		for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
+			chat.addEventListener(type, () => {
+				if (!frame) return;
+				cancelAnimationFrame(frame);
+				frame = 0;
+				follow();
+			}, { passive: true });
+		}
+		// Keep the reader's place when the lines rewrap. Give even a short final
+		// exchange enough room to scroll to the top of the window.
+		const layout = new ResizeObserver(() => {
+			cancelAnimationFrame(frame);
+			frame = 0;
+			width = chat.clientWidth;
+			chat.style.paddingBottom = Math.max(0, chat.clientHeight - lengthOf(headings.length - 1)) + 'px';
+			chat.scrollTop = headings[current].offsetTop + progress * lengthOf(current);
+		});
+		layout.observe(chat, { box: 'border-box' });
+		layout.observe(messages);
+	}
+</script>
+
+<style>
+	@reference '../styles/global.css';
+
+	.transcript :global(h3) {
+		@apply flex items-center gap-2 pt-4 pb-3 font-mono text-small text-paper;
+	}
+	.transcript :global(h3)::before {
+		content: '✻';
+		@apply text-action;
+	}
+	.transcript :global(h3)::after {
+		content: '';
+		@apply h-px flex-1 bg-line-on-dark;
+	}
+	.transcript :global(blockquote) {
+		@apply relative bg-ink-soft py-2 pr-3 pl-7 font-mono text-small leading-normal text-paper;
+	}
+	.transcript :global(blockquote)::before {
+		content: '❯';
+		@apply absolute left-2 text-action;
+	}
+	.transcript :global(blockquote + p) {
+		@apply relative pl-5;
+	}
+	.transcript :global(blockquote + p)::before {
+		content: '●';
+		@apply absolute left-0 text-action;
+	}
+	.transcript :global(h4) {
+		@apply mt-5 text-base font-bold text-paper;
+	}
+	.transcript :global(strong) {
+		@apply text-paper;
+	}
+	.transcript :global(:is(p, ol, ul, .table-box)) {
+		@apply my-3;
+	}
+	.transcript :global(blockquote > :first-child) {
+		@apply mt-0;
+	}
+	.transcript :global(blockquote > :last-child) {
+		@apply mb-0;
+	}
+	.transcript :global(ul) {
+		@apply list-disc pl-5;
+	}
+	.transcript :global(ol) {
+		@apply list-decimal pl-5;
+	}
+	.transcript :global(li) {
+		@apply my-1.5 pl-1 marker:text-action;
+	}
+	.transcript :global(.table-box) {
+		@apply overflow-x-auto;
+	}
+	.transcript :global(table) {
+		@apply w-full text-left text-small leading-snug tabular-nums;
+	}
+	.transcript :global(th) {
+		@apply bg-ink-soft font-medium text-paper;
+	}
+	.transcript :global(:is(th, td)) {
+		@apply border-b border-line-on-dark px-1 py-2 align-top desktop:px-2;
+	}
+</style>

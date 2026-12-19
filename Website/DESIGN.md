@@ -240,7 +240,7 @@ from tablet width.
 
 ### Picture steps
 
-Use `PictureSteps.astro` to compare two to four states of the same view. Hold the
+Use `PictureSteps.astro` to compare states of the same view. Hold the
 window size, open panels and map position steady where possible. Label each step
 with the change, such as “No stop” and “1 h stop”, or a start time. A caption can
 then give the result, such as the arrival time and distance covered in darkness.
@@ -253,6 +253,28 @@ then give the result, such as the arrival time and distance covered in darkness.
 - Change steps with the buttons or a horizontal swipe on the picture. Keep vertical
   scrolling, pinch zoom and tap to enlarge available. Without JavaScript, show the
   first picture and its caption and hide the controls.
+- For a downloadable result, supply a `file` instead of an image. `FileDownload.astro`
+  centres the file icon, filename and optional details in one download link. Keep
+  that link available below the first picture without JavaScript.
+
+### Conversation demos
+
+Use `ConversationDemo.astro` when the reader can explore a longer conversation
+beside a changing app window. Use the same `WindowTitleBar.astro` as the short
+[agent window](#agent-window). From tablet width, give the image seven columns
+and the transcript five. Match their heights. Stack them on phones.
+
+Keep the example in its own folder under `src/assets/`. Give each exchange a short
+`###` heading in the Markdown transcript. Use a block quote for the question, then
+paragraphs, lists, tables and `####` headings for the reply. In the example's
+`index.ts`, pair each heading slug with an image and alt text or a file in `media`.
+The headings supply the order and button labels. See `src/assets/zugspitze/`.
+
+Show the full conversation from the start and let the reader set the pace.
+When scrolling by hand, skip steps crossed in less than 75 ms.
+A button or swipe selects a step directly
+and scrolls the transcript to the question in 300 ms. Keep the page in place.
+With reduced motion, jump immediately.
 
 ### Pagination and selection
 
@@ -440,11 +462,10 @@ and select an open route by name or by its window. Group the options for
 Claude Desktop, ChatGPT and local commands within step two. Get the
 machine-specific configuration from the app's settings.
 
-Place a full-width grey demonstration at `#example` after setup. From tablet width,
-give the Zugspitze screenshots seven columns and the dark Claude Code window five.
-On phones stack the two. Use the `beside` slot of `PictureSteps.astro` to change the
-terminal transcript, screenshot and caption together. Keep the last cable car time
-from the route notes and the result of the earlier start in the captions.
+Place a full-width grey [conversation demo](#conversation-demos) at `#example`
+after setup. Follow the Zugspitze route through the hut choices, overnight stay
+and lunch break. Show the downloadable four-page print version in the fifth step.
+Name the assistant, model and effort setting in a short caption below the controls.
 
 At `#tools`, describe each tool once in everyday language. Group the actions under
 Read, Write and Delete. These describe what each tool does. GPeeks has one switch
