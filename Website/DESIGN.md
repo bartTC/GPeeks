@@ -540,8 +540,11 @@ own heading, “Working on GPeeks”. All articles use the `prose` class in `glo
   Astro gives with a rendered document, and a few lines of script mark the one being read:
   no library is needed for it.
 - **Tables:** no outer border, a hairline below every row, the head in weight 500 on
-  `--panel`, cells in Text with 12 px by 16 px of padding, set at the top. A wide table
-  scrolls in itself.
+  `--panel`, cells in Text with 12 px by 16 px of padding, set at the top. In two-column
+  tables, give the first column at least `12ch`. Use maximum widths of `32ch` and `50ch`
+  on the body cells so long descriptions still leave room for commands. Let long file
+  names and commands wrap inside their cells. On phones, allow headings to wrap and
+  reduce the side padding in these tables to 8 px. A wide table scrolls in itself.
 - **Code:** inline on `--panel` with 2 px by 4 px of padding, in ink; a block on `--panel` with
   24 px of padding, square, 14 px, and it scrolls in itself. Syntax is coloured by one light
   theme (`github-light`).

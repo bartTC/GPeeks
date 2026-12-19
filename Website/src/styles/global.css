@@ -279,9 +279,24 @@
 			@apply border-b border-line px-4 py-3 align-top leading-normal;
 		}
 
-		th:first-child,
-		td:first-child {
-			@apply pl-4;
+		/* Limit how much long descriptions weigh in the browser's automatic column sizing. */
+		table:has(th:nth-child(2):last-child) {
+			th,
+			td {
+				@apply max-tablet:px-2 max-tablet:whitespace-normal;
+			}
+
+			td:first-child {
+				@apply min-w-[12ch] max-w-[32ch];
+			}
+
+			td:last-child {
+				@apply max-w-[50ch];
+			}
+
+			td code {
+				@apply wrap-anywhere;
+			}
 		}
 	}
 }
