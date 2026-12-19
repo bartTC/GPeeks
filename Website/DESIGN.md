@@ -440,8 +440,8 @@ heading and yellow highlight. Give the first three chapters the most space.
   zoomable Karoo check. Explain what the green and yellow results mean.
 - **Talk to your route.** On a dark band, pair the MSR route before and after the
   edit with the chat. Make the assumption about last year's feed stations explicit.
-  Show the pause in Röbel and the time left before the last cut-off. Put the example
-  explanation and the link to `/mcp/#connect` below the pictures.
+  Show the pause in Röbel and the time left before the last cut-off. Place a single
+  left-aligned link to the full `/mcp/` page below both captions.
 - **Analysis, time estimates and files.** Use a two-column gallery from tablet width
   for the independent tools, a grey comparison panel for the sports and a compact
   list for file operations. Align “Plan at your own pace” with the top of the
