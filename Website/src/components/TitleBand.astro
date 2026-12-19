@@ -6,16 +6,24 @@ import DarkBand from './DarkBand.astro';
 // left edge of the container, below the logo, as every heading of the page below it does.
 interface Props {
 	title: string;
+	overview?: boolean;
 }
 
-const { title } = Astro.props;
+const { title, overview = false } = Astro.props;
 ---
 
 <DarkBand>
-	<div class="page py-16 tablet:py-25">
-		<h1 class="text-paper">{title}</h1>
+	<div class:list={['page', overview ? 'py-10 tablet:py-16' : 'py-16 tablet:py-25']}>
+		<h1 class:list={['text-paper', overview && 'text-display']}>{title}</h1>
 		<div class="mt-6 flex items-center gap-3 text-label font-medium text-paper empty:hidden">
 			<slot />
 		</div>
 	</div>
 </DarkBand>
+
+<style>
+	/* Keep both titles on one line even when “Documentation” fills a narrow screen. */
+	.text-display {
+		font-size: min(var(--text-display), 11.5vw);
+	}
+</style>
