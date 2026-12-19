@@ -4,6 +4,7 @@
 @theme {
 	/* Colour: only ours, none of Tailwind's palette. */
 	--color-*: initial;
+	--color-black: #000000;
 	--color-ink: #151314;
 	--color-ink-soft: #2b2528;
 	--color-text: #4d464a;

@@ -40,6 +40,7 @@ For example, `ink` is `--color-ink`, used through `text-ink` and `bg-ink`.
 
 | Name | Value | Used for |
 |---|---|---|
+| `black` | `#000000` | Secondary button fill over contour lines |
 | `ink` | `#151314` | Headings, buttons, dark bands |
 | `ink-soft` | `#2b2528` | Hover on a dark button |
 | `text` | `#4d464a` | Running text |
@@ -150,7 +151,7 @@ the download stays beside the logo. Read the links and download target from `src
 | Kind | On white | On a dark band |
 |---|---|---|
 | Primary | Ink, white text | White, ink text |
-| Secondary | White, 1 px line, ink text | Transparent, 1 px white at 40%, white text |
+| Secondary | White, 1 px line, ink text | Solid black, 1 px white border at 40%, white text |
 
 Use `Button.astro` for the main action and at most one secondary action. Both use
 Label type, a pill shape and 20 px of side padding, increasing to 28 px on tablets.
