@@ -82,8 +82,8 @@ Two weights: **500** for headings, buttons and labels, **400** for running text.
 Sizes are in px here and in `rem` in the code; between the breakpoints a size grows with
 `clamp()` instead of jumping.
 
-- Use Display for the home page on small screens and for the Features and Documentation overviews.
-- Title is for the heading of the Opening and nothing else.
+- GPeeks, Features and Documentation use Display on phones and tablets and Title on desktop.
+- The opening heading also uses Title.
 - A heading is short enough for two lines on a desktop, and is set with `text-wrap: balance`.
 - Running text is never wider than 580 px next to something else, and 800 px on a page of the
   documentation. The text below the heading of the home page is 750 px wide, so that its first
@@ -489,8 +489,9 @@ the header is where they begin.
 ### Title band
 
 Features and Documentation share the same dark title band. Show only the white
-title in Display, with 40 px above and below on phones and 64 px from tablet width.
-Cap both titles at 11.5vw so Documentation fits on one line on narrow screens.
+title at the same size as GPeeks on the home page, with 40 px above and below on
+phones and 64 px from tablet width. On narrow phones, use the width axis of Mona
+Sans to fit Documentation on one line while keeping the same type size.
 The introduction to the documentation and the link to Features sit on white below
 the band, aligned with the list of documents.
 

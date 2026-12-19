@@ -14,7 +14,7 @@ const { title, overview = false } = Astro.props;
 
 <DarkBand>
 	<div class:list={['page', overview ? 'py-10 tablet:py-16' : 'py-16 tablet:py-25']}>
-		<h1 class:list={['text-paper', overview && 'text-display']}>{title}</h1>
+		<h1 class:list={['text-paper', overview && 'text-display desktop:text-title']}>{title}</h1>
 		<div class="mt-6 flex items-center gap-3 text-label font-medium text-paper empty:hidden">
 			<slot />
 		</div>
@@ -22,8 +22,14 @@ const { title, overview = false } = Astro.props;
 </DarkBand>
 
 <style>
-	/* Keep both titles on one line even when “Documentation” fills a narrow screen. */
-	.text-display {
-		font-size: min(var(--text-display), 11.5vw);
+	/* Keep the home page's type size. Narrow the letters to fit “Documentation” on phones. */
+	@media (width < 26rem) {
+		.text-display { font-stretch: 96%; }
+	}
+	@media (width < 24rem) {
+		.text-display { font-stretch: 90%; }
+	}
+	@media (width < 22rem) {
+		.text-display { font-stretch: 83%; }
 	}
 </style>
