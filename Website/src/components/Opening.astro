@@ -1,8 +1,22 @@
-<section class="page grid gap-y-6 pt-25 pb-10 tablet:pt-31 tablet:pb-16 desktop:grid-cols-2 desktop:gap-x-16 desktop:mt-16 desktop:pt-25">
-	<h2 class="text-title">
-		<slot name="title" />
-	</h2>
-	<div class="flex max-w-measure flex-col gap-5 text-large desktop:justify-self-end [&_em]:font-medium [&_em]:text-ink [&_em]:not-italic">
-		<slot />
+---
+interface Props {
+	// A chapter follows the navigation. The home page needs room for the overlapping hero.
+	chapterId?: string;
+}
+
+const { chapterId } = Astro.props;
+---
+
+<section id={chapterId} class:list={['page', !chapterId && 'desktop:mt-16']}>
+	<div class:list={[
+		'grid gap-y-6 pb-10 tablet:pb-16 desktop:grid-cols-2 desktop:gap-x-16',
+		chapterId ? 'border-b border-line pt-10 tablet:pt-16' : 'pt-25 tablet:pt-31 desktop:pt-25',
+	]}>
+		<h2 class="text-title">
+			<slot name="title" />
+		</h2>
+		<div class="flex max-w-measure flex-col gap-5 text-large desktop:justify-self-end [&_em]:font-medium [&_em]:text-ink [&_em]:not-italic">
+			<slot />
+		</div>
 	</div>
 </section>

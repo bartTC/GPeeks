@@ -82,7 +82,7 @@ The examples below are rounded pixel sizes at three viewport widths. The theme u
 
 - Match **GPeeks**, **Features**, **MCP Server** and **Documentation** at every width
   with `text-display desktop:text-title`. This gives all four a 72 px title on desktop.
-  The opening below the home page hero uses `text-title` throughout.
+  The introductions on Home and MCP use `text-title` throughout.
 - Choose the heading level for the document outline and the size for its role.
   Balance headings across lines. An `h2` starting a chapter can use `text-h1`.
 - Use `max-w-measure` (580 px) beside an image, `max-w-lead` (750 px) in the hero
@@ -191,11 +191,14 @@ Use it once and leave it out of the accessibility tree.
 
 ### Opening
 
-The opening pairs a left-aligned Title with three paragraphs on the right. They explain
-where the route comes from, how waypoints shape the plan and what travels in the GPX file.
-Both columns start at the same height on desktop and stack on smaller screens. Highlight
-“planner” in yellow and use medium-weight ink for emphasis in the paragraphs.
-The opening ends 40 px above the pictures on phones and 64 px on larger screens.
+Home and MCP share `Opening.astro`. Pair a left-aligned Title with three paragraphs
+on the right. Align both columns at the top on desktop and stack them on smaller
+screens. Highlight one phrase in yellow and use medium-weight ink for emphasis in
+the paragraphs.
+
+On Home, allow room for the overlapping hero and highlight “planner”. On MCP, use
+`chapterId="overview"` directly below the chapter bar and highlight “AI assistant”.
+Leave 40 px below the text on phones and 64 px on larger screens.
 
 ### Marker
 
@@ -414,12 +417,11 @@ action. Give the first three chapters the most space.
 
 Keep just “MCP Server” on the dark contour band. Follow it with the same chapter
 bar as Features, from Overview through Connect, Demo, Tools, Route report and
-Undo & privacy to Skill. On white below it, explain the
-Model Context Protocol in plain language. Use the lunch stop in Röbel to show how
-an assistant can change an open plan and check the new times against cut-offs.
-Give the introduction five columns and the full app window seven. Stack the text
-above the picture on smaller screens. Keep the introduction free of buttons and
-pull quotes. A hairline separates it from the setup steps.
+Undo & privacy to Skill. Use the [opening](#opening) on white to explain the
+Model Context Protocol and the built-in server. Use the lunch stop in Röbel to
+show how an assistant can change an open plan and check the new times against
+cut-offs. Separate the introduction from setup with a hairline. Save the first
+screenshots for the demonstration.
 
 Keep all three setup steps visible on white, joined by a red route line. Explain
 how to enable the server, connect the chosen assistant and open a route. Group
