@@ -443,8 +443,9 @@ heading and yellow highlight. Give the first three chapters the most space.
   explanation and the link to `/mcp/#connect` below the pictures.
 - **Analysis, time estimates and files.** Use a two-column gallery from tablet width
   for the independent tools, a grey comparison panel for the sports and a compact
-  list for file operations. Keep the file introduction visible beside the list on
-  desktop. Link to the technical articles for details.
+  list for file operations. Align “Plan at your own pace” with the top of the
+  screenshot. Keep the file introduction visible beside the list on desktop.
+  Link to the technical articles for details.
 
 ### The MCP server
 
