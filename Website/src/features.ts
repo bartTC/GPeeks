@@ -74,7 +74,7 @@ export const analysis = [
   },
   {
     id: "climbs", title: "Pick out the climbs", image: climbs,
-    alt: "The Grades list beside the Mountain Quest map shows that climb 8 gains 631 m over 6.7 km at an average gradient of 9.4%.",
+    alt: "Climbs 5 to 8 share the same numbers on the Mountain Quest map, elevation profile and Grades list. Climb 8 gains 631 m over 6.7 km.",
     text: "Set how much height and gradient count as a climb or descent. See its length, the steepest 200 m and, for cycling, its category. Repeated climbs share a label on the map.",
   },
   {
