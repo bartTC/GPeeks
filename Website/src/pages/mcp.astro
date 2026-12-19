@@ -3,7 +3,6 @@ import skill from '../../../Contrib/Skills/gpeeks.zip?url';
 import skillManifest from '../../../Contrib/Skills/gpeeks/manifest.json';
 import { zugspitze } from '../assets/zugspitze';
 import Button from '../components/Button.astro';
-import CallBand from '../components/CallBand.astro';
 import Card from '../components/Card.astro';
 import ChapterNav from '../components/ChapterNav.astro';
 import ConversationDemo from '../components/ConversationDemo.astro';
@@ -14,7 +13,6 @@ import SetupStep from '../components/SetupStep.astro';
 import SetupSteps from '../components/SetupSteps.astro';
 import TitleBand from '../components/TitleBand.astro';
 import Base from '../layouts/Base.astro';
-import { downloadURL, requirement } from '../site';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const docs = `${base}/docs/mcp-server/`;
@@ -185,12 +183,4 @@ const skillUpdated = new Date(skillManifest.updated).toLocaleDateString('en-GB',
 			</p>
 		</SetupStep>
 	</SetupSteps>
-
-	<CallBand title="Plan your next route with GPeeks.">
-		<Fragment slot="actions">
-			<Button href={downloadURL} dark large>Download GPeeks</Button>
-			<Button href={docs} dark large kind="secondary">MCP documentation</Button>
-		</Fragment>
-		<p>GPeeks is free and needs a Mac with {requirement}.</p>
-	</CallBand>
 </Base>

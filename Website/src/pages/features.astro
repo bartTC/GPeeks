@@ -5,8 +5,6 @@ import deviceCheck from '../../../Screenshots/en/on-the-device.png';
 import before from '../../../Screenshots/en/road-book-empty.png';
 import after from '../../../Screenshots/en/road-book.png';
 import Agent from '../components/Agent.astro';
-import Button from '../components/Button.astro';
-import CallBand from '../components/CallBand.astro';
 import ChapterNav from '../components/ChapterNav.astro';
 import DarkBand from '../components/DarkBand.astro';
 import Feature from '../components/Feature.astro';
@@ -15,7 +13,6 @@ import PictureSteps from '../components/PictureSteps.astro';
 import TitleBand from '../components/TitleBand.astro';
 import { analysis, daylight, pictures, sports, stops, supply } from '../features';
 import Base from '../layouts/Base.astro';
-import { downloadURL, requirement } from '../site';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const fileFeatures = [
@@ -290,11 +287,4 @@ const fileFeatures = [
 			))}
 		</div>
 	</section>
-
-	<CallBand title="Look at your next route before you ride it.">
-		<Fragment slot="actions">
-			<Button href={downloadURL} dark large>Download</Button>
-		</Fragment>
-		<p>GPeeks is free and needs a Mac with {requirement}.</p>
-	</CallBand>
 </Base>

@@ -385,9 +385,10 @@ Keep them on ink, behind the content.
   the font's width axis so “Documentation” fits at the shared size.
 - **Article.** Use Heading 1 with a link back to Documentation underneath in Label
   type. Leave 64 px above and below on phones and 100 px from tablet width.
-- **Closing action.** Features and MCP use `CallBand.astro` before the footer.
-  Follow a Display sentence with a hairline, the actions and a short note on system
-  requirements. Home has its own compact closing band. Documentation ends at the footer.
+- **Closing action.** `Base.astro` places `CallBand.astro` before the footer on
+  every subpage, including documentation articles. Follow “Plan your next route
+  with GPeeks.” with a hairline, one Download GPeeks button and the Mac requirement.
+  Home supplies its own compact band through the `closing` slot.
 
 ### Footer
 

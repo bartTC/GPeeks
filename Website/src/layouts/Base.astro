@@ -1,6 +1,7 @@
 ---
 import '@fontsource-variable/mona-sans/standard.css';
 import '../styles/global.css';
+import CallBand from '../components/CallBand.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import Lightbox from '../components/Lightbox.astro';
@@ -30,6 +31,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 		</div>
 		<main class="flex-1">
 			<slot />
+			<slot name="closing"><CallBand /></slot>
 		</main>
 		<Footer />
 		<Lightbox />
