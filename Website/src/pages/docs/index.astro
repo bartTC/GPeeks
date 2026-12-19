@@ -10,7 +10,23 @@ const groups = await docGroups(base, sourceURL);
 
 <Base title="Documentation" dark>
 	<TitleBand title="Documentation" />
-	<div class="page section flex flex-col gap-16 desktop:gap-25">
+	<div class="page grid gap-x-6 pt-10 tablet:pt-16 desktop:grid-cols-12">
+		<div class="max-w-doc text-large text-pretty desktop:col-span-8 desktop:col-start-5">
+			<p>
+				GPeeks is open source, and so is the reasoning behind it. These pages explain
+				how calculations work, where the data comes from, what the limitations are
+				and why certain decisions were made.
+			</p>
+			<p class="mt-3">This is the same documentation we maintain alongside the source code.</p>
+			<p class="mt-5 text-base">
+				Looking for an overview?{' '}
+				<a class="action-link inline-block font-medium text-ink" href={`${base}/features/`}>
+					Explore the features <span aria-hidden="true">→</span>
+				</a>
+			</p>
+		</div>
+	</div>
+	<div class="page flex flex-col gap-16 pt-10 pb-16 tablet:pt-16 tablet:pb-25 desktop:gap-25 desktop:pb-31">
 		{
 			groups.map((group) => (
 				<section class="grid gap-x-6 gap-y-6 desktop:grid-cols-12">
