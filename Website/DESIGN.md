@@ -49,7 +49,7 @@ For example, `ink` is `--color-ink`, used through `text-ink` and `bg-ink`.
 | `paper` | `#ffffff` | Page, titles on dark bands and selected pills |
 | `on-dark` | `#dbd3d3` | Running text on dark bands |
 | `line-on-dark` | `rgb(255 255 255 / 0.2)` | Hairlines on dark bands |
-| `track` | `#ff3b30` | Trail, device arrow, chapter labels, MCP setup line, current page and device view |
+| `track` | `#ff3b30` | Trail, device arrow, MCP setup line, current page and device view |
 | `action` | `#f26500` | Hover and focus underlines, active Features chapter |
 | `marker` | `#ffe45c` | Highlighter behind a word |
 
@@ -202,9 +202,10 @@ Leave 40 px below the text on phones and 64 px on larger screens.
 
 ### Marker
 
-Use `<mark>` sparingly on light backgrounds to pick out a word or value worth noticing.
-Examples include “planner” in the opening and “before dark” on Features.
-Leave the documentation and dark page titles unmarked.
+Use `<mark>` to pick out a word or short phrase, such as “planner” in the opening.
+On Features, highlight one phrase per chapter heading. Keep the marked text in
+ink even on the dark “Talk to your route” band. Leave documentation and page
+titles unmarked.
 
 The uneven yellow stroke in `global.css` extends a quarter of an em past the text and
 repeats on each line. Keep the SVG fill and `--color-marker` in sync.
@@ -421,15 +422,15 @@ home page and shared URLs can take readers straight to an example.
 
 | Chapter | Target | What the reader can try or see |
 |---|---|---|
-| 01 · Daylight | `#day-and-night` | Compare three starts on the Zugspitze hike. Follow with the stop in Röbel and the first missed checkpoint at `#cut-offs`. |
-| 02 · Waypoints | `#waypoints` | Find water in Iceland at `#supply`, edit a stop at `#waypoint-editor` and preview names and types at `#device`. |
-| 03 · MCP | `#mcp` | Watch an assistant add feed stations and a break to an open plan. |
-| 04 · Analysis | `#analysis` | Browse the map, profile, climbs, surface, gradient and section measurements. |
-| 05 · Time estimates | `#time-estimate` | Switch between cycling, hiking and running. Show the inputs and resulting time with each picture. |
-| 06 · GPX files | `#files` | See what stays in the file and how to replace, reverse, correct or share the track and plan. |
+| Daylight | `#day-and-night` | Compare three starts on the Zugspitze hike. Follow with the stop in Röbel and the first missed checkpoint at `#cut-offs`. |
+| Waypoints | `#waypoints` | Find water in Iceland at `#supply`, edit a stop at `#waypoint-editor` and preview names and types at `#device`. |
+| MCP | `#mcp` | Watch an assistant add feed stations and a break to an open plan. |
+| Analysis | `#analysis` | Browse the map, profile, climbs, surface, gradient and section measurements. |
+| Time estimates | `#time-estimate` | Switch between cycling, hiking and running. Show the inputs and resulting time with each picture. |
+| GPX files | `#files` | See what stays in the file and how to replace, reverse, correct or share the track and plan. |
 
-Start each chapter with a short red rule, its number and name, then a question or
-action. Give the first three chapters the most space.
+Keep chapter names in the navigation. Start each section directly with its
+heading and yellow highlight. Give the first three chapters the most space.
 
 - **Daylight.** Let the exported profile span the page. Start with the late arrival
   in darkness. Change only the start time between views. Keep the outcome below the

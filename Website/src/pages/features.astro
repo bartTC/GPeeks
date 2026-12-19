@@ -18,7 +18,6 @@ import Base from '../layouts/Base.astro';
 import { downloadURL, requirement } from '../site';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const chapter = 'mb-4 flex items-center gap-3 text-label font-medium before:h-0.5 before:w-8 before:bg-track';
 const fileFeatures = [
 	{
 		id: 'replace-track',
@@ -70,10 +69,7 @@ const fileFeatures = [
 	<section id="day-and-night">
 		<div class="page pt-12 pb-10 tablet:pt-16 tablet:pb-16">
 			<div class="grid items-end gap-y-5 desktop:grid-cols-12 desktop:gap-x-6">
-				<div class="desktop:col-span-7">
-					<p class={chapter}>01 · Daylight &amp; time planning</p>
-					<h2 class="text-h1">Will you make it <mark>before dark</mark>?</h2>
-				</div>
+				<h2 class="text-h1 desktop:col-span-7">Will you make it <mark>before dark</mark>?</h2>
 				<p class="max-w-measure text-large desktop:col-span-5">
 					Change the start time on this hike up the Zugspitze. The pace, breaks and 2,427 metres
 					of climbing stay the same. Watch the light change on the final ascent.
@@ -128,8 +124,7 @@ const fileFeatures = [
 
 	<section id="waypoints" class="pb-16 tablet:pb-25">
 		<div class="page pt-16 pb-6 tablet:pt-25 tablet:pb-10">
-			<p class={chapter}>02 · Waypoints &amp; supply</p>
-			<h2 class="max-w-doc text-h1">Where can you refill your bottles?</h2>
+			<h2 class="max-w-doc text-h1"><mark>Where</mark> can you refill your bottles?</h2>
 		</div>
 		<Feature id="supply" title="Find the longest gap" picture={supply[0]} frames={supply} flip>
 			<p>
@@ -189,8 +184,7 @@ const fileFeatures = [
 	<section id="mcp">
 		<DarkBand>
 			<div class="page pt-16 pb-10 tablet:pt-25 tablet:pb-16">
-				<p class:list={[chapter, 'text-on-dark']}>03 · AI &amp; MCP</p>
-				<h2 class="text-title text-paper">Talk to your route</h2>
+				<h2 class="text-title text-paper"><mark>Talk</mark> to your route</h2>
 			</div>
 			<div class="text-on-dark">
 				<Pair
@@ -225,8 +219,7 @@ const fileFeatures = [
 	</section>
 
 	<section id="analysis" class="page section">
-		<p class={chapter}>04 · Route analysis</p>
-		<h2 class="text-h1">Get to know the terrain</h2>
+		<h2 class="text-h1">Get to know the <mark>terrain</mark></h2>
 		<div class="mt-10 grid grid-cols-1 gap-x-6 gap-y-12 tablet:mt-16 tablet:grid-cols-2 tablet:gap-y-16">
 			{analysis.map(({ id, title, image, alt, text }) => (
 				<article id={id} class="scroll-mt-20">
@@ -248,8 +241,7 @@ const fileFeatures = [
 	<section id="time-estimate" class="bg-panel">
 		<div class="page section grid grid-cols-1 items-center gap-y-10 desktop:grid-cols-12 desktop:gap-x-6">
 			<div class="desktop:col-span-5 desktop:pr-10">
-				<p class={chapter}>05 · Time estimates</p>
-				<h2 class="text-h1">Plan at your own pace</h2>
+				<h2 class="text-h1">Plan at your own <mark>pace</mark></h2>
 				<div class="mt-6 flex max-w-measure flex-col gap-4 text-large">
 					<p>
 						On a bike, set your power, total weight and bike type. A loaded touring bike
@@ -279,8 +271,7 @@ const fileFeatures = [
 
 	<section id="files" class="page section grid items-start gap-y-10 desktop:grid-cols-12 desktop:gap-x-6">
 		<div class="desktop:sticky desktop:top-25 desktop:col-span-4">
-			<p class={chapter}>06 · GPX files &amp; sharing</p>
-			<h2 class="text-h1">Your route, your file</h2>
+			<h2 class="text-h1">Your route, your <mark>file</mark></h2>
 			<p class="mt-5 max-w-measure text-large">
 				GPeeks saves your waypoints, breaks, cut-offs, notes and pace settings in the GPX file
 				on your Mac. Open it on another Mac and GPeeks recalculates the arrival times from your plan.
