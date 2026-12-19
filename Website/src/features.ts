@@ -12,7 +12,7 @@ import water from "../../Screenshots/en/water-stops.png";
 import map from "../../Screenshots/en/map.png";
 import profile from "../../Screenshots/en/elevation.png";
 import climbs from "../../Screenshots/en/climbs.png";
-import surface from "../../Screenshots/en/surface.png";
+import surface from "../../Screenshots/en/mountain-quest/surface.png";
 import gradient from "../../Screenshots/en/gradient.png";
 import section from "../../Screenshots/en/section.png";
 import cycling from "../../Screenshots/en/sport-cycling.png";
@@ -71,7 +71,7 @@ export const analysis = [
   },
   {
     id: "surface", title: "Check the ground underfoot", image: surface,
-    alt: "The route through the Reintal coloured by surface, with a breakdown by percentage.",
+    alt: "The Mountain Quest route coloured by surface. Asphalt and gravel each account for 41% of the route.",
     text: "See how much of a section is asphalt, gravel, dirt or cobbles. GPeeks estimates the surface from OpenStreetMap data on your Mac and factors it into the time estimate.",
   },
   {
