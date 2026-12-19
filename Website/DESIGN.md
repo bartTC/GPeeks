@@ -254,6 +254,9 @@ then give the result, such as the arrival time and distance covered in darkness.
 - Centre the pill 16 px below the pictures with a 2 px white ring and a shadow. Put
   optional centred captions 16 px below it. Reserve the height of the longest caption
   and announce the selected caption politely.
+- In a gallery, use `overlay` to keep headings aligned with neighbouring pictures.
+  Centre a compact row of dots 10 px above the bottom edge of the image. Keep the
+  6 px dots inside 24 × 28 px buttons and show the label on hover or keyboard focus.
 - Change steps with the buttons or a horizontal swipe on the picture. Keep vertical
   scrolling, pinch zoom and tap to enlarge available. Without JavaScript, show the
   first picture and its caption and hide the controls.
@@ -293,6 +296,7 @@ chapter in a top-level section so direct links clear the bar.
 | Control | Selection | Visible indicator |
 |---|---|---|
 | Picture steps | `aria-pressed` | White pill on ink |
+| Gallery picture steps | `aria-pressed` | Short white bar sliding between dots |
 | Bike computer | `aria-selected` | White pill on ink |
 | Map / Waypoints | `aria-pressed` | 2 px track-red underline |
 | Chapter links | `aria-current="location"` | 2 px orange underline |

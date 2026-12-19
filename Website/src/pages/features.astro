@@ -15,6 +15,10 @@ import { analysis, daylight, pictures, sports, stops, supply } from '../features
 import Base from '../layouts/Base.astro';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const gallerySizes = {
+	widths: [480, 720, 960, 1280, 1600],
+	sizes: '(min-width: 1316px) 622px, (min-width: 810px) calc(50vw - 36px), calc(100vw - 40px)',
+};
 const fileFeatures = [
 	{
 		id: 'replace-track',
@@ -218,16 +222,13 @@ const fileFeatures = [
 	<section id="analysis" class="page section">
 		<h2 class="text-h1">Get to know the <mark>terrain</mark></h2>
 		<div class="mt-10 grid grid-cols-1 gap-x-6 gap-y-12 tablet:mt-16 tablet:grid-cols-2 tablet:gap-y-16">
-			{analysis.map(({ id, title, image, alt, text }) => (
+			{analysis.map(({ id, title, image, alt, frames, text }) => (
 				<article id={id} class="scroll-mt-20">
-					<Image
-						class="screenshot-shadow w-full cursor-zoom-in"
-						src={image}
-						alt={alt}
-						widths={[480, 720, 960, 1280, 1600]}
-						sizes="(min-width: 1316px) 622px, (min-width: 810px) calc(50vw - 36px), calc(100vw - 40px)"
-						data-zoom
-					/>
+					{frames ? (
+						<PictureSteps frames={frames} label={title} {...gallerySizes} overlay />
+					) : (
+						<Image class="screenshot-shadow w-full cursor-zoom-in" src={image} alt={alt} {...gallerySizes} data-zoom />
+					)}
 					<h3 class="mt-6 text-h3">{title}</h3>
 					<p class="mt-3 max-w-measure">{text}</p>
 				</article>

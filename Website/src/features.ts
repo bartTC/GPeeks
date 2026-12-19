@@ -9,7 +9,10 @@ import route from "../../Screenshots/en/water-route.png";
 import search from "../../Screenshots/en/water-search.png";
 import filter from "../../Screenshots/en/water-filter.png";
 import water from "../../Screenshots/en/water-stops.png";
-import map from "../../Screenshots/en/map.png";
+import appleMaps from "../../Screenshots/en/mountain-quest/apple-maps.png";
+import satellite from "../../Screenshots/en/mountain-quest/satellite.png";
+import openStreetMap from "../../Screenshots/en/mountain-quest/openstreetmap.png";
+import cyclOSM from "../../Screenshots/en/mountain-quest/cyclosm.png";
 import profile from "../../Screenshots/en/elevation.png";
 import climbs from "../../Screenshots/en/mountain-quest/climbs.png";
 import surface from "../../Screenshots/en/mountain-quest/surface.png";
@@ -55,9 +58,14 @@ export const supply: Frame[] = [
 
 export const analysis = [
   {
-    id: "map", title: "Choose your map", image: map,
-    alt: "The Iceland Ring Road with distance markers on Apple Maps.",
-    text: "Switch between the standard, satellite and hybrid views in Apple Maps, OpenStreetMap and CyclOSM. Add kilometre or mile markers to judge distances.",
+    id: "map", title: "Choose your map",
+    frames: [
+      { image: appleMaps, label: "Apple Maps", alt: "The Mountain Quest route and kilometre markers around Amarante on Apple Maps." },
+      { image: satellite, label: "Satellite", alt: "Satellite imagery shows the route through the forests east of Amarante." },
+      { image: openStreetMap, label: "OpenStreetMap", alt: "OpenStreetMap shows the roads and villages along the Mountain Quest route." },
+      { image: cyclOSM, label: "CyclOSM", alt: "CyclOSM shows the hills and cycle routes around Amarante." },
+    ] satisfies Frame[],
+    text: "Choose standard, satellite or hybrid view in Apple Maps, or switch to OpenStreetMap or CyclOSM. Add kilometre or mile markers to judge distances.",
   },
   {
     id: "profile", title: "Read the elevation profile", image: profile,

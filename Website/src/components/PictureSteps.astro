@@ -4,9 +4,8 @@ import { Image } from 'astro:assets';
 import FileDownload, { type Props as Download } from './FileDownload.astro';
 import Pagination from './Pagination.astro';
 
-// A few pictures of the app that show one thing step by step: one picture is in view, and a
-// bar of buttons below it changes to another. All pictures share one grid cell so the tallest
-// sets its height. Without JavaScript the bar is hidden and the first picture stands alone.
+// All pictures share one grid cell so the tallest sets its height.
+// Without JavaScript the bar is hidden and the first picture stands alone.
 interface Caption {
 	// What the button of this step says, in place of "Step 1": "No stop", "A stop of 4 h".
 	label?: string;
@@ -22,14 +21,17 @@ interface Props {
 	widths: number[];
 	sizes: string;
 	label?: string;
+	// Keep gallery headings aligned by putting compact controls over the picture.
+	overlay?: boolean;
 }
 
-const { frames, widths, sizes, label = 'Steps' } = Astro.props;
+const { frames, widths, sizes, label = 'Steps', overlay = false } = Astro.props;
 const described = frames.some((frame) => frame.text);
 const paired = Astro.slots.has('beside');
 ---
 
 <div
+	class:list={[overlay && 'grid grid-cols-1']}
 	x-data={`{
 		step: 0,
 		shown: 0,
@@ -61,7 +63,7 @@ const paired = Astro.slots.has('beside');
 		}
 	}`}
 >
-	<div class:list={[paired && 'grid grid-cols-1 gap-6 tablet:grid-cols-12']}>
+	<div class:list={[overlay && 'col-start-1 row-start-1', paired && 'grid grid-cols-1 gap-6 tablet:grid-cols-12']}>
 		<div
 			class:list={[
 				'grid touch-pan-y touch-pinch-zoom grid-cols-1 items-center has-[img:not([inert])]:screenshot-shadow',
@@ -100,12 +102,13 @@ const paired = Astro.slots.has('beside');
 		</div>
 		{paired && <div class="relative min-w-0 tablet:col-span-5"><slot name="beside" /></div>}
 	</div>
-	<div class="mt-4 flex justify-center" x-cloak>
+	<div class:list={[overlay ? 'relative col-start-1 row-start-1 mb-2.5 self-end justify-self-center' : 'mt-4 flex justify-center']} x-cloak>
 		<Pagination
 			label={label}
 			items={frames.map((frame, index) => frame.label ?? `Step ${index + 1}`)}
 			model="choice"
-			class="shadow-lg ring-2 ring-paper"
+			variant={overlay ? 'dots' : 'pill'}
+			class={overlay ? 'ring-1 ring-paper/40' : 'shadow-lg ring-2 ring-paper'}
 		/>
 	</div>
 	{frames.slice(1).map((frame) => 'file' in frame && (
