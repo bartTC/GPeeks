@@ -214,19 +214,11 @@ Rules:
 
 ### Opening
 
-The text the home page opens with, below the hero (`Opening.astro`). It is the one place that
-is set loosely and off the grid, so that the page does not begin as a table:
-
-- The heading is in Title size, in three lines that each start further right (0, 80 px,
-  200 px), and the whole of it leans by two degrees, rising to the right.
-- On a desktop the section has no space above it: the heading stands 40 px higher still and
-  cuts into the grey strip below the hero.
-- The paragraphs stand below it, each a column of the measure (580 px) with a place of its
-  own, a little to the side of the one before: the first 200 px from the left, the second 300 px, the
-  third 224 px. 20 px between them. They read from top to bottom all the same.
-- The words that carry the message are marked (see Marker): one in the heading, one or two in
-  each paragraph.
-- On a phone and a tablet everything stands below each other, straight and flush left.
+The opening pairs a left-aligned Title with three paragraphs on the right. They explain
+where the route comes from, how waypoints shape the plan and what travels in the GPX file.
+Both columns start at the same height on desktop and stack on smaller screens. Highlight
+“planner” in yellow and use medium-weight ink for emphasis in the paragraphs.
+The opening ends 40 px above the pictures on phones and 64 px on larger screens.
 
 ### Marker
 
