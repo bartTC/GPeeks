@@ -179,6 +179,7 @@ A helper that is needed again and again becomes a recipe there.
 | `just coverage [html]` | Runs the tests and prints how much of each source file they ran; with `html`, writes a page with every line marked and opens it. |
 | `just test-app` | Builds `GPeeksTest.app`, the build a test can drive. |
 | `just ui <command>` | Drives `GPeeksTest.app` (`Tools/uitest`). |
+| `just screenshot-window [scene]` | Opens the English test app for a manual screenshot. The default `map` scene shows Iceland at 1160 × 770 points. Use `just screenshot-window climbs` for another scene. Close it with `just ui stop`. |
 | `just screenshots [scene …]` | Takes the pictures of GPeeks that `Screenshots/scenes.txt` describes, in English and with numbers and dates as its region writes them, into `Screenshots/en` (`Tools/screenshots`). Each is taken in `GPeeksTest.app`, started anew, and from the screen; `just ui scene` prints a scene for what was set up by hand in the app: the app comes to the front and takes the keyboard meanwhile. |
 | `just site-start`, `just site-build`, `just site-preview` | Serves the website in `Website` for working on it; builds it into `Website/dist`; builds it and serves what was built. |
 | `just smoke` | Opens every fixture in `GPeeksTest.app`: it must still answer after each. |

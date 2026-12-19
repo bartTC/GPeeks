@@ -134,6 +134,11 @@ check: format lint test smoke
 screenshots *scenes: test-app
     Tools/screenshots {{ scenes }}
 
+# Opens the English test app for manual screenshots. Defaults to the 1160 × 770 Iceland map.
+[positional-arguments]
+screenshot-window scene="map": test-app
+    Tools/screenshots --open "$1"
+
 # --- The website
 
 # Serves the website in Website for working on it, at http://localhost:4321; it follows every change.

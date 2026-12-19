@@ -3,6 +3,7 @@
 
 Tools/screenshots            every scene
 Tools/screenshots <name> …   only these
+Tools/screenshots --open <name>   leave that scene open for a manual picture
 
 For each picture GPeeksTest.app (`just test-app`) is started anew, with fresh settings and in the
 language of scenes.txt (English), is told what the scene says (the commands of `just ui help`), and is photographed once
@@ -136,23 +137,25 @@ def hold_the_map(scene, commands, settle):
     raise RuntimeError(f"{scene}: the map does not stay at {wanted}")
 
 
-def take(scene, commands, language, region, common):
+def take(scene, commands, language, region, common, *, preview=False):
     out = FOLDER / language / f"{scene}.png"
     out.parent.mkdir(parents=True, exist_ok=True)
     file = next((line[1] for line in commands if isinstance(line, tuple)), common["file"])
     commands = [line for line in commands if not isinstance(line, tuple)]
-    profile = commands[-1:] == ["picture profile"]
-    if profile:
+    export_profile = commands[-1:] == ["picture profile"]
+    if export_profile:
         commands.pop()
+        export_profile = not preview
     if not file or not file.exists():
         raise RuntimeError(f"{scene}: no file at {file}")
     started = subprocess.run([UITEST, "start", str(file), language, region], capture_output=True, text=True)
     if started.returncode != 0:
         raise RuntimeError(started.stderr.strip())
+    leave_open = False
     try:
         if common["size"]:
             tell("window", "size", *common["size"].split())
-        if not profile:
+        if not export_profile:
             tell("window", "front")
         for command in commands:
             word, _, rest = command.partition(" ")
@@ -163,7 +166,7 @@ def take(scene, commands, language, region, common):
             else:
                 tell(*command.split())
         wait_until_loaded(scene)
-        if profile:
+        if export_profile:
             tell("picture", "profile", str(out))
             return out
         # What the map and the lists still draw after the last command.
@@ -176,18 +179,34 @@ def take(scene, commands, language, region, common):
         activated = subprocess.run([UITEST, "activate"], capture_output=True, text=True)
         if activated.returncode != 0:
             raise RuntimeError(f"{scene}: {activated.stderr.strip()}")
+        if preview:
+            leave_open = True
+            return
         time.sleep(0.5)
         shot = subprocess.run([UITEST, "screen", str(out)], capture_output=True, text=True)
         if shot.returncode != 0 or not out.exists():
             raise RuntimeError(f"{scene}: no picture: {shot.stderr.strip()}")
     finally:
-        stop()
+        if not leave_open:
+            stop()
     return out
 
 
 def main():
     common, scenes = read_scenes(FOLDER / "scenes.txt")
     wanted = sys.argv[1:]
+    if wanted[:1] == ["--open"]:
+        by_name = dict(scenes)
+        if len(wanted) != 2 or wanted[1] not in by_name:
+            sys.exit("Choose one scene from Screenshots/scenes.txt.")
+        name = wanted[1]
+        language, region = common["languages"][0]
+        try:
+            take(name, by_name[name], language, region, common, preview=True)
+        except RuntimeError as problem:
+            sys.exit(str(problem))
+        print(f"Opened {name} in GPeeksTest.app. Close it with just ui stop.")
+        return
     unknown = [name for name in wanted if name not in [scene for scene, _ in scenes]]
     if unknown:
         sys.exit(f"no scene named {', '.join(unknown)}")
