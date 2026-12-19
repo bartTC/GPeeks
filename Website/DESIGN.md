@@ -306,12 +306,13 @@ Allow the pill to scroll horizontally before any label wraps.
 
 Use `Pair.astro` when two views tell one story. From tablet width a 4:3 frame on the
 left takes four of seven columns. The three columns on the right hold `Devices.astro`
-or `Agent.astro`. Place two short captions below the pair, with a related link under
-each explanation where useful. On phones stack the two views, then their captions.
+or `Agent.astro`. On phones stack the two views, then their captions.
 
-The home page pair follows the opening without an extra heading. The Features pair
-belongs under “Talk to your route”. Keep the explanation of what the assistant does
-in the captions so both pictures stay close to the heading.
+The home page pair follows the opening without an extra heading. Centre one short
+caption across both views, up to 800 px wide. The Features pair belongs under
+“Talk to your route”. Use two captions there, one under each view, with a related
+link where useful. Keep the explanation of what the assistant does in the captions
+so both pictures stay close to the heading.
 
 ### Picture note
 
@@ -338,9 +339,8 @@ the app to the device. Hide it when the two pictures stack.
   GitHub issues. Fit the grey background to the invitation with 24 px corners and
   32 px vertical padding, increasing to 48 px on desktop. Keep the tabs in place
   and reserve the space for the hidden screen choices.
-- Explain the normal GPX import and show a concrete difference, such as the shortened
-  name on the Garmin. Link to the waypoint editor and the On the Device check on
-  Features. Distinguish the app's prediction from a screenshot taken on the device.
+- In the shared caption, explain that GPeeks saves stops as standard GPX waypoints
+  and that names and symbols can look different on each bike computer.
 
 ### Agent window
 
@@ -403,8 +403,8 @@ to the terms and a 48 px circular link back to the top.
    and runs, and the complete Mac window. Keep Download in the header.
 2. **Opening.** Keep the full three-paragraph introduction on white. It explains
    what happens after someone gets a GPX file and why the waypoints matter.
-3. **From Mac to device.** Put the app beside the bike computers. The two captions
-   link to `/features/#waypoint-editor` and `/features/#device`.
+3. **From Mac to device.** Put the app beside the bike computers. Use one centred
+   caption about transferring waypoints. Keep feature links in the next section.
 4. **More features.** On a grey panel, place the heading and View all beside six
    short links. Use two columns of links from tablet width, one on phones. Give each
    row a top hairline, a right arrow and one click target. Link to the exact example

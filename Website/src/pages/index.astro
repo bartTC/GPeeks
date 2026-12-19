@@ -46,15 +46,10 @@ const topics = [
 
 	<Pair wide={waypoints} wideAlt="The first three rest stops on the MSR map and all seven in the waypoint list and above the elevation profile." squareAlt="" arrow windowShadow>
 		<Devices slot="square" />
-		<p>
-			Add a break or a cut-off to any stop. Use <strong class="font-medium text-ink">On the Device</strong>{' '}
-			to preview waypoint names and types before you transfer the GPX file.
-			<a class={`mt-2 block w-fit ${link}`} href={`${features}#waypoint-editor`}>Plan your stops →</a>
-		</p>
-		<p>
-			Import the GPX as usual. Some devices shorten names. Our Garmin Edge 1050 shows
-			“Rest Stop Feldberg” as “Rest Stop Feldb”.
-			<a class={`mt-2 block w-fit ${link}`} href={`${features}#device`}>See the waypoint check →</a>
+		<p class="mx-auto max-w-doc text-center text-balance tablet:col-span-2">
+			Managing waypoints is at the heart of GPeeks. The app saves your stops as standard GPX
+			waypoints, so they go with your route when you send it to your bike computer.
+			Each device displays their names and symbols a little differently.
 		</p>
 	</Pair>
 
