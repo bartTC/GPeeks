@@ -1,0 +1,32 @@
+---
+import Button from '../components/Button.astro';
+import DarkBand from '../components/DarkBand.astro';
+import Base from '../layouts/Base.astro';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+---
+
+<Base title="404 · Page not found" dark>
+	<DarkBand slot="closing">
+		<div class="page flex min-h-[calc(100svh-8rem)] flex-col items-center justify-center py-10 text-center tablet:min-h-[calc(100svh-5rem)] tablet:pb-24">
+			<svg class="w-80 max-w-full text-track tablet:w-96" viewBox="0 0 356 148" fill="none" aria-hidden="true">
+				<!-- The track spells 404, then takes a wrong turn just before the finish. -->
+				<g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+					<path stroke-width="8" d="M99 24 48 96 H122 M104 56 V124 M278 24 227 96 H301 M283 56 V124" />
+					<rect x="142" y="24" width="65" height="100" rx="32.5" stroke-width="8" />
+					<path stroke-width="4" stroke-dasharray="3 9" d="M301 96 C328 96 335 81 321 72 S297 55 320 42" />
+				</g>
+				<circle cx="328" cy="27" r="16" fill="#ff9500" stroke="white" stroke-width="3" />
+				<path d="M323 23 A5 5 0 1 1 330 27.5 Q328 28.5 328 30" stroke="white" stroke-width="3" stroke-linecap="round" />
+				<circle cx="328" cy="35" r="1.8" fill="white" />
+			</svg>
+			<h1 class="mt-6 text-title text-paper">
+				<span class="sr-only">404 · Page not found. </span>We’re off track.
+			</h1>
+			<p class="mt-5 max-w-measure text-large text-balance text-on-dark">
+				We planned every climb and every coffee stop down to the minute. Then we got lost on our own website.
+			</p>
+			<Button class="mt-8" href={`${base}/`} dark large>Back to the start</Button>
+		</div>
+	</DarkBand>
+</Base>

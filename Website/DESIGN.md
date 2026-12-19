@@ -395,9 +395,12 @@ Keep them on ink, behind the content.
 - **Article.** Use Heading 1 with a link back to Documentation underneath in Label
   type. Leave 64 px above and below on phones and 100 px from tablet width.
 - **Closing action.** `Base.astro` places `CallBand.astro` before the footer on
-  every subpage, including documentation articles. Follow “Plan your next route
+  Features, MCP and all documentation pages. Follow “Plan your next route
   with GPeeks.” with a hairline, one Download GPeeks button and the Mac requirement.
   Home supplies its own compact band through the `closing` slot.
+- **Page not found.** Centre the track spelling 404, a short message and a single
+  link home on the contour band. Use the `closing` slot so the footer follows
+  the way back to the start.
 
 ### Footer
 
