@@ -21,7 +21,7 @@ For what leaves the Mac and how to clear downloaded data, see
 | Apple MapKit | Map styles "Map", "Satellite", "Hybrid", and the map view itself | Apple's servers, through the system | Free with macOS, no key | Proprietary, Apple's terms |
 | Apple geocoder (`CLGeocoder`) | Time zone at the start of a track | Apple's servers, through the system | Free with macOS, no key, rate limited | Proprietary, Apple's terms |
 | Google Maps | "Open in Google Maps" for a waypoint or a place of supply | `https://www.google.com/maps/search/…` | A link opened in the browser | Not used as data |
-| The page of the skill | "Get the skill" in Settings › AI Integration | `https://github.com/bartTC/GPeeks/tree/main/Contrib/Skills`, a placeholder until the website has the page | A link opened in the browser | Not used as data |
+| GPeeks skill | "Get the skill" in Settings › AI Integration | [Use the GPeeks skill](../Contrib/Skills) | A link opened in the browser | Not used as data |
 
 ## OpenStreetMap standard tiles
 

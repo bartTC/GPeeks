@@ -6,13 +6,13 @@ import readme from "../../README.md?raw";
 // Markdown. A path is relative to the source file, not to the website's /docs/.
 // Replace only the path in a Markdown-generated anchor, leaving queries and
 // fragments intact. GitHub and local editors still use the original file links.
-function resolveLinks(html: string, source: string, ids: Map<string, string>) {
+function resolveLinks(html: string, source: string, targets: Map<string, string>) {
   const directory = posix.dirname(source);
   return html.replace(
-    /<a href="(?!\/)([^"?#:]+\.md)(?=["?#])/g,
+    /<a href="(?!\/)([^"?#:]+)(?=["?#])/g,
     (match, file: string) => {
-      const id = ids.get(posix.join(directory, file));
-      return id ? `<a href="../${id}/` : match;
+      const href = targets.get(posix.join(directory, file));
+      return href ? `<a href="${href}` : match;
     },
   );
 }
@@ -21,15 +21,16 @@ function resolveLinks(html: string, source: string, ids: Map<string, string>) {
 // so its links can be matched to the collection even when a file lives at the root.
 export async function allDocs() {
   const entries = await getCollection("docs");
-  const ids = new Map<string, string>();
+  // The skill folder has its own instructions and download on the MCP page.
+  const targets = new Map([["../Contrib/Skills", "../../mcp/#skill"]]);
   for (const { filePath, id } of entries) {
-    if (filePath) ids.set(filePath, id);
+    if (filePath) targets.set(filePath, `../${id}/`);
   }
   const docs = await Promise.all(
     entries.map(async (entry) => {
       const { filePath, rendered } = entry;
       const page = rendered && filePath
-        ? { ...rendered, html: resolveLinks(rendered.html, filePath, ids) }
+        ? { ...rendered, html: resolveLinks(rendered.html, filePath, targets) }
         : rendered;
       const { Content, headings, remarkPluginFrontmatter } =
         await render({ ...entry, rendered: page });

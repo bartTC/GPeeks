@@ -536,6 +536,8 @@ Use the first heading once, as the title on the band. Set the article with
   GitHub. Resolve them against the collection in `src/docs.ts`, preserving queries
   and section anchors. For example, `Documentation/architecture.md#the-map` in
   `CONTRIBUTING.md` opens `/docs/architecture/#the-map` on the site.
+  Links to the `Contrib/Skills` folder lead to the instructions and download at
+  `/mcp/#skill`.
 - **Code.** Set inline code on grey with 2 px vertical and 4 px horizontal padding.
   Give blocks 24 px of padding, 14 px type, the `github-light` theme and their own
   horizontal scroll area.
