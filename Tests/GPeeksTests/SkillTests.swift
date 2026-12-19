@@ -70,5 +70,51 @@ extension AllTests {
                 #expect(packed == onDisk, "\(file) differs in the zip: just skill-zip")
             }
         }
+
+        @Test func onlyChangedSkillFilesAdvanceTheVersion() throws {
+            let manager = FileManager.default
+            let root = manager.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            let folder = root.appendingPathComponent("gpeeks")
+            try manager.createDirectory(at: folder, withIntermediateDirectories: true)
+            defer { try? manager.removeItem(at: root) }
+            let script = Self.skills.deletingLastPathComponent().deletingLastPathComponent()
+                .appendingPathComponent("Tools/skill-zip.py")
+            let archive = root.appendingPathComponent("gpeeks.zip")
+            let manifest = folder.appendingPathComponent("manifest.json")
+            let skill = folder.appendingPathComponent("SKILL.md")
+            let text = "---\nname: gpeeks\ndescription: A test skill\n---\n"
+            try Data(text.utf8).write(to: skill)
+
+            struct Release: Decodable {
+                let version: Int
+                let updated: String
+            }
+            func pack() throws -> Release {
+                let process = Process()
+                process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+                process.arguments = ["python3", "-I", script.path, root.path]
+                try process.run()
+                process.waitUntilExit()
+                try #require(process.terminationStatus == 0)
+                let metadata = try Data(contentsOf: manifest)
+                let packed = try unzip(["-p", archive.path, "gpeeks/manifest.json"])
+                #expect(packed == metadata)
+                return try JSONDecoder().decode(Release.self, from: metadata)
+            }
+
+            let first = try pack()
+            #expect(first.version == 1)
+            #expect(first.updated.count == 10)
+            let original = try Data(contentsOf: archive)
+            let repeatBuild = try pack()
+            #expect(repeatBuild.version == first.version)
+            #expect(repeatBuild.updated == first.updated)
+            #expect(try Data(contentsOf: archive) == original)
+
+            try Data((text + "Updated instructions.\n").utf8).write(to: skill)
+            let changed = try pack()
+            #expect(changed.version == 2)
+            #expect(try Data(contentsOf: archive) != original)
+        }
     }
 }

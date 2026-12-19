@@ -195,12 +195,9 @@ fixtures:
 fixture-large:
     python3 Fixtures/large.py
 
-# Packs Contrib/Skills/gpeeks into Contrib/Skills/gpeeks.zip, the file
-# that is uploaded to Claude; again after every change to the skill. Claude refuses a skill
-# whose description is longer than 1024 characters, so that is checked first.
+# Packs the skill and its version manifest for the website. Run after changing the skill.
 skill-zip:
-    @python3 -I -c 'import re,sys; d=re.search(r"^description: (.*)$", open(sys.argv[1]).read(), re.M).group(1); sys.exit(f"description of the skill: {len(d)} characters, 1024 at most") if len(d) > 1024 else None' Contrib/Skills/gpeeks/SKILL.md
-    cd Contrib/Skills && rm -f gpeeks.zip && zip -qrX gpeeks.zip gpeeks -x '*/__pycache__/*' '*/.DS_Store'
+    @python3 -I Tools/skill-zip.py Contrib/Skills
 
 # Brings the fixtures back as they are in git, after GPeeks has written into them.
 fixtures-reset:
