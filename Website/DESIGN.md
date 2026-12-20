@@ -40,7 +40,7 @@ Preserve proper names, credits and verbatim transcripts.
 | -- | -- | -- |
 | [Home](#the-home-page) · `/` | What can I do with the GPX I already have? | Introduce the planner, follow waypoints from the Mac to a bike computer and invite readers to explore Features. |
 | [Features](#features) · `/features/` | How would I plan this ride, hike or run? | Explore the terrain and estimate travel time. Add stops, check daylight and deadlines, then show assistant planning and GPX files. |
-| [MCP](#the-mcp-server) · `/mcp/` | How do I connect an assistant and what can it change? | Show the built-in server, setup and an example with an open route. Offer the optional skill at the end. |
+| [MCP](#the-mcp-server) · `/mcp/` | How do I connect an assistant and what can it change? | Show the built-in server and an example with an open route before setup. Offer the optional skill at the end. |
 | [Documentation](#documentation) · `/docs/` | Where do the figures come from and what are their limits? | Explain the purpose of the technical reference and lead into the articles maintained with the code. |
 
 Give each detailed example one home. Link directly to it from the other pages.
@@ -445,9 +445,9 @@ every screen width. Align their left edges, leave 16 px between them and limit
 the text to 800 px with `max-w-doc`. Only the page [opening](#opening) on Home
 and MCP places introductory text beside its title.
 
-On the MCP page, `Section.astro` explains what the reader controls. Set the
-title in Heading 1 and the introduction in Text large. The optional row of cards
-follows on white or on a full-width grey panel.
+On the MCP page, use `Section.astro` for Privacy and Skill. Set the title in
+Heading 1 and the introduction in Text large. The optional row of cards follows
+on white or on a full-width grey panel.
 
 #### Card
 
@@ -470,16 +470,12 @@ desktop and stack the items in a single column on phones.
 
 #### SetupSteps
 
-Present a procedure or a group of independent tasks beside an introduction.
+Present a numbered procedure beside an introduction.
 
-Use `SetupSteps.astro` and `SetupStep.astro` for both Connect and Skill. Keep
-the title, introduction and any download together in the first four columns.
-Start the instructions in column six. Use `numbered` for Connect to join the
-steps with a red route line. Skill uses plain headings for independent tasks.
-Below desktop width, stack the instructions under the introduction.
-
-Use the `download` slot for an optional file and `detail` for its version or
-date. Separate the download from the introduction with a hairline.
+Use `SetupSteps.astro` and `SetupStep.astro` for Connect. Keep the title and
+introduction in the first four columns. Start the instructions in column six and
+join the steps with a red route line. Below desktop width, stack the
+instructions under the introduction.
 
 #### SetupStep
 
@@ -814,24 +810,14 @@ the dark assistant demonstration and the white file reference.
 ### The MCP server
 
 Keep just “MCP Server” on the dark contour band. Follow it with the same chapter
-bar as Features, from Overview through Connect, Demo, Tools and Privacy to
+bar as Features, from Overview through Demo, Tools, Privacy and Connect to
 Skill. Use the [opening](#opening) on white to explain the Model Context
 Protocol and the built-in server. Use the lunch stop in Röbel to show how an
 assistant can change an open plan and check the new times against cut-offs.
-Separate the introduction from setup with a hairline. Save the first screenshots
-for the demonstration.
-
-Use [SetupSteps](#setupsteps) for both Connect and Skill. Number the steps in
-Connect and use plain headings for the independent tasks in Skill.
-
-For Connect, explain how to enable the server, connect the chosen assistant and
-select an open route by name or by its window. Group the options for Claude
-Desktop, ChatGPT and local commands within step two. Get the machine-specific
-configuration from the app's settings.
 
 Place a full-width grey [conversation demo](#conversationdemo) at `#example`
-after setup. Follow the Zugspitze route through the hut choices, overnight stay
-and lunch break. Show the downloadable four-page print version in the fifth
+after the opening. Follow the Zugspitze route through the hut choices, overnight
+stay and lunch break. Show the downloadable four-page print version in the fifth
 step. Name the assistant, model and effort setting in a short caption below the
 controls.
 
@@ -839,18 +825,24 @@ Follow the example with [MCPTools](#mcptools) at `#tools`. Privacy covers Undo,
 saving and data access. Explain Undo with an example of taking back several
 waypoints together.
 
-End the content with `#skill`. Explain what a skill is and how an assistant can
-edit the GPX file without a Mac or an MCP connection. Use a short request from
-the hike to illustrate what the scripts can do and which calculations need the
-running app. Include a batch example and explain automatic reloading when the
-assistant edits the same file. Link to the file format and use
-`Contrib/Skills/gpeeks.zip` for the secondary download button. Separate the
-download from the introduction with a hairline. Leave 40 px above and below the
-line, increasing to 48 px on desktop. Show the version and update date from
-`Contrib/Skills/gpeeks/manifest.json` 8 px below the button in Small. Run
-`just skill-zip` after editing the skill. It updates the manifest and ZIP
-together, keeping the version for identical content. Keep the closing action
-focused on GPeeks.
+After Privacy, use [SetupSteps](#setupsteps) to explain how to enable the
+server, connect the chosen assistant and select an open route by name or by its
+window. Group the options for Claude Desktop, ChatGPT and local commands within
+step two. Get the machine-specific configuration from the app's settings.
+
+Give `#skill` its own full-width grey [section](#section). Explain that the
+skill lets an assistant edit GPX files without a Mac, GPeeks or MCP. Keep the
+two-column comparison in a native `details` element below the introduction,
+closed by default.
+
+Introduce the three cards with “How it works”. Start with installation in
+ChatGPT or Claude Desktop, then show the roadbook and batch editing examples.
+Link to the file format from the roadbook card. In the first card, mention
+Python and use `Contrib/Skills/gpeeks.zip` for the secondary download button.
+Show the version and update date from `Contrib/Skills/gpeeks/manifest.json` 8 px
+below the button in Small. Run `just skill-zip` after editing the skill. It
+updates the manifest and ZIP together, keeping the version for identical
+content. Keep the closing action focused on GPeeks.
 
 ### Documentation
 

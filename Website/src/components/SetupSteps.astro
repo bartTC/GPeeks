@@ -2,34 +2,19 @@
 interface Props {
 	id: string;
 	title: string;
-	numbered?: boolean;
-	afterOpening?: boolean;
 }
 
-const { id, title, numbered = false, afterOpening = false } = Astro.props;
-const List = numbered ? 'ol' : 'ul';
+const { id, title } = Astro.props;
 ---
 
-<section
-	id={id}
-	class:list={[
-		'page grid items-start gap-y-10 desktop:grid-cols-12 desktop:gap-x-6',
-		afterOpening ? 'pt-10 pb-16 tablet:pt-16 tablet:pb-25 desktop:pb-31' : 'section',
-	]}
->
+<section id={id} class="page section grid items-start gap-y-10 desktop:grid-cols-12 desktop:gap-x-6">
 	<div class="desktop:col-span-4">
 		<h2 class="text-h1">{title}</h2>
 		<div class="mt-4 flex max-w-measure flex-col items-start gap-4 text-large">
 			<slot name="lead" />
-			{Astro.slots.has('download') && (
-				<div class="mt-6 w-full border-t border-line pt-10 desktop:mt-8 desktop:pt-12">
-					<slot name="download" />
-					{Astro.slots.has('detail') && <p class="mt-2 text-small text-muted"><slot name="detail" /></p>}
-				</div>
-			)}
 		</div>
 	</div>
-	<List class:list={['max-w-doc desktop:col-span-7 desktop:col-start-6', numbered && 'ml-5']} role="list">
+	<ol class="ml-5 max-w-doc desktop:col-span-7 desktop:col-start-6" role="list">
 		<slot />
-	</List>
+	</ol>
 </section>

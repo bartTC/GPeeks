@@ -118,12 +118,12 @@ const estimate = import.meta.env.BASE_URL.replace(/\/$/, '') + '/docs/time-estim
 		<Fragment slot="title">Lorem <mark>ipsum</mark></Fragment>
 		{text}
 	</ReferenceList>
-	<SetupSteps slot="SetupSteps" title="Lorem ipsum" id="sample-steps" numbered>
+	<SetupSteps slot="SetupSteps" title="Lorem ipsum" id="sample-steps">
 		<p slot="lead">{text}</p>
 		<SetupStep title="Lorem">{text}</SetupStep>
 		<SetupStep title="Ipsum">{text}</SetupStep>
 	</SetupSteps>
-	<ul slot="SetupStep"><SetupStep title="Lorem ipsum">{text}</SetupStep></ul>
+	<ol slot="SetupStep" class="ml-5"><SetupStep title="Lorem ipsum">{text}</SetupStep></ol>
 	<MCPTools slot="MCPTools" />
 
 	<InfoIcon slot="InfoIcon" class="size-28 text-ink" />

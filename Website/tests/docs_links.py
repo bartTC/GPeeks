@@ -63,6 +63,19 @@ with sync_playwright() as playwright:
     expect(page).to_have_url(f"{base}/mcp/#skill")
     expect(page.locator('#skill a[download="gpeeks.zip"]')).to_be_visible()
 
+    comparison = page.locator("#skill details")
+    table = comparison.locator("table")
+    expect(table).to_be_hidden()
+    for width in (320, 810, 1280):
+        page.set_viewport_size({"width": width, "height": 800})
+        comparison.locator("summary").press("Enter")
+        expect(table).to_be_visible()
+        expect(table.get_by_role("columnheader")).to_have_text(["MCP", "GPeeks skill"])
+        assert table.evaluate("el => el.scrollWidth <= el.parentElement.clientWidth")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        comparison.locator("summary").press("Space")
+        expect(table).to_be_hidden()
+
     page.goto(f"{base}/docs/contributing/")
     expect(page.locator('article a[href="../architecture/#the-map"]')).to_have_count(1)
     browser.close()

@@ -4,9 +4,9 @@ interface Props {
 }
 ---
 
-<li class="relative border-track pb-10 last:border-transparent last:pb-0 in-[ol]:border-l-2 in-[ol]:pl-8">
+<li class="relative border-l-2 border-track pb-10 pl-8 last:border-transparent last:pb-0">
 	<span
-		class="absolute -top-1 -left-[21px] hidden size-10 items-center justify-center rounded-full border-2 border-track bg-paper font-medium text-ink before:content-[counter(list-item)] in-[ol]:flex"
+		class="absolute -top-1 -left-[21px] flex size-10 items-center justify-center rounded-full border-2 border-track bg-paper font-medium text-ink before:content-[counter(list-item)]"
 		aria-hidden="true"
 	></span>
 	<h3 class="text-h3">{Astro.props.title}</h3>
