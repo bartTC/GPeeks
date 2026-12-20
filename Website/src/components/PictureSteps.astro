@@ -18,28 +18,35 @@ export type Frame = Caption & Picture;
 export type TwoViewFrame = Frame & { alternate: Picture };
 export type Step = Frame | (Caption & { file: Download });
 
-type Props = {
-	widths: number[];
-	sizes: string;
+export type Comparison = {
 	label?: string;
-	// Keep gallery headings aligned by putting compact controls over the picture.
-	overlay?: boolean;
-	// Keep the first app window in place and show later pictures as dialogs on it.
-	dialogs?: boolean;
+	// Crop all responsive sizes, including the zoom image, to the bottom panel.
+	bottomPanelHeight?: number;
 } & (
 	| { frames: Step[]; views?: never }
 	| { frames: TwoViewFrame[]; views: [string, string] }
 );
 
-const { frames, views, widths, sizes, label = 'Steps', overlay = false, dialogs = false } = Astro.props;
+type Props = Comparison & {
+	widths: number[];
+	sizes: string;
+	// Keep gallery headings aligned by putting compact controls over the picture.
+	overlay?: boolean;
+	// Keep the first app window in place and show later pictures as dialogs on it.
+	dialogs?: boolean;
+};
+
+const { frames, views, bottomPanelHeight, widths, sizes, label = 'Steps', overlay = false, dialogs = false } = Astro.props;
 // Each view has the same steps, in the same order, with one shared caption per step.
 const slides = views ? [...frames, ...frames.map(frame => frame.alternate)] : frames;
+const labels = frames.map((frame, index) => frame.label ?? `Step ${index + 1}`);
+const dots = !!views || overlay;
 const described = frames.some((frame) => frame.text);
 const paired = Astro.slots.has('beside');
 ---
 
 <div
-	class:list={[overlay && 'grid grid-cols-1']}
+	class:list={[dots && 'grid grid-cols-1']}
 	x-data={`{
 		step: 0,
 		view: 0,
@@ -76,7 +83,7 @@ const paired = Astro.slots.has('beside');
 		}
 	}`}
 >
-	<div class:list={[overlay && 'col-start-1 row-start-1', paired && 'grid grid-cols-1 gap-6 tablet:grid-cols-12']}>
+	<div class:list={[dots && 'col-start-1 row-start-1', paired && 'grid grid-cols-1 gap-6 tablet:grid-cols-12']}>
 		<div
 			class:list={[
 				'grid touch-pan-y touch-pinch-zoom grid-cols-1 items-center',
@@ -114,9 +121,19 @@ const paired = Astro.slots.has('beside');
 					</div>
 				) : (
 					<Image
-						class="col-start-1 row-start-1 w-full cursor-zoom-in inert:opacity-0"
+						class:list={[
+							'col-start-1 row-start-1 w-full cursor-zoom-in inert:opacity-0',
+							// Extend the dark panel so the dots leave the time axis clear.
+							bottomPanelHeight && 'rounded-[min(0.75rem,2vw)] bg-[#1e1f23] pb-10',
+						]}
 						src={frame.image}
 						alt={frame.alt}
+						{...(bottomPanelHeight && {
+							width: frame.image.width,
+							height: bottomPanelHeight,
+							fit: 'cover',
+							position: 'bottom',
+						})}
 						widths={widths}
 						sizes={sizes}
 						loading="eager"
@@ -131,19 +148,22 @@ const paired = Astro.slots.has('beside');
 		</div>
 		{paired && <div class="relative min-w-0 tablet:col-span-5"><slot name="beside" /></div>}
 	</div>
-	<div class:list={[
-		overlay ? 'relative col-start-1 row-start-1 mb-2.5 self-end justify-self-center' : 'mt-4 flex justify-center',
-		views && 'mx-auto w-fit max-w-full flex-wrap items-center gap-x-6 gap-y-2',
-	]} x-cloak>
-		<Pagination
-			label={label}
-			items={frames.map((frame, index) => frame.label ?? `Step ${index + 1}`)}
-			model="choice"
-			variant={overlay ? 'dots' : 'pill'}
-			class={overlay ? 'ring-1 ring-paper/40' : 'shadow-lg ring-2 ring-paper'}
-		/>
-		{views && <Pagination label="View" items={views} model="view" variant="underline" />}
-	</div>
+	{dots && (
+		<div class="relative col-start-1 row-start-1 mb-2.5 self-end justify-self-center" x-cloak>
+			<Pagination
+				label={views ? 'View' : label}
+				items={views ?? labels}
+				model={views ? 'view' : 'choice'}
+				variant="dots"
+				class="ring-1 ring-paper/40"
+			/>
+		</div>
+	)}
+	{!overlay && (
+		<div class="mt-4 flex justify-center" x-cloak>
+			<Pagination label={label} items={labels} model="choice" class="shadow-lg ring-2 ring-paper" />
+		</div>
+	)}
 	{frames.slice(1).map((frame) => 'file' in frame && (
 		<noscript>
 			<a class="text-link mx-auto mt-4 block" href={frame.file.href} download={frame.file.filename}>

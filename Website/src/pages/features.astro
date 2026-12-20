@@ -67,27 +67,32 @@ const fileFeatures = [
 	]} />
 
 	<section id="day-and-night">
-		<div class="page pt-12 pb-10 tablet:pt-16 tablet:pb-16">
+		<div class="page pt-12 pb-6 tablet:pt-16 tablet:pb-10">
 			<h2 class="text-h1"><mark>Time</mark> management</h2>
-			<p class="mt-4 max-w-doc text-large">
-				Change your start time to see where you’ll be at sunrise and sunset.
-				At this pace, the 54.1 km Rogen Loop takes 15 hours and 1 minute without breaks.
-			</p>
-			<div class="mt-8 tablet:mt-10">
-				<PictureSteps
-					frames={daylight}
-					views={['Profile', 'Stages']}
-					widths={[640, 960, 1440, 2000, 2320]}
-					sizes="(min-width: 1316px) 1268px, (min-width: 810px) calc(100vw - 48px), calc(100vw - 40px)"
-					label="Start time on the Rogen Loop"
-				/>
-			</div>
-			<p class="mt-4 text-center">
-				<a class="text-link" href={`${base}/docs/times-and-daylight/`}>How daylight works</a>
-			</p>
 		</div>
+		<Feature
+			id="daylight"
+			title="How early should you start?"
+			picture={{
+				frames: daylight,
+				views: ['Profile', 'Stages'],
+				bottomPanelHeight: 710,
+				label: 'Start time',
+			}}
+		>
+			<p>
+				This hike takes about 15 hours without breaks.
+				The sun rises around 05:45 and sets around 18:45.
+			</p>
+			<p>
+				Try three start times. The blue bands on the profile show where you’ll walk
+				in twilight or darkness. Switch to Stages to see how much daylight you’ll have
+				left at the campground and the finish.
+			</p>
+			<a class="text-link" href={`${base}/docs/times-and-daylight/`}>How daylight works</a>
+		</Feature>
 		<div id="stages" class="scroll-mt-20">
-			<Feature id="stops" title="How much time is there for lunch?" picture={stops[0]} frames={stops} flip>
+			<Feature id="stops" title="How much time is there for lunch?" picture={{ frames: stops }} flip>
 				<p>
 					An hour in Röbel moves the finish of this 306 km ride from 21:18 to 22:18.
 					The stage table shows exactly which arrivals move with it.
@@ -116,7 +121,7 @@ const fileFeatures = [
 		<div class="page pt-16 pb-6 tablet:pt-25 tablet:pb-10">
 			<h2 class="max-w-doc text-h1"><mark>Where</mark> can you refill your bottles?</h2>
 		</div>
-		<Feature id="supply" title="Find the longest gap" picture={supply[0]} frames={supply} flip>
+		<Feature id="supply" title="Find the longest gap" picture={{ frames: supply }} flip>
 			<p>
 				Follow the Ring Road across northern Iceland. Search for water, narrow the distance
 				from the track and keep the places you want. GPeeks shows the longest stretch without

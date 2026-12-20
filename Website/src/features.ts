@@ -54,32 +54,32 @@ export const daylight: TwoViewFrame[] = [
   {
     label: "08:00",
     image: profile0800,
-    alt: "On the Rogen Loop profile, the dark blue night band begins before the tent marker and covers the rest of the hike.",
+    alt: "The dark blue night band on the profile begins before the tent marker and covers the rest of the hike.",
     alternate: {
       image: stages0800,
-      alt: "The stage list shows sunset at 18:43 and the entire last 10.6 km in darkness.",
+      alt: "The stage list shows sunset before the campground and the entire last stage in darkness.",
     },
-    text: "The sun sets at 18:43. With an 08:00 start, you’ll reach the campground in the dark at 20:14 and finish at 23:01.",
+    text: "Start at 08:00 and you’ll reach the campground around 20:15, well after dark. Keep going and you’ll finish around 23:00.",
   },
   {
     label: "06:00",
     image: profile0600,
-    alt: "The tent marker on the Rogen Loop profile now sits just before the twilight band.",
+    alt: "The tent marker on the profile now sits just before the twilight band.",
     alternate: {
       image: stages0600,
-      alt: "Sunset at 18:43 falls between the campground at 18:14 and the finish at 21:01.",
+      alt: "The sunset line in the stage list now falls between the campground and the finish.",
     },
-    text: "Leave two hours earlier and you’ll reach the campground at 18:14. That gives you 29 minutes to pitch your tent before sunset.",
+    text: "Leave two hours earlier and you’ll reach the campground around 18:15. That gives you about 30 minutes to pitch your tent before sunset.",
   },
   {
     label: "03:30",
     image: profile0330,
-    alt: "The night and dawn bands now cover the start of the Rogen Loop. The rest of the profile is in daylight.",
+    alt: "The night and dawn bands now cover the start of the hike. The rest of the profile is in daylight.",
     alternate: {
       image: stages0330,
-      alt: "The stage list shows 1 h 33 min of walking in darkness and sunrise at 05:49 before the first hut.",
+      alt: "The stage list shows about an hour and a half of walking in darkness. The sun rises before the first hut.",
     },
-    text: "Set off at 03:30, well before sunrise at 05:49. You’ll finish the full loop at 18:31, just 12 minutes before sunset.",
+    text: "Set off at 03:30, well before sunrise. You’ll finish the whole loop around 18:30, about 15 minutes before sunset.",
   },
 ];
 

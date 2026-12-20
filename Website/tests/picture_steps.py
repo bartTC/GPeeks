@@ -59,8 +59,8 @@ with sync_playwright() as playwright:
     expect(pictures.nth(3)).to_have_css("opacity", "1")
     expect(captions.nth(3)).to_be_visible()
 
-    daylight = page.locator("#day-and-night > .page")
-    starts = daylight.get_by_role("group", name="Start time on the Rogen Loop")
+    daylight = page.locator("#daylight")
+    starts = daylight.get_by_role("group", name="Start time")
     views = daylight.get_by_role("group", name="View", exact=True)
     active = daylight.locator("img:not([inert])")
     caption = daylight.locator("[aria-live] p:visible")
@@ -68,12 +68,22 @@ with sync_playwright() as playwright:
         previous = starts.locator('[aria-pressed="true"]').inner_text()
         views.get_by_role("button", name=view).press("Enter")
         expect(starts.get_by_role("button", name=previous)).to_have_attribute("aria-pressed", "true")
-        for start, arrival in [("08:00", "20:14"), ("06:00", "18:14"), ("03:30", "18:31")]:
+        for start, arrival in [("08:00", "20:15"), ("06:00", "18:15"), ("03:30", "18:30")]:
             starts.get_by_role("button", name=start).click()
             expect(views.get_by_role("button", name=view)).to_have_attribute("aria-pressed", "true")
             expect(active).to_have_count(1)
             expect(active).to_have_attribute("src", re.compile(f"{view.lower()}-{start.replace(':', '')}"))
+            expect(active).to_have_attribute("height", "710")
             expect(caption).to_contain_text(arrival)
+    for width in (1280, 390):
+        page.set_viewport_size({"width": width, "height": 800})
+        frame = active.bounding_box()
+        dots = views.bounding_box()
+        bottom = frame["y"] + frame["height"]
+        assert frame["y"] < dots["y"] < dots["y"] + dots["height"] < bottom < starts.bounding_box()["y"]
+        views.get_by_role("button", name="Stages").click()
+        expect(page.locator("dialog")).not_to_be_visible()
+        views.get_by_role("button", name="Profile").click()
 
     galleries = [
         ("#map", "#profile", "Choose your map", ["Apple Maps", "Satellite", "OpenStreetMap", "CyclOSM"]),

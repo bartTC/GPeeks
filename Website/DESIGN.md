@@ -263,8 +263,8 @@ then give the result, such as the arrival time and distance covered in darkness.
 - Centre the pill 16 px below the pictures with a 2 px white ring and a shadow. Put
   optional centred captions 16 px below it. Reserve the height of the longest caption
   and announce the selected caption politely.
-- With two views of each step, put an underlined view selector beside the pill.
-  Keep the view when changing steps and the step when changing views.
+- With two views of each step, use the gallery dots on the image to switch views.
+  Keep the step selector below. Each selection stays in place when the other changes.
 - With `dialogs`, keep the first window visible throughout. Centre the selected
   dialog over it on a 25% black tint. Keep the same layers in the enlarged view.
   Use Small for the caption below the controls.
@@ -447,7 +447,7 @@ chapter navigation and links shared directly to an example.
 
 | Chapter | Target | What the reader can try or see |
 |---|---|---|
-| Time management | `#day-and-night` | Compare three starts on the Rogen Loop. Follow with the stop in Röbel and the first missed checkpoint at `#cut-offs`. |
+| Time management | `#day-and-night` | Compare three starts on a hike. Follow with the stop in Röbel and the first missed checkpoint at `#cut-offs`. |
 | Waypoints | `#waypoints` | Find water in Iceland at `#supply`, edit a stop at `#waypoint-editor` and preview names and types at `#device`. |
 | MCP | `#mcp` | Watch an assistant add feed stations and a break to an open plan. |
 | Analysis | `#analysis` | Browse the map, profile, climbs, surface, gradient and section measurements. |
@@ -457,9 +457,11 @@ chapter navigation and links shared directly to an example.
 Keep chapter names in the navigation. Start each section directly with its
 heading and yellow highlight. Give the first three chapters the most space.
 
-- **Time management.** Show the full app window across the page. Start with the
-  08:00 profile, then compare daylight at the campground and finish with earlier
-  starts. Let readers check the times in Stages. Keep the outcome below the controls.
+- **Time management.** Use the same slanted panel as the following features.
+  Show just the bottom 710 px of the screenshots, including in the lightbox. Keep
+  the dots clear of the time axis. Start with the 08:00 profile and compare daylight
+  at the campground and finish. Round times in the copy to the nearest quarter
+  hour and let readers check the exact times in Stages.
 - **Waypoints.** Show the search, filter and accepted stops in sequence. End with the
   zoomable Karoo check. Explain what the green and yellow results mean.
 - **Talk to your route.** On a dark band, pair the MSR route before and after the

@@ -1,19 +1,18 @@
 ---
 import { Image } from 'astro:assets';
 import PictureNote from './PictureNote.astro';
-import PictureSteps, { type Frame } from './PictureSteps.astro';
+import PictureSteps, { type Comparison, type Frame } from './PictureSteps.astro';
 
 interface Props {
 	id: string;
 	title: string;
-	picture: Frame;
-	frames?: Frame[];
+	picture: Frame | Comparison;
 	flip?: boolean;
 	// Some screenshots already include the native window shadow.
 	shadow?: boolean;
 }
 
-const { id, title, picture, frames, flip = false, shadow = true } = Astro.props;
+const { id, title, picture, flip = false, shadow = true } = Astro.props;
 const widths = [640, 960, 1440, 2160];
 const sizes = '(min-width: 1316px) 730px, (min-width: 1200px) 56vw, (min-width: 810px) calc(100vw - 48px), calc(100vw - 40px)';
 ---
@@ -31,8 +30,8 @@ const sizes = '(min-width: 1316px) 730px, (min-width: 1200px) 56vw, (min-width: 
 			</div>
 		</div>
 		<div class="desktop:col-span-7">
-			{frames ? (
-				<PictureSteps frames={frames} widths={widths} sizes={sizes} label={title} />
+			{'frames' in picture ? (
+				<PictureSteps label={title} {...picture} widths={widths} sizes={sizes} />
 			) : (
 				<div class="relative">
 					<Image class:list={['w-full cursor-zoom-in', shadow && 'screenshot-shadow']} src={picture.image} alt={picture.alt} widths={widths} sizes={sizes} data-zoom />
