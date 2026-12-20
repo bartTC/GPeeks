@@ -538,8 +538,12 @@ for the server. Keep `MCPTools.astro` in sync with `MCPTools.definitions`, using
 the tool names as link targets and plain labels in the list. On desktop keep the
 group heading beside two columns of actions. On phones use one column.
 
-Keep Route report under Tools in the chapter navigation. Privacy covers Undo,
-saving and data access. End the content with `#skill`. Explain what a skill is
+Place “Take a route report with you” directly after Delete as the fourth row
+under Tools. Keep `#route-report` as its link target. Count only tools in the
+total above the rows. Privacy covers Undo, saving and data access. Explain Undo
+with an example of taking back several waypoints together.
+
+End the content with `#skill`. Explain what a skill is
 and how an assistant can edit the GPX file without a Mac or an MCP connection.
 Use a short request from the hike to illustrate what the scripts can do and
 which calculations need the running app. Include a batch example and explain
