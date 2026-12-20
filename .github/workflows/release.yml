@@ -1,0 +1,103 @@
+# A tag v0.2.0 pushed to GitHub makes the release of GPeeks 0.2.0: the tests, the app built for Apple
+# silicon and Intel, signed with the Developer ID and notarized, and a page of the release with GPeeks.zip
+# and the section [0.2.0] of CHANGELOG.md. `just release 0.2.0` makes the commit and the tag.
+#
+# Run by hand (Actions › Release › Run workflow) it builds and notarizes the branch with the version given
+# and keeps GPeeks.zip as an artifact of the run, without a release: for trying the signing.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to build, as 0.2.0"
+        required: true
+        default: "0.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    # Xcode 27, as for the tests: the Swift of Xcode 26 cannot type-check the toolbar in ContentView in time.
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      HOMEBREW_NO_AUTO_UPDATE: 1
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # The whole history: the build number is the number of commits.
+          fetch-depth: 0
+
+      - name: Version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          else
+            echo "VERSION=$INPUT_VERSION" >> "$GITHUB_ENV"
+          fi
+          sw_vers
+          swift --version
+
+      - name: just
+        run: brew install just
+
+      # Before anything is built: a tag without its section in the changelog makes no release.
+      - name: Release notes
+        if: github.ref_type == 'tag'
+        run: just release-notes "$VERSION" > "$RUNNER_TEMP/notes.md"
+
+      - name: Test
+        run: swift test
+
+      - name: Certificate
+        env:
+          CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          KEYCHAIN_PASSWORD: ${{ github.run_id }}
+        run: |
+          CERTIFICATE=$RUNNER_TEMP/certificate.p12
+          KEYCHAIN=$RUNNER_TEMP/signing.keychain-db
+          echo -n "$CERTIFICATE_BASE64" | base64 --decode -o "$CERTIFICATE"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$CERTIFICATE" -P "$CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security list-keychain -d user -s "$KEYCHAIN"
+          rm "$CERTIFICATE"
+          security find-identity -v -p codesigning "$KEYCHAIN"
+
+      - name: Build
+        run: just release-build "$VERSION"
+
+      - name: Notarize
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+        run: just notarize
+
+      - name: Keep GPeeks.zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: GPeeks-${{ env.VERSION }}
+          path: GPeeks.zip
+
+      - name: Publish
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" GPeeks.zip --verify-tag \
+            --title "GPeeks $VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+
+      - name: Remove the keychain
+        if: always()
+        run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true

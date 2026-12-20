@@ -227,4 +227,39 @@ fixtures-reset:
 
 # Removes what the builds made.
 clean:
-    rm -rf .build GPeeks.app GPeeksTest.app Website/dist Website/.astro
+    rm -rf .build GPeeks.app GPeeksTest.app GPeeks.zip Website/dist Website/.astro
+
+# --- Releases
+
+# Releases 0.2.0: Unreleased in the changelog becomes 0.2.0, committed and tagged v0.2.0.
+release version:
+    #!/bin/sh
+    set -eu
+    if [ -n "$(git status --porcelain)" ]; then
+        echo "the tree has changes: commit them first" >&2
+        exit 1
+    fi
+    if [ "$(git branch --show-current)" != main ]; then
+        echo "a release is made on main" >&2
+        exit 1
+    fi
+    if git rev-parse -q --verify "refs/tags/v{{ version }}" >/dev/null; then
+        echo "the tag v{{ version }} is there already" >&2
+        exit 1
+    fi
+    python3 -I Tools/changelog.py cut "{{ version }}"
+    git commit -q CHANGELOG.md -m "GPeeks {{ version }}" -m "What was under Unreleased in CHANGELOG.md is now the section of {{ version }}. The tag v{{ version }} on this commit makes GitHub build, notarize and publish it (.github/workflows/release.yml)."
+    git tag -a "v{{ version }}" -m "GPeeks {{ version }}"
+    echo "Tagged v{{ version }}. To publish it: git push --follow-tags"
+
+# The text of a release, from its section in the changelog.
+release-notes version:
+    @python3 -I Tools/changelog.py notes "{{ version }}"
+
+# Builds GPeeks.app as it is published: both architectures, the Developer ID, hardened runtime.
+release-build version:
+    Tools/build.sh --release "{{ version }}" "$(git rev-list --count HEAD)"
+
+# Has Apple notarize GPeeks.app and packs GPeeks.zip; needs APPLE_ID, APPLE_TEAM_ID, APPLE_APP_PASSWORD.
+notarize:
+    Tools/notarize.sh

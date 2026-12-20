@@ -274,6 +274,32 @@ alone. Three things follow from that:
   compiled only where `actool` is, which comes with full Xcode; without it the
   app has the generic icon.
 
+## A release is a tag, and its text is the changelog's
+
+A tag `v0.2.0` pushed to GitHub builds, notarizes and publishes GPeeks 0.2.0
+(`.github/workflows/release.yml`); `just release 0.2.0` makes the commit and the
+tag. The tag is the one place the version is written: the build sets it in the
+app, and the number of commits becomes the build number, so no commit changes
+`Info.plist` for a release and the two cannot disagree.
+
+The text of the release is the section of that version in `CHANGELOG.md`, not
+the list of commits GitHub can write: the changelog is written for the people
+who use GPeeks, the commits for the people who work on it. The section is taken
+by its version, not as the newest one, and a tag without its section makes no
+release. Otherwise a tag pushed before `[Unreleased]` was renamed would publish
+the wrong text.
+
+The app is built for Apple silicon and Intel, since macOS 14 still runs on Intel
+Macs. It is signed with a Developer ID and notarized, so that it opens from a
+download without a detour through System Settings. That needs the hardened
+runtime, which blocks Apple Events: `GPeeks.entitlements` allows them, for
+sending a route plan to Notes. The download is `GPeeks.zip` without a version in
+its name, so that a link can point at the newest one for good.
+
+Not done: a disk image (a zip opens with a double click and needs no tool to
+make it), and the Mac App Store (its sandbox would cut off the map data in
+Application Support and the socket the MCP server uses).
+
 ## No dependencies
 
 The package has none. What a library would have brought is written out where it

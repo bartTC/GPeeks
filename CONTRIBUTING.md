@@ -30,7 +30,7 @@ There is nothing else to install: the package has no dependencies.
 | `Fixtures` | Made-up GPX files of every kind GPeeks has met or may meet, and `make.py`, which writes them. |
 | `Resources` | The translations (`de.lproj`, `en.lproj`). |
 | `Documentation` | What the code cannot say for itself. In English. |
-| `Tools` | `build.sh`, `uitest` and `screenshots`, the scripts behind the recipes. |
+| `Tools` | `build.sh`, `uitest`, `screenshots`, `changelog.py` and `notarize.sh`, the scripts behind the recipes. |
 | `Screenshots` | `scenes.txt`, which says what the pictures of GPeeks show, the route they are taken of, and the pictures themselves, in `en`: they are taken in English only. |
 | `Website` | The website, an Astro site; everything of Node is in this folder. |
 | `Contrib/Skills` | `gpeeks`, a skill for an assistant, with two Python scripts that write the file format. |
@@ -179,6 +179,44 @@ who ever sent a change.
 The name and the icon are no part of this: see
 [TRADEMARKS.md](https://github.com/bartTC/GPeeks/blob/main/TRADEMARKS.md).
 
+## Releasing
+
+A release is a tag. `just release 0.2.0` turns what is under `[Unreleased]` in
+`CHANGELOG.md` into the section `[0.2.0]` of today, commits that and tags the
+commit `v0.2.0`; it runs only on `main`, with nothing uncommitted.
+`git push --follow-tags` then sends both to GitHub, and the tag starts
+`.github/workflows/release.yml`:
+
+1. the section `[0.2.0]` of the changelog is read: without it there is no
+   release;
+2. the tests run;
+3. `just release-build 0.2.0` builds `GPeeks.app` for Apple silicon and Intel,
+   with the version 0.2.0 and the number of commits as its build number, the
+   hardened runtime and the Developer ID;
+4. `just notarize` has Apple notarize it, staples the ticket to the app and
+   packs `GPeeks.zip`;
+5. the release `v0.2.0` is published with `GPeeks.zip` and the section of the
+   changelog as its text.
+
+The tag says the version: `Info.plist` in the repository is not changed for a
+release. Run by hand (Actions › Release › Run workflow), the workflow builds and
+notarizes a branch with the version given and keeps `GPeeks.zip` as an artifact
+of the run, without publishing anything.
+
+The workflow needs these secrets of the repository:
+
+| Secret | What it is |
+| -- | -- |
+| `APPLE_CERTIFICATE_BASE64` | The certificate *Developer ID Application* with its private key, exported from Keychain Access as `.p12` and encoded with `base64 -i file.p12`. |
+| `APPLE_CERTIFICATE_PASSWORD` | The password given to the `.p12` at its export. |
+| `APPLE_ID` | The Apple Account of the developer team. |
+| `APPLE_TEAM_ID` | The ID of the team, ten characters, as in the name of the certificate. |
+| `APPLE_APP_SPECIFIC_PASSWORD` | An app-specific password of that Apple Account, for the notary service. |
+
+`just release-build` works on a Mac whose keychain holds the Developer ID too;
+`just notarize` there needs `APPLE_ID`, `APPLE_TEAM_ID` and `APPLE_APP_PASSWORD`
+in the environment.
+
 ## The recipes
 
 Everything is run with `just`; `just` alone lists the recipes of the `Justfile`.
@@ -209,6 +247,10 @@ A helper that is needed again and again becomes a recipe there.
 | `just fixtures`, `just fixtures-reset` | Writes the fixtures anew from `Fixtures/make.py`; brings them back as they are in git. |
 | `just fixture-large` | Writes `Fixtures/large/monster.gpx`, a route of 3,262 km for trying a large file by hand; not in git, not tested. |
 | `just clean` | Removes what the builds made. |
+| `just release 0.2.0` | Turns `[Unreleased]` in the changelog into `[0.2.0]`, commits it and tags `v0.2.0`; pushing the tag publishes the release. See [Releasing](#releasing). |
+| `just release-notes 0.2.0` | Prints the section `[0.2.0]` of the changelog, the text of the release. |
+| `just release-build 0.2.0` | Builds `GPeeks.app` as it is published: both architectures, that version, the Developer ID and the hardened runtime. |
+| `just notarize` | Has Apple notarize `GPeeks.app`, staples the ticket and packs `GPeeks.zip`. |
 
 The build should not print concurrency warnings from `ViewerModel.swift`.
 
