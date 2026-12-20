@@ -4,13 +4,9 @@ The words GPeeks uses for its things, in the code, in the interface and in these
 documents. One thing has one name: a new word for something that has one already
 makes the next reader look for a difference that is not there.
 
-German is what the interface says (`Resources/de.lproj/Localizable.strings`).
-Where there is no German word, the thing does not appear in the interface.
-
-Use the English and German columns for wording in the interface and
-documentation. “What it is” explains the user-facing meaning; the last column
-locates the corresponding code. Start with route and waypoint terms, then
-planning, supply and window terms.
+The German column has the word of the German translation
+(`Resources/de.lproj/Localizable.strings`). Where it is empty, the thing does
+not appear in the interface.
 
 ## The route
 
