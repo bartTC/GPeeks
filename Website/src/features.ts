@@ -84,10 +84,10 @@ export const daylight: TwoViewFrame[] = [
 ];
 
 export const supply: Frame[] = [
-  { image: route, label: "Route", alt: "The Ring Road across northern Iceland.", text: "Start with the route through northern Iceland." },
-  { image: search, label: "Water", alt: "Suggested water points within 500 metres of the route.", text: "Look for water within 500 m of the track." },
-  { image: filter, label: "Filter", alt: "The search panel with a 300 metre radius selected.", text: "Narrow the search to 300 m to keep the closer options." },
-  { image: water, label: "Add", alt: "Two water waypoints on the Ring Road.", text: "Keep two places as waypoints and turn off the suggestions." },
+  { image: route, label: "Route", alt: "The route across northern Iceland before adding water stops.", text: "The route has no water stops yet." },
+  { image: search, label: "Water", alt: "Suggested water points within 500 metres of the route.", text: "The map shows water points within 500 m of the track, measured in a straight line." },
+  { image: filter, label: "Filter", alt: "The 300 m search finds 10 water points, with the longest gap from km 417 to km 990.", text: "At 300 m, the longest gap runs from km 417 to km 990." },
+  { image: water, label: "Add", alt: "Two water waypoints on the Ring Road.", text: "With suggestions hidden, the two saved water stops remain on the map." },
 ];
 
 export const analysis = [

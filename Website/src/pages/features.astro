@@ -80,16 +80,17 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 				You decide which points go into the GPX for your bike computer.
 			</p>
 		</Feature>
-		<Feature id="supply" title="Where can you refill your bottles?" picture={{ frames: supply }}>
+		<Feature id="supply" title="Resupply Planning" picture={{ frames: supply }}>
 			<p>
-				Follow the Ring Road across northern Iceland. Search for water, narrow the distance
-				from the track and keep the places you want. GPeeks shows the longest stretch without
-				a source and when you’ll cross it.
+				GPeeks shows drinking water, shops, places to eat, petrol stations, toilets and
+				lodging along your route. You can filter by category and distance from the track
+				and save individual stops as GPX waypoints.
 			</p>
 			<p>
-				You can also look for shops, food, petrol stations, toilets and lodging.
-				Opening times from OpenStreetMap are checked against your arrival. Unknown hours
-				stay visible. The distance to a place is a straight line, so check the way there.
+				The panel shows the longest gap between stops that match your filters.
+				If you set a start time, GPeeks also shows when you’ll cross that gap.
+				It uses opening hours from OpenStreetMap to show whether each place is likely
+				to be open when you arrive. Missing hours appear as “Unknown”.
 			</p>
 			<TextLink href={`${base}/docs/supply/`}>How suggestions work</TextLink>
 		</Feature>
