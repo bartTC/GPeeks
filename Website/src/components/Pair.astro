@@ -7,8 +7,8 @@ import PictureSteps, { type Frame } from './PictureSteps.astro';
 // left and a square one on the right, so that both are equally high. A picture that is not
 // taken yet is a grey box that says what will be there. In place of the square picture can be
 // something else of that shape (slot `square`), such as the window of an agent (`Agent.astro`).
-// When that one says it is done (an event that reaches only its own pair), the wide picture is loaded anew and becomes `wideAfter`: what
-// the app shows once the agent has done its work. On a phone they stand below each other.
+// The route changes to wideAfter when the agent starts its reply. The events stay within
+// this pair. On a phone the two windows stand below each other.
 interface Props {
 	// Without a title the pair belongs to the section above it and has no space of its own on top.
 	title?: string;
@@ -35,18 +35,9 @@ const box = 'flex items-center justify-center bg-panel p-6 text-center text-smal
 	{title && <h2 class="mb-10 max-w-doc text-h1 tablet:mb-12 desktop:mb-16">{title}</h2>}
 	<div
 		class="relative grid grid-cols-1 gap-6 tablet:grid-cols-7"
-		x-data={wideAfter ? `{
-			after: matchMedia('(prefers-reduced-motion: reduce)').matches,
-			busy: false,
-			async reload() {
-				this.busy = true;
-				await new Promise((done) => setTimeout(done, 700));
-				this.after = true;
-				this.busy = false;
-			},
-		}` : undefined}
+		x-data={wideAfter ? "{ after: matchMedia('(prefers-reduced-motion: reduce)').matches }" : undefined}
 		x-on:agent-start={wideAfter ? 'after = false' : undefined}
-		x-on:agent-done={wideAfter ? 'reload()' : undefined}
+		x-on:agent-reply={wideAfter ? 'after = true' : undefined}
 	>
 		{
 			arrow && (
@@ -73,13 +64,13 @@ const box = 'flex items-center justify-center bg-panel p-6 text-center text-smal
 				wideSteps ? (
 					<PictureSteps {...wideSteps} widths={widths} sizes={sizes} dialogs />
 				) : wide ? (
-					<div class="transition-opacity duration-300" x-bind:class={wideAfter ? "busy && 'opacity-20'" : undefined}>
+					<>
 						<Image
 							class={fit}
 							src={wide}
 							alt={wideAlt}
-							style={wideAfter ? 'display: none' : undefined}
-							x-show={wideAfter ? '!after' : undefined}
+							hidden={!!wideAfter}
+							x-bind:hidden={wideAfter ? 'after' : undefined}
 							widths={widths}
 							sizes={sizes}
 							data-zoom
@@ -91,11 +82,13 @@ const box = 'flex items-center justify-center bg-panel p-6 text-center text-smal
 								alt={wideAfter.alt}
 								widths={widths}
 								sizes={sizes}
-								x-show="after"
+								loading="eager"
+								fetchpriority="low"
+								x-bind:hidden="!after"
 								data-zoom
 							/>
 						)}
-					</div>
+					</>
 				) : (
 					<div class:list={['aspect-4/3', box]}>{wideAlt}</div>
 				)

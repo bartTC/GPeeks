@@ -1,15 +1,12 @@
 ---
 interface Props {
 	id: string;
-	first?: boolean;
 }
-
-const { id, first = false } = Astro.props;
 ---
 
-<section id={id} class:list={[!first && 'pb-16 tablet:pb-25']}>
-	<div class:list={['page pb-6 tablet:pb-10', first ? 'pt-12 tablet:pt-16' : 'pt-16 tablet:pt-25']}>
-		<h2 class:list={['text-h1', !first && 'max-w-doc']}><slot name="title" /></h2>
+<section id={Astro.props.id} class="feature-chapter">
+	<div class="page pb-8 tablet:pb-12">
+		<h2 class="text-h1"><slot name="title" /></h2>
 	</div>
 	<slot />
 </section>

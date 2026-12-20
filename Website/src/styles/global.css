@@ -175,6 +175,60 @@
 		@apply tablet:scroll-mt-16;
 	}
 
+	/* Each chapter starts a new sequence. Only its panels count toward the alternation. */
+	.feature-chapter {
+		@apply pt-16 tablet:pt-25;
+	}
+
+	.chapter-nav + .feature-chapter {
+		@apply pt-12 tablet:pt-16;
+	}
+
+	.feature-chapter:not(:has(+ .feature-chapter)) {
+		@apply pb-16 tablet:pb-25;
+	}
+
+	.feature-panel {
+		@apply relative isolate py-10 tablet:py-16;
+
+		&::before {
+			content: '';
+			@apply pointer-events-none absolute inset-0 -z-10 bg-panel;
+			/* In a single column the diagonal runs across the bottom of the text area. */
+			clip-path: polygon(0 0, 100% 0, 100% calc(65% - 2.5rem), 0 65%);
+		}
+
+		& + .feature-panel {
+			@apply mt-5;
+		}
+
+		@variant tablet {
+			&.feature-showcase::before {
+				@apply w-3/5 slant-right;
+			}
+		}
+
+		@variant desktop {
+			&::before {
+				@apply w-3/5 slant-right;
+			}
+
+			.feature-copy {
+				@apply pr-10;
+			}
+
+			&:nth-child(even of .feature-panel) {
+				&::before {
+					@apply left-auto slant-left;
+				}
+
+				.feature-copy {
+					@apply order-last pr-0 pl-10;
+				}
+			}
+		}
+	}
+
 	/* Text that comes from Markdown, where no element has a class: a page of the documentation. */
 	.prose {
 		@apply text-large;

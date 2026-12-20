@@ -162,7 +162,7 @@ export const fileFeatures = [
     id: "heights",
     label: "Fill in missing heights",
     text: "Load terrain elevations for a track without heights, or replace unreliable data. Check bridges and tunnels, where the terrain can differ from the road.",
-    href: `${base}/docs/elevation-data/`,
+    link: { href: `${base}/docs/elevation-data/`, label: "How elevation data works" },
   },
   {
     id: "cue-sheet",
@@ -178,6 +178,6 @@ export const fileFeatures = [
     id: "gpx",
     label: "Keep one GPX file",
     text: "Save by hand or automatically. GPeeks keeps track data such as power and heart rate from other apps. Share the file from the toolbar to give someone else the route and your plan.",
-    href: `${base}/docs/reading-and-writing-gpx/`,
+    link: { href: `${base}/docs/reading-and-writing-gpx/`, label: "How saving a GPX file works" },
   },
 ];

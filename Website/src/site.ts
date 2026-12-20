@@ -30,6 +30,11 @@ export const pages = Object.entries(sections).map(([slug, page]) => ({
   path: `/${slug}/`,
 }));
 
+const docsPath = import.meta.env.BASE_URL.replace(/\/$/, '') + '/docs/';
+export function isDocumentationLink(href: string) {
+  return href.startsWith(docsPath);
+}
+
 // The oldest macOS GPeeks runs on, as a page says it.
 const minimum = info.match(/<key>LSMinimumSystemVersion<\/key>\s*<string>(\d+(?:\.\d+)*)<\/string>/)?.[1];
 if (!minimum) throw new Error('Missing or invalid LSMinimumSystemVersion in Info.plist');

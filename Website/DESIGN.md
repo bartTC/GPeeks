@@ -39,7 +39,7 @@ Preserve proper names, credits and verbatim transcripts.
 | Page | Question it answers | What to show |
 | -- | -- | -- |
 | [Home](#the-home-page) · `/` | What can I do with the GPX I already have? | Introduce the planner, follow waypoints from the Mac to a bike computer and invite readers to explore Features. |
-| [Features](#features) · `/features/` | How would I plan this ride, hike or run? | Demonstrate daylight, waypoints and MCP first. Follow with analysis, time estimates and working with files. |
+| [Features](#features) · `/features/` | How would I plan this ride, hike or run? | Explore the terrain and estimate travel time. Add stops, check daylight and deadlines, then show assistant planning and GPX files. |
 | [MCP](#the-mcp-server) · `/mcp/` | How do I connect an assistant and what can it change? | Show the built-in server, setup and an example with an open route. Offer the optional skill at the end. |
 | [Documentation](#documentation) · `/docs/` | Where do the figures come from and what are their limits? | Explain the purpose of the technical reference and lead into the articles maintained with the code. |
 
@@ -159,7 +159,7 @@ Use these three link styles consistently.
 | Context | Class or selector | At rest |
 | -- | -- | -- |
 | A next step such as “Connect your assistant →” | `.action-link` | No underline |
-| A reference such as “Read more” | `.text-link` | 1 px hairline |
+| A reference such as “How the estimate works” | `.text-link` | 1 px hairline |
 | An inline link in a documentation article | `.prose a` | 1 px in the text colour |
 
 On hover or keyboard focus a 2 px orange line grows from the left across the
@@ -202,8 +202,7 @@ completed conversation, leave the menu open and use ordinary anchor navigation.
   surfaces and white on dark ones. Offset it by 2 px, inside clipped bars as
   needed.
 - Give each page one `h1` and keep heading levels in sequence. Use a single link
-  for each linked row or card. Include the subject of repeated “Read more” links
-  in their accessible names.
+  for each linked row. Name the subject in each reference link.
 - Keep ordinary buttons at least 44 px high. Give every control group a name.
   Keep the visible indicator in sync with the accessible selection. Exclude
   inactive pictures from keyboard navigation.
@@ -357,12 +356,10 @@ links.
 
 Group related feature examples under one chapter heading.
 
-**Let the chapter heading stand alone** when it introduces a series of feature
-blocks. Go straight from the heading to the first block. Put each explanation
-under its own question inside [Feature](#feature), including the first one.
-
-Use `first` for the chapter directly below the navigation. Give later chapters
-more space above the heading and below the final example.
+Place the chapter heading on white above its panels. Start each chapter with the
+explanation on the left and the visual on the right. Alternate the sides
+automatically between successive panels in that chapter. Keep the grey
+background behind the explanation.
 
 #### Feature
 
@@ -373,13 +370,12 @@ vertically beside it. Use an `h3` in Heading 2, then 20 px of space before the
 Text large paragraphs.
 
 The grey panel extends from the text edge across three fifths of the viewport,
-behind part of the picture. Its inner edge slopes by 80 px. Use `flip` to
-alternate sides, keeping the slope in the same direction. Leave 20 px between
-panels.
+behind part of the picture. Its inner edge slopes by 80 px. Keep the slope in
+the same direction on both sides. Leave 20 px between panels.
 
-Below desktop width the panel fills the row. Put the explanation first, then the
-picture with 32 px between them. Allow 40 px above and below on phones and 64 px
-from tablet width.
+When stacked, slope the bottom edge of the grey background. Put the explanation
+first, then the picture with 32 px between them. Allow 40 px above and below on
+phones and 64 px from tablet width.
 
 For a demonstration over a screenshot, use the `picture-overlay` slot of
 `Feature.astro`. Let clicks pass through to the screenshot. Mark the part to
@@ -390,10 +386,10 @@ the image.
 
 Put a five-column explanation beside a seven-column visual.
 
-Use the plain grey panel for a standalone comparison such as time estimates.
-Align the heading with the top of the picture. Use [Feature](#feature) for the
-slanted variant with vertically centred copy. Set `pictureLeft` to change sides
-on desktop. Always stack the explanation first on smaller screens.
+Use a slanted panel inside [FeatureChapter](#featurechapter). Pass a title when
+the panel needs its own question. For time estimates, use the chapter heading
+alone. Centre the explanation vertically beside the picture and stack it first
+on smaller screens.
 
 #### DemoSection
 
@@ -402,6 +398,21 @@ Give one demonstration a full-width background and its own heading.
 Use a grey panel for a demonstration with an optional short, centred caption.
 For a pair of views on a dark band, let the pair handle the width and captions.
 Highlight a phrase in the heading on Features.
+
+#### FeatureShowcase
+
+Present related features in one shared picture area with a list of topics.
+
+Show one description at a time. From tablet width, give the list five columns
+and the selected screenshot seven. On phones place the screenshot under its
+description. Open the first topic by default and honour direct links to each
+topic. Readers can choose a heading or swipe the picture to change topics.
+
+Keep optional views, such as map styles, beside the explanation as named
+buttons. Leave the picture clear for zooming. Keep the current screenshot
+visible until the next one is decoded. Switch directly without fading, and
+ignore late results after another selection. Use [Gallery](#gallery) when
+readers need several pictures visible at once.
 
 #### Gallery
 
@@ -422,9 +433,8 @@ captions.
 
 The home page pair follows the opening without an extra heading. Use `wideSteps`
 for the Mac window, its dialog and their captions. The Features pair belongs
-under “Talk to your route”. Use two captions there, one under each view, with a
-related link where useful. Keep the explanation of what the assistant does in
-the captions so both pictures stay close to the heading.
+under “Talk to your route”. Use one left-aligned caption below both views to
+explain what the assistant changes. Place the link below the caption.
 
 #### Section
 
@@ -444,7 +454,8 @@ follows on white or on a full-width grey panel.
 Explain one point in a group, with an optional link to more detail.
 
 Give each `Card.astro` a hairline, 24 px of top padding, a Heading 4 and a short
-paragraph. A linked card has one target and a ↗ in the top right. Show one per
+paragraph. Place the optional [TextLink](#textlink) below the copy and align
+links at the bottom of each row. Only the link is interactive. Show one card per
 row on phones, two on tablets and three on desktop.
 
 #### ReferenceList
@@ -452,9 +463,10 @@ row on phones, two on tablets and three on desktop.
 Keep a short introduction beside a list of operations or tools.
 
 For a chapter such as GPX files, give each row a heading, description and
-optional reference link. Use `columns` for two columns of terms and definitions
-inside a group such as MCP tools. Keep the introduction in view on desktop and
-stack the items in a single column on phones.
+optional reference link. Supply a descriptive label such as “How elevation data
+works” with its destination. Use `columns` for two columns of terms and
+definitions inside a group such as MCP tools. Keep the introduction in view on
+desktop and stack the items in a single column on phones.
 
 #### SetupSteps
 
@@ -493,6 +505,15 @@ under Tools. Keep `#route-report` as its link target. Count only tools in the
 total above the rows.
 
 ### Controls
+
+#### TextLink
+
+Link to a reference from product copy.
+
+Use the link text to describe what the reader will learn. For local
+documentation, [InfoIcon](#infoicon) appears before the text with a 6 px gap.
+Keep both in one anchor with the usual orange hover and focus underline. Keep
+navigation, footer lists and links within the documentation unmarked.
 
 #### Button
 
@@ -588,6 +609,14 @@ close button, even while loading. Leave the logo, trail and device cases out of
 the lightbox.
 
 ### Images and demos
+
+#### InfoIcon
+
+Mark links to the GPeeks documentation with a circled i.
+
+Use the surrounding text colour. Size the icon to one em in
+[TextLink](#textlink). Hide it from assistive technology. The link text
+identifies the destination.
 
 #### PictureSteps
 
@@ -691,11 +720,12 @@ paragraphs on the left. The white input area shows the connected server and a
 send arrow (`#d97757`).
 
 1. Type the question in the input field. Once sent, show it above the reply.
-2. Show “Thinking…” for 2.4 seconds, then reveal the answer word by word.
+2. Show “Thinking…” for 2.4 seconds. As it disappears, switch the paired app
+   window to `wideAfter` and start revealing the answer word by word.
 3. Follow new lines inside the chat. Keep the page in place. If the reader
    scrolls up, suspend following and replay until they return to the bottom.
-4. When the answer is complete, briefly dim the paired app window and switch to
-   `wideAfter`. Wait nine seconds before replaying the exchange in view.
+4. Keep the updated route visible throughout the reply. Wait nine seconds before
+   replaying the exchange in view, starting with the original route.
 
 Without JavaScript or with reduced motion, allow the chat to grow to fit the
 complete exchange and show the final app window immediately.
@@ -751,34 +781,35 @@ chapter navigation and links shared directly to an example.
 
 | Chapter | Target | What the reader can try or see |
 | -- | -- | -- |
-| Time management | `#day-and-night` | Compare three starts on a hike. Follow with the stop in Röbel and the first missed checkpoint at `#cut-offs`. |
-| Waypoints | `#waypoints` | Find water in Iceland at `#supply`, edit a stop at `#waypoint-editor` and preview names and types at `#device`. |
-| MCP | `#mcp` | Watch an assistant add feed stations and a break to an open plan. |
-| Analysis | `#analysis` | Browse the map, profile, climbs, surface, gradient and section measurements. |
+| The Basics | `#analysis` | Browse the map, profile, climbs, surface, gradient and section measurements. |
 | Time estimates | `#time-estimate` | Switch between cycling, hiking and running. Show the inputs and resulting time with each picture. |
+| Waypoints | `#waypoints` | Add a stop at `#waypoint-editor`, find water in Iceland at `#supply` and preview names and types at `#device`. |
+| Time management | `#day-and-night` | Compare three starts on a hike. Follow with the stop in Röbel and the first missed checkpoint at `#cut-offs`. |
+| MCP | `#mcp` | Watch an assistant add feed stations and a break to an open plan. |
 | GPX files | `#files` | See what stays in the file and how to replace, reverse, correct or share the track and plan. |
 
 Keep chapter names in the navigation. Start each chapter with its heading and
-yellow highlight. For chapters with [feature blocks](#feature), keep the heading
-on its own row and start the examples directly below it, as in Time management
-and Waypoints. Give the first three chapters the most space.
+yellow highlight. Use [FeatureChapter](#featurechapter) from The Basics through
+Time management. End the slanted panels after the cut-off example. Follow with
+the dark assistant demonstration and the white file reference.
 
-- **Time management.** Use the same slanted panel as the following features.
-  Show just the bottom 710 px of the screenshots, including in the lightbox.
-  Keep the dots clear of the time axis. Start with the 08:00 profile and compare
-  daylight at the campground and finish. Round times in the copy to the nearest
-  quarter hour and let readers check the exact times in Stages.
+- **Time management.** Use the same slanted panel as the waypoint examples. Show
+  just the bottom 710 px of the screenshots, including in the lightbox. Keep the
+  dots clear of the time axis. Start with the 08:00 profile and compare daylight
+  at the campground and finish. Round times in the copy to the nearest quarter
+  hour and let readers check the exact times in Stages.
 - **Waypoints.** Show the search, filter and accepted stops in sequence. End
   with the zoomable Karoo check. Explain what the green and yellow results mean.
 - **Talk to your route.** On a dark band, pair the MSR route before and after
   the edit with the chat. Make the assumption about last year's feed stations
   explicit. Show the pause in Röbel and the time left before the last cut-off.
-  Place a single left-aligned link to the full `/mcp/` page below both captions.
-- **Analysis, time estimates and files.** Use a two-column gallery from tablet
-  width for the independent tools, a grey comparison panel for the sports and a
-  compact list for file operations. Align “Plan at your own pace” with the top
-  of the screenshot. Keep the file introduction visible beside the list on
-  desktop. Link to the technical articles for details.
+  Place a single left-aligned link to the full `/mcp/` page below the caption.
+- **The Basics.** Use [FeatureShowcase](#featureshowcase) for the six topics.
+  Start with Apple Maps. Offer map styles and gradient views by name.
+- **Time estimates and files.** Place “Plan at your own pace” above the sport
+  comparison. Use a compact list for file operations. Keep the file introduction
+  visible beside the list on desktop. Link to the technical articles for
+  details.
 
 ### The MCP server
 
@@ -910,7 +941,7 @@ live in the repository alongside the app.
 | `src/styleguide/design.ts`, `src/styleguide/Catalogue.astro` | Component documentation, relationships and filters |
 | `src/styleguide/Foundations.astro` | Theme colours, type samples, spacing and the responsive grid |
 | `src/pages/` | Page order, copy, destinations and examples |
-| `src/features.ts` | Comparison frames, captions, alt text and analysis gallery |
+| `src/features.ts` | Comparison frames, captions, alt text and topics for The Basics |
 | `src/content.config.ts`, `src/markdown.mjs`, `src/docs.ts` | Article sources, titles, tables, contents, groups and links |
 
 Use the product description for the home page. Each article takes its title from

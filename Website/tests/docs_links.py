@@ -11,6 +11,47 @@ with sync_playwright() as playwright:
     page = browser.new_page()
     base = "http://localhost:4321"
 
+    # Product links share one decorative mark. Navigation stays plain.
+    for path in ("/", "/mcp/", "/features/"):
+        page.goto(base + path)
+        links = page.locator('main a[href^="/docs/"]')
+        assert links.count() > 0
+        for link in links.all():
+            expect(link.locator('svg[aria-hidden="true"]')).to_have_count(1)
+        expect(page.locator('main a.text-link:not([href^="/docs/"]) svg')).to_have_count(0)
+        expect(page.locator('header a[href^="/docs/"] svg, footer a[href^="/docs/"] svg')).to_have_count(0)
+
+    expect(page.locator('#heights a')).to_have_accessible_name("How elevation data works")
+    expect(page.locator('#gpx a')).to_have_accessible_name("How saving a GPX file works")
+    page.locator("#heights a svg").click()
+    expect(page).to_have_url(f"{base}/docs/elevation-data/")
+    expect(page.locator("article a svg")).to_have_count(0)
+
+    page.goto(f"{base}/mcp/#control")
+    cards = page.locator("#control")
+    expect(cards.locator("a h3, a p, h3 a")).to_have_count(0)
+    links = cards.get_by_role("link")
+    expect(links).to_have_text(["How Undo works", "How saving works", "How data access works"])
+    for width in (1280, 390):
+        page.set_viewport_size({"width": width, "height": 800})
+        positions = []
+        for heading, link in zip(cards.locator("h3").all(), links.all(), strict=True):
+            copy = heading.locator("+ div").bounding_box()
+            y = link.bounding_box()["y"]
+            assert y > copy["y"] + copy["height"]
+            positions.append(y)
+        if width == 1280:
+            assert max(positions) - min(positions) < 1
+
+    page.goto(f"{base}/docs/")
+    expect(page.locator('main a[href^="/docs/"] svg')).to_have_count(0)
+    intro = page.get_by_text("GPeeks is open source, and so is the reasoning")
+    expect(page.locator("main .page > svg")).to_have_count(0)
+    for width in (320, 810, 1280):
+        page.set_viewport_size({"width": width, "height": 800})
+        assert abs(intro.bounding_box()["x"] - page.locator("main section ul").first.bounding_box()["x"]) < 1
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
     page.goto(f"{base}/docs/external-services/")
     article = page.locator("article")
     expect(article.get_by_role("link", name="Data on the Mac and on the network")).to_have_attribute(

@@ -66,6 +66,11 @@ with sync_playwright() as playwright:
         assert page.locator("[data-grid]").evaluate("node => node.scrollWidth <= node.clientWidth")
     page.locator("#show-Grid").click()
 
+    showcase = page.locator("#FeatureShowcase .preview")
+    showcase.get_by_role("button", name="Pick out the climbs").click()
+    expect(showcase.locator("#sample-climbs-picture img")).to_be_visible()
+    expect(showcase.locator("img:visible")).to_have_count(1)
+
     search = page.get_by_role("searchbox", name="Search components")
     search.fill("picturesteps")
     expect(page.get_by_role("status")).to_have_text("1 result")

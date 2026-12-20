@@ -51,4 +51,34 @@ with sync_playwright() as playwright:
         expect(back).to_be_visible()
         back.click()
         expect(header).to_be_in_viewport()
+    # Each chapter starts with its explanation on the left. The grey panel follows it.
+    page.goto("http://localhost:4321/features/")
+    panels = page.locator(".feature-chapter > .feature-panel")
+    expect(panels).to_have_count(8)
+    expect(page.locator("#mcp .on-dark")).to_be_visible()
+    expect(page.locator("#files article")).to_have_count(6)
+    expect(page.locator("#mcp .feature-panel, #files .feature-panel")).to_have_count(0)
+    for width in (1440, 810, 390):
+        page.set_viewport_size({"width": width, "height": 850})
+        for i, panel in enumerate(panels.all()):
+            background = panel.evaluate("""node => {
+                const style = getComputedStyle(node, '::before');
+                return [style.clipPath, parseFloat(style.left), parseFloat(style.width)];
+            }""")
+            clip, left, size = background
+            assert clip.startswith("polygon(")
+            if i == 0:
+                copy = panel.locator("#map")
+                image = panel.locator("#map-picture")
+            else:
+                copy = panel.locator(".feature-copy")
+                image = panel.locator(".feature-copy + div")
+            text, picture = copy.bounding_box(), image.bounding_box()
+            if width >= 1200 or (i == 0 and width >= 810):
+                right = i in (3, 6)
+                assert (text["x"] > picture["x"]) == right
+                assert (left > 0) == right
+                assert abs(size - panel.bounding_box()["width"] * 0.6) < 1
+            else:
+                assert text["y"] < picture["y"]
     browser.close()

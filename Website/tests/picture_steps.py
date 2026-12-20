@@ -17,6 +17,10 @@ with sync_playwright() as playwright:
         const waiting = new Promise(resolve => window.releasePicture = resolve);
         HTMLImageElement.prototype.decode = async function () {
             await decode.call(this);
+            if (window.holdBasics && this.matches('#map-picture img:nth-child(2), #profile-picture img')) {
+                window.waitingFor = this.parentElement.id;
+                await waiting;
+            }
             if (this.matches(':is([data-conversation], #stops, #supply) img:nth-child(2)')) await waiting;
         };
     """)
@@ -85,30 +89,109 @@ with sync_playwright() as playwright:
         expect(page.locator("dialog")).not_to_be_visible()
         views.get_by_role("button", name="Profile").click()
 
-    galleries = [
-        ("#map", "#profile", "Choose your map", ["Apple Maps", "Satellite", "OpenStreetMap", "CyclOSM"]),
-        ("#gradient", "#section", "Find the steepest stretches", ["Gradient", "Average"]),
-    ]
-    for width in (1280, 390):
+    basics = page.locator("#analysis")
+    # Delay a map view and a topic. Neither should clear the picture or win a later race.
+    page.goto("http://localhost:4321/features/")
+    page.evaluate("window.holdBasics = true")
+    current = basics.locator("img:visible")
+    apple = basics.locator("#map-picture img").first
+    expect(apple).to_have_css("animation-name", "none")
+    basics.get_by_role("button", name="Satellite", exact=True).click()
+    page.wait_for_function("window.waitingFor === 'map-picture'")
+    expect(apple).to_be_visible()
+    basics.get_by_role("button", name="OpenStreetMap", exact=True).click()
+    osm = basics.locator("#map-picture img").nth(2)
+    expect(osm).to_be_visible()
+    expect(osm).to_have_css("animation-name", "none")
+    basics.locator("#profile h3 button").click()
+    page.wait_for_function("window.waitingFor === 'profile-picture'")
+    expect(osm).to_be_visible()
+    basics.locator("#climbs h3 button").click()
+    expect(basics.locator("#climbs-picture img")).to_be_visible()
+    page.evaluate("window.releasePicture()")
+    page.evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+    expect(current).to_have_count(1)
+    expect(current).to_have_attribute("src", re.compile("climbs"))
+    expect(current).to_have_css("animation-name", "none")
+
+    topics = ["map", "profile", "climbs", "surface", "gradient", "section"]
+    for width in (1280, 810, 390, 320):
         page.set_viewport_size({"width": width, "height": 800})
-        for selector, neighbour, title, labels in galleries:
-            gallery = page.locator(selector)
-            gallery.scroll_into_view_if_needed()
-            controls = gallery.get_by_role("group", name=title)
-            expect(controls.get_by_role("button")).to_have_count(len(labels))
-            frame = gallery.locator("img").first.bounding_box()
-            bar = controls.bounding_box()
-            assert frame["y"] < bar["y"] < bar["y"] + bar["height"] < frame["y"] + frame["height"]
-            if width == 1280:
-                top = gallery.locator("h3").bounding_box()["y"]
-                assert abs(top - page.locator(f"{neighbour} h3").bounding_box()["y"]) < 1
-            for index, label in enumerate(labels):
-                button = controls.get_by_role("button", name=label, exact=True)
-                button.click()
-                expect(button).to_have_attribute("aria-pressed", "true")
-                expect(gallery.locator("img").nth(index)).to_have_css("opacity", "1")
-                expect(gallery.locator("img:not([inert])")).to_have_count(1)
-                expect(page.locator("dialog")).not_to_be_visible()
+        page.goto("http://localhost:4321/features/")
+        expect(basics.get_by_role("heading", level=3)).to_have_count(len(topics))
+        expect(basics.locator("#map h3 button")).to_have_attribute("aria-expanded", "true")
+        for topic in topics:
+            row = basics.locator(f"#{topic}")
+            button = row.locator("h3 button")
+            if topic != "map":
+                button.press("Enter")
+            expect(button).to_have_attribute("aria-expanded", "true")
+            expect(basics.locator('button[aria-expanded="true"]')).to_have_count(1)
+            expect(basics.locator("p:visible")).to_have_count(1)
+            expect(row.locator("p")).to_be_visible()
+            expect(basics.locator("img:visible")).to_have_count(1)
+            picture = basics.locator(f"#{topic}-picture img:visible")
+            expect(picture).to_be_visible()
+            assert basics.evaluate("node => node.scrollWidth <= node.clientWidth")
+            frame = picture.bounding_box()
+            text = row.bounding_box()
+            if width >= 810:
+                assert frame["x"] > text["x"] + text["width"]
+            else:
+                assert frame["y"] >= text["y"] + text["height"] - 1
+            if topic in ("map", "gradient"):
+                labels = (["Apple Maps", "Satellite", "OpenStreetMap", "CyclOSM"]
+                          if topic == "map" else ["Gradient", "Average"])
+                for index, label in enumerate(labels):
+                    control = row.get_by_role("button", name=label, exact=True)
+                    control.click()
+                    expect(control).to_have_attribute("aria-pressed", "true")
+                    expect(basics.locator(f"#{topic}-picture img").nth(index)).to_be_visible()
+                    expect(page.locator("dialog")).not_to_be_visible()
+        picture.click()
+        expect(page.get_by_role("dialog").locator("img")).to_have_attribute("alt", picture.get_attribute("alt"))
+        page.keyboard.press("Escape")
+
+    page.goto("http://localhost:4321/features/#climbs")
+    expect(basics.locator("#climbs-picture img")).to_be_visible()
+    page.goto("http://localhost:4321/features/#surface")
+    expect(basics.locator("#surface-picture img")).to_be_visible()
+
+    # Swiping the picture changes the topic, including on a map with several styles.
+    page.goto("http://localhost:4321/features/#map")
+    photo = basics.locator("#map-picture")
+    expect(photo).to_be_visible()
+    photo.dispatch_event("touchstart", {"touches": [{"identifier": 0, "clientX": 200, "clientY": 80}]})
+    photo.dispatch_event("touchend", {"changedTouches": [{"identifier": 0, "clientX": 80, "clientY": 90}]})
+    expect(basics.locator("#profile-picture img")).to_be_visible()
+
+    static = browser.new_page(java_script_enabled=False)
+    static.goto("http://localhost:4321/features/")
+    expect(static.locator("#analysis p:visible")).to_have_count(len(topics))
+    expect(static.locator("#analysis img:visible")).to_have_count(1)
+    expect(static.locator("#mcp img").last).to_be_visible()
+    static.close()
+
+    # The route changes as soon as the agent starts explaining the edits.
+    page.set_viewport_size({"width": 1280, "height": 900})
+    page.goto("http://localhost:4321/features/#mcp")
+    pair = page.locator("#mcp")
+    before, after = pair.locator("img").all()
+    thinking = pair.get_by_text("Thinking…", exact=True)
+    expect(thinking).to_be_visible(timeout=20000)
+    expect(before).to_be_visible()
+    expect(after).to_be_hidden()
+    expect(thinking).to_be_hidden()
+    assert after.is_visible() and not before.is_visible()
+    expect(pair.locator('[x-ref="reply"]')).to_contain_text("Sure!")
+    expect(after).to_be_visible()
+
+    page.emulate_media(reduced_motion="reduce")
+    page.reload()
+    expect(after).to_be_visible()
+    expect(before).to_be_hidden()
+    expect(thinking).to_be_hidden()
+    page.emulate_media(reduced_motion="no-preference")
 
     views = page.get_by_role("group", name="GPeeks views")
     waypoints = views.get_by_role("button", name="Waypoints", exact=True)

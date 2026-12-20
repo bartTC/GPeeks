@@ -1,9 +1,11 @@
 ---
+import TextLink from './TextLink.astro';
+
 export interface Entry {
 	id?: string;
 	label: string;
 	text: string;
-	href?: string;
+	link?: { href: string; label: string };
 }
 
 interface Props {
@@ -38,12 +40,12 @@ const Heading = columns ? 'h3' : 'h2';
 		</dl>
 	) : (
 		<div class="divide-y divide-line border-y border-line desktop:col-span-7 desktop:col-start-6">
-			{items.map(({ id, label, text, href }) => (
+			{items.map(({ id, label, text, link }) => (
 				<article id={id} class="grid scroll-mt-4 items-baseline gap-x-6 gap-y-3 py-6 tablet:grid-cols-[2fr_3fr] tablet:scroll-mt-20">
 					<h3 class="text-h4">{label}</h3>
 					<p>
 						{text}
-						{href && <a class="text-link mt-2 block" href={href}>Read more<span class="sr-only"> about {label}</span> →</a>}
+						{link && <TextLink class="mt-2 block" href={link.href}>{link.label}</TextLink>}
 					</p>
 				</article>
 			))}

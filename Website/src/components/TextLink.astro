@@ -1,0 +1,15 @@
+---
+import { isDocumentationLink } from '../site';
+import InfoIcon from './InfoIcon.astro';
+
+interface Props {
+	href: string;
+	class?: string;
+}
+
+const { href, class: extra } = Astro.props;
+---
+
+<a class:list={['text-link', extra]} href={href}>
+	{isDocumentationLink(href) && <InfoIcon class="mr-1.5 inline size-[1em] align-[-0.14em]" />}<slot />
+</a>

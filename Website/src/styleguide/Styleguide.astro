@@ -15,11 +15,13 @@ import Devices from '../components/Devices.astro';
 import DividerBand from '../components/DividerBand.astro';
 import Feature from '../components/Feature.astro';
 import FeatureChapter from '../components/FeatureChapter.astro';
+import FeatureShowcase from '../components/FeatureShowcase.astro';
 import FileDownload from '../components/FileDownload.astro';
 import Footer from '../components/Footer.astro';
 import Gallery from '../components/Gallery.astro';
 import Header from '../components/Header.astro';
 import Hero from '../components/Hero.astro';
+import InfoIcon from '../components/InfoIcon.astro';
 import Lightbox from '../components/Lightbox.astro';
 import MCPTools from '../components/MCPTools.astro';
 import Opening from '../components/Opening.astro';
@@ -32,6 +34,7 @@ import SelectionMarker from '../components/SelectionMarker.astro';
 import SetupStep from '../components/SetupStep.astro';
 import SetupSteps from '../components/SetupSteps.astro';
 import SplitSection from '../components/SplitSection.astro';
+import TextLink from '../components/TextLink.astro';
 import TitleBand from '../components/TitleBand.astro';
 import Trail from '../components/Trail.astro';
 import WaypointMenu from '../components/WaypointMenu.astro';
@@ -44,6 +47,7 @@ const text = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nunc sit 
 const photo = pictures.waypoints;
 const sizes = { widths: [640, 960, 1200, 1440, 1480, 2160], sizes: '(max-width: 810px) 90vw, 730px' };
 const link = '#index';
+const estimate = import.meta.env.BASE_URL.replace(/\/$/, '') + '/docs/time-estimate/';
 ---
 
 <Catalogue>
@@ -76,12 +80,13 @@ const link = '#index';
 		<CallBand compact />
 	</Fragment>
 
-	<FeatureChapter slot="FeatureChapter" id="sample-chapter" first>
+	<FeatureChapter slot="FeatureChapter" id="sample-chapter">
 		<Fragment slot="title"><mark>Lorem</mark> ipsum</Fragment>
-		<Feature id="sample-child" title="Dolor sit amet" picture={pictures.cutOffs} flip><p>{text}</p></Feature>
+		<Feature id="sample-child" title="Dolor sit amet" picture={pictures.cutOffs}><p>{text}</p></Feature>
+		<Feature id="sample-next" title="Lorem ipsum" picture={pictures.waypoints}><p>{text}</p></Feature>
 	</FeatureChapter>
 	<Feature slot="Feature" id="sample-feature" title="Lorem ipsum dolor sit amet" picture={{ frames: stops }}>
-		<p>{text}</p><a class="text-link" href={link}>Lorem ipsum</a>
+		<p>{text}</p><TextLink href={estimate}>How the estimate works</TextLink>
 	</Feature>
 	<SplitSection slot="SplitSection" id="sample-split">
 		<Fragment slot="title">Lorem <mark>ipsum</mark></Fragment>
@@ -93,6 +98,9 @@ const link = '#index';
 		<PictureSteps frames={stops} {...sizes} />
 		<Fragment slot="caption">Lorem ipsum dolor sit amet.</Fragment>
 	</DemoSection>
+	<FeatureShowcase slot="FeatureShowcase" id="sample-showcase" items={analysis.map(item => ({ ...item, id: `sample-${item.id}` }))}>
+		<Fragment slot="title">The <mark>Basics</mark></Fragment>
+	</FeatureShowcase>
 	<Gallery slot="Gallery" id="sample-gallery" items={analysis.slice(0, 2)}>
 		<Fragment slot="title">Lorem <mark>ipsum</mark></Fragment>
 	</Gallery>
@@ -103,9 +111,9 @@ const link = '#index';
 		<p slot="lead">{text}</p>
 		{['Lorem', 'Ipsum', 'Dolor'].map(title => <Card title={title}>{text}</Card>)}
 	</Section>
-	<Card slot="Card" title="Lorem ipsum" href={link}>{text}</Card>
+	<Card slot="Card" title="Lorem ipsum" link={{ href: estimate, label: 'How the estimate works' }}>{text}</Card>
 	<ReferenceList slot="ReferenceList" id="sample-list" items={[
-		{ label: 'Lorem', text }, { label: 'Ipsum', text, href: link }, { label: 'Dolor', text },
+		{ label: 'Lorem', text }, { label: 'Ipsum', text, link: { href: estimate, label: 'How the estimate works' } }, { label: 'Dolor', text },
 	]}>
 		<Fragment slot="title">Lorem <mark>ipsum</mark></Fragment>
 		{text}
@@ -118,6 +126,11 @@ const link = '#index';
 	<ul slot="SetupStep"><SetupStep title="Lorem ipsum">{text}</SetupStep></ul>
 	<MCPTools slot="MCPTools" />
 
+	<InfoIcon slot="InfoIcon" class="size-28 text-ink" />
+	<div slot="TextLink" class="flex flex-col gap-4 text-large">
+		<TextLink href={estimate}>How the estimate works</TextLink>
+		<TextLink href={link}>Back to the overview</TextLink>
+	</div>
 	<div slot="Button" class="flex flex-wrap items-center justify-center gap-4">
 		<Button href={link}>Lorem ipsum</Button>
 		<Button href={link} kind="secondary">Dolor sit amet</Button>

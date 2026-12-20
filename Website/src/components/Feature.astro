@@ -8,12 +8,11 @@ interface Props {
 	anchor?: string;
 	title: string;
 	picture: Frame | Comparison;
-	flip?: boolean;
 	// Some screenshots already include the native window shadow.
 	shadow?: boolean;
 }
 
-const { id, title, picture, flip = false, shadow = true } = Astro.props;
+const { id, title, picture, shadow = true } = Astro.props;
 // The widths a browser picks from, by how wide the picture is shown and how dense the screen is:
 // 1200 for a phone across its width (up to 440 px at 3x), 1480 for 730 px on a Retina screen
 // (1460); without them both would get the next larger one, 1440 and 2160.
@@ -21,7 +20,7 @@ const widths = [640, 960, 1200, 1440, 1480, 2160];
 const sizes = '(min-width: 1316px) 730px, (min-width: 1200px) 56vw, (min-width: 810px) calc(100vw - 48px), calc(100vw - 40px)';
 ---
 
-<SplitSection id={id} anchor={Astro.props.anchor} slanted pictureLeft={!flip}>
+<SplitSection id={id} anchor={Astro.props.anchor}>
 	<Fragment slot="title">{title}</Fragment>
 	<slot />
 	<Fragment slot="picture">

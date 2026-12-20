@@ -1,0 +1,134 @@
+---
+import { Image } from 'astro:assets';
+import FeatureChapter from './FeatureChapter.astro';
+import type { Frame } from './PictureSteps.astro';
+
+interface Props {
+	id: string;
+	items: ({ id: string; title: string; text: string } & (Frame | { frames: Frame[] }))[];
+}
+
+const { id, items } = Astro.props;
+const topics = items.map(item => ({ ...item, views: 'frames' in item ? item.frames : [item] }));
+---
+
+<FeatureChapter id={id}>
+	<Fragment slot="title"><slot name="title" /></Fragment>
+	<div class="feature-panel feature-showcase">
+		<div
+			class="page tablet:scroll-mt-20 tablet:grid tablet:grid-cols-12 tablet:grid-rows-[repeat(var(--rows),auto)] tablet:gap-x-6"
+			style={{ '--rows': topics.length }}
+			x-data={`{
+				ids: ${JSON.stringify(topics.map(item => item.id))},
+				active: 0,
+				shown: { topic: 0, view: 0 },
+				requested: null,
+				async show(topic, view, image) {
+					// Keep the previous image painted until the selected size is ready.
+					this.requested = image;
+					await image.decode().catch(() => {});
+					if (this.requested === image) this.shown = { topic, view };
+				},
+				followLink() {
+					const index = this.ids.indexOf(location.hash.slice(1));
+					if (index < 0) return;
+					this.active = index;
+					// On larger screens the picture starts above the later headings.
+					this.$nextTick(() => {
+						const row = document.getElementById(this.ids[index]);
+						const target = getComputedStyle(this.$root).display === 'grid' ? this.$root : row;
+						target.scrollIntoView({ block: 'start' });
+					});
+				},
+				select(index) {
+					if (index < 0 || index >= this.ids.length || index === this.active) return;
+					this.active = index;
+					this.$nextTick(() => {
+						const row = document.getElementById(this.ids[index]);
+						if (row.getBoundingClientRect().top < parseFloat(getComputedStyle(row).scrollMarginTop)) {
+							row.scrollIntoView({ block: 'start' });
+						}
+					});
+				},
+				start: null,
+				swipe(end) {
+					if (!this.start) return;
+					const dx = end.clientX - this.start.clientX;
+					const dy = end.clientY - this.start.clientY;
+					this.start = null;
+					if (Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy)) this.select(this.active - Math.sign(dx));
+				}
+			}`}
+			x-init="followLink()"
+			x-on:hashchange.window="followLink()"
+		>
+			{topics.map(({ id: topic, title, text, views }, index) => (
+				<div class="tablet:contents" x-data="{ view: 0 }">
+					<div
+						id={topic}
+						class:list={['scroll-mt-4 border-t border-line tablet:col-span-5 tablet:col-start-1 tablet:mr-3 tablet:scroll-mt-20 desktop:mr-10', index === topics.length - 1 && 'tablet:border-b']}
+					>
+						<h3>
+							<button
+								type="button"
+								class="group flex min-h-14 w-full cursor-pointer items-center justify-between gap-3 py-3 text-left text-h4 leading-snug text-text hover:text-ink aria-expanded:cursor-default aria-expanded:text-ink desktop:min-h-16"
+								aria-controls={`${topic}-description ${topic}-picture`}
+								aria-expanded={index === 0 ? 'true' : 'false'}
+								x-bind:aria-expanded={`active === ${index}`}
+								x-bind:aria-disabled={`active === ${index}`}
+								x-on:click={`select(${index})`}
+							>
+								{title}
+								<svg class="size-5 shrink-0 transition-transform group-hover:text-action group-aria-expanded:rotate-90 group-aria-expanded:text-action" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+									<path d="m7 4 6 6-6 6" />
+								</svg>
+							</button>
+						</h3>
+						<div id={`${topic}-description`} class="pb-5" hidden={index > 0} x-bind:hidden={`active !== ${index}`}>
+							<p>{text}</p>
+							{views.length > 1 && (
+								<div class="mt-2 flex flex-wrap gap-x-4" role="group" aria-label={title} x-cloak>
+									{views.map(({ label }, i) => (
+										<button
+											type="button"
+											class="min-h-11 cursor-pointer text-small font-medium hover:text-ink aria-pressed:text-ink aria-pressed:underline aria-pressed:decoration-action aria-pressed:decoration-2 aria-pressed:underline-offset-6"
+											x-on:click={`view = ${i}`}
+											x-bind:aria-pressed={`view === ${i}`}
+										>{label}</button>
+									))}
+								</div>
+							)}
+						</div>
+						{index > 0 && <noscript><p class="pb-5">{text}</p></noscript>}
+					</div>
+					<div
+						id={`${topic}-picture`}
+						class="touch-pan-y touch-pinch-zoom max-tablet:pb-7 tablet:col-span-7 tablet:col-start-6 tablet:row-span-full tablet:self-start"
+						hidden={index > 0}
+						x-effect={`if (active === ${index}) show(${index}, view, $el.children[view])`}
+						x-bind:hidden={`shown.topic !== ${index}`}
+						x-on:touchstart.passive="start = $event.touches.length === 1 ? $event.touches[0] : null"
+						x-on:touchcancel="start = null"
+						x-on:touchend="swipe($event.changedTouches[0])"
+					>
+						{views.map(({ image, alt }, i) => (
+							<Image
+								class="screenshot-shadow w-full cursor-zoom-in"
+								src={image}
+								alt={alt}
+								widths={[480, 720, 960, 1200, 1480, 2160]}
+								sizes="(min-width: 1316px) 730px, (min-width: 810px) 56vw, calc(100vw - 40px)"
+								loading="eager"
+								decoding="sync"
+								fetchpriority={index === 0 && i === 0 ? 'high' : 'low'}
+								hidden={i > 0}
+								x-bind:hidden={`shown.view !== ${i}`}
+								data-zoom
+							/>
+						))}
+					</div>
+				</div>
+			))}
+		</div>
+	</div>
+</FeatureChapter>

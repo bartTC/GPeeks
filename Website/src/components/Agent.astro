@@ -4,9 +4,8 @@ import WindowTitleBar from './WindowTitleBar.astro';
 // A made-up window of an agent at work, in place of a recording, drawn after a chat app on the
 // Mac: a question is typed letter by letter into the field at the bottom and sent, the agent
 // thinks, and its answer comes word by word. Its colours, round corners and serif are those of
-// such an app and not of this site, so they are written here and are not in the theme. It tells the window that it
-// starts (`agent-start`) and that it is done (`agent-done`), so that a picture beside it can
-// change when the answer is there. It runs only while it is in view, and again after a pause.
+// such an app and not of this site, so they are written here again. The paired route resets
+// at the start of each exchange and shows the changes as the agent begins to reply.
 // Without JavaScript, and for someone who wants no motion, the whole conversation stands there.
 interface Props {
 	// What the title bar says.
@@ -88,12 +87,11 @@ const serif = "ui-serif, 'Iowan Old Style', Georgia, serif";
 				this.thinking = true;
 				await this.wait(2400);
 				this.thinking = false;
+				this.$dispatch('agent-reply');
 				while (this.said < ${total}) {
 					this.said += 1;
 					await this.pause(110);
 				}
-				await this.wait(400);
-				this.$dispatch('agent-done');
 				await this.pause(9000);
 				while (!this.following) await this.wait(300);
 			}
