@@ -111,7 +111,7 @@ struct GradeLegend: View {
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: 4))
-            Text("%").font(.caption)
+            Text(verbatim: "%").font(.caption)
         }
         .fixedSize()
         .accessibilityElement(children: .ignore)

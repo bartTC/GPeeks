@@ -188,9 +188,13 @@ format-docs:
 hooks:
     pre-commit run --all-files
 
-# Checks the translation of a language against the German one: missing and surplus lines, placeholders that differ from the English text. `just translation-check fr`.
+# Checks a translation against the texts of the source: lines missing or left over, placeholders that differ from the English text. `just translation-check fr`.
 translation-check language:
-    python3 -I Tools/check-translation.py "{{ language }}"
+    python3 -I Tools/check-translation.py check "{{ language }}"
+
+# Starts a new language: Resources/<language>.lproj with every text of the source, in English, to be translated. `just translation-new fr`.
+translation-new language:
+    python3 -I Tools/check-translation.py new "{{ language }}"
 
 # Writes the files in Fixtures and their list anew, from Fixtures/make.py.
 fixtures:

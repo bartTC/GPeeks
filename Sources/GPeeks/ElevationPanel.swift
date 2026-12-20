@@ -314,7 +314,7 @@ struct ElevationPanel: View {
                     .help("Leave the section and show the whole track")
                 }
                 stat(
-                    LocalizedStringKey(Units.current.distanceName),
+                    verbatim: Units.current.distanceName,
                     (range.lowerBound / Units.current.distance).formatted(.number.precision(.fractionLength(1)))
                         + "–"
                         + (range.upperBound / Units.current.distance).formatted(.number.precision(.fractionLength(1))))
@@ -348,8 +348,7 @@ struct ElevationPanel: View {
         if let estimate = model.estimate {
             let moving = estimate.movingTime(in: range)
             stat(
-                // Already in the user's language: as a key it finds no translation and is shown as it is.
-                LocalizedStringKey(model.fileSettings.sport.movingTime),
+                verbatim: model.fileSettings.sport.movingTime,
                 detail == 2
                     ? Format.duration(moving) + " ("
                         + String(
@@ -373,8 +372,17 @@ struct ElevationPanel: View {
     }
 
     private func stat(_ label: LocalizedStringKey, _ value: String) -> some View {
+        stat(Text(label), value)
+    }
+
+    /// A figure whose label is already in the user's language, or a unit, which is not translated.
+    private func stat(verbatim label: String, _ value: String) -> some View {
+        stat(Text(verbatim: label), value)
+    }
+
+    private func stat(_ label: Text, _ value: String) -> some View {
         HStack(spacing: 5) {
-            Text(label).foregroundStyle(.secondary)
+            label.foregroundStyle(.secondary)
             Text(value).fontWeight(.medium).monospacedDigit()
         }
     }
@@ -770,10 +778,13 @@ struct ElevationPanel: View {
     @ChartContentBuilder
     private func speedMarks(_ line: SpeedLine) -> some ChartContent {
         ForEach(line.points) { p in
-            LineMark(x: .value("Distance", p.km), y: .value("Speed", p.elevation), series: .value("Line", "speed"))
-                .foregroundStyle(Self.speedColor)
-                .lineStyle(StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
-                .interpolationMethod(.catmullRom)
+            LineMark(
+                x: .value("Distance", p.km), y: .value("Speed", p.elevation),
+                series: .value(Text(verbatim: "Line"), "speed")
+            )
+            .foregroundStyle(Self.speedColor)
+            .lineStyle(StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
+            .interpolationMethod(.catmullRom)
         }
     }
 

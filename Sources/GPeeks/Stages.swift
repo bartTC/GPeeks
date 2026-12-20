@@ -278,7 +278,7 @@ struct StageTable: View {
                 (warning == nil
                     ? Text(cells[index].text).foregroundStyle(cells[index].color)
                     : Text(Image(systemName: "exclamationmark.triangle.fill")).foregroundStyle(.orange)
-                        + Text(" ") + Text(cells[index].text).foregroundStyle(cells[index].color))
+                        + Text(verbatim: " ") + Text(cells[index].text).foregroundStyle(cells[index].color))
                     .frame(width: Self.columns[index].width, alignment: .trailing)
                     .help(warning ?? "")
             }

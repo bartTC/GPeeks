@@ -303,7 +303,7 @@ struct ContentView: View {
                                     .monospacedDigit()
                             }
                         }
-                        Text("© OpenStreetMap").font(.caption2)
+                        Text(verbatim: "© OpenStreetMap").font(.caption2)
                     }
                     .font(.caption)
                     .frame(width: 170)

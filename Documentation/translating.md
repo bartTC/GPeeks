@@ -15,10 +15,11 @@ Nothing is compiled: the `.strings` files are copied into the app as they are,
 and the system reads them when the app starts. A language is a folder named by
 its code (`fr`, `it`, `es`, `pt-BR`) with two files in it.
 
-1. Copy the folder of an existing translation, which has every text:
+1. Write the folder, with every text of the source in both files, each still in
+   English:
 
    ```sh
-   cp -R Resources/de.lproj Resources/fr.lproj
+   just translation-new fr
    ```
 
 2. Translate the right side of every line in both files, by the rules below.
@@ -112,19 +113,29 @@ A line is a key, the translation and a semicolon:
 ## How it works
 
 **English is in the source**, as the text itself: there are no keys to look up.
-The translation of a text is found by the English text.
+The translation of a text is found by the English text. The source is also the
+list of texts: `just translation-check` and `just translation-new` build GPeeks
+with `-emit-localized-strings`, which has the compiler list every literal that
+is a text to translate. No translation is the measure of another.
 
 - A text in a SwiftUI view (`Text("Stages")`, `Button("Save")`,
   `Toggle("Ends a stage", …)`) is translated by itself: a string literal there
   is a `LocalizedStringKey`.
 - Any other string goes through `L("…")` (`Format.swift`): a text put together
-  with `String(format:)`, the title of an alert, the title of a kind, a text
-  held in a variable. `Text(variable)` with a `String` is shown as it is, in
-  English in every language; `Text(LocalizedStringKey(variable))` looks it up.
+  with `String(format:)`, the title of an alert, the title of a kind. `L` takes
+  a `String.LocalizationValue`, not a `String`: a literal, or a parameter of
+  that type that is given one (`label(_ key:)` in `ClimbList.swift`), so that
+  the compiler sees every text. A key made of a `String` at run time
+  (`LocalizedStringKey(variable)`) is one the check cannot see; translate the
+  text where it is written instead.
+- `Text(variable)` with a `String` is shown as it is: right for a text that is
+  in the user's language already.
 - Numbers go into a text with `String(format: L("%d suggestions"), count)`, not
   by interpolation. `Text("\(count) suggestions")` would look for the key
   `"%lld suggestions"`, which the strings files do not have.
-- `Text(verbatim:)` is for what must not be translated.
+- `Text(verbatim:)` is for what must not be translated: a name (GPeeks, Claude
+  Desktop), a unit, a space. A literal in `Text("…")` would be a text of every
+  translation, to be translated as itself.
 - A new text in the source needs its line in every translation in the same
   change. A translation that lacks it shows English until it is added;
   `just translation-check <language>` lists what is missing.

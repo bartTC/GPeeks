@@ -2652,7 +2652,7 @@ final class ViewerModel: ObservableObject {
         waypoint.cutoff.map { cutoffText($0, reserve: cutoffReserve(for: waypoint)?.seconds) }
     }
 
-    private func cutoffText(_ cutoff: Date, reserve: Double?, name: String = "Cut-off %@") -> String {
+    private func cutoffText(_ cutoff: Date, reserve: Double?, name: String.LocalizationValue = "Cut-off %@") -> String {
         var text = String(format: L(name), clock(cutoff))
         if let reserve {
             text +=

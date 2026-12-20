@@ -622,15 +622,16 @@ struct WaypointEditor: View {
     /// As wide as the widest label of the editor, in the language shown.
     private static let labelWidth: CGFloat = {
         let font = NSFont.systemFont(ofSize: NSFont.systemFontSize)
-        let widths = ["Name", "Kind", "Note", "Position", "Stop", "Cut-off"].map {
+        let labels: [String.LocalizationValue] = ["Name", "Kind", "Note", "Position", "Stop", "Cut-off"]
+        let widths = labels.map {
             (L($0) as NSString).size(withAttributes: [.font: font]).width
         }
         return ceil(widths.max() ?? 0) + 1
     }()
 
     /// The label of a row, flush right in the column of labels; empty, it keeps the column's place.
-    private func label(_ key: String) -> some View {
-        Text(verbatim: key.isEmpty ? "" : L(key)).frame(width: Self.labelWidth, alignment: .trailing)
+    private func label(_ key: String.LocalizationValue?) -> some View {
+        Text(verbatim: key.map { L($0) } ?? "").frame(width: Self.labelWidth, alignment: .trailing)
     }
 
     var body: some View {
@@ -694,7 +695,7 @@ struct WaypointEditor: View {
                     Divider()
                     // The switch stands where the fields begin.
                     HStack(spacing: 8) {
-                        label("")
+                        label(nil)
                         Toggle("Ends a stage", isOn: model.endsStage(waypoint))
                             .help(
                                 "The table of stages below the map has a row that ends here. On by itself for checkpoints, food, lodging, camping, ferries and other transport."
@@ -723,7 +724,7 @@ struct WaypointEditor: View {
                                 .buttonStyle(.plain)
                                 .help("Remove the cut-off time")
                             } else {
-                                label("")
+                                label(nil)
                                 Button("Set Cut-off Time") {
                                     cutoffTime.wrappedValue = model.proposedCutoff(for: waypoint)
                                 }

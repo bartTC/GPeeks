@@ -234,7 +234,7 @@ struct GPeeksApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
     var body: some Scene {
-        WindowGroup("GPeeks", id: "main") {
+        WindowGroup(Text(verbatim: "GPeeks"), id: "main") {
             WindowRoot()
         }
         .defaultSize(width: 1100, height: 800)

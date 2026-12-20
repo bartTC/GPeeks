@@ -103,7 +103,8 @@ struct SettingsView: View {
                 Section {
                     Picker("Maximum size", selection: $limitMB) {
                         ForEach(Self.limits, id: \.self) { megabytes in
-                            Text(megabytes < 1024 ? "\(megabytes) MB" : "\(megabytes / 1024) GB").tag(megabytes)
+                            Text(verbatim: megabytes < 1024 ? "\(megabytes) MB" : "\(megabytes / 1024) GB").tag(
+                                megabytes)
                         }
                     }
                     LabeledContent("Used") {
@@ -145,8 +146,10 @@ struct SettingsView: View {
                     Text("MCP server")
                 }
                 Section {
-                    LabeledContent("Claude Desktop") {
+                    LabeledContent {
                         Button("Add to Claude Desktop…") { AgentSetup.addToClaudeDesktop() }
+                    } label: {
+                        Text(verbatim: "Claude Desktop")
                     }
                     VStack(alignment: .leading, spacing: 8) {
                         Text("By hand, for any AI agent: add this to the MCP servers in its configuration.")
