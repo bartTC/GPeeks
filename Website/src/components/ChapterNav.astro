@@ -1,4 +1,5 @@
 ---
+import BackToTop from './BackToTop.astro';
 import SelectionMarker from './SelectionMarker.astro';
 
 interface Props {
@@ -9,22 +10,26 @@ interface Props {
 const { label, chapters } = Astro.props;
 ---
 
-<nav class="chapter-nav" aria-label={label}>
-	<div class="page relative flex h-full justify-between gap-3 overflow-x-auto [scrollbar-width:none] tablet:gap-6" data-chapters>
-		<SelectionMarker class="bottom-0 h-0.5 bg-action" />
-		{chapters.map(([id, title]) => (
-			<a
-				class="flex h-full shrink-0 items-center text-small font-medium whitespace-nowrap hover:text-ink focus-visible:-outline-offset-2 aria-[current=location]:text-ink tablet:text-label"
-				href={`#${id}`}
-			>
-				{title}
-			</a>
-		))}
+<nav class="chapter-nav group" aria-label={label}>
+	<div class="page flex h-full items-center gap-6">
+		<div class="relative flex h-full flex-1 justify-between gap-3 overflow-x-auto [scrollbar-width:none] tablet:gap-6" data-chapters>
+			<SelectionMarker class="bottom-0 h-0.5 bg-action" />
+			{chapters.map(([id, title]) => (
+				<a
+					class="flex h-full shrink-0 items-center text-small font-medium whitespace-nowrap hover:text-ink focus-visible:-outline-offset-2 aria-[current=location]:text-ink tablet:text-label"
+					href={`#${id}`}
+				>
+					{title}
+				</a>
+			))}
+		</div>
+		<BackToTop class="invisible max-tablet:hidden group-data-[stuck]:visible" />
 	</div>
 </nav>
 
 <script>
-	const bar = document.querySelector<HTMLElement>('[data-chapters]')!;
+	const nav = document.querySelector<HTMLElement>('.chapter-nav')!;
+	const bar = nav.querySelector<HTMLElement>('[data-chapters]')!;
 	const links = Array.from(bar.querySelectorAll('a'));
 	const sections = links.map((link) => document.getElementById(link.hash.slice(1))!);
 	const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -50,11 +55,13 @@ const { label, chapters } = Astro.props;
 	}
 
 	function markChapter(resized = false) {
+		const bounds = nav.getBoundingClientRect();
+		nav.toggleAttribute('data-stuck', bounds.top === 0);
 		// Keep the chosen chapter selected while passing other sections on the way.
 		if (frame) return;
 		let index = 0;
 		sections.forEach((section, i) => {
-			if (section.getBoundingClientRect().top <= bar.offsetHeight + 32) index = i;
+			if (section.getBoundingClientRect().top <= Math.max(0, bounds.bottom) + 32) index = i;
 		});
 		if (resized) select(index, false);
 		else if (current !== index) select(index);
@@ -67,6 +74,7 @@ const { label, chapters } = Astro.props;
 		markChapter();
 	}
 
+	nav.querySelector('a[href="#top"]')!.addEventListener('click', interrupt);
 	links.forEach((link, index) => {
 		link.addEventListener('click', (event) => {
 			if (reduced.matches || event.defaultPrevented || event.button !== 0 ||

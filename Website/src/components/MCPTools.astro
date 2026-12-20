@@ -58,7 +58,7 @@ const docs = import.meta.env.BASE_URL.replace(/\/$/, '') + '/docs/mcp-server/#th
 			</div>
 			<dl class="grid gap-x-10 gap-y-6 tablet:grid-cols-2 desktop:col-span-8 desktop:col-start-5">
 				{Object.entries(tools).map(([name, [label, text]]) => (
-					<div id={name} class="scroll-mt-20">
+					<div id={name} class="scroll-mt-4 tablet:scroll-mt-20">
 						<dt class="text-large font-medium text-ink">{label}</dt>
 						<dd class="mt-1">{text}</dd>
 					</div>

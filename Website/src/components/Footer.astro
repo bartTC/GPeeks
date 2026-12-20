@@ -1,5 +1,6 @@
 ---
 import { downloadURL, issuesURL, pages, requirement, sourceURL } from '../site';
+import BackToTop from './BackToTop.astro';
 
 // The bottom of every page: the name and what GPeeks is on the left, short lists of links on
 // the right, and a last line with the credits Documentation/external-services.md asks for and,
@@ -63,13 +64,7 @@ const lists = [
 				from Terrain Tiles by Mapzen.
 				<a class="text-link font-normal text-muted" href={`${base}/docs/external-services/`}>All services and their terms</a>
 			</p>
-			<a
-				class="ml-auto flex size-12 shrink-0 items-center justify-center rounded-full border border-line text-label font-medium text-ink transition-colors hover:border-ink"
-				href="#top"
-				aria-label="Back to the top of the page"
-			>
-				<span aria-hidden="true">↑</span>
-			</a>
+			<BackToTop class="ml-auto" />
 		</div>
 	</div>
 </footer>

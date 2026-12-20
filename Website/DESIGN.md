@@ -322,10 +322,14 @@ Choose the controls for a comparison by asking **what changes the result?**
   is another useful view.
 
 Features and MCP share `ChapterNav.astro`. Each page supplies its own ordered list
-of section IDs and labels. The sticky white bar uses the same marker with real anchor
-links. On phones the bar is 56 px high with at least 12 px between links. From
-tablet width it is 64 px high with at least 24 px between links. Keep each
-chapter in a top-level section so direct links clear the bar.
+of section IDs and labels. The white bar uses the same marker with real anchor
+links. On phones the bar is 56 px high with at least 12 px between links and
+scrolls away with the page. From tablet width it sticks to the top, 64 px high
+with at least 24 px between links. Keep each chapter in a top-level section.
+
+Once the bar sticks, show the footer’s round `BackToTop.astro` arrow on the
+right, outside the scrolling links. Reserve its space so the links stay put.
+The arrow returns to the main header and moves keyboard focus there.
 
 | Control | Selection | Visible indicator |
 |---|---|---|
@@ -614,8 +618,9 @@ without widening the page.
 | Pills, underlines and chapter jumps | 300 ms | Move and resize the selection as the view changes. |
 | Lightbox | 150 ms | Fade in the decoded picture and background together. Close immediately. |
 
-On Features and MCP, mark the selected chapter for the entire jump and land below the
-sticky bar. Keep the active link in view by scrolling the bar horizontally when
+On Features and MCP, mark the selected chapter for the entire jump. Land at the
+top on phones and below the sticky bar on larger screens. Keep the active link in
+view by scrolling the bar horizontally when
 needed. Let wheel, touch, keyboard and history navigation interrupt the jump.
 When the reader scrolls normally, follow the chapter in view.
 
