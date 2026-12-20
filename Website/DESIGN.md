@@ -422,11 +422,12 @@ to the terms and a 48 px circular link back to the top.
 2. **Opening.** Keep the full three-paragraph introduction on white. It explains
    what happens after someone gets a GPX file and why the waypoints matter.
 3. **From Mac to device.** Put the app beside the bike computers. Use one centred
-   caption about transferring waypoints. Keep feature links in the next section.
-4. **More features.** On a grey panel, place the heading and View all beside six
-   short links. Use two columns of links from tablet width, one on phones. Give each
-   row a top hairline, a right arrow and one click target. Link to the exact example
-   for daylight, cut-offs, supply, analysis, time estimates or files.
+   caption about transferring waypoints.
+4. **Feature overview.** On a grey panel, open with a playful heading and highlight
+   “too many”. List six topics as plain text with a hairline above each. Use one
+   column on phones, two on tablets and three on desktop. Put one left-aligned
+   “View all features →” link below the list. Open `/features/` at the top so
+   readers can browse at their own pace.
 5. **Free and open source.** Close with where the plan is saved, a link to data
    handling, Download GPeeks, Source on GitHub and the minimum macOS version.
 
@@ -434,8 +435,8 @@ Keep the full timing comparisons and the assistant conversation on Features.
 
 ### Features
 
-Place the chapter bar directly after the title band. Preserve the links below so the
-home page and shared URLs can take readers straight to an example.
+Place the chapter bar directly after the title band. Keep the anchors below for
+chapter navigation and links shared directly to an example.
 
 | Chapter | Target | What the reader can try or see |
 |---|---|---|

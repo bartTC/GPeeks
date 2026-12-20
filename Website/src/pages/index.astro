@@ -11,16 +11,6 @@ import Base from '../layouts/Base.astro';
 import { downloadURL, requirement, sourceURL } from '../site';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const features = `${base}/features/`;
-const link = 'action-link font-medium text-ink';
-const topics = [
-	['day-and-night', 'Daylight and darkness'],
-	['cut-offs', 'Checkpoint cut-offs'],
-	['supply', 'Food and water stops'],
-	['analysis', 'Climbs and surfaces'],
-	['time-estimate', 'Pace and arrival times'],
-	['files', 'GPX files and sharing'],
-];
 ---
 
 <Base dark>
@@ -53,24 +43,22 @@ const topics = [
 		</p>
 	</Pair>
 
-	<nav class="bg-panel" aria-labelledby="main-features">
-		<div class="page grid gap-y-6 py-10 tablet:py-12 desktop:grid-cols-12 desktop:gap-x-6 desktop:py-16">
-			<div class="flex flex-wrap items-baseline justify-between gap-3 desktop:col-span-4 desktop:flex-col desktop:justify-start">
-				<h2 id="main-features" class="text-h2">More features</h2>
-				<a class={link} href={features}>View all<span class="sr-only"> features</span> <span aria-hidden="true">→</span></a>
-			</div>
-			<ul class="grid gap-x-10 tablet:grid-cols-2 desktop:col-span-8 desktop:gap-x-16">
-				{topics.map(([id, title]) => (
-					<li class="border-t border-line">
-						<a class="group flex min-h-12 items-center justify-between gap-3 py-3 text-large font-medium text-ink hover:text-muted" href={`${features}#${id}`}>
-							{title}
-							<span class="transition-transform group-hover:translate-x-1 group-focus-visible:translate-x-1" aria-hidden="true">→</span>
-						</a>
-					</li>
-				))}
+	<section class="bg-panel" aria-labelledby="main-features">
+		<div class="page py-10 tablet:py-12 desktop:py-16">
+			<h2 id="main-features" class="text-h2">We may have added <mark class="whitespace-nowrap">too many</mark> features.</h2>
+			<ul role="list" class="mt-8 grid gap-x-6 text-large *:border-t *:border-line *:py-3 tablet:grid-cols-2 desktop:grid-cols-3">
+				<li>Daylight and darkness</li>
+				<li>Checkpoint cut-offs</li>
+				<li>Food and water stops</li>
+				<li>Climbs and surfaces</li>
+				<li>Pace and arrival times</li>
+				<li>GPX files and sharing</li>
 			</ul>
+			<a class="action-link mt-5 inline-block font-medium text-ink" href={`${base}/features/`}>
+				View all features <span aria-hidden="true">→</span>
+			</a>
 		</div>
-	</nav>
+	</section>
 
 	<DarkBand slot="closing">
 		<div class="page flex flex-wrap items-center justify-between gap-x-10 gap-y-6 py-12 tablet:py-16">
