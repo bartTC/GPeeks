@@ -21,11 +21,10 @@ export const product = z.object({
 export const sourceURL = product.repository;
 export const issuesURL = `${sourceURL}/issues`;
 
-// Where GPeeks is downloaded: the newest release on GitHub.
-export const downloadURL = `${sourceURL}/releases/latest`;
+export const downloadURL = import.meta.env.BASE_URL.replace(/\/$/, '') + '/download/';
 
 // The pages of the site, as the header and the footer list them; a path is without the base.
-export const pages = Object.entries(sections).map(([slug, page]) => ({
+export const pages = Object.entries(sections).filter(([slug]) => slug !== 'download').map(([slug, page]) => ({
   title: 'navigation' in page ? page.navigation : page.title,
   path: `/${slug}/`,
 }));

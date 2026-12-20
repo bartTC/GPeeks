@@ -8,6 +8,10 @@
     "navigation": "MCP",
     "description": "Connect Claude, ChatGPT or another AI assistant to GPeeks. Ask about your route, add waypoints and adjust your plan on the map."
   },
+  "download": {
+    "title": "Download",
+    "description": "Download GPeeks for Mac, see what changed in each release and get earlier versions."
+  },
   "docs": {
     "title": "Documentation",
     "description": "Learn how GPeeks estimates travel times, calculates climbs, stores your route in a GPX file and uses data from external services."

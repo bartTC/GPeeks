@@ -41,6 +41,7 @@ Preserve proper names, credits and verbatim transcripts.
 | [Home](#the-home-page) · `/` | What can I do with the GPX I already have? | Introduce the planner, follow waypoints from the Mac to a bike computer and invite readers to explore Features. |
 | [Features](#features) · `/features/` | How would I plan this ride, hike or run? | Explore the terrain and estimate travel time. Add stops, check daylight and deadlines, then show assistant planning and GPX files. |
 | [MCP](#the-mcp-server) · `/mcp/` | How do I connect an assistant and what can it change? | Show the built-in server and an example with an open route before setup. Offer the optional skill at the end. |
+| [Download](#download) · `/download/` | Which version can I install? | Offer the latest DMG and its changes, followed by earlier versions. |
 | [Documentation](#documentation) · `/docs/` | Where do the figures come from and what are their limits? | Explain the purpose of the technical reference and lead into the articles maintained with the code. |
 
 Give each detailed example one home. Link directly to it from the other pages.
@@ -856,6 +857,20 @@ Show the version and update date from `Contrib/Skills/gpeeks/manifest.json` 8 px
 below the button in Small. Run `just skill-zip` after editing the skill. It
 updates the manifest and ZIP together, keeping the version for identical
 content. Keep the closing action focused on GPeeks.
+
+### Download
+
+Keep Download in the header button and out of the centre navigation. On the
+download page, put the app icon, version, date, DMG size and Mac requirement
+beside the latest changes. Keep the download in view as the list grows. Stack
+the two columns on phones. Always show the complete changelog for the current
+release.
+
+Use one collapsed row per previous version with its date, complete changelog and
+version-specific DMG. Omit the archive for a single release and leave out the
+closing download band. `src/releases.ts` reads published stable releases from
+GitHub at build time. Rebuild after publishing a release. If GitHub is
+unavailable, offer a link to the releases page.
 
 ### Documentation
 

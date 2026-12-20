@@ -24,6 +24,10 @@ export const cards = {
 		picture: 'Screenshots/en/agent-after.png',
 		alt: 'Four supermarkets along the MSR route, added as waypoints in GPeeks by an AI assistant.',
 	},
+	download: {
+		picture: 'Screenshots/en/waypoints.png',
+		alt: 'Waypoints along a route in GPeeks.',
+	},
 	docs: {
 		picture: 'Screenshots/en/mountain-quest/climbs.png',
 		alt: 'The climbs of a route in GPeeks, numbered and coloured by gradient on the map and the elevation profile.',
