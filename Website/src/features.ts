@@ -33,8 +33,8 @@ export const pictures = {
   } satisfies Frame,
   deviceCheck: {
     image: deviceCheck, label: "Waypoint check",
-    alt: "Hammerhead Karoo Check in GPeeks. Green ticks confirm that all seven MSR rest stops keep their Food type.",
-    text: "See how your stops will appear before you send the GPX. The green ticks mean all seven keep their food symbol on the Karoo.",
+    alt: "Hammerhead Karoo Check in GPeeks with a green tick next to each of the seven MSR rest stops.",
+    text: "Preview how your waypoints might appear on your bike computer. Here, all seven stops pass the check.",
   } satisfies Frame,
   cutOffs: {
     image: cutOffs,
