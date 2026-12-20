@@ -270,6 +270,7 @@ release version:
     echo "  3. builds GPeeks.app for Apple silicon and Intel, signed with the Developer ID"
     echo "  4. has Apple notarize the app, packs GPeeks.dmg and has that notarized"
     echo "  5. publishes the release v{{ version }} with GPeeks.dmg and the text above"
+    echo "  6. has Cloudflare build the website anew"
     echo
     printf "Push main and v{{ version }} to GitHub now? [y/N] "
     read -r answer

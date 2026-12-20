@@ -192,7 +192,7 @@ later or take them back.
 So one commit holds the version in all its places, and nothing is committed
 after it.
 
-The tag starts `.github/workflows/release.yml`, four jobs one after the other:
+The tag starts `.github/workflows/release.yml`, five jobs one after the other:
 
 1. **check**: the tag, `Info.plist` and the changelog must name the same
    version, and the tag must be on `main`. A tag pushed without `just release`,
@@ -209,6 +209,9 @@ The tag starts `.github/workflows/release.yml`, four jobs one after the other:
 4. **publish**: the release `v1.0`, titled “GPeeks 1.0”, with `GPeeks.dmg` and
    its text: a sentence on how to install GPeeks, then the section of the
    changelog under “Changelog”. `just release-notes 1.0` prints that text.
+5. **website**: a deploy hook has Cloudflare build the website anew, so that
+   what it says of the newest release is right. Without its secret the job only
+   warns: the release is out by then.
 
 A pull request that changes what builds a release (the workflow, `build.sh`,
 `dmg.sh`, `notarize.sh`, the entitlements) is a rehearsal: it builds, signs and
@@ -225,6 +228,7 @@ The workflow needs these secrets of the repository:
 | `APPLE_ID` | The Apple Account of the developer team. |
 | `APPLE_TEAM_ID` | The ID of the team, ten characters, as in the name of the certificate. |
 | `APPLE_APP_SPECIFIC_PASSWORD` | An app-specific password of that Apple Account, for the notary service. |
+| `CLOUDFLARE_DEPLOY_HOOK` | The address of a deploy hook of the Worker `gpeeks` for the branch `main`: in the Cloudflare dashboard under Workers & Pages › gpeeks › Settings › Builds › Deploy Hooks. The address is the password; a hook that leaked is deleted there and made anew. |
 
 `just release-build` and `just dmg` work on a Mac whose keychain holds the
 Developer ID too; `just notarize` there needs `APPLE_ID`, `APPLE_TEAM_ID` and
