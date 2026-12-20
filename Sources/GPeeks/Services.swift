@@ -6,8 +6,14 @@ import AppKit
 /// here: the system reaches them.
 enum Services {
     /// How GPeeks names itself to the servers it fetches from, as the tile usage policy of
-    /// OpenStreetMap asks.
-    static let userAgent = "GPeeks/0.1 (macOS GPX viewer)"
+    /// OpenStreetMap asks: with the version of the app and its website as the contact.
+    static var userAgent: String {
+        userAgent(version: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0")
+    }
+
+    static func userAgent(version: String) -> String {
+        "GPeeks/\(version) (+https://gpeeks.app)"
+    }
 
     /// The standard map tiles of OpenStreetMap. Placeholders: {z}, {x}, {y}.
     static let osmTiles = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"

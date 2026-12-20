@@ -26,7 +26,7 @@ For what leaves the Mac and how to clear downloaded data, see
 ## OpenStreetMap standard tiles
 
 - **Sent:** the numbers of the tiles in view and the User-Agent
-  `GPeeks/0.1 (macOS GPX viewer)`.
+  `GPeeks/<version> (+https://gpeeks.app)`, with the version of the app.
 - **Terms:** the
   [tile usage policy](https://operations.osmfoundation.org/policies/tiles/) of
   the OpenStreetMap Foundation. The data is free; the tile servers are not a
@@ -35,8 +35,8 @@ For what leaves the Mac and how to clear downloaded data, see
   - a visible credit on the map. GPeeks shows "© OpenStreetMap contributors" at
     the top right of the map, and in the corner of a picture of the map that an
     assistant asks for, which leaves the window.
-  - a User-Agent that names the app. GPeeks sends one; it has no contact address
-    in it, which the policy calls optional.
+  - a User-Agent that names the app. GPeeks sends one, with the address of its
+    website as the contact, which the policy calls optional.
   - a local cache that honours the server's caching headers, or keeps tiles at
     least 7 days where it cannot read them. GPeeks keeps every tile for 30 days
     and does not read the headers.
@@ -135,8 +135,6 @@ For what leaves the Mac and how to clear downloaded data, see
 - **The tile cache and the caching headers.** The policy for
   `tile.openstreetmap.org` wants the headers honoured; GPeeks uses a fixed 30
   days.
-- **A contact in the User-Agent.** Optional by the policy, but it is how the
-  operators reach an app before blocking it.
 - **A picture of Apple's map.** `take_picture` draws a picture of the map with
   the kind of map the window has, in Apple's styles too, and the picture leaves
   the app. Apple's terms were not read for whether it may. Before publishing

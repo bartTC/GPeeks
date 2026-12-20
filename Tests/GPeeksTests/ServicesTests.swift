@@ -37,6 +37,17 @@ extension AllTests {
             #expect(Credits.sources.allSatisfy { URL(string: $0.link)?.scheme == "https" })
         }
 
+        /// The tile usage policy of OpenStreetMap asks for a User-Agent that names the app, and
+        /// takes a contact: the version is the one of the app, the contact its website.
+        @Test func theUserAgentNamesTheVersionAndTheWebsite() {
+            #expect(Services.userAgent(version: "1.2") == "GPeeks/1.2 (+https://gpeeks.app)")
+        }
+
+        @Test func userAgentNamesTheAppAndItsWebsite() {
+            #expect(Services.userAgent.hasPrefix("GPeeks/"))
+            #expect(Services.userAgent.hasSuffix(" (+https://gpeeks.app)"))
+        }
+
         @Test func aPlaceInGoogleMaps() {
             #expect(
                 GoogleMaps.url(latitude: 54.3155, longitude: 13.0907)?.absoluteString
