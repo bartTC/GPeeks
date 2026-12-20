@@ -45,6 +45,8 @@ SOURCES = ROOT / "Sources" / "GPeeks"
 BUILD = ROOT / ".build" / "translations"
 # A rule above and below the table, and nothing in it or at its sides.
 RULES = Box("────\n    \n    \n    \n    \n    \n    \n────\n")
+# The name of a language as the system reads its folder: language, then script and region if any.
+LANGUAGE = re.compile(r"[a-z]{2,3}(-[A-Z][a-z]{3})?(-([A-Z]{2}|[0-9]{3}))?")
 PLACEHOLDER = re.compile(r"%(?:\d+\$)?(@|d|lld)")
 
 
@@ -109,12 +111,34 @@ def languages():
     return sorted(path.stem for path in RESOURCES.glob("*.lproj") if path.stem != "en")
 
 
+def proper(name):
+    """The name written as the system wants it: de_at → de-AT, zh-hans → zh-Hans."""
+    parts = re.split(r"[-_]", name)
+    def part(text, first):
+        if first:
+            return text.lower()
+        return text.title() if len(text) == 4 else text.upper()
+    return "-".join(part(text, index == 0) for index, text in enumerate(parts) if text)
+
+
+def misnamed(name):
+    """What is wrong with the name of a language, or None: the system does not read a folder whose
+    name it does not know, and shows another language without a word."""
+    if LANGUAGE.fullmatch(name):
+        return None
+    suggestion = proper(name)
+    hint = f", use {suggestion}" if LANGUAGE.fullmatch(suggestion) else ""
+    return f"not a name the system reads (language-Script-REGION, as de-AT or zh-Hans){hint}"
+
+
 def check(names):
     """Shows every text with its translations side by side, one column for each language, marks what
     is wrong, and says last of each language whether it is complete."""
     if "en" in names:
         sys.exit("English is the source: it has no translation to check.")
     console = Console()
+    wrong_names = {name: misnamed(name) for name in names if misnamed(name)}
+    names = [name for name in names if name not in wrong_names]
     sources = [("Localizable.strings", source_texts()), ("InfoPlist.strings", info_plist_texts())]
     counts = {language: {"not translated": 0, "left over": 0, "with other placeholders": 0} for language in names}
     for name, texts in sources:
@@ -160,6 +184,8 @@ def check(names):
     total = sum(len(texts) for _, texts in sources)
     summary = Table(box=RULES, show_header=False, expand=True)
     summary.add_column()
+    for name, problem in wrong_names.items():
+        summary.add_row(Text(f"✗ {name}: {problem}", style="bold red"))
     for language, found in counts.items():
         problems = [f"{count} {what}" for what, count in found.items() if count]
         if problems:
@@ -167,11 +193,13 @@ def check(names):
         else:
             summary.add_row(Text(f"✓ {language}: all {total} texts translated", style="bold green"))
     console.print(summary)
-    if any(sum(found.values()) for found in counts.values()):
+    if wrong_names or any(sum(found.values()) for found in counts.values()):
         sys.exit(1)
 
 
 def new(language):
+    if problem := misnamed(language):
+        sys.exit(f"{language}: {problem}.")
     folder = RESOURCES / f"{language}.lproj"
     if folder.exists():
         sys.exit(f"{folder.relative_to(ROOT)} exists already.")

@@ -13,7 +13,12 @@ follow the checklist below.
 
 Nothing is compiled: the `.strings` files are copied into the app as they are,
 and the system reads them when the app starts. A language is a folder named by
-its code (`fr`, `it`, `es`, `pt-BR`) with two files in it.
+its code (`fr`, `it`, `es`, `pt-BR`) with two files in it. The code is the
+language in small letters, then the script and the region if any, joined by
+hyphens: `de-AT`, `zh-Hans`, `sr-Latn-RS`. The system does not read a folder
+named otherwise (`de_AT`, `de-at`) and shows another language without a word, so
+`just translation-new` refuses such a name and `just translation-check` reports
+a folder that has one.
 
 1. Write the folder, with every text of the source in both files, each still in
    English:
