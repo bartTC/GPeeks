@@ -171,7 +171,7 @@ A helper that is needed again and again becomes a recipe there.
 | -- | -- |
 | `just run [file.gpx]` | Builds and signs `GPeeks.app` in the root of the repository, quits the running one and opens the new one, with the file given or the one opened last. |
 | `just run-language en` | The same, with the app in that language, for this start only. |
-| `just translation-check` | Shows every text of the source beside its translations, a column for each language: all of them, or those named (`just translation-check de fr`). Marks with ✗ what is missing, left over or has other placeholders than the English text, and says last of each language whether it is complete. |
+| `just translation-check` | Shows every text of the source beside its translations, a column for each language: all of them, or those named (`just translation-check de fr`). Marks with ✗ what is missing, left over or has other placeholders than the English text, and says last of each language whether it is complete. The texts are in the order of the source; `--asc` or `--desc` sorts them by the English text. |
 | `just translation-new fr` | Starts a language: `Resources/fr.lproj` with every text of the source, in English, to be translated. |
 | `just build` | Only builds `GPeeks.app` (`Tools/build.sh`). |
 | `just fixture <name>` | Opens a copy of a fixture by a part of its name; without a name, lists them. |

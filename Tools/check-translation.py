@@ -5,13 +5,16 @@
 # ///
 """The texts of GPeeks as the source has them, and the translations measured against them.
 
-Tools/check-translation.py check [fr] shows every text of the source with its translation in fr, and
+Tools/check-translation.py check [fr] [--asc|--desc]
+                                      shows every text of the source with its translation in fr, and
                                       marks with ✗ the texts fr does not translate, the lines of fr
                                       that no text of the source has any more (or that are mistyped),
                                       and every line whose placeholders (%@, %d) differ from those
                                       of its English text; without a language, does so for
                                       every translation. Last it says of each whether it is complete,
-                                      and exits 1 when one is not.
+                                      and exits 1 when one is not. The texts are in the order of
+                                      the source, where what belongs together stands together;
+                                      --asc or --desc sorts them by their English text instead.
 Tools/check-translation.py new fr     writes Resources/fr.lproj with every text of the source, each
                                       with its English text as the translation, to be translated.
 
@@ -142,7 +145,7 @@ def misnamed(name):
     return f"not a name the system reads (language-Script-REGION, as de-AT or zh-Hans){hint}"
 
 
-def check(names):
+def check(names, order=None):
     """Shows every text with its translations side by side, one column for each language, marks what
     is wrong, and says last of each language whether it is complete."""
     if "en" in names:
@@ -165,7 +168,10 @@ def check(names):
         table.add_column("English", ratio=1, overflow="fold")
         for language in names:
             table.add_column(language, ratio=1, overflow="fold")
-        for key, (english, where, comment) in texts.items():
+        rows = list(texts.items())
+        if order:
+            rows.sort(key=lambda row: row[1][0].casefold(), reverse=order == "--desc")
+        for key, (english, where, comment) in rows:
             cells, wrong = [], False
             for language in names:
                 translation = translations[language]
@@ -230,7 +236,11 @@ def new(language):
 
 def main():
     if len(sys.argv) >= 2 and sys.argv[1] == "check":
-        check(sys.argv[2:] or languages())
+        orders = [arg for arg in sys.argv[2:] if arg in ("--asc", "--desc")]
+        names = [arg for arg in sys.argv[2:] if arg not in orders]
+        if len(orders) > 1 or any(name.startswith("-") for name in names):
+            sys.exit(__doc__)
+        check(names or languages(), orders[0] if orders else None)
     elif len(sys.argv) == 3 and sys.argv[1] == "new":
         new(sys.argv[2])
     else:

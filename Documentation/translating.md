@@ -147,7 +147,9 @@ is a text to translate. No translation is the measure of another.
   change. A translation that lacks it shows English until it is added;
   `just translation-check` shows every text beside its translation in each
   language, marks what is missing, and says last of each language whether it is
-  complete.
+  complete. The texts are in the order of the source, so that those of one panel
+  stand together; `--asc` or `--desc` sorts them by the English text, to find
+  one.
 
 `just run-language de` and `just run-language en` start the app in a language
 whatever that of the system, for that start only. GPeeksTest.app takes the
