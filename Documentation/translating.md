@@ -5,9 +5,9 @@ in English and German.
 
 To change existing wording, edit the English source text and its matching German
 line in `Resources/de.lproj/Localizable.strings`; keep placeholders in the same
-order. A missing translation silently falls back to English. Use the
-[Glossary](glossary.md) for consistent terms and `just run-language de` to check
-the result. To add a language, follow the checklist below.
+order. A missing translation silently falls back to English.
+`just run-language de` shows the result. To add a language, follow the checklist
+below.
 
 ## Adding a language
 
@@ -49,9 +49,10 @@ needs no other change.
 
 ## Words
 
-One thing has one word, in each language. [Glossary](glossary.md) lists them in
-English and German: a new language takes its words from there, and the same
-English word is translated the same way everywhere.
+One thing has one word, in each language: the same English word is translated
+the same way everywhere. Which word a language uses for a thing is in its
+`Localizable.strings`; what the English word means is in the
+[Glossary](glossary.md).
 
 Texts are short and plain: labels, column titles, a sentence in a tooltip at
 most. They are the same for every sport, not those of a bike: the names of the
