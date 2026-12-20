@@ -3,7 +3,8 @@ import { downloadURL, issuesURL, pages, product, requirement, sourceURL } from '
 import BackToTop from './BackToTop.astro';
 
 // The bottom of every page: the name and what GPeeks is on the left, short lists of links on
-// the right, and a last row with the note that GPeeks is a planning aid, the credits
+// the right, and a last row with the note that GPeeks is a planning aid and independent of the
+// makers it names, the credits
 // Documentation/external-services.md asks for and, at its right end, a round button with an
 // arrow that leads back to the top of the page.
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
@@ -63,7 +64,8 @@ const lists = [
 				<p class="text-small text-muted">
 					{product.name} is a planning aid. Times are estimates. Surface, places of supply and opening hours come from
 					OpenStreetMap and may be wrong or out of date. You decide, and you are responsible for your route and your
-					safety.
+					safety. {product.name} is an independent project, not affiliated with or endorsed by the makers of the devices,
+					apps and services it names.
 				</p>
 				<p class="text-small text-muted">
 					Maps, surface and places of supply: ©

@@ -146,3 +146,7 @@ Not everything in the repository is under that licence:
 - The pictures of the app, in [`Screenshots`](Screenshots) and on the website,
   show maps of Apple and of OpenStreetMap contributors. Those stay under the
   terms of their makers.
+
+GPeeks is an independent project. It is not affiliated with or endorsed by the
+makers of the devices, apps and services it names, and their names belong to
+them: see [TRADEMARKS.md](TRADEMARKS.md).

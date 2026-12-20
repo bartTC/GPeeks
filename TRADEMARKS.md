@@ -34,3 +34,11 @@ decline to grant rights under trademark law for the use of names and marks.
 
 If you are not sure, [open an issue](https://github.com/bartTC/GPeeks/issues)
 and ask.
+
+## The names of others
+
+GPeeks is an independent project. It is not affiliated with, sponsored by or
+endorsed by any company whose product it names, among them Hammerhead, Garmin,
+Wahoo, Coros, Apple, Anthropic, OpenAI, Google, Komoot, Strava and Ride with
+GPS. Karoo, Edge, Claude, ChatGPT and the other names of products are trademarks
+of their owners. GPeeks names them only to say what it works with.
