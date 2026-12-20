@@ -919,6 +919,12 @@ folders of the app, its screenshots from the pictures of shared links and its
 features as the address of the Features page. A download link, a version and
 release notes follow with the first release.
 
+Every page but the home page names its place in the site as a Schema.org
+breadcrumb: GPeeks, then Documentation above an article, then the page. An
+article gives the date of the last commit that changed its file as
+`dateModified` and `article:modified_time`; a build from a shallow clone leaves
+the date out rather than give every article the date of its one commit.
+
 A shared link shows a large picture of 1200 × 630 px: a screenshot of the app
 running off the right and bottom edges of a dark contour band, with the app icon
 beside it. Each section has its own, and every article shows the one of the
