@@ -1,7 +1,8 @@
 ## Development
 
-The dev server is the user's, started with `just site-start`. Do not start, stop or restart it,
-and start no server in the background; see `CLAUDE.md` in the root of the repository.
+The dev server is the user's, started with `just site-start`. Do not start, stop
+or restart it, and start no server in the background; see `CLAUDE.md` in the
+root of the repository.
 
 ## Documentation
 

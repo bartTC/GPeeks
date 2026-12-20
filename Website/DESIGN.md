@@ -1,10 +1,11 @@
 # The design of the GPeeks website
 
-Use this guide when adding a page, changing a component or choosing a screenshot.
-Record new design decisions here and keep the shared values in `src/styles/global.css`.
+Use this guide when adding a page, changing a component or choosing a
+screenshot. Record new design decisions here and keep the shared values in
+`src/styles/global.css`.
 
-Open the [local style guide](http://localhost:4321/styleguide/) to see the theme,
-live examples, design rules and source code together.
+Open the [local style guide](http://localhost:4321/styleguide/) to see the
+theme, live examples, design rules and source code together.
 
 ## Principles
 
@@ -13,28 +14,30 @@ live examples, design rules and source code together.
 Write in English, including example routes, controls and image descriptions.
 Preserve proper names, credits and verbatim transcripts.
 
-1. **Start with a decision.** A rider wants to know whether there is time for lunch.
-   Show the same route with and without the stop. Use the actual times in the pictures
-   and say which assumptions changed. Keep the copy direct and specific.
-2. **Give the pictures room.** Show the window, device or panel that explains the
-   decision. Put the main choice and its caption below the picture. Use small dots
-   on the picture for optional views of the same result.
+1. **Start with a decision.** A rider wants to know whether there is time for
+   lunch. Show the same route with and without the stop. Use the actual times in
+   the pictures and say which assumptions changed. Keep the copy direct and
+   specific.
+2. **Give the pictures room.** Show the window, device or panel that explains
+   the decision. Put the main choice and its caption below the picture. Use
+   small dots on the picture for optional views of the same result.
 
 ### Choosing a layout
 
-1. **Use space for hierarchy.** Set Mona Sans in near-black on white. Separate sections
-   with space, hairlines or a change of background. Keep the page flat and square,
-   preserving the shape and depth of the windows it shows.
-2. **Choose the layout for the example.** Use steps for a comparison, a pair for two
-   views of one plan, a gallery for independent tools and rows for a quick reference.
-   Reserve the slanted grey panels for features with a picture beside the explanation.
-3. **Keep the first view useful.** A reader can follow the page and its links without
-   JavaScript. Controls add comparisons, zoom and playback.
+1. **Use space for hierarchy.** Set Mona Sans in near-black on white. Separate
+   sections with space, hairlines or a change of background. Keep the page flat
+   and square, preserving the shape and depth of the windows it shows.
+2. **Choose the layout for the example.** Use steps for a comparison, a pair for
+   two views of one plan, a gallery for independent tools and rows for a quick
+   reference. Reserve the slanted grey panels for features with a picture beside
+   the explanation.
+3. **Keep the first view useful.** A reader can follow the page and its links
+   without JavaScript. Controls add comparisons, zoom and playback.
 
 ### What goes where
 
 | Page | Question it answers | What to show |
-|---|---|---|
+| -- | -- | -- |
 | [Home](#the-home-page) · `/` | What can I do with the GPX I already have? | Introduce the planner, follow waypoints from the Mac to a bike computer and invite readers to explore Features. |
 | [Features](#features) · `/features/` | How would I plan this ride, hike or run? | Demonstrate daylight, waypoints and MCP first. Follow with analysis, time estimates and working with files. |
 | [MCP](#the-mcp-server) · `/mcp/` | How do I connect an assistant and what can it change? | Show the built-in server, setup and an example with an open route. Offer the optional skill at the end. |
@@ -48,11 +51,12 @@ skill lives at `/mcp/#skill`. Keep both out of the main navigation.
 
 ### Colour
 
-The names below are the suffixes of the Tailwind theme variables in `global.css`.
-For example, `ink` is `--color-ink`, used through `text-ink` and `bg-ink`.
+The names below are the suffixes of the Tailwind theme variables in
+`global.css`. For example, `ink` is `--color-ink`, used through `text-ink` and
+`bg-ink`.
 
 | Name | Value | Used for |
-|---|---|---|
+| -- | -- | -- |
 | `black` | `#000000` | Secondary button fill over contour lines |
 | `ink` | `#151314` | Headings, buttons, dark bands |
 | `ink-soft` | `#2b2528` | Hover on a dark button |
@@ -67,22 +71,23 @@ For example, `ink` is `--color-ink`, used through `text-ink` and `bg-ink`.
 | `action` | `#f26500` | Hover and focus underlines, active Features chapter |
 | `marker` | `#ffe45c` | Highlighter behind a word |
 
-Keep the warm greys and the slightly cool panel in both system appearances. Use red
-and orange for marks and lines. Keep their labels in ink or white for contrast.
-The lightest text colour on white is `muted`.
+Keep the warm greys and the slightly cool panel in both system appearances. Use
+red and orange for marks and lines. Keep their labels in ink or white for
+contrast. The lightest text colour on white is `muted`.
 
 ### Typography
 
 Serve **Mona Sans** (GitHub, SIL Open Font License) locally from
-`@fontsource-variable/mona-sans`. Fall back to `system-ui, sans-serif`. Set code in
-`ui-monospace, "SF Mono", Menlo, monospace`. Use 500 for headings, buttons and labels,
-400 for running text and 700 for `<strong>` in prose. Keep headings in sentence case.
+`@fontsource-variable/mona-sans`. Fall back to `system-ui, sans-serif`. Set code
+in `ui-monospace, "SF Mono", Menlo, monospace`. Use 500 for headings, buttons
+and labels, 400 for running text and 700 for `<strong>` in prose. Keep headings
+in sentence case.
 
-The examples below are rounded pixel sizes at three viewport widths. The theme uses
-`rem` and `clamp()` to scale continuously between 390 and 1200 px.
+The examples below are rounded pixel sizes at three viewport widths. The theme
+uses `rem` and `clamp()` to scale continuously between 390 and 1200 px.
 
 | Style | 390 px | 810 px | 1200 px | Line height | Weight | Colour |
-|---|---|---|---|---|---|---|
+| -- | -- | -- | -- | -- | -- | -- |
 | Display | 48 | 70 | 90 | 1.04 | 500 | ink |
 | Title | 40 | 57 | 72 | 1.08 | 500 | ink |
 | Heading 1 | 34 | 44 | 54 | 1.22 | 500 | ink |
@@ -94,28 +99,32 @@ The examples below are rounded pixel sizes at three viewport widths. The theme u
 | Small | 14 | 14 | 14 | 1.71 | 400 | muted |
 | Label | 16 | 17 | 18 | 1.1 | 500 | ink |
 
-- Match **GPeeks**, **Features**, **MCP Server** and **Documentation** at every width
-  with `text-display desktop:text-title`. This gives all four a 72 px title on desktop.
-  The introductions on Home and MCP use `text-title` throughout.
+- Match **GPeeks**, **Features**, **MCP Server** and **Documentation** at every
+  width with `text-display desktop:text-title`. This gives all four a 72 px
+  title on desktop. The introductions on Home and MCP use `text-title`
+  throughout.
 - Choose the heading level for the document outline and the size for its role.
   Balance headings across lines. An `h2` starting a chapter can use `text-h1`.
-- Use `max-w-measure` (580 px) beside an image, `max-w-lead` (750 px) in the hero
-  and `max-w-doc` (800 px) for an article. Align numbers in tables with `tabular-nums`.
+- Use `max-w-measure` (580 px) beside an image, `max-w-lead` (750 px) in the
+  hero and `max-w-doc` (800 px) for an article. Align numbers in tables with
+  `tabular-nums`.
 
 ### Spacing and grid
 
 - **Container.** The page is at most 1316 px wide, including 24 px of padding on
   each side (20 px on phones). That leaves up to 1268 px for content.
-- **Grid.** Use 12 columns with 24 px gaps. Use halves, thirds or five columns of text
-  beside seven columns of pictures.
-- **Breakpoints.** Start with a single column on phones. At 810 px, pairs and galleries
-  can sit side by side. At 1200 px, use the full grid for the hero, features and article
-  navigation. Keep the hero's overlap onto white at every width.
-- **Spacing.** Use the 4 px scale. The table gives the defaults for a full section.
-  The title bands and compact home page sections use less vertical space.
+- **Grid.** Use 12 columns with 24 px gaps. Use halves, thirds or five columns
+  of text beside seven columns of pictures.
+- **Breakpoints.** Start with a single column on phones. At 810 px, pairs and
+  galleries can sit side by side. At 1200 px, use the full grid for the hero,
+  features and article navigation. Keep the hero's overlap onto white at every
+  width.
+- **Spacing.** Use the 4 px scale. The table gives the defaults for a full
+  section. The title bands and compact home page sections use less vertical
+  space.
 
 | Where | Phone | Tablet | Desktop |
-|---|---|---|---|
+| -- | -- | -- | -- |
 | Above and below a section | 64 | 100 | 124 |
 | Heading of a section to its content | 40 | 48 | 64 |
 | Between cards and columns | 24 | 24 | 24 |
@@ -125,54 +134,59 @@ The examples below are rounded pixel sizes at three viewport widths. The theme u
 
 ### Shapes
 
-- Keep bands, code blocks, tables and full-width panels square. Use fully round buttons,
-  selection pills and circular controls. Preserve the corners of app screenshots.
-- A 1 px hairline separates the header, cards and list rows. Leave the sides of cards open.
-- Use simple arrows for links and the custom SVG trail for the brand. Hide decorative
-  marks from screen readers.
+- Keep bands, code blocks, tables and full-width panels square. Use fully round
+  buttons, selection pills and circular controls. Preserve the corners of app
+  screenshots.
+- A 1 px hairline separates the header, cards and list rows. Leave the sides of
+  cards open.
+- Use simple arrows for links and the custom SVG trail for the brand. Hide
+  decorative marks from screen readers.
 
 ### Marker
 
-Use `<mark>` to pick out a word or short phrase, such as “planner” in the opening.
-On Features, highlight one phrase per chapter heading. Keep the marked text in
-ink even on the dark “Talk to your route” band. Leave documentation and page
-titles unmarked.
+Use `<mark>` to pick out a word or short phrase, such as “planner” in the
+opening. On Features, highlight one phrase per chapter heading. Keep the marked
+text in ink even on the dark “Talk to your route” band. Leave documentation and
+page titles unmarked.
 
-The uneven yellow stroke in `global.css` extends a quarter of an em past the text and
-repeats on each line. Keep the SVG fill and `--color-marker` in sync.
+The uneven yellow stroke in `global.css` extends a quarter of an em past the
+text and repeats on each line. Keep the SVG fill and `--color-marker` in sync.
 
 ### Links
 
 Use these three link styles consistently.
 
 | Context | Class or selector | At rest |
-|---|---|---|
+| -- | -- | -- |
 | A next step such as “Connect your assistant →” | `.action-link` | No underline |
 | A reference such as “Read more” | `.text-link` | 1 px hairline |
 | An inline link in a documentation article | `.prose a` | 1 px in the text colour |
 
-On hover or keyboard focus a 2 px orange line grows from the left across the full
-link in 250 ms. Each line of a wrapping link gets its own underline. Navigation and
-whole-row links have their own selection and hover treatments.
+On hover or keyboard focus a 2 px orange line grows from the left across the
+full link in 250 ms. Each line of a wrapping link gets its own underline.
+Navigation and whole-row links have their own selection and hover treatments.
 
 ### Pictures
 
-- Use the supplied app windows and exported profiles in `Screenshots/en`. Show the
-  whole window by default. When only one panel matters, show that panel at the
-  same crop in every step and in the lightbox. Keep axes, labels and the last row
-  visible. Preserve the proportions with `object-contain` inside a fixed frame.
-- Use `screenshot-shadow` on the hero, feature pictures, comparisons and gallery. The two
-  drop shadows follow the window outline and can extend beyond the grid. Give the app
-  beside the bike computers the deeper `window-stack` shadow. The waypoint check
-  already has a window shadow, so pass `shadow={false}` on Features.
-- Supply dimensions and responsive image sizes. Describe the visible result in the alt
-  text, including the difference between steps. Keep explanatory copy and links below
-  a comparison. Make app windows and real device screens zoomable with `data-zoom`.
+- Use the supplied app windows and exported profiles in `Screenshots/en`. Show
+  the whole window by default. When only one panel matters, show that panel at
+  the same crop in every step and in the lightbox. Keep axes, labels and the
+  last row visible. Preserve the proportions with `object-contain` inside a
+  fixed frame.
+- Use `screenshot-shadow` on the hero, feature pictures, comparisons and
+  gallery. The two drop shadows follow the window outline and can extend beyond
+  the grid. Give the app beside the bike computers the deeper `window-stack`
+  shadow. The waypoint check already has a window shadow, so pass
+  `shadow={false}` on Features.
+- Supply dimensions and responsive image sizes. Describe the visible result in
+  the alt text, including the difference between steps. Keep explanatory copy
+  and links below a comparison. Make app windows and real device screens
+  zoomable with `data-zoom`.
 
 ### Motion
 
 | Interaction | Timing | Behaviour |
-|---|---|---|
+| -- | -- | -- |
 | Buttons and navigation links | 200 ms | Change colour or move the arrow. |
 | Text and action links | 250 ms | Grow the orange underline from the left. |
 | Pills, underlines and chapter jumps | 300 ms | Move and resize the selection as the view changes. |
@@ -185,13 +199,14 @@ completed conversation, leave the menu open and use ordinary anchor navigation.
 ### Accessibility
 
 - Keep text contrast at or above 4.5:1. Use a 2 px focus outline in ink on light
-  surfaces and white on dark ones. Offset it by 2 px, inside clipped bars as needed.
-- Give each page one `h1` and keep heading levels in sequence. Use a single link for
-  each linked row or card. Include the subject of repeated “Read more” links in their
-  accessible names.
+  surfaces and white on dark ones. Offset it by 2 px, inside clipped bars as
+  needed.
+- Give each page one `h1` and keep heading levels in sequence. Use a single link
+  for each linked row or card. Include the subject of repeated “Read more” links
+  in their accessible names.
 - Keep ordinary buttons at least 44 px high. Give every control group a name.
-  Keep the visible indicator in sync with the accessible selection. Exclude inactive
-  pictures from keyboard navigation.
+  Keep the visible indicator in sync with the accessible selection. Exclude
+  inactive pictures from keyboard navigation.
 - Check keyboard navigation, the reduced-motion view and the first view without
   JavaScript when changing an interactive component.
 
@@ -211,31 +226,34 @@ Use the same header on every public page for navigation and the main download.
 
 Keep the 44 px app icon and name together on the left. Centre Features, MCP and
 Documentation and place Download on the right. Mark the current page with a 2 px
-track-red rule, including Documentation on an article. The header is plain ink above
-the contour band, with a hairline between them.
+track-red rule, including Documentation on an article. The header is plain ink
+above the contour band, with a hairline between them.
 
-From tablet width the row is 80 px high. On phones the links have a second row and
-the download stays beside the logo. Read the links and download target from `src/site.ts`.
+From tablet width the row is 80 px high. On phones the links have a second row
+and the download stays beside the logo. Read the links and download target from
+`src/site.ts`.
 
-In the browser tab, keep just the orange waypoint and its white ring on a rounded
-green-to-teal tile. Omit the route, contour lines and cutlery at this size. Use
-`public/favicon.svg` as the source for the 16, 32 and 48 px sizes in `favicon.ico`.
+In the browser tab, keep just the orange waypoint and its white ring on a
+rounded green-to-teal tile. Omit the route, contour lines and cutlery at this
+size. Use `public/favicon.svg` as the source for the 16, 32 and 48 px sizes in
+`favicon.ico`.
 
 #### ChapterNav
 
 Give long pages a row of links to their main chapters.
 
-Features and MCP share `ChapterNav.astro`. Each page supplies its own ordered list
-of section IDs and labels. The white bar uses the same marker with real anchor
-links. On phones the bar is 56 px high with at least 12 px between links and
-scrolls away with the page. From tablet width it sticks to the top, 64 px high
-with at least 24 px between links. Keep each chapter in a top-level section.
+Features and MCP share `ChapterNav.astro`. Each page supplies its own ordered
+list of section IDs and labels. The white bar uses the same marker with real
+anchor links. On phones the bar is 56 px high with at least 12 px between links
+and scrolls away with the page. From tablet width it sticks to the top, 64 px
+high with at least 24 px between links. Keep each chapter in a top-level
+section.
 
 On Features and MCP, mark the selected chapter for the entire jump. Land at the
-top on phones and below the sticky bar on larger screens. Keep the active link in
-view by scrolling the bar horizontally when needed. Let wheel, touch, keyboard
-and history navigation interrupt the jump. When the reader scrolls normally,
-follow the chapter in view.
+top on phones and below the sticky bar on larger screens. Keep the active link
+in view by scrolling the bar horizontally when needed. Let wheel, touch,
+keyboard and history navigation interrupt the jump. When the reader scrolls
+normally, follow the chapter in view.
 
 Show [BackToTop](#backtotop) only while the bar is sticky.
 
@@ -245,61 +263,65 @@ Return to the main header from the footer or a sticky chapter bar.
 
 Once the bar sticks, show the footer’s round `BackToTop.astro` arrow 8 px from
 the left edge of the viewport. Keep it outside the scrolling links and reserve
-its space when the page margin is too narrow, so the links stay put.
-The arrow returns to the main header and moves keyboard focus there.
+its space when the page margin is too narrow, so the links stay put. The arrow
+returns to the main header and moves keyboard focus there.
 
 #### Footer
 
 Collect the project, documentation and privacy links at the end of each page.
 
-Use a white footer with a hairline above it. Put the name and a short description
-on the left and three lists on the right, headed GPeeks, Project and Data & privacy.
-The last row carries the credits from `Documentation/external-services.md`, a link
-to the terms and a 48 px circular link back to the top.
+Use a white footer with a hairline above it. Put the name and a short
+description on the left and three lists on the right, headed GPeeks, Project and
+Data & privacy. The last row carries the credits from
+`Documentation/external-services.md`, a link to the terms and a 48 px circular
+link back to the top.
 
 #### Hero
 
-Introduce the app on the home page with its name, trail and a complete Mac window.
+Introduce the app on the home page with its name, trail and a complete Mac
+window.
 
-The home page starts on the dark contour band. The name and trail sit above the short
-description in five columns. The app fills the other seven and reaches 64 px into the
-white below. Below desktop width the screenshot follows the text, extending 40 px onto
-white. On very narrow screens the trail may wrap below the name. The download stays in
-the header.
+The home page starts on the dark contour band. The name and trail sit above the
+short description in five columns. The app fills the other seven and reaches 64
+px into the white below. Below desktop width the screenshot follows the text,
+extending 40 px onto white. On very narrow screens the trail may wrap below the
+name. The download stays in the header.
 
 #### TitleBand
 
 Start an overview or documentation article with its title on a dark band.
 
-- **Overview.** Features, MCP Server and Documentation use `TitleBand.astro` with `overview`.
-  Show only the white title, aligned with the logo. Leave 40 px above and below it
-  on phones and 64 px from tablet width. Narrow the letters on small screens with
-  the font's width axis so “Documentation” fits at the shared size.
-- **Article.** Use Heading 1 with a link back to Documentation underneath in Label
-  type. Leave 64 px above and below on phones and 100 px from tablet width.
+- **Overview.** Features, MCP Server and Documentation use `TitleBand.astro`
+  with `overview`. Show only the white title, aligned with the logo. Leave 40 px
+  above and below it on phones and 64 px from tablet width. Narrow the letters
+  on small screens with the font's width axis so “Documentation” fits at the
+  shared size.
+- **Article.** Use Heading 1 with a link back to Documentation underneath in
+  Label type. Leave 64 px above and below on phones and 100 px from tablet
+  width.
 
 #### Opening
 
 Introduce Home or MCP with a short argument beside a highlighted title.
 
-Home and MCP share `Opening.astro`. Pair a left-aligned Title with three paragraphs
-on the right. Align both columns at the top on desktop and stack them on smaller
-screens. Highlight one phrase in yellow and use medium-weight ink for emphasis in
-the paragraphs.
+Home and MCP share `Opening.astro`. Pair a left-aligned Title with three
+paragraphs on the right. Align both columns at the top on desktop and stack them
+on smaller screens. Highlight one phrase in yellow and use medium-weight ink for
+emphasis in the paragraphs.
 
-On Home, allow room for the overlapping hero and highlight “planner”. On MCP, use
-`chapterId="overview"` directly below the chapter bar and highlight “AI assistant”.
-Leave 40 px below the text on phones and 64 px on larger screens.
+On Home, allow room for the overlapping hero and highlight “planner”. On MCP,
+use `chapterId="overview"` directly below the chapter bar and highlight “AI
+assistant”. Leave 40 px below the text on phones and 64 px on larger screens.
 
 #### DarkBand
 
 Place light content over a dark contour map across the full viewport.
 
-Use `DarkBand.astro` for the dark openings, the MCP demonstration within Features
-and the closing download bands. The contour lines begin below the header hairline.
-`src/contours.ts` uses the dashboard's terrain formula to generate `contours.svg` at
-build time. Draw thin white lines at 5.5% opacity and every fifth line at 11%.
-Keep them on ink, behind the content.
+Use `DarkBand.astro` for the dark openings, the MCP demonstration within
+Features and the closing download bands. The contour lines begin below the
+header hairline. `src/contours.ts` uses the dashboard's terrain formula to
+generate `contours.svg` at build time. Draw thin white lines at 5.5% opacity and
+every fifth line at 11%. Keep them on ink, behind the content.
 
 #### DividerBand
 
@@ -314,10 +336,10 @@ supporting text and buttons.
 Close a page with the download and the minimum macOS requirement.
 
 `Base.astro` places the band before the footer on Features, MCP and all
-documentation pages. Follow “Plan your next route
-with GPeeks.” with a hairline, one Download GPeeks button and the Mac requirement.
-On Home, pass the compact variant through the `closing` slot to include the
-source code and data handling links.
+documentation pages. Follow “Plan your next route with GPeeks.” with a hairline,
+one Download GPeeks button and the Mac requirement. On Home, pass the compact
+variant through the `closing` slot to include the source code and data handling
+links.
 
 ### Content blocks
 
@@ -337,29 +359,31 @@ more space above the heading and below the final example.
 Answer one question with a screenshot or a comparison beside the explanation.
 
 On desktop give the picture seven columns. Centre the five-column explanation
-vertically beside it.
-Use an `h3` in Heading 2, then 20 px of space before the Text large paragraphs.
+vertically beside it. Use an `h3` in Heading 2, then 20 px of space before the
+Text large paragraphs.
 
-The grey panel extends from the text edge across three fifths of the viewport, behind
-part of the picture. Its inner edge slopes by 80 px. Use `flip` to alternate sides,
-keeping the slope in the same direction. Leave 20 px between panels.
+The grey panel extends from the text edge across three fifths of the viewport,
+behind part of the picture. Its inner edge slopes by 80 px. Use `flip` to
+alternate sides, keeping the slope in the same direction. Leave 20 px between
+panels.
 
 Below desktop width the panel fills the row. Put the explanation first, then the
 picture with 32 px between them. Allow 40 px above and below on phones and 64 px
 from tablet width.
 
 For a demonstration over a screenshot, use the `picture-overlay` slot of
-`Feature.astro`. Let clicks pass through to the screenshot. Mark the part to keep
-in the enlarged view with `data-zoom-overlay` and position it relative to the image.
+`Feature.astro`. Let clicks pass through to the screenshot. Mark the part to
+keep in the enlarged view with `data-zoom-overlay` and position it relative to
+the image.
 
 #### SplitSection
 
 Put a five-column explanation beside a seven-column visual.
 
 Use the plain grey panel for a standalone comparison such as time estimates.
-Align the heading with the top of the picture. Use [Feature](#feature) for
-the slanted variant with vertically centred copy. Set `pictureLeft` to change
-sides on desktop. Always stack the explanation first on smaller screens.
+Align the heading with the top of the picture. Use [Feature](#feature) for the
+slanted variant with vertically centred copy. Set `pictureLeft` to change sides
+on desktop. Always stack the explanation first on smaller screens.
 
 #### DemoSection
 
@@ -373,23 +397,24 @@ Highlight a phrase in the heading on Features.
 
 Use a gallery for independent tools that readers can explore in any order.
 
-Give each item its own link target, picture, heading and short explanation.
-Use two columns from tablet width. For a comparison within a tile, place the
+Give each item its own link target, picture, heading and short explanation. Use
+two columns from tablet width. For a comparison within a tile, place the
 [step controls](#picturesteps) over the picture to keep headings aligned.
 
 #### Pair
 
 Show two views of the same plan side by side, with captions underneath.
 
-Use `Pair.astro` when two views tell one story. From tablet width a 4:3 frame on the
-left takes four of seven columns. The three columns on the right hold `Devices.astro`
-or `Agent.astro`. On phones stack the two views, then their captions.
+Use `Pair.astro` when two views tell one story. From tablet width a 4:3 frame on
+the left takes four of seven columns. The three columns on the right hold
+`Devices.astro` or `Agent.astro`. On phones stack the two views, then their
+captions.
 
 The home page pair follows the opening without an extra heading. Use `wideSteps`
-for the Mac window, its dialog and their captions. The Features pair belongs under
-“Talk to your route”. Use two captions there, one under each view, with a related
-link where useful. Keep the explanation of what the assistant does in the captions
-so both pictures stay close to the heading.
+for the Mac window, its dialog and their captions. The Features pair belongs
+under “Talk to your route”. Use two captions there, one under each view, with a
+related link where useful. Keep the explanation of what the assistant does in
+the captions so both pictures stay close to the heading.
 
 #### Section
 
@@ -400,17 +425,17 @@ every screen width. Align their left edges, leave 16 px between them and limit
 the text to 800 px with `max-w-doc`. Only the page [opening](#opening) on Home
 and MCP places introductory text beside its title.
 
-On the MCP page, `Section.astro` explains what the reader controls. Set the title
-in Heading 1 and the introduction in Text large. The optional row of cards follows
-on white or on a full-width grey panel.
+On the MCP page, `Section.astro` explains what the reader controls. Set the
+title in Heading 1 and the introduction in Text large. The optional row of cards
+follows on white or on a full-width grey panel.
 
 #### Card
 
 Explain one point in a group, with an optional link to more detail.
 
-Give each `Card.astro` a hairline, 24 px of top padding, a Heading 4 and a short paragraph.
-A linked card has one target and a ↗ in the top right. Show one per row on phones,
-two on tablets and three on desktop.
+Give each `Card.astro` a hairline, 24 px of top padding, a Heading 4 and a short
+paragraph. A linked card has one target and a ↗ in the top right. Show one per
+row on phones, two on tablets and three on desktop.
 
 #### ReferenceList
 
@@ -418,39 +443,40 @@ Keep a short introduction beside a list of operations or tools.
 
 For a chapter such as GPX files, give each row a heading, description and
 optional reference link. Use `columns` for two columns of terms and definitions
-inside a group such as MCP tools. Keep the introduction in view on desktop
-and stack the items in a single column on phones.
+inside a group such as MCP tools. Keep the introduction in view on desktop and
+stack the items in a single column on phones.
 
 #### SetupSteps
 
 Present a procedure or a group of independent tasks beside an introduction.
 
-Use `SetupSteps.astro` and `SetupStep.astro` for both Connect and Skill. Keep the
-title, introduction and any download together in the first four columns. Start
-the instructions in column six. Use `numbered` for Connect to join the steps
-with a red route line. Skill uses plain headings for independent tasks. Below
-desktop width, stack the instructions under the introduction.
+Use `SetupSteps.astro` and `SetupStep.astro` for both Connect and Skill. Keep
+the title, introduction and any download together in the first four columns.
+Start the instructions in column six. Use `numbered` for Connect to join the
+steps with a red route line. Skill uses plain headings for independent tasks.
+Below desktop width, stack the instructions under the introduction.
 
-Use the `download` slot for an optional file and `detail` for its version or date.
-Separate the download from the introduction with a hairline.
+Use the `download` slot for an optional file and `detail` for its version or
+date. Separate the download from the introduction with a hairline.
 
 #### SetupStep
 
 Describe one action within a setup list.
 
-Start with a short heading and follow it with directions in Text large.
-In a numbered list the marker takes its number from the list. Continue the
-red line to the next step and end it at the last marker.
+Start with a short heading and follow it with directions in Text large. In a
+numbered list the marker takes its number from the list. Continue the red line
+to the next step and end it at the last marker.
 
 #### MCPTools
 
 Explain what an assistant can do with an open route.
 
-At `#tools`, describe each tool once in everyday language. Group the actions under
-Read, Write and Delete. These describe what each tool does. GPeeks has one switch
-for the server. Keep `MCPTools.astro` in sync with `MCPTools.definitions`, using
-the tool names as link targets and plain labels in the list. On desktop keep the
-group heading beside two columns of actions. On phones use one column.
+At `#tools`, describe each tool once in everyday language. Group the actions
+under Read, Write and Delete. These describe what each tool does. GPeeks has one
+switch for the server. Keep `MCPTools.astro` in sync with
+`MCPTools.definitions`, using the tool names as link targets and plain labels in
+the list. On desktop keep the group heading beside two columns of actions. On
+phones use one column.
 
 Place “Take a route report with you” directly after Delete as the fourth row
 under Tools. Keep `#route-report` as its link target. Count only tools in the
@@ -463,64 +489,66 @@ total above the rows.
 Offer a main action and at most one secondary action.
 
 | Kind | On white | On a dark band |
-|---|---|---|
+| -- | -- | -- |
 | Primary | Ink, white text | White, ink text |
 | Secondary | White, 1 px line, ink text | Solid black, 1 px white border at 40%, white text |
 
-Both variants use Label type, a pill shape and 20 px of side padding,
-increasing to 28 px on tablets.
-The standard height is 48 px. The large variant grows to 56 px from tablet width.
-Only the primary button ends in →. On hover it changes shade and the arrow moves
-4 px right. The secondary button's border gains contrast.
+Both variants use Label type, a pill shape and 20 px of side padding, increasing
+to 28 px on tablets. The standard height is 48 px. The large variant grows to 56
+px from tablet width. Only the primary button ends in →. On hover it changes
+shade and the arrow moves 4 px right. The secondary button's border gains
+contrast.
 
 #### CallToAction
 
 Offer a single prominent next step centred below an example.
 
-Scale the large primary button up by 50%, including the label, arrow and spacing.
-Allow at least 72 px of height on phones and 84 px from tablet width. Longer labels
-can wrap. Keep the standard button sizes in the header and download bands.
+Scale the large primary button up by 50%, including the label, arrow and
+spacing. Allow at least 72 px of height on phones and 84 px from tablet width.
+Longer labels can wrap. Keep the standard button sizes in the header and
+download bands.
 
 #### FileDownload
 
 Offer a downloadable result in a comparison or conversation.
 
-Centre the file icon, filename and optional details in one download link.
-Use the extension as the label on the icon. Keep the link available under
-the first picture when JavaScript is unavailable.
+Centre the file icon, filename and optional details in one download link. Use
+the extension as the label on the icon. Keep the link available under the first
+picture when JavaScript is unavailable.
 
 #### Pagination
 
 Let readers choose a step, device or view without leaving the example.
 
-Reuse `Pagination.astro` for picture steps, bike computer tabs and their screen choices.
-The labels stay still while a single `SelectionMarker.astro` moves behind or below them.
+Reuse `Pagination.astro` for picture steps, bike computer tabs and their screen
+choices. The labels stay still while a single `SelectionMarker.astro` moves
+behind or below them.
 
 Choose the controls for a comparison by asking **what changes the result?**
 
 - **Main choice.** Give the options that change the outcome visible labels in
   the large pill below the picture. In Time management, changing the start time
   changes when you reach the campground.
-- **Optional view.** Use small dots inside the picture for another way to inspect
-  the same result. Profile and Stages show the same hike at the selected start
-  time. Keep the dots clear of the data and reveal the view name on hover or
-  keyboard focus.
-- **With both controls**, keep the choices independent. Switching views preserves
-  the step and its caption. Changing the step preserves the view. Start with a
-  view that explains the comparison on its own. Add the dots only when there
-  is another useful view.
+- **Optional view.** Use small dots inside the picture for another way to
+  inspect the same result. Profile and Stages show the same hike at the selected
+  start time. Keep the dots clear of the data and reveal the view name on hover
+  or keyboard focus.
+- **With both controls**, keep the choices independent. Switching views
+  preserves the step and its caption. Changing the step preserves the view.
+  Start with a view that explains the comparison on its own. Add the dots only
+  when there is another useful view.
 
 | Control | Selection | Visible indicator |
-|---|---|---|
+| -- | -- | -- |
 | Picture steps | `aria-pressed` | White pill on ink |
 | Gallery steps and optional picture views | `aria-pressed` | Short white bar sliding between dots |
 | Bike computer | `aria-selected` | White pill on ink |
 | Map / Waypoints | `aria-pressed` | 2 px track-red underline |
 | Chapter links | `aria-current="location"` | 2 px orange underline |
 
-The pill has 4 px of padding around 40 px buttons. The underlined buttons are 44 px
-high. With three or four options, reduce the type and padding on smaller screens.
-Allow the pill to scroll horizontally before any label wraps.
+The pill has 4 px of padding around 40 px buttons. The underlined buttons are 44
+px high. With three or four options, reduce the type and padding on smaller
+screens. Allow the pill to scroll horizontally before any label wraps.
 
 #### SelectionMarker
 
@@ -536,9 +564,9 @@ from screen readers. The controls themselves communicate the selection.
 
 Enlarge a screenshot on demand while keeping the reader’s place on the page.
 
-`Lightbox.astro` opens the widest available image in a white, full-window dialog.
-Fit the entire picture inside the viewport, with 16 px of space around it on phones
-and 40 px from tablet width. Preserve its alt text.
+`Lightbox.astro` opens the widest available image in a white, full-window
+dialog. Fit the entire picture inside the viewport, with 16 px of space around
+it on phones and 40 px from tablet width. Preserve its alt text.
 
 Request the largest image only when the reader clicks a `data-zoom` image or
 presses Enter or Space. Keep the page visible until the image has decoded. After
@@ -555,74 +583,79 @@ the lightbox.
 
 Compare several states of the same view, with a caption for each result.
 
-Hold the window size, open panels and map position steady where possible. Label each step
-with the change, such as “No stop” and “1 h stop”, or a start time. A caption can
-then give the result, such as the arrival time and distance covered in darkness.
+Hold the window size, open panels and map position steady where possible. Label
+each step with the change, such as “No stop” and “1 h stop”, or a start time. A
+caption can then give the result, such as the arrival time and distance covered
+in darkness.
 
-- Stack the pictures in one grid cell. The tallest picture sets the height. Apply
-  the shadow to the shared frame while it holds a screenshot.
+- Stack the pictures in one grid cell. The tallest picture sets the height.
+  Apply the shadow to the shared frame while it holds a screenshot.
 - Preload each picture at the size the browser chooses. Give later steps lower
   priority. Keep the current picture and caption together until the next picture
   is decoded. Only the latest selection may replace them.
-- Centre the pill 16 px below the pictures with a 2 px white ring and a shadow. Put
-  optional centred captions 16 px below it. Reserve the height of the longest caption
-  and announce the selected caption politely.
+- Centre the pill 16 px below the pictures with a 2 px white ring and a shadow.
+  Put optional centred captions 16 px below it. Reserve the height of the
+  longest caption and announce the selected caption politely.
 - For two views of each step, pass `views` and an `alternate` picture for each
   frame. Follow the [pagination rules](#pagination).
 - With `dialogs`, keep the first window visible throughout. Centre the selected
   dialog over it on a 25% black tint. Keep the same layers in the enlarged view.
   Use Small for the caption below the controls.
-- In a gallery, use `overlay` to keep headings aligned with neighbouring pictures.
-  Centre a compact row of dots 10 px above the bottom edge of the image. Keep the
-  6 px dots inside 24 × 28 px buttons and show the label on hover or keyboard focus.
-- Change steps with the buttons or a horizontal swipe on the picture. Keep vertical
-  scrolling, pinch zoom and tap to enlarge available. Without JavaScript, show the
-  first picture and its caption and hide the controls.
-- For a downloadable result, supply a `file` instead of an image. `FileDownload.astro`
-  centres the file icon, filename and optional details in one download link. Keep
-  that link available below the first picture without JavaScript.
+- In a gallery, use `overlay` to keep headings aligned with neighbouring
+  pictures. Centre a compact row of dots 10 px above the bottom edge of the
+  image. Keep the 6 px dots inside 24 × 28 px buttons and show the label on
+  hover or keyboard focus.
+- Change steps with the buttons or a horizontal swipe on the picture. Keep
+  vertical scrolling, pinch zoom and tap to enlarge available. Without
+  JavaScript, show the first picture and its caption and hide the controls.
+- For a downloadable result, supply a `file` instead of an image.
+  `FileDownload.astro` centres the file icon, filename and optional details in
+  one download link. Keep that link available below the first picture without
+  JavaScript.
 
 #### WaypointMenu
 
 Show how to open the context menu on a route and add a waypoint.
 
-Place the overlay in the `picture-overlay` slot of [Feature](#feature). Let the pointer
-open the menu on the route and click away every eight seconds while in view.
-Keep the menu open in the lightbox, with reduced motion and without JavaScript.
-Keep the picture clickable through the overlay.
+Place the overlay in the `picture-overlay` slot of [Feature](#feature). Let the
+pointer open the menu on the route and click away every eight seconds while in
+view. Keep the menu open in the lightbox, with reduced motion and without
+JavaScript. Keep the picture clickable through the overlay.
 
 #### Trail
 
 Connect the name in the hero to the map symbols used in GPeeks.
 
-Use `Trail.astro` beside GPeeks in the hero. This decorative SVG follows the app's map
-symbols. The red 3.5 px track starts with a 50 px straight, passes an orange food stop
-(`#ff9500`) and ends at a red chequered flag. Both markers have a white symbol on a
-20 px disc, a white ring, a coloured rim and a pointer to the track.
+Use `Trail.astro` beside GPeeks in the hero. This decorative SVG follows the
+app's map symbols. The red 3.5 px track starts with a 50 px straight, passes an
+orange food stop (`#ff9500`) and ends at a red chequered flag. Both markers have
+a white symbol on a 20 px disc, a white ring, a coloured rim and a pointer to
+the track.
 
-Scale the drawing from its 262 × 92 view box. Its height is 48 px on phones, 72 px
-on tablets and 48 px beside the desktop title. Keep its proportions and colours.
-Use it once and leave it out of the accessibility tree.
+Scale the drawing from its 262 × 92 view box. Its height is 48 px on phones, 72
+px on tablets and 48 px beside the desktop title. Keep its proportions and
+colours. Use it once and leave it out of the accessibility tree.
 
 #### Devices
 
 Show how a route looks on real bike computers and switch between their screens.
 
 The home page pairs the waypoint list in GPeeks with the same plan on a bike
-computer. On tablets and desktop a curved red arrow with a white edge points from
-the app to the device. Hide it when the two pictures stack.
+computer. On tablets and desktop a curved red arrow with a white edge points
+from the app to the device. Hide it when the two pictures stack.
 
-- In `Devices.astro`, show a Hammerhead Karoo or Garmin Edge 1050 in full. Trim empty
-  space around the case in the layout. Measure the square crop and screen against
-  the original product photo in `src/assets`. Overlay the separate 480 × 800 PNG from
-  `Screenshots/Device/Hammerhead` or `Screenshots/Device/Garmin` with that device's
-  corner radius. Keep it flush with the case. Zoom opens the screen alone.
-- Start with Hammerhead and Map. Keep the chosen view when changing device. Support
-  left and right arrow keys on the device tabs.
+- In `Devices.astro`, show a Hammerhead Karoo or Garmin Edge 1050 in full. Trim
+  empty space around the case in the layout. Measure the square crop and screen
+  against the original product photo in `src/assets`. Overlay the separate 480 ×
+  800 PNG from `Screenshots/Device/Hammerhead` or `Screenshots/Device/Garmin`
+  with that device's corner radius. Keep it flush with the case. Zoom opens the
+  screen alone.
+- Start with Hammerhead and Map. Keep the chosen view when changing device.
+  Support left and right arrow keys on the device tabs.
 - Wahoo and Coros invite readers to lend a device or share screenshots through
-  GitHub issues. Fit the grey background to the invitation with 24 px corners and
-  32 px vertical padding, increasing to 48 px on desktop. Keep the tabs in place
-  and reserve the space for the hidden screen choices.
+  GitHub issues. Fit the grey background to the invitation with 24 px corners
+  and 32 px vertical padding, increasing to 48 px on desktop. Keep the tabs in
+  place and reserve the space for the hidden screen choices.
 - On the left, start with “Waypoints”. Explain that the food stops travel with
   the route as waypoints in the GPX file. “Waypoint check” opens the preview
   over the same map. Describe the result for this example. Align the two pills
@@ -632,49 +665,50 @@ the app to the device. Hide it when the two pictures stack.
 
 Illustrate a route on a generic bike computer with a configurable screen.
 
-Supply the speed, distance and upcoming stops as data. Include the units in
-each stop’s distance and describe the illustrated route in the alt text. Use
+Supply the speed, distance and upcoming stops as data. Include the units in each
+stop’s distance and describe the illustrated route in the alt text. Use
 [Devices](#devices) when showing the screen of a specific model.
 
 #### Agent
 
 Play one short exchange alongside the route it changes.
 
-`Agent.astro` illustrates one conversation beside the open route on Features. Treat
-the chat as a separate Mac window. Its warm paper (`#faf9f5`), 12 px corners, shadow,
-title bar and serif replies belong to this component. Place the question in a
-right-aligned bubble (`#f0eee6`) and the answer in short paragraphs on the left.
-The white input area shows the connected server and a send arrow (`#d97757`).
+`Agent.astro` illustrates one conversation beside the open route on Features.
+Treat the chat as a separate Mac window. Its warm paper (`#faf9f5`), 12 px
+corners, shadow, title bar and serif replies belong to this component. Place the
+question in a right-aligned bubble (`#f0eee6`) and the answer in short
+paragraphs on the left. The white input area shows the connected server and a
+send arrow (`#d97757`).
 
 1. Type the question in the input field. Once sent, show it above the reply.
 2. Show “Thinking…” for 2.4 seconds, then reveal the answer word by word.
-3. Follow new lines inside the chat. Keep the page in place. If the reader scrolls
-   up, suspend following and replay until they return to the bottom.
+3. Follow new lines inside the chat. Keep the page in place. If the reader
+   scrolls up, suspend following and replay until they return to the bottom.
 4. When the answer is complete, briefly dim the paired app window and switch to
    `wideAfter`. Wait nine seconds before replaying the exchange in view.
 
-Without JavaScript or with reduced motion, allow the chat to grow to fit the complete
-exchange and show the final app window immediately.
+Without JavaScript or with reduced motion, allow the chat to grow to fit the
+complete exchange and show the final app window immediately.
 
 #### ConversationDemo
 
 Let readers explore a longer transcript alongside a changing app window.
 
-Use the same `WindowTitleBar.astro` as the short
-[agent window](#agent). From tablet width, give the image seven columns
-and the transcript five. Match their heights. Stack them on phones.
+Use the same `WindowTitleBar.astro` as the short [agent window](#agent). From
+tablet width, give the image seven columns and the transcript five. Match their
+heights. Stack them on phones.
 
-Keep the example in its own folder under `src/assets/`. Give each exchange a short
-`###` heading in the Markdown transcript. Use a block quote for the question, then
-paragraphs, lists, tables and `####` headings for the reply. In the example's
-`index.ts`, pair each heading slug with an image and alt text or a file in `media`.
-The headings supply the order and button labels. See `src/assets/zugspitze/`.
+Keep the example in its own folder under `src/assets/`. Give each exchange a
+short `###` heading in the Markdown transcript. Use a block quote for the
+question, then paragraphs, lists, tables and `####` headings for the reply. In
+the example's `index.ts`, pair each heading slug with an image and alt text or a
+file in `media`. The headings supply the order and button labels. See
+`src/assets/zugspitze/`.
 
-Show the full conversation from the start and let the reader set the pace.
-When scrolling by hand, skip steps crossed in less than 75 ms.
-A button or swipe selects a step directly
-and scrolls the transcript to the question in 300 ms. Keep the page in place.
-With reduced motion, jump immediately.
+Show the full conversation from the start and let the reader set the pace. When
+scrolling by hand, skip steps crossed in less than 75 ms. A button or swipe
+selects a step directly and scrolls the transcript to the question in 300 ms.
+Keep the page in place. With reduced motion, jump immediately.
 
 #### WindowTitleBar
 
@@ -688,8 +722,8 @@ coloured circles. Keep the decorative controls out of the accessibility tree.
 
 ### The home page
 
-1. **Hero.** Show GPeeks, the trail, two sentences about planning long rides, hikes
-   and runs, and the complete Mac window. Keep Download in the header.
+1. **Hero.** Show GPeeks, the trail, two sentences about planning long rides,
+   hikes and runs, and the complete Mac window. Keep Download in the header.
 2. **Opening.** Keep the full three-paragraph introduction on white. It explains
    what happens after someone gets a GPX file and why the waypoints matter.
 3. **From Mac to device.** Put the waypoint list and its check beside the bike
@@ -706,7 +740,7 @@ Place the chapter bar directly after the title band. Keep the anchors below for
 chapter navigation and links shared directly to an example.
 
 | Chapter | Target | What the reader can try or see |
-|---|---|---|
+| -- | -- | -- |
 | Time management | `#day-and-night` | Compare three starts on a hike. Follow with the stop in Röbel and the first missed checkpoint at `#cut-offs`. |
 | Waypoints | `#waypoints` | Find water in Iceland at `#supply`, edit a stop at `#waypoint-editor` and preview names and types at `#device`. |
 | MCP | `#mcp` | Watch an assistant add feed stations and a break to an open plan. |
@@ -720,102 +754,107 @@ on its own row and start the examples directly below it, as in Time management
 and Waypoints. Give the first three chapters the most space.
 
 - **Time management.** Use the same slanted panel as the following features.
-  Show just the bottom 710 px of the screenshots, including in the lightbox. Keep
-  the dots clear of the time axis. Start with the 08:00 profile and compare daylight
-  at the campground and finish. Round times in the copy to the nearest quarter
-  hour and let readers check the exact times in Stages.
-- **Waypoints.** Show the search, filter and accepted stops in sequence. End with the
-  zoomable Karoo check. Explain what the green and yellow results mean.
-- **Talk to your route.** On a dark band, pair the MSR route before and after the
-  edit with the chat. Make the assumption about last year's feed stations explicit.
-  Show the pause in Röbel and the time left before the last cut-off. Place a single
-  left-aligned link to the full `/mcp/` page below both captions.
-- **Analysis, time estimates and files.** Use a two-column gallery from tablet width
-  for the independent tools, a grey comparison panel for the sports and a compact
-  list for file operations. Align “Plan at your own pace” with the top of the
-  screenshot. Keep the file introduction visible beside the list on desktop.
-  Link to the technical articles for details.
+  Show just the bottom 710 px of the screenshots, including in the lightbox.
+  Keep the dots clear of the time axis. Start with the 08:00 profile and compare
+  daylight at the campground and finish. Round times in the copy to the nearest
+  quarter hour and let readers check the exact times in Stages.
+- **Waypoints.** Show the search, filter and accepted stops in sequence. End
+  with the zoomable Karoo check. Explain what the green and yellow results mean.
+- **Talk to your route.** On a dark band, pair the MSR route before and after
+  the edit with the chat. Make the assumption about last year's feed stations
+  explicit. Show the pause in Röbel and the time left before the last cut-off.
+  Place a single left-aligned link to the full `/mcp/` page below both captions.
+- **Analysis, time estimates and files.** Use a two-column gallery from tablet
+  width for the independent tools, a grey comparison panel for the sports and a
+  compact list for file operations. Align “Plan at your own pace” with the top
+  of the screenshot. Keep the file introduction visible beside the list on
+  desktop. Link to the technical articles for details.
 
 ### The MCP server
 
 Keep just “MCP Server” on the dark contour band. Follow it with the same chapter
 bar as Features, from Overview through Connect, Demo, Tools and Privacy to
-Skill. Use the [opening](#opening) on white to explain the
-Model Context Protocol and the built-in server. Use the lunch stop in Röbel to
-show how an assistant can change an open plan and check the new times against
-cut-offs. Separate the introduction from setup with a hairline. Save the first
-screenshots for the demonstration.
+Skill. Use the [opening](#opening) on white to explain the Model Context
+Protocol and the built-in server. Use the lunch stop in Röbel to show how an
+assistant can change an open plan and check the new times against cut-offs.
+Separate the introduction from setup with a hairline. Save the first screenshots
+for the demonstration.
 
-Use [SetupSteps](#setupsteps) for both Connect and Skill. Number the steps
-in Connect and use plain headings for the independent tasks in Skill.
+Use [SetupSteps](#setupsteps) for both Connect and Skill. Number the steps in
+Connect and use plain headings for the independent tasks in Skill.
 
-For Connect, explain how to enable the server, connect the chosen assistant
-and select an open route by name or by its window. Group the options for
-Claude Desktop, ChatGPT and local commands within step two. Get the
-machine-specific configuration from the app's settings.
+For Connect, explain how to enable the server, connect the chosen assistant and
+select an open route by name or by its window. Group the options for Claude
+Desktop, ChatGPT and local commands within step two. Get the machine-specific
+configuration from the app's settings.
 
 Place a full-width grey [conversation demo](#conversationdemo) at `#example`
 after setup. Follow the Zugspitze route through the hut choices, overnight stay
-and lunch break. Show the downloadable four-page print version in the fifth step.
-Name the assistant, model and effort setting in a short caption below the controls.
+and lunch break. Show the downloadable four-page print version in the fifth
+step. Name the assistant, model and effort setting in a short caption below the
+controls.
 
 Follow the example with [MCPTools](#mcptools) at `#tools`. Privacy covers Undo,
 saving and data access. Explain Undo with an example of taking back several
 waypoints together.
 
-End the content with `#skill`. Explain what a skill is
-and how an assistant can edit the GPX file without a Mac or an MCP connection.
-Use a short request from the hike to illustrate what the scripts can do and
-which calculations need the running app. Include a batch example and explain
-automatic reloading when the assistant edits the same file. Link to the file
-format and use `Contrib/Skills/gpeeks.zip` for the secondary download button.
-Separate the download from the introduction with a hairline. Leave 40 px
-above and below the line, increasing to 48 px on desktop.
-Show the version and update date from `Contrib/Skills/gpeeks/manifest.json`
-8 px below the button in Small. Run `just skill-zip` after editing the skill. It updates
-the manifest and ZIP together, keeping the version for identical content.
-Keep the closing action focused on GPeeks.
+End the content with `#skill`. Explain what a skill is and how an assistant can
+edit the GPX file without a Mac or an MCP connection. Use a short request from
+the hike to illustrate what the scripts can do and which calculations need the
+running app. Include a batch example and explain automatic reloading when the
+assistant edits the same file. Link to the file format and use
+`Contrib/Skills/gpeeks.zip` for the secondary download button. Separate the
+download from the introduction with a hairline. Leave 40 px above and below the
+line, increasing to 48 px on desktop. Show the version and update date from
+`Contrib/Skills/gpeeks/manifest.json` 8 px below the button in Small. Run
+`just skill-zip` after editing the skill. It updates the manifest and ZIP
+together, keeping the version for identical content. Keep the closing action
+focused on GPeeks.
 
 ### Documentation
 
-Explain on white below the title band why these articles cover calculations, sources,
-limits and design decisions. Set the introduction in Text large and align it with
-the list. Offer “Explore the features →” to readers looking for an overview.
+Explain on white below the title band why these articles cover calculations,
+sources, limits and design decisions. Set the introduction in Text large and
+align it with the list. Offer “Explore the features →” to readers looking for an
+overview.
 
 Use the Documentation section of `README.md` for groups, order and descriptions.
-`src/docs.ts` matches each source path to its article. Keep article links on the site,
-including Working on GPeeks. A link to a repository file outside the collection goes
-to GitHub. Missing articles or unlisted documents stop the build.
+`src/docs.ts` matches each source path to its article. Keep article links on the
+site, including Working on GPeeks. A link to a repository file outside the
+collection goes to GitHub. Missing articles or unlisted documents stop the
+build.
 
 On desktop, group headings occupy four columns and lists start in column five.
-Stack the group name above its list on smaller screens. Leave 64 px between groups,
-100 px on desktop. Give each row a title in Heading 4, an optional description in
-Text and an arrow at the right. Use → for an article and ↗ for a repository file.
+Stack the group name above its list on smaller screens. Leave 64 px between
+groups, 100 px on desktop. Give each row a title in Heading 4, an optional
+description in Text and an arrow at the right. Use → for an article and ↗ for a
+repository file.
 
 ### Documentation articles
 
-Render `Documentation/*.md` and the repository's `CONTRIBUTING.md` in place.
-The latter appears at `/docs/contributing/` under its own heading, “Working on GPeeks”.
-Use the first heading once, as the title on the band. Set the article with
-`.prose` in Text large at up to 800 px, starting in column five on desktop.
+Render `Documentation/*.md` and the repository's `CONTRIBUTING.md` in place. The
+latter appears at `/docs/contributing/` under its own heading, “Working on
+GPeeks”. Use the first heading once, as the title on the band. Set the article
+with `.prose` in Text large at up to 800 px, starting in column five on desktop.
 
-- **Headings.** Use Heading 2 for `##`, Heading 4 for `###` and Label for `####`.
-  Leave 64, 40 and 32 px above them respectively.
-- **Contents.** When there are at least two `##` or `###` headings, use the first
-  three desktop columns for a sticky, independently scrollable list. Use Small
-  muted text with 8 px gaps and indent `###` by 16 px. Mark the current heading in
-  medium-weight ink. End with a hairline and a link back to Documentation.
+- **Headings.** Use Heading 2 for `##`, Heading 4 for `###` and Label for
+  `####`. Leave 64, 40 and 32 px above them respectively.
+- **Contents.** When there are at least two `##` or `###` headings, use the
+  first three desktop columns for a sticky, independently scrollable list. Use
+  Small muted text with 8 px gaps and indent `###` by 16 px. Mark the current
+  heading in medium-weight ink. End with a hairline and a link back to
+  Documentation.
 - **Links.** Write Markdown links relative to the source file so they work on
-  GitHub. Resolve them against the collection in `src/docs.ts`, preserving queries
-  and section anchors. For example, `Documentation/architecture.md#the-map` in
-  `CONTRIBUTING.md` opens `/docs/architecture/#the-map` on the site.
-  Links to the `Contrib/Skills` folder lead to the instructions and download at
-  `/mcp/#skill`.
-- **Code.** Set inline code on grey with 2 px vertical and 4 px horizontal padding.
-  Give blocks 24 px of padding, 14 px type, the `github-light` theme and their own
-  horizontal scroll area.
-- **Quotes and lists.** Centre white quotations on ink with 40 px above and below.
-  Use muted list markers and 8 px between items.
+  GitHub. Resolve them against the collection in `src/docs.ts`, preserving
+  queries and section anchors. For example,
+  `Documentation/architecture.md#the-map` in `CONTRIBUTING.md` opens
+  `/docs/architecture/#the-map` on the site. Links to the `Contrib/Skills`
+  folder lead to the instructions and download at `/mcp/#skill`.
+- **Code.** Set inline code on grey with 2 px vertical and 4 px horizontal
+  padding. Give blocks 24 px of padding, 14 px type, the `github-light` theme
+  and their own horizontal scroll area.
+- **Quotes and lists.** Centre white quotations on ink with 40 px above and
+  below. Use muted list markers and 8 px between items.
 
 #### Tables
 
@@ -825,30 +864,30 @@ a grey background and medium weight. Use 12 px vertical and 16 px horizontal
 padding. Leave the outside edges open.
 
 In **two-column tables**, a long description can squeeze a command into several
-lines. Reserve at least `12ch` for the key. Give the body cells `max-width` values
-of `32ch` and `50ch` so their content still determines the split. Short keys leave
-more room for the description. Allow long code strings to wrap. On phones halve
-the side padding to 8 px and let column headings wrap.
+lines. Reserve at least `12ch` for the key. Give the body cells `max-width`
+values of `32ch` and `50ch` so their content still determines the split. Short
+keys leave more room for the description. Allow long code strings to wrap. On
+phones halve the side padding to 8 px and let column headings wrap.
 
-Keep **three or more columns** at their natural widths, with headings on one line.
-Every table has a focusable `.table-box` so a wide table scrolls within the article
-without widening the page.
+Keep **three or more columns** at their natural widths, with headings on one
+line. Every table has a focusable `.table-box` so a wide table scrolls within
+the article without widening the page.
 
 ### 404
 
-Centre the track spelling 404, a short message and a single
-link home on the contour band. Use the `closing` slot so the footer follows
-the way back to the start.
+Centre the track spelling 404, a short message and a single link home on the
+contour band. Use the `closing` slot so the footer follows the way back to the
+start.
 
 ## Implementation
 
 ### File structure
 
-Paths below start in `Website/`. App screenshots, skills and Markdown sources live
-in the repository alongside the app.
+Paths below start in `Website/`. App screenshots, skills and Markdown sources
+live in the repository alongside the app.
 
 | File | Responsibility |
-|---|---|
+| -- | -- |
 | `src/layouts/Base.astro` | Shared header, footer, lightbox, font, stylesheet and Alpine startup |
 | `../Product.json` | Project name, description, website, repository, category and free access |
 | `src/data/metadata.json` | Main navigation order, page titles and summaries for Features, MCP and Documentation |
@@ -865,16 +904,16 @@ in the repository alongside the app.
 
 Use the product description for the home page. Each article takes its title from
 the first Markdown heading and its summary from the README entry when available.
-Otherwise use the opening sentence. Keep release details out of the site metadata
-until there is a published release to reference.
+Otherwise use the opening sentence. Keep release details out of the site
+metadata until there is a published release to reference.
 
-Use the theme and the shared `page` and `section` utilities first. Keep measurements
-specific to an asset or demonstration in its component. Update this guide alongside
-changes to shared design values.
+Use the theme and the shared `page` and `section` utilities first. Keep
+measurements specific to an asset or demonstration in its component. Update this
+guide alongside changes to shared design values.
 
-Alpine manages local selections, the MCP example and chat playback. Use `x-cloak`
-for controls that require JavaScript. Small component scripts handle the selection
-marker, chapter navigation, article contents and lightbox.
+Alpine manages local selections, the MCP example and chat playback. Use
+`x-cloak` for controls that require JavaScript. Small component scripts handle
+the selection marker, chapter navigation, article contents and lightbox.
 
 ### Adding a component
 
@@ -883,8 +922,9 @@ marker, chapter navigation, article contents and lightbox.
    fourth-level heading with the exact filename without `.astro`. Write a short
    paragraph explaining when to use it, then the design rules. The style guide
    reads the groups, order, summary and rules from these headings.
-3. Add a matching named slot with a live example in `src/styleguide/Styleguide.astro`.
-   Use the component name as the fragment in a direct link, for example
+3. Add a matching named slot with a live example in
+   `src/styleguide/Styleguide.astro`. Use the component name as the fragment in
+   a direct link, for example
    [PictureSteps](http://localhost:4321/styleguide/#PictureSteps).
 4. With the development server running, run `uv run Website/tests/styleguide.py`
    from the repository root to check the catalogue and interactions.

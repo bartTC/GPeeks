@@ -22,14 +22,14 @@ repos:
         # The pictures for the website, which `just screenshots` takes: a megabyte and more each.
         exclude: '^Screenshots/.+\.png$'
 
-  # Markdown, with the options in .mdformat.toml. Not the files of the website, not the fixtures
-  # (make.py writes Fixtures/README.md), not the instructions for Claude.
+  # Markdown, with the options in .mdformat.toml. Not the fixtures: some of them are broken on
+  # purpose, to reproduce a bug, and must stay as they are; make.py writes Fixtures/README.md.
   - repo: https://github.com/hukkin/mdformat
     rev: 1.0.0
     hooks:
       - id: mdformat
         additional_dependencies: [mdformat-gfm==1.0.0, mdformat-frontmatter==2.2.0]
-        exclude: '^(Website|Fixtures|\.claude)/|^CLAUDE\.md$'
+        exclude: '^Fixtures/'
 
   - repo: https://github.com/shellcheck-py/shellcheck-py
     rev: v0.11.0.1-1
