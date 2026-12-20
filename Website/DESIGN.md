@@ -7,7 +7,7 @@ Record new design decisions here and keep the shared values in `src/styles/globa
 
 | Page | Question it answers | What to show |
 |---|---|---|
-| [Home](#the-home-page) · `/` | What can I do with the GPX I already have? | Introduce the planner, follow waypoints from the Mac to a bike computer and link to individual features. |
+| [Home](#the-home-page) · `/` | What can I do with the GPX I already have? | Introduce the planner, follow waypoints from the Mac to a bike computer and invite readers to explore Features. |
 | [Features](#features) · `/features/` | How would I plan this ride, hike or run? | Demonstrate daylight, waypoints and MCP first. Follow with analysis, time estimates and working with files. |
 | [MCP](#the-mcp-server) · `/mcp/` | How do I connect an assistant and what can it change? | Show the built-in server, setup and an example with an open route. Offer the optional skill at the end. |
 | [Documentation](#documentation) · `/docs/` | Where do the figures come from and what are their limits? | Explain the purpose of the technical reference and lead into the articles maintained with the code. |
@@ -422,13 +422,10 @@ to the terms and a 48 px circular link back to the top.
 2. **Opening.** Keep the full three-paragraph introduction on white. It explains
    what happens after someone gets a GPX file and why the waypoints matter.
 3. **From Mac to device.** Put the app beside the bike computers. Use one centred
-   caption about transferring waypoints.
-4. **Feature overview.** On a grey panel, open with a playful heading and highlight
-   “too many”. List six topics as plain text with a hairline above each. Use one
-   column on phones, two on tablets and three on desktop. Put one left-aligned
-   “View all features →” link below the list. Open `/features/` at the top so
-   readers can browse at their own pace.
-5. **Free and open source.** Close with where the plan is saved, a link to data
+   caption about transferring waypoints. Centre a single “Explore features →”
+   button below it that opens `/features/` at the top. Keep the feature list
+   on that page.
+4. **Free and open source.** Close with where the plan is saved, a link to data
    handling, Download GPeeks, Source on GitHub and the minimum macOS version.
 
 Keep the full timing comparisons and the assistant conversation on Features.

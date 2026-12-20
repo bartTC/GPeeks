@@ -41,24 +41,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 			waypoints, so they go with your route when you send it to your bike computer.
 			Each device displays their names and symbols a little differently.
 		</p>
+		<Button class="mt-4 justify-self-center tablet:col-span-2" href={`${base}/features/`} large>Explore features</Button>
 	</Pair>
-
-	<section class="bg-panel" aria-labelledby="main-features">
-		<div class="page py-10 tablet:py-12 desktop:py-16">
-			<h2 id="main-features" class="text-h2">We may have added <mark class="whitespace-nowrap">too many</mark> features.</h2>
-			<ul role="list" class="mt-8 grid gap-x-6 text-large *:border-t *:border-line *:py-3 tablet:grid-cols-2 desktop:grid-cols-3">
-				<li>Daylight and darkness</li>
-				<li>Checkpoint cut-offs</li>
-				<li>Food and water stops</li>
-				<li>Climbs and surfaces</li>
-				<li>Pace and arrival times</li>
-				<li>GPX files and sharing</li>
-			</ul>
-			<a class="action-link mt-5 inline-block font-medium text-ink" href={`${base}/features/`}>
-				View all features <span aria-hidden="true">→</span>
-			</a>
-		</div>
-	</section>
 
 	<DarkBand slot="closing">
 		<div class="page flex flex-wrap items-center justify-between gap-x-10 gap-y-6 py-12 tablet:py-16">
