@@ -108,7 +108,9 @@ A line is a key, the translation and a semicolon:
 - Units are not translated: km, m, mi, ft, km/h, W, kg are the same in every
   language. The one exception is `gain.unit`, the unit of metres climbed: "m" in
   English, "Hm" in German. Its key is not an English text, so English has it in
-  `Resources/en.lproj/Localizable.strings`, the only line there.
+  `Resources/en.lproj/Localizable.strings`, the only line there, with a comment
+  above it that `just translation-check` shows in grey beside the English text,
+  as it shows the comment of a text in the source.
 - `Resources/<language>.lproj/InfoPlist.strings` translates what the system
   shows of the app: the kind of document in Finder ("GPX file") and the question
   before GPeeks may make a note in Notes. Its key,

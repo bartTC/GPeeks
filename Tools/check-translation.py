@@ -60,7 +60,7 @@ def read(path):
 
 
 def source_texts():
-    """The texts of the Swift source, in the order of their files and lines: {key: (english, where)}."""
+    """The texts of the Swift source, in the order of their files and lines: {key: (english, where, comment)}."""
     strings = BUILD / "strings"
     strings.mkdir(parents=True, exist_ok=True)
     build = subprocess.run(
@@ -79,22 +79,33 @@ def source_texts():
             continue
         entries = data.get("tables", {}).get("Localizable", [])
         for entry in sorted(entries, key=lambda e: e["location"]["startingLine"]):
-            texts.setdefault(entry["key"], (entry["key"], f"{source.name}:{entry['location']['startingLine']}"))
-    for key, english in (read(RESOURCES / "en.lproj" / "Localizable.strings") or {}).items():
-        texts[key] = (english, "en.lproj/Localizable.strings")
+            where = f"{source.name}:{entry['location']['startingLine']}"
+            texts.setdefault(entry["key"], (entry["key"], where, entry.get("comment", "")))
+    english_file = RESOURCES / "en.lproj" / "Localizable.strings"
+    notes = comments(english_file)
+    for key, english in (read(english_file) or {}).items():
+        texts[key] = (english, "en.lproj/Localizable.strings", notes.get(key, ""))
     return texts
 
 
+def comments(path):
+    """The comment right above each line of a strings file, which plutil leaves out: {key: comment}."""
+    if not path.exists():
+        return {}
+    found = re.finditer(r'/\*\s*((?:(?!\*/).)*?)\s*\*/\s*\n\s*"((?:[^"\\]|\\.)*)"\s*=', path.read_text(), re.S)
+    return {match.group(2): match.group(1) for match in found}
+
+
 def info_plist_texts():
-    """What the system shows of the app, from Info.plist: {key: (english, where)}."""
+    """What the system shows of the app, from Info.plist: {key: (english, where, comment)}."""
     info = plistlib.loads((ROOT / "Info.plist").read_bytes())
     texts = {}
     for kind in info.get("CFBundleDocumentTypes", []):
         if name := kind.get("CFBundleTypeName"):
-            texts[name] = (name, "Info.plist")
+            texts[name] = (name, "Info.plist", "")
     for key, value in info.items():
         if key.endswith("UsageDescription"):
-            texts[key] = (value, "Info.plist")
+            texts[key] = (value, "Info.plist", "")
     return texts
 
 
@@ -154,7 +165,7 @@ def check(names):
         table.add_column("English", ratio=1, overflow="fold")
         for language in names:
             table.add_column(language, ratio=1, overflow="fold")
-        for key, (english, where) in texts.items():
+        for key, (english, where, comment) in texts.items():
             cells, wrong = [], False
             for language in names:
                 translation = translations[language]
@@ -168,7 +179,8 @@ def check(names):
                     wrong = True
                 else:
                     cells.append(Text(translation[key]))
-            table.add_row(Text("✗", style="red") if wrong else "", Text(english), *cells)
+            source = Text(english) + (Text(f"  {comment}", style="grey50") if comment else Text())
+            table.add_row(Text("✗", style="red") if wrong else "", source, *cells)
         left_over = sorted({key for translation in translations.values() for key in translation} - texts.keys())
         for key in left_over:
             cells = []
@@ -206,7 +218,7 @@ def new(language):
     folder.mkdir()
     for name, texts in [("Localizable.strings", source_texts()), ("InfoPlist.strings", info_plist_texts())]:
         lines, last = [], None
-        for key, (english, where) in texts.items():
+        for key, (english, where, _) in texts.items():
             group = where.split(":")[0]
             if group != last:
                 lines.append(("" if last is None else "\n") + f"/* {group} */")

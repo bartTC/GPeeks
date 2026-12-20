@@ -1,2 +1,3 @@
 /* English is the language of the source; only texts whose key is not the text itself are listed. */
+/* unit of metres climbed */
 "gain.unit" = "m";
