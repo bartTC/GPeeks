@@ -1,15 +1,13 @@
 ---
 import home from '../../../Screenshots/en/home.png';
-import Button from '../components/Button.astro';
+import CallBand from '../components/CallBand.astro';
 import CallToAction from '../components/CallToAction.astro';
-import DarkBand from '../components/DarkBand.astro';
 import Devices from '../components/Devices.astro';
 import Hero from '../components/Hero.astro';
 import Opening from '../components/Opening.astro';
 import Pair from '../components/Pair.astro';
 import { pictures } from '../features';
 import Base from '../layouts/Base.astro';
-import { downloadURL, requirement, sourceURL } from '../site';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
@@ -40,20 +38,5 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 		<CallToAction class="mt-4 tablet:col-span-2" href={`${base}/features/`}>Explore features</CallToAction>
 	</Pair>
 
-	<DarkBand slot="closing">
-		<div class="page flex flex-wrap items-center justify-between gap-x-10 gap-y-6 py-12 tablet:py-16">
-			<div class="max-w-measure text-on-dark">
-				<h2 class="text-h2 text-paper">Free and open source</h2>
-				<p class="mt-3">Your plan lives in the GPX file on your Mac. No account required.</p>
-				<a class="action-link mt-2 inline-block font-medium text-paper" href={`${base}/docs/data-on-disk/`}>How GPeeks handles your data →</a>
-			</div>
-			<div class="w-full tablet:w-auto">
-				<div class="grid gap-3 tablet:grid-cols-2 tablet:gap-4">
-					<Button href={downloadURL} dark large>Download GPeeks</Button>
-					<Button href={sourceURL} dark large kind="secondary">Source on GitHub</Button>
-				</div>
-				<p class="mt-3 text-small text-on-dark">Requires {requirement}.</p>
-			</div>
-		</div>
-	</DarkBand>
+	<CallBand slot="closing" compact />
 </Base>

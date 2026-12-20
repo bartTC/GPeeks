@@ -1,17 +1,41 @@
 ---
-import { downloadURL, requirement } from '../site';
+import { downloadURL, requirement, sourceURL } from '../site';
 import Button from './Button.astro';
 import DarkBand from './DarkBand.astro';
+
+interface Props {
+	compact?: boolean;
+}
+
+const { compact = false } = Astro.props;
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
 <DarkBand>
-	<div class="page section">
-		<h2 class="max-w-doc text-display text-paper">Plan your next route with GPeeks.</h2>
-		<div
-			class="mt-10 flex flex-wrap items-center justify-between gap-x-16 gap-y-8 border-t border-line-on-dark pt-10 tablet:mt-16 tablet:pt-16"
-		>
-			<Button href={downloadURL} dark large>Download GPeeks</Button>
-			<p class="max-w-measure text-large text-on-dark">GPeeks is free and needs a Mac with {requirement}.</p>
+	{compact ? (
+		<div class="page flex flex-wrap items-center justify-between gap-x-10 gap-y-6 py-12 tablet:py-16">
+			<div class="max-w-measure text-on-dark">
+				<h2 class="text-h2 text-paper">Free and open source</h2>
+				<p class="mt-3">Your plan lives in the GPX file on your Mac. No account required.</p>
+				<a class="action-link mt-2 inline-block font-medium text-paper" href={`${base}/docs/data-on-disk/`}>How GPeeks handles your data →</a>
+			</div>
+			<div class="w-full tablet:w-auto">
+				<div class="grid gap-3 tablet:grid-cols-2 tablet:gap-4">
+					<Button href={downloadURL} dark large>Download GPeeks</Button>
+					<Button href={sourceURL} dark large kind="secondary">Source on GitHub</Button>
+				</div>
+				<p class="mt-3 text-small text-on-dark">Requires {requirement}.</p>
+			</div>
 		</div>
-	</div>
+	) : (
+		<div class="page section">
+			<h2 class="max-w-doc text-display text-paper">Plan your next route with GPeeks.</h2>
+			<div
+				class="mt-10 flex flex-wrap items-center justify-between gap-x-16 gap-y-8 border-t border-line-on-dark pt-10 tablet:mt-16 tablet:pt-16"
+			>
+				<Button href={downloadURL} dark large>Download GPeeks</Button>
+				<p class="max-w-measure text-large text-on-dark">GPeeks is free and needs a Mac with {requirement}.</p>
+			</div>
+		</div>
+	)}
 </DarkBand>

@@ -136,6 +136,17 @@ The examples below are rounded pixel sizes at three viewport widths. The theme u
 
 ## Components
 
+Keep page layout in the components and the order, copy and links on each page.
+Use `FeatureChapter` to group related features under a single heading. `Feature`
+uses the slanted version of `SplitSection`. Use the plain version for an explanation
+beside a comparison, as in the time estimates chapter.
+
+Use `Gallery` for several independent screenshots with their own headings.
+Use `DemoSection` for a single demonstration on a grey or dark background.
+`ReferenceList` puts a short introduction beside rows of file operations or
+two columns of MCP tools. `SetupSteps` can include a download and a short note.
+The home page uses the compact version of `CallBand` for its closing links.
+
 ### Header
 
 Keep the 44 px app icon and name together on the left. Centre Features, MCP and

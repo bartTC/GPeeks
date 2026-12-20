@@ -145,3 +145,39 @@ export const sports: Frame[] = [
     text: "At 6 min/km on the flat and up to 600 m of ascent per hour, the same route takes 4 h 50 min in motion.",
   },
 ];
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+export const fileFeatures = [
+  {
+    id: "replace-track",
+    label: "Replace the track",
+    text: "If an organiser sends a revised GPX, keep the stops, deadlines, notes and pace you’ve already set. GPeeks checks the waypoints against the new track so you can review any that now lie off the route.",
+  },
+  {
+    id: "reverse",
+    label: "Go the other way",
+    text: "Reverse the track to see the climbs from the other side. The waypoints fall into their new order, and GPeeks recalculates the times for that direction.",
+  },
+  {
+    id: "heights",
+    label: "Fill in missing heights",
+    text: "Load terrain elevations for a track without heights, or replace unreliable data. Check bridges and tunnels, where the terrain can differ from the road.",
+    href: `${base}/docs/elevation-data/`,
+  },
+  {
+    id: "cue-sheet",
+    label: "Take the plan on your phone",
+    text: "Copy the route plan, share it, save it as Markdown or send it straight to Apple Notes. It includes your notes, stage distances, stops, cut-offs, sunrise and sunset, with links to the places on the map.",
+  },
+  {
+    id: "pictures",
+    label: "Share a map or profile",
+    text: "Zoom to a tricky descent or a meeting point. Save the map as a JPEG or the elevation profile as a PNG. The image has a fixed resolution, whatever the size of your window.",
+  },
+  {
+    id: "gpx",
+    label: "Keep one GPX file",
+    text: "Save by hand or automatically. GPeeks keeps track data such as power and heart rate from other apps. Share the file from the toolbar to give someone else the route and your plan.",
+    href: `${base}/docs/reading-and-writing-gpx/`,
+  },
+];

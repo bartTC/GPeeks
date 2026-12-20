@@ -6,6 +6,7 @@ import Button from '../components/Button.astro';
 import Card from '../components/Card.astro';
 import ChapterNav from '../components/ChapterNav.astro';
 import ConversationDemo from '../components/ConversationDemo.astro';
+import DemoSection from '../components/DemoSection.astro';
 import MCPTools from '../components/MCPTools.astro';
 import Opening from '../components/Opening.astro';
 import Section from '../components/Section.astro';
@@ -84,15 +85,11 @@ const skillUpdated = new Date(skillManifest.updated).toLocaleDateString('en-GB',
 		</SetupStep>
 	</SetupSteps>
 
-	<section id="example" class="bg-panel">
-		<div class="page py-16 tablet:py-25">
-			<h2 class="mb-10 text-h1">Planning a hike with Claude and GPeeks</h2>
-			<ConversationDemo {...zugspitze} />
-			<p class="mx-auto mt-4 max-w-measure text-center text-small">
-				We planned this hike in Claude Desktop using Opus with effort set to Medium.
-			</p>
-		</div>
-	</section>
+	<DemoSection id="example">
+		<Fragment slot="title">Planning a hike with Claude and GPeeks</Fragment>
+		<ConversationDemo {...zugspitze} />
+		<Fragment slot="caption">We planned this hike in Claude Desktop using Opus with effort set to Medium.</Fragment>
+	</DemoSection>
 
 	<MCPTools />
 
@@ -120,6 +117,8 @@ const skillUpdated = new Date(skillManifest.updated).toLocaleDateString('en-GB',
 	</Section>
 
 	<SetupSteps id="skill" title="Use the GPeeks skill">
+		<Button slot="download" href={skill} download="gpeeks.zip" kind="secondary">Download the skill</Button>
+		<Fragment slot="detail">Version {skillManifest.version} · Updated <time datetime={skillManifest.updated}>{skillUpdated}</time></Fragment>
 		<Fragment slot="lead">
 			<p>
 				A skill gives an AI assistant instructions for a specific task. The GPeeks skill explains{' '}
@@ -129,12 +128,6 @@ const skillUpdated = new Date(skillManifest.updated).toLocaleDateString('en-GB',
 				Use it when GPeeks is closed or you can’t connect over MCP. Your assistant can edit
 				the file directly, even if you don’t own a Mac.
 			</p>
-			<div class="mt-6 w-full border-t border-line pt-10 desktop:mt-8 desktop:pt-12">
-				<Button href={skill} download="gpeeks.zip" kind="secondary">Download the skill</Button>
-				<p class="mt-2 text-small text-muted">
-					Version {skillManifest.version} · Updated <time datetime={skillManifest.updated}>{skillUpdated}</time>
-				</p>
-			</div>
 		</Fragment>
 		<SetupStep title="Add the skill to your assistant">
 			<p>
