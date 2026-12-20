@@ -104,8 +104,10 @@ const skillUpdated = new Date(skillManifest.updated).toLocaleDateString('en-GB',
 			</p>
 		</Fragment>
 		<Card title="One change, one Undo" href={`${docs}#what-a-change-does`}>
-			If your assistant adds seven checkpoints in one call, one Undo removes all seven.
-			If GPeeks can’t apply the whole batch, it leaves the plan untouched.
+			<p>
+				You can undo any change your assistant makes to your plan. If it adds several
+				waypoints at once, choose <strong class="whitespace-nowrap">Edit › Undo</strong> to remove them all in one step.
+			</p>
 		</Card>
 		<Card title="You decide when to save" href={`${docs}#what-it-does-not-do`}>
 			The server works on open routes and leaves the track alone. GPeeks saves changes
