@@ -2,7 +2,7 @@
 
 A macOS app for looking at GPX routes of long-distance and multi-day adventures,
 before setting off: where it climbs, where there is water, when it gets dark,
-and whether the cut-off at the next checkpoint holds.
+and whether you are on track for the cut-off at the next checkpoint.
 
 ![The window of GPeeks with a route of 306 km on the map, its rest stops with their cut-off times in a list beside it, and the elevation profile below.](Screenshots/en/overview.png)
 
