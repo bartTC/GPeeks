@@ -357,9 +357,10 @@ the app to the device. Hide it when the two pictures stack.
   GitHub issues. Fit the grey background to the invitation with 24 px corners and
   32 px vertical padding, increasing to 48 px on desktop. Keep the tabs in place
   and reserve the space for the hidden screen choices.
-- On the left, start with “Waypoints”. Explain the food stops and times below
-  the controls. “Waypoint check” opens the check over the same map. Explain the
-  green ticks in its caption. Align the two pills and keep their choices independent.
+- On the left, start with “Waypoints”. Explain that the food stops travel with
+  the route as waypoints in the GPX file. “Waypoint check” opens the preview
+  over the same map. Describe the result for this example. Align the two pills
+  and keep their choices independent.
 
 ### Agent window
 

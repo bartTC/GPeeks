@@ -29,7 +29,7 @@ export const pictures = {
   waypoints: {
     image: waypoints, label: "Waypoints",
     alt: "The first three rest stops on the MSR map and all seven in the waypoint list and above the elevation profile.",
-    text: "The orange markers are food stops. The sidebar shows when you’ll arrive and when each stop closes.",
+    text: "The orange markers are food stops. When you send the GPX file to your bike computer, those stops go with it as waypoints.",
   } satisfies Frame,
   deviceCheck: {
     image: deviceCheck, label: "Waypoint check",
