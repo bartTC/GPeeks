@@ -925,14 +925,17 @@ Title the page Legal notice. Head its two parts Legal notice (Impressum) and
 Privacy policy (Datenschutzerklärung). Set the German name in brackets on a line
 of its own below the English one, in Heading 4 and `muted`.
 
-Give the contact details German law asks for, then the privacy policy as a
-section of the same page at `#privacy`. Below the contact details, say that
-GPeeks is a private project and not a company, so that nobody looks for a legal
-form or a register entry. Set each heading in the left four columns and its text
-in the right eight, and stack them below 1200 px. Take the contact details from
-the build variables, so that they stay out of the repository, and name no place
-in the privacy policy either. Leave out the call band, and keep the page out of
-the sitemap and search results.
+Begin with the project and not with a person: say that GPeeks is open source,
+made in spare time by its maintainer and by those who contribute, and not a
+company, so that nobody looks for a legal form or a register entry. Mark
+“open-source”. Then say that German law asks whoever runs a website to name
+themselves, and give the contact details of the maintainer, who alone answers
+for the website. Add the privacy policy as a section of the same page at
+`#privacy`. Set each heading in the left four columns and its text in the right
+eight, and stack them below 1200 px. Take the contact details from the build
+variables, so that they stay out of the repository, and name no place in the
+privacy policy either. Leave out the call band, and keep the page out of the
+sitemap and search results.
 
 ### 404
 

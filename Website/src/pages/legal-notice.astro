@@ -50,12 +50,25 @@ if (!preview) {
       <span class="mt-2 block text-large text-muted">Impressum</span>
     </h2>
     <div class="max-w-doc text-large desktop:col-span-8">
+      <p class="text-base">
+        GPeeks is an <mark>open-source</mark> project, made in spare time by its maintainer
+        and by everyone who contributes on <TextLink href={sourceURL}>GitHub</TextLink>.
+        It is free to use, change and share under the GPL. It is not a company,
+        and nothing is sold here.
+      </p>
+      <p class="mt-4 text-base">
+        German law asks whoever runs a website to say who they are. For the
+        GPeeks website, the macOS app and the repository on GitHub, that is the
+        maintainer:
+      </p>
       {preview ? (
-        <TextLink href={new URL("/legal-notice/", product.website).href}>
-          View the legal notice on gpeeks.app
-        </TextLink>
+        <p class="mt-8">
+          <TextLink href={new URL("/legal-notice/", product.website).href}>
+            View the legal notice on gpeeks.app
+          </TextLink>
+        </p>
       ) : (
-        <address class="not-italic [overflow-wrap:anywhere]">
+        <address class="mt-8 not-italic [overflow-wrap:anywhere]">
           {lines.map((line) => (
             <div>{line}</div>
           ))}
@@ -66,12 +79,6 @@ if (!preview) {
           </p>
         </address>
       )}
-      <p class="mt-8 text-base">
-        GPeeks is a private project of the person named above, made in their
-        spare time. It is not a company: the app is free, and nothing is sold
-        here. This legal notice applies to the GPeeks website, the macOS app and
-        the <TextLink href={sourceURL}>GPeeks repository on GitHub</TextLink>.
-      </p>
     </div>
   </div>
   <section
