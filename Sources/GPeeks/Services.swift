@@ -36,6 +36,12 @@ enum Services {
     /// the repository, until the website has a page for it.
     static let skillPage = "https://github.com/bartTC/GPeeks/tree/main/Contrib/Skills"
 
+    /// The text of the licence GPeeks is under.
+    static let licenceText = "https://www.gnu.org/licenses/gpl-3.0.html"
+
+    /// The legal notice of the project, with the person responsible.
+    static let legalNotice = "https://gpeeks.app/legal-notice/"
+
     /// The address of one tile: a template with its placeholders filled in.
     static func tile(_ template: String, z: Int, x: Int, y: Int) -> URL? {
         URL(
@@ -104,7 +110,28 @@ enum Credits {
         ]
         var bold = plain
         bold[.font] = NSFont.boldSystemFont(ofSize: NSFont.smallSystemFontSize)
-        let text = NSMutableAttributedString(string: L("Data Sources") + "\n", attributes: bold)
+        func linked(to address: String) -> [NSAttributedString.Key: Any] {
+            var attributes = plain
+            attributes[.link] = URL(string: address)
+            return attributes
+        }
+        let text = NSMutableAttributedString(
+            string: L(
+                "GPeeks is free software under the GNU General Public License, version 3 or later. It comes with no warranty."
+            ) + "\n",
+            attributes: plain)
+        text.append(
+            NSAttributedString(string: Services.licenceText + "\n\n", attributes: linked(to: Services.licenceText)))
+        text.append(
+            NSAttributedString(
+                string: L(
+                    "GPeeks is a planning aid. Times are estimates. Surface, places of supply and opening hours come from OpenStreetMap and may be wrong or out of date. You decide, and you are responsible for your route and your safety."
+                ) + "\n\n",
+                attributes: plain))
+        text.append(NSAttributedString(string: L("Legal notice (Impressum)") + "\n", attributes: bold))
+        text.append(
+            NSAttributedString(string: Services.legalNotice + "\n\n", attributes: linked(to: Services.legalNotice)))
+        text.append(NSAttributedString(string: L("Data Sources") + "\n", attributes: bold))
         for source in sources {
             text.append(NSAttributedString(string: "\n" + source.title + "\n", attributes: bold))
             for line in source.lines { text.append(NSAttributedString(string: line + "\n", attributes: plain)) }

@@ -37,6 +37,16 @@ extension AllTests {
             #expect(Credits.sources.allSatisfy { URL(string: $0.link)?.scheme == "https" })
         }
 
+        /// What the GPL asks an app with a window to show, and where the legal notice is.
+        @Test func aboutNamesTheLicenceAndTheLegalNotice() {
+            let text = Credits.text.string
+            #expect(text.contains("GNU General Public License, version 3 or later"))
+            #expect(text.contains("It comes with no warranty."))
+            #expect(text.contains("https://www.gnu.org/licenses/gpl-3.0.html"))
+            #expect(text.contains("GPeeks is a planning aid."))
+            #expect(text.contains("https://gpeeks.app/legal-notice/"))
+        }
+
         /// The tile usage policy of OpenStreetMap asks for a User-Agent that names the app, and
         /// takes a contact: the version is the one of the app, the contact its website.
         @Test func theUserAgentNamesTheVersionAndTheWebsite() {

@@ -339,6 +339,9 @@
 "Open in Google Maps" = "In Google Maps öffnen";
 "Track" = "Strecke";
 "About GPeeks" = "Über GPeeks";
+"GPeeks is free software under the GNU General Public License, version 3 or later. It comes with no warranty." = "GPeeks ist freie Software unter der GNU General Public License, Version 3 oder später. Es gibt keine Gewährleistung.";
+"GPeeks is a planning aid. Times are estimates. Surface, places of supply and opening hours come from OpenStreetMap and may be wrong or out of date. You decide, and you are responsible for your route and your safety." = "GPeeks ist eine Planungshilfe. Zeiten sind Schätzungen. Belag, Versorgung und Öffnungszeiten stammen aus OpenStreetMap und können falsch oder veraltet sein. Du entscheidest, und du bist für deine Route und deine Sicherheit verantwortlich.";
+"Legal notice (Impressum)" = "Impressum";
 "Data Sources" = "Datenquellen";
 "Maps" = "Karten";
 "Surface and supply" = "Belag und Versorgung";
