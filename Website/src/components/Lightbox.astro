@@ -6,11 +6,17 @@
 
 <dialog
 	id="lightbox"
-	class="m-0 h-dvh max-h-none w-screen max-w-none cursor-zoom-out items-center justify-center bg-paper p-4 [container-type:size] backdrop:bg-paper open:flex tablet:p-10"
+	class="m-0 h-dvh max-h-none w-screen max-w-none cursor-zoom-out bg-transparent p-0 backdrop:bg-transparent"
 	aria-label="Picture"
 >
-	<div class="relative">
-		<img class="max-h-[100cqh] max-w-[100cqw] object-contain" alt="" />
+	<div class="viewer flex size-full items-center justify-center bg-paper p-4 [container-type:size] tablet:p-10" hidden>
+		<div class="relative"></div>
+	</div>
+	<div role="status" class="absolute inset-0 grid place-items-center" hidden>
+		<span class="flex items-center gap-3 rounded-full bg-ink px-5 py-3 text-small text-paper shadow-lg">
+			<span class="size-5 animate-spin rounded-full border-2 border-paper/40 border-t-paper" aria-hidden="true"></span>
+			Loading picture…
+		</span>
 	</div>
 	<form method="dialog">
 		<button
@@ -22,9 +28,22 @@
 	</form>
 </dialog>
 
+<style>
+	/* Reveal the picture and white background in the same frame. */
+	.viewer {
+		animation: reveal 150ms ease-out;
+	}
+
+	@keyframes reveal {
+		from { opacity: 0; }
+	}
+</style>
+
 <script>
 	const dialog = document.querySelector<HTMLDialogElement>('#lightbox')!;
-	const large = dialog.querySelector('img')!;
+	const viewer = dialog.querySelector<HTMLElement>('.viewer')!;
+	const frame = viewer.firstElementChild!;
+	const status = dialog.querySelector<HTMLElement>('[role="status"]')!;
 
 	// The widest of the sizes a picture comes in.
 	function widest(picture: HTMLImageElement) {
@@ -34,17 +53,47 @@
 			.map(([url, width]) => ({ url, width: parseInt(width ?? '0') }))
 			.filter((size) => size.url);
 		sizes.sort((a, b) => b.width - a.width);
-		return sizes[0]?.url ?? picture.currentSrc ?? picture.src;
+		return sizes[0]?.url || picture.currentSrc || picture.src;
 	}
 
-	function open(picture: HTMLImageElement) {
-		large.src = widest(picture);
+	// If the full-size request fails, use the size already displayed on the page.
+	async function decode(large: HTMLImageElement, preview: string) {
+		try {
+			await large.decode();
+		} catch (error) {
+			if (!dialog.open || !large.isConnected || large.src === preview) throw error;
+			large.src = preview;
+			await large.decode();
+		}
+	}
+
+	async function open(picture: HTMLImageElement) {
+		const large = new Image();
+		large.className = 'max-h-[100cqh] max-w-[100cqw] object-contain';
 		large.alt = picture.alt;
+		large.src = widest(picture);
+		viewer.hidden = true;
+		status.hidden = true;
+		frame.replaceChildren(large);
 		// Copy only the still overlay. Its position is relative to the fitted image.
 		const overlay = picture.parentElement?.querySelector('[data-zoom-overlay]:not([inert] *)');
-		dialog.querySelector('[data-zoom-overlay]')?.remove();
 		if (overlay) large.after(overlay.cloneNode(true));
 		dialog.showModal();
+
+		// A slow request can finish after Escape or after another picture was opened.
+		const current = () => dialog.open && large.isConnected;
+		const timer = window.setTimeout(() => {
+			if (current()) status.hidden = false;
+		}, 150);
+		try {
+			await decode(large, picture.currentSrc || picture.src);
+			if (current()) viewer.hidden = false;
+		} catch {
+			if (current()) dialog.close();
+		} finally {
+			clearTimeout(timer);
+			if (current()) status.hidden = true;
+		}
 	}
 
 	const zoomable = (target: EventTarget | null) =>

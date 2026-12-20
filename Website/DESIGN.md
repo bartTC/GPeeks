@@ -407,9 +407,14 @@ exchange and show the final app window immediately.
 Fit the entire picture inside the viewport, with 16 px of space around it on phones
 and 40 px from tablet width. Preserve its alt text.
 
-Open a `data-zoom` image by clicking or with Enter or Space. Close it with Escape,
-a click anywhere in the dialog or the 48 px round close button. Keep opening and
-closing immediate. Leave the logo, trail and device cases out of the lightbox.
+Request the largest image only when the reader clicks a `data-zoom` image or
+presses Enter or Space. Keep the page visible until the image has decoded. After
+150 ms of waiting, show a spinner and a loading label. Reveal the picture and
+its white background together. If the large image fails, use the displayed size.
+
+Close immediately with Escape, a click anywhere in the dialog or the 48 px round
+close button, even while loading. Leave the logo, trail and device cases out of
+the lightbox.
 
 For a demonstration over a screenshot, use the `picture-overlay` slot of
 `Feature.astro`. Let clicks pass through to the screenshot. Mark the part to keep
@@ -607,7 +612,7 @@ without widening the page.
 | Buttons and navigation links | 200 ms | Change colour or move the arrow. |
 | Text and action links | 250 ms | Grow the orange underline from the left. |
 | Pills, underlines and chapter jumps | 300 ms | Move and resize the selection as the view changes. |
-| Lightbox | Immediate | Open and close in place. |
+| Lightbox | 150 ms | Fade in the decoded picture and background together. Close immediately. |
 
 On Features and MCP, mark the selected chapter for the entire jump and land below the
 sticky bar. Keep the active link in view by scrolling the bar horizontally when
