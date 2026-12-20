@@ -5,6 +5,8 @@ All notable changes to GPeeks are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.0] - 2026-12-20
+
 ### Added
 
 - Open GPX routes of long-distance and multi-day adventures, one route per
@@ -50,4 +52,5 @@ All notable changes to GPeeks are listed here. The format follows
 - A skill for assistants with two scripts that write the GPeeks file format.
 - English and German.
 
-[unreleased]: https://github.com/bartTC/GPeeks/commits/main
+[1.0]: https://github.com/bartTC/GPeeks/releases/tag/v1.0
+[unreleased]: https://github.com/bartTC/GPeeks/compare/v1.0...HEAD
