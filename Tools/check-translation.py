@@ -180,7 +180,7 @@ def check(names):
                 else:
                     cells.append(Text(translation[key]))
             source = Text(english) + (Text(f" ({comment})", style="grey50") if comment else Text())
-            table.add_row(Text("✗", style="red") if wrong else "-", source, *cells)
+            table.add_row(Text("✗", style="red") if wrong else Text("-", style="grey50"), source, *cells)
         left_over = sorted({key for translation in translations.values() for key in translation} - texts.keys())
         for key in left_over:
             cells = []
