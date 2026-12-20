@@ -110,53 +110,64 @@ def languages():
 
 
 def check(names):
-    """Shows every text with its translation in a table, marks what is wrong, and says last of each
-    language whether it is complete."""
+    """Shows every text with its translations side by side, one column for each language, marks what
+    is wrong, and says last of each language whether it is complete."""
     if "en" in names:
         sys.exit("English is the source: it has no translation to check.")
     console = Console()
     sources = [("Localizable.strings", source_texts()), ("InfoPlist.strings", info_plist_texts())]
-    results = {}
-    for language in names:
-        missing, surplus, differ = 0, 0, 0
-        for name, texts in sources:
+    counts = {language: {"not translated": 0, "left over": 0, "with other placeholders": 0} for language in names}
+    for name, texts in sources:
+        translations = {}
+        for language in names:
             path = RESOURCES / f"{language}.lproj" / name
-            translation = read(path)
-            if translation is None:
-                console.print(f"[bold red]✗ {path.relative_to(ROOT)}: missing[/]")
-                missing += len(texts)
-                continue
-            table = Table(title=f"{language} · {name}", title_justify="left", box=RULES, header_style="bold", expand=True)
-            table.add_column("", width=1, no_wrap=True)
-            table.add_column("English", ratio=1, overflow="fold")
+            translations[language] = read(path)
+            if translations[language] is None:
+                console.print(Text(f"✗ {path.relative_to(ROOT)}: missing", style="bold red"))
+                translations[language] = {}
+        table = Table(title=name, title_justify="left", box=RULES, header_style="bold", expand=True)
+        table.add_column("", width=1, no_wrap=True)
+        table.add_column("English", ratio=1, overflow="fold")
+        for language in names:
             table.add_column(language, ratio=1, overflow="fold")
-            for key, (english, where) in texts.items():
+        for key, (english, where) in texts.items():
+            cells, wrong = [], False
+            for language in names:
+                translation = translations[language]
                 if key not in translation:
-                    table.add_row("[red]✗[/]", Text(english), Text(f"not translated · {where}", style="red"))
-                    missing += 1
+                    cells.append(Text(f"not translated · {where}", style="red"))
+                    counts[language]["not translated"] += 1
+                    wrong = True
                 elif placeholders(english) != placeholders(translation[key]):
-                    table.add_row("[red]✗[/]", Text(english), Text(translation[key]) + Text("  placeholders differ", style="red"))
-                    differ += 1
+                    cells.append(Text(translation[key]) + Text("  placeholders differ", style="red"))
+                    counts[language]["with other placeholders"] += 1
+                    wrong = True
                 else:
-                    table.add_row("", Text(english), Text(translation[key]))
-            for key in sorted(translation.keys() - texts.keys()):
-                table.add_row("[red]✗[/]", Text(key), Text(translation[key]) + Text("  left over", style="red"))
-                surplus += 1
-            console.print(table)
-            console.print()
-        results[language] = (missing, surplus, differ)
+                    cells.append(Text(translation[key]))
+            table.add_row(Text("✗", style="red") if wrong else "", Text(english), *cells)
+        left_over = sorted({key for translation in translations.values() for key in translation} - texts.keys())
+        for key in left_over:
+            cells = []
+            for language in names:
+                if key in translations[language]:
+                    cells.append(Text(translations[language][key]) + Text("  left over", style="red"))
+                    counts[language]["left over"] += 1
+                else:
+                    cells.append("")
+            table.add_row(Text("✗", style="red"), Text(key, style="strike"), *cells)
+        console.print(table)
+        console.print()
     total = sum(len(texts) for _, texts in sources)
     summary = Table(box=RULES, show_header=False, expand=True)
     summary.add_column()
-    for language, (missing, surplus, differ) in results.items():
-        if missing or surplus or differ:
-            problems = [f"{count} {what}" for count, what in
-                        [(missing, "not translated"), (surplus, "left over"), (differ, "with other placeholders")] if count]
-            summary.add_row(f"[bold red]✗ {language}: not complete: {', '.join(problems)}[/]")
+    for language, found in counts.items():
+        problems = [f"{count} {what}" for what, count in found.items() if count]
+        if problems:
+            summary.add_row(Text(f"✗ {language}: not complete: {', '.join(problems)}", style="bold red"))
         else:
-            summary.add_row(f"[bold green]✓ {language}: all {total} texts translated[/]")
+            summary.add_row(Text(f"✓ {language}: all {total} texts translated", style="bold green"))
     console.print(summary)
-    if any(sum(counts) for counts in results.values()):
+    if any(sum(found.values()) for found in counts.values()):
         sys.exit(1)
 
 
