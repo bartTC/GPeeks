@@ -7,8 +7,8 @@ import Testing
 
 extension AllTests {
     /// Replace Track: the route of another file under the waypoints and settings of the open
-    /// one. The open file is Fixture.line: 10 km due north along 13.2° E with "Brunnen" at km 2
-    /// (waypoint 1, water, 100 m high) and "CP1 Passhöhe" at km 7 (waypoint 2, a checkpoint).
+    /// one. The open file is Fixture.line: 10 km due north along 13.2° E with "Well" at km 2
+    /// (waypoint 1, water, 100 m high) and "CP1 Mountain Pass" at km 7 (waypoint 2, a checkpoint).
     @MainActor @Suite struct ReplaceTrackTests {
         init() {
             TestDefaults.pin()
@@ -108,7 +108,7 @@ extension AllTests {
             #expect(model.fileURL == url)
             #expect(try #require(model.track).points[0].coordinate.longitude == 13.2004)
             #expect(model.waypoints.map(\.id) == [1, 2])
-            #expect(model.waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
+            #expect(model.waypoints.map(\.name) == ["Well", "CP1 Mountain Pass"])
             #expect(model.waypoints.map(\.kind) == [.water, .checkpoint])
             // They stay where they are; only how far along the route they are is worked out anew.
             #expect(model.waypoints.map(\.coordinate.longitude) == [13.2, 13.2])
@@ -126,7 +126,7 @@ extension AllTests {
             let cutoff = Date(timeIntervalSince1970: 1_800_000_000)
             model.binding(2, \.cutoff, default: nil).wrappedValue = cutoff
             model.binding(2, \.stop, default: nil).wrappedValue = 1_800
-            model.binding(2, \.note, default: nil).wrappedValue = "Stempel an der Hütte"
+            model.binding(2, \.note, default: nil).wrappedValue = "Stamp at the hut"
             model.binding(1, \.stageEnd, default: nil).wrappedValue = true
             model.binding(1, \.kind, default: .other).wrappedValue = .shop
             try replace(model, with: Route(lon: 13.2004))
@@ -134,10 +134,10 @@ extension AllTests {
             let second = try waypoint(model, 2)
             #expect(second.cutoff == cutoff)
             #expect(second.stop == 1_800)
-            #expect(second.note == "Stempel an der Hütte")
+            #expect(second.note == "Stamp at the hut")
             #expect(first.stageEnd == true)
             #expect(first.kind == .shop)
-            #expect(first.note == "Hinter der Kirche")
+            #expect(first.note == "Behind the church")
         }
 
         /// The notes on the route are the athlete's, as the waypoints are: they stay, whatever
@@ -170,14 +170,14 @@ extension AllTests {
             #expect(model.waypoints.map(\.id) == [1, 2])
             #expect(abs(try #require(model.waypoints[0].distance) - 2_000) < 60)
             #expect(model.waypoints[1].distance == nil)
-            #expect(model.waypoints[1].name == "CP1 Passhöhe")
+            #expect(model.waypoints[1].name == "CP1 Mountain Pass")
             // One of the two is far from the route: the user is told to look at it.
             #expect(model.notice != nil)
         }
 
         /// A5: a hut 660 m east of the line, which the new route passes.
         @Test func aWaypointBesideTheOldRouteCanBeOnTheNewOne() throws {
-            let model = try opened(Fixture.line(waypoints: Self.wpt(km: 4, east: 660, "Hütte", sym: "Lodging")))
+            let model = try opened(Fixture.line(waypoints: Self.wpt(km: 4, east: 660, "Hut", sym: "Lodging")))
             #expect(model.waypoints[0].distance == nil)
             try replace(model, with: Route(lon: 13.21))
             #expect(abs(try #require(model.waypoints[0].distance) - 4_000) < 60)
@@ -220,9 +220,9 @@ extension AllTests {
             let model = try opened()
             try replace(
                 model,
-                with: Route(waypoints: Self.wpt(km: 4, "Laden", sym: "Shop") + Self.wpt(km: 9, "Hotel", sym: "Lodging"))
+                with: Route(waypoints: Self.wpt(km: 4, "Shop", sym: "Shop") + Self.wpt(km: 9, "Hotel", sym: "Lodging"))
             )
-            #expect(model.waypoints.map(\.name) == ["Brunnen", "Laden", "CP1 Passhöhe", "Hotel"])
+            #expect(model.waypoints.map(\.name) == ["Well", "Shop", "CP1 Mountain Pass", "Hotel"])
             #expect(model.waypoints.map(\.id) == [1, 3, 2, 4])
             #expect(model.waypoints.map(\.kind) == [.water, .shop, .checkpoint, .lodging])
         }
@@ -231,9 +231,9 @@ extension AllTests {
         @Test func aWaypointBothFilesHaveIsKeptOnce() throws {
             let model = try opened()
             let theirs = Self.wpt(
-                km: 2.022, "Brunnen", own: #"kind="food" cutoff="2027-07-23T12:00:00+02:00""#)
+                km: 2.022, "Well", own: #"kind="food" cutoff="2027-07-23T12:00:00+02:00""#)
             try replace(model, with: Route(waypoints: theirs))
-            #expect(model.waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
+            #expect(model.waypoints.map(\.name) == ["Well", "CP1 Mountain Pass"])
             #expect(model.waypoints.map(\.id) == [1, 2])
             #expect(model.waypoints[0].kind == .water)
             #expect(model.waypoints[0].cutoff == nil)
@@ -243,16 +243,16 @@ extension AllTests {
         /// B3
         @Test func theSameNameElsewhereIsAnotherWaypoint() throws {
             let model = try opened()
-            try replace(model, with: Route(waypoints: Self.wpt(km: 5, "Brunnen")))
-            #expect(model.waypoints.map(\.name) == ["Brunnen", "Brunnen", "CP1 Passhöhe"])
+            try replace(model, with: Route(waypoints: Self.wpt(km: 5, "Well")))
+            #expect(model.waypoints.map(\.name) == ["Well", "Well", "CP1 Mountain Pass"])
             #expect(model.waypoints.map(\.id) == [1, 3, 2])
         }
 
         /// B4
         @Test func anotherNameAtTheSamePlaceIsAnotherWaypoint() throws {
             let model = try opened()
-            try replace(model, with: Route(waypoints: Self.wpt(km: 2, "Wasser")))
-            #expect(Set(model.waypoints.map(\.name)) == ["Brunnen", "Wasser", "CP1 Passhöhe"])
+            try replace(model, with: Route(waypoints: Self.wpt(km: 2, "Water")))
+            #expect(Set(model.waypoints.map(\.name)) == ["Well", "Water", "CP1 Mountain Pass"])
             #expect(model.waypoints.count == 3)
         }
 
@@ -262,26 +262,26 @@ extension AllTests {
             let model = try opened()
             let waypoints =
                 Self.wpt(km: 1, "CP0", sym: "Generic", own: #"kind="checkpoint" cutoff="2027-07-23T12:00:00+02:00""#)
-                + Self.wpt(km: 4, "Mittag", sym: "Food", own: #"kind="food" stop="45""#)
-                + Self.wpt(km: 9, "Quelle", own: #"kind="water" stage="true""#)
+                + Self.wpt(km: 4, "Lunch", sym: "Food", own: #"kind="food" stop="45""#)
+                + Self.wpt(km: 9, "Spring", own: #"kind="water" stage="true""#)
             let hidden =
-                "<extensions><gpeeks:hidden \(Self.own) lat=\"53.654000\" lon=\"13.200000\" name=\"Versteckt\""
-                + " desc=\"Nur für mich\" kind=\"lodging\"/></extensions>"
+                "<extensions><gpeeks:hidden \(Self.own) lat=\"53.654000\" lon=\"13.200000\" name=\"Hidden\""
+                + " desc=\"Just for me\" kind=\"lodging\"/></extensions>"
             try replace(model, with: Route(waypoints: waypoints, metadata: hidden))
             #expect(
-                model.waypoints.map(\.name) == ["CP0", "Brunnen", "Mittag", "Versteckt", "CP1 Passhöhe", "Quelle"])
+                model.waypoints.map(\.name) == ["CP0", "Well", "Lunch", "Hidden", "CP1 Mountain Pass", "Spring"])
             #expect(Set(model.waypoints.map(\.id)).count == 6)
             let named = Dictionary(uniqueKeysWithValues: model.waypoints.map { ($0.name, $0) })
             #expect(named["CP0"]?.kind == .checkpoint)
             #expect(named["CP0"]?.cutoff == ISO8601DateFormatter().date(from: "2027-07-23T12:00:00+02:00"))
-            #expect(named["Mittag"]?.stop == 2_700)
-            #expect(named["Quelle"]?.stageEnd == true)
-            #expect(named["Versteckt"]?.hidden == true)
-            #expect(named["Versteckt"]?.kind == .lodging)
-            #expect(named["Versteckt"]?.note == "Nur für mich")
+            #expect(named["Lunch"]?.stop == 2_700)
+            #expect(named["Spring"]?.stageEnd == true)
+            #expect(named["Hidden"]?.hidden == true)
+            #expect(named["Hidden"]?.kind == .lodging)
+            #expect(named["Hidden"]?.note == "Just for me")
             // Ours are as they were.
-            #expect(named["Brunnen"]?.id == 1)
-            #expect(named["CP1 Passhöhe"]?.id == 2)
+            #expect(named["Well"]?.id == 1)
+            #expect(named["CP1 Mountain Pass"]?.id == 2)
 
             model.saveNow()
             #expect(model.errorMessage == nil)
@@ -292,9 +292,9 @@ extension AllTests {
         /// B7
         @Test func theNewFileCanBeARoute() throws {
             let model = try opened()
-            try replace(model, with: Route(asRoute: true, waypoints: Self.wpt(km: 4, "Laden", sym: "Shop")))
+            try replace(model, with: Route(asRoute: true, waypoints: Self.wpt(km: 4, "Shop", sym: "Shop")))
             #expect(try #require(model.track).points.count == 101)
-            #expect(model.waypoints.map(\.name) == ["Brunnen", "Laden", "CP1 Passhöhe"])
+            #expect(model.waypoints.map(\.name) == ["Well", "Shop", "CP1 Mountain Pass"])
         }
 
         // MARK: Settings and the state of the file
@@ -341,7 +341,7 @@ extension AllTests {
         /// C3
         @Test func theNewFileIsTheOpenOneAndNothingBeforeCanBeTakenBack() throws {
             let model = try opened()
-            model.binding(1, \.name, default: "").wrappedValue = "Quelle"
+            model.binding(1, \.name, default: "").wrappedValue = "Spring"
             model.setZoom(2_000...6_000)
             #expect(model.undoName != nil)
             let url = try replace(model, with: Route(lon: 13.2004))
@@ -350,7 +350,7 @@ extension AllTests {
             #expect(model.redoName == nil)
             #expect(model.zoom == nil)
             // The change made before is not lost with the history.
-            #expect(model.waypoints[0].name == "Quelle")
+            #expect(model.waypoints[0].name == "Spring")
         }
 
         /// C4: heights fetched for the old route are not those of the new one.
@@ -383,7 +383,7 @@ extension AllTests {
             #expect(model.errorMessage == nil)
             #expect(!model.hasUnsavedChanges)
             let read = try GPXLoader.load(url: url)
-            #expect(read.waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
+            #expect(read.waypoints.map(\.name) == ["Well", "CP1 Mountain Pass"])
             #expect(Fixture.told(read.waypoints) == Fixture.told(model.waypoints))
             #expect(try trackText(url) == before)
             #expect(try text(old) == oldText)
@@ -394,19 +394,19 @@ extension AllTests {
         @Test func savingKeepsWhatOthersWroteAboutTheWaypointsOfTheNewFile() throws {
             let model = try opened()
             let theirs = Self.wpt(
-                km: 4, "Laden", sym: "Shop",
+                km: 4, "Shop", sym: "Shop",
                 inner: "    <time>2026-06-01T08:00:00Z</time>\n"
-                    + "    <link href=\"https://example.org/laden\"><text>Foto</text></link>\n")
+                    + "    <link href=\"https://example.org/shop\"><text>Photo</text></link>\n")
             let url = try replace(model, with: Route(waypoints: theirs))
             model.saveNow()
             let written = try text(url)
             #expect(written.components(separatedBy: "<wpt ").count - 1 == 3)
             #expect(written.contains("<time>2026-06-01T08:00:00Z</time>"))
-            #expect(written.contains(#"<link href="https://example.org/laden"><text>Foto</text></link>"#))
-            #expect(try GPXLoader.load(url: url).waypoints.map(\.name) == ["Brunnen", "Laden", "CP1 Passhöhe"])
+            #expect(written.contains(#"<link href="https://example.org/shop"><text>Photo</text></link>"#))
+            #expect(try GPXLoader.load(url: url).waypoints.map(\.name) == ["Well", "Shop", "CP1 Mountain Pass"])
             // And saving again changes nothing more.
-            model.binding(1, \.name, default: "").wrappedValue = "Brunnen 2"
-            model.binding(1, \.name, default: "").wrappedValue = "Brunnen"
+            model.binding(1, \.name, default: "").wrappedValue = "Well 2"
+            model.binding(1, \.name, default: "").wrappedValue = "Well"
             model.saveNow()
             #expect(try text(url) == written)
         }
@@ -473,7 +473,7 @@ extension AllTests {
             #expect(model.errorMessage != nil)
             #expect(model.fileURL == old)
             #expect(try #require(model.track).points.count == 101)
-            #expect(model.waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
+            #expect(model.waypoints.map(\.name) == ["Well", "CP1 Mountain Pass"])
             #expect(!model.hasUnsavedChanges)
         }
 

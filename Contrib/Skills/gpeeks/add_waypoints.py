@@ -5,7 +5,7 @@ Existing gpeeks:hidden elements may carry an opaque xml attribute (UTF-8 Base64 
 original waypoint). Leave it intact: GPeeks uses it to restore foreign waypoint fields.
 
 Usage: add_waypoints.py ROUTE.gpx WAYPOINTS.json [--out COPY.gpx]
-                        [--target karoo|plain] [--lang de|en]
+                        [--target karoo|plain]
 
 WAYPOINTS.json is a list of objects:
   {"name": "Hotel Post", "kind": "lodging", "km": 282.0, "stop": 240}
@@ -36,8 +36,7 @@ KAROO = {"food": "Food", "shop": "Food", "fuel": "Food", "water": "Water", "lodg
 PLAIN = {"food": "Food", "water": "Water", "shop": "Convenience Store", "toilet": "Restroom", "lodging": "Lodging",
          "camping": "Campground", "checkpoint": "Control", "summit": "Summit", "danger": "Danger",
          "parking": "Parking", "ferry": "Ferry", "transport": "Ground Transportation", "fuel": "Gas Station", "other": "Generic"}
-DAYS = {"de": ["Mo.", "Di.", "Mi.", "Do.", "Fr.", "Sa.", "So."], "en": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]}
-WORDS = {"de": ("bis %s", "Pause %s"), "en": ("by %s", "Stop %s")}
+DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 DOT = " · "
 
 
@@ -120,14 +119,14 @@ def stop_text(minutes):
     return "%d min" % minutes if minutes < 60 else "%d:%02d h" % (minutes // 60, minutes % 60)
 
 
-def element(wp, lat, lon, target, lang):
+def element(wp, lat, lon, target):
     kind = wp.get("kind", "other")
     cutoff, when, stop = times(wp)
     parts = []
     if cutoff:
-        parts.append(WORDS[lang][0] % ("%s %s" % (DAYS[lang][when.weekday()], when.strftime("%H:%M"))))
+        parts.append(f"by {DAYS[when.weekday()]} {when:%H:%M}")
     if stop > 0:
-        parts.append(WORDS[lang][1] % stop_text(stop))
+        parts.append(f"Stop {stop_text(stop)}")
     # The Karoo shows nothing of a waypoint but its name, so cut-off and stop go there too.
     label = DOT + DOT.join(parts) if parts and target == "karoo" else ""
 
@@ -164,7 +163,6 @@ def main():
     parser.add_argument("waypoints")
     parser.add_argument("--out", help="write a copy there and leave the route as it is")
     parser.add_argument("--target", choices=["karoo", "plain"], default="karoo")
-    parser.add_argument("--lang", choices=["de", "en"], default="de")
     args = parser.parse_args()
 
     with open(args.route, encoding="utf-8") as f:
@@ -210,7 +208,7 @@ def main():
             note += "  hidden"
             hidden.append(hidden_element(wp, lat, lon))
         else:
-            blocks.append("  " + element(wp, lat, lon, args.target, args.lang) + "\n")
+            blocks.append("  " + element(wp, lat, lon, args.target) + "\n")
         print("%-34s km %7.1f%s" % (wp["name"][:34], along[index] / 1000, note))
 
     if hidden:

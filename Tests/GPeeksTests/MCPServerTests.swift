@@ -266,7 +266,7 @@ extension AllTests {
         /// The transport ends a message at the line break: a text of several lines must not have one.
         @Test func anAnswerIsOneLineWhateverTheToolSays() throws {
             let line = #"{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_routes"}}"#
-            let said = "{\n\"routes\": [\n{\"name\": \"Tour d'Ötztal / Süd\"}\n]}"
+            let said = "{\n\"routes\": [\n{\"name\": \"Tour d'Ötztal / South\"}\n]}"
             let answered = MCPServer.reply(to: line) { _, _ in .init(text: said) }
             let text = try #require(answered)
             #expect(!text.contains("\n"))

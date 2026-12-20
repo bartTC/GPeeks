@@ -73,8 +73,8 @@ for i in range(1, len(pts)):
 total = cum[-1]
 
 kinds = ["water", "food", "shop", "fuel", "toilet", "summit", "danger", "camping", "parking", "other"]
-names = {"water": "Brunnen", "food": "Gasthof", "shop": "Supermarkt", "fuel": "Tankstelle", "toilet": "WC",
-         "summit": "Pass", "danger": "Baustelle", "camping": "Campingplatz", "parking": "Parkplatz", "other": "Notiz"}
+names = {"water": "Well", "food": "Inn", "shop": "Supermarket", "fuel": "Petrol station", "toilet": "Toilet",
+         "summit": "Pass", "danger": "Roadworks", "camping": "Campsite", "parking": "Car park", "other": "Note"}
 tz = timezone(timedelta(hours=2))
 t0 = datetime(2027, 7, 23, 6, 0, tzinfo=tz)
 wpts = []
@@ -99,13 +99,13 @@ target_file.parent.mkdir(exist_ok=True)
 out = target_file.open("w", encoding="utf-8")
 out.write('<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="GPeeks stress test" '
           'xmlns="http://www.topografix.com/GPX/1/1">\n'
-          '<metadata><name>Monster: 15 Runden und quer durch Europa</name><extensions><gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" '
+          '<metadata><name>Monster: 15 laps and a ride across Europe</name><extensions><gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" '
           'sport="cycling" start="2027-07-23T06:00:00+02:00" daynight="true" power="150" mass="90" '
           'bike="gravel" maxspeed="45" pause="5" fatigue="1"/></extensions></metadata>\n')
 for lat, lon, ele, name, attrs in wpts:
     out.write(f'<wpt lat="{lat:.6f}" lon="{lon:.6f}"><ele>{ele:.1f}</ele><name>{name}</name>'
               f'<extensions><gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" {attrs}/></extensions></wpt>\n')
-out.write('<trk><name>Monster: 15 Runden und quer durch Europa</name><trkseg>\n')
+out.write('<trk><name>Monster: 15 laps and a ride across Europe</name><trkseg>\n')
 for lat, lon, ele in pts:
     out.write(f'<trkpt lat="{lat:.6f}" lon="{lon:.6f}"><ele>{ele:.1f}</ele></trkpt>\n')
 out.write('</trkseg></trk></gpx>\n')

@@ -48,14 +48,15 @@ to editing the XML by hand.
 
    ```bash
    python3 -I <this directory>/add_waypoints.py route.gpx waypoints.json
-   # --out FILE writes a copy instead and leaves route.gpx alone;  --target plain, --lang en
+   # --out FILE writes a copy and leaves route.gpx alone.
+   # The script writes Karoo labels in English. Use --target plain to omit labels.
    ```
 
 3. Read its output: each waypoint with the kilometre it landed on. A waypoint
    more than 100 m off the track is flagged; more than 1 km off, GPeeks lists it
-   as "off the track" ("abseits der Strecke") without distance or times. (1 km
-   is GPeeks' default; the user can lower the limit in its settings.) Fix the
-   coordinates rather than leaving those.
+   as "off the track" without distance or times. (1 km is GPeeks' default; the
+   user can lower the limit in its settings.) Fix the coordinates rather than
+   leaving those.
 
 4. Check the result with `xmllint --noout`, and tell the user that the waypoints
    are in their route file.
@@ -121,14 +122,14 @@ of the two missing, and the Karoo drops the waypoint on import (tested December
 ```xml
 <wpt lat="47.265400" lon="11.392800">
   <ele>574.0</ele>
-  <name>CP1 Innsbruck · bis Sa. 12:00 · Pause 30 min</name>
+  <name>CP1 Innsbruck · by Sat 12:00 · Stop 30 min</name>
   <cmt>Cut-off 2027-07-24T12:00:00+02:00; Stop 30 min</cmt>
   <desc>stamp at the bar</desc>
   <sym>Generic</sym>
   <type>Generic</type>
   <extensions>
     <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="checkpoint"
-        cutoff="2027-07-24T12:00:00+02:00" stop="30" label=" · bis Sa. 12:00 · Pause 30 min"/>
+        cutoff="2027-07-24T12:00:00+02:00" stop="30" label=" · by Sat 12:00 · Stop 30 min"/>
   </extensions>
 </wpt>
 ```
@@ -148,9 +149,9 @@ of the two missing, and the Karoo drops the waypoint on import (tested December
     taken as it stands.
   - `sym`: the original symbol of a waypoint that came from another program.
 - The name suffix exists because the Karoo shows nothing of an imported waypoint
-  but its name. Cut-off first ("bis Sa. 12:00" / "by Sat 12:00"), then the stop
-  ("Pause 4:00 h", "Pause 30 min"; from an hour on as h:mm). For a target other
-  than the Karoo there is no suffix and no `label`.
+  but its name. Cut-off first ("by Sat 12:00"), then the stop ("Stop 4:00 h",
+  "Stop 30 min"; from an hour on as h:mm). For a target other than the Karoo
+  there is no suffix and no `label`.
 - `<cmt>` repeats cut-off and stop as text ("Cut-off <ISO>; Stop <n> min").
   GPeeks reads each of them from there only when the extension does not give it.
 - GPeeks works out kilometre, arrival time and buffer itself from the position;

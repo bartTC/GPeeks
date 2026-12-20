@@ -162,8 +162,8 @@ extension AllTests {
         }
 
         /// Fixture.line: flat for 2 km at 100 m, up at 8 % to 500 m at km 7, down at 5 % to
-        /// 350 m at km 10; "Brunnen" at km 2, "CP1 Passhöhe" at km 7. The other way round: up
-        /// at 5 % for 3 km, down at 8 % for 5 km, flat for 2; CP1 at km 3, Brunnen at km 8.
+        /// 350 m at km 10; "Well" at km 2, "CP1 Mountain Pass" at km 7. The other way round: up
+        /// at 5 % for 3 km, down at 8 % for 5 km, flat for 2; CP1 at km 3, Well at km 8.
         @Test func theRouteTheOtherWayRound() throws {
             let model = try opened()
             let before = try #require(model.track)
@@ -176,7 +176,7 @@ extension AllTests {
             #expect(abs(track.totalDistance - before.totalDistance) < 0.01)
             #expect(track.points.first?.elevation == 350)
             #expect(track.points.last?.elevation == 100)
-            #expect(model.waypoints.map(\.name) == ["CP1 Passhöhe", "Brunnen"])
+            #expect(model.waypoints.map(\.name) == ["CP1 Mountain Pass", "Well"])
             // Both lie on a point of the track: as far from the finish as they were from the start.
             // The points are 100.07 m apart, so 30 and 80 of them.
             let distances = model.waypoints.compactMap(\.distance)
@@ -194,7 +194,7 @@ extension AllTests {
             #expect(model.undoName == nil)
             model.reverseTrack()
             same(try #require(model.track), before)
-            #expect(model.waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
+            #expect(model.waypoints.map(\.name) == ["Well", "CP1 Mountain Pass"])
         }
 
         /// The device gets what the window showed: the saved file, read again, is the same track
@@ -209,7 +209,7 @@ extension AllTests {
             #expect(read.waypoints.map(\.name) == model.waypoints.map(\.name))
             #expect(read.waypoints.map(\.distance) == model.waypoints.map(\.distance))
             let text = try String(contentsOf: try #require(model.fileURL), encoding: .utf8)
-            #expect(text.contains("https://example.org/brunnen"))
+            #expect(text.contains("https://example.org/well"))
             let reopened = try opened(text)
             #expect(reopened.climbs.map(\.range) == model.climbs.map(\.range))
             #expect(reopened.descents.map(\.range) == model.descents.map(\.range))
@@ -238,7 +238,7 @@ extension AllTests {
             model.deleteWaypoint(1)
             model.reverseTrack()
             model.undo()
-            #expect(model.waypoints.map(\.name) == ["CP1 Passhöhe", "Brunnen"])
+            #expect(model.waypoints.map(\.name) == ["CP1 Mountain Pass", "Well"])
             let track = try #require(model.track)
             #expect(model.waypoints.compactMap(\.distance) == [track.points[30].distance, track.points[80].distance])
         }

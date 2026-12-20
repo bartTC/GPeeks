@@ -203,7 +203,7 @@ extension AllTests {
             let model = try opened()
             let start = try berlin("2027-07-23T06:00:00+02:00")
             model.fileSettings.start = start
-            let checkpoint = try #require(model.waypoints.first { $0.name == "CP1 Passhöhe" }).id
+            let checkpoint = try #require(model.waypoints.first { $0.name == "CP1 Mountain Pass" }).id
             model.stop(checkpoint).wrappedValue = 1200
             let before = try call("get_section", model, ["from_km": 2, "to_km": 7])
             let after = try call("get_section", model, ["from_km": 7, "to_km": 10])
@@ -272,13 +272,13 @@ extension AllTests {
         @Test func theWaypoints() throws {
             let model = try opened()
             let all = try rows(try call("get_waypoints", model), "waypoints")
-            #expect(all.map { $0["name"] as? String } == ["Brunnen", "CP1 Passhöhe"])
+            #expect(all.map { $0["name"] as? String } == ["Well", "CP1 Mountain Pass"])
             #expect(all.map { $0["kind"] as? String } == ["water", "checkpoint"])
             #expect(abs(try number(all[0], "km") - 2.0) < 0.05)
             #expect(abs(try number(all[1], "km") - 7.0) < 0.05)
             #expect(all.map { $0["ends_stage"] as? Bool } == [false, true])
             // The note is the file's <desc>.
-            #expect(all[0]["note"] as? String == "Hinter der Kirche")
+            #expect(all[0]["note"] as? String == "Behind the church")
             #expect(all[1]["note"] == nil)
             // The id: the number the waypoint has in the window, after the mark of this reading.
             #expect(all.map { $0["id"] as? String } == ["\(model.waypointMark)-1", "\(model.waypointMark)-2"])
@@ -287,18 +287,18 @@ extension AllTests {
             // Of a kind, and in a part.
             let checkpoints = try rows(
                 try call("get_waypoints", model, ["kinds": ["checkpoint", "food"]]), "waypoints")
-            #expect(checkpoints.map { $0["name"] as? String } == ["CP1 Passhöhe"])
+            #expect(checkpoints.map { $0["name"] as? String } == ["CP1 Mountain Pass"])
             let early = try rows(try call("get_waypoints", model, ["to_km": 5]), "waypoints")
-            #expect(early.map { $0["name"] as? String } == ["Brunnen"])
+            #expect(early.map { $0["name"] as? String } == ["Well"])
             #expect(problem("get_waypoints", model, ["kinds": ["castle"]])?.contains("checkpoint") == true)
             #expect(problem("get_waypoints", model, ["kinds": "water"])?.contains("list") == true)
 
             // A hidden one is listed as such, or left out when asked.
-            model.setHidden(true) { $0.name == "Brunnen" }
+            model.setHidden(true) { $0.name == "Well" }
             let shown = try rows(try call("get_waypoints", model), "waypoints")
             #expect(shown.map { $0["hidden"] as? Bool } == [true, nil])
             let visible = try rows(try call("get_waypoints", model, ["include_hidden": false]), "waypoints")
-            #expect(visible.map { $0["name"] as? String } == ["CP1 Passhöhe"])
+            #expect(visible.map { $0["name"] as? String } == ["CP1 Mountain Pass"])
             #expect(problem("get_waypoints", model, ["include_hidden": 1])?.contains("true or false") == true)
         }
 
@@ -307,7 +307,7 @@ extension AllTests {
             let model = try opened()
             let start = try berlin("2027-07-23T06:00:00+02:00")
             model.fileSettings.start = start
-            let id = try #require(model.waypoints.first { $0.name == "CP1 Passhöhe" }).id
+            let id = try #require(model.waypoints.first { $0.name == "CP1 Mountain Pass" }).id
             model.binding(id, \.cutoff, default: nil).wrappedValue = start.addingTimeInterval(4 * 3600)
             model.stop(id).wrappedValue = 600
             let checkpoint = try #require(try rows(try call("get_waypoints", model), "waypoints").last)
@@ -324,17 +324,17 @@ extension AllTests {
 
         /// A waypoint 50 km east of the line has no kilometre: it is listed with the others, but in no part.
         @Test func aWaypointOffTheTrackIsInNoPart() throws {
-            let far = Fixture.waypoints + "  <wpt lat=\"53.65\" lon=\"14.0\"><name>Fähre</name></wpt>\n"
+            let far = Fixture.waypoints + "  <wpt lat=\"53.65\" lon=\"14.0\"><name>Ferry</name></wpt>\n"
             let model = ViewerModel()
             model.open(url: try Fixture.file(Fixture.line(waypoints: far)))
             _ = try #require(model.track)
             let all = try rows(try call("get_waypoints", model), "waypoints")
-            let ferry = try #require(all.first { $0["name"] as? String == "Fähre" })
+            let ferry = try #require(all.first { $0["name"] as? String == "Ferry" })
             #expect(all.count == 3)
             #expect(ferry["off_track"] as? Bool == true)
             #expect(ferry["km"] == nil)
             let part = try rows(try call("get_waypoints", model, ["from_km": 0, "to_km": 10.1]), "waypoints")
-            #expect(part.map { $0["name"] as? String } == ["Brunnen", "CP1 Passhöhe"])
+            #expect(part.map { $0["name"] as? String } == ["Well", "CP1 Mountain Pass"])
         }
 
         /// The ids are counted anew when the file is read: one from before must name nothing then,
@@ -365,7 +365,7 @@ extension AllTests {
         @Test func theStages() throws {
             let model = try opened()
             let stages = try rows(try call("get_stages", model), "stages")
-            #expect(stages.map { $0["end"] as? String } == ["CP1 Passhöhe", "finish"])
+            #expect(stages.map { $0["end"] as? String } == ["CP1 Mountain Pass", "finish"])
             #expect(try number(stages[0], "from_km") == 0)
             #expect(abs(try number(stages[0], "to_km") - 7.0) < 0.05)
             #expect(try number(stages[0], "to_km") == (try number(stages[1], "from_km")))
@@ -493,9 +493,9 @@ extension AllTests {
         private var places: [SupplyPlace] {
             [
                 place(1, km: 1, east: 0.001, kind: .water),
-                place(2, km: 3, east: 0.002, kind: .shop, name: "Dorfladen", rank: 2, hours: "Mo-Sa 08:00-12:00"),
-                place(3, km: 4, east: 0.006, kind: .shop, name: "Supermarkt", rank: 3, hours: "Mo-Sa 07:00-20:00"),
-                place(-4, km: 6, east: 0.003, kind: .fuel, name: "Tankstelle", rank: 2, hours: "24/7"),
+                place(2, km: 3, east: 0.002, kind: .shop, name: "Village shop", rank: 2, hours: "Mo-Sa 08:00-12:00"),
+                place(3, km: 4, east: 0.006, kind: .shop, name: "Supermarket", rank: 3, hours: "Mo-Sa 07:00-20:00"),
+                place(-4, km: 6, east: 0.003, kind: .fuel, name: "Petrol station", rank: 2, hours: "24/7"),
                 place(5, km: 8, east: 0.001, kind: .lodging, name: "Pension"),
             ]
         }
@@ -516,7 +516,7 @@ extension AllTests {
             let found = try rows(usual, "places")
             // The supermarket is 396 m off, the pension is lodging.
             #expect(found.map { $0["osm"] as? String } == ["node/1", "node/2", "way/4"])
-            #expect(found.map { $0["name"] as? String } == [nil, "Dorfladen", "Tankstelle"])
+            #expect(found.map { $0["name"] as? String } == [nil, "Village shop", "Petrol station"])
             #expect(try found.map { try number($0, "km") } == [1, 3, 6])
             #expect(try number(found[1], "offset_m") == 132)
             #expect(found[1]["hours"] as? String == "Mo-Sa 08:00-12:00")
@@ -561,11 +561,11 @@ extension AllTests {
         /// The tap at kilometre 2 of the fixture is a waypoint already: a place 20 m from it is no suggestion.
         @Test func aPlaceThatIsAWaypointAlreadyIsLeftOut() throws {
             let model = try opened()
-            let brunnen = try #require(model.waypoints.first { $0.name == "Brunnen" })
+            let well = try #require(model.waypoints.first { $0.name == "Well" })
             let same = SupplyPlace(
-                id: 9, kind: .water, name: "Brunnen", hours: nil, rank: 1,
-                latitude: brunnen.coordinate.latitude + 0.0001,
-                longitude: brunnen.coordinate.longitude, distance: 2011, offset: 0)
+                id: 9, kind: .water, name: "Well", hours: nil, rank: 1,
+                latitude: well.coordinate.latitude + 0.0001,
+                longitude: well.coordinate.longitude, distance: 2011, offset: 0)
             let found = try rows(try supply(model, places: places + [same]), "places")
             #expect(found.map { $0["osm"] as? String } == ["node/1", "node/2", "way/4"])
         }
@@ -593,7 +593,7 @@ extension AllTests {
             let text = try MCPTools.call("get_route_plan", arguments: ["route": id], models: [model])
             #expect(text == model.routePlan?.markdown)
             #expect(text.hasPrefix("# Line\n"))
-            #expect(text.contains("CP1 Passhöhe"))
+            #expect(text.contains("CP1 Mountain Pass"))
         }
 
         // MARK: Changing a route
@@ -613,7 +613,7 @@ extension AllTests {
                 "add_waypoints", model,
                 [
                     "waypoints": [
-                        ["km": 5, "kind": "food", "name": "Hütte", "stop_s": 1800, "note": "Kuchen"],
+                        ["km": 5, "kind": "food", "name": "Hut", "stop_s": 1800, "note": "Cake"],
                         ["lat": 53.627, "lon": 13.2005, "kind": "shop"],
                         [
                             "km": 9, "lat": 53.636, "lon": 13.2, "kind": "water", "ends_stage": true,
@@ -625,14 +625,14 @@ extension AllTests {
             let new = try rows(answer, "added")
             #expect(new.map { $0["id"] as? String } == ["\(mark)-3", "\(mark)-4", "\(mark)-5"])
             // One without a name has that of its kind.
-            #expect(new.map { $0["name"] as? String } == ["Hütte", "Shop", "Water"])
+            #expect(new.map { $0["name"] as? String } == ["Hut", "Shop", "Water"])
             #expect(new.map { $0["kind"] as? String } == ["food", "shop", "water"])
             #expect(try number(new[0], "km") == 5)
             // On the track: 5 km north of 53.6° N are 0.045° of latitude.
             #expect(abs(try number(new[0], "lat") - 53.645) < 0.0005)
             #expect(try number(new[0], "lon") == 13.2)
             #expect(try number(new[0], "stop_s") == 1800)
-            #expect(new[0]["note"] as? String == "Kuchen")
+            #expect(new[0]["note"] as? String == "Cake")
             #expect(abs(try number(new[1], "km") - 3) < 0.05)
             #expect(try number(new[1], "lat") == 53.627)
             #expect(try number(new[1], "lon") == 13.2005)
@@ -646,14 +646,14 @@ extension AllTests {
             #expect(answer["autosave"] as? Bool == false)
 
             // The window has them in the order of the route, and no editor opens for them.
-            #expect(model.waypoints.map(\.name) == ["Brunnen", "Shop", "Hütte", "CP1 Passhöhe", "Water"])
+            #expect(model.waypoints.map(\.name) == ["Well", "Shop", "Hut", "CP1 Mountain Pass", "Water"])
             #expect(model.waypoints[2].elevation == 340)
             #expect(model.editingWaypoint == nil)
             #expect(model.hasUnsavedChanges)
             // All three are one step.
             #expect(model.undoName == "Add Waypoints")
             model.undo()
-            #expect(model.waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
+            #expect(model.waypoints.map(\.name) == ["Well", "CP1 Mountain Pass"])
             #expect(model.undoName == nil)
 
             // One alone is named as one, and never gets the id of one that was taken back.
@@ -686,7 +686,7 @@ extension AllTests {
             #expect(refused([good, ["km": 5, "cutoff": "2027-07-23T12:00:00"]])?.contains("offset") == true)
             #expect(refused([])?.contains("at least one") == true)
             #expect(problem("add_waypoints", model, [:])?.contains("at least one") == true)
-            #expect(model.waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
+            #expect(model.waypoints.map(\.name) == ["Well", "CP1 Mountain Pass"])
             #expect(model.undoName == nil)
             #expect(!model.hasUnsavedChanges)
         }
@@ -702,14 +702,14 @@ extension AllTests {
                     "update_waypoints", model,
                     [
                         "waypoints": [
-                            ["id": "\(mark)-1", "name": "Dorfbrunnen", "note": NSNull()],
+                            ["id": "\(mark)-1", "name": "Village well", "note": NSNull()],
                             ["id": "\(mark)-2", "kind": "food", "stop_s": 1200, "cutoff": "2027-07-23T10:00:00+02:00"],
                         ]
                     ]))
             #expect(changed.count == 2)
-            #expect(changed[0].before["name"] as? String == "Brunnen")
-            #expect(changed[0].before["note"] as? String == "Hinter der Kirche")
-            #expect(changed[0].after["name"] as? String == "Dorfbrunnen")
+            #expect(changed[0].before["name"] as? String == "Well")
+            #expect(changed[0].before["note"] as? String == "Behind the church")
+            #expect(changed[0].after["name"] as? String == "Village well")
             #expect(changed[0].after["note"] == nil)
             // What was not given stays.
             #expect(changed[0].after["kind"] as? String == "water")
@@ -718,7 +718,7 @@ extension AllTests {
             #expect(changed[1].before["stop_s"] == nil)
             #expect(changed[1].before["cutoff"] == nil)
             #expect(changed[1].after["kind"] as? String == "food")
-            #expect(changed[1].after["name"] as? String == "CP1 Passhöhe")
+            #expect(changed[1].after["name"] as? String == "CP1 Mountain Pass")
             #expect(try number(changed[1].after, "stop_s") == 1200)
             #expect(changed[1].after["cutoff"] as? String == "2027-07-23T10:00:00+02:00")
             // Four hours for 7 km: hours to spare; and the stop is between arriving and leaving.
@@ -730,9 +730,9 @@ extension AllTests {
             // Both are one step, and it takes back both.
             #expect(model.undoName == "Change Waypoints")
             model.undo()
-            #expect(model.waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
+            #expect(model.waypoints.map(\.name) == ["Well", "CP1 Mountain Pass"])
             #expect(model.waypoints.map(\.kind) == [.water, .checkpoint])
-            #expect(model.waypoints[0].note == "Hinter der Kirche")
+            #expect(model.waypoints[0].note == "Behind the church")
             #expect(model.waypoints[1].stop == nil)
         }
 
@@ -750,7 +750,7 @@ extension AllTests {
             #expect(abs(try number(moved.before, "km") - 2) < 0.05)
             #expect(try number(moved.after, "km") == 8)
             #expect(abs(try number(moved.after, "lat") - 53.672) < 0.0005)
-            #expect(model.waypoints.map(\.name) == ["CP1 Passhöhe", "Brunnen"])
+            #expect(model.waypoints.map(\.name) == ["CP1 Mountain Pass", "Well"])
             #expect(model.waypoints[1].elevation == 450)
             #expect(model.undoName == "Change Waypoint")
 
@@ -783,7 +783,7 @@ extension AllTests {
             let model = try opened()
             let answer = try call(
                 "update_waypoints", model,
-                ["waypoints": [["id": "\(model.waypointMark)-1", "name": "Brunnen", "kind": "water", "stop_s": 0]]])
+                ["waypoints": [["id": "\(model.waypointMark)-1", "name": "Well", "kind": "water", "stop_s": 0]]])
             let same = try #require(try pairs(answer).first)
             #expect(same.before["name"] as? String == same.after["name"] as? String)
             #expect(answer["unsaved"] as? Bool == false)
@@ -796,7 +796,7 @@ extension AllTests {
             let mark = model.waypointMark
             let other = mark == "aaa" ? "bbb" : "aaa"
             func refused(_ tool: String, _ arguments: [String: Any]) -> String? { problem(tool, model, arguments) }
-            let good: [String: Any] = ["id": "\(mark)-1", "name": "Dorfbrunnen"]
+            let good: [String: Any] = ["id": "\(mark)-1", "name": "Village well"]
             // An id from before the file was read anew, with the mark of then.
             #expect(
                 refused("update_waypoints", ["waypoints": [good, ["id": "\(other)-2", "name": "x"]]])?
@@ -819,7 +819,7 @@ extension AllTests {
                     == true)
             #expect(refused("delete_waypoints", ["ids": [String]()])?.contains("at least one") == true)
             // Nothing of any of these calls was carried out.
-            #expect(model.waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
+            #expect(model.waypoints.map(\.name) == ["Well", "CP1 Mountain Pass"])
             #expect(model.undoName == nil)
         }
 
@@ -830,8 +830,8 @@ extension AllTests {
             let answer = try call("delete_waypoints", model, ["ids": ["\(mark)-2", "\(mark)-1", "\(mark)-2"]])
             let deleted = try rows(answer, "deleted")
             // Each once, in the order asked for.
-            #expect(deleted.map { $0["name"] as? String } == ["CP1 Passhöhe", "Brunnen"])
-            #expect(deleted[1]["note"] as? String == "Hinter der Kirche")
+            #expect(deleted.map { $0["name"] as? String } == ["CP1 Mountain Pass", "Well"])
+            #expect(deleted[1]["note"] as? String == "Behind the church")
             #expect(deleted[1]["kind"] as? String == "water")
             #expect(try number(deleted[1], "lat") == 53.618)
             #expect(answer["unsaved"] as? Bool == true)
@@ -843,7 +843,7 @@ extension AllTests {
                 try rows(try call("get_waypoints", model), "waypoints").map { $0["id"] as? String }
                     == ["\(mark)-1", "\(mark)-2"])
             _ = try call("delete_waypoints", model, ["ids": ["\(mark)-1"]])
-            #expect(model.waypoints.map(\.name) == ["CP1 Passhöhe"])
+            #expect(model.waypoints.map(\.name) == ["CP1 Mountain Pass"])
             #expect(model.undoName == "Delete Waypoint")
         }
 

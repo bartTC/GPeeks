@@ -2,9 +2,9 @@
 <gpx version="1.1" creator="GPeeks fixtures" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata>
     <name>Cutoffs unreadable</name>
-    <desc>Cut-offs as an agent or a person may write them: 'morgen früh' at CP1, a time without an offset at CP2, a good one at CP3, 'Sa 12 Uhr' at the finish.</desc>
+    <desc>Cut-offs as an agent or a person may write them: 'tomorrow morning' at CP1, a time without an offset at CP2, a good one at CP3, 'Sat noon' at the finish.</desc>
     <extensions>
-      <gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" start="2027-07-23T06:00:00+02:00" daynight="true" cutoff="Sa 12 Uhr" power="150" mass="90" bike="gravel" maxspeed="45" pause="5" fatigue="1"/>
+      <gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" start="2027-07-23T06:00:00+02:00" daynight="true" cutoff="Sat noon" power="150" mass="90" bike="gravel" maxspeed="45" pause="5" fatigue="1"/>
     </extensions>
   </metadata>
   <wpt lat="54.252500" lon="13.090000">
@@ -12,7 +12,7 @@
     <sym>Generic</sym>
     <type>Generic</type>
     <extensions>
-      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="checkpoint" cutoff="morgen früh"/>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="checkpoint" cutoff="tomorrow morning"/>
     </extensions>
   </wpt>
   <wpt lat="54.279500" lon="13.090000">

@@ -62,14 +62,14 @@ their original XML, including foreign fields. Other compatibility limits are in
 ```xml
 <wpt lat="47.265400" lon="11.392800">
   <ele>574.0</ele>
-  <name>CP1 Innsbruck · bis Sa. 12:00 · Pause 30 min</name>
+  <name>CP1 Innsbruck · by Sat 12:00 · Stop 30 min</name>
   <cmt>Cut-off 2027-07-24T12:00:00+02:00; Stop 30 min</cmt>
   <desc>stamp at the bar</desc>
   <sym>Generic</sym>
   <type>Generic</type>
   <extensions>
     <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="checkpoint"
-        cutoff="2027-07-24T12:00:00+02:00" stop="30" label=" · bis Sa. 12:00 · Pause 30 min"/>
+        cutoff="2027-07-24T12:00:00+02:00" stop="30" label=" · by Sat 12:00 · Stop 30 min"/>
   </extensions>
 </wpt>
 ```
@@ -89,9 +89,9 @@ GPeeks, and on reading the third wins.
 | `<sym>`, `<type>` | both the same text: the device's name for the kind | the kind, where there is no `gpeeks:waypoint` |
 
 - The name suffix exists because the Karoo shows nothing of an imported waypoint
-  but its name. Cut-off first ("bis Sa. 12:00", "by Sat 12:00"), then the stop
-  ("Pause 4:00 h", "Pause 30 min"), each led by " · ", in the language of the
-  app. For the target "Plain names" there is no suffix.
+  but its name. Cut-off first ("by Sat 12:00"), then the stop ("Stop 4:00 h",
+  "Stop 30 min"), each led by " · ", in the language of the app. For the target
+  "Plain names" there is no suffix.
 - A `<cmt>` that is not GPeeks' own text is somebody else's comment and stays as
   it is.
 - Waypoints stand before the first `<trk>` or `<rte>`, in the order of the

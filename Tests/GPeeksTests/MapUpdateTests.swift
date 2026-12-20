@@ -197,7 +197,7 @@ extension AllTests {
         }
 
         /// The number of the stage a waypoint ends is on its marker. CP1, a checkpoint at 7 km,
-        /// ends the first stage; when Brunnen at 2 km comes to end one too, both numbers change.
+        /// ends the first stage; when Well at 2 km comes to end one too, both numbers change.
         /// Only the markers whose number changed are replaced.
         @Test mutating func stageNumbersOnTheMarkers() {
             #expect(model.stageNumbers == [2: 1])
@@ -264,7 +264,7 @@ extension AllTests {
 
             // Two of the five are changed, one of them to before all the others.
             model.changeWaypoints([
-                (id: 3, edit: ViewerModel.WaypointEdit(name: "Hütte")),
+                (id: 3, edit: ViewerModel.WaypointEdit(name: "Hut")),
                 (id: 4, edit: ViewerModel.WaypointEdit(distance: 100)),
             ])
             #expect(model.waypoints.first?.id == 4)
@@ -326,7 +326,7 @@ extension AllTests {
             scene.supply.remove(at: 1)
             #expect(update() == Change(gone: ["SupplyAnnotation"]))
 
-            scene.supply[0] = place(1, at: 1_000, name: "Bäcker")
+            scene.supply[0] = place(1, at: 1_000, name: "Baker")
             #expect(update() == Change(gone: ["SupplyAnnotation"], new: ["SupplyAnnotation"]))
 
             scene.supply = []

@@ -131,8 +131,6 @@ The examples below are rounded pixel sizes at three viewport widths. The theme u
 - Supply dimensions and responsive image sizes. Describe the visible result in the alt
   text, including the difference between steps. Keep explanatory copy and links below
   a comparison. Make app windows and real device screens zoomable with `data-zoom`.
-- The site owner provides new pictures. Use a [picture note](#picture-note) when a
-  replacement is needed.
 
 ## Components
 
@@ -378,14 +376,6 @@ for the Mac window, its dialog and their captions. The Features pair belongs und
 “Talk to your route”. Use two captions there, one under each view, with a related
 link where useful. Keep the explanation of what the assistant does in the captions
 so both pictures stay close to the heading.
-
-### Picture note
-
-Keep the current picture in place until the site owner supplies a replacement.
-Add a short German description of the desired view directly below the picture with
-`PictureNote.astro`. Mention the route, the visible panels and the selection.
-The local development site marks the note as “Bildwunsch”. It stays out of the
-production build. Remove the note when the picture is replaced.
 
 ### Bike computers
 

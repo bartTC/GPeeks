@@ -11,9 +11,9 @@ extension AllTests {
             let line = Fixture.line(declaration: #"<?xml version="1.0" encoding="ISO-8859-1"?>"#)
             let source = try Fixture.file(line, encoding: .isoLatin1)
             let waypoints = try GPXLoader.load(url: source).waypoints
-            #expect(waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
+            #expect(waypoints.map(\.name) == ["Well", "CP1 Mountain Pass"])
             let back = try GPXLoader.load(url: Fixture.saved(waypoints, from: source)).waypoints
-            #expect(back.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
+            #expect(back.map(\.name) == ["Well", "CP1 Mountain Pass"])
         }
 
         @Test func utf16WithoutABOMIsSavedWithAMatchingDeclaration() throws {
@@ -23,7 +23,7 @@ extension AllTests {
                 let waypoints = try GPXLoader.load(url: file).waypoints
                 let saved = try Fixture.saved(waypoints, from: file)
                 #expect(try String(contentsOf: saved, encoding: .utf8).contains(#"encoding="UTF-8""#))
-                #expect(try GPXLoader.load(url: saved).waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
+                #expect(try GPXLoader.load(url: saved).waypoints.map(\.name) == ["Well", "CP1 Mountain Pass"])
             }
         }
 
@@ -32,7 +32,7 @@ extension AllTests {
             let file = try Fixture.file(text, encoding: .windowsCP1252)
             let waypoints = try GPXLoader.load(url: file).waypoints
             let saved = try Fixture.saved(waypoints, from: file)
-            #expect(try GPXLoader.load(url: saved).waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
+            #expect(try GPXLoader.load(url: saved).waypoints.map(\.name) == ["Well", "CP1 Mountain Pass"])
         }
 
         @Test func aFileWithoutADeclarationIsUTF8WhateverItsCommentsSay() throws {
@@ -40,7 +40,7 @@ extension AllTests {
                 .replacingOccurrences(of: "<name>Line</name>", with: "<name>Grünten</name>")
             let file = try Fixture.file(text)
             let waypoints = try GPXLoader.load(url: file).waypoints
-            #expect(waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
+            #expect(waypoints.map(\.name) == ["Well", "CP1 Mountain Pass"])
             let saved = try String(contentsOf: Fixture.saved(waypoints, from: file), encoding: .utf8)
             #expect(saved.contains("<name>Grünten</name>"))
         }
@@ -57,13 +57,13 @@ extension AllTests {
 
         @Test func aNameThatIsCDATA() throws {
             let text = Fixture.line().replacingOccurrences(
-                of: "<name>Brunnen</name>", with: "<name><![CDATA[Brunnen]]></name>")
+                of: "<name>Well</name>", with: "<name><![CDATA[Well]]></name>")
             let source = try Fixture.file(text)
             var waypoints = try GPXLoader.load(url: source).waypoints
-            #expect(waypoints[0].name == "Brunnen")
-            waypoints[0].name = "Quelle"
+            #expect(waypoints[0].name == "Well")
+            waypoints[0].name = "Spring"
             let back = try GPXLoader.load(url: Fixture.saved(waypoints, from: source)).waypoints
-            #expect(back[0].name == "Quelle")
+            #expect(back[0].name == "Spring")
         }
 
         @MainActor @Test func replacingTheTrackKeepsWhatOthersAdded() throws {
@@ -76,8 +76,8 @@ extension AllTests {
             model.replaceTrack(with: new)
             model.saveNow()
             let text = try String(contentsOf: new, encoding: .utf8)
-            #expect(text.contains("<name>Brunnen</name>"))
-            #expect(text.contains("https://example.org/brunnen"))
+            #expect(text.contains("<name>Well</name>"))
+            #expect(text.contains("https://example.org/well"))
             #expect(text.contains("<time>2026-05-01T10:00:00Z</time>"))
         }
 
@@ -108,7 +108,7 @@ extension AllTests {
             var back = try GPXLoader.load(url: hidden).waypoints
             back[0].hidden = false
             let text = try String(contentsOf: Fixture.saved(back, from: hidden), encoding: .utf8)
-            #expect(text.contains("https://example.org/brunnen"))
+            #expect(text.contains("https://example.org/well"))
             #expect(text.contains("<time>2026-05-01T10:00:00Z</time>"))
         }
     }

@@ -25,7 +25,6 @@ import MCPTools from '../components/MCPTools.astro';
 import Opening from '../components/Opening.astro';
 import Pagination from '../components/Pagination.astro';
 import Pair from '../components/Pair.astro';
-import PictureNote from '../components/PictureNote.astro';
 import PictureSteps from '../components/PictureSteps.astro';
 import ReferenceList from '../components/ReferenceList.astro';
 import Section from '../components/Section.astro';
@@ -51,8 +50,8 @@ const link = '#index';
 	<Header slot="Header" />
 	<Footer slot="Footer" />
 	<div slot="ChapterNav">
-		<ChapterNav label="Kapitelbeispiel" chapters={[
-			['sample-start', 'Start'], ['sample-route', 'Route'], ['sample-finish', 'Ziel'],
+		<ChapterNav label="Sample chapters" chapters={[
+			['sample-start', 'Start'], ['sample-route', 'Route'], ['sample-finish', 'Finish'],
 		]} />
 		{['start', 'route', 'finish'].map(name => (
 			<section id={`sample-${name}`} class="page py-10"><p>{text}</p></section>
@@ -139,7 +138,6 @@ const link = '#index';
 	</div>
 
 	<PictureSteps slot="PictureSteps" frames={daylight} views={['Profile', 'Stages']} bottomPanelHeight={710} label="Start time" {...sizes} />
-	<PictureNote slot="PictureNote">Höhenprofil mit eingeblendeten Wegpunkten und Dämmerung.</PictureNote>
 	<Image slot="Lightbox" src={photo.image} alt={photo.alt} class="screenshot-shadow w-full cursor-zoom-in" {...sizes} data-zoom />
 	<Lightbox slot="dialog" />
 	<div slot="WaypointMenu" class="relative">
@@ -148,7 +146,7 @@ const link = '#index';
 	</div>
 	<Trail slot="Trail" class="mx-auto h-16" />
 	<Devices slot="Devices" />
-	<Device slot="Device" speed="25.4" distance="46.2" alt="Fahrradcomputer mit zwei Stopps"
+	<Device slot="Device" speed="25.4" distance="46.2" alt="Bike computer showing two stops"
 		stops={[{name: 'Lorem', distance: '2 km'}, {name: 'Ipsum', distance: '14 km'}]} />
 	<Agent slot="Agent" title="Lorem" connection="GPeeks" question="Lorem ipsum dolor sit amet?" answer={[text, text]} />
 	<ConversationDemo slot="ConversationDemo" {...zugspitze} />

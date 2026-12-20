@@ -104,7 +104,7 @@ extension AllTests {
             let task = try #require(model.openInBackground(url: file))
             await task.value
             #expect(model.fileURL == file)
-            #expect(model.waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
+            #expect(model.waypoints.map(\.name) == ["Well", "CP1 Mountain Pass"])
         }
 
         @Test func editsDuringAnAutomaticSaveAreSavedByTheNextWrite() throws {
@@ -117,7 +117,7 @@ extension AllTests {
             let back = try GPXLoader.load(url: file)
             #expect(back.waypoints[0].name == "Latest edit")
             #expect(!model.hasUnsavedChanges)
-            #expect(try String(contentsOf: file, encoding: .utf8).contains("https://example.org/brunnen"))
+            #expect(try String(contentsOf: file, encoding: .utf8).contains("https://example.org/well"))
         }
 
         private func opened(_ text: String = Fixture.line()) throws -> ViewerModel {
@@ -191,7 +191,7 @@ extension AllTests {
             }
             try changedOutside(model)
             #expect(asked == 1)
-            #expect(model.waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
+            #expect(model.waypoints.map(\.name) == ["Well", "CP1 Mountain Pass"])
             #expect(model.hasUnsavedChanges)
             // The same change is not asked about again.
             model.checkFile()
@@ -200,7 +200,7 @@ extension AllTests {
 
             model.saveNow()
             #expect(!model.hasUnsavedChanges)
-            #expect(try onDisk(model).waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
+            #expect(try onDisk(model).waypoints.map(\.name) == ["Well", "CP1 Mountain Pass"])
             // What GPeeks wrote itself is no change from outside.
             model.checkFile()
             model.checkFile()
@@ -217,7 +217,7 @@ extension AllTests {
             }
             try changedOutside(model)
             #expect(asked == [true])
-            #expect(model.waypoints.map(\.name) == ["CP1 Passhöhe"])
+            #expect(model.waypoints.map(\.name) == ["CP1 Mountain Pass"])
             #expect(model.hasUnsavedChanges)
         }
 
@@ -241,7 +241,7 @@ extension AllTests {
 
         @Test func openingAFile() throws {
             let model = try opened()
-            #expect(model.waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
+            #expect(model.waypoints.map(\.name) == ["Well", "CP1 Mountain Pass"])
             #expect(model.climbs.count == 1)
             #expect(model.descents.count == 1)
             #expect(model.estimate != nil)
@@ -268,7 +268,7 @@ extension AllTests {
             #expect(done.wait(timeout: .now() + 1) == .success)
             let url = try #require(result.url)
             #expect(url.lastPathComponent == "in.gpx")
-            #expect(try GPXLoader.load(url: url).waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
+            #expect(try GPXLoader.load(url: url).waypoints.map(\.name) == ["Well", "CP1 Mountain Pass"])
         }
 
         /// A cut-off in the shared file has the offset of the track's time zone, whatever zone
@@ -351,7 +351,7 @@ extension AllTests {
 
         /// The menu of a waypoint, the same on the map, in the profile, in the table of stages and
         /// in the list: what is about the waypoint itself, what is shown, and deleting. Only what
-        /// does something is in it. Brunnen (1, water, 2 km) and CP1 (2, checkpoint, 7 km).
+        /// does something is in it. Well (1, water, 2 km) and CP1 (2, checkpoint, 7 km).
         @Test func theEntriesOfAWaypointsMenu() throws {
             let model = try opened()
             let track = try #require(model.track)
@@ -467,30 +467,30 @@ extension AllTests {
             let model = try opened()
             let name = model.binding(1, \.name, default: "")
             // Taking the focus writes the value back unchanged: no change.
-            name.wrappedValue = "Brunnen"
+            name.wrappedValue = "Well"
             #expect(!model.hasUnsavedChanges)
             #expect(model.undoName == nil)
             let version = model.waypointVersion
             name.wrappedValue = "Q"
             name.wrappedValue = "Qu"
-            name.wrappedValue = "Quelle"
+            name.wrappedValue = "Spring"
             #expect(model.waypointVersion == version + 3)
             #expect(model.undoName == "Rename Waypoint")
             // Another property is another step.
             model.binding(1, \.kind, default: .other).wrappedValue = .food
             #expect(model.undoName == "Change Waypoint")
             model.undo()
-            #expect(model.waypoints[0].name == "Quelle")
+            #expect(model.waypoints[0].name == "Spring")
             #expect(model.waypoints[0].kind == .water)
             model.undo()
-            #expect(model.waypoints[0].name == "Brunnen")
+            #expect(model.waypoints[0].name == "Well")
             #expect(model.undoName == nil)
         }
 
         @Test func nothingIsWrittenUntilItIsSaved() throws {
             let model = try opened()
             let before = try text(model)
-            model.binding(1, \.name, default: "").wrappedValue = "Quelle"
+            model.binding(1, \.name, default: "").wrappedValue = "Spring"
             #expect(try text(model) == before)
             model.saveNow()
             #expect(try text(model) != before)
@@ -500,7 +500,7 @@ extension AllTests {
         @Test func savingWritesWhatTheWindowShows() throws {
             let model = try opened()
             let track = try #require(model.track)
-            model.binding(1, \.name, default: "").wrappedValue = "Quelle"
+            model.binding(1, \.name, default: "").wrappedValue = "Spring"
             model.binding(2, \.cutoff, default: nil).wrappedValue = Date(timeIntervalSince1970: 1_800_000_000)
             model.binding(2, \.stop, default: nil).wrappedValue = 1_800
             model.addWaypoint(at: track.coordinate(at: 4_000), kind: .shop)
@@ -509,13 +509,13 @@ extension AllTests {
             #expect(model.waypoints.map(\.source) == [0, 1, 2])
             let read = try onDisk(model)
             #expect(Fixture.told(read.waypoints) == Fixture.told(model.waypoints))
-            #expect(read.waypoints.map(\.name) == ["Quelle", "Shop", "CP1 Passhöhe"])
+            #expect(read.waypoints.map(\.name) == ["Spring", "Shop", "CP1 Mountain Pass"])
             // What the other program wrote about the first one is still there.
-            #expect(try text(model).contains("https://example.org/brunnen"))
+            #expect(try text(model).contains("https://example.org/well"))
             // Saving again without a change writes the same file.
             let once = try text(model)
-            model.binding(1, \.name, default: "").wrappedValue = "Quelle 2"
-            model.binding(1, \.name, default: "").wrappedValue = "Quelle"
+            model.binding(1, \.name, default: "").wrappedValue = "Spring 2"
+            model.binding(1, \.name, default: "").wrappedValue = "Spring"
             model.saveNow()
             #expect(try text(model) == once)
         }
@@ -532,19 +532,19 @@ extension AllTests {
             model.undo()
             model.saveNow()
             #expect(Fixture.told(try onDisk(model).waypoints) == original)
-            #expect(try text(model).contains("https://example.org/brunnen"))
+            #expect(try text(model).contains("https://example.org/well"))
 
             model.redo()
             model.saveNow()
-            #expect(try onDisk(model).waypoints.map(\.name) == ["Brunnen", "Shop", "CP1 Passhöhe"])
-            #expect(try text(model).contains("https://example.org/brunnen"))
+            #expect(try onDisk(model).waypoints.map(\.name) == ["Well", "Shop", "CP1 Mountain Pass"])
+            #expect(try text(model).contains("https://example.org/well"))
 
             model.deleteWaypoint(1)
             model.saveNow()
             model.undo()
             model.saveNow()
             let read = try onDisk(model).waypoints
-            #expect(read.map(\.name) == ["Brunnen", "Shop", "CP1 Passhöhe"])
+            #expect(read.map(\.name) == ["Well", "Shop", "CP1 Mountain Pass"])
             #expect(Fixture.told(read) == Fixture.told(model.waypoints))
         }
 
@@ -566,7 +566,7 @@ extension AllTests {
             model.saveNow()
             #expect(try text(model).components(separatedBy: "<wpt ").count - 1 == 2)
             #expect(try onDisk(model).waypoints.map(\.hidden) == [false, false])
-            #expect(try onDisk(model).waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
+            #expect(try onDisk(model).waypoints.map(\.name) == ["Well", "CP1 Mountain Pass"])
         }
 
         @Test func deletingAllIsOneStep() throws {
@@ -578,7 +578,7 @@ extension AllTests {
             model.undo()
             #expect(model.waypoints.map(\.id) == [1, 2])
             model.saveNow()
-            #expect(try onDisk(model).waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
+            #expect(try onDisk(model).waypoints.map(\.name) == ["Well", "CP1 Mountain Pass"])
         }
 
         /// Delete All Waypoints in the menu asks first. With no for an answer every waypoint
@@ -633,7 +633,7 @@ extension AllTests {
             #expect(try onDisk(model).name == "Line")
             model.saveNow()
             #expect(try onDisk(model).name == "Round the lakes")
-            #expect(try onDisk(model).waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
+            #expect(try onDisk(model).waypoints.map(\.name) == ["Well", "CP1 Mountain Pass"])
             #expect(!model.hasUnsavedChanges)
 
             // Taken back after saving, the old name is a change to save again.
@@ -662,7 +662,7 @@ extension AllTests {
             #expect(try onDisk(model).notes == "")
             model.saveNow()
             #expect(try onDisk(model).notes == "Ferry at 14:00\nbook ahead")
-            #expect(try onDisk(model).waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
+            #expect(try onDisk(model).waypoints.map(\.name) == ["Well", "CP1 Mountain Pass"])
             #expect(!model.hasUnsavedChanges)
             // The same text again is no change.
             model.setNotes("Ferry at 14:00\nbook ahead")
@@ -1037,7 +1037,7 @@ extension AllTests {
         /// A cut-off that cannot be is left as it is and said: a waypoint's before the start,
         /// after the finish closes, or earlier than that of a shown waypoint before it on the
         /// route; the finish's before the start or before a waypoint's. Without a start, nothing
-        /// is before it. Brunnen (1) is at 2 km, CP1 (2) at 7 km.
+        /// is before it. Well (1) is at 2 km, CP1 (2) at 7 km.
         @Test func cutOffsThatCannotBe() throws {
             let model = try opened()
             let start = Date(timeIntervalSince1970: 1_800_000_000)
@@ -1051,7 +1051,7 @@ extension AllTests {
             #expect(model.finishCutoffWarning == nil)
 
             model.binding(2, \.cutoff, default: nil).wrappedValue = at(1)
-            #expect(warnings() == [nil, "Earlier than the cut-off at Brunnen before it"])
+            #expect(warnings() == [nil, "Earlier than the cut-off at Well before it"])
             model.setHidden(true) { $0.id == 1 }
             #expect(warnings() == [nil, nil])
             model.setHidden(false) { $0.id == 1 }
@@ -1062,7 +1062,7 @@ extension AllTests {
             model.binding(1, \.cutoff, default: nil).wrappedValue = at(2)
 
             model.fileSettings.cutoff = at(4)
-            #expect(model.finishCutoffWarning == "Earlier than the cut-off at CP1 Passhöhe")
+            #expect(model.finishCutoffWarning == "Earlier than the cut-off at CP1 Mountain Pass")
             #expect(warnings() == [nil, "After the finish closes"])
             model.fileSettings.cutoff = at(-1)
             #expect(model.finishCutoffWarning == "Before the start")
@@ -1415,7 +1415,7 @@ extension AllTests {
             var atStart = try #require(model.waypoints.first)
             atStart.distance = 0
             #expect(model.proposedCutoff(for: atStart) == start.addingTimeInterval(3_600))
-            let checkpoint = try #require(model.waypoints.first { $0.name == "CP1 Passhöhe" })
+            let checkpoint = try #require(model.waypoints.first { $0.name == "CP1 Mountain Pass" })
             let distance = try #require(checkpoint.distance)
             let arrival = try #require(model.clockTime(at: distance))
             let proposed = model.proposedCutoff(for: checkpoint)

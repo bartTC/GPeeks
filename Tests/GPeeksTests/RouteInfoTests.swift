@@ -88,7 +88,7 @@ extension AllTests {
             #expect(moving.last == (try number(totals, "moving_s")))
 
             let points = try list(info, "waypoints")
-            #expect(points.map { $0["name"] as? String } == ["Brunnen", "CP1 Passhöhe"])
+            #expect(points.map { $0["name"] as? String } == ["Well", "CP1 Mountain Pass"])
             #expect(points.map { $0["kind"] as? String } == ["water", "checkpoint"])
             #expect(abs(try number(points[0], "km") - 2.0) < 0.05)
             #expect(abs(try number(points[1], "km") - 7.0) < 0.05)
@@ -96,7 +96,7 @@ extension AllTests {
 
             // The checkpoint ends the first stage; the finish the second.
             let stages = try list(info, "stages")
-            #expect(stages.map { $0["end"] as? String } == ["CP1 Passhöhe", "finish"])
+            #expect(stages.map { $0["end"] as? String } == ["CP1 Mountain Pass", "finish"])
             #expect(try number(stages[0], "ascent_m") == 400)
             #expect(try number(stages[1], "descent_m") == 150)
 
@@ -131,9 +131,9 @@ extension AllTests {
             let before = model.fileSettings.ride
             defer { model.fileSettings.ride = before }
             model.fileSettings.ride.pauseMinutes = 6
-            let brunnen = try #require(model.waypoints.first { $0.name == "Brunnen" }).id
-            let checkpoint = try #require(model.waypoints.first { $0.name == "CP1 Passhöhe" }).id
-            model.binding(brunnen, \.stop, default: nil).wrappedValue = 1800
+            let well = try #require(model.waypoints.first { $0.name == "Well" }).id
+            let checkpoint = try #require(model.waypoints.first { $0.name == "CP1 Mountain Pass" }).id
+            model.binding(well, \.stop, default: nil).wrappedValue = 1800
             model.binding(checkpoint, \.cutoff, default: nil).wrappedValue = start.addingTimeInterval(3 * 3600)
             let info = try info(model)
 

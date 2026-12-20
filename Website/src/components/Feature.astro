@@ -1,7 +1,6 @@
 ---
 import { Image } from 'astro:assets';
 import SplitSection from './SplitSection.astro';
-import PictureNote from './PictureNote.astro';
 import PictureSteps, { type Comparison, type Frame } from './PictureSteps.astro';
 
 interface Props {
@@ -31,6 +30,5 @@ const sizes = '(min-width: 1316px) 730px, (min-width: 1200px) 56vw, (min-width: 
 				<slot name="picture-overlay" />
 			</div>
 		)}
-		{Astro.slots.has('picture-note') && <PictureNote><slot name="picture-note" /></PictureNote>}
 	</Fragment>
 </SplitSection>

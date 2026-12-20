@@ -39,7 +39,7 @@ of two lines</desc>
     </extensions>
   </wpt>
   <wpt lat="54.258800" lon="13.090000">
-    <name>Bäckerei &lt;Müller&gt; &amp; Söhne "am Eck"</name>
+    <name>Bakery &lt;Müller&gt; &amp; Sons "on the corner"</name>
     <sym>Food</sym>
     <type>Food</type>
     <extensions>
@@ -47,7 +47,7 @@ of two lines</desc>
     </extensions>
   </wpt>
   <wpt lat="54.266000" lon="13.090000">
-    <name>🚰 Wasser 💧</name>
+    <name>🚰 Water 💧</name>
     <sym>Food</sym>
     <type>Food</type>
     <extensions>
@@ -71,7 +71,7 @@ of two lines</desc>
     </extensions>
   </wpt>
   <wpt lat="54.287600" lon="13.090000">
-    <name>Hütte $1 \0 100 %</name>
+    <name>Hut $1 \0 100 %</name>
     <sym>Food</sym>
     <type>Food</type>
     <extensions>

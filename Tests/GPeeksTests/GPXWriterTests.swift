@@ -14,8 +14,8 @@ extension AllTests {
             let saved = try Fixture.saved(waypoints, from: source)
             let text = try String(contentsOf: saved, encoding: .utf8)
             #expect(text.contains(comment))
-            #expect(text.contains("https://example.org/brunnen"))
-            #expect(try GPXLoader.load(url: saved).waypoints.map(\.name) == ["Changed", "CP1 Passhöhe"])
+            #expect(text.contains("https://example.org/well"))
+            #expect(try GPXLoader.load(url: saved).waypoints.map(\.name) == ["Changed", "CP1 Mountain Pass"])
         }
 
         @Test func greaterThanInAttributesDoesNotEndAWaypointTag() throws {
@@ -44,7 +44,7 @@ extension AllTests {
 
         @Test func cdataCanContainSomethingThatLooksLikeAClosingTag() throws {
             let original = Fixture.line().replacingOccurrences(
-                of: "<name>Brunnen</name>", with: "<name><![CDATA[Example </name> text]]></name>")
+                of: "<name>Well</name>", with: "<name><![CDATA[Example </name> text]]></name>")
             let source = try Fixture.file(original)
             var waypoints = try GPXLoader.load(url: source).waypoints
             waypoints[0].name = "Changed"
@@ -277,12 +277,12 @@ extension AllTests {
                 of: "<other:tag xmlns:other=\"urn:other\">kept</other:tag>", with: foreign)
             let loaded = try GPXLoader.load(url: Fixture.file(original))
             #expect(loaded.waypoints.count == 2)
-            #expect(loaded.waypoints[0].name == "Brunnen")
+            #expect(loaded.waypoints[0].name == "Well")
             #expect(loaded.waypoints[0].elevation == 100)
             #expect(loaded.waypoints[0].kind == .water)
             let (back, text) = try savedHeights(original, (0...100).map { 1000 + Double($0) })
             #expect(text.contains(foreign))
-            #expect(back.waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
+            #expect(back.waypoints.map(\.name) == ["Well", "CP1 Mountain Pass"])
         }
 
         @Test(arguments: [1, 102])
@@ -321,7 +321,7 @@ extension AllTests {
         @Test func anEditedWaypointKeepsWhatOthersWrote() throws {
             let source = try source()
             var waypoints = try GPXLoader.load(url: source).waypoints
-            waypoints[0].name = "Brunnen am Markt"
+            waypoints[0].name = "Market well"
             waypoints[0].kind = .food
             waypoints[0].cutoff = Date(timeIntervalSince1970: 1_800_000_000)
             waypoints[0].stop = 1800
@@ -334,9 +334,9 @@ extension AllTests {
             #expect(Fixture.told(back) == Fixture.told(waypoints))
             let text = try String(contentsOf: target, encoding: .utf8)
             #expect(text.contains("<time>2026-05-01T10:00:00Z</time>"))
-            #expect(text.contains(#"<link href="https://example.org/brunnen"><text>Foto</text></link>"#))
+            #expect(text.contains(#"<link href="https://example.org/well"><text>Photo</text></link>"#))
             #expect(text.contains(#"<other:tag xmlns:other="urn:other">kept</other:tag>"#))
-            #expect(text.contains("<desc>Hinter der Kirche</desc>"))
+            #expect(text.contains("<desc>Behind the church</desc>"))
             #expect(text.contains("creator=\"Somebody else\""))
             #expect(try trackText(target) == trackText(source))
         }
@@ -356,14 +356,14 @@ extension AllTests {
             var waypoints = try GPXLoader.load(url: source).waypoints
             waypoints.append(
                 Waypoint(
-                    id: 99, name: "Bäckerei <Müller> & Söhne \"am Eck\"", kind: .shop, symbol: nil,
+                    id: 99, name: "Bakery <Müller> & Sons \"on the corner\"", kind: .shop, symbol: nil,
                     coordinate: CLLocationCoordinate2D(latitude: 53.64, longitude: 13.2), distance: 4_448, stop: 600,
-                    note: "Mo zu"))
+                    note: "Closed on Mondays"))
             let target = try Fixture.saved(waypoints, from: source)
             let back = try GPXLoader.load(url: target).waypoints
             #expect(back.count == 3)
             #expect(Fixture.told(back) == Fixture.told(waypoints))
-            #expect(back.map(\.name) == ["Brunnen", "Bäckerei <Müller> & Söhne \"am Eck\"", "CP1 Passhöhe"])
+            #expect(back.map(\.name) == ["Well", "Bakery <Müller> & Sons \"on the corner\"", "CP1 Mountain Pass"])
             let text = try String(contentsOf: target, encoding: .utf8)
             let lastWaypoint = try #require(text.range(of: "</wpt>", options: .backwards))
             #expect(lastWaypoint.upperBound < (try #require(text.range(of: "<trk>"))).lowerBound)
@@ -383,13 +383,13 @@ extension AllTests {
             let source = try Fixture.file(Fixture.line(waypoints: nameless))
             var waypoints = try GPXLoader.load(url: source).waypoints
             #expect(waypoints.map(\.name) == ["Waypoint 1", "Waypoint 2"])
-            waypoints[0].name = "Brunnen"
+            waypoints[0].name = "Well"
             waypoints[1].name = "Pass"
             let target = try Fixture.saved(waypoints, from: source)
-            #expect(try GPXLoader.load(url: target).waypoints.map(\.name) == ["Brunnen", "Pass"])
+            #expect(try GPXLoader.load(url: target).waypoints.map(\.name) == ["Well", "Pass"])
             // GPX wants the name after the height and the time.
             let text = try String(contentsOf: target, encoding: .utf8)
-            #expect(text.contains("<time>2026-05-01T10:00:00Z</time>\n    <name>Brunnen</name>"))
+            #expect(text.contains("<time>2026-05-01T10:00:00Z</time>\n    <name>Well</name>"))
         }
 
         @Test func aDeletedWaypointLeavesTheFile() throws {
@@ -397,12 +397,12 @@ extension AllTests {
             let waypoints = Array(try GPXLoader.load(url: source).waypoints.dropFirst())
             let target = try Fixture.saved(waypoints, from: source)
             let text = try String(contentsOf: target, encoding: .utf8)
-            #expect(!text.contains("Brunnen"))
-            #expect(try GPXLoader.load(url: target).waypoints.map(\.name) == ["CP1 Passhöhe"])
+            #expect(!text.contains("Well"))
+            #expect(try GPXLoader.load(url: target).waypoints.map(\.name) == ["CP1 Mountain Pass"])
         }
 
         /// $ and \\ in a name are not references for the regular expression that writes it.
-        @Test(arguments: ["Hütte $1 \\0", "50 % & mehr", "a\\b $0", "<b>"])
+        @Test(arguments: ["Hut $1 \\0", "50 % & more", "a\\b $0", "<b>"])
         func aNameWithSigns(_ name: String) throws {
             let source = try source()
             var waypoints = try GPXLoader.load(url: source).waypoints

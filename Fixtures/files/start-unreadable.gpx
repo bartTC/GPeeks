@@ -2,9 +2,9 @@
 <gpx version="1.1" creator="GPeeks fixtures" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata>
     <name>Start unreadable</name>
-    <desc>Settings whose start is 'nächsten Samstag 6 Uhr', with day and night on and a finish closing at 16:00.</desc>
+    <desc>Settings whose start is 'next Saturday at 6 am', with day and night on and a finish closing at 16:00.</desc>
     <extensions>
-      <gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" start="nächsten Samstag 6 Uhr" daynight="true" cutoff="2027-07-23T16:00:00+02:00" power="150" mass="90" bike="gravel" maxspeed="45" pause="5" fatigue="1"/>
+      <gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" start="next Saturday at 6 am" daynight="true" cutoff="2027-07-23T16:00:00+02:00" power="150" mass="90" bike="gravel" maxspeed="45" pause="5" fatigue="1"/>
     </extensions>
   </metadata>
   <trk>

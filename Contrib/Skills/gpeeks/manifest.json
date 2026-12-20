@@ -1,9 +1,9 @@
 {
-  "version": 1,
-  "updated": "2026-12-19",
+  "version": 2,
+  "updated": "2026-12-20",
   "files": {
-    "SKILL.md": "52cb285bc31bba8b4e533c05da792dd02eaae3f485d28c05f8a0106e4511688a",
-    "add_waypoints.py": "bae25031f97c6d5c912ed8d2bf14e1538d4634b76f07449f0f4954dfda205c1d",
+    "SKILL.md": "09d3a3fbad3c2a489a4216df8351e29b4bb0ff858bda1ed5907ddfc6b0bf2694",
+    "add_waypoints.py": "7d02916db94aed844e17709b0f4ea8b3f1d5c361bdb67de9562d16d42d460291",
     "set_settings.py": "c489a7a531eb9b935e311262ee34357fee2b241612b7c030eddff8e6ba1099ba"
   }
 }

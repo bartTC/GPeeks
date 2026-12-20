@@ -67,11 +67,13 @@ it.
 
 ## Rules for the strings file
 
-A line is a key, the translation and a semicolon:
+Each line has a key and a translation and ends with a semicolon. A new
+translation starts with the English text on both sides. Replace only the text on
+the right.
 
 ```text
-"Ends a stage" = "Etappenziel";
-"%d open on arrival, %d closed, %d unknown" = "%d bei Ankunft geöffnet, %d geschlossen, %d unbekannt";
+"Ends a stage" = "Ends a stage";
+"%d open on arrival, %d closed, %d unknown" = "%d open on arrival, %d closed, %d unknown";
 ```
 
 - **The key is the English text exactly as it is in the source**, with every
@@ -100,7 +102,7 @@ A line is a key, the translation and a semicolon:
   Then every placeholder of that line has its number.
 - There are no plural rules: `"%d suggestions"` is one text for every number.
   Choose words that read well for 1 as for 20, or put the number after a colon
-  (`"Vorschläge: %d"`).
+  (`"Suggestions: %d"`).
 - A `%` that is not a placeholder, as in "60 %", stays as it is.
 
 ### What is a key and what is not

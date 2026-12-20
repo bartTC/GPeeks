@@ -9,8 +9,8 @@
           "blend-mode" : "normal",
           "fill" : "none",
           "glass" : false,
-          "image-name" : "GPeeks-Icon-Wegpunkt 6.svg",
-          "name" : "GPeeks-Icon-Wegpunkt 6",
+          "image-name" : "GPeeks-Icon-Waypoint 6.svg",
+          "name" : "GPeeks-Icon-Waypoint 6",
           "opacity" : 1,
           "position" : {
             "scale" : 1.1600000000000001,
@@ -34,8 +34,8 @@
       "layers" : [
         {
           "blend-mode" : "normal",
-          "image-name" : "GPeeks-Icon-Hoehenlinien 2.svg",
-          "name" : "GPeeks-Icon-Hoehenlinien 2",
+          "image-name" : "GPeeks-Icon-Contours 2.svg",
+          "name" : "GPeeks-Icon-Contours 2",
           "opacity" : 0.32,
           "position" : {
             "scale" : 1.08,
@@ -47,8 +47,8 @@
         },
         {
           "fill" : "automatic",
-          "image-name" : "GPeeks-Icon-Gruen.svg",
-          "name" : "GPeeks-Icon-Gruen"
+          "image-name" : "GPeeks-Icon-Green.svg",
+          "name" : "GPeeks-Icon-Green"
         }
       ],
       "shadow" : {

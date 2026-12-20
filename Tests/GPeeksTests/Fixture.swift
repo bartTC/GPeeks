@@ -51,16 +51,16 @@ enum Fixture {
           <wpt lat="53.618" lon="13.2">
             <ele>100</ele>
             <time>2026-05-01T10:00:00Z</time>
-            <name>Brunnen</name>
-            <desc>Hinter der Kirche</desc>
-            <link href="https://example.org/brunnen"><text>Foto</text></link>
+            <name>Well</name>
+            <desc>Behind the church</desc>
+            <link href="https://example.org/well"><text>Photo</text></link>
             <sym>Water</sym>
             <extensions>
               <other:tag xmlns:other="urn:other">kept</other:tag>
             </extensions>
           </wpt>
           <wpt lat="53.663" lon="13.2">
-            <name>CP1 Passhöhe</name>
+            <name>CP1 Mountain Pass</name>
             <sym>Checkpoint</sym>
           </wpt>
 

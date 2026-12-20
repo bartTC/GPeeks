@@ -144,7 +144,7 @@ enum Format {
         return "UTC" + (minutes < 0 ? "−" : "+") + String(hours) + (rest == 0 ? "" : String(format: ":%02d", rest))
     }
 
-    /// Weekday and time of day, e.g. "So. 03:12", in the track's time zone.
+    /// Weekday and time of day, e.g. "Sun 03:12", in the track's time zone.
     static func clock(_ date: Date, in zone: TimeZone = timeZone) -> String {
         date.formatted(style(.dateTime.weekday(.abbreviated).hour().minute(), zone))
     }

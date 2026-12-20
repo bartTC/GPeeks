@@ -12,15 +12,15 @@
 - **km 2.9 · [Ä Ö Ü ß é ñ ø](https://www.google.com/maps/search/?api=1&query=54.251600,13.090000)** · +0.8 km · Food · after 0:13 h
   - Stage: 0.8 km · 64 m · 0:07 h
   - A note of two lines
-- **km 3.7 · [Bäckerei \<Müller> & Söhne "am Eck"](https://www.google.com/maps/search/?api=1&query=54.258800,13.090000)** · +0.8 km · Food · after 0:21 h
+- **km 3.7 · [Bakery \<Müller> & Sons "on the corner"](https://www.google.com/maps/search/?api=1&query=54.258800,13.090000)** · +0.8 km · Food · after 0:21 h
   - Stage: 0.8 km · 64 m · 0:07 h
-- **km 4.5 · [🚰 Wasser 💧](https://www.google.com/maps/search/?api=1&query=54.266000,13.090000)** · +0.8 km · Food · after 0:29 h
+- **km 4.5 · [🚰 Water 💧](https://www.google.com/maps/search/?api=1&query=54.266000,13.090000)** · +0.8 km · Food · after 0:29 h
   - Stage: 0.8 km · 64 m · 0:07 h
 - **km 5.3 · [مقهى](https://www.google.com/maps/search/?api=1&query=54.273200,13.090000)** · +0.8 km · Food · after 0:37 h
   - Stage: 0.8 km · 64 m · 0:07 h
 - **km 6.1 · [東京駅](https://www.google.com/maps/search/?api=1&query=54.280400,13.090000)** · +0.8 km · Food · after 0:44 h
   - Stage: 0.8 km · 64 m · 0:07 h
-- **km 6.9 · [Hütte $1 \\0 100 %](https://www.google.com/maps/search/?api=1&query=54.287600,13.090000)** · +0.8 km · Food · after 0:52 h
+- **km 6.9 · [Hut $1 \\0 100 %](https://www.google.com/maps/search/?api=1&query=54.287600,13.090000)** · +0.8 km · Food · after 0:52 h
   - Stage: 0.8 km · 64 m · 0:07 h
 - **km 7.7 · [Line one Line two](https://www.google.com/maps/search/?api=1&query=54.294800,13.090000)** · +0.8 km · Food · after 0:54 h
   - Stage: 0.8 km · 8 m · 0:02 h

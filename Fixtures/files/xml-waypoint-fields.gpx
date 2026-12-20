@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="GPeeks fixtures" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata>
-    <name>Umlaute äöü</name>
+    <name>Umlauts äöü</name>
     <desc>Quoted coordinate-like text, commented fields and foreign waypoint fields.</desc>
   </metadata>
   <wpt custom="lat='1' lon='2' > example" lat="54.243500" lon="13.090000">
@@ -10,12 +10,12 @@
     <type>Food</type>
   </wpt>
   <wpt lat="54.288500" lon="13.090000">
-    <name>Passhöhe</name>
+    <name>Mountain Pass</name>
     <sym>Summit</sym>
     <type>Summit</type>
   </wpt>
   <trk>
-    <name>Umlaute äöü</name>
+    <name>Umlauts äöü</name>
     <trkseg>
       <trkpt lat="54.22550" lon="13.09000"><ele>100</ele></trkpt>
       <trkpt lat="54.22640" lon="13.09000"><ele>100</ele></trkpt>

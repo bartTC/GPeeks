@@ -7,6 +7,20 @@ multi-day adventures, by bike or on foot: map, elevation profile, climbs, waypoi
 estimate, the surface and places of supply from OpenStreetMap. It has never been published:
 write no migration code and no notes about older settings or file formats.
 
+## Language
+
+Write everything in this repository in English, regardless of the language of the
+conversation. This includes source code, comments, filenames, app text, the website
+and its local style guide, documentation, tools, downloads, tests, fixtures, example
+routes and text in screenshots. Use English for commit messages and GitHub content too.
+Preserve proper names, original source credits and verbatim transcripts such as the
+Zugspitze demo.
+
+Only the app is localised. Keep German and all other translations exclusively in
+`Resources/<language>.lproj/Localizable.strings` and
+`Resources/<language>.lproj/InfoPlist.strings`. Keep the source strings in English.
+Use English examples even when documenting how to translate the app.
+
 ## Commands
 
 Everything is run with `just`, the one way in: `just` alone lists the recipes of the `Justfile`.
@@ -117,9 +131,8 @@ What follows is what to keep to.
 - **Waypoints for a device.** `WaypointMapping` guesses the kind of a waypoint from another
   program; `DeviceTable` and `Documentation/karoo-poi-types.md` say what a Hammerhead Karoo makes of
   each kind, found by trying.
-- **Texts.** English is in the source; the translations are in
-  `Resources/<language>.lproj/Localizable.strings`, German the one so far.
-  Text in SwiftUI views is translated by itself, any other string goes through `L("…")`.
+- **App text.** SwiftUI localises text in views automatically. Pass other user-facing
+  strings through `L("…")`.
   A new text needs its line in every translation.
 - **How a number comes about** is written down, one document for each: `distance-and-climbs.md`,
   `time-estimate.md`, `times-and-daylight.md`, `elevation-data.md`, `surface.md`, `supply.md`

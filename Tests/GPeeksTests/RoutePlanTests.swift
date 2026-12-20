@@ -23,7 +23,7 @@ extension AllTests {
         @Test func theWayFromStartToFinish() throws {
             let sheet = try #require(try opened().routePlan)
             #expect(sheet.title == "Line")
-            #expect(sheet.timeline.map(\.title) == ["Start", "Brunnen", "CP1 Passhöhe", "Finish"])
+            #expect(sheet.timeline.map(\.title) == ["Start", "Well", "CP1 Mountain Pass", "Finish"])
             #expect(sheet.timeline.map(\.kind) == [.start, .waypoint, .waypoint, .finish])
             let distances = try sheet.timeline.map { try #require($0.distance) }
             for (distance, expected) in zip(distances, [0.0, 2_000, 7_000, 10_000]) {
@@ -43,7 +43,7 @@ extension AllTests {
             #expect(well.facts[2].hasPrefix("after "))
             #expect(
                 checkpoint.facts.first == "+" + Format.km(try #require(checkpoint.distance) - (well.distance ?? 0)))
-            #expect(well.note == "Hinter der Kirche")
+            #expect(well.note == "Behind the church")
             #expect(checkpoint.note == nil)
             #expect(well.link?.absoluteString == "https://www.google.com/maps/search/?api=1&query=53.618000,13.200000")
             // A stage ends at the checkpoint and at the finish, none at the well.
@@ -96,11 +96,11 @@ extension AllTests {
         /// below has it, with the ones that are shown.
         @Test func aHiddenWaypointIsOnlyInTheListOfAll() throws {
             let model = try opened()
-            model.setHidden(true) { $0.name == "CP1 Passhöhe" }
+            model.setHidden(true) { $0.name == "CP1 Mountain Pass" }
             let sheet = try #require(model.routePlan)
-            #expect(sheet.timeline.map(\.title) == ["Start", "Brunnen", "Finish"])
+            #expect(sheet.timeline.map(\.title) == ["Start", "Well", "Finish"])
             #expect(sheet.timeline.allSatisfy { $0.stage == nil })
-            #expect(sheet.all.map(\.title) == ["Brunnen", "CP1 Passhöhe"])
+            #expect(sheet.all.map(\.title) == ["Well", "CP1 Mountain Pass"])
             // The finish is as far from the well as the route is long after it.
             let well = try #require(sheet.timeline[1].distance)
             #expect(sheet.timeline[2].facts.first == "+" + Format.km(try #require(model.track).totalDistance - well))
@@ -112,15 +112,15 @@ extension AllTests {
             #expect(text.hasPrefix("# Line\n\n"))
             #expect(
                 text.contains(
-                    "· [Brunnen](https://www.google.com/maps/search/?api=1&query=53.618000,13.200000)** · +"))
+                    "· [Well](https://www.google.com/maps/search/?api=1&query=53.618000,13.200000)** · +"))
             // What belongs to an entry is a list below it.
-            #expect(text.contains(" h\n  - Hinter der Kirche\n- **"))
+            #expect(text.contains(" h\n  - Behind the church\n- **"))
             #expect(text.contains("- **" + Format.position(0) + " · Start**\n"))
             #expect(!text.contains("## All Waypoints"))
             // One item for each entry.
             #expect(text.split(separator: "\n").filter { $0.hasPrefix("- ") }.count == 4)
 
-            model.setHidden(true) { $0.name == "Brunnen" }
+            model.setHidden(true) { $0.name == "Well" }
             text = try #require(model.routePlan).markdown
             #expect(text.contains("\n## All Waypoints\n\n- **"))
             #expect(text.split(separator: "\n").filter { $0.hasPrefix("- ") }.count == 3 + 2)
@@ -129,10 +129,10 @@ extension AllTests {
         /// A name is the user's own text: what means something to Markdown stays what it is.
         @Test func signsOfMarkdownInANameArePlain() throws {
             let model = ViewerModel()
-            let waypoints = Fixture.waypoints.replacingOccurrences(of: "Brunnen", with: "Brunnen [alt] *kalt*")
+            let waypoints = Fixture.waypoints.replacingOccurrences(of: "Well", with: "Well [old] *cold*")
             model.open(url: try Fixture.file(Fixture.line(waypoints: waypoints)))
             let text = try #require(model.routePlan).markdown
-            #expect(text.contains(#"[Brunnen \[alt\] \*kalt\*](https://"#))
+            #expect(text.contains(#"[Well \[old\] \*cold\*](https://"#))
         }
 
         /// The notes on the route stand below its figures, before the way from start to finish:
@@ -175,7 +175,7 @@ extension AllTests {
             let data = try #require(pasteboard.data(forType: .rtf))
             let formatted = try #require(NSAttributedString(rtf: data, documentAttributes: nil))
             #expect(formatted.string == sheet.attributed.string)
-            let name = (formatted.string as NSString).range(of: "Brunnen")
+            let name = (formatted.string as NSString).range(of: "Well")
             let link = formatted.attribute(.link, at: name.location, effectiveRange: nil) as? URL
             #expect(link?.absoluteString == "https://www.google.com/maps/search/?api=1&query=53.618000,13.200000")
         }
@@ -215,15 +215,15 @@ extension AllTests {
             // The & of the address is written as HTML wants it.
             #expect(
                 text.contains(
-                    #" · <a href="https://www.google.com/maps/search/?api=1&amp;query=53.618000,13.200000">Brunnen</a></b></div>"#
+                    #" · <a href="https://www.google.com/maps/search/?api=1&amp;query=53.618000,13.200000">Well</a></b></div>"#
                         + "\n<div>+"))
-            #expect(text.contains(" h</div>\n<div>Hinter der Kirche</div>\n" + gap + "<div><b>"))
+            #expect(text.contains(" h</div>\n<div>Behind the church</div>\n" + gap + "<div><b>"))
             // Start, two waypoints and the finish, and the empty line after the heading.
             #expect(text.components(separatedBy: gap).count - 1 == 4 + 1)
             #expect(!text.contains("<h2>"))
             #expect(text.hasSuffix("</div>\n" + gap))
 
-            model.setHidden(true) { $0.name == "Brunnen" }
+            model.setHidden(true) { $0.name == "Well" }
             text = try #require(model.routePlan).html
             #expect(text.contains(gap + "<h2>All Waypoints</h2>\n" + gap + "<div><b>"))
         }
@@ -233,16 +233,16 @@ extension AllTests {
         @Test func signsOfHTMLAndAppleScriptInAName() throws {
             let model = ViewerModel()
             let waypoints = Fixture.waypoints.replacingOccurrences(
-                of: "Brunnen", with: #"&lt;b&gt; &amp;amp; "Quelle" \ Tal"#)
+                of: "Well", with: #"&lt;b&gt; &amp;amp; "Spring" \ Valley"#)
             model.open(url: try Fixture.file(Fixture.line(waypoints: waypoints)))
-            #expect(model.waypoints.first?.name == #"<b> &amp; "Quelle" \ Tal"#)
+            #expect(model.waypoints.first?.name == #"<b> &amp; "Spring" \ Valley"#)
             let sheet = try #require(model.routePlan)
-            #expect(sheet.html.contains(#">&lt;b&gt; &amp;amp; &quot;Quelle&quot; \ Tal</a>"#))
+            #expect(sheet.html.contains(#">&lt;b&gt; &amp;amp; &quot;Spring&quot; \ Valley</a>"#))
             let script = sheet.notesScript
             #expect(
                 script.hasPrefix(
                     "tell application \"Notes\"\n    set made to make new note with properties {body:\"<h1>"))
-            #expect(script.contains(#">&lt;b&gt; &amp;amp; &quot;Quelle&quot; \\ Tal</a>"#))
+            #expect(script.contains(#">&lt;b&gt; &amp;amp; &quot;Spring&quot; \\ Valley</a>"#))
             // The address of the link has quotes of its own, which are within the text.
             #expect(script.contains(#"<a href=\"https://www.google.com/maps/"#))
             #expect(script.hasSuffix("<div><br></div>\n\"}\n    show made\n    activate\nend tell"))
@@ -252,14 +252,14 @@ extension AllTests {
             let model = try opened()
             let text = try #require(model.routePlan).attributed
             #expect(text.string.hasPrefix("Line\n"))
-            let name = (text.string as NSString).range(of: "Brunnen")
+            let name = (text.string as NSString).range(of: "Well")
             #expect(name.location != NSNotFound)
             let link = text.attribute(.link, at: name.location, effectiveRange: nil) as? URL
             #expect(link == model.waypoints[0].mapsURL)
             // Start and finish are no places of their own to look up.
             let start = (text.string as NSString).range(of: "Start")
             #expect(text.attribute(.link, at: start.location, effectiveRange: nil) == nil)
-            #expect(text.string.contains("Hinter der Kirche"))
+            #expect(text.string.contains("Behind the church"))
         }
     }
 }

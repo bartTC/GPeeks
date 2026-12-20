@@ -252,8 +252,8 @@ extension AllTests {
             let names = try load("waypoints/names.gpx").waypoints.map(\.name)
             #expect(
                 names == [
-                    "Waypoint 1", "Waypoint 2", "A", "Ä Ö Ü ß é ñ ø", "Bäckerei <Müller> & Söhne \"am Eck\"",
-                    "🚰 Wasser 💧", "مقهى", "東京駅", "Hütte $1 \\0 100 %", "Line one\nLine two",
+                    "Waypoint 1", "Waypoint 2", "A", "Ä Ö Ü ß é ñ ø", "Bakery <Müller> & Sons \"on the corner\"",
+                    "🚰 Water 💧", "مقهى", "東京駅", "Hut $1 \\0 100 %", "Line one\nLine two",
                     String(repeating: "x", count: 300),
                     "A name that is rather long, as a road book would have it: Refugio de montaña Collado de las Nieves (2.130 m)",
                 ])
@@ -333,13 +333,14 @@ extension AllTests {
                 start: "2027-07-23T06:00:00+02:00", finish: "2027-07-24T06:00:00+02:00", waypoints: plausible),
             "waypoints/cutoffs-unreadable.gpx": Times(
                 start: "2027-07-23T06:00:00+02:00", finish: nil, waypoints: [nil, nil, "2027-07-23T09:00:00+02:00"],
-                finishWarning: "Cannot be read in the file: Sa 12 Uhr",
+                finishWarning: "Cannot be read in the file: Sat noon",
                 waypointWarnings: [
-                    "Cannot be read in the file: morgen früh", "No time zone in the file: 2027-07-23T08:00:00", nil,
+                    "Cannot be read in the file: tomorrow morning", "No time zone in the file: 2027-07-23T08:00:00",
+                    nil,
                 ]),
             "files/start-unreadable.gpx": Times(
                 start: nil, finish: "2027-07-23T16:00:00+02:00", waypoints: [],
-                startWarning: "Cannot be read in the file: nächsten Samstag 6 Uhr", waypointWarnings: [],
+                startWarning: "Cannot be read in the file: next Saturday at 6 am", waypointWarnings: [],
                 dayNight: false),
             "files/daynight-without-start.gpx": Times(
                 start: nil, finish: nil, waypoints: [], waypointWarnings: [], dayNight: false),
@@ -422,11 +423,11 @@ extension AllTests {
                 "files/misleading-declaration.gpx",
             ] {
                 let track = try load(path)
-                #expect(track.name == "Umlaute äöü")
-                #expect(track.waypoints.map(\.name) == ["Café Müller", "Passhöhe"])
+                #expect(track.name == "Umlauts äöü")
+                #expect(track.waypoints.map(\.name) == ["Café Müller", "Mountain Pass"])
             }
-            #expect(try load("files/cdata.gpx").waypoints.map(\.name) == ["Café <Müller> & Co", "Passhöhe"])
-            #expect(try load("files/comments.gpx").waypoints.map(\.name) == ["Café Müller", "Passhöhe"])
+            #expect(try load("files/cdata.gpx").waypoints.map(\.name) == ["Café <Müller> & Co", "Mountain Pass"])
+            #expect(try load("files/comments.gpx").waypoints.map(\.name) == ["Café Müller", "Mountain Pass"])
         }
 
         @Test func heightsThatAreNone() throws {

@@ -3,14 +3,14 @@ import '@fontsource-variable/mona-sans/standard.css';
 import '../styles/global.css';
 
 const groups = [
-	['Seitenrahmen', ['Header', 'ChapterNav', 'BackToTop', 'Footer', 'Hero', 'TitleBand', 'Opening', 'DarkBand', 'DividerBand', 'CallBand']],
-	['Inhaltsblöcke', ['FeatureChapter', 'Feature', 'SplitSection', 'DemoSection', 'Gallery', 'Pair', 'Section', 'Card', 'ReferenceList', 'SetupSteps', 'SetupStep', 'MCPTools']],
-	['Bedienung', ['Button', 'CallToAction', 'FileDownload', 'Pagination', 'SelectionMarker', 'Lightbox']],
-	['Bilder und Demos', ['PictureSteps', 'PictureNote', 'WaypointMenu', 'Trail', 'Devices', 'Device', 'Agent', 'ConversationDemo', 'WindowTitleBar']],
+	['Page layout', ['Header', 'ChapterNav', 'BackToTop', 'Footer', 'Hero', 'TitleBand', 'Opening', 'DarkBand', 'DividerBand', 'CallBand']],
+	['Content blocks', ['FeatureChapter', 'Feature', 'SplitSection', 'DemoSection', 'Gallery', 'Pair', 'Section', 'Card', 'ReferenceList', 'SetupSteps', 'SetupStep', 'MCPTools']],
+	['Controls', ['Button', 'CallToAction', 'FileDownload', 'Pagination', 'SelectionMarker', 'Lightbox']],
+	['Images and demos', ['PictureSteps', 'WaypointMenu', 'Trail', 'Devices', 'Device', 'Agent', 'ConversationDemo', 'WindowTitleBar']],
 ] as const;
 const names: string[] = groups.flatMap(([, members]) => [...members]);
 const small = ['Button', 'CallToAction', 'Card', 'SetupStep', 'WindowTitleBar', 'Trail', 'Device', 'Devices', 'Agent', 'BackToTop', 'Pagination', 'SelectionMarker', 'FileDownload'];
-const medium = ['PictureSteps', 'PictureNote', 'WaypointMenu', 'Lightbox'];
+const medium = ['PictureSteps', 'WaypointMenu', 'Lightbox'];
 
 // Follow component tags from each page, including the shared Base layout.
 const sources = import.meta.glob<string>([
@@ -32,45 +32,45 @@ const usage = Object.entries(pages).map(([page, title]) => ({ title, components:
 const missing = Object.keys(files).filter(name =>
 	!(name in pages) && name !== 'Base' && (!names.includes(name) || !Astro.slots.has(name))
 );
-if (missing.length) throw new Error(`Beispiel fehlt in Styleguide.astro: ${missing.join(', ')}`);
+if (missing.length) throw new Error(`Missing examples in Styleguide.astro for ${missing.join(', ')}`);
 
 const examples = await Promise.all(names.map(async name => ({
 	name,
 	used: usage.filter(page => page.components.has(name)).map(page => page.title),
 	relations: {
-		'Enthält': children[name],
-		'Verwendet in': Object.keys(children).filter(parent => children[parent].includes(name) && !(parent in pages)),
+		'Contains': children[name],
+		'Used in': Object.keys(children).filter(parent => children[parent].includes(name) && !(parent in pages)),
 	},
 	preview: await Astro.slots.render(name),
 })));
 ---
 
 <!doctype html>
-<html lang="de">
+<html lang="en">
 	<head>
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="robots" content="noindex,nofollow" />
-		<title>Styleguide · GPeeks</title>
+		<title>Style guide · GPeeks</title>
 	</head>
 	<body>
 		<div id="index" class="guide-head">
 			<div class="page">
-				<div class="eyebrow">GPeeks <span>/</span> Entwicklung</div>
-				<h1 class="text-display">Styleguide</h1>
-				<p>{names.length} Komponenten aus <code>src/components</code>. Der Seitenfilter erfasst auch indirekt und optional eingebundene Komponenten.</p>
+				<div class="eyebrow">GPeeks <span>/</span> Development</div>
+				<h1 class="text-display">Style guide</h1>
+				<p>{names.length} components from <code>src/components</code>. The page filter includes nested and optional components.</p>
 			</div>
 		</div>
 		<main>
-			<nav class="page catalogue" aria-label="Komponenten">
+			<nav class="page catalogue" aria-label="Components">
 				<div class="filters">
-					<input type="search" aria-label="Komponente suchen" placeholder="Komponente suchen …" />
-					<select aria-label="Nach Seite filtern">
-						<option value="">Alle Komponenten</option>
+					<input type="search" aria-label="Search components" placeholder="Search components…" />
+					<select aria-label="Filter by page">
+						<option value="">All components</option>
 						{Object.values(pages).map(page => <option>{page}</option>)}
-						<option value="unused">Auf keiner der drei Seiten</option>
+						<option value="unused">Unused on all three pages</option>
 					</select>
-					<output aria-live="polite">{names.length} Treffer</output>
+					<output aria-live="polite">{names.length} results</output>
 				</div>
 				<div class="groups">
 					{groups.map(([group, members]) => (
@@ -87,17 +87,17 @@ const examples = await Promise.all(names.map(async name => ({
 						<div class="page">
 							<div class="heading">
 								<h2 id={`title-${name}`} class="text-h3"><a href={`#${name}`}>{name}</a></h2>
-								<a class="up" href="#index">Übersicht ↑</a>
+								<a class="up" href="#index">Overview ↑</a>
 							</div>
 							<div class="relations">
-								<span>{used.join(' · ') || 'Auf keiner der drei Seiten'}</span>
+								<span>{used.join(' · ') || 'Unused on all three pages'}</span>
 								{Object.entries(relations).map(([label, list]) => list.length > 0 && (
 									<span>{label} {list.map(child => child === 'Base' ? 'Base' :
 										<a href={`#${child}`} class="text-link">{child}</a>)}</span>
 								))}
 							</div>
 							<details>
-								<summary>Quelltext · {name}.astro</summary>
+								<summary>Source code · {name}.astro</summary>
 								<pre tabindex="0"><code>{files[name]}</code></pre>
 							</details>
 						</div>
@@ -135,7 +135,7 @@ const examples = await Promise.all(names.map(async name => ({
 		for (const group of document.querySelectorAll<HTMLElement>('[data-group]')) {
 			group.hidden = !group.querySelector('a:not([hidden])');
 		}
-		results.value = `${count} Treffer`;
+		results.value = `${count} ${count === 1 ? 'result' : 'results'}`;
 	}
 	search.addEventListener('input', update);
 	filter.addEventListener('change', update);

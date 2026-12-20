@@ -296,12 +296,12 @@ simple("waypoints", "cutoffs-mixed-offsets.gpx", "The times of cutoffs-plausible
        "The same as cutoffs-plausible.gpx: times are compared as moments, whatever offset they were written with.",
        LINE, checkpoints("2027-07-23T07:00:00+02:00", "2027-07-23T02:00:00-04:00", "2027-07-23T07:00:00Z"),
        settings(start="2027-07-23T04:00:00Z", cutoff="2027-07-24T04:00:00Z"))
-simple("waypoints", "cutoffs-unreadable.gpx", "Cut-offs as an agent or a person may write them: 'morgen früh' at CP1, a time without an offset at CP2, a good one at CP3, 'Sa 12 Uhr' at the finish.",
+simple("waypoints", "cutoffs-unreadable.gpx", "Cut-offs as an agent or a person may write them: 'tomorrow morning' at CP1, a time without an offset at CP2, a good one at CP3, 'Sat noon' at the finish.",
        "The file opens; a cut-off that cannot be read counts as none and is said, in the rows of the list of waypoints, in the editor and in the table of stages, with the text the file has. Saving leaves them out.",
-       LINE, checkpoints("morgen früh", "2027-07-23T08:00:00", "2027-07-23T09:00:00+02:00"), settings(cutoff="Sa 12 Uhr"))
-simple("files", "start-unreadable.gpx", "Settings whose start is 'nächsten Samstag 6 Uhr', with day and night on and a finish closing at 16:00.",
+       LINE, checkpoints("tomorrow morning", "2027-07-23T08:00:00", "2027-07-23T09:00:00+02:00"), settings(cutoff="Sat noon"))
+simple("files", "start-unreadable.gpx", "Settings whose start is 'next Saturday at 6 am', with day and night on and a finish closing at 16:00.",
        "No start, no day and night, the finish's cut-off as a time of day; in the start's row of the list of waypoints a warning with the text the file has.",
-       LINE, "", settings(start="nächsten Samstag 6 Uhr", cutoff="2027-07-23T16:00:00+02:00"))
+       LINE, "", settings(start="next Saturday at 6 am", cutoff="2027-07-23T16:00:00+02:00"))
 simple("files", "daynight-without-start.gpx", "Settings with day and night on and no start.",
        "Day and night are off, as they need a start; nothing to warn of.",
        LINE, "", settings(start=None))
@@ -325,8 +325,8 @@ simple("waypoints", "side-panel.gpx", "15 km up at 7 %, down and up again, with 
        + wpt(*along(5000, count=51), "Top", "Generic", own='kind="checkpoint" cutoff="2027-07-23T06:10:00+02:00"'),
        SETTINGS.replace("    </extensions>\n",
                         f'      <gpeeks:hidden {OWN} lat="{along(2000, count=51)[0]:.6f}" lon="{LON:.6f}" name="Hidden spring" kind="water"/>\n    </extensions>\n'))
-NAMES = ["", "   ", "A", "Ä Ö Ü ß é ñ ø", "Bäckerei <Müller> & Söhne \"am Eck\"", "🚰 Wasser 💧", "مقهى", "東京駅",
-         "Hütte $1 \\0 100 %", "Line one\nLine two", "x" * 300,
+NAMES = ["", "   ", "A", "Ä Ö Ü ß é ñ ø", "Bakery <Müller> & Sons \"on the corner\"", "🚰 Water 💧", "مقهى", "東京駅",
+         "Hut $1 \\0 100 %", "Line one\nLine two", "x" * 300,
          "A name that is rather long, as a road book would have it: Refugio de montaña Collado de las Nieves (2.130 m)"]
 simple("waypoints", "names.gpx", "Names that are empty, long, in other scripts, with emoji, with signs that mean something to XML and to regular expressions.",
        "Pills and rows do not break the layout; each name is the same after a save.", LINE,
@@ -355,7 +355,7 @@ simple("waypoints", "odd-values.gpx", "Waypoints whose own values make no sense:
 
 # ---------------------------------------------------------------- how the file is written
 
-BASE = gpx("Umlaute äöü", "PLACEHOLDER", track(LINE, "Umlaute äöü"), wpt(*along(2000), "Café Müller", "Food") + wpt(*along(7000), "Passhöhe", "Summit"))
+BASE = gpx("Umlauts äöü", "PLACEHOLDER", track(LINE, "Umlauts äöü"), wpt(*along(2000), "Café Müller", "Food") + wpt(*along(7000), "Mountain Pass", "Summit"))
 WPTS = BASE[BASE.index("  <wpt"):BASE.index("  <trk>")]
 
 
@@ -382,7 +382,7 @@ written("prefixed-namespace.gpx", "Every element carries a prefix (<gpx:trkpt>),
         "Is read like a file without prefixes.",
         BASE.replace("</", "\0").replace("<", "<gpx:").replace("\0", "</gpx:").replace("<gpx:?xml", "<?xml").replace(NS, 'xmlns:gpx="http://www.topografix.com/GPX/1/1"'))
 written("cdata.gpx", "Names in <![CDATA[ … ]]>.", "The names read right and can be renamed, including angle brackets and ampersands.",
-        BASE.replace("<name>Café Müller</name>", "<name><![CDATA[Café <Müller> & Co]]></name>").replace("<name>Passhöhe</name>", "<name><![CDATA[Passhöhe]]></name>"))
+        BASE.replace("<name>Café Müller</name>", "<name><![CDATA[Café <Müller> & Co]]></name>").replace("<name>Mountain Pass</name>", "<name><![CDATA[Mountain Pass]]></name>"))
 written("comments.gpx", "XML comments between and inside the elements, one of them with a <wpt> in it.",
         "What is commented out is no waypoint, and stays a comment after a save.",
         BASE.replace("  <trk>", '  <!-- <wpt lat="53.65" lon="13.2"><name>Commented out</name></wpt> -->\n  <trk>').replace("<trkseg>", "<trkseg><!-- points -->"))
@@ -403,7 +403,7 @@ written("xml-metadata-boundaries.gpx", "Commented metadata examples and foreign 
             .replace("  </metadata>", '<extensions custom="x > y"><other:settings xmlns:other="urn:other" note="urn:gpeeks:gpx:1" power="111"/><other:group xmlns:other="urn:other"><gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" power="111"/></other:group><!-- <gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" power="1"/> --></extensions>\n  </metadata>', 1))
 written("xml-route-names.gpx", "CDATA route names, commented examples and a nested foreign track name.",
         "Rename the route and save. Only actual metadata and track names change; the comment and nested foreign name remain intact.",
-        BASE.replace("<name>Umlaute äöü</name>", '<name custom="a > b"><![CDATA[Example </name> text]]></name>')
+        BASE.replace("<name>Umlauts äöü</name>", '<name custom="a > b"><![CDATA[Example </name> text]]></name>')
             .replace("  <metadata>", '<!-- <trk><name>Example route</name></trk> -->\n  <metadata>', 1)
             .replace("<trkseg>", '<extensions><other:data xmlns:other="urn:other"><trk><name>Foreign route</name></trk></other:data></extensions><trkseg>', 1))
 written("xml-height-boundaries.gpx", "Commented points, quoted attributes and foreign height/point data.",

@@ -15,7 +15,6 @@ with sync_playwright() as playwright:
     menu = feature.locator("[data-zoom-overlay]")
     mouse = feature.locator("[data-waypoint-demo] svg")
     expect(menu).to_have_count(1)
-    expect(feature).not_to_contain_text("Bildwunsch")
     picture.scroll_into_view_if_needed()
     expect(mouse).to_be_visible()
     frame = picture.bounding_box()

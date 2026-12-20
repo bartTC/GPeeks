@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <gpx:gpx version="1.1" creator="GPeeks fixtures" xmlns:gpx="http://www.topografix.com/GPX/1/1">
   <gpx:metadata>
-    <gpx:name>Umlaute äöü</gpx:name>
+    <gpx:name>Umlauts äöü</gpx:name>
     <gpx:desc>Every element carries a prefix (&lt;gpx:trkpt&gt;), which XML allows.</gpx:desc>
   </gpx:metadata>
   <gpx:wpt lat="54.243500" lon="13.090000">
@@ -10,12 +10,12 @@
     <gpx:type>Food</gpx:type>
   </gpx:wpt>
   <gpx:wpt lat="54.288500" lon="13.090000">
-    <gpx:name>Passhöhe</gpx:name>
+    <gpx:name>Mountain Pass</gpx:name>
     <gpx:sym>Summit</gpx:sym>
     <gpx:type>Summit</gpx:type>
   </gpx:wpt>
   <gpx:trk>
-    <gpx:name>Umlaute äöü</gpx:name>
+    <gpx:name>Umlauts äöü</gpx:name>
     <gpx:trkseg>
       <gpx:trkpt lat="54.22550" lon="13.09000"><gpx:ele>100</gpx:ele></gpx:trkpt>
       <gpx:trkpt lat="54.22640" lon="13.09000"><gpx:ele>100</gpx:ele></gpx:trkpt>

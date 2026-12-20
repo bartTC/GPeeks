@@ -64,12 +64,12 @@ extension AllTests {
 
         @Test func waypointsOfAnotherProgram() throws {
             let waypoints = try track().waypoints
-            #expect(waypoints.map(\.name) == ["Brunnen", "CP1 Passhöhe"])
+            #expect(waypoints.map(\.name) == ["Well", "CP1 Mountain Pass"])
             #expect(waypoints.map(\.kind) == [.water, .checkpoint])
             #expect(waypoints.map(\.source) == [0, 1])
             #expect(abs(try #require(waypoints[0].distance) - 2_000) < 60)
             #expect(abs(try #require(waypoints[1].distance) - 7_000) < 60)
-            #expect(waypoints[0].note == "Hinter der Kirche")
+            #expect(waypoints[0].note == "Behind the church")
             #expect(waypoints[0].elevation == 100)
             #expect(waypoints[0].fileTypes == ["Water"])
             #expect(!waypoints[0].endsStage)
