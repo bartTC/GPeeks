@@ -113,8 +113,7 @@ The examples below are rounded pixel sizes at three viewport widths. The theme u
 ## Shapes
 
 - Keep bands, code blocks, tables and full-width panels square. Use fully round buttons,
-  selection pills and circular controls. Match the daylight profiles to the agent
-  window's 12 px corners, scaling them down on narrow phones with `min(0.75rem, 2vw)`.
+  selection pills and circular controls. Preserve the corners of app screenshots.
 - A 1 px hairline separates the header, cards and list rows. Leave the sides of cards open.
 - Use simple arrows for links and the custom SVG trail for the brand. Hide decorative
   marks from screen readers.
@@ -264,6 +263,8 @@ then give the result, such as the arrival time and distance covered in darkness.
 - Centre the pill 16 px below the pictures with a 2 px white ring and a shadow. Put
   optional centred captions 16 px below it. Reserve the height of the longest caption
   and announce the selected caption politely.
+- With two views of each step, put an underlined view selector beside the pill.
+  Keep the view when changing steps and the step when changing views.
 - With `dialogs`, keep the first window visible throughout. Centre the selected
   dialog over it on a 25% black tint. Keep the same layers in the enlarged view.
   Use Small for the caption below the controls.
@@ -446,7 +447,7 @@ chapter navigation and links shared directly to an example.
 
 | Chapter | Target | What the reader can try or see |
 |---|---|---|
-| Daylight | `#day-and-night` | Compare three starts on the Zugspitze hike. Follow with the stop in Röbel and the first missed checkpoint at `#cut-offs`. |
+| Time management | `#day-and-night` | Compare three starts on the Rogen Loop. Follow with the stop in Röbel and the first missed checkpoint at `#cut-offs`. |
 | Waypoints | `#waypoints` | Find water in Iceland at `#supply`, edit a stop at `#waypoint-editor` and preview names and types at `#device`. |
 | MCP | `#mcp` | Watch an assistant add feed stations and a break to an open plan. |
 | Analysis | `#analysis` | Browse the map, profile, climbs, surface, gradient and section measurements. |
@@ -456,9 +457,9 @@ chapter navigation and links shared directly to an example.
 Keep chapter names in the navigation. Start each section directly with its
 heading and yellow highlight. Give the first three chapters the most space.
 
-- **Daylight.** Let the exported profile span the page. Start with the late arrival
-  in darkness. Change only the start time between views. Keep the outcome below the
-  controls. Use the same approach to show how a break changes later arrivals.
+- **Time management.** Show the full app window across the page. Start with the
+  08:00 profile, then compare daylight at the campground and finish with earlier
+  starts. Let readers check the times in Stages. Keep the outcome below the controls.
 - **Waypoints.** Show the search, filter and accepted stops in sequence. End with the
   zoomable Karoo check. Explain what the green and yellow results mean.
 - **Talk to your route.** On a dark band, pair the MSR route before and after the

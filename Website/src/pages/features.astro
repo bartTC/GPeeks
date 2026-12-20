@@ -58,7 +58,7 @@ const fileFeatures = [
 	<TitleBand title="Features" overview />
 
 	<ChapterNav label="Feature chapters" chapters={[
-		['day-and-night', 'Daylight'],
+		['day-and-night', 'Time management'],
 		['waypoints', 'Waypoints'],
 		['mcp', 'MCP'],
 		['analysis', 'Analysis'],
@@ -68,33 +68,23 @@ const fileFeatures = [
 
 	<section id="day-and-night">
 		<div class="page pt-12 pb-10 tablet:pt-16 tablet:pb-16">
-			<div class="grid items-end gap-y-5 desktop:grid-cols-12 desktop:gap-x-6">
-				<h2 class="text-h1 desktop:col-span-7">Will you make it <mark>before dark</mark>?</h2>
-				<p class="max-w-measure text-large desktop:col-span-5">
-					Change the start time on this hike up the Zugspitze. The pace, breaks and 2,427 metres
-					of climbing stay the same. Watch the light change on the final ascent.
-				</p>
-			</div>
-			<div class="mt-8 tablet:mt-10 [&_img]:rounded-[min(0.75rem,2vw)]">
+			<h2 class="text-h1"><mark>Time</mark> management</h2>
+			<p class="mt-4 max-w-doc text-large">
+				Change your start time to see where you’ll be at sunrise and sunset.
+				At this pace, the 54.1 km Rogen Loop takes 15 hours and 1 minute without breaks.
+			</p>
+			<div class="mt-8 tablet:mt-10">
 				<PictureSteps
 					frames={daylight}
-					widths={[640, 960, 1440, 2000]}
+					views={['Profile', 'Stages']}
+					widths={[640, 960, 1440, 2000, 2320]}
 					sizes="(min-width: 1316px) 1268px, (min-width: 810px) calc(100vw - 48px), calc(100vw - 40px)"
-					label="Start time on the Zugspitze hike"
+					label="Start time on the Rogen Loop"
 				/>
 			</div>
-			<div class="mt-10 grid gap-6 border-t border-line pt-6 tablet:grid-cols-2 desktop:gap-16">
-				<p>
-					GPeeks estimates when you’ll reach each point on the track. Add a lunch break
-					and you can see if you’ll still reach the next shop before it closes or the next
-					checkpoint before its cut-off.
-				</p>
-				<p>
-					Light shading marks dusk and dawn. Darker bands show night. Stop to sleep
-					and only the time you spend moving in the dark counts towards your night total.{' '}
-					<a class="text-link" href={`${base}/docs/times-and-daylight/`}>How daylight works</a>
-				</p>
-			</div>
+			<p class="mt-4 text-center">
+				<a class="text-link" href={`${base}/docs/times-and-daylight/`}>How daylight works</a>
+			</p>
 		</div>
 		<div id="stages" class="scroll-mt-20">
 			<Feature id="stops" title="How much time is there for lunch?" picture={stops[0]} frames={stops} flip>

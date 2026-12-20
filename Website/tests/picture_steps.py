@@ -3,6 +3,8 @@
 # dependencies = ["playwright"]
 # ///
 
+import re
+
 from playwright.sync_api import expect, sync_playwright
 
 
@@ -56,6 +58,22 @@ with sync_playwright() as playwright:
     supply.get_by_role("button", name="Add").click()
     expect(pictures.nth(3)).to_have_css("opacity", "1")
     expect(captions.nth(3)).to_be_visible()
+
+    daylight = page.locator("#day-and-night > .page")
+    starts = daylight.get_by_role("group", name="Start time on the Rogen Loop")
+    views = daylight.get_by_role("group", name="View", exact=True)
+    active = daylight.locator("img:not([inert])")
+    caption = daylight.locator("[aria-live] p:visible")
+    for view in ("Stages", "Profile"):
+        previous = starts.locator('[aria-pressed="true"]').inner_text()
+        views.get_by_role("button", name=view).press("Enter")
+        expect(starts.get_by_role("button", name=previous)).to_have_attribute("aria-pressed", "true")
+        for start, arrival in [("08:00", "20:14"), ("06:00", "18:14"), ("03:30", "18:31")]:
+            starts.get_by_role("button", name=start).click()
+            expect(views.get_by_role("button", name=view)).to_have_attribute("aria-pressed", "true")
+            expect(active).to_have_count(1)
+            expect(active).to_have_attribute("src", re.compile(f"{view.lower()}-{start.replace(':', '')}"))
+            expect(caption).to_contain_text(arrival)
 
     galleries = [
         ("#map", "#profile", "Choose your map", ["Apple Maps", "Satellite", "OpenStreetMap", "CyclOSM"]),

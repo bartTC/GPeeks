@@ -1,12 +1,15 @@
-import type { Frame } from "./components/PictureSteps.astro";
+import type { Frame, TwoViewFrame } from "./components/PictureSteps.astro";
 import waypoints from "../../Screenshots/en/waypoints.png";
 import deviceCheck from "../../Screenshots/en/on-the-device.png";
 import cutOffs from "../../Screenshots/en/cut-offs.png";
 import noStop from "../../Screenshots/en/no-stop.png";
 import stop from "../../Screenshots/en/stop.png";
-import night from "../../Screenshots/en/daylight-night.png";
-import dusk from "../../Screenshots/en/daylight-dusk.png";
-import day from "../../Screenshots/en/daylight-day.png";
+import profile0800 from "../../Screenshots/en/rogen/profile-0800.png";
+import profile0600 from "../../Screenshots/en/rogen/profile-0600.png";
+import profile0330 from "../../Screenshots/en/rogen/profile-0330.png";
+import stages0800 from "../../Screenshots/en/rogen/stages-0800.png";
+import stages0600 from "../../Screenshots/en/rogen/stages-0600.png";
+import stages0330 from "../../Screenshots/en/rogen/stages-0330.png";
 import route from "../../Screenshots/en/water-route.png";
 import search from "../../Screenshots/en/water-search.png";
 import filter from "../../Screenshots/en/water-filter.png";
@@ -47,18 +50,36 @@ export const stops: Frame[] = [
   { image: stop, alt: "A one-hour stop in Röbel moves the finish to 22:18, after sunset.", label: "1 h stop" },
 ];
 
-export const daylight: Frame[] = [
+export const daylight: TwoViewFrame[] = [
   {
-    image: night, label: "11:30", alt: "The blue night band covers the final part of the climb.",
-    text: "Arrival at 23:34. The last 1.8 km are in darkness.",
+    label: "08:00",
+    image: profile0800,
+    alt: "On the Rogen Loop profile, the dark blue night band begins before the tent marker and covers the rest of the hike.",
+    alternate: {
+      image: stages0800,
+      alt: "The stage list shows sunset at 18:43 and the entire last 10.6 km in darkness.",
+    },
+    text: "The sun sets at 18:43. With an 08:00 start, you’ll reach the campground in the dark at 20:14 and finish at 23:01.",
   },
   {
-    image: dusk, label: "09:30", alt: "Twilight begins at kilometre 21.6, just below the summit.",
-    text: "Arrival at 21:34. The sun sets about 18 minutes before you reach the summit.",
+    label: "06:00",
+    image: profile0600,
+    alt: "The tent marker on the Rogen Loop profile now sits just before the twilight band.",
+    alternate: {
+      image: stages0600,
+      alt: "Sunset at 18:43 falls between the campground at 18:14 and the finish at 21:01.",
+    },
+    text: "Leave two hours earlier and you’ll reach the campground at 18:14. That gives you 29 minutes to pitch your tent before sunset.",
   },
   {
-    image: day, label: "05:30", alt: "The full elevation profile is in daylight.",
-    text: "Arrival at 17:34. The whole ascent is in daylight.",
+    label: "03:30",
+    image: profile0330,
+    alt: "The night and dawn bands now cover the start of the Rogen Loop. The rest of the profile is in daylight.",
+    alternate: {
+      image: stages0330,
+      alt: "The stage list shows 1 h 33 min of walking in darkness and sunrise at 05:49 before the first hut.",
+    },
+    text: "Set off at 03:30, well before sunrise at 05:49. You’ll finish the full loop at 18:31, just 12 minutes before sunset.",
   },
 ];
 
