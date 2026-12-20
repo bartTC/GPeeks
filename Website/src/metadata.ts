@@ -4,7 +4,7 @@ import icon from './assets/app-icon.png';
 import { languages, product, requirement, sections } from './site';
 import { card, cards, type Card } from './social';
 
-type Article = { title: string; description: string; modified?: string };
+type Article = { title: string; description: string };
 export type Page = 'home' | keyof typeof sections | Article;
 
 // The screenshots of the app are those of the shared pictures (social.ts), by their path.
@@ -47,7 +47,6 @@ export async function metadata(page: Page, canonical: URL) {
     '@type': 'BreadcrumbList',
     itemListElement: trail.map(([name, item], index) => ({ '@type': 'ListItem', position: index + 1, name, item })),
   };
-  const modified = article ? page.modified : undefined;
 
   const graph = page === 'home' ? [
     {
@@ -67,7 +66,6 @@ export async function metadata(page: Page, canonical: URL) {
     '@type': article ? 'TechArticle' : page === 'docs' ? 'CollectionPage' : 'WebPage',
     url: canonical.href, name, description,
     ...(article && { headline: name }),
-    ...(modified && { dateModified: modified }),
     isPartOf: { '@id': siteID }, about: { '@id': appID }, breadcrumb,
   }];
 
@@ -84,7 +82,6 @@ export async function metadata(page: Page, canonical: URL) {
       'og:image:width': String(card.width),
       'og:image:height': String(card.height),
       'og:image:alt': cards[preview].alt,
-      ...(modified && { 'article:modified_time': modified }),
     },
     // Article text may contain literal HTML, including a closing script tag.
     jsonLD: JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replaceAll('<', '\\u003c'),

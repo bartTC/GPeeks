@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import { posix } from "node:path";
 import { getCollection, render } from "astro:content";
 import readme from "../../README.md?raw";
@@ -33,23 +32,6 @@ function resolveLinks(html: string, source: string, targets: Map<string, string>
   );
 }
 
-// When a file of the repository was last changed, from its history. A shallow clone, as a
-// build server may make, knows only its last commit and would give every document that date,
-// so there, and without git, the date is left out.
-const git = (...args: string[]) =>
-  execFileSync("git", args, { cwd: "..", encoding: "utf8" }).trim();
-let history: boolean | undefined;
-function lastChanged(source: string | undefined): string | undefined {
-  try {
-    history ??= git("rev-parse", "--is-shallow-repository") === "false";
-    if (!history || !source) return undefined;
-    return git("log", "-1", "--format=%cI", "--", source) || undefined;
-  } catch {
-    history = false;
-    return undefined;
-  }
-}
-
 // The first heading becomes the title. Keep the source path relative to the README
 // so its links can be matched to the collection even when a file lives at the root.
 export async function allDocs() {
@@ -74,8 +56,7 @@ export async function allDocs() {
       );
       const source = filePath?.replace(/^\.\.\//, "");
       const description: string = summaries.get(source ?? "") ?? remarkPluginFrontmatter.description;
-      const modified = lastChanged(source);
-      return { id: entry.id, source, title, description, modified, Content, contents };
+      return { id: entry.id, source, title, description, Content, contents };
     }),
   );
   return docs.sort((a, b) => a.title.localeCompare(b.title));

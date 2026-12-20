@@ -2,7 +2,6 @@
 
 import json
 import plistlib
-import subprocess
 import zlib
 from html.parser import HTMLParser
 from pathlib import Path
@@ -66,10 +65,6 @@ class Head(HTMLParser):
 
 
 root = Path(__file__).resolve().parents[2]
-
-
-def git(*args):
-    return subprocess.run(["git", *args], cwd=root, capture_output=True, text=True, check=True).stdout.strip()
 
 
 dist = root / "Website/dist"
@@ -138,16 +133,6 @@ for url, path in pages.items():
         assert node["@type"] == "CollectionPage"
     elif url.startswith(site + "docs/"):
         assert node["@type"] == "TechArticle" and node["headline"] == node["name"]
-        # The date of the last commit that changed the document, the same in the page and in
-        # Open Graph; none from a shallow clone.
-        name = url.removeprefix(site + "docs/").strip("/")
-        source = next(p for p in [*root.glob("Documentation/*.md"), root / "CONTRIBUTING.md"]
-                      if p.stem.lower() == name)
-        if git("rev-parse", "--is-shallow-repository") == "false":
-            changed = git("log", "-1", "--format=%cI", "--", source.relative_to(root).as_posix())
-            assert node["dateModified"] == head.meta["article:modified_time"] == changed
-        else:
-            assert "dateModified" not in node
     else:
         assert node["@type"] == "WebPage"
     if url != site:
