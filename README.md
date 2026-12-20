@@ -21,8 +21,10 @@ The plan is kept in the GPX file itself. The same file goes onto your bike
 computer, and on a Hammerhead Karoo each waypoint arrives with a symbol the
 Karoo knows: food as food, water as water, a place to sleep as lodging.
 
-There is no download yet. To try GPeeks, build it yourself: see
-[Building it](#building-it).
+Download the newest version from the
+[releases page](https://github.com/bartTC/GPeeks/releases/latest): open
+`GPeeks.dmg` and drag GPeeks into your Applications folder. To build it
+yourself, see [Building it](#building-it).
 
 GPeeks is free. Its only official sources are [gpeeks.app](https://gpeeks.app)
 and this repository. A copy you paid for, or got anywhere else, is not from this

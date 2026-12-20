@@ -6,8 +6,9 @@ code in this repository.
 GPeeks is a macOS app (macOS 14 and later) for looking at GPX routes of
 long-distance and multi-day adventures, by bike or on foot: map, elevation
 profile, climbs, waypoints, a time estimate, the surface and places of supply
-from OpenStreetMap. It has never been published: write no migration code and no
-notes about older settings or file formats.
+from OpenStreetMap. It is published, from version 1.0 on: the file format and
+the settings are fixed. A change to either has to keep reading what a released
+version wrote, and needs a release, whose changelog names it.
 
 ## Language
 

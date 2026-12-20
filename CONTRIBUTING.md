@@ -51,8 +51,9 @@ There is nothing else to install: the package has no dependencies.
 | something GPeeks is known to get wrong | `Documentation/known-issues.md` and `KnownIssuesTests.swift` |
 | a word for a thing | `Documentation/glossary.md` |
 
-GPeeks has never been published: a change needs no migration code and no notes
-about older settings or file formats.
+GPeeks is published, from version 1.0 on: the file format and the settings are
+fixed. A change to either has to keep reading what a released version wrote, and
+needs a release, whose changelog names it.
 
 ## Tests
 
