@@ -20,6 +20,9 @@ with sync_playwright() as playwright:
             expect(link.locator('svg[aria-hidden="true"]')).to_have_count(1)
         expect(page.locator('main a.text-link:not([href^="/docs/"]) svg')).to_have_count(0)
         expect(page.locator('header a[href^="/docs/"] svg, footer a[href^="/docs/"] svg')).to_have_count(0)
+        # A link in the credits keeps the space before it.
+        expect(page.locator("footer")).to_contain_text("© OpenStreetMap contributors, under")
+        expect(page.locator("footer")).to_contain_text("Mapzen. All services and their terms")
 
     expect(page.locator('#heights a')).to_have_accessible_name("How elevation data works")
     expect(page.locator('#gpx a')).to_have_accessible_name("How saving a GPX file works")
