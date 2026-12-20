@@ -126,8 +126,8 @@ The examples below are rounded pixel sizes at three viewport widths. The theme u
   Use `object-contain` inside a fixed frame. Never crop an app screenshot to fill it.
 - Use `screenshot-shadow` on the hero, feature pictures, comparisons and gallery. The two
   drop shadows follow the window outline and can extend beyond the grid. Give the app
-  beside the bike computers the deeper `windowShadow` in `Pair.astro`. The Karoo check
-  already has a window shadow, so pass `shadow={false}` there.
+  beside the bike computers the deeper `window-stack` shadow. The waypoint check
+  already has a window shadow, so pass `shadow={false}` on Features.
 - Supply dimensions and responsive image sizes. Describe the visible result in the alt
   text, including the difference between steps. Keep explanatory copy and links below
   a comparison. Make app windows and real device screens zoomable with `data-zoom`.
@@ -264,6 +264,9 @@ then give the result, such as the arrival time and distance covered in darkness.
 - Centre the pill 16 px below the pictures with a 2 px white ring and a shadow. Put
   optional centred captions 16 px below it. Reserve the height of the longest caption
   and announce the selected caption politely.
+- With `dialogs`, keep the first window visible throughout. Centre the selected
+  dialog over it on a 25% black tint. Keep the same layers in the enlarged view.
+  Use Small for the caption below the controls.
 - In a gallery, use `overlay` to keep headings aligned with neighbouring pictures.
   Centre a compact row of dots 10 px above the bottom edge of the image. Keep the
   6 px dots inside 24 × 28 px buttons and show the label on hover or keyboard focus.
@@ -323,8 +326,8 @@ Use `Pair.astro` when two views tell one story. From tablet width a 4:3 frame on
 left takes four of seven columns. The three columns on the right hold `Devices.astro`
 or `Agent.astro`. On phones stack the two views, then their captions.
 
-The home page pair follows the opening without an extra heading. Centre one short
-caption across both views, up to 800 px wide. The Features pair belongs under
+The home page pair follows the opening without an extra heading. Use `wideSteps`
+for the Mac window, its dialog and their captions. The Features pair belongs under
 “Talk to your route”. Use two captions there, one under each view, with a related
 link where useful. Keep the explanation of what the assistant does in the captions
 so both pictures stay close to the heading.
@@ -354,8 +357,9 @@ the app to the device. Hide it when the two pictures stack.
   GitHub issues. Fit the grey background to the invitation with 24 px corners and
   32 px vertical padding, increasing to 48 px on desktop. Keep the tabs in place
   and reserve the space for the hidden screen choices.
-- In the shared caption, explain that GPeeks saves stops as standard GPX waypoints
-  and that names and symbols can look different on each bike computer.
+- On the left, start with “Waypoints”. Explain the food stops and times below
+  the controls. “Waypoint check” opens the check over the same map. Explain the
+  green ticks in its caption. Align the two pills and keep their choices independent.
 
 ### Agent window
 
@@ -426,10 +430,9 @@ to the terms and a 48 px circular link back to the top.
    and runs, and the complete Mac window. Keep Download in the header.
 2. **Opening.** Keep the full three-paragraph introduction on white. It explains
    what happens after someone gets a GPX file and why the waypoints matter.
-3. **From Mac to device.** Put the app beside the bike computers. Use one centred
-   caption about transferring waypoints. Place “Explore features →” in
-   `CallToAction.astro` below it to open `/features/` at the top. Keep the feature list
-   on that page.
+3. **From Mac to device.** Put the waypoint list and its check beside the bike
+   computers. Follow the example with “Explore features →” in
+   `CallToAction.astro`. Open `/features/` at the top.
 4. **Free and open source.** Close with where the plan is saved, a link to data
    handling, Download GPeeks, Source on GitHub and the minimum macOS version.
 

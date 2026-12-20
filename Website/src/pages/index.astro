@@ -1,6 +1,5 @@
 ---
 import home from '../../../Screenshots/en/home.png';
-import waypoints from '../../../Screenshots/en/waypoints.png';
 import Button from '../components/Button.astro';
 import CallToAction from '../components/CallToAction.astro';
 import DarkBand from '../components/DarkBand.astro';
@@ -8,6 +7,7 @@ import Devices from '../components/Devices.astro';
 import Hero from '../components/Hero.astro';
 import Opening from '../components/Opening.astro';
 import Pair from '../components/Pair.astro';
+import { pictures } from '../features';
 import Base from '../layouts/Base.astro';
 import { downloadURL, requirement, sourceURL } from '../site';
 
@@ -35,13 +35,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 		</p>
 	</Opening>
 
-	<Pair wide={waypoints} wideAlt="The first three rest stops on the MSR map and all seven in the waypoint list and above the elevation profile." squareAlt="" arrow windowShadow>
+	<Pair wideSteps={{ label: 'GPeeks views', frames: [pictures.waypoints, pictures.deviceCheck] }} squareAlt="" arrow>
 		<Devices slot="square" />
-		<p class="mx-auto max-w-doc text-center text-balance tablet:col-span-2">
-			Managing waypoints is at the heart of GPeeks. The app saves your stops as standard GPX
-			waypoints, so they go with your route when you send it to your bike computer.
-			Each device displays their names and symbols a little differently.
-		</p>
 		<CallToAction class="mt-4 tablet:col-span-2" href={`${base}/features/`}>Explore features</CallToAction>
 	</Pair>
 

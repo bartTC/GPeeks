@@ -1,7 +1,5 @@
 ---
 import { Image } from 'astro:assets';
-import waypoints from '../../../Screenshots/en/waypoints.png';
-import deviceCheck from '../../../Screenshots/en/on-the-device.png';
 import before from '../../../Screenshots/en/road-book-empty.png';
 import after from '../../../Screenshots/en/road-book.png';
 import Agent from '../components/Agent.astro';
@@ -144,7 +142,7 @@ const fileFeatures = [
 		<Feature
 			id="waypoint-editor"
 			title="Give each stop a purpose"
-			picture={{ image: waypoints, alt: 'The Add Waypoint menu opens on the MSR route between Neustrelitz and Feldberg, with 14 choices from Food to Other.' }}
+			picture={{ image: pictures.waypoints.image, alt: 'The Add Waypoint menu opens on the MSR route between Neustrelitz and Feldberg, with 14 choices from Food to Other.' }}
 		>
 			<WaypointMenu slot="picture-overlay" />
 			<p>
@@ -160,7 +158,7 @@ const fileFeatures = [
 			id="device"
 			shadow={false}
 			title="Will your stops show up?"
-			picture={{ image: deviceCheck, alt: 'Hammerhead Karoo Check in GPeeks. Green ticks confirm that all seven MSR rest stops keep their Food type.' }}
+			picture={pictures.deviceCheck}
 			flip
 		>
 			<p>

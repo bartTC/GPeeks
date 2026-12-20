@@ -41,7 +41,7 @@
 		large.src = widest(picture);
 		large.alt = picture.alt;
 		// Copy only the still overlay. Its position is relative to the fitted image.
-		const overlay = picture.parentElement?.querySelector('[data-zoom-overlay]');
+		const overlay = picture.parentElement?.querySelector('[data-zoom-overlay]:not([inert] *)');
 		dialog.querySelector('[data-zoom-overlay]')?.remove();
 		if (overlay) large.after(overlay.cloneNode(true));
 		dialog.showModal();

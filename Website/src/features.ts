@@ -1,4 +1,6 @@
 import type { Frame } from "./components/PictureSteps.astro";
+import waypoints from "../../Screenshots/en/waypoints.png";
+import deviceCheck from "../../Screenshots/en/on-the-device.png";
 import cutOffs from "../../Screenshots/en/cut-offs.png";
 import noStop from "../../Screenshots/en/no-stop.png";
 import stop from "../../Screenshots/en/stop.png";
@@ -24,6 +26,16 @@ import hiking from "../../Screenshots/en/sport-hiking.png";
 import running from "../../Screenshots/en/sport-running.png";
 
 export const pictures = {
+  waypoints: {
+    image: waypoints, label: "Waypoints",
+    alt: "The first three rest stops on the MSR map and all seven in the waypoint list and above the elevation profile.",
+    text: "The orange markers are food stops. The sidebar shows when you’ll arrive and when each stop closes.",
+  } satisfies Frame,
+  deviceCheck: {
+    image: deviceCheck, label: "Waypoint check",
+    alt: "Hammerhead Karoo Check in GPeeks. Green ticks confirm that all seven MSR rest stops keep their Food type.",
+    text: "See how your stops will appear before you send the GPX. The green ticks mean all seven keep their food symbol on the Karoo.",
+  } satisfies Frame,
   cutOffs: {
     image: cutOffs,
     alt: "The waypoint list shows seven minutes left at Nossentiner Hütte and a missed cut-off at Alt Schönau.",
