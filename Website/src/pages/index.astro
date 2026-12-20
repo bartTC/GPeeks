@@ -36,8 +36,12 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 	<Pair wideSteps={{ label: 'GPeeks views', frames: [pictures.waypoints, pictures.deviceCheck] }} squareAlt="" arrow>
 		<Devices slot="square" />
-		<CallToAction class="mt-4 tablet:col-span-2" href={`${base}/features/`}>Explore features</CallToAction>
 	</Pair>
+
+	<CallToAction href={`${base}/features/`}>
+		<Fragment slot="title">There’s <mark>more</mark> <span class="inline-block">to your route.</span></Fragment>
+		Explore features
+	</CallToAction>
 
 	<CallBand slot="closing" compact />
 </Base>

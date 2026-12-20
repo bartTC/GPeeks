@@ -1,22 +1,46 @@
 ---
-import type { ComponentProps } from 'astro/types';
-import Button from './Button.astro';
+import TrailMarker from './TrailMarker.astro';
 
-type Props = Pick<ComponentProps<typeof Button>, 'href' | 'dark' | 'download' | 'class'>;
+interface Props {
+	href: string;
+}
 
-const { class: extra, ...button } = Astro.props;
+// Simplified elevation trace of Screenshots/MSR 2027.gpx, on a 1000 × 100 grid.
+const profile = `M0 95 L10 89 25 55 30 48 55 42 60 37 65 27 70 24 80 31 100 5 105 8
+	115 26 120 26 125 21 135 35 140 32 150 13 155 10 170 25 190 38 205 44 220 45
+	225 39 230 38 245 52 285 59 295 54 315 60 345 53 355 57 380 51 390 42 400 40
+	410 50 435 56 490 53 495 52 510 39 520 46 550 29 565 28 570 33 580 51 595 46
+	605 51 620 43 645 51 655 46 665 55 675 51 685 35 695 59 705 55 715 56 730 67
+	755 61 770 78 780 75 785 65 790 61 800 74 805 76 830 62 840 69 855 55 865 33
+	870 30 890 44 900 61 910 60 920 67 935 66 950 70 960 54 965 56 970 64 975 67
+	980 59 985 57 990 66 995 82 1000 93`;
 ---
 
-<div class:list={['flex min-w-0 justify-center', extra]}>
-	<Button {...button}><slot /></Button>
-</div>
-
-<style>
-	@reference '../styles/global.css';
-
-	/* Keep the large button's proportions and let longer labels wrap on narrow screens. */
-	div > :global(a) {
-		@apply h-auto min-h-18 gap-3 px-7.5 py-3 text-center whitespace-normal tablet:min-h-21 tablet:px-10.5;
-		font-size: calc(var(--text-label) * 1.5);
-	}
-</style>
+<section>
+	<div class="relative mt-6 h-[clamp(5rem,11vw,11rem)] tablet:mt-0" aria-hidden="true">
+		<svg class="absolute top-[72%] left-[77%] w-[clamp(4rem,10vw,10rem)] -translate-1/2 text-marker" viewBox="-50 -50 100 100">
+			<circle r="34" fill="currentColor" />
+			<g stroke="currentColor" stroke-width="3" stroke-linecap="round">
+				{[-90, -60, -30, 0, 30, 60, 90].map(angle => (
+					<path d="M0 -41 V-48" transform={`rotate(${angle})`} />
+				))}
+			</g>
+		</svg>
+		<svg class="absolute inset-0 size-full" viewBox="0 0 1000 100" preserveAspectRatio="none">
+			<path d={`${profile} V100 H0 Z`} class="fill-panel" />
+			<path d={profile} fill="none" class="stroke-track" stroke-width="3" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
+		</svg>
+		<TrailMarker kind="climb" class="absolute top-[5%] left-[10%] h-auto w-7 -translate-x-1/2 -translate-y-[92%] tablet:w-10" />
+		<TrailMarker kind="food" class="absolute top-[42%] left-[39%] h-auto w-7 -translate-x-1/2 -translate-y-[92%] tablet:w-10" />
+		<TrailMarker kind="checkpoint" class="absolute top-[60%] left-[91%] h-auto w-7 -translate-x-1/2 -translate-y-[92%] tablet:w-10" />
+	</div>
+	<div class="relative -mt-px bg-panel">
+		<div class="page flex flex-col items-center gap-6 pt-10 pb-16 text-center tablet:gap-8 tablet:pt-16 tablet:pb-25">
+			<h2 class="text-title"><slot name="title" /></h2>
+			<a href={Astro.props.href} class="group action-link inline-flex min-h-11 items-center gap-3 text-h3 font-medium text-ink">
+				<slot />
+				<span class="transition-transform group-hover:translate-x-1" aria-hidden="true">→</span>
+			</a>
+		</div>
+	</div>
+</section>

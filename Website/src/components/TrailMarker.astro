@@ -1,0 +1,46 @@
+---
+interface Props {
+	kind: 'food' | 'climb' | 'checkpoint';
+	class?: string;
+	// When nested in a map, place the dot at this point on the track.
+	x?: number;
+	y?: number;
+}
+
+const { kind, class: extra, x, y } = Astro.props;
+const colour = { food: '#ff9500', climb: '#151314', checkpoint: '#ff3b30' }[kind];
+---
+
+<svg
+	class={extra} viewBox="-14 -47 28 51" width="28" height="51" fill="none" aria-hidden="true"
+	x={x === undefined ? undefined : x - 14}
+	y={y === undefined ? undefined : y - 47}
+>
+	<path d="M 0 -3 V -20" stroke="#fff" stroke-width="3.5"></path>
+	<path d="M 0 -3 V -20" stroke="#000" stroke-width="1.5"></path>
+	<circle r="2.5" fill="#fff" stroke="#000"></circle>
+	<path d="M -5 -21 L 0 -14 L 5 -21 Z" fill={colour}></path>
+	<circle cy="-33" r="12.25" fill="#fff" stroke={colour} stroke-width="1.5"></circle>
+	<circle cy="-33" r="10" fill={colour}></circle>
+	{kind === 'food' && (
+		<g transform="translate(0 -33) scale(0.05) translate(-512 -512)" fill="#fff">
+			<rect x="419" y="392" width="16" height="92" rx="8"></rect>
+			<rect x="443" y="392" width="16" height="92" rx="8"></rect>
+			<rect x="467" y="392" width="16" height="92" rx="8"></rect>
+			<path d="M 419 462 H 483 V 478 A 32 32 0 0 1 419 478 Z"></path>
+			<rect x="438" y="496" width="26" height="138" rx="13"></rect>
+			<path d="M 556 390 C 604 404, 614 486, 606 548 H 556 Z"></path>
+			<rect x="556" y="530" width="26" height="104" rx="13"></rect>
+		</g>
+	)}
+	{kind === 'checkpoint' && (
+		<g transform="translate(0 -33)">
+			<path d="M -4.75 -5.5 V 6" stroke="#fff" stroke-width="1.5" stroke-linecap="round"></path>
+			<rect x="-4" y="-5.25" width="9" height="6" stroke="#fff" stroke-width="0.75"></rect>
+			<path d="M -4 -5.25 h 3 v 3 h -3 Z M 2 -5.25 h 3 v 3 h -3 Z M -1 -2.25 h 3 v 3 h -3 Z" fill="#fff"></path>
+		</g>
+	)}
+	{kind === 'climb' && (
+		<path d="M-6 -29 L-2 -36 L0 -33 L2 -38 L6 -29 Z" stroke="#fff" stroke-width="1.4" stroke-linejoin="round" />
+	)}
+</svg>

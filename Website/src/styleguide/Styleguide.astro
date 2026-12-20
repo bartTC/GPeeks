@@ -37,6 +37,7 @@ import SplitSection from '../components/SplitSection.astro';
 import TextLink from '../components/TextLink.astro';
 import TitleBand from '../components/TitleBand.astro';
 import Trail from '../components/Trail.astro';
+import TrailMarker from '../components/TrailMarker.astro';
 import WaypointMenu from '../components/WaypointMenu.astro';
 import WindowTitleBar from '../components/WindowTitleBar.astro';
 import { Image } from 'astro:assets';
@@ -136,7 +137,10 @@ const estimate = import.meta.env.BASE_URL.replace(/\/$/, '') + '/docs/time-estim
 		<Button href={link} kind="secondary">Dolor sit amet</Button>
 		<Button href={link} large>Consectetur</Button>
 	</div>
-	<CallToAction slot="CallToAction" href={link}>Lorem ipsum</CallToAction>
+	<CallToAction slot="CallToAction" href={link}>
+		<Fragment slot="title">Lorem <mark>ipsum</mark> dolor sit amet.</Fragment>
+		Lorem ipsum
+	</CallToAction>
 	<FileDownload slot="FileDownload" {...zugspitze.media.pdf.file} />
 	<div slot="Pagination" class="grid gap-6" x-data="{ example: 0 }">
 		{(['pill', 'underline', 'dots'] as const).map(variant => (
@@ -158,6 +162,11 @@ const estimate = import.meta.env.BASE_URL.replace(/\/$/, '') + '/docs/time-estim
 		<WaypointMenu />
 	</div>
 	<Trail slot="Trail" class="mx-auto h-16" />
+	<div slot="TrailMarker" class="flex justify-center gap-6">
+		<TrailMarker kind="food" />
+		<TrailMarker kind="climb" />
+		<TrailMarker kind="checkpoint" />
+	</div>
 	<Devices slot="Devices" />
 	<Device slot="Device" speed="25.4" distance="46.2" alt="Bike computer showing two stops"
 		stops={[{name: 'Lorem', distance: '2 km'}, {name: 'Ipsum', distance: '14 km'}]} />

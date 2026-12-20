@@ -528,12 +528,13 @@ contrast.
 
 #### CallToAction
 
-Offer a single prominent next step centred below an example.
+Lead from a finished example to the next page.
 
-Scale the large primary button up by 50%, including the label, arrow and
-spacing. Allow at least 72 px of height on phones and 84 px from tablet width.
-Longer labels can wrap. Keep the standard button sizes in the header and
-download bands.
+Use the simplified elevation profile of the MSR ride as the top edge of a
+full-width grey panel. Draw the track in red with [markers](#trailmarker) and
+let the yellow sun set behind it. Centre a short Title with one highlighted word
+and a single Heading 3 text link with an arrow. Keep this link separate from the
+controls above.
 
 #### FileDownload
 
@@ -671,6 +672,14 @@ Scale the drawing from its 262 × 92 view box. Its height is 48 px on phones, 72
 px on tablets and 48 px beside the desktop title. Keep its proportions and
 colours. Use it once and leave it out of the accessibility tree.
 
+#### TrailMarker
+
+Mark a point on the hero trail or the elevation profile.
+
+Keep the pin upright and the disc round at every width. Anchor the dot to the
+track. Use orange for food, ink for a climb and red for a checkpoint. These
+markers are decorative.
+
 #### Devices
 
 Show how a route looks on real bike computers and switch between their screens.
@@ -763,9 +772,11 @@ coloured circles. Keep the decorative controls out of the accessibility tree.
 2. **Opening.** Keep the full three-paragraph introduction on white. It explains
    what happens after someone gets a GPX file and why the waypoints matter.
 3. **From Mac to device.** Put the waypoint list and its check beside the bike
-   computers. Follow the example with “Explore features →” in
-   `CallToAction.astro`. Open `/features/` at the top.
-4. **Free and open source.** Close with where the plan is saved, a link to data
+   computers.
+4. **Explore features.** Follow the example with a separate
+   [call to action](#calltoaction). Highlight “more” in “There’s more to your
+   route.” and open `/features/` at the top.
+5. **Free and open source.** Close with where the plan is saved, a link to data
    handling, Download GPeeks, Source on GitHub and the minimum macOS version.
 
 Keep the full timing comparisons and the assistant conversation on Features.
