@@ -102,6 +102,6 @@ For working on the code:
 - [Decisions](Documentation/decisions.md): what was decided against, and the
   reason.
 - [Glossary](Documentation/glossary.md): the words the code and the interface
-  use, in English and German.
+  use, and what they mean.
 - [Translating](Documentation/translating.md): how texts are translated and how
   a language is added.

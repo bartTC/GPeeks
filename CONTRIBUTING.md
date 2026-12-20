@@ -45,7 +45,7 @@ There is nothing else to install: the package has no dependencies.
 | what is kept on disk | `Documentation/data-on-disk.md` |
 | a tool for an assistant, or one of its arguments (`MCPTools.swift`) | its description in `MCPTools.definitions`, its row in `Documentation/mcp-server.md`, and `Contrib/Skills/gpeeks/SKILL.md` where it names the tool |
 | a prompt for an assistant (`MCPPrompts.swift`), or a tool a prompt names | the text in `MCPPrompts`, its row in `Documentation/mcp-server.md`, and `MCPPromptsTests` |
-| a text in the interface | its German line in `Resources/de.lproj/Localizable.strings` |
+| a text in the interface | its line in every translation, `Resources/<language>.lproj/Localizable.strings` |
 | something GPeeks is known to get wrong | `Documentation/known-issues.md` and `KnownIssuesTests.swift` |
 | a word for a thing | `Documentation/glossary.md` |
 

@@ -1,13 +1,13 @@
 # Translating
 
 How the texts of GPeeks are translated, and how a language is added. GPeeks is
-in English and German.
+written in English; German is the one translation so far.
 
-To change existing wording, edit the English source text and its matching German
-line in `Resources/de.lproj/Localizable.strings`; keep placeholders in the same
-order. A missing translation silently falls back to English.
-`just run-language de` shows the result. To add a language, follow the checklist
-below.
+To change existing wording, edit the English source text and its line in every
+translation (`Resources/<language>.lproj/Localizable.strings`); keep
+placeholders in the same order. A missing translation silently falls back to
+English. `just run-language <language>` shows the result. To add a language,
+follow the checklist below.
 
 ## Adding a language
 
@@ -15,7 +15,7 @@ Nothing is compiled: the `.strings` files are copied into the app as they are,
 and the system reads them when the app starts. A language is a folder named by
 its code (`fr`, `it`, `es`, `pt-BR`) with two files in it.
 
-1. Copy the German folder, which has every text:
+1. Copy the folder of an existing translation, which has every text:
 
    ```sh
    cp -R Resources/de.lproj Resources/fr.lproj
@@ -31,8 +31,8 @@ its code (`fr`, `it`, `es`, `pt-BR`) with two files in it.
    ```
 
 4. `WaypointMapping.swift` has the words by which the kind of a waypoint from
-   another program is guessed, in English and German. Add those of the new
-   language, where files in it are to be read.
+   another program is guessed, in English and in each translated language. Add
+   those of the new language, where files in it are to be read.
 
 5. Check the files, build and look:
 
@@ -41,8 +41,8 @@ its code (`fr`, `it`, `es`, `pt-BR`) with two files in it.
    just run-language fr        # builds and opens GPeeks in French
    ```
 
-   German is longer than English, and a language may be longer still; column
-   titles and buttons are where it shows.
+   A translation is often longer than the English; column titles and buttons are
+   where it shows.
 
 `Tools/build.sh` copies everything in `Resources` into the app, so a new folder
 needs no other change.
@@ -74,7 +74,7 @@ A line is a key, the translation and a semicolon:
   differs by a single character finds nothing, and the text is shown in English.
 - **When the English text changes**, its line keeps the old key and is not found
   any more. Nothing warns of it in the app: `just translation-check` lists such
-  lines as not in German, or not translated.
+  lines as left over, and the new text as not translated.
 - **The file is UTF-8.** Write letters as they are (é, ß, ł); only a quotation
   mark inside a text (`\"`) and a line break (`\n`) need a backslash. Comments
   are `/* … */`.
@@ -125,8 +125,8 @@ The translation of a text is found by the English text.
   by interpolation. `Text("\(count) suggestions")` would look for the key
   `"%lld suggestions"`, which the strings files do not have.
 - `Text(verbatim:)` is for what must not be translated.
-- A new text in the source needs its German line in the same change. A language
-  other than German that lacks it shows English until it is added;
+- A new text in the source needs its line in every translation in the same
+  change. A translation that lacks it shows English until it is added;
   `just translation-check <language>` lists what is missing.
 
 `just run-language de` and `just run-language en` start the app in a language

@@ -116,9 +116,10 @@ What follows is what to keep to.
 - **Waypoints for a device.** `WaypointMapping` guesses the kind of a waypoint from another
   program; `DeviceTable` and `Documentation/karoo-poi-types.md` say what a Hammerhead Karoo makes of
   each kind, found by trying.
-- **Texts.** English is in the source; German is in `Resources/de.lproj/Localizable.strings`.
+- **Texts.** English is in the source; the translations are in
+  `Resources/<language>.lproj/Localizable.strings`, German the one so far.
   Text in SwiftUI views is translated by itself, any other string goes through `L("…")`.
-  A new text needs its German line.
+  A new text needs its line in every translation.
 - **How a number comes about** is written down, one document for each: `distance-and-climbs.md`,
   `time-estimate.md`, `times-and-daylight.md`, `elevation-data.md`, `surface.md`, `supply.md`
   (with the opening hours). A change to a threshold, a list of tags or a rule there is a change

@@ -175,8 +175,9 @@ holds nothing of a route. See
 
 ## Texts
 
-English is in the source; German is in `Resources/de.lproj/Localizable.strings`.
-See [Translating](translating.md).
+English is in the source; the translations are in
+`Resources/<language>.lproj/Localizable.strings`. See
+[Translating](translating.md).
 
 ## No `@State`
 
