@@ -155,3 +155,6 @@ Not everything in the repository is under that licence:
 GPeeks is an independent project. It is not affiliated with or endorsed by the
 makers of the devices, apps and services it names, and their names belong to
 them: see [TRADEMARKS.md](TRADEMARKS.md).
+
+The person responsible for GPeeks is named in the
+[legal notice (Impressum)](https://gpeeks.app/legal-notice/).
