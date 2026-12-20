@@ -2,13 +2,9 @@
 import '@fontsource-variable/mona-sans/standard.css';
 import '../styles/global.css';
 
-const groups = [
-	['Page layout', ['Header', 'ChapterNav', 'BackToTop', 'Footer', 'Hero', 'TitleBand', 'Opening', 'DarkBand', 'DividerBand', 'CallBand']],
-	['Content blocks', ['FeatureChapter', 'Feature', 'SplitSection', 'DemoSection', 'Gallery', 'Pair', 'Section', 'Card', 'ReferenceList', 'SetupSteps', 'SetupStep', 'MCPTools']],
-	['Controls', ['Button', 'CallToAction', 'FileDownload', 'Pagination', 'SelectionMarker', 'Lightbox']],
-	['Images and demos', ['PictureSteps', 'WaypointMenu', 'Trail', 'Devices', 'Device', 'Agent', 'ConversationDemo', 'WindowTitleBar']],
-] as const;
-const names: string[] = groups.flatMap(([, members]) => [...members]);
+import { catalogue } from './design';
+import Foundations from './Foundations.astro';
+
 const small = ['Button', 'CallToAction', 'Card', 'SetupStep', 'WindowTitleBar', 'Trail', 'Device', 'Devices', 'Agent', 'BackToTop', 'Pagination', 'SelectionMarker', 'FileDownload'];
 const medium = ['PictureSteps', 'WaypointMenu', 'Lightbox'];
 
@@ -29,13 +25,13 @@ function componentsOn(page: string) {
 	return found;
 }
 const usage = Object.entries(pages).map(([page, title]) => ({ title, components: componentsOn(page) }));
-const missing = Object.keys(files).filter(name =>
-	!(name in pages) && name !== 'Base' && (!names.includes(name) || !Astro.slots.has(name))
-);
+const groups = await catalogue(Object.keys(files).filter(name => !(name in pages) && name !== 'Base'));
+const entries = groups.flatMap(group => group.entries);
+const missing = entries.filter(entry => !Astro.slots.has(entry.name)).map(entry => entry.name);
 if (missing.length) throw new Error(`Missing examples in Styleguide.astro for ${missing.join(', ')}`);
 
-const examples = await Promise.all(names.map(async name => ({
-	name,
+const examples = await Promise.all(entries.map(async ({ name, summary, rules }) => ({
+	name, summary, rules,
 	used: usage.filter(page => page.components.has(name)).map(page => page.title),
 	relations: {
 		'Contains': children[name],
@@ -58,11 +54,13 @@ const examples = await Promise.all(names.map(async name => ({
 			<div class="page">
 				<div class="eyebrow">GPeeks <span>/</span> Development</div>
 				<h1 class="text-display">Style guide</h1>
-				<p>{names.length} components from <code>src/components</code>. The page filter includes nested and optional components.</p>
+				<p>{entries.length} components from <code>src/components</code>. The page filter includes nested and optional components.</p>
 			</div>
 		</div>
 		<main>
+			<Foundations />
 			<nav class="page catalogue" aria-label="Components">
+				<h2 class="text-h3 mb-4">Components</h2>
 				<div class="filters">
 					<input type="search" aria-label="Search components" placeholder="Search components…" />
 					<select aria-label="Filter by page">
@@ -70,18 +68,18 @@ const examples = await Promise.all(names.map(async name => ({
 						{Object.values(pages).map(page => <option>{page}</option>)}
 						<option value="unused">Unused on all three pages</option>
 					</select>
-					<output aria-live="polite">{names.length} results</output>
+					<output aria-live="polite">{entries.length} results</output>
 				</div>
 				<div class="groups">
-					{groups.map(([group, members]) => (
+					{groups.map(({ title, entries }) => (
 						<div data-group>
-							<h2>{group}</h2>
-							{members.map(name => <a href={`#${name}`} data-jump={name}>{name}</a>)}
+							<h3>{title}</h3>
+							{entries.map(({ name }) => <a href={`#${name}`} data-jump={name}>{name}</a>)}
 						</div>
 					))}
 				</div>
 			</nav>
-			{examples.map(({ name, relations, used, preview }) => (
+			{examples.map(({ name, summary, rules, relations, used, preview }) => (
 				<section id={name} data-example data-pages={used.join(' ') || 'unused'} aria-labelledby={`title-${name}`}>
 					<div class="sample-head">
 						<div class="page">
@@ -96,6 +94,11 @@ const examples = await Promise.all(names.map(async name => ({
 										<a href={`#${child}`} class="text-link">{child}</a>)}</span>
 								))}
 							</div>
+							<div class="purpose" set:html={summary} />
+							<details>
+								<summary>Design rules</summary>
+								<div class="rules prose" set:html={rules} />
+							</details>
 							<details>
 								<summary>Source code · {name}.astro</summary>
 								<pre tabindex="0"><code>{files[name]}</code></pre>
@@ -149,7 +152,7 @@ const examples = await Promise.all(names.map(async name => ({
 </script>
 
 <style>
-	.guide-head { background: var(--color-ink); color: var(--color-on-dark); padding-block: 3rem; }
+	.guide-head { background: var(--color-ink); color: var(--color-on-dark); padding-block: 2rem; }
 	.eyebrow { font-weight: 500; color: var(--color-paper); }
 	.eyebrow span { color: var(--color-marker); margin-inline: .5rem; }
 	.guide-head h1 { margin: 1.25rem 0 1rem; color: var(--color-paper); }
@@ -161,7 +164,7 @@ const examples = await Promise.all(names.map(async name => ({
 	.filters input { flex: 1 1 16rem; }
 	.filters output { font-variant-numeric: tabular-nums; min-width: 5rem; }
 	.groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1.5rem; margin-top: 2rem; }
-	.groups h2 { font-size: 1.15rem; border-top: 1px solid var(--color-line); padding-block: 1rem .5rem; }
+	.groups h3 { font-size: 1.15rem; border-top: 1px solid var(--color-line); padding-block: 1rem .5rem; }
 	.groups a { display: block; padding-block: .25rem; }
 	.groups a:hover, .up:hover, summary:hover { color: var(--color-ink); text-decoration: underline var(--color-action) 2px; text-underline-offset: .25rem; }
 	.sample-head { padding-block: 1.5rem; background: var(--color-panel); border-block: 1px solid var(--color-line); }
@@ -171,7 +174,10 @@ const examples = await Promise.all(names.map(async name => ({
 	.relations, details { margin-top: .55rem; }
 	.relations span { display: flex; gap: .25rem .65rem; flex-wrap: wrap; }
 	.relations span:first-child { font-weight: 500; color: var(--color-ink); }
-	summary { cursor: pointer; width: fit-content; }
+	.purpose { margin-block: 1.25rem 1rem; max-width: var(--container-doc); }
+	.rules { max-width: var(--container-doc); margin-block: 1rem 1.5rem; overflow-wrap: anywhere; font-size: var(--text-base); }
+	.rules :global(.table-box) { background: var(--color-paper); }
+	summary { font-weight: 500; cursor: pointer; width: fit-content; }
 	pre { max-height: 28rem; margin-top: .75rem; background: var(--color-ink); color: var(--color-paper); padding: 1rem; overflow: auto; tab-size: 2; }
 	.preview { display: flow-root; }
 	.small, .medium, .padded { padding-block: 3rem; }

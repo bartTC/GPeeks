@@ -1,0 +1,126 @@
+---
+import css from '../styles/global.css?raw';
+
+// Read the local Tailwind theme, including values that the compiler can omit
+// when no public page uses the corresponding utility.
+const theme = new Map(Array.from(css.matchAll(/--([\w-]+):\s*([^;]+);/g), ([, name, value]) => [name, value]));
+const colours = [...theme].filter(([key]) => key.startsWith('color-'));
+const sizes = [...theme].filter(([key]) => key.startsWith('text-') && !key.endsWith('--line-height'));
+const scale = [1, 2, 3, 4, 5, 6, 8, 10, 12, 16, 25, 31];
+const columns = Array.from({ length: 12 }, (_, i) => i + 1);
+const groups = ['Colour', 'Typography', 'Spacing', 'Grid'];
+---
+
+<section class="page foundations" aria-labelledby="foundations" x-data="{ panel: '' }">
+	<h2 id="foundations" class="text-h3 mb-4">Foundations</h2>
+	<div class="grid grid-cols-2 gap-x-6 tablet:grid-cols-4">
+		{groups.map(name => (
+			<button
+				id={`show-${name}`}
+				aria-controls={name}
+				x-bind:aria-expanded={`panel === '${name}'`}
+				x-on:click={`panel = panel === '${name}' ? '' : '${name}'`}
+			>
+				<span class="flex items-center justify-between">{name}<span aria-hidden="true" class="plus">+</span></span>
+				<span class="mini" aria-hidden="true">
+					{name === 'Colour' && colours.map(([, value]) => <i style={{ background: value }} />)}
+					{name === 'Typography' && <span class="text-h3">Aa <span class="text-base">Aa</span> <span class="text-small">Aa</span></span>}
+					{name === 'Spacing' && scale.slice(0, 7).map(step => <i style={{ width: `calc(var(--spacing) * ${step})` }} />)}
+					{name === 'Grid' && columns.map(() => <i />)}
+				</span>
+			</button>
+		))}
+	</div>
+	<div id="Colour" aria-labelledby="show-Colour" x-show="panel === 'Colour'" x-cloak>
+		<div class="swatches">
+			{colours.map(([key, value]) => (
+				<div data-colour={key}>
+					<div class:list={['swatch', key.endsWith('-on-dark') && 'bg-ink']}>
+						<div class="h-full" style={{ background: value }}></div>
+					</div>
+					<strong>{key.slice('color-'.length)}</strong>
+					<code>{value}</code>
+				</div>
+			))}
+		</div>
+	</div>
+	<div id="Typography" aria-labelledby="show-Typography" x-show="panel === 'Typography'" x-cloak>
+		{sizes.map(([key, size]) => (
+			<div class="specimen tablet:grid-cols-[17rem_auto]">
+				<div>
+					<code>{key}</code>
+					<span class="text-small" data-metrics></span>
+				</div>
+				<div
+					class:list={['sample', !['text-large', 'text-base', 'text-small'].includes(key) && 'font-medium text-ink', key === 'text-small' && 'text-muted']}
+					style={{ fontSize: size, lineHeight: theme.get(`${key}--line-height`) }}
+				>Plan your route</div>
+			</div>
+		))}
+	</div>
+	<div id="Spacing" aria-labelledby="show-Spacing" x-show="panel === 'Spacing'" x-cloak>
+		{scale.map(step => (
+			<div class="step">
+				<code>{step}</code>
+				<div class="h-3 bg-ink" style={{ width: `calc(var(--spacing) * ${step})` }}></div>
+				<span data-length></span>
+			</div>
+		))}
+		<p class="mt-4">Section padding above and below content <strong data-padding></strong></p>
+		<div class="section" data-section hidden></div>
+	</div>
+	<div id="Grid" aria-labelledby="show-Grid" x-show="panel === 'Grid'" x-cloak>
+		<div class="grid grid-cols-1 gap-x-6 tablet:grid-cols-2 desktop:grid-cols-12" data-grid>
+			{columns.map(n => <div class:list={[
+				'bg-panel py-6 text-center text-small text-ink',
+				n === 2 && 'hidden tablet:block', n > 2 && 'hidden desktop:block',
+			]}>{n}</div>)}
+		</div>
+		<p class="mt-4" data-grid-size></p>
+	</div>
+</section>
+
+<script>
+	const root = document.querySelector<HTMLElement>('.foundations')!;
+	const grid = root.querySelector<HTMLElement>('[data-grid]')!;
+	const px = (value: number) => `${Math.round(value * 10) / 10} px`;
+	function measure() {
+		for (const row of root.querySelectorAll('.specimen')) {
+			const font = getComputedStyle(row.querySelector('.sample')!);
+			row.querySelector('[data-metrics]')!.textContent =
+				`${px(parseFloat(font.fontSize))} / ${px(parseFloat(font.lineHeight))} · ${font.fontWeight}`;
+		}
+		for (const label of root.querySelectorAll('[data-length]')) {
+			label.textContent = px(label.previousElementSibling!.getBoundingClientRect().width);
+		}
+		const padding = getComputedStyle(root.querySelector('[data-section]')!).paddingTop;
+		root.querySelector('[data-padding]')!.textContent = px(parseFloat(padding));
+		const count = Array.from(grid.children).filter(column => column.getClientRects().length).length;
+		const columns = count === 1 ? '1 column' : `${count} columns · ${px(parseFloat(getComputedStyle(grid).columnGap))} gaps`;
+		root.querySelector('[data-grid-size]')!.textContent =
+			`${columns} · ${px(grid.clientWidth)} content · ${px(parseFloat(getComputedStyle(root).paddingLeft))} page padding`;
+	}
+	new ResizeObserver(measure).observe(root);
+	window.addEventListener('resize', measure);
+</script>
+
+<style>
+	.foundations { padding-top: 2rem; }
+	button { border-block: 1px solid var(--color-line); text-align: left; padding-block: .6rem 1rem; cursor: pointer; color: var(--color-ink); font-weight: 500; }
+	button:hover, button[aria-expanded="true"] { border-bottom-color: var(--color-action); }
+	.plus { font-size: 1.4rem; line-height: 1; }
+	button[aria-expanded="true"] .plus { transform: rotate(45deg); }
+	.mini { display: flex; align-items: center; gap: .25rem; height: 2rem; margin-top: .5rem; }
+	.mini i { flex: 1; height: 1.5rem; background: var(--color-line); }
+	#show-Colour .mini { gap: 0; }
+	#show-Spacing i { flex: 0 1 auto; background: var(--color-ink); }
+	.foundations > [aria-labelledby] { margin-top: 1.5rem; border-bottom: 1px solid var(--color-line); padding-bottom: 1.5rem; }
+	.swatches { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: 1.5rem; }
+	.swatch { height: 4rem; outline: 1px solid var(--color-line); outline-offset: -1px; margin-bottom: .35rem; }
+	code { display: block; font-size: var(--text-small); }
+	.specimen { display: grid; align-items: center; gap: .5rem; padding-block: 1rem; }
+	.specimen + .specimen { border-top: 1px solid var(--color-line); }
+	.sample { overflow-wrap: anywhere; }
+	.step { display: flex; align-items: center; gap: 1rem; font-variant-numeric: tabular-nums; }
+	.step code { width: 2rem; }
+</style>
