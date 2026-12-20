@@ -7,7 +7,7 @@
     <key>CFBundleLocalizations</key>
     <array><string>en</string><string>de</string></array>
     <key>CFBundleDisplayName</key><string>GPeeks</string>
-    <key>CFBundleIdentifier</key><string>local.gpeeks.viewer</string>
+    <key>CFBundleIdentifier</key><string>app.gpeeks.GPeeks</string>
     <key>CFBundleExecutable</key><string>GPeeks</string>
     <key>CFBundleIconName</key><string>AppIcon</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>

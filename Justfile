@@ -27,9 +27,9 @@ _open file="" language="":
     set -eu
     file="{{ file }}"
     if [ -z "$file" ]; then
-        file=$(defaults export local.gpeeks.viewer - | plutil -extract recentFiles.0 raw -o - - 2>/dev/null || true)
+        file=$(defaults export app.gpeeks.GPeeks - | plutil -extract recentFiles.0 raw -o - - 2>/dev/null || true)
     fi
-    osascript -e 'tell application id "local.gpeeks.viewer" to quit' >/dev/null 2>&1 || true
+    osascript -e 'tell application id "app.gpeeks.GPeeks" to quit' >/dev/null 2>&1 || true
     sleep 1
     set --
     if [ -n "$file" ] && [ -f "$file" ]; then

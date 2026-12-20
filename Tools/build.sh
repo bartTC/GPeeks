@@ -27,7 +27,7 @@ cp "$(swift build -c release $FLAGS --show-bin-path)/GPeeks" "$APP/Contents/MacO
 cp Info.plist "$APP/Contents/Info.plist"
 if [ "$APP" = GPeeksTest.app ]; then
     # Another app to the system: its own settings, and no file is opened with it by a double click.
-    plutil -replace CFBundleIdentifier -string local.gpeeks.viewer.test "$APP/Contents/Info.plist"
+    plutil -replace CFBundleIdentifier -string app.gpeeks.GPeeks.test "$APP/Contents/Info.plist"
     plutil -replace CFBundleName -string "GPeeks Test" "$APP/Contents/Info.plist"
     plutil -replace CFBundleDisplayName -string "GPeeks Test" "$APP/Contents/Info.plist"
     plutil -remove CFBundleDocumentTypes "$APP/Contents/Info.plist"

@@ -68,10 +68,10 @@ room it takes and for how many regions.
 the track's points, its length and its first and last point, not of the file's
 name or path. They are not worked out again while they are there.
 
-### Settings: UserDefaults, `local.gpeeks.viewer`
+### Settings: UserDefaults, `app.gpeeks.GPeeks`
 
-`defaults read local.gpeeks.viewer` shows them;
-`defaults delete local.gpeeks.viewer` puts everything back to how a new
+`defaults read app.gpeeks.GPeeks` shows them;
+`defaults delete app.gpeeks.GPeeks` puts everything back to how a new
 installation has it.
 
 - The settings of the app: units, kind of map, what is shown and coloured, what
@@ -97,7 +97,7 @@ leaves alone. Nothing is written next to it.
 
 ### The socket for assistants: `~/Library/Application Support/GPeeks`
 
-While "Enable MCP server" is on and GPeeks runs, `local.gpeeks.viewer.sock` is
+While "Enable MCP server" is on and GPeeks runs, `app.gpeeks.GPeeks.sock` is
 there: the socket by which `GPeeks --mcp`, the process an assistant starts,
 reaches the running app. Only the user's own programs can open it. It holds no
 data, and it is taken away when the setting is turned off.
@@ -118,11 +118,11 @@ Nothing else is written. There is no library of routes and no database.
 
 ## The test app
 
-`GPeeksTest.app` is another app to the system, `local.gpeeks.viewer.test`. Its
+`GPeeksTest.app` is another app to the system, `app.gpeeks.GPeeks.test`. Its
 settings are deleted at every start, so they are those of a new installation. It
 shares the caches folder with GPeeks. While it runs, its socket is in
 `$TMPDIR/gpeeks-uitest`; its socket for assistants is
-`local.gpeeks.viewer.test.sock`, beside that of GPeeks.
+`app.gpeeks.GPeeks.test.sock`, beside that of GPeeks.
 
 The tests (`just test`) write to none of this. They use no network and pin the
 settings they depend on for the length of the run.

@@ -241,7 +241,7 @@ just ui stop
 
 - `just ui help` lists the commands; they are in `TestHooks.swift`. A check that
   needs something the app cannot be told or asked yet gets a new command there.
-- The test app is another app to the system (`local.gpeeks.viewer.test`): it has
+- The test app is another app to the system (`app.gpeeks.GPeeks.test`): it has
   settings of its own, which every start resets, it stays in the background, and
   its mouse events go into its own queue. It is started unattended and asks no
   question (unsaved changes, a file changed by another program): nobody would

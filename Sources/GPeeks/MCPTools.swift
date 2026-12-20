@@ -1397,7 +1397,7 @@ enum AgentAccess {
     nonisolated static var socketPath: String {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("GPeeks", isDirectory: true)
-            .appendingPathComponent((Bundle.main.bundleIdentifier ?? "local.gpeeks.viewer") + ".sock").path
+            .appendingPathComponent((Bundle.main.bundleIdentifier ?? "app.gpeeks.GPeeks") + ".sock").path
     }
 
     private static var socket: LineSocket?

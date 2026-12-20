@@ -46,7 +46,7 @@ start)
     mkdir -p "$DIR"
     rm -f "$SOCKET"
     # Every run starts from the defaults. These are the settings of the test app only.
-    defaults delete local.gpeeks.viewer.test >/dev/null 2>&1 || true
+    defaults delete app.gpeeks.GPeeks.test >/dev/null 2>&1 || true
     file=${2:-}
     language=${3:-}
     region=${4:-}

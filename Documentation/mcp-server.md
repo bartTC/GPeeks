@@ -101,9 +101,9 @@ Two processes, and the route is in one of them only.
   itself, so the assistant can start it while GPeeks is not running.
 - **The running app** carries out every call of a tool. While the setting is on
   it listens on a socket in the file system,
-  `~/Library/Application Support/GPeeks/local.gpeeks.viewer.sock`, which only
-  the user's own programs can open. `GPeeks --mcp` sends it one line for each
-  call, `{"tool": …, "arguments": …}`, and gets one line back, `{"text": …}` or
+  `~/Library/Application Support/GPeeks/app.gpeeks.GPeeks.sock`, which only the
+  user's own programs can open. `GPeeks --mcp` sends it one line for each call,
+  `{"tool": …, "arguments": …}`, and gets one line back, `{"text": …}` or
   `{"error": …}`; a picture goes along as `{"image": …}`, its file in base64,
   with its kind as `{"imageType": …}`. It waits 30 seconds for it.
 
