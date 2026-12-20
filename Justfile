@@ -188,7 +188,7 @@ format-docs:
 hooks:
     pre-commit run --all-files
 
-# Every text beside its translations, in all languages or those named.
+# Texts beside their translations, all or the named languages; --asc/--desc.
 translation-check *languages:
     @uv run --quiet --script Tools/check-translation.py check {{ languages }}
 
