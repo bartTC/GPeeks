@@ -2,7 +2,7 @@
 .build/
 GPeeks.app/
 GPeeksTest.app/
-_gpx_samples/
+Screenshots/*.gpx
 Fixtures/large/
 # What GPeeks writes beside a fixture opened straight from Fixtures, with the settings of whoever opened it.
 Fixtures/**/*.gpeeks.json

@@ -1,4 +1,5 @@
 # The pictures of GPeeks for the website: `just screenshots` takes them all anew.
+# Keep the GPX files locally in this folder. Git ignores them.
 #
 # Before the first scene, what holds for all of them:
 #   file <path>         the GPX file, from this folder; a scene can name another one, with a
@@ -18,7 +19,7 @@
 # (panels, the part of the map, the zoom of the profile, a waypoint), and `just ui scene`
 # prints the lines that bring it there again.
 
-file MSR 2027.gpx
+file cycling.gpx
 languages en=en_IE
 size 1440 900
 
@@ -44,7 +45,7 @@ wait 1
 map center 53.30222 12.85023 9.755
 
 scene supply
-file Iceland Ring Road.gpx
+file touring.gpx
 window size 1126 767
 set showClimbColors false
 set showClimbList false
@@ -129,7 +130,7 @@ wait 1
 map center 53.42500 12.90000 8.960
 
 scene day-and-night
-file Zugspitze via Reintal.gpx
+file hiking.gpx
 window size 1080 810
 set profileAxis clock
 set showClimbColors false
@@ -148,7 +149,7 @@ map center 47.44450 11.05240 11.840
 hover profile none
 
 scene day-and-night-early
-file Zugspitze via Reintal.gpx
+file hiking.gpx
 window size 1080 810
 set profileAxis clock
 set showClimbColors false
@@ -169,7 +170,7 @@ hover profile none
 # The MCP example uses the time in the party's notes as the finish cut-off.
 # Leave out the hut deadlines from the original plan for a different connection.
 scene mcp-start
-file Zugspitze via Reintal.gpx
+file hiking.gpx
 window size 1080 810
 set profileAxis clock
 set showClimbColors false
@@ -189,7 +190,7 @@ map center 47.44450 11.03300 11.900
 hover profile none
 
 scene mcp-earlier
-file Zugspitze via Reintal.gpx
+file hiking.gpx
 window size 1080 810
 set profileAxis clock
 set showClimbColors false
@@ -209,7 +210,7 @@ map center 47.44450 11.03300 11.900
 hover profile none
 
 scene daylight-night
-file Zugspitze via Reintal.gpx
+file hiking.gpx
 set profileAxis clock
 set showClimbColors false
 set showClimbPins false
@@ -223,7 +224,7 @@ hover profile none
 picture profile
 
 scene daylight-dusk
-file Zugspitze via Reintal.gpx
+file hiking.gpx
 set profileAxis clock
 set showClimbColors false
 set showClimbPins false
@@ -237,7 +238,7 @@ hover profile none
 picture profile
 
 scene daylight-day
-file Zugspitze via Reintal.gpx
+file hiking.gpx
 set profileAxis clock
 set showClimbColors false
 set showClimbPins false
@@ -251,7 +252,7 @@ hover profile none
 picture profile
 
 scene water-route
-file Iceland Ring Road.gpx
+file touring.gpx
 window size 1080 740
 set showClimbColors false
 set showClimbPins false
@@ -272,7 +273,7 @@ wait 1
 map center 65.84000 -18.38000 8.205
 
 scene water-search
-file Iceland Ring Road.gpx
+file touring.gpx
 window size 1080 740
 set showClimbColors false
 set showClimbPins false
@@ -297,7 +298,7 @@ wait 1
 map center 65.84000 -18.38000 8.205
 
 scene water-filter
-file Iceland Ring Road.gpx
+file touring.gpx
 window size 1080 740
 set showClimbColors false
 set showClimbPins false
@@ -322,7 +323,7 @@ wait 1
 map center 65.84000 -18.38000 8.205
 
 scene water-stops
-file Iceland Ring Road.gpx
+file touring.gpx
 window size 1080 740
 set showClimbColors false
 set showClimbPins false
@@ -344,7 +345,7 @@ wait 1
 map center 65.84000 -18.38000 8.205
 
 scene map
-file Iceland Ring Road.gpx
+file touring.gpx
 window size 1160 770
 set showClimbColors false
 set showClimbPins false
@@ -371,7 +372,7 @@ map center 53.42500 12.90000 9.060
 hover profile none
 
 scene climbs
-file Iceland Ring Road.gpx
+file touring.gpx
 window size 1160 770
 set sidePanelTab climbs
 set showDisplayPanel false
@@ -388,7 +389,7 @@ map center 65.73000 -17.50000 9.400
 hover profile none
 
 scene surface
-file Zugspitze via Reintal.gpx
+file hiking.gpx
 window size 1160 770
 set profileAxis km
 set showClimbColors false
@@ -404,7 +405,7 @@ map center 47.44450 11.05240 11.900
 hover profile none
 
 scene gradient
-file Iceland Ring Road.gpx
+file touring.gpx
 window size 1160 770
 set profileAxis km
 set showClimbColors true
@@ -452,7 +453,7 @@ map center 53.42500 12.90000 9.370
 hover profile none
 
 scene sport-hiking
-file Zugspitze via Reintal.gpx
+file hiking.gpx
 window size 1080 810
 set profileAxis km
 set showClimbColors false
@@ -470,7 +471,7 @@ map center 47.44450 11.03300 11.900
 hover profile none
 
 scene sport-running
-file Zugspitze via Reintal.gpx
+file hiking.gpx
 window size 1080 810
 set profileAxis km
 set showClimbColors false

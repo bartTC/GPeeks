@@ -34,9 +34,9 @@ which route.
 
 ## A new route
 
-The routes are in the repository and will be published with it, so a file of the
-user's own is not copied as it is. Look at it first: everything that is not a
-`<wpt>` or a `<trkpt>`, one track point, and the waypoints.
+Keep the GPX files local. Git ignores `Screenshots/*.gpx`, but the scene
+descriptions and pictures are public. Use a generic filename and work on a copy.
+Inspect the metadata, one track point and the waypoints first.
 
 Take out or reset what says something about a person or a ride, and nothing
 else:
@@ -44,7 +44,7 @@ else:
 - **Times of the track points** (`<time>`): they say when someone rode or
   planned. Remove.
 - **Rider and bike** in `gpeeks:settings`: to the values GPeeks starts with, as
-  in `Screenshots/MSR 2027.gpx` (`power="150" mass="90" bike="road"`).
+  in `Screenshots/cycling.gpx` (`power="150" mass="90" bike="road"`).
 - **Names of people, e-mail addresses, links to an account** in `<metadata>` and
   `<author>`. The name of the program that wrote the file stays.
 - A start or an end at someone's front door: say so and ask, do not cut the
@@ -59,8 +59,8 @@ decides. Say what you see and ask:
 - **The language of texts kept in the file**: notes and names of waypoints are
   in the file and are not translated. They are in English, as the pictures are.
 
-Write the file to `Screenshots/<name>.gpx` under the name the picture should
-show in the title bar. Check it with `xmllint --noout` and with
+Write the copy to `Screenshots/<name>.gpx`, for example
+`Screenshots/hiking.gpx`. Check it with `xmllint --noout` and with
 `GPeeks.app/Contents/MacOS/GPeeks --stats <file>`: the distance, the climbing
 and the number of waypoints must be those of the original. Add a scene to
 `scenes.txt` that so far has only its name and `file <name>.gpx`, and commit.
@@ -75,15 +75,13 @@ removed, which values before and after), and what was left as it is.
 
    ```sh
    just test-app
-   just ui start "'Screenshots/Iceland Ring Road.gpx'"
+   just ui start Screenshots/touring.gpx
    just ui window size 1440 900
    just ui activate
    ```
 
-   A file name with a space needs both pairs of quotes: the recipe hands its
-   words on unquoted. Check with `just ui state` that the file is open (`file`,
-   `track`, `waypoints`); a start with a path that was not found still answers
-   and leaves an empty window.
+   Check with `just ui state` that the file is open (`file`, `track`,
+   `waypoints`). A missing file leaves an empty window.
 
 2. Tell the user it is open, in what state (size of the window, what is switched
    on), and what you will do when they say they are done. Then wait. Do not
@@ -141,10 +139,8 @@ not grey. Say which picture you looked at and which you did not.
 
 ## Committing
 
-Follow the Git rules in `CLAUDE.md`. Commit each step right away, including the
-new route with its bare scene, changes to the route, the finished scene with its
-pictures and any website changes that use them. The check for large files leaves
-the pictures out.
+Follow the Git rules in `CLAUDE.md` for scenes, pictures and website changes.
+Keep the GPX files out of Git.
 
 ## What to tell the user
 

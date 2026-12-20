@@ -2,14 +2,17 @@
 
 import json
 import runpy
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
+TRACK = ROOT / "Fixtures/tracks/line-10km.gpx"
 
 
 def ui(*args):
@@ -18,7 +21,18 @@ def ui(*args):
 
 class PreviewTests(unittest.TestCase):
     def test_manual_picture_leaves_the_english_window_open(self):
-        script = ROOT / "Tools/screenshots"
+        # Exercise the script as in a fresh checkout, without any local screenshot routes.
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        root = Path(folder.name).resolve()
+        (root / "Tools").mkdir()
+        script = shutil.copyfile(ROOT / "Tools/screenshots", root / "Tools/screenshots")
+        pictures = root / "Screenshots"
+        pictures.mkdir()
+        track = shutil.copyfile(TRACK, pictures / TRACK.name)
+        (pictures / "scenes.txt").write_text(
+            f"languages en=en_IE\nscene map\nfile {track.name}\nwindow size 1160 770\nmap center 54.27 13.09 7\n"
+        )
         commands = []
 
         def respond(args, **kwargs):
@@ -35,7 +49,7 @@ class PreviewTests(unittest.TestCase):
         ):
             runpy.run_path(str(script), run_name="__main__")
 
-        self.assertEqual(commands[0], ["start", str(ROOT / "Screenshots/Iceland Ring Road.gpx"), "en", "en_IE"])
+        self.assertEqual(commands[0], ["start", str(track), "en", "en_IE"])
         self.assertIn(["window", "size", "1160", "770"], commands)
         self.assertEqual(commands[-1], ["activate"])
         self.assertFalse(any(c[0] in ("stop", "screen", "picture") for c in commands))
@@ -43,8 +57,12 @@ class PreviewTests(unittest.TestCase):
 
 class ScreenshotTests(unittest.TestCase):
     def test_map_center_and_scene_use_the_visible_window(self):
-        ui("start", ROOT / "Screenshots/Iceland Ring Road.gpx", "en", "en_IE")
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        track = shutil.copyfile(TRACK, Path(folder.name) / TRACK.name)
+        ui("start", track, "en", "en_IE")
         self.addCleanup(ui, "stop")
+        self.assertIn("track", json.loads(ui("state")))
         ui("window", "size", "1160", "770")
         ui("window", "front")
         ui("set", "showProfilePanel", "false")

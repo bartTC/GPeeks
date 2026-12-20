@@ -208,8 +208,8 @@ no network and read none of the app's settings.
   waits at a dialog nobody answers.
 - The files for the tests are made up, so that every number a test expects can
   be worked out from their description: in `Fixture.swift` what a single test
-  needs, in `Fixtures/` the archive. No files from `_gpx_samples`, which is not
-  in the repository.
+  needs, in `Fixtures/` the archive. Tests must run without local screenshot
+  routes. Open a temporary copy whenever the app could save changes.
 - `Fixtures/` holds GPX files of every kind GPeeks has met or may meet: tracks,
   waypoints, ways a file is written, broken files. They are for trying things by
   hand as much as for the tests, and `Fixtures/README.md` says what each is and
