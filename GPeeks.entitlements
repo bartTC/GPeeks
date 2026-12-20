@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- A published GPeeks runs with the hardened runtime, which blocks Apple Events unless they are
+         allowed here: GPeeks sends a route plan to Notes with them. -->
+    <key>com.apple.security.automation.apple-events</key><true/>
+</dict>
+</plist>

@@ -1,0 +1,83 @@
+# The tests and the linter on a Mac at GitHub, at each push and pull request.
+# Beside them, `just smoke` opens every fixture in GPeeksTest.app, on a second Mac.
+# A release runs them too, as a job of its own before anything is built (release.yml).
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+# A new push stops the run of the one before it on the same branch.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    # Xcode 27: the Swift of Xcode 26 cannot type-check the toolbar in ContentView in time.
+    runs-on: xcode-27
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Toolchain
+        run: |
+          sw_vers
+          xcode-select -p
+          swift --version
+
+      - name: Build
+        run: swift build --build-tests
+
+      - name: Test
+        run: swift test --skip-build
+
+      # What the system wrote down about a test process that crashed.
+      - name: Crash reports
+        if: failure()
+        run: |
+          for f in ~/Library/Logs/DiagnosticReports/*.ips; do
+            [ -e "$f" ] || continue
+            echo "=== $f"
+            head -c 20000 "$f"
+          done
+
+      - name: Lint
+        run: swift format lint --strict --recursive Sources Tests
+
+      # What Tools/release.py makes of a changelog and Info.plist.
+      - name: Release script
+        run: python3 -I Tests/test_release.py
+
+  smoke:
+    # As the tests, and for the same reason.
+    runs-on: xcode-27
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      HOMEBREW_NO_AUTO_UPDATE: 1
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: just
+        run: brew install just
+
+      - name: Build GPeeksTest.app
+        run: just test-app
+
+      - name: Smoke
+        run: just smoke
+
+      - name: Crash reports
+        if: failure()
+        run: |
+          for f in ~/Library/Logs/DiagnosticReports/*.ips; do
+            [ -e "$f" ] || continue
+            echo "=== $f"
+            head -c 20000 "$f"
+          done

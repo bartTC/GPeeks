@@ -7,15 +7,24 @@
 #                           an app of its own, with settings of its own, that a test can drive
 #                           (Tools/uitest). An optimised build like the normal one, so that
 #                           what is measured is what is shipped. GPeeks.app stays as it is.
+# Tools/build.sh --release 57  builds GPeeks.app as it is published: for Apple silicon and Intel, with the
+#                           version of Info.plist and that build number, the hardened runtime and the
+#                           Developer ID of the keychain (or SIGN_IDENTITY), ready for Tools/notarize.sh.
 set -eu
 cd "$(dirname "$0")/.."
 
 FLAGS=""
 APP=GPeeks.app
+RELEASE=""
 if [ "${1:-}" = "--test-hooks" ]; then
     # A build folder of its own: else each kind of build would compile everything anew.
     FLAGS="-Xswiftc -DTESTHOOKS --scratch-path .build/test-hooks"
     APP=GPeeksTest.app
+elif [ "${1:-}" = "--release" ]; then
+    BUILD="${2:?--release needs a build number}"
+    RELEASE=$(plutil -extract CFBundleShortVersionString raw Info.plist)
+    # macOS 14 runs on Intel Macs too. Both architectures build into a folder of their own.
+    FLAGS="--arch arm64 --arch x86_64"
 fi
 
 # shellcheck disable=SC2086
@@ -25,6 +34,10 @@ mkdir -p "$APP/Contents/MacOS"
 # shellcheck disable=SC2086
 cp "$(swift build -c release $FLAGS --show-bin-path)/GPeeks" "$APP/Contents/MacOS/GPeeks"
 cp Info.plist "$APP/Contents/Info.plist"
+if [ -n "$RELEASE" ]; then
+    # The version is in Info.plist (just release writes it); the build number is counted at the build.
+    plutil -replace CFBundleVersion -string "$BUILD" "$APP/Contents/Info.plist"
+fi
 if [ "$APP" = GPeeksTest.app ]; then
     # Another app to the system: its own settings, and no file is opened with it by a double click.
     plutil -replace CFBundleIdentifier -string app.gpeeks.GPeeks.test "$APP/Contents/Info.plist"
@@ -48,6 +61,20 @@ if xcrun --find actool >/dev/null 2>&1; then
     rm -rf "$ICONS"
 else
     echo "warning: no actool (full Xcode needed): the app has the generic icon" >&2
+fi
+if [ -n "$RELEASE" ]; then
+    # What is published has its icon.
+    if [ ! -f "$APP/Contents/Resources/Assets.car" ]; then
+        echo "a release needs the app icon, and so full Xcode" >&2
+        exit 1
+    fi
+    # The hardened runtime and a secure timestamp are what notarization asks for. The entitlement
+    # lets GPeeks still send a route plan to Notes by Apple Events, which the runtime would block.
+    codesign --force --options runtime --timestamp --entitlements GPeeks.entitlements \
+        --sign "${SIGN_IDENTITY:-Developer ID Application}" "$APP"
+    codesign --verify --strict --verbose=2 "$APP"
+    echo "Built $APP $RELEASE ($BUILD) for $(lipo -archs "$APP/Contents/MacOS/GPeeks")"
+    exit 0
 fi
 codesign --force --sign - "$APP"
 echo "Built $APP"
