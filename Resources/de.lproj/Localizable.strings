@@ -4,8 +4,6 @@
 "Descents" = "Gefälle";
 "Grades" = "Steigungen";
 "Show" = "Anzeigen";
-"Flags" = "Fähnchen";
-"Color: the gradient colours on the map and in the profile. Flags: the numbered labels on the map and above the profile." = "Farbe: die Steigungsfarben auf der Karte und im Profil. Fähnchen: die nummerierten Schilder auf der Karte und über dem Profil.";
 "Waypoints" = "Wegpunkte";
 "List" = "Liste";
 "No climbs above the threshold." = "Keine Anstiege über der Schwelle.";
@@ -17,7 +15,6 @@
 "A climb or descent only counts from this gain and average grade" = "Ein Anstieg oder ein Gefälle zählt erst ab dieser Höhe und Durchschnittssteigung";
 "This file has no elevation data." = "Diese Datei enthält keine Höhendaten.";
 "max %@" = "max. %@";
-"from km %@" = "ab km %@";
 "No waypoints yet. Right-click the map to add one." = "Noch keine Wegpunkte. Rechtsklick auf die Karte fügt einen hinzu.";
 "Save…" = "Sichern …";
 "Cut-off %@" = "Cut-off %@";
@@ -40,7 +37,6 @@
 "Open a GPX file" = "GPX-Datei öffnen";
 "All Files" = "Alle Dateien";
 "Close the file and go back to the list of files" = "Datei schließen und zurück zur Liste der Dateien";
-"Map style" = "Kartenstil";
 "Side panel" = "Seitenleiste";
 "Show or hide the side panel (⌘2)" = "Seitenleiste ein- oder ausblenden (⌘2)";
 "Error" = "Fehler";
@@ -49,7 +45,6 @@
 "Dusk, night and dawn as a veil over the profile, and sunset and sunrise in the stages (needs a start time)" = "Dämmerung und Nacht als Schleier über dem Profil, Sonnenuntergang und -aufgang in den Etappen (braucht eine Startzeit)";
 "Set Start Time" = "Startzeit setzen";
 "Remove the start time" = "Startzeit entfernen";
-"Planned start: gives the times of day and the sections in the dark" = "Geplanter Start: daraus ergeben sich Uhrzeiten und die Abschnitte bei Dunkelheit";
 "Start" = "Start";
 "OK" = "OK";
 "Whole track" = "Ganze Strecke";
@@ -65,12 +60,8 @@
 "Section" = "Abschnitt";
 "From" = "Von";
 "To" = "Bis";
-"Drag: zoom into a section · Double-click: whole track" = "Ziehen: Ausschnitt vergrößern · Doppelklick: ganze Strecke";
-"km" = "km";
-"m" = "m";
 "The file could not be read: %@" = "Die Datei konnte nicht gelesen werden: %@";
 "The file has no track or route points." = "Die Datei enthält keine Track- oder Routenpunkte.";
-"file not found" = "Datei nicht gefunden";
 "The file is empty." = "Die Datei ist leer.";
 "This is not a GPX file: its XML is broken in line %d." = "Das ist keine GPX-Datei: Das XML ist in Zeile %d fehlerhaft.";
 "Waypoint %d" = "Wegpunkt %d";
@@ -115,8 +106,6 @@
 "Save GPX File" = "GPX-Datei sichern";
 "Open GPX File" = "GPX-Datei öffnen";
 "Saving failed: %@" = "Sichern fehlgeschlagen: %@";
-"Save changed waypoints?" = "Geänderte Wegpunkte sichern?";
-"The changes to the waypoints will be lost otherwise." = "Die Änderungen an den Wegpunkten gehen sonst verloren.";
 "Cancel" = "Abbrechen";
 "Don't Save" = "Nicht sichern";
 "Food" = "Verpflegung";
@@ -133,7 +122,6 @@
 "Display" = "Anzeige";
 "Speed" = "Tempo";
 "Max speed downhill" = "Höchsttempo bergab";
-"Breaks per hour" = "Pausen je Stunde";
 "Power loss per hour" = "Leistungsabfall je Stunde";
 "Asphalt" = "Asphalt";
 "Cobbles & paving" = "Pflaster";
@@ -141,9 +129,7 @@
 "Gravel" = "Grober Schotter";
 "Dirt" = "Naturweg";
 "Unknown" = "Unbekannt";
-"Surface" = "Untergrund";
 "Try Again" = "Erneut versuchen";
-"Data © OpenStreetMap contributors" = "Daten © OpenStreetMap-Mitwirkende";
 "Map data needed: %@" = "Kartendaten nötig: %@";
 "Download" = "Laden";
 "Looking up the region …" = "Suche die Region …";
@@ -155,15 +141,8 @@
 "The list of map regions could not be read." = "Die Liste der Kartenregionen konnte nicht gelesen werden.";
 "The map data for %@ could not be downloaded." = "Die Kartendaten für %@ konnten nicht geladen werden.";
 "The map data file could not be read." = "Die Kartendatei konnte nicht gelesen werden.";
-"Color" = "Farbe";
-"Plain" = "Aus";
 "same as %@" = "wie Nr. %@";
 "Colors" = "Farben";
-"Average of the climb" = "Schnitt des Anstiegs";
-"Every stretch" = "Jeder Abschnitt";
-"Average of the climb: each climb and descent in the one colour of its average gradient, the rest grey. Every stretch: each 100 m in the colour of its own gradient." = "Schnitt des Anstiegs: jeder Anstieg und jedes Gefälle in der einen Farbe der Durchschnittssteigung, der Rest grau. Jeder Abschnitt: je 100 m in der Farbe der eigenen Steigung.";
-"The colours show when Color is set to Grade." = "Die Farben erscheinen, wenn „Farbe“ auf „Steigung“ steht.";
-"Switch On" = "Einschalten";
 "Stop %@" = "Pause %@";
 "on at %@" = "weiter %@";
 "Stop" = "Pause";
@@ -200,7 +179,6 @@
 "Distance from the track" = "Abstand zur Strecke";
 "%d suggestions" = "%d Vorschläge";
 "Longest gap %@" = "Längste Lücke %@";
-"Map data for %@ is missing (%@ MB)." = "Kartendaten für %@ fehlen (%@ MB).";
 "%@ off the track" = "%@ abseits";
 "Add as waypoint" = "Als Wegpunkt übernehmen";
 "Only open on arrival" = "Nur bei Ankunft geöffnet";
@@ -214,7 +192,6 @@
 "Waypoint symbols for" = "Wegpunkt-Symbole für";
 "by %@" = "bis %@";
 "Stopped time per hour" = "Standzeit je Stunde";
-"Only climbs and descents that pass the thresholds in the side panel are coloured. Average of the climb: each in the one colour of its average gradient. Every stretch: each 100 m within them in the colour of its own gradient." = "Eingefärbt werden nur Anstiege und Gefälle, die über den Schwellen in der Seitenleiste liegen. Schnitt des Anstiegs: jeder in der einen Farbe seiner Durchschnittssteigung. Jeder Abschnitt: je 100 m darin in der Farbe der eigenen Steigung.";
 "Reload the file without asking when another program changes it" = "Datei ohne Nachfrage neu laden, wenn ein anderes Programm sie ändert";
 "AI Integration" = "KI-Integration";
 "MCP server" = "MCP-Server";
@@ -228,7 +205,6 @@
 "The GPeeks skill tells an AI agent how GPeeks keeps a route in its GPX file, to change it while GPeeks is closed." = "Der GPeeks-Skill sagt einem KI-Agenten, wie GPeeks eine Route in ihrer GPX-Datei ablegt, um sie zu ändern, während GPeeks geschlossen ist.";
 "Get the skill" = "Zum Skill";
 "The file was changed by another program" = "Die Datei wurde von einem anderen Programm geändert";
-"You have unsaved changes to the waypoints. Reloading the file discards them." = "Du hast ungespeicherte Änderungen an den Wegpunkten. Beim Neuladen gehen sie verloren.";
 "Reload" = "Neu laden";
 "Keep My Changes" = "Meine Änderungen behalten";
 "Don't Reload" = "Nicht neu laden";
@@ -242,7 +218,6 @@
 "%d regions" = "%d Regionen";
 "Delete map data for the surface" = "Kartendaten für den Untergrund löschen";
 "Surface cache" = "Untergrund-Cache";
-"Grade colors" = "Steigungsfarben";
 "Width of the track" = "Breite der Strecke";
 "Markers" = "Markierungen";
 "Color climbs" = "Anstiege einfärben";
