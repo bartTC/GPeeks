@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """Set the settings GPeeks keeps in a GPX file: the planned start and what the time estimate assumes,
 and the user's notes on the route.
 

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
 """Add waypoints to a GPX file the way GPeeks writes them.
 
 Existing gpeeks:hidden elements may carry an opaque xml attribute (UTF-8 Base64 of the
