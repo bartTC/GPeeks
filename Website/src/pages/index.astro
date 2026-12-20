@@ -2,6 +2,7 @@
 import home from '../../../Screenshots/en/home.png';
 import waypoints from '../../../Screenshots/en/waypoints.png';
 import Button from '../components/Button.astro';
+import CallToAction from '../components/CallToAction.astro';
 import DarkBand from '../components/DarkBand.astro';
 import Devices from '../components/Devices.astro';
 import Hero from '../components/Hero.astro';
@@ -41,7 +42,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 			waypoints, so they go with your route when you send it to your bike computer.
 			Each device displays their names and symbols a little differently.
 		</p>
-		<Button class="mt-4 justify-self-center tablet:col-span-2" href={`${base}/features/`} large>Explore features</Button>
+		<CallToAction class="mt-4 tablet:col-span-2" href={`${base}/features/`}>Explore features</CallToAction>
 	</Pair>
 
 	<DarkBand slot="closing">

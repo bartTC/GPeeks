@@ -163,6 +163,11 @@ The standard height is 48 px. The large variant grows to 56 px from tablet width
 Only the primary button ends in →. On hover it changes shade and the arrow moves
 4 px right. The secondary button's border gains contrast.
 
+Use `CallToAction.astro` for a single prominent next step centred below an example.
+It scales the large primary button up by 50%, including the label, arrow and spacing.
+Allow at least 72 px of height on phones and 84 px from tablet width. Longer labels
+can wrap. Keep the standard button sizes in the header and download bands.
+
 Use these three link styles consistently.
 
 | Context | Class or selector | At rest |
@@ -422,8 +427,8 @@ to the terms and a 48 px circular link back to the top.
 2. **Opening.** Keep the full three-paragraph introduction on white. It explains
    what happens after someone gets a GPX file and why the waypoints matter.
 3. **From Mac to device.** Put the app beside the bike computers. Use one centred
-   caption about transferring waypoints. Centre a single “Explore features →”
-   button below it that opens `/features/` at the top. Keep the feature list
+   caption about transferring waypoints. Place “Explore features →” in
+   `CallToAction.astro` below it to open `/features/` at the top. Keep the feature list
    on that page.
 4. **Free and open source.** Close with where the plan is saved, a link to data
    handling, Download GPeeks, Source on GitHub and the minimum macOS version.

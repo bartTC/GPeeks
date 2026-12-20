@@ -1,0 +1,22 @@
+---
+import type { ComponentProps } from 'astro/types';
+import Button from './Button.astro';
+
+type Props = Pick<ComponentProps<typeof Button>, 'href' | 'dark' | 'download' | 'class'>;
+
+const { class: extra, ...button } = Astro.props;
+---
+
+<div class:list={['flex min-w-0 justify-center', extra]}>
+	<Button {...button}><slot /></Button>
+</div>
+
+<style>
+	@reference '../styles/global.css';
+
+	/* Keep the large button's proportions and let longer labels wrap on narrow screens. */
+	div > :global(a) {
+		@apply h-auto min-h-18 gap-3 px-7.5 py-3 text-center whitespace-normal tablet:min-h-21 tablet:px-10.5;
+		font-size: calc(var(--text-label) * 1.5);
+	}
+</style>
