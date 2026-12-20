@@ -14,6 +14,7 @@ interface Props {
 
 const { title, dark = false } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const canonical = Astro.routePattern === '/404' ? null : new URL(Astro.url.pathname, Astro.site);
 ---
 
 <html lang="en">
@@ -23,6 +24,8 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 		<link rel="icon" type="image/svg+xml" sizes="any" href={`${base}/favicon.svg`} />
 		<meta name="viewport" content="width=device-width" />
 		<meta name="generator" content={Astro.generator} />
+		{canonical && <link rel="canonical" href={canonical} />}
+		{import.meta.env.PROD && <link rel="sitemap" href={`${base}/sitemap-index.xml`} />}
 		<title>{title ? `${title} · GPeeks` : 'GPeeks'}</title>
 	</head>
 	<body class="flex min-h-screen flex-col">
