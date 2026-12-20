@@ -111,7 +111,12 @@
 		}
 	});
 	// Reachable with the keyboard too.
-	for (const picture of document.querySelectorAll<HTMLImageElement>('img[data-zoom]')) picture.tabIndex = 0;
+	for (const picture of document.querySelectorAll<HTMLImageElement>('img[data-zoom]')) {
+		picture.tabIndex = 0;
+		picture.setAttribute('role', 'button');
+		picture.setAttribute('aria-haspopup', 'dialog');
+		picture.setAttribute('aria-label', 'Enlarge image: ' + picture.alt);
+	}
 
 	// A click anywhere but on the button closes it: on the picture as on the white around it.
 	dialog.addEventListener('click', (event) => {

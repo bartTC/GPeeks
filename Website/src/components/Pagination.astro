@@ -63,6 +63,8 @@ const style = {
 			x-bind:aria-selected={tabs && `${model} === ${index}`}
 			x-bind:tabindex={tabs && `${model} === ${index} ? 0 : -1`}
 			x-on:focus={tabs && `${model} = ${index}`}
+			x-on:keydown.home.prevent={tabs && `document.getElementById('${tabs}-tab-0').focus()`}
+			x-on:keydown.end.prevent={tabs && `document.getElementById('${tabs}-tab-${items.length - 1}').focus()`}
 			x-on:keydown.left.prevent={tabs && `document.getElementById('${tabs}-tab-${(index + items.length - 1) % items.length}').focus()`}
 			x-on:keydown.right.prevent={tabs && `document.getElementById('${tabs}-tab-${(index + 1) % items.length}').focus()`}
 		>

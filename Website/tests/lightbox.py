@@ -3,6 +3,8 @@
 # dependencies = ["playwright"]
 # ///
 
+import os
+
 from playwright.sync_api import expect, sync_playwright
 
 
@@ -12,6 +14,8 @@ def widest(image):
         return new URL(last, location.href).href;
     }""")
 
+
+base = os.environ.get("SITE_URL", "http://localhost:4321")
 
 with sync_playwright() as playwright:
     browser = playwright.webkit.launch()
@@ -28,7 +32,7 @@ with sync_playwright() as playwright:
             }
         };
     """)
-    page.goto("http://localhost:4321/features/")
+    page.goto(f"{base}/features/")
     profile = page.locator("#daylight img").first
     stops = page.locator("#stops img").first
     dialog = page.locator("#lightbox")

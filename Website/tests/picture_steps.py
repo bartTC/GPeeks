@@ -3,10 +3,13 @@
 # dependencies = ["playwright"]
 # ///
 
+import os
 import re
 
 from playwright.sync_api import expect, sync_playwright
 
+
+base = os.environ.get("SITE_URL", "http://localhost:4321")
 
 with sync_playwright() as playwright:
     browser = playwright.webkit.launch()
@@ -24,10 +27,10 @@ with sync_playwright() as playwright:
             if (this.matches(':is([data-conversation], #stops, #supply) img:nth-child(2)')) await waiting;
         };
     """)
-    page.goto("http://localhost:4321/mcp/")
+    page.goto(f"{base}/mcp/")
     demo = page.locator("[data-conversation]").first
     images = demo.locator("img")
-    buttons = demo.get_by_role("button")
+    buttons = demo.locator("button[aria-pressed]")
     chat = demo.locator(".transcript")
     assert images.evaluate_all("images => images.every(image => image.loading === 'eager')")
 
@@ -42,24 +45,24 @@ with sync_playwright() as playwright:
     buttons.nth(1).click()
     expect(images.nth(1)).to_have_css("opacity", "1")
 
-    page.goto("http://localhost:4321/features/")
+    page.goto(f"{base}/features/")
     stops = page.locator("#stops")
-    stops.get_by_role("button", name="1 h stop").click()
+    stops.get_by_role("button", name="1 h stop", exact=True).click()
     expect(stops.locator("img").first).to_have_css("opacity", "1")
 
     supply = page.locator("#supply")
     pictures = supply.locator("img")
-    captions = supply.locator("[aria-live] p")
-    supply.get_by_role("button", name="Water").click()
+    captions = supply.locator(".grid.text-center > p")
+    supply.get_by_role("button", name="Water", exact=True).click()
     expect(pictures.first).to_have_css("opacity", "1")
     expect(captions.first).to_be_visible()
-    supply.get_by_role("button", name="Filter").click()
+    supply.get_by_role("button", name="Filter", exact=True).click()
     expect(pictures.nth(2)).to_have_css("opacity", "1")
     expect(captions.nth(2)).to_be_visible()
     page.evaluate("window.releasePicture()")
     expect(stops.locator("img").nth(1)).to_have_css("opacity", "1")
     expect(pictures.nth(2)).to_have_css("opacity", "1")
-    supply.get_by_role("button", name="Add").click()
+    supply.get_by_role("button", name="Add", exact=True).click()
     expect(pictures.nth(3)).to_have_css("opacity", "1")
     expect(captions.nth(3)).to_be_visible()
 
@@ -67,7 +70,7 @@ with sync_playwright() as playwright:
     starts = daylight.get_by_role("group", name="Start time")
     views = daylight.get_by_role("group", name="View", exact=True)
     active = daylight.locator("img:not([inert])")
-    caption = daylight.locator("[aria-live] p:visible")
+    caption = daylight.locator(".grid.text-center > p:visible")
     for view in ("Stages", "Profile"):
         previous = starts.locator('[aria-pressed="true"]').inner_text()
         views.get_by_role("button", name=view).press("Enter")
@@ -91,7 +94,7 @@ with sync_playwright() as playwright:
 
     basics = page.locator("#analysis")
     # Delay a map view and a topic. Neither should clear the picture or win a later race.
-    page.goto("http://localhost:4321/features/")
+    page.goto(f"{base}/features/")
     page.evaluate("window.holdBasics = true")
     current = basics.locator("img:visible")
     apple = basics.locator("#map-picture img").first
@@ -117,7 +120,7 @@ with sync_playwright() as playwright:
     topics = ["map", "profile", "climbs", "surface", "gradient", "section"]
     for width in (1280, 810, 390, 320):
         page.set_viewport_size({"width": width, "height": 800})
-        page.goto("http://localhost:4321/features/")
+        page.goto(f"{base}/features/")
         expect(basics.get_by_role("heading", level=3)).to_have_count(len(topics))
         expect(basics.locator("#map h3 button")).to_have_attribute("aria-expanded", "true")
         for topic in topics:
@@ -152,13 +155,13 @@ with sync_playwright() as playwright:
         expect(page.get_by_role("dialog").locator("img")).to_have_attribute("alt", picture.get_attribute("alt"))
         page.keyboard.press("Escape")
 
-    page.goto("http://localhost:4321/features/#climbs")
+    page.goto(f"{base}/features/#climbs")
     expect(basics.locator("#climbs-picture img")).to_be_visible()
-    page.goto("http://localhost:4321/features/#surface")
+    page.goto(f"{base}/features/#surface")
     expect(basics.locator("#surface-picture img")).to_be_visible()
 
     # Swiping the picture changes the topic, including on a map with several styles.
-    page.goto("http://localhost:4321/features/#map")
+    page.goto(f"{base}/features/#map")
     photo = basics.locator("#map-picture")
     expect(photo).to_be_visible()
     photo.dispatch_event("touchstart", {"touches": [{"identifier": 0, "clientX": 200, "clientY": 80}]})
@@ -166,7 +169,7 @@ with sync_playwright() as playwright:
     expect(basics.locator("#profile-picture img")).to_be_visible()
 
     static = browser.new_page(java_script_enabled=False)
-    static.goto("http://localhost:4321/features/")
+    static.goto(f"{base}/features/")
     expect(static.locator("#analysis p:visible")).to_have_count(len(topics))
     expect(static.locator("#analysis img:visible")).to_have_count(1)
     expect(static.locator("#mcp img").last).to_be_visible()
@@ -174,7 +177,7 @@ with sync_playwright() as playwright:
 
     # The route changes as soon as the agent starts explaining the edits.
     page.set_viewport_size({"width": 1280, "height": 900})
-    page.goto("http://localhost:4321/features/#mcp")
+    page.goto(f"{base}/features/#mcp")
     pair = page.locator("#mcp")
     before, after = pair.locator("img").all()
     thinking = pair.get_by_text("Thinking…", exact=True)
@@ -196,15 +199,15 @@ with sync_playwright() as playwright:
     views = page.get_by_role("group", name="GPeeks views")
     waypoints = views.get_by_role("button", name="Waypoints", exact=True)
     check = views.get_by_role("button", name="Waypoint check")
-    route = page.locator("main").get_by_role("img", name="The first three rest stops")
+    route = page.locator("main").get_by_role("button", name="The first three rest stops")
     overlay = page.locator("main [data-zoom-overlay]")
-    captions = page.locator("main [aria-live] p")
+    captions = page.locator("main .grid.text-center > p")
     device = page.locator("#devices")
     explore = page.get_by_role("link", name="Explore features")
     for width in (1280, 390):
         # Load at the target width so WebKit finishes reflow before measuring the switch.
         page.set_viewport_size({"width": width, "height": 800})
-        page.goto("http://localhost:4321/")
+        page.goto(f"{base}/")
         expect(waypoints).to_have_attribute("aria-pressed", "true")
         invitation = page.locator("main section").filter(has=explore)
         expect(invitation.get_by_role("heading")).to_have_text("There’s more to your route.")
@@ -212,15 +215,15 @@ with sync_playwright() as playwright:
         expect(explore).to_have_attribute("href", "/features/")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         expect(page.locator("main")).not_to_contain_text("Managing waypoints is at the heart")
-        expect(device.get_by_role("button")).to_have_text(["Waypoints", "Map"])
-        expect(device.get_by_role("button", name="Waypoints")).to_have_attribute("aria-pressed", "true")
-        expect(device.get_by_role("img", name="Hammerhead Karoo showing the cut-offs")).to_be_visible()
-        device.get_by_role("button", name="Map").click()
-        expect(device.get_by_role("img", name="Hammerhead Karoo showing the MSR route")).to_be_visible()
+        expect(device.get_by_role("group", name="Device screen").get_by_role("button")).to_have_text(["Waypoints", "Map"])
+        expect(device.get_by_role("button", name="Waypoints", exact=True)).to_have_attribute("aria-pressed", "true")
+        expect(device.get_by_role("button", name="Hammerhead Karoo showing the cut-offs")).to_be_visible()
+        device.get_by_role("button", name="Map", exact=True).click()
+        expect(device.get_by_role("button", name="Hammerhead Karoo showing the MSR route")).to_be_visible()
         device.get_by_role("tab", name="Garmin").click()
-        expect(device.get_by_role("img", name="Garmin Edge 1050 showing the food stop")).to_be_visible()
-        device.get_by_role("button", name="Waypoints").click()
-        expect(device.get_by_role("img", name="Garmin Edge 1050 listing course points")).to_be_visible()
+        expect(device.get_by_role("button", name="Garmin Edge 1050 showing the food stop")).to_be_visible()
+        device.get_by_role("button", name="Waypoints", exact=True).click()
+        expect(device.get_by_role("button", name="Garmin Edge 1050 listing course points")).to_be_visible()
         route.evaluate("img => img.decode()")
         page.evaluate("document.fonts.ready")
         views.scroll_into_view_if_needed()
@@ -238,7 +241,7 @@ with sync_playwright() as playwright:
             after = item.bounding_box()
             assert all(abs(after[key] - before[key]) < 1 for key in before), (width, before, after)
         expect(device.get_by_role("tab", name="Garmin")).to_have_attribute("aria-selected", "true")
-        expect(device.get_by_role("button", name="Waypoints")).to_have_attribute("aria-pressed", "true")
+        expect(device.get_by_role("button", name="Waypoints", exact=True)).to_have_attribute("aria-pressed", "true")
         route.click()
         expect(page.get_by_role("dialog").get_by_role("img", name="Hammerhead Karoo Check")).to_be_visible()
         page.keyboard.press("Escape")

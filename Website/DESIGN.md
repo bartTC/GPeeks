@@ -598,7 +598,9 @@ Enlarge a screenshot on demand while keeping the reader’s place on the page.
 
 `Lightbox.astro` opens the widest available image in a white, full-window
 dialog. Fit the entire picture inside the viewport, with 16 px of space around
-it on phones and 40 px from tablet width. Preserve its alt text.
+it on phones and 40 px from tablet width. Preserve its alt text. When zoom is
+available, expose the picture as a button named “Enlarge image” followed by its
+description and indicate that it opens a dialog.
 
 Request the largest image only when the reader clicks a `data-zoom` image or
 presses Enter or Space. Keep the page visible until the image has decoded. After
@@ -635,7 +637,8 @@ in darkness.
   is decoded. Only the latest selection may replace them.
 - Centre the pill 16 px below the pictures with a 2 px white ring and a shadow.
   Put optional centred captions 16 px below it. Reserve the height of the
-  longest caption and announce the selected caption politely.
+  longest caption. Once the picture is ready, politely announce the view,
+  position and caption or image description.
 - For two views of each step, pass `views` and an `alternate` picture for each
   frame. Follow the [pagination rules](#pagination).
 - With `dialogs`, keep the first window visible throughout. Centre the selected
@@ -697,8 +700,8 @@ from the app to the device. Hide it when the two pictures stack.
   `Screenshots/Device/Hammerhead` or `Screenshots/Device/Garmin` behind the
   opening in the SVG. The frame rounds the corners. Zoom opens the screen alone.
 - Start with Hammerhead and Waypoints. Place Waypoints to the left of Map. Keep
-  the chosen view when changing device. Support left and right arrow keys on the
-  device tabs.
+  the chosen view when changing device. Support the arrow keys, Home and End on
+  the tabs. Put the tabs before the selected panel in keyboard order.
 - Wahoo and Coros invite readers to lend a device or share screenshots through
   GitHub issues. Fit the grey background to the invitation with 24 px corners
   and 32 px vertical padding, increasing to 48 px on desktop. Keep the tabs in
@@ -912,8 +915,8 @@ with `.prose` in Text large at up to 800 px, starting in column five on desktop.
   `/docs/architecture/#the-map` on the site. Links to the `Contrib/Skills`
   folder lead to the instructions and download at `/mcp/#skill`.
 - **Code.** Set inline code on grey with 2 px vertical and 4 px horizontal
-  padding. Give blocks 24 px of padding, 14 px type, the `github-light` theme
-  and their own horizontal scroll area.
+  padding. Give blocks 24 px of padding, 14 px type, the
+  `github-light-high-contrast` theme and their own horizontal scroll area.
 - **Quotes and lists.** Centre white quotations on ink with 40 px above and
   below. Use muted list markers and 8 px between items.
 

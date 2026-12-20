@@ -33,13 +33,14 @@ const names = [...devices.map(({ name }) => name), 'Wahoo', 'Coros'];
 const views = ['Waypoints', 'Map'];
 ---
 
-<div id="devices" x-data="{ device: 0, view: 0 }">
+<div id="devices" class="flex flex-col" x-data="{ device: 0, view: 0 }">
+	<Pagination label="Bike computer" items={names} model="device" tabs="device" />
 	{
 		names.map((name, index) => {
 			const model = devices[index];
 			return (
 				<div
-					class="relative aspect-square overflow-clip"
+					class="relative order-first aspect-square overflow-clip"
 					id={`device-${index}`}
 					role="tabpanel"
 					aria-labelledby={`device-tab-${index}`}
@@ -98,7 +99,6 @@ const views = ['Waypoints', 'Map'];
 			);
 		})
 	}
-	<Pagination label="Bike computer" items={names} model="device" tabs="device" />
 	<div x-bind:class={`device >= ${devices.length} && 'invisible'`}>
 		<Pagination label="Device screen" items={views} model="view" variant="underline" class="mt-1" />
 	</div>

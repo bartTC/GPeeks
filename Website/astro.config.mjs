@@ -14,7 +14,7 @@ export default defineConfig({
 	integrations: [sitemap({ filter: (page) => !page.includes('/styleguide/') && !page.includes('/legal-notice/') })],
 	markdown: {
 		processor: satteri({ hastPlugins: [title, description, tableBox] }),
-		shikiConfig: { theme: 'github-light' },
+		shikiConfig: { theme: 'github-light-high-contrast' },
 	},
 	vite: {
 		plugins: [tailwindcss()],

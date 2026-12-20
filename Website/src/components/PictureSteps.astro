@@ -40,6 +40,12 @@ const { frames, views, bottomPanelHeight, widths, sizes, label = 'Steps', overla
 // Each view has the same steps, in the same order, with one shared caption per step.
 const slides = views ? [...frames, ...frames.map(frame => frame.alternate)] : frames;
 const labels = frames.map((frame, index) => frame.label ?? `Step ${index + 1}`);
+const announcements = slides.map((slide, index) => {
+	const step = index % frames.length;
+	const view = views?.[Math.floor(index / frames.length)];
+	const description = 'file' in slide ? slide.file.filename : slide.alt;
+	return [view, `${step + 1} of ${frames.length}`, frames[step].text || description].filter(Boolean).join('. ');
+});
 const dots = !!views || overlay;
 const described = frames.some((frame) => frame.text);
 const paired = Astro.slots.has('beside');
@@ -148,6 +154,7 @@ const paired = Astro.slots.has('beside');
 		</div>
 		{paired && <div class="relative min-w-0 tablet:col-span-5"><slot name="beside" /></div>}
 	</div>
+	<span class="sr-only" aria-live="polite" aria-atomic="true" x-init={`$watch('shown', index => $el.textContent = ${JSON.stringify(announcements)}[index])`}></span>
 	{dots && (
 		<div class="relative col-start-1 row-start-1 mb-2.5 self-end justify-self-center" x-cloak>
 			<Pagination
@@ -173,7 +180,7 @@ const paired = Astro.slots.has('beside');
 	))}
 	{
 		described && (
-			<div class:list={['mt-4 grid text-center', dialogs ? 'text-small text-balance text-text' : 'text-base text-ink']} aria-live="polite">
+			<div class:list={['mt-4 grid text-center', dialogs ? 'text-small text-balance text-text' : 'text-base text-ink']}>
 				{frames.map((frame, index) => (
 					<p
 						class:list={['col-start-1 row-start-1 mx-auto max-w-measure', index > 0 && 'invisible']}

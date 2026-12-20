@@ -43,10 +43,13 @@ const meta = page ? await metadata(page, canonical) : null;
 		{import.meta.env.PROD && <link rel="sitemap" href={`${base}/sitemap-index.xml`} />}
 	</head>
 	<body class="flex min-h-screen flex-col">
+		<a href="#main" class="sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:not-sr-only focus:bg-paper focus:px-4 focus:py-2 focus:text-ink">
+			Skip to content
+		</a>
 		<div class:list={[dark && 'bg-ink']}>
 			<Header dark={dark} />
 		</div>
-		<main class="flex-1">
+		<main id="main" tabindex="-1" class="flex-1">
 			<slot />
 		<slot name="closing"><CallBand /></slot>
 		</main>
