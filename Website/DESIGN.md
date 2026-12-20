@@ -918,6 +918,10 @@ the article without widening the page.
 
 ### Legal notice
 
+Title the page Legal notice. Head its two parts Legal notice (Impressum) and
+Privacy policy (Datenschutzerklärung), with the German name on a line of its own
+on large screens.
+
 Give the contact details German law asks for, then the privacy policy as a
 section of the same page at `#privacy`. Below the contact details, say that
 GPeeks is a private project and not a company, so that nobody looks for a legal

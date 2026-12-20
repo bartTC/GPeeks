@@ -26,9 +26,10 @@ if (!preview) {
 ---
 
 <Base page="legal-notice" dark>
-	<TitleBand title="Legal notice (Impressum)" />
+	<TitleBand title="Legal notice" />
 	<div class="page grid gap-6 py-10 tablet:py-16 desktop:grid-cols-12 desktop:py-25">
-		<h2 class="text-h2 desktop:col-span-4">Contact</h2>
+		{/* Both headings: the English name, and on large screens the German one on a line of its own. */}
+		<h2 class="text-h2 desktop:col-span-4">Legal notice <span class="inline-block desktop:block">(Impressum)</span></h2>
 		<div class="max-w-doc text-large desktop:col-span-8">
 			{preview ? (
 				<TextLink href={new URL('/legal-notice/', product.website).href}>View the legal notice on gpeeks.app</TextLink>
@@ -51,14 +52,14 @@ if (!preview) {
 	</div>
 	<section id="privacy" class="scroll-mt-4 border-t border-line tablet:scroll-mt-20">
 		<div class="page grid gap-6 py-10 tablet:py-16 desktop:grid-cols-12 desktop:py-25">
-			{/* The long word moves to a line of its own, and breaks only where that line is too short for it. */}
+			{/* The long word breaks only where its line is too short for it. */}
 			<h2 class="text-h2 desktop:col-span-4">
-				Privacy policy <span class="inline-block">(Daten&shy;schutz&shy;erklärung)</span>
+				Privacy policy <span class="inline-block desktop:block">(Daten&shy;schutz&shy;erklärung)</span>
 			</h2>
 			<div class="prose max-w-doc desktop:col-span-8">
 				<h3>Who is responsible</h3>
 				<p>
-					The person named under Contact above is responsible for this website and for what happens to your data
+					The person named in the legal notice above is responsible for this website and for what happens to your data
 					here (the controller under the GDPR).
 				</p>
 				<h3>This website</h3>
