@@ -1,4 +1,8 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --quiet --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["rich"]
+# ///
 """The texts of GPeeks as the source has them, and the translations measured against them.
 
 Tools/check-translation.py check [fr] shows every text of the source with its translation in fr, and
@@ -30,10 +34,17 @@ import subprocess
 import sys
 from pathlib import Path
 
+from rich.box import Box
+from rich.console import Console
+from rich.table import Table
+from rich.text import Text
+
 ROOT = Path(__file__).resolve().parent.parent
 RESOURCES = ROOT / "Resources"
 SOURCES = ROOT / "Sources" / "GPeeks"
 BUILD = ROOT / ".build" / "translations"
+# A rule above and below the table, and nothing in it or at its sides.
+RULES = Box("────\n    \n    \n    \n    \n    \n    \n────\n")
 PLACEHOLDER = re.compile(r"%(?:\d+\$)?(@|d|lld)")
 
 
@@ -99,47 +110,52 @@ def languages():
 
 
 def check(names):
-    """Shows every text with its translation, marks what is wrong, and says last of each language
-    whether it is complete."""
+    """Shows every text with its translation in a table, marks what is wrong, and says last of each
+    language whether it is complete."""
     if "en" in names:
         sys.exit("English is the source: it has no translation to check.")
+    console = Console()
     sources = [("Localizable.strings", source_texts()), ("InfoPlist.strings", info_plist_texts())]
     results = {}
     for language in names:
         missing, surplus, differ = 0, 0, 0
-        print(f"== {language}")
         for name, texts in sources:
             path = RESOURCES / f"{language}.lproj" / name
             translation = read(path)
-            print(f"-- {name}")
             if translation is None:
-                print(f"✗ {path.relative_to(ROOT)}: missing")
+                console.print(f"[bold red]✗ {path.relative_to(ROOT)}: missing[/]")
                 missing += len(texts)
                 continue
+            table = Table(title=f"{language} · {name}", title_justify="left", box=RULES, header_style="bold", expand=True)
+            table.add_column("", width=1, no_wrap=True)
+            table.add_column("English", ratio=1, overflow="fold")
+            table.add_column(language, ratio=1, overflow="fold")
             for key, (english, where) in texts.items():
                 if key not in translation:
-                    print(f"✗ {english}  →  NOT TRANSLATED ({where})")
+                    table.add_row("[red]✗[/]", Text(english), Text(f"not translated · {where}", style="red"))
                     missing += 1
                 elif placeholders(english) != placeholders(translation[key]):
-                    print(f"✗ {english}  →  {translation[key]}  (placeholders differ)")
+                    table.add_row("[red]✗[/]", Text(english), Text(translation[key]) + Text("  placeholders differ", style="red"))
                     differ += 1
                 else:
-                    print(f"  {english}  →  {translation[key]}")
+                    table.add_row("", Text(english), Text(translation[key]))
             for key in sorted(translation.keys() - texts.keys()):
-                print(f"✗ {key}  →  {translation[key]}  (LEFT OVER: not in the source, or mistyped)")
+                table.add_row("[red]✗[/]", Text(key), Text(translation[key]) + Text("  left over", style="red"))
                 surplus += 1
+            console.print(table)
+            console.print()
         results[language] = (missing, surplus, differ)
-        print()
     total = sum(len(texts) for _, texts in sources)
-    print("=" * 60)
+    summary = Table(box=RULES, show_header=False, expand=True)
+    summary.add_column()
     for language, (missing, surplus, differ) in results.items():
         if missing or surplus or differ:
             problems = [f"{count} {what}" for count, what in
                         [(missing, "not translated"), (surplus, "left over"), (differ, "with other placeholders")] if count]
-            print(f"✗ {language}: NOT COMPLETE: {', '.join(problems)}")
+            summary.add_row(f"[bold red]✗ {language}: not complete: {', '.join(problems)}[/]")
         else:
-            print(f"✓ {language}: all {total} texts translated, placeholders as in English")
-    print("=" * 60)
+            summary.add_row(f"[bold green]✓ {language}: all {total} texts translated, placeholders as in English[/]")
+    console.print(summary)
     if any(sum(counts) for counts in results.values()):
         sys.exit(1)
 

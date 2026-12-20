@@ -190,11 +190,11 @@ hooks:
 
 # Every text with its translation, in every language or those named.
 translation-check *languages:
-    @python3 -I Tools/check-translation.py check {{ languages }}
+    @uv run --quiet --script Tools/check-translation.py check {{ languages }}
 
 # Starts a language: every text of the source, in English, to translate.
 translation-new language:
-    python3 -I Tools/check-translation.py new "{{ language }}"
+    @uv run --quiet --script Tools/check-translation.py new "{{ language }}"
 
 # Writes the files in Fixtures and their list anew, from Fixtures/make.py.
 fixtures:

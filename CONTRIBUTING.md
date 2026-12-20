@@ -16,6 +16,8 @@ command-line references are at the end.
 - [`just`](https://just.systems) for the recipes and
   [`pre-commit`](https://pre-commit.com) for the hooks:
   `brew install just pre-commit`, then once `pre-commit install`.
+- [`uv`](https://docs.astral.sh/uv/) for the translation recipes, which show
+  their tables with Rich and fetch it themselves: `brew install uv`.
 
 There is nothing else to install: the package has no dependencies.
 
