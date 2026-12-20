@@ -278,11 +278,12 @@ Collect the project, documentation and privacy links at the end of each page.
 
 Use a white footer with a hairline above it. Put the name and a short
 description on the left and three lists on the right, headed GPeeks, Project and
-Data & privacy. The last row carries the small print as one paragraph, so that
-it wraps as one text: the note that GPeeks is a planning aid and independent of
-the makers it names, the credits from `Documentation/external-services.md` and a
-link to the terms. Wrap it with `text-pretty`. A 48 px circular link back to the
-top stands beside it.
+Data & privacy. Project ends with the legal notice and Data & privacy with the
+privacy policy, a section of the same page. The last row carries the small print
+as one paragraph, so that it wraps as one text: the note that GPeeks is a
+planning aid and independent of the makers it names, the credits from
+`Documentation/external-services.md` and a link to the terms. Wrap it with
+`text-pretty`. A 48 px circular link back to the top stands beside it.
 
 #### Hero
 
@@ -914,6 +915,15 @@ phones halve the side padding to 8 px and let column headings wrap.
 Keep **three or more columns** at their natural widths, with headings on one
 line. Every table has a focusable `.table-box` so a wide table scrolls within
 the article without widening the page.
+
+### Legal notice
+
+Give the contact details German law asks for, then the privacy policy as a
+section of the same page at `#privacy`. Set each heading in the left four
+columns and its text in the right eight, and stack them below 1200 px. Take the
+contact details from the build variables, so that they stay out of the
+repository, and name no place in the privacy policy either. Leave out the call
+band, and keep the page out of the sitemap and search results.
 
 ### 404
 

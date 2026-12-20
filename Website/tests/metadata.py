@@ -93,6 +93,8 @@ assert notice_head.meta["robots"] == "noindex" and not notice_head.graph
 assert not any(key and key.startswith("og:") for key in notice_head.meta)
 # Keep the contact link readable without Cloudflare's email decoding script.
 notice_html = notice.read_text()
+# The privacy policy is a section of the same page, and every footer leads to it.
+assert '<section id="privacy"' in notice_html
 if "<address" in notice_html:
     email, end, _ = notice_html.partition("<!--email_off-->")[2].partition("<!--/email_off-->")
     assert end and 'href="mailto:' in email
@@ -102,6 +104,7 @@ for path in [*dist.rglob("index.html"), dist / "404.html"]:
     if path != guide:
         footer = path.read_text().split("<footer", 1)[1].split("</footer>")[0]
         assert 'href="/legal-notice/">Legal notice (Impressum)</a>' in footer, path
+        assert 'href="/legal-notice/#privacy">Privacy policy</a>' in footer, path
 pages = {urljoin(site, path.relative_to(dist).as_posix().removesuffix("index.html")): path
          for path in dist.rglob("index.html") if path not in (guide, notice)}
 assert sorted(urls) == sorted(pages)
