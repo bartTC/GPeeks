@@ -1,9 +1,12 @@
 ---
+import { preview } from '../../preview.mjs';
+
+// The style guide is for the development server and for previews, not for gpeeks.app.
 export function getStaticPaths() {
-	return import.meta.env.DEV ? [{ params: { path: undefined } }] : [];
+	return import.meta.env.DEV || preview ? [{ params: { path: undefined } }] : [];
 }
 
-const Styleguide = import.meta.env.DEV ? (await import('../../styleguide/Styleguide.astro')).default : null;
+const Styleguide = import.meta.env.DEV || preview ? (await import('../../styleguide/Styleguide.astro')).default : null;
 ---
 
 {Styleguide && <Styleguide />}

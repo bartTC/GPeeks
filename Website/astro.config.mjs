@@ -10,7 +10,8 @@ import { description, tableBox, title } from './src/markdown.mjs';
 export default defineConfig({
 	// For addresses that must be absolute (a canonical link, a sitemap); links within the site stay relative to its root.
 	site: product.website,
-	integrations: [sitemap()],
+	// The style guide, built for a preview, is no page of the site.
+	integrations: [sitemap({ filter: (page) => !page.includes('/styleguide/') })],
 	markdown: {
 		processor: satteri({ hastPlugins: [title, description, tableBox] }),
 		shikiConfig: { theme: 'github-light' },
