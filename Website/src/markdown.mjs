@@ -17,6 +17,23 @@ export const title = {
 	},
 };
 
+// The opening sentence supplies plain text for articles without a README summary.
+const sentences = new Intl.Segmenter('en', { granularity: 'sentence' });
+
+/** @type {import('satteri').HastPluginEntry} */
+export const description = {
+	name: 'description',
+	element: {
+		filter: ['p'],
+		visit(node, ctx) {
+			const frontmatter = ctx.data.astro.frontmatter;
+			if (frontmatter.description) return;
+			const paragraph = ctx.textContent(node).replace(/\s+/g, ' ').trim();
+			frontmatter.description = sentences.segment(paragraph).containing(0)?.segment.trim();
+		},
+	},
+};
+
 // A table gets a box around it that scrolls, so that a wide one does not widen the page.
 /** @type {import('satteri').HastPluginEntry} */
 export const tableBox = {

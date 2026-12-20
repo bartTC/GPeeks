@@ -3,15 +3,16 @@ import { satteri } from '@astrojs/markdown-satteri';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'astro/config';
-import { tableBox, title } from './src/markdown.mjs';
+import product from '../Product.json' with { type: 'json' };
+import { description, tableBox, title } from './src/markdown.mjs';
 
 // https://astro.build/config
 export default defineConfig({
 	// For addresses that must be absolute (a canonical link, a sitemap); links within the site stay relative to its root.
-	site: 'https://gpeeks.app',
+	site: product.website,
 	integrations: [sitemap()],
 	markdown: {
-		processor: satteri({ hastPlugins: [title, tableBox] }),
+		processor: satteri({ hastPlugins: [title, description, tableBox] }),
 		shikiConfig: { theme: 'github-light' },
 	},
 	vite: {

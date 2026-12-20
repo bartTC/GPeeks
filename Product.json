@@ -1,0 +1,8 @@
+{
+  "name": "GPeeks",
+  "description": "Plan long rides, hikes and runs on your Mac. Open a GPX route to see where to refill your bottles, when the sun sets and whether you’ll make each cut-off.",
+  "website": "https://gpeeks.app",
+  "repository": "https://github.com/bartTC/GPeeks",
+  "category": "TravelApplication",
+  "isFree": true
+}

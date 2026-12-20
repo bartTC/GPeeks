@@ -677,12 +677,20 @@ in the repository alongside the app.
 | File | Responsibility |
 |---|---|
 | `src/layouts/Base.astro` | Shared header, footer, lightbox, font, stylesheet and Alpine startup |
-| `src/site.ts` | Main navigation, GitHub links, download and minimum macOS version |
+| `../Product.json` | Project name, description, website, repository, category and free access |
+| `src/data/metadata.json` | Main navigation order, page titles and summaries for Features, MCP and Documentation |
+| `src/site.ts` | Product validation, links and minimum macOS version from `../Info.plist` |
+| `src/metadata.ts` | Search descriptions, social previews and Schema.org JSON-LD |
 | `src/styles/global.css` | Tailwind 4 theme, type, spacing, links, focus, motion, screenshots and article styles |
 | `src/components/` | Shared layouts, controls and interaction behaviour |
 | `src/pages/` | Page order, copy, destinations and examples |
 | `src/features.ts` | Comparison frames, captions, alt text and analysis gallery |
 | `src/content.config.ts`, `src/markdown.mjs`, `src/docs.ts` | Article sources, titles, tables, contents, groups and links |
+
+Use the product description for the home page. Each article takes its title from
+the first Markdown heading and its summary from the README entry when available.
+Otherwise use the opening sentence. Keep release details out of the site metadata
+until there is a published release to reference.
 
 Use the theme and the shared `page` and `section` utilities first. Keep measurements
 specific to an asset or demonstration in its component. Update this guide alongside

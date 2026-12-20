@@ -1,5 +1,5 @@
 ---
-import { downloadURL, issuesURL, pages, requirement, sourceURL } from '../site';
+import { downloadURL, issuesURL, pages, product, requirement, sourceURL } from '../site';
 import BackToTop from './BackToTop.astro';
 
 // The bottom of every page: the name and what GPeeks is on the left, short lists of links on
@@ -8,7 +8,7 @@ import BackToTop from './BackToTop.astro';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 const lists = [
-	{ title: 'GPeeks', links: pages.map((page) => ({ title: page.title, href: base + page.path })) },
+	{ title: product.name, links: pages.map((page) => ({ title: page.title, href: base + page.path })) },
 	{
 		title: 'Project',
 		links: [
@@ -32,7 +32,7 @@ const lists = [
 <footer class="border-t border-line">
 	<div class="page grid gap-x-6 gap-y-10 py-12 tablet:grid-cols-7 tablet:py-16">
 		<div class="tablet:col-span-3">
-			<p class="mb-2 text-h4 font-medium text-ink">GPeeks</p>
+			<p class="mb-2 text-h4 font-medium text-ink">{product.name}</p>
 			<p class="max-w-80 text-small text-muted">
 				GPX planning for cycling, hiking and running on {requirement}.
 			</p>

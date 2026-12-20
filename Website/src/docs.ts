@@ -2,6 +2,21 @@ import { posix } from "node:path";
 import { getCollection, render } from "astro:content";
 import readme from "../../README.md?raw";
 
+// Join wrapped list items once so the index and each article use the same summary.
+const section = readme.split(/^## Documentation$/m)[1]?.split(/^## /m)[0];
+if (!section) throw new Error('README.md has no section "## Documentation"');
+const lines: string[] = [];
+for (const raw of section.split("\n")) {
+  if (/^\s+\S/.test(raw) && lines.at(-1)?.startsWith("- "))
+    lines[lines.length - 1] += " " + raw.trim();
+  else lines.push(raw.trim());
+}
+const summaries = new Map<string, string>();
+for (const line of lines) {
+  const match = line.match(/^- \[[^\]]+\]\(([^)]+)\):\s+(.+)$/);
+  if (match) summaries.set(match[1], match[2][0].toUpperCase() + match[2].slice(1));
+}
+
 // Resolve links against the live collection, including when Astro reuses cached
 // Markdown. A path is relative to the source file, not to the website's /docs/.
 // Replace only the path in a Markdown-generated anchor, leaving queries and
@@ -40,7 +55,8 @@ export async function allDocs() {
         (heading) => heading.depth === 2 || heading.depth === 3,
       );
       const source = filePath?.replace(/^\.\.\//, "");
-      return { id: entry.id, source, title, Content, contents };
+      const description: string = summaries.get(source ?? "") ?? remarkPluginFrontmatter.description;
+      return { id: entry.id, source, title, description, Content, contents };
     }),
   );
   return docs.sort((a, b) => a.title.localeCompare(b.title));
@@ -70,17 +86,8 @@ export async function docGroups(
   sourceURL: string,
 ): Promise<DocGroup[]> {
   const docs = await allDocs();
-  const section = readme.split(/^## Documentation$/m)[1]?.split(/^## /m)[0];
-  if (!section) throw new Error('README.md has no section "## Documentation"');
-
   const groups: DocGroup[] = [];
   const listed = new Set<string>();
-  const lines: string[] = [];
-  for (const raw of section.split("\n")) {
-    if (/^\s+\S/.test(raw) && lines.at(-1)?.startsWith("- "))
-      lines[lines.length - 1] += " " + raw.trim();
-    else lines.push(raw.trim());
-  }
   for (const line of lines) {
     if (!line) continue;
     if (!line.startsWith("- ")) {
@@ -93,11 +100,8 @@ export async function docGroups(
         `README.md lists a document before the first group: ${line}`,
       );
     const links = [...line.matchAll(/\[([^\]]+)\]\(([^)]+)\)/g)];
-    // Only where a line names one document is the text after it about that document.
-    // It starts small in the README, after a colon; here it stands alone.
-    const said = links.length === 1 ? line.split(/\):\s*/)[1] : undefined;
-    const about = said && said[0].toUpperCase() + said.slice(1);
     for (const [, text, target] of links) {
+      const about = summaries.get(target);
       const doc = docs.find((doc) => doc.source === target);
       if (!doc) {
         if (target.startsWith("Documentation/") || target === "CONTRIBUTING.md")

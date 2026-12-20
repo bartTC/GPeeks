@@ -15,12 +15,13 @@ import TitleBand from '../components/TitleBand.astro';
 import WaypointMenu from '../components/WaypointMenu.astro';
 import { analysis, daylight, fileFeatures, pictures, sports, stops, supply } from '../features';
 import Base from '../layouts/Base.astro';
+import { sections } from '../site';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
-<Base title="Features" dark>
-	<TitleBand title="Features" overview />
+<Base page="features" dark>
+	<TitleBand title={sections.features.title} overview />
 
 	<ChapterNav label="Feature chapters" chapters={[
 		['day-and-night', 'Time management'],

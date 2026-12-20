@@ -8,12 +8,13 @@ import Opening from '../components/Opening.astro';
 import Pair from '../components/Pair.astro';
 import { pictures } from '../features';
 import Base from '../layouts/Base.astro';
+import { product } from '../site';
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
-<Base dark>
-	<Hero title="GPeeks" image={home} alt="The 306 km MSR route in GPeeks, with kilometre markers, seven rest stops and the elevation profile.">
+<Base page="home" dark>
+	<Hero title={product.name} image={home} alt="The 306 km MSR route in GPeeks, with kilometre markers, seven rest stops and the elevation profile.">
 		<p>
 			Plan long rides, hikes and runs on your Mac. See where you’ll be at sunset,
 			where to refill your bottles and whether you’ll make the next cut-off.

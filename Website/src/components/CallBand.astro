@@ -1,5 +1,5 @@
 ---
-import { downloadURL, requirement, sourceURL } from '../site';
+import { downloadURL, product, requirement, sourceURL } from '../site';
 import Button from './Button.astro';
 import DarkBand from './DarkBand.astro';
 
@@ -21,7 +21,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 			</div>
 			<div class="w-full tablet:w-auto">
 				<div class="grid gap-3 tablet:grid-cols-2 tablet:gap-4">
-					<Button href={downloadURL} dark large>Download GPeeks</Button>
+					<Button href={downloadURL} dark large>Download {product.name}</Button>
 					<Button href={sourceURL} dark large kind="secondary">Source on GitHub</Button>
 				</div>
 				<p class="mt-3 text-small text-on-dark">Requires {requirement}.</p>
@@ -33,7 +33,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 			<div
 				class="mt-10 flex flex-wrap items-center justify-between gap-x-16 gap-y-8 border-t border-line-on-dark pt-10 tablet:mt-16 tablet:pt-16"
 			>
-				<Button href={downloadURL} dark large>Download GPeeks</Button>
+				<Button href={downloadURL} dark large>Download {product.name}</Button>
 				<p class="max-w-measure text-large text-on-dark">GPeeks is free and needs a Mac with {requirement}.</p>
 			</div>
 		</div>

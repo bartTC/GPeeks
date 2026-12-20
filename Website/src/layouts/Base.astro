@@ -5,16 +5,19 @@ import CallBand from '../components/CallBand.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import Lightbox from '../components/Lightbox.astro';
+import { metadata, type Page } from '../metadata';
+import { product } from '../site';
 
 interface Props {
-	title?: string;
+	page: Page | '404';
 	// The page starts with a dark band, and the header stands on it.
 	dark?: boolean;
 }
 
-const { title, dark = false } = Astro.props;
+const { page, dark = false } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
-const canonical = Astro.routePattern === '/404' ? null : new URL(Astro.url.pathname, Astro.site);
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const meta = page === '404' ? null : metadata(page, canonical);
 ---
 
 <html lang="en">
@@ -24,9 +27,22 @@ const canonical = Astro.routePattern === '/404' ? null : new URL(Astro.url.pathn
 		<link rel="icon" type="image/svg+xml" sizes="any" href={`${base}/favicon.svg`} />
 		<meta name="viewport" content="width=device-width" />
 		<meta name="generator" content={Astro.generator} />
-		{canonical && <link rel="canonical" href={canonical} />}
+		{meta ? (
+			<>
+				<title>{meta.title}</title>
+				<link rel="canonical" href={canonical} />
+				<meta name="description" content={meta.description} />
+				{Object.entries(meta.openGraph).map(([property, content]) => <meta property={property} content={content} />)}
+				<meta name="twitter:card" content="summary" />
+				<script type="application/ld+json" set:html={meta.jsonLD} />
+			</>
+		) : (
+			<>
+				<title>404 · Page not found · {product.name}</title>
+				<meta name="robots" content="noindex" />
+			</>
+		)}
 		{import.meta.env.PROD && <link rel="sitemap" href={`${base}/sitemap-index.xml`} />}
-		<title>{title ? `${title} · GPeeks` : 'GPeeks'}</title>
 	</head>
 	<body class="flex min-h-screen flex-col">
 		<div class:list={[dark && 'bg-ink']}>
