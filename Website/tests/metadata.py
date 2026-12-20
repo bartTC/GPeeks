@@ -8,6 +8,18 @@ from urllib.parse import urljoin, urlsplit
 from xml.etree import ElementTree
 
 
+def jpeg_size(path):
+    """The width and height in the frame header of a JPEG file."""
+    data = path.read_bytes()
+    index = 2
+    while index < len(data):
+        marker, length = data[index + 1], int.from_bytes(data[index + 2 : index + 4])
+        if 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):
+            return int.from_bytes(data[index + 7 : index + 9]), int.from_bytes(data[index + 5 : index + 7])
+        index += 2 + length
+    raise ValueError(f"{path} has no frame header")
+
+
 class Head(HTMLParser):
     def __init__(self, path):
         super().__init__()
@@ -63,7 +75,18 @@ for url, path in pages.items():
     head = Head(path)
     assert head.links["canonical"] == head.meta["og:url"] == url
     assert urljoin(url, head.links["sitemap"]) == site + "sitemap-index.xml"
-    assert (dist / urlsplit(head.meta["og:image"]).path.lstrip("/")).is_file()
+    # A large preview: 1200 by 630 px, small enough that a messenger loads it.
+    preview = dist / urlsplit(head.meta["og:image"]).path.lstrip("/")
+    assert head.meta["og:image"].startswith(site + "social/") and preview.suffix == ".jpg"
+    assert jpeg_size(preview) == (int(head.meta["og:image:width"]), int(head.meta["og:image:height"])) == (1200, 630)
+    assert preview.stat().st_size < 300_000
+    assert head.meta["og:image:type"] == "image/jpeg" and head.meta["og:image:alt"]
+    assert head.meta["twitter:card"] == "summary_large_image"
+    # An article shows the picture of the documentation, and each section its own.
+    if url.startswith(site + "docs/"):
+        assert preview.name == "docs.jpg"
+    else:
+        assert preview.stem == (url.removeprefix(site).strip("/") or "home")
     node = head.graph[0]
     assert node["url"] == url and node["name"]
     assert node["description"] == head.meta["description"] == head.meta["og:description"]

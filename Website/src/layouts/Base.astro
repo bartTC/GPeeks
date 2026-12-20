@@ -33,7 +33,7 @@ const meta = page === '404' ? null : metadata(page, canonical);
 				<link rel="canonical" href={canonical} />
 				<meta name="description" content={meta.description} />
 				{Object.entries(meta.openGraph).map(([property, content]) => <meta property={property} content={content} />)}
-				<meta name="twitter:card" content="summary" />
+				<meta name="twitter:card" content="summary_large_image" />
 				<script type="application/ld+json" set:html={meta.jsonLD} />
 			</>
 		) : (

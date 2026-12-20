@@ -898,6 +898,7 @@ live in the repository alongside the app.
 | `src/data/metadata.json` | Main navigation order, page titles and summaries for Features, MCP and Documentation |
 | `src/site.ts` | Product validation, links and minimum macOS version from `../Info.plist` |
 | `src/metadata.ts` | Search descriptions, social previews and Schema.org JSON-LD |
+| `src/social.ts`, `src/pages/social/` | The picture a shared link shows, one for each section, made at build time |
 | `src/styles/global.css` | Tailwind 4 theme, type, spacing, links, focus, motion, screenshots and article styles |
 | `src/components/` | Shared layouts, controls and interaction behaviour |
 | `src/styleguide/Styleguide.astro` | Live examples for the development server |
@@ -911,6 +912,12 @@ Use the product description for the home page. Each article takes its title from
 the first Markdown heading and its summary from the README entry when available.
 Otherwise use the opening sentence. Keep release details out of the site
 metadata until there is a published release to reference.
+
+A shared link shows a large picture of 1200 × 630 px: a screenshot of the app
+running off the right and bottom edges of a dark contour band, with the app icon
+beside it. Each section has its own, and every article shows the one of the
+documentation. Draw no text on it: the place that shows it puts the title of the
+page beside it, and the build server has no Mona Sans to draw with.
 
 Use the theme and the shared `page` and `section` utilities first. Keep
 measurements specific to an asset or demonstration in its component. Update this

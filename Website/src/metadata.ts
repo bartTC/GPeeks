@@ -1,5 +1,6 @@
 import icon from './assets/app-icon.png';
 import { product, requirement, sections } from './site';
+import { card, cards, type Card } from './social';
 
 type Article = { title: string; description: string };
 export type Page = 'home' | keyof typeof sections | Article;
@@ -11,6 +12,9 @@ export function metadata(page: Page, canonical: URL) {
   const appID = new URL('#app', home).href;
   const image = new URL(icon.src, canonical).href;
   const article = typeof page === 'object';
+  // An article shares the picture of the documentation.
+  const preview: Card = article ? 'docs' : page;
+  const previewImage = new URL(`social/${preview}.jpg`, home).href;
   const details = article ? page : page === 'home' ? product : sections[page];
   const name = 'title' in details ? details.title : product.name;
   const title = page === 'home' ? name : `${name} · ${product.name}`;
@@ -43,8 +47,11 @@ export function metadata(page: Page, canonical: URL) {
       'og:type': article ? 'article' : 'website',
       'og:url': canonical.href,
       'og:site_name': product.name,
-      'og:image': image,
-      'og:image:alt': `${product.name} app icon`,
+      'og:image': previewImage,
+      'og:image:type': 'image/jpeg',
+      'og:image:width': String(card.width),
+      'og:image:height': String(card.height),
+      'og:image:alt': cards[preview].alt,
     },
     // Article text may contain literal HTML, including a closing script tag.
     jsonLD: JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replaceAll('<', '\\u003c'),
