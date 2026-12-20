@@ -1,3 +1,4 @@
+.wrangler/cache
 .build/
 GPeeks.app/
 GPeeksTest.app/
