@@ -7,6 +7,7 @@
 #   build    GPeeks.app for Apple silicon and Intel, signed with the Developer ID and notarized, and
 #            GPeeks.dmg with it, signed and notarized too
 #   publish  the page of the release, with GPeeks.dmg and the section of the changelog
+#   website  Cloudflare builds the website anew, so that what it says of the newest release is right
 #
 # A pull request that changes what builds a release, or a run by hand of a branch (Actions › Release ›
 # Run workflow), is a rehearsal: only build runs, with the version of Info.plist, and GPeeks.dmg is kept as an artifact
@@ -158,3 +159,21 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" GPeeks.dmg --verify-tag \
             --title "GPeeks ${GITHUB_REF_NAME#v}" --notes-file notes.md
+
+  website:
+    needs: publish
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # A deploy hook of Workers Builds: a POST to its address starts a build of main. The address is
+      # the password. Without the secret the release is out all the same, so this only warns.
+      - name: Deploy hook
+        env:
+          DEPLOY_HOOK: ${{ secrets.CLOUDFLARE_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$DEPLOY_HOOK" ]; then
+            echo "::warning::No secret CLOUDFLARE_DEPLOY_HOOK: the website was not built anew"
+            exit 0
+          fi
+          curl --fail --silent --show-error --request POST "$DEPLOY_HOOK"

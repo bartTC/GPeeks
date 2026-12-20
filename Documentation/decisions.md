@@ -342,6 +342,12 @@ picture of a window the Finder of macOS 27 arranged; there are reports that it
 does not. Without the picture the window is a plain one, the names can be read
 and the app can be dragged all the same.
 
+The last job has Cloudflare build the website anew, by a deploy hook of Workers
+Builds: the release is on GitHub only when the workflow ends, minutes after the
+push of `main` built the site, so a site that reads anything of the newest
+release would be a release behind. What the site shows of it is the site's own
+business; the job only starts the build.
+
 Not done: the Mac App Store. Its sandbox would cut off the map data in
 Application Support and the socket the MCP server uses.
 
