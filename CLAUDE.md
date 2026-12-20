@@ -29,7 +29,7 @@ just check              # format, lint, tests and every fixture in the app
 just fixture <name>     # opens a copy of a fixture in GPeeks.app
 just fixture-large      # writes Fixtures/large/monster.gpx, 3,262 km, for trying a large file by hand
 just skill-zip          # packs Contrib/Skills/gpeeks.zip anew, after every change to the skill
-just translation-check fr  # a translation against the texts of the source: missing lines, placeholders
+just translation-check     # every translation against the texts of the source; `fr` for one
 just translation-new fr    # starts a language: every text of the source, in English, to translate
 just screenshots        # takes the pictures Screenshots/scenes.txt describes, in English
 just site-start         # serves the website in Website (Astro) for working on it

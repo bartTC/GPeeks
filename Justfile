@@ -188,9 +188,9 @@ format-docs:
 hooks:
     pre-commit run --all-files
 
-# Checks a translation against the texts of the source: missing, left over.
-translation-check language:
-    python3 -I Tools/check-translation.py check "{{ language }}"
+# Checks every translation, or those named, against the texts of the source.
+translation-check *languages:
+    @python3 -I Tools/check-translation.py check {{ languages }}
 
 # Starts a language: every text of the source, in English, to translate.
 translation-new language:

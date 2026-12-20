@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """The texts of GPeeks as the source has them, and the translations measured against them.
 
-Tools/check-translation.py check fr   lists the texts of the source that fr does not translate, the
+Tools/check-translation.py check [fr] lists the texts of the source that fr does not translate, the
                                       lines of fr that no text of the source has any more (or that
                                       are mistyped), and every line whose placeholders (%@, %d)
-                                      differ from those of its English text. Exits 1 when it found any.
+                                      differ from those of its English text; without a language, of
+                                      every translation. Last it says of each whether it is complete,
+                                      and exits 1 when one is not.
 Tools/check-translation.py new fr     writes Resources/fr.lproj with every text of the source, each
                                       with its English text as the translation, to be translated.
 
@@ -90,30 +92,53 @@ def quoted(text):
     return '"' + text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"'
 
 
-def check(language):
-    if language == "en":
+def languages():
+    """Every translation in Resources: each folder of a language but English, the source."""
+    return sorted(path.stem for path in RESOURCES.glob("*.lproj") if path.stem != "en")
+
+
+def check(names):
+    """Lists what is wrong with each translation, then says for each, last, whether it is complete."""
+    if "en" in names:
         sys.exit("English is the source: it has no translation to check.")
-    problems = 0
-    for name, texts in [("Localizable.strings", source_texts()), ("InfoPlist.strings", info_plist_texts())]:
-        path = RESOURCES / f"{language}.lproj" / name
-        translation = read(path)
-        if translation is None:
-            print(f"{path.relative_to(ROOT)}: missing")
-            problems += 1
-            continue
-        for key in texts.keys() - translation.keys():
-            print(f"{name}: not translated: {key!r} ({texts[key][1]})")
-            problems += 1
-        for key in sorted(translation.keys() - texts.keys()):
-            print(f"{name}: not in the source, so no longer in the app or mistyped: {key!r}")
-            problems += 1
-        for key, value in translation.items():
-            if key in texts and placeholders(texts[key][0]) != placeholders(value):
-                print(f"{name}: placeholders differ from the English text: {key!r} = {value!r}")
-                problems += 1
-    if problems:
+    sources = [("Localizable.strings", source_texts()), ("InfoPlist.strings", info_plist_texts())]
+    results = {}
+    for language in names:
+        missing, surplus, differ = 0, 0, 0
+        print(f"== {language}")
+        for name, texts in sources:
+            path = RESOURCES / f"{language}.lproj" / name
+            translation = read(path)
+            if translation is None:
+                print(f"{path.relative_to(ROOT)}: missing")
+                missing += len(texts)
+                continue
+            for key in texts.keys() - translation.keys():
+                print(f"{name}: not translated: {key!r} ({texts[key][1]})")
+                missing += 1
+            for key in sorted(translation.keys() - texts.keys()):
+                print(f"{name}: not in the source, so no longer in the app or mistyped: {key!r}")
+                surplus += 1
+            for key, value in translation.items():
+                if key in texts and placeholders(texts[key][0]) != placeholders(value):
+                    print(f"{name}: placeholders differ from the English text: {key!r} = {value!r}")
+                    differ += 1
+        results[language] = (missing, surplus, differ)
+        if not (missing or surplus or differ):
+            print("nothing to report")
+        print()
+    total = sum(len(texts) for _, texts in sources)
+    print("=" * 60)
+    for language, (missing, surplus, differ) in results.items():
+        if missing or surplus or differ:
+            problems = [f"{count} {what}" for count, what in
+                        [(missing, "not translated"), (surplus, "left over"), (differ, "with other placeholders")] if count]
+            print(f"✗ {language}: NOT COMPLETE: {', '.join(problems)}")
+        else:
+            print(f"✓ {language}: all {total} texts translated, placeholders as in English")
+    print("=" * 60)
+    if any(sum(counts) for counts in results.values()):
         sys.exit(1)
-    print(f"{language}: every text of the source, placeholders as in English")
 
 
 def new(language):
@@ -134,9 +159,12 @@ def new(language):
 
 
 def main():
-    if len(sys.argv) != 3 or sys.argv[1] not in ("check", "new"):
+    if len(sys.argv) >= 2 and sys.argv[1] == "check":
+        check(sys.argv[2:] or languages())
+    elif len(sys.argv) == 3 and sys.argv[1] == "new":
+        new(sys.argv[2])
+    else:
         sys.exit(__doc__)
-    (check if sys.argv[1] == "check" else new)(sys.argv[2])
 
 
 main()
