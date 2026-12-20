@@ -1,0 +1,10 @@
+// The website as a Cloudflare Worker that serves only the files of dist/, with no code of its own.
+// Workers Builds runs `npm run build` and `npx wrangler deploy` in this folder.
+{
+	"name": "gpeeks",
+	"compatibility_date": "2026-12-20",
+	"assets": {
+		"directory": "./dist",
+		"not_found_handling": "404-page"
+	}
+}

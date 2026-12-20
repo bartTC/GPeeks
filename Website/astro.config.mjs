@@ -6,6 +6,8 @@ import { tableBox, title } from './src/markdown.mjs';
 
 // https://astro.build/config
 export default defineConfig({
+	// For addresses that must be absolute (a canonical link, a sitemap); links within the site stay relative to its root.
+	site: 'https://gpeeks.app',
 	markdown: {
 		processor: satteri({ hastPlugins: [title, tableBox] }),
 		shikiConfig: { theme: 'github-light' },
