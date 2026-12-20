@@ -919,11 +919,13 @@ the article without widening the page.
 ### Legal notice
 
 Give the contact details German law asks for, then the privacy policy as a
-section of the same page at `#privacy`. Set each heading in the left four
-columns and its text in the right eight, and stack them below 1200 px. Take the
-contact details from the build variables, so that they stay out of the
-repository, and name no place in the privacy policy either. Leave out the call
-band, and keep the page out of the sitemap and search results.
+section of the same page at `#privacy`. Below the contact details, say that
+GPeeks is a private project and not a company, so that nobody looks for a legal
+form or a register entry. Set each heading in the left four columns and its text
+in the right eight, and stack them below 1200 px. Take the contact details from
+the build variables, so that they stay out of the repository, and name no place
+in the privacy policy either. Leave out the call band, and keep the page out of
+the sitemap and search results.
 
 ### 404
 
