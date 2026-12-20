@@ -274,6 +274,77 @@ alone. Three things follow from that:
   compiled only where `actool` is, which comes with full Xcode; without it the
   app has the generic icon.
 
+## A release is one commit and its tag
+
+`just release 1.0` writes the version once, in one commit: the section `[1.0]`
+of the changelog and the version in `Info.plist`, with the tag `v1.0` on that
+very commit. The tag pushed to GitHub builds, notarizes and publishes it
+(`.github/workflows/release.yml`), and the workflow commits nothing. So the code
+says which version it is, a build made by hand calls itself what the release is
+called, and code, changelog and download cannot disagree. A tag set by hand,
+with the changelog or `Info.plist` forgotten, is caught by the workflow, which
+compares the three before a Mac is started.
+
+Tried first and dropped: the version in the tag alone, written into the app at
+the build. Nothing could be forgotten, but `Info.plist` said 0.1 for good, while
+something else was released. The build number is still not written down: it is
+the number of commits, counted at the build, since a commit cannot hold its own
+place in the history.
+
+`just release` shows what was made and asks before it pushes: once the tag is on
+GitHub, the release is on its way.
+
+The text of the release is the section of that version in `CHANGELOG.md`, not
+the list of commits GitHub can write: the changelog is written for the people
+who use GPeeks, the commits for the people who work on it. The section is taken
+by its version, not as the newest one. Above it is a sentence on which file to
+download and where to put it, for somebody who has never been on a page of
+GitHub. The lines of an entry are joined: GitHub breaks the text of a release
+where the file wraps.
+
+The tests are a job of their own, the workflow that runs at every push, called
+by the release: there is one list of what is tested, and a release runs it once.
+Pushed together, `main` and the tag still start it twice, once for each; looking
+up the other run to save four minutes was not worth a release that waits on a
+run that was cancelled.
+
+The app is built for Apple silicon and Intel, since macOS 14 still runs on Intel
+Macs. It is signed with a Developer ID and notarized, so that it opens from a
+download without a detour through System Settings. That needs the hardened
+runtime, which blocks Apple Events: `GPeeks.entitlements` allows them, for
+sending a route plan to Notes.
+
+The download is a disk image, `GPeeks.dmg`, with the app beside a link to the
+Applications folder: it shows what to do with it, which a zip in the Downloads
+folder does not. `hdiutil` makes it, so it needs no tool. It costs a second
+round at the notary service: the app first, so that the copy in the image has
+its ticket and opens without the network, then the image. The file has no
+version in its name, so that one address is the newest disk image after every
+release: `releases/latest/download/GPeeks.dmg`.
+
+Its window has the ink and the contour lines of the dashboard, and between the
+two icons the arrow of the website. A window is a picture and a `.DS_Store`, in
+which the Finder writes down its size, the places of the icons and the picture.
+Both are in `Design/dmg` and are only copied into the image at a release:
+`just dmg-window` makes them, on a Mac with a display, where the Finder arranges
+the window of a throwaway image once. So a release needs neither a tool that
+writes a `.DS_Store` nor the Finder on a Mac at GitHub, in the job that holds
+the Developer ID. The picture is drawn by a script and made with `sips`, which
+knows no `stroke-opacity`: the lines have the colours that white at 5.5 % and at
+11 % gives on the ink.
+
+The Finder writes the names of the icons in black wherever a window has a
+picture, in dark mode too: it treats such a window as a light one. That is not
+documented by Apple; the makers of DropDMG and DMG Canvas say so, and macOS 27
+does it. On the ink the names could not be read, so the picture has a white
+rounded box behind each. Not known: whether a Mac with macOS 14 or 15 shows the
+picture of a window the Finder of macOS 27 arranged; there are reports that it
+does not. Without the picture the window is a plain one, the names can be read
+and the app can be dragged all the same.
+
+Not done: the Mac App Store. Its sandbox would cut off the map data in
+Application Support and the socket the MCP server uses.
+
 ## No dependencies
 
 The package has none. What a library would have brought is written out where it

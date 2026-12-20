@@ -56,6 +56,8 @@ just site-stop          # stops its server, when it runs in the background
 just site-build         # builds the website into Website/dist
 just site-preview       # builds it and serves what was built
 just site-icons         # exports the app icon for an iOS home screen, after the icon changed
+just release 1.0        # Unreleased in CHANGELOG.md becomes 1.0, Info.plist gets 1.0, committed and
+                        # tagged v1.0; asks, then pushes, and GitHub builds, notarizes and publishes it
 ```
 
 - A Swift package with one executable target, one test target and no

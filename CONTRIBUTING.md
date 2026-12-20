@@ -30,11 +30,11 @@ There is nothing else to install: the package has no dependencies.
 | `Fixtures` | Made-up GPX files of every kind GPeeks has met or may meet, and `make.py`, which writes them. |
 | `Resources` | The translations (`de.lproj`, `en.lproj`). |
 | `Documentation` | What the code cannot say for itself. In English. |
-| `Tools` | `build.sh`, `uitest` and `screenshots`, the scripts behind the recipes. |
+| `Tools` | `build.sh`, `uitest`, `screenshots` and, for a release, `release.py`, `dmg.sh`, `dmg-window.sh` and `notarize.sh`: the scripts behind the recipes. |
 | `Screenshots` | `scenes.txt`, which says what the pictures of GPeeks show, the route they are taken of, and the pictures themselves, in `en`: they are taken in English only. |
 | `Website` | The website, an Astro site; everything of Node is in this folder. |
 | `Contrib/Skills` | `gpeeks`, a skill for an assistant, with two Python scripts that write the file format. |
-| `Design` | The app icon. |
+| `Design` | The app icon, and in `dmg` the window of the disk image of a release: its picture and what the Finder wrote down about it. |
 
 ## What a change brings with it
 
@@ -152,7 +152,9 @@ just ui stop
 ## Style and commits
 
 - `swift format` with the rules in `.swift-format` formats the code; the hooks
-  run it, the linter and the tests at each commit.
+  run it, the linter and the tests at each commit, and GitHub runs the linter
+  and the tests again at each push and pull request, and opens every fixture in
+  the app as `just smoke` does (`.github/workflows/test.yml`).
 - A comment says why something is so, or what cannot be seen from the code.
   `/housekeeping` (`.claude/skills/housekeeping`) is the clean-up pass that
   keeps naming, structure and comments alike.
@@ -176,6 +178,59 @@ who ever sent a change.
 
 The name and the icon are no part of this: see
 [TRADEMARKS.md](https://github.com/bartTC/GPeeks/blob/main/TRADEMARKS.md).
+
+## Releasing
+
+A release is one command: `just release 1.0`, on `main` with nothing
+uncommitted. It turns what is under `[Unreleased]` in `CHANGELOG.md` into the
+section `[1.0]` of today, sets the version 1.0 in `Info.plist`, commits both as
+“GPeeks 1.0” and tags that commit `v1.0`. It then shows the page of the release
+and what GitHub will do, and asks whether to push `main` and the tag. Not
+pushed, the commit and the tag stay here, and the recipe says how to push them
+later or take them back.
+
+So one commit holds the version in all its places, and nothing is committed
+after it.
+
+The tag starts `.github/workflows/release.yml`, four jobs one after the other:
+
+1. **check**: the tag, `Info.plist` and the changelog must name the same
+   version, and the tag must be on `main`. A tag pushed without `just release`,
+   with the changelog or `Info.plist` forgotten, ends the run here, within
+   seconds.
+2. **tests**: the workflow Tests (`test.yml`), as at every push: the tests, the
+   linter, and every fixture in the app.
+3. **build**: `just release-build` builds `GPeeks.app` for Apple silicon and
+   Intel, with the number of commits as its build number, the hardened runtime
+   and the Developer ID. `just notarize GPeeks.app` has Apple notarize it and
+   staples the ticket to it, `just dmg` packs it into `GPeeks.dmg` beside a link
+   to the Applications folder, and `just notarize GPeeks.dmg` does the same for
+   the disk image.
+4. **publish**: the release `v1.0`, titled “GPeeks 1.0”, with `GPeeks.dmg` and
+   its text: a sentence on how to install GPeeks, then the section of the
+   changelog under “Changelog”. `just release-notes 1.0` prints that text.
+
+A pull request that changes what builds a release (the workflow, `build.sh`,
+`dmg.sh`, `notarize.sh`, the entitlements) is a rehearsal: it builds, signs and
+notarizes with the version in `Info.plist` and keeps `GPeeks.dmg` as an artifact
+of the run, without publishing anything. So is a run by hand of a branch
+(Actions › Release › Run workflow).
+
+The workflow needs these secrets of the repository:
+
+| Secret | What it is |
+| -- | -- |
+| `APPLE_CERTIFICATE_BASE64` | The certificate *Developer ID Application* with its private key, exported from Keychain Access as `.p12` and encoded with `base64 -i file.p12`. Certificate and key must be in the same keychain, or the `.p12` format cannot be chosen. |
+| `APPLE_CERTIFICATE_PASSWORD` | The password given to the `.p12` at its export. |
+| `APPLE_ID` | The Apple Account of the developer team. |
+| `APPLE_TEAM_ID` | The ID of the team, ten characters, as in the name of the certificate. |
+| `APPLE_APP_SPECIFIC_PASSWORD` | An app-specific password of that Apple Account, for the notary service. |
+
+`just release-build` and `just dmg` work on a Mac whose keychain holds the
+Developer ID too; `just notarize` there needs `APPLE_ID`, `APPLE_TEAM_ID` and
+`APPLE_APP_PASSWORD` in the environment. `Tests/test_release.py` holds what
+`Tools/release.py` makes of a changelog and `Info.plist`; GitHub runs it with
+the tests.
 
 ## The recipes
 
@@ -207,6 +262,12 @@ A helper that is needed again and again becomes a recipe there.
 | `just fixtures`, `just fixtures-reset` | Writes the fixtures anew from `Fixtures/make.py`; brings them back as they are in git. |
 | `just fixture-large` | Writes `Fixtures/large/monster.gpx`, a route of 3,262 km for trying a large file by hand; not in git, not tested. |
 | `just clean` | Removes what the builds made. |
+| `just release 1.0` | Turns `[Unreleased]` in the changelog into `[1.0]`, sets the version in `Info.plist`, commits and tags `v1.0`, and asks whether to push; the pushed tag publishes the release. See [Releasing](#releasing). |
+| `just release-notes 1.0` | Prints the page of the release 1.0: how to install GPeeks and the section `[1.0]` of the changelog, after checking that `Info.plist` has that version. |
+| `just release-build` | Builds `GPeeks.app` as it is published: both architectures, the number of commits as build number, the Developer ID and the hardened runtime. |
+| `just dmg` | Packs that build into `GPeeks.dmg`, beside a link to the Applications folder, with the window of `Design/dmg`, and signs the disk image. |
+| `just dmg-window` | Makes `Design/dmg` anew, after the picture or the layout of that window changed: draws the picture and has the Finder arrange the window of a throwaway image, which shows on the screen for a moment. |
+| `just notarize GPeeks.app` | Has Apple notarize the app or `GPeeks.dmg` and staples the ticket to it. |
 
 The build should not print concurrency warnings from `ViewerModel.swift`.
 

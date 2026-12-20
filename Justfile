@@ -227,4 +227,81 @@ fixtures-reset:
 
 # Removes what the builds made.
 clean:
-    rm -rf .build GPeeks.app GPeeksTest.app Website/dist Website/.astro
+    rm -rf .build GPeeks.app GPeeksTest.app GPeeks.dmg Website/dist Website/.astro
+
+# --- Releases
+
+# Releases a new version of GPeeks: `just release 1.0`.
+release version:
+    #!/bin/sh
+    set -eu
+    if [ -n "$(git status --porcelain)" ]; then
+        echo "the tree has changes: commit them first" >&2
+        exit 1
+    fi
+    if [ "$(git branch --show-current)" != main ]; then
+        echo "a release is made on main" >&2
+        exit 1
+    fi
+    if git rev-parse -q --verify "refs/tags/v{{ version }}" >/dev/null; then
+        echo "the tag v{{ version }} is there already" >&2
+        exit 1
+    fi
+    # A push that GitHub refuses would leave the commit and the tag here, to be taken back by hand.
+    git fetch -q origin main
+    if ! git merge-base --is-ancestor origin/main HEAD; then
+        echo "main on GitHub has commits that are not here: git pull --rebase first" >&2
+        exit 1
+    fi
+    python3 -I Tools/release.py cut "{{ version }}"
+    git commit -q CHANGELOG.md Info.plist -m "GPeeks {{ version }}" -m "What was under Unreleased in CHANGELOG.md is now the section of {{ version }}, and Info.plist has that version. The tag v{{ version }} on this commit makes GitHub build, notarize and publish it (.github/workflows/release.yml)."
+    git tag -a "v{{ version }}" -m "GPeeks {{ version }}"
+
+    echo
+    echo "GPeeks {{ version }}, build $(git rev-list --count HEAD), commit $(git rev-parse --short HEAD), tag v{{ version }}"
+    echo
+    echo "The page of the release, from CHANGELOG.md:"
+    echo
+    python3 -I Tools/release.py notes "{{ version }}" | sed 's/^/    /'
+    echo
+    echo "Pushed, the tag starts the workflow Release on GitHub, which:"
+    echo "  1. checks that the tag, Info.plist and the changelog name the same version"
+    echo "  2. runs the tests, the linter and every fixture in the app"
+    echo "  3. builds GPeeks.app for Apple silicon and Intel, signed with the Developer ID"
+    echo "  4. has Apple notarize the app, packs GPeeks.dmg and has that notarized"
+    echo "  5. publishes the release v{{ version }} with GPeeks.dmg and the text above"
+    echo
+    printf "Push main and v{{ version }} to GitHub now? [y/N] "
+    read -r answer
+    case "$answer" in
+        y | Y | yes | j | J | ja)
+            git push --atomic origin main:refs/heads/main "refs/tags/v{{ version }}"
+            echo
+            echo "Pushed. The run: https://github.com/bartTC/GPeeks/actions/workflows/release.yml"
+            ;;
+        *)
+            echo
+            echo "Not pushed. Later:  git push --atomic origin main:refs/heads/main refs/tags/v{{ version }}"
+            echo "Or take it back:    git tag -d v{{ version }} && git reset --hard HEAD~1"
+            ;;
+    esac
+
+# Prints the text of a release's page on GitHub.
+release-notes version:
+    @python3 -I Tools/release.py notes "{{ version }}"
+
+# Builds GPeeks.app as it is published.
+release-build:
+    Tools/build.sh --release "$(git rev-list --count HEAD)"
+
+# Packs the release build into GPeeks.dmg.
+dmg:
+    Tools/dmg.sh
+
+# Draws the window of GPeeks.dmg anew, after its picture or layout changed.
+dmg-window:
+    Tools/dmg-window.sh
+
+# Has Apple notarize GPeeks.app or GPeeks.dmg.
+notarize file:
+    Tools/notarize.sh "{{ file }}"

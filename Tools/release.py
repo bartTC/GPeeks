@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""CHANGELOG.md and Info.plist at a release.
+
+release.py cut 1.0     what is under [Unreleased] becomes the section [1.0] of today, below a new, empty
+                       [Unreleased]; the links at the end compare each with the one before; Info.plist
+                       gets the version 1.0.
+release.py notes 1.0   prints the text of the page of the release: how to install GPeeks, then the
+                       section [1.0] under "Changelog". Refuses where the section is missing or has no
+                       entry, or Info.plist has another version: a release whose three places disagree
+                       is not made.
+release.py version     prints the version in Info.plist.
+
+The files are those of the repository; ROOT in the environment names another folder, for trying it on
+copies. Tests/test_release.py holds what is expected.
+"""
+
+import datetime
+import os
+import pathlib
+import re
+import sys
+
+REPOSITORY = "https://github.com/bartTC/GPeeks"
+NUMBERS = r"\d+\.\d+(?:\.\d+)?"
+VERSION = re.compile(rf"^{NUMBERS}$")
+# A section runs to the next heading of its level, the links at the end, or the end of the file.
+END = r"(?=^## |^\[[^\]]+\]: |\Z)"
+# The lines of Info.plist, read and written by hand: plutil would write the whole file anew.
+PLIST_VERSION = re.compile(r"(<key>CFBundleShortVersionString</key><string>)([^<]*)(</string>)")
+PLIST_MINIMUM = re.compile(r"<key>LSMinimumSystemVersion</key><string>(\d+(?:\.\d+)*)</string>")
+# What starts a line of its own in Markdown: a heading, an entry of a list, a row of a table.
+BLOCK = re.compile(r"(#+ |[-*+] |\d+\. |\|)")
+
+ROOT = pathlib.Path(os.environ.get("ROOT") or pathlib.Path(__file__).resolve().parent.parent)
+CHANGELOG = ROOT / "CHANGELOG.md"
+PLIST = ROOT / "Info.plist"
+
+
+def fail(message: str) -> None:
+    print(message, file=sys.stderr)
+    sys.exit(1)
+
+
+def section(text: str, name: str) -> re.Match | None:
+    return re.search(rf"^## \[{re.escape(name)}\][^\n]*\n(.*?){END}", text, re.M | re.S | re.I)
+
+
+def plist_version(text: str) -> str:
+    found = PLIST_VERSION.search(text)
+    if not found:
+        fail("Info.plist has no CFBundleShortVersionString on one line")
+    return found.group(2)
+
+
+def unwrap(text: str) -> str:
+    """Each paragraph and each entry of a list on one line.
+
+    The changelog is wrapped at 80 characters. GitHub shows the text of a release as it shows a
+    comment, where the end of a line is a line break: an entry would break where the file wraps.
+    """
+    lines: list[str] = []
+    fenced = False
+    for line in text.splitlines():
+        words = line.strip()
+        if words.startswith("```"):
+            fenced = not fenced
+            lines.append(line.rstrip())
+        elif fenced or not words or not lines or not lines[-1] or BLOCK.match(words):
+            lines.append(line.rstrip())
+        elif lines[-1].lstrip().startswith(("#", "```")):
+            lines.append(line.rstrip())
+        else:
+            lines[-1] += " " + words
+    return "\n".join(lines)
+
+
+def notes(changelog: str, plist: str, version: str) -> str:
+    found = section(changelog, version)
+    if not found:
+        fail(f"CHANGELOG.md has no section [{version}]: was the tag set without just release?")
+    if not re.search(r"^- ", found.group(1), re.M):
+        fail(f"The section [{version}] of CHANGELOG.md has no entry")
+    if plist_version(plist) != version:
+        fail(f"Info.plist has the version {plist_version(plist)}, not {version}: was the tag set without just release?")
+    minimum = PLIST_MINIMUM.search(plist)
+    if not minimum:
+        fail("Info.plist has no LSMinimumSystemVersion on one line")
+    system = re.sub(r"(\.0)+$", "", minimum.group(1))
+    # For somebody who has never been on a page of GitHub: which file, and what to do with it.
+    install = (
+        "Download **GPeeks.dmg** from “Assets” at the end of this page, open it and drag GPeeks into "
+        f"your Applications folder. GPeeks runs on macOS {system} or later, on Apple silicon and Intel."
+    )
+    return f"{install}\n\n## Changelog\n\n{unwrap(found.group(1).strip())}\n"
+
+
+def cut(text: str, version: str, today: str) -> str:
+    if section(text, version):
+        fail(f"CHANGELOG.md has a section [{version}] already")
+    unreleased = section(text, "Unreleased")
+    if not unreleased or not re.search(r"^- ", unreleased.group(1), re.M):
+        fail("CHANGELOG.md has nothing under [Unreleased] to release")
+    before = re.search(rf"^## \[({NUMBERS})\]", text[unreleased.end() :], re.M)
+    head = f"## [Unreleased]\n\n## [{version}] - {today}\n\n{unreleased.group(1).strip()}\n\n"
+    text = text[: unreleased.start()] + head + text[unreleased.end() :]
+
+    link = (
+        f"{REPOSITORY}/compare/v{before.group(1)}...v{version}"
+        if before
+        else f"{REPOSITORY}/releases/tag/v{version}"
+    )
+    # The links at the end, sorted by their label, as mdformat sorts them.
+    definition = re.compile(r"^\[([^\]]+)\]: \S+\n?", re.M)
+    links = {m.group(1).lower(): m.group(0).strip() for m in definition.finditer(text)}
+    links["unreleased"] = f"[unreleased]: {REPOSITORY}/compare/v{version}...HEAD"
+    links[version] = f"[{version}]: {link}"
+    text = definition.sub("", text).rstrip("\n")
+    return text + "\n\n" + "\n".join(links[label] for label in sorted(links)) + "\n"
+
+
+def main() -> None:
+    arguments = sys.argv[1:]
+    if arguments == ["version"]:
+        print(plist_version(PLIST.read_text()))
+        return
+    if len(arguments) != 2 or arguments[0] not in ("cut", "notes"):
+        fail(__doc__.strip())
+    command, version = arguments
+    if not VERSION.match(version):
+        fail(f"a version is two or three numbers, as 1.0 or 1.0.1, not {version}")
+    changelog, plist = CHANGELOG.read_text(), PLIST.read_text()
+    if command == "notes":
+        sys.stdout.write(notes(changelog, plist, version))
+    else:
+        plist_version(plist)
+        CHANGELOG.write_text(cut(changelog, version, datetime.date.today().isoformat()))
+        PLIST.write_text(PLIST_VERSION.sub(lambda m: m.group(1) + version + m.group(3), plist, count=1))
+
+
+if __name__ == "__main__":
+    main()

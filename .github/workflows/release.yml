@@ -1,0 +1,160 @@
+# A tag v1.0 pushed to GitHub makes the release of GPeeks 1.0. `just release 1.0` makes the commit and the
+# tag: the section [1.0] in CHANGELOG.md and the version 1.0 in Info.plist.
+#
+#   check    the tag, Info.plist and the changelog name the same version, and the tag is on main;
+#            otherwise the run ends here, before a Mac is started
+#   tests    the workflow Tests (test.yml), once
+#   build    GPeeks.app for Apple silicon and Intel, signed with the Developer ID and notarized, and
+#            GPeeks.dmg with it, signed and notarized too
+#   publish  the page of the release, with GPeeks.dmg and the section of the changelog
+#
+# A pull request that changes what builds a release, or a run by hand of a branch (Actions › Release ›
+# Run workflow), is a rehearsal: only build runs, with the version of Info.plist, and GPeeks.dmg is kept as an artifact
+# of the run. The tests of a pull request are run by Tests itself.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - Design/dmg/**
+      - GPeeks.entitlements
+      - Tools/build.sh
+      - Tools/dmg.sh
+      - Tools/notarize.sh
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # Every branch: the tag has to be on main.
+          fetch-depth: 0
+
+      # As `just release-notes` does. Fails where CHANGELOG.md has no section of the version, or
+      # Info.plist another version: a tag set by hand, with one of the two forgotten.
+      - name: The tag, Info.plist and the changelog agree
+        run: |
+          python3 -I Tools/release.py notes "${GITHUB_REF_NAME#v}" > notes.md
+          cat notes.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: The tag is on main
+        run: |
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::$GITHUB_REF_NAME is on a commit that is not on main"
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: notes
+          path: notes.md
+
+  tests:
+    needs: check
+    uses: ./.github/workflows/test.yml
+
+  build:
+    needs: [check, tests]
+    # After check and tests at a tag; at a rehearsal both are skipped. A pull request from a fork has
+    # no secrets to sign with.
+    if: >-
+      ${{ !failure() && !cancelled() &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    # Xcode 27, as for the tests: the Swift of Xcode 26 cannot type-check the toolbar in ContentView in time.
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      HOMEBREW_NO_AUTO_UPDATE: 1
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # The whole history: the build number is the number of commits.
+          fetch-depth: 0
+
+      - name: Toolchain
+        run: |
+          sw_vers
+          xcode-select -p
+          swift --version
+
+      - name: just
+        run: brew install just
+
+      - name: Certificate
+        env:
+          CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+          CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          KEYCHAIN_PASSWORD: ${{ github.run_id }}
+        run: |
+          CERTIFICATE=$RUNNER_TEMP/certificate.p12
+          KEYCHAIN=$RUNNER_TEMP/signing.keychain-db
+          echo -n "$CERTIFICATE_BASE64" | base64 --decode -o "$CERTIFICATE"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$CERTIFICATE" -P "$CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security list-keychain -d user -s "$KEYCHAIN"
+          rm "$CERTIFICATE"
+          security find-identity -v -p codesigning "$KEYCHAIN"
+
+      - name: Build
+        run: just release-build
+
+      # The app first, so that the copy in the disk image has its ticket; then the image itself.
+      - name: Notarize the app
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+        run: just notarize GPeeks.app
+
+      - name: Disk image
+        run: just dmg
+
+      - name: Notarize the disk image
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+        run: just notarize GPeeks.dmg
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: GPeeks
+          path: GPeeks.dmg
+
+      - name: Remove the keychain
+        if: always()
+        run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
+
+  publish:
+    needs: [check, build]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          merge-multiple: true
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" GPeeks.dmg --verify-tag \
+            --title "GPeeks ${GITHUB_REF_NAME#v}" --notes-file notes.md
