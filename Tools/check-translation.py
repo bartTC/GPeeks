@@ -154,7 +154,7 @@ def check(names):
                         [(missing, "not translated"), (surplus, "left over"), (differ, "with other placeholders")] if count]
             summary.add_row(f"[bold red]✗ {language}: not complete: {', '.join(problems)}[/]")
         else:
-            summary.add_row(f"[bold green]✓ {language}: all {total} texts translated, placeholders as in English[/]")
+            summary.add_row(f"[bold green]✓ {language}: all {total} texts translated[/]")
     console.print(summary)
     if any(sum(counts) for counts in results.values()):
         sys.exit(1)
