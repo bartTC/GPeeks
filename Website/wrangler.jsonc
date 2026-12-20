@@ -1,5 +1,6 @@
 // The website as a Cloudflare Worker that serves only the files of dist/, with no code of its own.
 // Workers Builds runs `npm run build` and `npx wrangler deploy` in this folder.
+// public/_headers says how long a browser may keep the files.
 {
 	"name": "gpeeks",
 	"compatibility_date": "2026-12-20",

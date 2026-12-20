@@ -1,0 +1,5 @@
+# Read by Cloudflare when it serves dist/ (wrangler.jsonc).
+# What Astro writes to /_astro/ has a hash of its content in the name: a changed file gets a new
+# name, so a browser may keep each one for a year without asking again.
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
