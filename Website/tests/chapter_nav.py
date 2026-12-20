@@ -15,7 +15,7 @@ with sync_playwright() as playwright:
 
     for path, target in [("features", "waypoints"), ("mcp", "connect")]:
         url = f"http://localhost:4321/{path}/"
-        for width in (1280, 810, 390):
+        for width in (1920, 1440, 1280, 810, 390):
             page.set_viewport_size({"width": width, "height": 750})
             page.goto(url)
             page.evaluate("document.fonts.ready")
@@ -35,6 +35,10 @@ with sync_playwright() as playwright:
                 continue
             expect(back).to_be_visible()
             assert nav.bounding_box()["y"] == 0
+            arrow = back.bounding_box()
+            first = nav.locator("[data-chapters] a").first.bounding_box()
+            assert arrow["x"] == 8
+            assert arrow["x"] + arrow["width"] + 24 <= first["x"]
             assert link.bounding_box()["x"] == x
             back.press("Enter")
             expect(header).to_be_focused()

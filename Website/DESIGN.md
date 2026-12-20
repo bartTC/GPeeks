@@ -327,8 +327,9 @@ links. On phones the bar is 56 px high with at least 12 px between links and
 scrolls away with the page. From tablet width it sticks to the top, 64 px high
 with at least 24 px between links. Keep each chapter in a top-level section.
 
-Once the bar sticks, show the footer’s round `BackToTop.astro` arrow on the
-right, outside the scrolling links. Reserve its space so the links stay put.
+Once the bar sticks, show the footer’s round `BackToTop.astro` arrow 8 px from
+the left edge of the viewport. Keep it outside the scrolling links and reserve
+its space when the page margin is too narrow, so the links stay put.
 The arrow returns to the main header and moves keyboard focus there.
 
 | Control | Selection | Visible indicator |

@@ -11,7 +11,8 @@ const { label, chapters } = Astro.props;
 ---
 
 <nav class="chapter-nav group" aria-label={label}>
-	<div class="page flex h-full items-center gap-6">
+	<div class="page flex h-full items-center tablet:pl-20 min-[90rem]:pl-6">
+		<BackToTop class="invisible absolute left-2 max-tablet:hidden group-data-[stuck]:visible" />
 		<div class="relative flex h-full flex-1 justify-between gap-3 overflow-x-auto [scrollbar-width:none] tablet:gap-6" data-chapters>
 			<SelectionMarker class="bottom-0 h-0.5 bg-action" />
 			{chapters.map(([id, title]) => (
@@ -23,7 +24,6 @@ const { label, chapters } = Astro.props;
 				</a>
 			))}
 		</div>
-		<BackToTop class="invisible max-tablet:hidden group-data-[stuck]:visible" />
 	</div>
 </nav>
 
