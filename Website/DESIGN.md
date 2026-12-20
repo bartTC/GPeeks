@@ -571,7 +571,7 @@ Choose the controls for a comparison by asking **what changes the result?**
 | Picture steps | `aria-pressed` | White pill on ink |
 | Gallery steps and optional picture views | `aria-pressed` | Short white bar sliding between dots |
 | Bike computer | `aria-selected` | White pill on ink |
-| Map / Waypoints | `aria-pressed` | 2 px track-red underline |
+| Waypoints / Map | `aria-pressed` | 2 px track-red underline |
 | Chapter links | `aria-current="location"` | 2 px orange underline |
 
 The pill has 4 px of padding around 40 px buttons. The underlined buttons are 44
@@ -694,8 +694,9 @@ from the app to the device. Hide it when the two pictures stack.
   800 PNG from `Screenshots/Device/Hammerhead` or `Screenshots/Device/Garmin`
   with that device's corner radius. Keep it flush with the case. Zoom opens the
   screen alone.
-- Start with Hammerhead and Map. Keep the chosen view when changing device.
-  Support left and right arrow keys on the device tabs.
+- Start with Hammerhead and Waypoints. Place Waypoints to the left of Map. Keep
+  the chosen view when changing device. Support left and right arrow keys on the
+  device tabs.
 - Wahoo and Coros invite readers to lend a device or share screenshots through
   GitHub issues. Fit the grey background to the invitation with 24 px corners
   and 32 px vertical padding, increasing to 48 px on desktop. Keep the tabs in

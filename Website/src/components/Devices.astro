@@ -18,8 +18,8 @@ const devices = [
 		crop: { x: 75, y: 70, size: 1290 },
 		screen: { x: 471, y: 251, width: 498, radius: '4% / 2.4%' },
 		views: [
-			{ image: karooMap, alt: 'Hammerhead Karoo showing the MSR route and food stops near Neubrandenburg.' },
 			{ image: karooList, alt: 'Hammerhead Karoo showing the cut-offs at Alt Schönau and Groß Vielen.' },
+			{ image: karooMap, alt: 'Hammerhead Karoo showing the MSR route and food stops near Neubrandenburg.' },
 		],
 	},
 	{
@@ -28,13 +28,13 @@ const devices = [
 		crop: { x: 151, y: 141, size: 1640 },
 		screen: { x: 674, y: 421, width: 594, radius: '2.5% / 1.5%' },
 		views: [
-			{ image: garminMap, alt: 'Garmin Edge 1050 showing the food stop in Feldberg on the MSR route.' },
 			{ image: garminList, alt: 'Garmin Edge 1050 listing course points and distances, including Röbel at 151.5 km.' },
+			{ image: garminMap, alt: 'Garmin Edge 1050 showing the food stop in Feldberg on the MSR route.' },
 		],
 	},
 ];
 const names = [...devices.map(({ name }) => name), 'Wahoo', 'Coros'];
-const views = ['Map', 'Waypoints'];
+const views = ['Waypoints', 'Map'];
 
 function position(x: number, y: number, width: number, size: number) {
 	return { left: `${100 * x / size}%`, top: `${100 * y / size}%`, width: `${100 * width / size}%` };
