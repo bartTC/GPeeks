@@ -6,10 +6,9 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import Lightbox from '../components/Lightbox.astro';
 import { metadata, type Page } from '../metadata';
-import { product } from '../site';
 
 interface Props {
-	page: Page | '404' | 'legal-notice';
+	page?: Page;
 	// The page starts with a dark band, and the header stands on it.
 	dark?: boolean;
 }
@@ -17,7 +16,7 @@ interface Props {
 const { page, dark = false } = Astro.props;
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const canonical = new URL(Astro.url.pathname, Astro.site);
-const meta = page === '404' || page === 'legal-notice' ? null : await metadata(page, canonical);
+const meta = page ? await metadata(page, canonical) : null;
 ---
 
 <html lang="en">
@@ -30,7 +29,7 @@ const meta = page === '404' || page === 'legal-notice' ? null : await metadata(p
 		<meta name="theme-color" content="#151314" />
 		<meta name="viewport" content="width=device-width" />
 		<meta name="generator" content={Astro.generator} />
-		{meta ? (
+		{meta && (
 			<>
 				<title>{meta.title}</title>
 				<link rel="canonical" href={canonical} />
@@ -39,12 +38,8 @@ const meta = page === '404' || page === 'legal-notice' ? null : await metadata(p
 				<meta name="twitter:card" content="summary_large_image" />
 				<script type="application/ld+json" set:html={meta.jsonLD} />
 			</>
-		) : (
-			<>
-				<title>{page === '404' ? '404 · Page not found' : 'Legal notice (Impressum)'} · {product.name}</title>
-				<meta name="robots" content="noindex" />
-			</>
 		)}
+		<slot name="head" />
 		{import.meta.env.PROD && <link rel="sitemap" href={`${base}/sitemap-index.xml`} />}
 	</head>
 	<body class="flex min-h-screen flex-col">
@@ -53,7 +48,7 @@ const meta = page === '404' || page === 'legal-notice' ? null : await metadata(p
 		</div>
 		<main class="flex-1">
 			<slot />
-			<slot name="closing">{page !== 'legal-notice' && <CallBand />}</slot>
+		<slot name="closing"><CallBand /></slot>
 		</main>
 		<Footer />
 		<Lightbox />

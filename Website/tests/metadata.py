@@ -110,6 +110,7 @@ pages = {urljoin(site, path.relative_to(dist).as_posix().removesuffix("index.htm
 assert sorted(urls) == sorted(pages)
 error = Head(dist / "404.html")
 assert not error.graph and "canonical" not in error.links
+assert "robots" not in error.meta
 # The icon of a home screen on iOS: square and opaque to its corners, which iOS rounds itself.
 width, height, kind, alpha = png_corner(dist / "apple-touch-icon.png")
 assert (width, height, alpha) == (180, 180, 255) and kind in ((8, 2), (8, 6))
