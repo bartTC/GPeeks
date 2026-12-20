@@ -1,0 +1,53 @@
+# Changelog
+
+All notable changes to GPeeks are listed here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+### Added
+
+- Open GPX routes of long-distance and multi-day adventures, one route per
+  window, on macOS 14 and later.
+- The route on a map: Apple Maps (standard, satellite, hybrid), OpenStreetMap or
+  CyclOSM, with kilometre or mile markers.
+- The track coloured by gradient, by average gradient over a climb, or by
+  surface.
+- An elevation profile linked to the map, with distance, elapsed time or clock
+  time on its axis and an optional speed line.
+- Climbs and descents found in the profile, numbered and categorised, with
+  thresholds to set.
+- Figures for any section: drag across the profile to zoom map and profile to
+  it.
+- A time estimate by sport: cycling from power, weight and bike type, with a
+  limit on downhill speed; hiking and running from a speed on the flat and a
+  rate of climbing. Short breaks and fatigue are taken into account.
+- A start time, and from it the time of day at every place on the route, with
+  sunrise and sunset and the parts covered at twilight and at night.
+- Waypoints in 14 kinds, added on the map or the profile, dragged into place,
+  with a note, a planned stop, a cut-off time and the reserve before it.
+- Hidden waypoints and groups, kept for yourself and left out of the file for
+  the device.
+- Stages: the route cut at chosen waypoints, as a table.
+- The surface along the route and places of supply (water, shops, petrol
+  stations, food, toilets, lodging) from OpenStreetMap, read on the Mac from
+  downloaded Geofabrik extracts, with opening hours checked against the time of
+  arrival and the longest gap without a source.
+- Waypoint symbols for a Hammerhead Karoo or as plain names, and On the Device,
+  which shows what the file will hold for a bike computer.
+- Notes on the route as a whole.
+- A route plan as text: copy, share, save as Markdown or send to Apple Notes.
+- Pictures of the map (JPEG) or the elevation profile (PNG) at a fixed size.
+- Elevation data from terrain tiles for a track without heights, or to replace
+  wrong ones.
+- Reverse Track, and Replace Track to take a revised GPX from the organiser
+  while keeping waypoints, cut-offs, notes and settings.
+- The plan saved in the GPX file itself, by hand or automatically, keeping what
+  other programs wrote; undo and redo for every change.
+- An MCP server, so that an assistant such as Claude or ChatGPT can read the
+  route, change waypoints and settings, zoom the window and take pictures, and a
+  prompt for a report on the route.
+- A skill for assistants with two scripts that write the GPeeks file format.
+- English and German.
+
+[unreleased]: https://github.com/bartTC/GPeeks/commits/main
