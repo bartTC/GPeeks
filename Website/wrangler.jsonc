@@ -1,6 +1,8 @@
 // The website as a Cloudflare Worker that serves only the files of dist/, with no code of its own.
 // Workers Builds runs `npm run build` in this folder, then `npx wrangler deploy` for production
 // and `npx wrangler preview` for any other branch.
+// On main, set IMPRINT_ADDRESS (name and address separated by <br/>) and IMPRINT_EMAIL
+// in Build variables and secrets. Local builds use examples when neither is set in Website/.env.
 // public/_headers says how long a browser may keep the files.
 {
 	"name": "gpeeks",

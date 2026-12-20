@@ -1,0 +1,49 @@
+---
+import { z } from 'astro/zod';
+import TextLink from '../components/TextLink.astro';
+import TitleBand from '../components/TitleBand.astro';
+import Base from '../layouts/Base.astro';
+import { product, sourceURL } from '../site';
+
+// Workers Builds also passes build variables to preview branches. Link to the
+// published notice there so that old previews never keep a copy of the address.
+const cloudflare = process.env.WORKERS_CI === '1';
+const branch = process.env.WORKERS_CI_BRANCH;
+const preview = cloudflare && branch && branch !== 'main';
+const example = !cloudflare && !import.meta.env.IMPRINT_ADDRESS && !import.meta.env.IMPRINT_EMAIL;
+const address: string = example
+	? 'Alex Example<br/>12 Example Street<br/>12345 Example City<br/>Germany'
+	: import.meta.env.IMPRINT_ADDRESS ?? '';
+const email: string = example ? 'alex@example.com' : import.meta.env.IMPRINT_EMAIL?.trim() ?? '';
+
+// Treat only line breaks as markup. Astro escapes each line as ordinary text.
+const lines = address.split(/<br\s*\/?>|\r?\n/i).map((line) => line.trim()).filter(Boolean);
+if (!preview) {
+	if (!lines.length) throw new Error('Missing IMPRINT_ADDRESS for the GPeeks legal notice.');
+	if (!z.email().safeParse(email).success) throw new Error('Missing or invalid IMPRINT_EMAIL for the GPeeks legal notice.');
+}
+---
+
+<Base page="legal-notice" dark>
+	<TitleBand title="Legal notice (Impressum)" />
+	<div class="page grid gap-6 py-10 tablet:py-16 desktop:grid-cols-12 desktop:py-25">
+		<h2 class="text-h2 desktop:col-span-4">Contact</h2>
+		<div class="max-w-doc text-large desktop:col-span-8">
+			{preview ? (
+				<TextLink href={new URL('/legal-notice/', product.website).href}>View the legal notice on gpeeks.app</TextLink>
+			) : (
+				<>
+					{example && <p class="mb-4 text-small text-muted">Example contact details for local development</p>}
+					<address class="not-italic [overflow-wrap:anywhere]">
+						{lines.map((line) => <div>{line}</div>)}
+						<!--email_off--><TextLink class="mt-4 inline-block max-w-full" href={'mailto:' + email}>{email}</TextLink><!--/email_off-->
+					</address>
+				</>
+			)}
+			<p class="mt-8 border-t border-line pt-6 text-base">
+				This legal notice applies to the GPeeks website, the macOS app and the{' '}
+				<TextLink href={sourceURL}>GPeeks repository on GitHub</TextLink>.
+			</p>
+		</div>
+	</div>
+</Base>

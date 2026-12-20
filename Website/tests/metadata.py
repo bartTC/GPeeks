@@ -84,11 +84,26 @@ for sitemap in locations(dist / "sitemap-index.xml"):
     assert sitemap.startswith(site)
     urls.extend(locations(dist / sitemap.removeprefix(site)))
 
-# The style guide is built with the site, for gpeeks.app too, and is no page of it: the sitemap leaves it out.
+# The site serves both pages, but neither belongs in search results.
 guide = dist / "styleguide" / "index.html"
 assert guide.exists()
+notice = dist / "legal-notice" / "index.html"
+notice_head = Head(notice)
+assert notice_head.meta["robots"] == "noindex" and not notice_head.graph
+assert not any(key and key.startswith("og:") for key in notice_head.meta)
+# Keep the contact link readable without Cloudflare's email decoding script.
+notice_html = notice.read_text()
+if "<address" in notice_html:
+    email, end, _ = notice_html.partition("<!--email_off-->")[2].partition("<!--/email_off-->")
+    assert end and 'href="mailto:' in email
+else:
+    assert f'href="{site}legal-notice/"' in notice_html
+for path in [*dist.rglob("index.html"), dist / "404.html"]:
+    if path != guide:
+        footer = path.read_text().split("<footer", 1)[1].split("</footer>")[0]
+        assert 'href="/legal-notice/">Legal notice (Impressum)</a>' in footer, path
 pages = {urljoin(site, path.relative_to(dist).as_posix().removesuffix("index.html")): path
-         for path in dist.rglob("index.html") if path != guide}
+         for path in dist.rglob("index.html") if path not in (guide, notice)}
 assert sorted(urls) == sorted(pages)
 error = Head(dist / "404.html")
 assert not error.graph and "canonical" not in error.links
