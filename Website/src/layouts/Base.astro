@@ -25,6 +25,9 @@ const meta = page === '404' ? null : await metadata(page, canonical);
 		<meta charset="utf-8" />
 		<link rel="icon" sizes="16x16 32x32 48x48" href={`${base}/favicon.ico`} />
 		<link rel="icon" type="image/svg+xml" sizes="any" href={`${base}/favicon.svg`} />
+		<link rel="apple-touch-icon" href={`${base}/apple-touch-icon.png`} />
+		<!-- ink: every page starts on a dark band. -->
+		<meta name="theme-color" content="#151314" />
 		<meta name="viewport" content="width=device-width" />
 		<meta name="generator" content={Astro.generator} />
 		{meta ? (

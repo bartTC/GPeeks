@@ -55,6 +55,7 @@ just site-logs          # what a server in the background has logged; one from s
 just site-stop          # stops its server, when it runs in the background
 just site-build         # builds the website into Website/dist
 just site-preview       # builds it and serves what was built
+just site-icons         # exports the app icon for an iOS home screen, after the icon changed
 ```
 
 - A Swift package with one executable target, one test target and no

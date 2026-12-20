@@ -3,6 +3,7 @@
 import json
 import plistlib
 import subprocess
+import zlib
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
@@ -19,6 +20,22 @@ def jpeg_size(path):
             return int.from_bytes(data[index + 7 : index + 9]), int.from_bytes(data[index + 5 : index + 7])
         index += 2 + length
     raise ValueError(f"{path} has no frame header")
+
+
+def png_corner(path):
+    """The width, height and colour type of a PNG file, and the alpha of its top left pixel."""
+    data = path.read_bytes()
+    width, height = int.from_bytes(data[16:20]), int.from_bytes(data[20:24])
+    depth, colour = data[24], data[25]
+    chunks, index = b"", 8
+    while index < len(data):
+        length, kind = int.from_bytes(data[index : index + 4]), data[index + 4 : index + 8]
+        if kind == b"IDAT":
+            chunks += data[index + 8 : index + 8 + length]
+        index += 12 + length
+    # The first pixel of the first row is stored as it is, whatever the filter of the row.
+    first = zlib.decompress(chunks)[1:5]
+    return width, height, (depth, colour), first[3] if colour == 6 else 255
 
 
 class Head(HTMLParser):
@@ -78,10 +95,15 @@ assert sorted(urls) == sorted(pages)
 assert not (dist / "styleguide").exists()
 error = Head(dist / "404.html")
 assert not error.graph and "canonical" not in error.links
+# The icon of a home screen on iOS: square and opaque to its corners, which iOS rounds itself.
+width, height, kind, alpha = png_corner(dist / "apple-touch-icon.png")
+assert (width, height, alpha) == (180, 180, 255) and kind in ((8, 2), (8, 6))
 for url, path in pages.items():
     head = Head(path)
     assert head.links["canonical"] == head.meta["og:url"] == url
     assert urljoin(url, head.links["sitemap"]) == site + "sitemap-index.xml"
+    assert urljoin(url, head.links["apple-touch-icon"]) == site + "apple-touch-icon.png"
+    assert head.meta["theme-color"] == "#151314"
     # A large preview: 1200 by 630 px, small enough that a messenger loads it.
     preview = dist / urlsplit(head.meta["og:image"]).path.lstrip("/")
     assert head.meta["og:image"].startswith(site + "social/") and preview.suffix == ".jpg"
