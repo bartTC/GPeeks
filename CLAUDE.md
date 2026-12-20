@@ -292,6 +292,17 @@ title and the whole text in the conversation and create nothing until the user
 has read it and said yes, even when they asked for it. A change they ask for is
 shown again before it goes up.
 
+## GitHub Actions
+
+The user starts every run. Do not start or rerun one (`gh run rerun`,
+`gh workflow run`), and do not wait for one to end: no `gh run watch`, no
+`gh pr checks --watch`, no script that asks again and again. While a script
+waits, the user cannot talk to the session.
+
+When a run has failed, read its log once, say what failed and give the exact
+step to take. After a push, say what was pushed and end the turn; look at the
+result of its runs only when asked.
+
 ## Website development server
 
 The user starts the website with `just site-start` in their own terminal. Do not
