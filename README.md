@@ -118,3 +118,20 @@ Schema.org structured data.
 | [`Website/src/data/metadata.json`](Website/src/data/metadata.json) | Page titles, navigation labels and descriptions for Features, MCP and Documentation. |
 | [`Info.plist`](Info.plist) | Minimum macOS version (`LSMinimumSystemVersion`). Keep the display name (`CFBundleDisplayName`) in sync with `Product.json`. |
 | [`Documentation/`](Documentation/), [`CONTRIBUTING.md`](CONTRIBUTING.md) and [this README](#documentation) | The first Markdown heading supplies the article title. Edit the summary after the article link in this README, or the opening sentence of the article if there is no summary. |
+
+## Licence
+
+Copyright © 2026 Martin Mahner.
+
+GPeeks is free software: you can redistribute it and/or modify it under the
+terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version. GPeeks is distributed in the hope that it will be useful, but without
+any warranty; without even the implied warranty of merchantability or fitness
+for a particular purpose. See [LICENSE](LICENSE) for the full terms.
+
+Not everything in the repository is under that licence:
+
+- The pictures of the app, in [`Screenshots`](Screenshots) and on the website,
+  show maps of Apple and of OpenStreetMap contributors. Those stay under the
+  terms of their makers.
