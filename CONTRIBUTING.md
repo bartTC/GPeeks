@@ -162,6 +162,21 @@ just ui stop
   else was thought about, and what was decided not to do.
 - Open work is in the GitHub issues.
 
+## The licence of a contribution
+
+GPeeks is under the GNU General Public License, version 3 or later
+([LICENSE](https://github.com/bartTC/GPeeks/blob/main/LICENSE)). A contribution
+comes in under the [MIT License](https://opensource.org/license/mit): by opening
+a pull request you say that the change is yours to give and that you give it
+under those terms. The project passes it on under the GPL, with everything else.
+
+The wider licence on the way in keeps the project free to publish GPeeks where
+the GPL alone does not fit, such as the Mac App Store, without asking everyone
+who ever sent a change.
+
+The name and the icon are no part of this: see
+[TRADEMARKS.md](https://github.com/bartTC/GPeeks/blob/main/TRADEMARKS.md).
+
 ## The recipes
 
 Everything is run with `just`; `just` alone lists the recipes of the `Justfile`.
