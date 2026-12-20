@@ -52,6 +52,12 @@ GPeeks plans no routes, records no tracks and talks to no device. It has no
 account and no server of its own: the GPX file is the only thing it keeps of a
 route, and the file never leaves the Mac.
 
+## Before you rely on it
+
+GPeeks is a planning aid. Times are estimates. Surface, places of supply and
+opening hours come from OpenStreetMap and may be wrong or out of date. You
+decide, and you are responsible for your route and your safety.
+
 ## Building it
 
 GPeeks needs macOS 14 or later. It is a Swift package with no dependencies and
