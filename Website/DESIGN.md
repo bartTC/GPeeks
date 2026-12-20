@@ -281,10 +281,11 @@ Collect the project, documentation and privacy links at the end of each page.
 
 Use a white footer with a hairline above it. Put the name and a short
 description on the left and three lists on the right, headed GPeeks, Project and
-Data & privacy. The last row carries the note that GPeeks is a planning aid and
-independent of the makers it names, the credits from
-`Documentation/external-services.md`, a link to the terms and a 48 px circular
-link back to the top.
+Data & privacy. The last row carries the small print as one paragraph, so that
+it wraps as one text: the note that GPeeks is a planning aid and independent of
+the makers it names, the credits from `Documentation/external-services.md` and a
+link to the terms. Wrap it with `text-pretty`. A 48 px circular link back to the
+top stands beside it.
 
 #### Hero
 
