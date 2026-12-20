@@ -82,7 +82,6 @@ with sync_playwright() as playwright:
                 expect(gallery.locator("img:not([inert])")).to_have_count(1)
                 expect(page.locator("dialog")).not_to_be_visible()
 
-    page.goto("http://localhost:4321/")
     views = page.get_by_role("group", name="GPeeks views")
     waypoints = views.get_by_role("button", name="Waypoints", exact=True)
     check = views.get_by_role("button", name="Waypoint check")
@@ -91,15 +90,17 @@ with sync_playwright() as playwright:
     captions = page.locator("main [aria-live] p")
     device = page.locator("#devices")
     explore = page.get_by_role("link", name="Explore features")
-    expect(waypoints).to_have_attribute("aria-pressed", "true")
-    expect(page.locator("main")).not_to_contain_text("Managing waypoints is at the heart")
-    device.get_by_role("tab", name="Garmin").click()
-    device.get_by_role("button", name="Waypoints").click()
     for width in (1280, 390):
+        # Load at the target width so WebKit finishes reflow before measuring the switch.
         page.set_viewport_size({"width": width, "height": 800})
-        views.scroll_into_view_if_needed()
+        page.goto("http://localhost:4321/")
+        expect(waypoints).to_have_attribute("aria-pressed", "true")
+        expect(page.locator("main")).not_to_contain_text("Managing waypoints is at the heart")
+        device.get_by_role("tab", name="Garmin").click()
+        device.get_by_role("button", name="Waypoints").click()
         route.evaluate("img => img.decode()")
         page.evaluate("document.fonts.ready")
+        views.scroll_into_view_if_needed()
         expect(captions.first).to_be_visible()
         expect(overlay).not_to_be_visible()
         positions = {item: item.bounding_box() for item in (route, views, device, explore)}
