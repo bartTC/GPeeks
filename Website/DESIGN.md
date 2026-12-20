@@ -913,6 +913,12 @@ the first Markdown heading and its summary from the README entry when available.
 Otherwise use the opening sentence. Keep release details out of the site
 metadata until there is a published release to reference.
 
+The Schema.org entry of the app takes what it says from where the site already
+has it: whether it is free from `Product.json`, its languages from the `.lproj`
+folders of the app, its screenshots from the pictures of shared links and its
+features as the address of the Features page. A download link, a version and
+release notes follow with the first release.
+
 A shared link shows a large picture of 1200 × 630 px: a screenshot of the app
 running off the right and bottom edges of a dark contour band, with the app icon
 beside it. Each section has its own, and every article shows the one of the

@@ -95,6 +95,15 @@ for url, path in pages.items():
         assert website["@type"] == "WebSite" and app["@type"] == "SoftwareApplication"
         assert app["name"] == product["name"] and app["description"] == product["description"]
         assert app["sameAs"] == product["repository"]
+        assert app["isAccessibleForFree"] is product["isFree"]
+        assert app["offers"] == {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}
+        assert app["inLanguage"] == sorted(p.stem for p in (root / "Resources").glob("*.lproj"))
+        assert app["featureList"] == site + "features/" and site + "features/" in pages
+        # One screenshot for each shared picture, each a file of the site.
+        assert len(app["screenshot"]) == len(list((dist / "social").glob("*.jpg"))) == 4
+        for shot in app["screenshot"]:
+            assert shot["@type"] == "ImageObject" and shot["caption"] and shot["width"] == 1600
+            assert (dist / urlsplit(shot["contentUrl"]).path.lstrip("/")).is_file()
         assert app["operatingSystem"] == f'macOS {info["LSMinimumSystemVersion"].removesuffix(".0")} or later'
     elif url == site + "docs/":
         assert node["@type"] == "CollectionPage"

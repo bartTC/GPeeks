@@ -1,12 +1,28 @@
+import type { ImageMetadata } from 'astro';
+import { getImage } from 'astro:assets';
 import icon from './assets/app-icon.png';
-import { product, requirement, sections } from './site';
+import { languages, product, requirement, sections } from './site';
 import { card, cards, type Card } from './social';
 
 type Article = { title: string; description: string };
 export type Page = 'home' | keyof typeof sections | Article;
 
+// The screenshots of the app are those of the shared pictures (social.ts), by their path.
+const screenshots = import.meta.glob<ImageMetadata>('../../Screenshots/en/**/*.png', { import: 'default' });
+
+async function screenshot(name: Card, home: URL) {
+  const path = `../../${cards[name].picture}`;
+  const original = await screenshots[path]?.();
+  if (!original) throw new Error(`No screenshot at ${cards[name].picture}`);
+  const image = await getImage({ src: original, width: 1600, format: 'webp' });
+  return {
+    '@type': 'ImageObject', contentUrl: new URL(image.src, home).href,
+    width: image.attributes.width, height: image.attributes.height, caption: cards[name].alt,
+  };
+}
+
 // Use the same identifiers when a page refers to the website or the app.
-export function metadata(page: Page, canonical: URL) {
+export async function metadata(page: Page, canonical: URL) {
   const home = new URL(import.meta.env.BASE_URL, canonical);
   const siteID = new URL('#website', home).href;
   const appID = new URL('#app', home).href;
@@ -30,6 +46,9 @@ export function metadata(page: Page, canonical: URL) {
       '@type': 'SoftwareApplication', '@id': appID, name, description,
       url: home.href, image, operatingSystem: requirement,
       applicationCategory: product.category, isAccessibleForFree: product.isFree,
+      ...(product.isFree && { offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' } }),
+      inLanguage: languages, featureList: new URL('features/', home).href,
+      screenshot: await Promise.all((Object.keys(cards) as Card[]).map((name) => screenshot(name, home))),
       sameAs: product.repository,
     },
   ] : [{

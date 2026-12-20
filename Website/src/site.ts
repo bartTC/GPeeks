@@ -1,4 +1,6 @@
 // What every page of the site needs to know and no page should write out itself.
+import { readdirSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { z } from 'astro/zod';
 import info from '../../Info.plist?raw';
 import data from '../../Product.json';
@@ -32,3 +34,11 @@ export const pages = Object.entries(sections).map(([slug, page]) => ({
 const minimum = info.match(/<key>LSMinimumSystemVersion<\/key>\s*<string>(\d+(?:\.\d+)*)<\/string>/)?.[1];
 if (!minimum) throw new Error('Missing or invalid LSMinimumSystemVersion in Info.plist');
 export const requirement = `macOS ${minimum.replace(/(?:\.0)+$/, '')} or later`;
+
+// The languages the app speaks, a folder of translations each in Resources/ of the repository
+// (read from Website/, where the site is built).
+export const languages = readdirSync(resolve('..', 'Resources'))
+  .filter((name) => name.endsWith('.lproj'))
+  .map((name) => name.replace(/\.lproj$/, ''))
+  .sort();
+if (!languages.includes('en')) throw new Error('Resources/ has no en.lproj');
