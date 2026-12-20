@@ -132,6 +132,8 @@ for a particular purpose. See [LICENSE](LICENSE) for the full terms.
 
 Not everything in the repository is under that licence:
 
+- The name GPeeks and the app icon are not licensed at all, so that nothing else
+  can be passed off as GPeeks: see [TRADEMARKS.md](TRADEMARKS.md).
 - The pictures of the app, in [`Screenshots`](Screenshots) and on the website,
   show maps of Apple and of OpenStreetMap contributors. Those stay under the
   terms of their makers.
