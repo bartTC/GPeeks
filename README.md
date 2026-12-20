@@ -105,3 +105,16 @@ For working on the code:
   use, and what they mean.
 - [Translating](Documentation/translating.md): how texts are translated and how
   a language is added.
+
+## Product and website metadata
+
+Keep these details up to date in the files below. The website uses them at build
+time to generate page titles, meta descriptions, social link previews and
+Schema.org structured data.
+
+| File | What to update |
+| -- | -- |
+| [`Product.json`](Product.json) | Product name, description, website and repository URLs, app category and whether the app is free. The home page uses the product description. |
+| [`Website/src/data/metadata.json`](Website/src/data/metadata.json) | Page titles, navigation labels and descriptions for Features, MCP and Documentation. |
+| [`Info.plist`](Info.plist) | Minimum macOS version (`LSMinimumSystemVersion`). Keep the display name (`CFBundleDisplayName`) in sync with `Product.json`. |
+| [`Documentation/`](Documentation/), [`CONTRIBUTING.md`](CONTRIBUTING.md) and [this README](#documentation) | The first Markdown heading supplies the article title. Edit the summary after the article link in this README, or the opening sentence of the article if there is no summary. |
