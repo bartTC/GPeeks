@@ -84,10 +84,12 @@ for sitemap in locations(dist / "sitemap-index.xml"):
     assert sitemap.startswith(site)
     urls.extend(locations(dist / sitemap.removeprefix(site)))
 
+# The style guide is built with the site, for gpeeks.app too, and is no page of it: the sitemap leaves it out.
+guide = dist / "styleguide" / "index.html"
+assert guide.exists()
 pages = {urljoin(site, path.relative_to(dist).as_posix().removesuffix("index.html")): path
-         for path in dist.rglob("index.html")}
+         for path in dist.rglob("index.html") if path != guide}
 assert sorted(urls) == sorted(pages)
-assert not (dist / "styleguide").exists()
 error = Head(dist / "404.html")
 assert not error.graph and "canonical" not in error.links
 # The icon of a home screen on iOS: square and opaque to its corners, which iOS rounds itself.

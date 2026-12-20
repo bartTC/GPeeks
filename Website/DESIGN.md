@@ -215,12 +215,9 @@ Keep page layout in the components and the order, copy and links on each page.
 The [local style guide](http://localhost:4321/styleguide/) follows the groups
 and order below. Each example shows the opening paragraph and folds the rest
 under **Design rules**. The page filter follows nested and optional components.
-The style guide page is generated on the development server, and by a build
-whose environment variable `WORKERS_CI_BRANCH` starts with `preview/`
-(`src/preview.mjs`). Workers Builds sets that variable to the name of the branch
-it builds, so a preview branch has the style guide and `deploy/production` has
-none. On the Mac the variable is not set, and a build has no style guide unless
-it is given: `WORKERS_CI_BRANCH=preview/try just site-build`.
+The style guide page is built with the site, for gpeeks.app too, at
+`/styleguide/`. It is no page of the site: nothing links to it, the sitemap
+leaves it out and it asks robots not to index it.
 
 ### Page layout
 
