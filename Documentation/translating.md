@@ -138,8 +138,8 @@ is a text to translate. No translation is the measure of another.
   translation, to be translated as itself.
 - A new text in the source needs its line in every translation in the same
   change. A translation that lacks it shows English until it is added;
-  `just translation-check` lists what is missing in each translation, and says
-  last of each whether it is complete.
+  `just translation-check` shows every text with its translation, marks what is
+  missing, and says last of each language whether it is complete.
 
 `just run-language de` and `just run-language en` start the app in a language
 whatever that of the system, for that start only. GPeeksTest.app takes the
