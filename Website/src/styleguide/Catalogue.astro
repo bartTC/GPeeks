@@ -1,0 +1,183 @@
+---
+import '@fontsource-variable/mona-sans/standard.css';
+import '../styles/global.css';
+
+const groups = [
+	['Seitenrahmen', ['Header', 'ChapterNav', 'BackToTop', 'Footer', 'Hero', 'TitleBand', 'Opening', 'DarkBand', 'DividerBand', 'CallBand']],
+	['Inhaltsblöcke', ['FeatureChapter', 'Feature', 'SplitSection', 'DemoSection', 'Gallery', 'Pair', 'Section', 'Card', 'ReferenceList', 'SetupSteps', 'SetupStep', 'MCPTools']],
+	['Bedienung', ['Button', 'CallToAction', 'FileDownload', 'Pagination', 'SelectionMarker', 'Lightbox']],
+	['Bilder und Demos', ['PictureSteps', 'PictureNote', 'WaypointMenu', 'Trail', 'Devices', 'Device', 'Agent', 'ConversationDemo', 'WindowTitleBar']],
+] as const;
+const names: string[] = groups.flatMap(([, members]) => [...members]);
+const small = ['Button', 'CallToAction', 'Card', 'SetupStep', 'WindowTitleBar', 'Trail', 'Device', 'Devices', 'Agent', 'BackToTop', 'Pagination', 'SelectionMarker', 'FileDownload'];
+const medium = ['PictureSteps', 'PictureNote', 'WaypointMenu', 'Lightbox'];
+
+// Follow component tags from each page, including the shared Base layout.
+const sources = import.meta.glob<string>([
+	'../components/*.astro', '../layouts/Base.astro', '../pages/{index,features,mcp}.astro',
+], { eager: true, import: 'default', query: '?raw' });
+const files = Object.fromEntries(Object.entries(sources).map(([path, text]) => [path.split('/').pop()!.slice(0, -6), text]));
+const pages = { index: 'Homepage', features: 'Features', mcp: 'MCP' };
+const children = Object.fromEntries(Object.entries(files).map(([name, text]) => [
+	name, [...new Set([...text.matchAll(/<([A-Z]\w*)[\s/>]/g)].map(match => match[1]).filter(key => key in files))],
+]));
+function componentsOn(page: string) {
+	const found = new Set(children[page]);
+	for (const name of found) {
+		for (const child of children[name]) found.add(child);
+	}
+	return found;
+}
+const usage = Object.entries(pages).map(([page, title]) => ({ title, components: componentsOn(page) }));
+const missing = Object.keys(files).filter(name =>
+	!(name in pages) && name !== 'Base' && (!names.includes(name) || !Astro.slots.has(name))
+);
+if (missing.length) throw new Error(`Beispiel fehlt in Styleguide.astro: ${missing.join(', ')}`);
+
+const examples = await Promise.all(names.map(async name => ({
+	name,
+	used: usage.filter(page => page.components.has(name)).map(page => page.title),
+	relations: {
+		'Enthält': children[name],
+		'Verwendet in': Object.keys(children).filter(parent => children[parent].includes(name) && !(parent in pages)),
+	},
+	preview: await Astro.slots.render(name),
+})));
+---
+
+<!doctype html>
+<html lang="de">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="robots" content="noindex,nofollow" />
+		<title>Styleguide · GPeeks</title>
+	</head>
+	<body>
+		<div id="index" class="guide-head">
+			<div class="page">
+				<div class="eyebrow">GPeeks <span>/</span> Entwicklung</div>
+				<h1 class="text-display">Styleguide</h1>
+				<p>{names.length} Komponenten aus <code>src/components</code>. Der Seitenfilter erfasst auch indirekt und optional eingebundene Komponenten.</p>
+			</div>
+		</div>
+		<main>
+			<nav class="page catalogue" aria-label="Komponenten">
+				<div class="filters">
+					<input type="search" aria-label="Komponente suchen" placeholder="Komponente suchen …" />
+					<select aria-label="Nach Seite filtern">
+						<option value="">Alle Komponenten</option>
+						{Object.values(pages).map(page => <option>{page}</option>)}
+						<option value="unused">Auf keiner der drei Seiten</option>
+					</select>
+					<output aria-live="polite">{names.length} Treffer</output>
+				</div>
+				<div class="groups">
+					{groups.map(([group, members]) => (
+						<div data-group>
+							<h2>{group}</h2>
+							{members.map(name => <a href={`#${name}`} data-jump={name}>{name}</a>)}
+						</div>
+					))}
+				</div>
+			</nav>
+			{examples.map(({ name, relations, used, preview }) => (
+				<section id={name} data-example data-pages={used.join(' ') || 'unused'} aria-labelledby={`title-${name}`}>
+					<div class="sample-head">
+						<div class="page">
+							<div class="heading">
+								<h2 id={`title-${name}`} class="text-h3"><a href={`#${name}`}>{name}</a></h2>
+								<a class="up" href="#index">Übersicht ↑</a>
+							</div>
+							<div class="relations">
+								<span>{used.join(' · ') || 'Auf keiner der drei Seiten'}</span>
+								{Object.entries(relations).map(([label, list]) => list.length > 0 && (
+									<span>{label} {list.map(child => child === 'Base' ? 'Base' :
+										<a href={`#${child}`} class="text-link">{child}</a>)}</span>
+								))}
+							</div>
+							<details>
+								<summary>Quelltext · {name}.astro</summary>
+								<pre tabindex="0"><code>{files[name]}</code></pre>
+							</details>
+						</div>
+					</div>
+					<div class:list={[
+						'preview', small.includes(name) && 'small', medium.includes(name) && 'medium',
+						name === 'Hero' && 'hero', name === 'ConversationDemo' && 'page padded',
+						name === 'BackToTop' && 'center',
+					]} set:html={preview} />
+				</section>
+			))}
+		</main>
+		<!-- Zoom remains available even when the Lightbox example is filtered out. -->
+		<slot name="dialog" />
+	</body>
+</html>
+
+<script>
+	import Alpine from 'alpinejs';
+	Alpine.start();
+
+	const search = document.querySelector<HTMLInputElement>('.filters input')!;
+	const filter = document.querySelector<HTMLSelectElement>('.filters select')!;
+	const results = document.querySelector<HTMLOutputElement>('.filters output')!;
+	const examples = document.querySelectorAll<HTMLElement>('[data-example]');
+	function update() {
+		const term = search.value.toLowerCase().trim();
+		let count = 0;
+		for (const example of examples) {
+			const match = example.id.toLowerCase().includes(term) && example.dataset.pages!.includes(filter.value);
+			example.hidden = !match;
+			document.querySelector<HTMLElement>(`[data-jump="${example.id}"]`)!.hidden = !match;
+			if (match) count++;
+		}
+		for (const group of document.querySelectorAll<HTMLElement>('[data-group]')) {
+			group.hidden = !group.querySelector('a:not([hidden])');
+		}
+		results.value = `${count} Treffer`;
+	}
+	search.addEventListener('input', update);
+	filter.addEventListener('change', update);
+	document.addEventListener('click', event => {
+		const link = (event.target as Element).closest('a');
+		if (link?.hash && document.getElementById(link.hash.slice(1))?.closest('[data-example][hidden]')) {
+			search.value = filter.value = '';
+			update();
+		}
+	});
+</script>
+
+<style>
+	.guide-head { background: var(--color-ink); color: var(--color-on-dark); padding-block: 3rem; }
+	.eyebrow { font-weight: 500; color: var(--color-paper); }
+	.eyebrow span { color: var(--color-marker); margin-inline: .5rem; }
+	.guide-head h1 { margin: 1.25rem 0 1rem; color: var(--color-paper); }
+	.guide-head code { color: var(--color-marker); }
+	.catalogue { padding-block: 2rem 4rem; }
+	.filters, .heading, .relations { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; }
+	.filters input, .filters select { border: 1px solid var(--color-line); border-radius: .5rem; padding: .6rem 1rem; max-width: 100%; }
+	.filters select { min-height: 3rem; background: var(--color-panel); cursor: pointer; }
+	.filters input { flex: 1 1 16rem; }
+	.filters output { font-variant-numeric: tabular-nums; min-width: 5rem; }
+	.groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1.5rem; margin-top: 2rem; }
+	.groups h2 { font-size: 1.15rem; border-top: 1px solid var(--color-line); padding-block: 1rem .5rem; }
+	.groups a { display: block; padding-block: .25rem; }
+	.groups a:hover, .up:hover, summary:hover { color: var(--color-ink); text-decoration: underline var(--color-action) 2px; text-underline-offset: .25rem; }
+	.sample-head { padding-block: 1.5rem; background: var(--color-panel); border-block: 1px solid var(--color-line); }
+	.heading { justify-content: space-between; }
+	.heading h2 { overflow-wrap: anywhere; }
+	.up, .relations, details { font-size: .875rem; }
+	.relations, details { margin-top: .55rem; }
+	.relations span { display: flex; gap: .25rem .65rem; flex-wrap: wrap; }
+	.relations span:first-child { font-weight: 500; color: var(--color-ink); }
+	summary { cursor: pointer; width: fit-content; }
+	pre { max-height: 28rem; margin-top: .75rem; background: var(--color-ink); color: var(--color-paper); padding: 1rem; overflow: auto; tab-size: 2; }
+	.preview { display: flow-root; }
+	.small, .medium, .padded { padding-block: 3rem; }
+	.small, .medium { width: calc(100% - 2.5rem); margin: auto; }
+	.small { max-width: 32rem; }
+	.medium { max-width: 46rem; }
+	.hero { padding-bottom: 6rem; }
+	.center { display: grid; justify-items: center; }
+</style>

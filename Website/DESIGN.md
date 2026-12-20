@@ -136,6 +136,16 @@ The examples below are rounded pixel sizes at three viewport widths. The theme u
 
 ## Components
 
+Open the [local style guide](http://localhost:4321/styleguide/) in development
+to compare live examples and read their source. The page filter follows component
+tags through the shared layout and nested components, including optional branches.
+The production build generates no style guide page.
+
+For each new component, add a named example in `src/styleguide/Styleguide.astro`
+and list it in a group in `src/styleguide/Catalogue.astro`. Use the component's
+filename without the extension for both. Run `uv run Website/tests/styleguide.py`
+from the repository root with the development server running to check coverage.
+
 Keep page layout in the components and the order, copy and links on each page.
 Use `FeatureChapter` to group related features under a single heading. `Feature`
 uses the slanted version of `SplitSection`. Use the plain version for an explanation

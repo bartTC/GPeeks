@@ -1,0 +1,9 @@
+---
+export function getStaticPaths() {
+	return import.meta.env.DEV ? [{ params: { path: undefined } }] : [];
+}
+
+const Styleguide = import.meta.env.DEV ? (await import('../../styleguide/Styleguide.astro')).default : null;
+---
+
+{Styleguide && <Styleguide />}
