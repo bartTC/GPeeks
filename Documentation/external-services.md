@@ -111,7 +111,8 @@ For what leaves the Mac and how to clear downloaded data, see
   The map data is proprietary (Apple and its suppliers) and may not be copied
   out of the map. A picture of the map that an assistant asks for has Apple's
   map in it with these styles, and "Apple Maps" in its corner, not Apple's own
-  credit and legal link: see the open points.
+  credit and legal link. No rule of Apple's was found for such a picture; it is
+  made for the user who asked for it, as a screenshot of the window would be.
 
 ## Apple geocoder
 
@@ -135,15 +136,14 @@ For what leaves the Mac and how to clear downloaded data, see
 - **The tile cache and the caching headers.** The policy for
   `tile.openstreetmap.org` wants the headers honoured; GPeeks uses a fixed 30
   days.
-- **A picture of Apple's map.** `take_picture` draws a picture of the map with
-  the kind of map the window has, in Apple's styles too, and the picture leaves
-  the app. Apple's terms were not read for whether it may. Before publishing
-  this has to be settled, or pictures of the map are taken of the OpenStreetMap
-  styles only. An assistant can choose these itself (`set_display`); nothing
-  tells it to yet.
-- **Publishing.** The two tile servers and Geofabrik are run on donations or as
-  a courtesy, for moderate use. That suits one user; whether it suits an app
-  with many users has to be settled with each operator before publishing.
+- **Many users.** The two tile servers and Geofabrik are run on donations or as
+  a courtesy, for moderate use. None of them asks an app to sign up or to ask
+  first; the tile usage policy says access may be blocked, without notice, if
+  use degrades the service. That suits GPeeks while few people use it. The ways
+  out, should an operator block it:
+  [maps from a service that needs a key, with a key of the user's own](https://github.com/bartTC/GPeeks/issues/10)
+  and
+  [surface and supply data from a server of our own, in tiles along the route](https://github.com/bartTC/GPeeks/issues/7).
 
 ## Code reference
 
