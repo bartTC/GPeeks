@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="640" height="1230" viewBox="0 0 640 1230">
+  <title>Edge 1050: frame of the case</title>
+  <desc>Opening for the display at x=80, y=180. Width 480, height 800, corner radius 11.</desc>
+  <defs>
+    <linearGradient id="housing" x2="0" y2="1">
+      <stop stop-color="#505359"/>
+      <stop offset=".065" stop-color="#292c30"/>
+      <stop offset=".15" stop-color="#17191d"/>
+      <stop offset=".86" stop-color="#1b1d21"/>
+      <stop offset=".96" stop-color="#393c41"/>
+      <stop offset="1" stop-color="#1e2024"/>
+    </linearGradient>
+    <linearGradient id="chin">
+      <stop stop-color="#202227"/>
+      <stop offset=".23" stop-color="#45484d"/>
+      <stop offset=".5" stop-color="#383b40"/>
+      <stop offset=".77" stop-color="#3c3f44"/>
+      <stop offset="1" stop-color="#23252a"/>
+    </linearGradient>
+    <linearGradient id="key">
+      <stop stop-color="#454446"/>
+      <stop offset=".12" stop-color="#8b8883"/>
+      <stop offset=".21" stop-color="#5a5754"/>
+      <stop offset=".88" stop-color="#484643"/>
+      <stop offset=".94" stop-color="#97948e"/>
+      <stop offset="1" stop-color="#343337"/>
+    </linearGradient>
+    <linearGradient id="glass" x1=".26" y1="0" x2=".7" y2="1">
+      <stop stop-color="#1d1f22"/>
+      <stop offset=".34" stop-color="#0e0f12"/>
+      <stop offset=".74" stop-color="#060709"/>
+      <stop offset="1" stop-color="#090a0d"/>
+    </linearGradient>
+    <linearGradient id="left">
+      <stop stop-color="#74777c"/>
+      <stop offset=".26" stop-color="#85888c"/>
+      <stop offset=".69" stop-color="#626569"/>
+      <stop offset="1" stop-color="#27292c"/>
+    </linearGradient>
+    <linearGradient id="right">
+      <stop stop-color="#141519"/>
+      <stop offset=".64" stop-color="#383a3e"/>
+      <stop offset="1" stop-color="#4f5256"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Underside and buttons -->
+  <path fill="#191b1f" d="M22 1094H618L610 1125Q567 1171 485 1211Q480 1219 467 1222Q320 1235 173 1222Q160 1219 155 1211Q73 1171 30 1125Z"/>
+  <path fill="#33363a" d="M148 1180H492L482 1208Q320 1226 158 1208Z"/>
+  <path id="button" fill="url(#key)" stroke="#17181a" stroke-width="2" d="M22 1099L158 1184L147 1213Q82 1180 30 1132Q24 1126 22 1099Z"/>
+  <use xlink:href="#button" transform="translate(640 0) scale(-1 1)"/>
+  <rect x="1" y="298" width="12" height="98" rx="5" fill="#797572"/>
+
+  <!-- The case and the glass each have one opening that goes right through. -->
+  <path fill="url(#housing)" stroke="#15161a" stroke-width="2" fill-rule="evenodd"
+        d="M4 141Q4 121 15 106Q50 56 103 23Q112 17 125 15Q320 -11 515 15Q528 17 537 23Q590 56 625 106Q636 121 636 141V1076Q636 1107 621 1121Q555 1178 500 1198Q488 1202 471 1203Q320 1214 169 1203Q152 1202 140 1198Q85 1178 19 1121Q4 1107 4 1076Z
+           M65 165H575V995H65Z"/>
+  <path fill="url(#chin)" d="M6 1077Q8 1088 23 1098Q111 1159 161 1160Q320 1176 479 1160Q529 1159 617 1098Q632 1088 634 1077Q634 1102 619 1118Q553 1175 499 1195Q487 1199 470 1200Q320 1211 170 1200Q153 1199 141 1195Q87 1175 21 1118Q6 1102 6 1077Z"/>
+  <path fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="2" d="M7 139Q7 121 18 107Q54 57 105 26Q114 20 126 18Q320 -8 514 18Q526 20 535 26Q586 57 622 107Q633 121 633 139"/>
+  <path fill="none" stroke="#08090b" stroke-width="6" d="M18 151Q18 143 24 134Q61 85 113 58Q122 53 135 52Q320 34 505 52Q518 53 527 58Q579 85 616 134Q622 143 622 151V1066Q622 1080 609 1089Q526 1145 478 1150Q320 1166 162 1150Q114 1145 31 1089Q18 1080 18 1066Z"/>
+  <path fill="url(#glass)" fill-rule="evenodd"
+        d="M19 151Q19 143 25 134Q62 85 113 58Q122 53 135 52Q320 34 505 52Q518 53 527 58Q578 85 615 134Q621 143 621 151V1066Q621 1080 608 1089Q526 1145 478 1150Q320 1166 162 1150Q114 1145 32 1089Q19 1080 19 1066Z
+           M91 180H549A11 11 0 0 1 560 191V969A11 11 0 0 1 549 980H91A11 11 0 0 1 80 969V191A11 11 0 0 1 91 180Z"/>
+  <path fill="url(#left)" d="M21 151Q21 143 27 135Q45 111 69 91V1110L33 1087Q21 1079 21 1066Z"/>
+  <path fill="url(#right)" d="M619 151Q619 143 613 135Q595 111 589 107V1099L607 1087Q619 1079 619 1066Z"/>
+  <path fill="none" stroke="#fff" stroke-opacity=".15" stroke-width="1.5" d="M70 89Q92 71 114 60Q123 55 136 54Q320 36 504 54Q517 55 526 60Q548 71 570 89"/>
+  <circle cx="320" cy="119" r="13" fill="#25272a"/>
+  <circle cx="320" cy="119" r="8" fill="#282a2d"/>
+</svg>

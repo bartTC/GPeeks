@@ -688,12 +688,10 @@ The home page pairs the waypoint list in GPeeks with the same plan on a bike
 computer. On tablets and desktop a curved red arrow with a white edge points
 from the app to the device. Hide it when the two pictures stack.
 
-- In `Devices.astro`, show a Hammerhead Karoo or Garmin Edge 1050 in full. Trim
-  empty space around the case in the layout. Measure the square crop and screen
-  against the original product photo in `src/assets`. Overlay the separate 480 ×
-  800 PNG from `Screenshots/Device/Hammerhead` or `Screenshots/Device/Garmin`
-  with that device's corner radius. Keep it flush with the case. Zoom opens the
-  screen alone.
+- In `Devices.astro`, centre the full Hammerhead Karoo or Garmin Edge 1050 frame
+  from `src/assets` in the square. Fit the 480 × 800 PNG from
+  `Screenshots/Device/Hammerhead` or `Screenshots/Device/Garmin` behind the
+  opening in the SVG. The frame rounds the corners. Zoom opens the screen alone.
 - Start with Hammerhead and Waypoints. Place Waypoints to the left of Map. Keep
   the chosen view when changing device. Support left and right arrow keys on the
   device tabs.

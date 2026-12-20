@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="708" height="1160" viewBox="0 0 708 1160">
+  <title>Karoo: frame of the case</title>
+  <desc>Opening for the display, status bar included, at x=114, y=224. Width 480, height 800, corner radius 20.</desc>
+  <defs>
+    <linearGradient id="case">
+      <stop stop-color="#27292d"/>
+      <stop offset=".045" stop-color="#44464a"/>
+      <stop offset=".14" stop-color="#202125"/>
+      <stop offset=".84" stop-color="#1b1c20"/>
+      <stop offset=".96" stop-color="#484a4e"/>
+      <stop offset="1" stop-color="#292a2d"/>
+    </linearGradient>
+    <linearGradient id="base" x1=".56" y1=".6" x2="1" y2=".51">
+      <stop stop-color="#222327"/>
+      <stop offset=".74" stop-color="#292a2e"/>
+      <stop offset=".94" stop-color="#525357"/>
+      <stop offset="1" stop-color="#313237"/>
+    </linearGradient>
+    <linearGradient id="rim" x2="0" y2="1">
+      <stop stop-color="#37383c"/>
+      <stop offset=".08" stop-color="#27282c"/>
+      <stop offset=".27" stop-color="#16171a"/>
+      <stop offset=".88" stop-color="#1c1d20"/>
+      <stop offset="1" stop-color="#343539"/>
+    </linearGradient>
+    <linearGradient id="face" x1=".1" y1="0" x2=".95" y2=".95">
+      <stop stop-color="#1d1e21"/>
+      <stop offset=".55" stop-color="#121316"/>
+      <stop offset="1" stop-color="#0e0f12"/>
+    </linearGradient>
+    <linearGradient id="keys">
+      <stop stop-color="#141518"/>
+      <stop offset=".43" stop-color="#333438"/>
+      <stop offset=".59" stop-color="#25262a"/>
+      <stop offset=".92" stop-color="#16171a"/>
+      <stop offset="1" stop-color="#3e4044"/>
+    </linearGradient>
+    <linearGradient id="port">
+      <stop stop-color="#07080a"/>
+      <stop offset=".4" stop-color="#242528"/>
+      <stop offset=".7" stop-color="#101113"/>
+      <stop offset="1" stop-color="#060709"/>
+    </linearGradient>
+    <g id="rib" stroke-linecap="round">
+      <path d="M0 0L11 -14" stroke="#101114" stroke-width="4"/>
+      <path d="M0 -2L10 -15" stroke="#46474b" stroke-width="1.6"/>
+    </g>
+    <g id="grip">
+      <use xlink:href="#rib" y="0"/>
+      <use xlink:href="#rib" y="13"/>
+      <use xlink:href="#rib" y="26"/>
+      <use xlink:href="#rib" y="39"/>
+      <use xlink:href="#rib" y="52"/>
+      <use xlink:href="#rib" y="65"/>
+      <use xlink:href="#rib" y="78"/>
+    </g>
+  </defs>
+
+  <path fill="url(#case)" fill-rule="evenodd" stroke="#191a1c" stroke-width="2"
+        d="M59 93Q60 28 130 19Q354 -14 578 19Q648 28 649 93L695 947Q699 1012 696 1042Q695 1060 682 1075L637 1123Q625 1138 606 1141Q540 1157 354 1157Q168 1157 102 1141Q83 1138 71 1123L26 1075Q13 1060 12 1042Q9 1012 13 947Z
+           M94 204H614V1044H94Z"/>
+  <path fill="url(#base)" d="M11 1039L45 1001L96 1053Q354 1098 612 1053L663 1001L697 1039Q696 1060 682 1075L637 1123Q625 1138 606 1141Q540 1157 354 1157Q168 1157 102 1141Q83 1138 71 1123L26 1075Q13 1060 11 1039Z"/>
+  <g id="details">
+    <ellipse cx="137" cy="1125" rx="30" ry="14" transform="rotate(10 137 1125)" fill="url(#port)" stroke="#343539" stroke-width="1.5"/>
+    <path d="M173 1151L193 1123Q196 1118 204 1118Q266 1123 354 1123" fill="none" stroke="#101113" stroke-width="2.5"/>
+  </g>
+  <use xlink:href="#details" transform="translate(708 0) scale(-1 1)"/>
+  <path d="M426 1157L402 1123" stroke="#101113" stroke-width="2"/>
+
+  <!-- Curved rim and front glass -->
+  <path fill="url(#rim)" stroke="#101114" stroke-width="2" fill-rule="evenodd"
+        d="M60 92Q61 29 131 20Q354 -13 577 20Q647 29 648 92Q674 669 671 974Q670 1082 576 1096Q354 1129 132 1096Q38 1082 37 974Q34 669 60 92Z
+           M96 206H612V1042H96Z"/>
+  <path fill="none" stroke="#fff" stroke-opacity=".09" stroke-width="2" d="M42 963Q39 668 65 93Q67 33 132 25Q354 -7 576 25Q641 33 643 93Q669 668 666 963"/>
+  <path fill="url(#face)" fill-rule="evenodd"
+        d="M73 94Q74 42 135 33Q354 2 573 33Q634 42 635 94Q644 520 640 965Q639 1054 566 1065Q354 1092 142 1065Q69 1054 68 965Q64 520 73 94Z
+           M134 224H574A20 20 0 0 1 594 244V1004A20 20 0 0 1 574 1024H134A20 20 0 0 1 114 1004V244A20 20 0 0 1 134 224Z"/>
+  <path fill="none" stroke="#090a0d" stroke-opacity=".38" stroke-width="4" d="M73 94Q74 42 135 33Q354 2 573 33Q634 42 635 94Q644 520 640 965Q639 1054 566 1065Q354 1092 142 1065Q69 1054 68 965Q64 520 73 94Z"/>
+  <path fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="2" d="M43 973Q44 1077 133 1090Q354 1122 575 1090Q664 1077 665 973"/>
+  <circle cx="354" cy="82" r="15" fill="#222326"/>
+
+  <!-- Pairs of buttons -->
+  <g id="buttons">
+    <path fill="url(#keys)" stroke="#101114" stroke-width="2" d="M35 261H50L43 467H22Q20 383 35 261Z"/>
+    <g transform="translate(33 287) skewX(-4)">
+      <use xlink:href="#grip"/>
+      <use xlink:href="#grip" y="91"/>
+    </g>
+    <path fill="url(#keys)" stroke="#101114" stroke-width="2" d="M20 651H38L34 842Q33 858 21 872H4Q3 777 12 671Z"/>
+    <g transform="translate(14 680) skewX(-3.2)">
+      <use xlink:href="#grip"/>
+      <use xlink:href="#grip" y="91"/>
+      <use xlink:href="#rib" y="182"/>
+    </g>
+    <path fill="none" stroke="#4d4e51" stroke-width="2" d="M48 264L41 447M36 654L32 842Q31 856 20 869"/>
+  </g>
+  <use xlink:href="#buttons" transform="translate(708 0) scale(-1 1)"/>
+</svg>

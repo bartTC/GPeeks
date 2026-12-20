@@ -1,7 +1,6 @@
 ---
-import { Image } from 'astro:assets';
-import garmin from '../assets/garmin-edge-1050.png';
-import karoo from '../assets/karoo.png';
+import garmin from '../assets/garmin-edge-1050.svg';
+import karoo from '../assets/karoo.svg';
 import garminMap from '../../../Screenshots/Device/Garmin/waypoint-map.png';
 import garminList from '../../../Screenshots/Device/Garmin/waypoint-list.png';
 import karooMap from '../../../Screenshots/Device/Hammerhead/waypoint-map.png';
@@ -9,14 +8,12 @@ import karooList from '../../../Screenshots/Device/Hammerhead/waypoint-list.png'
 import Pagination from './Pagination.astro';
 import { issuesURL } from '../site';
 
-// Measure the square crop and screen in the original product photo. The screen
-// covers the sample display with a small overlap and keeps the PNG's aspect ratio.
+// Each SVG has a 480 × 800 opening. The frame masks the corners of the screenshot.
 const devices = [
 	{
 		name: 'Hammerhead',
-		photo: karoo,
-		crop: { x: 75, y: 70, size: 1290 },
-		screen: { x: 471, y: 251, width: 498, radius: '4% / 2.4%' },
+		frame: karoo,
+		screen: { x: 114, y: 224 },
 		views: [
 			{ image: karooList, alt: 'Hammerhead Karoo showing the cut-offs at Alt Schönau and Groß Vielen.' },
 			{ image: karooMap, alt: 'Hammerhead Karoo showing the MSR route and food stops near Neubrandenburg.' },
@@ -24,9 +21,8 @@ const devices = [
 	},
 	{
 		name: 'Garmin',
-		photo: garmin,
-		crop: { x: 151, y: 141, size: 1640 },
-		screen: { x: 674, y: 421, width: 594, radius: '2.5% / 1.5%' },
+		frame: garmin,
+		screen: { x: 80, y: 180 },
 		views: [
 			{ image: garminList, alt: 'Garmin Edge 1050 listing course points and distances, including Röbel at 151.5 km.' },
 			{ image: garminMap, alt: 'Garmin Edge 1050 showing the food stop in Feldberg on the MSR route.' },
@@ -35,10 +31,6 @@ const devices = [
 ];
 const names = [...devices.map(({ name }) => name), 'Wahoo', 'Coros'];
 const views = ['Waypoints', 'Map'];
-
-function position(x: number, y: number, width: number, size: number) {
-	return { left: `${100 * x / size}%`, top: `${100 * y / size}%`, width: `${100 * width / size}%` };
-}
 ---
 
 <div id="devices" x-data="{ device: 0, view: 0 }">
@@ -55,17 +47,17 @@ function position(x: number, y: number, width: number, size: number) {
 					x-bind:hidden={`device !== ${index}`}
 				>
 					{model ? (
-						<div class="absolute" style={position(-model.crop.x, -model.crop.y, model.photo.width, model.crop.size)}>
-							<Image
-								class="w-full"
-								src={model.photo}
-								alt=""
-								loading="eager"
-								fetchpriority="low"
-								widths={[480, 720, 1080, 1440]}
-								sizes="(min-width: 1316px) 620px, (min-width: 810px) 50vw, 115vw"
-							/>
-							<div class="absolute" style={position(model.screen.x, model.screen.y, model.screen.width, model.photo.width)}>
+						<div
+							class="relative mx-auto h-[calc(100%-2rem)]"
+							style={{ aspectRatio: `${model.frame.width} / ${model.frame.height}` }}
+						>
+							<div
+								class="absolute outline outline-black"
+								style={{
+									insetInline: `${100 * model.screen.x / model.frame.width}%`,
+									top: `${100 * model.screen.y / model.frame.height}%`,
+								}}
+							>
 								{model.views.map(({ image, alt }, i) => (
 									<img
 										class="w-full cursor-zoom-in"
@@ -73,13 +65,20 @@ function position(x: number, y: number, width: number, size: number) {
 										width={image.width}
 										height={image.height}
 										alt={alt}
-										style={{ borderRadius: model.screen.radius }}
 										hidden={i > 0}
 										x-bind:hidden={`view !== ${i}`}
 										data-zoom
 									/>
 								))}
 							</div>
+							<img
+								class="pointer-events-none relative w-full"
+								src={model.frame.src}
+								width={model.frame.width}
+								height={model.frame.height}
+								alt=""
+								fetchpriority="low"
+							/>
 						</div>
 					) : (
 						<div class="flex h-full items-center justify-center tablet:pl-14 desktop:pr-12 desktop:pl-24">
