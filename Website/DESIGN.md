@@ -21,9 +21,9 @@ skill lives at `/mcp/#skill`. Keep both out of the main navigation.
 1. **Start with a decision.** A rider wants to know whether there is time for lunch.
    Show the same route with and without the stop. Use the actual times in the pictures
    and say which assumptions changed. Keep the copy direct and specific.
-2. **Give the pictures room.** Show the whole app window or device. Put controls,
-   captions and follow-up links underneath. Keep page titles short and move explanations
-   into the section where readers need them.
+2. **Give the pictures room.** Show the window, device or panel that explains the
+   decision. Put the main choice and its caption below the picture. Use small dots
+   on the picture for optional views of the same result.
 3. **Use space for hierarchy.** Set Mona Sans in near-black on white. Separate sections
    with space, hairlines or a change of background. Keep the page flat and square,
    preserving the shape and depth of the windows it shows.
@@ -120,9 +120,10 @@ The examples below are rounded pixel sizes at three viewport widths. The theme u
 
 ## Pictures
 
-- Use the supplied app windows and exported profiles in `Screenshots/en`. Show the entire
-  image at its original proportions. Keep the title bar, profile axes and last row visible.
-  Use `object-contain` inside a fixed frame. Never crop an app screenshot to fill it.
+- Use the supplied app windows and exported profiles in `Screenshots/en`. Show the
+  whole window by default. When only one panel matters, show that panel at the
+  same crop in every step and in the lightbox. Keep axes, labels and the last row
+  visible. Preserve the proportions with `object-contain` inside a fixed frame.
 - Use `screenshot-shadow` on the hero, feature pictures, comparisons and gallery. The two
   drop shadows follow the window outline and can extend beyond the grid. Give the app
   beside the bike computers the deeper `window-stack` shadow. The waypoint check
@@ -221,10 +222,14 @@ repeats on each line. Keep the SVG fill and `--color-marker` in sync.
 
 ### Section and cards
 
-Place introductory text **below the section heading** at every screen width.
-Align their left edges, leave 16 px between them and limit the text to 800 px
-with `max-w-doc`. Reserve the split title and introduction for the page
-[opening](#opening) on Home and MCP.
+**Let the chapter heading stand alone** when it introduces a series of feature
+blocks. Go straight from the heading to the first block. Put each explanation
+under its own question inside [Feature](#feature), including the first one.
+
+When a section needs a shared introduction, place it **below the heading** at
+every screen width. Align their left edges, leave 16 px between them and limit
+the text to 800 px with `max-w-doc`. Only the page [opening](#opening) on Home
+and MCP places introductory text beside its title.
 
 On the MCP page, `Section.astro` explains what the reader controls. Set the title
 in Heading 1 and the introduction in Text large. The optional row of cards follows
@@ -263,8 +268,8 @@ then give the result, such as the arrival time and distance covered in darkness.
 - Centre the pill 16 px below the pictures with a 2 px white ring and a shadow. Put
   optional centred captions 16 px below it. Reserve the height of the longest caption
   and announce the selected caption politely.
-- With two views of each step, use the gallery dots on the image to switch views.
-  Keep the step selector below. Each selection stays in place when the other changes.
+- For two views of each step, pass `views` and an `alternate` picture for each
+  frame. Follow the [pagination rules](#pagination-and-selection) below.
 - With `dialogs`, keep the first window visible throughout. Centre the selected
   dialog over it on a 25% black tint. Keep the same layers in the enlarged view.
   Use Small for the caption below the controls.
@@ -301,6 +306,21 @@ With reduced motion, jump immediately.
 
 Reuse `Pagination.astro` for picture steps, bike computer tabs and their screen choices.
 The labels stay still while a single `SelectionMarker.astro` moves behind or below them.
+
+Choose the controls for a comparison by asking **what changes the result?**
+
+- **Main choice.** Give the options that change the outcome visible labels in
+  the large pill below the picture. In Time management, changing the start time
+  changes when you reach the campground.
+- **Optional view.** Use small dots inside the picture for another way to inspect
+  the same result. Profile and Stages show the same hike at the selected start
+  time. Keep the dots clear of the data and reveal the view name on hover or
+  keyboard focus.
+- **With both controls**, keep the choices independent. Switching views preserves
+  the step and its caption. Changing the step preserves the view. Start with a
+  view that explains the comparison on its own. Add the dots only when there
+  is another useful view.
+
 Features and MCP share `ChapterNav.astro`. Each page supplies its own ordered list
 of section IDs and labels. The sticky white bar uses the same marker with real anchor
 links. On phones the bar is 56 px high with at least 12 px between links. From
@@ -310,7 +330,7 @@ chapter in a top-level section so direct links clear the bar.
 | Control | Selection | Visible indicator |
 |---|---|---|
 | Picture steps | `aria-pressed` | White pill on ink |
-| Gallery picture steps | `aria-pressed` | Short white bar sliding between dots |
+| Gallery steps and optional picture views | `aria-pressed` | Short white bar sliding between dots |
 | Bike computer | `aria-selected` | White pill on ink |
 | Map / Waypoints | `aria-pressed` | 2 px track-red underline |
 | Chapter links | `aria-current="location"` | 2 px orange underline |
@@ -454,8 +474,10 @@ chapter navigation and links shared directly to an example.
 | Time estimates | `#time-estimate` | Switch between cycling, hiking and running. Show the inputs and resulting time with each picture. |
 | GPX files | `#files` | See what stays in the file and how to replace, reverse, correct or share the track and plan. |
 
-Keep chapter names in the navigation. Start each section directly with its
-heading and yellow highlight. Give the first three chapters the most space.
+Keep chapter names in the navigation. Start each chapter with its heading and
+yellow highlight. For chapters with [feature blocks](#feature), keep the heading
+on its own row and start the examples directly below it, as in Time management
+and Waypoints. Give the first three chapters the most space.
 
 - **Time management.** Use the same slanted panel as the following features.
   Show just the bottom 710 px of the screenshots, including in the lightbox. Keep
