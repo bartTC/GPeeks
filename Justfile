@@ -157,6 +157,10 @@ companion-dev: _companion-install
 companion-build: _companion-install
     cd Companion && npm run build
 
+# Builds the isolated sample ride in Companion/dist-demo.
+companion-build-demo: _companion-install
+    cd Companion && npm run build -- --mode demo
+
 [private]
 _companion-install:
     cd Companion && { [ -x node_modules/.bin/vite ] || npm ci; }

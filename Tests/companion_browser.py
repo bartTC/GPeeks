@@ -64,7 +64,7 @@ class CompanionBrowser(unittest.TestCase):
     def tearDown(self):
         self.assertEqual(self.errors, [])
 
-    def publish(self, version, *, broken=False, map_token=""):
+    def publish(self, version, *, broken=False, map_token="", demo=False):
         # Each deployment is complete before switching the server's file map.
         release = self.releases / version
         output = release / "Companion/dist"
@@ -77,10 +77,13 @@ class CompanionBrowser(unittest.TestCase):
                 modules = ["app", "forecast", "gpx", "location", "position", "storage", "track"]
                 imports = "".join(f'import * as {name}Module from "./{name}.js";' for name in modules)
                 exports = ", ".join(f"{name}: {name}Module" for name in modules)
+                if demo:
+                    imports += 'import { clock, demoRide } from "#ride-runtime";'
+                    exports += ', clock, demoRide'
                 bridge = f'<script type="module">{imports}window.rideTest = {{{exports}}}</script>'
                 html = index.read_text().replace("<title>", f"<title>{version} ")
                 index.write_text(html.replace("</body>", bridge + "</body>"))
-                build(output, source, map_token=map_token)
+                build(output, source, map_token=map_token, demo=demo)
             if broken:
                 next(output.glob("*.css")).write_text("/* wrong version */")
         app = preview["app_files"](release)
@@ -89,7 +92,85 @@ class CompanionBrowser(unittest.TestCase):
         observer = self.root / "observer.html"
         observer.write_text("<title>Observer</title>")
         files["/observer.html"] = observer
-        self.server.files = files
+        if demo:
+            self.server.files.update({"/demo" + name: path for name, path in app.items()})
+        else:
+            self.server.files = files
+
+    def test_demo_uses_no_device_location_or_saved_ride(self):
+        page = self.page
+        self.open_ride("waypoints/route-notes.gpx")
+        page.evaluate("localStorage.setItem('gpeeks-companion:appearance', 'dark')")
+        page.evaluate("localStorage.setItem('gpeeks-companion:location-off', '1')")
+        self.publish("demo", demo=True)
+        demo = self.context.new_page()
+        demo.add_init_script("""{
+            window.touched = [];
+            for (const [obj, keys] of [
+                [navigator, ['permissions', 'geolocation', 'storage', 'serviceWorker']],
+                [window, ['indexedDB', 'localStorage']]
+            ]) {
+                for (const key of keys) Object.defineProperty(obj, key, {
+                    get() { touched.push(key); throw Error(key); }
+                });
+            }
+        }""")
+        demo.goto(self.origin + "/demo/")
+        expect(demo.locator("#ride-title")).to_have_text("Cutoffs and stops", timeout=2000)
+        expect(demo.locator("#replace")).to_be_hidden()
+        expect(demo.locator("#reload")).to_be_hidden()
+        demo.locator("#settings").tap()
+        expect(demo.get_by_role("radio", name="System")).to_be_checked()
+        demo.get_by_role("radio", name="Light").check()
+        demo.get_by_label("Track distance limit").select_option("500")
+        demo.keyboard.press("Escape")
+        demo.locator("#timeline").tap()
+        expect(demo.locator("#gps-accuracy")).to_have_text("6 m")
+        self.assertEqual(demo.evaluate("touched"), [])
+        self.assertEqual(page.evaluate("localStorage.getItem('gpeeks-companion:appearance')"), "dark")
+        page.goto(self.url + "?demo=1")
+        expect(page.locator("#route strong")).to_have_text("route-notes.gpx")
+        expect(page.locator("#replace")).to_be_visible()
+
+    def test_demo_clock_positions_and_signal_loss(self):
+        self.publish("demo", demo=True)
+        page = self.page
+        page.clock.install()
+        page.goto(self.origin + "/demo/")
+        page.locator("#timeline").tap()
+        expect(page.locator("#here")).to_contain_text("10.0 km left")
+        start = page.evaluate("rideTest.clock.now()")
+        eta = page.locator("#trip-time").inner_text()
+        # The sample is paused. Device time must not age its fix or advance its ETA.
+        page.clock.fast_forward(120_000)
+        expect(page.locator("#gps-notice")).to_be_hidden()
+        self.assertEqual(page.evaluate("rideTest.clock.now()"), start)
+        self.assertEqual(page.locator("#trip-time").inner_text(), eta)
+        page.evaluate("rideTest.demoRide.advance(31)")
+        expect(page.locator("#gps-notice")).to_contain_text("out of date")
+        page.evaluate("""() => {
+            const { demoRide } = rideTest;
+            demoRide.advance(569);
+            demoRide.fix({latitude: 53.0555, longitude: 13.09});
+        }""")
+        expect(page.locator("#gps-notice")).to_be_hidden()
+        expect(page.locator("#trip-time")).not_to_have_text(eta)
+        self.assertEqual(page.evaluate("rideTest.location.currentPosition.state.timestamp"), start + 600)
+        page.locator("#pace").tap()
+        page.get_by_role("button", name="Apply from here").tap()
+        self.assertEqual(page.evaluate("rideTest.app.currentSession.speedChanges.at(-1).now"), start + 600)
+        page.evaluate("rideTest.demoRide.fix({latitude:53.0555, longitude:13.093})")
+        expect(page.locator("#here")).to_contain_text("Off track")
+        page.evaluate("rideTest.demoRide.fix({latitude:53.0555, longitude:13.09, accuracy:120})")
+        expect(page.locator("#gps-notice")).to_contain_text("Low GPS accuracy")
+        page.evaluate("rideTest.demoRide.fail()")
+        expect(page.locator("#gps-notice")).to_contain_text("GPS unavailable")
+        page.evaluate("rideTest.demoRide.fix({latitude:53.1455, longitude:13.09})")
+        expect(page.locator("#here")).to_contain_text("Planned break")
+        page.reload()
+        expect(page.locator("#ride-title")).to_have_text("Cutoffs and stops")
+        self.assertEqual(page.evaluate("rideTest.clock.now()"), start)
+        self.assertEqual(page.evaluate("rideTest.app.currentSession.speedChanges.length"), 0)
 
     def test_preview_serves_the_package_only(self):
         client = self.context.request

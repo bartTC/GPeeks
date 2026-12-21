@@ -76,14 +76,22 @@ function offlineWorker() {
 }
 
 export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, here, 'GPEEKS_MAPKIT_TOKEN');
+  const demo = mode === 'demo';
+  const env = demo ? {} : loadEnv(mode, here, 'GPEEKS_MAPKIT_TOKEN');
   return {
     root: resolve(here, 'src'),
     base: './',
     publicDir: resolve(here, 'public'),
     envDir: here,
-    plugins: [tailwindcss(), phonePreview(), offlineWorker()],
+    resolve: {
+      alias: { '#ride-runtime': resolve(here, demo ? 'src/demo.js' : 'src/device.js') },
+    },
+    plugins: [tailwindcss(), phonePreview(), demo ? {
+      name: 'companion-demo',
+      transformIndexHtml: html => html.replace(/<link rel="manifest"[^>]*>/, ''),
+    } : offlineWorker()],
     define: {
+      __DEMO__: demo,
       __REVISION__: JSON.stringify(revision()),
       __MAPKIT_TOKEN__: JSON.stringify(env.GPEEKS_MAPKIT_TOKEN?.trim() || ''),
     },
@@ -94,7 +102,7 @@ export default defineConfig(({ mode }) => {
       },
     },
     build: {
-      outDir: resolve(here, 'dist'),
+      outDir: resolve(here, demo ? 'dist-demo' : 'dist'),
       emptyOutDir: true,
       assetsDir: '',
     },

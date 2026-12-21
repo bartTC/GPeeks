@@ -1,6 +1,6 @@
 const button = document.querySelector('#reload');
 const label = button.querySelector('span');
-const workers = import.meta.env.PROD && navigator.serviceWorker;
+const workers = !__DEMO__ && import.meta.env.PROD && navigator.serviceWorker;
 let registration;
 let reloading = false;
 let lastTap = null;

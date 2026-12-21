@@ -93,6 +93,7 @@
 #reload[data-state="current"] svg { display: none }
 #reload[data-state="available"] { color: var(--blue); font-weight: 650 }
 #reload[data-state="error"] { color: var(--orange) }
+#release.demo { margin-top: 20px; font-size: 1.0625rem }
 #revision { font-size: 12px; letter-spacing: 0 }
 #appearance { padding: 0; border: 0; margin: 18px 0 0 }
 #appearance legend { font-weight: 620; padding: 0 0 8px }

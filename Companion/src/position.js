@@ -1,3 +1,4 @@
+import { clock } from '#ride-runtime';
 import { distanceBetween } from './track.js';
 
 export const maxAge = 30; // seconds
@@ -9,7 +10,7 @@ const metres = 6371000 * Math.PI / 180;
 const wrap = degrees => degrees > 180 ? degrees - 360 : degrees < -180 ? degrees + 360 : degrees;
 const epsilon = 1e-6; // absorb floating point error at inclusive metre boundaries
 
-export function qualityIssue(position, now = Date.now() / 1000, maxAccuracy = defaultLimits.maxAccuracy) {
+export function qualityIssue(position, now = clock.now(), maxAccuracy = defaultLimits.maxAccuracy) {
   const time = position.timestamp / 1000;
   if (!Number.isFinite(time) || time > now + 1 || now - time > maxAge) return 'stale';
   const { latitude, longitude, accuracy } = position.coords;
@@ -113,7 +114,7 @@ export class RidePosition {
     const index = this.targets.findIndex(point => point.id === saved.confirmed);
     const target = this.targets.find(point => point.id === saved.target);
     if (!target || index < 0 || !Number.isFinite(distance) || distance < 0 || distance > target.distance ||
-        !Number.isFinite(timestamp) || timestamp <= 0 || timestamp > Date.now() / 1000 + 1 ||
+        !Number.isFinite(timestamp) || timestamp <= 0 || timestamp > clock.now() + 1 ||
         (saved.at && distance !== target.distance) ||
         (saved.finished && (target.id !== 'finish' || distance !== target.distance))) return;
     this.index = index;
@@ -134,7 +135,7 @@ export class RidePosition {
     return this.state;
   }
 
-  update(position, now = Date.now() / 1000) {
+  update(position, now = clock.now()) {
     if (this.last?.status === 'finished') return this.last;
     const time = position.timestamp / 1000;
     const { latitude: lat, longitude: lon, accuracy, heading, speed } = position.coords;
@@ -206,7 +207,7 @@ export class RidePosition {
     }
   }
 
-  forecast(now = Date.now() / 1000, speed) {
+  forecast(now = clock.now(), speed) {
     const { distance, status, timestamp, at, target } = this.state;
     if (distance === null) return null;
     const finished = status === 'finished';

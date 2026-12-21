@@ -1,3 +1,4 @@
+import { clock } from '#ride-runtime';
 import { distanceText, integer, km, speedText } from './numbers.js';
 import { currentPosition, positionEvents } from './location.js';
 import { offsetMinutes, duration, showDetails } from './map.js';
@@ -18,7 +19,7 @@ const whole = numberWheel(find('#speed-whole'));
 const tenths = numberWheel(find('#speed-tenths'), 5);
 find('#speed-decimal').textContent = speedText(1.5).slice(1, -1);
 const margin = s => duration(Math.abs(s)) + (s < 0 ? ' late' : ' margin');
-const now = () => Date.now() / 1000;
+const now = clock.now;
 
 function text(element, value) {
   if (element.textContent !== value) element.textContent = value;
@@ -400,13 +401,13 @@ export function openTimeline(session) {
   render();
   const resize = new ResizeObserver(schedule);
   resize.observe(track);
-  const tick = setInterval(() => {
+  const stopTick = clock.onTick(() => {
     if (currentPosition.state.distance != null && currentPosition.state.status !== 'finished') schedule();
-  }, 15000);
+  });
   document.addEventListener('visibilitychange', schedule);
   positionEvents.addEventListener('change', schedule);
   view.onclose = () => {
-    clearInterval(tick);
+    stopTick();
     resize.disconnect();
     clip.disconnect();
     cancelAnimationFrame(frame);

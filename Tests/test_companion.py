@@ -57,6 +57,21 @@ class CompanionTests(unittest.TestCase):
         touch_icon = (self.output / "apple-touch-icon.png").read_bytes()
         self.assertEqual(struct.unpack(">II", touch_icon[16:24]), (180, 180))
 
+    def test_demo_build_keeps_the_device_and_test_route_separate(self):
+        demo = self.output.parent / "demo"
+        build(demo, demo=True, map_token="production-token-marker")
+        self.assertFalse((demo / "sw.js").exists())
+        self.assertNotIn('rel="manifest"', (demo / "index.html").read_text())
+        self.assertTrue((self.output / "sw.js").is_file())
+        script = "".join(path.read_text() for path in demo.glob("*.js"))
+        self.assertIn("Cutoffs and stops", script)
+        self.assertNotIn("production-token-marker", script)
+        self.assertNotIn("rideTest", script)
+        for api in ("navigator.geolocation", "navigator.serviceWorker", "indexedDB.open"):
+            self.assertNotIn(api, script)
+        for path in self.output.glob("*.js"):
+            self.assertNotIn("Cutoffs and stops", path.read_text())
+
     def test_offline_list_covers_all_app_files(self):
         worker = (self.output / "sw.js").read_text()
         assets = json.loads(worker.split("const assets = ", 1)[1].split(";", 1)[0])

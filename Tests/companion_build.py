@@ -7,8 +7,10 @@ from pathlib import Path
 APP = Path(__file__).resolve().parents[1] / "Companion"
 
 
-def build(output, source=None, *, map_token=""):
+def build(output, source=None, *, map_token="", demo=False):
     command = [APP / "node_modules/.bin/vite", "build"]
+    if demo:
+        command.extend(["--mode", "demo"])
     if source:
         command.append(source)
     result = subprocess.run(

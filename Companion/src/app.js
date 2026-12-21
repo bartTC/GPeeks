@@ -1,3 +1,4 @@
+import { demoRide } from '#ride-runtime';
 import { setupUpdates, shouldReload, reloadLatest } from './updates.js';
 import Alpine from 'alpinejs';
 import 'htmx.org';
@@ -60,7 +61,7 @@ function activate(session, id, saved) {
   activeId = id;
   notice('');
   async function save(changes) {
-    if (!id || id !== activeId) return;
+    if (__DEMO__ || !id || id !== activeId) return;
     try {
       if (!await updateRide(id, changes) && id === activeId) {
         activeId = null;
@@ -93,14 +94,26 @@ async function restore() {
   }
 }
 
+async function openDemo() {
+  find('.welcome').hidden = true;
+  find('#file').disabled = true;
+  find('#replace').hidden = true;
+  find('#ride-location').hidden = true;
+  const status = find('#release');
+  status.classList.add('demo');
+  status.textContent = 'Demo ride · Simulated GPS';
+  const ride = await readGPX(demoRide.file);
+  activate(new RideSession(ride), null);
+}
+
 // Serialise startup and file selection so a slow local read cannot win a race
 // against the rider opening a new file.
-const startup = restore();
+const startup = __DEMO__ ? openDemo() : restore();
 Alpine.data('companion', () => ({
   opening: false,
   updating: false,
   async reloadApp(event) {
-    if (this.opening || this.updating || !shouldReload(event)) return;
+    if (__DEMO__ || this.opening || this.updating || !shouldReload(event)) return;
     if (currentRide && !activeId && !confirm('This ride is not saved. Reload and lose this copy?')) return;
     this.updating = true;
     await reloadLatest();
@@ -108,7 +121,7 @@ Alpine.data('companion', () => ({
   },
   async openFile(picker) {
     const file = picker.files[0];
-    if (!file || this.opening || this.updating) return;
+    if (__DEMO__ || !file || this.opening || this.updating) return;
     picker.value = '';
     this.opening = true;
     try {
@@ -145,11 +158,11 @@ Alpine.data('companion', () => ({
 }));
 Alpine.start();
 
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+if (!__DEMO__ && import.meta.env.PROD && 'serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('message', ({ data }) => {
     if (data?.type === 'offline-status' && data.id === activeId && data.ready && storage.hidden) {
       notice('✓ Route available offline', true);
     }
   });
 }
-setupUpdates();
+if (!__DEMO__) setupUpdates();

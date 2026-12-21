@@ -1,3 +1,4 @@
+import { preferences } from '#ride-runtime';
 import { integer, km } from './numbers.js';
 import { openTimeline } from './timeline.js';
 import { setRideMap, setMapTheme } from './map.js';
@@ -9,7 +10,7 @@ export function setupAppearance() {
   const system = matchMedia('(prefers-color-scheme: dark)');
   const options = find('#appearance');
   let choice;
-  try { choice = localStorage.getItem(key); } catch { /* Use the system default. */ }
+  try { choice = preferences?.getItem(key); } catch { /* Use the system default. */ }
   for (const radio of options.elements) {
     if (radio.value === choice) radio.checked = true;
   }
@@ -22,7 +23,7 @@ export function setupAppearance() {
   }
   options.onchange = event => {
     apply();
-    try { localStorage.setItem(key, event.target.value); } catch { /* Keep it for this window. */ }
+    try { preferences?.setItem(key, event.target.value); } catch { /* Keep it for this window. */ }
   };
   system.addEventListener('change', apply);
   apply();

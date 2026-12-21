@@ -1,3 +1,4 @@
+import { preferences } from '#ride-runtime';
 import { defaultLimits } from './position.js';
 
 const key = 'gpeeks-companion:distances';
@@ -12,7 +13,8 @@ const choices = {
 function readLimits() {
   const limits = { ...defaultLimits };
   try {
-    const saved = JSON.parse(localStorage.getItem(key));
+    if (!preferences) return limits;
+    const saved = JSON.parse(preferences.getItem(key));
     for (const [name, options] of Object.entries(choices)) {
       if (options.includes(saved?.[name])) limits[name] = saved[name];
     }
@@ -53,12 +55,12 @@ export function setupLimits(onChange) {
   }
   function apply(next) {
     limits = next;
-    try { localStorage.setItem(key, JSON.stringify(limits)); } catch { /* Memory only. */ }
+    try { preferences?.setItem(key, JSON.stringify(limits)); } catch { /* Memory only. */ }
     display();
     onChange(limits);
   }
   section.querySelector('#reset-distances').onclick = () => apply({ ...defaultLimits });
-  window.addEventListener('storage', event => {
+  if (preferences) window.addEventListener('storage', event => {
     if (event.key !== key && event.key !== null) return;
     limits = readLimits();
     display();

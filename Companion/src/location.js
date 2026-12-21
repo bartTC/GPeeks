@@ -1,3 +1,4 @@
+import { clock, locationSource, preferences } from '#ride-runtime';
 import { distanceText, integer, km } from './numbers.js';
 import { limits, setupLimits } from './settings.js';
 import { RidePosition, maxAge, qualityIssue } from './position.js';
@@ -53,8 +54,8 @@ function display(position) {
     const visit = at && (at.name + (at.stop ? ' · Planned break ' + integer(at.stop / 60) + ' min' : ''));
     text = 'On track' + precision + '\n' + (visit || distance + ' to ' + target.name);
   } else if (timestamp != null && status !== 'finished') {
-    const clock = new Date(timestamp * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    text += '\nLast fix ' + clock + ' · km ' + km(position.distance);
+    const lastTime = new Date(timestamp * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    text += '\nLast fix ' + lastTime + ' · km ' + km(position.distance);
   }
   output.dataset.state = status;
   output.hidden = false;
@@ -67,12 +68,12 @@ let permission;
 let access = 'unknown';
 let enabled = false;
 let watch = null;
-let expiry;
+let cancelExpiry;
 let generation = 0;
 let saveProgress;
 const stoppedKey = 'gpeeks-companion:location-off';
 let stopped = false;
-try { stopped = localStorage.getItem(stoppedKey) === '1'; } catch { /* Memory only. */ }
+try { stopped = preferences?.getItem(stoppedKey) === '1'; } catch { /* Memory only. */ }
 let savedFix;
 let recheck;
 
@@ -141,7 +142,7 @@ function updateNotice() {
 function showState(state) {
   access = state;
   const [label, info] = states[state];
-  const live = currentPosition && navigator.geolocation?.watchPosition && currentPosition.state.status !== 'finished';
+  const live = currentPosition && locationSource.source?.watchPosition && currentPosition.state.status !== 'finished';
   find('#location').dataset.state = state;
   find('#location span').textContent = enabled ? 'Live location' : label;
   find('#access-title').textContent = state === 'denied' ? 'Location blocked' : 'Location access';
@@ -159,8 +160,8 @@ function showState(state) {
 function suspend() {
   generation++;
   recheck = null;
-  clearTimeout(expiry);
-  if (watch !== null) navigator.geolocation?.clearWatch(watch);
+  cancelExpiry?.();
+  if (watch !== null) locationSource.source?.clearWatch(watch);
   watch = null;
 }
 
@@ -180,8 +181,8 @@ export function setActiveRide(session, saved, onChange) {
   if (currentPosition.last) display(currentPosition.state);
   // A file selected by the rider can trigger the first permission prompt.
   // Restoring a saved file on launch must never prompt on its own.
-  const state = !window.isSecureContext ? 'insecure' :
-    navigator.geolocation?.watchPosition ? access : 'unavailable';
+  const state = !locationSource.secure ? 'insecure' :
+    locationSource.source?.watchPosition ? access : 'unavailable';
   permissionChanged(state, saved === undefined);
 }
 
@@ -192,10 +193,10 @@ function resume() {
   display(gps.unavailable('waiting'));
   function success(position) {
     if (token !== generation || document.hidden) return;
-    clearTimeout(expiry);
+    cancelExpiry?.();
     // Keep at most one fix for reclassification while the watch is visible.
     recheck = () => {
-      if (Date.now() - position.timestamp <= maxAge * 1000) success(position);
+      if (clock.now() - position.timestamp / 1000 <= maxAge) success(position);
     };
     const state = gps.update(position);
     display(state);
@@ -203,25 +204,25 @@ function resume() {
       enabled = false;
       suspend();
     } else if (state.status === 'on-track' || state.status === 'off-track') {
-      expiry = setTimeout(() => {
+      cancelExpiry = clock.at(state.timestamp + maxAge, () => {
         if (token === generation) {
           recheck = null;
           display(gps.unavailable('stale'));
         }
-      }, (state.timestamp + maxAge) * 1000 - Date.now());
+      });
     }
     if (state === gps.last) save(state.status === 'finished');
     showState('granted');
   }
   function failed(error) {
     if (token !== generation || document.hidden) return;
-    clearTimeout(expiry);
+    cancelExpiry?.();
     recheck = null;
     if (error.code === 1) return permissionChanged('denied');
     display(gps.unavailable(error.code === 3 ? 'timeout' : 'unavailable'));
   }
   try {
-    watch = navigator.geolocation.watchPosition(success, failed,
+    watch = locationSource.source.watchPosition(success, failed,
       { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
   } catch {
     enabled = false;
@@ -248,13 +249,13 @@ function permissionChanged(state, opening = false) {
 
 async function checkPermission() {
   if (access === 'checking') return;
-  if (!window.isSecureContext) return permissionChanged('insecure');
-  if (!navigator.geolocation || (currentPosition && !navigator.geolocation.watchPosition)) {
+  if (!locationSource.secure) return permissionChanged('insecure');
+  if (!locationSource.source || (currentPosition && !locationSource.source.watchPosition)) {
     return permissionChanged('unavailable');
   }
   if (permission) return permissionChanged(permission.state);
   try {
-    permission = await navigator.permissions.query({ name: 'geolocation' });
+    permission = await locationSource.permission();
     permission.onchange = () => {
       if (access !== 'checking') permissionChanged(permission.state);
     };
@@ -265,12 +266,12 @@ async function checkPermission() {
 }
 
 request.onclick = () => {
-  if (currentPosition && navigator.geolocation?.watchPosition) {
+  if (currentPosition && locationSource.source?.watchPosition) {
     enabled = !enabled;
     stopped = !enabled;
     try {
-      if (stopped) localStorage.setItem(stoppedKey, '1');
-      else localStorage.removeItem(stoppedKey);
+      if (stopped) preferences?.setItem(stoppedKey, '1');
+      else preferences?.removeItem(stoppedKey);
     } catch { /* Memory only. */ }
     if (enabled) resume();
     else {
@@ -286,9 +287,9 @@ request.onclick = () => {
   }
   showState('checking');
   try {
-    navigator.geolocation.getCurrentPosition(
+    locationSource.source.getCurrentPosition(
       position => {
-        const issue = qualityIssue(position, Date.now() / 1000, limits.maxAccuracy);
+        const issue = qualityIssue(position, clock.now(), limits.maxAccuracy);
         showState(issue ?? 'granted');
         if (!issue || issue === 'inaccurate') {
           find('#access-info').textContent += ' Accuracy ±' + integer(Math.ceil(position.coords.accuracy)) + ' m.';

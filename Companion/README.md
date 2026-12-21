@@ -34,6 +34,34 @@ the interface.
   again after editing `Companion/src/`. A running `just companion` server picks
   up the new bundle names without a restart.
 
+## Website demo build
+
+Run `just companion-build-demo` to build a standalone sample in
+`Companion/dist-demo/`. Serve that directory separately from the installed app
+and outside its service worker scope. The build reuses the dashboard, timeline,
+route preview and forecasts. It starts paused on the existing
+`Fixtures/waypoints/cutoffs-and-stops.gpx` ride, 10 km before Lunch. A page
+reload restores the starting scene.
+
+Vite selects `#ride-runtime` at build time. The ordinary build uses
+`src/device.js` and the demo uses `src/demo.js`. URL parameters do not switch
+modes. The demo skips device location, permission checks, saved rides, stored
+preferences, updates and the Apple Maps token. Local changes last only for the
+current document.
+
+- Use `clock.now()` for Unix seconds, `clock.at(deadline, callback)` for a
+  deadline and `clock.onTick(callback)` to refresh a forecast. Both
+  subscriptions return a cancellation function. Keep animation, network and
+  gesture timing on the browser clock.
+- `locationSource` supplies permission status and a geolocation source. Browser
+  position timestamps are in milliseconds. Both builds use the same position
+  checks, track matching and forecast logic.
+- A future controller inside the demo can call `demoRide.advance(seconds)`,
+  `demoRide.fix({ latitude, longitude, accuracy })` and `demoRide.fail()`.
+  Advance time and send fresh fixes together during playback. Advancing without
+  fixes deliberately ages the last position. These functions are internal module
+  exports. There is no public controller or iframe messaging yet.
+
 ## Bundles and icons
 
 Vite bundles JavaScript and CSS with content hashes. Tailwind supplies layout
