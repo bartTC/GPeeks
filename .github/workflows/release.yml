@@ -3,7 +3,7 @@
 #
 #   check    the tag, Info.plist and the changelog name the same version, and the tag is on main;
 #            otherwise the run ends here, before a Mac is started
-#   tests    the workflow Tests (test.yml), once
+#   tests    the workflow Test App (test-app.yml), once
 #   build    GPeeks.app for Apple silicon and Intel, signed with the Developer ID and notarized, and
 #            GPeeks.dmg with it, signed and notarized too
 #   publish  the page of the release, with GPeeks.dmg and the section of the changelog
@@ -11,7 +11,7 @@
 #
 # A pull request that changes what builds a release, or a run by hand of a branch (Actions › Release ›
 # Run workflow), is a rehearsal: only build runs, with the version of Info.plist, and GPeeks.dmg is kept as an artifact
-# of the run. The tests of a pull request are run by Tests itself.
+# of the run. The tests of a pull request are run by Test App itself.
 name: Release
 
 on:
@@ -62,7 +62,7 @@ jobs:
 
   tests:
     needs: check
-    uses: ./.github/workflows/test.yml
+    uses: ./.github/workflows/test-app.yml
 
   build:
     needs: [check, tests]

@@ -155,7 +155,10 @@ just ui stop
 - `swift format` with the rules in `.swift-format` formats the code; the hooks
   run it, the linter and the tests at each commit, and GitHub runs the linter
   and the tests again at each push and pull request, and opens every fixture in
-  the app as `just smoke` does (`.github/workflows/test.yml`).
+  the app as `just smoke` does in [Test App](.github/workflows/test-app.yml).
+- [Test Companion](.github/workflows/test-companion.yml) runs the
+  [Companion tests](Companion/README.md#tests) and compares GPX results with the
+  Mac app. The app release calls only Test App.
 - A comment says why something is so, or what cannot be seen from the code.
   `/housekeeping` (`.claude/skills/housekeeping`) is the clean-up pass that
   keeps naming, structure and comments alike.
@@ -199,8 +202,8 @@ The tag starts `.github/workflows/release.yml`, five jobs one after the other:
    version, and the tag must be on `main`. A tag pushed without `just release`,
    with the changelog or `Info.plist` forgotten, ends the run here, within
    seconds.
-2. **tests**: the workflow Tests (`test.yml`), as at every push: the tests, the
-   linter, and every fixture in the app.
+2. **tests**: the workflow Test App (`test-app.yml`), as at every push: the
+   tests, the linter, and every fixture in the app.
 3. **build**: `just release-build` builds `GPeeks.app` for Apple silicon and
    Intel, with the number of commits as its build number, the hardened runtime
    and the Developer ID. `just notarize GPeeks.app` has Apple notarize it and

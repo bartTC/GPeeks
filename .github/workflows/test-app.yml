@@ -1,7 +1,7 @@
 # The tests and the linter on a Mac at GitHub, at each push and pull request.
 # Beside them, `just smoke` opens every fixture in GPeeksTest.app, on a second Mac.
 # A release runs them too, as a job of its own before anything is built (release.yml).
-name: Tests
+name: Test App
 
 on:
   push:

@@ -1,0 +1,62 @@
+name: Test Companion
+
+on:
+  push:
+    branches: [main, Companion]
+    paths: &inputs
+      - .github/workflows/test-companion.yml
+      - Companion/**
+      - Justfile
+      - Tools/companion-*
+      - Tests/*companion*.py
+      - Tests/GPXFixtures.json
+      - Fixtures/**
+      # The Mac implementation and its fixture tests are the reference for parity.
+      - Package.swift
+      - Sources/**
+      - Tests/GPeeksTests/**
+      # Companion links to the shared artwork in these directories.
+      - Design/AppIcon.icon/Assets/**
+      - Website/public/apple-touch-icon.png
+      - Website/public/favicon.*
+  pull_request:
+    paths: *inputs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  companion:
+    # The parity check runs FixtureFilesTests with the same Xcode as Test App.
+    runs-on: xcode-27
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      HOMEBREW_NO_AUTO_UPDATE: 1
+      UV_PYTHON: "3.14"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Companion/package-lock.json
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+
+      - name: Install tools and WebKit
+        run: |
+          brew install just uv
+          just companion-test setup
+
+      - name: Build and browser tests
+        run: just companion-test
+
+      - name: GPX parity with the Mac app
+        run: just companion-test parity
