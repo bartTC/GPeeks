@@ -46,9 +46,9 @@ in Files. Keep one active ride without a recent ride list.
   the coordinates. Opening a file works even if access is blocked.
 - The gear opens Settings. The first row opens the
   [alarm shortcut guide](#test-the-optional-shortcut-on-your-device). Below it,
-  choose a default break, enter the moving average directly or adjust it by 0.5
-  km/h per tap, change [distance settings](#recognising-a-waypoint) or check
-  location access. Store preferences locally when possible.
+  choose a default alarm duration, enter the moving average directly or adjust
+  it by 0.5 km/h per tap, change [distance settings](#recognising-a-waypoint) or
+  check location access. Store preferences locally when possible.
 - Cancellation leaves the screen unchanged. Check the selected file for at least
   two valid points in one track segment or route. Explain failures and let the
   rider choose again. A successful import opens the ride overview with access to
@@ -865,10 +865,10 @@ preview, with a 40 pt selection row and 30 pt digits. Set hours and minutes
 separately. Tapping “20 min” selects the current time plus 20 minutes. Set a
 second alarm a few minutes later if needed.
 
-**Default break** · In Settings, choose 5 to 120 minutes in five-minute steps.
-Start at 20 minutes. Preview the three quick choices and store the preference
-locally. Use it when the current waypoint has no planned break or the rider is
-between waypoints. Changing this value never inserts a stop into the plan.
+**Default alarm** · In Settings, choose 5 to 120 minutes in five-minute steps.
+Start at 20 minutes and store the preference locally. Use it when the current
+waypoint has no planned break or the rider is between waypoints. Changing this
+value never inserts a stop into the plan.
 
 **Quick choices** · Centre the exact GPX duration or the default. Round 20% of
 that time up to a five-minute step. Subtract and add that step, rounding the

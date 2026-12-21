@@ -74,12 +74,7 @@ function setup() {
   for (let n = 5; n <= 120; n += 5) preferred.add(new Option(n + ' min', n));
   preferred.value = read('alarm-minutes');
   if (!preferred.value) preferred.value = '20';
-  function preview() {
-    find('#break-preview').textContent = 'Without a planned break, choose ' +
-      choices(Number(preferred.value)).join(' / ') + ' min.';
-  }
-  preferred.onchange = () => { save('alarm-minutes', preferred.value); preview(); };
-  preview();
+  preferred.onchange = () => save('alarm-minutes', preferred.value);
 }
 setup();
 
