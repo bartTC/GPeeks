@@ -50,6 +50,17 @@ let enabled = false;
 let watch = null;
 let expiry;
 let generation = 0;
+let saveProgress;
+let resumeWhenGranted = false;
+let savedFix;
+
+function save(force = false) {
+  const fix = currentPosition?.last;
+  if (!force && savedFix && fix?.target === savedFix.target && fix.at === savedFix.at &&
+      fix.timestamp - savedFix.timestamp < 15) return;
+  savedFix = fix;
+  saveProgress?.({ live: enabled, progress: currentPosition.snapshot() });
+}
 
 function showState(state) {
   access = state;
@@ -58,7 +69,7 @@ function showState(state) {
   find('#location').dataset.state = state;
   find('#location span').textContent = enabled ? 'Live location' : label;
   find('#access-info').textContent = live && state !== 'denied' ?
-    'Use your location while this ride is visible. GPeeks keeps the last route position in memory and records no GPS track.' : info;
+    'Use your location while this ride is visible. GPeeks saves the last distance along this ride on this device. It records no GPS track.' : info;
   request.hidden = state === 'checking' || state === 'unavailable' || (!live && state === 'granted');
   if (live) request.textContent = enabled ? 'Stop live location' : 'Use live location';
   else request.textContent = state === 'prompt' ? 'Allow location' : state === 'unknown' ? 'Check location' : 'Try again';
@@ -73,12 +84,17 @@ function suspend() {
   watch = null;
 }
 
-export function setActiveRide(session) {
+export function setActiveRide(session, saved, onChange) {
   suspend();
   enabled = false;
   currentPosition = new RidePosition(session);
+  currentPosition.restore(saved?.progress);
+  saveProgress = onChange;
+  savedFix = currentPosition.last;
+  resumeWhenGranted = saved?.live === true && currentPosition.state.status !== 'finished';
   output.hidden = true;
-  showState(access);
+  if (currentPosition.last) display(currentPosition.state);
+  permissionChanged(access);
 }
 
 function resume() {
@@ -99,6 +115,7 @@ function resume() {
         if (token === generation) display(gps.unavailable('stale'));
       }, (state.timestamp + maxAge) * 1000 - Date.now());
     }
+    if (state === gps.last) save(state.status === 'finished');
     showState('granted');
   }
   function failed(error) {
@@ -119,10 +136,18 @@ function resume() {
 }
 
 function permissionChanged(state) {
+  // A restart never prompts for a new grant. Resume only an explicitly
+  // enabled watch when the browser confirms access is still granted.
+  if (resumeWhenGranted && state === 'granted') {
+    resumeWhenGranted = false;
+    enabled = true;
+    resume();
+  }
   if (enabled && ['denied', 'unavailable'].includes(state)) {
     enabled = false;
     suspend();
     display(currentPosition.unavailable(state));
+    save(true);
   }
   showState(state);
 }
@@ -144,12 +169,14 @@ async function checkPermission() {
 
 request.onclick = () => {
   if (currentPosition && navigator.geolocation?.watchPosition) {
+    resumeWhenGranted = false;
     enabled = !enabled;
     if (enabled) resume();
     else {
       suspend();
       output.hidden = true;
     }
+    save(true);
     showState(access);
     find('#access').close();
     return;
@@ -175,7 +202,11 @@ function onReturn() {
   checkPermission();
   resume();
 }
-document.addEventListener('visibilitychange', () => document.hidden ? suspend() : onReturn());
-window.addEventListener('pagehide', suspend);
+function onHide() {
+  if (enabled && currentPosition.last !== savedFix) save(true);
+  suspend();
+}
+document.addEventListener('visibilitychange', () => document.hidden ? onHide() : onReturn());
+window.addEventListener('pagehide', onHide);
 window.addEventListener('pageshow', onReturn);
 checkPermission();

@@ -95,7 +95,9 @@ export class RideSession {
     if (position.distance === this.ride.totalDistance) throw new RangeError('Already at the finish.');
     const speed = speedKmh(input);
     const result = this.forecast({ ...position, speed });
-    this.speedChanges.push({ now: position.now, distance: position.distance, speed });
+    const change = { now: position.now, distance: position.distance, speed };
+    this.speedChanges.push(change);
+    this.onSpeedChange?.(change);
     return result;
   }
 }

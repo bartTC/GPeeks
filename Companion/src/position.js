@@ -86,6 +86,37 @@ export class RidePosition {
     this.limits = { ...defaults, ...this.limits, ...limits };
   }
 
+  // Persist one route position, never the incoming coordinates or a trail.
+  snapshot() {
+    if (!this.last) return null;
+    const { distance, timestamp, target, at, status } = this.last;
+    return {
+      distance, timestamp, target: target.id, at: !!at, finished: status === 'finished',
+      confirmed: this.targets[this.index].id,
+      departure: this.expectedStop === target.id ? this.expectedDeparture : null
+    };
+  }
+
+  restore(saved) {
+    if (!saved) return;
+    const { distance, timestamp, departure } = saved;
+    const index = this.targets.findIndex(point => point.id === saved.confirmed);
+    const target = this.targets.find(point => point.id === saved.target);
+    if (!target || index < 0 || !Number.isFinite(distance) || distance < 0 || distance > target.distance ||
+        !Number.isFinite(timestamp) || timestamp <= 0 || timestamp > Date.now() / 1000 + 1 ||
+        (saved.at && distance !== target.distance) ||
+        (saved.finished && (target.id !== 'finish' || distance !== target.distance))) return;
+    this.index = index;
+    if (Number.isFinite(departure) && target.stop) {
+      this.expectedStop = target.id;
+      this.expectedDeparture = departure;
+    }
+    this.last = this.state = {
+      status: saved.finished ? 'finished' : 'stale', target, distance, timestamp,
+      at: saved.at ? target : null, remaining: target.distance - distance
+    };
+  }
+
   // Keep only the last usable route position, with its original timestamp.
   unavailable(status, accuracy = null) {
     if (this.last?.status === 'finished') return this.last;

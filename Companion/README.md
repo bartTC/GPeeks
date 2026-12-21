@@ -1,7 +1,7 @@
 # GPeeks Companion
 
-A standalone, portrait-first web app for opening a GPX file on a phone. The
-first version shows the filename and point counts. The
+A standalone, portrait-first web app for opening a GPX file on a phone. It keeps
+one ride on the device and resumes it on launch. The
 [design previews](CONCEPT/CONCEPT.md) stay separate from the app. Building and
 serving the app requires no package installation.
 
@@ -53,10 +53,10 @@ that file successfully.
 ## Ride model
 
 `readGPX(file)` decodes the file and `parseGPX(xml)` reads its
-[GPX fields and GPeeks extensions](../Documentation/file-format.md). The last
-usable ride stays in `currentRide` in memory. Its name, notes, plan, points,
-waypoints and legs are available without reopening the file. The opening screen
-still shows only the filename and counts.
+[GPX fields and GPeeks extensions](../Documentation/file-format.md). The active
+ride is available in `currentRide` after import or restore. Its name, notes,
+plan, points, waypoints and legs are available without reopening the file. The
+opening screen shows the filename and counts.
 
 - Track points take precedence over a planning route. Each segment references
   the same points as the flat list. Distances accumulate in metres, with no
@@ -103,15 +103,32 @@ Round only for display.
   tight. The Mac uses its own warning threshold. The parity check compares
   numerical times and margins to within 0.01 seconds with no surface data.
 
-The caller supplies position and time. The calculation records no GPS fixes and
-assumes no past arrival or stop duration from gaps between checks.
+The caller supplies position and time. The calculation assumes no past arrival
+or stop duration from gaps between checks.
 
-## Local data
+## One saved ride
 
-Open GPX reads the selected file on the device. It checks for at least two
-points with valid coordinates in one track segment or route. An invalid file
-leaves the previous summary visible. The app keeps no file history or persistent
-GPX copy. Keep the original downloaded in Files to reopen it offline.
+**Open GPX** is the only file action. The Companion keeps one local copy in
+IndexedDB for this site and app path. On launch it reads the saved GPX again
+without waiting for a network connection or location permission. There is no
+list of previous files.
+
+- Opening any valid file, even one with the same name, replaces the GPX bytes,
+  filename and ride state in a single transaction. Cancelling, choosing an
+  invalid file or running out of space during replacement leaves the previous
+  ride intact. An old tab cannot write progress to a replacement ride.
+- The small session record stores the last confirmed speed change, whether live
+  location was enabled and one route position with its timestamp, target and
+  break context. No raw location fixes or GPS history are saved. Ordinary
+  progress is written at most once every 15 seconds. A change of waypoint,
+  arrival, departure, finish or hiding the page also saves progress.
+- A restored fix is labelled with its time while waiting for a fresh one.
+  Location resumes automatically only if it was enabled for this ride and the
+  browser still reports granted permission. Otherwise use Location access.
+- If storage is unavailable, the first ride can still open for this window only.
+  If the saved file disappears or is damaged, use Open GPX again. Keep the
+  original downloaded in Files. The local copy never changes the original and
+  refreshes only when you open it again.
 
 ## Position and location quality
 
@@ -130,7 +147,7 @@ it.
   is in metres. For field testing, fixes over 50 m accuracy radius or over 30
   seconds old cannot change progress. Missing coordinates, an ambiguous match,
   timeout and denied access are separate states. The last usable route distance
-  and its time stay available in memory. No location history or raw GPS
+  and its time stay available after a restart. No location history or raw GPS
   coordinates are stored.
 - `RidePosition` projects the fix onto the edges of each track segment. At
   crossings it considers recent progress and heading when moving. If several
@@ -159,9 +176,13 @@ contents determine the cache version and integrity values.
 The worker installs the full app in a versioned cache. A failed download or
 mismatched asset leaves the working version active. A successful update waits
 for the previous version’s pages to close. Installation never forces a reload.
-The operating system or the rider can clear the cache.
+“Route available offline” appears only after the GPX transaction commits and the
+active worker confirms it has all the app assets. The Companion requests
+persistent storage if supported. The operating system or the rider can clear
+site data.
 
 For an iPhone check, open the HTTPS URL in Safari and add it to the Home Screen.
 Launch it once online, allow the cache to finish, then quit and reopen in
-Airplane Mode. Try a downloaded file, a malformed file and the same valid file
-again. Check both colour schemes and rotate back to portrait.
+Airplane Mode. Verify that the route and notes are available. Cancel a file
+selection and try a malformed file. The previous ride should survive both.
+Choose another file, restart and verify that only the second route returns.

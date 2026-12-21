@@ -907,13 +907,14 @@ class CompanionBrowser(unittest.TestCase):
         self.context.on("request", lambda request: requests.append(request))
         page.set_input_files("#file", FIXTURES / "waypoints/hidden.gpx")
         expect(page.locator("#route")).to_contain_text("6 waypoints")
+        expect(page.locator("#storage")).to_contain_text("Route available offline")
         self.assertFalse(any(r.method != "GET" or "hidden.gpx" in r.url for r in requests))
         page.close()
         self.context.set_offline(True)
         cold = self.context.new_page()
         response = cold.goto(self.url + "?from=home")
         self.assertTrue(response.from_service_worker)
-        expect(cold.locator("#route")).to_be_hidden()
+        expect(cold.locator("#route")).to_contain_text("6 waypoints")
         self.assertTrue(cold.evaluate("document.images[0].naturalWidth > 0"))
         cold.set_input_files("#file", FIXTURES / "tracks/two-points.gpx")
         expect(cold.locator("#route")).to_contain_text("2 track points")
@@ -923,6 +924,183 @@ class CompanionBrowser(unittest.TestCase):
             catch { return true; }
         }""")
         )
+
+    def test_offline_restart_in_a_new_webkit_process(self):
+        profile = self.root / "profile"
+        with self.browser.browser_type.launch_persistent_context(profile) as first:
+            page = first.new_page()
+            page.goto(self.url)
+            page.set_input_files("#file", FIXTURES / "waypoints/route-notes.gpx")
+            expect(page.locator("#storage")).to_contain_text("Route available offline")
+        # No open page, worker process or in-memory database from the import survives.
+        with self.browser.browser_type.launch_persistent_context(profile, offline=True) as second:
+            cold = second.new_page()
+            response = cold.goto(self.url)
+            self.assertTrue(response.from_service_worker)
+            expect(cold.locator("#route strong")).to_have_text("route-notes.gpx")
+            notes = cold.evaluate("async () => (await import('./app.js')).currentRide.notes")
+            self.assertIn("Tyres 40 mm", notes)
+
+    def test_offline_one_ride_survives_failed_replacement(self):
+        page = self.page
+        self.open_ride("files/utf16.gpx")
+        page.evaluate("""async () => {
+            const { currentSession } = await import('./app.js');
+            currentSession.applySpeed(28.5, {distance: 500, now: 3000});
+        }""")
+        page.set_input_files("#file", [])
+        page.set_input_files("#file", FIXTURES / "broken/truncated.gpx")
+        expect(page.get_by_role("dialog", name="Cannot open GPX")).to_be_visible()
+        page.keyboard.press("Escape")
+        # Fail after the file write, while replacing its associated ride state.
+        page.evaluate("""() => {
+            const put = IDBObjectStore.prototype.put;
+            IDBObjectStore.prototype.put = function(value, key) {
+                if (key === 'session') {
+                    IDBObjectStore.prototype.put = put;
+                    throw new DOMException('Storage full', 'QuotaExceededError');
+                }
+                return put.call(this, value, key);
+            };
+        }""")
+        page.set_input_files("#file", FIXTURES / "tracks/route.gpx")
+        expect(page.get_by_role("dialog")).to_contain_text("storage")
+        expect(page.locator("#route strong")).to_have_text("utf16.gpx")
+        page.reload()
+        expect(page.locator("#route strong")).to_have_text("utf16.gpx")
+        self.assertEqual(
+            page.evaluate("""async () => {
+            const { currentRide, currentSession } = await import('./app.js');
+            return [currentRide.name, currentSession.forecast({distance: 600, now: 3010}).speed];
+        }"""),
+            ["Umlauts äöü", 28.5],
+        )
+        self.open_ride("tracks/route.gpx")
+        page.reload()
+        expect(page.locator("#route strong")).to_have_text("route.gpx")
+        self.assertEqual(
+            page.evaluate("async () => (await import('./app.js')).currentSession.speedChanges"), []
+        )
+
+    def test_offline_progress_resumes_only_with_permission(self):
+        page = self.page
+        page.add_init_script("""{
+            window.permission = {state: location.search ? 'prompt' : 'granted'};
+            window.watches = 0;
+            Object.defineProperty(navigator, 'permissions', {value: {query: async () => permission}});
+            Object.defineProperty(navigator, 'geolocation', {value: {
+                watchPosition(success) { window.sendFix = success; return ++watches; },
+                clearWatch() {}
+            }});
+        }""")
+        self.open_ride("waypoints/cutoffs-and-stops.gpx")
+        page.locator("#location").click()
+        page.get_by_role("button", name="Use live location").click()
+        page.evaluate(
+            """sendFix({timestamp: Date.now(), coords: {latitude:53.1455, longitude:13.09, accuracy:8}})"""
+        )
+        expect(page.locator("#position")).to_contain_text("Lunch")
+        page.goto(self.url + "?permission-reset")
+        expect(page.locator("#position")).to_contain_text("Last fix")
+        self.assertEqual(page.evaluate("watches"), 0)
+        page.goto(self.url)
+        expect(page.locator("#position")).to_contain_text("Last fix")
+        page.wait_for_function("watches === 1")
+        self.assertEqual(page.evaluate("watches"), 1)
+        self.assertEqual(
+            page.evaluate("""async () => {
+            const { currentPosition } = await import('./location.js');
+            return [currentPosition.state.at.name, currentPosition.forecast().wait];
+        }"""),
+            ["Lunch", 0],
+        )
+        page.evaluate(
+            """sendFix({timestamp: Date.now(), coords: {latitude:53.155, longitude:13.09, accuracy:8}})"""
+        )
+        expect(page.locator("#position")).to_contain_text("CP2 tight")
+        page.locator("#location").click()
+        page.get_by_role("button", name="Stop live location").click()
+        page.reload()
+        expect(page.locator("#route strong")).to_have_text("cutoffs-and-stops.gpx")
+        self.assertEqual(page.evaluate("watches"), 0)
+
+    def test_offline_storage_unavailable_still_opens_files(self):
+        page = self.page
+        page.add_init_script("Object.defineProperty(window, 'indexedDB', {value: undefined})")
+        self.open_ride("tracks/route.gpx")
+        expect(page.locator("#storage")).to_contain_text("only")
+        expect(page.locator("#open")).to_be_enabled()
+
+    def test_offline_same_name_replaces_bytes_and_resets_progress(self):
+        page = self.page
+        page.add_init_script("""Object.defineProperty(navigator, 'storage', {
+            value: {persist() { throw new DOMException('Denied', 'SecurityError'); }}
+        })""")
+        self.open_ride("tracks/route.gpx")
+        expect(page.get_by_role("dialog")).to_have_count(0)
+        page.evaluate("""async () => {
+            const { currentSession } = await import('./app.js');
+            currentSession.applySpeed(25, {distance: 500, now: 3000});
+        }""")
+        page.set_input_files(
+            "#file",
+            {
+                "name": "route.gpx",
+                "mimeType": "application/gpx+xml",
+                "buffer": (FIXTURES / "tracks/two-points.gpx").read_bytes(),
+            },
+        )
+        expect(page.locator("#route")).to_contain_text("2 track points")
+        page.reload()
+        expect(page.locator("#route")).to_contain_text("2 track points")
+        self.assertEqual(
+            page.evaluate("async () => (await import('./app.js')).currentSession.speedChanges"), []
+        )
+
+    def test_offline_single_copy_and_stale_tab(self):
+        page = self.page
+        self.open_ride("tracks/two-points.gpx")
+        other = self.context.new_page()
+        other.goto(self.url)
+        expect(other.locator("#route strong")).to_have_text("two-points.gpx")
+        self.open_ride("waypoints/route-notes.gpx")
+        other.evaluate("""async () => {
+            const { currentSession } = await import('./app.js');
+            currentSession.applySpeed(21, {distance: 500, now: 1000});
+        }""")
+        expect(other.locator("#storage")).to_contain_text("replaced")
+        page.reload()
+        expect(page.locator("#route strong")).to_have_text("route-notes.gpx")
+        self.assertEqual(
+            page.evaluate("""async () => {
+            const { currentRide, currentSession } = await import('./app.js');
+            return [currentRide.notes.includes('Tyres'), currentSession.speedChanges.length];
+        }"""),
+            [True, 0],
+        )
+
+    def test_offline_large_file_and_damaged_copy(self):
+        page = self.page
+        page.goto(self.url)
+        xml = (FIXTURES / "tracks/line-10km.gpx").read_bytes()
+        large = xml.replace(b"</gpx>", b"<!--" + b"x" * (4 * 1024 * 1024) + b"--></gpx>")
+        page.set_input_files(
+            "#file", {"name": "big.gpx", "mimeType": "application/gpx+xml", "buffer": large}
+        )
+        expect(page.locator("#route strong")).to_have_text("big.gpx")
+        page.reload()
+        expect(page.locator("#route")).to_contain_text("101 track points")
+        keys = page.evaluate("""async () => {
+            const { loadRide, replaceRide } = await import('./storage.js');
+            const { file } = await loadRide();
+            await replaceRide('broken.gpx', new ArrayBuffer(4));
+            return [file.name, file.bytes.byteLength];
+        }""")
+        self.assertEqual(keys, ["big.gpx", len(large)])
+        page.reload()
+        expect(page.locator("#storage")).to_contain_text("Open GPX")
+        expect(page.locator("#route")).to_be_hidden()
+        self.open_ride("tracks/route.gpx")
 
     def test_first_visit_without_worker_recovers_when_online(self):
         page = self.page
@@ -974,6 +1152,7 @@ class CompanionBrowser(unittest.TestCase):
         self.context.set_offline(True)
         self.assertTrue(observer.goto(self.url).from_service_worker)
         self.assertTrue(observer.title().startswith("updated "))
+        expect(observer.locator("#route")).to_contain_text("11 route points")
 
 
 if __name__ == "__main__":

@@ -125,6 +125,8 @@ h1 span { display: block; font-size: 21px; font-weight: 480; color: var(--muted)
   overflow-wrap: anywhere;
 }
 #route span { font-size: 14px; color: var(--muted) }
+#storage { margin-top: 8px; max-width: 310px; color: var(--orange); font-size: 14px }
+#storage[data-saved] { color: var(--green) }
 #position { margin-top: 6px; color: var(--orange); font-size: 15px; font-weight: 550; white-space: pre-line }
 #position[data-state="on-track"], #position[data-state="finished"] { color: var(--green) }
 #position[data-state="waiting"] { color: var(--muted) }

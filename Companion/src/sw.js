@@ -35,3 +35,14 @@ self.addEventListener('fetch', event => {
     return await cache.match(new URL(name, scope)) || fetch(request);
   })());
 });
+
+// An active worker alone does not prove that the browser still has the files.
+self.addEventListener('message', event => {
+  if (event.data?.type !== 'check-offline') return;
+  event.waitUntil((async () => {
+    const cache = await caches.open(cacheName);
+    const urls = new Set((await cache.keys()).map(request => request.url));
+    const ready = Object.keys(assets).every(name => urls.has(new URL(name, scope).href));
+    event.source?.postMessage({ type: 'offline-status', id: event.data.id, ready });
+  })());
+});

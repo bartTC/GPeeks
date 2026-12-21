@@ -74,8 +74,8 @@ PWA.
 
 ### One active route and one file action
 
-**“Open GPX” is the only file action.** The current ride stays available while
-the app is open. The original GPX stays in the rider's file storage.
+**“Open GPX” is the only file action.** The current ride stays available across
+restarts. The original GPX stays in the rider's file storage.
 
 | Situation | Behaviour |
 | -- | -- |
@@ -90,14 +90,15 @@ editor. Remove “Close route” from the note when implementing this flow.
 ### What should work offline
 
 Cache the application and its assets with a service worker. For a cold start
-offline, the rider can use “Keep Downloaded” in Files and select the GPX again.
-Core use requires no account or upload.
+offline, restore the active ride directly from IndexedDB. Core use requires no
+account or upload.
 
-**Optional later experiment** · Resume a single active ride after a restart
-without another file selection. The opening demo does not implement this.
+Keep one local ride. The standalone opening demo remains a file picker preview.
 
-- Store only the active GPX and filename in IndexedDB. Load the timeline without
-  waiting for iCloud or a location fix.
+- Store only the active GPX, its filename and a small session record in
+  IndexedDB. Keep the last speed, progress along the track, stop context and
+  live location choice. Load without waiting for iCloud or a location fix.
+  Replacing the ride resets its session, even for the same filename.
 - Replace the old copy in a single transaction. Briefly show **“✓ Route
   available offline”** only after both the application and the route are
   available locally. This covers the timeline. Offline maps are a separate
@@ -156,10 +157,10 @@ Shortcuts on a real device.
 
 - Open a downloaded 4 MB GPX through Files in Airplane Mode. Repeat with a
   cloud-only file and check that the rider can retry after downloading it.
-- For the optional offline copy, import a GPX from iCloud Drive. After the
-  offline confirmation, enable Airplane Mode, restart the phone and launch from
-  the Home Screen. The timeline, waypoints, notes and speed should load without
-  choosing the file again.
+- For the offline copy, import a GPX from iCloud Drive. After the offline
+  confirmation, enable Airplane Mode, restart the phone and launch from the Home
+  Screen. The timeline, waypoints, notes and speed should load without choosing
+  the file again.
 - Edit the plan on the Mac. Keep the previous copy until the updated file opens
   successfully. Test cancellation, an invalid GPX and insufficient storage.
 - Open with location permission disabled and check again after a long
