@@ -2,10 +2,14 @@
 
 A standalone, portrait-first web app for opening a GPX file on a phone. It keeps
 one ride on the device and resumes it on launch. The
-[design previews](CONCEPT/CONCEPT.md) stay separate from the app. Building and
-serving the app requires no package installation.
+[design previews](CONCEPT/CONCEPT.md) stay separate from the app. The planned
+production origin is `https://compagnion.gpeeks.app/`. The built app also works
+under a subdirectory.
 
 ## Run locally
+
+Use Node.js 22.23.4 or newer and npm. The Companion recipes install the locked
+dependencies on first use. Run `npm ci` in `Companion/` after a lockfile change.
 
 From the repository root, run `just companion`. Open the printed localhost
 address on the Mac. On the same network, scan the QR code with an iPhone to try
@@ -13,10 +17,26 @@ the layout and file picker. Location and offline installation require a trusted
 HTTPS origin on the phone. The local HTTP address on the LAN is for previewing
 the interface.
 
+- `just companion-dev` runs Vite with hot reload on port 8767. It skips service
+  worker registration so development changes show up immediately. Use
+  `just companion` on port 8766 for the installable version and QR code.
 - `just companion-build` builds the static site in `.build/companion/`. Run it
   again after editing `Companion/src/`.
 - `just companion-demo dashboard` and `just companion-demo timeline` serve the
   original design previews.
+
+## Bundles and icons
+
+Vite bundles JavaScript and CSS with content hashes. Tailwind supplies layout
+utilities alongside the existing app styles. Alpine handles the file picker and
+dialog controls. htmx loads the location help from a local HTML fragment. All
+three work offline. The service worker hashes the final output, including the
+fragment and icons, before installing a new version.
+
+`Companion/public/` links to the website's 180 × 180 Apple touch icon, SVG and
+ICO favicons, and to the original contour artwork. Vite copies these as regular
+files into the build. The manifest references the 192 × 192 and 512 × 512 PNG
+icons in the same folder.
 
 ## Ride map
 
@@ -34,10 +54,11 @@ and coordinates to Apple when tapped.
 
 To add Apple's online basemap, set `GPEEKS_MAPKIT_TOKEN` to a
 [MapKit JS token](https://developer.apple.com/documentation/mapkitjs/creating-a-maps-token)
-before running `just companion` or `just companion-build`. Restrict it to the
-deployment domain. The built HTML exposes this public token to browsers. Keep
-signing keys out of the build. The app loads MapKit JS only when the map opens
-online. The offline package excludes Apple's scripts and imagery.
+in the environment or in `Companion/.env.local` before starting Vite or
+building. See `.env.example`. Restrict the production token to
+`compagnion.gpeeks.app`. The JavaScript bundle exposes this public token to
+browsers. Keep signing keys out of the build. The app loads MapKit JS only when
+the map opens online. The offline package excludes Apple's scripts and imagery.
 
 ## Tests
 
@@ -47,7 +68,7 @@ temporary copy of the app and serves it on loopback.
 
 - `just companion-test` runs both the fast tests and the WebKit suite.
 - `just companion-test-fast` checks the package, cache version, icons and
-  preview server with Python alone.
+  preview server without launching a browser.
 - `just companion-test-browser` exercises imports, maps, location permissions,
   rotation, offline startup and updates. Use `-k location` to run a subset.
 - `just companion-parity` runs the Mac fixture suite and the WebKit import check

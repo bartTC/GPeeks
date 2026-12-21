@@ -145,9 +145,17 @@ screenshot-window scene="map": test-app
 companion: companion-build
     @python3 Tools/companion-demo.py app
 
+# Runs Vite with hot reload, separately from the installable PWA.
+companion-dev: _companion-install
+    cd Companion && npm run dev -- --host 0.0.0.0
+
 # Builds the static PWA in .build/companion.
-companion-build:
-    @python3 Companion/build.py
+companion-build: _companion-install
+    cd Companion && npm run build
+
+[private]
+_companion-install:
+    cd Companion && { [ -x node_modules/.bin/vite ] || npm ci; }
 
 # Downloads the matching WebKit build once for the browser tests.
 companion-test-setup:
@@ -161,12 +169,12 @@ companion-parity:
 companion-test: companion-test-fast companion-test-browser
 
 # Checks the package and preview server without launching a browser.
-companion-test-fast:
+companion-test-fast: _companion-install
     @python3 -B -m unittest discover -s Tests -p 'test_companion*.py'
 
 # Runs the PWA in isolated WebKit sessions. Pass a unittest filter with -k.
 [positional-arguments]
-companion-test-browser *args:
+companion-test-browser *args: _companion-install
     @uv run --quiet --script Tests/companion_browser.py "$@"
 
 # Serves the timeline or dashboard on the local network and prints the iPhone URL.

@@ -255,7 +255,7 @@ export function openMap(session) {
     stopPreview();
     stopPreview = drawPreview(ride, points, select);
   }
-  const token = find('meta[name="apple-maps-token"]').content;
+  const token = __MAPKIT_TOKEN__;
   if (token && ride.hasLine && navigator.onLine) {
     loadApple(token).then(kit => {
       if (closed || !navigator.onLine) return;

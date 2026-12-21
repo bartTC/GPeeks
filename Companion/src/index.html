@@ -9,27 +9,29 @@
 <meta name="apple-mobile-web-app-title" content="GPeeks">
 <meta name="theme-color" content="#e2f5ee" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#12342f" media="(prefers-color-scheme: dark)">
-<link rel="manifest" href="./manifest.webmanifest">
-<link rel="apple-touch-icon" href="./apple-touch-icon.png">
-<link rel="icon" href="./icon-192.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="icon" sizes="16x16 32x32 48x48" href="/favicon.ico">
+<link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="stylesheet" href="./app.css">
 <link rel="stylesheet" href="./map.css">
-<meta name="apple-maps-token" content="">
+<meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"historyCacheSize":0}'>
 <script type="module" src="./app.js"></script>
 </head>
-<body>
-<main class="phone">
-<div class="welcome">
-  <div class="brand"><img src="./apple-touch-icon.png" alt=""></div>
+<body x-data="companion">
+<main class="phone relative isolate flex w-full flex-col overflow-auto">
+<div class="welcome flex flex-1 flex-col items-center justify-center text-center">
+  <div class="brand aspect-square overflow-hidden"><img src="/apple-touch-icon.png" alt=""></div>
   <h1>GPeeks<span>Companion</span></h1>
-  <button id="open" type="button" class="primary">
+  <button id="open" type="button" @click="$refs.file.click()" :disabled="opening" class="primary flex w-full items-center justify-center">
     <svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" fill="none" stroke-linejoin="round" aria-hidden="true">
       <path d="M2 7V5a1 1 0 0 1 1-1h5l3 3h10a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7Zm0 2h20"/>
     </svg>
-    <span>Open GPX</span>
+    <span x-text="opening ? 'Opening…' : 'Open GPX'">Open GPX</span>
   </button>
-  <input id="file" type="file" accept=".gpx,application/gpx+xml" hidden>
-  <button type="button" class="location" id="location" aria-haspopup="dialog">
+  <input id="file" x-ref="file" @change="openFile($el)" type="file" accept=".gpx,application/gpx+xml" hidden>
+  <button type="button" class="location flex items-center" id="location" aria-haspopup="dialog">
     <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 11 22 2 13 22l-2-9z"/></svg>
     <span aria-live="polite">Checking location access…</span>
   </button>
@@ -37,7 +39,7 @@
     <strong></strong>
     <span></span>
     <div id="position" hidden></div>
-    <button type="button" id="map-open" aria-haspopup="dialog">
+    <button type="button" id="map-open" @click="showMap()" aria-haspopup="dialog">
       <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/></svg>
       Show map
     </button>
@@ -48,7 +50,7 @@
 
 <dialog id="map-view" aria-label="Route map">
   <header>
-    <button class="round" type="button" aria-label="Back to ride" data-close autofocus>
+    <button class="round" type="button" aria-label="Back to ride" @click="$el.closest('dialog').close()" autofocus>
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 4-8 8 8 8"/></svg>
     </button>
     <div><h2 id="map-title"></h2><p id="map-stats"></p></div>
@@ -74,14 +76,14 @@
 </dialog>
 
 <dialog id="map-points" class="map-sheet" aria-label="Waypoints">
-  <header><h2>Waypoints</h2><button class="round" aria-label="Close list" data-close>✕</button></header>
+  <header><h2>Waypoints</h2><button class="round" aria-label="Close list" @click="$el.closest('dialog').close()">✕</button></header>
   <div id="map-list"></div>
 </dialog>
 
 <dialog id="map-detail" class="map-sheet" aria-labelledby="point-title">
   <header>
     <div><div id="point-kind"></div><h2 id="point-title"></h2></div>
-    <button class="round" aria-label="Close details" data-close>✕</button>
+    <button class="round" aria-label="Close details" @click="$el.closest('dialog').close()">✕</button>
   </header>
   <div class="sheet">
     <p id="point-note"></p>
@@ -91,22 +93,26 @@
 </dialog>
 
 <dialog id="access" aria-labelledby="access-title">
-  <header><h2 id="access-title">Location access</h2><button class="round" aria-label="Close location" data-close>✕</button></header>
+  <header><h2 id="access-title">Location access</h2><button class="round" aria-label="Close location" @click="$el.closest('dialog').close()">✕</button></header>
   <div class="sheet">
     <p id="access-info" role="status"></p>
     <p>You can open a GPX file without sharing your location.</p>
-    <button class="primary" id="request">Allow location</button>
+    <details class="mt-3" hx-get="./location-help.html" hx-trigger="toggle once" hx-target="find div">
+      <summary class="cursor-pointer text-sm text-(--blue)">How live location works</summary>
+      <div class="mt-2"></div>
+    </details>
+    <button class="primary flex w-full items-center justify-center" id="request">Allow location</button>
   </div>
 </dialog>
 
 <dialog id="error" aria-labelledby="error-title">
   <header>
     <h2 id="error-title">Cannot open GPX</h2>
-    <button class="round" aria-label="Close" data-close>✕</button>
+    <button class="round" aria-label="Close" @click="$el.closest('dialog').close()">✕</button>
   </header>
   <div class="sheet">
     <p id="message"></p>
-    <button class="primary" id="retry">Choose another file</button>
+    <button class="primary flex w-full items-center justify-center" id="retry" @click="$el.closest('dialog').close(); $refs.file.click()">Choose another file</button>
   </div>
 </dialog>
 

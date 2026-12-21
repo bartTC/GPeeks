@@ -1,6 +1,6 @@
 // One active ride per installation path. Keep GPX bytes separate from small
 // progress writes so a location fix never rewrites a multi-megabyte file.
-const database = 'gpeeks-companion:' + new URL('.', import.meta.url).pathname;
+const database = 'gpeeks-companion:' + new URL('.', document.baseURI).pathname;
 let connection;
 
 function openDatabase() {

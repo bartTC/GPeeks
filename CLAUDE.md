@@ -54,6 +54,7 @@ just translation-check     # every text beside its translations, all languages o
 just translation-new fr    # starts a language: every text of the source, in English, to translate
 just screenshots        # takes the pictures Screenshots/scenes.txt describes, in English
 just companion          # builds and serves the Companion PWA on port 8766
+just companion-dev      # Vite with hot reload on port 8767, no offline worker
 just companion-build    # static app in .build/companion
 just companion-test-setup # installs WebKit for the browser tests once
 just companion-test     # checks the package, preview server and app in WebKit

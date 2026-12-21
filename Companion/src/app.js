@@ -1,3 +1,5 @@
+import Alpine from 'alpinejs';
+import 'htmx.org';
 import { loadRide, replaceRide, updateRide } from './storage.js';
 import { readGPX } from './gpx.js';
 import { RideSession } from './forecast.js';
@@ -8,8 +10,6 @@ export let currentRide = null;
 export let currentSession = null;
 
 const find = selector => document.querySelector(selector);
-const picker = find('#file');
-const openButton = find('#open');
 const error = find('#error');
 const route = find('#route');
 
@@ -23,23 +23,12 @@ portrait.oncancel = event => event.preventDefault();
 landscape.addEventListener('change', checkOrientation);
 checkOrientation();
 
-for (const button of document.querySelectorAll('[data-close]')) {
-  button.onclick = () => button.closest('dialog').close();
-}
-
 function showError(message) {
   find('#message').textContent = message;
   if (portrait.open) portrait.close();
   error.showModal();
   checkOrientation();
 }
-
-find('#map-open').onclick = () => openMap(currentSession);
-openButton.onclick = () => picker.click();
-find('#retry').onclick = () => {
-  error.close();
-  picker.click();
-};
 
 const storage = find('#storage');
 let activeId;
@@ -57,9 +46,9 @@ async function checkOffline(id) {
   // Both APIs are optional. A denied persistence request cannot undo a
   // completed IndexedDB transaction or turn an import into a file error.
   try { await navigator.storage?.persist?.(); } catch { /* Best effort. */ }
-  if (!navigator.serviceWorker) return;
+  if (import.meta.env.DEV || !navigator.serviceWorker) return;
   const registration = await navigator.serviceWorker.ready;
-  if (activeId === id && registration.scope === new URL('.', import.meta.url).href) {
+  if (activeId === id && registration.scope === new URL('.', document.baseURI).href) {
     registration.active?.postMessage({ type: 'check-offline', id });
   }
 }
@@ -112,47 +101,50 @@ async function restore() {
 // Serialise startup and file selection so a slow local read cannot win a race
 // against the rider opening a new file.
 const startup = restore();
-picker.onchange = async () => {
-  const file = picker.files[0];
-  if (!file || openButton.disabled) return;
-  picker.value = '';
-  openButton.disabled = true;
-  find('#open span').textContent = 'Opening…';
-  try {
-    await startup;
-    const bytes = await file.arrayBuffer();
-    const ride = await readGPX(new File([bytes], file.name));
-    if (!ride?.hasLine) {
-      showError('Choose a GPX file with at least two valid points in one track segment or route.');
-      return;
-    }
-    const session = new RideSession(ride);
-    let id;
+Alpine.data('companion', () => ({
+  opening: false,
+  showMap() { openMap(currentSession); },
+  async openFile(picker) {
+    const file = picker.files[0];
+    if (!file || this.opening) return;
+    picker.value = '';
+    this.opening = true;
     try {
-      id = await replaceRide(file.name, bytes);
-    } catch {
-      if (activeId) {
-        showError('Could not save the new ride. Check device storage. Your previous ride is unchanged.');
+      await startup;
+      const bytes = await file.arrayBuffer();
+      const ride = await readGPX(new File([bytes], file.name));
+      if (!ride?.hasLine) {
+        showError('Choose a GPX file with at least two valid points in one track segment or route.');
         return;
       }
-      activate(session, null);
-      notice('Storage unavailable. This ride is open in this window only.');
-      return;
+      const session = new RideSession(ride);
+      let id;
+      try {
+        id = await replaceRide(file.name, bytes);
+      } catch {
+        if (activeId) {
+          showError('Could not save the new ride. Check device storage. Your previous ride is unchanged.');
+          return;
+        }
+        activate(session, null);
+        notice('Storage unavailable. This ride is open in this window only.');
+        return;
+      }
+      activate(session, id);
+      checkOffline(id).catch(() => {
+        if (id === activeId) notice('Ride saved. Could not verify offline availability.');
+      });
+    } catch {
+      showError('Could not read the file. Check that it is downloaded to your device and try again.');
+    } finally {
+      this.opening = false;
     }
-    activate(session, id);
-    checkOffline(id).catch(() => {
-      if (id === activeId) notice('Ride saved. Could not verify offline availability.');
-    });
-  } catch {
-    showError('Could not read the file. Check that it is downloaded to your device and try again.');
-  } finally {
-    openButton.disabled = false;
-    find('#open span').textContent = 'Open GPX';
   }
-};
+}));
+Alpine.start();
 
 // A pending worker activates once the previous version is no longer in use.
-if ('serviceWorker' in navigator) {
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('message', ({ data }) => {
     if (data?.type === 'offline-status' && data.id === activeId && data.ready && storage.hidden) {
       notice('✓ Route available offline', true);

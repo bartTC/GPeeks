@@ -14,11 +14,11 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Thread
 
+from companion_build import APP, build
 from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "Fixtures"
-build = runpy.run_path(ROOT / "Companion/build.py")["build"]
 preview = runpy.run_path(ROOT / "Tools/companion-demo.py")
 
 
@@ -30,6 +30,9 @@ class Handler(preview["DemoHandler"]):
 class CompanionBrowser(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        releases = TemporaryDirectory()
+        cls.addClassCleanup(releases.cleanup)
+        cls.releases = Path(releases.name)
         playwright = sync_playwright().start()
         cls.addClassCleanup(playwright.stop)
         if not Path(playwright.webkit.executable_path).is_file():
@@ -62,15 +65,24 @@ class CompanionBrowser(unittest.TestCase):
 
     def publish(self, version, *, broken=False, map_token=""):
         # Each deployment is complete before switching the server's file map.
-        source = self.root / version / "src"
-        shutil.copytree(ROOT / "Companion/src", source)
-        index = source / "index.html"
-        index.write_text(index.read_text().replace("<title>", f"<title>{version} "))
-        output = self.root / version / ".build/companion"
-        build(output, source, map_token=map_token)
-        if broken:
-            (output / "app.css").write_text("/* wrong version */")
-        app = preview["demo_files"]("app", root=self.root / version)
+        release = self.releases / version
+        output = release / ".build/companion"
+        if not output.exists():
+            # Only test builds expose module namespaces to the fixture and model checks.
+            with TemporaryDirectory(dir=APP) as tmp:
+                source = Path(tmp) / "src"
+                shutil.copytree(APP / "src", source)
+                index = source / "index.html"
+                modules = ["app", "forecast", "gpx", "location", "position", "storage", "track"]
+                imports = "".join(f'import * as {name}Module from "./{name}.js";' for name in modules)
+                exports = ", ".join(f"{name}: {name}Module" for name in modules)
+                bridge = f'<script type="module">{imports}window.rideTest = {{{exports}}}</script>'
+                html = index.read_text().replace("<title>", f"<title>{version} ")
+                index.write_text(html.replace("</body>", bridge + "</body>"))
+                build(output, source, map_token=map_token)
+            if broken:
+                next(output.glob("*.css")).write_text("/* wrong version */")
+        app = preview["demo_files"]("app", root=release)
         files = {"/ride" + name: path for name, path in app.items()}
         # Outside the worker scope so tests can observe activation after closing the app.
         observer = self.root / "observer.html"
@@ -110,8 +122,8 @@ class CompanionBrowser(unittest.TestCase):
         files = self.page.locator("input[multiple]")
         files.set_input_files([FIXTURES / path for path in paths])
         results = files.evaluate("""async input => {
-            const { readGPX } = await import('./gpx.js');
-            const { RideSession } = await import('./forecast.js');
+            const { readGPX } = window.rideTest.gpx;
+            const { RideSession } = window.rideTest.forecast;
             const rows = [];
             for (const file of input.files) {
                 // The Swift fixture suite pins the same waypoint limit.
@@ -183,7 +195,7 @@ class CompanionBrowser(unittest.TestCase):
         page.set_input_files("#file", FIXTURES / path)
         expect(page.locator("#route strong")).to_have_text(Path(path).name)
         return page.evaluate("""async () => {
-            const { currentRide } = await import('./app.js');
+            const { currentRide } = window.rideTest.app;
             const { points, segments, ...ride } = currentRide;
             return ride;
         }""")
@@ -281,8 +293,8 @@ class CompanionBrowser(unittest.TestCase):
         # The second segment starts at the same track distance, 160 m higher.
         ride = self.open_ride("tracks/two-segments.gpx")
         boundary = self.page.evaluate("""async () => {
-            const { currentRide: ride } = await import('./app.js');
-            const { sectionStats } = await import('./track.js');
+            const { currentRide: ride } = window.rideTest.app;
+            const { sectionStats } = window.rideTest.track;
             const [a, b] = ride.segments;
             const end = a.at(-1).distance;
             return [end, b[0].distance, sectionStats(ride.points, 0, end).ascent];
@@ -309,7 +321,7 @@ class CompanionBrowser(unittest.TestCase):
               <extensions><outer><x:waypoint xmlns:x="urn:gpeeks:gpx:1" kind="shop"/></outer></extensions>
             </wpt>
             <rte><rtept lat="0" lon="0"/><rtept lat="1" lon="0"/></rte></gpx>"""
-        ride = self.page.evaluate("async xml => (await import('./gpx.js')).parseGPX(xml)", xml)
+        ride = self.page.evaluate("async xml => window.rideTest.gpx.parseGPX(xml)", xml)
         self.assertEqual(ride["notes"], "")
         self.assertIsNone(ride["settings"]["unreadableStart"])
         self.assertEqual(ride["settings"]["unreadableCutoff"], "Friday")
@@ -322,7 +334,7 @@ class CompanionBrowser(unittest.TestCase):
 
     def test_gpx_parity_planned_times(self):
         self.open_ride("waypoints/cutoffs-and-stops.gpx")
-        plan = self.page.evaluate("async () => (await import('./app.js')).currentSession.plan")
+        plan = self.page.evaluate("async () => window.rideTest.app.currentSession.plan")
         first, lunch, second, hotel, late, finish = plan["waypoints"]
         self.assertEqual(
             [p["state"] for p in (first, second, late, finish)], ["ok", "tight", "late", "ok"]
@@ -334,12 +346,12 @@ class CompanionBrowser(unittest.TestCase):
         self.assertAlmostEqual(finish["elapsed"], finish["moving"] * (1 + 5 / 60) + finish["stops"])
         self.assertEqual(plan["critical"]["id"], late["id"])
         self.open_ride("waypoints/finish-cutoff.gpx")
-        finish = self.page.evaluate("async () => (await import('./app.js')).currentSession.plan.finish")
+        finish = self.page.evaluate("async () => window.rideTest.app.currentSession.plan.finish")
         self.assertAlmostEqual(finish["margin"], 36000 - finish["elapsed"], places=5)
         self.assertGreater(finish["margin"], 0)
         self.open_ride("tracks/line-10km.gpx")
         result = self.page.evaluate("""async () => {
-            const { currentSession: session } = await import('./app.js');
+            const { currentSession: session } = window.rideTest.app;
             const climb = session.forecast({distance: 2000, now: 100});
             const manual = session.forecast({distance: 2000, now: 100, speed: 20});
             return [session.plan.finish, climb.finish, manual.finish];
@@ -352,7 +364,7 @@ class CompanionBrowser(unittest.TestCase):
     def test_speed_changes_apply_from_here(self):
         self.open_ride("tracks/no-elevation.gpx")
         result = self.page.evaluate("""async () => {
-            const { currentSession: s, currentRide: ride } = await import('./app.js');
+            const { currentSession: s, currentRide: ride } = window.rideTest.app;
             const start = {distance: 0, now: 1000};
             const before = s.forecast(start);
             const first = s.applySpeed('30', start);
@@ -381,7 +393,7 @@ class CompanionBrowser(unittest.TestCase):
     def test_finish_needs_no_speed_or_remaining_wait(self):
         self.open_ride("tracks/no-elevation.gpx")
         result = self.page.evaluate("""async () => {
-            const { currentSession: session, currentRide: ride } = await import('./app.js');
+            const { currentSession: session, currentRide: ride } = window.rideTest.app;
             const atFinish = {distance: ride.totalDistance, now: 3000, departure: 3200};
             const forecast = session.forecast(atFinish);
             try { session.applySpeed(28, atFinish); } catch (e) {
@@ -398,7 +410,7 @@ class CompanionBrowser(unittest.TestCase):
     def test_live_stops_and_midnight(self):
         self.page.goto(self.url)
         result = self.page.evaluate("""async () => {
-            const { RideSession } = await import('./forecast.js');
+            const { RideSession } = window.rideTest.forecast;
             const ride = {
                 points: [], totalDistance: 30000, settings: {pauseMinutes: 10, cutoff: '2027-07-24T01:00:00Z'},
                 waypoints: [
@@ -458,7 +470,7 @@ class CompanionBrowser(unittest.TestCase):
         valid = f'<gpx><wpt lat="0" lon="1"/>{track}</gpx>'
         results = self.page.evaluate(
             """async cases => {
-            const { parseGPX } = await import('./gpx.js');
+            const { parseGPX } = window.rideTest.gpx;
             return cases.map(xml => parseGPX(xml));
         }""",
             [valid, *invalid],
@@ -489,9 +501,7 @@ class CompanionBrowser(unittest.TestCase):
             page.set_input_files("#file", file)
             expect(page.get_by_role("dialog", name="Cannot open GPX")).to_be_visible()
             expect(route).to_contain_text("route.gpx")
-            self.assertEqual(
-                page.evaluate("async () => (await import('./app.js')).currentRide.kind"), "route"
-            )
+            self.assertEqual(page.evaluate("async () => window.rideTest.app.currentRide.kind"), "route")
             page.keyboard.press("Escape")
         page.set_input_files("#file", FIXTURES / "waypoints/finish-at-the-top.gpx")
         expect(route.locator("span")).to_have_text("101 track points · 1 waypoint")
@@ -552,8 +562,8 @@ class CompanionBrowser(unittest.TestCase):
         self.open_ride(path)
         return self.page.evaluate(
             """async () => {
-            const { currentSession: session, currentRide: ride } = await import('./app.js');
-            const { RidePosition } = await import('./position.js');
+            const { currentSession: session, currentRide: ride } = window.rideTest.app;
+            const { RidePosition } = window.rideTest.position;
             const gps = new RidePosition(session);
             const north = m => m * 180 / (Math.PI * 6371000);
             const fix = (lat, lon, time, accuracy = 8, heading = null) => ({
@@ -938,14 +948,14 @@ class CompanionBrowser(unittest.TestCase):
             response = cold.goto(self.url)
             self.assertTrue(response.from_service_worker)
             expect(cold.locator("#route strong")).to_have_text("route-notes.gpx")
-            notes = cold.evaluate("async () => (await import('./app.js')).currentRide.notes")
+            notes = cold.evaluate("async () => window.rideTest.app.currentRide.notes")
             self.assertIn("Tyres 40 mm", notes)
 
     def test_offline_one_ride_survives_failed_replacement(self):
         page = self.page
         self.open_ride("files/utf16.gpx")
         page.evaluate("""async () => {
-            const { currentSession } = await import('./app.js');
+            const { currentSession } = window.rideTest.app;
             currentSession.applySpeed(28.5, {distance: 500, now: 3000});
         }""")
         page.set_input_files("#file", [])
@@ -970,7 +980,7 @@ class CompanionBrowser(unittest.TestCase):
         expect(page.locator("#route strong")).to_have_text("utf16.gpx")
         self.assertEqual(
             page.evaluate("""async () => {
-            const { currentRide, currentSession } = await import('./app.js');
+            const { currentRide, currentSession } = window.rideTest.app;
             return [currentRide.name, currentSession.forecast({distance: 600, now: 3010}).speed];
         }"""),
             ["Umlauts äöü", 28.5],
@@ -979,7 +989,7 @@ class CompanionBrowser(unittest.TestCase):
         page.reload()
         expect(page.locator("#route strong")).to_have_text("route.gpx")
         self.assertEqual(
-            page.evaluate("async () => (await import('./app.js')).currentSession.speedChanges"), []
+            page.evaluate("async () => window.rideTest.app.currentSession.speedChanges"), []
         )
 
     def test_offline_progress_resumes_only_with_permission(self):
@@ -1009,7 +1019,7 @@ class CompanionBrowser(unittest.TestCase):
         self.assertEqual(page.evaluate("watches"), 1)
         self.assertEqual(
             page.evaluate("""async () => {
-            const { currentPosition } = await import('./location.js');
+            const { currentPosition } = window.rideTest.location;
             return [currentPosition.state.at.name, currentPosition.forecast().wait];
         }"""),
             ["Lunch", 0],
@@ -1039,7 +1049,7 @@ class CompanionBrowser(unittest.TestCase):
         self.open_ride("tracks/route.gpx")
         expect(page.get_by_role("dialog")).to_have_count(0)
         page.evaluate("""async () => {
-            const { currentSession } = await import('./app.js');
+            const { currentSession } = window.rideTest.app;
             currentSession.applySpeed(25, {distance: 500, now: 3000});
         }""")
         page.set_input_files(
@@ -1054,7 +1064,7 @@ class CompanionBrowser(unittest.TestCase):
         page.reload()
         expect(page.locator("#route")).to_contain_text("2 track points")
         self.assertEqual(
-            page.evaluate("async () => (await import('./app.js')).currentSession.speedChanges"), []
+            page.evaluate("async () => window.rideTest.app.currentSession.speedChanges"), []
         )
 
     def test_offline_single_copy_and_stale_tab(self):
@@ -1065,7 +1075,7 @@ class CompanionBrowser(unittest.TestCase):
         expect(other.locator("#route strong")).to_have_text("two-points.gpx")
         self.open_ride("waypoints/route-notes.gpx")
         other.evaluate("""async () => {
-            const { currentSession } = await import('./app.js');
+            const { currentSession } = window.rideTest.app;
             currentSession.applySpeed(21, {distance: 500, now: 1000});
         }""")
         expect(other.locator("#storage")).to_contain_text("replaced")
@@ -1073,7 +1083,7 @@ class CompanionBrowser(unittest.TestCase):
         expect(page.locator("#route strong")).to_have_text("route-notes.gpx")
         self.assertEqual(
             page.evaluate("""async () => {
-            const { currentRide, currentSession } = await import('./app.js');
+            const { currentRide, currentSession } = window.rideTest.app;
             return [currentRide.notes.includes('Tyres'), currentSession.speedChanges.length];
         }"""),
             [True, 0],
@@ -1091,7 +1101,7 @@ class CompanionBrowser(unittest.TestCase):
         page.reload()
         expect(page.locator("#route")).to_contain_text("101 track points")
         keys = page.evaluate("""async () => {
-            const { loadRide, replaceRide } = await import('./storage.js');
+            const { loadRide, replaceRide } = window.rideTest.storage;
             const { file } = await loadRide();
             await replaceRide('broken.gpx', new ArrayBuffer(4));
             return [file.name, file.bytes.byteLength];
@@ -1218,6 +1228,17 @@ class CompanionBrowser(unittest.TestCase):
         page.locator("#map-list button").nth(10).click()
         expect(page.locator("#map-detail")).to_contain_text("x" * 300)
         self.assertTrue(page.locator("#map-detail").evaluate("el => el.scrollWidth <= el.clientWidth"))
+
+    def test_bundled_controls_and_location_help_work_offline(self):
+        page = self.open_controlled_page()
+        self.context.set_offline(True)
+        expect(page.locator(".welcome")).to_have_css("display", "flex")
+        page.locator("#location").click()
+        page.get_by_text("How live location works").click()
+        expect(page.locator("#access details")).to_contain_text("a fresh position")
+        page.get_by_role("button", name="Close location").click()
+        with page.expect_file_chooser():
+            page.get_by_role("button", name="Open GPX").click()
 
     def test_first_visit_without_worker_recovers_when_online(self):
         page = self.page
