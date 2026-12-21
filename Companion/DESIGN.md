@@ -61,7 +61,10 @@ list and timeline, only the waypoint pin opens details. Keep the name, notes,
 distance and timing free for scrolling.
 
 In Settings, group each radio with its label in a compact target. Keep the
-remaining width of the sheet inactive.
+remaining width of the sheet inactive. Use a native dropdown on the right for
+each distance setting. Explain its effect below the row, using the selected
+distance. Show the total departure distance for both regular waypoints and
+planned stops when their radii differ. Keep the text free for scrolling.
 
 ## Timeline
 

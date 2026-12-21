@@ -5,6 +5,7 @@
 
 import json
 import os
+import re
 import runpy
 import shutil
 import subprocess
@@ -641,7 +642,7 @@ class CompanionBrowser(unittest.TestCase):
         expect(here).to_contain_text("Off track")
         expect(notice).to_be_hidden()
         page.locator("#rider").tap()
-        page.get_by_role("button", name="250 m", exact=True).tap()
+        page.get_by_label("Track distance limit").select_option("250")
         expect(notice).to_contain_text("Route position unclear")
 
     def test_position_off_track_tie_keeps_progress_on_the_return_leg(self):
@@ -880,11 +881,28 @@ class CompanionBrowser(unittest.TestCase):
         expect(page.locator("#position")).to_contain_text("Off track")
         page.locator("#settings").tap()
         panel = page.locator("#preferences")
-        panel.get_by_role("button", name="250 m", exact=True).tap()
+        expect(panel.locator("#distances select")).to_have_count(5, timeout=1000)
+        track = panel.get_by_label("Track distance limit")
+        expect(track.locator("option")).to_have_text(["100 m", "250 m", "500 m"])
+        for name, value in (
+            ("Track distance limit", "100 m"),
+            ("Arrival radius", "100 m"),
+            ("Break radius", "100 m"),
+            ("Departure buffer", "150 m"),
+            ("GPS accuracy", "50 m"),
+        ):
+            control = panel.get_by_role("combobox", name=name)
+            self.assertGreaterEqual(control.bounding_box()["height"], 44)
+            expect(control).to_have_accessible_description(re.compile(value))
+        track.select_option("250")
+        expect(track).to_have_accessible_description(re.compile("250 m.*Off track.*straight-line"))
         expect(page.locator("#position")).to_contain_text("On track")
         panel.get_by_label("Break radius").select_option("250")
         panel.get_by_label("Departure buffer").select_option("100")
-        expect(panel).to_contain_text("350 m")
+        panel.get_by_label("Arrival radius").select_option("50")
+        expect(panel.get_by_label("Departure buffer")).to_have_accessible_description(
+            re.compile("150 m.*350 m")
+        )
         panel.get_by_label("GPS accuracy").select_option("25")
         page.evaluate("sendFix(53.144, 13.09, 35)")
         expect(page.locator("#position")).to_contain_text("Low accuracy")
@@ -895,12 +913,15 @@ class CompanionBrowser(unittest.TestCase):
         page.locator("#settings").tap()
         expect(panel.get_by_label("GPS accuracy")).to_have_value("25")
         expect(panel.get_by_label("Break radius")).to_have_value("250")
-        expect(panel.get_by_role("button", name="250 m", exact=True)).to_have_attribute("aria-pressed", "true")
+        expect(track).to_have_value("250")
+        expect(panel.get_by_label("Arrival radius")).to_have_value("50")
         panel.get_by_role("button", name="Reset distances").tap()
         expect(panel.get_by_label("Departure buffer")).to_have_value("50")
         expect(panel.get_by_label("Break radius")).to_have_value("100")
         expect(panel.get_by_label("GPS accuracy")).to_have_value("50")
-        expect(panel.get_by_role("button", name="100 m", exact=True)).to_have_attribute("aria-pressed", "true")
+        expect(track).to_have_value("100")
+        expect(track).to_have_accessible_description(re.compile("100 m.*Off track"))
+        expect(panel.get_by_label("Arrival radius")).to_have_value("100")
 
     def test_live_position_only_while_visible(self):
         page = self.page
@@ -1436,7 +1457,7 @@ class CompanionBrowser(unittest.TestCase):
         expect(focus).to_contain_text("Off track")
         expect(focus).to_contain_text("direct")
         view.locator("#rider").tap()
-        page.get_by_role("button", name="250 m", exact=True).tap()
+        page.get_by_label("Track distance limit").select_option("250")
         expect(page.locator("#preferences")).to_be_hidden()
         expect(focus).not_to_contain_text("Off track")
         view.locator("#pace").tap()

@@ -120,15 +120,31 @@
     </fieldset>
     <div id="ride-location"><div id="position" role="status" hidden></div></div>
     <section id="distances">
-      <h3 id="limit-heading">Track distance limit</h3>
-      <div class="track-options" role="group" aria-labelledby="limit-heading"></div>
-      <p>Beyond this limit, show straight-line distances.</p>
-      <div class="limit-choice">Arrival radius<select name="arrivalRadiusMeters" aria-label="Arrival radius"></select></div>
-      <div class="limit-choice">Break radius<select name="breakRadiusMeters" aria-label="Break radius"></select></div>
-      <div class="limit-choice">Departure buffer<select name="departureBufferMeters" aria-label="Departure buffer"></select></div>
-      <output></output>
-      <div class="limit-choice">GPS accuracy<select name="maxAccuracy" aria-label="GPS accuracy"></select></div>
-      <p>Show my last known position when GPS is less accurate.</p>
+      <div class="limit-choice">
+        <span id="track-label">Track distance limit</span>
+        <select name="trackLimitMeters" aria-labelledby="track-label" aria-describedby="track-help"></select>
+        <p id="track-help"></p>
+      </div>
+      <div class="limit-choice">
+        <span id="arrival-label">Arrival radius</span>
+        <select name="arrivalRadiusMeters" aria-labelledby="arrival-label" aria-describedby="arrival-help"></select>
+        <p id="arrival-help"></p>
+      </div>
+      <div class="limit-choice">
+        <span id="break-label">Break radius</span>
+        <select name="breakRadiusMeters" aria-labelledby="break-label" aria-describedby="break-help"></select>
+        <p id="break-help"></p>
+      </div>
+      <div class="limit-choice">
+        <span id="departure-label">Departure buffer</span>
+        <select name="departureBufferMeters" aria-labelledby="departure-label" aria-describedby="departure-help"></select>
+        <p id="departure-help"></p>
+      </div>
+      <div class="limit-choice">
+        <span id="accuracy-label">GPS accuracy</span>
+        <select name="maxAccuracy" aria-labelledby="accuracy-label" aria-describedby="accuracy-help"></select>
+        <p id="accuracy-help"></p>
+      </div>
       <button type="button" id="reset-distances">Reset distances</button>
     </section>
     <div id="route" hidden><strong></strong><span></span></div>

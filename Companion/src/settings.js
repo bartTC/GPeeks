@@ -24,34 +24,32 @@ export let limits = readLimits();
 
 export function setupLimits(onChange) {
   const section = document.querySelector('#distances');
-  const buttons = section.querySelector('.track-options');
   const selects = section.querySelectorAll('select');
-  for (const metres of choices.trackLimitMeters) {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.value = metres;
-    button.textContent = metres + ' m';
-    button.onclick = () => {
-      apply({ ...limits, trackLimitMeters: metres });
-      section.closest('.limits-only')?.close();
-    };
-    buttons.append(button);
-  }
   for (const select of selects) {
     const sign = select.name === 'departureBufferMeters' ? '+' : '';
     for (const n of choices[select.name]) select.add(new Option(sign + n + ' m', n));
-    select.onchange = () => apply({ ...limits, [select.name]: Number(select.value) });
+    select.onchange = () => {
+      apply({ ...limits, [select.name]: Number(select.value) });
+      if (select.name === 'trackLimitMeters') section.closest('.limits-only')?.close();
+    };
   }
   function display() {
-    for (const button of buttons.children) {
-      button.setAttribute('aria-pressed', Number(button.value) === limits.trackLimitMeters);
-    }
     for (const select of selects) select.value = limits[select.name];
-    const waypoint = limits.arrivalRadiusMeters + limits.departureBufferMeters;
-    const stop = limits.breakRadiusMeters + limits.departureBufferMeters;
-    section.querySelector('output').textContent = waypoint === stop
-      ? 'Ride past ' + waypoint + ' m on the next leg to leave a waypoint or break.'
-      : 'Leave after riding past ' + waypoint + ' m at regular waypoints and ' + stop + ' m at planned breaks.';
+    const { trackLimitMeters, arrivalRadiusMeters, breakRadiusMeters, departureBufferMeters, maxAccuracy } = limits;
+    const waypoint = arrivalRadiusMeters + departureBufferMeters;
+    const stop = breakRadiusMeters + departureBufferMeters;
+    section.querySelector('#track-help').textContent =
+      `More than ${trackLimitMeters} m from the route? You’ll see “Off track” and only the straight-line distance to your next waypoint.`;
+    section.querySelector('#arrival-help').textContent =
+      `The timeline marks a waypoint as reached when you’re within ${arrivalRadiusMeters} m of it.`;
+    section.querySelector('#break-help').textContent =
+      `Your planned break appears when you’re within ${breakRadiusMeters} m of the stop.`;
+    section.querySelector('#departure-help').textContent =
+      `Ride an extra ${departureBufferMeters} m beyond the radius to start the next leg. ` +
+      (waypoint === stop ? `That’s ${waypoint} m past the waypoint or stop.` :
+        `That’s ${waypoint} m past a waypoint or ${stop} m past a planned stop.`);
+    section.querySelector('#accuracy-help').textContent =
+      `If GPS could be off by more than ${maxAccuracy} m, you’ll see your last reliable position.`;
   }
   function apply(next) {
     limits = next;
