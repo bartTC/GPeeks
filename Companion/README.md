@@ -258,10 +258,12 @@ fixes.
   match, timeout and denied access are separate states. The last usable route
   distance and its time stay available after a restart. No location history or
   raw GPS coordinates are stored.
-- `RidePosition` projects the fix onto the edges of each track segment. At
-  crossings it considers recent progress and heading when moving. If several
-  stretches remain plausible, wait for a clearer fix. Off track, retain the
-  target, show direct distance and mark forecasts approximate. Returning to the
+- `RidePosition` checks the nearest track distance before resolving crossings.
+  Beyond the track limit, show **Off track**, direct distance to the target and
+  approximate times, even when several legs are equally near. In a tie, retain
+  previous progress and the target. A first estimate is provisional. Within the
+  limit, use recent progress and direction to resolve crossings. Only report an
+  unclear position if several legs remain plausible there. Returning to the
   track after a gap can skip multiple waypoints.
 - `setLimits` sets the track, arrival and break radii (100 m each) and departure
   buffer (50 m) for the next fix. Arrival uses direct distance. Departure

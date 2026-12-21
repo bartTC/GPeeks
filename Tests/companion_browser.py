@@ -620,6 +620,47 @@ class CompanionBrowser(unittest.TestCase):
         self.assertEqual(crossing["status"], "on-track")
         self.assertAlmostEqual(crossing["distance"], 10700, delta=50)
 
+    def test_position_distant_repeated_road_shows_off_track_in_timeline(self):
+        page = self.page
+        self.mock_ride_location()
+        self.open_ride("tracks/same-climb-twice.gpx")
+        # A point 600 km south of the repeated base of the climb. Both
+        # visits are equally near, but neither is within the track limit.
+        page.evaluate("sendFix(54.2705 - 600000 * 180 / (Math.PI * 6371000), 13.09)")
+        page.locator("#timeline").tap()
+        here = page.locator("#leg-focus #here")
+        notice = page.locator("#gps-notice")
+        expect(here).to_contain_text("Off track", timeout=1500)
+        expect(here).to_contain_text("600,000 m from track")
+        expect(here).to_contain_text("605.0 km direct")
+        expect(here).to_contain_text("Times are approximate")
+        expect(notice).to_be_hidden()
+        page.evaluate("sendFix(54.2795, 13.09)")
+        expect(notice).to_contain_text("Route position unclear")
+        page.evaluate("sendFix(54.2795, 13.093)")
+        expect(here).to_contain_text("Off track")
+        expect(notice).to_be_hidden()
+        page.locator("#rider").tap()
+        page.get_by_role("button", name="250 m", exact=True).tap()
+        expect(notice).to_contain_text("Route position unclear")
+
+    def test_position_off_track_tie_keeps_progress_on_the_return_leg(self):
+        result = self.position_scenario(
+            "tracks/same-climb-twice.gpx",
+            """
+            const here = ride.points[10];
+            const back = gps.update(fix(here.lat, here.lon, 100, 5, 180), 100);
+            const far = gps.update(fix(here.lat, here.lon + 9, 4000), 4000);
+            const poor = gps.update(fix(here.lat, here.lon + 9, 4010, 100), 4010);
+            return [back, far, poor];
+        """,
+        )
+        back, far, poor = result
+        self.assertEqual(far["status"], "off-track")
+        self.assertEqual(far["distance"], back["distance"])
+        self.assertEqual(far["target"], back["target"])
+        self.assertEqual(poor["status"], "inaccurate")
+
     def test_position_repeated_road_requires_evidence(self):
         result = self.position_scenario(
             "tracks/same-climb-twice.gpx",

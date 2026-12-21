@@ -21,7 +21,7 @@ export function qualityIssue(position, now = Date.now() / 1000, maxAccuracy = de
 
 // Project onto individual GPX edges, never across a segment break. Use a
 // local tangent plane and unwrap the edge itself at the antimeridian.
-function project(segments, fix, previous) {
+function project(segments, fix, previous, trackLimit) {
   const scale = metres * Math.cos(fix.lat * Math.PI / 180);
   const tolerance = Math.min(fix.accuracy, 25);
   let nearest = Infinity;
@@ -50,6 +50,16 @@ function project(segments, fix, previous) {
   candidates = candidates.filter(p => p.offset <= nearest + tolerance);
   if (!candidates.length) return null;
 
+  // Outside the corridor we already know the rider is off track. Even
+  // identical outward and return legs give a usable distance to the route.
+  const limit = trackLimit + epsilon;
+  if (nearest > limit) {
+    const closest = candidates.find(p => p.offset === nearest);
+    const tied = candidates.some(p => Math.abs(p.distance - closest.distance) > 50);
+    return { off: true, offset: nearest, distance: closest.distance, tied };
+  }
+  candidates = candidates.filter(p => p.offset <= limit);
+
   // Keep the recent leg at crossings. After a gap, rely on the new fix.
   if (previous && fix.time - previous.timestamp <= maxAge) {
     // Allow 50 m of drift and up to 40 m/s of forward travel.
@@ -66,7 +76,7 @@ function project(segments, fix, previous) {
   }
   const best = candidates.reduce((a, b) => a.offset <= b.offset ? a : b);
   if (candidates.some(p => Math.abs(p.distance - best.distance) > 50)) return null;
-  return { distance: best.distance, offset: best.offset };
+  return { off: false, distance: best.distance, offset: best.offset };
 }
 
 export class RidePosition {
@@ -134,10 +144,12 @@ export class RidePosition {
     if (this.last && time < this.last.timestamp) return this.unavailable('stale');
 
     const fix = { lat, lon, time, accuracy, heading, speed };
-    const hit = project(this.session.ride.segments, fix, this.anchor);
-    if (!hit) return this.unavailable('ambiguous', accuracy);
     const limits = this.limits;
-    const off = hit.offset > limits.trackLimitMeters + epsilon;
+    const hit = project(this.session.ride.segments, fix, this.anchor, limits.trackLimitMeters);
+    if (!hit) return this.unavailable('ambiguous', accuracy);
+    const { off } = hit;
+    // Keep progress stable when the same road occurs twice in the GPX.
+    if (hit.tied && this.last) hit.distance = this.last.distance;
     let index = off && this.last ? this.targets.indexOf(this.last.target) : this.index;
     let target = this.targets[index];
     let direct = distanceBetween(fix, target);
