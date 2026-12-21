@@ -2304,6 +2304,31 @@ class CompanionBrowser(unittest.TestCase):
         page.get_by_role("button", name="Spring", exact=True).click()
         expect(page.locator("#map-detail")).to_contain_text("Tap behind the chapel")
 
+    def test_timeline_uses_map_motifs_and_keeps_ride_colours(self):
+        page = self.page
+        self.mock_ride_location()
+        self.open_ride("waypoints/all-kinds.gpx")
+        page.locator("#map-open").tap()
+        shapes = """els => Object.fromEntries(els.map(el => [
+          el.getAttribute('aria-label'), el.querySelector('path').getAttribute('d')
+        ]))"""
+        expected = page.locator(".map-pin").evaluate_all(shapes)
+        self.assertEqual(len(expected), 14)
+        page.get_by_role("button", name="Back to ride").tap()
+        page.locator("#timeline").tap()
+        pins = page.locator(".waypoint:not(.endpoint) .waypoint-pin")
+        self.assertEqual(pins.evaluate_all(shapes), expected)
+        warning = page.locator('.waypoint-pin[aria-label="Danger"]')
+        colour = "el => getComputedStyle(el).backgroundColor"
+        muted = page.locator('.waypoint-pin[aria-label="Water"] span').evaluate(colour)
+        expect(warning.locator("span")).to_have_css("background-color", muted)
+        page.evaluate("sendFix(54.277, 13.09)")
+        expect(page.locator(".target .waypoint-pin")).to_have_accessible_name("Danger")
+        expect(warning.locator("span")).not_to_have_css("background-color", muted)
+        expect(warning.locator("path")).to_have_attribute("d", expected["Danger"])
+        page.evaluate("sendFix(54.2804, 13.09)")
+        expect(warning).to_have_text("✓")
+
     def test_map_all_kinds_and_live_dot_only_on_expanded_map(self):
         page = self.page
         self.mock_ride_location()

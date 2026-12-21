@@ -2,6 +2,7 @@ import { clock } from '#ride-runtime';
 import { distanceText, integer, km, speedText } from './numbers.js';
 import { currentPosition, positionEvents } from './location.js';
 import { offsetMinutes, duration, showDetails } from './map.js';
+import { waypointGlyph } from './map-symbols.js';
 import { sectionStats } from './track.js';
 import { paintDaylight } from './daylight.js';
 import { openAlarm } from './alarm.js';
@@ -41,6 +42,8 @@ function makeRows(ride) {
     const row = find('#waypoint-template').content.firstElementChild.cloneNode(true);
     const pin = row.querySelector('button');
     pin.setAttribute('aria-label', point.name);
+    const glyph = point === start ? '●' : point === finish ? '⚑' : waypointGlyph(point.kind);
+    pin.firstElementChild.append(glyph);
     row.querySelector('strong').textContent = point.name;
     row.querySelector('.note').textContent = point.note ?? '';
     if (point === start || point === finish) row.classList.add('endpoint', point.id);
@@ -54,7 +57,7 @@ function makeRows(ride) {
     const metres = index ? point.distance - list[index - 1].distance : 0;
     const leg = document.createElement('span');
     leg.className = 'leg';
-    return { point, row, pin, pause, leg, metres, id: point.id, timingId: point === finish ? destination?.id : null };
+    return { point, row, pin, glyph, pause, leg, metres, id: point.id, timingId: point === finish ? destination?.id : null };
   });
 }
 
@@ -199,8 +202,11 @@ export function openTimeline(session) {
       const timing = item.timing = predicted ?? plan.get(key);
       const label = target ? state.status === 'finished' ? 'Arrived' : stationary ? 'You are here' : 'Up next' : '';
       text(row.querySelector('.eyebrow'), label);
-      text(pin.firstElementChild, (passed && state.distance != null) || (target && stationary) ? '✓'
-        : point.cutoff || point.kind === 'checkpoint' || id === 'finish' ? '⚑' : '●');
+      const reached = (passed && state.distance != null) || (target && stationary);
+      if (reached !== !!item.reached) {
+        pin.firstElementChild.replaceChildren(reached ? '✓' : item.glyph);
+        item.reached = reached;
+      }
       const approx = predicted ? rough : '';
       let arrival = '';
       if (i === 0) arrival = start ? time(Date.parse(start) / 1000) : '';

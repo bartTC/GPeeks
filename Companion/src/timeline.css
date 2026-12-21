@@ -102,6 +102,7 @@
   display: grid; place-items: center; color: var(--paper); background: var(--muted);
   width: 29px; height: 29px; border-radius: 50%; font-size: 18px; font-weight: 600;
 }
+.waypoint-pin svg { width: 1em; height: 1em }
 #leg-focus .waypoint-pin span { background: var(--blue) }
 .target .waypoint-pin span, #rider svg { width: 37px; height: 37px; font-size: 22px }
 #rider {

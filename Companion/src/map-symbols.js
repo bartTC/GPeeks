@@ -1,5 +1,5 @@
-// Web drawings of the WaypointKind motifs, with AppKit's light and dark
-// sRGB colours. Keep the numbered list and timeline independent of map pins.
+// Map and timeline share the drawings. Only the map uses the light and
+// dark AppKit colours. The timeline inherits the current ride state.
 const symbols = {
   food: ['ff8d28', 'ff9230', 'M3 2h1.6v6h1.6V2h1.6v6h1.6V2H11v7q0 3-2.6 3.8V22H5.6v-9.2Q3 12 3 9ZM18 2h2v20h-3v-8h-3Q14 5 18 2Z'],
   water: ['0088ff', '0091ff', 'M12 1C10 5 4.5 10 4.5 15a7.5 7.5 0 0 0 15 0C19.5 10 14 5 12 1Z'],
@@ -17,12 +17,27 @@ const symbols = {
   other: ['8e8e93', '98989d', 'M11 13a6 6 0 1 1 2 0v8l-1 2-1-2ZM12 5a2 2 0 1 0-4 0 2 2 0 1 0 4 0']
 };
 
+export function waypointGlyph(kind) {
+  const [, , path] = symbols[kind] ?? symbols.other;
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('width', '20');
+  svg.setAttribute('height', '20');
+  svg.setAttribute('fill', 'currentColor');
+  svg.setAttribute('fill-rule', 'evenodd');
+  svg.setAttribute('aria-hidden', 'true');
+  const shape = document.createElementNS(svg.namespaceURI, 'path');
+  shape.setAttribute('d', path);
+  svg.append(shape);
+  return svg;
+}
+
 export function mapSymbol(kind) {
-  const [light, dark, path] = symbols[kind] ?? symbols.other;
+  const [light, dark] = symbols[kind] ?? symbols.other;
   const dot = document.createElement('span');
   dot.className = 'pin-dot map-symbol';
   dot.style.setProperty('--pin', 'light-dark(#' + light + ', #' + dark + ')');
-  dot.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="white" fill-rule="evenodd" aria-hidden="true"><path d="' + path + '"/></svg>';
+  dot.append(waypointGlyph(kind));
   return dot;
 }
 
