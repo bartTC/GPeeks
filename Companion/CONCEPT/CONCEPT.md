@@ -23,8 +23,7 @@ simulated ride while the design is under review.
 
 - [Opening a GPX file](#opening-a-gpx-file) · file picker, location and settings
 - [Offline design](#offline-design)
-- [Breaks and reminders](#breaks-and-reminders) · arrival, departure and
-  optional Web Push
+- [Planned breaks](#planned-breaks) · waypoint proximity and optional alarms
 - [Controls](#controls) · timeline, details and tap targets
 - [Design](#design) · dimensions, colours, typography and stops
 - [Motion](#motion) · markers, transitions, scrolling and daylight
@@ -67,8 +66,8 @@ PWA.
 | Proposed PWA | Timeline mockup |
 | -- | -- |
 | “Open GPX” replaces the active route. | The ride note still offers “Close route”. |
-| Get a location fix and recalculate times when the rider checks the phone. | Play simulates a continuous ride with known passages and stops. |
-| Offer a break and optional Web Push reminders. Keep the Clock shortcut available for naps. | The timeline shows two simulated banners. Alarms are also simulated unless the rider enables the shortcut. |
+| Use live positions while the ride is visible and get a fresh fix on return. | Play simulates a continuous ride with known passages and stops. |
+| Show the planned duration at a break waypoint. Offer a Clock alarm from now. | Alarms are simulated unless the rider enables the shortcut. |
 | Start with an offline web app. | Keep the SwiftUI details as a reference for a possible native app. |
 
 ### One active route and one file action
@@ -113,10 +112,11 @@ without another file selection. The opening demo does not implement this.
 The bike computer records the ride. The Companion should still be useful when
 the rider turns the phone off between checks.
 
-1. With an active ride and permission, request one fix when opening the timeline
-   or returning to it in the foreground. Avoid continuous background tracking.
-   Keep the plan and notes readable without a usable fix. Show the timestamp of
-   the last known position.
+1. With an active ride and permission, update the position live while the
+   timeline is visible. Stop location updates when the app is hidden, the screen
+   locks or the ride closes. Do not record a GPS track. On return or launch, get
+   a fresh position and resume live updates. Keep the plan and notes readable
+   while waiting. Label the last known position with its time.
 2. Match the position to the track. Beyond the selected limit of 100, 250 or 500
    m, display straight-line distance and mark times as approximate.
 3. Recalculate arrivals, time left and cut-off margins from the current time and
@@ -126,16 +126,21 @@ the rider turns the phone off between checks.
    stays the same. Isolated fixes cannot establish past passage times or exact
    stop durations. Only show confirmed values as actuals.
 
+For the PWA, keep one active `watchPosition` subscription. Clear it with
+`clearWatch` on hide or page exit. On return, ask for a fresh fix and ignore
+stale callbacks from an earlier session. Apply the same waypoint and departure
+rules to a live fix and the first reliable fix after a gap. Use the bike
+computer average for the forecast.
+
 **How precise does the speed need to be?** Divide distance left by average
 speed. Over the last 2 km, 26 km/h takes about 4 min 37 s and 28 km/h takes 4
 min 17 s. The difference is only 20 seconds. Over 50 km it grows to about 8 min
 15 s. A rough speed often suffices for a nearby waypoint. Check later cut-offs
 before a long stop.
 
-If a stop is already under way, use its known departure target. Without a
-confirmed start, offer a break from now. Never infer that the rider spent the
-entire gap between two checks at the waypoint. See
-[Breaks and reminders](#breaks-and-reminders).
+A single position cannot tell when a break began. Never infer that the rider
+spent the entire gap between two checks at a waypoint. See
+[Planned breaks](#planned-breaks).
 
 ### Optional alarms in Apple Clock
 
@@ -157,9 +162,6 @@ Shortcuts on a real device.
   successfully. Test cancellation, an invalid GPX and insufficient storage.
 - Open with location permission disabled and check again after a long
   interruption. Verify that no passage times have been invented.
-- Install the HTTPS version on the Home Screen. With the phone locked, test both
-  reminders, Focus, a denied permission, loss of signal and early departure.
-  Check that returning to the app restores the same break.
 - Test the optional “GPeeks Alarm” shortcut from the installed PWA in Airplane
   Mode. Create two alarms five minutes apart and verify both in Clock.
   Requesting the handoff alone does not confirm an alarm.
@@ -170,11 +172,12 @@ Shortcuts on a real device.
 - [Apple on keeping files available offline on iPhone](https://support.apple.com/guide/iphone/iphe9aff429a/ios)
 - [Apple on passing text to a shortcut](https://support.apple.com/guide/shortcuts/apd624386f42/ios)
 
-## Breaks and reminders
+## Planned breaks
 
-A rider stopping for coffee should be able to put the phone away with one tap.
-Keep the planned break attached to its waypoint. The primary action starts the
-break. The alarm clock is an independent option for a nap.
+A break is a duration attached to a waypoint in the plan. The rider may check
+the phone immediately, ten minutes after arriving or only after riding on. Show
+the same planned duration throughout the visit. The rider never needs to start,
+confirm or end a break.
 
 ### Recognising a waypoint
 
@@ -196,75 +199,44 @@ The demo knows the simulated arrival and departure from the route clock. Its
 offset slider tests track matching. The arrival radius still needs a field test
 with real fixes.
 
-### Starting and ending a break
+### At the waypoint
 
 | Situation | What the rider sees and does |
 | -- | -- |
-| Approaching | The compact striped header shows the planned duration and departure. Tap it for waypoint details. |
-| At a planned stop | Keep the waypoint visible below the striped block. Show the planned duration, proposed departure and the smallest upcoming margin if under 20 minutes. Offer **Start break** and **Ride on**. Proximity alone schedules nothing. |
-| Start break | Use the planned duration once, starting now. Store the start and target departure as absolute timestamps. Replace the offer with the departure time in large type, approximate whole minutes left and **End break**. No separate timer screen. |
-| Ride on | Skip the planned delay and advance to the next waypoint. No reminders. Keep a grey, crossed-out record in the plan. |
-| End break early | Keep elapsed time and remove the unused minutes from every later ETA. Clear pending reminders for this break. Update cut-off margins and daylight positions. |
-| Planned end | Show the next waypoint and leg length in the reminder. In the demo the rider sets off. On a real ride the scheduled end alone cannot prove departure. If still stopped, continue moving the forecast forward with the clock. |
-| Later check beyond the stop | Clear the offer or active break. Use the new position and current time. Preserve confirmed history and leave the actual stop duration unknown if the phone was closed. |
+| Approaching | The compact striped header shows the planned duration and forecast departure. Tap it for waypoint details. |
+| Near a planned break | Keep the waypoint visible below the striped block. Show **Planned break**, the full duration and one optional **Set alarm** button. Keep any tight cut-off warning visible. Omit a countdown and an assumed arrival time. |
+| Set alarm | Open the existing wheels at the current time plus the full planned duration. Let the rider choose a shorter or longer interval. Only confirmation sets an alarm. Cancelling leaves the ride untouched. |
+| Riding past or leaving | Automatically switch to the next waypoint once there is reliable forward progress beyond the stop. Drop any unused planned delay from the forecast. This works live and after a gap. |
+| Still there | Keep the break visible while the rider remains at the waypoint, even if the scheduled departure or an alarm has passed. |
 
-Keep both decisions large enough to tap with gloves. A scroll across the block
-must never start a break. Make the departure time the most prominent number once
-the rider starts. Keep seconds and ticking progress rings off the screen.
+**Example** · The plan allows 30 minutes at the inn. The rider gets there at
+19:49 and first checks the phone at 19:59. The app only needs to know that it is
+19:59 and that the rider is at the inn. Offer 20:29. Tapping **20 min** moves
+the wheels to 20:19. The timeline still shows 30 minutes planned. The alarm
+controls neither the forecast nor the transition to the next leg. A confirmed
+alarm in Apple Clock belongs to the rider and stays independent of the Companion
+when the rider moves on.
+
+The break block uses the existing stripes and pause symbol. Put the duration on
+the left and a 44 pt high alarm button with a small clock icon on the right.
+Keep the rest of the block free for scrolling. There is no automatic timer or
+Web Push schedule. The first location check cannot supply a reliable start time
+for a five-minute warning or an end notification.
 
 ### Trying the simulation
 
-Open [Break at CP 3](timeline.html#stop). At 02:10 the rider has reached
-Mountain Hut. **Start break** runs the simulated ride clock for the planned 15
-minutes at the selected playback speed. Hide the controls to watch the timeline.
-At 1 min/s the two banners appear ten and fifteen seconds after starting. At
-high speeds the second replaces the first quickly.
+Open [Inn · 10 min later](timeline.html#later) to try the example above. At
+[Break at CP 3](timeline.html#stop), tap **Set alarm** for a 15 minute
+suggestion or leave the phone alone. Press Play to run the sample ride. The demo
+knows the simulated position from its script and can show a full stay, a
+[five-minute stay](timeline.html#short) or a
+[ride-through](timeline.html#through). Movement advances the timeline in all
+three cases, regardless of alarm settings.
 
-| Simulated time | Notification | Detail |
-| -- | -- | -- |
-| 02:20 | **5 minutes left** | CP 3 · Mountain Hut · Leave at 02:25 |
-| 02:25 | **Break over** | Next waypoint CP 4 · Mountain Pass, 29 km |
-
-The banners carry a simulation label and stay inside the page. Dismiss a banner
-with ×. The timeline never asks for notification permission or sends a push. A
-new scenario clears the previous reminders. A scenario that opens mid-break
-assumes the rider already started it. Selecting a time inside a break with the
-ride slider has the same effect. The scripted ride-through and short-stop
-scenarios run without waiting for input.
-
-### Optional Web Push for the PWA
-
-On iPhone, plan for an HTTPS web app added to the Home Screen on iOS 16.4 or
-later. Offer a separate **Break reminders** opt-in. Ask for permission only
-following a deliberate tap. The local HTTP preview opened via QR code is for the
-interaction design. See
-[WebKit on iOS Web Push](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/)
-and
-[MDN on subscribing](https://developer.mozilla.org/en-US/docs/Web/API/PushManager/subscribe).
-
-1. Keep the break usable offline and without permission. Save the break ID,
-   waypoint, start, target departure and reminder state locally. Recompute the
-   remaining time on return. Do not rely on a background JavaScript timer or
-   continuous GPS.
-2. With consent, register a push subscription. Have a server schedule two
-   messages for this break ID at departure minus five minutes and at departure.
-   Omit the first if it is already due. Use absolute times and deduplicate
-   retries. Send only the fields needed for delivery. Keep GPS coordinates,
-   notes and the GPX file on the device.
-3. Confirm scheduling only after the server acknowledges it. Use a short expiry
-   so a stale warning cannot sit in a delivery queue after the break. Show each
-   received push immediately through the service worker. Review
-   [Apple’s Web Push guide](https://developer.apple.com/documentation/usernotifications/sending-web-push-notifications-in-web-apps-and-browsers)
-   and the
-   [Web Push expiry rules](https://www.rfc-editor.org/rfc/rfc8030.html#section-5.2).
-4. On early departure or route replacement, cancel outstanding jobs by break ID.
-   Retry cancellation after reconnection if still relevant. A message already
-   sent may still arrive. Closing the timeline alone should leave the scheduled
-   reminders intact.
-5. Explain unavailable reminders briefly. A connection is needed to schedule and
-   receive Web Push. Network delays, an offline device and Focus can prevent a
-   timely alert. Notifications may appear on the Lock Screen or a paired Apple
-   Watch. Keep the optional Clock shortcut for riders who need a wake-up alarm.
+While a running demo is hidden, stop animating. When the same page becomes
+visible again, advance once by the elapsed wall time at the selected playback
+speed. Paused playback stays paused. On a real ride, use a fresh position and
+the current time. Elapsed time alone cannot establish movement.
 
 ## Controls
 
@@ -353,10 +325,10 @@ and difference from the previous estimate. “Apply from here” sets the speed 
 the current position. Reopening the panel shows the last confirmed value.
 Closing discards only the pending edit.
 
-The alarm icon stays available in the header. At a break it suggests the time
-remaining until departure. The wheels and the 20, 30 and 40 minute buttons only
-change the selection. “Set alarm” performs the action and closes the panel.
-Alarms and break reminders are independent.
+The alarm icon stays available in the header. At a break it uses the same preset
+as **Set alarm** in the striped block. The wheels and the 20, 30 and 40 minute
+buttons only change the selection. “Set alarm” inside the panel confirms it and
+closes the panel.
 
 *In the mockup* · Break at CP 3 · Tight cut-off · 15 min late
 
@@ -633,7 +605,7 @@ Moving time to B in seconds at a set speed =
 (metres left to B × 3.6) / speed in km/h
 
 Arrival at B = now + moving time to B
-             + time left in the current stop
+             + estimated wait until departure, if known
              + full stops between here and B
 
 Departure from B = arrival at B + stop at B
@@ -689,7 +661,7 @@ Mountain Pass is 110 minutes of riding away with a cut-off at 04:40.
 | 15 min | 02:25 | 04:15 | 25 min |
 | 25 min | 02:35 | 04:25 | 15 min |
 
-Play the first three cases in the demo. Select “Start break” for the full stay.
+Play the first three cases in the demo. The normal ride includes the full stay.
 The fourth is a calculation example for iOS. Count time saved by riding through
 only once the rider passes the waypoint. Keep the planned stop visible as
 skipped.
@@ -705,10 +677,13 @@ the past stop from the forecast. Leave its duration unknown unless observed or
 confirmed. Riders can put the phone away without starting a timer or confirming
 a departure.
 
-During a stop, count down the planned time left to zero. If the rider stays
-longer, advance the forecast with the clock. During an unplanned halt between
-waypoints, position and moving time left stay constant. Every elapsed minute
-costs a minute of margin. Never add elapsed stopped time twice.
+While stopped, avoid counting elapsed time twice. The sample ride has known
+times. For a real ride with unknown arrival, keep the full duration as plan
+metadata. Use the later of now and the last reliable forecast departure as a
+provisional starting time for the next leg. If no such forecast exists, estimate
+from now and mark times as approximate. Recalculate from the current position on
+departure. Never add a fresh full stop on every check. During an unplanned halt
+between waypoints each minute costs a minute of margin.
 
 *In the mockup* · Ride through · Stop for 5 min · Full stop
 
@@ -791,7 +766,6 @@ suggestions. The HTML prototype uses shared simulation state.
 ```text
 RidePlan        Track, waypoints, start, time zone
 RideSession     Position, passages, stops, speed changes
-ActiveBreak     ID, waypoint, start, target departure, reminder state
 RideForecast    Arrivals, departures, margins, daylight
 TimelineLayout  Rows, icon centres, focus, edge labels
 ViewState       Scroll anchor, units, open panel
@@ -847,9 +821,9 @@ immediately.
 Request
 [location permission](https://developer.apple.com/documentation/CoreLocation/requesting-authorization-to-use-location-services)
 only when the rider activates location. Start with “While Using the App” for
-foreground use. Keep the plan and notes readable without permission. Continuous
-location with a locked screen would need a separate product decision and battery
-tests on hardware.
+foreground use. Keep the plan and notes readable without permission. Stop
+location updates while the screen is locked. Resume with a fresh position when
+the ride becomes visible again.
 
 Store the rider’s distance limit separately in `@AppStorage`. Take choices up to
 500 m from `GPXLoader.offTrackChoices` and default to 100 m. Reassess the same
@@ -876,10 +850,10 @@ preview, with a 40 pt selection row and 30 pt digits. Set hours and minutes
 separately. Tapping “20 min” selects the current time plus 20 minutes. Set a
 second alarm a few minutes later if needed.
 
-The general alarm starts at 20 minutes. At a stop, suggest the remaining minutes
-until the planned departure. Reopening the same alarm starts with the last
-selection. A time already reached means the next day. On iOS check the device
-date, time zone and next actual occurrence before confirming.
+The general alarm starts at 20 minutes. At a stop, suggest the full planned
+duration from the time the picker opens. Reopening the same alarm starts with
+the last selection. A time already reached means the next day. On iOS check the
+device date, time zone and next actual occurrence before confirming.
 
 **Simulation** · Store the selection locally and prevent duplicates. A badge
 shows the count. Use × to remove individual entries. Simulated alarms never
@@ -935,13 +909,13 @@ entries. Leave the device handoff in the alarm panel off for these tests.
 | Load case | Expected result |
 | -- | -- |
 | [Before the inn](timeline.html#before-inn) | Striped header with no outside margin. A 30 minute stop and departure at 20:19. The 33.5 label sits above the stop towards the petrol station. |
-| [Arrive at the inn](timeline.html#arrival) | At 19:49 offer a 30 minute break. Ride on to remove the full delay or start the break and leave at 20:19. |
-| [At the inn](timeline.html#inn) | At 19:53 the break has 26 minutes left. The clock suggests 20:19. End the break now to save 26 minutes and cancel both reminders. |
+| [Arrive at the inn](timeline.html#arrival) | At 19:49 show 30 minutes planned. Set alarm suggests 20:19. |
+| [At the inn](timeline.html#inn) | At 19:53 show the same 30 minutes. The alarm suggests 20:23. |
+| [Inn · 10 min later](timeline.html#later) | At 19:59 show 30 minutes planned. Check that the wheels open at 20:29. Tap 20 min for 20:19. Cancelling or confirming must preserve the plan and ETA. |
 | [Back on the bike](timeline.html#departed) | The petrol station is 15.6 km ahead. The inn is 17.9 km behind. The grey stop inside the blue section has four rounded corners. |
 | [Ride through](timeline.html#through) | Skip the 15 minute stop at CP 3. Arrival at the pass is 04:00 with a 40 minute margin. Finish at 08:40. |
 | [Short stop](timeline.html#short) | Five minutes at CP 3 give a 35 minute margin at the pass. Finish at 08:45. |
-| [Break at CP 3](timeline.html#stop) | Start at 02:10. Check the banners at 02:20 and 02:25. The pass has a 25 minute margin. Finish at 08:55. Ride on instead to finish at 08:40. |
-| [Five minutes left](timeline.html#reminder) | The first banner is visible. End the break immediately to save five minutes. No second banner should appear. |
+| [Break at CP 3](timeline.html#stop) | At 02:10 show 15 minutes planned. The alarm suggests 02:25. The rider continues automatically after the simulated stay. The pass has a 25 minute margin. Finish at 08:55. |
 | [30 → 28 → 30 km/h](timeline.html#ride) | At km 189.6 tap the speed at the top and apply 30. Move the time slider to Mountain Pass and apply 28, then set 30 again at Old Bridge. Finish at 06:35. Each edit preserves the current time, position and previous passages. |
 | [Two alarms](timeline.html#alarms) | At 20:36 tap the clock, choose 20 min and confirm. Reopen and turn the wheels to 21:01. Expect entries for 20:56 and 21:01. Prevent duplicates. |
 | [Nap](timeline.html#ride) | From the clock open “Try a nap at CP 3”. Allow 20 minutes of sleep and 5 minutes to get ready. Departure is 02:35 with a 15 minute margin at the pass. This replaces the planned stop in the calculation. |
@@ -961,6 +935,12 @@ entries. Leave the device handoff in the alarm panel off for these tests.
 
 ### Additional device checks
 
+- Keep the timeline visible. Ride through one planned break and leave another
+  early. Both departures advance the timeline without a tap. Verify that GPS
+  drift, an alarm going off or a planned departure time alone cannot do so.
+- Hide the running demo at CP 3 and return after its simulated departure. Expect
+  the current simulated leg. Repeat with playback paused and verify that the
+  position stays put.
 - Put the phone away before a planned stop at Mountain Hut. Reopen it well along
   the leg to Mountain Pass. The first screen should show the pass and the time
   left to reach it. Check that the hut stop adds no further delay and that the
