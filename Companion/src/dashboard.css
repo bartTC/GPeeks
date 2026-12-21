@@ -26,13 +26,30 @@
   --line: light-dark(#e3e7ed, #383c42);
   background: light-dark(#f5f7fa, #101215);
 }
-.ride-card {
-  background: var(--paper);
-  border-radius: 29px;
-  overflow: hidden;
-  box-shadow: 0 14px 36px -14px #183a5b25, 0 2px 7px #173a580a, 0 0 0 1px #8189931a;
+/* Keep the map, details and buttons in one column. Only the map can
+   shrink. If even the minimum sizes do not fit, the page still scrolls. */
+.home:has(#dashboard:not([hidden])) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  container-type: inline-size;
 }
-.ride-info { padding: 21px 21px 20px; overflow-wrap: anywhere }
+#dashboard, .ride-card { display: contents }
+.home-header, .ride-info, #replace, #storage { flex: none }
+.ride-card #map-slot {
+  aspect-ratio: auto;
+  flex: 0 1 53.6cqw;
+  min-height: min(120px, 20cqh);
+  border-radius: 29px 29px 0 0;
+  overflow: hidden;
+}
+.ride-info {
+  background: var(--paper);
+  border-radius: 0 0 29px 29px;
+  box-shadow: 0 14px 36px -14px #183a5b25, 0 2px 7px #173a580a, 0 0 0 1px #8189931a;
+  padding: 21px 21px 20px;
+  overflow-wrap: anywhere;
+}
 #ride-title {
   font-size: clamp(28px, 8.2vw, 34px);
   line-height: 1.09;
@@ -83,7 +100,8 @@
 #appearance input { width: 21px; height: 21px; margin: 0; accent-color: var(--blue) }
 #ride-location:empty { display: none }
 #ride-location .location { width: 100%; font-size: 16px; margin: 0 }
-@media (max-height: 740px) {
+@container phone (max-height: 780px) {
+  .home { padding-block: 12px }
   .home-header { margin-bottom: 14px }
   .home-header img { width: 36px; height: 36px }
   .ride-info { padding: 16px 18px }
@@ -92,8 +110,17 @@
   #timeline { margin-top: 17px }
   #replace { margin-top: 8px }
 }
-@media (max-height: 635px) {
+@container phone (max-height: 675px) {
   .home { padding-block: 9px }
+  .home-header { margin-bottom: 10px }
+  .ride-info { padding-block: 13px }
+  #ride-title { font-size: clamp(26px, 7.6vw, 30px); text-wrap: balance }
+  .ride-stats { margin-top: 12px; padding-top: 11px }
+  #profile { height: 39px; margin-top: 10px }
+  #timeline { margin-top: 14px; min-height: 48px }
+  #replace { margin-top: 5px }
+}
+@container phone (max-height: 595px) {
   .home-header { margin-bottom: 9px; font-size: 18px }
   .home-header span { font-size: 16px }
   .ride-info { padding: 13px 16px }

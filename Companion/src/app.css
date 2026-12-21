@@ -16,7 +16,8 @@
   font: 16px/1.4 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   letter-spacing: -.015em;
   color: var(--ink);
-  background: var(--paper);
+  --sky: light-dark(#e2f5ee, #12342f);
+  background: var(--sky);
 }
 :root[data-theme="light"] { color-scheme: light }
 :root[data-theme="dark"] { color-scheme: dark }
@@ -40,7 +41,20 @@ button:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px }
 button:disabled { opacity: .55; cursor: default }
 svg { display: block; flex-shrink: 0 }
 [hidden] { display: none !important }
+/* Safari can extend the solid edge colour under its toolbar. Keep the
+   controls and the contour pattern inside the safe area of the page. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: 8px;
+  pointer-events: none;
+  background: var(--sky);
+  z-index: 1;
+}
 .phone {
+  background: var(--paper);
+  container: phone / size;
   height: 100vh;
   height: 100dvh;
   padding: env(safe-area-inset-top) env(safe-area-inset-right)
@@ -55,10 +69,12 @@ svg { display: block; flex-shrink: 0 }
   mask-image: linear-gradient(black, #0009 54%, transparent);
 }
 .phone::before {
-  background: radial-gradient(ellipse at 68% 0, light-dark(#dbf7eb, #103f36), transparent 82%),
+  background: linear-gradient(var(--sky) 8px, transparent 56px),
+              radial-gradient(ellipse at 68% 0, light-dark(#dbf7eb, #103f36), transparent 82%),
               radial-gradient(ellipse at 0 15%, light-dark(#e2f2ff, #142f45), transparent 78%);
 }
 .phone::after {
+  mask-image: linear-gradient(transparent 8px, black 62px, #0009 54%, transparent);
   background: url("/contours.svg") 53% 28% / cover no-repeat;
   filter: brightness(0) saturate(100%) invert(38%) sepia(32%) saturate(674%) hue-rotate(134deg);
   opacity: .55;

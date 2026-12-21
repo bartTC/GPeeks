@@ -1158,6 +1158,48 @@ class CompanionBrowser(unittest.TestCase):
         expect(page.locator("#dashboard")).to_be_visible()
         expect(page.locator("#route strong")).to_have_text("no-elevation.gpx")
 
+    def test_dashboard_fits_with_browser_bars_and_a_two_line_title(self):
+        page = self.open_controlled_page()
+        page.set_viewport_size({"width": 393, "height": 650})
+        data = (FIXTURES / "waypoints/side-panel.gpx").read_bytes()
+        title = "2026 UNBOUND Gravel 350 Mile"
+        page.set_input_files(
+            "#file",
+            {
+                "name": "event.gpx",
+                "mimeType": "application/gpx+xml",
+                "buffer": data.replace(b"Side panel", title.encode()),
+            },
+        )
+        expect(page.locator("#ride-title")).to_have_text(title)
+        expect(page.locator("#storage")).to_be_visible()
+        for width, height, top, bottom in (
+            (393, 650, 0, 0),
+            (390, 664, 0, 34),
+            (430, 746, 0, 0),
+            (393, 852, 59, 34),
+            (375, 554, 0, 0),
+            (320, 500, 0, 0),
+        ):
+            with self.subTest(width=width, height=height):
+                page.set_viewport_size({"width": width, "height": height})
+                main = page.locator("main")
+                main.evaluate(
+                    """(el, [top, bottom]) => {
+                    el.style.paddingBlock = top + 'px ' + bottom + 'px';
+                }""",
+                    [top, bottom],
+                )
+                expect(page.locator("#replace")).to_be_in_viewport(ratio=1)
+                self.assertTrue(main.evaluate("el => el.scrollHeight <= el.clientHeight"))
+                for selector in ("#settings", "#timeline", "#replace"):
+                    rect = page.locator(selector).bounding_box()
+                    self.assertGreaterEqual(rect["y"], top)
+                    self.assertGreaterEqual(rect["height"], 44)
+                    self.assertLessEqual(rect["y"] + rect["height"], height - bottom)
+                if height - top - bottom >= 640:
+                    expect(page.locator("#profile")).to_be_visible()
+
     def test_dashboard_small_screen_and_filename_fallback(self):
         page = self.page
         page.set_viewport_size({"width": 320, "height": 568})
@@ -1195,12 +1237,12 @@ class CompanionBrowser(unittest.TestCase):
         expect(page.locator("#dashboard")).to_be_visible()
         expect(page.locator("html")).to_have_css("color-scheme", "dark")
         page.get_by_role("button", name="Settings").click()
-        expect(page.locator(".ride-card")).to_have_css("background-color", "rgb(32, 34, 38)")
+        expect(page.locator(".ride-info")).to_have_css("background-color", "rgb(32, 34, 38)")
         expect(page.get_by_role("radio", name="Dark")).to_be_checked()
         page.emulate_media(color_scheme="dark")
         page.get_by_role("radio", name="Light").check()
         expect(page.locator("html")).to_have_css("color-scheme", "light")
-        expect(page.locator(".ride-card")).to_have_css("background-color", "rgb(255, 255, 255)")
+        expect(page.locator(".ride-info")).to_have_css("background-color", "rgb(255, 255, 255)")
         page.get_by_role("radio", name="System").check()
         expect(page.locator("html")).to_have_css("color-scheme", "dark")
         page.emulate_media(color_scheme="light")
