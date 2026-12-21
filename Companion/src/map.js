@@ -138,17 +138,20 @@ function drawPreview(ride, points, select) {
     node.className = 'route-end';
     return { node, ...project(p) };
   });
+  const trackBounds = { minX, minY, maxX, maxY };
   const pins = points.map((p, index) => {
     const node = marker(p, index, select);
     node.className = 'map-pin';
     return { node, ...project(p) };
   });
-  for (const { node } of [...ends, ...pins]) drawing.append(node);
+  const allBounds = { minX, minY, maxX, maxY };
+  const markers = [...ends, ...pins];
   preview.replaceChildren(drawing);
 
   function fit() {
     const w = preview.clientWidth, h = preview.clientHeight;
     if (!w || !h) return;
+    const { minX, minY, maxX, maxY } = view.open ? allBounds : trackBounds;
     const width = w - (view.open ? 72 : 48);
     const height = h - (view.open ? 96 : 36);
     const k = Math.min(width / Math.max(1e-8, maxX - minX), height / Math.max(1e-8, maxY - minY));
@@ -158,7 +161,12 @@ function drawPreview(ride, points, select) {
     for (const { path, locations } of lines) {
       path.setAttribute('points', locations.map(p => [left + p.x * k, top + p.y * k].join(',')).join(' '));
     }
-    for (const { node, x, y } of [...ends, ...pins]) {
+    for (const { node, x, y } of markers) {
+      if (!view.open) {
+        node.remove();
+        continue;
+      }
+      if (!node.isConnected) drawing.append(node);
       node.style.left = (left + x * k) / w * 100 + '%';
       node.style.top = (top + y * k) / h * 100 + '%';
     }
@@ -221,8 +229,17 @@ function drawApple(kit, ride, points, select) {
     showsUserLocation: false, colorScheme: document.documentElement.dataset.theme
   });
   map.addOverlays(lines);
-  map.addAnnotations(pins);
-  const fit = () => map.showItems([...lines, ...pins], { animate: false, padding: new kit.Padding(view.open ? 36 : 14) });
+  let pinsVisible = false;
+  function fit() {
+    if (pins.length && view.open !== pinsVisible) {
+      if (view.open) map.addAnnotations(pins);
+      else map.removeAnnotations(pins);
+      pinsVisible = view.open;
+    }
+    map.showItems(view.open ? [...lines, ...pins] : lines, {
+      animate: false, padding: new kit.Padding(view.open ? 36 : 14)
+    });
+  }
   const observer = new ResizeObserver(fit);
   observer.observe(apple);
   fit();

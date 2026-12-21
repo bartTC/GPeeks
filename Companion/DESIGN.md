@@ -33,9 +33,10 @@ with the active leg.
 
 ## Dashboard
 
-Only the expand button in the upper right opens the full map. Leave the rest of
-the preview available for scrolling, including the route and markers. Keep
-Apple's attribution links accessible.
+Fit the dashboard preview to the track alone. Draw only the route line. Show
+waypoint pins and include them in the map bounds only in full screen. Only the
+expand button in the upper right opens the full map. Leave the rest of the
+preview available for scrolling. Keep Apple's attribution links accessible.
 
 The waypoint count and chevron open the list. Distance, ascent and the elevation
 chart are read-only. Centre **Open timeline** within the card and **Replace

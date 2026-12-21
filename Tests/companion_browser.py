@@ -1294,10 +1294,10 @@ class CompanionBrowser(unittest.TestCase):
         expect(page.locator("#distance")).to_have_text("15.0 km")
         expect(page.locator("#ascent")).to_have_text("700 m")
         expect(page.locator("#profile")).to_be_visible()
-        expect(page.locator("#map-slot .map-pin")).to_have_count(6)
+        expect(page.locator("#map-slot .map-pin:visible")).to_have_count(0)
         page.get_by_role("button", name="Show map").click()
         page.get_by_role("button", name="Back to ride").click()
-        expect(page.locator("#map-slot .map-pin")).to_have_count(6)
+        expect(page.locator("#map-slot .map-pin:visible")).to_have_count(0)
         page.get_by_role("button", name="6 Waypoints").click()
         expect(page.locator("#map-list button")).to_have_count(6)
         page.get_by_role("button", name="Spring", exact=True).click()
@@ -1579,6 +1579,31 @@ class CompanionBrowser(unittest.TestCase):
         page.emulate_media(color_scheme="light")
         expect(page.locator("html")).to_have_css("color-scheme", "light")
 
+    def test_map_dashboard_fits_only_the_track_with_distant_pins(self):
+        page = self.page
+        self.open_ride("waypoints/off-track.gpx")
+        preview = page.locator("#map-slot #route-preview")
+        line = preview.locator("polyline")
+        far = page.locator('.map-pin[aria-label="50 km off"]')
+
+        def check_card():
+            box = preview.bounding_box()
+            route = line.bounding_box()
+            self.assertAlmostEqual(route["x"], box["x"] + box["width"] / 2, delta=2)
+            self.assertAlmostEqual(
+                route["y"] + route["height"] / 2, box["y"] + box["height"] / 2, delta=2
+            )
+            self.assertGreater(route["height"], box["height"] * 0.75)
+            expect(preview.locator(".map-pin:visible, .route-end:visible")).to_have_count(0)
+            self.assertTrue(preview.evaluate("el => el.scrollWidth === el.clientWidth"))
+
+        check_card()
+        page.locator("#map-open").tap()
+        expect(far).to_be_in_viewport()
+        page.get_by_role("button", name="Back to ride").tap()
+        expect(preview).to_be_visible()
+        check_card()
+
     def test_map_loads_apple_on_demand_and_falls_back_offline(self):
         self.publish("apple", map_token="test-token")
         # Exercise the real loader and UI without an Apple account or remote requests.
@@ -1596,7 +1621,9 @@ class CompanionBrowser(unittest.TestCase):
               Map: class {
                 constructor() { window.testMap = this; }
                 addOverlays(lines) { this.lines = lines; }
-                addAnnotations(pins) { this.pins = pins; }
+                pins = [];
+                addAnnotations(pins) { this.pins.push(...pins); }
+                removeAnnotations(pins) { this.pins = this.pins.filter(p => !pins.includes(p)); }
                 showItems(items) { this.count = items.length; }
                 destroy() { this.destroyed = true; }
               }
@@ -1612,14 +1639,15 @@ class CompanionBrowser(unittest.TestCase):
         expect(page.locator("script[data-token]")).to_have_count(0)
         self.open_ride("waypoints/side-panel.gpx")
         expect(page.locator("#map-slot #apple-map")).to_be_visible()
+        self.assertEqual(page.evaluate("testMap.count"), 1)
+        self.assertEqual(page.evaluate("testMap.pins.length"), 0)
         page.get_by_role("button", name="Settings").click()
         page.get_by_role("radio", name="Dark").check()
         self.assertEqual(page.evaluate("testMap.colorScheme"), "dark")
         page.keyboard.press("Escape")
         page.locator("#map-slot").tap()
         expect(page.locator("#map-view")).to_be_hidden()
-        page.evaluate("testMap.pins[0].dispatchEvent(new Event('select'))")
-        expect(page.locator("#map-detail")).to_be_hidden()
+        self.assertEqual(page.evaluate("testMap.pins.length"), 0)
         page.evaluate("window.cardMap = testMap")
         page.locator("#map-open").click()
         self.assertTrue(page.evaluate("testMap === cardMap"))
@@ -1627,6 +1655,13 @@ class CompanionBrowser(unittest.TestCase):
         expect(page.locator("#route-preview")).to_be_hidden()
         self.assertEqual(page.evaluate("mapkit.token"), "test-token")
         self.assertEqual(page.evaluate("testMap.count"), 7)
+        self.assertEqual(page.evaluate("testMap.pins.length"), 6)
+        page.get_by_role("button", name="Back to ride").tap()
+        expect(page.locator("#map-slot #apple-map")).to_be_visible()
+        self.assertEqual(page.evaluate("testMap.pins.length"), 0)
+        self.assertEqual(page.evaluate("testMap.count"), 1)
+        page.locator("#map-open").tap()
+        self.assertEqual(page.evaluate("testMap.pins.length"), 6)
         self.assertEqual(page.evaluate("testMap.lines[0].path.length"), 151)
         self.assertEqual(page.evaluate("testMap.pins[0].title"), "Spring")
         page.evaluate("testMap.pins[0].dispatchEvent(new Event('select'))")
