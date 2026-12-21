@@ -99,21 +99,23 @@
 #point-data .tight { color: var(--orange) }
 #point-data .ok { color: var(--green) }
 
-/* Keep the preview free for scrolling. Only the expand control opens it. */
-#map-slot { position: relative; aspect-ratio: 996 / 534 }
+/* The inline title is the only control on the route preview. */
+#map-slot { position: relative }
 #map-slot #map-stage { position: absolute; inset: 0 }
 #map-open {
-  position: absolute;
-  top: 10px;
-  right: 10px;
-  display: grid;
-  place-items: center;
-  color: #17212a;
-  border-radius: 50%;
-  background: #fffe;
-  box-shadow: 0 1px 5px #0f292529;
+  position: absolute; top: 6px; left: 13px;
+  display: flex; align-items: center;
+  font-size: 15px; font-weight: 630; color: white;
 }
-#map-open svg { width: 23px; height: 23px }
+#map-open span {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 9px 5px 11px; border-radius: 12px;
+  background: #101923aa; backdrop-filter: blur(10px);
+}
+@media (max-width: 359px) {
+  #map-open { top: 3px; left: 10px; font-size: 14px }
+  #map-open span { padding: 4px 5px 4px 8px; gap: 1px }
+}
 #map-slot #preview-tools div { display: none }
 #map-slot #preview-tools small { font-size: 11px; color: white; background: #002c3b70; padding: 3px 7px }
 #map-slot #route-preview { overflow: hidden; background: linear-gradient(140deg, #195878, #197565 64%, #155260) }

@@ -17,7 +17,7 @@ const listColors = {
 };
 
 function dashboardPadding(size) {
-  return Math.min(26, Math.max(20, Math.round(size * 0.16)));
+  return Math.min(32, Math.max(20, Math.round(size * 0.19)));
 }
 
 function element(tag, text) {

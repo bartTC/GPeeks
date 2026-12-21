@@ -67,7 +67,7 @@ units. Keep the text above and below available for scrolling.
 
 Fit the dashboard preview to the track alone. Draw only the route line. Show
 waypoint pins and include them in the map bounds only in full screen. Only the
-expand button in the upper right opens the full map. Leave the rest of the
+**Loaded GPX** title in the upper left opens the full map. Leave the rest of the
 preview available for scrolling. Keep Apple's attribution links accessible.
 
 The waypoint count and chevron open the list. Distance, ascent and the elevation
@@ -76,10 +76,12 @@ GPX** below it. Leave 16 to 26 pixels between the bottom of the card and the
 start of the replacement button. On short screens, let the map shrink before
 reducing space between controls.
 
-Show **You are on the latest version** below **Replace GPX** in muted text. Keep
-the Git revision beside it as a read-only label. Require two taps within 450 ms
-to force a reload. When an update is ready, highlight **Update available** in
-blue and allow a single tap to install it. Keep keyboard activation native.
+Pin the version status above the bottom safe area. Let the dashboard scroll
+independently above it. Show **You are on the latest version** in muted text.
+Keep the Git revision beside it as a read-only label. Require two taps within
+450 ms to force a reload. When an update is ready, highlight **Update
+available** in blue and allow a single tap to install it. Keep keyboard
+activation native.
 
 ## Maps, lists and settings
 

@@ -97,8 +97,8 @@ departure buffer and maximum GPS uncertainty. Changes apply immediately to a
 fresh fix and persist locally across rides. **Reset distances** restores 100 m
 for all three radii, 50 m for the departure buffer and 50 m for GPS accuracy.
 
-The version status sits below **Replace GPX** and is also visible before opening
-a ride. The short Git revision identifies the running version. Double-tap **You
+The version status stays at the bottom of the screen before and after opening a
+ride. The short Git revision identifies the running version. Double-tap **You
 are on the latest version** to force a reload. Tap **Update available** once to
 install the new version and restore the saved ride. An unsaved ride requires
 confirmation before leaving the page.
@@ -151,7 +151,7 @@ leave no margin or miss a deadline.
 
 ## Ride map
 
-Tap the expand button at the top right of the map. Tap a waypoint symbol for its
+Tap **Loaded GPX** at the top left of the map. Tap a waypoint symbol for its
 notes, leg distance, ascent, planned break and timing where available.
 **Waypoints** lists the same visible points, including overlapping ones and
 those off the track. Opening details uses the latest forecast for upcoming

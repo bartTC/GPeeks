@@ -2080,6 +2080,26 @@ class CompanionBrowser(unittest.TestCase):
         expect(banner).not_to_contain_text("blocked")
         expect(banner.locator("button")).to_be_hidden()
 
+    def test_dashboard_status_stays_at_bottom_with_and_without_a_ride(self):
+        page = self.page
+        page.goto(self.url)
+        for loaded in (False, True):
+            if loaded:
+                self.open_ride("waypoints/side-panel.gpx")
+                label = page.locator("#map-open")
+                expect(label).to_have_text("Loaded GPX")
+                box = page.locator("#map-slot").bounding_box()
+                self.assertLess(label.bounding_box()["x"] - box["x"], 20)
+                self.assertLess(label.bounding_box()["y"] - box["y"], 15)
+            for width, height in ((390, 844), (430, 932), (320, 480)):
+                page.set_viewport_size({"width": width, "height": height})
+                release = page.locator("#release").bounding_box()
+                self.assertAlmostEqual(release["y"] + release["height"], height - 8, delta=1)
+                page.locator(".home-scroll").evaluate("el => el.scrollTop = el.scrollHeight")
+                self.assertEqual(page.locator("#release").bounding_box(), release)
+                last = page.locator("#replace" if loaded else "#location").bounding_box()
+                self.assertLessEqual(last["y"] + last["height"], release["y"] + 1)
+
     def test_dashboard_fits_with_browser_bars_and_a_two_line_title(self):
         page = self.open_controlled_page()
         page.set_viewport_size({"width": 393, "height": 650})
@@ -2114,6 +2134,8 @@ class CompanionBrowser(unittest.TestCase):
                 )
                 expect(page.locator("#replace")).to_be_in_viewport(ratio=1)
                 self.assertTrue(main.evaluate("el => el.scrollHeight <= el.clientHeight"))
+                release = page.locator("#release").bounding_box()
+                self.assertAlmostEqual(release["y"] + release["height"], height - bottom - 8, delta=1)
                 card = page.locator(".ride-info").bounding_box()
                 gap = page.locator("#replace").bounding_box()["y"] - card["y"] - card["height"]
                 self.assertGreaterEqual(gap, 15)
@@ -2271,7 +2293,7 @@ class CompanionBrowser(unittest.TestCase):
             self.assertAlmostEqual(
                 route["y"] + route["height"] / 2, box["y"] + box["height"] / 2, delta=2
             )
-            self.assertAlmostEqual(route["y"] - box["y"], 26, delta=2)
+            self.assertAlmostEqual(route["y"] - box["y"], 32, delta=2)
             expect(preview.locator(".map-pin:visible, .route-end:visible")).to_have_count(0)
             self.assertTrue(preview.evaluate("el => el.scrollWidth === el.clientWidth"))
 
@@ -2322,7 +2344,7 @@ class CompanionBrowser(unittest.TestCase):
         self.open_ride("waypoints/side-panel.gpx")
         expect(page.locator("#map-slot #apple-map")).to_be_visible()
         self.assertEqual(page.evaluate("testMap.count"), 1)
-        self.assertEqual(page.evaluate("testMap.inset"), 26)
+        self.assertEqual(page.evaluate("testMap.inset"), 32)
         self.assertEqual(page.evaluate("testMap.pins.length"), 0)
         page.get_by_role("button", name="Settings").click()
         page.get_by_role("radio", name="Dark").check()
@@ -2344,7 +2366,7 @@ class CompanionBrowser(unittest.TestCase):
         expect(page.locator("#map-slot #apple-map")).to_be_visible()
         self.assertEqual(page.evaluate("testMap.pins.length"), 0)
         self.assertEqual(page.evaluate("testMap.count"), 1)
-        self.assertEqual(page.evaluate("testMap.inset"), 26)
+        self.assertEqual(page.evaluate("testMap.inset"), 32)
         page.locator("#map-open").tap()
         self.assertEqual(page.evaluate("testMap.pins.length"), 6)
         self.assertEqual(page.evaluate("testMap.lines[0].path.length"), 151)
