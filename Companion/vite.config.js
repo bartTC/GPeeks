@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFile, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -7,6 +7,32 @@ import { defineConfig, loadEnv } from 'vite';
 
 const here = import.meta.dirname;
 const hash = data => createHash('sha256').update(data);
+
+// Vite resolves the port after binding. Prefer the first Mac Wi-Fi or
+// Ethernet address and skip bridges, VPNs and link-local addresses.
+export function phoneUrl({ network, networkInterfaceNames }) {
+  return network.find((url, i) =>
+    /^en\d+$/.test(networkInterfaceNames?.[i]) && !new URL(url).hostname.startsWith('169.254.')
+  );
+}
+
+function phonePreview() {
+  return {
+    name: 'companion-phone-preview',
+    apply: 'serve',
+    configureServer(server) {
+      if (!process.stdout.isTTY || process.platform !== 'darwin') return;
+      server.httpServer?.once('listening', () => {
+        const url = phoneUrl(server.resolvedUrls);
+        if (!url) return;
+        const script = resolve(here, '../Tools/companion-qr.swift');
+        execFile('swift', [script, url], { timeout: 10000 }, (error, code) => {
+          if (!error && server.httpServer?.listening) process.stdout.write(`\n  iPhone → ${url}\n${code}`);
+        });
+      });
+    },
+  };
+}
 
 function revision() {
   const sha = process.env.CF_PAGES_COMMIT_SHA;
@@ -56,7 +82,7 @@ export default defineConfig(({ mode }) => {
     base: './',
     publicDir: resolve(here, 'public'),
     envDir: here,
-    plugins: [tailwindcss(), offlineWorker()],
+    plugins: [tailwindcss(), phonePreview(), offlineWorker()],
     define: {
       __REVISION__: JSON.stringify(revision()),
       __MAPKIT_TOKEN__: JSON.stringify(env.GPEEKS_MAPKIT_TOKEN?.trim() || ''),

@@ -17,9 +17,11 @@ the layout and file picker. Location and offline installation require a trusted
 HTTPS origin on the phone. The local HTTP address on the LAN is for previewing
 the interface.
 
-- `just companion-dev` runs Vite with hot reload on port 8767. It skips service
-  worker registration so development changes show up immediately. Use
-  `just companion` on port 8766 for the installable version and QR code.
+- `just companion-dev` runs Vite with hot reload on port 8767. On macOS the
+  terminal shows one iPhone QR code for the first Wi-Fi or Ethernet address. If
+  the port is busy, the code uses the port Vite actually picked. The development
+  server skips service worker registration. Use `just companion` on port 8766
+  for the installable version and QR code.
 - `just companion-build` builds the static site in `Companion/dist/`. Run it
   again after editing `Companion/src/`. A running `just companion` server picks
   up the new bundle names without a restart.

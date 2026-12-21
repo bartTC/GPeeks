@@ -1,8 +1,9 @@
 """Run python3 Tests/test_companion_demo.py. No server or network is needed."""
 
-from pathlib import Path
 import runpy
+import subprocess
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,6 +23,18 @@ class CompanionDemoTests(unittest.TestCase):
             self.assertIn("/Design/AppIcon.icon/Assets/GPeeks-Icon-Contours 2.svg", files)
             self.assertNotIn("/Justfile", files)
             self.assertNotIn("/.git", files)
+
+    def test_vite_qr_uses_one_lan_url_with_the_actual_port(self):
+        script = """
+            import assert from 'node:assert/strict';
+            import { phoneUrl } from './vite.config.js';
+            const network = ['http://192.168.139.3:8768/', 'http://10.0.0.36:8768/', 'http://10.0.0.49:8768/'];
+            const networkInterfaceNames = ['bridge100', 'en0', 'en8'];
+            assert.equal(phoneUrl({ network, networkInterfaceNames }), network[1]);
+            assert.equal(phoneUrl({ network: [], local: ['http://localhost:8767/'] }), undefined);
+            assert.equal(phoneUrl({ network: [network[0]], networkInterfaceNames: ['utun3'] }), undefined);
+        """
+        subprocess.run(["node", "--input-type=module", "-e", script], cwd=ROOT / "Companion", check=True)
 
     def test_terminal_qr_has_a_white_border_and_three_finder_patterns(self):
         code = demo["terminal_qr"]("http://10.0.0.36:8765/")
