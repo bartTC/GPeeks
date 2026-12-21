@@ -2229,8 +2229,11 @@ class CompanionBrowser(unittest.TestCase):
               Style: class {},
               Padding: class { constructor(inset) { this.inset = inset; } },
               PolylineOverlay: class { constructor(path) { this.path = path; } },
-              MarkerAnnotation: class extends EventTarget {
-                constructor(location, options) { super(); this.title = options.title; }
+              Annotation: class extends EventTarget {
+                constructor(location, factory, options) {
+                  super();
+                  Object.assign(this, options, {coordinate: location, node: factory()});
+                }
               },
               Map: class {
                 constructor() { window.testMap = this; }
@@ -2249,6 +2252,7 @@ class CompanionBrowser(unittest.TestCase):
             lambda route: route.fulfill(content_type="text/javascript", body=sdk),
         )
         page = self.page
+        self.mock_ride_location()
         page.goto(self.url)
         expect(page.locator("script[data-token]")).to_have_count(0)
         self.open_ride("waypoints/side-panel.gpx")
@@ -2281,14 +2285,54 @@ class CompanionBrowser(unittest.TestCase):
         self.assertEqual(page.evaluate("testMap.pins.length"), 6)
         self.assertEqual(page.evaluate("testMap.lines[0].path.length"), 151)
         self.assertEqual(page.evaluate("testMap.pins[0].title"), "Spring")
+        self.assertTrue(page.evaluate("testMap.pins[0].node.matches('.map-symbol')"))
+        page.evaluate("sendFix(54.29, 13.09)")
+        self.assertEqual(page.evaluate("testMap.pins.length"), 7)
+        self.assertEqual(page.evaluate("testMap.pins.at(-1).node.className"), "map-rider")
+        page.evaluate("sendFix(54.292, 13.09)")
+        self.assertEqual(page.evaluate("testMap.pins.at(-1).coordinate.lat"), 54.292)
+        self.assertEqual(page.evaluate("testMap.count"), 7)
+        page.locator("#map-locate").tap()
+        self.assertEqual(page.evaluate("testMap.count"), 8)
         page.evaluate("testMap.pins[0].dispatchEvent(new Event('select'))")
         expect(page.locator("#point-title")).to_have_text("Spring")
         page.get_by_role("button", name="Close details").click()
         self.context.set_offline(True)
         expect(page.locator("#apple-map")).to_be_hidden()
         self.assertTrue(page.evaluate("testMap.destroyed"))
+        expect(page.locator("#route-preview .map-rider")).to_be_visible()
         page.get_by_role("button", name="Spring", exact=True).click()
         expect(page.locator("#map-detail")).to_contain_text("Tap behind the chapel")
+
+    def test_map_all_kinds_and_live_dot_only_on_expanded_map(self):
+        page = self.page
+        self.mock_ride_location()
+        self.open_ride("waypoints/all-kinds.gpx")
+        page.evaluate("sendFix(54.235, 13.09)")
+        expect(page.locator("#map-slot .map-rider")).to_have_count(0)
+        page.locator("#map-open").tap()
+        icons = page.locator(".map-pin .map-symbol path")
+        expect(icons).to_have_count(14)
+        self.assertEqual(icons.evaluate_all("els => new Set(els.map(el => el.getAttribute('d'))).size"), 14)
+        expect(page.locator('.map-pin[aria-label="Water"] .pin-dot')).to_have_css(
+            "background-color", "rgb(0, 136, 255)"
+        )
+        dot = page.locator("#route-preview .map-rider")
+        expect(dot).to_be_in_viewport()
+        top = dot.bounding_box()["y"]
+        page.evaluate("sendFix(54.25, 13.09)")
+        self.assertLess(dot.bounding_box()["y"], top)
+        page.evaluate("sendFix(54.25, 13.09, 120)")
+        expect(dot).to_have_count(0)
+        expect(page.locator("#map-locate")).to_be_hidden()
+        page.evaluate("sendFix(54.25, 13.5)")
+        page.locator("#map-locate").tap()
+        expect(dot).to_be_in_viewport()
+        page.get_by_role("button", name="Back to ride").tap()
+        expect(dot).to_have_count(0)
+        page.locator("#ride-points").tap()
+        expect(page.locator("#map-list .pin-dot").first).to_have_text("1")
+        expect(page.locator("#map-list .map-symbol")).to_have_count(0)
 
     def test_map_waypoint_metadata_and_hidden_points(self):
         page = self.page

@@ -151,12 +151,18 @@ leave no margin or miss a deadline.
 
 ## Ride map
 
-Tap the expand button at the top right of the map. Tap a numbered marker for its
+Tap the expand button at the top right of the map. Tap a waypoint symbol for its
 notes, leg distance, ascent, planned break and timing where available.
 **Waypoints** lists the same visible points, including overlapping ones and
 those off the track. Opening details uses the latest forecast for upcoming
 points and the original plan otherwise. Approximate times carry an ≈. The clock
 uses the ride's start offset when available.
+
+Both full-screen maps use the same local SVG symbols and light and dark colours
+for all 14 waypoint kinds. The numbered list remains available. A blue dot shows
+a fresh GPS fix from the existing ride watch. Use the location arrow to fit the
+route and your position together. New fixes move the dot without changing the
+map view. The dashboard fits only the route and shows no markers.
 
 The **Route only** view works offline and without a Maps token. It draws each
 GPX segment separately. Drag to pan, use + and − to zoom and tap the top-right

@@ -78,6 +78,13 @@ let stopped = false;
 try { stopped = preferences?.getItem(stoppedKey) === '1'; } catch { /* Memory only. */ }
 let savedFix;
 let recheck;
+// A single in-memory fix also serves the map. Route ambiguity does not
+// prevent placing the GPS dot, but a stale or imprecise fix does.
+let latestFix;
+export function mapLocation() {
+  if (!latestFix || document.hidden || qualityIssue(latestFix, clock.now(), limits.maxAccuracy)) return null;
+  return { lat: latestFix.coords.latitude, lon: latestFix.coords.longitude };
+}
 
 setupLimits(next => {
   currentPosition?.setLimits(next);
@@ -166,6 +173,7 @@ function showState(state) {
 // suspension, permission changes and replacement of the current file.
 function suspend() {
   generation++;
+  latestFix = null;
   recheck = null;
   cancelExpiry?.();
   if (watch !== null) locationSource.source?.clearWatch(watch);
@@ -202,6 +210,7 @@ function resume() {
   display(gps.unavailable('waiting'));
   function success(position) {
     if (token !== generation || document.hidden) return;
+    if (gps.last && position.timestamp / 1000 < gps.last.timestamp && gps.state.status !== 'waiting') return;
     cancelExpiry?.();
     // Keep at most one fix for reclassification while the watch is visible.
     recheck = () => {
@@ -210,13 +219,16 @@ function resume() {
     const firstReading = !previouslyLive;
     previouslyLive = true;
     const state = gps.update(position);
+    const reliable = state.status === 'on-track' || state.status === 'off-track' || state.status === 'ambiguous';
+    latestFix = reliable ? position : null;
     display(state);
     if (state.status === 'finished') {
       enabled = false;
       suspend();
-    } else if (state.status === 'on-track' || state.status === 'off-track') {
-      cancelExpiry = clock.at(state.timestamp + maxAge, () => {
+    } else if (reliable) {
+      cancelExpiry = clock.at(position.timestamp / 1000 + maxAge, () => {
         if (token === generation) {
+          latestFix = null;
           recheck = null;
           display(gps.unavailable('stale'));
         }
@@ -229,7 +241,7 @@ function resume() {
   function failed(error) {
     if (token !== generation || document.hidden) return;
     cancelExpiry?.();
-    recheck = null;
+    recheck = latestFix = null;
     if (error.code === 1) return permissionChanged('denied');
     display(gps.unavailable(error.code === 3 ? 'timeout' : 'unavailable'));
   }
@@ -336,6 +348,7 @@ function onReturn() {
 function onHide() {
   if (enabled && currentPosition.last !== savedFix) save(true);
   suspend();
+  notify();
 }
 document.addEventListener('visibilitychange', () => document.hidden ? onHide() : onReturn());
 window.addEventListener('pagehide', onHide);

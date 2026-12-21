@@ -1,5 +1,6 @@
 import { distanceText, integer } from './numbers.js';
-import { currentPosition } from './location.js';
+import { currentPosition, mapLocation, positionEvents } from './location.js';
+import { mapSymbol, riderDot } from './map-symbols.js';
 
 const find = selector => document.querySelector(selector);
 const view = find('#map-view');
@@ -7,7 +8,8 @@ const preview = find('#route-preview');
 const apple = find('#apple-map');
 const list = find('#map-points');
 const detail = find('#map-detail');
-const colors = {
+const locate = find('#map-locate');
+const listColors = {
   food: '#bd6400', water: '#007aff', shop: '#168348', toilet: '#997153',
   lodging: '#9741bb', camping: '#008280', checkpoint: '#df3737', summit: '#5856d6',
   danger: '#b46b00', parking: '#2666bf', ferry: '#1088ad', transport: '#d52a65',
@@ -99,13 +101,16 @@ export function showDetails(session, point, timelineTime) {
   detail.scrollTop = 0;
 }
 
-function marker(point, index, select) {
+function marker(point, select, index) {
   const button = element('button');
   button.setAttribute('aria-label', point.name);
-  const dot = element('span', integer(index + 1));
-  dot.className = 'pin-dot';
-  dot.style.setProperty('--pin', colors[point.kind]);
-  button.append(dot);
+  if (index == null) button.append(mapSymbol(point.kind));
+  else {
+    const dot = element('span', integer(index + 1));
+    dot.className = 'pin-dot';
+    dot.style.setProperty('--pin', listColors[point.kind]);
+    button.append(dot);
+  }
   button.onclick = () => select(point);
   return button;
 }
@@ -120,9 +125,13 @@ function drawPreview(ride, points, select) {
   const origin = ride.points[0];
   const scale = Math.cos(origin.lat * Math.PI / 180);
   let minX = 0, minY = 0, maxX = 0, maxY = 0;
-  function project(p) {
+  function coordinates(p) {
     const x = ((p.lon - origin.lon + 540) % 360 - 180) * scale;
     const y = origin.lat - p.lat;
+    return { x, y };
+  }
+  function project(p) {
+    const { x, y } = coordinates(p);
     minX = Math.min(minX, x);
     maxX = Math.max(maxX, x);
     minY = Math.min(minY, y);
@@ -140,8 +149,8 @@ function drawPreview(ride, points, select) {
     return { node, ...project(p) };
   });
   const trackBounds = { minX, minY, maxX, maxY };
-  const pins = points.map((p, index) => {
-    const node = marker(p, index, select);
+  const pins = points.map(p => {
+    const node = marker(p, select);
     node.className = 'map-pin';
     return { node, ...project(p) };
   });
@@ -149,10 +158,27 @@ function drawPreview(ride, points, select) {
   const markers = [...ends, ...pins];
   preview.replaceChildren(drawing);
 
-  function fit() {
+  const dot = riderDot();
+  let place;
+  function updateLocation() {
+    const fix = view.open && mapLocation();
+    locate.hidden = !fix;
+    if (!fix || !place) return dot.remove();
+    place(dot, coordinates(fix));
+    if (!dot.isConnected) drawing.append(dot);
+  }
+  function fit(includeRider = false) {
     const w = preview.clientWidth, h = preview.clientHeight;
     if (!w || !h) return;
-    const { minX, minY, maxX, maxY } = view.open ? allBounds : trackBounds;
+    let { minX, minY, maxX, maxY } = view.open ? allBounds : trackBounds;
+    const fix = includeRider && mapLocation();
+    if (fix) {
+      const { x, y } = coordinates(fix);
+      minX = Math.min(minX, x);
+      maxX = Math.max(maxX, x);
+      minY = Math.min(minY, y);
+      maxY = Math.max(maxY, y);
+    }
     const width = w - (view.open ? 72 : 2 * dashboardPadding(w));
     const height = h - (view.open ? 96 : 2 * dashboardPadding(h));
     const k = Math.min(width / Math.max(1e-8, maxX - minX), height / Math.max(1e-8, maxY - minY));
@@ -162,15 +188,18 @@ function drawPreview(ride, points, select) {
     for (const { path, locations } of lines) {
       path.setAttribute('points', locations.map(p => [left + p.x * k, top + p.y * k].join(',')).join(' '));
     }
-    for (const { node, x, y } of markers) {
-      if (!view.open) {
-        node.remove();
-        continue;
-      }
-      if (!node.isConnected) drawing.append(node);
+    place = (node, { x, y }) => {
       node.style.left = (left + x * k) / w * 100 + '%';
       node.style.top = (top + y * k) / h * 100 + '%';
+    };
+    for (const marker of markers) {
+      if (!view.open) marker.node.remove();
+      else {
+        if (!marker.node.isConnected) drawing.append(marker.node);
+        place(marker.node, marker);
+      }
     }
+    updateLocation();
     zoom(1);
   }
   let level = 1;
@@ -186,9 +215,9 @@ function drawPreview(ride, points, select) {
   find('#zoom-in').onclick = () => zoom(level * 2);
   find('#zoom-out').onclick = () => zoom(level / 2);
   fit();
-  const observer = new ResizeObserver(fit);
+  const observer = new ResizeObserver(() => fit());
   observer.observe(preview);
-  return { fit, destroy: () => observer.disconnect() };
+  return { fit, updateLocation, destroy: () => observer.disconnect() };
 }
 
 let loading;
@@ -215,9 +244,9 @@ function drawApple(kit, ride, points, select) {
   const style = new kit.Style({ strokeColor: '#0678f9', lineWidth: 4, lineCap: 'round', lineJoin: 'round' });
   const lines = ride.segments.filter(segment => segment.length > 1)
     .map(segment => new kit.PolylineOverlay(segment.map(coordinate), { style }));
-  const pins = points.map((p, index) => {
-    const pin = new kit.MarkerAnnotation(coordinate(p), {
-      title: p.name, color: colors[p.kind], glyphText: integer(index + 1), calloutEnabled: false
+  const pins = points.map(p => {
+    const pin = new kit.Annotation(coordinate(p), () => mapSymbol(p.kind), {
+      title: p.name, anchorOffset: new DOMPoint(0, -16), calloutEnabled: false
     });
     pin.addEventListener('select', () => {
       pin.selected = false;
@@ -231,27 +260,46 @@ function drawApple(kit, ride, points, select) {
   });
   map.addOverlays(lines);
   let pinsVisible = false;
-  function fit() {
+  let rider;
+  function updateLocation() {
+    const fix = view.open && mapLocation();
+    locate.hidden = !fix;
+    if (!fix) {
+      if (rider) map.removeAnnotations([rider]);
+      rider = null;
+    } else if (rider) rider.coordinate = coordinate(fix);
+    else {
+      rider = new kit.Annotation(coordinate(fix), riderDot, {
+        title: 'Your location', anchorOffset: new DOMPoint(0, -10),
+        enabled: false, calloutEnabled: false, displayPriority: 1000
+      });
+      map.addAnnotations([rider]);
+    }
+  }
+  function fit(includeRider = false) {
+    updateLocation();
     if (pins.length && view.open !== pinsVisible) {
       if (view.open) map.addAnnotations(pins);
       else map.removeAnnotations(pins);
       pinsVisible = view.open;
     }
-    map.showItems(view.open ? [...lines, ...pins] : lines, {
+    const visible = view.open ? [...lines, ...pins] : lines;
+    if (includeRider && rider) visible.push(rider);
+    map.showItems(visible, {
       animate: false, padding: new kit.Padding(view.open ? 36 : dashboardPadding(apple.clientHeight))
     });
   }
-  const observer = new ResizeObserver(fit);
+  const observer = new ResizeObserver(() => fit());
   observer.observe(apple);
   fit();
-  return { map, fit, destroy() { observer.disconnect(); map.destroy(); } };
+  return { map, fit, updateLocation, destroy() { observer.disconnect(); map.destroy(); } };
 }
 
 function showList(session, points) {
   const rows = points.map((point, index) => {
     const row = element('div');
     row.className = 'waypoint-row';
-    const pin = marker(point, index, p => showDetails(session, p));
+    const pin = marker(point, p => showDetails(session, p), index);
     const label = element('span', point.name);
     const meta = element('small', point.distance === null ? 'Off track' : distanceText(point.distance));
     row.append(pin, label, meta);
@@ -292,6 +340,9 @@ export function setRideMap(session) {
   let localMap;
   const fit = () => (onlineMap ?? localMap)?.fit();
   find('#fit-route').onclick = fit;
+  locate.onclick = () => (onlineMap ?? localMap)?.fit(true);
+  const refresh = () => (onlineMap ?? localMap)?.updateLocation();
+  positionEvents.addEventListener('change', refresh);
   function collapse() {
     preview.inert = true;
     preview.setAttribute('aria-hidden', 'true');
@@ -348,6 +399,7 @@ export function setRideMap(session) {
     window.removeEventListener('offline', fallback);
     localMap?.destroy();
     removeApple();
-    find('#fit-route').onclick = null;
+    positionEvents.removeEventListener('change', refresh);
+    locate.onclick = find('#fit-route').onclick = null;
   };
 }

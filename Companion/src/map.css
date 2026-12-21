@@ -138,3 +138,13 @@
 #map-slot .route-end { width: 11px; height: 11px; border-width: 2px }
 #map-slot #apple-map { pointer-events: none }
 #map-slot #apple-map a { pointer-events: auto }
+
+.map-symbol { box-sizing: border-box }
+.map-symbol svg { filter: drop-shadow(0 1px 1px #0002) }
+.map-rider {
+  display: block; box-sizing: border-box; pointer-events: none;
+  width: 20px; height: 20px; border-radius: 50%; border: 3px solid white;
+  background: #007aff; box-shadow: 0 0 0 7px #007aff38, 0 1px 5px #0006;
+}
+.route-drawing > .map-rider { position: absolute; transform: translate(-50%, -50%) }
+.route-drawing { overflow: clip }

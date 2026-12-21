@@ -83,9 +83,11 @@ blue and allow a single tap to install it. Keep keyboard activation native.
 
 ## Maps, lists and settings
 
-On the full map, let riders pan and zoom. A numbered pin opens waypoint details.
-The list also gives access to points that overlap on the map. In the waypoint
-list and timeline, only the waypoint pin opens details. Keep the name, notes,
+On the full map, let riders pan and zoom. A coloured symbol opens waypoint
+details. Match the Mac waypoint motifs on both the online and offline maps. The
+live position dot is passive. Only an explicit tap should reframe the map. The
+list also gives access to points that overlap on the map. In the waypoint list
+and timeline, only the waypoint pin opens details. Keep the name, notes,
 distance and timing free for scrolling.
 
 In Settings, group each radio with its label in a compact target. Keep the
