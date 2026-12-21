@@ -4,12 +4,22 @@ const scope = self.registration.scope;
 const prefix = 'gpeeks-companion:' + scope + ':';
 const cacheName = prefix + version;
 
+// Cloudflare redirects index.html to the directory. WebKit rejects a cached
+// redirect chain when opening the app, so cache the scope URL directly.
+function assetURL(name) {
+  return name === 'index.html' ? scope : new URL(name, scope).href;
+}
+
 self.addEventListener('install', event => {
   // A partial deployment must not replace the last complete version.
   event.waitUntil((async () => {
     const cache = await caches.open(cacheName);
     const requests = Object.entries(assets).map(([name, integrity]) =>
-      new Request(new URL(name, scope), { cache: 'reload', integrity })
+      new Request(assetURL(name), {
+        cache: 'reload',
+        integrity,
+        redirect: name === 'index.html' ? 'error' : 'follow',
+      })
     );
     await cache.addAll(requests);
   })());
@@ -32,7 +42,7 @@ self.addEventListener('fetch', event => {
   if (!Object.hasOwn(assets, name)) return;
   event.respondWith((async () => {
     const cache = await caches.open(cacheName);
-    return await cache.match(new URL(name, scope)) || fetch(request);
+    return await cache.match(assetURL(name)) || fetch(request);
   })());
 });
 
@@ -46,7 +56,7 @@ self.addEventListener('message', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(cacheName);
     const urls = new Set((await cache.keys()).map(request => request.url));
-    const ready = Object.keys(assets).every(name => urls.has(new URL(name, scope).href));
+    const ready = Object.keys(assets).every(name => urls.has(assetURL(name)));
     event.source?.postMessage({ type: 'offline-status', id: event.data.id, ready });
   })());
 });

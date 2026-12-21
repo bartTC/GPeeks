@@ -24,6 +24,15 @@ preview = runpy.run_path(ROOT / "Tools/companion-preview.py")
 
 
 class Handler(preview["PreviewHandler"]):
+    def do_GET(self):
+        target = getattr(self.server, "redirects", {}).get(self.path)
+        if target:
+            self.send_response(307)
+            self.send_header("Location", target)
+            self.end_headers()
+            return
+        super().do_GET()
+
     def log_message(self, *args):
         pass
 
@@ -1283,6 +1292,21 @@ class CompanionBrowser(unittest.TestCase):
         self.assertTrue(response.from_service_worker)
         first.close()
         return self.page
+
+    def test_cloudflare_html_redirects_allow_offline_navigation(self):
+        # Cloudflare serves directory indexes and HTML fragments at canonical URLs.
+        self.server.redirects = {"/ride/index.html": "/ride/", "/ride/location-help.html": "/ride/location-help"}
+        self.addCleanup(delattr, self.server, "redirects")
+        self.server.files["/ride/location-help"] = self.server.files["/ride/location-help.html"]
+        page = self.open_controlled_page()
+        self.context.set_offline(True)
+        for path in ("", "index.html", "?from=home"):
+            response = page.goto(self.url + path)
+            self.assertTrue(response.from_service_worker)
+            expect(page.get_by_role("button", name="Open GPX")).to_be_visible()
+            expect(page.locator("#location-help [data-guide]").first).to_be_attached()
+        page.set_input_files("#file", FIXTURES / "tracks/route.gpx")
+        expect(page.locator("#storage")).to_contain_text("Route available offline")
 
     def test_cold_start_offline_and_private_file_selection(self):
         page = self.open_controlled_page()
