@@ -60,14 +60,14 @@ class CompanionBrowser(unittest.TestCase):
     def tearDown(self):
         self.assertEqual(self.errors, [])
 
-    def publish(self, version, *, broken=False):
+    def publish(self, version, *, broken=False, map_token=""):
         # Each deployment is complete before switching the server's file map.
         source = self.root / version / "src"
         shutil.copytree(ROOT / "Companion/src", source)
         index = source / "index.html"
         index.write_text(index.read_text().replace("<title>", f"<title>{version} "))
         output = self.root / version / ".build/companion"
-        build(output, source)
+        build(output, source, map_token=map_token)
         if broken:
             (output / "app.css").write_text("/* wrong version */")
         app = preview["demo_files"]("app", root=self.root / version)
@@ -1101,6 +1101,123 @@ class CompanionBrowser(unittest.TestCase):
         expect(page.locator("#storage")).to_contain_text("Open GPX")
         expect(page.locator("#route")).to_be_hidden()
         self.open_ride("tracks/route.gpx")
+
+    def test_map_loads_apple_on_demand_and_falls_back_offline(self):
+        self.publish("apple", map_token="test-token")
+        # Exercise the real loader and UI without an Apple account or remote requests.
+        sdk = """
+            const script = document.currentScript;
+            window.mapkit = Object.assign(new EventTarget(), {
+              token: script.dataset.token,
+              Coordinate: class { constructor(lat, lon) { this.lat = lat; this.lon = lon; } },
+              Style: class {},
+              Padding: class {},
+              PolylineOverlay: class { constructor(path) { this.path = path; } },
+              MarkerAnnotation: class extends EventTarget {
+                constructor(location, options) { super(); this.title = options.title; }
+              },
+              Map: class {
+                constructor() { window.testMap = this; }
+                addOverlays(lines) { this.lines = lines; }
+                addAnnotations(pins) { this.pins = pins; }
+                showItems(items) { this.count = items.length; }
+                destroy() { this.destroyed = true; }
+              }
+            });
+            window[script.dataset.callback]();
+        """
+        self.context.route(
+            "https://cdn.apple-mapkit.com/**",
+            lambda route: route.fulfill(content_type="text/javascript", body=sdk),
+        )
+        self.open_ride("waypoints/side-panel.gpx")
+        page = self.page
+        expect(page.locator("script[data-token]")).to_have_count(0)
+        page.locator("#map-open").click()
+        expect(page.locator("#apple-map")).to_be_visible()
+        expect(page.locator("#route-preview")).to_be_hidden()
+        self.assertEqual(page.evaluate("mapkit.token"), "test-token")
+        self.assertEqual(page.evaluate("testMap.count"), 7)
+        self.assertEqual(page.evaluate("testMap.lines[0].path.length"), 151)
+        self.assertEqual(page.evaluate("testMap.pins[0].title"), "Spring")
+        page.evaluate("testMap.pins[0].dispatchEvent(new Event('select'))")
+        expect(page.locator("#point-title")).to_have_text("Spring")
+        page.get_by_role("button", name="Close details").click()
+        self.context.set_offline(True)
+        expect(page.locator("#apple-map")).to_be_hidden()
+        self.assertTrue(page.evaluate("testMap.destroyed"))
+        page.get_by_role("button", name="Spring", exact=True).click()
+        expect(page.locator("#map-detail")).to_contain_text("Tap behind the chapel")
+
+    def test_map_waypoint_metadata_and_hidden_points(self):
+        page = self.page
+        self.open_ride("waypoints/side-panel.gpx")
+        page.get_by_role("button", name="Show map").click()
+        view = page.get_by_role("dialog", name="Route map")
+        expect(view).to_be_visible()
+        expect(view.locator(".map-pin")).to_have_count(6)
+        expect(view.get_by_role("button", name="Hidden spring")).to_have_count(0)
+        view.get_by_role("button", name="Spring", exact=True).click()
+        detail = page.get_by_role("dialog", name="Spring", exact=True)
+        for text in ("Water", "1.5 km", "Tap behind the chapel", "10 min", "13.5 km", "105 m"):
+            expect(detail).to_contain_text(text)
+        expect(detail.get_by_role("link", name="Open in Apple Maps")).to_have_attribute(
+            "href", "https://maps.apple.com/?ll=54.284%2C13.09&q=Spring"
+        )
+        page.keyboard.press("Escape")
+        expect(view).to_be_visible()
+        view.get_by_role("button", name="Waypoints", exact=True).click()
+        listing = page.get_by_role("dialog", name="Waypoints")
+        listing.get_by_role("button", name="Top", exact=True).click()
+        detail = page.get_by_role("dialog", name="Top", exact=True)
+        for text in ("Checkpoint", "Cut-off", "06:10", "late", "Planned arrival"):
+            expect(detail).to_contain_text(text)
+        page.keyboard.press("Escape")
+        listing.get_by_role("button", name="Farm shop", exact=True).click()
+        shop = page.get_by_role("dialog", name="Farm shop", exact=True)
+        expect(shop).to_contain_text("Off track")
+        expect(shop).not_to_contain_text("Planned arrival")
+        page.keyboard.press("Escape")
+        page.keyboard.press("Escape")
+        page.get_by_role("button", name="Back to ride").click()
+        expect(view).to_be_hidden()
+        expect(page.locator("#route strong")).to_have_text("side-panel.gpx")
+
+    def test_map_offline_segments_zoom_and_overlaps(self):
+        page = self.open_controlled_page()
+        self.context.set_offline(True)
+        self.open_ride("tracks/two-segments-apart.gpx")
+        page.get_by_role("button", name="Show map").click()
+        view = page.get_by_role("dialog", name="Route map")
+        expect(view.locator("polyline")).to_have_count(2)
+        expect(view.get_by_role("button", name="Waypoints", exact=True)).to_be_disabled()
+        page.get_by_role("button", name="Zoom in").click()
+        self.assertTrue(page.locator("#route-preview").evaluate("el => el.scrollWidth > el.clientWidth"))
+        page.get_by_role("button", name="Fit route").click()
+        self.assertTrue(
+            page.locator("#route-preview").evaluate("el => el.scrollWidth === el.clientWidth")
+        )
+        page.keyboard.press("Escape")
+        self.open_ride("waypoints/overlapping.gpx")
+        page.get_by_role("button", name="Show map").click()
+        view.get_by_role("button", name="Waypoints", exact=True).click()
+        listing = page.get_by_role("dialog", name="Waypoints")
+        expect(listing.locator("#map-list button")).to_have_count(12)
+        listing.locator("#map-list button").last.click()
+        expect(page.locator("#map-detail")).to_be_visible()
+
+    def test_map_names_render_as_text(self):
+        self.open_ride("waypoints/names.gpx")
+        page = self.page
+        page.set_viewport_size({"width": 320, "height": 568})
+        page.get_by_role("button", name="Show map").click()
+        page.get_by_role("button", name="Waypoints", exact=True).click()
+        page.locator("#map-list button").nth(4).click()
+        expect(page.locator("#map-detail")).to_contain_text('Bakery <Müller> & Sons "on the corner"')
+        page.keyboard.press("Escape")
+        page.locator("#map-list button").nth(10).click()
+        expect(page.locator("#map-detail")).to_contain_text("x" * 300)
+        self.assertTrue(page.locator("#map-detail").evaluate("el => el.scrollWidth <= el.clientWidth"))
 
     def test_first_visit_without_worker_recovers_when_online(self):
         page = self.page

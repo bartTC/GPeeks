@@ -2,7 +2,9 @@
 
 import base64
 import hashlib
+import html
 import json
+import os
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -10,15 +12,20 @@ ROOT = HERE.parent
 OUTPUT = ROOT / ".build/companion"
 
 
-def build(output=OUTPUT, source=HERE / "src"):
+def build(output=OUTPUT, source=HERE / "src", *, map_token=""):
     files = {
         name: (source / name).read_bytes()
         for name in (
             "index.html", "app.css", "app.js", "gpx.js", "track.js", "waypoints.js",
             "cycling.js", "forecast.js", "position.js", "location.js", "storage.js",
-            "manifest.webmanifest", "icon-192.png", "icon-512.png",
+            "map.js", "map.css", "manifest.webmanifest", "icon-192.png", "icon-512.png",
         )
     }
+    if map_token:
+        files["index.html"] = files["index.html"].replace(
+            b'name="apple-maps-token" content=""',
+            f'name="apple-maps-token" content="{html.escape(map_token)}"'.encode(),
+        )
     files["apple-touch-icon.png"] = (ROOT / "Website/public/apple-touch-icon.png").read_bytes()
     contours = ROOT / "Design/AppIcon.icon/Assets/GPeeks-Icon-Contours 2.svg"
     files["contours.svg"] = contours.read_bytes()
@@ -39,4 +46,5 @@ def build(output=OUTPUT, source=HERE / "src"):
 
 
 if __name__ == "__main__":
-    print(f"GPeeks Companion {build()} → {OUTPUT}")
+    version = build(map_token=os.environ.get("GPEEKS_MAPKIT_TOKEN", "").strip())
+    print(f"GPeeks Companion {version} → {OUTPUT}")

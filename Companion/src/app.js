@@ -1,6 +1,7 @@
 import { loadRide, replaceRide, updateRide } from './storage.js';
 import { readGPX } from './gpx.js';
 import { RideSession } from './forecast.js';
+import { openMap } from './map.js';
 import { setActiveRide } from './location.js';
 
 export let currentRide = null;
@@ -33,6 +34,7 @@ function showError(message) {
   checkOrientation();
 }
 
+find('#map-open').onclick = () => openMap(currentSession);
 openButton.onclick = () => picker.click();
 find('#retry').onclick = () => {
   error.close();

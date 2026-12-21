@@ -13,6 +13,8 @@
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="icon" href="./icon-192.png">
 <link rel="stylesheet" href="./app.css">
+<link rel="stylesheet" href="./map.css">
+<meta name="apple-maps-token" content="">
 <script type="module" src="./app.js"></script>
 </head>
 <body>
@@ -35,10 +37,58 @@
     <strong></strong>
     <span></span>
     <div id="position" hidden></div>
+    <button type="button" id="map-open" aria-haspopup="dialog">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16"/></svg>
+      Show map
+    </button>
   </div>
   <div id="storage" role="status" hidden></div>
 </div>
 </main>
+
+<dialog id="map-view" aria-label="Route map">
+  <header>
+    <button class="round" type="button" aria-label="Back to ride" data-close autofocus>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 4-8 8 8 8"/></svg>
+    </button>
+    <div><h2 id="map-title"></h2><p id="map-stats"></p></div>
+    <button id="fit-route" class="round" type="button" aria-label="Fit route">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>
+    </button>
+  </header>
+  <div id="map-stage">
+    <div id="route-preview"></div>
+    <div id="preview-tools">
+      <small>Route only</small>
+      <div>
+        <button type="button" aria-label="Zoom in" id="zoom-in">+</button>
+        <button type="button" aria-label="Zoom out" id="zoom-out">−</button>
+      </div>
+    </div>
+    <div id="apple-map" hidden></div>
+  </div>
+  <button id="waypoints" type="button" aria-label="Waypoints">
+    <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M3 6h.1M3 12h.1M3 18h.1M8 6h13M8 12h13M8 18h13"/></svg>
+    Waypoints <span></span>
+  </button>
+</dialog>
+
+<dialog id="map-points" class="map-sheet" aria-label="Waypoints">
+  <header><h2>Waypoints</h2><button class="round" aria-label="Close list" data-close>✕</button></header>
+  <div id="map-list"></div>
+</dialog>
+
+<dialog id="map-detail" class="map-sheet" aria-labelledby="point-title">
+  <header>
+    <div><div id="point-kind"></div><h2 id="point-title"></h2></div>
+    <button class="round" aria-label="Close details" data-close>✕</button>
+  </header>
+  <div class="sheet">
+    <p id="point-note"></p>
+    <dl id="point-data"></dl>
+    <a id="open-apple" aria-label="Open in Apple Maps" target="_blank" rel="noopener noreferrer">Open in Apple Maps ↗</a>
+  </div>
+</dialog>
 
 <dialog id="access" aria-labelledby="access-title">
   <header><h2 id="access-title">Location access</h2><button class="round" aria-label="Close location" data-close>✕</button></header>

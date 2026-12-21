@@ -18,6 +18,27 @@ the interface.
 - `just companion-demo dashboard` and `just companion-demo timeline` serve the
   original design previews.
 
+## Ride map
+
+Choose **Show map** after opening or restoring a ride. Tap a numbered marker for
+its notes, leg distance, ascent, planned break and timing where available.
+**Waypoints** lists the same visible points, including overlapping ones and
+those off the track. Opening details uses the latest forecast for upcoming
+points and the original plan otherwise. Approximate times carry an ≈. The clock
+uses the ride's start offset when available.
+
+The **Route only** view works offline and without a Maps token. It draws each
+GPX segment separately. Drag to pan, use + and − to zoom and tap the top-right
+button to fit the route again. **Open in Apple Maps** sends the selected name
+and coordinates to Apple when tapped.
+
+To add Apple's online basemap, set `GPEEKS_MAPKIT_TOKEN` to a
+[MapKit JS token](https://developer.apple.com/documentation/mapkitjs/creating-a-maps-token)
+before running `just companion` or `just companion-build`. Restrict it to the
+deployment domain. The built HTML exposes this public token to browsers. Keep
+signing keys out of the build. The app loads MapKit JS only when the map opens
+online. The offline package excludes Apple's scripts and imagery.
+
 ## Tests
 
 Run `just companion-test-setup` once to install the WebKit build used by
@@ -27,7 +48,7 @@ temporary copy of the app and serves it on loopback.
 - `just companion-test` runs both the fast tests and the WebKit suite.
 - `just companion-test-fast` checks the package, cache version, icons and
   preview server with Python alone.
-- `just companion-test-browser` exercises imports, location permissions,
+- `just companion-test-browser` exercises imports, maps, location permissions,
   rotation, offline startup and updates. Use `-k location` to run a subset.
 - `just companion-parity` runs the Mac fixture suite and the WebKit import check
   against the same [expected results](../Tests/GPXFixtures.json).
