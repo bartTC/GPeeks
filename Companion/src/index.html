@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>GPeeks Companion</title>
+<meta name="apple-mobile-web-app-title" content="GPeeks">
+<meta name="theme-color" content="#e2f5ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12342f" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="icon" href="./icon-192.png">
+<link rel="stylesheet" href="./app.css">
+<script type="module" src="./app.js"></script>
+</head>
+<body>
+<main class="phone">
+<div class="welcome">
+  <div class="brand"><img src="./apple-touch-icon.png" alt=""></div>
+  <h1>GPeeks<span>Companion</span></h1>
+  <button id="open" type="button" class="primary">
+    <svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" fill="none" stroke-linejoin="round" aria-hidden="true">
+      <path d="M2 7V5a1 1 0 0 1 1-1h5l3 3h10a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7Zm0 2h20"/>
+    </svg>
+    <span>Open GPX</span>
+  </button>
+  <input id="file" type="file" accept=".gpx,application/gpx+xml" hidden>
+  <button type="button" class="location" id="location" aria-haspopup="dialog">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 11 22 2 13 22l-2-9z"/></svg>
+    <span aria-live="polite">Checking location access…</span>
+  </button>
+  <div id="route" role="status" hidden>
+    <strong></strong>
+    <span></span>
+  </div>
+</div>
+</main>
+
+<dialog id="access" aria-labelledby="access-title">
+  <header><h2 id="access-title">Location access</h2><button class="round" aria-label="Close location" data-close>✕</button></header>
+  <div class="sheet">
+    <p id="access-info" role="status"></p>
+    <p>You can open a GPX file without sharing your location.</p>
+    <button class="primary" id="request">Allow location</button>
+  </div>
+</dialog>
+
+<dialog id="error" aria-labelledby="error-title">
+  <header>
+    <h2 id="error-title">Cannot open GPX</h2>
+    <button class="round" aria-label="Close" data-close>✕</button>
+  </header>
+  <div class="sheet">
+    <p id="message"></p>
+    <button class="primary" id="retry">Choose another file</button>
+  </div>
+</dialog>
+
+<dialog id="portrait" aria-labelledby="turn-phone">
+  <svg width="54" height="54" viewBox="0 0 48 48" fill="none" stroke="currentColor"
+       stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <rect x="17" y="6" width="21" height="36" rx="5"/>
+    <path d="M25 37.5h5M11 33a16 16 0 0 1 0-22m-8 1 8-1 .5 8"/>
+  </svg>
+  <span id="turn-phone">Turn your phone upright</span>
+</dialog>
+</body>
+</html>

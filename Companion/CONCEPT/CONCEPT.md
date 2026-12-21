@@ -15,9 +15,9 @@ tight cut-off in the same glance. Keep fixed deadlines exact. A useful estimate
 matters more than a perfectly placed marker or a prediction to the minute. Judge
 each new feature by whether it helps that brief check.
 
-**Current priority** · Finish the design and interaction of the waypoint
-timeline. Then try an offline progressive web app (PWA). The mockup uses a
-simulated ride while the design is under review.
+**Implementation** · The [standalone PWA](../README.md) starts with the opening
+screen, local file checks and an offline app shell. The timeline and settings
+remain in these design previews.
 
 ## Contents
 

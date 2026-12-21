@@ -53,6 +53,10 @@ just skill-zip          # packs Contrib/Skills/gpeeks.zip anew, after every chan
 just translation-check     # every text beside its translations, all languages or `de fr`
 just translation-new fr    # starts a language: every text of the source, in English, to translate
 just screenshots        # takes the pictures Screenshots/scenes.txt describes, in English
+just companion          # builds and serves the Companion PWA on port 8766
+just companion-build    # static app in .build/companion
+just companion-test     # checks the Companion package and preview server
+just companion-demo timeline  # design preview, or use dashboard for the opening screen
 just site-start         # serves the website in Website (Astro) for working on it
 just site-status        # says whether the website is being served, without starting it
 just site-logs          # what a server in the background has logged; one from site-start logs into its terminal

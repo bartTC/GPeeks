@@ -1,0 +1,37 @@
+const version = '__VERSION__';
+const assets = __ASSETS__;
+const scope = self.registration.scope;
+const prefix = 'gpeeks-companion:' + scope + ':';
+const cacheName = prefix + version;
+
+self.addEventListener('install', event => {
+  // A partial deployment must not replace the last complete version.
+  event.waitUntil((async () => {
+    const cache = await caches.open(cacheName);
+    const requests = Object.entries(assets).map(([name, integrity]) =>
+      new Request(new URL(name, scope), { cache: 'reload', integrity })
+    );
+    await cache.addAll(requests);
+  })());
+});
+
+// Use the default waiting phase so an open ride stays on its current version.
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    for (const key of await caches.keys()) {
+      if (key.startsWith(prefix) && key !== cacheName) await caches.delete(key);
+    }
+  })());
+});
+
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (request.method !== 'GET' || !request.url.startsWith(scope)) return;
+  const path = request.url.slice(scope.length).split('?')[0];
+  const name = path || 'index.html';
+  if (!Object.hasOwn(assets, name)) return;
+  event.respondWith((async () => {
+    const cache = await caches.open(cacheName);
+    return await cache.match(new URL(name, scope)) || fetch(request);
+  })());
+});

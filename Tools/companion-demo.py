@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Serve the Companion previews from a Mac to a phone on the same network."""
+"""Serve the Companion app and previews from a Mac to a phone on the same network."""
 
 import argparse
 import errno
@@ -17,6 +17,12 @@ PAGES = {"timeline": "timeline.html", "dashboard": "open.html"}
 
 
 def demo_files(page):
+    if page == "app":
+        folder = ROOT / ".build/companion"
+        files = {"/" + path.name: path for path in folder.iterdir() if path.is_file()}
+        files["/"] = folder / "index.html"
+        return files
+
     # The opening screen references artwork outside CONCEPT. Expose only those files.
     folder = ROOT / "Companion/CONCEPT"
     names = (*PAGES.values(), "settings.js", "settings.css")
@@ -64,7 +70,10 @@ class DemoHandler(BaseHTTPRequestHandler):
             return
         data = path.read_bytes()
         self.send_response(200)
-        self.send_header("Content-Type", mimetypes.guess_type(path.name)[0])
+        content_type = mimetypes.guess_type(path.name)[0]
+        if path.suffix == ".webmanifest":
+            content_type = "application/manifest+json"
+        self.send_header("Content-Type", content_type or "application/octet-stream")
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
@@ -76,11 +85,12 @@ class DemoHandler(BaseHTTPRequestHandler):
 
 def main():
     parser = argparse.ArgumentParser(prog="just companion-demo", description=__doc__)
-    parser.add_argument("page", choices=PAGES)
+    parser.add_argument("page", choices=(*PAGES, "app"))
     page = parser.parse_args().page
     addresses = lan_addresses(subprocess.check_output(["/sbin/ifconfig"], text=True))
+    port = 8766 if page == "app" else 8765
     try:
-        server = DemoServer(("0.0.0.0", 8765), DemoHandler)
+        server = DemoServer(("0.0.0.0", port), DemoHandler)
     except OSError as error:
         if error.errno != errno.EADDRINUSE:
             raise
@@ -88,6 +98,9 @@ def main():
 
     with server:
         server.files = demo_files(page)
+        if page == "app":
+            print(f"Local PWA → http://localhost:{server.server_address[1]}/", flush=True)
+            print("Phone preview over HTTP. Offline use and location need trusted HTTPS on the phone.")
         if not addresses:
             print("No Wi-Fi or Ethernet IPv4 address found. Connect and restart for iPhone access.")
         for host in addresses or ["localhost"]:

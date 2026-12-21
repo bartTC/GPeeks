@@ -141,6 +141,18 @@ screenshot-window scene="map": test-app
 
 # --- Companion
 
+# Builds and serves the standalone Companion at http://localhost:8766.
+companion: companion-build
+    @python3 Tools/companion-demo.py app
+
+# Builds the static PWA in .build/companion.
+companion-build:
+    @python3 Companion/build.py
+
+# Checks the app package and the local preview server.
+companion-test:
+    @python3 -B -m unittest discover -s Tests -p 'test_companion*.py'
+
 # Serves the timeline or dashboard on the local network and prints the iPhone URL.
 [positional-arguments]
 companion-demo page:
