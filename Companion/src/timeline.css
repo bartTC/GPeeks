@@ -23,6 +23,10 @@
   overflow: hidden; color: var(--ink); font-weight: 680; letter-spacing: -.03em;
 }
 #pace { flex: none; color: var(--blue); font-weight: 600 }
+#gps-accuracy {
+  display: flex; align-items: center; flex: none; gap: 4px; margin-left: auto;
+  font-size: 13px; font-weight: 500; white-space: nowrap;
+}
 #ride-timeline .trip {
   display: flex; align-items: center; justify-content: space-between;
   margin: 0 12px; padding: 4px 0 6px; border-top: 1px solid var(--line);

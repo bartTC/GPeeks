@@ -89,6 +89,7 @@ function save(force = false) {
   saveProgress?.({ progress: currentPosition.snapshot() });
 }
 
+const accuracyLabel = find('#gps-accuracy');
 const notice = find('#gps-notice');
 const action = notice.querySelector('button');
 action.addEventListener('click', () => {
@@ -103,6 +104,12 @@ action.addEventListener('click', () => {
 function updateNotice() {
   if (!currentPosition) return;
   const { status, accuracy, timestamp } = currentPosition.state;
+  accuracyLabel.hidden = !enabled || accuracy == null;
+  if (!accuracyLabel.hidden) {
+    const metres = integer(Math.ceil(accuracy)) + ' m';
+    accuracyLabel.querySelector('span').textContent = metres;
+    accuracyLabel.setAttribute('aria-label', 'GPS accuracy ' + metres);
+  }
   const problem = ['insecure', 'denied', 'unavailable'].includes(access);
   const state = enabled ? status : problem ? access : 'disabled';
   notice.hidden = status === 'finished' || state === 'on-track' || state === 'off-track';
