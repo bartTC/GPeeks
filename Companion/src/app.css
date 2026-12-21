@@ -13,7 +13,7 @@
   --blue: light-dark(#0067db, #61afff);
   --green: light-dark(#13734a, #70dfa9);
   --orange: light-dark(#aa4605, #ffaf68);
-  font: 16px/1.4 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  font: 100%/1.4 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   letter-spacing: -.015em;
   color: var(--ink);
   background: var(--paper);
@@ -139,8 +139,8 @@ dialog {
 dialog::backdrop { background: #10182755; backdrop-filter: blur(3px) }
 dialog header { display: flex; align-items: center; justify-content: space-between; padding: 12px 12px 10px 20px }
 dialog header .round { color: var(--muted); background: var(--wash); font-size: 18px }
-h2 { font-size: 22px; font-weight: 660; letter-spacing: -.035em }
-.sheet { padding: 0 20px 20px }
+h2 { font-size: 1.5rem; line-height: 1.2; overflow-wrap: anywhere; font-weight: 660; letter-spacing: -.035em }
+.sheet { padding: 0 20px 20px; font-size: 1.0625rem }
 #location-help [data-guide] { display: none }
 #location-help[data-device="ios"] [data-guide="ios"],
 #location-help[data-device="home"] [data-guide="home"],
@@ -148,8 +148,8 @@ h2 { font-size: 22px; font-weight: 660; letter-spacing: -.035em }
 #location-help[data-device="browser"] [data-guide="browser"] { display: block }
 #location-help b { color: var(--ink) }
 .sheet p + p { margin-top: 10px }
-.sheet p { font-size: 14px; color: var(--muted); overflow-wrap: anywhere }
-.sheet .primary { margin-top: 20px; min-height: 48px; font-size: 16px; border-radius: 15px }
+.sheet p { font-size: 1.0625rem; color: var(--muted); overflow-wrap: anywhere }
+.sheet .primary { margin-top: 20px; min-height: 48px; font-size: 1.125rem; border-radius: 15px }
 @media (max-height: 480px) {
   .welcome { padding: 0 20px 20px }
   .brand { width: 60px; margin-bottom: 12px }

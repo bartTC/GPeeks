@@ -22,6 +22,26 @@ an unsuitable preview address and a weak or missing signal. Clear the banner
 when a reliable position returns. Keep off-track distances and cut-off warnings
 with the active leg.
 
+## Mobile typography
+
+Design for one quick glance at a phone outdoors. Read the screen at arm’s
+length. A large tap target still needs a legible label.
+
+- Use the system font and respect the browser’s default text size. Set type in
+  rem. The sizes below assume a 16 px default.
+- Start body text, field labels and explanations at 17 px. Use 18 px for
+  instructions and primary actions, 20 px semibold for forecast values and 24 px
+  for sheet titles. Keep picker digits around 34 px.
+- Use size, weight and spacing to show what matters. Reserve smaller type for
+  secondary markers such as the vertical distance labels. Keep essential
+  instructions readable in muted colours in both light and dark mode.
+- Give paragraphs a line height around 1.4. Align labels left and times right.
+  Use tabular digits so the numbers stay aligned as the estimate changes. Give
+  the difference from the previous estimate its own line.
+- Keep the same reading size on compact phones. Let sentences wrap, reduce empty
+  space and allow vertical scrolling. Keep controls steady as values change.
+  Check long values and larger text settings for clipping.
+
 ## Touch targets
 
 - Give each action one visible control. Keep cards, map previews, row text,
@@ -34,6 +54,11 @@ with the active leg.
 - Use native buttons, links and labelled inputs. Name icon buttons for screen
   readers and keep keyboard focus visible. Activate on click so a drag can
   cancel a tap before release.
+
+For a two-wheel picker, split the entire picker at the decimal separator or
+colon. Each wheel owns its half from top to bottom, including the faded rows and
+the edges of the selection bar. Let touches pass through the separator and
+units. Keep the text above and below available for scrolling.
 
 ## Dashboard
 

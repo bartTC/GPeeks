@@ -228,7 +228,15 @@
       <div id="speed-tenths" class="wheel" role="spinbutton" tabindex="0" aria-label="Tenths" aria-valuemin="0" aria-valuemax="5"></div>
       <span class="speed-unit" aria-hidden="true">km/h</span>
     </div>
-    <output></output>
+    <output aria-atomic="true">
+      <span id="speed-forecast">
+        <span>Next waypoint <b id="speed-next"></b></span>
+        <span>Planned stops <b id="speed-stops"></b></span>
+        <span>Finish <b id="speed-finish"></b></span>
+        <span id="speed-delta"></span>
+      </span>
+      <span id="speed-error" hidden></span>
+    </output>
     <button type="submit" class="primary">Apply from here</button>
   </form>
 </dialog>

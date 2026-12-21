@@ -1395,6 +1395,44 @@ class CompanionBrowser(unittest.TestCase):
         expect(labels.first).to_have_text("1.5 km")
         expect(labels.nth(4)).to_have_text("0.2")
 
+    def test_speed_wheels_cover_the_picker_and_keep_text_readable(self):
+        page = self.page
+        self.open_ride("tracks/no-elevation.gpx")
+        page.locator("#timeline").tap()
+        page.locator("#pace").tap()
+        sheet = page.locator("#speed-sheet")
+        picker = sheet.locator(".speed-picker")
+        whole, tenths = sheet.get_by_role("spinbutton").all()
+        for width, height in ((390, 844), (320, 568)):
+            page.set_viewport_size({"width": width, "height": height})
+            box = picker.bounding_box()
+            middle = box["x"] + box["width"] / 2
+            y = box["y"] + box["height"] / 2
+            for x, wheel in ((box["x"] + 3, whole), (middle - 1, whole),
+                             (middle + 1, tenths), (middle * 2 - box["x"] - 3, tenths)):
+                for offset in (-44, 0, 44):
+                    self.assertTrue(wheel.evaluate(
+                        "(el, [x, y]) => document.elementFromPoint(x, y) === el", [x, y + offset]
+                    ))
+            page.touchscreen.tap(box["x"] + 4, y - 44)
+            expect(whole).to_have_attribute("aria-valuenow", "24")
+            page.touchscreen.tap(box["x"] + box["width"] - 4, y + 44)
+            expect(tenths).to_have_attribute("aria-valuenow", "5")
+            whole.press("ArrowUp")
+            tenths.press("Home")
+            unit = picker.locator(".speed-unit").bounding_box()
+            page.mouse.move(unit["x"] + 4, y)
+            page.mouse.down()
+            page.mouse.move(unit["x"] + 4, y - 44, steps=4)
+            page.mouse.up()
+            expect(tenths).to_have_attribute("aria-valuenow", "5")
+            tenths.press("Home")
+            for selector in ("form p", "output", "button.primary"):
+                self.assertGreaterEqual(sheet.locator(selector).evaluate(
+                    "el => parseFloat(getComputedStyle(el).fontSize)"
+                ), 18)
+            self.assertTrue(sheet.evaluate("el => el.scrollWidth === el.clientWidth"))
+
     def test_speed_wheels_drag_preview_and_cancel(self):
         page = self.page
         page.set_viewport_size({"width": 320, "height": 568})
@@ -1414,6 +1452,7 @@ class CompanionBrowser(unittest.TestCase):
         page.mouse.up()
         expect(whole).to_have_attribute("aria-valuenow", "27")
         expect(page.locator("#speed-sheet output")).not_to_have_text(before)
+        self.assertAlmostEqual(whole.bounding_box()["y"], box["y"], delta=1)
         fraction.press("ArrowUp")
         expect(fraction).to_have_attribute("aria-valuenow", "5")
         expect(whole).to_have_attribute("aria-valuenow", "27")

@@ -105,7 +105,7 @@
 }
 #appearance input { order: -1; width: 21px; height: 21px; margin: 0; accent-color: var(--blue) }
 #ride-location:has(#location) { border-top: 1px solid var(--line); margin-top: 8px }
-#preferences .location { font-size: 16px }
+#preferences .location { font-size: inherit }
 @container phone (max-height: 780px) {
   .home { padding-block: 12px }
   .home-header { margin-bottom: 14px }
@@ -148,12 +148,12 @@
 #distances { border-block: 1px solid var(--line); margin-top: 12px }
 .limit-choice {
   display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 8px;
-  padding: 3px 0 13px; font-size: 15px; font-weight: 560;
+  padding: 3px 0 13px; font-weight: 560;
 }
 .limit-choice + .limit-choice { border-top: 1px solid var(--line) }
 .limit-choice select {
   grid-area: 1 / 2; appearance: none; height: 44px; min-width: 88px; padding: 0 20px 0 4px;
-  border: 0; cursor: pointer; touch-action: manipulation; font: inherit; font-size: 16px;
+  border: 0; cursor: pointer; touch-action: manipulation; font: inherit;
   text-align: right; text-align-last: right; background-color: transparent; color: var(--blue);
 }
 .limit-choice::after {
@@ -161,5 +161,5 @@
   width: 8px; height: 8px; margin: 0 4px 4px 0; transform: rotate(45deg);
   border: solid var(--blue); border-width: 0 2px 2px 0;
 }
-.limit-choice p { grid-column: 1 / -1; font-size: 13px; font-weight: 400; line-height: 1.4 }
-#reset-distances { font-size: 14px; color: var(--blue) }
+.limit-choice p { grid-column: 1 / -1; font-weight: 400 }
+#reset-distances { color: var(--blue) }

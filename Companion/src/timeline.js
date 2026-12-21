@@ -73,17 +73,18 @@ function speedDialog(session, current, refresh, time) {
     const result = value() > 0 ? projection(session, value()) : null;
     const show = row => row.arrival == null ? duration(row.elapsed) : time(row.arrival);
     form.querySelector('button[type=submit]').disabled = !result;
-    const output = form.querySelector('output');
+    find('#speed-forecast').hidden = !result;
+    find('#speed-error').hidden = !!result;
     if (!result) {
-      output.textContent = 'Choose at least ' + speedText(.5) + ' km/h.';
+      text(find('#speed-error'), 'Choose at least ' + speedText(.5) + ' km/h.');
       return;
     }
     const before = projection(session);
     const delta = before ? Math.round((result.finish.elapsed - before.finish.elapsed) / 60) : 0;
-    const difference = delta ? ' · ' + integer(Math.abs(delta)) + ' min ' + (delta > 0 ? 'later' : 'earlier') : '';
-    output.textContent = 'Next waypoint · ' + show(result.next) +
-      '\nPlanned stops · ' + duration(result.finish.stops + result.wait) +
-      '\nFinish · ' + show(result.finish) + difference;
+    text(find('#speed-next'), show(result.next));
+    text(find('#speed-stops'), duration(result.finish.stops + result.wait));
+    text(find('#speed-finish'), show(result.finish));
+    text(find('#speed-delta'), delta ? integer(Math.abs(delta)) + ' min ' + (delta > 0 ? 'later' : 'earlier') : '');
   };
   form.onsubmit = event => {
     event.preventDefault();

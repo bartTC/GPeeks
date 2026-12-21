@@ -175,34 +175,45 @@
 .solar-link { position: absolute; right: 13px; border-right: 2px dotted var(--muted) }
 #ride-notes .sheet { padding-top: 18px; overflow-wrap: anywhere }
 #ride-notes p { margin-top: 12px; color: var(--ink); font-size: 20px; line-height: 1.48; white-space: pre-wrap }
+#speed-sheet p { font-size: 1.125rem; text-wrap: balance }
 .speed-picker {
   position: relative; display: flex; justify-content: center; align-items: center;
-  font-size: 30px; font-weight: 500; font-variant-numeric: tabular-nums;
+  font-size: 2.125rem; font-weight: 500; font-variant-numeric: tabular-nums;
   margin-block: 12px;
 }
 .speed-picker::before {
   content: ""; position: absolute; inset-inline: 0; height: 44px;
   background: var(--wash); border-radius: 12px;
 }
-#speed-decimal { position: relative }
+#speed-decimal { position: absolute; pointer-events: none }
 .speed-unit {
-  position: absolute; left: calc(50% + 50px); color: var(--muted);
-  font-size: 17px; pointer-events: none;
+  position: absolute; left: calc(50% + 3.125rem); color: var(--muted);
+  font-size: 1.125rem; pointer-events: none;
 }
 .wheel {
-  width: 88px; height: 176px; position: relative; overflow: hidden;
+  width: 50%; height: 176px; position: relative; overflow: hidden;
   touch-action: none; user-select: none; -webkit-user-select: none; cursor: ns-resize;
   mask-image: linear-gradient(transparent, black 36% 64%, transparent);
 }
 .wheel:focus-visible { outline: 2px solid var(--blue); outline-offset: -3px }
 .wheel span {
-  position: absolute; inset-inline: 8px; top: calc(50% - 22px); line-height: 44px;
+  position: absolute; inset-inline: 12px; top: calc(50% - 22px); line-height: 44px;
   color: var(--muted); pointer-events: none;
 }
 .wheel .chosen { color: var(--ink) }
 #speed-whole { text-align: right }
 @media (max-height: 580px) { .wheel { height: 144px } }
-#speed-sheet output { display: block; min-height: 4.2em; white-space: pre-line; font-size: 15px }
+#speed-sheet output {
+  display: block; font-size: 1.125rem; font-variant-numeric: tabular-nums;
+  /* Reserve the time difference row so dragging never moves the wheels. */
+  line-height: 1.35; min-height: 7.2em;
+}
+#speed-forecast > span:not(#speed-delta) {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+  column-gap: 8px; padding-block: 4px;
+}
+#speed-forecast b { margin-left: auto; font-size: 1.25rem; font-weight: 620 }
+#speed-delta { display: block; text-align: right; color: var(--muted); font-size: 1.0625rem }
 #speed-sheet .primary { display: block }
 @media (max-width: 370px) {
   #ride-timeline { --text-start: 70px; --gutter: 23px }
