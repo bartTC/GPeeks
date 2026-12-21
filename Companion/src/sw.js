@@ -15,7 +15,7 @@ self.addEventListener('install', event => {
   })());
 });
 
-// Use the default waiting phase so an open ride stays on its current version.
+// Stay in the waiting phase until all pages close or a rider taps Reload.
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     for (const key of await caches.keys()) {
@@ -38,6 +38,10 @@ self.addEventListener('fetch', event => {
 
 // An active worker alone does not prove that the browser still has the files.
 self.addEventListener('message', event => {
+  if (event.data?.type === 'activate-update') {
+    event.waitUntil(self.skipWaiting());
+    return;
+  }
   if (event.data?.type !== 'check-offline') return;
   event.waitUntil((async () => {
     const cache = await caches.open(cacheName);

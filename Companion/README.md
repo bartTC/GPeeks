@@ -21,7 +21,8 @@ the interface.
   worker registration so development changes show up immediately. Use
   `just companion` on port 8766 for the installable version and QR code.
 - `just companion-build` builds the static site in `Companion/dist/`. Run it
-  again after editing `Companion/src/`.
+  again after editing `Companion/src/`. A running `just companion` server picks
+  up the new bundle names without a restart.
 - `just companion-demo dashboard` and `just companion-demo timeline` serve the
   original design previews.
 
@@ -55,10 +56,11 @@ Light or Dark overrides the system setting and is remembered locally when
 browser storage is available. For a loaded ride, Settings also shows location
 access, the original filename and the total point counts.
 
-Use **Settings → Reload page** to refresh the current URL from the Home Screen.
-The LAN preview requests the page from the running server. With an active
-offline worker, a reload can still serve the current cached release. A saved
-ride reopens from IndexedDB.
+**Reload** sits below **Replace GPX** and is also available before opening a
+ride. The short Git revision beside it identifies the running version. **Update
+available** means a different build is available. Tap the button to check again,
+switch to the new version and restore the saved ride. An unsaved ride requires
+confirmation before leaving the page.
 
 ## Ride map
 
@@ -237,8 +239,16 @@ allow revalidation. Avoid rewriting or transforming the built files. Their
 contents determine the cache version and integrity values.
 
 The worker installs the full app in a versioned cache. A failed download or
-mismatched asset leaves the working version active. A successful update waits
-for the previous version’s pages to close. Installation never forces a reload.
+mismatched asset leaves the working version active. The app checks at launch, on
+return to the foreground and when connectivity returns. A complete update waits
+until the rider taps the update button or all previous pages close. Only the
+page requesting activation reloads automatically.
+
+On plain HTTP over the LAN there is no worker. The preview checks the build ID
+in fresh HTML before reloading. The ID covers the assets and worker source so
+two builds from the same commit can still differ. The development server uses
+Vite hot reload.
+
 “Route available offline” appears only after the GPX transaction commits and the
 active worker confirms it has all the app assets. The Companion requests
 persistent storage if supported. The operating system or the rider can clear

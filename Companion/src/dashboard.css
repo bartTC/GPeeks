@@ -87,6 +87,11 @@
 #profile { width: 100%; height: clamp(52px, 8.7svh, 85px); margin-top: 16px; overflow: visible }
 #timeline { margin-top: 22px; min-height: 53px; border-radius: 17px; font-size: 17px; box-shadow: 0 4px 8px #0467de12 }
 #replace { font-weight: 520; font-size: 16px; margin: clamp(16px, 3cqh, 26px) auto 0; gap: 8px; color: var(--blue) }
+#release { flex: none; gap: 10px; font-size: 14px; color: var(--muted) }
+#reload { gap: 6px }
+#reload[data-update] { color: var(--blue); font-weight: 650 }
+#reload[data-error] { color: var(--orange) }
+#revision { font-size: 12px; letter-spacing: 0 }
 #appearance { padding: 0; border: 0; margin: 18px 0 0 }
 #appearance legend { font-weight: 620; padding: 0 0 8px }
 #appearance label {
@@ -129,4 +134,11 @@
   .ride-stats { font-size: 12px }
   .ride-stats small { font-size: 14px }
   .ride-stats > * + * { padding-left: 10px }
+}
+@container phone (max-height: 540px) {
+  .ride-card #map-slot { min-height: 82px }
+  .ride-info { padding-block: 9px }
+  .ride-stats { margin-top: 8px; padding-top: 7px }
+  #timeline { margin-top: 10px }
+  #storage[data-saved] { margin-top: 0 }
 }

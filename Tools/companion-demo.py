@@ -1,15 +1,14 @@
-#!/usr/bin/env python3
 """Serve the Companion app and previews from a Mac to a phone on the same network."""
 
 import argparse
 import errno
-from http.server import BaseHTTPRequestHandler
 import mimetypes
-from pathlib import Path
 import re
-from socketserver import ThreadingTCPServer
 import subprocess
 import sys
+from http.server import BaseHTTPRequestHandler
+from pathlib import Path
+from socketserver import ThreadingTCPServer
 from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -58,13 +57,16 @@ def terminal_qr(url):
 
 # HTTPServer does a blocking hostname lookup on startup. We only need the IP.
 class DemoServer(ThreadingTCPServer):
+    app_root = None
     allow_reuse_address = True
     daemon_threads = True
 
 
 class DemoHandler(BaseHTTPRequestHandler):
     def do_GET(self):
-        path = self.server.files.get(unquote(self.path.partition("?")[0]))
+        # Rebuilds change the bundle names while the QR code and URL stay valid.
+        files = demo_files("app", self.server.app_root) if self.server.app_root else self.server.files
+        path = files.get(unquote(self.path.partition("?")[0]))
         if path is None or not path.is_file():
             self.send_error(404)
             return
@@ -97,10 +99,12 @@ def main():
         server = DemoServer(("0.0.0.0", 0), DemoHandler)
 
     with server:
-        server.files = demo_files(page)
         if page == "app":
+            server.app_root = ROOT
             print(f"Local PWA → http://localhost:{server.server_address[1]}/", flush=True)
             print("Phone preview over HTTP. Offline use and location need trusted HTTPS on the phone.")
+        else:
+            server.files = demo_files(page)
         if not addresses:
             print("No Wi-Fi or Ethernet IPv4 address found. Connect and restart for iPhone access.")
         for host in addresses or ["localhost"]:

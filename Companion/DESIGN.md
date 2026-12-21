@@ -29,6 +29,11 @@ GPX** below it. Leave 16 to 26 pixels between the bottom of the card and the
 start of the replacement button. On short screens, let the map shrink before
 reducing space between controls.
 
+Place the compact reload action below **Replace GPX**. Keep the running Git
+revision beside it as a read-only label. When an update is ready, highlight the
+button and change its label to **Update available**. Keep the ride on screen
+until the rider chooses to update.
+
 ## Maps, lists and settings
 
 On the full map, let riders pan and zoom. A numbered pin opens waypoint details.

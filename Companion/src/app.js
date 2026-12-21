@@ -1,3 +1,4 @@
+import { setupUpdates, reloadLatest } from './updates.js';
 import Alpine from 'alpinejs';
 import 'htmx.org';
 import { loadRide, replaceRide, updateRide } from './storage.js';
@@ -98,9 +99,17 @@ async function restore() {
 const startup = restore();
 Alpine.data('companion', () => ({
   opening: false,
+  updating: false,
+  async reloadApp() {
+    if (this.opening || this.updating) return;
+    if (currentRide && !activeId && !confirm('This ride is not saved. Reload and lose this copy?')) return;
+    this.updating = true;
+    await reloadLatest();
+    this.updating = false;
+  },
   async openFile(picker) {
     const file = picker.files[0];
-    if (!file || this.opening) return;
+    if (!file || this.opening || this.updating) return;
     picker.value = '';
     this.opening = true;
     try {
@@ -137,21 +146,11 @@ Alpine.data('companion', () => ({
 }));
 Alpine.start();
 
-// A pending worker activates once the previous version is no longer in use.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   navigator.serviceWorker.addEventListener('message', ({ data }) => {
     if (data?.type === 'offline-status' && data.id === activeId && data.ready && storage.hidden) {
       notice('✓ Route available offline', true);
     }
   });
-  async function checkForUpdates() {
-    try {
-      const registration = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
-      if (registration.active) await registration.update();
-    } catch (error) {
-      if (navigator.onLine) console.warn('Companion update unavailable', error);
-    }
-  }
-  checkForUpdates();
-  window.addEventListener('online', checkForUpdates);
 }
+setupUpdates();

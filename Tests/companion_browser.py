@@ -103,6 +103,19 @@ class CompanionBrowser(unittest.TestCase):
         for name in ("CONCEPT/open.html", "build.py", "timeline.html", "unknown.js"):
             self.assertEqual(client.get(self.url + name).status, 404, name)
 
+    def test_preview_serves_new_bundles_without_restarting(self):
+        output = self.root / "Companion/dist"
+        output.mkdir(parents=True)
+        self.server.app_root = self.root
+        self.addCleanup(setattr, self.server, "app_root", None)
+        client = self.context.request
+        (output / "index.html").write_text("first")
+        self.assertEqual(client.get(self.origin).text(), "first")
+        (output / "index-new.js").write_text("second")
+        self.assertEqual(client.get(self.origin + "/index-new.js").text(), "second")
+        (output.parent / ".env.local").write_text("private")
+        self.assertEqual(client.get(self.origin + "/.env.local").status, 404)
+
     def test_gpx_parity_with_mac(self):
         expected = json.loads((ROOT / "Tests/GPXFixtures.json").read_text())
         paths = sorted(
@@ -1046,6 +1059,16 @@ class CompanionBrowser(unittest.TestCase):
         self.open_ride("tracks/route.gpx")
         expect(page.locator("#storage")).to_contain_text("only")
         expect(page.get_by_role("button", name="Replace GPX")).to_be_enabled()
+        messages = []
+
+        def cancel_reload(dialog):
+            messages.append(dialog.message)
+            dialog.dismiss()
+
+        page.once("dialog", cancel_reload)
+        page.locator("#reload").tap()
+        self.assertIn("not saved", messages[0])
+        expect(page.locator("#route strong")).to_have_text("route.gpx")
 
     def test_offline_same_name_replaces_bytes_and_resets_progress(self):
         page = self.page
@@ -1221,7 +1244,7 @@ class CompanionBrowser(unittest.TestCase):
                 card = page.locator(".ride-info").bounding_box()
                 gap = page.locator("#replace").bounding_box()["y"] - card["y"] - card["height"]
                 self.assertGreaterEqual(gap, 15)
-                for selector in ("#settings", "#map-open", "#ride-points", "#timeline", "#replace"):
+                for selector in ("#settings", "#map-open", "#ride-points", "#timeline", "#replace", "#reload"):
                     rect = page.locator(selector).bounding_box()
                     self.assertGreaterEqual(rect["width"], 44)
                     self.assertLessEqual(rect["width"], 220)
@@ -1263,12 +1286,59 @@ class CompanionBrowser(unittest.TestCase):
         page.goto(self.url)
         page.set_input_files("#file", FIXTURES / "waypoints/side-panel.gpx")
         expect(page.locator("#ride-title")).to_have_text("Side panel")
+        revision = page.locator("#revision").inner_text()
+        self.assertRegex(revision, r"^(?:[0-9a-f]{7,12}|local)$")
         self.publish("reloaded")
-        page.get_by_role("button", name="Settings").click()
-        page.get_by_role("button", name="Reload page").click()
+        page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+        expect(page.locator("#reload")).to_contain_text("Update")
+        expect(page).to_have_title("original GPeeks Companion")
+        page.locator("#reload").click()
         expect(page).to_have_title("reloaded GPeeks Companion")
         expect(page.locator("#ride-title")).to_have_text("Side panel")
-        expect(page.locator("#preferences")).to_be_hidden()
+        expect(page.locator("#revision")).to_have_text(revision)
+        expect(page.locator("#reload")).to_have_text("Reload")
+
+    def test_reload_stays_on_the_ride_if_the_lan_server_disappears(self):
+        context = self.browser.new_context(service_workers="block")
+        self.addCleanup(context.close)
+        page = context.new_page()
+        page.goto(self.url)
+        page.set_input_files("#file", FIXTURES / "waypoints/side-panel.gpx")
+        expect(page.locator("#ride-title")).to_have_text("Side panel")
+        context.set_offline(True)
+        page.locator("#reload").click()
+        expect(page.locator("#release")).to_contain_text("Retry")
+        expect(page.locator("#ride-title")).to_have_text("Side panel")
+        context.set_offline(False)
+        with page.expect_navigation():
+            page.locator("#reload").click()
+        expect(page.locator("#ride-title")).to_have_text("Side panel")
+
+    def test_reload_activates_waiting_release_and_restores_offline(self):
+        page = self.open_controlled_page()
+        self.open_ride("waypoints/side-panel.gpx")
+        self.publish("manual")
+        page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+        expect(page.locator("#reload")).to_contain_text("Update")
+        expect(page).to_have_title("original GPeeks Companion")
+        page.locator("#reload").tap()
+        expect(page).to_have_title("manual GPeeks Companion")
+        expect(page.locator("#ride-title")).to_have_text("Side panel")
+        expect(page.locator("#reload")).to_have_text("Reload")
+        self.context.set_offline(True)
+        page.reload()
+        expect(page).to_have_title("manual GPeeks Companion")
+        expect(page.locator("#ride-title")).to_have_text("Side panel")
+
+    def test_reload_checks_immediately_and_keeps_incomplete_release_out(self):
+        page = self.open_controlled_page()
+        self.publish("broken-reload", broken=True)
+        page.locator("#reload").tap()
+        expect(page.locator("#release")).to_contain_text("Retry")
+        expect(page).to_have_title("original GPeeks Companion")
+        self.publish("fixed")
+        page.locator("#reload").tap()
+        expect(page).to_have_title("fixed GPeeks Companion")
 
     def test_dashboard_appearance_survives_reload_and_follows_system(self):
         page = self.open_controlled_page()
