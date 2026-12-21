@@ -1311,6 +1311,53 @@ class CompanionBrowser(unittest.TestCase):
                 page.locator(".target .waypoint-pin").click()
                 expect(page.locator("#point-data")).to_contain_text(ascent)
 
+    def test_timeline_fills_available_height_on_short_rides(self):
+        page = self.page
+        self.mock_ride_location()
+        page.emulate_media(reduced_motion="reduce")
+        track = page.locator("#timeline-track")
+
+        def check_fit():
+            area = track.bounding_box()
+            finish = track.locator(".finish").bounding_box()
+            start = track.locator(".start").bounding_box()
+            self.assertAlmostEqual(finish["y"], area["y"], delta=1)
+            self.assertAlmostEqual(start["y"] + start["height"], area["y"] + area["height"], delta=1)
+            self.assertTrue(track.evaluate("el => el.scrollHeight === el.clientHeight"))
+            expect(page.locator("#find-me")).to_be_hidden()
+
+        self.open_ride("tracks/two-points.gpx")
+        page.locator("#timeline").tap()
+        check_fit()
+        page.evaluate("sendFix(54.248, 13.09)")
+        expect(page.locator("#gps-notice")).to_be_hidden()
+        check_fit()
+
+        def centre(selector):
+            box = track.locator(selector).bounding_box()
+            return box["y"] + box["height"] / 2
+
+        midpoint = (centre(".finish button") + centre(".start button")) / 2
+        self.assertAlmostEqual(centre("#rider"), midpoint, delta=1)
+        self.assertAlmostEqual(centre(".leg.current"), midpoint, delta=1)
+        page.keyboard.press("Escape")
+
+        self.open_ride("waypoints/route-notes.gpx")
+        page.evaluate("sendFix(54.230, 13.09)")
+        page.locator("#timeline").tap()
+        check_fit()
+        before = centre(".target button")
+        page.set_viewport_size({"width": 390, "height": 944})
+        check_fit()
+        self.assertGreater(centre(".target button"), before)
+        page.evaluate("sendFix(54.26, 13.09)")
+        expect(track.locator(".target")).to_contain_text("CP1")
+        check_fit()
+        page.set_viewport_size({"width": 320, "height": 480})
+        self.assertTrue(track.evaluate("el => el.scrollHeight > el.clientHeight"))
+        page.set_viewport_size({"width": 390, "height": 844})
+        check_fit()
+
     def test_timeline_shortens_only_long_inactive_leg_labels(self):
         page = self.page
         self.open_ride("waypoints/cutoffs-and-stops.gpx")

@@ -65,6 +65,11 @@ remaining width of the sheet inactive.
 
 ## Timeline
 
+If the ride fits on screen, share the spare height evenly between legs. Keep the
+finish at the top and the start just above the footer. Centre the estimate in
+the active leg. Preserve the size of the pins, text and break stripes. Allow
+longer rides to scroll without compressing the rows.
+
 Keep the active leg flush left. Put leg lengths vertically between pins on the
 left, 16 px from the edge and clear of the previous break. Show one decimal and
 the unit on the active leg. Omit the unit on other legs and round those over 10

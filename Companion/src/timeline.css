@@ -49,16 +49,27 @@
 #gps-notice[data-state="waiting"] { background: var(--wash); color: var(--muted); border-color: var(--line) }
 #gps-notice[data-state="waiting"] svg { display: none }
 #timeline-track {
+  display: flex; flex-direction: column;
   flex: 1; min-height: 0; position: relative; overflow-y: auto; overflow-x: hidden;
   overflow-anchor: none; overscroll-behavior: contain; scrollbar-width: none; isolation: isolate;
 }
 #timeline-track::-webkit-scrollbar { display: none }
 #timeline-track small { display: block; color: var(--muted); font-size: 13px }
 #timeline-track :is(small, .note, .eyebrow, .estimate):empty { display: none }
-#upcoming, #leg-focus, #passed { margin-right: var(--gutter) }
-#passed { color: var(--muted); padding-bottom: 60px }
-#passed:empty { padding: 0 }
+/* Give each leg one share of spare height. Keep the start, notes and
+   break stripes at their natural size and scroll when the rows need it. */
+#upcoming, #passed { display: contents }
+#upcoming > *, #leg-focus, #passed > * { margin-right: var(--gutter) }
+#passed { color: var(--muted) }
+#passed:not(:empty)::before {
+  content: ""; flex: 1 0 0px; margin-left: calc(var(--axis) - 1.5px);
+  width: 3px; background: var(--line);
+}
+.waypoint, #here, .break-row { flex-shrink: 0 }
+#upcoming > .waypoint, #passed > .waypoint:not(.start),
+#leg-focus:not(.resting) #here, #leg-focus.resting .target { flex-grow: 1 }
 #leg-focus {
+  display: flex; flex-direction: column; flex: 1 0 auto;
   position: relative; background: var(--tint); border-radius: 0 24px 24px 0;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 9%, transparent);
 }
