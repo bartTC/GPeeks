@@ -3,122 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GPeeks Companion Mockup</title>
+<title>Timeline · GPeeks Companion</title>
 <style>
-:root{color-scheme:light dark;--paper:light-dark(#f5f6f8,#101114);--ink:light-dark(#17191e,#f4f5f7);--muted:light-dark(#565f6d,#abb4c0);--rule:light-dark(#dce0e7,#383b42);--accent:light-dark(#005fc8,#79baff);--wash:light-dark(#e6f0fc,#152b42);--surface:light-dark(#fff,#1b1d22)}
-body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.5 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:-.012em}
-main{max-width:1160px;margin:auto;padding:0 clamp(16px,4vw,64px) 48px}
-h1{font-size:clamp(23px,3vw,34px);line-height:1.13;letter-spacing:-.046em;margin:0;padding:24px 0}
-.workspace{display:grid;grid-template-columns:385px minmax(0,1fr);gap:clamp(36px,5vw,82px);align-items:start}
-.demo{position:sticky;top:0;min-width:0}
-.manual{min-width:0;font-size:15px;line-height:1.55;overflow-wrap:anywhere}
-.manual *{box-sizing:border-box}
-.manual a{color:var(--accent);text-decoration-thickness:1px;text-underline-offset:3px}
-.manual h2,.manual h3,.manual p,.manual ul,.manual ol,.manual dl,.manual pre,.manual table{margin:0}
-.manual h2{font-size:26px;font-weight:690;letter-spacing:-.038em;line-height:1.18}
-.manual h3{font-size:18px;line-height:1.27;letter-spacing:-.024em;font-weight:660;margin-bottom:10px}
-.manual p+p,.manual p+table,.manual table+p,.manual ul+p,.manual pre+p,.manual p+pre,.manual p+ul,.manual p+ol,.manual p+dl,.manual dl+p{margin-top:11px}
-.manual .lead{font-size:16px;color:var(--muted);margin:9px 0 0}
-.manual .chapter{padding-top:25px;scroll-margin-top:65px}
-.manual .part{margin-top:22px;border-top:1px solid var(--rule);padding-top:20px;break-inside:avoid}
-.manual .nav{display:flex;align-items:stretch;justify-content:space-between;gap:8px;position:sticky;top:0;background:var(--paper);border-bottom:1px solid var(--rule);z-index:4}
-.manual .nav a{white-space:nowrap;display:flex;align-items:center;color:var(--muted);line-height:1.2;font-size:14px;font-weight:590;text-decoration:none;padding:14px 0 13px;border-bottom:2px solid transparent;margin-bottom:-1px}
-.manual .nav a[aria-current],.manual .nav a:hover{color:var(--accent);border-color:currentColor}
-.manual .nav a:focus-visible,.manual button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
-.manual ul,.manual ol{padding-left:1.25em}
-.manual li+li{margin-top:7px}
-.manual li::marker{font-weight:600;color:var(--accent)}
-.manual table{border-collapse:collapse;font-size:14px;line-height:1.45;width:100%;font-variant-numeric:tabular-nums}
-.manual th,.manual td{border-bottom:1px solid var(--rule);text-align:left;vertical-align:top;padding:9px 10px 9px 0}
-.manual th{font-size:13px;font-weight:600;color:var(--muted)}
-.manual td:first-child{width:28%;font-weight:590}
-.manual td:last-child,.manual th:last-child{padding-right:0}
-.manual tr:last-child td{border-bottom:0}
-.manual strong{font-weight:640}
-.manual dt{font-weight:640;margin-top:12px}
-.manual dd{margin:2px 0 0}
-.manual code,.manual pre{font: .92em/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:-.02em}
-.manual code{color:var(--accent);overflow-wrap:anywhere}
-.manual pre{white-space:pre-wrap;padding:14px 16px;background:var(--surface);border-left:3px solid var(--accent);font-variant-numeric:tabular-nums}
-.manual .notelet{margin-top:14px;padding:12px 15px;border-radius:12px;background:var(--wash);font-size:14px}
-.manual .minor{font-size:13px;color:var(--muted)}
-.manual .examples{display:flex;flex-wrap:wrap;gap:7px;margin-top:13px}
-.manual button{font:600 13px/1.25 -apple-system,system-ui,sans-serif;letter-spacing:-.012em;cursor:pointer;background:var(--surface);color:var(--accent);border:1px solid var(--rule);border-radius:11px;padding:8px 11px;text-align:left;min-height:36px}
-.manual button:hover{border-color:var(--accent)}
-.manual button[data-scene]:before{content:"↗";margin-right:6px}
-.manual .swatch{display:inline-block;width:14px;height:14px;border:1px solid #8886;border-radius:4px;vertical-align:-2px;margin-right:6px;background:var(--c);print-color-adjust:exact}
-.manual .colors td:not(:first-child){font:12.5px/1.45 ui-monospace,Menlo,monospace;white-space:nowrap}
-.manual .dawn{height:36px;border-radius:6px;margin:12px 0 6px;background:linear-gradient(to right,#fff,#fff9ee 5%,#fff0d4 11%,#ffe5bd 18%,#ffe3bf 20%,#ffe3c3 28%,#fce2d2 47%,#f4e4e6 70%,#ede8f3 90%,#ebe9f5);print-color-adjust:exact}
-.manual .dawn.dark{background:linear-gradient(to right,#161719,#1e1b1b 5%,#32251e 11%,#493021 18%,#4c3021 20%,#4b2f22 28%,#422929 47%,#322438 70%,#261e31 90%,#241d30)}
-.manual details{margin:14px 0;padding:13px 15px;border-radius:12px;background:var(--surface);border:1px solid var(--rule)}
-.manual summary{cursor:pointer;color:var(--accent);font-weight:610}
-.manual details[open] summary{margin-bottom:10px}
-.manual label{display:flex;gap:8px;align-items:flex-start;font-weight:580;font-size:14px;margin-top:14px}
-.manual input[type=checkbox]{flex-shrink:0;width:20px;height:20px;margin:1px 0;accent-color:var(--accent)}
-.manual #clock-result{font-size:14px}
-.manual #clock-result:empty{display:none}
-.manual .qa td:first-child{width:33%}
-.manual .qa button{width:100%}
-.manual .qa td{vertical-align:middle}
-@media(min-width:901px){
- main{padding-bottom:0}
- .manual{padding-bottom:48px}
- .demo{top:8px}
- .demo #gp-night{padding-block:0}
- .demo #gp-night .track{height:clamp(405px,calc(100svh - 293px),600px)}
-}
-@media(min-width:901px) and (max-height:700px){.demo{position:static}}
-@media(max-width:1020px){main{padding-inline:20px}.workspace{gap:28px}.manual .nav a{font-size:13px}}
-@media(max-width:900px){
- main{max-width:690px;padding:0 12px 36px}
- .workspace{display:block}
- h1{text-align:center;padding:20px 0 5px}
- .demo{position:static}
- .manual{margin-top:24px}
- .manual .nav{justify-content:space-around;flex-wrap:wrap;gap:0 12px}
- .manual .nav a{padding:12px 0}
- .manual .chapter{scroll-margin-top:94px}
- .manual button{min-height:44px}
-}
-@media(max-width:460px){
- .manual .nav{position:static;justify-content:flex-start;column-gap:18px}
- .manual .nav a{margin:0;padding-block:10px}
- .manual .chapter{scroll-margin-top:8px}
- .manual h2{font-size:23px}
- .manual table{font-size:13px}
- .manual td,.manual th{padding-right:5px}
- .manual .colors td:not(:first-child){font-size:11px}
- .manual .swatch{width:11px;height:11px;margin-right:3px}
- .manual .qa td:first-child{width:35%}
- .manual .qa button{font-size:12px;padding:6px}
- .manual pre{font-size:12px}
-}
-@media print{
- :root{color-scheme:light}
- @page{margin:14mm}
- body{background:white}
- main{max-width:none;padding:0}
- .workspace{display:block}
- .demo,.manual .nav,.manual .examples,.manual .shortcut,.manual .screen-only{display:none!important}
- .manual{font-size:10.5pt}
- .manual .chapter[hidden]{display:block!important}
- .manual .chapter:not(:first-of-type){break-before:page}
- .manual .part{break-inside:auto}
- .manual tr,.manual pre,.manual .notelet{break-inside:avoid}
- .manual h2,.manual h3{break-after:avoid}
- .manual .qa button{background:transparent;color:inherit;padding:0;border:none;font-size:inherit}
- .manual button[data-scene]:before{content:none}
- .manual table{font-size:10pt}
-}
-</style>
-</head>
-<body>
-<main>
-<h1>GPeeks Companion Mockup</h1>
-<div class="workspace">
-<div class="demo">
-<div id="gp-night" class="viz-dotted-background">
-<style>
+:root{color-scheme:light dark;background:light-dark(#f5f6f8,#101114)}
+body{margin:0;min-height:100svh;display:grid;place-items:center}
+main{box-sizing:border-box;width:min(385px,100% - 16px);height:min(100svh,894px);display:flex;flex-direction:column}
 #gp-night{--bg:light-dark(white,#161719);--fg:light-dark(#121419,#fafafa);--blue:light-dark(#0067db,#61afff);--tint:light-dark(#edf6ff,#132a41);--grey:light-dark(#606873,#b6bec7);--rail:light-dark(#dce1e6,#454950);--good:light-dark(#13734a,#70dfa9);--warn:light-dark(#aa4605,#ffaf68);color:var(--fg);font:15px/1.4 -apple-system,system-ui,sans-serif;letter-spacing:-.02em;padding:12px 0;font-variant-numeric:tabular-nums}
 #gp-night [hidden]{display:none!important}
 #gp-night .phone{box-sizing:border-box;background:var(--bg);border:1px solid var(--rail);max-width:385px;margin:auto;border-radius:33px;padding:20px 12px 14px;box-shadow:0 6px 22px #11182710}
@@ -181,8 +70,8 @@ h1{font-size:clamp(23px,3vw,34px);line-height:1.13;letter-spacing:-.046em;margin
 #gp-night .full-note+.point-fields{margin-top:20px;padding-top:15px;border-top:1px solid var(--rail)}
 #gp-night .point-fields dt{color:var(--grey)}
 #gp-night .point-fields dd{margin:0;text-align:right;font-weight:550}
-#gp-night .track{height:clamp(482px,calc(100svh - 256px),600px)}
-#gp-night .phone{padding-bottom:7px}
+#gp-night .track{flex:1;min-height:0}
+#gp-night .phone{display:flex;flex-direction:column;flex:1;width:100%;min-height:480px;padding-bottom:7px}
 #gp-night .trip{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:3px 6px 0;border-top:1px solid var(--rail);white-space:nowrap;font-size:15px}
 #gp-night .trip [data-covered]{font-weight:600}
 #gp-night .trip .total{color:var(--grey);font-weight:400}
@@ -256,7 +145,7 @@ h1{font-size:clamp(23px,3vw,34px);line-height:1.13;letter-spacing:-.046em;margin
 #gp-night .sim .play svg{height:20px;width:20px}
 #gp-night .sim .play[aria-pressed=false] .pause-shape,#gp-night .sim .play[aria-pressed=true] .start-shape{display:none}
 @media(max-width:370px){#gp-night .sim{gap:4px;padding-inline:5px}#gp-night .sim .line{gap:3px}}
-#gp-night .controls{max-width:385px;margin:0 auto 10px;border:1px solid var(--rail);background:var(--bg);border-radius:21px;padding:3px 4px 8px;box-sizing:border-box}
+#gp-night .controls{width:100%;flex:none;margin:0 auto 10px;border:1px solid var(--rail);background:var(--bg);border-radius:21px;padding:3px 4px 8px;box-sizing:border-box}
 #gp-night .controls .sim{border:0;margin:0;padding:4px;gap:6px}
 #gp-night .scenarios{display:flex;align-items:center;padding:0 6px;gap:12px;border-top:1px solid var(--rail);padding-top:5px}
 #gp-night .scenarios select{max-width:49%;height:44px;background:var(--tint);border:0;border-radius:12px;padding:0 3px;color:var(--fg);font-size:13px}
@@ -428,7 +317,13 @@ h1{font-size:clamp(23px,3vw,34px);line-height:1.13;letter-spacing:-.046em;margin
 #gp-night .estimate small{display:block}
 #gp-night [data-where]{margin:4px 0 10px}
 #gp-night [data-delta]{font-size:13px;font-weight:550;color:var(--grey)}
+#gp-night .device-time{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:8px;min-height:44px}
+#gp-night .device-time input{margin:0;width:20px;height:20px;flex-shrink:0;accent-color:var(--blue)}
+#gp-night #clock-result:not(:empty){display:block;text-align:center;padding:8px}
 </style>
+</head>
+<body>
+<main id="gp-night" aria-label="GPeeks Companion timeline simulation">
 <div class="controls">
 <div class="sim" role="group" aria-label="Simulate ride">
 <button class="play" aria-pressed="false" aria-label="Start simulation" title="Start simulation"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path class="start-shape" d="M5 2Q5 1 6 1.6L18 9Q19.5 10 18 11L6 18.4Q5 19 5 18Z"/><path class="pause-shape" d="M4 2h4v16H4zm8 0h4v16h-4z"/></svg></button>
@@ -437,10 +332,11 @@ h1{font-size:clamp(23px,3vw,34px);line-height:1.13;letter-spacing:-.046em;margin
 <button class="reset" title="Return to the initial position" aria-label="Reset simulation"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 1 1 3 8M3 4v7h7"/></svg></button>
 </div>
 <div class="scenarios">
-<select aria-label="Scenario"><optgroup label="Ride"><option value="fuel">Fuel stop</option><option value="ride">On track</option><option value="edge">At limit · 100 m</option><option value="away">Off track</option><option value="back">Back on track</option><option value="through">Ride through</option><option value="short">Stop for 5 min</option><option value="swipe">Next leg</option><option value="stop">Stop at CP 3</option><option value="tight">Tight cut-off</option><option value="late">15 min late</option><option value="finish">Finish</option></optgroup><optgroup label="Daylight"><option value="preview">Before sunrise</option><option value="day">Afternoon</option><option value="gold">Evening</option><option value="sunset">Sunset</option><option value="dusk">Dusk</option><option value="night">Night</option><option value="dawn">Dawn</option><option value="rise">Sunrise</option></optgroup></select>
+<select aria-label="Scenario"><optgroup label="Ride"><option value="start">Start</option><option value="fuel">Fuel stop</option><option value="ride">On track</option><option value="edge">At limit · 100 m</option><option value="away">Off track</option><option value="back">Back on track</option><option value="through">Ride through</option><option value="short">Stop for 5 min</option><option value="swipe">Next leg</option><option value="stop">Stop at CP 3</option><option value="tight">Tight cut-off</option><option value="late">15 min late</option><option value="finish">Finish</option></optgroup><optgroup label="Stops and alarms"><option value="before-inn">Before the inn</option><option value="inn">At the inn</option><option value="departed">Back on the bike</option><option value="alarms">Two alarms</option><option value="approach">40% left</option></optgroup><optgroup label="Daylight"><option value="preview">Before sunrise</option><option value="day">Afternoon</option><option value="gold">Evening</option><option value="sunset">Sunset</option><option value="dusk">Dusk</option><option value="night">Night</option><option value="dawn">Dawn</option><option value="rise">Sunrise</option></optgroup></select>
 <label><span class="line"><span>Track offset</span><output>0 m</output></span><input aria-label="Distance from the track in metres" type="range" min="0" max="600" step="1" value="0"></label>
 </div>
 </div>
+<small id="clock-result" role="status"></small>
 <div class="phone" aria-label="GPeeks · Night ride">
 <div class="system-bar" aria-label="Simulated iPhone status bar"><time aria-label="Simulated time">01:48</time>
 <svg viewBox="0 0 75 15" fill="currentColor" aria-hidden="true">
@@ -464,7 +360,7 @@ h1{font-size:clamp(23px,3vw,34px);line-height:1.13;letter-spacing:-.046em;margin
 </div>
 <div class="past" data-old></div>
 </div>
-<button class="jump" hidden><span aria-hidden="true">↓</span>Find me<small>km 189,6</small></button>
+<button class="jump" hidden><span aria-hidden="true">↓</span>Find me<small>km 189.6</small></button>
 <div class="trip" role="group" aria-label="Whole ride">
 <button type="button" class="trip-distance"><span><b data-covered></b><span class="total"></span></span><svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h15l-4-4M18 14H3l4 4"/></svg></button>
 <button type="button" class="eta" aria-describedby="gp-time-help"><span></span><svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h15l-4-4M18 14H3l4 4"/></svg></button>
@@ -496,6 +392,7 @@ h1{font-size:clamp(23px,3vw,34px);line-height:1.13;letter-spacing:-.046em;margin
 <div class="line"><span>Arrive at CP 4</span><b data-arr></b></div>
 <div class="line"><span>Margin at 04:40</span><b data-left></b></div>
 </div></details>
+<label class="device-time"><input id="use-clock" type="checkbox" autocomplete="off">Use device time and run “GPeeks Alarm” when I confirm</label>
 <small data-mode>Simulation · No alarm will ring</small>
 </dialog>
 <dialog class="pace-sheet" aria-labelledby="gp-pace-title">
@@ -1187,6 +1084,10 @@ function seek(time,offset=0,late=0,keepEdits=false){
 play.onclick=()=>{if(t>=end){scene.value='ride';seek(start)}setPlay(!running)};
 const presets={ride:[108],back:[108,35,8],stop:[130],tight:[242,0,20],late:[242,0,40],finish:[521],preview:[220],day:[-480],gold:[-90],sunset:[-45],dusk:[-26],night:[-15],dawn:[288],rise:[318]};
 Object.assign(presets,{fuel:[-428+(48.5-28)*71/26.2],through:[125],short:[125],swipe:[250]});
+Object.assign(presets,{
+ start:[start], 'before-inn':[start+230], inn:[start+263], departed:[start+337.6],
+ alarms:[start+306], approach:[start+620.7]
+});
 function updatePresets(){
  presets.edge=[108,trackLimit];
  presets.away=[108,trackLimit===100?240:trackLimit+50];
@@ -1374,7 +1275,20 @@ function setAlarmAction(el,i,name,minutes){
  el.onclick=()=>openAlarm(route[i]);
  el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();el.click()}};
 }
-const useClock=()=>root.dataset.clockMode==='shortcut';
+const deviceTime=find('#use-clock');
+deviceTime.checked=false;
+const useClock=()=>deviceTime.checked;
+function alarmBase(){
+ const now=new Date();
+ return useClock()?now.getHours()*60+now.getMinutes():Math.floor(forecast(t));
+}
+deviceTime.onchange=()=>{
+ lastSet=null;
+ base=alarmBase();
+ selected=mod(base+min,1440);
+ find('#clock-result').textContent='';
+ render();
+};
 const mod=(n,size)=>((n%size)+size)%size;
 const pad=n=>String(n).padStart(2,'0');
 const drums=all('.drum').map((el,index)=>{
@@ -1438,8 +1352,7 @@ function openAlarm(point=null){
  resumeRide=running;
  if(running)setPlay(false);
  proposal=point;
- const now=new Date();
- base=useClock()?now.getHours()*60+now.getMinutes():Math.floor(forecast(t));
+ base=alarmBase();
  const recent=lastSet&&lastSet.real===useClock()&&(!point||lastSet.point===point)&&
    (useClock()?Date.now()-lastSet.stamp<120000:alarms.includes(lastSet.when));
  selected=recent?lastSet.time:mod(base+(point?.stop??20),1440);
@@ -1492,445 +1405,23 @@ find('[data-switch]').onclick=()=>{
  lastSet={when,time:selected,point:proposal,real:useClock(),stamp:Date.now()};
  if(!useClock())alarms=[...new Set([...alarms,when])].sort((a,b)=>a-b);
  dialog.close();render();
- if(useClock())root.dispatchEvent(new CustomEvent('gp-clock-request',{detail:clock(selected)}));
+ if(useClock()){
+  find('#clock-result').textContent='Alarm requested for '+clock(selected)+'. Check in Clock.';
+  window.location.href='shortcuts://run-shortcut?name=GPeeks%20Alarm&input=text&text='+encodeURIComponent(clock(selected));
+ }
 };
-root.addEventListener('gp-clock-mode',()=>{lastSet=null;render()});
-scene.value='fuel';seek(presets.fuel[0]);layout();
+function loadScenario(){
+ const key=location.hash.slice(1);
+ scene.value=Object.hasOwn(presets,key)?key:'fuel';
+ seek(...presets[scene.value]);
+}
+window.addEventListener('hashchange',loadScenario);
+loadScenario();layout();
 new ResizeObserver(()=>{if(width!==track.clientWidth||height!==track.clientHeight)layout()}).observe(track);
 document.fonts.ready.then(layout);
 if(globalThis.Tweak){const t=new Tweak({container:find('.phone'),onChange:layout});t.addSlider(design,'size',{label:'Distance size',min:27,max:40,unit:'px'});t.addSlider(design,'lines',{label:'Note lines',min:1,max:4})}
 })();
 </script>
-</div>
-</div>
-<article class="manual" aria-label="iOS implementation guide">
-<nav class="nav" aria-label="Chapters">
-<a href="#controls" aria-current="page">Controls</a>
-<a href="#design">Design</a>
-<a href="#motion">Motion</a>
-<a href="#calculations">Calculations</a>
-<a href="#ios">iOS</a>
-<a href="#tests">Test cases</a>
-</nav>
-<section id="controls" class="chapter">
-<h2>The waypoint timeline</h2>
-<p class="lead">Read the ride from bottom to top. The blue section shows what comes next, the distance to it and how much time you have before the cut-off.</p>
-<div class="part">
-<h3>What stays in view</h3>
-<ol>
-<li><strong>At the top</strong>, the system status bar sits above a single line, “Alpenbrevet.gpx @ 28km/h”. Tap the filename for the ride note or the blue speed to change it. The alarm stays on the right. Omit the date. On iPhone the system supplies the time, signal and battery indicators.</li>
-<li><strong>In the middle</strong>, only the timeline scrolls. Upcoming waypoints sit above the active leg and past waypoints below it. The next waypoint shows its name, arrival time and, where available, a cut-off, time margin and note preview.</li>
-<li><strong>In the blue section</strong>, the distance to the next waypoint appears in large type. Below it are the travel time at the current average speed and the remaining climb. The previous waypoint at the bottom shows the distance travelled since passing it and the time of passage.</li>
-<li><strong>At the bottom</strong>, the status bar stays above the safe area. Tap the left side to switch between “48.5 of 312 km” and “263.5 km left”. Tap the right side to switch between ETA and time left. The two settings are independent.</li>
-</ol>
-<div class="examples"><button data-scene="fuel">Fuel stop</button><button data-scene="ride">On track</button></div>
-</div>
-<div class="part">
-<h3>Three distances</h3>
-<table><thead><tr><th>Display</th><th>Meaning in the “Fuel stop” example</th></tr></thead><tbody>
-<tr><td>Left of the line</td><td>The leg from Mill to Forest Spring is 26.2 km. Its length stays constant. Only the active leg shows “km”. The other legs show one decimal place and no plus sign.</td></tr>
-<tr><td>Large number</td><td>There are 5.7 km left to Forest Spring. The arrow moves closer as the value counts down. The text stays in place.</td></tr>
-<tr><td>Waypoint details</td><td>The petrol station is 70 km away. That includes 5.7 km to Forest Spring, 30.8 km to the inn and another 33.5 km to the petrol station. Keeping the total in the details saves space in the list.</td></tr>
-</tbody></table>
-<p>Switch to metres below one kilometre. The bottom bar covers the entire ride. The large number refers to the next waypoint only.</p>
-</div>
-<div class="part">
-<h3>Tap targets and reading notes</h3>
-<dl>
-<dt>Filename</dt><dd>Opens the ride note with the full filename “Alpenbrevet.gpx”. Reuse the waypoint reading view and omit the waypoint data.</dd>
-<dt>Blue and orange location arrows</dt><dd>Tap your own round marker to open “Track distance limit” on or off the track. That lets you lower a high limit at any time. Leave the text beside it free for scrolling. The blue circle is 37 pt across and the orange one is 31 pt. Centre a 44 × 44 pt tap target on each. A tick marks the current limit. Tap 100 m (default), 250 m or 500 m to apply the limit and close the picker. Dismissing it keeps the current value.</dd>
-<dt>Round waypoint icon or note preview</dt><dd>Both open the details. Leave the waypoint name and the rest of the row free for scrolling. Discard a tap if the finger moves more than 8 px, if the view scrolls more than 3 px or if the touch is cancelled.</dd>
-<dt>Details</dt><dd>Keep the view type, route kilometre, name, distance and arrival or passage time at the top. Below them, scroll the full note and any available data on the cut-off, margin, planned and actual stop, departure, leg length, climb and distance to the finish.</dd>
-<dt>Close route</dt><dd>Only the ride note has a 44 pt high “Close route” button below the scrolling text. It closes the note and the route in one step. The original iOS design returns to the start screen. The mockup pauses the ride and displays “Route closed”. Press Play to resume.</dd>
-<dt>Close just the note</dt><dd>Tap ×, tap outside the panel or press Escape. Restore the scroll position. The long note at Forest Spring tests scrolling. The mockup pauses while you read. On the phone, time and forecasts should continue to advance behind the panel.</dd>
-</dl>
-</div>
-<div class="part">
-<h3>Average speed and alarms</h3>
-<p>The speed after the @ and the “About … at Ø … km/h” line open the same field. Before confirming, the rider sees the next arrival, remaining stops, finish time and difference from the previous estimate. “Apply from here” sets the speed from the current position. Reopening the panel shows the last confirmed value. Closing discards only the pending edit.</p>
-<p>A small alarm icon stays within reach. Tap a planned or current stop to suggest an alarm for its duration from now. The wheels and the 20, 30 and 40 minute buttons only change the selection. “Set alarm” performs the action and closes the panel.</p>
-<div class="examples"><button data-scene="stop">Stop at CP 3</button><button data-scene="tight">Tight cut-off</button><button data-scene="late">15 min late</button></div>
-</div>
-<div class="part">
-<h3>Simulation and iOS app</h3>
-<p>The controls above the phone belong to the mockup. Play starts and pauses the ride. Each second represents 1, 3, 12 or 30 minutes. Press Play again at the finish to restart.</p>
-<p>The upper slider moves through ride time. During a stop the clock advances while the distance stays fixed. Below it, select a scenario and a simulated distance from the track between 0 and 600 m. This lets you exceed even the highest limit of 500 m. Reset returns to 01:48 at 3 min/s.</p>
-<p>The iOS design calls for reading a GPX file and locating the rider. The demo has no map, live GPS or automatic stop detection.</p>
-</div>
-</section>
-<section id="design" class="chapter">
-<h2>Dimensions, colours and typography</h2>
-<p class="lead">These values describe the current preview. For the first SwiftUI layout, use one point per CSS pixel at the default text size. Measure x from the left edge of the visible timeline.</p>
-<div class="part">
-<h3>Layout from left to right</h3>
-<table><thead><tr><th>Element</th><th>Position and size in pt</th></tr></thead><tbody>
-<tr><td>Leg length</td><td>Column from x = 5 to 29, centred at 17. Read from bottom to top. Inactive values are grey. The active value is blue on the track and orange off it. The moving circle may briefly overlap the number.</td></tr>
-<tr><td>Line</td><td>An inset of 15 plus 27 places the left edge at x = 42. Width 3, centre 43.5. Blue between the two active waypoints, neutral elsewhere. At the start and finish the line ends inside the icon.</td></tr>
-<tr><td>Icons</td><td>Ordinary waypoint diameter 29, next waypoint and location arrow 37. Centre each at x = 43.5. Arrow size 23. Leave a light ring of 4 around it, then 4 of blue at 17% opacity. Minimum tap target 44 × 44.</td></tr>
-<tr><td>Text</td><td>Start at x = 15 + 62 = 77. Align the text to the same edge on and off the track. Leave 9 on the right inside the section.</td></tr>
-<tr><td>Active section</td><td>From x = 0 to width − 27. Flush and square on the left. Both right corners have a radius of 24. Square the top at the finish and the bottom at the start. Use a fine blue inner border at 9% opacity.</td></tr>
-<tr><td>Daylight times</td><td>Right column width 27. Centre a 16 pt icon below the vertical time label. The background gradient spans the entire width.</td></tr>
-<tr><td>Compact layout</td><td>At widths of 370 or less, use 23 on the right and start the text at x = 70. On short screens reduce vertical padding first. Preserve the distance column and tap targets.</td></tr>
-</tbody></table>
-<p class="minor">The phone frame, its 33 pt corners and the simulated status bar are for presentation. Use the actual safe areas in the app.</p>
-</div>
-<div class="part">
-<h3>Type sizes</h3>
-<p>Use the system font with tabular digits for changing numbers. Support Dynamic Type on iOS. Allow rows and the active section to grow at larger sizes, then measure the layout again.</p>
-<table><thead><tr><th>Role</th><th>Size and weight</th></tr></thead><tbody>
-<tr><td>Distance left</td><td>Up to 36 pt, bold 700, line height 1.2 and tracking −0.05 em. In the browser use 8.35% of the viewport width, clamped to 23–36. On narrow devices use 21–26.</td></tr>
-<tr><td>Active waypoint</td><td>21 pt, weight 650, tracking −0.035 em. Filename 17 pt bold. Speed 17 pt semibold in blue. Reduce both to 15 pt at widths up to 370 pt. Other waypoints use 15 pt bold.</td></tr>
-<tr><td>Section labels</td><td>12 pt, weight 650, capitals, tracking +0.055 em. Use blue for “Up next”, “To waypoint” and “You are here”.</td></tr>
-<tr><td>Time and note</td><td>Active metadata 15 pt, otherwise 13. Estimates and previews 14. Limit the preview to two lines at line height 1.4. Use a 2 pt left border, inset 9 and top gap 10. Add a subtle chevron on the right.</td></tr>
-<tr><td>Edge columns</td><td>11 pt, weight 600, compact 10.5. Daylight times use weight 650. Rotate each complete line of text by −90°.</td></tr>
-<tr><td>Reading panel</td><td>Body 20 pt at line height 1.48. Data 15 pt. Panel width up to 340, padding 18, radius 26. The mockup scrolls the text at 56% of the window height or 460 pt, whichever comes first. Fade the last 24 pt while more text follows.</td></tr>
-</tbody></table>
-</div>
-<div class="part">
-<h3>Asset catalogue colours</h3>
-<table class="colors"><thead><tr><th>Role</th><th>Light</th><th>Dark</th></tr></thead><tbody>
-<tr><td>Background</td><td>#FFFFFF</td><td>#161719</td></tr>
-<tr><td>Primary text</td><td>#121419</td><td>#FAFAFA</td></tr>
-<tr><td>Secondary text</td><td>#606873</td><td>#B6BEC7</td></tr>
-<tr><td>Line</td><td>#DCE1E6</td><td>#454950</td></tr>
-<tr><td>Active</td><td>#0067DB</td><td>#61AFFF</td></tr>
-<tr><td>Active background</td><td>#EDF6FF</td><td>#132A41</td></tr>
-<tr><td>Margin</td><td>#13734A</td><td>#70DFA9</td></tr>
-<tr><td>Warning</td><td>#AA4605</td><td>#FFAF68</td></tr>
-<tr><td>Night</td><td>#EBE9F5</td><td>#241D30</td></tr>
-<tr><td>Sun</td><td>#8A4408</td><td>#FFCE8F</td></tr>
-<tr><td>Twilight</td><td>#634767</td><td>#E5C4EA</td></tr>
-</tbody></table>
-<p class="minor">The values are sRGB hex codes. Always pair status colours with words or symbols. Suitable SF Symbols include an alarm clock, location arrow, flag, tick, pause, sunrise and sunset.</p>
-</div>
-<div class="part">
-<h3>Drawing a stop</h3>
-<p>Blend 7% of the status colour into the background. Overlay stripes at a CSS angle of 130°, alternating 6 pt transparent with 2 pt of the status colour at 7% opacity. Use blue for upcoming stops and grey for past stops.</p>
-<table><thead><tr><th>Position</th><th>Shape</th></tr></thead><tbody>
-<tr><td>Top of the active section</td><td>For a planned or ongoing stop, leave no margin on the left, top or right. Use a radius of 24 at the top right and 0 elsewhere. The compact version is at least 44 high. Keep the line at its usual x position.</td></tr>
-<tr><td>In the active leg after departure</td><td>Use a separate grey block with four 11 pt corners. Replace the planned departure with the actual time. For a shorter stop, strike through the planned duration and add the actual duration.</td></tr>
-<tr><td>Elsewhere in the list</td><td>Compact block with four 11 pt corners. Leave 4 above and below. Start at x = 66 and leave 8 on the right inside the content area. Use 9 vertical and 11 horizontal padding.</td></tr>
-<tr><td>Skipped</td><td>Strike through the duration and show “Skipped”. Use a dashed grey outline. Remove the stripes and alarm action.</td></tr>
-</tbody></table>
-<div class="examples"><button data-scene="ride">Planned stop</button><button data-scene="stop">Current stop</button><button data-at="337.6">After departure</button></div>
-</div>
-</section>
-<section id="motion" class="chapter">
-<h2>Layout and motion</h2>
-<p class="lead">The route determines the order. Measured row heights determine screen positions. A 30 km leg can occupy the same vertical space as a 15 km leg.</p>
-<div class="part">
-<h3>A shared coordinate system</h3>
-<p>Sort the data from start to finish and display the rows in reverse order. In SwiftUI use a vertical scroll view with stable waypoint IDs. Measure the contents at their available width first. For each row store the icon centre and diameter, top of the stop and text bounds in content coordinates.</p>
-<p>Draw daylight, twilight and night first, followed by the active background and stops, then the line, content and icons. Keep the location arrow in front. Distances on the left and daylight times on the right share these measurements. Decorative layers let touches pass through.</p>
-<pre>Without a stop
-centre = (lowerY + upperY) / 2
-minimum distance between icon centres =
-max(72, labelHeight + largerDiameter + 16)
-
-With a stop at the lower waypoint
-centre = (stopTop + upperIconBottom) / 2
-clearance ≥ labelHeight + 16</pre>
-<p>Allow 20 pt of clearance instead of 16 immediately above an active destination with no stop at its top. For a current stop, measure from the top of the large striped area. For a compact stop, use the visible top edge, excluding its margin. Show the label on the left only when at least 98% of it is visible.</p>
-</div>
-<div class="part">
-<h3>Moving the arrow by distance</h3>
-<p><strong>A</strong> is the previous waypoint below, <strong>B</strong> the next one above. <strong>s</strong> is the distance travelled along the track. The y axis increases downwards. The arrow moves between the icon centres while the text stays in its own space.</p>
-<pre>f = clamp((s − sA) / (sB − sA), 0 … 1)
-arrowY = yA + f × (yB − yA)
-remaining = max(0, sB − s)</pre>
-<p>With 40% of the leg left, 40% of the visible gap lies above the arrow. Stop duration and note height have no effect on that fraction. Group waypoints at the same distance and guard against division by zero.</p>
-<p>At km 189.6 between Valley Fountain and Mountain Hut, the leg runs from km 182 to km 196. The arrow has covered 7.6 of 14 km. That leaves 6.4 km to the hut, about 45.7% of the visible leg.</p>
-<div class="examples"><button data-scene="ride">Position at km 189.6</button><button data-at="620.7">About 40% left</button></div>
-</div>
-<div class="part">
-<h3>Approach and transition</h3>
-<ol>
-<li>For a distance <em>d</em> in pt between arrow and icon, set icon opacity to <code>clamp((d − 20) / 24, 0 … 1)</code>. The arrow merges with the destination and reveals the tick again as it moves on.</li>
-<li>Fade in gold only on approach to the upper icon. With <code>u = clamp((40 − d) / 33, 0 … 1)</code> the fraction is <code>u² × (3 − 2u)</code>. Use a 155° gradient from #F1B33C to #BD7105 in light mode and #FFE39A to #FFBA37 in dark mode. Let a soft glow extend beyond the ring.</li>
-<li>Switch legs only after a confirmed passage. Measure the bounds of the rows, arrow, daylight bands, edges and active section before and after the switch. Translate the new layout back to the old positions and animate those offsets to zero. This preserves the visual identity of the waypoint.</li>
-<li>Move the active section over 730 ms using <code>cubic-bezier(0.36, 0, 0.24, 1)</code>. At 44% its top edge rises at least 46 pt from its initial position. Fade in the new values from 36%. Limit the transition into a stop to 630 ms.</li>
-<li>Hold gold for the first 24% of a 940 ms animation after passage, then fade it out. At the final destination the tick stays gold. With Reduce Motion enabled, switch legs without the sweep or glow.</li>
-</ol>
-<div class="examples"><button data-scene="swipe">Next leg</button><button data-scene="finish">Finish</button></div>
-</div>
-<div class="part">
-<h3>Following the rider and scrolling freely</h3>
-<p>On opening the ride or switching legs, bring the active section and location text into view. Show complete upcoming waypoints above it where space permits. A nearby twilight band can use the spare space. Keep the previous passage and the large value legible.</p>
-<p>Switch to free scrolling at 45 pt from the target position. Show “Find me” with a direction and the current kilometre 68 pt above the bottom of the phone. Preserve the top visible row ID and its offset when the leg changes. Tap “Find me” to resume following. Touching the timeline interrupts any animation.</p>
-</div>
-<div class="part">
-<h3>Night behind the timeline</h3>
-<p>The background represents the expected time at each point on the route. As the forecast changes, the bands move along the list. The phone retains its chosen light or dark appearance.</p>
-<div class="dawn" aria-label="Day to night gradient in light mode" role="img"></div>
-<div class="dawn dark" aria-label="Day to night gradient in dark mode" role="img"></div>
-<p class="minor">Colours from day to night. Reverse the order in the morning.</p>
-<table class="colors"><thead><tr><th>Position</th><th>Light</th><th>Dark</th></tr></thead><tbody>
-<tr><td>Day</td><td>#FFFFFF</td><td>#161719</td></tr>
-<tr><td>12 pt</td><td>#FFF9EE</td><td>#1E1B1B</td></tr>
-<tr><td>30 pt</td><td>#FFF0D4</td><td>#32251E</td></tr>
-<tr><td>48 pt</td><td>#FFE5BD</td><td>#493021</td></tr>
-<tr><td>54 pt · 0%</td><td>#FFE3BF</td><td>#4C3021</td></tr>
-<tr><td>10%</td><td>#FFE3C3</td><td>#4B2F22</td></tr>
-<tr><td>34%</td><td>#FCE2D2</td><td>#422929</td></tr>
-<tr><td>62%</td><td>#F4E4E6</td><td>#322438</td></tr>
-<tr><td>87%</td><td>#EDE8F3</td><td>#261E31</td></tr>
-<tr><td>100%</td><td>#EBE9F5</td><td>#241D30</td></tr>
-</tbody></table>
-<p>The first 54 pt transition from daylight to sunrise or sunset. Percentages then mark the distance to the night boundary. The night background joins the two twilight bands without rounded corners or a visible seam.</p>
-<p>Interpolate each event in time between departure and the next arrival. During a stop interpolate from the waypoint icon to the top of the stop block. On the right place the icon below the time, omitting the event name. Keep at least 26 pt between labels. Move only the labels apart, equally in each direction, and connect them with a dotted line.</p>
-<div class="examples"><button data-scene="sunset">Sunset</button><button data-scene="preview">Before sunrise</button></div>
-</div>
-</section>
-<section id="calculations" class="chapter">
-<h2>Ride progress, forecasts and deadlines</h2>
-<p class="lead">Keep the imported plan intact. Store confirmed passages, speed changes and stops in a separate ride session. All views share one forecast.</p>
-<div class="part">
-<h3>Which position should the timeline use?</h3>
-<p>The mockup takes distance along the route and offset from the sliders. On iOS project the last usable GPS fix onto a plausible track segment. Store distance along the route and shortest distance from the track separately.</p>
-<table><thead><tr><th>State</th><th>Transition and display</th></tr></thead><tbody>
-<tr><td>On track</td><td>Match the rider up to and including the selected limit, initially 100 m. Use the previous position and direction of travel to identify likely segments. Avoid jumping to the return leg at a crossing.</td></tr>
-<tr><td>Off track</td><td>Beyond the limit, keep the same next waypoint. The orange arrow moves alongside the line. Show “Off track” above the large straight-line distance to the waypoint. Below it show the shortest distance to the track and “Times are approximate”. The clock, progress and daylight bands continue to advance.</td></tr>
-<tr><td>Back on track</td><td>Once the position matches a plausible segment again, recalculate from the current time and new position. In this example, returning to the same point after eight minutes uses exactly eight minutes of the margin.</td></tr>
-<tr><td>Uncertain fix</td><td>Give this its own state on iOS. If permission is missing, the fix is stale or several segments are equally plausible, display the last known position with its timestamp. Confirm a passage only with reliable evidence.</td></tr>
-<tr><td>Finish</td><td>Keep the final destination active. A tick and “Finished!” replace the distance left. Record the arrival time and ride duration, set remaining values to zero and disable speed entry.</td></tr>
-</tbody></table>
-<p><strong>Straight-line distance and time</strong> · Measure directly from the current location to the waypoint coordinates and label this distance “direct” in the details too. Base time estimates on a plausible position along the planned leg, moving speed and remaining stops. The straight line may be impossible to ride. Keep planned leg lengths in the margin. Mark estimated distance in the bottom bar, ETA, time left, future arrivals, departures and time margins with “≈”. The clock, confirmed passages and fixed cut-offs remain exact.</p>
-<p><strong>Simulation</strong> · Each example leg follows a semicircle with radius equal to its length divided by π. The slider moves the rider inwards. Play advances the rider and brings them back to the track over the last kilometre. On iOS, use actual fixes to establish return and passage. Proximity or projection alone cannot confirm a visit.</p>
-<div class="examples"><button data-scene="edge">At the limit</button><button data-scene="away">Off track</button><button data-scene="back">Back on track</button></div>
-</div>
-<div class="part">
-<h3>Forecast from now</h3>
-<p>Calculate in metres, seconds and absolute timestamps. Round only for display. For a future waypoint B, add up the remaining travel and stops before arrival.</p>
-<pre>Moving time to B in seconds at a set speed =
-(metres left to B × 3.6) / speed in km/h
-
-Arrival at B = now + moving time to B
-             + time left in the current stop
-             + full stops between here and B
-
-Departure from B = arrival at B + stop at B
-Margin at B = cut-off at B − arrival at B
-Time left = arrival at finish − now</pre>
-<p>The stop at B affects later waypoints only. A confirmed passage takes precedence over a prediction. Planned stops hidden in the Mac view can still affect ETA.</p>
-<p>Until the first speed entry, use the difference between planned times for the remaining route. On the Mac, <code>TimeEstimate.elapsedTime(at:)</code> already includes regular breaks. Add waypoint stops separately. With a manually set speed the mockup uses moving time plus the individual planned stops. Avoid adding another allowance for breaks.</p>
-<div class="notelet"><strong>Example</strong> · Riding 15.6 km at 22.1 km/h takes about 43 minutes to the petrol station. On track, the large value follows the track. Remaining climb is the sum of positive elevation changes ahead on the same leg.</div>
-</div>
-<div class="part">
-<h3>Speed changes that preserve elapsed time</h3>
-<p>The header displays the chosen speed. Until the rider sets one, show the planned average for the rest of the leg, or the next leg during a stop. Open the field with the displayed value. The “Fuel stop” example starts with 28 km/h set at km 48.5.</p>
-<p>Enter the moving average from the bike computer, excluding stopped time. Accept a decimal comma or point, one decimal place and values from 0.1 to 99.9 km/h. Each tap on plus or minus changes the speed by 0.5 km/h. Disable “Apply from here” while the input is invalid.</p>
-<p>Record the time, position and speed at each confirmation. Apply the new speed only to the kilometres ahead. Preserve completed legs, passage times and past stops. Setting 30 km/h again still takes effect from the new position. Include every remaining stop in the forecast.</p>
-<p>In “On track”, setting 30 km/h at 01:48 at km 189.6 gives a finish time of 06:32. The remaining 122.4 km take 244.8 minutes of riding plus 40 minutes of stops. The preview displays whole clock minutes. Change to 28 km/h at Mountain Pass, km 225, and back to 30 km/h at Old Bridge, km 243.1. The forecast retains the slower 18.1 km between them, giving a new finish time of 06:35.</p>
-</div>
-<div class="part">
-<h3>Four ways to handle a stop</h3>
-<p>The rider reaches Mountain Hut at 02:10. The plan allows 15 minutes there. Mountain Pass is 110 minutes of riding away with a cut-off at 04:40.</p>
-<table><thead><tr><th>Stop</th><th>Departure</th><th>At the pass</th><th>Margin</th></tr></thead><tbody>
-<tr><td>Ride through</td><td>02:10</td><td>04:00</td><td>40 min</td></tr>
-<tr><td>5 min</td><td>02:15</td><td>04:05</td><td>35 min</td></tr>
-<tr><td>15 min</td><td>02:25</td><td>04:15</td><td>25 min</td></tr>
-<tr><td>25 min</td><td>02:35</td><td>04:25</td><td>15 min</td></tr>
-</tbody></table>
-<p>Play the first three cases in the demo. The fourth is a calculation example for iOS. Count time saved by riding through only once the rider passes the waypoint. Keep the planned stop visible as skipped.</p>
-<p><strong>On a real ride</strong>, distinguish being near the track from stopping. A series of plausible fixes with little progress at the waypoint can establish a stop. Progress beyond it indicates departure or riding through. Use the first and last relevant timestamps. The distance limit applies only to track matching.</p>
-<p>During a stop, count down the planned time left to zero. If the rider stays longer, advance the forecast with the clock. During an unplanned halt between waypoints, position and moving time left stay constant. Every elapsed minute costs a minute of margin. Never add elapsed stopped time twice.</p>
-<div class="examples"><button data-scene="through">Ride through</button><button data-scene="short">Stop for 5 min</button><button data-scene="stop">Full stop</button></div>
-</div>
-<div class="part">
-<h3>Deadlines and midnight</h3>
-<p>For a negative margin show “15 min late” in an orange capsule. Use the absolute value. In SwiftUI give the capsule 8 pt of horizontal and 2 pt of vertical padding, or 6 and 1 in compact rows. Use #FFAE54 in light mode, #FFAF68 in dark mode and #381B00 for the text. From zero to just under 20 minutes show orange text without a background. At 20 minutes and above use green, or a neutral tone for rough estimates. On the Mac, <code>RouteTimes.reserve</code> uses 10% of planned elapsed time with a minimum of 15 minutes. Keep 20 minutes for a visual match to this mockup. Agree on a shared rule before releasing both together.</p>
-<p>Read cut-offs with their date and time zone offset. Compare absolute timestamps across midnight. Display route times in the time zone of the start, as on the Mac. Add “tomorrow” or a day offset. Alarms use local device time.</p>
-<p><strong>Possible iOS extension</strong> · Before a long stop, recalculate all upcoming cut-offs with the proposed departure. Show the smallest margin with the checkpoint name. The existing alarm preview calculates CP 4 only.</p>
-</div>
-</section>
-<section id="ios" class="chapter">
-<h2>SwiftUI implementation</h2>
-<p class="lead">This native design separates the existing GPeeks model, ride progress and interface. File paths refer to the Mac project.</p>
-<div class="part">
-<h3>1 · GPX and shared calculations</h3>
-<p>The current <code>Package.swift</code> defines a macOS executable. Extract the data model and calculations into a shared Swift library. Since <code>Waypoints.swift</code> also contains AppKit code, first separate the required types and reading logic from window state and desktop export.</p>
-<table><thead><tr><th>Existing file</th><th>What to reuse or extract</th></tr></thead><tbody>
-<tr><td>GPX.swift</td><td><code>GPXLoader.load(url:)</code>, <code>GPXTrack</code>, <code>Waypoint</code>, track distances and segment boundaries. <code>stats(in:)</code> supplies leg data and <code>coordinate(at:)</code> the position on the track.</td></tr>
-<tr><td>Waypoints.swift and WaypointMapping.swift</td><td>Waypoint types, file settings, symbol interpretation and handling of GPX variants. Preserve the values from the plan.</td></tr>
-<tr><td>TimeEstimate.swift and RouteTimes.swift</td><td>Moving time, regular breaks, stop durations, arrival and margin. Compare planned times calculated from the file with the current forecast.</td></tr>
-<tr><td>DaylightPlan.swift</td><td>Recompute solar position, night sections and transitions using predicted arrivals. The Mac uses thresholds of −0.833° and −6°. Allow for long stops and multiple nights.</td></tr>
-</tbody></table>
-<p>See <code>Documentation/file-format.md</code>, <code>Documentation/time-estimate.md</code> and <code>Documentation/times-and-daylight.md</code>. Check parity with the existing tests in <code>Tests/GPeeksTests/GPXLoaderTests.swift</code> and <code>TimeEstimateTests.swift</code>.</p>
-</div>
-<div class="part">
-<h3>2 · Opening a file and working locally</h3>
-<p>Choose a GPX file using <a href="https://developer.apple.com/documentation/swiftui/view/fileimporter%28ispresented%3Aallowedcontenttypes%3Aallowsmultipleselection%3Aoncompletion%3Aoncancellation%3A%29" target="_blank" rel="noopener">SwiftUI fileImporter</a>. Start access to the security-scoped URL for the duration of the read and release it afterwards. Save a local copy and separate ride state for offline use.</p>
-<ul>
-<li>Keep track segments separate. Use route points if the file only contains a route. Accumulate distances along the track, excluding gaps between segments.</li>
-<li>Read name, coordinates, elevation and <code>desc</code> as the note from <code>wpt</code>. Fields in <code>gpeeks:waypoint</code> take precedence in the <code>urn:gpeeks:gpx:1</code> namespace. <code>stop</code> uses minutes in the file and seconds in the Swift model. <code>cutoff</code> is an ISO 8601 timestamp.</li>
-<li>Preserve <code>kind</code>, <code>stage</code>, <code>sym</code>, <code>label</code> and hidden waypoints. Strip a known name suffix only on an exact match. Fill missing values from comment, symbol, type and name.</li>
-<li>Read the ride note and plan from <code>gpeeks:notes</code> and <code>gpeeks:settings</code>. Hidden waypoints may appear in <code>gpeeks:hidden</code>. Calculate distance, forecasts and daylight locally.</li>
-<li>In planning mode, show elapsed time if no start time is available. During a ride, base the forecast on a reliable current time. Omit the margin without a deadline and omit climb figures without elevation data.</li>
-</ul>
-</div>
-<div class="part">
-<h3>3 · State and responsibilities</h3>
-<p>One possible division of responsibilities in the iOS code. The names are suggestions. The HTML prototype uses shared simulation state.</p>
-<pre>RidePlan        Track, waypoints, start, time zone
-RideSession     Position, passages, stops, speed changes
-RideForecast    Arrivals, departures, margins, daylight
-TimelineLayout  Rows, icon centres, focus, edge labels
-ViewState       Scroll anchor, units, open panel</pre>
-<p>Link each passage to the plan with a stable ID. A list index can change when sorting. Render each view from one consistent snapshot. GPS and the simulation feed the same calculations with position and time. Use a controllable clock for tests.</p>
-<p>Save ride state locally after each confirmed event. After a restart, load the last state first and check the new location. Mark gaps as uncertain. Without measurements, the duration of individual past stops is unknown.</p>
-</div>
-<div class="part">
-<h3>4 · Views and updates</h3>
-<pre>RideView
-  Filename @ speed · alarm
-  ScrollView
-    Daylight and active background
-    Timeline with waypoints and stops
-    Location arrow and edge labels
-  “Find me” above the status bar
-  Distance and time
-  Sheet for details, speed or alarm</pre>
-<p>Use an <code>HStack</code> for the header. Only the filename can shrink. Truncate it with “…” using <code>lineLimit(1)</code> and <code>truncationMode(.tail)</code>. Keep @, speed and alarm at their intrinsic widths. Filename and speed are separate buttons, each 44 pt high. VoiceOver reads the full name.</p>
-<p>A custom <a href="https://developer.apple.com/documentation/SwiftUI/Layout" target="_blank" rel="noopener">SwiftUI Layout</a> can cache measurements for variable row heights. Measure again when the width, text size, row type or note changes. During normal movement update only the arrow position, numbers and opacity. Animate the entire layout only on a change of leg.</p>
-<p>Draw the daylight bands together behind the rows. Reuse views for the previous and next waypoint IDs through the transition. Place the bottom bar outside the scrolling region. Derive time from timestamps so a suspended timer cannot lose elapsed time.</p>
-<p>For VoiceOver announce each distance with the unit and reference waypoint, such as “33.5 kilometres from the inn”. Avoid reading the vertical labels twice or announcing every change in metres left. With Reduce Motion on, update positions immediately.</p>
-</div>
-<div class="part">
-<h3>5 · Location and optional map</h3>
-<p>Request <a href="https://developer.apple.com/documentation/CoreLocation/requesting-authorization-to-use-location-services" target="_blank" rel="noopener">location permission</a> only when the rider activates location. Start with “While Using the App” for foreground use. Keep the plan and notes readable without permission. Continuous location with a locked screen would need a separate product decision and battery tests on hardware.</p>
-<p>Store the rider’s distance limit separately in <code>@AppStorage</code>. Take choices up to 500 m from <code>GPXLoader.offTrackChoices</code> and default to 100 m. Reassess the same position immediately after a change, keeping time, speed and past passages intact. The mockup retains this choice across scenarios and stores it locally when browser storage is available. The Mac function <code>GPXLoader.distance(of:along:)</code> matches imported waypoints to a track point with its own limit. For the rider, find the nearest plausible segment between two coordinates. Keep the last reliable position if the match is ambiguous. For straight-line distance use two CLLocation values for the current fix and waypoint and call <code>location.distance(from: waypoint)</code> to obtain metres. Store the display mode separately from planned distance and forecast confidence.</p>
-<p>The map is a secondary view. Use <a href="https://developer.apple.com/documentation/mapkit/mappolyline" target="_blank" rel="noopener">MapKit and MapPolyline</a> to draw a line for each continuous track segment. Share waypoint IDs, current position and forecast with the timeline. Restore the scroll anchor on return. The preview still lacks the map and GPX import.</p>
-</div>
-<div class="part">
-<h3>6 · Setting an alarm in Apple Clock</h3>
-<p>Use two 24-hour time picker wheels. Each wheel measures 88 × 176 pt in the preview, with a 40 pt selection row and 30 pt digits. Set hours and minutes separately. Tapping “20 min” selects the current time plus 20 minutes. Set a second alarm a few minutes later if needed.</p>
-<p>The general alarm starts at 20 minutes. A stop suggests its planned duration from now. Reopening the same alarm starts with the last selection. A time already reached means the next day. On iOS check the device date, time zone and next actual occurrence before confirming.</p>
-<p><strong>Simulation</strong> · Store the selection locally and prevent duplicates. A badge shows the count. Use × to remove individual entries. Simulated alarms never ring. Changing the scenario or jumping in time clears them.</p>
-<p><strong>Preferred handoff</strong> · The current design can call an installed shortcut. A <a href="https://support.apple.com/guide/shortcuts/apd624386f42/ios" target="_blank" rel="noopener">Shortcuts URL</a> sends the encoded time as text. Opening Shortcuts alone cannot confirm that an alarm was created. Report “Alarm requested” and let the rider check in Clock.</p>
-<pre>shortcuts://run-shortcut?name=GPeeks%20Alarm&amp;input=text&amp;text=20%3A36</pre>
-<div class="shortcut screen-only">
-<details><summary>Test the optional shortcut on your device</summary>
-<p>In Shortcuts, create “GPeeks Alarm”. Convert the incoming time to a date if necessary and use “Create Alarm” in Clock. The shortcut runs on the device displaying this page.</p>
-<label><input id="use-clock" type="checkbox" autocomplete="off">Use device time and run “GPeeks Alarm” when I confirm</label>
-<p id="clock-result" role="status"></p>
-</details>
-</div>
-<p><strong>App-specific alarm option</strong> · <a href="https://developer.apple.com/documentation/alarmkit/scheduling-an-alarm-with-alarmkit" target="_blank" rel="noopener">AlarmKit</a> supports authorisation and scheduling for an app’s own alarms. Treat this as a separate option. Do not promise that those alarms will appear in the user’s personal Clock list.</p>
-</div>
-</section>
-<section id="tests" class="chapter">
-<h2>Test cases for the implementation</h2>
-<p class="lead">The scenarios load fixed points on the 312 km example ride. Use the same values to check the iOS view.</p>
-<p class="screen-only">Tap a case to load its starting point. Press Play to see the ride progress. Switching cases clears simulated alarms and manual speed entries. Leave the device handoff under “iOS” off for these tests.</p>
-<div class="part">
-<h3>Position, display and notes</h3>
-<table class="qa"><thead><tr><th>Load case</th><th>Expected result</th></tr></thead><tbody>
-<tr><td><button data-scene="fuel">Fuel stop</button></td><td>The rider has covered 48.5 of 312 km. Tap the bottom left for 263.5 km left. Switch the right side independently between ETA and time left. Tap the petrol station icon for a distance of 70 km.</td></tr>
-<tr><td><button data-scene="fuel">Long note</button></td><td>Tap the two lines at Forest Spring. Scroll through several screens of text. The name stays fixed. Closing restores the same viewport. A swipe opens no panel.</td></tr>
-<tr><td><button data-at="0">Start</button></td><td>The start is at the bottom. The active section has a square bottom edge. The line ends inside the start icon.</td></tr>
-<tr><td><button data-at="620.7">40% left</button></td><td>About two fifths of the line lie above the arrow. Press Play. The number stays in place as the marker moves towards the hut.</td></tr>
-<tr><td><button data-scene="swipe">Mountain Pass</button></td><td>The arrow glows gold on passage. Old Bridge becomes the next waypoint. Free scrolling preserves the viewport. “Find me” returns to the active leg.</td></tr>
-<tr><td><button data-scene="finish">Finish</button></td><td>The top edge is square. At 312 km a tick and “Finished!” appear. The simulation ends. Time and distance left are zero.</td></tr>
-</tbody></table>
-</div>
-<div class="part">
-<h3>Stops, speed and alarms</h3>
-<table class="qa"><thead><tr><th>Load case</th><th>Expected result</th></tr></thead><tbody>
-<tr><td><button data-at="230">Before the inn</button></td><td>Striped header with no outside margin. A 30 minute stop and departure at 20:19. The 33.5 label sits above the stop towards the petrol station.</td></tr>
-<tr><td><button data-at="263">At the inn</button></td><td>At 19:53 the stop has 26 minutes left. A tap opens the alarm with the planned duration from now. Planned departure remains 20:19.</td></tr>
-<tr><td><button data-at="337.6">Back on the bike</button></td><td>The petrol station is 15.6 km ahead. The inn is 17.9 km behind. The grey stop inside the blue section has four rounded corners.</td></tr>
-<tr><td><button data-scene="through">Ride through</button></td><td>Skip the 15 minute stop at CP 3. Arrival at the pass is 04:00 with a 40 minute margin. Finish at 08:40.</td></tr>
-<tr><td><button data-scene="short">Short stop</button></td><td>Five minutes at CP 3 give a 35 minute margin at the pass. Finish at 08:45.</td></tr>
-<tr><td><button data-scene="stop">Full stop</button></td><td>At 02:10 there are 15 minutes until departure and 6 h 45 min to the finish. After departure the pass has a 25 minute margin. Finish at 08:55.</td></tr>
-<tr><td><button data-scene="ride">30 → 28 → 30 km/h</button></td><td>At km 189.6 tap the speed at the top and apply 30. Move the time slider to Mountain Pass and apply 28, then set 30 again at Old Bridge. Finish at 06:35. Each edit preserves the current time, position and previous passages.</td></tr>
-<tr><td><button data-at="306">Two alarms</button></td><td>At 20:36 tap the clock, choose 20 min and confirm. Reopen and turn the wheels to 21:01. Expect entries for 20:56 and 21:01. Prevent duplicates.</td></tr>
-<tr><td><button data-scene="ride">Nap</button></td><td>From the clock open “Try a nap at CP 3”. Allow 20 minutes of sleep and 5 minutes to get ready. Departure is 02:35 with a 15 minute margin at the pass. This replaces the planned stop in the calculation.</td></tr>
-</tbody></table>
-</div>
-<div class="part">
-<h3>Track distance and daylight</h3>
-<table class="qa"><thead><tr><th>Load case</th><th>Expected result</th></tr></thead><tbody>
-<tr><td><button data-scene="edge">Limit</button></td><td>At the exact limit the rider is on track. With the default limit set the offset to 101 m. An orange warning and direct distance appear. At 100 m the display returns to 6.4 km along the track and ETA without “≈”.</td></tr>
-<tr><td><button data-scene="away">Off track</button></td><td>With the default limit, Mountain Hut is 5.7 km away in a straight line at an offset of 240 m. Arrival ≈ 02:10, cut-off 03:00 and ETA ≈ 08:55. Press Play to move the arrow and reduce the direct distance.</td></tr>
-<tr><td><button data-scene="away">Change limit</button></td><td>Start with the 100 m limit. Tap the text, then the orange marker. Only the marker opens the choices. Choose 500 m. At a distance of 240 m the warning disappears immediately. Tap the blue arrow and select 100 m again. The warning returns at the same position. At the exact limit the rider is still on track.</td></tr>
-<tr><td><button data-scene="back">Return</button></td><td>After an eight minute delay, the hut has a 42 minute margin. Finish at 09:03.</td></tr>
-<tr><td><button data-scene="tight">Tight cut-off</button></td><td>Five minutes of margin at the pass. Orange text without a capsule.</td></tr>
-<tr><td><button data-scene="late">15 min late</button></td><td>The arrival at 04:55 is after the 04:40 cut-off at the pass. “15 min late” appears in an orange capsule. Check the details too.</td></tr>
-<tr><td><button data-scene="sunset">Evening</button></td><td>Sunset at 23:15, nightfall at 23:45. Icons sit below the times with a dotted line between them.</td></tr>
-<tr><td><button data-scene="preview">Morning</button></td><td>At 03:40 it is still dark before the pass. Dawn starts at 04:48, Old Bridge is at 05:08 and sunrise at 05:18. Daylight appears behind the waypoints.</td></tr>
-</tbody></table>
-</div>
-<div class="part">
-<h3>Additional device checks</h3>
-<ul>
-<li>Compare a real GPX file with the same ride on the Mac. Include missing elevation, unknown symbols, hidden points, identical distances and multiple track segments.</li>
-<li>Test denied location access, low accuracy, crossing tracks, an unplanned stop, a locked screen and a restart during a stop.</li>
-<li>Use the timeline with large text, VoiceOver and Reduce Motion. After changing text size all icons and labels must still align.</li>
-<li>Test the shortcut on the iPhone with device time. Check a missing shortcut, cancellation, two separate alarms and a change of day.</li>
-</ul>
-</div>
-</section>
-</article>
-</div>
 </main>
-<script>
-(()=>{
- const checkbox=document.getElementById('use-clock'),app=document.getElementById('gp-night'),result=document.getElementById('clock-result');
- checkbox.checked=false;
- checkbox.onchange=()=>{
-  app.dataset.clockMode=checkbox.checked?'shortcut':'demo';
-  app.dispatchEvent(new Event('gp-clock-mode'));
-  result.textContent=checkbox.checked?'The alarm now uses device time. The ride is still simulated.':'Simulation active.';
- };
- app.addEventListener('gp-clock-request',e=>{
-  if(!checkbox.checked)return;
-  result.textContent='Requested alarm for '+e.detail+'. Check in Apple Clock.';
-  window.location.href='shortcuts://run-shortcut?name=GPeeks%20Alarm&input=text&text='+encodeURIComponent(e.detail);
- });
-})();
-</script>
-<script>
-(()=>{
- const book=document.querySelector('.manual'),nav=book.querySelector('.nav');
- const pages=Array.from(book.querySelectorAll('.chapter'));
- const links=Array.from(nav.querySelectorAll('a'));
- const app=document.getElementById('gp-night'),scene=app.querySelector('.scenarios select'),slider=app.querySelector('.sim input');
- const small=()=>matchMedia('(max-width:900px)').matches;
- function showChapter(scroll){
-  const current=pages.find(page=>page.id===location.hash.slice(1))||pages[0];
-  for(const page of pages)page.hidden=page!==current;
-  for(const link of links){
-   if(link.hash==='#'+current.id)link.setAttribute('aria-current','page');
-   else link.removeAttribute('aria-current');
-  }
-  if(scroll){
-   if(small()||window.scrollY>5)book.scrollIntoView({block:'start'});
-  }
- }
- for(const link of links)link.addEventListener('click',e=>{
-  if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
-  e.preventDefault();
-  if(location.hash!==link.hash)history.pushState(null,'',link.hash);
-  showChapter(true);
- });
- window.addEventListener('popstate',()=>showChapter(true));
- window.addEventListener('hashchange',()=>showChapter(true));
- showChapter(Boolean(location.hash));
- for(const td of book.querySelectorAll('.colors tbody td:not(:first-child)')){
-  const dot=document.createElement('span');dot.className='swatch';
-  dot.style.setProperty('--c',td.textContent);dot.setAttribute('aria-hidden','true');td.prepend(dot);
- }
- for(const btn of book.querySelectorAll('button[data-scene],button[data-at]')){
-  btn.addEventListener('click',()=>{
-   scene.value=btn.dataset.scene||'ride';
-   scene.dispatchEvent(new Event('change'));
-   if(btn.dataset.at!==undefined){
-    slider.value=btn.dataset.at;
-    slider.dispatchEvent(new Event('input'));
-   }
-   if(small()||app.getBoundingClientRect().top<0)app.scrollIntoView({block:'start'});
-  });
- }
-})();
-</script>
-</body></html>
+</body>
+</html>

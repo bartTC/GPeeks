@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Open GPX · GPeeks Companion</title>
+<link rel="icon" href="../../Website/public/favicon.svg">
+<style>
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f5f6f8, #101114);
+  --paper: light-dark(#fff, #161719);
+  --ink: light-dark(#121419, #fafafa);
+  --muted: light-dark(#606873, #b6bec7);
+  --line: light-dark(#dce1e6, #454950);
+  --wash: light-dark(#f2f4f7, #25262b);
+  --blue: light-dark(#0067db, #61afff);
+  --green: light-dark(#13734a, #70dfa9);
+  --orange: light-dark(#aa4605, #ffaf68);
+  font: 16px/1.4 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  letter-spacing: -.015em;
+  color: var(--ink);
+  background: var(--page);
+}
+* { box-sizing: border-box }
+body, h1, h2, p { margin: 0 }
+body { display: grid; min-height: 100svh; place-items: center }
+button {
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 550;
+  letter-spacing: inherit;
+  border: 0;
+  cursor: pointer;
+  min-height: 44px;
+  padding: 0;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+button:active:not(:disabled) { opacity: .7 }
+button:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px }
+button:disabled { opacity: .55; cursor: default }
+svg { display: block; flex-shrink: 0 }
+[hidden] { display: none !important }
+.phone {
+  position: relative;
+  isolation: isolate;
+  width: min(390px, 100%);
+  height: clamp(530px, 100svh - 48px, 802px);
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 36px;
+  box-shadow: 0 15px 40px #11182712, 0 3px 8px #11182705;
+  overflow: hidden;
+}
+.phone::before, .phone::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 29%;
+  z-index: -1;
+  pointer-events: none;
+  mask-image: linear-gradient(black, #0009 54%, transparent);
+}
+.phone::before {
+  background: radial-gradient(ellipse at 68% 0, light-dark(#dbf7eb, #103f36), transparent 82%),
+              radial-gradient(ellipse at 0 15%, light-dark(#e2f2ff, #142f45), transparent 78%);
+}
+.phone::after {
+  background: url("../../Design/AppIcon.icon/Assets/GPeeks-Icon-Contours%202.svg") 53% 28% / cover no-repeat;
+  filter: brightness(0) saturate(100%) invert(38%) sepia(32%) saturate(674%) hue-rotate(134deg);
+  opacity: .55;
+}
+@media (prefers-color-scheme: dark) {
+  .phone::after { filter: none; opacity: .4 }
+}
+.system-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 15px;
+  font-weight: 650;
+  padding: 13px 25px 0;
+}
+.system-bar svg { width: 72px; height: 15px }
+.top { display: flex; justify-content: end; padding: 9px 16px 0 }
+.round { display: grid; place-items: center; width: 44px; border-radius: 50%; flex: none }
+.gear {
+  background: color-mix(in srgb, var(--paper) 82%, transparent);
+  box-shadow: 0 1px 5px #1427200d, inset 0 0 0 1px #80808022;
+}
+.welcome {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 26px clamp(36px, 10svh, 92px);
+  text-align: center;
+}
+.brand {
+  width: clamp(82px, 13svh, 108px);
+  aspect-ratio: 1;
+  border-radius: 23%;
+  margin-bottom: 21px;
+  background: url("../../Website/public/favicon.svg") center / cover;
+  box-shadow: 0 12px 24px -8px #005f643d, 0 3px 7px #1226230a;
+  overflow: hidden;
+}
+.brand img { display: block; width: 100% }
+h1 { font-size: 37px; font-weight: 730; line-height: 1.05; letter-spacing: -.052em }
+h1 span { display: block; font-size: 21px; font-weight: 480; color: var(--muted); letter-spacing: -.025em; margin-top: 5px }
+.primary {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  color: white;
+  background: #066be0;
+  font-weight: 620;
+  min-height: 54px;
+  font-size: 18px;
+  border-radius: 18px;
+  width: 100%;
+}
+#open { max-width: 280px; margin-top: clamp(38px, 8svh, 72px); box-shadow: 0 5px 15px #0067db1c }
+@media (hover: hover) {
+  .primary:hover { background: #005fc9 }
+  .round:hover { color: var(--blue) }
+}
+.location {
+  margin-top: 9px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 490;
+  color: var(--blue);
+}
+.location svg { width: 16px; height: 16px }
+[data-state="granted"] { color: var(--green) }
+[data-state="denied"], [data-state="unavailable"] { color: var(--orange) }
+[data-state="checking"] { color: var(--muted) }
+.home { width: 124px; height: 5px; background: var(--ink); margin: 0 auto 9px; border-radius: 8px }
+dialog {
+  margin: auto;
+  padding: 0;
+  border: none;
+  outline: 0;
+  width: min(356px, 100vw - 28px);
+  border-radius: 26px;
+  max-height: calc(100svh - 32px);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 16px 56px #08162822;
+  overscroll-behavior: contain;
+}
+dialog::backdrop { background: #10182755; backdrop-filter: blur(3px) }
+dialog header { display: flex; align-items: center; justify-content: space-between; padding: 12px 12px 10px 20px }
+dialog header .round { color: var(--muted); background: var(--wash); font-size: 18px }
+h2 { font-size: 22px; font-weight: 660; letter-spacing: -.035em }
+.sheet { padding: 0 20px 20px }
+.sheet p { font-size: 14px; color: var(--muted); overflow-wrap: anywhere }
+.sheet p + p { margin-top: 10px }
+.sheet h3 { margin: 0 0 9px; font-size: 16px; font-weight: 590 }
+.sheet .primary { margin-top: 20px; min-height: 48px; font-size: 16px; border-radius: 15px }
+.setting { border-top: 1px solid var(--line); padding: 16px 0 }
+.stepper, .choices, #permission { display: flex; align-items: center; justify-content: space-between; gap: 4px }
+.stepper button { width: 48px; color: var(--blue); font-size: 25px; background: var(--wash); border-radius: 14px }
+label { font-size: 15px; font-weight: 480 }
+#speed {
+  background: none;
+  color: inherit;
+  border: none;
+  text-align: right;
+  width: 60px;
+  min-height: 44px;
+  font: 620 24px -apple-system, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+#speed[aria-invalid=true], #speed-error { color: var(--orange) }
+.choices { border-radius: 14px; padding: 3px; background: var(--wash) }
+.choices button { flex: 1; border-radius: 11px; font-size: 15px; white-space: nowrap }
+.choices [aria-pressed=true] { color: var(--blue); background: var(--paper); box-shadow: 0 1px 4px #0001 }
+.setting p { margin-top: 8px; font-size: 13px }
+#permission { width: 100%; padding-top: 14px; border-top: 1px solid var(--line) }
+#permission span { font-size: 14px; font-weight: 480; margin-left: auto }
+#permission svg { color: var(--muted) }
+#result h3 { overflow-wrap: anywhere }
+#result a { display: inline-block; margin-top: 16px; color: var(--blue); font-weight: 550 }
+@media (max-width: 480px) {
+  .phone {
+    width: 100%;
+    height: auto;
+    min-height: 100svh;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .system-bar, .home { display: none }
+  .top { padding-top: 16px }
+  .welcome { padding-top: 24px }
+}
+@media (max-height: 480px) {
+  .welcome { padding: 0 20px 20px }
+  .brand { width: 60px; margin-bottom: 12px }
+  h1 { font-size: 26px }
+  h1 span { font-size: 16px }
+  #open { margin-top: 22px }
+}
+</style>
+</head>
+<body>
+<main class="phone">
+<div class="system-bar" aria-label="Simulated iPhone status bar"><time aria-label="Simulated time">09:41</time>
+<svg viewBox="0 0 75 15" fill="currentColor" aria-hidden="true">
+<rect x="0" y="9" width="3.6" height="5" rx="1"/><rect x="5" y="7" width="3.6" height="7" rx="1"/><rect x="10" y="4" width="3.6" height="10" rx="1"/><rect x="15" y="1" width="3.6" height="13" rx="1"/>
+<path d="M25 5Q33.5-2 42 5M28 8.5Q33.5 4 39 8.5M31.4 12Q33.5 10 35.6 12" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M31 11.5h5l-2.5 3Z"/>
+<rect x="48" y="1.5" width="23" height="12" rx="3.6" stroke="currentColor" fill="none" opacity=".55"/><rect x="50" y="3.5" width="17" height="8" rx="2"/><path d="M72.5 5q3 2.5 0 5Z" opacity=".65"/></svg></div>
+<div class="top">
+  <button type="button" class="round gear" id="settings" aria-label="Settings" aria-haspopup="dialog">
+    <svg viewBox="0 0 24 24" width="25" height="25" stroke="currentColor" stroke-width="1.75" fill="none" stroke-linejoin="round" aria-hidden="true">
+      <path d="M9.6 2h4.8l.6 2.5 2 .9 2.3-1.2 3.3 5.2-2 1.8v1.6l2 1.8-3.3 5.2-2.3-1.2-2 .9-.6 2.5H9.6L9 19.5l-2-.9-2.3 1.2-3.3-5.2 2-1.8v-1.6l-2-1.8 3.3-5.2L7 5.4 9 4.5Z"/>
+      <circle cx="12" cy="12" r="3.6"/>
+    </svg>
+  </button>
+</div>
+<div class="welcome">
+  <div class="brand"><img src="../../Website/public/apple-touch-icon.png" alt=""></div>
+  <h1>GPeeks<span>Companion</span></h1>
+  <button id="open" type="button" class="primary">
+    <svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" fill="none" stroke-linejoin="round" aria-hidden="true">
+      <path d="M2 7V5a1 1 0 0 1 1-1h5l3 3h10a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7Zm0 2h20"/>
+    </svg>
+    <span>Open GPX</span>
+  </button>
+  <input id="file" type="file" accept=".gpx,application/gpx+xml" hidden>
+  <button type="button" class="location" id="location" aria-haspopup="dialog">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 11 22 2 13 22l-2-9z"/></svg>
+    <span aria-live="polite">Checking location access…</span>
+  </button>
+</div>
+<div aria-hidden="true" class="home"></div>
+</main>
+
+<dialog id="preferences" aria-labelledby="prefs-title">
+  <header><h2 id="prefs-title">Settings</h2><button class="round" aria-label="Close settings" data-close>✕</button></header>
+  <div class="sheet">
+    <section class="setting">
+      <h3 id="speed-title">Average speed</h3>
+      <div class="stepper" role="group" aria-labelledby="speed-title">
+        <button id="slower" aria-label="0.5 km/h slower">−</button>
+        <label><input id="speed" type="text" inputmode="decimal" aria-label="Average speed in km/h" maxlength="4" value="28"> km/h</label>
+        <button id="faster" aria-label="0.5 km/h faster">+</button>
+      </div>
+      <p id="speed-error" role="alert" hidden>Enter 0.1 to 99.9 km/h.</p>
+      <p>Moving average from your bike computer.</p>
+    </section>
+    <section class="setting">
+      <h3 id="limit-title">Track distance limit</h3>
+      <div class="choices" role="group" aria-labelledby="limit-title">
+        <button data-limit="100">100 m</button>
+        <button data-limit="250">250 m</button>
+        <button data-limit="500">500 m</button>
+      </div>
+      <p>Beyond this distance, show the straight-line distance to the next waypoint.</p>
+    </section>
+    <button id="permission" aria-haspopup="dialog">Location <span></span><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 4 6 6-6 6"/></svg></button>
+  </div>
+</dialog>
+
+<dialog id="access" aria-labelledby="access-title">
+  <header><h2 id="access-title">Location access</h2><button class="round" aria-label="Close location" data-close>✕</button></header>
+  <div class="sheet">
+    <p id="access-info" role="status"></p>
+    <p>You can open a GPX file without sharing your location.</p>
+    <button class="primary" id="request">Allow location</button>
+  </div>
+</dialog>
+
+<dialog id="result" aria-labelledby="result-title">
+  <header><h2 id="result-title"></h2><button class="round" aria-label="Close" data-close>✕</button></header>
+  <div class="sheet">
+    <h3></h3>
+    <p id="message"></p>
+    <p id="handoff">This preview checks your file locally. The separate timeline demo uses a sample ride.</p>
+    <a href="./timeline.html">View sample timeline ↗</a>
+  </div>
+</dialog>
+<script>
+const find = selector => document.querySelector(selector);
+const preferences = find('#preferences');
+const access = find('#access');
+const result = find('#result');
+find('#settings').onclick = () => preferences.showModal();
+find('#location').onclick = find('#permission').onclick = () => access.showModal();
+for (const button of document.querySelectorAll('[data-close]')) {
+  button.onclick = () => button.closest('dialog').close();
+}
+for (const dialog of document.querySelectorAll('dialog')) {
+  dialog.onclick = event => {
+    if (event.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    if (event.clientX < rect.left || event.clientX > rect.right ||
+        event.clientY < rect.top || event.clientY > rect.bottom) dialog.close();
+  };
+}
+
+// Settings still work in memory if the browser blocks storage.
+function readNumber(key) {
+  try { return Number(localStorage.getItem('gpeeks.companion.' + key)); }
+  catch { return NaN; }
+}
+function remember(key, value) {
+  try { localStorage.setItem('gpeeks.companion.' + key, String(value)); }
+  catch { /* Keep this session's selection. */ }
+}
+const speed = find('#speed');
+function parseSpeed(input) {
+  const value = String(input).trim().replace(',', '.');
+  return /^\d{1,2}(\.\d)?$/.test(value) && Number(value) > 0 ? Number(value) : null;
+}
+let average = parseSpeed(readNumber('averageSpeed')) || 28;
+function displaySpeed() {
+  speed.value = average;
+  speed.removeAttribute('aria-invalid');
+  find('#speed-error').hidden = true;
+  find('#slower').disabled = average <= 0.1;
+  find('#faster').disabled = average >= 99.9;
+}
+function setSpeed(value) {
+  average = Math.min(99.9, Math.max(0.1, value));
+  remember('averageSpeed', average);
+  displaySpeed();
+}
+speed.onfocus = () => speed.select();
+speed.oninput = () => {
+  const valid = !!parseSpeed(speed.value);
+  speed.setAttribute('aria-invalid', String(!valid));
+  find('#speed-error').hidden = valid;
+};
+speed.onchange = () => {
+  const value = parseSpeed(speed.value);
+  if (value) setSpeed(value);
+  else displaySpeed();
+};
+speed.onkeydown = event => { if (event.key === 'Enter') speed.blur(); };
+find('#slower').onclick = () => setSpeed((average * 10 - 5) / 10);
+find('#faster').onclick = () => setSpeed((average * 10 + 5) / 10);
+displaySpeed();
+
+const options = [...document.querySelectorAll('[data-limit]')];
+function showLimit(meters) {
+  const selected = options.find(button => Number(button.dataset.limit) === meters) || options[0];
+  for (const button of options) button.setAttribute('aria-pressed', String(button === selected));
+}
+for (const button of options) {
+  button.onclick = () => {
+    const meters = Number(button.dataset.limit);
+    showLimit(meters);
+    remember('trackLimitMeters', meters);
+  };
+}
+showLimit(readNumber('trackLimitMeters'));
+
+// Reading a permission state never requires a position.
+const request = find('#request');
+const states = {
+  granted: ['Location allowed', 'Allowed', 'The timeline can use your location to find the next waypoint. There is no background tracking.'],
+  prompt: ['Enable location', 'Ask first', 'Allow a single location check to try positioning. The demo discards the coordinates.'],
+  unknown: ['Check location access', 'Check access', 'This browser cannot show permission status in advance. You can try a single location check.'],
+  denied: ['Location blocked', 'Blocked', 'Allow location for this site in your browser settings, then try again.'],
+  unavailable: ['Location unavailable', 'Unavailable', 'Location access is unavailable here. Try opening the page over HTTPS in a browser with location services enabled.'],
+  checking: ['Checking location…', 'Checking…', 'Waiting for a location fix…'],
+  retry: ['Location not found', 'Try again', 'No position was available. Check location services or try again outside.']
+};
+function showState(state) {
+  const [label, status, info] = states[state];
+  find('#location').dataset.state = state;
+  find('#location span').textContent = label;
+  find('#permission span').dataset.state = state;
+  find('#permission span').textContent = status;
+  find('#access-info').textContent = info;
+  request.hidden = ['granted', 'unavailable', 'checking'].includes(state);
+  request.textContent = state === 'prompt' ? 'Allow location' : state === 'unknown' ? 'Check location' : 'Try again';
+}
+let permission;
+let requesting = false;
+async function checkPermission() {
+  if (requesting) return;
+  if (!navigator.geolocation) return showState('unavailable');
+  try {
+    permission = await navigator.permissions.query({ name: 'geolocation' });
+    permission.onchange = () => { if (!requesting) showState(permission.state); };
+    if (!requesting) showState(permission.state);
+  } catch {
+    if (!requesting) showState('unknown');
+  }
+}
+request.onclick = () => {
+  requesting = true;
+  showState('checking');
+  function finish(state) {
+    requesting = false;
+    showState(state);
+  }
+  try {
+    navigator.geolocation.getCurrentPosition(
+      () => finish('granted'),
+      error => finish(error.code === 1 ? 'denied' : 'retry'),
+      { timeout: 10000 }
+    );
+  } catch { finish('unavailable'); }
+};
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkPermission(); });
+checkPermission();
+
+const picker = find('#file');
+find('#open').onclick = () => {
+  picker.value = '';
+  picker.click();
+};
+function inspectGPX(xml) {
+  if (/<!DOCTYPE/i.test(xml)) return null;
+  const doc = new DOMParser().parseFromString(xml, 'application/xml');
+  const root = doc.documentElement;
+  if (root.localName !== 'gpx' || doc.querySelector('parsererror')) return null;
+  const children = (parent, name) => Array.from(parent.children).filter(
+    child => child.localName === name && child.namespaceURI === root.namespaceURI
+  );
+  function coordinate(point, name, limit) {
+    const value = point.getAttribute(name)?.trim();
+    return !!value && Math.abs(Number(value)) <= limit;
+  }
+  function count(groups, pointName) {
+    let count = 0;
+    for (const group of groups) {
+      const points = children(group, pointName);
+      if (points.length >= 2 && points.every(point =>
+        coordinate(point, 'lat', 90) && coordinate(point, 'lon', 180))) count += points.length;
+    }
+    return count;
+  }
+  const segments = children(root, 'trk').flatMap(track => children(track, 'trkseg'));
+  const track = count(segments, 'trkpt');
+  const points = track || count(children(root, 'rte'), 'rtept');
+  if (!points) return null;
+  const waypoints = children(root, 'wpt').length;
+  return points.toLocaleString('en') + (track ? ' track' : ' route') + ' points · ' +
+    waypoints + (waypoints === 1 ? ' waypoint' : ' waypoints');
+}
+picker.onchange = async () => {
+  const file = picker.files[0];
+  if (!file) return;
+  picker.value = '';
+  find('#open').disabled = true;
+  find('#open span').textContent = 'Opening…';
+  let summary;
+  let error = 'Choose a GPX file with at least two valid points in one track segment or route.';
+  try {
+    summary = inspectGPX(await file.text());
+  } catch {
+    error = 'Could not read the file. Check that it is downloaded to your device and try again.';
+  } finally {
+    find('#open').disabled = false;
+    find('#open span').textContent = 'Open GPX';
+  }
+  find('#result-title').textContent = summary ? 'GPX ready' : 'Cannot open GPX';
+  find('#result h3').textContent = file.name;
+  find('#message').textContent = summary || error;
+  find('#handoff').hidden = find('#result a').hidden = !summary;
+  result.showModal();
+};
+</script>
+</body>
+</html>
