@@ -17,7 +17,7 @@ const listColors = {
 };
 
 function dashboardPadding(size) {
-  return Math.min(32, Math.max(20, Math.round(size * 0.19)));
+  return Math.min(32, Math.max(20, Math.round(size * 0.215)));
 }
 
 function element(tag, text) {
@@ -343,21 +343,19 @@ export function setRideMap(session) {
   locate.onclick = () => (onlineMap ?? localMap)?.fit(true);
   const refresh = () => (onlineMap ?? localMap)?.updateLocation();
   positionEvents.addEventListener('change', refresh);
-  function collapse() {
-    preview.inert = true;
-    preview.setAttribute('aria-hidden', 'true');
-    slot.prepend(stage);
+  function syncMapView() {
+    preview.inert = !view.open;
+    if (view.open) {
+      preview.removeAttribute('aria-hidden');
+      find('#waypoints').before(stage);
+    } else {
+      preview.setAttribute('aria-hidden', 'true');
+      slot.prepend(stage);
+    }
     fit();
   }
-  collapse();
-  view.onclose = collapse;
-  find('#map-open').onclick = () => {
-    preview.inert = false;
-    preview.removeAttribute('aria-hidden');
-    find('#waypoints').before(stage);
-    view.showModal();
-    fit();
-  };
+  syncMapView();
+  view.ontoggle = syncMapView;
 
   localMap = drawPreview(ride, points, select);
   let disposed = false;

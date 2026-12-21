@@ -5,7 +5,7 @@
 }
 .home-header {
   gap: 10px;
-  margin: 0 3px clamp(16px, 3.2svh, 30px);
+  margin: 0 3px clamp(26px, 4.5svh, 42px);
   font-size: 21px;
   font-weight: 740;
   letter-spacing: -.048em;
@@ -37,8 +37,8 @@
 #dashboard, .ride-card { display: contents }
 .home-header, .ride-info, #replace, #storage { flex: none }
 .ride-card #map-slot {
-  flex: 0 1 50cqw;
-  min-height: min(120px, 20cqh);
+  flex: 0 1 42cqw;
+  min-height: min(106px, 18cqh);
   border-radius: 29px 29px 0 0;
   overflow: hidden;
 }
@@ -112,7 +112,7 @@
 #preferences .location { font-size: inherit }
 @container phone (max-height: 780px) {
   .home { padding-block: 12px }
-  .home-header { margin-bottom: 14px }
+  .home-header { margin-bottom: 26px }
   .home-header img { width: 36px; height: 36px }
   .ride-info { padding: 16px 18px }
   .ride-stats { margin-top: 15px; padding-top: 14px }
@@ -121,7 +121,7 @@
 }
 @container phone (max-height: 675px) {
   .home { padding-block: 9px }
-  .home-header { margin-bottom: 10px }
+  .home-header { margin-bottom: 22px }
   .ride-info { padding-block: 13px }
   #ride-title { font-size: clamp(26px, 7.6vw, 30px); text-wrap: balance }
   .ride-stats { margin-top: 12px; padding-top: 11px }
@@ -129,7 +129,7 @@
   #timeline { margin-top: 14px; min-height: 48px }
 }
 @container phone (max-height: 595px) {
-  .home-header { margin-bottom: 9px; font-size: 18px }
+  .home-header { margin-bottom: 18px; font-size: 18px }
   .home-header span { font-size: 16px }
   .ride-info { padding: 13px 16px }
   #ride-date { font-size: 14px; margin-top: 5px }

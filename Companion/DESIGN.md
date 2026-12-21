@@ -65,10 +65,10 @@ units. Keep the text above and below available for scrolling.
 
 ## Dashboard
 
-Fit the dashboard preview to the track alone. Draw only the route line. Show
-waypoint pins and include them in the map bounds only in full screen. Only the
-**Loaded GPX** title in the upper left opens the full map. Leave the rest of the
-preview available for scrolling. Keep Apple's attribution links accessible.
+Leave space between the logo and the shallow map preview. Centre the route with
+equal space above and below it. Fit only the track and omit all markers.
+**Loaded GPX** is a plain heading in the upper left. Keep the whole preview
+available for scrolling and leave Apple's attribution links accessible.
 
 The waypoint count and chevron open the list. Distance, ascent and the elevation
 chart are read-only. Centre **Open timeline** within the card and **Replace

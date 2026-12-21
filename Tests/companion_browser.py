@@ -286,6 +286,12 @@ class CompanionBrowser(unittest.TestCase):
 
     compare_swift = False
 
+    @staticmethod
+    def show_map_dialog(page):
+        # Exercise the map in isolation. The dashboard preview is read-only.
+        page.locator("#map-view").evaluate("dialog => dialog.showModal()")
+        expect(page.locator("#map-view #map-stage")).to_be_visible()
+
     def open_ride(self, path):
         page = self.page
         if page.url != self.url:
@@ -1479,7 +1485,7 @@ class CompanionBrowser(unittest.TestCase):
                 ascent = f"2{group}345 m"
                 expect(page.locator("#distance")).to_have_text(length, timeout=1500)
                 expect(page.locator("#ascent")).to_have_text(ascent)
-                page.locator("#map-open").click()
+                self.show_map_dialog(page)
                 expect(page.locator("#map-stats")).to_contain_text(length)
                 expect(page.locator("#map-stats")).to_contain_text(ascent)
                 page.keyboard.press("Escape")
@@ -1954,9 +1960,8 @@ class CompanionBrowser(unittest.TestCase):
         expect(page.locator("#ascent")).to_have_text("700 m")
         expect(page.locator("#profile")).to_be_visible()
         expect(page.locator("#map-slot .map-pin:visible")).to_have_count(0)
-        page.get_by_role("button", name="Show map").click()
-        page.get_by_role("button", name="Back to ride").click()
-        expect(page.locator("#map-slot .map-pin:visible")).to_have_count(0)
+        expect(page.get_by_role("heading", name="Loaded GPX")).to_be_visible()
+        expect(page.locator("#map-slot :is(button, a):visible")).to_have_count(0)
         page.get_by_role("button", name="6 Waypoints").click()
         expect(page.locator("#map-list button")).to_have_count(6)
         page.get_by_role("button", name="Spring", exact=True).click()
@@ -1989,9 +1994,9 @@ class CompanionBrowser(unittest.TestCase):
         self.open_ride("waypoints/side-panel.gpx")
         page.locator("#map-slot").tap()
         expect(page.locator("#map-view")).to_be_hidden()
-        page.get_by_role("button", name="Show map").tap()
-        expect(page.locator("#map-view")).to_be_visible()
-        page.get_by_role("button", name="Back to ride").tap()
+        label = page.get_by_role("heading", name="Loaded GPX").bounding_box()
+        page.touchscreen.tap(label["x"] + label["width"] / 2, label["y"] + label["height"] / 2)
+        expect(page.locator("#map-view")).to_be_hidden()
         for selector in ("#ride-points", "#timeline"):
             page.locator(selector).tap()
             listing = page.locator("#map-list" if selector == "#ride-points" else "#timeline-track")
@@ -2086,7 +2091,7 @@ class CompanionBrowser(unittest.TestCase):
         for loaded in (False, True):
             if loaded:
                 self.open_ride("waypoints/side-panel.gpx")
-                label = page.locator("#map-open")
+                label = page.get_by_role("heading", name="Loaded GPX")
                 expect(label).to_have_text("Loaded GPX")
                 box = page.locator("#map-slot").bounding_box()
                 self.assertLess(label.bounding_box()["x"] - box["x"], 20)
@@ -2136,10 +2141,19 @@ class CompanionBrowser(unittest.TestCase):
                 self.assertTrue(main.evaluate("el => el.scrollHeight <= el.clientHeight"))
                 release = page.locator("#release").bounding_box()
                 self.assertAlmostEqual(release["y"] + release["height"], height - bottom - 8, delta=1)
+                logo = page.locator(".home-header img").bounding_box()
+                preview = page.locator("#map-slot").bounding_box()
+                self.assertGreaterEqual(preview["y"] - logo["y"] - logo["height"], 18)
+                self.assertLessEqual(preview["height"], preview["width"] * 0.43)
+                route = page.locator("#map-slot polyline").bounding_box()
+                above = route["y"] - preview["y"]
+                below = preview["height"] - route["height"] - above
+                self.assertGreaterEqual(min(above, below), 18)
+                self.assertAlmostEqual(above, below, delta=2)
                 card = page.locator(".ride-info").bounding_box()
                 gap = page.locator("#replace").bounding_box()["y"] - card["y"] - card["height"]
                 self.assertGreaterEqual(gap, 15)
-                for selector in ("#settings", "#map-open", "#ride-points", "#timeline", "#replace", "#reload"):
+                for selector in ("#settings", "#ride-points", "#timeline", "#replace", "#reload"):
                     rect = page.locator(selector).bounding_box()
                     self.assertGreaterEqual(rect["width"], 44)
                     self.assertLessEqual(rect["width"], 220)
@@ -2298,7 +2312,7 @@ class CompanionBrowser(unittest.TestCase):
             self.assertTrue(preview.evaluate("el => el.scrollWidth === el.clientWidth"))
 
         check_card()
-        page.locator("#map-open").tap()
+        self.show_map_dialog(page)
         expect(far).to_be_in_viewport()
         page.get_by_role("button", name="Back to ride").tap()
         expect(preview).to_be_visible()
@@ -2354,7 +2368,7 @@ class CompanionBrowser(unittest.TestCase):
         expect(page.locator("#map-view")).to_be_hidden()
         self.assertEqual(page.evaluate("testMap.pins.length"), 0)
         page.evaluate("window.cardMap = testMap")
-        page.locator("#map-open").click()
+        self.show_map_dialog(page)
         self.assertTrue(page.evaluate("testMap === cardMap"))
         expect(page.locator("#apple-map")).to_be_visible()
         expect(page.locator("#route-preview")).to_be_hidden()
@@ -2367,7 +2381,7 @@ class CompanionBrowser(unittest.TestCase):
         self.assertEqual(page.evaluate("testMap.pins.length"), 0)
         self.assertEqual(page.evaluate("testMap.count"), 1)
         self.assertEqual(page.evaluate("testMap.inset"), 32)
-        page.locator("#map-open").tap()
+        self.show_map_dialog(page)
         self.assertEqual(page.evaluate("testMap.pins.length"), 6)
         self.assertEqual(page.evaluate("testMap.lines[0].path.length"), 151)
         self.assertEqual(page.evaluate("testMap.pins[0].title"), "Spring")
@@ -2394,7 +2408,7 @@ class CompanionBrowser(unittest.TestCase):
         page = self.page
         self.mock_ride_location()
         self.open_ride("waypoints/all-kinds.gpx")
-        page.locator("#map-open").tap()
+        self.show_map_dialog(page)
         shapes = """els => Object.fromEntries(els.map(el => [
           el.getAttribute('aria-label'), el.querySelector('path').getAttribute('d')
         ]))"""
@@ -2421,7 +2435,7 @@ class CompanionBrowser(unittest.TestCase):
         self.open_ride("waypoints/all-kinds.gpx")
         page.evaluate("sendFix(54.235, 13.09)")
         expect(page.locator("#map-slot .map-rider")).to_have_count(0)
-        page.locator("#map-open").tap()
+        self.show_map_dialog(page)
         icons = page.locator(".map-pin .map-symbol path")
         expect(icons).to_have_count(14)
         self.assertEqual(icons.evaluate_all("els => new Set(els.map(el => el.getAttribute('d'))).size"), 14)
@@ -2448,7 +2462,7 @@ class CompanionBrowser(unittest.TestCase):
     def test_map_waypoint_metadata_and_hidden_points(self):
         page = self.page
         self.open_ride("waypoints/side-panel.gpx")
-        page.get_by_role("button", name="Show map").click()
+        self.show_map_dialog(page)
         view = page.get_by_role("dialog", name="Route map")
         expect(view).to_be_visible()
         expect(view.locator(".map-pin")).to_have_count(6)
@@ -2483,7 +2497,7 @@ class CompanionBrowser(unittest.TestCase):
         page = self.open_controlled_page()
         self.context.set_offline(True)
         self.open_ride("tracks/two-segments-apart.gpx")
-        page.get_by_role("button", name="Show map").click()
+        self.show_map_dialog(page)
         view = page.get_by_role("dialog", name="Route map")
         expect(view.locator("polyline")).to_have_count(2)
         expect(view.get_by_role("button", name="Waypoints", exact=True)).to_be_disabled()
@@ -2495,7 +2509,7 @@ class CompanionBrowser(unittest.TestCase):
         )
         page.keyboard.press("Escape")
         self.open_ride("waypoints/overlapping.gpx")
-        page.get_by_role("button", name="Show map").click()
+        self.show_map_dialog(page)
         view.get_by_role("button", name="Waypoints", exact=True).click()
         listing = page.get_by_role("dialog", name="Waypoints")
         expect(listing.locator("#map-list button")).to_have_count(12)
@@ -2506,7 +2520,7 @@ class CompanionBrowser(unittest.TestCase):
         self.open_ride("waypoints/names.gpx")
         page = self.page
         page.set_viewport_size({"width": 320, "height": 568})
-        page.get_by_role("button", name="Show map").click()
+        self.show_map_dialog(page)
         page.get_by_role("button", name="Waypoints", exact=True).click()
         page.locator("#map-list button").nth(4).click()
         expect(page.locator("#map-detail")).to_contain_text('Bakery <Müller> & Sons "on the corner"')
