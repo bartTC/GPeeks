@@ -44,10 +44,11 @@ manages files in Files. There is no dashboard or recent ride list.
   the browser cannot report permission, offer a manual check. Tapping the status
   explains access. Only the confirmation button requests a single fix. Discard
   the coordinates. Opening a file works even if access is blocked.
-- The gear opens Settings. Enter the moving average directly or adjust it by 0.5
-  km/h per tap. Adjust the [distance settings](#recognising-a-waypoint), open
-  the [alarm shortcut guide](#test-the-optional-shortcut-on-your-device) or
-  check location access. Store preferences locally when possible.
+- The gear opens Settings. The first row opens the
+  [alarm shortcut guide](#test-the-optional-shortcut-on-your-device). Below it,
+  enter the moving average directly or adjust it by 0.5 km/h per tap, change
+  [distance settings](#recognising-a-waypoint) or check location access. Store
+  preferences locally when possible.
 - Cancellation leaves the screen unchanged. The demo reads the selected file in
   memory and checks for at least two valid points in one track segment or route.
   Show the filename and point counts on success. Explain failures and let the

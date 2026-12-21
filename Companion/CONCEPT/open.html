@@ -229,6 +229,7 @@ label { font-size: 15px; font-weight: 480 }
 <dialog id="preferences" aria-labelledby="prefs-title">
   <header><h2 id="prefs-title">Settings</h2><button class="round" aria-label="Close settings" data-close>✕</button></header>
   <div class="sheet">
+    <button class="shortcut-row" data-shortcut-help aria-haspopup="dialog">Alarm shortcut <span data-shortcut-status></span><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 4 6 6-6 6"/></svg></button>
     <section class="setting">
       <h3 id="speed-title">Average speed</h3>
       <div class="stepper" role="group" aria-labelledby="speed-title">
@@ -240,7 +241,6 @@ label { font-size: 15px; font-weight: 480 }
       <p>Moving average from your bike computer.</p>
     </section>
     <section class="setting distance-settings" aria-label="Distances"></section>
-    <button class="shortcut-row" data-shortcut-help aria-haspopup="dialog">Alarm shortcut <span data-shortcut-status></span><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 4 6 6-6 6"/></svg></button>
     <button id="permission" aria-haspopup="dialog">Location <span></span><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 4 6 6-6 6"/></svg></button>
   </div>
 </dialog>
