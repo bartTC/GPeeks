@@ -343,27 +343,18 @@ panel.
 
 *In the mockup* · Break at CP 3 · Tight cut-off · 15 min late
 
-### Original simulation and iOS app
+### Simulator
 
-The timeline fills the browser window. Tap the floating sliders button to show
-or hide the simulation. Drag it to move it, or focus it and use the arrow keys.
-The demo remembers the relative position on this device. The panel follows the
-button and stays inside the safe area. Tap outside or press Escape to dismiss
-it. The timeline keeps its size and scroll position.
+Use `just companion sim` locally or `just companion ngrok sim` on a phone. The
+[simulator controls](README.md#simulator) run in the real timeline. Keep the
+floating button movable and the panel within the safe area. Let the rider hide
+the controls without changing scroll position or interrupting playback. The
+green dot indicates playback when the panel is closed.
 
-Play starts and pauses the ride. A green dot on the collapsed button means the
-simulation is running. Closing the controls leaves playback unchanged. Each
-second represents 1, 3, 12 or 30 minutes. Press Play again at the finish to
-restart.
-
-The upper slider shows the simulated time and distance and moves through ride
-time. During a stop the clock advances while the distance stays fixed. Below it,
-select a scenario and a simulated distance from the track between 0 and 600 m.
-This lets you exceed even the highest limit of 500 m. Reset returns to 01:48 at
-3 min/s.
-
-The iOS design calls for reading a GPX file and locating the rider. The demo has
-no map, live GPS or automatic stop detection.
+A simulated location follows the selected GPX. The simulator can change the
+accuracy, move off track or lose the signal. Let the normal position and
+forecast code decide how the timeline responds. Keep the simulation and its GPX
+in memory until reload.
 
 ## Design
 
@@ -856,7 +847,7 @@ The map is a secondary view. Use
 [MapKit and MapPolyline](https://developer.apple.com/documentation/mapkit/mappolyline)
 to draw a line for each continuous track segment. Share waypoint IDs, current
 position and forecast with the timeline. Restore the scroll anchor on return.
-The preview still lacks the map and GPX import.
+The simulator supports GPX import and an offline route preview.
 
 ### 6 · Setting an alarm in Apple Clock
 

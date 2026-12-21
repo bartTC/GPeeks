@@ -55,7 +55,7 @@ async function checkOffline(id) {
   }
 }
 
-function activate(session, id, saved) {
+function activate(session, id, saved, sample = false) {
   currentSession = session;
   currentRide = session.ride;
   activeId = id;
@@ -71,7 +71,8 @@ function activate(session, id, saved) {
       if (id === activeId) notice('Could not save your latest progress. Check device storage.');
     }
   }
-  setActiveRide(session, saved, save);
+  if (__DEMO__) demoRide.load(session, sample, () => setActiveRide(session, undefined, save));
+  else setActiveRide(session, saved, save);
   showRide(session);
 }
 
@@ -96,14 +97,12 @@ async function restore() {
 
 async function openDemo() {
   find('.welcome').hidden = true;
-  find('#file').disabled = true;
-  find('#replace').hidden = true;
   find('#ride-location').hidden = true;
   const status = find('#release');
   status.classList.add('demo');
-  status.textContent = 'Demo ride · Simulated GPS';
+  status.textContent = 'Simulator · Open timeline to play';
   const ride = await readGPX(demoRide.file);
-  activate(new RideSession(ride), null);
+  activate(new RideSession(ride), null, undefined, true);
 }
 
 // Serialise startup and file selection so a slow local read cannot win a race
@@ -121,7 +120,7 @@ Alpine.data('companion', () => ({
   },
   async openFile(picker) {
     const file = picker.files[0];
-    if (__DEMO__ || !file || this.opening || this.updating) return;
+    if (!file || this.opening || this.updating) return;
     picker.value = '';
     this.opening = true;
     try {
@@ -133,6 +132,7 @@ Alpine.data('companion', () => ({
         return;
       }
       const session = new RideSession(ride);
+      if (__DEMO__) return activate(session, null);
       let id;
       try {
         id = await replaceRide(file.name, bytes);

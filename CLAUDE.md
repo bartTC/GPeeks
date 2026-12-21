@@ -53,13 +53,9 @@ just skill-zip          # packs Contrib/Skills/gpeeks.zip anew, after every chan
 just translation-check     # every text beside its translations, all languages or `de fr`
 just translation-new fr    # starts a language: every text of the source, in English, to translate
 just screenshots        # takes the pictures Screenshots/scenes.txt describes, in English
-just companion          # builds and serves the Companion PWA on port 8766
-just companion-ngrok    # temporary HTTPS preview for GPS testing on a phone
-just companion-dev      # Vite with hot reload on port 8767, no offline worker
-just companion-build    # static app in Companion/dist
-just companion-test-setup # installs WebKit for the browser tests once
-just companion-test     # checks the package, preview server and app in WebKit
-just companion-parity   # checks the same GPX fixtures on the Mac and in WebKit
+just companion [ngrok] [sim] # watch and serve locally, optionally through ngrok or with simulated GPS
+just companion-build [sim]   # build Companion/dist or Companion/dist-demo
+just companion-test          # all Companion tests, or add fast, browser, parity or setup
 just site-start         # serves the website in Website (Astro) for working on it
 just site-status        # says whether the website is being served, without starting it
 just site-logs          # what a server in the background has logged; one from site-start logs into its terminal

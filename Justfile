@@ -141,49 +141,50 @@ screenshot-window scene="map": test-app
 
 # --- Companion
 
-# Builds and serves the standalone Companion at http://localhost:8766.
-companion: companion-build
-    @python3 Tools/companion-preview.py
+# Run Companion with automatic builds. Options: ngrok and sim, in either order.
+[positional-arguments]
+companion *options:
+    @python3 Tools/companion-preview.py "$@"
 
-# Shares the built PWA over HTTPS for iPhone testing. Keep the QR private.
-companion-ngrok: companion-build
-    @python3 Tools/companion-preview.py --ngrok
+# Build the installable app or the isolated simulator (sim).
+[positional-arguments]
+companion-build mode="": _companion-install
+    #!/usr/bin/env bash
+    set -eu
+    cd Companion
+    case "$1" in
+      "") npm run build ;;
+      sim) npm run build -- --mode demo ;;
+      *) echo "Usage: just companion-build [sim]" >&2; exit 2 ;;
+    esac
 
-# Runs Vite with hot reload, separately from the installable PWA.
-companion-dev: _companion-install
-    cd Companion && npm run dev -- --host 0.0.0.0
-
-# Builds the static PWA in Companion/dist.
-companion-build: _companion-install
-    cd Companion && npm run build
-
-# Builds the isolated sample ride in Companion/dist-demo.
-companion-build-demo: _companion-install
-    cd Companion && npm run build -- --mode demo
+# Run all Companion tests or choose fast, browser, parity or setup.
+[positional-arguments]
+companion-test *args: _companion-install
+    #!/usr/bin/env bash
+    set -eu
+    suite="${1:-all}"
+    if (( $# )); then shift; fi
+    if [[ "$suite" != browser && $# != 0 ]]; then
+      echo "Only the browser suite accepts test filters." >&2
+      exit 2
+    fi
+    case "$suite" in
+      all|fast|browser|parity|setup) ;;
+      *) echo "Usage: just companion-test [fast|browser|parity|setup]" >&2; exit 2 ;;
+    esac
+    if [[ "$suite" == all || "$suite" == fast ]]; then
+      python3 -B -m unittest discover -s Tests -p 'test_companion*.py'
+    fi
+    case "$suite" in
+      all|browser) uv run --quiet --script Tests/companion_browser.py "$@" ;;
+      parity) uv run --quiet --script Tests/companion_browser.py --parity ;;
+      setup) uv run --quiet --script Tests/companion_browser.py --install ;;
+    esac
 
 [private]
 _companion-install:
-    cd Companion && { [ -x node_modules/.bin/vite ] || npm ci; }
-
-# Downloads the matching WebKit build once for the browser tests.
-companion-test-setup:
-    @uv run --quiet --script Tests/companion_browser.py --install
-
-# Checks the same GPX examples in both apps.
-companion-parity:
-    @just companion-test-browser --parity
-
-# Runs the complete Companion suite.
-companion-test: companion-test-fast companion-test-browser
-
-# Checks the package and preview server without launching a browser.
-companion-test-fast: _companion-install
-    @python3 -B -m unittest discover -s Tests -p 'test_companion*.py'
-
-# Runs the PWA in isolated WebKit sessions. Pass a unittest filter with -k.
-[positional-arguments]
-companion-test-browser *args: _companion-install
-    @uv run --quiet --script Tests/companion_browser.py "$@"
+    @cd Companion && { [ -x node_modules/.bin/vite ] || npm ci; }
 
 # --- The website
 

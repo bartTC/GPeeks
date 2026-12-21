@@ -167,7 +167,7 @@ extension AllTests {
             #expect(Fixture.told(back.waypoints) == Fixture.told(model.waypoints))
         }
 
-        // A temporary WebKit report from just companion-parity. Keep the fixture assertions
+        // A temporary WebKit report from just companion-test parity. Keep the fixture assertions
         // above independent, so both readers cannot silently agree on a wrong expectation.
         @Test(.enabled(if: ProcessInfo.processInfo.environment["GPEEKS_COMPANION_TIMES"] != nil))
         func companionTimes() throws {

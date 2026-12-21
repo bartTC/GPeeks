@@ -5,14 +5,71 @@ import subprocess
 import unittest
 from http.client import HTTPConnection
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from threading import Thread
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 preview = runpy.run_path(ROOT / "Tools/companion-preview.py")
 
 
 class CompanionPreviewTests(unittest.TestCase):
+    def test_preview_modes_and_invalid_flags(self):
+        main = preview["main"]
+        start, local, tunnel = Mock(), Mock(), Mock()
+        with patch.dict(main.__globals__, Preview=start, run_local=local, run_tunnel=tunnel):
+            for args in ([], ["sim"], ["ngrok"], ["ngrok", "sim"], ["sim", "ngrok"]):
+                with self.subTest(args=args), patch("sys.argv", ["preview", *args]), patch("builtins.print"):
+                    main()
+                    start.assert_called_with("sim" in args)
+                    selected, other = (tunnel, local) if "ngrok" in args else (local, tunnel)
+                    selected.assert_called_once_with(start.return_value)
+                    other.assert_not_called()
+                    selected.reset_mock()
+            start.reset_mock()
+            for args in (["sim", "sim"], ["unknown"]):
+                with patch("sys.argv", ["preview", *args]), patch("sys.stderr"), self.assertRaises(SystemExit):
+                    main()
+            start.assert_not_called()
+
+    def test_rebuild_keeps_previous_bundle_until_success(self):
+        watcher = preview["Preview"]
+        snapshots = [{"src": n} for n in (1, 1, 2, 3)]
+        old = {"/": b"first"}
+        new = {"/": b"last"}
+        with patch.dict(watcher.build.__globals__, sources=Mock(side_effect=snapshots)), patch.object(
+            watcher, "build", side_effect=[old, None, new]
+        ) as build, patch("builtins.print"):
+            server = Mock(files=old)
+            runner = watcher(False)
+            seen = []
+
+            def wait(_):
+                seen.append(server.files)
+                return len(seen) == 4
+
+            runner.stop.wait = wait
+            runner.watch(server)
+            self.assertEqual(seen, [old, old, old, new])
+            self.assertEqual(build.call_count, 3)
+
+    def test_simulator_files_and_watched_inputs_are_separate(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            app = root / "Companion"
+            for name in ("dist", "dist-demo", "src", "public"):
+                (app / name).mkdir(parents=True)
+                (app / name / "index.html").write_text(name)
+            (app / ".env.local").write_text("private")
+            self.assertEqual(set(preview["app_files"](root)), {"/", "/index.html"})
+            self.assertEqual(set(preview["app_files"](root, True)), {"/sim/", "/sim/index.html"})
+            inputs = preview["sources"](False, root)
+            self.assertIn(app / "src/index.html", inputs)
+            self.assertIn(app / "public/index.html", inputs)
+            self.assertIn(app / ".env.local", inputs)
+            self.assertNotIn(app / "dist/index.html", inputs)
+            self.assertNotIn(app / "dist-demo/index.html", inputs)
+
     def test_vite_qr_uses_one_lan_url_with_the_actual_port(self):
         script = """
             import assert from 'node:assert/strict';
@@ -27,7 +84,7 @@ class CompanionPreviewTests(unittest.TestCase):
 
     def test_tunnel_shares_only_the_app_after_scanning(self):
         with preview["PreviewServer"](("127.0.0.1", 0), preview["TunnelHandler"]) as server:
-            server.files = {"/": ROOT / "Companion/src/index.html"}
+            server.files = {"/": b"Preview"}
             server.ticket = "test-ticket"
             Thread(target=server.serve_forever, daemon=True).start()
             try:
@@ -49,6 +106,8 @@ class CompanionPreviewTests(unittest.TestCase):
                 self.assertIn("Secure", cookie)
                 session = cookie.split(";")[0]
                 self.assertEqual(get("/", session).status, 200)
+                server.landing = "/sim/"
+                self.assertEqual(get("/start/test-ticket").getheader("Location"), "/sim/")
                 self.assertEqual(get("/.env.local", session).status, 404)
                 server.ticket = "another-ticket"
                 self.assertEqual(get("/", session).status, 404)

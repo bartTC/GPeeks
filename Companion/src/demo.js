@@ -1,7 +1,9 @@
+import { simulator } from './simulator.js';
 import example from '../../Fixtures/waypoints/cutoffs-and-stops.gpx?raw';
 
 // One isolated ride per document. Only the simulator advances its clock.
-let time = Date.parse('2027-07-23T12:00:00Z') / 1000;
+const sampleTime = Date.parse('2027-07-23T12:00:00Z') / 1000;
+let time = sampleTime;
 const ticks = new Set();
 export const clock = {
   now: () => time,
@@ -45,6 +47,7 @@ export const locationSource = {
 
 export const preferences = null;
 export const demoRide = {
+  now: clock.now,
   file: new File([example], 'cutoffs-and-stops.gpx'),
   advance(seconds) {
     if (!Number.isFinite(seconds) || seconds < 0) throw new RangeError('Expected elapsed seconds.');
@@ -61,4 +64,7 @@ export const demoRide = {
   }
 };
 
-demoRide.fix({ latitude: 53.0555, longitude: 13.09 });
+demoRide.load = simulator(demoRide, (ride, sample) => {
+  const planned = Date.parse(ride.settings?.start);
+  time = sample ? sampleTime : (Number.isFinite(planned) ? planned : Date.now()) / 1000;
+});

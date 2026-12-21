@@ -9,61 +9,63 @@ subdirectory.
 See the [Companion guide](../Documentation/companion.md) for the timeline,
 distance settings and alarms.
 
-## Run locally
+## Run Companion
 
-Use Node.js 22.23.4 or newer and npm. The Companion recipes install the locked
-dependencies on first use. Run `npm ci` in `Companion/` after a lockfile change.
+From the repository root, use Node.js 22.23.4 or newer, npm and Just. The first
+build installs the locked dependencies. After a lockfile change run `npm ci` in
+`Companion/`.
 
-From the repository root, run `just companion`. Open the printed localhost
-address on the Mac. On the same network, scan the QR code with an iPhone to try
-the layout and file picker. Location and offline installation require a trusted
-HTTPS origin on the phone. The local HTTP address on the LAN is for previewing
-the interface.
+| Command | Where to test | Position |
+| -- | -- | -- |
+| `just companion` | [Local app](http://localhost:8766/) | Device GPS |
+| `just companion sim` | [Local simulator](http://localhost:8767/sim/) | Simulated GPS |
+| `just companion ngrok` | Temporary HTTPS link | Device GPS |
+| `just companion ngrok sim` | Temporary HTTPS link | Simulated GPS |
 
-- `just companion-ngrok` builds the app and runs a temporary HTTPS tunnel using
-  your configured ngrok CLI. Scan the new QR code in Safari, continue through
-  the ngrok welcome page if shown, then open a GPX and tap **Enable** on the
-  timeline. Keep the QR code private. Anyone with the link can load this build,
-  including its browser Maps token. The preview serves only `Companion/dist/` on
-  loopback. A scan sets a cookie for this run. Press Ctrl+C to stop. Use
-  `just companion-build` in another terminal for changes. The phone keeps
-  separate rides for the LAN and ngrok addresses.
-- `just companion-dev` runs Vite with hot reload on port 8767. On macOS the
-  terminal shows one iPhone QR code for the first Wi-Fi or Ethernet address. If
-  the port is busy, the code uses the port Vite actually picked. The development
-  server skips service worker registration. Use `just companion` on port 8766
-  for the installable version and QR code.
-- `just companion-build` builds the static site in `Companion/dist/`. Run it
-  again after editing `Companion/src/`. A running `just companion` server picks
-  up the new bundle names without a restart.
+Use the printed URL if the preferred port is busy. For a phone on the same
+network, scan the LAN QR code. Plain HTTP on a phone supports the simulator and
+layout checks. For live GPS, installation and offline updates on a phone, use
+the HTTPS link. Install and configure the ngrok CLI first. Scan the new QR code
+each time, continue through the ngrok welcome page if shown, and keep the link
+private. Anyone with it can load this build, including the browser Maps token
+for a device build. The tunnel forwards only to the loopback preview. The LAN
+and tunnel addresses have separate saved rides.
 
-## Website demo build
+All four commands build before serving. Changes to source, public assets,
+environment files or Vite configuration trigger a rebuild. A failed build leaves
+the previous preview available. Reload the simulator or tap **Update available**
+in the PWA to pick up changes. The address and QR stay valid for the session.
+Ctrl+C stops the preview, watcher and any tunnel.
 
-Run `just companion-build-demo` to build a standalone sample in
-`Companion/dist-demo/`. Serve that directory separately from the installed app
-and outside its service worker scope. The build reuses the dashboard, timeline,
-route preview and forecasts. It starts paused on the existing
-`Fixtures/waypoints/cutoffs-and-stops.gpx` ride, 10 km before Lunch. A page
-reload restores the starting scene.
+## Simulator
+
+Tap **Open timeline**, then tap the purple sliders button. Drag it to move the
+controls. The sample starts paused 10 km before Lunch on
+`Fixtures/waypoints/cutoffs-and-stops.gpx`.
+
+- **Play** moves along the GPX at the current forecast speed (25 km/h when no
+  estimate is available). Choose 1×, 10×, 60× or 300×. Closing the controls
+  keeps playback running. Closing the timeline or hiding the page pauses it.
+- Drag the distance slider or tap **Next** to pause and jump without changing
+  the simulated time. Seek backwards to revisit a waypoint.
+- Choose **On track**, **Off track** or **No GPS**. Set the accuracy separately
+  to test the warning banner. The simulated coordinates use the same route
+  matching as a real ride.
+- **Replace GPX** on the dashboard loads a file in memory. **Reset** returns to
+  the initial position on the loaded ride. Reload to restore the sample.
+
+## Build for distribution
+
+`just companion-build` writes the installable app to `Companion/dist/`.
+`just companion-build sim` writes the standalone simulator to
+`Companion/dist-demo/`. Neither command starts a server or deploys anything. The
+Companion Wrangler configuration serves only `dist/`.
 
 Vite selects `#ride-runtime` at build time. The ordinary build uses
-`src/device.js` and the demo uses `src/demo.js`. URL parameters do not switch
-modes. The demo skips device location, permission checks, saved rides, stored
-preferences, updates and the Apple Maps token. Local changes last only for the
-current document.
-
-- Use `clock.now()` for Unix seconds, `clock.at(deadline, callback)` for a
-  deadline and `clock.onTick(callback)` to refresh a forecast. Both
-  subscriptions return a cancellation function. Keep animation, network and
-  gesture timing on the browser clock.
-- `locationSource` supplies permission status and a geolocation source. Browser
-  position timestamps are in milliseconds. Both builds use the same position
-  checks, track matching and forecast logic.
-- A future controller inside the demo can call `demoRide.advance(seconds)`,
-  `demoRide.fix({ latitude, longitude, accuracy })` and `demoRide.fail()`.
-  Advance time and send fresh fixes together during playback. Advancing without
-  fixes deliberately ages the last position. These functions are internal module
-  exports. There is no public controller or iframe messaging yet.
+`src/device.js` and the simulator uses `src/demo.js`. URL parameters do not
+switch modes. The simulator skips device location, permission checks, saved
+rides, stored preferences, updates and the Apple Maps token. Alarms are preview
+only. Its controller and sample GPX stay out of the device build.
 
 ## Bundles and icons
 
@@ -185,17 +187,17 @@ offline package excludes Apple's scripts and imagery.
 
 ## Tests
 
-Run `just companion-test-setup` once to install the WebKit build used by
+Run `just companion-test setup` once to install the WebKit build used by
 Playwright. Only the browser tests use these dependencies. Each run builds a
 temporary copy of the app and serves it on loopback.
 
 - `just companion-test` runs both the fast tests and the WebKit suite.
-- `just companion-test-fast` checks the package, cache version, icons and
+- `just companion-test fast` checks the package, cache version, icons and
   preview server without launching a browser.
-- `just companion-test-browser` exercises imports, maps, location permissions,
+- `just companion-test browser` exercises imports, maps, location permissions,
   rotation, offline startup and updates. Use `-k location` to run a subset.
-- `just companion-parity` runs the Mac fixture suite and the WebKit import check
-  against the same [expected results](../Tests/GPXFixtures.json).
+- `just companion-test parity` runs the Mac fixture suite and the WebKit import
+  check against the same [expected results](../Tests/GPXFixtures.json).
 
 ### GPX parity
 

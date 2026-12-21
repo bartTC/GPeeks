@@ -1,0 +1,37 @@
+<div id="sim-layer">
+  <button id="sim-toggle" type="button" aria-label="Simulator" aria-controls="sim-panel" aria-expanded="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 6h7m5 0h4M4 12h2m5 0h9M4 18h9m5 0h2"/>
+      <circle cx="13.5" cy="6" r="2.5"/><circle cx="8.5" cy="12" r="2.5"/><circle cx="15.5" cy="18" r="2.5"/>
+    </svg>
+  </button>
+  <section id="sim-panel" hidden aria-label="Ride simulator">
+    <div class="sim-bar">
+      <strong>Simulator</strong>
+      <button id="sim-reset" type="button">Reset</button>
+      <button id="sim-close" type="button" aria-label="Close simulator">✕</button>
+    </div>
+    <div class="sim-row">
+      <button id="sim-play" type="button">Play</button>
+      <select id="sim-rate" aria-label="Playback speed">
+        <option value="1">1×</option><option value="10">10×</option>
+        <option value="60" selected>60×</option><option value="300">300×</option>
+      </select>
+      <button id="sim-next" type="button" aria-label="Next waypoint">Next ▸</button>
+    </div>
+    <div class="sim-metrics"><span id="sim-km"></span><span id="sim-speed"></span></div>
+    <input id="sim-distance" aria-label="Simulated distance" type="range" min="0" step="any">
+    <div class="sim-row">
+      <select id="sim-signal" aria-label="GPS scenario">
+        <option value="track">On track</option>
+        <option value="off">Off track</option>
+        <option value="lost">No GPS</option>
+      </select>
+      <select id="sim-accuracy" aria-label="Simulated accuracy">
+        <option value="6">±6 m</option><option value="25">±25 m</option>
+        <option value="50">±50 m</option><option value="75">±75 m</option>
+        <option value="120">±120 m</option>
+      </select>
+    </div>
+  </section>
+</div>

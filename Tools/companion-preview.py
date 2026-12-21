@@ -12,16 +12,17 @@ from http.cookies import SimpleCookie
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
 from socketserver import ThreadingTCPServer
-from threading import Thread
+from threading import Event, Thread
 from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def app_files(root=ROOT):
-    folder = root / "Companion/dist"
-    files = {"/" + path.name: path for path in folder.iterdir() if path.is_file()}
-    files["/"] = folder / "index.html"
+def app_files(root=ROOT, sim=False):
+    folder = root / ("Companion/dist-demo" if sim else "Companion/dist")
+    prefix = "/sim/" if sim else "/"
+    files = {prefix + path.name: path.read_bytes() for path in folder.iterdir() if path.is_file()}
+    files[prefix] = files[prefix + "index.html"]
     return files
 
 
@@ -46,23 +47,21 @@ def terminal_qr(url):
 
 # HTTPServer does a blocking hostname lookup on startup. We only need the IP.
 class PreviewServer(ThreadingTCPServer):
-    app_root = None
+    landing = "/"
     allow_reuse_address = True
     daemon_threads = True
 
 
 class PreviewHandler(BaseHTTPRequestHandler):
     def do_GET(self):
-        # Rebuilds change the bundle names while the QR code and URL stay valid.
-        files = app_files(self.server.app_root) if self.server.app_root else self.server.files
-        path = files.get(unquote(self.path.partition("?")[0]))
-        if path is None or not path.is_file():
+        url = unquote(self.path.partition("?")[0])
+        data = self.server.files.get(url)
+        if data is None:
             self.send_error(404)
             return
-        data = path.read_bytes()
         self.send_response(200)
-        content_type = mimetypes.guess_type(path.name)[0]
-        if path.suffix == ".webmanifest":
+        content_type = mimetypes.guess_type(url if not url.endswith("/") else "index.html")[0]
+        if url.endswith(".webmanifest"):
             content_type = "application/manifest+json"
         self.send_header("Content-Type", content_type or "application/octet-stream")
         self.send_header("Content-Length", str(len(data)))
@@ -75,7 +74,7 @@ class PreviewHandler(BaseHTTPRequestHandler):
 
 
 class TunnelHandler(PreviewHandler):
-    # Keep the app at / so each scan on the same origin reuses the saved ride.
+    # Keep the app at / and the simulator under /sim/ on the same tunnel origin.
     # A new QR grants access to this run only. Never log the link or cookies.
     def log_message(self, *args):
         pass
@@ -85,7 +84,7 @@ class TunnelHandler(PreviewHandler):
         name = "__Host-companion"
         if self.path.partition("?")[0] == "/start/" + ticket:
             self.send_response(303)
-            self.send_header("Location", "/")
+            self.send_header("Location", self.server.landing)
             self.send_header("Set-Cookie", f"{name}={ticket}; Secure; HttpOnly; SameSite=Lax; Path=/")
             self.send_header("Cache-Control", "no-store")
             self.send_header("Referrer-Policy", "no-referrer")
@@ -111,9 +110,9 @@ def tunnel_url(line):
             return url.rstrip("/")
 
 
-def run_tunnel():
+def run_tunnel(preview):
     with PreviewServer(("127.0.0.1", 0), TunnelHandler) as server:
-        server.app_root = ROOT
+        preview.attach(server)
         server.ticket = secrets.token_urlsafe(18)
         Thread(target=server.serve_forever, daemon=True).start()
         address = f"http://127.0.0.1:{server.server_address[1]}"
@@ -121,7 +120,7 @@ def run_tunnel():
         try:
             agent = subprocess.Popen(command, stdout=subprocess.PIPE, text=True)
         except FileNotFoundError:
-            raise SystemExit("Install and configure ngrok before running just companion-ngrok.") from None
+            raise SystemExit("Install and configure ngrok before running just companion ngrok.") from None
         try:
             print("Starting ngrok. Keep the link and QR code private. Press Ctrl+C to stop.", flush=True)
             last_url = None
@@ -150,37 +149,118 @@ def run_tunnel():
             server.shutdown()
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--ngrok", action="store_true", help="Run the temporary HTTPS preview")
-    if parser.parse_args().ngrok:
-        return run_tunnel()
+def run_local(preview):
     addresses = lan_addresses(subprocess.check_output(["/sbin/ifconfig"], text=True))
-    port = 8766
+    port = 8767 if preview.sim else 8766
     try:
         server = PreviewServer(("0.0.0.0", port), PreviewHandler)
     except OSError as error:
         if error.errno != errno.EADDRINUSE:
             raise
         server = PreviewServer(("0.0.0.0", 0), PreviewHandler)
-
     with server:
-        server.app_root = ROOT
-        print(f"Local PWA → http://localhost:{server.server_address[1]}/", flush=True)
-        print("For iPhone GPS and offline testing, use just companion-ngrok.")
-        if not addresses:
-            print("No Wi-Fi or Ethernet IPv4 address found. Connect and restart for iPhone access.")
-        for host in addresses or ["localhost"]:
-            url = f"http://{host}:{server.server_address[1]}/"
-            print(f"Companion → {url}", flush=True)
-            if addresses and sys.stdout.isatty():
+        preview.attach(server)
+        suffix = f":{server.server_address[1]}{server.landing}"
+        print(f"Local → http://localhost{suffix}", flush=True)
+        if not preview.sim:
+            print("For iPhone GPS and offline testing, use just companion ngrok.")
+        if addresses:
+            url = f"http://{addresses[0]}{suffix}"
+            print(f"iPhone → {url}", flush=True)
+            if sys.stdout.isatty():
                 print(terminal_qr(url), end="", flush=True)
+        else:
+            print("No Wi-Fi or Ethernet IPv4 address found. Connect and restart for iPhone access.")
         print("Press Ctrl+C to stop.", flush=True)
+        server.serve_forever()
+
+
+def sources(sim, root=ROOT):
+    app = root / "Companion"
+    paths = [app / "vite.config.js", app / "package.json", *app.glob(".env*")]
+    for folder in ("src", "public"):
+        paths.extend((app / folder).rglob("*"))
+    if sim:
+        paths.append(root / "Fixtures/waypoints/cutoffs-and-stops.gpx")
+    # Follow the public artwork symlinks. Editors can rename files during a scan.
+    result = {}
+    for path in paths:
         try:
-            server.serve_forever()
-        except KeyboardInterrupt:
+            if path.is_file():
+                result[path] = path.stat().st_mtime_ns
+        except FileNotFoundError:
             pass
+    return result
+
+
+class Preview:
+    def __init__(self, sim, root=ROOT):
+        self.sim = sim
+        self.root = root
+        self.stop = Event()
+        self.previous = sources(sim, root)
+        self.watcher = None
+        self.files = self.build()
+        if not self.files:
+            raise SystemExit("Initial Companion build failed.")
+
+    def build(self):
+        args = ["just", "companion-build"]
+        if self.sim:
+            args.append("sim")
+        result = subprocess.run(
+            args, cwd=self.root, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=False
+        )
+        if result.returncode:
+            print(result.stdout, file=sys.stderr)
+            return None
+        # Vite empties dist on each build. Publish the entire bundle in one swap.
+        return app_files(self.root, self.sim)
+
+    def attach(self, server):
+        server.landing = "/sim/" if self.sim else "/"
+        server.files = self.files
+        self.files = None
+        self.watcher = Thread(target=self.watch, args=(server,), daemon=True)
+        self.watcher.start()
+
+    def watch(self, server):
+        while not self.stop.wait(0.6):
+            current = sources(self.sim, self.root)
+            if current == self.previous:
+                continue
+            self.previous = current
+            try:
+                files = self.build()
+            except (OSError, KeyError) as error:
+                print(error, file=sys.stderr)
+                continue
+            if files:
+                server.files = files
+                print("Rebuilt. Reload the page or check for an update.", flush=True)
+            else:
+                print("Keeping the last successful build.", file=sys.stderr)
+
+
+def main():
+    parser = argparse.ArgumentParser(prog="just companion", description=__doc__, usage="%(prog)s [ngrok] [sim]")
+    parser.add_argument("options", nargs="*")
+    options = parser.parse_args().options
+    if set(options) - {"sim", "ngrok"} or len(options) != len(set(options)):
+        parser.error("Use ngrok and sim at most once each.")
+    sim = "sim" in options
+    print("Building Companion" + (" simulator" if sim else "") + "…", flush=True)
+    preview = Preview(sim)
+    try:
+        (run_tunnel if "ngrok" in options else run_local)(preview)
+    finally:
+        preview.stop.set()
+        if preview.watcher:
+            preview.watcher.join()
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except KeyboardInterrupt:
+        pass

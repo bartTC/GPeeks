@@ -26,9 +26,8 @@ function locate(waypoint, points, limit) {
   waypoint.distance = waypoint.offset <= limit ? nearest.distance : null;
 }
 
-// At a segment boundary the last and first points have the same distance.
-// Match GPXTrack.pointIndex by taking the first such point.
-function pointIndex(points, distance) {
+// At a segment boundary both ends have the same distance. Take the first one.
+export function lowerBound(points, distance) {
   let lo = 0;
   let hi = points.length - 1;
   while (lo < hi) {
@@ -36,6 +35,11 @@ function pointIndex(points, distance) {
     if (points[mid].distance < distance) lo = mid + 1;
     else hi = mid;
   }
+  return lo;
+}
+
+function pointIndex(points, distance) {
+  let lo = lowerBound(points, distance);
   if (lo > 0 && distance - points[lo - 1].distance < points[lo].distance - distance) lo--;
   return lo;
 }

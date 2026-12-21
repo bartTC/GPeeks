@@ -1,4 +1,4 @@
-"""Run with just companion-test-browser. All requests stay on loopback."""
+"""Run with just companion-test browser. All requests stay on loopback."""
 # /// script
 # dependencies = ["playwright==1.65.3"]
 # ///
@@ -37,7 +37,7 @@ class CompanionBrowser(unittest.TestCase):
         playwright = sync_playwright().start()
         cls.addClassCleanup(playwright.stop)
         if not Path(playwright.webkit.executable_path).is_file():
-            raise RuntimeError("Run 'just companion-test-setup' once to install the test browser.")
+            raise RuntimeError("Run 'just companion-test setup' once to install the test browser.")
         cls.browser = playwright.webkit.launch()
         cls.addClassCleanup(cls.browser.close)
         cls.server = preview["PreviewServer"](("127.0.0.1", 0), Handler)
@@ -91,7 +91,7 @@ class CompanionBrowser(unittest.TestCase):
         # Outside the worker scope so tests can observe activation after closing the app.
         observer = self.root / "observer.html"
         observer.write_text("<title>Observer</title>")
-        files["/observer.html"] = observer
+        files["/observer.html"] = observer.read_bytes()
         if demo:
             self.server.files.update({"/demo" + name: path for name, path in app.items()})
         else:
@@ -117,7 +117,7 @@ class CompanionBrowser(unittest.TestCase):
         }""")
         demo.goto(self.origin + "/demo/")
         expect(demo.locator("#ride-title")).to_have_text("Cutoffs and stops", timeout=2000)
-        expect(demo.locator("#replace")).to_be_hidden()
+        expect(demo.locator("#replace")).to_be_visible()
         expect(demo.locator("#reload")).to_be_hidden()
         demo.locator("#settings").tap()
         expect(demo.get_by_role("radio", name="System")).to_be_checked()
@@ -134,6 +134,101 @@ class CompanionBrowser(unittest.TestCase):
         page.goto(self.url + "?demo=1")
         self.expect_ride(page, "route-notes.gpx")
         expect(page.locator("#replace")).to_be_visible()
+
+    def test_simulator_controls_drive_the_timeline(self):
+        self.publish("sim", demo=True)
+        page = self.page
+        page.goto(self.origin + "/demo/")
+        page.locator("#timeline").tap()
+        toggle = page.locator("#sim-toggle")
+        panel = page.locator("#sim-panel")
+        expect(panel).to_be_hidden()
+        toggle.tap()
+        expect(panel).to_be_in_viewport(ratio=1)
+        here = page.locator("#here")
+        expect(here).to_contain_text("10.0 km left")
+        start = page.evaluate("rideTest.clock.now()")
+        position = page.locator("#sim-distance")
+        initial = float(position.input_value())
+        page.locator("#sim-rate").select_option("60")
+        play = page.locator("#sim-play")
+        play.tap()
+        toggle.tap()
+        expect(panel).to_be_hidden()
+        page.wait_for_function("rideTest.clock.now() > " + str(start + 5))
+        toggle.tap()
+        play.tap()
+        expect(play).to_have_text("Play")
+        self.assertGreater(float(position.input_value()), initial)
+        paused = page.evaluate("rideTest.clock.now()")
+        page.locator("#sim-next").tap()
+        expect(here).to_contain_text("Planned break")
+        self.assertEqual(page.evaluate("rideTest.clock.now()"), paused)
+        page.locator("#sim-next").tap()
+        expect(here).to_contain_text("Reached")
+        position.evaluate("""el => {
+            el.value = 30000;
+            el.dispatchEvent(new Event('input'));
+        }""")
+        expect(page.locator("#trip-distance")).to_contain_text("30.0")
+        signal = page.locator("#sim-signal")
+        accuracy = page.locator("#sim-accuracy")
+        signal.select_option("off")
+        expect(here).to_contain_text("Off track")
+        signal.select_option("lost")
+        expect(accuracy).to_be_disabled()
+        expect(page.locator("#gps-notice")).to_contain_text("GPS unavailable")
+        signal.select_option("track")
+        accuracy.select_option("120")
+        expect(page.locator("#gps-notice")).to_contain_text("Low GPS accuracy")
+        page.locator("#sim-reset").tap()
+        expect(page.locator("#gps-notice")).to_be_hidden()
+        expect(here).to_contain_text("10.0 km left")
+        self.assertEqual(page.evaluate("rideTest.clock.now()"), start)
+        self.assertEqual(float(position.input_value()), initial)
+        page.locator("#sim-close").tap()
+        expect(panel).to_be_hidden()
+
+    def test_simulator_custom_file_rewind_and_drag(self):
+        self.publish("sim", demo=True)
+        page = self.page
+        page.goto(self.origin + "/demo/")
+        with page.expect_file_chooser() as picker:
+            page.locator("#replace").tap()
+        picker.value.set_files(FIXTURES / "tracks/no-elevation.gpx")
+        self.expect_ride(page, "no-elevation.gpx")
+        page.locator("#timeline").tap()
+        toggle = page.locator("#sim-toggle")
+        panel = page.locator("#sim-panel")
+        box = toggle.bounding_box()
+        page.mouse.move(box["x"] + 20, box["y"] + 20)
+        page.mouse.down()
+        page.mouse.move(42, 680, steps=8)
+        page.mouse.up()
+        expect(panel).to_be_hidden()
+        self.assertLess(toggle.bounding_box()["x"], 60)
+        toggle.tap()
+        expect(panel).to_be_in_viewport(ratio=1)
+        page.locator("#sim-next").tap()
+        expect(page.locator("#here")).to_contain_text("Finished!")
+        expect(page.locator("#sim-play")).to_be_disabled()
+        page.locator("#sim-distance").evaluate("""el => {
+            el.value = 0;
+            el.dispatchEvent(new Event('input'));
+        }""")
+        expect(page.locator("#sim-play")).to_be_enabled()
+        expect(page.locator("#here")).to_contain_text("To waypoint")
+        page.set_viewport_size({"width": 320, "height": 500})
+        expect(panel).to_be_in_viewport(ratio=1)
+        page.keyboard.press("Escape")
+        expect(panel).to_be_hidden()
+        expect(page.locator("#ride-timeline")).to_be_visible()
+        page.keyboard.press("Escape")
+        page.locator("#timeline").tap()
+        toggle.tap()
+        expect(panel).to_be_visible()
+        page.reload()
+        expect(page.locator("#ride-title")).to_have_text("Cutoffs and stops")
 
     def test_demo_clock_positions_and_signal_loss(self):
         self.publish("demo", demo=True)
@@ -189,16 +284,31 @@ class CompanionBrowser(unittest.TestCase):
             self.assertEqual(client.get(self.url + name).status, 404, name)
 
     def test_preview_serves_new_bundles_without_restarting(self):
-        output = self.root / "Companion/dist"
-        output.mkdir(parents=True)
-        self.server.app_root = self.root
-        self.addCleanup(setattr, self.server, "app_root", None)
+        # Run the real watcher against an isolated, cheap build recipe.
+        source = self.root / "Companion/src"
+        source.mkdir(parents=True)
+        (source / "index.html").write_text("first")
+        (source.parent / ".env.local").write_text("private")
+        (self.root / "Justfile").write_text(
+            "companion-build:\n    mkdir -p Companion/dist\n    cp Companion/src/* Companion/dist/\n"
+        )
+        runner = preview["Preview"](False, self.root)
+        runner.attach(self.server)
+        self.addCleanup(runner.watcher.join)
+        self.addCleanup(runner.stop.set)
         client = self.context.request
-        (output / "index.html").write_text("first")
-        self.assertEqual(client.get(self.origin).text(), "first")
-        (output / "index-new.js").write_text("second")
+        self.page.goto(self.origin)
+        self.assertEqual(self.page.locator("body").inner_text(), "first")
+        (source / "index-new.js").write_text("second")
+        # Wait for the watched build to replace the first snapshot.
+        self.page.evaluate("""async () => {
+            for (let i = 0; i < 50; i++) {
+                if ((await fetch('/index-new.js')).ok) return;
+                await new Promise(resolve => setTimeout(resolve, 100));
+            }
+            throw Error('New bundle unavailable');
+        }""")
         self.assertEqual(client.get(self.origin + "/index-new.js").text(), "second")
-        (output.parent / ".env.local").write_text("private")
         self.assertEqual(client.get(self.origin + "/.env.local").status, 404)
 
     def test_gpx_parity_with_mac(self):

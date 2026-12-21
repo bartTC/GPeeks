@@ -65,12 +65,14 @@ class CompanionTests(unittest.TestCase):
         self.assertTrue((self.output / "sw.js").is_file())
         script = "".join(path.read_text() for path in demo.glob("*.js"))
         self.assertIn("Cutoffs and stops", script)
+        self.assertIn("sim-panel", script)
         self.assertNotIn("production-token-marker", script)
         self.assertNotIn("rideTest", script)
         for api in ("navigator.geolocation", "navigator.serviceWorker", "indexedDB.open"):
             self.assertNotIn(api, script)
         for path in self.output.glob("*.js"):
             self.assertNotIn("Cutoffs and stops", path.read_text())
+            self.assertNotIn("sim-panel", path.read_text())
 
     def test_offline_list_covers_all_app_files(self):
         worker = (self.output / "sw.js").read_text()
