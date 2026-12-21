@@ -3,6 +3,7 @@ import { currentPosition, positionEvents } from './location.js';
 import { offsetMinutes, duration, showDetails } from './map.js';
 import { sectionStats } from './track.js';
 import { paintDaylight } from './daylight.js';
+import { numberWheel } from './wheel.js';
 
 const find = selector => document.querySelector(selector);
 const view = find('#ride-timeline');
@@ -13,7 +14,9 @@ const rider = find('#rider');
 const jump = find('#find-me');
 const pace = find('#pace');
 const speedSheet = find('#speed-sheet');
-const input = speedSheet.querySelector('input');
+const whole = numberWheel(find('#speed-whole'));
+const tenths = numberWheel(find('#speed-tenths'), 5);
+find('#speed-decimal').textContent = speedText(1.5).slice(1, -1);
 const margin = s => duration(Math.abs(s)) + (s < 0 ? ' late' : ' margin');
 const now = () => Date.now() / 1000;
 
@@ -62,16 +65,17 @@ function projection(session, speed) {
 
 function speedDialog(session, current, refresh, time) {
   const form = speedSheet.querySelector('form');
-  const [less, more] = form.querySelectorAll('.speed-picker button');
-  const value = () => Number(input.value.replace(',', '.'));
-  const valid = () => /^\d{1,2}([.,][05])?$/.test(input.value) && value() > 0;
-  function preview() {
-    const result = valid() ? projection(session, value()) : null;
+  const value = () => whole.value + tenths.value / 10;
+  const initial = Math.min(99.5, Math.max(.5, Math.round((current || 25) * 2) / 2));
+  whole.value = Math.floor(initial);
+  tenths.value = (initial % 1) * 10;
+  form.oninput = () => {
+    const result = value() > 0 ? projection(session, value()) : null;
     const show = row => row.arrival == null ? duration(row.elapsed) : time(row.arrival);
     form.querySelector('button[type=submit]').disabled = !result;
     const output = form.querySelector('output');
     if (!result) {
-      output.textContent = 'Choose a speed from ' + speedText(.5) + ' to ' + speedText(99.5) + ' in steps of ' + speedText(.5) + ' km/h.';
+      output.textContent = 'Choose at least ' + speedText(.5) + ' km/h.';
       return;
     }
     const before = projection(session);
@@ -80,24 +84,16 @@ function speedDialog(session, current, refresh, time) {
     output.textContent = 'Next waypoint · ' + show(result.next) +
       '\nPlanned stops · ' + duration(result.finish.stops + result.wait) +
       '\nFinish · ' + show(result.finish) + difference;
-  }
-  function step(delta) {
-    input.value = speedText(Math.max(.5, Math.min(99.5, Math.round((value() || 0) * 2) / 2 + delta)));
-    preview();
-  }
-  input.value = speedText(Math.min(99.5, Math.max(.5, Math.round((current || 25) * 2) / 2)));
-  input.oninput = preview;
-  less.onclick = () => step(-.5);
-  more.onclick = () => step(.5);
+  };
   form.onsubmit = event => {
     event.preventDefault();
-    if (!valid()) return;
+    if (!value()) return;
     const distance = currentPosition.state.distance ?? 0;
     if (distance < session.ride.totalDistance) session.applySpeed(value(), { distance, now: now() });
     speedSheet.close();
     refresh();
   };
-  preview();
+  form.oninput();
   speedSheet.showModal();
 }
 
@@ -419,8 +415,7 @@ export function openTimeline(session) {
     // Release the loaded GPX and its rows when a different ride replaces it.
     view.onclose = null;
     for (const button of view.querySelectorAll('button')) button.onclick = null;
-    for (const button of speedSheet.querySelectorAll('.speed-picker button')) button.onclick = null;
-    input.oninput = null;
+    speedSheet.querySelector('form').oninput = null;
     speedSheet.querySelector('form').onsubmit = null;
     for (const selector of ['#passed', '#upcoming', '#leg-labels', '#daylight']) find(selector).replaceChildren();
     active.replaceChildren(here);

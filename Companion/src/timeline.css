@@ -175,10 +175,34 @@
 .solar-link { position: absolute; right: 13px; border-right: 2px dotted var(--muted) }
 #ride-notes .sheet { padding-top: 18px; overflow-wrap: anywhere }
 #ride-notes p { margin-top: 12px; color: var(--ink); font-size: 20px; line-height: 1.48; white-space: pre-wrap }
-.speed-picker { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-block: 20px }
-.speed-picker button { background: var(--wash); color: var(--blue); font-size: 24px }
-.speed-picker input { min-width: 0; width: 96px; border-radius: 12px; font: 650 27px system-ui; text-align: center; border: 0; padding: 5px; background: var(--wash) }
-#speed-sheet output { display: block; white-space: pre-line; font-size: 15px }
+.speed-picker {
+  position: relative; display: flex; justify-content: center; align-items: center;
+  font-size: 30px; font-weight: 500; font-variant-numeric: tabular-nums;
+  margin-block: 12px;
+}
+.speed-picker::before {
+  content: ""; position: absolute; inset-inline: 0; height: 44px;
+  background: var(--wash); border-radius: 12px;
+}
+#speed-decimal { position: relative }
+.speed-unit {
+  position: absolute; left: calc(50% + 50px); color: var(--muted);
+  font-size: 17px; pointer-events: none;
+}
+.wheel {
+  width: 88px; height: 176px; position: relative; overflow: hidden;
+  touch-action: none; user-select: none; -webkit-user-select: none; cursor: ns-resize;
+  mask-image: linear-gradient(transparent, black 36% 64%, transparent);
+}
+.wheel:focus-visible { outline: 2px solid var(--blue); outline-offset: -3px }
+.wheel span {
+  position: absolute; inset-inline: 8px; top: calc(50% - 22px); line-height: 44px;
+  color: var(--muted); pointer-events: none;
+}
+.wheel .chosen { color: var(--ink) }
+#speed-whole { text-align: right }
+@media (max-height: 580px) { .wheel { height: 144px } }
+#speed-sheet output { display: block; min-height: 4.2em; white-space: pre-line; font-size: 15px }
 #speed-sheet .primary { display: block }
 @media (max-width: 370px) {
   #ride-timeline { --text-start: 70px; --gutter: 23px }

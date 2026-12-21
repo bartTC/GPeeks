@@ -221,12 +221,12 @@
 <dialog id="speed-sheet" aria-labelledby="speed-heading">
   <header><h2 id="speed-heading">Average speed</h2><button class="round" aria-label="Close speed" @click="$el.closest('dialog').close()">✕</button></header>
   <form class="sheet">
-    <p>Enter the moving average from your bike computer. Planned stops are included in the forecast.</p>
+    <p>Use the moving average from your bike computer.</p>
     <div class="speed-picker">
-      <button type="button" class="round" aria-label="Decrease speed">−</button>
-      <input aria-label="Average speed in km/h" type="text" inputmode="decimal" maxlength="4" autocomplete="off">
-      <span>km/h</span>
-      <button type="button" class="round" aria-label="Increase speed">+</button>
+      <div id="speed-whole" class="wheel" role="spinbutton" tabindex="0" aria-label="Whole km/h" aria-valuemin="0" aria-valuemax="99"></div>
+      <span id="speed-decimal" aria-hidden="true"></span>
+      <div id="speed-tenths" class="wheel" role="spinbutton" tabindex="0" aria-label="Tenths" aria-valuemin="0" aria-valuemax="5"></div>
+      <span class="speed-unit" aria-hidden="true">km/h</span>
     </div>
     <output></output>
     <button type="submit" class="primary">Apply from here</button>

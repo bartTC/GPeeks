@@ -330,7 +330,7 @@ the phone, time and forecasts should continue to advance behind the panel.
 
 ### Average speed and alarms
 
-The speed after the @ and the “About … at Ø … km/h” line open the same field.
+The speed after the @ and the “About … at Ø … km/h” line open the same picker.
 Before confirming, the rider sees the next arrival, remaining stops, finish time
 and difference from the previous estimate. “Apply from here” sets the speed from
 the current position. Reopening the panel shows the last confirmed value.
@@ -645,14 +645,14 @@ allowance for breaks.
 ### Speed changes that preserve elapsed time
 
 The header displays the chosen speed. Until the rider sets one, show the planned
-average for the rest of the leg, or the next leg during a stop. Open the field
-with the displayed value. The “Fuel stop” example starts with 28 km/h set at km
-48.5.
+average for the rest of the leg, or the next leg during a stop. Open the picker
+with the displayed value rounded to the nearest 0.5 km/h. The “Fuel stop”
+example starts with 28 km/h set at km 48.5.
 
-Enter the moving average from the bike computer, excluding stopped time. Accept
-a decimal comma or point, one decimal place and values from 0.1 to 99.9 km/h.
-Each tap on plus or minus changes the speed by 0.5 km/h. Disable “Apply from
-here” while the input is invalid.
+Use two wheels like the alarm picker. The left wheel sets whole km/h and the
+right wheel selects 0 or 5 tenths. Use the device’s decimal separator. Start at
+25 km/h if no estimate exists. Allow 0.5 to 99.5 km/h and disable “Apply from
+here” at zero. Update the preview as the rider taps or drags each wheel.
 
 Record the time, position and speed at each confirmation. Apply the new speed
 only to the kilometres ahead. Preserve completed legs, passage times and past
