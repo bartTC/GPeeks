@@ -167,6 +167,72 @@ extension AllTests {
             #expect(Fixture.told(back.waypoints) == Fixture.told(model.waypoints))
         }
 
+        // A temporary WebKit report from just companion-parity. Keep the fixture assertions
+        // above independent, so both readers cannot silently agree on a wrong expectation.
+        @Test(.enabled(if: ProcessInfo.processInfo.environment["GPEEKS_COMPANION_TIMES"] != nil))
+        func companionTimes() throws {
+            struct Plan: Decodable {
+                let moving: Double
+                let elapsed: Double
+                let arrivals: [Double]
+                let margins: [Double?]
+            }
+            let file = try #require(ProcessInfo.processInfo.environment["GPEEKS_COMPANION_TIMES"])
+            let data = try Data(contentsOf: URL(fileURLWithPath: file))
+            let plans = try JSONDecoder().decode([String: Plan?].self, from: data)
+
+            // Use the factory defaults for fields missing from the GPX, even on a developer's Mac.
+            let defaults = UserDefaults.standard
+            let original = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
+            defer { defaults.setVolatileDomain(original, forName: UserDefaults.argumentDomain) }
+            let rideDefaults: [String: Any] = [
+                RideSettings.powerKey: RideSettings.defaultPower, RideSettings.massKey: RideSettings.defaultMass,
+                RideSettings.bikeKey: RideSettings.defaultBike.rawValue,
+                RideSettings.maxSpeedKey: RideSettings.defaultMaxSpeed,
+                RideSettings.pauseKey: RideSettings.defaultPause, RideSettings.fatigueKey: RideSettings.defaultFatigue,
+            ]
+            defaults.setVolatileDomain(
+                original.merging(rideDefaults) { _, value in value }, forName: UserDefaults.argumentDomain)
+
+            var compared = 0
+            for (path, expected) in Self.expected where !Self.knownIssues.contains(path) {
+                guard case .track = expected else { continue }
+                let browser = try #require(plans[path], "Missing WebKit result for \(path)")
+                let track = try load(path)
+                let settings = track.settings ?? .defaults
+                guard settings.sport == .cycling, let estimate = TimeEstimate(track: track, settings: settings.pace)
+                else {
+                    #expect(browser == nil, "\(path)")
+                    continue
+                }
+                compared += 1
+                let plan = try #require(browser, "\(path)")
+                let times = RouteTimes(
+                    estimate: estimate, start: settings.start, waypoints: track.waypoints, darkSpans: [], sunEvents: [])
+                #expect(abs(plan.moving - estimate.movingTime) < 0.01, "\(path)")
+                #expect(abs(plan.elapsed - times.elapsed(at: track.totalDistance)) < 0.01, "\(path)")
+                let located = track.waypoints.filter { $0.distance != nil }
+                #expect(plan.arrivals.count == located.count, "\(path)")
+                for (seconds, waypoint) in zip(plan.arrivals, located) {
+                    let distance = try #require(waypoint.distance)
+                    #expect(abs(seconds - times.elapsed(at: distance)) < 0.01, "\(path)")
+                }
+                var margins = located.map { times.reserve(before: $0.cutoff, at: $0.distance)?.seconds }
+                margins.append(times.reserve(before: settings.cutoff, at: track.totalDistance)?.seconds)
+                #expect(plan.margins.count == margins.count, "\(path)")
+                for (actual, expected) in zip(plan.margins, margins) {
+                    if let expected {
+                        let seconds = try #require(actual, "\(path)")
+                        #expect(abs(seconds - expected) < 0.01, "\(path)")
+                    } else {
+                        #expect(actual == nil, "\(path)")
+                    }
+                }
+            }
+            #expect(compared > 0)
+            print("Compared \(compared) cycling plans with WebKit.")
+        }
+
         // MARK: What single files are there for
 
         @Test func everyKindIsRead() throws {

@@ -74,6 +74,38 @@ still shows only the filename and counts.
   time zone offsets. Unreadable dates are kept separately. Missing equipment and
   speed settings stay unset until a forecast supplies defaults.
 
+## Cycling times
+
+Opening a valid ride starts a new in-memory `RideSession`. The app exports it as
+`currentSession`. The start screen stays unchanged. All calculations use metres,
+km/h for entered speeds, Unix seconds for clocks and seconds for durations.
+Round only for display.
+
+- `session.plan` uses the GPX settings and the Mac factory defaults for missing
+  values. As in the Mac [cycling model](../Documentation/time-estimate.md), the
+  estimate accounts for slope, power, fatigue, downhill limits and regular
+  pauses. Surface is unknown in the Companion. Without a start, elapsed times
+  are available but clock times and margins are null. Without a usable height
+  profile or for a non-cycling plan, enter a moving average to get an ETA.
+- `session.forecast({distance, now})` predicts the remaining ride from a fix. An
+  hour spent standing still costs an hour of margin. For a stop already reached,
+  pass the last reliable `departure` if known. Only the wait still ahead counts.
+  Without a departure, the estimate starts now and is marked approximate. The
+  caller can also set `approximate` for an off-track fix.
+- `session.applySpeed(28.5, {distance, now})` records a change from here. Pass
+  `speed` or a proposed `departure` to `forecast` for a temporary preview.
+  Manual speeds replace the profile and regular pause allowance. Both modes
+  include planned stops strictly before each destination, including hidden
+  stops. Waypoints at the same distance share an arrival time.
+- Each result includes the next visible destination, waypoint times, finish and
+  the smallest upcoming margin among visible checkpoints and the finish.
+  Negative margins are late. The Companion marks a margin below 20 minutes as
+  tight. The Mac uses its own warning threshold. The parity check compares
+  numerical times and margins to within 0.01 seconds with no surface data.
+
+The caller supplies position and time. The calculation records no GPS fixes and
+assumes no past arrival or stop duration from gaps between checks.
+
 ## Local data
 
 Open GPX reads the selected file on the device. It checks for at least two

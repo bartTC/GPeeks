@@ -1,7 +1,9 @@
 import { readGPX } from './gpx.js';
+import { RideSession } from './forecast.js';
 import './location.js';
 
 export let currentRide = null;
+export let currentSession = null;
 
 const find = selector => document.querySelector(selector);
 const picker = find('#file');
@@ -56,6 +58,7 @@ picker.onchange = async () => {
     showError('Choose a GPX file with at least two valid points in one track segment or route.');
     return;
   }
+  currentSession = new RideSession(ride);
   currentRide = ride;
   const { points, kind, waypoints } = currentRide;
   route.querySelector('strong').textContent = file.name;

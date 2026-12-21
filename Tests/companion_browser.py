@@ -4,6 +4,7 @@
 # ///
 
 import json
+import os
 import runpy
 import shutil
 import subprocess
@@ -110,11 +111,18 @@ class CompanionBrowser(unittest.TestCase):
         files.set_input_files([FIXTURES / path for path in paths])
         results = files.evaluate("""async input => {
             const { readGPX } = await import('./gpx.js');
+            const { RideSession } = await import('./forecast.js');
             const rows = [];
             for (const file of input.files) {
                 // The Swift fixture suite pins the same waypoint limit.
                 const t = await readGPX(file, {waypointLimit: 250});
+                const plan = t && new RideSession(t).plan;
                 rows.push([file.name, t && {
+                    plan: plan && {
+                        moving: plan.finish.moving, elapsed: plan.finish.elapsed,
+                        arrivals: plan.waypoints.map(w => w.elapsed),
+                        margins: [...plan.waypoints, plan.finish].map(w => w.margin)
+                    },
                     points: t.points.length, waypoints: t.waypoints.length, kind: t.kind,
                     hasLine: t.hasLine, km: t.totalDistance / 1000, heights: t.hasElevation,
                     segments: t.segments.map(segment => segment.length),
@@ -126,6 +134,7 @@ class CompanionBrowser(unittest.TestCase):
             return rows;
         }""")
         self.assertEqual(len(results), len(paths))
+        plans = {}
         for path, (name, summary) in zip(paths, results):
             with self.subTest(file=path):
                 self.assertEqual(name, Path(path).name)
@@ -134,6 +143,7 @@ class CompanionBrowser(unittest.TestCase):
                     self.assertIsNone(summary)
                 else:
                     self.assertIsNotNone(summary)
+                    plans[path] = summary["plan"]
                     self.assertEqual(summary["points"], row["points"])
                     self.assertEqual(summary["waypoints"], row.get("waypoints", 0))
                     self.assertEqual(summary["kind"], row.get("kind", "track"))
@@ -151,6 +161,20 @@ class CompanionBrowser(unittest.TestCase):
                                 self.assertIsNone(actual)
                             else:
                                 self.assertAlmostEqual(actual, km, delta=max(0.02, km * 0.005))
+
+        if self.compare_swift:
+            # Compare the two implementations directly, without storing generated expectations.
+            with TemporaryDirectory() as directory:
+                report = Path(directory) / "times.json"
+                report.write_text(json.dumps(plans, allow_nan=False))
+                subprocess.run(
+                    ["just", "test", "--filter", "FixtureFilesTests"],
+                    cwd=ROOT,
+                    env={**os.environ, "GPEEKS_COMPANION_TIMES": str(report)},
+                    check=True,
+                )
+
+    compare_swift = False
 
     def open_ride(self, path):
         page = self.page
@@ -295,6 +319,128 @@ class CompanionBrowser(unittest.TestCase):
         self.assertTrue(tap["hidden"])
         self.assertEqual(tap["cutoff"], "2027-01-01T04:30:00Z")
         self.assertEqual((warning["stop"], warning["kind"]), (720, "danger"))
+
+    def test_gpx_parity_planned_times(self):
+        self.open_ride("waypoints/cutoffs-and-stops.gpx")
+        plan = self.page.evaluate("async () => (await import('./app.js')).currentSession.plan")
+        first, lunch, second, hotel, late, finish = plan["waypoints"]
+        self.assertEqual(
+            [p["state"] for p in (first, second, late, finish)], ["ok", "tight", "late", "ok"]
+        )
+        self.assertEqual(lunch["stops"], 0)
+        self.assertEqual(lunch["departure"] - lunch["arrival"], 45 * 60)
+        self.assertEqual(hotel["stops"], 45 * 60)
+        self.assertEqual(finish["stops"], (45 + 480) * 60)
+        self.assertAlmostEqual(finish["elapsed"], finish["moving"] * (1 + 5 / 60) + finish["stops"])
+        self.assertEqual(plan["critical"]["id"], late["id"])
+        self.open_ride("waypoints/finish-cutoff.gpx")
+        finish = self.page.evaluate("async () => (await import('./app.js')).currentSession.plan.finish")
+        self.assertAlmostEqual(finish["margin"], 36000 - finish["elapsed"], places=5)
+        self.assertGreater(finish["margin"], 0)
+        self.open_ride("tracks/line-10km.gpx")
+        result = self.page.evaluate("""async () => {
+            const { currentSession: session } = await import('./app.js');
+            const climb = session.forecast({distance: 2000, now: 100});
+            const manual = session.forecast({distance: 2000, now: 100, speed: 20});
+            return [session.plan.finish, climb.finish, manual.finish];
+        }""")
+        planned, climb, manual = result
+        self.assertIsNone(planned["arrival"])
+        self.assertGreater(planned["elapsed"], climb["elapsed"])
+        self.assertGreater(climb["elapsed"], manual["elapsed"])
+
+    def test_speed_changes_apply_from_here(self):
+        self.open_ride("tracks/no-elevation.gpx")
+        result = self.page.evaluate("""async () => {
+            const { currentSession: s, currentRide: ride } = await import('./app.js');
+            const start = {distance: 0, now: 1000};
+            const before = s.forecast(start);
+            const first = s.applySpeed('30', start);
+            const slower = s.applySpeed('28,5', {distance: 2000, now: 1240});
+            const preview = s.forecast({distance: 2000, now: 1240, speed: 30});
+            const after = s.forecast({distance: 2000, now: 1240});
+            const later = s.applySpeed(30, {distance: 4850, now: 1600});
+            const finish = s.forecast({distance: ride.totalDistance, now: 3000});
+            const invalid = ['', '0', '-1', '28.51', '100', '28 km/h', Infinity].map(speed => {
+                try { s.applySpeed(speed, start); return false; }
+                catch (e) { return e instanceof RangeError; }
+            });
+            return {before, first, slower, preview, after, later, finish, invalid, changes: s.speedChanges};
+        }""")
+        self.assertIsNone(result["before"])
+        eta = result["first"]["finish"]["arrival"]
+        self.assertAlmostEqual(result["preview"]["finish"]["arrival"], eta)
+        self.assertEqual(result["slower"], result["after"])
+        # 2.85 km took 360 s instead of 342 s. Going back to 30 must keep the lost 18 s.
+        self.assertAlmostEqual(result["later"]["finish"]["arrival"], eta + 18)
+        self.assertEqual([x["speed"] for x in result["changes"]], [30, 28.5, 30])
+        self.assertTrue(all(result["invalid"]))
+        self.assertEqual(result["finish"]["finish"]["elapsed"], 0)
+        self.assertEqual(result["finish"]["finish"]["arrival"], 3000)
+
+    def test_finish_needs_no_speed_or_remaining_wait(self):
+        self.open_ride("tracks/no-elevation.gpx")
+        result = self.page.evaluate("""async () => {
+            const { currentSession: session, currentRide: ride } = await import('./app.js');
+            const atFinish = {distance: ride.totalDistance, now: 3000, departure: 3200};
+            const forecast = session.forecast(atFinish);
+            try { session.applySpeed(28, atFinish); } catch (e) {
+                if (!(e instanceof RangeError)) throw e;
+            }
+            return [forecast, session.speedChanges];
+        }""")
+        forecast, changes = result
+        self.assertIsNotNone(forecast)
+        self.assertEqual(forecast["finish"]["elapsed"], 0)
+        self.assertEqual(forecast["finish"]["arrival"], 3000)
+        self.assertEqual(changes, [])
+
+    def test_live_stops_and_midnight(self):
+        self.page.goto(self.url)
+        result = self.page.evaluate("""async () => {
+            const { RideSession } = await import('./forecast.js');
+            const ride = {
+                points: [], totalDistance: 30000, settings: {pauseMinutes: 10, cutoff: '2027-07-24T01:00:00Z'},
+                waypoints: [
+                    {id: 1, distance: 5000, stop: 900, cutoff: '2027-07-24T01:30:00+02:00'},
+                    {id: 2, distance: 10000, stop: 300, hidden: true},
+                    {id: 3, distance: 15000, cutoff: '2027-07-24T00:10:00Z'},
+                    {id: 4, distance: 15000, stop: 600, cutoff: '2027-07-24T00:05:00Z'},
+                    {id: 5, distance: 30000, stop: 7200},
+                    {id: 6, distance: null, stop: 7200}
+                ]
+            };
+            const s = new RideSession(ride);
+            const now = Date.parse('2027-07-23T23:00:00Z') / 1000;
+            const start = s.applySpeed(30, {distance: 0, now});
+            const halt = s.forecast({distance: 0, now: now + 600, approximate: true});
+            const at = {distance: 5000, now: now + 1200};
+            const unknown = s.forecast(at);
+            const remaining = s.forecast({...at, departure: start.next.departure});
+            const overrun = s.forecast({...at, now: now + 1800, departure: start.next.departure});
+            const through = s.forecast({distance: 5500, now: now + 660});
+            const preview = s.forecast({...at, departure: at.now + 1800});
+            return {start, halt, unknown, remaining, overrun, through, preview, again: s.forecast(at)};
+        }""")
+        start = result["start"]
+        self.assertEqual(start["next"]["margin"], 1200)
+        self.assertEqual(start["next"]["state"], "ok")
+        self.assertEqual(start["finish"]["elapsed"], 3600 + 1800)
+        self.assertEqual(start["finish"]["margin"], 1800)
+        self.assertEqual(len(start["waypoints"]), 5)
+        self.assertEqual(start["waypoints"][2]["arrival"], start["waypoints"][3]["arrival"])
+        self.assertEqual(start["critical"]["id"], 4)
+        self.assertEqual(start["critical"]["margin"], 900)
+        self.assertEqual(result["halt"]["critical"]["margin"], 300)
+        self.assertTrue(result["halt"]["approximate"])
+        self.assertTrue(result["unknown"]["approximate"])
+        self.assertEqual(result["unknown"]["finish"]["elapsed"], 3000 + 900)
+        self.assertEqual(result["remaining"]["finish"]["arrival"], start["finish"]["arrival"])
+        self.assertEqual(result["overrun"]["finish"]["arrival"], start["finish"]["arrival"] + 300)
+        self.assertEqual(result["through"]["finish"]["arrival"], start["finish"]["arrival"] - 900)
+        self.assertEqual(result["preview"]["critical"]["margin"], -600)
+        self.assertEqual(result["preview"]["critical"]["state"], "late")
+        self.assertEqual(result["unknown"], result["again"])
 
     def test_segments_and_coordinates(self):
         self.page.goto(self.url)
@@ -553,5 +699,8 @@ class CompanionBrowser(unittest.TestCase):
 if __name__ == "__main__":
     if sys.argv[1:] == ["--install"]:
         subprocess.run([sys.executable, "-m", "playwright", "install", "webkit"], check=True)
+    elif sys.argv[1:] == ["--parity"]:
+        CompanionBrowser.compare_swift = True
+        unittest.main(argv=[sys.argv[0], "-k", "gpx_parity"])
     else:
         unittest.main()

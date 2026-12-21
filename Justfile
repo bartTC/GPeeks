@@ -155,8 +155,7 @@ companion-test-setup:
 
 # Checks the same GPX examples in both apps.
 companion-parity:
-    @just test --filter FixtureFilesTests
-    @just companion-test-browser -k gpx_parity
+    @just companion-test-browser --parity
 
 # Runs the complete Companion suite.
 companion-test: companion-test-fast companion-test-browser
