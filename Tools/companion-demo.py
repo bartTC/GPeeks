@@ -19,7 +19,8 @@ PAGES = {"timeline": "timeline.html", "dashboard": "open.html"}
 def demo_files(page):
     # The opening screen references artwork outside CONCEPT. Expose only those files.
     folder = ROOT / "Companion/CONCEPT"
-    files = {"/" + name: folder / name for name in PAGES.values()}
+    names = (*PAGES.values(), "settings.js", "settings.css")
+    files = {"/" + name: folder / name for name in names}
     files["/"] = folder / PAGES[page]
     for asset in (
         "Website/public/apple-touch-icon.png",

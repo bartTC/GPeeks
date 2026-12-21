@@ -189,17 +189,10 @@ main{
 #gp-night .limit-pin{position:absolute;width:44px;height:44px;left:50%;top:50%;transform:translate(-50%,-50%);touch-action:pan-y pinch-zoom;padding:0;background:transparent;border-radius:50%}
 #gp-night .limit-pin:focus-visible{outline:2px solid var(--blue)}
 #gp-night.off .limit-pin:focus-visible{outline-color:var(--warn)}
-#gp-night #gp-limit{margin-inline:0;box-shadow:0 12px 38px #0002}
+#gp-night #gp-limit{max-height:calc(100dvh - 28px);overflow:auto;margin-inline:0;box-shadow:0 12px 38px #0002}
 #gp-night #gp-limit .line{flex-wrap:nowrap}
 #gp-night #gp-limit .title{font-size:20px}
 #gp-night #gp-limit p{margin:4px 0 15px;font-size:14px;color:var(--grey)}
-#gp-night #gp-limit .limit-options{overflow:hidden;border-radius:15px;background:color-mix(in srgb,var(--grey) 8%,transparent)}
-#gp-night #gp-limit [data-limit]{display:flex;align-items:center;gap:8px;width:100%;height:50px;padding:0 14px;border-radius:0;color:var(--fg);background:transparent;font-size:16px}
-#gp-night #gp-limit [data-limit]+[data-limit]{border-top:1px solid var(--rail)}
-#gp-night #gp-limit [data-limit] small{font-weight:400}
-#gp-night #gp-limit [data-limit]:is(:hover,:focus-visible){background:var(--tint);outline-offset:-3px}
-#gp-night #gp-limit [aria-pressed=true]{color:var(--blue)}
-#gp-night #gp-limit [aria-pressed=true]:after{content:"";margin-left:auto;width:6px;height:13px;border:solid currentColor;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translateY(-2px)}
 #gp-night .late{display:inline-block;background:light-dark(#ffae54,#ffaf68);color:#381b00!important;font-size:.94em;line-height:1.35;font-weight:650;letter-spacing:-.01em;border-radius:999px;padding:2px 8px;white-space:nowrap;vertical-align:baseline}
 #gp-night .cutoff .late{margin-left:5px;font-size:1em;padding:1px 6px}
 #gp-night .point-fields .late{justify-self:end}
@@ -374,6 +367,7 @@ main{
 #portrait::backdrop { background: light-dark(#fff, #161719) }
 #portrait svg { display: block; margin: 0 auto 14px; color: light-dark(#0067db, #61afff) }
 </style>
+<link rel="stylesheet" href="./settings.css">
 </head>
 <body>
 <main id="gp-night" aria-label="GPeeks Companion timeline simulation">
@@ -480,13 +474,9 @@ main{
 </form>
 </dialog>
 <dialog id="gp-limit" aria-labelledby="gp-limit-title" aria-describedby="gp-limit-info">
-<div class="line"><b id="gp-limit-title" class="title">Track distance limit</b><button type="button" class="icon" data-limit-close aria-label="Close">✕</button></div>
-<p id="gp-limit-info">You are <b data-offset></b> from the track. GPeeks shows straight-line distances beyond the selected limit.</p>
-<div class="limit-options" role="group" aria-label="Maximum distance from the track">
-<button type="button" data-limit="100">100 m <small>Default</small></button>
-<button type="button" data-limit="250">250 m</button>
-<button type="button" data-limit="500">500 m</button>
-</div>
+<div class="line"><b id="gp-limit-title" class="title">Distance settings</b><button type="button" class="icon" data-limit-close aria-label="Close">✕</button></div>
+<p id="gp-limit-info">You are <b data-offset></b> from the track.</p>
+<section class="distance-settings" aria-label="Distances"></section>
 </dialog>
 <dialog id="gp-ride-note" aria-labelledby="gp-ride-heading">
 <div class="line"><div><div class="tag">Ride note</div><b id="gp-ride-heading" class="title">Alpenbrevet</b></div><button class="icon" data-dismiss aria-label="Close note">✕</button></div>
@@ -503,6 +493,7 @@ Hand in the brevet card, then collect the red bag from the cloakroom.</div>
 <button type="button" data-close-route hidden>Close route</button>
 </dialog>
 </div>
+<script src="./settings.js"></script>
 <script>
 (()=>{
 const root=document.getElementById('gp-night'),find=s=>root.querySelector(s),all=s=>[...root.querySelectorAll(s)];
@@ -680,7 +671,10 @@ function saved(u){
 function stopLength(point){
  return shortStop?.point===point&&saved(t)?shortStop.minutes:point.stop;
 }
-function currentStop(){
+let reachedPoint=null;
+function currentStop(){return reachedPoint?.stop?reachedPoint:null}
+// The playback clock controls motion independently of the visible break offer.
+function scheduledStop(){
  return route.find(p=>p.stop&&t>=p.at&&t<p.at+p.stop);
 }
 function refreshFuture(){
@@ -869,13 +863,8 @@ function airDistance(point,km){
  return d<.9995?Math.round(d*1000)+' m':kmLabel(d);
 }
 // This example ride approaches the track over the last kilometre before the waypoint.
-const limitSheet=find('#gp-limit'),limits=all('#gp-limit [data-limit]');
-const limitKey='gpeeks.companion.trackLimitMeters';
-let trackLimit=100,resumeLimit=false;
-try{
- const savedLimit=Number(localStorage.getItem(limitKey));
- if(limits.some(el=>+el.dataset.limit===savedLimit))trackLimit=savedLimit;
-}catch{}
+const limitSheet=find('#gp-limit');
+let trackLimit=companionSettings.trackLimitMeters,resumeLimit=false;
 function alignLimit(){
  if(!limitSheet.open)return;
  const r=find('.phone').getBoundingClientRect();
@@ -887,16 +876,17 @@ function openLimit(){
  resumeLimit=running;
  if(running)setPlay(false);
  find('[data-offset]').textContent=distance.value+' m';
- for(const item of limits)item.setAttribute('aria-pressed',String(+item.dataset.limit===trackLimit));
  limitSheet.showModal();alignLimit();
 }
-for(const item of limits)item.onclick=()=>{
- trackLimit=+item.dataset.limit;
- try{localStorage.setItem(limitKey,String(trackLimit))}catch{}
+find('.distance-settings').addEventListener('distanceschange',event=>{
+ reachedPoint=null;
+ trackLimit=companionSettings.trackLimitMeters;
  updatePresets();
- limitSheet.close();
+ if(Object.keys(event.detail).length===1&&event.detail.trackLimitMeters)limitSheet.close();
  if(off!==(Number(distance.value)>trackLimit)||scene.value==='edge')updateOffset();
-};
+ else draw(true);
+ alignLimit();
+});
 find('[data-limit-close]').onclick=()=>limitSheet.close();
 limitSheet.addEventListener('close',()=>{if(resumeLimit)setPlay(true);resumeLimit=false});
 limitSheet.onclick=e=>{
@@ -907,7 +897,7 @@ window.addEventListener('resize',alignLimit);
 const limitPin=document.createElement('button');
 limitPin.className='limit-pin';limitPin.type='button';
 limitPin.setAttribute('aria-haspopup','dialog');limitPin.setAttribute('aria-controls','gp-limit');
-limitPin.title='Set track distance limit';
+limitPin.title='Distance settings';
 bindTap(limitPin,openLimit);
 let approach=null;
 function setOffset(meters){
@@ -1112,7 +1102,7 @@ function rebuild(k,mode,force){
  }
 
  marker.innerHTML=off?arrow:finished?'✓':mode==='stop'?'Ⅱ':arrow;
- if(off||(!finished&&mode!=='stop'))marker.append(limitPin);
+ if(off||!finished)marker.append(limitPin);
 
  if(follow){
   center();
@@ -1120,17 +1110,32 @@ function rebuild(k,mode,force){
   position();track.scrollTop=anchor?.isConnected?anchor.offsetTop-gap:previous;status();
  }
 }
+// Use the nearest plausible point in route order. Require extra forward
+// progress to leave it so a small change in position cannot end a break.
+function waypointInRange(idx,km){
+ if(off||t>=end)return -1;
+ const {arrivalRadiusMeters,breakRadiusMeters,departureBufferMeters}=companionSettings;
+ const radius=p=>p.stop?breakRadiusMeters:arrivalRadiusMeters;
+ const last=route[idx],next=route[idx+1],offset=Number(distance.value);
+ const progress=(km-last.km)*1000;
+ if(idx>0&&(reachedPoint===last||offset<=radius(last))&&progress<=radius(last)+departureBufferMeters)return idx;
+ if(reachedPoint===next)return idx+1;
+ if(idx+1<route.length-1&&Math.hypot((next.km-km)*1000,offset)<=radius(next))return idx+1;
+ return -1;
+}
 function draw(force=false){
  const now=Math.floor(forecast(t));
 
  const idx=route.findLastIndex(p=>p.at<=t);
- const done=t>=end,stop=!done&&t<route[idx].at+route[idx].stop;
- const passing=idx>0&&!done&&!stop&&!running&&route[idx].at===t;
- const k=done||stop||passing?idx:idx+1;
+ const done=t>=end,km=kmAt(t),nearby=waypointInRange(idx,km);
+ const stop=nearby>0&&route[nearby].stop>0;
+ const passing=nearby>0&&!stop;
+ const k=done?idx:nearby>0?nearby:idx+1;
  const a=route[k-1],b=route[k];
- const part=stop||done||passing?1:(t-a.at-a.stop)/(b.at-a.at-a.stop);
- const ratio=k===8&&part<1?(t<=108?(t-84)/24*7.6/14:(7.6+(t-108)/22*6.4)/14):part;
- const km=a.km+(b.km-a.km)*ratio,remain=b.km-km;
+ reachedPoint=nearby>0?b:null;
+ const part=stop||done||passing?1:Math.max(0,(t-a.at-a.stop)/(b.at-a.at-a.stop));
+ const ratio=nearby>0||done?1:(km-a.km)/(b.km-a.km);
+ const remain=Math.max(0,b.km-km);
  const mode=done?'done':stop?'stop':passing?'pass':'ride';
  const key=[k,mode,off,Math.floor(delay)].join('/');
  const change=lastKey!==key||force;
@@ -1181,7 +1186,7 @@ function draw(force=false){
   text('.estimate-time','About '+duration(minutes));
   text('.estimate .avg','Ø '+pace+' km/h');
   text('.estimate small',Math.round(ascent)+' m gain');
- }else if(!off&&!stop)text('.here .extra',done?fmt(km)+' km · '+duration(now-start):'Arrived at '+clock(now));
+ }else if(!off&&!stop)text('.here .extra',done?fmt(km)+' km · '+duration(now-start):Math.round(Math.hypot((b.km-km)*1000,meters))+' m from waypoint');
  fraction=ratio;
  if(change){rebuild(k,mode,force);lastKey=key}
  else moveMarker();
@@ -1215,7 +1220,7 @@ function setPlay(on){
 function advanceRide(minutes,resuming=false){
  let arrived=false;
  while(minutes>0&&t<end){
-  const point=currentStop();
+  const point=scheduledStop();
   const limit=point?point.at+(shortStop?.point===point?shortStop.minutes:point.stop):route.find(p=>p.at>t).at;
   const span=actual(limit)-actual(t);
   if(minutes>=span)t=limit;
@@ -1273,6 +1278,7 @@ function seek(time,offset=0,late=0,keepEdits=false){
   shortStop=['through','short'].includes(scene.value)?{point:route[8],minutes:scene.value==='short'?5:0}:null;
   slider.max=end-start-saved(end);
  }
+ reachedPoint=null;
  setPlay(false);t=time;delay=late;alarms=[];lastSet=null;
  if(!keepEdits&&scene.value==='fuel')edits.push(editFromHere(28));
  history=route.map(p=>actual(p.at)-saved(p.at));setOffset(offset);
@@ -1293,7 +1299,7 @@ function updatePresets(){
  presets.edge=[108,trackLimit];
  presets.away=[108,trackLimit===100?240:trackLimit+50];
  scene.querySelector('[value=edge]').textContent='At limit · '+trackLimit+' m';
- limitPin.setAttribute('aria-label','Set track distance limit, currently '+trackLimit+' metres');
+ limitPin.setAttribute('aria-label','Distance settings, track limit '+trackLimit+' metres');
 }
 updatePresets();
 scene.onchange=()=>seek(...presets[scene.value]);

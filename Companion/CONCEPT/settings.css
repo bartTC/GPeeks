@@ -1,0 +1,33 @@
+.distance-settings {
+  --primary: light-dark(#0067db, #61afff);
+  --secondary: light-dark(#606873, #b6bec7);
+  --group: light-dark(#f2f4f7, #25262b);
+  --base: light-dark(#fff, #161719);
+  --separator: light-dark(#dce1e6, #454950);
+  font: 15px/1.35 -apple-system, system-ui, sans-serif;
+  letter-spacing: -.015em;
+}
+.distance-title { font-size: 16px; font-weight: 590; margin: 0 0 9px }
+.track-options { display: flex; padding: 3px; border-radius: 14px; background: var(--group) }
+:is(#gp-night, body) .distance-settings .track-options button {
+  flex: 1; background: none; border: 0; min-height: 44px; padding: 0;
+  font: inherit; font-weight: 550; color: inherit; border-radius: 11px;
+}
+:is(#gp-night, body) .distance-settings .track-options [aria-pressed=true] {
+  background: var(--base); color: var(--primary); box-shadow: 0 1px 4px #0001;
+}
+.distance-help { margin-top: 7px; color: var(--secondary); font-size: 13px }
+.distance-rows { margin-top: 14px; border-block: 1px solid var(--separator) }
+.distance-rows label {
+  display: flex; justify-content: space-between; align-items: center;
+  font: inherit; font-weight: 510; min-height: 46px; gap: 5px;
+}
+.distance-rows label + label { border-top: 1px solid var(--separator) }
+.distance-rows select {
+  font: inherit; font-size: 16px; font-weight: 550; border: 0; background-color: transparent;
+  color: var(--primary); text-align: right; height: 44px; cursor: pointer; margin-right: -4px;
+}
+:is(#gp-night, body) .distance-settings button.restore-distances {
+  background: none; color: var(--primary); font: inherit; font-size: 14px;
+  min-height: 44px; font-weight: 510; padding: 0;
+}

@@ -156,7 +156,7 @@ h2 { font-size: 22px; font-weight: 660; letter-spacing: -.035em }
 .sheet h3 { margin: 0 0 9px; font-size: 16px; font-weight: 590 }
 .sheet .primary { margin-top: 20px; min-height: 48px; font-size: 16px; border-radius: 15px }
 .setting { border-top: 1px solid var(--line); padding: 16px 0 }
-.stepper, .choices, #permission { display: flex; align-items: center; justify-content: space-between; gap: 4px }
+.stepper, #permission { display: flex; align-items: center; justify-content: space-between; gap: 4px }
 .stepper button { width: 48px; color: var(--blue); font-size: 25px; background: var(--wash); border-radius: 14px }
 label { font-size: 15px; font-weight: 480 }
 #speed {
@@ -170,11 +170,10 @@ label { font-size: 15px; font-weight: 480 }
   font-variant-numeric: tabular-nums;
 }
 #speed[aria-invalid=true], #speed-error { color: var(--orange) }
-.choices { border-radius: 14px; padding: 3px; background: var(--wash) }
-.choices button { flex: 1; border-radius: 11px; font-size: 15px; white-space: nowrap }
-.choices [aria-pressed=true] { color: var(--blue); background: var(--paper); box-shadow: 0 1px 4px #0001 }
 .setting p { margin-top: 8px; font-size: 13px }
-#permission { width: 100%; padding-top: 14px; border-top: 1px solid var(--line) }
+#preferences header { position: sticky; top: 0; background: var(--paper); z-index: 1 }
+#preferences .distance-settings { padding-bottom: 0 }
+#permission { width: 100%; padding-block: 10px; border-top: 1px solid var(--line) }
 #permission span { font-size: 14px; font-weight: 480; margin-left: auto }
 #permission svg { color: var(--muted) }
 #result h3 { overflow-wrap: anywhere }
@@ -198,6 +197,7 @@ label { font-size: 15px; font-weight: 480 }
 #portrait::backdrop { background: light-dark(#fff, #161719) }
 #portrait svg { display: block; margin: 0 auto 14px; color: light-dark(#0067db, #61afff) }
 </style>
+<link rel="stylesheet" href="./settings.css">
 </head>
 <body>
 <main class="phone">
@@ -239,15 +239,7 @@ label { font-size: 15px; font-weight: 480 }
       <p id="speed-error" role="alert" hidden>Enter 0.1 to 99.9 km/h.</p>
       <p>Moving average from your bike computer.</p>
     </section>
-    <section class="setting">
-      <h3 id="limit-title">Track distance limit</h3>
-      <div class="choices" role="group" aria-labelledby="limit-title">
-        <button data-limit="100">100 m</button>
-        <button data-limit="250">250 m</button>
-        <button data-limit="500">500 m</button>
-      </div>
-      <p>Beyond this distance, show the straight-line distance to the next waypoint.</p>
-    </section>
+    <section class="setting distance-settings" aria-label="Distances"></section>
     <button id="permission" aria-haspopup="dialog">Location <span></span><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 4 6 6-6 6"/></svg></button>
   </div>
 </dialog>
@@ -270,6 +262,7 @@ label { font-size: 15px; font-weight: 480 }
     <a href="./timeline.html">View sample timeline ↗</a>
   </div>
 </dialog>
+<script src="./settings.js"></script>
 <script>
 const find = selector => document.querySelector(selector);
 const preferences = find('#preferences');
@@ -331,20 +324,6 @@ speed.onkeydown = event => { if (event.key === 'Enter') speed.blur(); };
 find('#slower').onclick = () => setSpeed((average * 10 - 5) / 10);
 find('#faster').onclick = () => setSpeed((average * 10 + 5) / 10);
 displaySpeed();
-
-const options = [...document.querySelectorAll('[data-limit]')];
-function showLimit(meters) {
-  const selected = options.find(button => Number(button.dataset.limit) === meters) || options[0];
-  for (const button of options) button.setAttribute('aria-pressed', String(button === selected));
-}
-for (const button of options) {
-  button.onclick = () => {
-    const meters = Number(button.dataset.limit);
-    showLimit(meters);
-    remember('trackLimitMeters', meters);
-  };
-}
-showLimit(readNumber('trackLimitMeters'));
 
 // Reading a permission state never requires a position.
 const request = find('#request');

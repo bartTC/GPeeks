@@ -45,17 +45,17 @@ manages files in Files. There is no dashboard or recent ride list.
   explains access. Only the confirmation button requests a single fix. Discard
   the coordinates. Opening a file works even if access is blocked.
 - The gear opens Settings. Enter the moving average directly or adjust it by 0.5
-  km/h per tap. Choose 100 m (default), 250 m or 500 m as the maximum distance
-  from the track. The location row opens the same access panel. Store the two
-  preferences locally when possible.
+  km/h per tap. Adjust the [distance settings](#recognising-a-waypoint) or check
+  location access. Store preferences locally when possible.
 - Cancellation leaves the screen unchanged. The demo reads the selected file in
   memory and checks for at least two valid points in one track segment or route.
   Show the filename and point counts on success. Explain failures and let the
   rider choose again. The demo saves no file, path or history.
 - The link after a successful check opens the separate
   [timeline](timeline.html). It uses a fixed sample ride with its own speed
-  changes. The two demos share the track distance preference when they share
-  browser storage.
+  changes. Both demos share distance settings when opened in the same browser on
+  the same origin, including the port. Both use `settings.js` and
+  `settings.css`.
 
 ## Offline design
 
@@ -183,21 +183,35 @@ confirm or end a break.
 
 Use the order along the route to choose the next plausible waypoint. Measure the
 direct distance to that point so a rider can reach a shop set back from the
-road. Use the same arrival radius for ordinary waypoints and planned breaks.
-Keep it independent of the distance used to declare the rider off track.
+road. A waypoint with a planned break uses the break radius instead of the
+ordinary arrival radius. The track limit controls the off-track warning.
 
-**Proposed field test** · Try a default arrival radius of 100 m and compare 50,
-250 and 500 m. With a 100 m radius, keep the current waypoint active through
-minor GPS changes. Look for a reliable fix beyond 150 m with progress on the
-outgoing leg before declaring departure. Check accuracy, nearby waypoints,
-hairpins and crossings. A rider on the return leg may be close to a different
-checkpoint. A single nearby fix can offer a break without recording a stop. A
-rider can also pass a waypoint between checks. In that case advance to the next
-plausible leg without requiring a response.
+| Setting | Default | Choices in metres |
+| -- | -- | -- |
+| Track distance limit | 100 m | 100, 250, 500 |
+| Arrival radius | 100 m | 50, 100, 250, 500 |
+| Break radius | 100 m | 50, 100, 250, 500 |
+| Departure buffer | +50 m | 25, 50, 100, 250 |
 
-The demo knows the simulated arrival and departure from the route clock. Its
-offset slider tests track matching. The arrival radius still needs a field test
-with real fixes.
+Include the boundary on arrival. Require a reliable fix and forward progress
+**beyond the applicable radius plus the departure buffer** on the outgoing leg
+to leave. With the defaults, offer a break at 100 m and advance after 150 m.
+With a 250 m break radius and the same buffer, advance after 300 m at breaks and
+150 m at ordinary waypoints. Show the resulting distances in Settings. Apply
+edits immediately. “Reset distances” restores just these four defaults.
+
+The demo approximates approach distance from the remaining metres along the leg
+and the lateral offset. After reaching an intermediate point, small changes in
+offset within the track limit cannot end a break. The simulator controls motion,
+including a planned stop, a shorter stop or riding straight through. Changing a
+radius changes what the rider sees, never the scripted duration, speed or alarm.
+Start and finish remain tied to the ends of the sample ride.
+
+**Field test** · Check accuracy, nearby waypoints, hairpins and crossings with
+real fixes. A rider on the return leg may be close to a different checkpoint. A
+single nearby fix can offer a break without recording a stop. A rider can also
+pass a waypoint between checks. In that case advance to the next plausible leg
+without requiring a response.
 
 ### At the waypoint
 
@@ -284,12 +298,12 @@ reading view and omit the waypoint data.
 
 **Blue and orange location arrows**
 
-Tap your own round marker to open “Track distance limit” on or off the track.
-That lets you lower a high limit at any time. Leave the text beside it free for
+Tap your own round marker to open “Distance settings” on or off the track,
+including the pause marker during a break. Leave the text beside it free for
 scrolling. The blue circle is 37 pt across and the orange one is 31 pt. Centre a
-44 × 44 pt tap target on each. A tick marks the current limit. Tap 100 m
-(default), 250 m or 500 m to apply the limit and close the picker. Dismissing it
-keeps the current value.
+44 × 44 pt tap target on each. Highlight the selected track limit. Choosing a
+track limit closes this picker. Editing a radius or the buffer keeps it open so
+the rider can check the resulting departure distances.
 
 **Round waypoint icon or note preview**
 

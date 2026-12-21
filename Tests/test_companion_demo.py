@@ -15,6 +15,8 @@ class CompanionDemoTests(unittest.TestCase):
             files = demo["demo_files"](name)
             self.assertEqual(files["/"], ROOT / "Companion/CONCEPT" / filename)
             self.assertEqual(files["/timeline.html"].name, "timeline.html")
+            for asset in ("settings.css", "settings.js"):
+                self.assertEqual(files["/" + asset], ROOT / "Companion/CONCEPT" / asset)
             self.assertTrue(all(path.is_file() for path in files.values()))
             self.assertIn("/Website/public/apple-touch-icon.png", files)
             self.assertIn("/Design/AppIcon.icon/Assets/GPeeks-Icon-Contours 2.svg", files)
