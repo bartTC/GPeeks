@@ -17,6 +17,14 @@ the layout and file picker. Location and offline installation require a trusted
 HTTPS origin on the phone. The local HTTP address on the LAN is for previewing
 the interface.
 
+- `just companion-ngrok` builds the app and runs a temporary HTTPS tunnel using
+  your configured ngrok CLI. Scan the new QR code in Safari, continue through
+  the ngrok welcome page if shown, then open a GPX and tap **Enable** on the
+  timeline. Keep the QR code private. Anyone with the link can load this build,
+  including its browser Maps token. The preview serves only `Companion/dist/` on
+  loopback. A scan sets a cookie for this run. Press Ctrl+C to stop. Use
+  `just companion-build` in another terminal for changes. The phone keeps
+  separate rides for the LAN and ngrok addresses.
 - `just companion-dev` runs Vite with hot reload on port 8767. On macOS the
   terminal shows one iPhone QR code for the first Wi-Fi or Ethernet address. If
   the port is busy, the code uses the port Vite actually picked. The development

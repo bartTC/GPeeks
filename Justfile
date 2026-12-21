@@ -145,6 +145,10 @@ screenshot-window scene="map": test-app
 companion: companion-build
     @python3 Tools/companion-demo.py app
 
+# Shares the built PWA over HTTPS for iPhone testing. Keep the QR private.
+companion-ngrok: companion-build
+    @python3 Tools/companion-demo.py ngrok
+
 # Runs Vite with hot reload, separately from the installable PWA.
 companion-dev: _companion-install
     cd Companion && npm run dev -- --host 0.0.0.0

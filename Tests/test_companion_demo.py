@@ -3,7 +3,9 @@
 import runpy
 import subprocess
 import unittest
+from http.client import HTTPConnection
 from pathlib import Path
+from threading import Thread
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,6 +37,46 @@ class CompanionDemoTests(unittest.TestCase):
             assert.equal(phoneUrl({ network: [network[0]], networkInterfaceNames: ['utun3'] }), undefined);
         """
         subprocess.run(["node", "--input-type=module", "-e", script], cwd=ROOT / "Companion", check=True)
+
+    def test_tunnel_shares_only_the_app_after_scanning(self):
+        with demo["DemoServer"](("127.0.0.1", 0), demo["TunnelHandler"]) as server:
+            server.files = {"/": ROOT / "Companion/src/index.html"}
+            server.ticket = "test-ticket"
+            Thread(target=server.serve_forever, daemon=True).start()
+            try:
+                def get(path, cookie=""):
+                    client = HTTPConnection(*server.server_address, timeout=2)
+                    client.request("GET", path, headers={"Cookie": cookie})
+                    response = client.getresponse()
+                    response.read()
+                    client.close()
+                    return response
+
+                self.assertEqual(get("/").status, 404)
+                self.assertEqual(get("/start/wrong").status, 404)
+                response = get("/start/test-ticket")
+                self.assertEqual(response.status, 303)
+                self.assertEqual(response.getheader("Location"), "/")
+                cookie = response.getheader("Set-Cookie")
+                self.assertIn("HttpOnly", cookie)
+                self.assertIn("Secure", cookie)
+                session = cookie.split(";")[0]
+                self.assertEqual(get("/", session).status, 200)
+                self.assertEqual(get("/.env.local", session).status, 404)
+                server.ticket = "another-ticket"
+                self.assertEqual(get("/", session).status, 404)
+            finally:
+                server.shutdown()
+
+    def test_ngrok_qr_uses_the_https_endpoint(self):
+        url = demo["tunnel_url"]
+        self.assertIsNone(url("not json"))
+        self.assertIsNone(url('{"url":"http://127.0.0.1:8080"}'))
+        self.assertIsNone(url('{"msg":"see docs","url":"https://ngrok.com/docs"}'))
+        self.assertEqual(
+            url('{"msg":"started tunnel","url":"https://example.ngrok.app"}'),
+            "https://example.ngrok.app",
+        )
 
     def test_terminal_qr_has_a_white_border_and_three_finder_patterns(self):
         code = demo["terminal_qr"]("http://10.0.0.36:8765/")
