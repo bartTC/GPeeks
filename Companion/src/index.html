@@ -119,6 +119,18 @@
       <label>Dark<input type="radio" name="theme" value="dark"></label>
     </fieldset>
     <div id="ride-location"></div>
+    <section id="distances">
+      <h3 id="limit-heading">Track distance limit</h3>
+      <div class="track-options" role="group" aria-labelledby="limit-heading"></div>
+      <p>Beyond this limit, show straight-line distances.</p>
+      <div class="limit-choice">Arrival radius<select name="arrivalRadiusMeters" aria-label="Arrival radius"></select></div>
+      <div class="limit-choice">Break radius<select name="breakRadiusMeters" aria-label="Break radius"></select></div>
+      <div class="limit-choice">Departure buffer<select name="departureBufferMeters" aria-label="Departure buffer"></select></div>
+      <output></output>
+      <div class="limit-choice">GPS accuracy<select name="maxAccuracy" aria-label="GPS accuracy"></select></div>
+      <p>Keep the last reliable position if the GPS uncertainty exceeds this distance.</p>
+      <button type="button" id="reset-distances">Reset distances</button>
+    </section>
     <div id="route" hidden><strong></strong><span></span></div>
   </div>
 </dialog>

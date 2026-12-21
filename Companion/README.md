@@ -58,6 +58,11 @@ Light or Dark overrides the system setting and is remembered locally when
 browser storage is available. For a loaded ride, Settings also shows location
 access, the original filename and the total point counts.
 
+**Settings** also controls the track limit, arrival radius, break radius,
+departure buffer and maximum GPS uncertainty. Changes apply immediately to a
+fresh fix and persist locally across rides. **Reset distances** restores 100 m
+for all three radii, 50 m for the departure buffer and 50 m for GPS accuracy.
+
 The version status sits below **Replace GPX** and is also visible before opening
 a ride. The short Git revision identifies the running version. Double-tap **You
 are on the latest version** to force a reload. Tap **Update available** once to
@@ -211,11 +216,11 @@ dialog lets you stop it.
   an older watch cannot advance the current ride.
 - The
   [browser's accuracy radius](https://www.w3.org/TR/geolocation/#latitude-longitude-and-accuracy-attributes)
-  is in metres. For field testing, fixes over 50 m accuracy radius or over 30
-  seconds old cannot change progress. Missing coordinates, an ambiguous match,
-  timeout and denied access are separate states. The last usable route distance
-  and its time stay available after a restart. No location history or raw GPS
-  coordinates are stored.
+  is in metres. For field testing, fixes over 50 m accuracy radius by default or
+  over 30 seconds old cannot change progress. Missing coordinates, an ambiguous
+  match, timeout and denied access are separate states. The last usable route
+  distance and its time stay available after a restart. No location history or
+  raw GPS coordinates are stored.
 - `RidePosition` projects the fix onto the edges of each track segment. At
   crossings it considers recent progress and heading when moving. If several
   stretches remain plausible, wait for a clearer fix. Off track, retain the

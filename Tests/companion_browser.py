@@ -774,6 +774,47 @@ class CompanionBrowser(unittest.TestCase):
         )
         self.assertEqual(results[-1]["timestamp"], 120)
 
+    def test_distance_settings_apply_immediately_persist_and_reset(self):
+        page = self.page
+        page.add_init_script("""{
+          Object.defineProperty(navigator, 'permissions', {value: {query: async () => ({state: 'granted'})}});
+          Object.defineProperty(navigator, 'geolocation', {value: {
+            watchPosition(next) { window.sendFix = (lat, lon, accuracy=5) => next({
+              timestamp: Date.now(), coords: {latitude: lat, longitude: lon, accuracy}
+            }); return 0; },
+            clearWatch() {}
+          }});
+        }""")
+        self.open_ride("waypoints/cutoffs-and-stops.gpx")
+        page.locator("#settings").tap()
+        page.locator("#location").tap()
+        page.locator("#request").tap()
+        page.evaluate("sendFix(53.14, 13.093)")
+        expect(page.locator("#position")).to_contain_text("Off track")
+        page.locator("#settings").tap()
+        panel = page.locator("#preferences")
+        panel.get_by_role("button", name="250 m", exact=True).tap()
+        expect(page.locator("#position")).to_contain_text("On track")
+        panel.get_by_label("Break radius").select_option("250")
+        panel.get_by_label("Departure buffer").select_option("100")
+        expect(panel).to_contain_text("350 m")
+        panel.get_by_label("GPS accuracy").select_option("25")
+        page.evaluate("sendFix(53.144, 13.09, 35)")
+        expect(page.locator("#position")).to_contain_text("Low accuracy")
+        page.evaluate("sendFix(53.144, 13.09)")
+        expect(page.locator("#position")).to_contain_text("Planned break")
+        page.reload()
+        expect(page.locator("#ride-title")).to_have_text("Cutoffs and stops")
+        page.locator("#settings").tap()
+        expect(panel.get_by_label("GPS accuracy")).to_have_value("25")
+        expect(panel.get_by_label("Break radius")).to_have_value("250")
+        expect(panel.get_by_role("button", name="250 m", exact=True)).to_have_attribute("aria-pressed", "true")
+        panel.get_by_role("button", name="Reset distances").tap()
+        expect(panel.get_by_label("Departure buffer")).to_have_value("50")
+        expect(panel.get_by_label("Break radius")).to_have_value("100")
+        expect(panel.get_by_label("GPS accuracy")).to_have_value("50")
+        expect(panel.get_by_role("button", name="100 m", exact=True)).to_have_attribute("aria-pressed", "true")
+
     def test_live_position_only_while_visible(self):
         page = self.page
         page.clock.install()

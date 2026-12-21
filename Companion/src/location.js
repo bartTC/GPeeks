@@ -1,3 +1,4 @@
+import { limits, setupLimits } from './settings.js';
 import { RidePosition, maxAge, qualityIssue } from './position.js';
 
 // Reading a permission state never requires a position.
@@ -56,6 +57,12 @@ let generation = 0;
 let saveProgress;
 let resumeWhenGranted = false;
 let savedFix;
+let recheck;
+
+setupLimits(next => {
+  currentPosition?.setLimits(next);
+  recheck?.();
+});
 
 function save(force = false) {
   const fix = currentPosition?.last;
@@ -82,6 +89,7 @@ function showState(state) {
 // suspension, permission changes and replacement of the current file.
 function suspend() {
   generation++;
+  recheck = null;
   clearTimeout(expiry);
   if (watch !== null) navigator.geolocation?.clearWatch(watch);
   watch = null;
@@ -90,7 +98,7 @@ function suspend() {
 export function setActiveRide(session, saved, onChange) {
   suspend();
   enabled = false;
-  currentPosition = new RidePosition(session);
+  currentPosition = new RidePosition(session, limits);
   currentPosition.restore(saved?.progress);
   saveProgress = onChange;
   savedFix = currentPosition.last;
@@ -108,6 +116,10 @@ function resume() {
   function success(position) {
     if (token !== generation || document.hidden) return;
     clearTimeout(expiry);
+    // Keep at most one fix for reclassification while the watch is visible.
+    recheck = () => {
+      if (Date.now() - position.timestamp <= maxAge * 1000) success(position);
+    };
     const state = gps.update(position);
     display(state);
     if (state.status === 'finished') {
@@ -115,7 +127,10 @@ function resume() {
       suspend();
     } else if (state.status === 'on-track' || state.status === 'off-track') {
       expiry = setTimeout(() => {
-        if (token === generation) display(gps.unavailable('stale'));
+        if (token === generation) {
+          recheck = null;
+          display(gps.unavailable('stale'));
+        }
       }, (state.timestamp + maxAge) * 1000 - Date.now());
     }
     if (state === gps.last) save(state.status === 'finished');
@@ -124,6 +139,7 @@ function resume() {
   function failed(error) {
     if (token !== generation || document.hidden) return;
     clearTimeout(expiry);
+    recheck = null;
     if (error.code === 1) return permissionChanged('denied');
     display(gps.unavailable(error.code === 3 ? 'timeout' : 'unavailable'));
   }
@@ -188,7 +204,7 @@ request.onclick = () => {
   try {
     navigator.geolocation.getCurrentPosition(
       position => {
-        const issue = qualityIssue(position);
+        const issue = qualityIssue(position, Date.now() / 1000, limits.maxAccuracy);
         showState(issue ?? 'granted');
         if (!issue || issue === 'inaccurate') {
           find('#access-info').textContent += ' Accuracy ±' + Math.ceil(position.coords.accuracy) + ' m.';

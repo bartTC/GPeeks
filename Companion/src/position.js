@@ -1,15 +1,15 @@
 import { distanceBetween } from './track.js';
 
 export const maxAge = 30; // seconds
-const maxAccuracy = 50; // metres
-const defaults = {
+export const defaultLimits = {
+  maxAccuracy: 50,
   trackLimitMeters: 100, arrivalRadiusMeters: 100, breakRadiusMeters: 100, departureBufferMeters: 50
 };
 const metres = 6371000 * Math.PI / 180;
 const wrap = degrees => degrees > 180 ? degrees - 360 : degrees < -180 ? degrees + 360 : degrees;
 const epsilon = 1e-6; // absorb floating point error at inclusive metre boundaries
 
-export function qualityIssue(position, now = Date.now() / 1000) {
+export function qualityIssue(position, now = Date.now() / 1000, maxAccuracy = defaultLimits.maxAccuracy) {
   const time = position.timestamp / 1000;
   if (!Number.isFinite(time) || time > now + 1 || now - time > maxAge) return 'stale';
   const { latitude, longitude, accuracy } = position.coords;
@@ -83,7 +83,7 @@ export class RidePosition {
   }
 
   setLimits(limits) {
-    this.limits = { ...defaults, ...this.limits, ...limits };
+    this.limits = { ...defaultLimits, ...this.limits, ...limits };
   }
 
   // Persist one route position, never the incoming coordinates or a trail.
@@ -129,7 +129,7 @@ export class RidePosition {
     const time = position.timestamp / 1000;
     const { latitude: lat, longitude: lon, accuracy, heading, speed } = position.coords;
     if (this.last && time < this.last.timestamp && this.state.status !== 'waiting') return this.state;
-    const issue = qualityIssue(position, now);
+    const issue = qualityIssue(position, now, this.limits.maxAccuracy);
     if (issue) return this.unavailable(issue, issue === 'inaccurate' ? accuracy : null);
     if (this.last && time < this.last.timestamp) return this.unavailable('stale');
 
