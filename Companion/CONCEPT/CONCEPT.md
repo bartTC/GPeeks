@@ -253,14 +253,22 @@ the panel.
 
 ### Simulation and iOS app
 
-The controls above the phone belong to the mockup. Play starts and pauses the
-ride. Each second represents 1, 3, 12 or 30 minutes. Press Play again at the
-finish to restart.
+The timeline fills the browser window. Tap the floating sliders button to show
+or hide the simulation. Drag it to move it, or focus it and use the arrow keys.
+The demo remembers the relative position on this device. The panel follows the
+button and stays inside the safe area. Tap outside or press Escape to dismiss
+it. The timeline keeps its size and scroll position.
 
-The upper slider moves through ride time. During a stop the clock advances while
-the distance stays fixed. Below it, select a scenario and a simulated distance
-from the track between 0 and 600 m. This lets you exceed even the highest limit
-of 500 m. Reset returns to 01:48 at 3 min/s.
+Play starts and pauses the ride. A green dot on the collapsed button means the
+simulation is running. Closing the controls leaves playback unchanged. Each
+second represents 1, 3, 12 or 30 minutes. Press Play again at the finish to
+restart.
+
+The upper slider shows the simulated time and distance and moves through ride
+time. During a stop the clock advances while the distance stays fixed. Below it,
+select a scenario and a simulated distance from the track between 0 and 600 m.
+This lets you exceed even the highest limit of 500 m. Reset returns to 01:48 at
+3 min/s.
 
 The iOS design calls for reading a GPX file and locating the rider. The demo has
 no map, live GPS or automatic stop detection.
@@ -285,8 +293,15 @@ the visible timeline.
 | Daylight times | Right column width 27. Centre a 16 pt icon below the vertical time label. The background gradient spans the entire width. |
 | Compact layout | At widths of 370 or less, use 23 on the right and start the text at x = 70. On short screens reduce vertical padding first. Preserve the distance column and tap targets. |
 
-The phone frame, its 33 pt corners and the simulated status bar are for
-presentation. Use the actual safe areas in the app.
+Both previews use the full dynamic viewport and respect the device safe areas.
+The system supplies the status bar and home indicator. Keep the simulation
+button and its panel exclusive to the preview.
+
+Design for portrait on phones. In landscape on touch devices, show a phone icon
+and “Turn your phone upright” over the current screen. On rotation back, dismiss
+the prompt and keep the ride, settings and open panels intact. This leaves the
+desktop preview free to resize. For an installed PWA, request
+`"orientation": "portrait"` in the manifest where supported.
 
 ### Type sizes
 
@@ -782,8 +797,8 @@ personal Clock list.
 The scenarios load fixed points on the 312 km example ride. Use the same values
 to check the iOS view.
 
-Follow a case link or select a scenario above the timeline. Press Play to see
-the ride progress. Switching cases clears simulated alarms and manual speed
+Follow a case link or select a scenario in the simulation panel. Press Play to
+see the ride progress. Switching cases clears simulated alarms and manual speed
 entries. Leave the device handoff in the alarm panel off for these tests.
 
 ### Position, display and notes

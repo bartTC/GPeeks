@@ -2,15 +2,21 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Timeline · GPeeks Companion</title>
 <style>
-:root{color-scheme:light dark;background:light-dark(#f5f6f8,#101114)}
-body{margin:0;min-height:100svh;display:grid;place-items:center}
-main{box-sizing:border-box;width:min(385px,100% - 16px);height:min(100svh,894px);display:flex;flex-direction:column}
-#gp-night{--bg:light-dark(white,#161719);--fg:light-dark(#121419,#fafafa);--blue:light-dark(#0067db,#61afff);--tint:light-dark(#edf6ff,#132a41);--grey:light-dark(#606873,#b6bec7);--rail:light-dark(#dce1e6,#454950);--good:light-dark(#13734a,#70dfa9);--warn:light-dark(#aa4605,#ffaf68);color:var(--fg);font:15px/1.4 -apple-system,system-ui,sans-serif;letter-spacing:-.02em;padding:12px 0;font-variant-numeric:tabular-nums}
+:root{color-scheme:light dark;background:light-dark(#fff,#161719)}
+body{margin:0;overflow:hidden}
+main{
+ box-sizing:border-box;position:relative;width:100%;height:100vh;height:100dvh;
+ display:flex;flex-direction:column;background:var(--bg);
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+#gp-night{--bg:light-dark(white,#161719);--fg:light-dark(#121419,#fafafa);--blue:light-dark(#0067db,#61afff);--tint:light-dark(#edf6ff,#132a41);--grey:light-dark(#606873,#b6bec7);--rail:light-dark(#dce1e6,#454950);--good:light-dark(#13734a,#70dfa9);--warn:light-dark(#aa4605,#ffaf68);color:var(--fg);font:15px/1.4 -apple-system,system-ui,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 #gp-night [hidden]{display:none!important}
-#gp-night .phone{box-sizing:border-box;background:var(--bg);border:1px solid var(--rail);max-width:385px;margin:auto;border-radius:33px;padding:20px 12px 14px;box-shadow:0 6px 22px #11182710}
+#gp-night .phone{box-sizing:border-box;position:relative;display:flex;flex-direction:column;flex:1;min-height:0;padding-block:6px 5px}
 #gp-night .line{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
 #gp-night small{font-size:13px;color:var(--grey)}
 #gp-night .row{padding:10px 9px 10px 62px;position:relative}
@@ -36,7 +42,6 @@ main{box-sizing:border-box;width:min(385px,100% - 16px);height:min(100svh,894px)
 #gp-night .track button.pin:after{content:"";position:absolute;width:44px;height:44px;left:50%;top:50%;transform:translate(-50%,-50%)}
 #gp-night .track button.pin:focus-visible{opacity:1;z-index:3;outline:2px solid var(--fg);outline-offset:3px}
 #gp-night .track .note,#gp-night .track button.pin{touch-action:pan-y pinch-zoom}
-#gp-night .phone{position:relative;padding-top:10px}
 #gp-night .phone .jump{position:absolute;bottom:68px;left:50%;transform:translateX(-50%);white-space:nowrap;box-shadow:0 3px 14px #0002;background:#066be0;color:white;font-size:16px;padding:0 20px;z-index:2;border-radius:28px}
 #gp-night .jump span{font-size:20px;margin-right:6px}
 #gp-night .jump small{margin-left:8px;font-weight:450;color:white}
@@ -71,7 +76,6 @@ main{box-sizing:border-box;width:min(385px,100% - 16px);height:min(100svh,894px)
 #gp-night .point-fields dt{color:var(--grey)}
 #gp-night .point-fields dd{margin:0;text-align:right;font-weight:550}
 #gp-night .track{flex:1;min-height:0}
-#gp-night .phone{display:flex;flex-direction:column;flex:1;width:100%;min-height:480px;padding-bottom:7px}
 #gp-night .trip{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:3px 6px 0;border-top:1px solid var(--rail);white-space:nowrap;font-size:15px}
 #gp-night .trip [data-covered]{font-weight:600}
 #gp-night .trip .total{color:var(--grey);font-weight:400}
@@ -112,7 +116,7 @@ main{box-sizing:border-box;width:min(385px,100% - 16px);height:min(100svh,894px)
 #gp-night button[aria-pressed=true],#gp-night button[data-switch]{color:white;background:#066be0}
 #gp-night button[data-switch]{width:100%;margin-top:12px}
 #gp-night .result{border-top:1px solid var(--rail);margin-top:13px;padding-top:10px;display:grid;gap:7px;font-size:14px}
-#gp-night .sim{display:flex;align-items:center;gap:8px;max-width:385px;margin:0 auto 10px;padding:5px 8px;box-sizing:border-box;background:var(--bg);border:1px solid var(--rail);border-radius:22px}
+#gp-night .sim{display:flex;align-items:center;padding:4px;gap:6px}
 #gp-night .sim button{display:grid;place-items:center;min-width:44px;background:transparent;color:var(--fg);border-radius:50%}
 #gp-night .sim .play{color:white;background:#066be0}
 #gp-night .sim .play:hover{background:#005eca}
@@ -145,8 +149,33 @@ main{box-sizing:border-box;width:min(385px,100% - 16px);height:min(100svh,894px)
 #gp-night .sim .play svg{height:20px;width:20px}
 #gp-night .sim .play[aria-pressed=false] .pause-shape,#gp-night .sim .play[aria-pressed=true] .start-shape{display:none}
 @media(max-width:370px){#gp-night .sim{gap:4px;padding-inline:5px}#gp-night .sim .line{gap:3px}}
-#gp-night .controls{width:100%;flex:none;margin:0 auto 10px;border:1px solid var(--rail);background:var(--bg);border-radius:21px;padding:3px 4px 8px;box-sizing:border-box}
-#gp-night .controls .sim{border:0;margin:0;padding:4px;gap:6px}
+#gp-night .sim-layer{
+ position:absolute;z-index:5;pointer-events:none;
+ inset:calc(env(safe-area-inset-top) + 10px) calc(env(safe-area-inset-right) + 10px)
+       calc(env(safe-area-inset-bottom) + 10px) calc(env(safe-area-inset-left) + 10px);
+}
+#gp-night .sim-toggle,#gp-night .controls{
+ position:absolute;pointer-events:auto;background:var(--bg);border:1px solid var(--rail);
+ box-shadow:0 3px 8px #10182712,0 8px 26px #10182724;
+}
+#gp-night .sim-toggle{
+ display:grid;place-items:center;z-index:1;width:48px;height:48px;border-radius:50%;padding:0;
+ color:var(--blue);touch-action:none;user-select:none;-webkit-user-select:none;
+ -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;cursor:grab;
+}
+#gp-night .sim-toggle:active{cursor:grabbing}
+#gp-night .sim-toggle svg{pointer-events:none}
+#gp-night .sim-toggle[aria-expanded=true]{background:#066be0;color:#fff;border-color:transparent}
+#gp-night .sim-toggle[aria-expanded=true] .sliders,#gp-night .sim-toggle[aria-expanded=false] .cross{display:none}
+#gp-night .sim-layer:has(.play[aria-pressed=true]) .sim-toggle[aria-expanded=false]::after{
+ content:"";position:absolute;top:0;right:0;border-radius:50%;width:10px;height:10px;
+ background:#27b968;border:2px solid var(--bg);
+}
+#gp-night .controls{
+ width:min(385px,100%);box-sizing:border-box;border-radius:21px;padding:4px 5px 8px;
+ overflow:auto;overscroll-behavior:contain;
+}
+#gp-night .sim time{font-weight:650;font-size:13px}
 #gp-night .scenarios{display:flex;align-items:center;padding:0 6px;gap:12px;border-top:1px solid var(--rail);padding-top:5px}
 #gp-night .scenarios select{max-width:49%;height:44px;background:var(--tint);border:0;border-radius:12px;padding:0 3px;color:var(--fg);font-size:13px}
 #gp-night .scenarios label{flex:1;min-width:0;font-size:12px;font-weight:550}
@@ -194,9 +223,6 @@ main{box-sizing:border-box;width:min(385px,100% - 16px);height:min(100svh,894px)
 #gp-night .track .brief .cutoff{display:block}
 #gp-night .here .extra{font-size:14px}
 
-#gp-night .system-bar{display:flex;align-items:center;justify-content:space-between;padding:1px 14px 7px;line-height:18px;font-size:15px;letter-spacing:-.03em}
-#gp-night .system-bar time{font-weight:650;min-width:44px;text-align:center}
-#gp-night .system-bar svg{width:72px;height:15px}
 #gp-night .track .past:empty{padding:0}
 @media(max-height:720px){#gp-night .here-wrap{padding-block:0}#gp-night .focus .here{min-height:90px}#gp-night .focus .row{padding-block:8px}#gp-night .focus .target .note{margin-top:5px}}
 #gp-night .break-row{--shade:var(--blue);position:relative;padding:4px 8px 4px 51px}
@@ -320,14 +346,37 @@ main{box-sizing:border-box;width:min(385px,100% - 16px);height:min(100svh,894px)
 #gp-night .device-time{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:8px;min-height:44px}
 #gp-night .device-time input{margin:0;width:20px;height:20px;flex-shrink:0;accent-color:var(--blue)}
 #gp-night #clock-result:not(:empty){display:block;text-align:center;padding:8px}
+#portrait {
+  outline: none;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  color: light-dark(#121419, #fafafa);
+  font: 600 18px/1.3 -apple-system, system-ui, sans-serif;
+  text-align: center;
+}
+#portrait::backdrop { background: light-dark(#fff, #161719) }
+#portrait svg { display: block; margin: 0 auto 14px; color: light-dark(#0067db, #61afff) }
 </style>
 </head>
 <body>
 <main id="gp-night" aria-label="GPeeks Companion timeline simulation">
-<div class="controls">
+<div class="sim-layer">
+<button type="button" class="sim-toggle" aria-label="Simulation" aria-controls="simulation"
+        aria-expanded="false" title="Simulation · Drag to move">
+ <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2" stroke-linecap="round" aria-hidden="true">
+  <g class="sliders">
+   <path d="M3 5h3m4 0h11M3 12h11m4 0h3M3 19h5m4 0h9"/>
+   <circle cx="8" cy="5" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="19" r="2"/>
+  </g>
+  <path class="cross" d="M5 5l14 14M19 5 5 19"/>
+ </svg>
+</button>
+<div class="controls" id="simulation" role="region" aria-label="Simulation controls" hidden>
 <div class="sim" role="group" aria-label="Simulate ride">
 <button class="play" aria-pressed="false" aria-label="Start simulation" title="Start simulation"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path class="start-shape" d="M5 2Q5 1 6 1.6L18 9Q19.5 10 18 11L6 18.4Q5 19 5 18Z"/><path class="pause-shape" d="M4 2h4v16H4zm8 0h4v16h-4z"/></svg></button>
-<label><span class="line"><span>Simulation</span><output>189.6 km</output></span><input type="range" min="0" max="1045" value="618" step="0.1" aria-label="Ride time"></label>
+<label><span class="line"><time aria-label="Simulated time">01:48</time><output>189.6 km</output></span><input type="range" min="0" max="1045" value="618" step="0.1" aria-label="Ride time"></label>
 <select aria-label="Simulation speed" title="Ride time per second"><option value="1">1 min/s</option><option value="3" selected>3 min/s</option><option value="12">12 min/s</option><option value="30">30 min/s</option></select>
 <button class="reset" title="Return to the initial position" aria-label="Reset simulation"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 1 1 3 8M3 4v7h7"/></svg></button>
 </div>
@@ -336,13 +385,9 @@ main{box-sizing:border-box;width:min(385px,100% - 16px);height:min(100svh,894px)
 <label><span class="line"><span>Track offset</span><output>0 m</output></span><input aria-label="Distance from the track in metres" type="range" min="0" max="600" step="1" value="0"></label>
 </div>
 </div>
+</div>
 <small id="clock-result" role="status"></small>
 <div class="phone" aria-label="GPeeks · Night ride">
-<div class="system-bar" aria-label="Simulated iPhone status bar"><time aria-label="Simulated time">01:48</time>
-<svg viewBox="0 0 75 15" fill="currentColor" aria-hidden="true">
-<rect x="0" y="9" width="3.6" height="5" rx="1"/><rect x="5" y="7" width="3.6" height="7" rx="1"/><rect x="10" y="4" width="3.6" height="10" rx="1"/><rect x="15" y="1" width="3.6" height="13" rx="1"/>
-<path d="M25 5Q33.5-2 42 5M28 8.5Q33.5 4 39 8.5M31.4 12Q33.5 10 35.6 12" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M31 11.5h5l-2.5 3Z"/>
-<rect x="48" y="1.5" width="23" height="12" rx="3.6" stroke="currentColor" fill="none" opacity=".55"/><rect x="50" y="3.5" width="17" height="8" rx="2"/><path d="M72.5 5q3 2.5 0 5Z" opacity=".65"/></svg></div>
 <div class="line topbar">
 <button class="ride-name" type="button" aria-haspopup="dialog" aria-controls="gp-ride-note"><b>Alpenbrevet.gpx</b></button>
 <span class="at" aria-hidden="true">@</span>
@@ -445,6 +490,86 @@ const root=document.getElementById('gp-night'),find=s=>root.querySelector(s),all
 const track=find('.track'),jump=find('.jump'),active=find('.focus'),here=find('.here'),wrap=find('.here-wrap'),ahead=find('[data-ahead]'),past=find('[data-old]');
 const design={size:36,lines:2};
 const play=find('.play'),slider=find('.sim input'),speed=find('.sim select'),scene=find('.scenarios select'),distance=find('.scenarios input');
+
+// Position the simulation independently of the scrolling track.
+function setupSimulationPanel(){
+ const layer=find('.sim-layer'),button=find('.sim-toggle'),panel=find('.controls');
+ const storageKey='gpeeks.companion.simulationPosition';
+ const clamp=(n,max)=>Math.max(0,Math.min(n,max));
+ let position=null,drag=null,dragged=false;
+ try{
+  const saved=JSON.parse(localStorage.getItem(storageKey));
+  if(Number.isFinite(saved?.x)&&Number.isFinite(saved?.y))position=saved;
+ }catch{}
+
+ function place(x,y){
+  const maxX=layer.clientWidth-button.offsetWidth,maxY=layer.clientHeight-button.offsetHeight;
+  x=clamp(x??(position?position.x*maxX:maxX-6),maxX);
+  y=clamp(y??(position?position.y*maxY:60),maxY);
+  button.style.left=x+'px';
+  button.style.top=y+'px';
+  if(panel.hidden)return;
+  // Open towards the larger gap. Leave the button accessible on short screens.
+  const above=y>maxY-y;
+  panel.style.maxHeight=Math.max(0,(above?y:maxY-y)-10)+'px';
+  panel.style.left=clamp(x+(button.offsetWidth-panel.offsetWidth)/2,layer.clientWidth-panel.offsetWidth)+'px';
+  panel.style.top=(above?y-panel.offsetHeight-10:y+button.offsetHeight+10)+'px';
+ }
+ function remember(){
+  position={
+   x:button.offsetLeft/Math.max(1,layer.clientWidth-button.offsetWidth),
+   y:button.offsetTop/Math.max(1,layer.clientHeight-button.offsetHeight)
+  };
+  try{localStorage.setItem(storageKey,JSON.stringify(position))}catch{}
+ }
+ function toggle(open){
+  panel.hidden=!open;
+  button.setAttribute('aria-expanded',String(open));
+  place();
+ }
+ button.onpointerdown=e=>{
+  if(!e.isPrimary||e.button!==0)return;
+  dragged=false;
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:button.offsetLeft,top:button.offsetTop};
+  button.setPointerCapture(e.pointerId);
+ };
+ button.onpointermove=e=>{
+  if(drag?.id!==e.pointerId)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(!dragged&&Math.hypot(dx,dy)<6)return;
+  dragged=true;
+  place(drag.left+dx,drag.top+dy);
+ };
+ button.onlostpointercapture=button.onpointerup=button.onpointercancel=e=>{
+  if(drag?.id!==e.pointerId)return;
+  if(dragged)remember();
+  drag=null;
+ };
+ button.onclick=e=>{
+  if(dragged&&e.detail>0)return;
+  toggle(panel.hidden);
+ };
+ button.onkeydown=e=>{
+  const delta={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key];
+  if(!delta)return;
+  e.preventDefault();
+  place(button.offsetLeft+delta[0]*16,button.offsetTop+delta[1]*16);
+  remember();
+ };
+ document.addEventListener('pointerdown',e=>{
+  if(!panel.hidden&&!layer.contains(e.target)&&!e.target.closest('#portrait'))toggle(false);
+ },true);
+ document.addEventListener('keydown',e=>{
+  if(!panel.hidden&&e.key==='Escape'&&!e.target.closest('#portrait')){
+   toggle(false);
+   button.focus({preventScroll:true});
+  }
+ });
+ new ResizeObserver(()=>place()).observe(layer);
+ place();
+}
+setupSimulationPanel();
+
 const clock=m=>{const t=(Math.floor(m)+1440)%1440;return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')};
 const fmt=n=>n.toFixed(1);
 const duration=n=>n>=60?Math.floor(n/60)+' h '+(n%60)+' min':n+' min';
@@ -973,7 +1098,7 @@ function draw(force=false){
  const before=change&&running&&pinned&&!force&&!off&&!root.classList.contains("off")&&!matchMedia('(prefers-reduced-motion: reduce)').matches?capture():null;
  const meters=+distance.value;
  const text=(s,v)=>{const el=find(s);if(el.textContent!==v)el.textContent=v};
- text('.system-bar time',clock(now));
+ text('.sim time',clock(now));
  text('.sim output',fmt(km)+' km');
  updateDistance(km);
  updateTime();
@@ -1423,5 +1548,24 @@ if(globalThis.Tweak){const t=new Tweak({container:find('.phone'),onChange:layout
 })();
 </script>
 </main>
+<dialog id="portrait" aria-labelledby="turn-phone">
+  <svg width="54" height="54" viewBox="0 0 48 48" fill="none" stroke="currentColor"
+       stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <rect x="17" y="6" width="21" height="36" rx="5"/>
+    <path d="M25 37.5h5M11 33a16 16 0 0 1 0-22m-8 1 8-1 .5 8"/>
+  </svg>
+  <span id="turn-phone">Turn your phone upright</span>
+</dialog>
+<script>
+const landscape = matchMedia('(orientation: landscape) and (pointer: coarse)');
+const portrait = document.getElementById('portrait');
+function checkOrientation() {
+  if (landscape.matches) portrait.showModal();
+  else portrait.close();
+}
+portrait.oncancel = event => event.preventDefault();
+landscape.addEventListener('change', checkOrientation);
+checkOrientation();
+</script>
 </body>
 </html>

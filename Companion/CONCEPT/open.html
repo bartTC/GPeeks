@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Open GPX · GPeeks Companion</title>
 <link rel="icon" href="../../Website/public/favicon.svg">
 <style>
 :root {
   color-scheme: light dark;
-  --page: light-dark(#f5f6f8, #101114);
   --paper: light-dark(#fff, #161719);
   --ink: light-dark(#121419, #fafafa);
   --muted: light-dark(#606873, #b6bec7);
@@ -20,11 +21,10 @@
   font: 16px/1.4 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   letter-spacing: -.015em;
   color: var(--ink);
-  background: var(--page);
+  background: var(--paper);
 }
 * { box-sizing: border-box }
 body, h1, h2, p { margin: 0 }
-body { display: grid; min-height: 100svh; place-items: center }
 button {
   background: none;
   color: inherit;
@@ -46,15 +46,14 @@ svg { display: block; flex-shrink: 0 }
 .phone {
   position: relative;
   isolation: isolate;
-  width: min(390px, 100%);
-  height: clamp(530px, 100svh - 48px, 802px);
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  border-radius: 36px;
-  box-shadow: 0 15px 40px #11182712, 0 3px 8px #11182705;
-  overflow: hidden;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+           env(safe-area-inset-bottom) env(safe-area-inset-left);
+  overflow: auto;
 }
 .phone::before, .phone::after {
   content: "";
@@ -76,16 +75,7 @@ svg { display: block; flex-shrink: 0 }
 @media (prefers-color-scheme: dark) {
   .phone::after { filter: none; opacity: .4 }
 }
-.system-bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 15px;
-  font-weight: 650;
-  padding: 13px 25px 0;
-}
-.system-bar svg { width: 72px; height: 15px }
-.top { display: flex; justify-content: end; padding: 9px 16px 0 }
+.top { display: flex; justify-content: end; padding: 16px 16px 0 }
 .round { display: grid; place-items: center; width: 44px; border-radius: 50%; flex: none }
 .gear {
   background: color-mix(in srgb, var(--paper) 82%, transparent);
@@ -97,7 +87,7 @@ svg { display: block; flex-shrink: 0 }
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 0 26px clamp(36px, 10svh, 92px);
+  padding: 24px 26px clamp(36px, 10svh, 92px);
   text-align: center;
 }
 .brand {
@@ -143,7 +133,6 @@ h1 span { display: block; font-size: 21px; font-weight: 480; color: var(--muted)
 [data-state="granted"] { color: var(--green) }
 [data-state="denied"], [data-state="unavailable"] { color: var(--orange) }
 [data-state="checking"] { color: var(--muted) }
-.home { width: 124px; height: 5px; background: var(--ink); margin: 0 auto 9px; border-radius: 8px }
 dialog {
   margin: auto;
   padding: 0;
@@ -190,20 +179,6 @@ label { font-size: 15px; font-weight: 480 }
 #permission svg { color: var(--muted) }
 #result h3 { overflow-wrap: anywhere }
 #result a { display: inline-block; margin-top: 16px; color: var(--blue); font-weight: 550 }
-@media (max-width: 480px) {
-  .phone {
-    width: 100%;
-    height: auto;
-    min-height: 100svh;
-    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
-  }
-  .system-bar, .home { display: none }
-  .top { padding-top: 16px }
-  .welcome { padding-top: 24px }
-}
 @media (max-height: 480px) {
   .welcome { padding: 0 20px 20px }
   .brand { width: 60px; margin-bottom: 12px }
@@ -211,15 +186,21 @@ label { font-size: 15px; font-weight: 480 }
   h1 span { font-size: 16px }
   #open { margin-top: 22px }
 }
+#portrait {
+  outline: none;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  color: light-dark(#121419, #fafafa);
+  font: 600 18px/1.3 -apple-system, system-ui, sans-serif;
+  text-align: center;
+}
+#portrait::backdrop { background: light-dark(#fff, #161719) }
+#portrait svg { display: block; margin: 0 auto 14px; color: light-dark(#0067db, #61afff) }
 </style>
 </head>
 <body>
 <main class="phone">
-<div class="system-bar" aria-label="Simulated iPhone status bar"><time aria-label="Simulated time">09:41</time>
-<svg viewBox="0 0 75 15" fill="currentColor" aria-hidden="true">
-<rect x="0" y="9" width="3.6" height="5" rx="1"/><rect x="5" y="7" width="3.6" height="7" rx="1"/><rect x="10" y="4" width="3.6" height="10" rx="1"/><rect x="15" y="1" width="3.6" height="13" rx="1"/>
-<path d="M25 5Q33.5-2 42 5M28 8.5Q33.5 4 39 8.5M31.4 12Q33.5 10 35.6 12" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M31 11.5h5l-2.5 3Z"/>
-<rect x="48" y="1.5" width="23" height="12" rx="3.6" stroke="currentColor" fill="none" opacity=".55"/><rect x="50" y="3.5" width="17" height="8" rx="2"/><path d="M72.5 5q3 2.5 0 5Z" opacity=".65"/></svg></div>
 <div class="top">
   <button type="button" class="round gear" id="settings" aria-label="Settings" aria-haspopup="dialog">
     <svg viewBox="0 0 24 24" width="25" height="25" stroke="currentColor" stroke-width="1.75" fill="none" stroke-linejoin="round" aria-hidden="true">
@@ -243,7 +224,6 @@ label { font-size: 15px; font-weight: 480 }
     <span aria-live="polite">Checking location access…</span>
   </button>
 </div>
-<div aria-hidden="true" class="home"></div>
 </main>
 
 <dialog id="preferences" aria-labelledby="prefs-title">
@@ -472,8 +452,29 @@ picker.onchange = async () => {
   find('#result h3').textContent = file.name;
   find('#message').textContent = summary || error;
   find('#handoff').hidden = find('#result a').hidden = !summary;
+  if (portrait.open) portrait.close();
   result.showModal();
+  checkOrientation();
 };
+</script>
+<dialog id="portrait" aria-labelledby="turn-phone">
+  <svg width="54" height="54" viewBox="0 0 48 48" fill="none" stroke="currentColor"
+       stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <rect x="17" y="6" width="21" height="36" rx="5"/>
+    <path d="M25 37.5h5M11 33a16 16 0 0 1 0-22m-8 1 8-1 .5 8"/>
+  </svg>
+  <span id="turn-phone">Turn your phone upright</span>
+</dialog>
+<script>
+const landscape = matchMedia('(orientation: landscape) and (pointer: coarse)');
+const portrait = document.getElementById('portrait');
+function checkOrientation() {
+  if (landscape.matches) portrait.showModal();
+  else portrait.close();
+}
+portrait.oncancel = event => event.preventDefault();
+landscape.addEventListener('change', checkOrientation);
+checkOrientation();
 </script>
 </body>
 </html>
