@@ -4,6 +4,7 @@ import { currentPosition, positionEvents } from './location.js';
 import { offsetMinutes, duration, showDetails } from './map.js';
 import { sectionStats } from './track.js';
 import { paintDaylight } from './daylight.js';
+import { openAlarm } from './alarm.js';
 import { numberWheel } from './wheel.js';
 
 const find = selector => document.querySelector(selector);
@@ -47,7 +48,7 @@ function makeRows(ride) {
     if (point.stop && point !== finish) {
       pause = document.createElement('div');
       pause.className = 'break-row';
-      pause.innerHTML = '<div><span></span><small></small></div>';
+      pause.innerHTML = '<div><button type="button" aria-haspopup="dialog"><span></span></button><small></small></div>';
       pause.querySelector('span').textContent = 'Break · ' + duration(point.stop);
     }
     const metres = index ? point.distance - list[index - 1].distance : 0;
@@ -119,6 +120,9 @@ export function openTimeline(session) {
     const stamp = new Date(m * 60000).toISOString().slice(11, 16);
     return stamp + (days && Math.abs(days) < 100 ? (days > 0 ? ' +' : ' ') + days : '');
   };
+  const alarm = stop => openAlarm(session, stop, () => projection(session), time);
+  find('#alarm-open').onclick = () => alarm(currentPosition.state.at);
+  find('#break-alarm').onclick = () => alarm(currentPosition.state.at);
   const plan = times(session.plan);
   const tripDistance = find('#trip-distance'), tripTime = find('#trip-time');
   const filename = find('#ride-name');
@@ -151,6 +155,11 @@ export function openTimeline(session) {
   const plainRows = rows.map(r => r.row);
   for (const item of rows) {
     if (item.metres) clip.observe(item.leg);
+    if (item.pause) {
+      const button = item.pause.querySelector('button');
+      button.setAttribute('aria-label', 'Set alarm for ' + item.point.name + ' · ' + duration(item.point.stop));
+      button.onclick = () => alarm(item.point);
+    }
     item.pin.onclick = () => showDetails(session, item.point, item.timing);
   }
   find('#leg-labels').replaceChildren(...rows.slice(1).filter(r => r.metres > 0).map(r => r.leg));
@@ -242,6 +251,7 @@ export function openTimeline(session) {
       if (critical) message = critical.point.name + ' · ' + margin(forecast.critical.margin);
     }
     text(warning, message);
+    find('#break-alarm').hidden = !resting;
     text(tag, off ? 'Off track' : done ? 'Finish' : resting ? 'Planned break' :
       state.at ? 'Waypoint' : planned ? 'Route plan' : 'To waypoint');
     text(big, done ? 'Finished!' : resting ? duration(point.stop) :
@@ -407,6 +417,7 @@ export function openTimeline(session) {
   document.addEventListener('visibilitychange', schedule);
   positionEvents.addEventListener('change', schedule);
   view.onclose = () => {
+    find('#alarm-request').hidden = true;
     stopTick();
     resize.disconnect();
     clip.disconnect();

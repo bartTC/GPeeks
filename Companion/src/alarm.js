@@ -1,0 +1,269 @@
+import { demoRide, preferences } from '#ride-runtime';
+import { currentPosition, positionEvents } from './location.js';
+import { duration } from './map.js';
+import { numberWheel } from './wheel.js';
+
+const find = selector => document.querySelector(selector);
+const sheet = find('#alarm-sheet');
+const hour = numberWheel(find('#alarm-hour'), 1, true);
+const minute = numberWheel(find('#alarm-minute'), 1, true);
+const options = [...find('#alarm-options').children];
+const summary = find('#alarm-summary');
+const details = find('#cutoffs');
+const list = find('#cutoff-list');
+const modes = [...find('#cutoff-mode').children];
+const request = find('#alarm-request');
+let hideRequest;
+const submit = find('#set-alarm');
+const guide = find('#shortcut');
+const preferred = find('#default-break');
+const requests = new WeakMap();
+
+function read(key) {
+  try { return preferences?.getItem('gpeeks-companion:' + key); } catch { return null; }
+}
+function save(key, value) {
+  try { preferences?.setItem('gpeeks-companion:' + key, value); } catch { /* Memory only. */ }
+}
+
+function choices(minutes) {
+  if (minutes <= 5) return [minutes === 1 ? 0 : Math.max(1, minutes - 2), minutes, minutes + 2];
+  const step = Math.ceil(minutes / 25) * 5;
+  return [Math.ceil((minutes - step) / 5) * 5, minutes, Math.floor((minutes + step) / 5) * 5];
+}
+
+function setup() {
+  const help = find('#alarm-help');
+  const confirm = find('#shortcut-confirm');
+  let ready = read('shortcut') === '1';
+  function status() {
+    help.querySelector('span').textContent = ready ? 'Marked ready ›' : 'Set up ›';
+    confirm.textContent = ready ? 'Forget setup confirmation' : 'I’ve set it up';
+  }
+  status();
+  help.hidden = !!demoRide;
+  if (!demoRide) {
+    find('#open-shortcut').href = 'shortcuts://open-shortcut?name=GPeeks%20Alarm';
+    find('#create-shortcut').href = 'shortcuts://create-shortcut';
+  }
+  help.onclick = () => {
+    guide.showModal();
+    guide.scrollTop = 0;
+    find('#copy-status').textContent = '';
+  };
+  confirm.onclick = () => {
+    ready = !ready;
+    save('shortcut', ready ? '1' : '0');
+    status();
+    guide.close();
+  };
+  find('#copy-prompt').onclick = async () => {
+    const field = find('#shortcut-prompt');
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(field.value);
+      copied = true;
+    } catch {
+      field.focus();
+      field.select();
+      field.setSelectionRange(0, field.value.length);
+      try { copied = document.execCommand('copy'); } catch { /* Leave selected. */ }
+    }
+    find('#copy-status').textContent = copied ? 'Prompt copied' : 'Select Copy from the text menu.';
+  };
+  for (let n = 5; n <= 120; n += 5) preferred.add(new Option(n + ' min', n));
+  preferred.value = read('alarm-minutes');
+  if (!preferred.value) preferred.value = '20';
+  function preview() {
+    find('#break-preview').textContent = 'Without a planned break, choose ' +
+      choices(Number(preferred.value)).join(' / ') + ' min.';
+  }
+  preferred.onchange = () => { save('alarm-minutes', preferred.value); preview(); };
+  preview();
+}
+setup();
+
+// Clock gets a local wall time. Keep that time fixed while the phone clock
+// advances, even when the ride clock is paused in the website demo.
+function nextAlarm(now) {
+  const target = new Date(now);
+  target.setHours(hour.value, minute.value, 0, 0);
+  if (target <= now) {
+    target.setDate(target.getDate() + 1);
+    target.setHours(hour.value, minute.value, 0, 0);
+  }
+  return target.getHours() === hour.value && target.getMinutes() === minute.value ? target : null;
+}
+
+function after(minutes) {
+  const target = new Date(Date.now() + minutes * 60000);
+  hour.value = target.getHours();
+  minute.value = target.getMinutes();
+}
+
+function marginText(seconds) {
+  return duration(Math.abs(seconds)) + (seconds < 0 ? ' late' : ' margin');
+}
+
+function line(parent, tag, value) {
+  const node = document.createElement(tag);
+  node.textContent = value;
+  parent.append(node);
+  return node;
+}
+
+function upcomingPoints(ride) {
+  const points = ride.waypoints.filter(p => !p.hidden && p.distance !== null);
+  const finish = { id: 'finish', name: 'Finish', cutoff: ride.settings?.cutoff };
+  const last = points.at(-1);
+  // A named destination and the route can have different deadlines.
+  if (last?.distance !== ride.totalDistance || (finish.cutoff && last.cutoff !== finish.cutoff)) points.push(finish);
+  return points;
+}
+
+// A proposed break replaces only the wait already included at this position.
+// All future stops, even hidden ones, are accounted for in the ride forecast.
+function previewCutoffs(points, result, delay, time, interval, withAlarm) {
+  const shift = delay - (result?.wait ?? 0);
+  const critical = result?.critical;
+  const rough = result?.approximate ? '≈ ' : '';
+  const margin = critical ? critical.margin - shift : null;
+  const name = points.find(p => p.id === critical?.id)?.name;
+  summary.firstElementChild.textContent = critical ? 'Tightest cut-off · ' + name : 'Upcoming waypoints';
+  summary.lastElementChild.textContent = critical ? rough + marginText(margin) : '';
+  summary.classList.toggle('tight', margin !== null && margin < 1200);
+  summary.classList.toggle('late', margin < 0);
+  if (!details.open) return;
+  const adjustment = withAlarm ? shift : 0;
+  find('#cutoff-mode').hidden = !result;
+  find('#cutoff-context').textContent = !result ? 'No arrival estimate' :
+    withAlarm ? 'Leaving in ' + interval : 'Current forecast';
+  const rows = new Map(result?.waypoints.map(row => [row.id, row]));
+  rows.set('finish', result?.finish);
+  const state = currentPosition.state;
+  const items = [];
+  for (const point of points) {
+    const row = rows.get(point.id);
+    if (result && !row) continue;
+    if (!result && point.id !== 'finish' && state.distance != null) {
+      if (point.distance < state.distance) continue;
+      if (point.distance === state.distance && (state.at || point.id !== state.target.id)) continue;
+    }
+    const li = document.createElement('li');
+    if (critical?.id === point.id) {
+      li.className = 'critical';
+      line(li, 'small', 'Tightest cut-off');
+    }
+    line(li, 'b', point.name);
+    const info = [];
+    if (row?.arrival != null) info.push('ETA ' + rough + time(row.arrival + adjustment));
+    else if (row) info.push('In ' + duration(row.elapsed + adjustment));
+    if (point.stop) info.push('Break ' + duration(point.stop));
+    if (info.length) line(li, 'span', info.join(' · '));
+    if (point.cutoff) line(li, 'span', 'Cut-off ' + time(Date.parse(point.cutoff) / 1000));
+    if (row?.margin != null) {
+      const remaining = row.margin - adjustment;
+      const label = line(li, 'strong', rough + marginText(remaining));
+      label.className = remaining < 0 ? 'late' : remaining < 1200 ? 'tight' : '';
+    }
+    items.push(li);
+  }
+  list.replaceChildren(...items);
+}
+
+export function openAlarm(session, stop, forecast, time) {
+  const points = upcomingPoints(session.ride);
+  let withAlarm = true;
+  request.hidden = true;
+  const key = stop?.stop ? stop.id : 'global';
+  const planned = Math.round((stop?.stop ?? 0) / 60);
+  // Clock takes only a time of day. A multi-day stop has no exact preset.
+  const presets = choices(planned > 0 && planned < 1440 ? planned : Number(preferred.value));
+  const now = Date.now();
+  const lastRequest = requests.get(session);
+  if (lastRequest && lastRequest.key === key &&
+      now - lastRequest.sent < 120000 && lastRequest.target > now) {
+    hour.value = lastRequest.target.getHours();
+    minute.value = lastRequest.target.getMinutes();
+  } else after(presets[1]);
+  options.forEach((button, i) => {
+    const minutes = presets[i];
+    button.disabled = !minutes || minutes >= 1440;
+    button.textContent = button.disabled ? '—' : minutes + ' min';
+    button.onclick = () => { after(minutes); update(); };
+  });
+  const stamp = () => [hour.value, minute.value].map(n => String(n).padStart(2, '0')).join(':');
+  function update() {
+    const now = new Date();
+    const target = nextAlarm(now);
+    const delay = target ? (target - now) / 1000 : 0;
+    const interval = duration(Math.ceil(delay / 60) * 60);
+    const tomorrow = target && target.getDate() !== now.getDate();
+    const label = target ? (tomorrow ? 'Tomorrow · in ' : 'In ') + interval :
+      'This time is unavailable. Choose another time.';
+    const output = find('#alarm-interval');
+    if (output.textContent !== label) output.textContent = label;
+    const done = currentPosition.state.status === 'finished';
+    const result = done ? null : forecast();
+    options.forEach((button, i) => {
+      button.setAttribute('aria-pressed', !!target && Math.ceil(delay / 60) === presets[i]);
+      const proposed = presets[i] * 60 - now.getSeconds() - now.getMilliseconds() / 1000;
+      const risky = !button.disabled && result?.critical && result.critical.margin + result.wait <= proposed;
+      button.classList.toggle('risky', !!risky);
+      button.setAttribute('aria-label', button.textContent + (risky ? ', at risk of missing a cut-off' : ''));
+    });
+    summary.hidden = done || !target;
+    if (summary.hidden) details.close();
+    else previewCutoffs(points, result, delay, time, interval, withAlarm);
+    submit.textContent = demoRide ? 'Preview only' : 'Set alarm';
+    if (target && !demoRide) {
+      submit.href = 'shortcuts://run-shortcut?name=GPeeks%20Alarm&input=text&text=' + encodeURIComponent(stamp());
+      submit.removeAttribute('aria-disabled');
+    } else {
+      submit.removeAttribute('href');
+      submit.setAttribute('aria-disabled', 'true');
+    }
+  }
+  submit.onclick = event => {
+    const sent = Date.now();
+    const target = nextAlarm(new Date(sent));
+    if (!target || demoRide) return event.preventDefault();
+    requests.set(session, { key, sent, target });
+    sheet.close();
+    clearTimeout(hideRequest);
+    request.textContent = 'Alarm requested · ' + stamp();
+    request.hidden = false;
+    hideRequest = setTimeout(() => { request.hidden = true; }, 4000);
+  };
+  modes.forEach((button, index) => {
+    button.setAttribute('aria-pressed', index === 1);
+    button.onclick = () => {
+      withAlarm = index === 1;
+      for (const mode of modes) mode.setAttribute('aria-pressed', mode === button);
+      update();
+    };
+  });
+  summary.onclick = () => { details.showModal(); update(); details.scrollTop = 0; };
+  sheet.oninput = update;
+  sheet.showModal();
+  sheet.scrollTop = 0;
+  // Refresh at the minute boundary without rebuilding a long list every second.
+  let timer;
+  function tick() {
+    clearTimeout(timer);
+    if (document.hidden) return;
+    update();
+    timer = setTimeout(tick, 60000 - Date.now() % 60000);
+  }
+  tick();
+  document.addEventListener('visibilitychange', tick);
+  positionEvents.addEventListener('change', update);
+  sheet.onclose = () => {
+    clearTimeout(timer);
+    document.removeEventListener('visibilitychange', tick);
+    positionEvents.removeEventListener('change', update);
+    sheet.oninput = sheet.onclose = summary.onclick = submit.onclick = null;
+    for (const button of [...options, ...modes]) button.onclick = null;
+    list.replaceChildren();
+  };
+}

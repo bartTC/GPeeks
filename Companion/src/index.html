@@ -112,6 +112,14 @@
     <button class="round" aria-label="Close settings" @click="$refs.settings.close()">✕</button>
   </header>
   <div class="sheet">
+    <section id="alarm-settings">
+      <button id="alarm-help" type="button" aria-haspopup="dialog">Alarm shortcut <span></span></button>
+      <div class="limit-choice">
+        <label for="default-break">Default break</label>
+        <select id="default-break" aria-describedby="break-preview"></select>
+        <p id="break-preview"></p>
+      </div>
+    </section>
     <fieldset id="appearance">
       <legend>Appearance</legend>
       <label>System<input type="radio" name="theme" value="system" checked></label>
@@ -159,6 +167,11 @@
     <button id="ride-name" type="button" aria-haspopup="dialog"></button>
     <span aria-hidden="true">@</span>
     <button id="pace" type="button" aria-haspopup="dialog" title="Set average speed"></button>
+    <button class="round" id="alarm-open" type="button" aria-label="Alarm" aria-haspopup="dialog">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M2 6l4-4m12 0 4 4M6 19l-2 2m14-2 2 2"/>
+      </svg>
+    </button>
     <span id="gps-accuracy" role="img" hidden>
       <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
         <circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/>
@@ -189,12 +202,14 @@
         <div class="visit"></div>
         <small class="gain"></small>
         <small class="warning"></small>
+        <button id="break-alarm" type="button" aria-haspopup="dialog" hidden>Set alarm</button>
       </div>
     </div>
     <div id="passed"></div>
     <div id="leg-labels" aria-hidden="true"></div>
   </div>
   <button id="find-me" type="button" hidden>Find me</button>
+  <div id="alarm-request" role="status" hidden></div>
   <footer class="trip" aria-label="Whole ride">
     <button type="button" id="trip-distance"></button>
     <button type="button" id="trip-time" title="Includes planned breaks"></button>
@@ -239,6 +254,55 @@
     </output>
     <button type="submit" class="primary">Apply from here</button>
   </form>
+</dialog>
+
+<dialog id="alarm-sheet" aria-labelledby="alarm-heading">
+  <header><h2 id="alarm-heading">Alarm</h2><button class="round" aria-label="Close alarm" @click="$el.closest('dialog').close()">✕</button></header>
+  <div class="sheet">
+    <div class="speed-picker">
+      <div id="alarm-hour" class="wheel" role="spinbutton" tabindex="0" aria-label="Hour" aria-valuemin="0" aria-valuemax="23"></div>
+      <span aria-hidden="true">:</span>
+      <div id="alarm-minute" class="wheel" role="spinbutton" tabindex="0" aria-label="Minute" aria-valuemin="0" aria-valuemax="59"></div>
+    </div>
+    <output id="alarm-interval" aria-live="polite"></output>
+    <div id="alarm-options"><button></button><button></button><button></button></div>
+    <button id="alarm-summary" aria-haspopup="dialog"><span></span><strong></strong></button>
+    <a class="primary" id="set-alarm">Set alarm</a>
+  </div>
+</dialog>
+<dialog id="cutoffs" class="map-sheet" aria-labelledby="cutoff-heading">
+  <header>
+    <div><h2 id="cutoff-heading">Upcoming waypoints</h2><p id="cutoff-context"></p></div>
+    <button class="round" aria-label="Close waypoints" @click="$el.closest('dialog').close()">✕</button>
+  </header>
+  <div id="cutoff-mode" role="group" aria-label="Departure time">
+    <button type="button" aria-pressed="false">Current ETA</button>
+    <button type="button" aria-pressed="true">With alarm</button>
+  </div>
+  <ol id="cutoff-list" class="sheet"></ol>
+</dialog>
+<dialog id="shortcut" class="map-sheet" aria-labelledby="shortcut-heading">
+  <header><h2 id="shortcut-heading">Alarm shortcut</h2><button class="round" aria-label="Close guide" @click="$el.closest('dialog').close()">✕</button></header>
+  <div class="sheet">
+    <p>Set up <b>GPeeks Alarm</b> once to add alarms to Clock on your iPhone.</p>
+    <a id="open-shortcut">Open existing shortcut ↗</a>
+    <h3>Create GPeeks Alarm</h3>
+    <p>If Shortcuts offers a description field, copy this prompt and paste it into a new shortcut.</p>
+    <textarea id="shortcut-prompt" aria-label="Shortcut prompt" readonly rows="6">Create a shortcut named GPeeks Alarm. Get dates from Shortcut Input, a local time in HH:mm format. Use that time to add one new, enabled, non-repeating alarm labelled GPeeks in Clock. Keep existing alarms. Then open the Alarms tab in Clock.</textarea>
+    <div><button id="copy-prompt">Copy prompt</button><a id="create-shortcut">Create shortcut ↗</a></div>
+    <p id="copy-status" role="status"></p>
+    <details>
+      <summary>Set up manually</summary>
+      <ol>
+        <li>Create a shortcut named <b>GPeeks Alarm</b>.</li>
+        <li>Add <b>Get Dates from Input</b> and select <b>Shortcut Input</b>.</li>
+        <li>Add <b>Create Alarm</b>. Use the date from the previous action as the time. Set the label to <b>GPeeks</b> and leave Repeat off.</li>
+        <li>Add <b>Open Tab</b> from Clock, choose <b>Alarms</b> and save.</li>
+      </ol>
+    </details>
+    <p>After setting an alarm, check the time and switch in Clock.</p>
+    <button id="shortcut-confirm" class="primary"></button>
+  </div>
 </dialog>
 
 <dialog id="map-view" aria-label="Route map">

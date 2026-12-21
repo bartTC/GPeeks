@@ -1,6 +1,7 @@
-// A bounded number wheel. Only the rows around the selection need drawing.
-export function numberWheel(el, step = 1) {
+// Clock wheels wrap, speed wheels stop at their limits.
+export function numberWheel(el, step = 1, clock = false) {
   const max = Number(el.getAttribute('aria-valuemax'));
+  const wrap = n => ((n % (max + 1)) + max + 1) % (max + 1);
   const clamp = n => Math.max(0, Math.min(max, n));
   const rows = Array.from({ length: 5 }, () => el.appendChild(document.createElement('span')));
   const rowHeight = 44;
@@ -9,7 +10,7 @@ export function numberWheel(el, step = 1) {
   function paint(position) {
     rows.forEach((row, i) => {
       const n = value + (i - 2) * step;
-      row.textContent = n < 0 || n > max ? '' : n;
+      row.textContent = clock ? String(wrap(n)).padStart(2, '0') : n < 0 || n > max ? '' : n;
       row.classList.toggle('chosen', n === value);
       const angle = (n - position) / step * .4;
       const y = Math.sin(angle) * rowHeight / .4;
@@ -17,12 +18,13 @@ export function numberWheel(el, step = 1) {
     });
   }
   function select(n, notify = true) {
-    const position = clamp(n);
-    const next = Math.round(position / step) * step;
+    const position = clock ? n : clamp(n);
+    const rounded = Math.round(position / step) * step;
+    const next = clock ? wrap(rounded) : rounded;
     const changed = next !== value;
     value = next;
     el.setAttribute('aria-valuenow', value);
-    paint(position);
+    paint(next + (position - rounded));
     if (changed && notify) el.dispatchEvent(new Event('input', { bubbles: true }));
   }
   el.onkeydown = e => {

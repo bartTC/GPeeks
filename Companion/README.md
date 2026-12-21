@@ -128,6 +128,27 @@ including time spent at stops. It uses the Mac solar elevation thresholds and
 samples about every five minutes, interpolating distance between visible
 waypoints. Daylight times are approximate.
 
+## Alarms and cut-offs
+
+In Settings, open **Alarm shortcut** to create or check **GPeeks Alarm** on
+iPhone. The guide includes a prompt to copy and manual instructions. The
+shortcut takes a local HH:mm time, adds an alarm labelled GPeeks and opens the
+Alarms tab in Clock. Marking it ready is a local reminder. Check the alarm in
+Clock after each request.
+
+Tap the alarm icon in the timeline header, the duration on a break stripe or
+**Set alarm** at a stop. The middle preset uses the planned break or the default
+from Settings (initially 20 minutes). The two other choices scale with that
+duration. Set the time using the wheels or a preset, then tap **Set alarm** to
+hand off to Shortcuts. Reopen within two minutes to adjust the last requested
+time for a second alarm. The demo only previews the selection.
+
+The summary shows the tightest upcoming cut-off, including the finish. Tap it to
+compare **Current ETA** and **With alarm** for all upcoming waypoints. The
+preview replaces any remaining wait at the current stop with the time until the
+alarm. It leaves later stops and the ride forecast unchanged. Orange choices
+leave no margin or miss a deadline.
+
 ## Ride map
 
 Tap the expand button at the top right of the map. Tap a numbered marker for its

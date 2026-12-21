@@ -126,6 +126,9 @@ class CompanionBrowser(unittest.TestCase):
         demo.keyboard.press("Escape")
         demo.locator("#timeline").tap()
         expect(demo.locator("#gps-accuracy")).to_have_text("6 m")
+        demo.locator("#alarm-open").tap()
+        expect(demo.locator("#set-alarm")).to_have_text("Preview only")
+        expect(demo.locator("#alarm-sheet a[href]")).to_have_count(0)
         self.assertEqual(demo.evaluate("touched"), [])
         self.assertEqual(page.evaluate("localStorage.getItem('gpeeks-companion:appearance')"), "dark")
         page.goto(self.url + "?demo=1")
@@ -1682,6 +1685,151 @@ class CompanionBrowser(unittest.TestCase):
         page.evaluate("sendFix(54.3155, 13.09)")
         expect(layer).to_have_css("background-image", "none")
 
+    def test_alarm_preferences_and_shortcut_guide(self):
+        page = self.page
+        self.open_ride("waypoints/cutoffs-and-stops.gpx")
+        page.locator("#settings").tap()
+        expect(page.locator("#default-break")).to_have_value("20")
+        page.locator("#default-break").select_option("5")
+        expect(page.locator("#break-preview")).to_contain_text("3 / 5 / 7")
+        page.locator("#reset-distances").click()
+        page.locator("#alarm-help").tap()
+        guide = page.locator("#shortcut")
+        expect(guide.locator("textarea")).to_have_value(re.compile("GPeeks Alarm.*Shortcut Input.*Alarms"))
+        expect(guide.locator("a").first).to_have_attribute("href", "shortcuts://open-shortcut?name=GPeeks%20Alarm")
+        page.evaluate("""Object.defineProperty(navigator, 'clipboard', {
+            value: {writeText: async value => window.promptCopy = value}
+        })""")
+        guide.locator("#copy-prompt").tap()
+        self.assertEqual(page.evaluate("promptCopy"), guide.locator("textarea").input_value())
+        guide.locator("#shortcut-confirm").tap()
+        page.reload()
+        page.locator("#settings").tap()
+        expect(page.locator("#alarm-help")).to_contain_text("Marked ready")
+        expect(page.locator("#default-break")).to_have_value("5")
+        page.locator("#alarm-help").tap()
+        page.locator("#shortcut-confirm").tap()
+        expect(page.locator("#alarm-help")).to_contain_text("Set up")
+        page.keyboard.press("Escape")
+        page.locator("#timeline").tap()
+        page.locator("#alarm-open").tap()
+        expect(page.locator("#alarm-options button")).to_have_text(["3 min", "5 min", "7 min"])
+
+    def test_alarm_two_requests_across_midnight(self):
+        page = self.page
+        page.clock.set_fixed_time(page.evaluate("new Date(2027, 6, 23, 23, 50).toISOString()"))
+        self.mock_ride_location()
+        self.open_ride("waypoints/cutoffs-and-stops.gpx")
+        page.evaluate("sendFix(53.0555, 13.09)")
+        page.locator("#timeline").tap()
+        page.locator("#alarm-open").tap()
+        buttons = page.locator("#alarm-options button")
+        expect(buttons).to_have_text(["15 min", "20 min", "25 min"])
+        expect(page.locator("#alarm-interval")).to_have_text("Tomorrow · in 20 min")
+        expect(page.locator("#alarm-hour .chosen")).to_have_text("00")
+        expect(page.locator("#alarm-minute .chosen")).to_have_text("10")
+        # Inspect the handoff while keeping all tests inside WebKit.
+        page.evaluate("""document.addEventListener('click', e => {
+            if (e.target.id === 'set-alarm') {
+                e.preventDefault();
+                window.requested = e.target.href;
+            }
+        })""")
+        prefix = "shortcuts://run-shortcut?name=GPeeks%20Alarm&input=text&text="
+        buttons.last.tap()
+        page.locator("#set-alarm").tap()
+        expect(page.locator("#alarm-sheet")).to_be_hidden()
+        self.assertEqual(page.evaluate("requested"), prefix + "00%3A15")
+        page.locator("#alarm-open").tap()
+        expect(page.locator("#alarm-minute .chosen")).to_have_text("15")
+        page.locator("#alarm-minute").press("ArrowUp")
+        page.locator("#set-alarm").tap()
+        self.assertEqual(page.evaluate("requested"), prefix + "00%3A16")
+
+    def test_alarm_finish_deadline_and_ride_without_cutoffs(self):
+        page = self.page
+        page.clock.set_fixed_time("2027-07-23T12:00:00Z")
+        self.mock_ride_location()
+        self.open_ride("tracks/line-10km.gpx")
+        page.evaluate("sendFix(54.2255, 13.09)")
+        page.locator("#timeline").tap()
+        page.locator("#alarm-open").tap()
+        summary = page.locator("#alarm-summary")
+        expect(summary).to_have_text("Upcoming waypoints")
+        expect(page.locator("#alarm-options .risky")).to_have_count(0)
+        summary.tap()
+        expect(page.locator("#cutoff-list b")).to_have_text("Finish")
+        page.keyboard.press("Escape")
+        page.keyboard.press("Escape")
+        page.keyboard.press("Escape")
+        # A 20-minute ride with 43 minutes until the finish closes.
+        source = (FIXTURES / "tracks/line-10km.gpx").read_text()
+        source = source.replace("</metadata>", (
+            '<extensions><gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" '
+            'cutoff="2027-07-23T12:43:00Z"/></extensions></metadata>'
+        ))
+        page.set_input_files("#file", {
+            "name": "finish.gpx", "mimeType": "application/gpx+xml", "buffer": source.encode()
+        })
+        expect(page.locator("#route strong")).to_have_text("finish.gpx")
+        page.evaluate("sendFix(54.2255, 13.09)")
+        page.locator("#timeline").tap()
+        page.locator("#pace").tap()
+        page.locator("#speed-whole").press_sequentially("30")
+        page.locator("#speed-tenths").press("Home")
+        page.get_by_role("button", name="Apply from here").tap()
+        page.locator("#alarm-open").tap()
+        expect(page.locator("#alarm-options .risky")).to_have_text("25 min")
+        expect(summary).to_contain_text("Finish")
+        expect(summary).to_contain_text("3 min margin")
+        page.locator("#alarm-options .risky").tap()
+        expect(summary).to_contain_text("2 min late")
+        page.locator("#alarm-minute").press("End")
+        page.locator("#alarm-minute").press("ArrowUp")
+        expect(page.locator("#alarm-minute .chosen")).to_have_text("00")
+        page.evaluate("sendFix(54.3155, 13.09)")
+        expect(summary).to_be_hidden()
+
+    def test_alarm_break_replaces_wait_and_preserves_live_eta(self):
+        page = self.page
+        page.clock.set_fixed_time("2027-07-23T12:00:00Z")
+        self.mock_ride_location()
+        self.open_ride("waypoints/cutoffs-and-stops.gpx")
+        page.evaluate("sendFix(53.0555, 13.09)")
+        page.locator("#timeline").tap()
+        page.locator("#leg-focus .break-row button").tap()
+        expect(page.locator("#alarm-options button")).to_have_text(["35 min", "45 min", "55 min"])
+        page.keyboard.press("Escape")
+        page.evaluate("sendFix(53.1455, 13.09)")
+        page.locator("#break-alarm").tap()
+        eta = page.locator("#trip-time").text_content()
+        expect(page.locator("#alarm-summary")).to_contain_text("CP3 missed")
+        expect(page.locator("#alarm-options .risky")).to_have_count(3)
+        page.locator("#alarm-summary").tap()
+        rows = page.locator("#cutoff-list li")
+        expect(rows.locator("b")).to_have_text(["CP2 tight", "Hotel", "CP3 missed", "Finish"])
+        expect(rows.nth(1)).to_contain_text("Break 8 h")
+        expect(rows.nth(2)).to_have_class("critical")
+        expect(rows.nth(2).locator(".late")).to_be_visible()
+        expected = page.evaluate("""() => {
+            const result = rideTest.location.currentPosition.forecast();
+            const t = result.next.arrival - result.wait + 45 * 60 + 7200;
+            return new Date(Math.round(t / 60) * 60000).toISOString().slice(11, 16);
+        }""")
+        expect(rows.first).to_contain_text("ETA " + expected)
+        page.get_by_role("button", name="Current ETA").tap()
+        expect(rows.first).not_to_contain_text("ETA " + expected)
+        page.get_by_role("button", name="With alarm").tap()
+        expect(rows.first).to_contain_text("ETA " + expected)
+        page.keyboard.press("Escape")
+        page.locator("#alarm-options button").first.tap()
+        page.locator("#alarm-summary").tap()
+        expect(rows.first).not_to_contain_text("ETA " + expected)
+        page.keyboard.press("Escape")
+        expect(page.locator("#alarm-interval")).to_have_text("In 35 min")
+        page.keyboard.press("Escape")
+        expect(page.locator("#trip-time")).to_have_text(eta)
+
     def test_timeline_live_leg_break_off_track_and_finish(self):
         page = self.page
         page.clock.set_fixed_time("2027-07-23T12:00:00Z")
@@ -1785,7 +1933,7 @@ class CompanionBrowser(unittest.TestCase):
             listing = page.locator("#map-list" if selector == "#ride-points" else "#timeline-track")
             listing.get_by_text("Spring", exact=True).tap()
             expect(page.locator("#map-detail")).to_be_hidden()
-            listing.get_by_role("button", name="Spring").tap()
+            listing.get_by_role("button", name="Spring", exact=True).tap()
             expect(page.locator("#point-title")).to_have_text("Spring")
             page.get_by_role("button", name="Close details").tap()
             close = "Close list" if selector == "#ride-points" else "Back to dashboard"
