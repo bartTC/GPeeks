@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Serve the Companion previews from a Mac to a phone on the same network."""
+
+import argparse
+import errno
+from http.server import BaseHTTPRequestHandler
+import mimetypes
+from pathlib import Path
+import re
+from socketserver import ThreadingTCPServer
+import subprocess
+from urllib.parse import unquote
+
+ROOT = Path(__file__).resolve().parents[1]
+PAGES = {"timeline": "timeline.html", "dashboard": "open.html"}
+
+
+def demo_files(page):
+    # The opening screen references artwork outside CONCEPT. Expose only those files.
+    folder = ROOT / "Companion/CONCEPT"
+    files = {"/" + name: folder / name for name in PAGES.values()}
+    files["/"] = folder / PAGES[page]
+    for asset in (
+        "Website/public/apple-touch-icon.png",
+        "Website/public/favicon.svg",
+        "Design/AppIcon.icon/Assets/GPeeks-Icon-Contours 2.svg",
+    ):
+        files["/" + asset] = ROOT / asset
+    return files
+
+
+def lan_addresses(config):
+    # Wi-Fi and Ethernet use en* on macOS. Ignore VPN tunnels and virtual bridges.
+    addresses = []
+    for interface in re.split(r"\n(?=\S)", config):
+        if re.match(r"en\d+:", interface):
+            addresses.extend(re.findall(r"\binet ([\d.]+)", interface))
+    return addresses
+
+
+# HTTPServer does a blocking hostname lookup on startup. We only need the IP.
+class DemoServer(ThreadingTCPServer):
+    allow_reuse_address = True
+    daemon_threads = True
+
+
+class DemoHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        path = self.server.files.get(unquote(self.path.partition("?")[0]))
+        if path is None or not path.is_file():
+            self.send_error(404)
+            return
+        data = path.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", mimetypes.guess_type(path.name)[0])
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        if self.command == "GET":
+            self.wfile.write(data)
+
+    do_HEAD = do_GET
+
+
+def main():
+    parser = argparse.ArgumentParser(prog="just companion-demo", description=__doc__)
+    parser.add_argument("page", choices=PAGES)
+    page = parser.parse_args().page
+    addresses = lan_addresses(subprocess.check_output(["/sbin/ifconfig"], text=True))
+    try:
+        server = DemoServer(("0.0.0.0", 8765), DemoHandler)
+    except OSError as error:
+        if error.errno != errno.EADDRINUSE:
+            raise
+        server = DemoServer(("0.0.0.0", 0), DemoHandler)
+
+    with server:
+        server.files = demo_files(page)
+        if not addresses:
+            print("No Wi-Fi or Ethernet IPv4 address found. Connect and restart for iPhone access.")
+        for host in addresses or ["localhost"]:
+            print(f"Companion {page} → http://{host}:{server.server_address[1]}/", flush=True)
+        print("Press Ctrl+C to stop.", flush=True)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+
+
+if __name__ == "__main__":
+    main()

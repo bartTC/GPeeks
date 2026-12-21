@@ -139,6 +139,13 @@ screenshots *scenes: test-app
 screenshot-window scene="map": test-app
     Tools/screenshots --open "$1"
 
+# --- Companion
+
+# Serves the timeline or dashboard on the local network and prints the iPhone URL.
+[positional-arguments]
+companion-demo page:
+    @python3 Tools/companion-demo.py "$1"
+
 # --- The website
 
 # Serves the website at http://localhost:4321, following every change.
