@@ -18,7 +18,7 @@ PAGES = {"timeline": "timeline.html", "dashboard": "open.html"}
 
 def demo_files(page, root=ROOT):
     if page == "app":
-        folder = root / ".build/companion"
+        folder = root / "Companion/dist"
         files = {"/" + path.name: path for path in folder.iterdir() if path.is_file()}
         files["/"] = folder / "index.html"
         return files

@@ -20,7 +20,7 @@ the interface.
 - `just companion-dev` runs Vite with hot reload on port 8767. It skips service
   worker registration so development changes show up immediately. Use
   `just companion` on port 8766 for the installable version and QR code.
-- `just companion-build` builds the static site in `.build/companion/`. Run it
+- `just companion-build` builds the static site in `Companion/dist/`. Run it
   again after editing `Companion/src/`.
 - `just companion-demo dashboard` and `just companion-demo timeline` serve the
   original design previews.
@@ -210,7 +210,7 @@ road. The automated WebKit tests simulate these inputs.
 
 ## Offline and updates
 
-Publish the contents of `.build/companion/` together over HTTPS at a dedicated
+Publish the contents of `Companion/dist/` together over HTTPS at a dedicated
 origin or under a directory ending in a slash. Serve `sw.js` as JavaScript and
 allow revalidation. Avoid rewriting or transforming the built files. Their
 contents determine the cache version and integrity values.

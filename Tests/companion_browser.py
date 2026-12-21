@@ -66,7 +66,7 @@ class CompanionBrowser(unittest.TestCase):
     def publish(self, version, *, broken=False, map_token=""):
         # Each deployment is complete before switching the server's file map.
         release = self.releases / version
-        output = release / ".build/companion"
+        output = release / "Companion/dist"
         if not output.exists():
             # Only test builds expose module namespaces to the fixture and model checks.
             with TemporaryDirectory(dir=APP) as tmp:

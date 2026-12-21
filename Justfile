@@ -149,7 +149,7 @@ companion: companion-build
 companion-dev: _companion-install
     cd Companion && npm run dev -- --host 0.0.0.0
 
-# Builds the static PWA in .build/companion.
+# Builds the static PWA in Companion/dist.
 companion-build: _companion-install
     cd Companion && npm run build
 

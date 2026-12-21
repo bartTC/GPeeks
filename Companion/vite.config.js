@@ -48,7 +48,7 @@ export default defineConfig(({ mode }) => {
       },
     },
     build: {
-      outDir: resolve(here, '../.build/companion'),
+      outDir: resolve(here, 'dist'),
       emptyOutDir: true,
       assetsDir: '',
     },
