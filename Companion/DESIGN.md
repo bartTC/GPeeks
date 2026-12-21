@@ -62,9 +62,11 @@ remaining width of the sheet inactive.
 ## Timeline
 
 Keep the active leg flush left. Put leg lengths vertically between pins on the
-left, clear of the previous break. Reserve the right edge for daylight icons and
-times. The night gradient sits behind the full width of the track. Only a break
-at the head of the active leg has square bottom corners.
+left, 16 px from the edge and clear of the previous break. Show one decimal and
+the unit on the active leg. Omit the unit on other legs and round those over 10
+km to whole kilometres. Reserve the right edge for daylight icons and times. The
+night gradient sits behind the full width of the track. Only a break at the head
+of the active leg has square bottom corners.
 
 Move the rider pin along the line while the estimate stays in place. Leave room
 to tap both the rider and the destination. Follow the active leg until the rider

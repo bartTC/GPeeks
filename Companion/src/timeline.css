@@ -152,7 +152,7 @@
   position: absolute; writing-mode: vertical-rl; transform: translateY(-50%) rotate(180deg);
   font-size: 11px; line-height: 1; font-weight: 600; white-space: nowrap; letter-spacing: .01em;
 }
-.leg { left: 11px; color: var(--muted) }
+.leg { left: 16px; color: var(--muted) }
 .leg.current { color: var(--blue) }
 .solar { right: 6px; display: flex; align-items: center; gap: 5px; color: light-dark(#8a4408,#ffce8f) }
 .solar svg { transform: rotate(180deg) }

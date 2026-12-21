@@ -175,7 +175,7 @@ export function openTimeline(session) {
       if (target && resting) parent.append(here);
       parent.append(row);
       if (target && !resting) parent.append(here);
-      leg.textContent = km(metres) + (target ? ' km' : '');
+      leg.textContent = target ? km(metres) + ' km' : metres > 10000 ? integer(metres / 1000) : km(metres);
       leg.classList.toggle('current', target);
     }
     active.classList.toggle('resting', resting);

@@ -1237,6 +1237,20 @@ class CompanionBrowser(unittest.TestCase):
                 page.locator(".target .waypoint-pin").click()
                 expect(page.locator("#point-data")).to_contain_text(ascent)
 
+    def test_timeline_shortens_only_long_inactive_leg_labels(self):
+        page = self.page
+        self.open_ride("waypoints/cutoffs-and-stops.gpx")
+        page.locator("#timeline").tap()
+        labels = page.locator("#leg-labels .leg")
+        expect(labels.first).to_have_text("40.0 km")
+        expect(labels.nth(1)).to_have_text("30", timeout=1000)
+        expect(labels.first).to_have_css("left", "16px")
+        page.keyboard.press("Escape")
+        self.open_ride("waypoints/side-panel.gpx")
+        page.locator("#timeline").tap()
+        expect(labels.first).to_have_text("1.5 km")
+        expect(labels.nth(4)).to_have_text("0.2")
+
     def test_timeline_notes_plan_and_manual_speed(self):
         page = self.page
         self.open_ride("waypoints/route-notes.gpx")
