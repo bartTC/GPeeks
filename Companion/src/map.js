@@ -1,3 +1,4 @@
+import { distanceText, integer } from './numbers.js';
 import { currentPosition } from './location.js';
 
 const find = selector => document.querySelector(selector);
@@ -19,14 +20,10 @@ function element(tag, text) {
   return node;
 }
 
-function length(m) {
-  return m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(1) + ' km';
-}
-
 export function duration(seconds) {
   const minutes = Math.round(seconds / 60);
   if (minutes < 60) return minutes + ' min';
-  return Math.floor(minutes / 60) + ' h ' + minutes % 60 + ' min';
+  return integer(Math.floor(minutes / 60)) + ' h ' + minutes % 60 + ' min';
 }
 
 // Keep times comparable across midnight and mixed GPX offsets. GPX gives
@@ -52,7 +49,7 @@ export function showDetails(session, point, timelineTime) {
   const zone = ride.settings?.start || cutoff;
   const rough = predicted && live.approximate ? '≈ ' : '';
   const label = kind === 'other' ? 'Waypoint' : kind[0].toUpperCase() + kind.slice(1);
-  find('#point-kind').textContent = label + ' · ' + (distance === null ? 'Off track' : length(distance));
+  find('#point-kind').textContent = label + ' · ' + (distance === null ? 'Off track' : distanceText(distance));
   find('#point-title').textContent = name;
   find('#point-title').classList.toggle('long-name', name.length > 50);
   find('#point-note').textContent = point.note;
@@ -69,7 +66,7 @@ export function showDetails(session, point, timelineTime) {
   }
   const here = currentPosition.state.distance;
   if (distance !== null && here !== null && distance > here) {
-    field('Along route', rough + length(distance - here));
+    field('Along route', rough + distanceText(distance - here));
   }
   if (time?.arrival != null) {
     field(predicted ? 'Arrival' : 'Planned arrival', rough + clock(time.arrival, zone));
@@ -86,9 +83,9 @@ export function showDetails(session, point, timelineTime) {
     if (time?.departure != null) field(predicted ? 'Departure' : 'Planned departure', rough + clock(time.departure, zone));
   }
   const leg = ride.legs.find(leg => leg.to === distance);
-  if (leg) field('Leg', length(leg.distance) + (leg.hasElevation ? ' · ↑ ' + Math.round(leg.ascent) + ' m' : ''));
-  if (distance !== null) field('To finish', length(ride.totalDistance - distance));
-  if (point.elevation !== null) field('Elevation', Math.round(point.elevation) + ' m');
+  if (leg) field('Leg', distanceText(leg.distance) + (leg.hasElevation ? ' · ↑ ' + integer(leg.ascent) + ' m' : ''));
+  if (distance !== null) field('To finish', distanceText(ride.totalDistance - distance));
+  if (point.elevation !== null) field('Elevation', integer(point.elevation) + ' m');
   if (point.endsStage) field('Stage end', 'Yes');
   if (kind === 'other' && point.symbol) field('Symbol', point.symbol);
   field('Coordinates', point.lat.toFixed(5) + ', ' + point.lon.toFixed(5));
@@ -101,7 +98,7 @@ export function showDetails(session, point, timelineTime) {
 function marker(point, index, select) {
   const button = element('button');
   button.setAttribute('aria-label', point.name);
-  const dot = element('span', index + 1);
+  const dot = element('span', integer(index + 1));
   dot.className = 'pin-dot';
   dot.style.setProperty('--pin', colors[point.kind]);
   button.append(dot);
@@ -216,7 +213,7 @@ function drawApple(kit, ride, points, select) {
     .map(segment => new kit.PolylineOverlay(segment.map(coordinate), { style }));
   const pins = points.map((p, index) => {
     const pin = new kit.MarkerAnnotation(coordinate(p), {
-      title: p.name, color: colors[p.kind], glyphText: String(index + 1), calloutEnabled: false
+      title: p.name, color: colors[p.kind], glyphText: integer(index + 1), calloutEnabled: false
     });
     pin.addEventListener('select', () => {
       pin.selected = false;
@@ -252,7 +249,7 @@ function showList(session, points) {
     row.className = 'waypoint-row';
     const pin = marker(point, index, p => showDetails(session, p));
     const label = element('span', point.name);
-    const meta = element('small', point.distance === null ? 'Off track' : length(point.distance));
+    const meta = element('small', point.distance === null ? 'Off track' : distanceText(point.distance));
     row.append(pin, label, meta);
     return row;
   });
@@ -278,10 +275,10 @@ export function setRideMap(session) {
   const stage = find('#map-stage');
   const slot = find('#map-slot');
   find('#map-title').textContent = ride.name;
-  find('#map-stats').textContent = length(ride.totalDistance) +
-    (ride.hasElevation ? ' · ↑ ' + Math.round(ride.ascent) + ' m' : '');
-  find('#waypoints span').textContent = points.length;
-  find('#ride-points b').textContent = points.length;
+  find('#map-stats').textContent = distanceText(ride.totalDistance) +
+    (ride.hasElevation ? ' · ↑ ' + integer(ride.ascent) + ' m' : '');
+  find('#waypoints span').textContent = integer(points.length);
+  find('#ride-points b').textContent = integer(points.length);
   for (const id of ['#waypoints', '#ride-points']) {
     find(id).disabled = !points.length;
     find(id).onclick = () => showList(session, points);

@@ -52,7 +52,7 @@ class CompanionBrowser(unittest.TestCase):
         self.root = Path(tmp.name)
         self.publish("original")
         self.context = self.browser.new_context(
-            viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True
+            viewport={"width": 390, "height": 844}, locale="en-US", has_touch=True, is_mobile=True
         )
         self.addCleanup(self.context.close)
         self.context.set_default_timeout(5000)
@@ -1190,6 +1190,52 @@ class CompanionBrowser(unittest.TestCase):
         expect(page.locator("#storage")).to_contain_text("Open GPX")
         expect(page.locator("#route")).to_be_hidden()
         self.open_ride("tracks/route.gpx")
+
+    def test_numbers_follow_the_device_region(self):
+        for locale, group, decimal in (("de-DE", ".", ","), ("en-US", ",", ".")):
+            with self.subTest(locale=locale):
+                page = self.browser.new_page(locale=locale, viewport={"width": 390, "height": 844})
+                self.addCleanup(page.close)
+                page.add_init_script("""{
+                    Object.defineProperty(navigator, 'permissions', {value: {query: async () => ({state: 'granted'})}});
+                    Object.defineProperty(navigator, 'geolocation', {value: {
+                        watchPosition(ok) {
+                            window.sendFix = () => ok({ timestamp: Date.now(),
+                              coords: {latitude: -10, longitude: 0, accuracy: 5} });
+                            return 1;
+                        },
+                        clearWatch() {}
+                    }});
+                }""")
+                page.goto(self.url)
+                page.set_input_files("#file", {
+                    "name": "long.gpx", "mimeType": "application/gpx+xml",
+                    "buffer": b"""<gpx version="1.1"><trk><trkseg>
+                      <trkpt lat="0" lon="0"><ele>0</ele></trkpt>
+                      <trkpt lat="10" lon="0"><ele>2345</ele></trkpt>
+                    </trkseg></trk></gpx>""",
+                })
+                length = f"1{group}111{decimal}9 km"
+                ascent = f"2{group}345 m"
+                expect(page.locator("#distance")).to_have_text(length, timeout=1500)
+                expect(page.locator("#ascent")).to_have_text(ascent)
+                page.locator("#map-open").click()
+                expect(page.locator("#map-stats")).to_contain_text(length)
+                expect(page.locator("#map-stats")).to_contain_text(ascent)
+                page.keyboard.press("Escape")
+                page.locator("#timeline").click()
+                expect(page.locator("#trip-distance")).to_have_text(length)
+                expect(page.locator(".leg.current")).to_have_text(length)
+                page.locator("#pace").click()
+                page.get_by_label("Average speed in km/h").fill("28,5")
+                page.get_by_role("button", name="Apply from here").click()
+                expect(page.locator("#pace")).to_have_text(f"28{decimal}5 km/h")
+                page.locator("#gps-notice button").click()
+                page.evaluate("sendFix()")
+                expect(page.locator("#here")).to_contain_text(f"1{group}111{group}949 m from track")
+                expect(page.locator("#here")).to_contain_text(f"2{group}223{decimal}9 km direct")
+                page.locator(".target .waypoint-pin").click()
+                expect(page.locator("#point-data")).to_contain_text(ascent)
 
     def test_timeline_notes_plan_and_manual_speed(self):
         page = self.page

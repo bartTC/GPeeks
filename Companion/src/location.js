@@ -1,3 +1,4 @@
+import { distanceText, integer, km } from './numbers.js';
 import { limits, setupLimits } from './settings.js';
 import { RidePosition, maxAge, qualityIssue } from './position.js';
 
@@ -42,18 +43,18 @@ const messages = {
 
 function display(position) {
   const { status, offset, target, at, remaining, timestamp, accuracy } = position;
-  const precision = accuracy == null ? '' : ' · ±' + Math.ceil(accuracy) + ' m';
-  const distance = remaining < 1000 ? Math.round(remaining) + ' m' : (remaining / 1000).toFixed(1) + ' km';
+  const precision = accuracy == null ? '' : ' · ±' + integer(Math.ceil(accuracy)) + ' m';
+  const distance = distanceText(remaining);
   let text = messages[status] + precision;
   if (status === 'off-track') {
-    text = 'Off track by ' + Math.round(offset) + ' m' + precision +
+    text = 'Off track by ' + integer(offset) + ' m' + precision +
       '\n' + distance + ' direct to ' + target.name + ' · Times approximate';
   } else if (status === 'on-track') {
-    const visit = at && (at.name + (at.stop ? ' · Planned break ' + Math.round(at.stop / 60) + ' min' : ''));
+    const visit = at && (at.name + (at.stop ? ' · Planned break ' + integer(at.stop / 60) + ' min' : ''));
     text = 'On track' + precision + '\n' + (visit || distance + ' to ' + target.name);
   } else if (timestamp != null && status !== 'finished') {
     const clock = new Date(timestamp * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    text += '\nLast fix ' + clock + ' · km ' + (position.distance / 1000).toFixed(1);
+    text += '\nLast fix ' + clock + ' · km ' + km(position.distance);
   }
   output.dataset.state = status;
   output.hidden = false;
@@ -111,7 +112,7 @@ function updateNotice() {
     denied: ['Location blocked', 'Allow location for this site.', 'Show steps'],
     insecure: ['GPS unavailable here', states.insecure[1]],
     waiting: ['Finding location…', last],
-    inaccurate: ['Low GPS accuracy' + (accuracy == null ? '' : ' · ±' + Math.ceil(accuracy) + ' m'),
+    inaccurate: ['Low GPS accuracy' + (accuracy == null ? '' : ' · ±' + integer(Math.ceil(accuracy)) + ' m'),
       last || 'Move into the open.'],
     ambiguous: ['Route position unclear', 'Check again further along the route.'],
     stale: ['Location out of date', last || 'Waiting for GPS.', 'Retry'],
@@ -276,7 +277,7 @@ request.onclick = () => {
         const issue = qualityIssue(position, Date.now() / 1000, limits.maxAccuracy);
         showState(issue ?? 'granted');
         if (!issue || issue === 'inaccurate') {
-          find('#access-info').textContent += ' Accuracy ±' + Math.ceil(position.coords.accuracy) + ' m.';
+          find('#access-info').textContent += ' Accuracy ±' + integer(Math.ceil(position.coords.accuracy)) + ' m.';
         }
       },
       error => showState(error.code === 1 ? 'denied' : 'retry'),

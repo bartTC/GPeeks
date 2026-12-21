@@ -1,3 +1,4 @@
+import { distanceText, integer, km, speedText } from './numbers.js';
 import { currentPosition, positionEvents } from './location.js';
 import { offsetMinutes, duration, showDetails } from './map.js';
 import { sectionStats } from './track.js';
@@ -13,8 +14,6 @@ const jump = find('#find-me');
 const pace = find('#pace');
 const speedSheet = find('#speed-sheet');
 const input = speedSheet.querySelector('input');
-const km = m => (m / 1000).toFixed(1);
-const distance = m => m < 1000 ? Math.round(m) + ' m' : km(m) + ' km';
 const margin = s => duration(Math.abs(s)) + (s < 0 ? ' late' : ' margin');
 const now = () => Date.now() / 1000;
 
@@ -72,21 +71,21 @@ function speedDialog(session, current, refresh, time) {
     form.querySelector('button[type=submit]').disabled = !result;
     const output = form.querySelector('output');
     if (!result) {
-      output.textContent = 'Choose a speed from 0.5 to 99.5 in steps of 0.5 km/h.';
+      output.textContent = 'Choose a speed from ' + speedText(.5) + ' to ' + speedText(99.5) + ' in steps of ' + speedText(.5) + ' km/h.';
       return;
     }
     const before = projection(session);
     const delta = before ? Math.round((result.finish.elapsed - before.finish.elapsed) / 60) : 0;
-    const difference = delta ? ' · ' + Math.abs(delta) + ' min ' + (delta > 0 ? 'later' : 'earlier') : '';
+    const difference = delta ? ' · ' + integer(Math.abs(delta)) + ' min ' + (delta > 0 ? 'later' : 'earlier') : '';
     output.textContent = 'Next waypoint · ' + show(result.next) +
       '\nPlanned stops · ' + duration(result.finish.stops + result.wait) +
       '\nFinish · ' + show(result.finish) + difference;
   }
   function step(delta) {
-    input.value = Math.max(.5, Math.min(99.5, Math.round((value() || 0) * 2) / 2 + delta));
+    input.value = speedText(Math.max(.5, Math.min(99.5, Math.round((value() || 0) * 2) / 2 + delta)));
     preview();
   }
-  input.value = Math.min(99.5, Math.max(.5, Math.round((current || 25) * 2) / 2));
+  input.value = speedText(Math.min(99.5, Math.max(.5, Math.round((current || 25) * 2) / 2)));
   input.oninput = preview;
   less.onclick = () => step(-.5);
   more.onclick = () => step(.5);
@@ -204,7 +203,7 @@ export function openTimeline(session) {
       } else if (timing) arrival = duration(timing.elapsed) + ' from start';
       if (target && stationary) arrival = '';
       if (passed && state.distance != null) {
-        arrival = distance(state.distance - point.distance) + ' ago' + (arrival ? ' · ' + arrival : '');
+        arrival = distanceText(state.distance - point.distance) + ' ago' + (arrival ? ' · ' + arrival : '');
       }
       text(row.querySelector('.timing'), arrival);
       text(row.querySelector('.deadline'), point.cutoff
@@ -226,7 +225,7 @@ export function openTimeline(session) {
     const speed = session.speedChanges.at(-1)?.speed ?? forecast?.speed;
     pace.hidden = done;
     find('.ride-bar > span').hidden = done;
-    pace.textContent = speed ? Number(speed.toFixed(1)) + ' km/h' : 'Set speed';
+    pace.textContent = speed ? speedText(speed) + ' km/h' : 'Set speed';
     pace.disabled = done || !ride.totalDistance;
     pace.onclick = () => speedDialog(session, speed, render, time);
     const tag = here.querySelector('.eyebrow');
@@ -248,7 +247,7 @@ export function openTimeline(session) {
     text(tag, off ? 'Off track' : done ? 'Finish' : resting ? 'Planned break' :
       state.at ? 'Waypoint' : planned ? 'Route plan' : 'To waypoint');
     text(big, done ? 'Finished!' : resting ? duration(point.stop) :
-      !off && state.at ? 'Reached' : distance(remaining) + (off || planned ? '' : ' left'));
+      !off && state.at ? 'Reached' : distanceText(remaining) + (off || planned ? '' : ' left'));
     if (off) {
       const direct = document.createElement('span');
       direct.textContent = ' direct';
@@ -256,7 +255,7 @@ export function openTimeline(session) {
     }
     text(gain, '');
     if (off) {
-      text(info, Math.round(state.offset) + ' m from track');
+      text(info, integer(state.offset) + ' m from track');
       text(gain, 'Times are approximate');
     } else if (done) text(info, km(ride.totalDistance) + ' km');
     else if (state.at) text(info, 'Next · ' + (rows[index + 1]?.point.name ?? 'Finish'));
@@ -265,11 +264,11 @@ export function openTimeline(session) {
       text(estimate, seconds == null ? 'Set average speed for an estimate' : 'About ' + duration(Math.ceil(seconds / 60) * 60));
       if (speed) {
         const average = document.createElement('b');
-        average.textContent = 'Ø ' + Number(speed.toFixed(1)) + ' km/h';
+        average.textContent = 'Ø ' + speedText(speed) + ' km/h';
         estimate.append(' at ', average);
       }
       const stats = sectionStats(ride.points, state.distance ?? 0, point.distance);
-      if (stats.hasElevation) text(gain, Math.round(stats.ascent) + ' m gain');
+      if (stats.hasElevation) text(gain, integer(stats.ascent) + ' m gain');
     }
     rider.hidden = planned || done || !!state.at && !resting && !off;
   }

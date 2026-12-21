@@ -1,3 +1,4 @@
+import { integer, km } from './numbers.js';
 import { openTimeline } from './timeline.js';
 import { setRideMap, setMapTheme } from './map.js';
 
@@ -80,8 +81,8 @@ export function showRide(session) {
     time.dateTime = start;
     time.textContent = date + ' · ' + start.slice(11, 16);
   }
-  metric('#distance', (ride.totalDistance / 1000).toFixed(1), 'km');
-  if (ride.hasElevation) metric('#ascent', Math.round(ride.ascent), 'm');
+  metric('#distance', km(ride.totalDistance), 'km');
+  if (ride.hasElevation) metric('#ascent', integer(ride.ascent), 'm');
   else find('#ascent').textContent = '—';
   drawProfile(ride);
 
@@ -89,8 +90,8 @@ export function showRide(session) {
   const hidden = waypoints.filter(point => point.hidden).length;
   find('#route strong').textContent = filename;
   find('#route span').textContent =
-    points.length.toLocaleString('en') + ' ' + kind + ' points · ' + waypoints.length +
-    (waypoints.length === 1 ? ' waypoint' : ' waypoints') + (hidden ? ' (' + hidden + ' hidden)' : '');
+    integer(points.length) + ' ' + kind + ' points · ' + integer(waypoints.length) +
+    (waypoints.length === 1 ? ' waypoint' : ' waypoints') + (hidden ? ' (' + integer(hidden) + ' hidden)' : '');
   find('#route').hidden = false;
   setRideMap(session);
   find('#timeline').onclick = () => openTimeline(session);
