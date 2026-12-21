@@ -310,6 +310,33 @@ main{
 #gp-night .drum span:not(.chosen){color:var(--grey)}
 #gp-night .clock-face strong{font-size:27px;font-weight:500;line-height:40px;padding-bottom:4px}
 #gp-night .durations button{padding-inline:3px;font-size:13px}
+#gp-night .durations button.risk{background:light-dark(#fff0db,#432d1b);color:var(--warn)}
+#gp-night .durations button.risk[aria-pressed=true]{background:#ffaf52;color:#381b00}
+#gp-night .durations button:disabled{opacity:.45}
+#gp-night [data-cutoffs]{
+ display:grid;grid-template-columns:1fr auto 9px;align-items:center;text-align:left;gap:2px 8px;
+ width:100%;margin:0 0 12px;padding:8px 4px;background:none;color:var(--fg);font-size:14px;
+}
+#gp-night [data-cutoffs]:after{content:"";grid-column:3;grid-row:1/3;width:7px;height:7px;border:solid var(--grey);border-width:2px 2px 0 0;transform:rotate(45deg)}
+#gp-night [data-cutoffs] small{grid-column:1/3;font-weight:450}
+#gp-night [data-critical]{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#gp-night [data-margin]{color:var(--good);font-weight:600;white-space:nowrap;font-size:13px}
+#gp-night [data-margin].tight{color:var(--warn)}
+#gp-night [data-margin].late{color:#381b00}
+#gp-night #upcoming{width:min(380px,94%);max-height:calc(100dvh - 44px);padding:0 16px;overscroll-behavior:contain}
+#gp-night #upcoming header{position:sticky;top:0;background:var(--bg);padding:10px 0 12px;border-bottom:1px solid var(--rail)}
+#gp-night #upcoming h2{margin:0;font-size:19px}
+#gp-night #upcoming ol{margin:0;padding:0 0 8px;list-style:none}
+#gp-night #upcoming li{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 6px;padding:12px 0}
+#gp-night #upcoming li+li{border-top:1px solid var(--rail)}
+#gp-night #upcoming li small{grid-column:1/3}
+#gp-night #upcoming li.critical{background:var(--tint);margin-inline:-16px;padding-inline:16px}
+#gp-night #upcoming li.critical strong{color:var(--blue)}
+@media(max-height:620px){
+ #gp-night .drum{height:142px}
+ #gp-night .durations{margin-block:8px}
+ #gp-night [data-cutoffs]{margin-bottom:6px}
+}
 #gp-night [data-place]{color:var(--grey);font-size:14px}
 #gp-night .pace-adjust{display:flex;align-items:center;justify-content:space-between;margin:9px 0 16px;gap:6px}
 #gp-night .pace-adjust button{width:44px;background:var(--tint);color:var(--blue);font-size:23px}
@@ -427,9 +454,19 @@ main{
 <small data-interval aria-live="polite"></small>
 </div>
 <div class="line durations" aria-label="Time from now">
-<button data-min="20">20 min</button><button data-min="30">30 min</button><button data-min="40">40 min</button>
+<button data-min></button><button data-min></button><button data-min></button>
 </div>
+<button type="button" data-cutoffs aria-haspopup="dialog" aria-controls="upcoming" hidden>
+<small></small><span data-critical></span><span data-margin></span>
+</button>
 <button type="button" data-switch>Set alarm</button>
+</dialog>
+<dialog id="upcoming" aria-labelledby="upcoming-title">
+<header>
+<div class="line"><h2 id="upcoming-title">Upcoming waypoints</h2><button class="icon" data-back-alarm aria-label="Back to alarm">✕</button></div>
+<small data-planned-delay></small>
+</header>
+<ol></ol>
 </dialog>
 <dialog class="pace-sheet" aria-labelledby="gp-pace-title">
 <form>
@@ -669,12 +706,10 @@ function drawBreak(point){
  find('.here .big').textContent=duration(point.stop);
  find('.here .extra').replaceChildren();
  const warning=find('[data-break-warning]');
- const tightest=route.filter(p=>p.at>t&&p.cut).map(p=>({
-  name:p.name,margin:p.cut-Math.floor(forecast(p.at))
- })).sort((a,b)=>a.margin-b.margin)[0];
+ const {critical:tightest}=upcomingTimes(0);
  warning.hidden=!tightest||tightest.margin>=20;
  if(!warning.hidden){
-  warning.textContent=tightest.name+' · '+duration(Math.abs(tightest.margin))+(tightest.margin<0?' late':' margin');
+  warning.textContent=tightest.point.name+' · '+marginLabel(tightest.margin);
  }
 }
 let edits=[];
@@ -1516,12 +1551,81 @@ const drums=all('.drum').map((el,index)=>{
  el.onlostpointercapture=el.onpointercancel=()=>{drag=null;paint()};
  return {paint};
 });
+const upcoming=find('#upcoming'),cutoffs=find('[data-cutoffs]');
+const marginLabel=n=>rough()+duration(Math.abs(n))+(n<0?' late':' margin');
+function showMargin(element,n){
+ element.textContent=n==null?'':marginLabel(n);
+ element.classList.toggle('tight',n!=null&&n>=0&&n<20);
+ element.classList.toggle('late',n<0);
+}
+// Use the same forecasts for the current break and the alarm preview.
+function upcomingTimes(shift){
+ const future=route.filter(p=>p.at>t&&p!==reachedPoint).map(p=>{
+  const arrival=Math.floor(forecast(p.at)+shift);
+  return {point:p,arrival,margin:p.cut==null?null:p.cut-arrival};
+ });
+ let critical=null;
+ for(const row of future){
+  if(row.margin!=null&&(!critical||row.margin<critical.margin))critical=row;
+ }
+ return {future,critical};
+}
+function previewBreak(minutes){
+ // Replace the rest of this stop. Only the interval comes from the device.
+ const remaining=proposal?Math.max(0,actual(proposal.at+proposal.stop)-actual(t)):0;
+ const {future,critical}=upcomingTimes(minutes-remaining);
+ all('[data-min]').forEach(button=>{
+  const choice=Number(button.dataset.min);
+  const risk=choice>0&&critical&&critical.margin+minutes-choice<=0;
+  button.classList.toggle('risk',!!risk);
+  button.setAttribute('aria-label',choice?choice+' minutes'+(risk?', no margin at '+critical.point.name:''):'Unavailable');
+ });
+ cutoffs.hidden=!future.length;
+ if(!future.length)return;
+ cutoffs.querySelector('small').textContent=critical?'Tightest cut-off · '+clock(critical.point.cut):'After this break';
+ find('[data-critical]').textContent=critical?critical.point.name:'Upcoming waypoints';
+ showMargin(cutoffs.querySelector('[data-margin]'),critical?.margin);
+ if(upcoming.open)showUpcoming(future,critical,minutes);
+}
+function showUpcoming(future,critical,minutes){
+ find('[data-planned-delay]').textContent=duration(minutes)+' break from now · '+(off?'Approximate ride times':'Ride times');
+ const day=Math.floor(forecast(t)/1440);
+ const rideTime=m=>{
+  const days=Math.floor(m/1440)-day;
+  return clock(m)+(days>0?' +'+days+'d':'');
+ };
+ const rows=future.map(row=>{
+  const {point,arrival,margin}=row;
+  const item=document.createElement('li');
+  item.innerHTML='<strong></strong><span data-margin></span><small></small>';
+  if(row===critical)item.className='critical';
+  item.querySelector('strong').textContent=point.name;
+  showMargin(item.querySelector('[data-margin]'),margin);
+  item.querySelector('small').textContent='ETA '+rough()+rideTime(arrival)+
+    (point.cut!=null?' · Cut-off '+rideTime(point.cut):'')+
+    (point.stop?' · '+duration(point.stop)+' break':'');
+  return item;
+ });
+ upcoming.querySelector('ol').replaceChildren(...rows);
+}
+cutoffs.onclick=()=>{
+ upcoming.showModal();
+ updateInterval();
+ upcoming.scrollTop=0;
+};
+find('[data-back-alarm]').onclick=()=>upcoming.close();
 function openAlarm(point=null){
  resumeRide=running;
  if(running)setPlay(false);
  proposal=point;
  const recent=lastSet&&lastSet.point===point&&Date.now()-lastSet.stamp<120000;
- const suggested=point?.stop??20;
+ const suggested=point?.stop??companionSettings.breakMinutes;
+ const choices=companionSettings.alarmChoices(suggested);
+ all('[data-min]').forEach((button,i)=>{
+  button.dataset.min=choices[i];
+  button.disabled=!choices[i];
+  button.textContent=choices[i]?choices[i]+' min':'–';
+ });
  selected=recent?lastSet.time:mod(deviceMinutes()+suggested,1440);
  find('[data-place]').textContent=point?point.name+' · '+duration(suggested)+' planned':'';
  find('#clock-result').textContent='';
@@ -1544,6 +1648,7 @@ function updateInterval(){
  minuteTimer=setTimeout(updateInterval,60000-Date.now()%60000);
  const now=deviceMinutes();
  const minutes=mod(selected-now,1440)||1440;
+ previewBreak(minutes);
  all('[data-min]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.min===minutes)));
  find('[data-interval]').textContent=(selected<=now?'Tomorrow · ':'')+'In '+duration(minutes)+' · now '+clock(now);
 }

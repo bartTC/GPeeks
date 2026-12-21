@@ -10,11 +10,40 @@ const companionSettings = (() => {
   const defaults = {
     trackLimitMeters: 100, arrivalRadiusMeters: 100, breakRadiusMeters: 100, departureBufferMeters: 50,
   };
-  const values = {...defaults};
+  const values = {...defaults, breakMinutes: 20};
 
   function store(key, value) {
     try { localStorage.setItem(prefix + key, String(value)); } catch {}
   }
+
+  // Keep the planned duration exact. Very short breaks need minute steps.
+  values.alarmChoices = minutes => {
+    if (minutes <= 5) {
+      const step = Math.min(2, Math.max(1, minutes - 1));
+      return [minutes - step, minutes, minutes + step];
+    }
+    const step = Math.ceil(minutes * 0.2 / 5) * 5;
+    return [Math.ceil((minutes - step) / 5) * 5, minutes, Math.floor((minutes + step) / 5) * 5];
+  };
+  const preference = document.querySelector('#default-break');
+  function showBreak(minutes) {
+    values.breakMinutes = minutes >= 5 && minutes <= 120 && minutes % 5 === 0 ? minutes : 20;
+    if (!preference) return;
+    preference.value = values.breakMinutes;
+    document.querySelector('[data-break-preview]').textContent =
+      'Without a planned break, suggest ' + values.alarmChoices(values.breakMinutes).join(' / ') + ' min.';
+  }
+  if (preference) {
+    for (let minutes = 5; minutes <= 120; minutes += 5) {
+      preference.add(new Option(minutes + ' min', minutes));
+    }
+    preference.onchange = () => {
+      showBreak(Number(preference.value));
+      store('breakMinutes', values.breakMinutes);
+    };
+  }
+  try { showBreak(Number(localStorage.getItem(prefix + 'breakMinutes'))); }
+  catch { showBreak(20); }
 
   const section = document.querySelector('.distance-settings');
   section.innerHTML = `
@@ -83,6 +112,7 @@ const companionSettings = (() => {
   }
   window.addEventListener('storage', event => {
     if (event.key && !event.key.startsWith(prefix)) return;
+    if (!event.key || event.key === prefix + 'breakMinutes') showBreak(Number(event.newValue));
     if (!event.key || Object.hasOwn(distances, event.key.slice(prefix.length))) {
       load();
       section.dispatchEvent(new CustomEvent('distanceschange', {detail: {}}));

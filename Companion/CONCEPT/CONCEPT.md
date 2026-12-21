@@ -46,18 +46,18 @@ manages files in Files. There is no dashboard or recent ride list.
   the coordinates. Opening a file works even if access is blocked.
 - The gear opens Settings. The first row opens the
   [alarm shortcut guide](#test-the-optional-shortcut-on-your-device). Below it,
-  enter the moving average directly or adjust it by 0.5 km/h per tap, change
-  [distance settings](#recognising-a-waypoint) or check location access. Store
-  preferences locally when possible.
+  choose a default break, enter the moving average directly or adjust it by 0.5
+  km/h per tap, change [distance settings](#recognising-a-waypoint) or check
+  location access. Store preferences locally when possible.
 - Cancellation leaves the screen unchanged. The demo reads the selected file in
   memory and checks for at least two valid points in one track segment or route.
   Show the filename and point counts on success. Explain failures and let the
   rider choose again. The demo saves no file, path or history.
 - The link after a successful check opens the separate
   [timeline](timeline.html). It uses a fixed sample ride with its own speed
-  changes. Both demos share distance settings when opened in the same browser on
-  the same origin, including the port. Both use `settings.js` and
-  `settings.css`. Shortcut setup lives on the opening screen.
+  changes. Both demos share the default break and distance settings when opened
+  in the same browser on the same origin, including the port. Both use
+  `settings.js` and `settings.css`. Shortcut setup lives on the opening screen.
 
 ## Offline design
 
@@ -343,9 +343,9 @@ the current position. Reopening the panel shows the last confirmed value.
 Closing discards only the pending edit.
 
 The alarm icon stays available in the header. At a break it uses the same preset
-as **Set alarm** in the striped block. The wheels and the 20, 30 and 40 minute
-buttons only change the selection. “Set alarm” inside the panel confirms it and
-closes the panel.
+as **Set alarm** in the striped block. The wheels and three quick choices only
+change the selection. “Set alarm” inside the panel confirms it and closes the
+panel.
 
 *In the mockup* · Break at CP 3 · Tight cut-off · 15 min late
 
@@ -866,17 +866,45 @@ preview, with a 40 pt selection row and 30 pt digits. Set hours and minutes
 separately. Tapping “20 min” selects the current time plus 20 minutes. Set a
 second alarm a few minutes later if needed.
 
-The general alarm starts at 20 minutes. At a stop, suggest the full planned
-duration from the time the picker opens. Reopening the same alarm starts with
-the last selection. A time already reached means the next day. On iOS check the
-device date, time zone and next actual occurrence before confirming.
+**Default break** · In Settings, choose 5 to 120 minutes in five-minute steps.
+Start at 20 minutes. Preview the three quick choices and store the preference
+locally. Use it when the current waypoint has no planned break or the rider is
+between waypoints. Changing this value never inserts a stop into the plan.
+
+**Quick choices** · Centre the exact GPX duration or the default. Round 20% of
+that time up to a five-minute step. Subtract and add that step, rounding the
+outer values towards the centre to multiples of five. A 20 minute break gives 15
+/ 20 / 25, a 30 minute break gives 20 / 30 / 40 and 27 gives 20 / 27 / 35. For
+breaks of at most five minutes use up to two minutes either side. Five gives 3 /
+5 / 7. Disable the shorter choice if the plan allows just one minute.
+
+At a stop, suggest the full planned duration from the time the picker opens.
+Reopening the same alarm starts with the last selection. A time already reached
+means the next day. On iOS check the device date, time zone and next actual
+occurrence before confirming.
 
 **Device time** · Use the phone clock even during a simulated ride. Keep the
 chosen time fixed as the minute changes and refresh the interval. Each quick
 choice starts from the current minute. Reopening within two minutes at the same
 point restores the last requested time to simplify setting a second alarm. Keep
-the panel focused on the time wheels, interval, quick choices and one
-confirmation button. Clock manages all real alarms.
+the panel focused on the wheels, interval, quick choices, one cut-off summary
+and the confirmation button. Clock manages all real alarms.
+
+**Cut-off preview** · Treat the selected interval as the time until departure
+from the current position. Shift future arrivals by that interval minus any
+remaining wait already included for the current planned stop. Between stops, add
+the entire interval. Keep all later planned breaks and speed changes. Use the
+ride clock for ETAs and deadlines even during simulation. The phone clock
+supplies only the interval. This preview never changes the ride or its ETA.
+
+Show the smallest margin across all upcoming cut-offs including the finish. Use
+orange below 20 minutes and an orange pill for lateness. A quick choice turns
+orange if it would leave zero margin or miss any cut-off. Keep it selectable.
+Tapping the summary opens a scrollable list in route order with each remaining
+waypoint, ETA, planned break, cut-off and margin where available. Highlight the
+critical row. Include day offsets and mark off-track estimates as approximate.
+With no cut-offs show the waypoint list without a warning. Hide the row at the
+finish. Closing the list preserves the chosen alarm time.
 
 **Preferred handoff** · The current design can call an installed shortcut. A
 [Shortcuts URL](https://support.apple.com/guide/shortcuts/apd624386f42/ios)
@@ -969,6 +997,18 @@ alarm** inside the picker requests a real alarm. Close the picker to cancel.
 | [Break at CP 3](timeline.html#stop) | At 02:10 show 15 minutes planned. The alarm suggests 15 minutes from device time. The rider continues automatically after the simulated stay. The pass has a 25 minute margin. Finish at 08:55. |
 | [30 → 28 → 30 km/h](timeline.html#ride) | At km 189.6 tap the speed at the top and apply 30. Move the time slider to Mountain Pass and apply 28, then set 30 again at Old Bridge. Finish at 06:35. Each edit preserves the current time, position and previous passages. |
 | [Two alarms](timeline.html#alarms) | Tap the clock, choose 20 min and confirm. Reopen, move the wheels five minutes forward and confirm again. Check both GPeeks alarms in Clock. |
+
+**Alarm preview checks**
+
+- In “On track” at the default speed, a 20 minute break now leaves 30 minutes at
+  Mountain Hut and only 5 at Mountain Pass. The pass is highlighted. The 25
+  minute choice is orange. Turning the wheels to 30 minutes shows 5 minutes
+  late. Close the alarm and verify the ride ETA is unchanged.
+- In “Inn · 10 min later”, the forecast includes 20 minutes of waiting.
+  Selecting 20 minutes preserves the 25 minute margin at the pass. Selecting 30
+  minutes reduces it to 15. The remaining wait is known only in the demo.
+- Choose 5 minutes in Settings. Check 3 / 5 / 7 between stops and 20 / 30 / 40
+  at the inn. Resetting distances must preserve the preferred duration.
 
 ### Track distance and daylight
 
