@@ -70,7 +70,6 @@ function activate(session, id, saved) {
       if (id === activeId) notice('Could not save your latest progress. Check device storage.');
     }
   }
-  session.onSpeedChange = speed => save({ speed });
   setActiveRide(session, saved, save);
   showRide(session);
 }

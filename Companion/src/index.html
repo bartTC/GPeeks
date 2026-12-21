@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="./app.css">
 <link rel="stylesheet" href="./map.css">
 <link rel="stylesheet" href="./dashboard.css">
+<link rel="stylesheet" href="./timeline.css">
 <meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"historyCacheSize":0}'>
 <script type="module" src="./app.js"></script>
 </head>
@@ -133,6 +134,74 @@
     </section>
     <div id="route" hidden><strong></strong><span></span></div>
   </div>
+</dialog>
+
+<dialog id="ride-timeline" aria-label="Timeline" autofocus>
+  <header class="ride-bar">
+    <button class="round" type="button" aria-label="Back to dashboard" @click="$el.closest('dialog').close()">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 4-8 8 8 8"/></svg>
+    </button>
+    <button id="ride-name" type="button" aria-haspopup="dialog"></button>
+    <span aria-hidden="true">@</span>
+    <button id="pace" type="button" aria-haspopup="dialog" title="Set average speed"></button>
+  </header>
+  <div id="timeline-track" role="region" aria-label="Waypoints from finish to start" tabindex="0">
+    <div id="daylight"></div>
+    <div id="upcoming"></div>
+    <div id="leg-focus">
+      <div id="here">
+        <button id="rider" type="button" aria-label="Distance settings" aria-haspopup="dialog">
+          <svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M2 11 22 2 13 22l-2-9z"/></svg>
+        </button>
+        <div class="eyebrow"></div>
+        <div class="remaining"></div>
+        <button type="button" class="estimate" aria-haspopup="dialog"></button>
+        <div class="visit"></div>
+        <small class="gain"></small>
+        <button id="timeline-location" type="button" aria-haspopup="dialog">Enable location</button>
+        <small class="warning"></small>
+      </div>
+    </div>
+    <div id="passed"></div>
+    <div id="leg-labels" aria-hidden="true"></div>
+  </div>
+  <button id="find-me" type="button" hidden>Find me</button>
+  <footer class="trip" aria-label="Whole ride">
+    <button type="button" id="trip-distance"></button>
+    <button type="button" id="trip-time" title="Includes planned breaks"></button>
+  </footer>
+</dialog>
+
+<template id="waypoint-template">
+  <div class="waypoint">
+    <button class="waypoint-pin" type="button" aria-haspopup="dialog"><span></span></button>
+    <div class="eyebrow"></div>
+    <strong></strong>
+    <small class="timing"></small>
+    <small class="deadline"></small>
+    <small class="margin"></small>
+    <div class="note"></div>
+  </div>
+</template>
+
+<dialog id="ride-notes" class="map-sheet" aria-labelledby="notes-heading">
+  <header><h2 id="notes-heading">Ride notes</h2><button class="round" aria-label="Close notes" @click="$el.closest('dialog').close()">✕</button></header>
+  <div class="sheet"><strong></strong><p></p></div>
+</dialog>
+
+<dialog id="speed-sheet" aria-labelledby="speed-heading">
+  <header><h2 id="speed-heading">Average speed</h2><button class="round" aria-label="Close speed" @click="$el.closest('dialog').close()">✕</button></header>
+  <form class="sheet">
+    <p>Enter the moving average from your bike computer. Planned stops are included in the forecast.</p>
+    <div class="speed-picker">
+      <button type="button" class="round" aria-label="Decrease speed">−</button>
+      <input aria-label="Average speed in km/h" type="text" inputmode="decimal" maxlength="4" autocomplete="off">
+      <span>km/h</span>
+      <button type="button" class="round" aria-label="Increase speed">+</button>
+    </div>
+    <output></output>
+    <button type="submit" class="primary">Apply from here</button>
+  </form>
 </dialog>
 
 <dialog id="map-view" aria-label="Route map">

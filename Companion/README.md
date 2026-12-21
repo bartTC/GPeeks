@@ -49,9 +49,9 @@ distance, ascent and visible waypoint count. The elevation profile is omitted on
 short screens and when the file has no usable elevations. **Replace GPX** opens
 the same file picker.
 
-Tap **Waypoints** to open the list or **Open timeline** for a simple view from
-finish to start, with planned breaks and cut-offs. Tap a numbered pin in either
-view to open its details. See [Design](DESIGN.md) for touch targets and spacing.
+Tap **Waypoints** to open the list or **Open timeline** to follow the ride. Tap
+a waypoint pin in either view to open details. See [Design](DESIGN.md) for touch
+targets and spacing.
 
 The gear opens **Settings**. Appearance follows the system by default. Choosing
 Light or Dark overrides the system setting and is remembered locally when
@@ -68,6 +68,31 @@ a ride. The short Git revision identifies the running version. Double-tap **You
 are on the latest version** to force a reload. Tap **Update available** once to
 install the new version and restore the saved ride. An unsaved ride requires
 confirmation before leaving the page.
+
+## Timeline
+
+The ride runs upwards from start to finish. Before the first fix, **Route plan**
+shows the first leg. A saved position can resume the ride while GPS gets a fresh
+fix. The rider pin moves within the active leg. Scroll to inspect another part
+of the ride and tap **Find me** to return. Tap the rider pin to adjust distance
+settings. Off track, the orange pin shows the direct distance to the target.
+Approximate times carry an ≈.
+
+Tap the filename for ride notes. Tap the speed or the estimate to preview a new
+moving average in 0.5 km/h steps. **Apply from here** changes the remaining ride
+from the current position, or from the start before the first fix. The footer
+switches between progress and distance left, and between finish time and time
+left. Without a start time or a fix, only durations are available.
+
+Striped breaks show planned stops. Entering the break radius shows the planned
+duration. Riding beyond the departure buffer advances the leg automatically.
+Past planned times remain labelled as plans. No timer starts on arrival.
+
+Unless the file disables daylight, the right edge marks dusk and dawn when a
+clock forecast is available. The background follows the route forecast,
+including time spent at stops. It uses the Mac solar elevation thresholds and
+samples about every five minutes, interpolating distance between visible
+waypoints. Daylight times are approximate.
 
 ## Ride map
 

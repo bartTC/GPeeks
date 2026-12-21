@@ -79,6 +79,14 @@ export class RideSession {
     }, true);
   }
 
+  // Preview a manual pace before the first GPS fix. Keep elapsed times
+  // available for undated GPX files without inventing a departure time.
+  planAtSpeed(speed) {
+    return projection(this.ride, this.estimate, {
+      distance: 0, now: timestamp(this.ride.settings?.start), speed: speedKmh(speed)
+    }, true);
+  }
+
   // A speed or a proposed departure here is a preview only. Always re-anchor
   // at the actual clock and position, even after the phone has been off.
   forecast({ distance, now, speed, departure, approximate, pendingTarget }) {

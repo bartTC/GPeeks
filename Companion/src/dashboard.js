@@ -1,3 +1,4 @@
+import { openTimeline } from './timeline.js';
 import { setRideMap, setMapTheme } from './map.js';
 
 const find = selector => document.querySelector(selector);
@@ -92,4 +93,5 @@ export function showRide(session) {
     (waypoints.length === 1 ? ' waypoint' : ' waypoints') + (hidden ? ' (' + hidden + ' hidden)' : '');
   find('#route').hidden = false;
   setRideMap(session);
+  find('#timeline').onclick = () => openTimeline(session);
 }

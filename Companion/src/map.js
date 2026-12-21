@@ -23,7 +23,7 @@ function length(m) {
   return m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(1) + ' km';
 }
 
-function duration(seconds) {
+export function duration(seconds) {
   const minutes = Math.round(seconds / 60);
   if (minutes < 60) return minutes + ' min';
   return Math.floor(minutes / 60) + ' h ' + minutes % 60 + ' min';
@@ -31,21 +31,24 @@ function duration(seconds) {
 
 // Keep times comparable across midnight and mixed GPX offsets. GPX gives
 // an offset, not a zone identifier, so use the start offset when available.
-function clock(seconds, reference) {
+export function offsetMinutes(reference) {
   const zone = /([+-])(\d\d):?(\d\d)$/.exec(reference);
-  const minutes = zone ? (zone[1] === '-' ? -1 : 1) * (Number(zone[2]) * 60 + Number(zone[3])) : 0;
-  return new Date((Math.round(seconds / 60) + minutes) * 60000).toLocaleString('en-GB', {
+  return zone ? (zone[1] === '-' ? -1 : 1) * (Number(zone[2]) * 60 + Number(zone[3])) : 0;
+}
+
+function clock(seconds, reference) {
+  return new Date((Math.round(seconds / 60) + offsetMinutes(reference)) * 60000).toLocaleString('en-GB', {
     day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
     timeZone: reference ? 'UTC' : undefined
   });
 }
 
-function showDetails(session, point) {
+export function showDetails(session, point, timelineTime) {
   const { ride, plan } = session;
   const { distance, name, kind, cutoff, stop } = point;
   const live = currentPosition.forecast();
-  const predicted = live?.waypoints.find(row => row.id === point.id);
-  const time = predicted ?? plan?.waypoints.find(row => row.id === point.id);
+  const predicted = point.id === 'finish' ? live?.finish : live?.waypoints.find(row => row.id === point.id);
+  const time = timelineTime ?? predicted ?? plan?.waypoints.find(row => row.id === point.id);
   const zone = ride.settings?.start || cutoff;
   const rough = predicted && live.approximate ? '≈ ' : '';
   const label = kind === 'other' ? 'Waypoint' : kind[0].toUpperCase() + kind.slice(1);
@@ -226,35 +229,16 @@ function drawApple(kit, ride, points, select) {
   return { map, fit, destroy() { observer.disconnect(); map.destroy(); } };
 }
 
-function showList(session, points, timeline) {
-  const { ride } = session;
+function showList(session, points) {
   const rows = points.map((point, index) => {
     const row = element('div');
     row.className = 'waypoint-row';
     const pin = marker(point, index, p => showDetails(session, p));
     const label = element('span', point.name);
-    const info = [point.distance === null ? 'Off track' : length(point.distance)];
-    if (timeline && point.cutoff) info.push('Cut-off ' + point.cutoff.slice(11, 16));
-    if (timeline && point.stop) info.push(duration(point.stop) + ' break');
-    const meta = element('small', info.join(' · '));
-    if (timeline) label.append(meta);
-    row.append(pin, label);
-    if (!timeline) row.append(meta);
+    const meta = element('small', point.distance === null ? 'Off track' : length(point.distance));
+    row.append(pin, label, meta);
     return row;
   });
-  if (timeline) {
-    function endpoint(name, distance) {
-      const row = element('div');
-      row.className = 'endpoint';
-      row.append(element('b', name), element('small', length(distance)));
-      return row;
-    }
-    rows.reverse();
-    rows.unshift(endpoint('Finish', ride.totalDistance));
-    rows.push(endpoint('Start', 0));
-  }
-  find('#list-title').textContent = timeline ? 'Timeline' : 'Waypoints';
-  find('#map-list').classList.toggle('timeline', timeline);
   find('#map-list').replaceChildren(...rows);
   list.showModal();
   list.scrollTop = 0;
@@ -283,9 +267,8 @@ export function setRideMap(session) {
   find('#ride-points b').textContent = points.length;
   for (const id of ['#waypoints', '#ride-points']) {
     find(id).disabled = !points.length;
-    find(id).onclick = () => showList(session, points, false);
+    find(id).onclick = () => showList(session, points);
   }
-  find('#timeline').onclick = () => showList(session, points, true);
   list.onclose = () => find('#map-list').replaceChildren();
 
   let localMap;

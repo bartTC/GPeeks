@@ -774,7 +774,7 @@ class CompanionBrowser(unittest.TestCase):
         )
         self.assertEqual(results[-1]["timestamp"], 120)
 
-    def test_distance_settings_apply_immediately_persist_and_reset(self):
+    def mock_ride_location(self):
         page = self.page
         page.add_init_script("""{
           Object.defineProperty(navigator, 'permissions', {value: {query: async () => ({state: 'granted'})}});
@@ -785,6 +785,11 @@ class CompanionBrowser(unittest.TestCase):
             clearWatch() {}
           }});
         }""")
+
+    def test_distance_settings_apply_immediately_persist_and_reset(self):
+        page = self.page
+        page.clock.set_fixed_time("2027-07-23T12:00:00Z")
+        self.mock_ride_location()
         self.open_ride("waypoints/cutoffs-and-stops.gpx")
         page.locator("#settings").tap()
         page.locator("#location").tap()
@@ -1186,6 +1191,100 @@ class CompanionBrowser(unittest.TestCase):
         expect(page.locator("#route")).to_be_hidden()
         self.open_ride("tracks/route.gpx")
 
+    def test_timeline_notes_plan_and_manual_speed(self):
+        page = self.page
+        self.open_ride("waypoints/route-notes.gpx")
+        page.locator("#timeline").tap()
+        view = page.get_by_role("dialog", name="Timeline")
+        expect(view.locator("#ride-name")).to_have_text("route-notes.gpx", timeout=1500)
+        expect(view.locator("#here")).to_contain_text("Route plan")
+        view.locator("#ride-name").tap()
+        expect(page.locator("#ride-notes")).to_contain_text("2.5 bar & <no> mudguards")
+        page.keyboard.press("Escape")
+        view.locator("#pace").tap()
+        speed = page.get_by_label("Average speed in km/h")
+        speed.fill("28")
+        page.get_by_role("button", name="Increase speed").tap()
+        expect(speed).to_have_value("28.5")
+        page.get_by_role("button", name="Apply from here").tap()
+        expect(view.locator("#pace")).to_have_text("28.5 km/h")
+        page.reload()
+        expect(page.locator("#ride-title")).to_have_text("Route notes")
+        page.locator("#timeline").tap()
+        expect(view.locator("#pace")).to_have_text("28.5 km/h")
+        expect(view.locator("#trip-time")).to_contain_text("ETA")
+        view.locator("#trip-time").tap()
+        expect(view.locator("#trip-time")).to_contain_text("left")
+
+    def test_timeline_without_elevation_or_start_uses_elapsed_time(self):
+        page = self.page
+        self.open_ride("tracks/no-elevation.gpx")
+        page.locator("#timeline").tap()
+        expect(page.locator("#trip-time")).to_have_text("ETA —")
+        expect(page.locator("#here .gain")).to_be_empty()
+        page.locator("#pace").tap()
+        speed = page.get_by_label("Average speed in km/h")
+        speed.fill("28.2")
+        apply = page.get_by_role("button", name="Apply from here")
+        expect(apply).to_be_disabled()
+        speed.fill("25,0")
+        apply.tap()
+        expect(page.locator("#trip-time")).to_have_text("24 min total")
+        expect(page.locator("#trip-time")).to_be_disabled()
+        expect(page.locator("#daylight")).to_be_empty()
+
+    def test_timeline_live_leg_break_off_track_and_finish(self):
+        page = self.page
+        page.clock.set_fixed_time("2027-07-23T12:00:00Z")
+        self.mock_ride_location()
+        self.open_ride("waypoints/cutoffs-and-stops.gpx")
+        page.locator("#settings").tap()
+        page.locator("#location").tap()
+        page.locator("#request").tap()
+        page.evaluate("sendFix(53.0555, 13.09)")
+        page.locator("#timeline").tap()
+        view = page.get_by_role("dialog", name="Timeline")
+        focus = view.locator("#leg-focus")
+        expect(focus.locator(".target")).to_contain_text("Lunch", timeout=1500)
+        expect(focus.locator(".break-row")).to_contain_text("45 min")
+        expect(focus.locator("#here")).to_contain_text("10.0 km left")
+        expect(view.locator("#trip-time")).to_contain_text("+1")
+        for event in ("Sunset", "Nightfall"):
+            expect(view.locator(f'.solar[aria-label^="{event}"]')).to_be_attached()
+        expect(view.locator(".late").first).to_be_attached()
+        view.locator("#trip-distance").tap()
+        expect(view.locator("#trip-distance")).to_contain_text("left")
+        page.evaluate("sendFix(53.0555, 13.093)")
+        expect(focus).to_contain_text("Off track")
+        expect(focus).to_contain_text("direct")
+        view.locator("#rider").tap()
+        page.get_by_role("button", name="250 m", exact=True).tap()
+        expect(page.locator("#preferences")).to_be_hidden()
+        expect(focus).not_to_contain_text("Off track")
+        view.locator("#pace").tap()
+        page.get_by_label("Average speed in km/h").fill("30")
+        page.get_by_role("button", name="Apply from here").tap()
+        expect(focus.locator(".break-row")).to_contain_text("Leave 15:05")
+        eta = view.locator("#trip-time").inner_text()
+        page.evaluate("sendFix(53.1455, 13.09)")
+        expect(focus.locator("#here")).to_contain_text("Planned break")
+        expect(focus.locator("#here")).to_contain_text("45 min")
+        expect(view.locator("#rider")).to_be_visible()
+        expect(view.locator("#trip-time")).to_have_text(eta, timeout=1000)
+        page.evaluate("sendFix(53.148, 13.09)")
+        expect(focus.locator(".target")).to_contain_text("CP2 tight")
+        expect(focus.locator(".break-row")).to_contain_text("45 min")
+        view.locator("#timeline-track").evaluate("el => el.scrollTop = el.scrollHeight")
+        expect(view.locator("#find-me")).to_be_visible()
+        page.evaluate("sendFix(53.149, 13.09)")
+        expect(focus.locator("#here")).to_contain_text("29.6 km left")
+        expect(view.locator("#find-me")).to_be_visible()
+        view.locator("#find-me").tap()
+        expect(view.locator("#find-me")).to_be_hidden()
+        page.evaluate("sendFix(54.3155, 13.09)")
+        expect(focus.locator("#here")).to_contain_text("Finished")
+        expect(view.locator("#pace")).to_be_disabled()
+
     def test_dashboard_focuses_on_the_active_ride(self):
         page = self.page
         self.open_ride("waypoints/side-panel.gpx")
@@ -1207,8 +1306,8 @@ class CompanionBrowser(unittest.TestCase):
         page.keyboard.press("Escape")
         page.get_by_role("button", name="Open timeline").click()
         timeline = page.get_by_role("dialog", name="Timeline")
-        expect(timeline.locator("#map-list > *").first).to_contain_text("Finish")
-        expect(timeline.locator("#map-list > *").last).to_contain_text("Start")
+        expect(timeline.locator(".waypoint").first).to_contain_text("Finish")
+        expect(timeline.locator(".waypoint").last).to_contain_text("Start")
         expect(timeline).to_contain_text("10 min")
         expect(timeline).to_contain_text("06:10")
         expect(timeline).not_to_contain_text("Hidden spring")
@@ -1236,12 +1335,14 @@ class CompanionBrowser(unittest.TestCase):
         page.get_by_role("button", name="Back to ride").tap()
         for selector in ("#ride-points", "#timeline"):
             page.locator(selector).tap()
-            page.locator("#map-list").get_by_text("Spring").tap()
+            listing = page.locator("#map-list" if selector == "#ride-points" else "#timeline-track")
+            listing.get_by_text("Spring", exact=True).tap()
             expect(page.locator("#map-detail")).to_be_hidden()
-            page.locator("#map-list").get_by_role("button", name="Spring").tap()
+            listing.get_by_role("button", name="Spring").tap()
             expect(page.locator("#point-title")).to_have_text("Spring")
             page.get_by_role("button", name="Close details").tap()
-            page.get_by_role("button", name="Close list").tap()
+            close = "Close list" if selector == "#ride-points" else "Back to dashboard"
+            page.get_by_role("button", name=close).tap()
 
     def test_compact_location_help_target(self):
         page = self.page
@@ -1315,7 +1416,7 @@ class CompanionBrowser(unittest.TestCase):
         expect(page.locator("#replace")).to_be_in_viewport()
         expect(page.get_by_role("button", name="Open timeline")).to_be_visible()
         page.locator("#timeline").click()
-        expect(page.locator("#map-list .endpoint")).to_have_count(2)
+        expect(page.locator("#ride-timeline .endpoint")).to_have_count(2)
         page.keyboard.press("Escape")
         page.set_input_files("#file", FIXTURES / "broken/truncated.gpx")
         expect(page.locator("#error")).to_be_visible()

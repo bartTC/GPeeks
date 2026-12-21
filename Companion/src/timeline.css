@@ -1,0 +1,177 @@
+#ride-timeline {
+  --tint: light-dark(#edf6ff, #132a41);
+  --night: light-dark(#ebe9f5, #241d30);
+  --axis: 43px;
+  --text-start: 77px;
+  --gutter: 27px;
+  width: 100%; max-width: none; height: 100dvh; max-height: none;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  border-radius: 0;
+  overflow: hidden;
+  font: 15px/1.4 -apple-system, system-ui, sans-serif;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+}
+#ride-timeline[open] { display: flex; flex-direction: column }
+#ride-timeline .ride-bar {
+  padding: 8px 0; margin: 0 12px; gap: 6px; justify-content: flex-start;
+  font-size: 17px; border-bottom: 1px solid var(--line); color: var(--muted);
+}
+.ride-bar .round { color: var(--blue); background: transparent }
+#ride-name {
+  min-width: 0; text-align: left; text-overflow: ellipsis; white-space: nowrap;
+  overflow: hidden; color: var(--ink); font-weight: 680; letter-spacing: -.03em;
+}
+#pace { flex: none; color: var(--blue); font-weight: 600 }
+#ride-timeline .trip {
+  display: flex; align-items: center; justify-content: space-between;
+  margin: 0 12px; padding: 4px 0 6px; border-top: 1px solid var(--line);
+}
+.trip button { color: var(--blue); padding: 0 4px; font-size: clamp(13px, 3.6vw, 15px); font-weight: 600 }
+.trip button:enabled::after { content: '⇄'; margin-left: 6px }
+.trip button:disabled { color: var(--muted); opacity: 1 }
+.trip button span { color: var(--muted); font-weight: 400 }
+#timeline-track {
+  flex: 1; min-height: 0; position: relative; overflow-y: auto; overflow-x: hidden;
+  overflow-anchor: none; overscroll-behavior: contain; scrollbar-width: none; isolation: isolate;
+}
+#timeline-track::-webkit-scrollbar { display: none }
+#timeline-track small { display: block; color: var(--muted); font-size: 13px }
+#timeline-track :is(small, .note, .eyebrow, .estimate):empty { display: none }
+#upcoming, #leg-focus, #passed { margin-right: var(--gutter) }
+#passed { color: var(--muted); padding-bottom: 60px }
+#passed:empty { padding: 0 }
+#leg-focus {
+  position: relative; background: var(--tint); border-radius: 0 24px 24px 0;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 9%, transparent);
+}
+#leg-focus:has(.finish) { border-top-right-radius: 0 }
+#leg-focus:has(.start) { border-bottom-right-radius: 0 }
+.waypoint, #here, .break-row {
+  --rail: var(--line);
+  position: relative; padding: 15px 9px 14px var(--text-start); overflow-wrap: anywhere;
+}
+.waypoint { min-height: 79px }
+.waypoint.start { min-height: 66px }
+.waypoint:before, #here:before, .break-row:before {
+  content: ""; position: absolute; inset: 0 auto 0 calc(var(--axis) - 1.5px);
+  width: 3px; background: var(--rail);
+}
+.waypoint.finish:before { top: 26px }
+.waypoint.start:before { bottom: calc(100% - 26px) }
+#leg-focus > * { --rail: var(--blue) }
+#leg-focus .target:not(.finish):before { background: linear-gradient(var(--line) 26px, var(--rail) 26px) }
+#leg-focus .previous:not(.start):before { background: linear-gradient(var(--rail) 26px, var(--line) 26px) }
+.waypoint-pin, #rider {
+  position: absolute; left: calc(var(--axis) - 22px); top: 4px; width: 44px; height: 44px;
+  display: grid; place-items: center; z-index: 1; border-radius: 50%; touch-action: pan-y pinch-zoom;
+}
+.waypoint-pin span, #rider svg {
+  display: grid; place-items: center; color: var(--paper); background: var(--muted);
+  width: 29px; height: 29px; border-radius: 50%; font-size: 18px; font-weight: 600;
+}
+#leg-focus .waypoint-pin span { background: var(--blue) }
+.target .waypoint-pin span, #rider svg { width: 37px; height: 37px; font-size: 22px }
+#rider {
+  top: 0; left: calc(var(--axis) - 22px); z-index: 2;
+  transform: translateY(var(--shift, 0px)); transition: transform .42s ease-out;
+}
+#rider svg { padding: 7px; background: var(--blue); box-shadow: 0 0 0 4px var(--tint), 0 0 0 8px color-mix(in srgb,var(--blue) 17%,transparent) }
+#rider.near svg, #leg-focus .near .waypoint-pin span {
+  background: linear-gradient(155deg, light-dark(#f1b33c,#ffe39a), light-dark(#bd7105,#ffba37));
+  box-shadow: 0 0 0 4px light-dark(#fff2cb,#524327), 0 0 18px 6px #f9af3077;
+}
+.waypoint strong { font-weight: 650 }
+.eyebrow { font-weight: 680; color: var(--blue); text-transform: uppercase; letter-spacing: .055em; font-size: 12px }
+.target strong { display: block; font-size: 21px; line-height: 1.25; letter-spacing: -.035em }
+#timeline-track .target .timing { font-size: 15px; color: var(--ink); margin-top: 6px }
+#timeline-track .margin { font-weight: 580; color: var(--green) }
+#timeline-track .tight, #timeline-track .warning { color: var(--orange); font-weight: 580 }
+#timeline-track .late {
+  width: fit-content; margin-top: 3px; padding: 1px 7px; border-radius: 14px;
+  background: light-dark(#ffae54,#ffaf68); color: #381b00;
+}
+.waypoint .note {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  margin-top: 9px; border-left: 2px solid var(--blue); padding-left: 9px; font-size: 14px; white-space: pre-line;
+}
+#here { display: flex; flex-direction: column; justify-content: center; align-items: start; padding-block: 18px; min-height: 138px }
+.remaining { color: var(--blue); font-size: clamp(22px, 8.3vw, 36px); line-height: 1.26; font-weight: 720; letter-spacing: -.05em }
+.remaining span { font-size: .56em; letter-spacing: -.02em }
+.estimate { margin-top: 5px; font-size: 14px; font-weight: 510 }
+.estimate b, #timeline-location { color: var(--blue) }
+#timeline-track .warning { margin-top: 6px }
+#find-me {
+  position: absolute; bottom: calc(68px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+  z-index: 3; background: #066be0; color: #fff; padding-inline: 20px; font-size: 16px;
+  box-shadow: 0 3px 14px #0002; border-radius: 24px; white-space: nowrap;
+}
+.break-row { padding: 4px 8px 4px calc(var(--text-start) - 11px) }
+.break-row div, #leg-focus.resting #here {
+  --stripe: color-mix(in srgb, currentColor 7%, transparent);
+  background: repeating-linear-gradient(130deg, transparent 0 6px, var(--stripe) 6px 8px), color-mix(in srgb, currentColor 7%, var(--paper));
+}
+.break-row div {
+  padding: 9px 11px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: 3px; font-size: 14px; font-weight: 630; color: var(--blue); border-radius: 11px;
+}
+.break-row.elapsed div { color: var(--muted) }
+.break-row span:before { content: 'Ⅱ'; font-weight: 800; margin-right: 7px }
+#leg-focus > .break-row:first-child { padding: 0 }
+#leg-focus > .break-row:first-child div, #leg-focus.resting #here {
+  padding-left: var(--text-start); border-radius: 0 24px 0 0; min-height: 44px;
+}
+#leg-focus > .break-row:first-child:before, #leg-focus.resting #here:before { background: var(--line) }
+#leg-focus.resting #here { color: var(--blue); padding-block: 14px; min-height: 90px }
+#leg-focus.resting .estimate { color: var(--ink) }
+#leg-focus.off { background: color-mix(in srgb,var(--orange) 8%,var(--paper)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--orange) 14%, transparent) }
+#leg-focus.off > * { --rail: var(--line) }
+#leg-focus.off .waypoint-pin span { background: var(--muted) }
+#leg-focus.off #rider svg { background: var(--orange); box-shadow: 0 0 0 3px var(--paper); width: 31px; height: 31px }
+#leg-focus.off #here :is(.eyebrow, .remaining), .off + #passed ~ #leg-labels .current { color: var(--orange) }
+#leg-labels, #daylight { position: absolute; inset: 0; pointer-events: none }
+#daylight { z-index: -1 }
+.leg, .solar {
+  position: absolute; writing-mode: vertical-rl; transform: translateY(-50%) rotate(180deg);
+  font-size: 11px; line-height: 1; font-weight: 600; white-space: nowrap; letter-spacing: .01em;
+}
+.leg { left: 11px; color: var(--muted) }
+.leg.current { color: var(--blue) }
+.solar { right: 6px; display: flex; align-items: center; gap: 5px; color: light-dark(#8a4408,#ffce8f) }
+.solar svg { transform: rotate(180deg) }
+.solar.soft { color: light-dark(#634767,#e5c4ea) }
+.solar-link { position: absolute; right: 13px; border-right: 2px dotted var(--muted) }
+#ride-notes .sheet { padding-top: 18px; overflow-wrap: anywhere }
+#ride-notes p { margin-top: 12px; color: var(--ink); font-size: 20px; line-height: 1.48; white-space: pre-wrap }
+.speed-picker { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-block: 20px }
+.speed-picker button { background: var(--wash); color: var(--blue); font-size: 24px }
+.speed-picker input { min-width: 0; width: 96px; border-radius: 12px; font: 650 27px system-ui; text-align: center; border: 0; padding: 5px; background: var(--wash) }
+#speed-sheet output { display: block; white-space: pre-line; font-size: 15px }
+#speed-sheet .primary { display: block }
+@media (max-width: 370px) {
+  #ride-timeline { --text-start: 70px; --gutter: 23px }
+  #ride-timeline .ride-bar { font-size: 15px; margin-inline: 6px }
+  .trip button:enabled::after { display: none }
+  .break-row div { font-size: 13px; padding-inline: 7px }
+  .remaining { font-size: 7.5vw }
+}
+@media (max-height: 740px) {
+  #here { min-height: 106px; padding-block: 9px }
+  .waypoint { padding-block: 10px }
+}
+@media (prefers-reduced-motion: reduce) { #rider { transition: none } }
+.limits-only :is(#appearance, #ride-location, #route) { display: none }
+.limits-only #distances { border-top: 0; margin-top: 0 }
+#leg-focus.resting #rider svg { display: none }
+#leg-focus.resting #rider:before {
+  content: 'Ⅱ'; display: grid; place-items: center; border-radius: 50%; width: 35px; height: 35px;
+  background: var(--blue); color: var(--paper); font-size: 19px; font-weight: 720;
+}
+#leg-focus .previous { min-height: 64px; padding-bottom: 8px }
+#passed > .waypoint:first-child { padding-top: 50px }
+#passed > .waypoint:first-child .waypoint-pin { top: 40px }
+#passed > .waypoint.start:first-child:before { bottom: calc(100% - 62px) }
+#passed > .break-row:first-child { padding-top: 28px }
+#here .estimate { text-align: left; max-width: 100%; margin-top: 0; line-height: 1.25 }
+#here .visit { margin-block: 4px }
+#ride-timeline .ride-bar .round:focus-visible { outline-offset: -3px }

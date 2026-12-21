@@ -21,6 +21,9 @@ const states = {
 };
 
 const output = find('#position');
+export const positionEvents = new EventTarget();
+function notify() { positionEvents.dispatchEvent(new Event('change')); }
+export function liveEnabled() { return enabled; }
 const messages = {
   waiting: 'Finding position…', inaccurate: 'Low accuracy', ambiguous: 'Route position unclear',
   stale: 'Outdated location', unavailable: 'Location unavailable', timeout: 'Location timed out',
@@ -45,6 +48,7 @@ function display(position) {
   output.dataset.state = status;
   output.hidden = false;
   if (output.textContent !== text) output.textContent = text;
+  notify();
 }
 
 export let currentPosition = null;
@@ -98,8 +102,13 @@ function suspend() {
 export function setActiveRide(session, saved, onChange) {
   suspend();
   enabled = false;
-  currentPosition = new RidePosition(session, limits);
-  currentPosition.restore(saved?.progress);
+  const gps = new RidePosition(session, limits);
+  currentPosition = gps;
+  gps.restore(saved?.progress);
+  session.onSpeedChange = speed => {
+    gps.updateDeparture(speed.now);
+    onChange({ speed, progress: gps.snapshot() });
+  };
   saveProgress = onChange;
   savedFix = currentPosition.last;
   resumeWhenGranted = saved?.live === true && currentPosition.state.status !== 'finished';
@@ -194,6 +203,8 @@ request.onclick = () => {
     else {
       suspend();
       output.hidden = true;
+      if (currentPosition.state.status !== 'finished') currentPosition.unavailable('stale');
+      notify();
     }
     save(true);
     showState(access);

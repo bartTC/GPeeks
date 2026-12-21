@@ -180,19 +180,26 @@ export class RidePosition {
     };
     if (!off) this.anchor = this.state;
     this.last = this.state;
-    if (!off && !at && target.stop) {
-      this.expectedDeparture = this.forecast(time)?.next.departure;
-      this.expectedStop = target.id;
-    }
+    this.updateDeparture(time);
     return this.state;
   }
 
-  forecast(now = Date.now() / 1000) {
+  // Refresh a planned departure on approach, including a change of pace
+  // between fixes. Once at the stop, never restart the full break.
+  updateDeparture(time) {
+    const { status, at, target } = this.state;
+    if (status === 'on-track' && !at && target.stop) {
+      this.expectedDeparture = this.forecast(time)?.next.departure;
+      this.expectedStop = target.id;
+    }
+  }
+
+  forecast(now = Date.now() / 1000, speed) {
     const { distance, status, timestamp, at, target } = this.state;
     if (distance === null) return null;
     const finished = status === 'finished';
     return this.session.forecast({
-      distance, now: finished ? timestamp : now,
+      distance, speed, now: finished ? timestamp : now,
       approximate: !finished && status !== 'on-track',
       pendingTarget: at || finished ? null : target.id,
       departure: at && this.expectedStop === at.id ? this.expectedDeparture : null

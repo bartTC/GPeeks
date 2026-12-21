@@ -38,11 +38,24 @@ blue and allow a single tap to install it. Keep keyboard activation native.
 
 On the full map, let riders pan and zoom. A numbered pin opens waypoint details.
 The list also gives access to points that overlap on the map. In the waypoint
-list and timeline, only the numbered pin opens details. Keep the name, notes,
+list and timeline, only the waypoint pin opens details. Keep the name, notes,
 distance and timing free for scrolling.
 
 In Settings, group each radio with its label in a compact target. Keep the
 remaining width of the sheet inactive.
+
+## Timeline
+
+Keep the active leg flush left. Put leg lengths vertically between pins on the
+left, clear of the previous break. Reserve the right edge for daylight icons and
+times. The night gradient sits behind the full width of the track. Only a break
+at the head of the active leg has square bottom corners.
+
+Move the rider pin along the line while the estimate stays in place. Leave room
+to tap both the rider and the destination. Follow the active leg until the rider
+scrolls away. Keep **Find me** available during manual exploration. Use the
+filename for ride notes and the speed for pace changes. Clamp note previews to
+two lines and keep the full note scrollable in details.
 
 ## Checks
 

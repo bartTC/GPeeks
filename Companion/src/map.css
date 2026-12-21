@@ -138,32 +138,3 @@
 #map-slot .route-end { width: 11px; height: 11px; border-width: 2px }
 #map-slot #apple-map { pointer-events: none }
 #map-slot #apple-map a { pointer-events: auto }
-
-#map-list.timeline { position: relative; padding: 5px 0 12px }
-.timeline::before {
-  position: absolute;
-  content: "";
-  left: 35px;
-  top: 34px;
-  bottom: 40px;
-  width: 2px;
-  background: var(--blue);
-}
-.timeline .waypoint-row { border: 0; position: relative }
-.timeline .endpoint {
-  display: grid;
-  position: relative;
-  padding: 10px 20px 10px 64px;
-}
-.endpoint::before {
-  content: "";
-  position: absolute;
-  left: 27px;
-  top: 25px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--paper);
-  border: 3px solid var(--blue);
-}
-#map-list.timeline small { display: block; font-size: 14px; margin: 2px 0 0; font-weight: 400 }

@@ -31,7 +31,10 @@ export function setupLimits(onChange) {
     button.type = 'button';
     button.value = metres;
     button.textContent = metres + ' m';
-    button.onclick = () => apply({ ...limits, trackLimitMeters: metres });
+    button.onclick = () => {
+      apply({ ...limits, trackLimitMeters: metres });
+      section.closest('.limits-only')?.close();
+    };
     buttons.append(button);
   }
   for (const select of selects) {
