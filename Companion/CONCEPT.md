@@ -916,8 +916,10 @@ shortcuts://run-shortcut?name=GPeeks%20Alarm&input=text&text=20%3A36
 
 #### Test the optional shortcut on your device
 
-Open **Settings → Alarm shortcut** on the opening screen. The timeline invokes
-the named shortcut directly on confirmation.
+Open **Settings → Alarm shortcut** on the opening screen. Use one scrollable
+page at `#alarm-setup`. Keep all three sections visible and show the result
+question beside the test. The header and browser Back both return to Settings.
+The timeline invokes the named shortcut directly on confirmation.
 
 1. **Set test alarm** requests a real alarm ten minutes from the device time at
    the tap, using the same handoff as the timeline. Show the expected time, ask
@@ -938,15 +940,15 @@ the named shortcut directly on confirmation.
      secure context. On the local HTTP preview, try copying the selected text
      directly. If copying fails, leave it selected and explain how to copy
      manually. Copying never confirms setup or opens Shortcuts.
-   - Without the description field, follow **Set up manually**. Add **Get Dates
-     from Input** with **Shortcut Input** as the source. GPeeks sends a local
-     time as text, for example `20:29`. Add **Create Alarm** from Clock, use the
-     resulting date for the time, set the label to **GPeeks** and leave Repeat
-     off. Add **Open Tab** from Clock, choose **Alarms** and save.
-3. **Fix an existing shortcut** lets the rider
+   - Without the description field, follow **Set up manually or repair**. Add
+     **Get Dates from Input** with **Shortcut Input** as the source. GPeeks
+     sends a local time as text, for example `20:29`. Add **Create Alarm** from
+     Clock, use the resulting date for the time, set the label to **GPeeks** and
+     leave Repeat off. Add **Open Tab** from Clock, choose **Alarms** and save.
+3. **Open existing shortcut** lets the rider
    [open the named shortcut](https://support.apple.com/guide/shortcuts/apda283236d7/ios)
-   without running it. Walk through the same three actions individually. Older
-   shortcuts may need the final
+   without running it. Show all three actions together in one ordered list.
+   Older shortcuts may need the final
    [Open Tab](https://support.apple.com/en-ca/101583) action to show Alarms.
 4. After creation or repair, return to the test. Opening Shortcuts or returning
    to the page never counts as success. **Forget setup confirmation** clears

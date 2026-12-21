@@ -1807,15 +1807,21 @@ class CompanionBrowser(unittest.TestCase):
         expect(guide.locator("#create-shortcut")).to_be_visible()
         expect(guide.locator("#create-shortcut")).to_have_attribute("href", "shortcuts://create-shortcut")
         expect(page.locator("#alarm-help")).to_contain_text("Set up")
-        guide.get_by_text("I saved it. Test again").tap()
+        expect(guide.locator("#copy-prompt")).to_contain_text("Copied")
+        guide.locator("#back-to-test").tap()
+        expect(guide.locator("#test-shortcut")).to_be_in_viewport()
         guide.locator("#test-shortcut").tap()
         guide.locator("#shortcut-confirm").tap()
+        expect(page.locator("#preferences")).to_be_visible()
+        expect(page).to_have_url(self.url)
         page.reload()
         page.locator("#settings").tap()
         expect(page.locator("#alarm-help")).to_contain_text("Marked ready")
         expect(default_alarm).to_have_value("5")
         page.locator("#alarm-help").tap()
         page.locator("#forget-shortcut").tap()
+        guide.locator("#shortcut-back").tap()
+        expect(page.locator("#preferences")).to_be_visible()
         expect(page.locator("#alarm-help")).to_contain_text("Set up")
         page.keyboard.press("Escape")
         page.locator("#timeline").tap()
@@ -1823,13 +1829,21 @@ class CompanionBrowser(unittest.TestCase):
         expect(page.locator("#alarm-options button")).to_have_text(["3 min", "5 min", "7 min"])
 
     def test_alarm_shortcut_manual_steps_and_copy_fallback(self):
-        page = self.page
+        page = self.open_controlled_page()
         page.set_viewport_size({"width": 320, "height": 568})
-        page.goto(self.url)
         page.locator("#settings").tap()
         page.locator("#alarm-help").tap()
         guide = page.locator("#shortcut")
-        guide.get_by_text("I don’t have the shortcut").tap()
+        expect(page).to_have_url(self.url + "#alarm-setup")
+        expect(page.locator("dialog[open]")).to_have_count(0)
+        expect(page.locator(".phone")).to_be_hidden()
+        expect(guide.locator("section:visible")).to_have_count(3)
+        expect(guide.locator("li:visible")).to_have_count(3)
+        for width, height in ((320, 568), (390, 844)):
+            page.set_viewport_size({"width": width, "height": height})
+            self.assertEqual(guide.bounding_box()["height"], height)
+            self.assertTrue(guide.evaluate("el => el.scrollWidth <= el.clientWidth"))
+        page.set_viewport_size({"width": 320, "height": 568})
         page.evaluate("""() => {
             Object.defineProperty(navigator, 'clipboard', {value: undefined});
             document.execCommand = () => false;
@@ -1837,26 +1851,34 @@ class CompanionBrowser(unittest.TestCase):
         guide.locator("#copy-prompt").tap()
         expect(guide.locator("textarea")).to_be_visible()
         expect(guide.locator("#copy-status")).to_contain_text("Select Copy")
-        guide.get_by_text("I copied it").tap()
-        guide.get_by_text("No description field?").tap()
-        expect(guide.get_by_text("Name your shortcut")).to_be_visible()
-        guide.locator("#shortcut-back").tap()
-        expect(guide.locator("#create-shortcut")).to_be_visible()
-        guide.locator("#shortcut-back").tap()
-        guide.get_by_text("Fix an existing shortcut").tap()
         expect(guide.locator("#open-shortcut")).to_have_attribute(
             "href", "shortcuts://open-shortcut?name=GPeeks%20Alarm"
         )
-        for action in ("Get Dates from Input", "Create Alarm", "Open Tab"):
-            guide.get_by_role("button", name=re.compile("action$")).tap()
-            expect(guide.locator("section:visible")).to_have_count(1)
-            expect(guide.locator("h3:visible")).to_contain_text(action)
-            self.assertTrue(guide.evaluate("el => el.scrollWidth <= el.clientWidth"))
-        guide.get_by_text("Back to test").tap()
-        expect(guide.locator("#test-shortcut")).to_be_visible()
-        expect(guide.locator("#shortcut-back")).to_be_hidden()
-        guide.get_by_role("button", name="Close guide").tap()
+        expect(guide.locator("li b:first-child")).to_have_text(
+            ["Get Dates from Input", "Create Alarm", "Open Tab"]
+        )
+        guide.locator("#back-to-test").scroll_into_view_if_needed()
+        expect(guide.locator("#shortcut-back")).to_be_in_viewport()
+        page.go_back()
+        expect(page.locator("#preferences")).to_be_visible()
         expect(page.locator("#alarm-help")).to_contain_text("Set up")
+        page.go_forward()
+        expect(guide).to_be_visible()
+        self.context.set_offline(True)
+        self.assertTrue(page.reload().from_service_worker)
+        expect(guide).to_be_visible()
+        guide.locator("#shortcut-back").tap()
+        expect(page.locator("#preferences")).to_be_visible()
+
+    def test_alarm_guide_direct_link_returns_to_settings(self):
+        page = self.page
+        page.goto(self.url + "?from=home#alarm-setup")
+        expect(page.locator("#shortcut")).to_be_visible()
+        page.locator("#shortcut-back").tap()
+        expect(page).to_have_url(self.url + "?from=home")
+        expect(page.locator("#preferences")).to_be_visible()
+        page.keyboard.press("Escape")
+        expect(page.locator("#open")).to_be_visible()
 
     def test_alarm_two_requests_across_midnight(self):
         page = self.page

@@ -111,7 +111,7 @@
   </header>
   <div class="sheet">
     <section id="alarm-settings">
-      <button id="alarm-help" type="button" aria-haspopup="dialog">Alarm shortcut <span></span></button>
+      <button id="alarm-help" type="button">Alarm shortcut <span></span></button>
       <div class="limit-choice">
         <label for="default-break">Default alarm duration</label>
         <select id="default-break"></select>
@@ -277,76 +277,59 @@
   </div>
   <ol id="cutoff-list" class="sheet"></ol>
 </dialog>
-<dialog id="shortcut" class="map-sheet" aria-labelledby="shortcut-heading">
+<div id="shortcut" role="main" aria-labelledby="shortcut-heading" hidden>
   <header>
-    <button id="shortcut-back" class="round" aria-label="Previous step" hidden>
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 4-8 8 8 8"/></svg>
-    </button>
-    <h2 id="shortcut-heading">Alarm shortcut</h2>
-    <button class="round" aria-label="Close guide" @click="$el.closest('dialog').close()">✕</button>
+    <div>
+      <button id="shortcut-back" type="button">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 4-8 8 8 8"/></svg>
+        Settings
+      </button>
+      <h1 id="shortcut-heading" tabindex="-1">Alarm shortcut</h1>
+    </div>
   </header>
-  <div class="sheet">
-    <section data-step="test">
-      <h3>Test GPeeks Alarm</h3>
-      <p>This sets a real alarm in Clock for 10 minutes from now. Check the time, then delete the alarm.</p>
+  <article>
+    <section>
+      <h2 id="test-heading" tabindex="-1">Test the shortcut</h2>
+      <p>Already have <b>GPeeks Alarm</b>? Set a real alarm for 10 minutes from now. Check it in Clock, then delete it.</p>
       <a id="test-shortcut" class="primary">Set test alarm ↗</a>
-      <button data-next="create">I don’t have the shortcut</button>
+      <div id="test-result" hidden>
+        <p role="status">Did Clock show an enabled <b>GPeeks</b> alarm for <b><time id="test-time"></time></b>?</p>
+        <div class="shortcut-actions">
+          <button id="shortcut-confirm" class="primary">Yes, it worked</button>
+          <button id="shortcut-failed">No, set it up</button>
+        </div>
+      </div>
       <button id="forget-shortcut" hidden>Forget setup confirmation</button>
     </section>
-    <section data-step="verify" hidden>
-      <h3>Did Clock show <time id="test-time"></time>?</h3>
-      <p>Look for an enabled <b>GPeeks</b> alarm at that time. Delete the test alarm before it rings.</p>
-      <button id="shortcut-confirm" class="primary">Yes, it worked</button>
-      <button id="shortcut-failed">No, help me set it up</button>
-    </section>
-    <section data-step="create" hidden>
-      <h3>Create GPeeks Alarm</h3>
-      <p>Copy a description for Shortcuts to turn into a new shortcut.</p>
+    <section>
+      <h2 id="create-heading" tabindex="-1">Create GPeeks Alarm</h2>
+      <p>Copy the prompt, open Shortcuts and paste it into the description field. Save as <b>GPeeks Alarm</b>.</p>
+      <div class="shortcut-actions">
+        <button id="copy-prompt">
+          <svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M5 16H4a2 2 0 0 1-2-2V5a3 3 0 0 1 3-3h9a2 2 0 0 1 2 2v1"/></svg>
+          <span>Copy prompt</span>
+        </button>
+        <a id="create-shortcut">Create shortcut ↗</a>
+      </div>
       <details>
         <summary>Show prompt</summary>
         <textarea id="shortcut-prompt" aria-label="Shortcut prompt" readonly rows="6">Create a shortcut named GPeeks Alarm. Get dates from Shortcut Input, a local time in HH:mm format. Use that time to add one new, enabled, non-repeating alarm labelled GPeeks in Clock. Keep existing alarms. Then open the Alarms tab in Clock.</textarea>
         <p id="copy-status" role="status"></p>
-        <button id="manual-copy" data-next="paste" hidden>I copied it</button>
       </details>
-      <button id="copy-prompt" class="primary">Copy prompt</button>
-      <button data-next="manual">Set up manually</button>
-      <button data-next="edit">Fix an existing shortcut</button>
     </section>
-    <section data-step="paste" hidden>
-      <h3>Paste the prompt</h3>
-      <p>Paste into the description field in Shortcuts. Save it as <b>GPeeks Alarm</b>, then come back here.</p>
-      <a id="create-shortcut" class="primary">Create shortcut ↗</a>
-      <button data-next="test">I saved it. Test again</button>
-      <button data-next="manual">No description field?</button>
+    <section>
+      <h2>Set up manually or repair</h2>
+      <p>No description field? Add these actions in order. For an existing shortcut, check all three.</p>
+      <a id="open-shortcut">Open existing shortcut ↗</a>
+      <ol>
+        <li><b>Get Dates from Input</b><br>Choose <b>Shortcut Input</b> as the source.</li>
+        <li><b>Create Alarm</b><br>Use the date from the first action. Set the label to <b>GPeeks</b> and leave <b>Repeat</b> off.</li>
+        <li><b>Open Tab</b><br>Choose <b>Alarms</b> in Clock. Save the shortcut as <b>GPeeks Alarm</b>.</li>
+      </ol>
+      <button id="back-to-test">↑ Back to test</button>
     </section>
-    <section data-step="manual" hidden>
-      <h3>Name your shortcut</h3>
-      <p>In Shortcuts, tap <b>+</b> and name the new shortcut <b>GPeeks Alarm</b>. Next, add three actions in order.</p>
-      <button data-next="input" class="primary">Show first action</button>
-    </section>
-    <section data-step="edit" hidden>
-      <h3>Check GPeeks Alarm</h3>
-      <p>Open your shortcut in Shortcuts. Check the next three actions in order and add any that are missing.</p>
-      <a id="open-shortcut" class="primary">Open shortcut ↗</a>
-      <button data-next="input">Show first action</button>
-    </section>
-    <section data-step="input" hidden>
-      <h3>1. Get Dates from Input</h3>
-      <p>Choose <b>Shortcut Input</b> as the source. This reads the time you picked in Companion.</p>
-      <button data-next="alarm" class="primary">Next action</button>
-    </section>
-    <section data-step="alarm" hidden>
-      <h3>2. Create Alarm</h3>
-      <p>Use the date from the first action as the time. Set the label to <b>GPeeks</b> and leave <b>Repeat</b> off.</p>
-      <button data-next="clock" class="primary">Next action</button>
-    </section>
-    <section data-step="clock" hidden>
-      <h3>3. Open Tab</h3>
-      <p>Choose <b>Open Tab</b> from Clock and select <b>Alarms</b>. Save the shortcut, then return here to test it.</p>
-      <button data-next="test" class="primary">Back to test</button>
-    </section>
-  </div>
-</dialog>
+  </article>
+</div>
 
 <dialog id="map-view" aria-label="Route map">
   <header>

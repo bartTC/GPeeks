@@ -27,7 +27,7 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET' || !request.url.startsWith(scope)) return;
-  const path = request.url.slice(scope.length).split('?')[0];
+  const path = request.url.slice(scope.length).split(/[?#]/, 1)[0];
   const name = path || 'index.html';
   if (!Object.hasOwn(assets, name)) return;
   event.respondWith((async () => {

@@ -41,13 +41,15 @@ function setupShortcut() {
   help.hidden = !!demoRide;
   if (demoRide) return;
 
-  const back = find('#shortcut-back');
+  const settings = find('#preferences');
+  const home = find('.phone');
+  const appTitle = document.title;
   const test = find('#test-shortcut');
+  const result = find('#test-result');
   const forget = find('#forget-shortcut');
   const field = find('#shortcut-prompt');
   const prompt = field.closest('details');
-  const steps = [...guide.querySelectorAll('[data-step]')];
-  const history = [];
+  const copy = find('#copy-prompt span');
   function status(ready) {
     help.querySelector('span').textContent = ready ? 'Marked ready ›' : 'Set up ›';
     forget.hidden = !ready;
@@ -58,31 +60,51 @@ function setupShortcut() {
   }
   status(read('shortcut') === '1');
 
-  function show(step) {
-    if (step === 'test') history.length = 0;
-    history.push(step);
-    back.hidden = history.length === 1;
-    for (const section of steps) section.hidden = section.dataset.step !== step;
-    const title = guide.querySelector('section:not([hidden]) h3');
-    title.tabIndex = -1;
-    title.focus({ preventScroll: true });
-    guide.scrollTop = 0;
+  // Keep the guide in the offline app and give it its own browser history entry.
+  function renderPage() {
+    const active = location.hash === '#alarm-setup';
+    if (active === !guide.hidden) return;
+    if (active) settings.close();
+    home.hidden = active;
+    guide.hidden = !active;
+    document.title = active ? 'Alarm shortcut · ' + appTitle : appTitle;
+    if (active) {
+      guide.scrollTop = 0;
+      find('#shortcut-heading').focus({ preventScroll: true });
+    } else {
+      settings.showModal();
+      help.focus();
+    }
+  }
+  function returnToSettings() {
+    if (history.state?.fromSettings) return history.back();
+    history.replaceState(null, '', location.pathname + location.search);
+    renderPage();
   }
   help.onclick = () => {
     prompt.open = false;
+    copy.textContent = 'Copy prompt';
     find('#copy-status').textContent = '';
-    find('#manual-copy').hidden = true;
-    guide.showModal();
-    show('test');
+    showResult(false);
+    history.pushState({ fromSettings: true }, '', '#alarm-setup');
+    renderPage();
   };
-  back.onclick = () => {
-    history.pop();
-    show(history.pop());
-  };
-  for (const button of guide.querySelectorAll('[data-next]')) {
-    button.onclick = () => show(button.dataset.next);
-  }
+  find('#shortcut-back').onclick = returnToSettings;
+  window.addEventListener('popstate', renderPage);
+  renderPage();
 
+  function showResult(visible) {
+    test.hidden = visible;
+    result.hidden = !visible;
+  }
+  function goTo(title) {
+    title.focus({ preventScroll: true });
+    title.scrollIntoView({ block: 'start' });
+  }
+  find('#back-to-test').onclick = () => {
+    showResult(false);
+    goTo(find('#test-heading'));
+  };
   // Use the same handoff as the timeline. Only the rider can confirm the result in Clock.
   test.href = '#';
   test.onclick = () => {
@@ -90,13 +112,15 @@ function setupShortcut() {
     const time = [target.getHours(), target.getMinutes()].map(n => String(n).padStart(2, '0')).join(':');
     test.href = shortcutURL(time);
     find('#test-time').textContent = time;
-    show('verify');
+    showResult(true);
+    result.scrollIntoView({ block: 'nearest' });
   };
-  find('#shortcut-confirm').onclick = () => { mark(true); guide.close(); };
-  forget.onclick = () => { mark(false); guide.close(); };
+  find('#shortcut-confirm').onclick = () => { mark(true); returnToSettings(); };
+  forget.onclick = () => { mark(false); };
   find('#shortcut-failed').onclick = () => {
     mark(false);
-    show('create');
+    showResult(false);
+    goTo(find('#create-heading'));
   };
   find('#open-shortcut').href = 'shortcuts://open-shortcut?name=GPeeks%20Alarm';
   find('#create-shortcut').href = 'shortcuts://create-shortcut';
@@ -104,7 +128,7 @@ function setupShortcut() {
     try {
       await navigator.clipboard.writeText(field.value);
     } catch {
-      if (!guide.open || history.at(-1) !== 'create') return;
+      if (guide.hidden) return;
       prompt.open = true;
       field.focus();
       field.select();
@@ -113,11 +137,11 @@ function setupShortcut() {
       try { copied = document.execCommand('copy'); } catch { /* Leave the text selected. */ }
       if (!copied) {
         find('#copy-status').textContent = 'Select Copy from the text menu.';
-        find('#manual-copy').hidden = false;
         return;
       }
     }
-    if (guide.open && history.at(-1) === 'create') show('paste');
+    copy.textContent = 'Copied ✓';
+    find('#copy-status').textContent = '';
   };
 }
 setupShortcut();

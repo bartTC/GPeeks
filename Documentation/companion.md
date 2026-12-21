@@ -98,15 +98,20 @@ so it never starts a countdown. Ride on to advance automatically.
 
 ### Check your iPhone shortcut
 
-1. Open **Settings → Alarm shortcut**. **Set test alarm** asks **GPeeks Alarm**
-   to set a real alarm for ten minutes from now. If you have never created the
-   shortcut, tap **I don’t have the shortcut** to skip the test.
-2. Check that the time in Clock matches the time shown in Companion. Delete the
-   test alarm before it rings. If it worked, tap **Yes, it worked**.
-3. If the alarm is missing or the time is wrong, choose **No, help me set it
-   up**. Follow the prompts to create the shortcut or check the three actions in
-   your existing shortcut. If Shortcuts has no description field, choose **Set
-   up manually**. Save the shortcut and repeat the test.
+Open **Settings → Alarm shortcut**. The guide keeps the test, setup and manual
+instructions on one page. If you are new to Shortcuts, start with **Create
+GPeeks Alarm**.
+
+1. **Test the shortcut.** Tap **Set test alarm** to request a real alarm ten
+   minutes from now. Compare the time in Clock with the time on the page. Delete
+   the test alarm before it rings. Tap **Yes, it worked** to return to Settings.
+2. **Create GPeeks Alarm.** Tap **Copy prompt**, then **Create shortcut**. Paste
+   the text into the description field and save as **GPeeks Alarm**.
+3. **Set up manually or repair.** If there is no description field, add the
+   three actions listed on the page. To check a shortcut you already have, tap
+   **Open existing shortcut** and compare its actions with the list.
+
+After creating or repairing the shortcut, tap **Back to test** to check it.
 
 ### Choose a wake-up time
 
