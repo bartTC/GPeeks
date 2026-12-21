@@ -3,11 +3,25 @@ const label = button.querySelector('span');
 const workers = import.meta.env.PROD && navigator.serviceWorker;
 let registration;
 let reloading = false;
+let lastTap = null;
+
+// Mobile browsers can send two independent clicks for a double tap.
+// Keep native keyboard and assistive activation available.
+export function shouldReload(event) {
+  const state = button.dataset.state;
+  if (state !== 'current') return state === 'available' || state === 'error';
+  if (event.detail === 0) return true;
+  const now = performance.now();
+  const doubleTap = lastTap !== null && now - lastTap <= 450;
+  lastTap = doubleTap ? null : now;
+  return doubleTap;
+}
 
 function status(text, state = '') {
+  lastTap = null;
   label.textContent = text;
-  button.toggleAttribute('data-update', state === 'available');
-  button.toggleAttribute('data-error', state === 'error');
+  button.dataset.state = state;
+  button.title = state === 'current' ? 'Double-tap to reload' : '';
 }
 
 function waitFor(worker, states) {
@@ -34,11 +48,13 @@ async function latest() {
       registration = await workers.register('./sw.js', { updateViaCache: 'none' });
     }
     if (registration) {
-      if (registration.active) await registration.update();
+      // The first install also passes through 'installed' before activation.
+      const hadActiveWorker = !!registration.active;
+      if (hadActiveWorker) await registration.update();
       if (registration.installing) {
         await waitFor(registration.installing, ['installed', 'activating', 'activated']);
       }
-      return !!registration.waiting;
+      return hadActiveWorker && !!registration.waiting;
     }
   }
 
@@ -57,8 +73,9 @@ async function check() {
     const available = await latest();
     if (reloading) return;
     if (available) status('Update available', 'available');
-    else status('Reload');
+    else status('You are on the latest version', 'current');
   } catch (error) {
+    if (!reloading) status(navigator.onLine ? 'Check failed · Retry' : 'Offline · Retry', 'error');
     if (navigator.onLine) console.warn('Companion update unavailable', error);
   }
 }

@@ -1066,7 +1066,11 @@ class CompanionBrowser(unittest.TestCase):
             dialog.dismiss()
 
         page.once("dialog", cancel_reload)
-        page.locator("#reload").tap()
+        button = page.locator("#reload")
+        expect(button).to_have_text("You are on the latest version")
+        button.tap()
+        self.assertEqual(messages, [])
+        button.tap()
         self.assertIn("not saved", messages[0])
         expect(page.locator("#route strong")).to_have_text("route.gpx")
 
@@ -1277,6 +1281,19 @@ class CompanionBrowser(unittest.TestCase):
         page.keyboard.press("Escape")
         expect(page.locator("#ride-title")).to_have_text("Ride <test> & friends")
 
+    def test_reload_current_release_requires_a_double_tap(self):
+        page = self.open_controlled_page()
+        self.open_ride("waypoints/side-panel.gpx")
+        button = page.locator("#reload")
+        expect(button).to_have_text("You are on the latest version")
+        button.tap()
+        self.assertTrue(button.is_enabled())
+        self.assertEqual(button.inner_text().strip(), "You are on the latest version")
+        with page.expect_navigation(timeout=4000):
+            button.tap()
+        expect(button).to_have_text("You are on the latest version")
+        expect(page.locator("#ride-title")).to_have_text("Side panel")
+
     def test_reload_page_fetches_the_latest_preview_and_restores_the_ride(self):
         # Like the iPhone's HTTP preview on the LAN, this page has no worker.
         context = self.browser.new_context(service_workers="block")
@@ -1296,7 +1313,7 @@ class CompanionBrowser(unittest.TestCase):
         expect(page).to_have_title("reloaded GPeeks Companion")
         expect(page.locator("#ride-title")).to_have_text("Side panel")
         expect(page.locator("#revision")).to_have_text(revision)
-        expect(page.locator("#reload")).to_have_text("Reload")
+        expect(page.locator("#reload")).to_have_text("You are on the latest version")
 
     def test_reload_stays_on_the_ride_if_the_lan_server_disappears(self):
         context = self.browser.new_context(service_workers="block")
@@ -1305,13 +1322,16 @@ class CompanionBrowser(unittest.TestCase):
         page.goto(self.url)
         page.set_input_files("#file", FIXTURES / "waypoints/side-panel.gpx")
         expect(page.locator("#ride-title")).to_have_text("Side panel")
+        button = page.locator("#reload")
+        expect(button).to_have_text("You are on the latest version")
         context.set_offline(True)
-        page.locator("#reload").click()
+        button.dblclick()
         expect(page.locator("#release")).to_contain_text("Retry")
         expect(page.locator("#ride-title")).to_have_text("Side panel")
         context.set_offline(False)
+        expect(button).to_have_text("You are on the latest version")
         with page.expect_navigation():
-            page.locator("#reload").click()
+            button.dblclick()
         expect(page.locator("#ride-title")).to_have_text("Side panel")
 
     def test_reload_activates_waiting_release_and_restores_offline(self):
@@ -1324,7 +1344,7 @@ class CompanionBrowser(unittest.TestCase):
         page.locator("#reload").tap()
         expect(page).to_have_title("manual GPeeks Companion")
         expect(page.locator("#ride-title")).to_have_text("Side panel")
-        expect(page.locator("#reload")).to_have_text("Reload")
+        expect(page.locator("#reload")).to_have_text("You are on the latest version")
         self.context.set_offline(True)
         page.reload()
         expect(page).to_have_title("manual GPeeks Companion")
@@ -1332,8 +1352,11 @@ class CompanionBrowser(unittest.TestCase):
 
     def test_reload_checks_immediately_and_keeps_incomplete_release_out(self):
         page = self.open_controlled_page()
+        button = page.locator("#reload")
+        expect(button).to_have_text("You are on the latest version")
         self.publish("broken-reload", broken=True)
-        page.locator("#reload").tap()
+        button.tap()
+        button.tap()
         expect(page.locator("#release")).to_contain_text("Retry")
         expect(page).to_have_title("original GPeeks Companion")
         self.publish("fixed")

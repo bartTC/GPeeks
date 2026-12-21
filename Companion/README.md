@@ -56,10 +56,10 @@ Light or Dark overrides the system setting and is remembered locally when
 browser storage is available. For a loaded ride, Settings also shows location
 access, the original filename and the total point counts.
 
-**Reload** sits below **Replace GPX** and is also available before opening a
-ride. The short Git revision beside it identifies the running version. **Update
-available** means a different build is available. Tap the button to check again,
-switch to the new version and restore the saved ride. An unsaved ride requires
+The version status sits below **Replace GPX** and is also visible before opening
+a ride. The short Git revision identifies the running version. Double-tap **You
+are on the latest version** to force a reload. Tap **Update available** once to
+install the new version and restore the saved ride. An unsaved ride requires
 confirmation before leaving the page.
 
 ## Ride map

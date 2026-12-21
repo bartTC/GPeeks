@@ -1,4 +1,4 @@
-import { setupUpdates, reloadLatest } from './updates.js';
+import { setupUpdates, shouldReload, reloadLatest } from './updates.js';
 import Alpine from 'alpinejs';
 import 'htmx.org';
 import { loadRide, replaceRide, updateRide } from './storage.js';
@@ -100,8 +100,8 @@ const startup = restore();
 Alpine.data('companion', () => ({
   opening: false,
   updating: false,
-  async reloadApp() {
-    if (this.opening || this.updating) return;
+  async reloadApp(event) {
+    if (this.opening || this.updating || !shouldReload(event)) return;
     if (currentRide && !activeId && !confirm('This ride is not saved. Reload and lose this copy?')) return;
     this.updating = true;
     await reloadLatest();
