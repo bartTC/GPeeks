@@ -133,11 +133,12 @@ waypoints. Daylight times are approximate.
 
 ## Alarms and cut-offs
 
-In Settings, open **Alarm shortcut** to create or check **GPeeks Alarm** on
-iPhone. The guide includes a prompt to copy and manual instructions. The
-shortcut takes a local HH:mm time, adds an alarm labelled GPeeks and opens the
-Alarms tab in Clock. Marking it ready is a local reminder. Check the alarm in
-Clock after each request.
+In Settings, **Alarm shortcut** offers a real test alarm ten minutes ahead on
+iPhone. Check the time in Clock and delete the test alarm. Only a rider’s
+confirmation marks the shortcut ready. If the test fails or the shortcut is
+missing, the guide offers a prompt, manual creation or a check of the existing
+actions. See
+[Check your iPhone shortcut](../Documentation/companion.md#check-your-iphone-shortcut).
 
 Tap the alarm icon in the timeline header, the duration on a break stripe or
 **Set alarm** at a stop. The middle preset uses the planned break or the default

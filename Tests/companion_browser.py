@@ -1779,25 +1779,84 @@ class CompanionBrowser(unittest.TestCase):
         page.locator("#reset-distances").click()
         page.locator("#alarm-help").tap()
         guide = page.locator("#shortcut")
+        expect(guide.locator("textarea")).to_be_hidden()
+        page.clock.set_fixed_time(page.evaluate("new Date(2027, 6, 23, 23, 55).toISOString()"))
+        page.evaluate("""() => {
+            document.addEventListener("click", event => {
+                if (event.target.closest("#test-shortcut")) {
+                    event.preventDefault();
+                    window.testURL = event.target.href;
+                }
+            });
+            Object.defineProperty(navigator, 'clipboard', {
+                value: {writeText: async value => window.promptCopy = value}
+            });
+        }""")
+        guide.locator("#test-shortcut").tap()
+        self.assertEqual(
+            page.evaluate("testURL"),
+            "shortcuts://run-shortcut?name=GPeeks%20Alarm&input=text&text=00%3A05",
+        )
+        expect(guide.locator("#test-time")).to_have_text("00:05")
+        expect(page.locator("#alarm-help")).to_contain_text("Set up")
+        guide.locator("#shortcut-failed").tap()
+        guide.get_by_text("Show prompt").tap()
         expect(guide.locator("textarea")).to_have_value(re.compile("GPeeks Alarm.*Shortcut Input.*Alarms"))
-        expect(guide.locator("a").first).to_have_attribute("href", "shortcuts://open-shortcut?name=GPeeks%20Alarm")
-        page.evaluate("""Object.defineProperty(navigator, 'clipboard', {
-            value: {writeText: async value => window.promptCopy = value}
-        })""")
         guide.locator("#copy-prompt").tap()
         self.assertEqual(page.evaluate("promptCopy"), guide.locator("textarea").input_value())
+        expect(guide.locator("#create-shortcut")).to_be_visible()
+        expect(guide.locator("#create-shortcut")).to_have_attribute("href", "shortcuts://create-shortcut")
+        expect(page.locator("#alarm-help")).to_contain_text("Set up")
+        guide.get_by_text("I saved it. Test again").tap()
+        guide.locator("#test-shortcut").tap()
         guide.locator("#shortcut-confirm").tap()
         page.reload()
         page.locator("#settings").tap()
         expect(page.locator("#alarm-help")).to_contain_text("Marked ready")
         expect(default_alarm).to_have_value("5")
         page.locator("#alarm-help").tap()
-        page.locator("#shortcut-confirm").tap()
+        page.locator("#forget-shortcut").tap()
         expect(page.locator("#alarm-help")).to_contain_text("Set up")
         page.keyboard.press("Escape")
         page.locator("#timeline").tap()
         page.locator("#alarm-open").tap()
         expect(page.locator("#alarm-options button")).to_have_text(["3 min", "5 min", "7 min"])
+
+    def test_alarm_shortcut_manual_steps_and_copy_fallback(self):
+        page = self.page
+        page.set_viewport_size({"width": 320, "height": 568})
+        page.goto(self.url)
+        page.locator("#settings").tap()
+        page.locator("#alarm-help").tap()
+        guide = page.locator("#shortcut")
+        guide.get_by_text("I don’t have the shortcut").tap()
+        page.evaluate("""() => {
+            Object.defineProperty(navigator, 'clipboard', {value: undefined});
+            document.execCommand = () => false;
+        }""")
+        guide.locator("#copy-prompt").tap()
+        expect(guide.locator("textarea")).to_be_visible()
+        expect(guide.locator("#copy-status")).to_contain_text("Select Copy")
+        guide.get_by_text("I copied it").tap()
+        guide.get_by_text("No description field?").tap()
+        expect(guide.get_by_text("Name your shortcut")).to_be_visible()
+        guide.locator("#shortcut-back").tap()
+        expect(guide.locator("#create-shortcut")).to_be_visible()
+        guide.locator("#shortcut-back").tap()
+        guide.get_by_text("Fix an existing shortcut").tap()
+        expect(guide.locator("#open-shortcut")).to_have_attribute(
+            "href", "shortcuts://open-shortcut?name=GPeeks%20Alarm"
+        )
+        for action in ("Get Dates from Input", "Create Alarm", "Open Tab"):
+            guide.get_by_role("button", name=re.compile("action$")).tap()
+            expect(guide.locator("section:visible")).to_have_count(1)
+            expect(guide.locator("h3:visible")).to_contain_text(action)
+            self.assertTrue(guide.evaluate("el => el.scrollWidth <= el.clientWidth"))
+        guide.get_by_text("Back to test").tap()
+        expect(guide.locator("#test-shortcut")).to_be_visible()
+        expect(guide.locator("#shortcut-back")).to_be_hidden()
+        guide.get_by_role("button", name="Close guide").tap()
+        expect(page.locator("#alarm-help")).to_contain_text("Set up")
 
     def test_alarm_two_requests_across_midnight(self):
         page = self.page

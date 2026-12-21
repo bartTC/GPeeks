@@ -32,51 +32,103 @@ function choices(minutes) {
   return [Math.ceil((minutes - step) / 5) * 5, minutes, Math.floor((minutes + step) / 5) * 5];
 }
 
-function setup() {
+function shortcutURL(time) {
+  return 'shortcuts://run-shortcut?name=GPeeks%20Alarm&input=text&text=' + encodeURIComponent(time);
+}
+
+function setupShortcut() {
   const help = find('#alarm-help');
-  const confirm = find('#shortcut-confirm');
-  let ready = read('shortcut') === '1';
-  function status() {
-    help.querySelector('span').textContent = ready ? 'Marked ready ›' : 'Set up ›';
-    confirm.textContent = ready ? 'Forget setup confirmation' : 'I’ve set it up';
-  }
-  status();
   help.hidden = !!demoRide;
-  if (!demoRide) {
-    find('#open-shortcut').href = 'shortcuts://open-shortcut?name=GPeeks%20Alarm';
-    find('#create-shortcut').href = 'shortcuts://create-shortcut';
+  if (demoRide) return;
+
+  const back = find('#shortcut-back');
+  const test = find('#test-shortcut');
+  const forget = find('#forget-shortcut');
+  const field = find('#shortcut-prompt');
+  const prompt = field.closest('details');
+  const steps = [...guide.querySelectorAll('[data-step]')];
+  const history = [];
+  function status(ready) {
+    help.querySelector('span').textContent = ready ? 'Marked ready ›' : 'Set up ›';
+    forget.hidden = !ready;
+  }
+  function mark(ready) {
+    save('shortcut', ready ? '1' : '0');
+    status(ready);
+  }
+  status(read('shortcut') === '1');
+
+  function show(step) {
+    if (step === 'test') history.length = 0;
+    history.push(step);
+    back.hidden = history.length === 1;
+    for (const section of steps) section.hidden = section.dataset.step !== step;
+    const title = guide.querySelector('section:not([hidden]) h3');
+    title.tabIndex = -1;
+    title.focus({ preventScroll: true });
+    guide.scrollTop = 0;
   }
   help.onclick = () => {
-    guide.showModal();
-    guide.scrollTop = 0;
+    prompt.open = false;
     find('#copy-status').textContent = '';
+    find('#manual-copy').hidden = true;
+    guide.showModal();
+    show('test');
   };
-  confirm.onclick = () => {
-    ready = !ready;
-    save('shortcut', ready ? '1' : '0');
-    status();
-    guide.close();
+  back.onclick = () => {
+    history.pop();
+    show(history.pop());
   };
+  for (const button of guide.querySelectorAll('[data-next]')) {
+    button.onclick = () => show(button.dataset.next);
+  }
+
+  // Use the same handoff as the timeline. Only the rider can confirm the result in Clock.
+  test.href = '#';
+  test.onclick = () => {
+    const target = new Date(Date.now() + 10 * 60000);
+    const time = [target.getHours(), target.getMinutes()].map(n => String(n).padStart(2, '0')).join(':');
+    test.href = shortcutURL(time);
+    find('#test-time').textContent = time;
+    show('verify');
+  };
+  find('#shortcut-confirm').onclick = () => { mark(true); guide.close(); };
+  forget.onclick = () => { mark(false); guide.close(); };
+  find('#shortcut-failed').onclick = () => {
+    mark(false);
+    show('create');
+  };
+  find('#open-shortcut').href = 'shortcuts://open-shortcut?name=GPeeks%20Alarm';
+  find('#create-shortcut').href = 'shortcuts://create-shortcut';
   find('#copy-prompt').onclick = async () => {
-    const field = find('#shortcut-prompt');
-    let copied = false;
     try {
       await navigator.clipboard.writeText(field.value);
-      copied = true;
     } catch {
+      if (!guide.open || history.at(-1) !== 'create') return;
+      prompt.open = true;
       field.focus();
       field.select();
       field.setSelectionRange(0, field.value.length);
-      try { copied = document.execCommand('copy'); } catch { /* Leave selected. */ }
+      let copied = false;
+      try { copied = document.execCommand('copy'); } catch { /* Leave the text selected. */ }
+      if (!copied) {
+        find('#copy-status').textContent = 'Select Copy from the text menu.';
+        find('#manual-copy').hidden = false;
+        return;
+      }
     }
-    find('#copy-status').textContent = copied ? 'Prompt copied' : 'Select Copy from the text menu.';
+    if (guide.open && history.at(-1) === 'create') show('paste');
   };
+}
+setupShortcut();
+
+function setupDuration() {
   for (let n = 5; n <= 120; n += 5) preferred.add(new Option(n + ' min', n));
   preferred.value = read('alarm-minutes');
   if (!preferred.value) preferred.value = '20';
   preferred.onchange = () => save('alarm-minutes', preferred.value);
 }
-setup();
+setupDuration();
 
 // Clock gets a local wall time. Keep that time fixed while the phone clock
 // advances, even when the ride clock is paused in the website demo.
@@ -212,7 +264,7 @@ export function openAlarm(session, stop, forecast, time) {
     else previewCutoffs(points, result, delay, time, interval, withAlarm);
     submit.textContent = demoRide ? 'Preview only' : 'Set alarm';
     if (target && !demoRide) {
-      submit.href = 'shortcuts://run-shortcut?name=GPeeks%20Alarm&input=text&text=' + encodeURIComponent(stamp());
+      submit.href = shortcutURL(stamp());
       submit.removeAttribute('aria-disabled');
     } else {
       submit.removeAttribute('href');

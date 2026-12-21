@@ -96,7 +96,20 @@ A striped block shows a planned break. You can ride straight through or stay as
 long as you like. Companion may first see you several minutes after you arrive,
 so it never starts a countdown. Ride on to advance automatically.
 
-On iPhone, follow **Settings → Alarm shortcut** once to create **GPeeks Alarm**.
+### Check your iPhone shortcut
+
+1. Open **Settings → Alarm shortcut**. **Set test alarm** asks **GPeeks Alarm**
+   to set a real alarm for ten minutes from now. If you have never created the
+   shortcut, tap **I don’t have the shortcut** to skip the test.
+2. Check that the time in Clock matches the time shown in Companion. Delete the
+   test alarm before it rings. If it worked, tap **Yes, it worked**.
+3. If the alarm is missing or the time is wrong, choose **No, help me set it
+   up**. Follow the prompts to create the shortcut or check the three actions in
+   your existing shortcut. If Shortcuts has no description field, choose **Set
+   up manually**. Save the shortcut and repeat the test.
+
+### Choose a wake-up time
+
 Tap the break duration or the alarm icon on the timeline. The middle button uses
 the planned duration or **Default alarm duration** from Settings. Each button
 sets a time relative to now. If you have already spent 10 minutes of a 30-minute
