@@ -202,19 +202,7 @@
   position: absolute; left: calc(50% + 3.125rem); color: var(--muted);
   font-size: 1.125rem; pointer-events: none;
 }
-.wheel {
-  width: 50%; height: 176px; position: relative; overflow: hidden;
-  touch-action: none; user-select: none; -webkit-user-select: none; cursor: ns-resize;
-  mask-image: linear-gradient(transparent, black 36% 64%, transparent);
-}
-.wheel:focus-visible { outline: 2px solid var(--blue); outline-offset: -3px }
-.wheel span {
-  position: absolute; inset-inline: 12px; top: calc(50% - 22px); line-height: 44px;
-  color: var(--muted); pointer-events: none;
-}
-.wheel .chosen { color: var(--ink) }
 #speed-whole { text-align: right }
-@media (max-height: 580px) { .wheel { height: 144px } }
 #speed-sheet output {
   display: block; font-size: 1.125rem; font-variant-numeric: tabular-nums;
   /* Reserve the time difference row so dragging never moves the wheels. */

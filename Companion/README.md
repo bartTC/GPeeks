@@ -69,11 +69,16 @@ only. Its controller and sample GPX stay out of the device build.
 
 ## Bundles and icons
 
-Vite bundles JavaScript and CSS with content hashes. Tailwind supplies layout
-utilities alongside the existing app styles. Alpine handles the file picker and
-dialog controls. htmx loads the location help from a local HTML fragment. All
-three work offline. The service worker hashes the final output, including the
-fragment and icons, before installing a new version.
+Svelte 5 components in `src/` render the dashboard, timeline, dialogs and
+offline help. They use TypeScript and share state through `.svelte.ts` modules.
+The GPX parser, ride forecast, GPS matching and storage stay in JavaScript. The
+map and timeline use the browser directly for drawing, measuring and scrolling.
+Keep the GPX geometry out of reactive proxies.
+
+Vite bundles the app and its styles with content hashes. Tailwind supplies
+layout utilities alongside shared styles and component styles. The service
+worker hashes the final output, including the icons, before installing a new
+version.
 
 `Companion/public/` links to the website's 180 × 180 Apple touch icon, SVG and
 ICO favicons, and to the original contour artwork. Vite copies these as regular
@@ -192,8 +197,9 @@ Playwright. Only the browser tests use these dependencies. Each run builds a
 temporary copy of the app and serves it on loopback.
 
 - `just companion-test` runs both the fast tests and the WebKit suite.
-- `just companion-test fast` checks the package, cache version, icons and
-  preview server without launching a browser.
+- `just companion-test fast` runs Svelte and TypeScript checks, then tests the
+  package, cache version, icons and preview server without launching a browser.
+  Run `npm run check` in `Companion/` for the static checks alone.
 - `just companion-test browser` exercises imports, maps, location permissions,
   rotation, offline startup and updates. Use `-k location` to run a subset.
 - `just companion-test parity` runs the Mac fixture suite and the WebKit import

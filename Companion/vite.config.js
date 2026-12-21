@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import tailwindcss from '@tailwindcss/vite';
+import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { defineConfig, loadEnv } from 'vite';
 
 const here = import.meta.dirname;
@@ -44,7 +45,7 @@ function revision() {
   } catch { return 'local'; }
 }
 
-// Hash the final bundles and public files, including icons and HTML fragments.
+// Hash the final bundles and public files, including the icons and manifest.
 // The worker itself belongs to the version but cannot include its own digest.
 function offlineWorker() {
   let source;
@@ -86,7 +87,7 @@ export default defineConfig(({ mode }) => {
     resolve: {
       alias: { '#ride-runtime': resolve(here, demo ? 'src/demo.js' : 'src/device.js') },
     },
-    plugins: [tailwindcss(), phonePreview(), demo ? {
+    plugins: [svelte(), tailwindcss(), phonePreview(), demo ? {
       name: 'companion-demo',
       transformIndexHtml: html => html.replace(/<link rel="manifest"[^>]*>/, ''),
     } : offlineWorker()],

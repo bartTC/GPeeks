@@ -36,7 +36,7 @@ class CompanionTests(unittest.TestCase):
         html = (self.output / "index.html").read_text()
         self.assertIn('rel="manifest"', html)
         self.assertIn('rel="apple-touch-icon"', html)
-        self.assertIn("Open GPX", html)
+        self.assertIn("Open GPX", next(self.output.glob("index-*.js")).read_text())
         self.assertNotIn("CONCEPT", html)
         for path in re.findall(r'(?:src|href)="([^"]+)"', html):
             self.assertTrue(path.startswith("./"), path)

@@ -20,7 +20,7 @@ function projection(ride, estimate, { distance, now, speed, departure, pendingTa
   const planned = speed == null && estimate;
   const origin = planned ? estimate.movingAt(distance) : 0;
   const waypoints = [];
-  let critical = null;
+  let critical = /** @type {(ReturnType<typeof arrivalAt> & { margin: number }) | null} */ (null);
   let stops = 0;
 
   function arrivalAt(target) {

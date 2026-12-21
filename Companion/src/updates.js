@@ -1,5 +1,5 @@
-const button = document.querySelector('#reload');
-const label = button.querySelector('span');
+import { release } from './release.svelte.ts';
+
 const workers = !__DEMO__ && import.meta.env.PROD && navigator.serviceWorker;
 let registration;
 let reloading = false;
@@ -8,7 +8,7 @@ let lastTap = null;
 // Mobile browsers can send two independent clicks for a double tap.
 // Keep native keyboard and assistive activation available.
 export function shouldReload(event) {
-  const state = button.dataset.state;
+  const state = release.state;
   if (state !== 'current') return state === 'available' || state === 'error';
   if (event.detail === 0) return true;
   const now = performance.now();
@@ -19,9 +19,8 @@ export function shouldReload(event) {
 
 function status(text, state = '') {
   lastTap = null;
-  label.textContent = text;
-  button.dataset.state = state;
-  button.title = state === 'current' ? 'Double-tap to reload' : '';
+  release.text = text;
+  release.state = state;
 }
 
 function waitFor(worker, states) {
@@ -81,7 +80,6 @@ async function check() {
 }
 
 export function setupUpdates() {
-  document.querySelector('#revision').textContent = __REVISION__;
   document.addEventListener('visibilitychange', check);
   window.addEventListener('pageshow', event => { if (event.persisted) check(); });
   window.addEventListener('online', check);

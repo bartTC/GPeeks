@@ -64,7 +64,12 @@ export const demoRide = {
   }
 };
 
-demoRide.load = simulator(demoRide, (ride, sample) => {
-  const planned = Date.parse(ride.settings?.start);
-  time = sample ? sampleTime : (Number.isFinite(planned) ? planned : Date.now()) / 1000;
-});
+// The controls live in the timeline, which exists only after Svelte mounts.
+let load;
+demoRide.load = (...args) => {
+  load ??= simulator(demoRide, (ride, sample) => {
+    const planned = Date.parse(ride.settings?.start);
+    time = sample ? sampleTime : (Number.isFinite(planned) ? planned : Date.now()) / 1000;
+  });
+  load(...args);
+};

@@ -17,8 +17,12 @@ const symbols = {
   other: ['8e8e93', '98989d', 'M11 13a6 6 0 1 1 2 0v8l-1 2-1-2ZM12 5a2 2 0 1 0-4 0 2 2 0 1 0 4 0']
 };
 
+export function waypointPath(kind) {
+  return (symbols[kind] ?? symbols.other)[2];
+}
+
 export function waypointGlyph(kind) {
-  const [, , path] = symbols[kind] ?? symbols.other;
+  const path = waypointPath(kind);
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('width', '20');

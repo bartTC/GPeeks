@@ -83,9 +83,10 @@ class CompanionBrowser(unittest.TestCase):
                 source = Path(tmp) / "src"
                 shutil.copytree(APP / "src", source)
                 index = source / "index.html"
-                modules = ["app", "forecast", "gpx", "location", "position", "storage", "track"]
+                modules = ["forecast", "gpx", "location", "position", "storage", "track"]
                 imports = "".join(f'import * as {name}Module from "./{name}.js";' for name in modules)
-                exports = ", ".join(f"{name}: {name}Module" for name in modules)
+                imports += 'import { ride as app } from "./ride.svelte.ts";'
+                exports = "app, " + ", ".join(f"{name}: {name}Module" for name in modules)
                 if demo:
                     imports += 'import { clock, demoRide } from "#ride-runtime";'
                     exports += ', clock, demoRide'
@@ -1294,10 +1295,9 @@ class CompanionBrowser(unittest.TestCase):
         return self.page
 
     def test_cloudflare_html_redirects_allow_offline_navigation(self):
-        # Cloudflare serves directory indexes and HTML fragments at canonical URLs.
-        self.server.redirects = {"/ride/index.html": "/ride/", "/ride/location-help.html": "/ride/location-help"}
+        # Cloudflare serves directory indexes at canonical URLs.
+        self.server.redirects = {"/ride/index.html": "/ride/"}
         self.addCleanup(delattr, self.server, "redirects")
-        self.server.files["/ride/location-help"] = self.server.files["/ride/location-help.html"]
         page = self.open_controlled_page()
         self.context.set_offline(True)
         for path in ("", "index.html", "?from=home"):
@@ -1843,6 +1843,27 @@ class CompanionBrowser(unittest.TestCase):
         page.locator("#pace").tap()
         expect(whole).to_have_attribute("aria-valuenow", "25")
         expect(fraction).to_have_attribute("aria-valuenow", "0")
+
+    def test_timeline_and_details_follow_ride_replacement_without_reload(self):
+        page = self.page
+        self.open_ride("waypoints/route-notes.gpx")
+        page.locator("#timeline").tap()
+        target = page.locator("#leg-focus .target .waypoint-pin")
+        target.tap()
+        expect(page.locator("#point-title")).to_have_text("Well")
+        page.get_by_role("button", name="Close details").tap()
+        page.get_by_role("button", name="Back to dashboard").tap()
+
+        self.open_ride("tracks/two-points.gpx")
+        expect(page.locator("#ride-points")).to_be_disabled()
+        page.locator("#timeline").tap()
+        expect(page.locator("#ride-name")).to_have_text("two-points.gpx")
+        expect(page.locator("#timeline-track .waypoint")).to_have_count(2)
+        target.tap()
+        expect(page.locator("#point-title")).to_have_text("Finish")
+        page.get_by_role("button", name="Close details").tap()
+        page.locator("#ride-name").tap()
+        expect(page.locator("#ride-notes p")).to_have_text("No ride notes.")
 
     def test_timeline_notes_plan_and_manual_speed(self):
         page = self.page

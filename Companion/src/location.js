@@ -1,20 +1,17 @@
 import { clock, locationSource, preferences } from '#ride-runtime';
 import { distanceText, integer, km } from './numbers.js';
-import { limits, setupLimits } from './settings.js';
+import { gpsUI, settings } from './settings.svelte.ts';
 import { RidePosition, maxAge, qualityIssue } from './position.js';
 
 // Reading a permission state never requires a position.
-const find = selector => document.querySelector(selector);
-const request = find('#request');
-find('#location').onclick = () => {
-  find('#preferences').close();
-  find('#access').showModal();
-};
-const help = find('#location-help');
+export function showAccess() {
+  document.querySelector('#preferences').close();
+  document.querySelector('#access').showModal();
+}
 const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const safari = /Safari/.test(navigator.userAgent) && !/Chrome|CriOS|FxiOS|EdgiOS|Android/.test(navigator.userAgent);
-help.dataset.device = ios && navigator.standalone ? 'home' :
+export const device = ios && navigator.standalone ? 'home' :
   ios && safari ? 'ios' : safari && /Mac/.test(navigator.platform) ? 'mac' : 'browser';
 
 const states = {
@@ -30,7 +27,6 @@ const states = {
   retry: ['Location not found', 'Move into the open and try again.']
 };
 
-const output = find('#position');
 export const positionEvents = new EventTarget();
 function notify() {
   updateNotice();
@@ -57,12 +53,11 @@ function display(position) {
     const lastTime = new Date(timestamp * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     text += '\nLast fix ' + lastTime + ' · km ' + km(position.distance);
   }
-  output.dataset.state = status;
-  output.hidden = false;
-  if (output.textContent !== text) output.textContent = text;
+  gpsUI.position = { status, text };
   notify();
 }
 
+/** @type {RidePosition | null} */
 export let currentPosition = null;
 let permission;
 let querying = false;
@@ -82,14 +77,14 @@ let recheck;
 // prevent placing the GPS dot, but a stale or imprecise fix does.
 let latestFix;
 export function mapLocation() {
-  if (!latestFix || document.hidden || qualityIssue(latestFix, clock.now(), limits.maxAccuracy)) return null;
+  if (!latestFix || document.hidden || qualityIssue(latestFix, clock.now(), settings.limits.maxAccuracy)) return null;
   return { lat: latestFix.coords.latitude, lon: latestFix.coords.longitude };
 }
 
-setupLimits(next => {
+export function applyLimits(next) {
   currentPosition?.setLimits(next);
   recheck?.();
-});
+}
 
 function save(force = false) {
   const fix = currentPosition?.last;
@@ -99,32 +94,26 @@ function save(force = false) {
   saveProgress?.({ progress: currentPosition.snapshot(), liveLocation: previouslyLive });
 }
 
-const accuracyLabel = find('#gps-accuracy');
-const notice = find('#gps-notice');
-const action = notice.querySelector('button');
-action.addEventListener('click', () => {
-  if (notice.dataset.state === 'denied') find('#location').click();
-  else if (!enabled) request.click();
+export function retryLocation() {
+  if (access === 'denied') showAccess();
+  else if (!enabled) requestLocation();
   else {
     suspend();
     resume();
   }
-});
+}
 
 function updateNotice() {
   if (!currentPosition) return;
   const { status, accuracy, timestamp } = currentPosition.state;
-  accuracyLabel.hidden = !enabled || accuracy == null;
-  if (!accuracyLabel.hidden) {
-    const metres = integer(Math.ceil(accuracy)) + ' m';
-    accuracyLabel.querySelector('span').textContent = metres;
-    accuracyLabel.setAttribute('aria-label', 'GPS accuracy ' + metres);
-  }
+  gpsUI.accuracy = enabled && accuracy != null ? integer(Math.ceil(accuracy)) + ' m' : '';
   const problem = ['insecure', 'denied', 'unavailable'].includes(access);
   const state = enabled ? status : problem ? access :
     stopped ? 'disabled' : querying ? 'waiting' : 'prompt';
-  notice.hidden = status === 'finished' || state === 'on-track' || state === 'off-track';
-  if (notice.hidden) return;
+  if (status === 'finished' || state === 'on-track' || state === 'off-track') {
+    gpsUI.notice = null;
+    return;
+  }
   const last = timestamp == null ? '' : 'Last position at ' +
     new Date(timestamp * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '.';
   const hints = {
@@ -142,12 +131,7 @@ function updateNotice() {
       enabled ? 'Retry' : '']
   };
   const [title, hint, label] = hints[state];
-  notice.dataset.state = state;
-  const elements = [notice.querySelector('strong'), notice.querySelector('span'), action];
-  [title, hint, label || ''].forEach((value, i) => {
-    if (elements[i].textContent !== value) elements[i].textContent = value;
-  });
-  action.hidden = !label;
+  gpsUI.notice = { state, title, hint, label };
 }
 
 function showState(state) {
@@ -155,17 +139,17 @@ function showState(state) {
   const [label, info] = states[state];
   const finished = currentPosition?.state.status === 'finished';
   const live = currentPosition && locationSource.source?.watchPosition && !finished;
-  find('#location').dataset.state = state;
-  find('#location span').textContent = finished ? 'Ride finished' : enabled ? 'Live location' : label;
-  find('#access-title').textContent = state === 'denied' ? 'Location blocked' : 'Location access';
-  help.hidden = finished || state !== 'denied';
-  find('#access-info').textContent = finished ? 'Live location stopped at the finish.' :
+  gpsUI.state = state;
+  gpsUI.label = finished ? 'Ride finished' : enabled ? 'Live location' : label;
+  gpsUI.title = state === 'denied' ? 'Location blocked' : 'Location access';
+  gpsUI.showHelp = !finished && state === 'denied';
+  gpsUI.info = finished ? 'Live location stopped at the finish.' :
     enabled ? 'Live location is on.' :
     live && ['granted', 'unknown'].includes(state) ? 'Show your position on this ride.' : info;
-  request.hidden = finished || ['checking', 'unavailable', 'insecure'].includes(state) ||
+  gpsUI.hideRequest = finished || ['checking', 'unavailable', 'insecure'].includes(state) ||
     (!live && state === 'granted');
-  if (live) request.textContent = enabled ? 'Stop live location' : state === 'denied' ? 'Try again' : 'Use live location';
-  else request.textContent = state === 'prompt' ? 'Allow location' : state === 'unknown' ? 'Check location' : 'Try again';
+  if (live) gpsUI.request = enabled ? 'Stop live location' : state === 'denied' ? 'Try again' : 'Use live location';
+  else gpsUI.request = state === 'prompt' ? 'Allow location' : state === 'unknown' ? 'Check location' : 'Try again';
   updateNotice();
 }
 
@@ -183,7 +167,7 @@ function suspend() {
 export function setActiveRide(session, saved, onChange) {
   suspend();
   enabled = false;
-  const gps = new RidePosition(session, limits);
+  const gps = new RidePosition(session, settings.limits);
   currentPosition = gps;
   gps.restore(saved?.progress);
   // Older saves have no flag. Only a validated route position proves prior use.
@@ -194,7 +178,7 @@ export function setActiveRide(session, saved, onChange) {
   };
   saveProgress = onChange;
   savedFix = currentPosition.last;
-  output.hidden = true;
+  gpsUI.position = null;
   if (currentPosition.last) display(currentPosition.state);
   // A new file selection can start a first request. A restore needs evidence
   // of earlier access or an explicit grant from the browser.
@@ -302,7 +286,7 @@ async function checkPermission() {
   if (access !== 'checking') permissionChanged(permission?.state ?? 'unknown');
 }
 
-request.onclick = () => {
+export function requestLocation() {
   if (currentPosition?.state.status === 'finished') return;
   if (currentPosition && locationSource.source?.watchPosition) {
     enabled = !enabled;
@@ -315,30 +299,30 @@ request.onclick = () => {
     if (enabled) resume();
     else {
       suspend();
-      output.hidden = true;
+      gpsUI.position = null;
       if (currentPosition.state.status !== 'finished') currentPosition.unavailable('stale');
       notify();
     }
     save(true);
     showState(access);
-    find('#access').close();
+    document.querySelector('#access').close();
     return;
   }
   showState('checking');
   try {
     locationSource.source.getCurrentPosition(
       position => {
-        const issue = qualityIssue(position, clock.now(), limits.maxAccuracy);
+        const issue = qualityIssue(position, clock.now(), settings.limits.maxAccuracy);
         showState(issue ?? 'granted');
         if (!issue || issue === 'inaccurate') {
-          find('#access-info').textContent += ' Accuracy ±' + integer(Math.ceil(position.coords.accuracy)) + ' m.';
+          gpsUI.info += ' Accuracy ±' + integer(Math.ceil(position.coords.accuracy)) + ' m.';
         }
       },
       error => showState(error.code === 1 ? 'denied' : 'retry'),
       { timeout: 10000 }
     );
   } catch { showState('unavailable'); }
-};
+}
 
 function onReturn() {
   if (document.hidden) return;
@@ -350,7 +334,16 @@ function onHide() {
   suspend();
   notify();
 }
-document.addEventListener('visibilitychange', () => document.hidden ? onHide() : onReturn());
-window.addEventListener('pagehide', onHide);
-window.addEventListener('pageshow', onReturn);
-checkPermission();
+export function watchLocation() {
+  const change = () => document.hidden ? onHide() : onReturn();
+  document.addEventListener('visibilitychange', change);
+  window.addEventListener('pagehide', onHide);
+  window.addEventListener('pageshow', onReturn);
+  checkPermission();
+  return () => {
+    document.removeEventListener('visibilitychange', change);
+    window.removeEventListener('pagehide', onHide);
+    window.removeEventListener('pageshow', onReturn);
+    suspend();
+  };
+}

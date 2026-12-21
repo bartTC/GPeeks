@@ -7,16 +7,17 @@
   },
   "scripts": {
     "dev": "vite",
+    "check": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "build": "vite build",
     "preview": "vite preview"
   },
-  "dependencies": {
-    "alpinejs": "^3.17.6",
-    "htmx.org": "^2.0.11"
-  },
   "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "@tailwindcss/vite": "^4.3.5",
+    "svelte": "^5.63.0",
+    "svelte-check": "^4.8.1",
     "tailwindcss": "^4.3.5",
+    "typescript": "~6.0.0",
     "vite": "^8.4.2"
   }
 }

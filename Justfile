@@ -174,6 +174,7 @@ companion-test *args: _companion-install
       *) echo "Usage: just companion-test [fast|browser|parity|setup]" >&2; exit 2 ;;
     esac
     if [[ "$suite" == all || "$suite" == fast ]]; then
+      (cd Companion && npm run check)
       python3 -B -m unittest discover -s Tests -p 'test_companion*.py'
     fi
     case "$suite" in
@@ -184,7 +185,7 @@ companion-test *args: _companion-install
 
 [private]
 _companion-install:
-    @cd Companion && { [ -x node_modules/.bin/vite ] || npm ci; }
+    @cd Companion && { [ -x node_modules/.bin/vite ] && [ -x node_modules/.bin/svelte-check ] || npm ci; }
 
 # --- The website
 

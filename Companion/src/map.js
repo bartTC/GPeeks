@@ -1,15 +1,11 @@
+import { selected } from './map.svelte.ts';
 import { distanceText, integer } from './numbers.js';
 import { currentPosition, mapLocation, positionEvents } from './location.js';
 import { mapSymbol, riderDot } from './map-symbols.js';
 
 const find = selector => document.querySelector(selector);
-const view = find('#map-view');
-const preview = find('#route-preview');
-const apple = find('#apple-map');
-const list = find('#map-points');
-const detail = find('#map-detail');
-const locate = find('#map-locate');
-const listColors = {
+let view, preview, apple, detail, locate;
+export const listColors = {
   food: '#bd6400', water: '#007aff', shop: '#168348', toilet: '#997153',
   lodging: '#9741bb', camping: '#008280', checkpoint: '#df3737', summit: '#5856d6',
   danger: '#b46b00', parking: '#2666bf', ferry: '#1088ad', transport: '#d52a65',
@@ -55,20 +51,9 @@ export function showDetails(session, point, timelineTime) {
   const zone = ride.settings?.start || cutoff;
   const rough = predicted && live.approximate ? '≈ ' : '';
   const label = kind === 'other' ? 'Waypoint' : kind[0].toUpperCase() + kind.slice(1);
-  find('#point-kind').textContent = label + ' · ' + (distance === null ? 'Off track' : distanceText(distance));
-  find('#point-title').textContent = name;
-  find('#point-title').classList.toggle('long-name', name.length > 50);
-  find('#point-note').textContent = point.note;
-  find('#point-note').hidden = !point.note;
-
-  const data = find('#point-data');
-  data.replaceChildren();
+  const fields = [];
   function field(key, value, state) {
-    const row = element('div');
-    const dd = element('dd', value);
-    if (state) dd.className = state;
-    row.append(element('dt', key), dd);
-    data.append(row);
+    fields.push({ key, value, state });
   }
   const here = currentPosition.state.distance;
   if (distance !== null && here !== null && distance > here) {
@@ -96,21 +81,19 @@ export function showDetails(session, point, timelineTime) {
   if (kind === 'other' && point.symbol) field('Symbol', point.symbol);
   field('Coordinates', point.lat.toFixed(5) + ', ' + point.lon.toFixed(5));
   const query = new URLSearchParams({ ll: [point.lat, point.lon].join(','), q: name });
-  find('#open-apple').href = 'https://maps.apple.com/?' + query;
+  selected.kind = label + ' · ' + (distance === null ? 'Off track' : distanceText(distance));
+  selected.name = name;
+  selected.note = point.note ?? '';
+  selected.fields = fields;
+  selected.href = 'https://maps.apple.com/?' + query;
   detail.showModal();
   detail.scrollTop = 0;
 }
 
-function marker(point, select, index) {
+function marker(point, select) {
   const button = element('button');
   button.setAttribute('aria-label', point.name);
-  if (index == null) button.append(mapSymbol(point.kind));
-  else {
-    const dot = element('span', integer(index + 1));
-    dot.className = 'pin-dot';
-    dot.style.setProperty('--pin', listColors[point.kind]);
-    button.append(dot);
-  }
+  button.append(mapSymbol(point.kind));
   button.onclick = () => select(point);
   return button;
 }
@@ -301,23 +284,7 @@ function drawApple(kit, ride, points, select) {
   return { map, fit, updateLocation, destroy() { observer.disconnect(); map.destroy(); } };
 }
 
-function showList(session, points) {
-  const rows = points.map((point, index) => {
-    const row = element('div');
-    row.className = 'waypoint-row';
-    const pin = marker(point, p => showDetails(session, p), index);
-    const label = element('span', point.name);
-    const meta = element('small', point.distance === null ? 'Off track' : distanceText(point.distance));
-    row.append(pin, label, meta);
-    return row;
-  });
-  find('#map-list').replaceChildren(...rows);
-  list.showModal();
-  list.scrollTop = 0;
-}
-
 let onlineMap;
-let releaseMap;
 
 export function setMapTheme(theme) {
   if (onlineMap) onlineMap.map.colorScheme = theme;
@@ -325,24 +292,16 @@ export function setMapTheme(theme) {
 
 // Move the same map between the card and the full-screen dialog. Only
 // replacing the ride or losing connectivity discards the Apple map.
-export function setRideMap(session) {
-  releaseMap?.();
+export function setRideMap(session, points) {
+  view = find('#map-view');
+  preview = find('#route-preview');
+  apple = find('#apple-map');
+  detail = find('#map-detail');
+  locate = find('#map-locate');
   const { ride } = session;
-  const points = ride.waypoints.filter(p => !p.hidden);
   const select = point => showDetails(session, point);
   const stage = find('#map-stage');
   const slot = find('#map-slot');
-  find('#map-title').textContent = ride.name;
-  find('#map-stats').textContent = distanceText(ride.totalDistance) +
-    (ride.hasElevation ? ' · ↑ ' + integer(ride.ascent) + ' m' : '');
-  find('#waypoints span').textContent = integer(points.length);
-  find('#ride-points b').textContent = integer(points.length);
-  for (const id of ['#waypoints', '#ride-points']) {
-    find(id).disabled = !points.length;
-    find(id).onclick = () => showList(session, points);
-  }
-  list.onclose = () => find('#map-list').replaceChildren();
-
   let localMap;
   const fit = () => (onlineMap ?? localMap)?.fit();
   find('#fit-route').onclick = fit;
@@ -397,7 +356,8 @@ export function setRideMap(session) {
   connect();
   window.addEventListener('online', connect);
   window.addEventListener('offline', fallback);
-  releaseMap = () => {
+  return () => {
+    view.ontoggle = null;
     disposed = true;
     window.removeEventListener('online', connect);
     window.removeEventListener('offline', fallback);
