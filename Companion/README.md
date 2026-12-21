@@ -6,6 +6,9 @@ one ride on the device and resumes it on launch. See the
 is `https://compagnion.gpeeks.app/`. The built app also works under a
 subdirectory.
 
+See the [Companion guide](../Documentation/companion.md) for the timeline,
+distance settings and alarms.
+
 ## Run locally
 
 Use Node.js 22.23.4 or newer and npm. The Companion recipes install the locked

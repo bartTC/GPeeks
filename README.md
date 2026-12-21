@@ -104,6 +104,7 @@ The file, the Mac and the network:
 
 Devices:
 
+- [GPeeks Companion](Documentation/companion.md)
 - [Hammerhead Karoo: waypoint types](Documentation/karoo-poi-types.md)
 
 For working on the code:

@@ -1,0 +1,108 @@
+# GPeeks Companion
+
+GPeeks Companion shows how far you have to ride to the next waypoint, when you
+should arrive and how much time you have before a cut-off.
+
+## Open a ride
+
+Tap **Open GPX** on your phone and choose a file. Companion keeps one ride on
+the device. Open it again to resume, even offline. **Replace GPX** replaces the
+saved ride and its progress. The original file stays in Files.
+
+Allow location access to follow your ride. Companion checks your position while
+the app is visible and asks for a fresh position when you return. You can still
+read the plan without location access.
+
+## Read the timeline
+
+Tap **Open timeline**. Start is at the bottom and finish at the top. The
+highlighted section shows your next waypoint and the distance left to it. The
+numbers on the left show the full distance between waypoints. Scroll ahead and
+tap **Find me** to return to your position.
+
+- Tap a waypoint symbol to read the full note, planned break and cut-off. Tap
+  the filename for notes about the whole ride.
+- Tap the speed beside the filename to enter the moving average from your bike
+  computer. **Apply from here** updates the remaining ride. Planned stops ahead
+  count towards your arrival time.
+- Tap the distance at the bottom to see how far you have left. Tap **ETA** to
+  switch between your finish time and the time remaining.
+
+## When does the next leg start?
+
+Imagine you stop at a café just past a checkpoint. Your phone first puts you 48
+m beyond the checkpoint, then 53 m, then 47 m. You have stayed at the same
+table. Should the timeline move on?
+
+Companion uses two distances. The **arrival radius** decides when you have
+reached the waypoint. The **departure buffer** adds a little distance on the way
+out. Once you have arrived, you stay at that waypoint on the timeline until you
+ride beyond the radius plus the buffer.
+
+### The same ride with and without a buffer
+
+For this example, set **Arrival radius** to 50 m on a straight road. Compare two
+departure buffers below. The **0 m** column is hypothetical. The smallest buffer
+you can select is 25 m. **+50 m** is the default.
+
+| GPS | 0 m | +50 m |
+| -- | -- | -- |
+| 80 m before | En route | En route |
+| 45 m before | Reached | Reached |
+| 48 m past | Reached | Reached |
+| 53 m past | Next leg | Reached |
+| 47 m past | Next leg | Reached |
+| 102 m past | Next leg | Next leg |
+
+The important reading is **53 m past**. Without a buffer, that one reading would
+advance the timeline. The next reading at 47 m would leave you on the next leg
+because passing a waypoint is a one-way change.
+
+The buffer moves the departure boundary to 100 m. A jump from 98 m to 103 m
+could still advance the timeline. The benefit is that small movements around the
+arrival radius no longer count as departures. Using separate thresholds for
+entering and leaving is called *hysteresis*.
+
+On a bend, Companion checks both the straight-line distance from the waypoint
+and how far you have ridden along the route beyond it. Both must exceed the
+departure distance. Riding 100 m along a hairpin can still leave you close to
+the café.
+
+## Adjust the distances
+
+Open **Settings** or tap your position arrow on the timeline. These settings
+carry over to the next ride. **Reset distances** restores the defaults below.
+
+| Setting and default | What it controls |
+| -- | -- |
+| **Track distance limit** (100 m) | How far you can stray from the route before **Off track** appears. |
+| **Arrival radius** (100 m) | How close you need to be to reach an ordinary waypoint. |
+| **Break radius** (100 m) | How close you need to be to a waypoint with a planned break. |
+| **Departure buffer** (+50 m) | How far beyond the applicable radius you must ride to start the next leg. |
+| **GPS accuracy** (50 m) | How much uncertainty Companion accepts from your phone before keeping your last reliable position. |
+
+Each waypoint uses **one radius**. With the defaults, you arrive within 100 m
+and move on once you are more than 150 m past the point. If you reduce only
+**Arrival radius** to 50 m, you move on after 100 m at ordinary waypoints and
+after 150 m at planned stops.
+
+**Off track** means the orange distance is a straight line to the next waypoint.
+Times marked ≈ are approximate. If the phone cannot get a reliable position,
+check the message above the timeline.
+
+## Take a break
+
+A striped block shows a planned break. You can ride straight through or stay as
+long as you like. Companion may first see you several minutes after you arrive,
+so it never starts a countdown. Ride on to advance automatically.
+
+On iPhone, follow **Settings → Alarm shortcut** once to create **GPeeks Alarm**.
+Tap the break duration or the alarm icon on the timeline. The middle button uses
+the planned duration or **Default alarm duration** from Settings. Each button
+sets a time relative to now. If you have already spent 10 minutes of a 30-minute
+break at the café, choose 20 minutes.
+
+Before you tap **Set alarm**, check the tightest upcoming cut-off. Tap the
+summary to compare **Current ETA** and **With alarm**. A later checkpoint may
+leave you less time than the next one. After setting the alarm, check the time
+and switch in Clock.
