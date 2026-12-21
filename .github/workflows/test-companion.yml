@@ -2,7 +2,7 @@ name: Test Companion
 
 on:
   push:
-    branches: [main, Companion]
+    branches: [main]
     paths: &inputs
       - .github/workflows/test-companion.yml
       - Companion/**
