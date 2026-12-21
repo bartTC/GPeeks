@@ -1,4 +1,4 @@
-import { inspectGPX } from './gpx.js';
+import { inspectGPX, readGPX } from './gpx.js';
 import './location.js';
 
 const find = selector => document.querySelector(selector);
@@ -42,7 +42,7 @@ picker.onchange = async () => {
   find('#open span').textContent = 'Opening…';
   let summary;
   try {
-    summary = inspectGPX(await file.text());
+    summary = inspectGPX(await readGPX(file));
   } catch {
     showError('Could not read the file. Check that it is downloaded to your device and try again.');
     return;
@@ -50,7 +50,7 @@ picker.onchange = async () => {
     openButton.disabled = false;
     find('#open span').textContent = 'Open GPX';
   }
-  if (!summary) {
+  if (!summary?.hasLine) {
     showError('Choose a GPX file with at least two valid points in one track segment or route.');
     return;
   }

@@ -2,8 +2,8 @@
 
 A standalone, portrait-first web app for opening a GPX file on a phone. The
 first version shows the filename and point counts. The
-[design previews](CONCEPT/CONCEPT.md) stay separate from the app. No package
-installation is needed.
+[design previews](CONCEPT/CONCEPT.md) stay separate from the app. Building and
+serving the app requires no package installation.
 
 ## Run locally
 
@@ -15,10 +15,39 @@ the interface.
 
 - `just companion-build` builds the static site in `.build/companion/`. Run it
   again after editing `Companion/src/`.
-- `just companion-test` checks the package, cache version, icons and preview
-  server.
 - `just companion-demo dashboard` and `just companion-demo timeline` serve the
   original design previews.
+
+## Tests
+
+Run `just companion-test-setup` once to install the WebKit build used by
+Playwright. Only the browser tests use these dependencies. Each run builds a
+temporary copy of the app and serves it on loopback.
+
+- `just companion-test` runs both the fast tests and the WebKit suite.
+- `just companion-test-fast` checks the package, cache version, icons and
+  preview server with Python alone.
+- `just companion-test-browser` exercises imports, location permissions,
+  rotation, offline startup and updates. Use `-k location` to run a subset.
+- `just companion-parity` runs the Mac fixture suite and the WebKit import check
+  against the same [expected results](../Tests/GPXFixtures.json).
+
+### GPX parity
+
+Both suites check every GPX file in [Fixtures](../Fixtures/README.md) except the
+optional `large/` examples. When adding a file in `Fixtures/make.py`, work out
+its expected result by hand and add it to the shared JSON file. Both suites
+check for missing or stale entries.
+
+The shared checks cover import success, usable point count and waypoint count,
+including hidden GPeeks waypoints. The Mac also checks distance, elevation
+availability and specific errors. The Companion checks whether it used track or
+route points and whether any one segment or route can form a line. A single
+point counts on both platforms but cannot replace a ride in the Companion.
+
+The [known Mac issue](../Documentation/known-issues.md) with
+`files/prefixed-namespace.gpx` is tracked in the Swift test. WebKit must read
+that file successfully.
 
 ## Local data
 

@@ -11,112 +11,39 @@ extension AllTests {
     /// here, all the way to the map, and is what its description in Fixtures/README.md says.
     @MainActor @Suite struct FixtureFilesTests {
         /// What GPeeks is to make of a file.
-        enum Expected {
+        enum Expected: Decodable {
             /// A track with that many points and waypoints, that many kilometres long.
             case track(points: Int, km: Double, waypoints: Int = 0, heights: Bool = true)
             case fails(GPXError)
+
+            private enum Key: CodingKey { case points, km, waypoints, heights, error, line }
+            private enum Failure: String, Decodable { case empty, noPoints, brokenXML }
+
+            init(from decoder: Decoder) throws {
+                let row = try decoder.container(keyedBy: Key.self)
+                switch try row.decodeIfPresent(Failure.self, forKey: .error) {
+                case .empty: self = .fails(.empty)
+                case .noPoints: self = .fails(.noPoints)
+                case .brokenXML: self = .fails(.brokenXML(line: try row.decode(Int.self, forKey: .line)))
+                case nil:
+                    self = .track(
+                        points: try row.decode(Int.self, forKey: .points),
+                        km: try row.decode(Double.self, forKey: .km),
+                        waypoints: try row.decodeIfPresent(Int.self, forKey: .waypoints) ?? 0,
+                        heights: try row.decodeIfPresent(Bool.self, forKey: .heights) ?? true)
+                }
+            }
         }
 
-        nonisolated private static let line = Expected.track(points: 101, km: 10.0)
-        /// The line with its two waypoints, as every file in files/ has it.
-        nonisolated private static let written = Expected.track(points: 101, km: 10.0, waypoints: 2)
+        /// The browser checks the same files against these hand-written expectations.
+        nonisolated static let catalog = Result {
+            let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+                .appendingPathComponent("GPXFixtures.json")
+            return try JSONDecoder().decode([String: Expected].self, from: Data(contentsOf: url))
+        }
 
-        /// Every file of the folder, by its path in it. The numbers are those of the file's
-        /// description, not what GPeeks happens to read.
-        nonisolated static let expected: [String: Expected] = [
-            "tracks/line-10km.gpx": line,
-            "tracks/no-elevation.gpx": .track(points: 101, km: 10.0, heights: false),
-            "tracks/partial-elevation.gpx": line,
-            "tracks/flat-20km.gpx": .track(points: 201, km: 20.0),
-            "tracks/noisy-flat-20km.gpx": .track(points: 201, km: 20.0),
-            "tracks/steep.gpx": .track(points: 61, km: 6.0),
-            "tracks/mountains-120km.gpx": .track(points: 1201, km: 120.0),
-            "tracks/same-climb-twice.gpx": .track(points: 151, km: 15.0),
-            "tracks/two-segments.gpx": .track(points: 82, km: 8.0),
-            "tracks/two-segments-apart.gpx": .track(points: 82, km: 8.0),
-            "tracks/two-tracks.gpx": .track(points: 82, km: 8.0),
-            // The route is the plan of the track: only the track counts.
-            "tracks/track-and-route.gpx": line,
-            "tracks/route.gpx": .track(points: 11, km: 10.0),
-            "tracks/one-point.gpx": .track(points: 1, km: 0),
-            "tracks/two-points.gpx": .track(points: 2, km: 15.0),
-            "tracks/standing-still.gpx": .track(points: 50, km: 0),
-            // 200 steps of 0.001 degrees of longitude at 16.8 degrees south, 106.4 m each.
-            "tracks/antimeridian.gpx": .track(points: 201, km: 21.3),
-            "tracks/southern-hemisphere.gpx": .track(points: 301, km: 30.0),
-            "tracks/long-600km.gpx": .track(points: 6001, km: 600.0),
-            "tracks/recorded-ride.gpx": line,
-            "waypoints/all-kinds.gpx": .track(points: 101, km: 10.0, waypoints: 14),
-            "waypoints/from-other-programs.gpx": .track(points: 101, km: 10.0, waypoints: 16),
-            "waypoints/overlapping.gpx": .track(points: 101, km: 10.0, waypoints: 12),
-            "waypoints/crowded.gpx": .track(points: 101, km: 10.0, waypoints: 80),
-            "waypoints/many-500.gpx": .track(points: 1001, km: 100.0, waypoints: 500),
-            "waypoints/off-track.gpx": .track(points: 101, km: 10.0, waypoints: 6),
-            "waypoints/cutoffs-and-stops.gpx": .track(points: 2001, km: 200.0, waypoints: 6),
-            "waypoints/stages.gpx": .track(points: 1001, km: 100.0, waypoints: 5),
-            "waypoints/finish-cutoff.gpx": .track(points: 1001, km: 100.0, waypoints: 5),
-            "waypoints/cutoffs-that-cannot-be.gpx": .track(points: 101, km: 10.0, waypoints: 3),
-            "waypoints/cutoffs-plausible.gpx": .track(points: 101, km: 10.0, waypoints: 3),
-            "waypoints/cutoffs-without-start.gpx": .track(points: 101, km: 10.0, waypoints: 3),
-            "waypoints/finish-before-start.gpx": .track(points: 101, km: 10.0),
-            "waypoints/cutoffs-last-year.gpx": .track(points: 101, km: 10.0, waypoints: 3),
-            "waypoints/cutoffs-mixed-offsets.gpx": .track(points: 101, km: 10.0, waypoints: 3),
-            "waypoints/cutoffs-unreadable.gpx": .track(points: 101, km: 10.0, waypoints: 3),
-            "files/start-unreadable.gpx": .track(points: 101, km: 10.0),
-            "files/daynight-without-start.gpx": .track(points: 101, km: 10.0),
-            // The road of same-climb-twice.gpx; six waypoints and a hidden one.
-            "waypoints/side-panel.gpx": .track(points: 151, km: 15.0, waypoints: 7),
-            "waypoints/hidden.gpx": .track(points: 101, km: 10.0, waypoints: 6),
-            "waypoints/names.gpx": .track(points: 101, km: 10.0, waypoints: 12),
-            "waypoints/finish-at-the-top.gpx": .track(points: 101, km: 10.0, waypoints: 1),
-            "waypoints/at-the-ends.gpx": .track(points: 101, km: 10.0, waypoints: 4),
-            "waypoints/route-notes.gpx": .track(points: 101, km: 10.0, waypoints: 2),
-            "waypoints/odd-values.gpx": .track(points: 101, km: 10.0, waypoints: 6),
-            "files/latin1.gpx": written,
-            "files/utf8-bom.gpx": written,
-            "files/utf16.gpx": written,
-            "files/crlf.gpx": written,
-            "files/no-declaration.gpx": written,
-            "files/misleading-declaration.gpx": written,
-            "files/one-line.gpx": written,
-            "files/gpx-1.0.gpx": written,
-            "files/prefixed-namespace.gpx": written,
-            "files/cdata.gpx": written,
-            "files/comments.gpx": written,
-            "files/xml-waypoint-boundaries.gpx": written,
-            "files/xml-waypoint-fields.gpx": written,
-            "files/xml-metadata-boundaries.gpx": written,
-            "files/xml-route-names.gpx": written,
-            "files/xml-height-boundaries.gpx": written,
-            "files/settings.gpx": written,
-            "files/settings-odd.gpx": written,
-            "files/settings-hiking.gpx": written,
-            "files/waypoints-after-track.gpx": written,
-            "replace/planned.gpx": .track(points: 101, km: 10.0, waypoints: 4),
-            "replace/moved-30m.gpx": line,
-            "replace/shortened-5km.gpx": .track(points: 51, km: 5.0),
-            "replace/no-elevation.gpx": .track(points: 101, km: 10.0, heights: false),
-            "replace/with-waypoints.gpx": .track(points: 101, km: 10.0, waypoints: 3),
-            "replace/other-gpeeks-file.gpx": .track(points: 101, km: 10.0, waypoints: 2),
-            "broken/empty.gpx": .fails(.empty),
-            "broken/not-xml.gpx": .fails(.brokenXML(line: 1)),
-            "broken/html.gpx": .fails(.brokenXML(line: 2)),
-            "broken/json.gpx": .fails(.brokenXML(line: 1)),
-            "broken/binary.gpx": .fails(.brokenXML(line: 1)),
-            // The first 3000 bytes of the file: 56 whole lines and a part of the next.
-            "broken/truncated.gpx": .fails(.brokenXML(line: 57)),
-            // </trk> where </trkseg> belongs: after 19 lines up to <trkseg> and the 101 points.
-            "broken/mismatched-tags.gpx": .fails(.brokenXML(line: 121)),
-            "broken/no-points.gpx": .fails(.noPoints),
-            "broken/waypoints-only.gpx": .fails(.noPoints),
-            "broken/empty-track.gpx": .fails(.noPoints),
-            "broken/points-without-place.gpx": .fails(.noPoints),
-            "broken/some-points-without-place.gpx": .track(points: 99, km: 10.0),
-            // The first 40 points of the line, and the one waypoint that is somewhere.
-            "broken/impossible-places.gpx": .track(points: 40, km: 3.9, waypoints: 1),
-            "broken/not-a-number.gpx": .track(points: 40, km: 3.9, waypoints: 1),
-            "broken/huge-numbers.gpx": line,
-        ]
+        // A decoding failure is reported by everyFileIsExpected, before comparing the inventory.
+        nonisolated static var expected: [String: Expected] { (try? catalog.get()) ?? [:] }
 
         /// What Documentation/known-issues.md lists: these are not read as they should be.
         static let knownIssues: Set<String> = ["files/prefixed-namespace.gpx"]
@@ -139,7 +66,8 @@ extension AllTests {
                 .compactMap { $0 as? URL }.filter { $0.pathExtension == "gpx" }
                 .map { $0.path.dropFirst(Self.folder.path.count + 1).description }
                 .filter { !$0.hasPrefix("large/") }  // just fixture-large, for trying by hand
-            #expect(Set(files) == Set(Self.expected.keys))
+            let expected = try Self.catalog.get()
+            #expect(Set(files) == Set(expected.keys))
         }
 
         @Test(arguments: expected.keys.sorted())

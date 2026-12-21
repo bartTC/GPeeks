@@ -55,7 +55,9 @@ just translation-new fr    # starts a language: every text of the source, in Eng
 just screenshots        # takes the pictures Screenshots/scenes.txt describes, in English
 just companion          # builds and serves the Companion PWA on port 8766
 just companion-build    # static app in .build/companion
-just companion-test     # checks the Companion package and preview server
+just companion-test-setup # installs WebKit for the browser tests once
+just companion-test     # checks the package, preview server and app in WebKit
+just companion-parity   # checks the same GPX fixtures on the Mac and in WebKit
 just companion-demo timeline  # design preview, or use dashboard for the opening screen
 just site-start         # serves the website in Website (Astro) for working on it
 just site-status        # says whether the website is being served, without starting it
@@ -223,11 +225,11 @@ no network and read none of the app's settings.
 - `Fixtures/` holds GPX files of every kind GPeeks has met or may meet: tracks,
   waypoints, ways a file is written, broken files. They are for trying things by
   hand as much as for the tests, and `Fixtures/README.md` says what each is and
-  what to look at. `Fixtures/make.py` writes the files and the list;
-  `FixtureFilesTests` opens every one, all the way to the map, and says what
-  GPeeks is to make of it. A situation that showed a bug, or that was tried by
-  hand, becomes a file there: add it to `make.py`, run it, and say in the test
-  what is expected.
+  what to look at. `Fixtures/make.py` writes the files and the list.
+  `FixtureFilesTests` opens every one, all the way to the map.
+  `Tests/companion_browser.py` reads the same files in WebKit. For a new case,
+  add it to `make.py`, run it and record the expected import result by hand in
+  `Tests/GPXFixtures.json` for both suites.
 - A test says what must be so, worked out by hand; it does not copy what the
   code gives today.
 - What `Documentation/known-issues.md` lists is in `KnownIssuesTests.swift` as a

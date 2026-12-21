@@ -16,15 +16,15 @@ ROOT = Path(__file__).resolve().parents[1]
 PAGES = {"timeline": "timeline.html", "dashboard": "open.html"}
 
 
-def demo_files(page):
+def demo_files(page, root=ROOT):
     if page == "app":
-        folder = ROOT / ".build/companion"
+        folder = root / ".build/companion"
         files = {"/" + path.name: path for path in folder.iterdir() if path.is_file()}
         files["/"] = folder / "index.html"
         return files
 
     # The opening screen references artwork outside CONCEPT. Expose only those files.
-    folder = ROOT / "Companion/CONCEPT"
+    folder = root / "Companion/CONCEPT"
     names = (*PAGES.values(), "settings.js", "settings.css")
     files = {"/" + name: folder / name for name in names}
     files["/"] = folder / PAGES[page]
@@ -33,7 +33,7 @@ def demo_files(page):
         "Website/public/favicon.svg",
         "Design/AppIcon.icon/Assets/GPeeks-Icon-Contours 2.svg",
     ):
-        files["/" + asset] = ROOT / asset
+        files["/" + asset] = root / asset
     return files
 
 

@@ -149,9 +149,26 @@ companion: companion-build
 companion-build:
     @python3 Companion/build.py
 
-# Checks the app package and the local preview server.
-companion-test:
+# Downloads the matching WebKit build once for the browser tests.
+companion-test-setup:
+    @uv run --quiet --script Tests/companion_browser.py --install
+
+# Checks the same GPX examples in both apps.
+companion-parity:
+    @just test --filter FixtureFilesTests
+    @just companion-test-browser -k gpx_parity
+
+# Runs the complete Companion suite.
+companion-test: companion-test-fast companion-test-browser
+
+# Checks the package and preview server without launching a browser.
+companion-test-fast:
     @python3 -B -m unittest discover -s Tests -p 'test_companion*.py'
+
+# Runs the PWA in isolated WebKit sessions. Pass a unittest filter with -k.
+[positional-arguments]
+companion-test-browser *args:
+    @uv run --quiet --script Tests/companion_browser.py "$@"
 
 # Serves the timeline or dashboard on the local network and prints the iPhone URL.
 [positional-arguments]

@@ -1,0 +1,386 @@
+"""Run with just companion-test-browser. All requests stay on loopback."""
+# /// script
+# dependencies = ["playwright==1.65.3"]
+# ///
+
+import json
+import runpy
+import shutil
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Thread
+
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+FIXTURES = ROOT / "Fixtures"
+build = runpy.run_path(ROOT / "Companion/build.py")["build"]
+preview = runpy.run_path(ROOT / "Tools/companion-demo.py")
+
+
+class Handler(preview["DemoHandler"]):
+    def log_message(self, *args):
+        pass
+
+
+class CompanionBrowser(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        playwright = sync_playwright().start()
+        cls.addClassCleanup(playwright.stop)
+        if not Path(playwright.webkit.executable_path).is_file():
+            raise RuntimeError("Run 'just companion-test-setup' once to install the test browser.")
+        cls.browser = playwright.webkit.launch()
+        cls.addClassCleanup(cls.browser.close)
+        cls.server = preview["DemoServer"](("127.0.0.1", 0), Handler)
+        cls.addClassCleanup(cls.server.server_close)
+        cls.origin = f"http://127.0.0.1:{cls.server.server_address[1]}"
+        cls.url = cls.origin + "/ride/"
+        Thread(target=cls.server.serve_forever, daemon=True).start()
+        cls.addClassCleanup(cls.server.shutdown)
+
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.publish("original")
+        self.context = self.browser.new_context(
+            viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True
+        )
+        self.addCleanup(self.context.close)
+        self.context.set_default_timeout(5000)
+        self.errors = []
+        self.context.on("weberror", lambda error: self.errors.append(str(error.error)))
+        self.page = self.context.new_page()
+
+    def tearDown(self):
+        self.assertEqual(self.errors, [])
+
+    def publish(self, version, *, broken=False):
+        # Each deployment is complete before switching the server's file map.
+        source = self.root / version / "src"
+        shutil.copytree(ROOT / "Companion/src", source)
+        index = source / "index.html"
+        index.write_text(index.read_text().replace("<title>", f"<title>{version} "))
+        output = self.root / version / ".build/companion"
+        build(output, source)
+        if broken:
+            (output / "app.css").write_text("/* wrong version */")
+        app = preview["demo_files"]("app", root=self.root / version)
+        files = {"/ride" + name: path for name, path in app.items()}
+        # Outside the worker scope so tests can observe activation after closing the app.
+        observer = self.root / "observer.html"
+        observer.write_text("<title>Observer</title>")
+        files["/observer.html"] = observer
+        self.server.files = files
+
+    def test_preview_serves_the_package_only(self):
+        client = self.context.request
+        manifest = client.get(self.url + "manifest.webmanifest?v=1")
+        self.assertEqual(manifest.headers["content-type"], "application/manifest+json")
+        self.assertEqual(manifest.json()["start_url"], "./")
+        head = client.head(self.url + "sw.js")
+        self.assertIn("javascript", head.headers["content-type"])
+        self.assertEqual(head.headers["cache-control"], "no-store")
+        self.assertEqual(head.body(), b"")
+        self.assertEqual(int(head.headers["content-length"]), len(client.get(self.url + "sw.js").body()))
+        for name in ("CONCEPT/open.html", "build.py", "timeline.html", "unknown.js"):
+            self.assertEqual(client.get(self.url + name).status, 404, name)
+
+    def test_gpx_parity_with_mac(self):
+        expected = json.loads((ROOT / "Tests/GPXFixtures.json").read_text())
+        paths = sorted(
+            path.as_posix()
+            for path in (file.relative_to(FIXTURES) for file in FIXTURES.rglob("*.gpx"))
+            if path.parts[0] != "large"
+        )
+        self.assertEqual(paths, sorted(expected))
+        self.page.goto(self.url)
+        # Pass original bytes through the browser's File API, including BOMs and binary files.
+        self.page.evaluate("""() => {
+            const files = document.createElement('input');
+            files.type = 'file';
+            files.multiple = true;
+            document.body.append(files);
+        }""")
+        files = self.page.locator("input[multiple]")
+        files.set_input_files([FIXTURES / path for path in paths])
+        results = files.evaluate("""async input => {
+            const { readGPX, inspectGPX } = await import('./gpx.js');
+            const rows = [];
+            for (const file of input.files) rows.push([file.name, inspectGPX(await readGPX(file))]);
+            return rows;
+        }""")
+        self.assertEqual(len(results), len(paths))
+        for path, (name, summary) in zip(paths, results):
+            with self.subTest(file=path):
+                self.assertEqual(name, Path(path).name)
+                row = expected[path]
+                if "error" in row:
+                    self.assertIsNone(summary)
+                else:
+                    self.assertIsNotNone(summary)
+                    self.assertEqual(summary["points"], row["points"])
+                    self.assertEqual(summary["waypoints"], row.get("waypoints", 0))
+                    self.assertEqual(summary["kind"], row.get("kind", "track"))
+                    self.assertEqual(summary["hasLine"], row.get("hasLine", True))
+
+    def test_segments_and_coordinates(self):
+        self.page.goto(self.url)
+        a = '<trkpt lat="-90" lon="180"/>'
+        b = '<trkpt lat="90" lon="-180"/>'
+        track = f"<trk><trkseg>{a}{b}</trkseg></trk>"
+        invalid = [
+            f"<!DOCTYPE gpx><gpx>{track}</gpx>",
+            f"<gpx><extensions>{track}</extensions></gpx>",
+            f'<gpx><trk xmlns="urn:other"><trkseg>{a}{b}</trkseg></trk></gpx>',
+        ]
+        for value in ("", " ", "NaN", "0x10", "90.1", "-91"):
+            invalid.append(f'<gpx><rte><rtept lat="{value}" lon="0"/></rte></gpx>')
+        invalid.append('<gpx><rte><rtept lat="0" lon="-180.1"/></rte></gpx>')
+        valid = f'<gpx><wpt lat="0" lon="1"/>{track}</gpx>'
+        results = self.page.evaluate(
+            """async cases => {
+            const { inspectGPX } = await import('./gpx.js');
+            return cases.map(inspectGPX);
+        }""",
+            [valid, *invalid],
+        )
+        self.assertEqual(results[0]["points"], 2)
+        self.assertEqual(results[0]["waypoints"], 1)
+        for xml, result in zip(invalid, results[1:]):
+            self.assertIsNone(result, xml)
+
+    def test_only_a_continuous_line_can_replace_the_current_ride(self):
+        page = self.page
+        page.goto(self.url)
+        with page.expect_file_chooser() as picker:
+            page.get_by_role("button", name="Open GPX").click()
+        picker.value.set_files(FIXTURES / "tracks/route.gpx")
+        route = page.locator("#route")
+        expect(route).to_contain_text("11 route points · 0 waypoints")
+        page.set_input_files("#file", [])  # Cancel.
+        expect(route).to_contain_text("route.gpx")
+
+        point = '<trkseg><trkpt lat="3" lon="4"/></trkseg>'
+        singletons = {
+            "name": "gap.gpx",
+            "mimeType": "application/gpx+xml",
+            "buffer": f"<gpx><trk>{point}{point}</trk></gpx>".encode(),
+        }
+        for file in (FIXTURES / "tracks/one-point.gpx", singletons, FIXTURES / "broken/truncated.gpx"):
+            page.set_input_files("#file", file)
+            expect(page.get_by_role("dialog", name="Cannot open GPX")).to_be_visible()
+            expect(route).to_contain_text("route.gpx")
+            page.keyboard.press("Escape")
+        page.set_input_files("#file", FIXTURES / "waypoints/finish-at-the-top.gpx")
+        expect(route.locator("span")).to_have_text("101 track points · 1 waypoint")
+        expect(page.locator("#open")).to_be_enabled()
+
+    def test_read_failure_and_retry_of_same_file(self):
+        page = self.page
+        page.goto(self.url)
+        page.evaluate("""() => {
+            const read = FileReader.prototype.readAsText;
+            FileReader.prototype.readAsText = function() {
+                FileReader.prototype.readAsText = read;
+                this.dispatchEvent(new Event('error'));
+            };
+        }""")
+        file = FIXTURES / "tracks/two-points.gpx"
+        page.set_input_files("#file", file)
+        expect(page.get_by_role("dialog")).to_contain_text("downloaded")
+        with page.expect_file_chooser() as picker:
+            page.get_by_role("button", name="Choose another file").click()
+        picker.value.set_files(file)
+        expect(page.locator("#route")).to_contain_text("2 track points")
+        expect(page.locator("#file")).to_have_value("")
+
+    def test_summary_is_plain_text_and_stays_on_screen(self):
+        page = self.page
+        page.set_viewport_size({"width": 320, "height": 568})
+        page.emulate_media(color_scheme="dark")
+        page.goto(self.url)
+        name = "<b>" + "x" * 140 + ".gpx"
+        page.set_input_files(
+            "#file",
+            {
+                "name": name,
+                "mimeType": "application/gpx+xml",
+                "buffer": (FIXTURES / "tracks/long-600km.gpx").read_bytes(),
+            },
+        )
+        expect(page.locator("#route strong")).to_have_text(name)
+        expect(page.locator("#route span")).to_have_text("6,001 track points · 0 waypoints")
+        self.assertTrue(page.locator("main").evaluate("el => el.scrollWidth <= el.clientWidth"))
+
+    def test_rotation_preserves_the_open_dialog(self):
+        page = self.page
+        page.goto(self.url)
+        page.locator("#location").click()
+        page.set_viewport_size({"width": 844, "height": 390})
+        upright = page.get_by_role("dialog", name="Turn your phone upright")
+        expect(upright).to_be_visible()
+        page.keyboard.press("Escape")
+        expect(upright).to_be_visible()
+        page.set_viewport_size({"width": 320, "height": 568})
+        expect(upright).to_be_hidden()
+        page.get_by_role("button", name="Close location").click()
+        expect(page.get_by_role("button", name="Open GPX")).to_be_in_viewport()
+
+    def test_location_requires_an_explicit_action(self):
+        page = self.page
+        page.add_init_script("""{
+            window.permission = {state: 'prompt'};
+            window.requests = 0;
+            Object.defineProperty(navigator, 'permissions', {value: {query: async () => permission}});
+            Object.defineProperty(navigator, 'geolocation', {value: {
+                getCurrentPosition(ok, fail) {
+                    requests++;
+                    window.success = ok;
+                    window.fail = fail;
+                }
+            }});
+        }""")
+        page.goto(self.url)
+        page.get_by_role("button", name="Enable location").click()
+        self.assertEqual(page.evaluate("requests"), 0)
+        page.get_by_role("button", name="Allow location").click()
+        expect(page.locator("#request")).to_be_hidden()
+        page.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+        expect(page.locator("#location")).to_have_text("Checking location…")
+        page.evaluate("fail({code: 3})")
+        expect(page.locator("#location")).to_have_text("Location not found")
+        page.get_by_role("button", name="Try again").click()
+        page.evaluate("fail({code: 1})")
+        expect(page.locator("#location")).to_have_text("Location blocked")
+        page.get_by_role("button", name="Try again").click()
+        page.evaluate("success({coords:{latitude: 12, longitude: 34}})")
+        expect(page.locator("#location")).to_have_text("Location allowed")
+        expect(page.locator("#request")).to_be_hidden()
+        page.evaluate("permission.state = 'denied'; permission.onchange()")
+        expect(page.locator("#location")).to_have_text("Location blocked")
+        page.evaluate(
+            "permission.state = 'granted'; document.dispatchEvent(new Event('visibilitychange'))"
+        )
+        expect(page.locator("#location")).to_have_text("Location allowed")
+        self.assertEqual(page.evaluate("requests"), 3)
+        self.assertEqual(page.evaluate("localStorage.length"), 0)
+
+    def test_opening_files_without_location_support(self):
+        page = self.page
+        page.add_init_script("""{
+            Object.defineProperty(navigator, 'permissions', {value: undefined});
+            Object.defineProperty(navigator, 'geolocation', {configurable: true, value: {
+                getCurrentPosition() { throw new Error('Location disabled'); }
+            }});
+        }""")
+        page.goto(self.url)
+        page.get_by_role("button", name="Check location access").click()
+        page.get_by_role("button", name="Check location", exact=True).click()
+        expect(page.locator("#location")).to_have_text("Location unavailable")
+        page.get_by_role("button", name="Close location").click()
+        page.evaluate("""() => {
+            Object.defineProperty(navigator, 'geolocation', {value: undefined});
+            document.dispatchEvent(new Event('visibilitychange'));
+        }""")
+        page.set_input_files("#file", FIXTURES / "tracks/line-10km.gpx")
+        expect(page.locator("#route")).to_contain_text("101 track points")
+
+    def open_controlled_page(self):
+        # The first visit installs the worker. A new navigation uses it.
+        first = self.page
+        first.goto(self.url)
+        first.wait_for_function("""async () =>
+            (await navigator.serviceWorker.getRegistration())?.active?.state === 'activated'
+        """)
+        first.evaluate("async () => { await navigator.serviceWorker.ready; }")
+        self.page = self.context.new_page()
+        response = self.page.goto(self.url)
+        self.assertTrue(response.from_service_worker)
+        first.close()
+        return self.page
+
+    def test_cold_start_offline_and_private_file_selection(self):
+        page = self.open_controlled_page()
+        requests = []
+        self.context.on("request", lambda request: requests.append(request))
+        page.set_input_files("#file", FIXTURES / "waypoints/hidden.gpx")
+        expect(page.locator("#route")).to_contain_text("6 waypoints")
+        self.assertFalse(any(r.method != "GET" or "hidden.gpx" in r.url for r in requests))
+        page.close()
+        self.context.set_offline(True)
+        cold = self.context.new_page()
+        response = cold.goto(self.url + "?from=home")
+        self.assertTrue(response.from_service_worker)
+        expect(cold.locator("#route")).to_be_hidden()
+        self.assertTrue(cold.evaluate("document.images[0].naturalWidth > 0"))
+        cold.set_input_files("#file", FIXTURES / "tracks/two-points.gpx")
+        expect(cold.locator("#route")).to_contain_text("2 track points")
+        self.assertTrue(
+            cold.evaluate("""async () => {
+            try { await fetch('./not-an-asset'); return false; }
+            catch { return true; }
+        }""")
+        )
+
+    def test_first_visit_without_worker_recovers_when_online(self):
+        page = self.page
+        worker = self.server.files.pop("/ride/sw.js")
+        with page.expect_console_message(lambda msg: "Companion update unavailable" in msg.text):
+            page.goto(self.url)
+        page.set_input_files("#file", FIXTURES / "tracks/two-points.gpx")
+        expect(page.locator("#route")).to_contain_text("2 track points")
+
+        self.server.files["/ride/sw.js"] = worker
+        page.evaluate("window.dispatchEvent(new Event('online'))")
+        page.wait_for_function("""async () =>
+            (await navigator.serviceWorker.getRegistration())?.active?.state === 'activated'
+        """)
+        expect(page.locator("#route")).to_contain_text("2 track points")
+
+    def test_failed_release_and_deferred_update(self):
+        page = self.open_controlled_page()
+        page.evaluate("async () => { await caches.open('another-app'); }")
+        page.set_input_files("#file", FIXTURES / "tracks/route.gpx")
+        expect(page.locator("#route")).to_contain_text("11 route points")
+        self.publish("incomplete", broken=True)
+        page.evaluate("""async () => {
+            const registration = await navigator.serviceWorker.ready;
+            await registration.update();
+        }""")
+        page.wait_for_function("""async () => {
+            const registration = await navigator.serviceWorker.getRegistration();
+            return !registration.installing;
+        }""")
+        self.assertFalse(page.evaluate("async () => !!(await navigator.serviceWorker.ready).waiting"))
+        self.publish("updated")
+        page.evaluate("window.dispatchEvent(new Event('online'))")
+        page.wait_for_function("async () => !!(await navigator.serviceWorker.getRegistration()).waiting")
+        expect(page.locator("#route")).to_contain_text("11 route points")
+        self.assertIn("<title>original ", page.evaluate("async () => (await fetch('./')).text()"))
+
+        # Observe activation without keeping an app page open or guessing a timeout.
+        observer = self.context.new_page()
+        observer.goto(self.origin + "/observer.html")
+        page.close()
+        observer.wait_for_function("""async () => {
+            const registration = await navigator.serviceWorker.getRegistration('/ride/');
+            return !registration.waiting && registration.active?.state === 'activated';
+        }""")
+        keys = observer.evaluate("caches.keys()")
+        self.assertEqual(len(keys), 2)
+        self.assertIn("another-app", keys)
+        self.context.set_offline(True)
+        self.assertTrue(observer.goto(self.url).from_service_worker)
+        self.assertTrue(observer.title().startswith("updated "))
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--install"]:
+        subprocess.run([sys.executable, "-m", "playwright", "install", "webkit"], check=True)
+    else:
+        unittest.main()
