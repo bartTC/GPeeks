@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 from socketserver import ThreadingTCPServer
 import subprocess
+import sys
 from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,6 +37,16 @@ def lan_addresses(config):
         if re.match(r"en\d+:", interface):
             addresses.extend(re.findall(r"\binet ([\d.]+)", interface))
     return addresses
+
+
+def terminal_qr(url):
+    try:
+        return subprocess.check_output(
+            ["swift", ROOT / "Tools/companion-qr.swift", url],
+            text=True, stderr=subprocess.DEVNULL, timeout=10,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return ""
 
 
 # HTTPServer does a blocking hostname lookup on startup. We only need the IP.
@@ -79,7 +90,10 @@ def main():
         if not addresses:
             print("No Wi-Fi or Ethernet IPv4 address found. Connect and restart for iPhone access.")
         for host in addresses or ["localhost"]:
-            print(f"Companion {page} → http://{host}:{server.server_address[1]}/", flush=True)
+            url = f"http://{host}:{server.server_address[1]}/"
+            print(f"Companion {page} → {url}", flush=True)
+            if addresses and sys.stdout.isatty():
+                print(terminal_qr(url), end="", flush=True)
         print("Press Ctrl+C to stop.", flush=True)
         try:
             server.serve_forever()

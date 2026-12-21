@@ -3,6 +3,7 @@
 from pathlib import Path
 import runpy
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 demo = runpy.run_path(ROOT / "Tools/companion-demo.py")
@@ -19,6 +20,27 @@ class CompanionDemoTests(unittest.TestCase):
             self.assertIn("/Design/AppIcon.icon/Assets/GPeeks-Icon-Contours 2.svg", files)
             self.assertNotIn("/Justfile", files)
             self.assertNotIn("/.git", files)
+
+    def test_terminal_qr_has_a_white_border_and_three_finder_patterns(self):
+        code = demo["terminal_qr"]("http://10.0.0.36:8765/")
+        lines = [line.split("m", 1)[1].split("\033")[0] for line in code.splitlines()]
+        pixels = []
+        for line in lines:
+            pixels.append("".join("#" if c in "▀█" else "." for c in line))
+            pixels.append("".join("#" if c in "▄█" else "." for c in line))
+        border = next(i for i, row in enumerate(pixels) if "#" in row)
+        self.assertGreaterEqual(border, 4)
+        width = len(pixels[0])
+        self.assertTrue(all(row.startswith("." * 4) and row.endswith("." * 4) for row in pixels))
+        self.assertTrue(all("#" not in row for row in pixels[-4:]))
+        far = width - border - 7
+        for y, x in ((border, border), (border, far), (far, border)):
+            self.assertEqual(pixels[y][x:x + 7], "#######")
+            self.assertEqual(pixels[y + 3][x:x + 7], "#.###.#")
+
+    def test_missing_swift_leaves_the_demo_available(self):
+        with patch("subprocess.check_output", side_effect=FileNotFoundError):
+            self.assertEqual(demo["terminal_qr"]("http://10.0.0.36:8765/"), "")
 
     def test_only_network_ports_with_ipv4_addresses(self):
         config = """lo0: flags
