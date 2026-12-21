@@ -8,6 +8,13 @@ is it? How much time do I have before the tightest cut-off? The bike computer
 supplies the moving average. The Companion combines waypoints and notes from
 GPeeks with the current position and time.
 
+**Design for a quick glance.** The rider opens the Companion, sees “Forest
+Spring · about 20 min” and puts the phone away. Make the next waypoint, distance
+and approximate riding time readable without tapping or scrolling. Surface a
+tight cut-off in the same glance. Keep fixed deadlines exact. A useful estimate
+matters more than a perfectly placed marker or a prediction to the minute. Judge
+each new feature by whether it helps that brief check.
+
 **Current priority** · Finish the design and interaction of the waypoint
 timeline. Then try an offline progressive web app (PWA). The mockup uses a
 simulated ride while the design is under review.
@@ -584,10 +591,16 @@ Play the first three cases in the demo. The fourth is a calculation example for
 iOS. Count time saved by riding through only once the rider passes the waypoint.
 Keep the planned stop visible as skipped.
 
-**On a real ride**, distinguish being near the track from stopping. A series of
-plausible fixes with little progress at the waypoint can establish a stop.
-Progress beyond it indicates departure or riding through. Use the first and last
-relevant timestamps. The distance limit applies only to track matching.
+**On a real ride**, expect gaps between checks. Keep the active leg stable
+through small GPS changes. A single fix near a waypoint cannot establish whether
+the rider stopped or when a stop began. The track distance limit applies only to
+track matching.
+
+If the next reliable fix places the rider clearly beyond the waypoint on the
+outgoing leg, show the next waypoint immediately. Recalculate from now and drop
+the past stop from the forecast. Leave its duration unknown unless observed or
+confirmed. Riders can put the phone away without starting a timer or confirming
+a departure.
 
 During a stop, count down the planned time left to zero. If the rider stays
 longer, advance the forecast with the clock. During an unplanned halt between
@@ -841,6 +854,10 @@ entries. Leave the device handoff in the alarm panel off for these tests.
 
 ### Additional device checks
 
+- Put the phone away before a planned stop at Mountain Hut. Reopen it well along
+  the leg to Mountain Pass. The first screen should show the pass and the time
+  left to reach it. Check that the hut stop adds no further delay and that the
+  app leaves the actual departure time unknown.
 - Compare a real GPX file with the same ride on the Mac. Include missing
   elevation, unknown symbols, hidden points, identical distances and multiple
   track segments.
