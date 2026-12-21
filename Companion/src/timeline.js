@@ -1,4 +1,4 @@
-import { currentPosition, liveEnabled, positionEvents } from './location.js';
+import { currentPosition, positionEvents } from './location.js';
 import { offsetMinutes, duration, showDetails } from './map.js';
 import { sectionStats } from './track.js';
 import { paintDaylight } from './daylight.js';
@@ -144,7 +144,6 @@ export function openTimeline(session) {
     panel.showModal();
     panel.scrollTop = 0;
   };
-  find('#timeline-location').onclick = () => find('#location').click();
   let distanceLeft = false, timeLeft = false;
   let home = 0, following = true;
   let previousKey, previousIndex;
@@ -240,16 +239,10 @@ export function openTimeline(session) {
     info.hidden = editable;
     estimate.onclick = pace.onclick;
     const warning = here.querySelector('.warning');
-    const location = find('#timeline-location');
-    location.hidden = liveEnabled() || done || !navigator.geolocation;
-    const liveIssue = !['on-track', 'off-track', 'finished'].includes(state.status);
     let message = '';
-    if (liveIssue && !find('#position').hidden) message = find('#position').textContent;
-    else if (!done && !liveEnabled()) message = planned ? 'Live location off' : 'Last known position';
     if (resting && forecast?.critical?.margin < 1200) {
       const critical = rows.find(item => item.id === forecast.critical.id || item.timingId === forecast.critical.id);
-      if (critical) message = [message, critical.point.name + ' · ' + margin(forecast.critical.margin)]
-        .filter(Boolean).join(' · ');
+      if (critical) message = critical.point.name + ' · ' + margin(forecast.critical.margin);
     }
     text(warning, message);
     text(tag, off ? 'Off track' : done ? 'Finish' : resting ? 'Planned break' :

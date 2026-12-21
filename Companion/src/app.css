@@ -22,7 +22,7 @@
 :root[data-theme="dark"] { color-scheme: dark }
 * { box-sizing: border-box }
 body, h1, h2, p { margin: 0 }
-button, #open-apple, summary, #appearance label {
+button, #open-apple, #appearance label {
   min-width: 44px;
   min-height: 44px;
   touch-action: manipulation;
@@ -39,7 +39,7 @@ button {
   -webkit-tap-highlight-color: transparent;
 }
 button:active:not(:disabled) { opacity: .7 }
-:is(button, summary, #open-apple):focus-visible { outline: 3px solid var(--blue); outline-offset: 3px }
+:is(button, #open-apple):focus-visible { outline: 3px solid var(--blue); outline-offset: 3px }
 button:disabled { opacity: .55; cursor: default }
 svg { display: block; flex-shrink: 0 }
 [hidden] { display: none !important }
@@ -141,7 +141,12 @@ dialog header { display: flex; align-items: center; justify-content: space-betwe
 dialog header .round { color: var(--muted); background: var(--wash); font-size: 18px }
 h2 { font-size: 22px; font-weight: 660; letter-spacing: -.035em }
 .sheet { padding: 0 20px 20px }
-summary { width: fit-content; padding-block: 12px }
+#location-help [data-guide] { display: none }
+#location-help[data-device="ios"] [data-guide="ios"],
+#location-help[data-device="home"] [data-guide="home"],
+#location-help[data-device="mac"] [data-guide="mac"],
+#location-help[data-device="browser"] [data-guide="browser"] { display: block }
+#location-help b { color: var(--ink) }
 .sheet p + p { margin-top: 10px }
 .sheet p { font-size: 14px; color: var(--muted); overflow-wrap: anywhere }
 .sheet .primary { margin-top: 20px; min-height: 48px; font-size: 16px; border-radius: 15px }

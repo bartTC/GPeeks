@@ -4,6 +4,20 @@ A rider glances at the next waypoint, checks the time and puts the phone away. A
 hand can move unexpectedly on a bike. Leave space where a tap does nothing and a
 swipe can start safely.
 
+## Language and GPS messages
+
+Tell riders what is happening and what to do next. Keep technical explanations,
+implementation details and GPS logging behaviour out of the interface. Skip “How
+it works” sections. When a setting needs changing, give the steps for the device
+in use.
+
+Use one persistent orange striped banner below the timeline header for GPS
+issues. Keep it visible during scrolling and use one compact action when the
+rider can fix the problem. Distinguish a disabled feature, blocked permission,
+an unsuitable preview address and a weak or missing signal. Clear the banner
+when a reliable position returns. Keep off-track distances and cut-off warnings
+with the active leg.
+
 ## Touch targets
 
 - Give each action one visible control. Keep cards, map previews, row text,

@@ -1344,14 +1344,63 @@ class CompanionBrowser(unittest.TestCase):
             close = "Close list" if selector == "#ride-points" else "Back to dashboard"
             page.get_by_role("button", name=close).tap()
 
-    def test_compact_location_help_target(self):
+    def test_timeline_location_banner_tracks_permission_and_accuracy(self):
         page = self.page
-        page.goto(self.url)
-        page.locator("#location").tap()
-        help_link = page.locator("#access summary")
-        self.assertGreaterEqual(help_link.bounding_box()["height"], 44)
-        help_link.tap()
-        expect(page.locator("#access details")).to_contain_text("a fresh position")
+        page.add_init_script("""{
+            window.permission = {state: 'prompt'};
+            Object.defineProperty(navigator, 'permissions', {value: {query: async () => permission}});
+            Object.defineProperty(navigator, 'geolocation', {value: {
+              watchPosition(ok, fail) {
+                window.fix = accuracy => ok({ timestamp: Date.now(),
+                  coords: {latitude: 53.0555, longitude: 13.09, accuracy} });
+                window.fail = code => fail({code});
+                return 1;
+              },
+              clearWatch() {}
+            }});
+        }""")
+        self.open_ride("waypoints/cutoffs-and-stops.gpx")
+        page.locator("#timeline").tap()
+        banner = page.locator("#gps-notice")
+        expect(banner).to_contain_text("Location disabled", timeout=1200)
+        expect(page.locator("#here")).not_to_contain_text("location")
+        action = banner.locator("button")
+        self.assertGreaterEqual(action.bounding_box()["height"], 44)
+        y = banner.bounding_box()["y"]
+        page.locator("#timeline-track").evaluate("el => el.scrollTop = 0")
+        self.assertEqual(banner.bounding_box()["y"], y)
+        action.tap()
+        expect(banner).to_contain_text("Finding location")
+        page.evaluate("fix(120)")
+        expect(banner).to_contain_text("±120 m")
+        page.evaluate("fix(5)")
+        expect(banner).to_be_hidden()
+        page.evaluate("fail(2)")
+        expect(banner).to_contain_text("GPS unavailable")
+        page.evaluate("fail(3)")
+        expect(banner).to_contain_text("No GPS signal")
+        page.evaluate("fail(1)")
+        expect(banner).to_contain_text("Location blocked")
+        action.tap()
+        expect(page.locator("#access")).to_be_visible()
+        expect(page.locator("#access")).not_to_contain_text("How live location works")
+        page.evaluate("permission.state = 'granted'; permission.onchange()")
+        page.locator("#request").tap()
+        page.evaluate("fix(5)")
+        expect(banner).to_be_hidden()
+
+    def test_insecure_preview_avoids_misleading_permission_prompt(self):
+        page = self.page
+        page.add_init_script("""{
+            Object.defineProperty(window, 'isSecureContext', {value: false});
+            Object.defineProperty(navigator, 'permissions', {value: {query: async () => ({state: 'denied'})}});
+        }""")
+        self.open_ride("tracks/line-10km.gpx")
+        page.locator("#timeline").tap()
+        banner = page.locator("#gps-notice")
+        expect(banner).to_contain_text("HTTPS", timeout=1200)
+        expect(banner).not_to_contain_text("blocked")
+        expect(banner.locator("button")).to_be_hidden()
 
     def test_dashboard_fits_with_browser_bars_and_a_two_line_title(self):
         page = self.open_controlled_page()
@@ -1660,12 +1709,17 @@ class CompanionBrowser(unittest.TestCase):
         self.assertTrue(page.locator("#map-detail").evaluate("el => el.scrollWidth <= el.clientWidth"))
 
     def test_bundled_controls_and_location_help_work_offline(self):
+        self.context.add_init_script("""{
+            Object.defineProperty(navigator, 'permissions', {value: {query: async () => ({state: 'denied'})}});
+            Object.defineProperty(navigator, 'userAgent', {value: 'iPhone Version/26.0 Safari/604.1'});
+        }""")
         page = self.open_controlled_page()
         self.context.set_offline(True)
+        page.reload()
         expect(page.locator(".welcome")).to_have_css("display", "flex")
         page.locator("#location").click()
-        page.get_by_text("How live location works").click()
-        expect(page.locator("#access details")).to_contain_text("a fresh position")
+        expect(page.locator("#access")).to_contain_text("Website Settings", timeout=1200)
+        expect(page.get_by_text("Location Services", exact=False).first).to_be_visible()
         page.get_by_role("button", name="Close location").click()
         with page.expect_file_chooser():
             page.get_by_role("button", name="Open GPX").click()

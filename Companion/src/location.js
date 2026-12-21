@@ -8,22 +8,32 @@ find('#location').onclick = () => {
   find('#preferences').close();
   find('#access').showModal();
 };
+const help = find('#location-help');
+const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const safari = /Safari/.test(navigator.userAgent) && !/Chrome|CriOS|FxiOS|EdgiOS|Android/.test(navigator.userAgent);
+help.dataset.device = ios && navigator.standalone ? 'home' :
+  ios && safari ? 'ios' : safari && /Mac/.test(navigator.platform) ? 'mac' : 'browser';
+
 const states = {
-  granted: ['Location allowed', 'Location access is allowed. GPeeks does not track you in the background.'],
-  prompt: ['Enable location', 'Allow a single location check to try positioning. The coordinates are discarded immediately.'],
-  unknown: ['Check location access', 'This browser cannot show permission status in advance. You can try a single location check.'],
-  denied: ['Location blocked', 'Allow location for this site in your browser settings, then try again.'],
-  unavailable: ['Location unavailable', 'Location access is unavailable here. Try opening the page over HTTPS in a browser with location services enabled.'],
-  inaccurate: ['Low accuracy', 'Location is imprecise. Try again outside.'],
-  stale: ['Outdated location', 'Wait for a fresh location and try again.'],
-  checking: ['Checking location…', 'Waiting for a location fix…'],
-  retry: ['Location not found', 'No position was available. Check location services or try again outside.']
+  granted: ['Location allowed', 'Location is ready.'],
+  prompt: ['Enable location', 'Choose Allow when asked for your location.'],
+  unknown: ['Check location access', 'Check whether you can use your location here.'],
+  denied: ['Location blocked', ''],
+  insecure: ['Location unavailable', 'Open the HTTPS link to use GPS.'],
+  unavailable: ['Location unavailable', 'Turn on Location Services and open this ride in a browser with location access.'],
+  inaccurate: ['Low accuracy', 'Move into the open and try again.'],
+  stale: ['Outdated location', 'Wait a moment and try again.'],
+  checking: ['Checking location…', 'Looking for your position…'],
+  retry: ['Location not found', 'Move into the open and try again.']
 };
 
 const output = find('#position');
 export const positionEvents = new EventTarget();
-function notify() { positionEvents.dispatchEvent(new Event('change')); }
-export function liveEnabled() { return enabled; }
+function notify() {
+  updateNotice();
+  positionEvents.dispatchEvent(new Event('change'));
+}
 const messages = {
   waiting: 'Finding position…', inaccurate: 'Low accuracy', ambiguous: 'Route position unclear',
   stale: 'Outdated location', unavailable: 'Location unavailable', timeout: 'Location timed out',
@@ -76,17 +86,62 @@ function save(force = false) {
   saveProgress?.({ live: enabled, progress: currentPosition.snapshot() });
 }
 
+const notice = find('#gps-notice');
+const action = notice.querySelector('button');
+action.addEventListener('click', () => {
+  if (notice.dataset.state === 'denied') find('#location').click();
+  else if (!enabled) request.click();
+  else {
+    suspend();
+    resume();
+  }
+});
+
+function updateNotice() {
+  if (!currentPosition) return;
+  const { status, accuracy, timestamp } = currentPosition.state;
+  const problem = ['insecure', 'denied', 'unavailable'].includes(access);
+  const state = enabled ? status : problem ? access : 'disabled';
+  notice.hidden = status === 'finished' || state === 'on-track' || state === 'off-track';
+  if (notice.hidden) return;
+  const last = timestamp == null ? '' : 'Last position at ' +
+    new Date(timestamp * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '.';
+  const hints = {
+    disabled: ['Location disabled', last || (access === 'granted' ? 'Show your position on this ride.' : 'Tap Enable, then choose Allow.'), 'Enable'],
+    denied: ['Location blocked', 'Allow location for this site.', 'Show steps'],
+    insecure: ['GPS unavailable here', states.insecure[1]],
+    waiting: ['Finding location…', last],
+    inaccurate: ['Low GPS accuracy' + (accuracy == null ? '' : ' · ±' + Math.ceil(accuracy) + ' m'),
+      last || 'Move into the open.'],
+    ambiguous: ['Route position unclear', 'Check again further along the route.'],
+    stale: ['Location out of date', last || 'Waiting for GPS.', 'Retry'],
+    timeout: ['No GPS signal', last || 'Move into the open.', 'Retry'],
+    unavailable: ['GPS unavailable', enabled ? 'Move into the open and try again.' : states.unavailable[1],
+      enabled ? 'Retry' : '']
+  };
+  const [title, hint, label] = hints[state];
+  notice.dataset.state = state;
+  const elements = [notice.querySelector('strong'), notice.querySelector('span'), action];
+  [title, hint, label || ''].forEach((value, i) => {
+    if (elements[i].textContent !== value) elements[i].textContent = value;
+  });
+  action.hidden = !label;
+}
+
 function showState(state) {
   access = state;
   const [label, info] = states[state];
   const live = currentPosition && navigator.geolocation?.watchPosition && currentPosition.state.status !== 'finished';
   find('#location').dataset.state = state;
   find('#location span').textContent = enabled ? 'Live location' : label;
-  find('#access-info').textContent = live && state !== 'denied' ?
-    'Use your location while this ride is visible. GPeeks saves the last distance along this ride on this device. It records no GPS track.' : info;
-  request.hidden = state === 'checking' || state === 'unavailable' || (!live && state === 'granted');
-  if (live) request.textContent = enabled ? 'Stop live location' : 'Use live location';
+  find('#access-title').textContent = state === 'denied' ? 'Location blocked' : 'Location access';
+  help.hidden = state !== 'denied';
+  const active = enabled ? 'Live location is on.' : 'Show your position on this ride.';
+  find('#access-info').textContent = live && ['granted', 'unknown'].includes(state) ? active : info;
+  request.hidden = ['checking', 'unavailable', 'insecure'].includes(state) || (!live && state === 'granted');
+  if (live) request.textContent = enabled ? 'Stop live location' : state === 'denied' ? 'Try again' : 'Use live location';
   else request.textContent = state === 'prompt' ? 'Allow location' : state === 'unknown' ? 'Check location' : 'Try again';
+  updateNotice();
 }
 
 // A cleared watch can still have callbacks queued. Invalidate those on
@@ -114,7 +169,7 @@ export function setActiveRide(session, saved, onChange) {
   resumeWhenGranted = saved?.live === true && currentPosition.state.status !== 'finished';
   output.hidden = true;
   if (currentPosition.last) display(currentPosition.state);
-  permissionChanged(access);
+  permissionChanged(navigator.geolocation?.watchPosition || access === 'insecure' ? access : 'unavailable');
 }
 
 function resume() {
@@ -171,7 +226,7 @@ function permissionChanged(state) {
     enabled = true;
     resume();
   }
-  if (enabled && ['denied', 'unavailable'].includes(state)) {
+  if (enabled && ['denied', 'unavailable', 'insecure'].includes(state)) {
     enabled = false;
     suspend();
     display(currentPosition.unavailable(state));
@@ -182,7 +237,10 @@ function permissionChanged(state) {
 
 async function checkPermission() {
   if (access === 'checking') return;
-  if (!navigator.geolocation) return permissionChanged('unavailable');
+  if (!window.isSecureContext) return permissionChanged('insecure');
+  if (!navigator.geolocation || (currentPosition && !navigator.geolocation.watchPosition)) {
+    return permissionChanged('unavailable');
+  }
   if (permission) return permissionChanged(permission.state);
   try {
     permission = await navigator.permissions.query({ name: 'geolocation' });

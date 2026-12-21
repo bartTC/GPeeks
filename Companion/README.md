@@ -233,7 +233,10 @@ File selection works without location permission. The opening screen checks
 permission without asking for coordinates. Before a ride is open, a manual check
 reports accuracy and discards the coordinates. After opening a file, open
 **Settings**, tap the location status and choose **Use live location**. The same
-dialog lets you stop it.
+dialog lets you stop it. In the timeline, tap **Enable** in the top banner.
+**Show steps** gives device-specific instructions if access is blocked. An
+insecure preview, weak GPS and missing fixes share this banner. It clears with a
+reliable fix, including off-track fixes.
 
 - Only one watch runs, while the app is visible. Hiding or leaving the page
   clears the watch. Returning requests a fresh fix. Replacing the ride, stopping

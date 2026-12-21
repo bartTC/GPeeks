@@ -31,6 +31,23 @@
 .trip button:enabled::after { content: '⇄'; margin-left: 6px }
 .trip button:disabled { color: var(--muted); opacity: 1 }
 .trip button span { color: var(--muted); font-weight: 400 }
+#gps-notice {
+  display: flex; align-items: center; flex: none; gap: 10px;
+  padding: 8px 12px 8px 16px;
+  color: light-dark(#752900, #ffbd7d);
+  background: repeating-linear-gradient(-55deg, transparent 0 8px, #f6841217 8px 11px),
+              light-dark(#ffead2, #402514);
+  border-block: 1px solid light-dark(#ecb678, #865229);
+}
+#gps-notice div { flex: 1; line-height: 1.25 }
+#gps-notice strong { font-size: 15px; font-weight: 690 }
+#gps-notice span { display: block; font-size: 13px; margin-top: 2px }
+#gps-notice button {
+  padding: 0 14px; border-radius: 14px; font-size: 14px; font-weight: 650;
+  background: light-dark(#913800, #ffb56a); color: light-dark(white, #3c1b02);
+}
+#gps-notice[data-state="waiting"] { background: var(--wash); color: var(--muted); border-color: var(--line) }
+#gps-notice[data-state="waiting"] svg { display: none }
 #timeline-track {
   flex: 1; min-height: 0; position: relative; overflow-y: auto; overflow-x: hidden;
   overflow-anchor: none; overscroll-behavior: contain; scrollbar-width: none; isolation: isolate;
@@ -99,7 +116,7 @@
 .remaining { color: var(--blue); font-size: clamp(22px, 8.3vw, 36px); line-height: 1.26; font-weight: 720; letter-spacing: -.05em }
 .remaining span { font-size: .56em; letter-spacing: -.02em }
 .estimate { margin-top: 5px; font-size: 14px; font-weight: 510 }
-.estimate b, #timeline-location { color: var(--blue) }
+.estimate b { color: var(--blue) }
 #timeline-track .warning { margin-top: 6px }
 #find-me {
   position: absolute; bottom: calc(68px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);

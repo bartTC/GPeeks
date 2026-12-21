@@ -129,7 +129,7 @@
       <div class="limit-choice">Departure buffer<select name="departureBufferMeters" aria-label="Departure buffer"></select></div>
       <output></output>
       <div class="limit-choice">GPS accuracy<select name="maxAccuracy" aria-label="GPS accuracy"></select></div>
-      <p>Keep the last reliable position if the GPS uncertainty exceeds this distance.</p>
+      <p>Show my last known position when GPS is less accurate.</p>
       <button type="button" id="reset-distances">Reset distances</button>
     </section>
     <div id="route" hidden><strong></strong><span></span></div>
@@ -145,6 +145,14 @@
     <span aria-hidden="true">@</span>
     <button id="pace" type="button" aria-haspopup="dialog" title="Set average speed"></button>
   </header>
+  <div id="gps-notice" hidden>
+    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <path d="M10.3 4a2 2 0 0 1 3.4 0l8 14a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3Z"/>
+      <path d="M12 9v4.5M12 17v.1"/>
+    </svg>
+    <div role="status" aria-atomic="true"><strong></strong><span></span></div>
+    <button type="button" hidden></button>
+  </div>
   <div id="timeline-track" role="region" aria-label="Waypoints from finish to start" tabindex="0">
     <div id="daylight"></div>
     <div id="upcoming"></div>
@@ -158,7 +166,6 @@
         <button type="button" class="estimate" aria-haspopup="dialog"></button>
         <div class="visit"></div>
         <small class="gain"></small>
-        <button id="timeline-location" type="button" aria-haspopup="dialog">Enable location</button>
         <small class="warning"></small>
       </div>
     </div>
@@ -252,11 +259,9 @@
   <header><h2 id="access-title">Location access</h2><button class="round" aria-label="Close location" @click="$el.closest('dialog').close()">✕</button></header>
   <div class="sheet">
     <p id="access-info" role="status"></p>
-    <p>You can open a GPX file without sharing your location.</p>
-    <details class="mt-3" hx-get="./location-help.html" hx-trigger="toggle once" hx-target="find div">
-      <summary class="cursor-pointer text-sm text-(--blue)">How live location works</summary>
-      <div class="mt-2"></div>
-    </details>
+    <div id="location-help" hx-get="./location-help.html" hx-trigger="load" hidden>
+      <p>Allow location for this site in your browser, then try again.</p>
+    </div>
     <button class="primary flex items-center justify-center" id="request">Allow location</button>
   </div>
 </dialog>
