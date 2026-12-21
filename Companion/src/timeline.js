@@ -191,11 +191,11 @@ export function openTimeline(session) {
     active.classList.toggle('resting', resting);
   }
 
-  function updateRows(index, forecast, state, rough, stationary) {
+  function updateRows(index, forecast, state, rough, stationary, atStart) {
     const future = times(forecast);
     for (const [i, item] of rows.entries()) {
       const { point, row, pin, pause, id, timingId } = item;
-      const passed = i < index;
+      const passed = i < index && !atStart;
       const target = i === index;
       const key = timingId && !ride.settings?.cutoff ? timingId : id;
       const predicted = future.get(key);
@@ -305,7 +305,7 @@ export function openTimeline(session) {
       : 'ETA ' + rough + time(finish.arrival);
   }
 
-  function layout(index, state, resting, follow, anchor, transition) {
+  function layout(index, state, resting, atStart, follow, anchor, transition) {
     const origin = track.getBoundingClientRect().top - track.scrollTop;
     const top = node => node.getBoundingClientRect().top - origin;
     const geometry = rows.map(({ pin, pause }, i) => {
@@ -318,7 +318,8 @@ export function openTimeline(session) {
     const progress = target.metres ? Math.min(1, Math.max(0,
       (state.distance - rows[index - 1].point.distance) / target.metres)) : 1;
     const y = lower - (lower - upper) * progress;
-    const safeY = resting ? top(here) + here.offsetHeight / 2 : Math.max(upper + 44, Math.min(lower - 44, y));
+    const safeY = atStart ? lower : resting ? top(here) + here.offsetHeight / 2 :
+      Math.max(upper + 44, Math.min(lower - 44, y));
     const near = state.status === 'on-track' && !resting && (state.at || (y - upper < 42 && progress > .5));
     if (previousIndex && previousIndex !== index) rows[previousIndex].row.classList.remove('near');
     target.row.classList.toggle('near', !!near);
@@ -395,12 +396,16 @@ export function openTimeline(session) {
       if (node) anchor = { node, offset: node.getBoundingClientRect().top - edge };
     }
     if (previousKey !== key) arrange(index, resting);
+    // Match the footer precision without rounding the GPS position used for ETAs.
+    const atStart = index === 1 && state.distance != null && !state.at && !off && !done &&
+      km(state.distance) === km(0);
+    active.classList.toggle('at-start', atStart);
     active.classList.toggle('off', off);
     const rough = result?.approximate ? '≈ ' : '';
-    updateRows(index, result, state, rough, done || !!state.at && !off);
+    updateRows(index, result, state, rough, done || !!state.at && !off, atStart);
     updateHere(index, result, state, off, done, resting);
     updateTrip(result, state, rough);
-    layout(index, state, resting, follow, anchor, follow && previousIndex != null && previousIndex !== index);
+    layout(index, state, resting, atStart, follow, anchor, follow && previousIndex != null && previousIndex !== index);
     previousIndex = index;
     previousKey = key;
   }

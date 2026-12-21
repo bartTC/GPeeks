@@ -85,6 +85,8 @@
 }
 .waypoint { min-height: 79px }
 .waypoint.start { min-height: 66px }
+/* Keep the start pin as a layout anchor. Only the rider is tappable here. */
+#leg-focus.at-start .start .waypoint-pin { visibility: hidden }
 .waypoint:before, #here:before, .break-row:before {
   content: ""; position: absolute; inset: 0 auto 0 calc(var(--axis) - 1.5px);
   width: 3px; background: var(--rail);

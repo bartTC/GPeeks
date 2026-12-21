@@ -1498,6 +1498,51 @@ class CompanionBrowser(unittest.TestCase):
                 page.locator(".target .waypoint-pin").click()
                 expect(page.locator("#point-data")).to_contain_text(ascent)
 
+    def test_timeline_rider_stays_on_start_while_progress_rounds_to_zero(self):
+        page = self.page
+        self.mock_ride_location()
+        page.emulate_media(reduced_motion="reduce")
+        self.open_ride("tracks/line-10km.gpx")
+        page.locator("#timeline").tap()
+        start = page.locator(".start .waypoint-pin")
+        rider = page.locator("#rider")
+        footer = page.locator("#trip-distance")
+        expect(start).to_be_visible()
+        expect(rider).to_be_hidden()
+
+        def move(metres):
+            page.evaluate("m => sendFix(54.2255 + m / 111195, 13.09)", metres)
+            page.evaluate("() => new Promise(requestAnimationFrame)")
+
+        def centre(node):
+            return node.evaluate("""el => {
+                const r = el.getBoundingClientRect();
+                return [r.x + r.width / 2, r.y + r.height / 2];
+            }""")
+
+        for distance in (1, 0, 49):
+            move(distance)
+            expect(footer).to_have_text("0.0 of 10.0 km")
+            expect(rider).to_be_visible()
+            self.assertEqual(centre(rider), centre(start))
+            expect(start).to_be_hidden()
+            expect(start).not_to_have_text("✓")
+            expect(page.locator(".start")).not_to_contain_text("ago")
+
+        footer.tap()
+        expect(footer).to_contain_text("km left")
+        self.assertEqual(centre(rider), centre(start))
+        rider.tap()
+        expect(page.locator("#preferences")).to_be_visible()
+        page.keyboard.press("Escape")
+        footer.tap()
+        move(51)
+        expect(footer).to_have_text("0.1 of 10.0 km")
+        expect(start).to_be_visible()
+        expect(start).to_have_text("✓")
+        expect(page.locator(".start")).to_contain_text("51 m ago")
+        self.assertLess(centre(rider)[1], centre(start)[1])
+
     def test_timeline_fills_available_height_on_short_rides(self):
         page = self.page
         self.mock_ride_location()
