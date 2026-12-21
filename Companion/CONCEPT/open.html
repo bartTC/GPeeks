@@ -156,7 +156,7 @@ h2 { font-size: 22px; font-weight: 660; letter-spacing: -.035em }
 .sheet h3 { margin: 0 0 9px; font-size: 16px; font-weight: 590 }
 .sheet .primary { margin-top: 20px; min-height: 48px; font-size: 16px; border-radius: 15px }
 .setting { border-top: 1px solid var(--line); padding: 16px 0 }
-.stepper, #permission { display: flex; align-items: center; justify-content: space-between; gap: 4px }
+.stepper, :is(#permission,.shortcut-row) { display: flex; align-items: center; justify-content: space-between; gap: 4px }
 .stepper button { width: 48px; color: var(--blue); font-size: 25px; background: var(--wash); border-radius: 14px }
 label { font-size: 15px; font-weight: 480 }
 #speed {
@@ -173,9 +173,9 @@ label { font-size: 15px; font-weight: 480 }
 .setting p { margin-top: 8px; font-size: 13px }
 #preferences header { position: sticky; top: 0; background: var(--paper); z-index: 1 }
 #preferences .distance-settings { padding-bottom: 0 }
-#permission { width: 100%; padding-block: 10px; border-top: 1px solid var(--line) }
-#permission span { font-size: 14px; font-weight: 480; margin-left: auto }
-#permission svg { color: var(--muted) }
+:is(#permission,.shortcut-row) { width: 100%; padding-block: 10px; border-top: 1px solid var(--line) }
+:is(#permission,.shortcut-row) span { font-size: 14px; font-weight: 480; margin-left: auto }
+:is(#permission,.shortcut-row) svg { color: var(--muted) }
 #result h3 { overflow-wrap: anywhere }
 #result a { display: inline-block; margin-top: 16px; color: var(--blue); font-weight: 550 }
 @media (max-height: 480px) {
@@ -240,6 +240,7 @@ label { font-size: 15px; font-weight: 480 }
       <p>Moving average from your bike computer.</p>
     </section>
     <section class="setting distance-settings" aria-label="Distances"></section>
+    <button class="shortcut-row" data-shortcut-help aria-haspopup="dialog">Alarm shortcut <span data-shortcut-status></span><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 4 6 6-6 6"/></svg></button>
     <button id="permission" aria-haspopup="dialog">Location <span></span><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7 4 6 6-6 6"/></svg></button>
   </div>
 </dialog>

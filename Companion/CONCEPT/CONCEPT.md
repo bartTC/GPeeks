@@ -45,17 +45,18 @@ manages files in Files. There is no dashboard or recent ride list.
   explains access. Only the confirmation button requests a single fix. Discard
   the coordinates. Opening a file works even if access is blocked.
 - The gear opens Settings. Enter the moving average directly or adjust it by 0.5
-  km/h per tap. Adjust the [distance settings](#recognising-a-waypoint) or check
-  location access. Store preferences locally when possible.
+  km/h per tap. Adjust the [distance settings](#recognising-a-waypoint), open
+  the [alarm shortcut guide](#test-the-optional-shortcut-on-your-device) or
+  check location access. Store preferences locally when possible.
 - Cancellation leaves the screen unchanged. The demo reads the selected file in
   memory and checks for at least two valid points in one track segment or route.
   Show the filename and point counts on success. Explain failures and let the
   rider choose again. The demo saves no file, path or history.
 - The link after a successful check opens the separate
   [timeline](timeline.html). It uses a fixed sample ride with its own speed
-  changes. Both demos share distance settings when opened in the same browser on
-  the same origin, including the port. Both use `settings.js` and
-  `settings.css`.
+  changes. Both demos share distance settings and the rider’s shortcut
+  confirmation when opened in the same browser on the same origin, including the
+  port. Both use `settings.js` and `settings.css`.
 
 ## Offline design
 
@@ -884,13 +885,27 @@ shortcuts://run-shortcut?name=GPeeks%20Alarm&input=text&text=20%3A36
 
 #### Test the optional shortcut on your device
 
-In Shortcuts, create “GPeeks Alarm”. Convert the incoming time to a date if
-necessary and use “Create Alarm” in Clock. The shortcut runs on the device
-displaying this page.
+Open **Settings → Alarm shortcut** or **How to set up GPeeks Alarm** in the
+alarm panel. The first attempt to enable device time also opens the guide until
+the rider confirms setup. Closing it leaves simulation enabled.
 
-In the alarm panel, enable **Use device time and run “GPeeks Alarm” when I
-confirm**. The wheels switch to device time and keep the selected duration. Only
-“Set alarm” requests the shortcut. The ride stays simulated.
+1. Choose **Open existing shortcut** to look for “GPeeks Alarm” in Shortcuts.
+   This
+   [opens the named shortcut](https://support.apple.com/guide/shortcuts/apda283236d7/ios)
+   without running it. The page cannot silently check the installed shortcuts.
+2. If missing, use **Create shortcut** and name it exactly **GPeeks Alarm**. Add
+   **Get Dates from Input** with **Shortcut Input** as the source. GPeeks sends
+   a local time as text, for example `20:29`. Add **Create Alarm** from Clock,
+   use the resulting date for the time, leave Repeat off and save.
+3. Return to the guide and tap **I’ve set it up**. “Marked ready” records only
+   the rider’s confirmation. Opening Shortcuts or returning to the page never
+   counts as success. **Forget setup confirmation** clears this preference and
+   switches back to simulation. It leaves shortcuts and alarms on the phone
+   intact.
+4. **Use device time** keeps the selected duration and changes the time on the
+   wheels. Only **Set alarm** requests the shortcut. Verify the resulting alarm
+   in Clock, including when the selected time falls after midnight. Reloading
+   the demo starts in simulation even if the setup confirmation was saved.
 
 **App-specific alarm option** ·
 [AlarmKit](https://developer.apple.com/documentation/alarmkit/scheduling-an-alarm-with-alarmkit)
