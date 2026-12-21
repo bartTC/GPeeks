@@ -109,9 +109,20 @@ class CompanionBrowser(unittest.TestCase):
         files = self.page.locator("input[multiple]")
         files.set_input_files([FIXTURES / path for path in paths])
         results = files.evaluate("""async input => {
-            const { readGPX, inspectGPX } = await import('./gpx.js');
+            const { readGPX } = await import('./gpx.js');
             const rows = [];
-            for (const file of input.files) rows.push([file.name, inspectGPX(await readGPX(file))]);
+            for (const file of input.files) {
+                // The Swift fixture suite pins the same waypoint limit.
+                const t = await readGPX(file, {waypointLimit: 250});
+                rows.push([file.name, t && {
+                    points: t.points.length, waypoints: t.waypoints.length, kind: t.kind,
+                    hasLine: t.hasLine, km: t.totalDistance / 1000, heights: t.hasElevation,
+                    segments: t.segments.map(segment => segment.length),
+                    ascent: t.ascent, descent: t.descent,
+                    kinds: t.waypoints.map(w => w.kind),
+                    waypointKm: t.waypoints.map(w => w.distance === null ? null : w.distance / 1000)
+                }]);
+            }
             return rows;
         }""")
         self.assertEqual(len(results), len(paths))
@@ -127,6 +138,163 @@ class CompanionBrowser(unittest.TestCase):
                     self.assertEqual(summary["waypoints"], row.get("waypoints", 0))
                     self.assertEqual(summary["kind"], row.get("kind", "track"))
                     self.assertEqual(summary["hasLine"], row.get("hasLine", True))
+
+                    self.assertEqual(summary["segments"], row.get("segments", [row["points"]]))
+                    self.assertEqual(summary["heights"], row.get("heights", True))
+                    self.assertAlmostEqual(summary["km"], row["km"], delta=max(0.02, row["km"] * 0.005))
+                    for key in ("kinds", "ascent", "descent"):
+                        if key in row:
+                            self.assertEqual(summary[key], row[key])
+                    if "waypointKm" in row:
+                        for actual, km in zip(summary["waypointKm"], row["waypointKm"], strict=True):
+                            if km is None:
+                                self.assertIsNone(actual)
+                            else:
+                                self.assertAlmostEqual(actual, km, delta=max(0.02, km * 0.005))
+
+    def open_ride(self, path):
+        page = self.page
+        if page.url != self.url:
+            page.goto(self.url)
+        page.set_input_files("#file", FIXTURES / path)
+        expect(page.locator("#route strong")).to_have_text(Path(path).name)
+        return page.evaluate("""async () => {
+            const { currentRide } = await import('./app.js');
+            const { points, segments, ...ride } = currentRide;
+            return ride;
+        }""")
+
+    def test_gpx_parity_text_and_encodings(self):
+        for name in ("latin1", "utf16", "utf8-bom", "misleading-declaration", "comments", "cdata"):
+            with self.subTest(name=name):
+                ride = self.open_ride(f"files/{name}.gpx")
+                self.assertEqual(ride["name"], "Umlauts äöü")
+                first = "Café <Müller> & Co" if name == "cdata" else "Café Müller"
+                self.assertEqual([w["name"] for w in ride["waypoints"]], [first, "Mountain Pass"])
+        ride = self.open_ride("waypoints/route-notes.gpx")
+        self.assertIn("2.5 bar & <no> mudguards\n\n- lights charged", ride["notes"])
+        self.assertEqual(ride["settings"]["start"], "2027-07-23T06:00:00+02:00")
+        names = self.open_ride("waypoints/names.gpx")["waypoints"]
+        self.assertEqual(names[0]["name"], "Waypoint 1")
+        self.assertEqual(names[3]["note"], "A note\nof two lines")
+        self.assertEqual(names[10]["name"], "x" * 300)
+
+    def test_gpx_parity_xml_boundaries(self):
+        ride = self.open_ride("files/xml-route-names.gpx")
+        self.assertEqual(ride["name"], "Example </name> text")
+        self.assertIsNone(self.open_ride("files/xml-metadata-boundaries.gpx")["settings"])
+        self.assertEqual(self.open_ride("files/xml-height-boundaries.gpx")["maxElevation"], 500)
+        first = self.open_ride("files/xml-waypoint-fields.gpx")["waypoints"][0]
+        self.assertEqual(first["symbol"], "Food")
+        for field in ("elevation", "note", "cutoff"):
+            self.assertIsNone(first[field])
+
+    def test_gpx_parity_plan(self):
+        ride = self.open_ride("files/settings.gpx")
+        self.assertEqual(ride["notes"], "")
+        plan = ride["settings"]
+        self.assertEqual(plan["sport"], "cycling")
+        self.assertTrue(plan["dayNight"])
+        self.assertEqual(
+            [
+                plan[k]
+                for k in ("power", "mass", "bike", "maxSpeed", "pauseMinutes", "fatigue", "offset")
+            ],
+            [210, 78.5, "road", 60, 10, 2.5, -1.5],
+        )
+        hiking = self.open_ride("files/settings-hiking.gpx")["settings"]
+        self.assertEqual(
+            (hiking["sport"], hiking["flatSpeed"], hiking["climbRate"]), ("hiking", 4.5, 350)
+        )
+        self.assertNotIn("power", hiking)
+        mixed = self.open_ride("waypoints/cutoffs-mixed-offsets.gpx")
+        self.assertEqual(mixed["settings"]["cutoff"], "2027-07-24T04:00:00Z")
+        self.assertEqual(mixed["waypoints"][1]["cutoff"], "2027-07-23T02:00:00-04:00")
+        odd = self.open_ride("files/settings-odd.gpx")["settings"]
+        self.assertFalse(odd["dayNight"])
+        self.assertIsNone(odd["start"])
+        self.assertEqual(odd["unreadableStart"], "soon")
+        self.assertIsNone(odd["power"])
+        ride = self.open_ride("waypoints/cutoffs-unreadable.gpx")
+        self.assertIsNone(ride["settings"]["cutoff"])
+        self.assertEqual(ride["settings"]["unreadableCutoff"], "Sat noon")
+        self.assertEqual(
+            [w["cutoff"] for w in ride["waypoints"]], [None, None, "2027-07-23T09:00:00+02:00"]
+        )
+        self.assertEqual(ride["waypoints"][1]["unreadableCutoff"], "2027-07-23T08:00:00")
+        ride = self.open_ride("waypoints/cutoffs-and-stops.gpx")
+        self.assertEqual([w["stop"] for w in ride["waypoints"]], [None, 2700, None, 28800, None, None])
+        self.assertEqual(len(ride["legs"]), 6)
+        stages = self.open_ride("waypoints/stages.gpx")["waypoints"]
+        self.assertEqual([w["endsStage"] for w in stages], [True, True, False, False, True])
+
+    def test_gpx_parity_legs(self):
+        ride = self.open_ride("waypoints/side-panel.gpx")
+        spring, hidden, bench, oak, summit_pass, top, shop = ride["waypoints"]
+        self.assertEqual(spring["note"], "Tap behind the chapel")
+        self.assertEqual(spring["stop"], 600)
+        self.assertTrue(hidden["hidden"])
+        self.assertEqual(bench["symbol"], "Mystery")
+        self.assertIsNone(oak["symbol"])
+        self.assertEqual(summit_pass["cutoff"], "2027-07-23T12:00:00+02:00")
+        self.assertEqual(top["kind"], "checkpoint")
+        self.assertIsNone(shop["distance"])
+        legs = ride["legs"]
+        self.assertEqual([round(x["distance"] / 1000, 1) for x in legs], [1.5, 1.5, 1, 0.8, 0.2, 10])
+        self.assertEqual([x["ascent"] for x in legs], [105, 105, 70, 56, 14, 350])
+        self.assertEqual(legs[-1]["descent"], 350)
+        self.assertAlmostEqual(sum(x["distance"] for x in legs), ride["totalDistance"])
+        ends = self.open_ride("waypoints/at-the-ends.gpx")
+        self.assertEqual(len(ends["legs"]), 1)
+        self.assertEqual(len(ends["waypoints"]), 4)
+        self.assertFalse(self.open_ride("tracks/no-elevation.gpx")["legs"][0]["hasElevation"])
+        self.assertEqual(self.open_ride("tracks/standing-still.gpx")["legs"], [])
+        self.assertLess(self.open_ride("tracks/noisy-flat-20km.gpx")["ascent"], 20)
+        off = self.open_ride("waypoints/off-track.gpx")
+        self.assertEqual(len(off["legs"]), 5)  # The Mac default includes the first four.
+
+    def test_gpx_parity_missing_heights_and_segment_boundaries(self):
+        # The second segment starts at the same track distance, 160 m higher.
+        ride = self.open_ride("tracks/two-segments.gpx")
+        boundary = self.page.evaluate("""async () => {
+            const { currentRide: ride } = await import('./app.js');
+            const { sectionStats } = await import('./track.js');
+            const [a, b] = ride.segments;
+            const end = a.at(-1).distance;
+            return [end, b[0].distance, sectionStats(ride.points, 0, end).ascent];
+        }""")
+        self.assertAlmostEqual(boundary[0], ride["totalDistance"] / 2)
+        self.assertEqual(boundary[0], boundary[1])
+        self.assertEqual(boundary[2], 160)
+        huge = self.open_ride("broken/huge-numbers.gpx")
+        self.assertEqual((huge["minElevation"], huge["maxElevation"]), (100, 500))
+        partial = self.open_ride("tracks/partial-elevation.gpx")
+        self.assertAlmostEqual(partial["ascent"], 400, delta=10)
+
+    def test_waypoint_extension_precedence_and_foreign_fields(self):
+        self.page.goto(self.url)
+        xml = """<gpx xmlns:x="urn:gpeeks:gpx:1">
+            <metadata><extensions><x:notes>inherited prefix</x:notes>
+              <x:settings xmlns:x="urn:gpeeks:gpx:1" start="  " cutoff="  Friday  "/></extensions></metadata>
+            <wpt lat="0" lon="0"><name>Tap · Stop 5 min</name><sym>Food</sym>
+              <cmt>Stop 8 min; Cut-off 2027-01-01T04:30:00Z</cmt>
+              <extensions><own:waypoint xmlns:own="urn:gpeeks:gpx:1" kind="water" stop="5"
+                sym="Drinking Water" label=" · Stop 5 min" cutoff="bad" hidden="true"/></extensions>
+            </wpt>
+            <wpt lat="0" lon="0"><name>CAUTION</name><cmt>Stop 12 min</cmt>
+              <extensions><outer><x:waypoint xmlns:x="urn:gpeeks:gpx:1" kind="shop"/></outer></extensions>
+            </wpt>
+            <rte><rtept lat="0" lon="0"/><rtept lat="1" lon="0"/></rte></gpx>"""
+        ride = self.page.evaluate("async xml => (await import('./gpx.js')).parseGPX(xml)", xml)
+        self.assertEqual(ride["notes"], "")
+        self.assertIsNone(ride["settings"]["unreadableStart"])
+        self.assertEqual(ride["settings"]["unreadableCutoff"], "Friday")
+        tap, warning = ride["waypoints"]
+        self.assertEqual((tap["name"], tap["symbol"], tap["kind"]), ("Tap", "Drinking Water", "water"))
+        self.assertEqual(tap["stop"], 300)
+        self.assertTrue(tap["hidden"])
+        self.assertEqual(tap["cutoff"], "2027-01-01T04:30:00Z")
+        self.assertEqual((warning["stop"], warning["kind"]), (720, "danger"))
 
     def test_segments_and_coordinates(self):
         self.page.goto(self.url)
@@ -144,13 +312,13 @@ class CompanionBrowser(unittest.TestCase):
         valid = f'<gpx><wpt lat="0" lon="1"/>{track}</gpx>'
         results = self.page.evaluate(
             """async cases => {
-            const { inspectGPX } = await import('./gpx.js');
-            return cases.map(inspectGPX);
+            const { parseGPX } = await import('./gpx.js');
+            return cases.map(xml => parseGPX(xml));
         }""",
             [valid, *invalid],
         )
-        self.assertEqual(results[0]["points"], 2)
-        self.assertEqual(results[0]["waypoints"], 1)
+        self.assertEqual(len(results[0]["points"]), 2)
+        self.assertEqual(len(results[0]["waypoints"]), 1)
         for xml, result in zip(invalid, results[1:]):
             self.assertIsNone(result, xml)
 
@@ -175,6 +343,9 @@ class CompanionBrowser(unittest.TestCase):
             page.set_input_files("#file", file)
             expect(page.get_by_role("dialog", name="Cannot open GPX")).to_be_visible()
             expect(route).to_contain_text("route.gpx")
+            self.assertEqual(
+                page.evaluate("async () => (await import('./app.js')).currentRide.kind"), "route"
+            )
             page.keyboard.press("Escape")
         page.set_input_files("#file", FIXTURES / "waypoints/finish-at-the-top.gpx")
         expect(route.locator("span")).to_have_text("101 track points · 1 waypoint")

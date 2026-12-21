@@ -14,7 +14,7 @@ def build(output=OUTPUT, source=HERE / "src"):
     files = {
         name: (source / name).read_bytes()
         for name in (
-            "index.html", "app.css", "app.js", "gpx.js", "location.js",
+            "index.html", "app.css", "app.js", "gpx.js", "track.js", "waypoints.js", "location.js",
             "manifest.webmanifest", "icon-192.png", "icon-512.png",
         )
     }

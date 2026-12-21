@@ -13,10 +13,22 @@ extension AllTests {
         /// What GPeeks is to make of a file.
         enum Expected: Decodable {
             /// A track with that many points and waypoints, that many kilometres long.
-            case track(points: Int, km: Double, waypoints: Int = 0, heights: Bool = true)
+            case track(Track)
             case fails(GPXError)
 
-            private enum Key: CodingKey { case points, km, waypoints, heights, error, line }
+            struct Track: Decodable {
+                let points: Int
+                let km: Double
+                let waypoints: Int?
+                let heights: Bool?
+                let segments: [Int]?
+                let ascent: Double?
+                let descent: Double?
+                let waypointKm: [Double?]?
+                let kinds: [String]?
+            }
+
+            private enum Key: CodingKey { case error, line }
             private enum Failure: String, Decodable { case empty, noPoints, brokenXML }
 
             init(from decoder: Decoder) throws {
@@ -25,12 +37,7 @@ extension AllTests {
                 case .empty: self = .fails(.empty)
                 case .noPoints: self = .fails(.noPoints)
                 case .brokenXML: self = .fails(.brokenXML(line: try row.decode(Int.self, forKey: .line)))
-                case nil:
-                    self = .track(
-                        points: try row.decode(Int.self, forKey: .points),
-                        km: try row.decode(Double.self, forKey: .km),
-                        waypoints: try row.decodeIfPresent(Int.self, forKey: .waypoints) ?? 0,
-                        heights: try row.decodeIfPresent(Bool.self, forKey: .heights) ?? true)
+                case nil: self = .track(try Track(from: decoder))
                 }
             }
         }
@@ -76,12 +83,27 @@ extension AllTests {
                 switch try #require(Self.expected[path]) {
                 case .fails(let error):
                     #expect(throws: error) { try load(path) }
-                case .track(let points, let km, let waypoints, let heights):
+                case .track(let row):
                     let track = try load(path)
-                    #expect(track.points.count == points)
-                    #expect(abs(track.totalDistance / 1000 - km) <= max(0.02, km * 0.005))
-                    #expect(track.waypoints.count == waypoints)
-                    #expect(track.hasElevation == heights)
+                    #expect(track.points.count == row.points)
+                    #expect(abs(track.totalDistance / 1000 - row.km) <= max(0.02, row.km * 0.005))
+                    #expect(track.waypoints.count == (row.waypoints ?? 0))
+                    #expect(track.hasElevation == (row.heights ?? true))
+                    #expect(track.segments.map(\.count) == (row.segments ?? [row.points]))
+                    if let ascent = row.ascent { #expect(abs(track.ascent - ascent) < 0.01) }
+                    if let descent = row.descent { #expect(abs(track.descent - descent) < 0.01) }
+                    if let kinds = row.kinds { #expect(track.waypoints.map(\.kind.rawValue) == kinds) }
+                    if let positions = row.waypointKm {
+                        #expect(track.waypoints.count == positions.count)
+                        for (waypoint, km) in zip(track.waypoints, positions) {
+                            if let km {
+                                let distance = try #require(waypoint.distance)
+                                #expect(abs(distance / 1000 - km) <= max(0.02, km * 0.005))
+                            } else {
+                                #expect(waypoint.distance == nil)
+                            }
+                        }
+                    }
                     // Nothing that is no number, and no place that is none.
                     #expect(track.points.allSatisfy { CLLocationCoordinate2DIsValid($0.coordinate) })
                     #expect(track.waypoints.allSatisfy { CLLocationCoordinate2DIsValid($0.coordinate) })
@@ -147,15 +169,6 @@ extension AllTests {
 
         // MARK: What single files are there for
 
-        @Test func kindsGuessedForOtherPrograms() throws {
-            let kinds = try load("waypoints/from-other-programs.gpx").waypoints.map(\.kind)
-            #expect(
-                kinds == [
-                    .checkpoint, .water, .summit, .other, .shop, .lodging, .danger, .checkpoint, .toilet, .fuel,
-                    .ferry, .other, .lodging, .food, .transport, .other,
-                ])
-        }
-
         @Test func everyKindIsRead() throws {
             let kinds = try load("waypoints/all-kinds.gpx").waypoints.map(\.kind)
             #expect(Set(kinds) == Set(WaypointKind.allCases))
@@ -189,8 +202,6 @@ extension AllTests {
 
         @Test func valuesThatMakeNoSense() throws {
             let waypoints = try load("waypoints/odd-values.gpx").waypoints
-            // An unknown kind is guessed from <sym> like that of any other program.
-            #expect(waypoints.map(\.kind) == [.water, .food, .food, .checkpoint, .water, .other])
             #expect(waypoints.allSatisfy { $0.stop == nil })
             #expect(waypoints.allSatisfy { $0.cutoff == nil })
             #expect(waypoints[4].elevation == nil)
@@ -390,16 +401,6 @@ extension AllTests {
             #expect(model.climbs.map(\.sameAs) == [nil, 1])
             #expect(model.climbs.first?.groupLabel == "1·2")
             #expect(model.descents.count == 1)
-        }
-
-        /// The gap between two segments is not covered.
-        @Test func segments() throws {
-            let track = try load("tracks/two-segments.gpx")
-            #expect(track.segments.map(\.count) == [41, 41])
-            #expect(try load("tracks/two-tracks.gpx").segments.map(\.count) == [41, 41])
-            #expect(try load("tracks/two-segments-apart.gpx").segments.map(\.count) == [41, 41])
-            #expect(try load("tracks/track-and-route.gpx").segments.map(\.count) == [101])
-            #expect(try load("tracks/route.gpx").segments.map(\.count) == [11])
         }
 
         /// A coloured part of the track (surface, gradient) that runs over the gap between two

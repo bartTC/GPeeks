@@ -1,5 +1,7 @@
-import { inspectGPX, readGPX } from './gpx.js';
+import { readGPX } from './gpx.js';
 import './location.js';
+
+export let currentRide = null;
 
 const find = selector => document.querySelector(selector);
 const picker = find('#file');
@@ -40,9 +42,9 @@ picker.onchange = async () => {
   picker.value = '';
   openButton.disabled = true;
   find('#open span').textContent = 'Opening…';
-  let summary;
+  let ride;
   try {
-    summary = inspectGPX(await readGPX(file));
+    ride = await readGPX(file);
   } catch {
     showError('Could not read the file. Check that it is downloaded to your device and try again.');
     return;
@@ -50,15 +52,16 @@ picker.onchange = async () => {
     openButton.disabled = false;
     find('#open span').textContent = 'Open GPX';
   }
-  if (!summary?.hasLine) {
+  if (!ride?.hasLine) {
     showError('Choose a GPX file with at least two valid points in one track segment or route.');
     return;
   }
-  const { points, kind, waypoints } = summary;
+  currentRide = ride;
+  const { points, kind, waypoints } = currentRide;
   route.querySelector('strong').textContent = file.name;
   route.querySelector('span').textContent =
-    points.toLocaleString('en') + ' ' + kind + ' points · ' + waypoints +
-    (waypoints === 1 ? ' waypoint' : ' waypoints');
+    points.length.toLocaleString('en') + ' ' + kind + ' points · ' + waypoints.length +
+    (waypoints.length === 1 ? ' waypoint' : ' waypoints');
   route.hidden = false;
 };
 

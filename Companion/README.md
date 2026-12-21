@@ -39,15 +39,40 @@ optional `large/` examples. When adding a file in `Fixtures/make.py`, work out
 its expected result by hand and add it to the shared JSON file. Both suites
 check for missing or stale entries.
 
-The shared checks cover import success, usable point count and waypoint count,
-including hidden GPeeks waypoints. The Mac also checks distance, elevation
-availability and specific errors. The Companion checks whether it used track or
-route points and whether any one segment or route can form a line. A single
-point counts on both platforms but cannot replace a ride in the Companion.
+The shared checks cover import success, point and waypoint counts, segment
+lengths in points, total distance and elevation availability. Selected files
+also specify ascent, descent, waypoint kinds and positions in kilometres. Both
+suites use a 250 m waypoint limit for this comparison. The Mac also checks
+specific errors. A single point counts on both platforms but cannot replace a
+ride in the Companion.
 
 The [known Mac issue](../Documentation/known-issues.md) with
 `files/prefixed-namespace.gpx` is tracked in the Swift test. WebKit must read
 that file successfully.
+
+## Ride model
+
+`readGPX(file)` decodes the file and `parseGPX(xml)` reads its
+[GPX fields and GPeeks extensions](../Documentation/file-format.md). The last
+usable ride stays in `currentRide` in memory. Its name, notes, plan, points,
+waypoints and legs are available without reopening the file. The opening screen
+still shows only the filename and counts.
+
+- Track points take precedence over a planning route. Each segment references
+  the same points as the flat list. Distances accumulate in metres, with no
+  distance added between segments. As on the Mac, the height calculation skips
+  missing values and counts a change of at least 3 m from the last accepted
+  height. Check `hasElevation` before displaying ascent or descent.
+- Saved waypoints use the nearest recorded point, with the first match winning
+  on repeated stretches. The default limit of 1,000 m matches the Mac and is
+  independent of live GPS. A waypoint beyond the limit has `distance: null`.
+  Only distinct, visible positions along the track split it into legs. Hidden,
+  coincident and distant waypoints stay in the model.
+- Leg bounds `from` and `to` are distances from the start in metres.
+  `sectionStats(points, from, to)` uses the nearest samples for elevation.
+  Planned waypoint stops are seconds. Start and cut-off strings retain their
+  time zone offsets. Unreadable dates are kept separately. Missing equipment and
+  speed settings stay unset until a forecast supplies defaults.
 
 ## Local data
 
