@@ -1,0 +1,46 @@
+export interface WaypointRow {
+  index: number;
+  name: string;
+  kind: string;
+  endpoint: string;
+  note: string;
+  stop: string;
+  metres: number;
+  reached: boolean;
+  label: string;
+  arrival: string;
+  deadline: string;
+  buffer: string;
+  urgency: string;
+  departure: string;
+  inspect: () => void;
+  alarm: () => void;
+}
+
+// Only the displayed values are reactive. Keep the route geometry, location
+// history and measured elements out of the component's state.
+export const timeline = $state({
+  daylight: null as ReturnType<typeof import('../lib/daylight.ts').daylight> | null,
+  rows: [] as WaypointRow[],
+  jump: '',
+  index: 1,
+  near: false,
+  resting: false,
+  done: false,
+  off: false,
+  atStart: false,
+  speed: '',
+  hiddenPin: true,
+  editable: false,
+  label: '',
+  remaining: '',
+  estimate: '',
+  gain: '',
+  visit: '',
+  warning: '',
+  distance: '',
+  total: '',
+  time: '',
+  hasDistance: false,
+  hasTime: false
+});

@@ -1,13 +1,13 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import Dashboard from './Dashboard.svelte';
-  import Settings from './Settings.svelte';
-  import Timeline from './Timeline.svelte';
-  import RouteMap from './RouteMap.svelte';
-  import LocationAccess from './LocationAccess.svelte';
-  import { startup, openFile } from './app.js';
-  import { watchLocation } from './location.js';
-  import { setupUpdates } from './updates.js';
+  import Dashboard from './components/Dashboard.svelte';
+  import Settings from './components/Settings.svelte';
+  import Timeline from './components/Timeline.svelte';
+  import RouteMap from './components/RouteMap.svelte';
+  import LocationAccess from './components/LocationAccess.svelte';
+  import { startup, openFile } from './state/ride.svelte.ts';
+  import { watchLocation } from './state/location.svelte.ts';
+  import { setupUpdates } from './state/release.svelte.ts';
 
   let map: RouteMap;
   let timeline: Timeline;
@@ -97,3 +97,26 @@
   </svg>
   <span id="turn-phone">Turn your phone upright</span>
 </dialog>
+
+<style>
+  #portrait {
+    outline: none;
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+    color: light-dark(#121419, #fafafa);
+    font:
+      600 18px/1.3 -apple-system,
+      system-ui,
+      sans-serif;
+    text-align: center;
+  }
+  #portrait::backdrop {
+    background: light-dark(#fff, #161719);
+  }
+  #portrait svg {
+    display: block;
+    margin: 0 auto 14px;
+    color: light-dark(#0067db, #61afff);
+  }
+</style>

@@ -1,0 +1,471 @@
+import type { Ride, PointID, Target } from '../lib/types.ts';
+import type { RideSession, Forecast, Timing } from '../lib/forecast.ts';
+import type { PositionState } from '../lib/position.ts';
+import type SpeedPicker from '../components/SpeedPicker.svelte';
+import type AlarmPicker from '../components/AlarmPicker.svelte';
+import { clock } from '#ride-runtime';
+import { distanceText, integer, km, speedText } from '../lib/numbers.ts';
+import { currentPosition, positionEvents } from './location.svelte.ts';
+import { offsetMinutes, duration } from '../lib/time.ts';
+import { showDetails } from './map.svelte.ts';
+import { flushSync } from 'svelte';
+import { timeline as trip } from './timeline.svelte.ts';
+import { sectionStats } from '../lib/track.ts';
+import { daylight, type Sample } from '../lib/daylight.ts';
+
+const margin = (s: number) => duration(Math.abs(s)) + (s < 0 ? ' late' : ' margin');
+const now = clock.now;
+
+// Off-route waypoints have no place on a distance axis. They remain in the
+// map list. Preserve distinct GPX waypoints at the same track position.
+function makeRows(ride: Ride) {
+  const points = ride.waypoints.filter((p): p is Target => !p.hidden && p.distance !== null);
+  const start: Target = {
+    ...ride.points[0],
+    hidden: false,
+    offset: 0,
+    id: 'start',
+    name: 'Start',
+    kind: 'start'
+  };
+  const last = points.at(-1);
+  const destination = last?.distance === ride.totalDistance ? points.pop() : null;
+  const finish: Target = {
+    ...ride.points.at(-1)!,
+    hidden: false,
+    offset: 0,
+    name: 'Finish',
+    kind: 'finish',
+    ...destination,
+    cutoff: ride.settings?.cutoff ?? destination?.cutoff,
+    id: 'finish'
+  };
+  return [start, ...points, finish].map((point, index, list) => {
+    const metres = index ? point.distance - list[index - 1].distance : 0;
+    return { point, metres, id: point.id, timingId: point === finish ? destination?.id : null };
+  });
+}
+
+class LayoutRow {
+  row!: HTMLElement;
+  pin!: HTMLElement;
+  pause: Element | null = null;
+  leg?: HTMLElement;
+  timing?: Timing;
+}
+type MeasuredRow = LayoutRow & ReturnType<typeof makeRows>[number];
+
+// Until the first fix we show the plan, never a made-up rider location.
+function projection(session: RideSession, speed?: number) {
+  if (currentPosition!.state.distance != null) return currentPosition!.forecast(now(), speed);
+  const manual = speed ?? session.speedChanges.at(-1)?.speed;
+  return manual ? session.planAtSpeed(manual) : session.plan;
+}
+
+function times(result: Forecast | null): Map<PointID, Timing> {
+  if (!result) return new Map();
+  const map = new Map(result.waypoints.map((row) => [row.id, row]));
+  map.set('finish', result.finish);
+  return map;
+}
+
+export function openTimeline(
+  view: HTMLDialogElement,
+  session: RideSession,
+  speedPicker: SpeedPicker,
+  openAlarm: AlarmPicker['open']
+) {
+  const find = (selector: string) => view.querySelector<HTMLElement>(selector)!;
+  const track = find('#timeline-track');
+  const active = find('#leg-focus');
+  const here = find('#here');
+  const rider = find('#rider');
+  const { ride } = session;
+  const rows = makeRows(ride).map((item) => Object.assign(new LayoutRow(), item));
+  const start = ride.settings?.start;
+  const shift = offsetMinutes(start);
+  const minutes = (t: number) => Math.round(t / 60) + (start ? shift : -new Date(t * 1000).getTimezoneOffset());
+  let day: number;
+  const time = (seconds: number) => {
+    const m = minutes(seconds);
+    const days = Math.floor(m / 1440) - day;
+    const stamp = new Date(m * 60000).toISOString().slice(11, 16);
+    return stamp + (days && Math.abs(days) < 100 ? (days > 0 ? ' +' : ' ') + days : '');
+  };
+  const alarm = (stop?: Target | null) => openAlarm(session, stop ?? null, () => projection(session), time);
+  const plan = times(session.plan);
+  let distanceLeft = false,
+    timeLeft = false;
+  let home = 0,
+    following = true;
+  let previousKey: string | undefined, previousIndex: number | undefined;
+  const clip = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries)
+        (entry.target as HTMLElement).style.opacity = entry.intersectionRatio >= 0.98 ? '1' : '0';
+    },
+    { root: track, threshold: 0.98 }
+  );
+  let frame = 0;
+  trip.rows = rows.map((item, index) => {
+    const { point, metres, id } = item;
+    return {
+      index,
+      metres,
+      reached: false,
+      label: '',
+      arrival: '',
+      deadline: '',
+      buffer: '',
+      urgency: '',
+      departure: '',
+      name: point.name,
+      kind: point.kind,
+      note: point.note ?? '',
+      endpoint: id === 'start' || id === 'finish' ? id : '',
+      stop: point.stop && id !== 'finish' ? duration(point.stop) : '',
+      inspect: () => showDetails(session, point, item.timing),
+      alarm: () => alarm(point)
+    };
+  });
+
+  // Svelte owns the rows. Refresh layout references only when a waypoint
+  // moves between the upcoming, active and passed groups.
+  function measureRows() {
+    const nodes = [...track.querySelectorAll<HTMLElement>('.waypoint')].reverse();
+    rows.forEach((item, i) => {
+      item.row = nodes[i];
+      item.pin = item.row.querySelector<HTMLElement>('.waypoint-pin')!;
+      const before = item.row.previousElementSibling;
+      item.pause = before?.classList.contains('break-row') ? before : null;
+    });
+    if (!previousKey) {
+      for (const leg of track.querySelectorAll<HTMLElement>('.leg')) {
+        rows[Number(leg.dataset.index)].leg = leg;
+        clip.observe(leg);
+      }
+    }
+  }
+
+  function updateRows(
+    index: number,
+    forecast: Forecast | null,
+    state: PositionState,
+    rough: string,
+    stationary: boolean,
+    atStart: boolean
+  ) {
+    const future = times(forecast);
+    for (const [i, item] of rows.entries()) {
+      const { point, id, timingId } = item;
+      const row = trip.rows[i];
+      const passed = i < index && !atStart;
+      const target = i === index;
+      const key = timingId && !ride.settings?.cutoff ? timingId : id;
+      const predicted = future.get(key);
+      const timing = (item.timing = predicted ?? plan.get(key));
+      const label = target
+        ? state.status === 'finished'
+          ? 'Arrived'
+          : stationary
+            ? 'You are here'
+            : 'Up next'
+        : '';
+      row.label = label;
+      row.reached = (passed && state.distance != null) || (target && stationary);
+      const approx = predicted ? rough : '';
+      let arrival = '';
+      if (i === 0) arrival = start ? time(Date.parse(start) / 1000) : '';
+      else if (timing?.arrival != null) {
+        const planned = passed || !predicted || state.distance == null;
+        arrival = (planned ? 'Plan ' : 'Arrival ' + approx) + time(timing.arrival);
+      } else if (timing) arrival = duration(timing.elapsed) + ' from start';
+      if (target && stationary) arrival = '';
+      if (passed && state.distance != null) {
+        arrival = distanceText(state.distance - point.distance) + ' ago' + (arrival ? ' · ' + arrival : '');
+      }
+      row.arrival = arrival;
+      row.deadline = point.cutoff
+        ? 'Cut-off ' + time(Date.parse(point.cutoff) / 1000)
+        : point.unreadableCutoff
+          ? 'Invalid cut-off'
+          : '';
+      const buffer =
+        target && stationary && point.cutoff
+          ? Date.parse(point.cutoff) / 1000 - state.timestamp!
+          : timing?.margin;
+      row.buffer = !passed && buffer != null ? approx + margin(buffer) : '';
+      row.urgency = buffer == null ? '' : buffer < 0 ? 'late' : buffer < 1200 ? 'tight' : 'ok';
+      row.departure = passed
+        ? 'Planned'
+        : timing?.departure != null
+          ? 'Leave ' + approx + time(timing.departure)
+          : '';
+    }
+  }
+
+  function updateHere(
+    index: number,
+    forecast: Forecast | null,
+    state: PositionState,
+    off: boolean,
+    done: boolean,
+    resting: boolean
+  ) {
+    const { point, metres, timing } = rows[index];
+    const planned = state.distance == null;
+    const remaining = state.remaining ?? metres;
+    const speed = session.speedChanges.at(-1)?.speed ?? forecast?.speed;
+    trip.speed = speed ? speedText(speed) + ' km/h' : '';
+    trip.editable = !off && !state.at && !done;
+    let message = '';
+    if (resting && forecast?.critical && forecast.critical.margin < 1200) {
+      const critical = rows.find(
+        (item) => item.id === forecast.critical!.id || item.timingId === forecast.critical!.id
+      );
+      if (critical) message = critical.point.name + ' · ' + margin(forecast.critical.margin);
+    }
+    trip.warning = message;
+    trip.label = off
+      ? 'Off track'
+      : done
+        ? 'Finish'
+        : resting
+          ? 'Planned break'
+          : state.at
+            ? 'Waypoint'
+            : planned
+              ? 'Route plan'
+              : 'To waypoint';
+    trip.remaining = done
+      ? 'Finished!'
+      : resting
+        ? duration(point.stop!)
+        : !off && state.at
+          ? 'Reached'
+          : distanceText(remaining) + (off || planned ? '' : ' left');
+    trip.gain = '';
+    trip.visit = '';
+    if (off) {
+      trip.visit = integer(state.offset!) + ' m from track';
+      trip.gain = 'Times are approximate';
+    } else if (done) trip.visit = km(ride.totalDistance) + ' km';
+    else if (state.at) trip.visit = 'Next · ' + (rows[index + 1]?.point.name ?? 'Finish');
+    else {
+      const seconds = timing?.elapsed;
+      trip.estimate =
+        seconds == null
+          ? 'Set average speed for an estimate'
+          : 'About ' + duration(Math.ceil(seconds / 60) * 60);
+      const stats = sectionStats(ride.points, state.distance ?? 0, point.distance);
+      if (stats.hasElevation) trip.gain = integer(stats.ascent) + ' m gain';
+    }
+    trip.hiddenPin = planned || done || (!!state.at && !resting && !off);
+  }
+
+  function updateTrip(result: Forecast | null, state: PositionState, rough: string) {
+    const total = ride.totalDistance;
+    const ridden = state.distance;
+    trip.hasDistance = ridden != null;
+    trip.distance =
+      ridden == null ? km(total) + ' km' : distanceLeft ? km(total - ridden) + ' km left' : km(ridden);
+    trip.total = ridden != null && !distanceLeft ? ' of ' + km(total) + ' km' : '';
+    const finish = result?.finish;
+    trip.hasTime = finish?.arrival != null;
+    trip.time = !finish
+      ? 'ETA —'
+      : timeLeft || finish.arrival == null
+        ? rough + duration(finish.elapsed) + (finish.arrival == null && ridden == null ? ' total' : ' left')
+        : 'ETA ' + rough + time(finish.arrival);
+  }
+
+  function layout(
+    index: number,
+    state: PositionState,
+    resting: boolean,
+    atStart: boolean,
+    follow: boolean,
+    anchor: { node: MeasuredRow; offset: number } | undefined,
+    transition: boolean
+  ) {
+    const origin = track.getBoundingClientRect().top - track.scrollTop;
+    const top = (node: Element) => node.getBoundingClientRect().top - origin;
+    const geometry = rows.map(({ pin, pause }, i) => {
+      const y = top(pin) + pin.offsetHeight / 2;
+      const exit = pause?.isConnected ? top(pause) : i === index && resting ? top(here) : y;
+      return { y, exit };
+    });
+    const target = rows[index];
+    const upper = geometry[index].y,
+      lower = geometry[index - 1].exit;
+    const progress = target.metres
+      ? Math.min(1, Math.max(0, ((state.distance ?? 0) - rows[index - 1].point.distance) / target.metres))
+      : 1;
+    const y = lower - (lower - upper) * progress;
+    const safeY = atStart
+      ? lower
+      : resting
+        ? top(here) + here.offsetHeight / 2
+        : Math.max(upper + 44, Math.min(lower - 44, y));
+    const near = state.status === 'on-track' && !resting && (state.at || (y - upper < 42 && progress > 0.5));
+    trip.near = !!near;
+    rider.style.setProperty('--shift', safeY - top(here) - 22 + 'px');
+    for (let i = 1; i < rows.length; i++) {
+      const end = geometry[i - 1];
+      const gap = end.exit < end.y ? 10 : 0;
+      const leg = rows[i].leg;
+      if (leg) leg.style.top = (geometry[i].y + end.exit + gap) / 2 + 'px';
+    }
+
+    const samples: Sample[] = [];
+    if (state.status !== 'finished') {
+      // The time of a past visit is unknown after a gap. Do not join the
+      // original planned start to a live fix that may be days later.
+      if (state.distance != null) {
+        samples.push({ time: now(), distance: state.distance, y });
+      } else if (start && ride.settings?.dayNight) {
+        samples.push({ time: Date.parse(start) / 1000, distance: 0, y: geometry[0].y });
+      }
+      for (let i = index; i < rows.length && samples.length; i++) {
+        const { timing, point } = rows[i];
+        if (i === index && state.at) {
+          const departure = currentPosition?.expectedDeparture;
+          if (resting && departure != null && departure > samples[0].time) {
+            samples.push({ time: departure, distance: point.distance, y: geometry[i].exit });
+          }
+          continue;
+        }
+        if (timing?.arrival == null || timing.arrival < samples.at(-1)!.time) continue;
+        samples.push({ time: timing.arrival, distance: point.distance, y: geometry[i].y });
+        if (point.stop && geometry[i].exit < geometry[i].y) {
+          samples.push({ time: timing.departure!, distance: point.distance, y: geometry[i].exit });
+        }
+      }
+    }
+    const height = top(rows[0].row) + rows[0].row.offsetHeight;
+    trip.daylight = daylight(ride.points, samples, height, (t) => time(t).slice(0, 5));
+
+    // Stay on the same pair of waypoints until the departure threshold is
+    // crossed. Reserve spare height for upcoming points above the active leg.
+    const bottom = top(active) + active.offsetHeight;
+    const ideal = Math.min(top(active) - 4, bottom - track.clientHeight + 10);
+    home = Math.max(0, Math.min(track.scrollHeight - track.clientHeight, Math.round(ideal)));
+    if (follow) track.scrollTop = home;
+    else if (anchor) track.scrollTop = top(anchor.node.row) - anchor.offset;
+    if (transition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      active.animate(
+        [
+          { transform: 'translateY(38px)', opacity: 0.7 },
+          { transform: 'none', opacity: 1 }
+        ],
+        { duration: 420, easing: 'ease-out' }
+      );
+    }
+    scrollStatus();
+  }
+
+  function scrollStatus() {
+    const delta = home - track.scrollTop;
+    following = Math.abs(delta) < 40;
+    trip.jump = following
+      ? ''
+      : (delta > 0 ? '↓ ' : '↑ ') + (currentPosition!.state.distance == null ? 'Back to start' : 'Find me');
+  }
+
+  function render() {
+    if (!view.open || document.hidden) return;
+    const state = currentPosition!.state;
+    day = Math.floor(minutes(start && state.distance == null ? Date.parse(start) / 1000 : now()) / 1440);
+    const result = projection(session);
+    const off = state.status === 'off-track',
+      done = state.status === 'finished';
+    const resting = !!state.at?.stop && !off;
+    const index = Math.max(
+      1,
+      rows.findIndex((row) => row.id === state.target?.id)
+    );
+    const key = index + '/' + resting;
+    const follow = following;
+    let anchor;
+    if (!follow && previousKey !== key) {
+      const edge = track.getBoundingClientRect().top;
+      const node = rows.findLast((item) => item.row.getBoundingClientRect().bottom > edge);
+      if (node) anchor = { node, offset: node.row.getBoundingClientRect().top - edge };
+    }
+
+    // Match the footer precision without rounding the GPS position used for ETAs.
+    const atStart =
+      index === 1 && state.distance != null && !state.at && !off && !done && km(state.distance) === km(0);
+    Object.assign(trip, { index, done, resting, atStart, off });
+    const rough = result?.approximate ? '≈ ' : '';
+    updateRows(index, result, state, rough, done || (!!state.at && !off), atStart);
+    updateHere(index, result, state, off, done, resting);
+    updateTrip(result, state, rough);
+    // Geometry must reflect this fix, including text wrapping, before scrolling.
+    flushSync();
+    if (previousKey !== key) measureRows();
+    layout(
+      index,
+      state,
+      resting,
+      atStart,
+      follow,
+      anchor,
+      follow && previousIndex != null && previousIndex !== index
+    );
+    previousIndex = index;
+    previousKey = key;
+  }
+
+  function schedule() {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(render);
+  }
+  view.showModal();
+  render();
+  const resize = new ResizeObserver(schedule);
+  resize.observe(track);
+  const stopTick = clock.onTick(() => {
+    if (currentPosition!.state.distance != null && currentPosition!.state.status !== 'finished') schedule();
+  });
+  document.addEventListener('visibilitychange', schedule);
+  positionEvents.addEventListener('change', schedule);
+  return {
+    alarm: () => alarm(currentPosition!.state.at),
+    speed() {
+      const current = session.speedChanges.at(-1)?.speed ?? projection(session)?.speed;
+      speedPicker.open(current ?? 25, {
+        project: (value) => projection(session, value),
+        time,
+        apply(value) {
+          const distance = currentPosition!.state.distance ?? 0;
+          if (distance < ride.totalDistance) session.applySpeed(value, { distance, now: now() });
+          render();
+        }
+      });
+    },
+    toggleDistance() {
+      distanceLeft = !distanceLeft;
+      render();
+    },
+    toggleTime() {
+      timeLeft = !timeLeft;
+      render();
+    },
+    jump() {
+      track.scrollTop = home;
+      scrollStatus();
+    },
+    scrollStatus,
+    close() {
+      stopTick();
+      resize.disconnect();
+      clip.disconnect();
+      cancelAnimationFrame(frame);
+      document.removeEventListener('visibilitychange', schedule);
+      positionEvents.removeEventListener('change', schedule);
+      trip.daylight = null;
+      trip.rows = [];
+    }
+  };
+}

@@ -85,7 +85,7 @@ export default defineConfig(({ mode }) => {
     publicDir: resolve(here, 'public'),
     envDir: here,
     resolve: {
-      alias: { '#ride-runtime': resolve(here, demo ? 'src/demo.js' : 'src/device.js') },
+      alias: { '#ride-runtime': resolve(here, demo ? 'src/simulator/demo.ts' : 'src/lib/device.ts') },
     },
     plugins: [svelte(), tailwindcss(), phonePreview(), demo ? {
       name: 'companion-demo',

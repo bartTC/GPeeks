@@ -1,0 +1,660 @@
+<script lang="ts">
+  import Waypoint from './Waypoint.svelte';
+  import { timeline as trip } from '../state/timeline.svelte.ts';
+  import { ride } from '../state/ride.svelte.ts';
+  import { km, integer } from '../lib/numbers.ts';
+  import SpeedPicker from './SpeedPicker.svelte';
+  import LocationBanner from './LocationBanner.svelte';
+  import AlarmPicker from './AlarmPicker.svelte';
+  import { openTimeline } from '../state/timeline-controller.ts';
+  import { gpsUI } from '../state/location.svelte.ts';
+
+  const target = $derived(trip.rows[trip.index]);
+  const previous = $derived(trip.rows[trip.index - 1]);
+  let { openLimits }: { openLimits: () => void } = $props();
+  let view: HTMLDialogElement;
+  let notes: HTMLDialogElement;
+  let controls: ReturnType<typeof openTimeline> | undefined;
+  let speedPicker: SpeedPicker;
+  let alarm: AlarmPicker;
+  let request = $state('');
+  let timeout: number;
+  function showRequest(stamp: string) {
+    clearTimeout(timeout);
+    request = stamp;
+    if (stamp) timeout = window.setTimeout(() => (request = ''), 4000);
+  }
+  export function open() {
+    if (ride.currentSession) controls = openTimeline(view, ride.currentSession, speedPicker, alarm.open);
+  }
+  function close() {
+    controls?.close();
+    controls = undefined;
+    showRequest('');
+  }
+</script>
+
+<dialog
+  id="ride-timeline"
+  class="h-dvh max-h-none w-full max-w-none overflow-hidden rounded-none tabular-nums open:flex open:flex-col"
+  bind:this={view}
+  onclose={close}
+  aria-label="Timeline"
+>
+  <header class="ride-bar z-1 flex-none justify-start gap-1.5 bg-paper px-3 py-2 text-[17px] text-muted">
+    <button
+      class="round"
+      type="button"
+      aria-label="Back to dashboard"
+      onclick={(event) => event.currentTarget.closest('dialog')?.close()}
+    >
+      <svg
+        width="22"
+        height="22"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.5"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"><path d="m15 4-8 8 8 8" /></svg
+      >
+    </button>
+    <button
+      id="ride-name"
+      class="min-w-0 truncate text-left font-[680] tracking-[-.03em] text-ink"
+      onclick={() => {
+        notes.showModal();
+        notes.scrollTop = 0;
+      }}
+      type="button"
+      aria-haspopup="dialog">{ride.currentRide?.filename}</button
+    >
+    <span aria-hidden="true" hidden={trip.done}>@</span>
+    <button
+      id="pace"
+      class="flex-none font-semibold text-accent"
+      onclick={() => controls?.speed()}
+      type="button"
+      aria-haspopup="dialog"
+      title="Set average speed"
+      disabled={trip.done || !ride.currentRide?.totalDistance}
+      hidden={trip.done}>{trip.speed || 'Set speed'}</button
+    >
+    <button
+      class="round"
+      id="alarm-open"
+      onclick={() => controls?.alarm()}
+      type="button"
+      aria-label="Alarm"
+      aria-haspopup="dialog"
+    >
+      <svg
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="12" cy="13" r="8" /><path d="M12 9v4l3 2M2 6l4-4m12 0 4 4M6 19l-2 2m14-2 2 2" />
+      </svg>
+    </button>
+    <span
+      id="gps-accuracy"
+      class="flex flex-none items-center gap-1 text-[13px] font-medium whitespace-nowrap"
+      role="img"
+      hidden={!gpsUI.accuracy}
+      aria-label={'GPS accuracy ' + gpsUI.accuracy}
+    >
+      <svg
+        aria-hidden="true"
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+      >
+        <circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" />
+        <path d="M12 1v3m0 16v3M1 12h3m16 0h3" />
+      </svg>
+      <span>{gpsUI.accuracy}</span>
+    </span>
+  </header>
+  <LocationBanner />
+  <!-- Keyboard riders need to scroll this region independently of its buttons. -->
+  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+  <div
+    id="timeline-track"
+    class="relative isolate flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain"
+    onscroll={() => controls?.scrollStatus()}
+    role="region"
+    aria-label="Waypoints from finish to start"
+    tabindex="0"
+  >
+    <div
+      id="daylight"
+      class="pointer-events-none absolute inset-0 -z-1"
+      style:height={(trip.daylight?.height ?? 0) + 'px'}
+      style:background={trip.daylight?.background}
+    >
+      {#each trip.daylight?.labels ?? [] as label}
+        {#if label.link !== null}
+          <span class="solar-link" style:top={label.link + 'px'} style:height={label.y - label.link - 31 + 'px'}
+          ></span>
+        {/if}
+        <span
+          class={['solar', { soft: label.soft }]}
+          style:top={label.y + 'px'}
+          role="img"
+          aria-label={label.name + ' ' + label.time}
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"><path d={label.path} /></svg
+          >{label.time}
+        </span>
+      {/each}
+    </div>
+    <div id="upcoming" class="contents">
+      {#each trip.rows.slice(trip.index + 1).reverse() as row (row.index)}
+        <Waypoint {row} />
+      {/each}
+    </div>
+    <div
+      id="leg-focus"
+      class={[
+        'relative flex flex-col rounded-r-3xl',
+        { resting: trip.resting, off: trip.off, 'at-start': trip.atStart }
+      ]}
+    >
+      {#if target && !trip.resting}<Waypoint row={target} />{/if}
+      <div id="here" class="axis-row flex min-h-[138px] flex-col items-start justify-center">
+        <button
+          id="rider"
+          class={{ near: trip.near }}
+          onclick={openLimits}
+          hidden={trip.hiddenPin}
+          type="button"
+          aria-label="Distance settings"
+          aria-haspopup="dialog"
+        >
+          <svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
+            ><path d="M2 11 22 2 13 22l-2-9z" /></svg
+          >
+        </button>
+        <div class="eyebrow">{trip.label}</div>
+        <div class="remaining">
+          {trip.remaining}{#if trip.off}<span>{' direct'}</span>{/if}
+        </div>
+        <button
+          type="button"
+          class="estimate"
+          onclick={() => controls?.speed()}
+          aria-haspopup="dialog"
+          hidden={!trip.editable}
+        >
+          {trip.estimate}{#if trip.speed}{' at '}<b>Ø {trip.speed}</b>{/if}
+        </button>
+        <div class="visit" hidden={trip.editable}>{trip.visit}</div>
+        <small class="gain">{trip.gain}</small>
+        <small class="warning">{trip.warning}</small>
+        <button
+          id="break-alarm"
+          onclick={() => controls?.alarm()}
+          type="button"
+          aria-haspopup="dialog"
+          hidden={!trip.resting}>Set alarm</button
+        >
+      </div>
+      {#if target && trip.resting}<Waypoint row={target} />{/if}
+      {#if previous}<Waypoint row={previous} />{/if}
+    </div>
+    <div id="passed" class="contents text-muted">
+      {#each trip.rows.slice(0, trip.index - 1).reverse() as row (row.index)}
+        <Waypoint {row} />
+      {/each}
+    </div>
+    <div id="leg-labels" class="pointer-events-none absolute inset-0" aria-hidden="true">
+      {#each trip.rows as row (row.index)}
+        {#if row.metres > 0}
+          <span class={['leg', { current: row.index === trip.index }]} data-index={row.index}>
+            {row.index === trip.index
+              ? km(row.metres) + ' km'
+              : row.metres > 10000
+                ? integer(row.metres / 1000)
+                : km(row.metres)}
+          </span>
+        {/if}
+      {/each}
+    </div>
+  </div>
+  <button id="find-me" onclick={() => controls?.jump()} type="button" hidden={!trip.jump}>{trip.jump}</button>
+  <div
+    id="alarm-request"
+    class="pointer-events-none absolute z-4 self-center rounded-[22px] bg-ink px-4 py-2.5 text-[1.0625rem] text-paper"
+    role="status"
+    hidden={!request}
+  >
+    Alarm requested · {request}
+  </div>
+  <footer
+    class="trip z-1 flex flex-none items-center justify-between bg-paper px-3 pt-1 pb-1.5"
+    aria-label="Whole ride"
+  >
+    <button
+      type="button"
+      id="trip-distance"
+      onclick={() => controls?.toggleDistance()}
+      disabled={!trip.hasDistance}
+      >{trip.distance}{#if trip.total}<span>{trip.total}</span>{/if}</button
+    >
+    <button
+      type="button"
+      id="trip-time"
+      onclick={() => controls?.toggleTime()}
+      title="Includes planned breaks"
+      disabled={!trip.hasTime}>{trip.time}</button
+    >
+  </footer>
+</dialog>
+
+<dialog id="ride-notes" bind:this={notes} class="map-sheet" aria-labelledby="notes-heading">
+  <header>
+    <h2 id="notes-heading">Ride notes</h2>
+    <button
+      class="round"
+      aria-label="Close notes"
+      onclick={(event) => event.currentTarget.closest('dialog')?.close()}>✕</button
+    >
+  </header>
+  <div class="sheet">
+    <strong>{ride.currentRide?.filename}</strong>
+    <p>{ride.currentRide?.notes || 'No ride notes.'}</p>
+  </div>
+</dialog>
+
+<SpeedPicker bind:this={speedPicker} />
+<AlarmPicker bind:this={alarm} onrequest={showRequest} />
+
+<style>
+  #ride-timeline {
+    --tint: light-dark(#edf6ff, #132a41);
+    --night: light-dark(#ebe9f5, #241d30);
+    --axis: 43px;
+    --text-start: 77px;
+    --gutter: 27px;
+    --bar-shadow: light-dark(#10203714, #0004);
+    --finish-inset: 12px;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+      env(safe-area-inset-left);
+    font:
+      15px/1.4 -apple-system,
+      system-ui,
+      sans-serif;
+    letter-spacing: -0.02em;
+  }
+  #ride-timeline .ride-bar {
+    box-shadow: 0 5px 12px -5px var(--bar-shadow);
+    border-bottom: 1px solid var(--line);
+  }
+  .ride-bar .round {
+    color: var(--blue);
+    background: transparent;
+  }
+  #ride-timeline .trip {
+    box-shadow: 0 -5px 12px -5px var(--bar-shadow);
+    border-top: 1px solid var(--line);
+  }
+  .trip button {
+    color: var(--blue);
+    padding: 0 4px;
+    font-size: clamp(13px, 3.6vw, 15px);
+    font-weight: 600;
+  }
+  .trip button:enabled::after {
+    content: '⇄';
+    margin-left: 6px;
+  }
+  .trip button:disabled {
+    color: var(--muted);
+    opacity: 1;
+  }
+  .trip button span {
+    color: var(--muted);
+    font-weight: 400;
+  }
+  #timeline-track {
+    overflow-anchor: none;
+    scrollbar-width: none;
+  }
+  #timeline-track::-webkit-scrollbar {
+    display: none;
+  }
+  #timeline-track :global(small) {
+    display: block;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  #timeline-track :global(:is(small, .note, .eyebrow, .estimate):empty) {
+    display: none;
+  }
+  /* Give each leg one share of spare height. Keep the start, notes and
+     break stripes at their natural size and scroll when the rows need it. */
+  #upcoming > :global(*),
+  #leg-focus,
+  #passed > :global(*) {
+    margin-right: var(--gutter);
+  }
+  #passed:not(:empty)::before {
+    content: '';
+    flex: 1 0 0px;
+    margin-left: calc(var(--axis) - 1.5px);
+    width: 3px;
+    background: var(--line);
+  }
+  :where(#timeline-track) :global(.axis-row) {
+    --rail: var(--line);
+    position: relative;
+    flex-shrink: 0;
+    overflow-wrap: anywhere;
+  }
+  :where(#timeline-track) :global(.axis-row)::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 calc(var(--axis) - 1.5px);
+    width: 3px;
+    background: var(--rail);
+  }
+
+  #upcoming > :global(.waypoint),
+  #passed > :global(.waypoint:not(.start)),
+  #leg-focus:not(.resting) #here,
+  #leg-focus.resting :global(.target) {
+    flex-grow: 1;
+  }
+  #leg-focus {
+    flex: 1 0 auto;
+    background: var(--tint);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 9%, transparent);
+  }
+  #leg-focus:has(:global(.finish)) {
+    border-top-right-radius: 0;
+  }
+  #leg-focus:has(:global(.start)) {
+    border-bottom-right-radius: 0;
+  }
+  #here {
+    padding-inline: var(--text-start) 9px;
+  }
+  #leg-focus > :global(*) {
+    --rail: var(--blue);
+  }
+  #rider {
+    position: absolute;
+    left: calc(var(--axis) - 22px);
+    top: 4px;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    z-index: 1;
+    border-radius: 50%;
+    touch-action: pan-y pinch-zoom;
+  }
+  #rider svg {
+    display: grid;
+    place-items: center;
+    color: var(--paper);
+    background: var(--muted);
+    width: 29px;
+    height: 29px;
+    border-radius: 50%;
+    font-size: 18px;
+    font-weight: 600;
+  }
+  #rider svg {
+    width: 37px;
+    height: 37px;
+    font-size: 22px;
+  }
+  #rider {
+    top: 0;
+    left: calc(var(--axis) - 22px);
+    z-index: 2;
+    transform: translateY(var(--shift, 0px));
+    transition: transform 0.42s ease-out;
+  }
+  #rider svg {
+    padding: 7px;
+    background: var(--blue);
+    box-shadow:
+      0 0 0 4px var(--tint),
+      0 0 0 8px color-mix(in srgb, var(--blue) 17%, transparent);
+  }
+  #rider.near svg {
+    background: linear-gradient(155deg, light-dark(#f1b33c, #ffe39a), light-dark(#bd7105, #ffba37));
+    box-shadow:
+      0 0 0 4px light-dark(#fff2cb, #524327),
+      0 0 18px 6px #f9af3077;
+  }
+  .eyebrow {
+    font-weight: 680;
+    color: var(--blue);
+    text-transform: uppercase;
+    letter-spacing: 0.055em;
+    font-size: 12px;
+  }
+  #timeline-track .warning {
+    color: var(--orange);
+    font-weight: 580;
+  }
+  #here {
+    padding-block: 18px;
+  }
+  .remaining {
+    color: var(--blue);
+    font-size: clamp(22px, 8.3vw, 36px);
+    line-height: 1.26;
+    font-weight: 720;
+    letter-spacing: -0.05em;
+  }
+  .remaining span {
+    font-size: 0.56em;
+    letter-spacing: -0.02em;
+  }
+  .estimate {
+    margin-top: 5px;
+    font-size: 14px;
+    font-weight: 510;
+  }
+  .estimate b {
+    color: var(--blue);
+  }
+  #timeline-track .warning {
+    margin-top: 6px;
+  }
+  #find-me {
+    position: absolute;
+    bottom: calc(68px + env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 3;
+    background: #066be0;
+    color: #fff;
+    padding-inline: 20px;
+    font-size: 16px;
+    box-shadow: 0 3px 14px #0002;
+    border-radius: 24px;
+    white-space: nowrap;
+  }
+  #leg-focus.resting #here {
+    --stripe: color-mix(in srgb, currentColor 7%, transparent);
+    background:
+      repeating-linear-gradient(130deg, transparent 0 6px, var(--stripe) 6px 8px),
+      color-mix(in srgb, currentColor 7%, var(--paper));
+  }
+  #leg-focus.resting #here {
+    padding-left: var(--text-start);
+    border-radius: 0 24px 0 0;
+    min-height: 44px;
+  }
+  #leg-focus.resting #here:before {
+    background: var(--line);
+  }
+  #leg-focus.resting #here {
+    color: var(--blue);
+    padding-block: 14px;
+    min-height: 90px;
+  }
+  #leg-focus.resting .estimate {
+    color: var(--ink);
+  }
+  #leg-focus.off {
+    background: color-mix(in srgb, var(--orange) 8%, var(--paper));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--orange) 14%, transparent);
+  }
+  #leg-focus.off > :global(*) {
+    --rail: var(--line);
+  }
+  #leg-focus.off #rider svg {
+    background: var(--orange);
+    box-shadow: 0 0 0 3px var(--paper);
+    width: 31px;
+    height: 31px;
+  }
+  #leg-focus.off #here :is(.eyebrow, .remaining),
+  .off + #passed ~ #leg-labels .current {
+    color: var(--orange);
+  }
+  .leg,
+  .solar {
+    position: absolute;
+    writing-mode: vertical-rl;
+    transform: translateY(-50%) rotate(180deg);
+    font-size: 11px;
+    line-height: 1;
+    font-weight: 600;
+    white-space: nowrap;
+    letter-spacing: 0.01em;
+  }
+  .leg {
+    left: 16px;
+    color: var(--muted);
+  }
+  .leg.current {
+    color: var(--blue);
+  }
+  .solar {
+    right: 6px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: light-dark(#8a4408, #ffce8f);
+  }
+  .solar svg {
+    transform: rotate(180deg);
+  }
+  .solar.soft {
+    color: light-dark(#634767, #e5c4ea);
+  }
+  .solar-link {
+    position: absolute;
+    right: 13px;
+    border-right: 2px dotted var(--muted);
+  }
+  #ride-notes .sheet {
+    padding-top: 18px;
+    overflow-wrap: anywhere;
+  }
+  #ride-notes p {
+    margin-top: 12px;
+    color: var(--ink);
+    font-size: 20px;
+    line-height: 1.48;
+    white-space: pre-wrap;
+  }
+  @media (max-width: 370px) {
+    #ride-timeline {
+      --text-start: 70px;
+      --gutter: 23px;
+    }
+    #ride-timeline .ride-bar {
+      font-size: 15px;
+      padding-inline: 6px;
+    }
+    .trip button:enabled::after {
+      display: none;
+    }
+    .remaining {
+      font-size: 7.5vw;
+    }
+  }
+  @media (max-height: 740px) {
+    #here {
+      min-height: 106px;
+      padding-block: 9px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #rider {
+      transition: none;
+    }
+  }
+  #leg-focus.resting #rider svg {
+    display: none;
+  }
+  #leg-focus.resting #rider:before {
+    content: 'Ⅱ';
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    width: 35px;
+    height: 35px;
+    background: var(--blue);
+    color: var(--paper);
+    font-size: 19px;
+    font-weight: 720;
+  }
+  #here .estimate {
+    text-align: left;
+    max-width: 100%;
+    margin-top: 0;
+    line-height: 1.25;
+  }
+  #here .visit {
+    margin-block: 4px;
+  }
+  #ride-timeline .ride-bar .round:focus-visible {
+    outline-offset: -3px;
+  }
+  #alarm-open {
+    margin-left: auto;
+    color: var(--blue);
+    background: transparent;
+  }
+  #break-alarm {
+    color: inherit;
+    font-weight: 650;
+    touch-action: pan-y pinch-zoom;
+  }
+  #break-alarm {
+    font-size: 1.0625rem;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  #alarm-request {
+    bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+</style>

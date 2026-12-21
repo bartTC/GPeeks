@@ -1,0 +1,180 @@
+<script lang="ts">
+  import Break from './Break.svelte';
+  import { waypointPath } from '../lib/map-symbols.ts';
+  import { timeline, type WaypointRow } from '../state/timeline.svelte.ts';
+
+  let { row }: { row: WaypointRow } = $props();
+  const target = $derived(row.index === timeline.index);
+  const previous = $derived(row.index === timeline.index - 1);
+</script>
+
+{#if row.stop && !(target && timeline.resting)}
+  <Break {row} />
+{/if}
+<div
+  class={[
+    'waypoint axis-row',
+    row.endpoint,
+    { endpoint: row.endpoint, target, previous, near: target && timeline.near }
+  ]}
+>
+  <button class="waypoint-pin" type="button" aria-haspopup="dialog" aria-label={row.name} onclick={row.inspect}>
+    <span>
+      {#if row.reached}✓{:else if row.endpoint}{row.endpoint === 'start' ? '●' : '⚑'}{:else}
+        <svg
+          viewBox="0 0 24 24"
+          width="20"
+          height="20"
+          fill="currentColor"
+          fill-rule="evenodd"
+          aria-hidden="true"
+        >
+          <path d={waypointPath(row.kind)} />
+        </svg>
+      {/if}
+    </span>
+  </button>
+  <div class="eyebrow">{row.label}</div>
+  <strong>{row.name}</strong>
+  <small class="timing">{row.arrival}</small>
+  <small class="deadline">{row.deadline}</small>
+  <small class={['margin', row.urgency]}>{row.buffer}</small>
+  <div class="note mt-[9px] line-clamp-2 pl-[9px] text-[14px] whitespace-pre-line">{row.note}</div>
+</div>
+
+<style>
+  .waypoint {
+    min-height: 79px;
+    padding: 15px 9px 14px var(--text-start);
+  }
+  .waypoint.start {
+    min-height: 66px;
+  }
+  /* Keep the start pin as a layout anchor. Only the rider is tappable here. */
+  :global(#leg-focus.at-start) .start .waypoint-pin {
+    visibility: hidden;
+  }
+  .waypoint.finish {
+    padding-top: calc(15px + var(--finish-inset));
+  }
+  .waypoint.finish .waypoint-pin {
+    top: calc(4px + var(--finish-inset));
+  }
+  .waypoint.finish:before {
+    top: calc(26px + var(--finish-inset));
+  }
+  .waypoint.start:before {
+    bottom: calc(100% - 26px);
+  }
+  :global(#leg-focus) .target:not(.finish):before {
+    background: linear-gradient(var(--line) 26px, var(--rail) 26px);
+  }
+  :global(#leg-focus) .previous:not(.start):before {
+    background: linear-gradient(var(--rail) 26px, var(--line) 26px);
+  }
+  .waypoint-pin {
+    position: absolute;
+    left: calc(var(--axis) - 22px);
+    top: 4px;
+    width: 44px;
+    height: 44px;
+    display: grid;
+    place-items: center;
+    z-index: 1;
+    border-radius: 50%;
+    touch-action: pan-y pinch-zoom;
+  }
+  .waypoint-pin span {
+    display: grid;
+    place-items: center;
+    color: var(--paper);
+    background: var(--muted);
+    width: 29px;
+    height: 29px;
+    border-radius: 50%;
+    font-size: 18px;
+    font-weight: 600;
+  }
+  .waypoint-pin svg {
+    width: 1em;
+    height: 1em;
+  }
+  :global(#leg-focus) .waypoint-pin span {
+    background: var(--blue);
+  }
+  .target .waypoint-pin span {
+    width: 37px;
+    height: 37px;
+    font-size: 22px;
+  }
+  :global(#leg-focus) .near .waypoint-pin span {
+    background: linear-gradient(155deg, light-dark(#f1b33c, #ffe39a), light-dark(#bd7105, #ffba37));
+    box-shadow:
+      0 0 0 4px light-dark(#fff2cb, #524327),
+      0 0 18px 6px #f9af3077;
+  }
+  .waypoint strong {
+    font-weight: 650;
+  }
+  .eyebrow {
+    font-weight: 680;
+    color: var(--blue);
+    text-transform: uppercase;
+    letter-spacing: 0.055em;
+    font-size: 12px;
+  }
+  .target strong {
+    display: block;
+    font-size: 21px;
+    line-height: 1.25;
+    letter-spacing: -0.035em;
+  }
+  :global(#timeline-track) .target .timing {
+    font-size: 15px;
+    color: var(--ink);
+    margin-top: 6px;
+  }
+  :global(#timeline-track) .margin {
+    font-weight: 580;
+    color: var(--green);
+  }
+  :global(#timeline-track) .tight {
+    color: var(--orange);
+    font-weight: 580;
+  }
+  :global(#timeline-track) .late {
+    width: fit-content;
+    margin-top: 3px;
+    padding: 1px 7px;
+    border-radius: 14px;
+    background: light-dark(#ffae54, #ffaf68);
+    color: #381b00;
+  }
+  .waypoint .note {
+    border-left: 2px solid var(--blue);
+  }
+  @media (max-height: 740px) {
+    .waypoint {
+      padding-block: 10px;
+    }
+    .waypoint.finish {
+      padding-top: calc(10px + var(--finish-inset));
+    }
+  }
+  :global(#leg-focus) .previous {
+    min-height: 64px;
+    padding-bottom: 8px;
+  }
+  :global(#passed) > .waypoint:first-child {
+    padding-top: 50px;
+  }
+  :global(#passed) > .waypoint:first-child .waypoint-pin {
+    top: 40px;
+  }
+  :global(#passed) > .waypoint.start:first-child:before {
+    bottom: calc(100% - 62px);
+  }
+  :global(#leg-focus.off) .waypoint-pin span {
+    background: var(--muted);
+  }
+</style>

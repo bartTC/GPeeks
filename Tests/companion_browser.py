@@ -83,10 +83,11 @@ class CompanionBrowser(unittest.TestCase):
                 source = Path(tmp) / "src"
                 shutil.copytree(APP / "src", source)
                 index = source / "index.html"
-                modules = ["forecast", "gpx", "location", "position", "storage", "track"]
-                imports = "".join(f'import * as {name}Module from "./{name}.js";' for name in modules)
-                imports += 'import { ride as app } from "./ride.svelte.ts";'
-                exports = "app, " + ", ".join(f"{name}: {name}Module" for name in modules)
+                modules = ["forecast", "gpx", "position", "storage", "track"]
+                imports = "".join(f'import * as {name}Module from "./lib/{name}.ts";' for name in modules)
+                imports += 'import * as locationModule from "./state/location.svelte.ts";'
+                imports += 'import { ride as app } from "./state/ride.svelte.ts";'
+                exports = "app, location: locationModule, " + ", ".join(f"{name}: {name}Module" for name in modules)
                 if demo:
                     imports += 'import { clock, demoRide } from "#ride-runtime";'
                     exports += ', clock, demoRide'
@@ -2129,7 +2130,8 @@ class CompanionBrowser(unittest.TestCase):
         rows = page.locator("#cutoff-list li")
         expect(rows.locator("b")).to_have_text(["CP2 tight", "Hotel", "CP3 missed", "Finish"])
         expect(rows.nth(1)).to_contain_text("Break 8 h")
-        expect(rows.nth(2)).to_have_class("critical")
+        expect(rows.nth(2)).to_contain_class("critical")
+        expect(rows.filter(has=page.locator("small"))).to_have_count(1)
         expect(rows.nth(2).locator(".late")).to_be_visible()
         expected = page.evaluate("""() => {
             const result = rideTest.location.currentPosition.forecast();

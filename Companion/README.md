@@ -62,23 +62,37 @@ controls. The sample starts paused 10 km before Lunch on
 Companion Wrangler configuration serves only `dist/`.
 
 Vite selects `#ride-runtime` at build time. The ordinary build uses
-`src/device.js` and the simulator uses `src/demo.js`. URL parameters do not
-switch modes. The simulator skips device location, permission checks, saved
-rides, stored preferences, updates and the Apple Maps token. Alarms are preview
-only. Its controller and sample GPX stay out of the device build.
+`src/lib/device.ts` and the simulator uses `src/simulator/demo.ts`. URL
+parameters do not switch modes. The simulator skips device location, permission
+checks, saved rides, stored preferences, updates and the Apple Maps token.
+Alarms are preview only. Its controller and sample GPX stay out of the device
+build.
+
+## Source layout
+
+Vite builds a static Svelte 5 app. Keep the application code in strict
+TypeScript. The service worker runs directly in the browser.
+
+- **src/components/** holds the Svelte screens and controls. The timeline
+  composes Waypoint, Break and LocationBanner. The speed and alarm pickers share
+  NumberWheel.
+- **src/state/** owns the active ride, location access, settings, release checks
+  and displayed values. The timeline controller measures the rendered rows to
+  position the rider and keep the scroll anchor stable. Keep the full GPX
+  geometry out of reactive proxies.
+- **src/lib/** contains the GPX parser, distance and time calculations, GPS
+  matching, storage and map renderers. The same code runs with either runtime.
+- **src/simulator/** supplies a simulated clock, GPS fixes and the playback
+  controls for the demo build.
+
+Use Tailwind utilities in the markup for layout, spacing and typography. Shared
+colours, touch targets and dialog defaults live in `src/app.css`. Keep custom
+drawing and positioning rules in the owning component's style block.
 
 ## Bundles and icons
 
-Svelte 5 components in `src/` render the dashboard, timeline, dialogs and
-offline help. They use TypeScript and share state through `.svelte.ts` modules.
-The GPX parser, ride forecast, GPS matching and storage stay in JavaScript. The
-map and timeline use the browser directly for drawing, measuring and scrolling.
-Keep the GPX geometry out of reactive proxies.
-
-Vite bundles the app and its styles with content hashes. Tailwind supplies
-layout utilities alongside shared styles and component styles. The service
-worker hashes the final output, including the icons, before installing a new
-version.
+Vite bundles the app and its styles with content hashes. The service worker
+hashes the final output, including the icons, before installing a new version.
 
 `Companion/public/` links to the website's 180 × 180 Apple touch icon, SVG and
 ICO favicons, and to the original contour artwork. Vite copies these as regular
@@ -341,9 +355,9 @@ fixes.
   buffer (50 m) for the next fix. Arrival uses direct distance. Departure
   requires forward progress beyond the radius plus buffer. The stored GPX
   waypoint placement limit is independent of these four values.
-- `currentPosition.forecast(now)` from `location.js` uses Unix seconds. A
-  planned break retains its last estimated departure when available. An unknown
-  arrival never starts a countdown.
+- `currentPosition.forecast(now)` from `src/state/location.svelte.ts` uses Unix
+  seconds. A planned break retains its last estimated departure when available.
+  An unknown arrival never starts a countdown.
 
 On an iPhone, test on HTTPS with Precise Location both on and off. Check denied
 access, a locked screen, a return after passing a waypoint and an out-and-back

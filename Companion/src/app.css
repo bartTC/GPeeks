@@ -1,162 +1,165 @@
-@layer theme, utilities;
-@import "tailwindcss/theme.css" layer(theme);
-@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
 @source "./**/*.svelte";
 
-:root {
-  color-scheme: light dark;
-  --paper: light-dark(#fff, #161719);
-  --ink: light-dark(#121419, #fafafa);
-  --muted: light-dark(#606873, #b6bec7);
-  --line: light-dark(#dce1e6, #454950);
-  --wash: light-dark(#f2f4f7, #25262b);
-  --blue: light-dark(#0067db, #61afff);
-  --green: light-dark(#13734a, #70dfa9);
-  --orange: light-dark(#aa4605, #ffaf68);
-  font: 100%/1.4 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-  letter-spacing: -.015em;
-  color: var(--ink);
-  background: var(--paper);
+@theme inline {
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-wash: var(--wash);
+  --color-line: var(--line);
+  --color-accent: var(--blue);
+  --color-caution: var(--orange);
+  --color-positive: var(--green);
 }
-:root[data-theme="light"] { color-scheme: light }
-:root[data-theme="dark"] { color-scheme: dark }
-* { box-sizing: border-box }
-body, h1, h2, p { margin: 0 }
-button, #open-apple, #appearance label {
-  min-width: 44px;
-  min-height: 44px;
-  touch-action: manipulation;
-  cursor: pointer;
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+    --paper: light-dark(#fff, #161719);
+    --ink: light-dark(#121419, #fafafa);
+    --muted: light-dark(#606873, #b6bec7);
+    --line: light-dark(#dce1e6, #454950);
+    --wash: light-dark(#f2f4f7, #25262b);
+    --blue: light-dark(#0067db, #61afff);
+    --green: light-dark(#13734a, #70dfa9);
+    --orange: light-dark(#aa4605, #ffaf68);
+    font:
+      100%/1.4 -apple-system,
+      BlinkMacSystemFont,
+      system-ui,
+      sans-serif;
+    letter-spacing: -0.015em;
+    color: var(--ink);
+    background: var(--paper);
+  }
+  :root[data-theme='light'] {
+    color-scheme: light;
+  }
+  :root[data-theme='dark'] {
+    color-scheme: dark;
+  }
+  * {
+    box-sizing: border-box;
+  }
+  body,
+  h1,
+  h2,
+  p {
+    margin: 0;
+  }
+  button,
+  #open-apple,
+  #appearance label {
+    @apply min-h-11 min-w-11 cursor-pointer touch-manipulation;
+  }
+  button {
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 550;
+    letter-spacing: inherit;
+    border: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button:active:not(:disabled) {
+    opacity: 0.7;
+  }
+  :is(button, #open-apple):focus-visible {
+    outline: 3px solid var(--blue);
+    outline-offset: 3px;
+  }
+  button:disabled {
+    opacity: 0.55;
+    cursor: default;
+  }
+  svg {
+    display: block;
+    flex-shrink: 0;
+  }
+  [hidden] {
+    display: none !important;
+  }
+  dialog {
+    margin: auto;
+    padding: 0;
+    border: none;
+    outline: 0;
+    width: min(356px, 100vw - 28px);
+    border-radius: 26px;
+    max-height: calc(100svh - 32px);
+    background: var(--paper);
+    color: var(--ink);
+    box-shadow: 0 16px 56px #08162822;
+    overscroll-behavior: contain;
+  }
+  dialog::backdrop {
+    background: #10182755;
+    backdrop-filter: blur(3px);
+  }
+  h2 {
+    font-size: 1.5rem;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+    font-weight: 660;
+    letter-spacing: -0.035em;
+  }
 }
-button {
-  background: none;
-  color: inherit;
-  font: inherit;
-  font-weight: 550;
-  letter-spacing: inherit;
-  border: 0;
-  padding: 0;
-  -webkit-tap-highlight-color: transparent;
+
+@layer components {
+  .round {
+    @apply grid w-11 flex-none place-items-center rounded-full;
+  }
+  .primary {
+    @apply mx-auto w-fit max-w-full gap-2.5 rounded-[18px] bg-[#066be0] px-6 text-[18px] font-[620] text-white;
+    min-height: 54px;
+  }
+  dialog header {
+    @apply flex items-center justify-between pt-3 pr-3 pb-2.5 pl-5;
+  }
+  dialog header .round {
+    @apply bg-wash text-[18px] text-muted;
+  }
+  .sheet {
+    @apply px-5 pb-5 text-[1.0625rem];
+  }
+  .sheet p + p {
+    @apply mt-2.5;
+  }
+  .sheet p {
+    @apply text-[1.0625rem] text-muted wrap-anywhere;
+  }
+  .sheet .primary {
+    @apply mt-5 min-h-12 rounded-[15px] text-[1.125rem];
+  }
+  .map-sheet {
+    @apply mx-auto mt-auto mb-0 max-h-[80dvh] max-w-none rounded-t-[24px] rounded-b-none wrap-anywhere;
+    width: min(100%, 520px);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .map-sheet header {
+    @apply sticky top-0 z-1 gap-3 bg-paper;
+    border-bottom: 1px solid var(--line);
+  }
+  .speed-picker {
+    @apply relative flex items-center justify-center text-[2.125rem] font-medium tabular-nums;
+  }
+  .speed-picker::before {
+    content: '';
+    @apply absolute inset-x-0 h-11 rounded-xl bg-wash;
+  }
+  #speed-whole,
+  #alarm-hour {
+    @apply text-right;
+  }
+  @media (hover: hover) {
+    .primary:hover {
+      background: #005fc9;
+    }
+    .round:hover {
+      color: var(--blue);
+    }
+  }
 }
-button:active:not(:disabled) { opacity: .7 }
-:is(button, #open-apple):focus-visible { outline: 3px solid var(--blue); outline-offset: 3px }
-button:disabled { opacity: .55; cursor: default }
-svg { display: block; flex-shrink: 0 }
-[hidden] { display: none !important }
-.phone {
-  container: phone / size;
-  height: 100vh;
-  height: 100dvh;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right)
-           env(safe-area-inset-bottom) env(safe-area-inset-left);
-}
-.phone::before, .phone::after {
-  content: "";
-  position: absolute;
-  inset: 0 0 29%;
-  z-index: -1;
-  pointer-events: none;
-  mask-image: linear-gradient(black, #0009 54%, transparent);
-}
-.phone::before {
-  background: radial-gradient(ellipse at 68% 0, light-dark(#dbf7eb, #103f36), transparent 82%),
-              radial-gradient(ellipse at 0 15%, light-dark(#e2f2ff, #142f45), transparent 78%);
-}
-.phone::after {
-  background: url("/contours.svg") 53% 28% / cover no-repeat;
-  filter: brightness(0) saturate(100%) invert(38%) sepia(32%) saturate(674%) hue-rotate(134deg);
-  opacity: .55;
-}
-:root[data-theme="dark"] .phone::after { filter: none; opacity: .4 }
-.round { display: grid; place-items: center; width: 44px; border-radius: 50%; flex: none }
-.welcome {
-  padding: 36px 12px;
-}
-.brand {
-  width: clamp(82px, 13svh, 108px);
-  border-radius: 23%;
-  margin-bottom: 21px;
-  box-shadow: 0 12px 24px -8px #005f643d, 0 3px 7px #1226230a;
-}
-.brand img { display: block; width: 100% }
-h1 { font-size: 37px; font-weight: 730; line-height: 1.05; letter-spacing: -.052em }
-h1 span { display: block; font-size: 21px; font-weight: 480; color: var(--muted); letter-spacing: -.025em; margin-top: 5px }
-.primary {
-  width: fit-content;
-  max-width: 100%;
-  margin-inline: auto;
-  padding-inline: 24px;
-  gap: 10px;
-  color: white;
-  background: #066be0;
-  font-weight: 620;
-  min-height: 54px;
-  font-size: 18px;
-  border-radius: 18px;
-}
-#open { margin-top: clamp(38px, 8svh, 72px); box-shadow: 0 5px 15px #0067db1c }
-@media (hover: hover) {
-  .primary:hover { background: #005fc9 }
-  .round:hover { color: var(--blue) }
-}
-.location {
-  margin-top: 9px;
-  gap: 6px;
-  font-size: 14px;
-  font-weight: 490;
-  color: var(--blue);
-}
-.location svg { width: 16px; height: 16px }
-[data-state="granted"] { color: var(--green) }
-[data-state="denied"], [data-state="unavailable"] { color: var(--orange) }
-[data-state="checking"] { color: var(--muted) }
-#storage { margin: 8px auto 0; text-align: center; max-width: 310px; color: var(--orange); font-size: 14px }
-#storage[data-saved] { color: var(--green) }
-#position { margin-top: 6px; color: var(--orange); font-size: 15px; font-weight: 550; white-space: pre-line }
-#position[data-state="on-track"], #position[data-state="finished"] { color: var(--green) }
-#position[data-state="waiting"] { color: var(--muted) }
-dialog {
-  margin: auto;
-  padding: 0;
-  border: none;
-  outline: 0;
-  width: min(356px, 100vw - 28px);
-  border-radius: 26px;
-  max-height: calc(100svh - 32px);
-  background: var(--paper);
-  color: var(--ink);
-  box-shadow: 0 16px 56px #08162822;
-  overscroll-behavior: contain;
-}
-dialog::backdrop { background: #10182755; backdrop-filter: blur(3px) }
-dialog header { display: flex; align-items: center; justify-content: space-between; padding: 12px 12px 10px 20px }
-dialog header .round { color: var(--muted); background: var(--wash); font-size: 18px }
-h2 { font-size: 1.5rem; line-height: 1.2; overflow-wrap: anywhere; font-weight: 660; letter-spacing: -.035em }
-.sheet { padding: 0 20px 20px; font-size: 1.0625rem }
-#location-help [data-guide] { display: none }
-#location-help[data-device="ios"] [data-guide="ios"],
-#location-help[data-device="home"] [data-guide="home"],
-#location-help[data-device="mac"] [data-guide="mac"],
-#location-help[data-device="browser"] [data-guide="browser"] { display: block }
-#location-help b { color: var(--ink) }
-.sheet p + p { margin-top: 10px }
-.sheet p { font-size: 1.0625rem; color: var(--muted); overflow-wrap: anywhere }
-.sheet .primary { margin-top: 20px; min-height: 48px; font-size: 1.125rem; border-radius: 15px }
-@media (max-height: 480px) {
-  .welcome { padding: 0 20px 20px }
-  .brand { width: 60px; margin-bottom: 12px }
-  h1 { font-size: 26px }
-  h1 span { font-size: 16px }
-  #open { margin-top: 22px }
-}
-#portrait {
-  outline: none;
-  border: 0;
-  box-shadow: none;
-  background: transparent;
-  color: light-dark(#121419, #fafafa);
-  font: 600 18px/1.3 -apple-system, system-ui, sans-serif;
-  text-align: center;
-}
-#portrait::backdrop { background: light-dark(#fff, #161719) }
-#portrait svg { display: block; margin: 0 auto 14px; color: light-dark(#0067db, #61afff) }

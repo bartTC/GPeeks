@@ -1,0 +1,334 @@
+import type { Ride, Waypoint, Coordinates } from './types.ts';
+import { mapSymbol, riderDot } from './map-symbols.ts';
+
+type Select = (point: Waypoint) => void;
+type Location = () => Coordinates | null;
+const find = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
+let view: HTMLDialogElement, preview: HTMLElement, apple: HTMLElement, locate: HTMLButtonElement;
+export const listColors = {
+  food: '#bd6400',
+  water: '#007aff',
+  shop: '#168348',
+  toilet: '#997153',
+  lodging: '#9741bb',
+  camping: '#008280',
+  checkpoint: '#df3737',
+  summit: '#5856d6',
+  danger: '#b46b00',
+  parking: '#2666bf',
+  ferry: '#1088ad',
+  transport: '#d52a65',
+  fuel: '#008677',
+  other: '#727780'
+};
+
+function dashboardPadding(size: number) {
+  return Math.min(32, Math.max(20, Math.round(size * 0.215)));
+}
+
+function marker(point: Waypoint, select: Select) {
+  const button = document.createElement('button');
+  button.setAttribute('aria-label', point.name);
+  button.append(mapSymbol(point.kind));
+  button.onclick = () => select(point);
+  return button;
+}
+
+// An offline drawing of the GPX only. Native scrolling handles panning.
+function drawPreview(ride: Ride, points: Waypoint[], select: Select, mapLocation: Location) {
+  const drawing = document.createElement('div');
+  drawing.className = 'route-drawing';
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('aria-hidden', 'true');
+  drawing.append(svg);
+  const origin = ride.points[0];
+  const scale = Math.cos((origin.lat * Math.PI) / 180);
+  let minX = 0,
+    minY = 0,
+    maxX = 0,
+    maxY = 0;
+  function coordinates(p: Coordinates) {
+    const x = (((p.lon - origin.lon + 540) % 360) - 180) * scale;
+    const y = origin.lat - p.lat;
+    return { x, y };
+  }
+  function project(p: Coordinates) {
+    const { x, y } = coordinates(p);
+    minX = Math.min(minX, x);
+    maxX = Math.max(maxX, x);
+    minY = Math.min(minY, y);
+    maxY = Math.max(maxY, y);
+    return { x, y };
+  }
+  const lines = ride.segments.map((segment) => {
+    const path = document.createElementNS(svg.namespaceURI, 'polyline');
+    svg.append(path);
+    return { path, locations: segment.map(project) };
+  });
+  const ends = [origin, ride.points.at(-1)!].map((p) => {
+    const node = document.createElement('i');
+    node.className = 'route-end';
+    return { node, ...project(p) };
+  });
+  const trackBounds = { minX, minY, maxX, maxY };
+  const pins = points.map((p) => {
+    const node = marker(p, select);
+    node.className = 'map-pin';
+    return { node, ...project(p) };
+  });
+  const allBounds = { minX, minY, maxX, maxY };
+  const markers = [...ends, ...pins];
+  preview.replaceChildren(drawing);
+
+  const dot = riderDot();
+  let place: ((node: HTMLElement, xy: { x: number; y: number }) => void) | undefined;
+  function updateLocation() {
+    const fix = view.open && mapLocation();
+    locate.hidden = !fix;
+    if (!fix || !place) return dot.remove();
+    place(dot, coordinates(fix));
+    if (!dot.isConnected) drawing.append(dot);
+  }
+  function fit(includeRider = false) {
+    const w = preview.clientWidth,
+      h = preview.clientHeight;
+    if (!w || !h) return;
+    let { minX, minY, maxX, maxY } = view.open ? allBounds : trackBounds;
+    const fix = includeRider && mapLocation();
+    if (fix) {
+      const { x, y } = coordinates(fix);
+      minX = Math.min(minX, x);
+      maxX = Math.max(maxX, x);
+      minY = Math.min(minY, y);
+      maxY = Math.max(maxY, y);
+    }
+    const width = w - (view.open ? 72 : 2 * dashboardPadding(w));
+    const height = h - (view.open ? 96 : 2 * dashboardPadding(h));
+    const k = Math.min(width / Math.max(1e-8, maxX - minX), height / Math.max(1e-8, maxY - minY));
+    const left = (w - (maxX + minX) * k) / 2;
+    const top = (h - (maxY + minY) * k) / 2;
+    svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    for (const { path, locations } of lines) {
+      path.setAttribute('points', locations.map((p) => [left + p.x * k, top + p.y * k].join(',')).join(' '));
+    }
+    place = (node, { x, y }) => {
+      node.style.left = ((left + x * k) / w) * 100 + '%';
+      node.style.top = ((top + y * k) / h) * 100 + '%';
+    };
+    for (const marker of markers) {
+      if (!view.open) marker.node.remove();
+      else {
+        if (!marker.node.isConnected) drawing.append(marker.node);
+        place(marker.node, marker);
+      }
+    }
+    updateLocation();
+    zoom(1);
+  }
+  let level = 1;
+  function zoom(next: number) {
+    const x = ((preview.scrollLeft + preview.clientWidth / 2) * next) / level;
+    const y = ((preview.scrollTop + preview.clientHeight / 2) * next) / level;
+    level = next;
+    drawing.style.width = drawing.style.height = level * 100 + '%';
+    preview.scrollTo(x - preview.clientWidth / 2, y - preview.clientHeight / 2);
+    find<HTMLButtonElement>('#zoom-in').disabled = level >= 16;
+    find<HTMLButtonElement>('#zoom-out').disabled = level <= 1;
+  }
+  find<HTMLButtonElement>('#zoom-in').onclick = () => zoom(level * 2);
+  find<HTMLButtonElement>('#zoom-out').onclick = () => zoom(level / 2);
+  fit();
+  const observer = new ResizeObserver(() => fit());
+  observer.observe(preview);
+  return { fit, updateLocation, destroy: () => observer.disconnect() };
+}
+
+let loading: Promise<MapKit> | null;
+function loadApple(token: string) {
+  if (!loading)
+    loading = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      window.gpeeksMapReady = () => resolve(window.mapkit);
+      script.dataset.token = token;
+      script.dataset.libraries = 'full-map';
+      script.dataset.callback = 'gpeeksMapReady';
+      script.src = 'https://cdn.apple-mapkit.com/mk/6/mapkit.core.js';
+      script.onerror = () => {
+        loading = null;
+        script.remove();
+        reject(new Error('Apple Maps unavailable'));
+      };
+      document.head.append(script);
+    });
+  return loading;
+}
+
+function drawApple(kit: MapKit, ride: Ride, points: Waypoint[], select: Select, mapLocation: Location) {
+  const coordinate = (p: Coordinates) => new kit.Coordinate(p.lat, p.lon);
+  const dashboardColor = getComputedStyle(find('#map-slot')).getPropertyValue('--dashboard-track').trim();
+  const style = new kit.Style({
+    strokeColor: dashboardColor,
+    lineWidth: 4,
+    lineCap: 'round',
+    lineJoin: 'round'
+  });
+  const lines = ride.segments
+    .filter((segment) => segment.length > 1)
+    .map((segment) => new kit.PolylineOverlay(segment.map(coordinate), { style }));
+  const pins = points.map((p) => {
+    const pin = new kit.Annotation(coordinate(p), () => mapSymbol(p.kind), {
+      title: p.name,
+      anchorOffset: new DOMPoint(0, -16),
+      calloutEnabled: false
+    });
+    pin.addEventListener('select', () => {
+      pin.selected = false;
+      if (view.open) select(p);
+    });
+    return pin;
+  });
+  apple.hidden = false;
+  const map = new kit.Map(apple, {
+    showsUserLocation: false,
+    colorScheme: document.documentElement.dataset.theme
+  });
+  map.addOverlays(lines);
+  let fullScreen = false;
+  let rider: Annotation | null;
+  function updateLocation() {
+    const fix = view.open && mapLocation();
+    locate.hidden = !fix;
+    if (!fix) {
+      if (rider) map.removeAnnotations([rider]);
+      rider = null;
+    } else if (rider) rider.coordinate = coordinate(fix);
+    else {
+      rider = new kit.Annotation(coordinate(fix), riderDot, {
+        title: 'Your location',
+        anchorOffset: new DOMPoint(0, -10),
+        enabled: false,
+        calloutEnabled: false,
+        displayPriority: 1000
+      });
+      map.addAnnotations([rider]);
+    }
+  }
+  function fit(includeRider = false) {
+    updateLocation();
+    if (view.open !== fullScreen) {
+      fullScreen = view.open;
+      for (const line of lines) line.style.strokeColor = fullScreen ? '#0678f9' : dashboardColor;
+      if (pins.length) {
+        if (fullScreen) map.addAnnotations(pins);
+        else map.removeAnnotations(pins);
+      }
+    }
+    const visible = view.open ? [...lines, ...pins] : lines;
+    if (includeRider && rider) visible.push(rider);
+    // A single MapKit padding argument sets only the top edge.
+    const inset = view.open ? 36 : dashboardPadding(apple.clientHeight);
+    map.showItems(visible, {
+      animate: false,
+      padding: new kit.Padding(inset, inset, inset, inset)
+    });
+  }
+  const observer = new ResizeObserver(() => fit());
+  observer.observe(apple);
+  fit();
+  return {
+    map,
+    fit,
+    updateLocation,
+    destroy() {
+      observer.disconnect();
+      map.destroy();
+    }
+  };
+}
+
+let onlineMap: ReturnType<typeof drawApple> | null;
+
+export function setMapTheme(theme: string) {
+  if (onlineMap) onlineMap.map.colorScheme = theme;
+}
+
+// Move the same map between the card and the full-screen dialog. Only
+// replacing the ride or losing connectivity discards the Apple map.
+export function setRideMap(
+  ride: Ride,
+  points: Waypoint[],
+  select: Select,
+  mapLocation: Location,
+  positionEvents: EventTarget
+) {
+  view = find('#map-view');
+  preview = find('#route-preview');
+  apple = find('#apple-map');
+  locate = find('#map-locate');
+  const stage = find('#map-stage');
+  const slot = find('#map-slot');
+  let localMap: ReturnType<typeof drawPreview> | null;
+  const fit = () => (onlineMap ?? localMap)?.fit();
+  find('#fit-route').onclick = fit;
+  locate.onclick = () => (onlineMap ?? localMap)?.fit(true);
+  const refresh = () => (onlineMap ?? localMap)?.updateLocation();
+  positionEvents.addEventListener('change', refresh);
+  function syncMapView() {
+    preview.inert = !view.open;
+    if (view.open) {
+      preview.removeAttribute('aria-hidden');
+      find('#waypoints').before(stage);
+    } else {
+      preview.setAttribute('aria-hidden', 'true');
+      slot.prepend(stage);
+    }
+    fit();
+  }
+  syncMapView();
+  view.ontoggle = syncMapView;
+
+  localMap = drawPreview(ride, points, select, mapLocation);
+  let disposed = false;
+  function removeApple() {
+    window.mapkit?.removeEventListener('error', fallback);
+    onlineMap?.destroy();
+    onlineMap = null;
+    apple.replaceChildren();
+    apple.hidden = true;
+    find('#preview-tools').hidden = preview.hidden = false;
+  }
+  function fallback() {
+    if (apple.hidden) return;
+    removeApple();
+    localMap?.destroy();
+    localMap = drawPreview(ride, points, select, mapLocation);
+  }
+  async function connect() {
+    if (!__MAPKIT_TOKEN__ || !navigator.onLine || onlineMap) return;
+    try {
+      const kit = await loadApple(__MAPKIT_TOKEN__);
+      if (disposed || !navigator.onLine || onlineMap) return;
+      onlineMap = drawApple(kit, ride, points, select, mapLocation);
+      kit.addEventListener('error', fallback);
+      localMap?.destroy();
+      localMap = null;
+      preview.replaceChildren();
+      find('#preview-tools').hidden = preview.hidden = true;
+    } catch {
+      if (!disposed) fallback();
+    }
+  }
+  connect();
+  window.addEventListener('online', connect);
+  window.addEventListener('offline', fallback);
+  return () => {
+    view.ontoggle = null;
+    disposed = true;
+    window.removeEventListener('online', connect);
+    window.removeEventListener('offline', fallback);
+    localMap?.destroy();
+    removeApple();
+    positionEvents.removeEventListener('change', refresh);
+    locate.onclick = find('#fit-route').onclick = null;
+  };
+}
