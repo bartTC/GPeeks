@@ -4,6 +4,8 @@
   --axis: 43px;
   --text-start: 77px;
   --gutter: 27px;
+  --bar-shadow: light-dark(#10203714, #0004);
+  --finish-inset: 12px;
   width: 100%; max-width: none; height: 100dvh; max-height: none;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   border-radius: 0;
@@ -13,8 +15,12 @@
   font-variant-numeric: tabular-nums;
 }
 #ride-timeline[open] { display: flex; flex-direction: column }
+#ride-timeline :is(.ride-bar, .trip) {
+  z-index: 1; background: var(--paper); flex: none;
+}
 #ride-timeline .ride-bar {
-  padding: 8px 0; margin: 0 12px; gap: 6px; justify-content: flex-start;
+  box-shadow: 0 5px 12px -5px var(--bar-shadow);
+  padding: 8px 12px; gap: 6px; justify-content: flex-start;
   font-size: 17px; border-bottom: 1px solid var(--line); color: var(--muted);
 }
 .ride-bar .round { color: var(--blue); background: transparent }
@@ -29,7 +35,8 @@
 }
 #ride-timeline .trip {
   display: flex; align-items: center; justify-content: space-between;
-  margin: 0 12px; padding: 4px 0 6px; border-top: 1px solid var(--line);
+  box-shadow: 0 -5px 12px -5px var(--bar-shadow);
+  padding: 4px 12px 6px; border-top: 1px solid var(--line);
 }
 .trip button { color: var(--blue); padding: 0 4px; font-size: clamp(13px, 3.6vw, 15px); font-weight: 600 }
 .trip button:enabled::after { content: '⇄'; margin-left: 6px }
@@ -91,7 +98,9 @@
   content: ""; position: absolute; inset: 0 auto 0 calc(var(--axis) - 1.5px);
   width: 3px; background: var(--rail);
 }
-.waypoint.finish:before { top: 26px }
+.waypoint.finish { padding-top: calc(15px + var(--finish-inset)) }
+.waypoint.finish .waypoint-pin { top: calc(4px + var(--finish-inset)) }
+.waypoint.finish:before { top: calc(26px + var(--finish-inset)) }
 .waypoint.start:before { bottom: calc(100% - 26px) }
 #leg-focus > * { --rail: var(--blue) }
 #leg-focus .target:not(.finish):before { background: linear-gradient(var(--line) 26px, var(--rail) 26px) }
@@ -220,7 +229,7 @@
 #speed-sheet .primary { display: block }
 @media (max-width: 370px) {
   #ride-timeline { --text-start: 70px; --gutter: 23px }
-  #ride-timeline .ride-bar { font-size: 15px; margin-inline: 6px }
+  #ride-timeline .ride-bar { font-size: 15px; padding-inline: 6px }
   .trip button:enabled::after { display: none }
   .break-row div { font-size: 13px; padding-inline: 7px }
   .remaining { font-size: 7.5vw }
@@ -228,6 +237,7 @@
 @media (max-height: 740px) {
   #here { min-height: 106px; padding-block: 9px }
   .waypoint { padding-block: 10px }
+  .waypoint.finish { padding-top: calc(10px + var(--finish-inset)) }
 }
 @media (prefers-reduced-motion: reduce) { #rider { transition: none } }
 .limits-only :is(#appearance, #ride-location, #route) { display: none }

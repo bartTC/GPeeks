@@ -1543,6 +1543,25 @@ class CompanionBrowser(unittest.TestCase):
         expect(page.locator(".start")).to_contain_text("51 m ago")
         self.assertLess(centre(rider)[1], centre(start)[1])
 
+    def test_timeline_bars_span_the_screen_and_leave_space_above_finish(self):
+        page = self.page
+        self.mock_ride_location()
+        self.open_ride("tracks/line-10km.gpx")
+        page.evaluate("sendFix(54.2255, 13.09)")
+        page.locator("#timeline").tap()
+        for width, height in ((390, 844), (320, 568)):
+            page.set_viewport_size({"width": width, "height": height})
+            for selector in (".ride-bar", ".trip"):
+                bar = page.locator(selector)
+                box = bar.bounding_box()
+                self.assertEqual(box["x"], 0)
+                self.assertEqual(box["width"], width)
+                expect(bar).not_to_have_css("box-shadow", "none")
+            finish = page.locator(".finish")
+            top = finish.bounding_box()["y"]
+            self.assertGreaterEqual(finish.locator("button").bounding_box()["y"] - top, 14)
+            self.assertGreaterEqual(finish.locator(".eyebrow").bounding_box()["y"] - top, 20)
+
     def test_timeline_fills_available_height_on_short_rides(self):
         page = self.page
         self.mock_ride_location()
