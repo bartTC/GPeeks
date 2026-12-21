@@ -1,4 +1,4 @@
-#map-open, #waypoints, #open-apple {
+#waypoints, #open-apple {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -7,12 +7,6 @@
   font-weight: 600;
   color: var(--blue);
   text-decoration: none;
-}
-#map-open {
-  margin: 10px auto 0;
-  border-radius: 24px;
-  padding: 0 20px;
-  background: color-mix(in srgb, var(--blue) 10%, transparent);
 }
 #map-view {
   width: 100%;
@@ -102,3 +96,72 @@
 #point-data .late { background: light-dark(#ffae54,#ffaf68); color: #381b00; border-radius: 14px; padding: 0 8px }
 #point-data .tight { color: var(--orange) }
 #point-data .ok { color: var(--green) }
+
+/* The compact card opens the full map with one tap. */
+#map-slot { position: relative; aspect-ratio: 996 / 534 }
+#map-slot #map-stage, #map-open { position: absolute; inset: 0 }
+#map-open { width: 100%; color: #17212a }
+#map-open svg {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  border-radius: 50%;
+  padding: 7px;
+  background: #fffe;
+  box-shadow: 0 3px 9px #0f292529;
+}
+#map-open:focus-visible { outline-offset: -4px }
+#map-slot #preview-tools div { display: none }
+#map-slot #preview-tools small { font-size: 11px; color: white; background: #002c3b70; padding: 3px 7px }
+#map-slot #route-preview { overflow: hidden; background: linear-gradient(140deg, #195878, #197565 64%, #155260) }
+#map-slot .route-drawing {
+  background: none;
+  isolation: isolate;
+}
+#map-slot .route-drawing::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url("/contours.svg") 53% 34% / cover;
+  opacity: .42;
+}
+#map-slot .route-drawing polyline {
+  stroke: #ff4d4d;
+  stroke-width: 3;
+  filter: drop-shadow(0 1px 1px #082321);
+}
+#map-slot .pin-dot { width: 22px; height: 22px; background: #ef7900; font-size: 12px }
+#map-slot .route-end { width: 11px; height: 11px; border-width: 2px }
+#map-slot:has(#apple-map:not([hidden])) #map-open { bottom: 30px }
+#map-slot #apple-map { pointer-events: none }
+#map-slot #apple-map a { pointer-events: auto }
+
+#map-list.timeline { position: relative; padding: 5px 0 12px }
+.timeline::before {
+  position: absolute;
+  content: "";
+  left: 35px;
+  top: 34px;
+  bottom: 40px;
+  width: 2px;
+  background: var(--blue);
+}
+#map-list.timeline button { border: 0; position: relative }
+.timeline .endpoint {
+  display: grid;
+  position: relative;
+  padding: 10px 20px 10px 64px;
+}
+.endpoint::before {
+  content: "";
+  position: absolute;
+  left: 27px;
+  top: 25px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 3px solid var(--blue);
+}
+#map-list.timeline small { display: block; font-size: 14px; margin: 2px 0 0; font-weight: 400 }

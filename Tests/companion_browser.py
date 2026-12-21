@@ -505,7 +505,7 @@ class CompanionBrowser(unittest.TestCase):
             page.keyboard.press("Escape")
         page.set_input_files("#file", FIXTURES / "waypoints/finish-at-the-top.gpx")
         expect(route.locator("span")).to_have_text("101 track points · 1 waypoint")
-        expect(page.locator("#open")).to_be_enabled()
+        expect(page.get_by_role("button", name="Replace GPX")).to_be_enabled()
 
     def test_read_failure_and_retry_of_same_file(self):
         page = self.page
@@ -784,6 +784,7 @@ class CompanionBrowser(unittest.TestCase):
         }""")
         self.open_ride("waypoints/cutoffs-and-stops.gpx")
         self.assertEqual(page.evaluate("watches.length"), 0)
+        page.get_by_role("button", name="Settings").click()
         page.locator("#location").click()
         page.get_by_role("button", name="Use live location").click()
         status = page.locator("#position")
@@ -816,12 +817,15 @@ class CompanionBrowser(unittest.TestCase):
         page.evaluate("send(1,2)")
         expect(status).to_contain_text("Location blocked")
         page.evaluate("permission.state = 'granted'; permission.onchange()")
+        page.get_by_role("button", name="Settings").click()
         page.locator("#location").click()
         page.get_by_role("button", name="Use live location").click()
         page.evaluate("send(2,8)")
+        page.get_by_role("button", name="Settings").click()
         page.locator("#location").click()
         page.get_by_role("button", name="Stop live location").click()
         expect(status).to_be_hidden()
+        page.get_by_role("button", name="Settings").click()
         page.locator("#location").click()
         page.get_by_role("button", name="Use live location").click()
         self.open_ride("tracks/line-10km.gpx")
@@ -1004,6 +1008,7 @@ class CompanionBrowser(unittest.TestCase):
             }});
         }""")
         self.open_ride("waypoints/cutoffs-and-stops.gpx")
+        page.get_by_role("button", name="Settings").click()
         page.locator("#location").click()
         page.get_by_role("button", name="Use live location").click()
         page.evaluate(
@@ -1028,6 +1033,7 @@ class CompanionBrowser(unittest.TestCase):
             """sendFix({timestamp: Date.now(), coords: {latitude:53.155, longitude:13.09, accuracy:8}})"""
         )
         expect(page.locator("#position")).to_contain_text("CP2 tight")
+        page.get_by_role("button", name="Settings").click()
         page.locator("#location").click()
         page.get_by_role("button", name="Stop live location").click()
         page.reload()
@@ -1039,7 +1045,7 @@ class CompanionBrowser(unittest.TestCase):
         page.add_init_script("Object.defineProperty(window, 'indexedDB', {value: undefined})")
         self.open_ride("tracks/route.gpx")
         expect(page.locator("#storage")).to_contain_text("only")
-        expect(page.locator("#open")).to_be_enabled()
+        expect(page.get_by_role("button", name="Replace GPX")).to_be_enabled()
 
     def test_offline_same_name_replaces_bytes_and_resets_progress(self):
         page = self.page
@@ -1112,6 +1118,94 @@ class CompanionBrowser(unittest.TestCase):
         expect(page.locator("#route")).to_be_hidden()
         self.open_ride("tracks/route.gpx")
 
+    def test_dashboard_focuses_on_the_active_ride(self):
+        page = self.page
+        self.open_ride("waypoints/side-panel.gpx")
+        expect(page.get_by_role("button", name="Open GPX")).to_have_count(0)
+        expect(page.get_by_role("heading", name="Side panel")).to_be_visible()
+        expect(page.locator("#ride-date")).to_have_text("Fri, 23 July 2027 · 06:00")
+        expect(page.locator("#distance")).to_have_text("15.0 km")
+        expect(page.locator("#ascent")).to_have_text("700 m")
+        expect(page.locator("#profile")).to_be_visible()
+        expect(page.locator("#map-slot .map-pin")).to_have_count(6)
+        page.get_by_role("button", name="Show map").click()
+        page.get_by_role("button", name="Back to ride").click()
+        expect(page.locator("#map-slot .map-pin")).to_have_count(6)
+        page.get_by_role("button", name="6 Waypoints").click()
+        expect(page.locator("#map-list button")).to_have_count(6)
+        page.get_by_role("button", name="Spring", exact=True).click()
+        expect(page.locator("#point-note")).to_have_text("Tap behind the chapel")
+        page.keyboard.press("Escape")
+        page.keyboard.press("Escape")
+        page.get_by_role("button", name="Open timeline").click()
+        timeline = page.get_by_role("dialog", name="Timeline")
+        expect(timeline.locator("#map-list > *").first).to_contain_text("Finish")
+        expect(timeline.locator("#map-list > *").last).to_contain_text("Start")
+        expect(timeline).to_contain_text("10 min")
+        expect(timeline).to_contain_text("06:10")
+        expect(timeline).not_to_contain_text("Hidden spring")
+        page.keyboard.press("Escape")
+        with page.expect_file_chooser() as picker:
+            page.get_by_role("button", name="Replace GPX").click()
+        picker.value.set_files(FIXTURES / "tracks/no-elevation.gpx")
+        expect(page.locator("#route strong")).to_have_text("no-elevation.gpx")
+        expect(page.locator("#ride-date")).to_be_hidden()
+        expect(page.locator("#profile")).to_be_hidden()
+        expect(page.locator("#ascent")).to_have_text("—")
+        expect(page.locator("#map-slot .map-pin")).to_have_count(0)
+        expect(page.locator("#ride-points")).to_be_disabled()
+        page.reload()
+        expect(page.locator("#dashboard")).to_be_visible()
+        expect(page.locator("#route strong")).to_have_text("no-elevation.gpx")
+
+    def test_dashboard_small_screen_and_filename_fallback(self):
+        page = self.page
+        page.set_viewport_size({"width": 320, "height": 568})
+        page.goto(self.url)
+        page.set_input_files(
+            "#file",
+            {
+                "name": "Ride <test> & friends.gpx",
+                "mimeType": "application/gpx+xml",
+                "buffer": b'<gpx><trk><trkseg><trkpt lat="3" lon="4"/><trkpt lat="4" lon="5"/></trkseg></trk></gpx>',
+            },
+        )
+        expect(page.locator("#ride-title")).to_have_text("Ride <test> & friends")
+        expect(page.locator("#replace")).to_be_in_viewport()
+        expect(page.get_by_role("button", name="Open timeline")).to_be_visible()
+        page.locator("#timeline").click()
+        expect(page.locator("#map-list .endpoint")).to_have_count(2)
+        page.keyboard.press("Escape")
+        page.set_input_files("#file", FIXTURES / "broken/truncated.gpx")
+        expect(page.locator("#error")).to_be_visible()
+        page.keyboard.press("Escape")
+        expect(page.locator("#ride-title")).to_have_text("Ride <test> & friends")
+
+    def test_dashboard_appearance_survives_reload_and_follows_system(self):
+        page = self.open_controlled_page()
+        page.emulate_media(color_scheme="light")
+        page.get_by_role("button", name="Settings").click()
+        expect(page.get_by_role("radio", name="System")).to_be_checked()
+        page.get_by_role("radio", name="Dark").check()
+        expect(page.locator("html")).to_have_css("color-scheme", "dark")
+        page.get_by_role("button", name="Close settings").click()
+        self.open_ride("tracks/two-points.gpx")
+        self.context.set_offline(True)
+        page.reload()
+        expect(page.locator("#dashboard")).to_be_visible()
+        expect(page.locator("html")).to_have_css("color-scheme", "dark")
+        page.get_by_role("button", name="Settings").click()
+        expect(page.locator(".ride-card")).to_have_css("background-color", "rgb(32, 34, 38)")
+        expect(page.get_by_role("radio", name="Dark")).to_be_checked()
+        page.emulate_media(color_scheme="dark")
+        page.get_by_role("radio", name="Light").check()
+        expect(page.locator("html")).to_have_css("color-scheme", "light")
+        expect(page.locator(".ride-card")).to_have_css("background-color", "rgb(255, 255, 255)")
+        page.get_by_role("radio", name="System").check()
+        expect(page.locator("html")).to_have_css("color-scheme", "dark")
+        page.emulate_media(color_scheme="light")
+        expect(page.locator("html")).to_have_css("color-scheme", "light")
+
     def test_map_loads_apple_on_demand_and_falls_back_offline(self):
         self.publish("apple", map_token="test-token")
         # Exercise the real loader and UI without an Apple account or remote requests.
@@ -1140,10 +1234,18 @@ class CompanionBrowser(unittest.TestCase):
             "https://cdn.apple-mapkit.com/**",
             lambda route: route.fulfill(content_type="text/javascript", body=sdk),
         )
-        self.open_ride("waypoints/side-panel.gpx")
         page = self.page
+        page.goto(self.url)
         expect(page.locator("script[data-token]")).to_have_count(0)
+        self.open_ride("waypoints/side-panel.gpx")
+        expect(page.locator("#map-slot #apple-map")).to_be_visible()
+        page.get_by_role("button", name="Settings").click()
+        page.get_by_role("radio", name="Dark").check()
+        self.assertEqual(page.evaluate("testMap.colorScheme"), "dark")
+        page.keyboard.press("Escape")
+        page.evaluate("window.cardMap = testMap")
         page.locator("#map-open").click()
+        self.assertTrue(page.evaluate("testMap === cardMap"))
         expect(page.locator("#apple-map")).to_be_visible()
         expect(page.locator("#route-preview")).to_be_hidden()
         self.assertEqual(page.evaluate("mapkit.token"), "test-token")

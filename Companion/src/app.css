@@ -18,6 +18,8 @@
   color: var(--ink);
   background: var(--paper);
 }
+:root[data-theme="light"] { color-scheme: light }
+:root[data-theme="dark"] { color-scheme: dark }
 * { box-sizing: border-box }
 body, h1, h2, p { margin: 0 }
 button {
@@ -61,12 +63,10 @@ svg { display: block; flex-shrink: 0 }
   filter: brightness(0) saturate(100%) invert(38%) sepia(32%) saturate(674%) hue-rotate(134deg);
   opacity: .55;
 }
-@media (prefers-color-scheme: dark) {
-  .phone::after { filter: none; opacity: .4 }
-}
+:root[data-theme="dark"] .phone::after { filter: none; opacity: .4 }
 .round { display: grid; place-items: center; width: 44px; border-radius: 50%; flex: none }
 .welcome {
-  padding: 36px 26px;
+  padding: 36px 12px;
 }
 .brand {
   width: clamp(82px, 13svh, 108px);
@@ -110,7 +110,7 @@ h1 span { display: block; font-size: 21px; font-weight: 480; color: var(--muted)
   overflow-wrap: anywhere;
 }
 #route span { font-size: 14px; color: var(--muted) }
-#storage { margin-top: 8px; max-width: 310px; color: var(--orange); font-size: 14px }
+#storage { margin: 8px auto 0; text-align: center; max-width: 310px; color: var(--orange); font-size: 14px }
 #storage[data-saved] { color: var(--green) }
 #position { margin-top: 6px; color: var(--orange); font-size: 15px; font-weight: 550; white-space: pre-line }
 #position[data-state="on-track"], #position[data-state="finished"] { color: var(--green) }

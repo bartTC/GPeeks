@@ -146,7 +146,9 @@ function drawPreview(ride, points, select) {
   function fit() {
     const w = preview.clientWidth, h = preview.clientHeight;
     if (!w || !h) return;
-    const k = Math.min((w - 72) / Math.max(1e-8, maxX - minX), (h - 96) / Math.max(1e-8, maxY - minY));
+    const width = w - (view.open ? 72 : 48);
+    const height = h - (view.open ? 96 : 36);
+    const k = Math.min(width / Math.max(1e-8, maxX - minX), height / Math.max(1e-8, maxY - minY));
     const left = (w - (maxX + minX) * k) / 2;
     const top = (h - (maxY + minY) * k) / 2;
     svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
@@ -171,11 +173,10 @@ function drawPreview(ride, points, select) {
   }
   find('#zoom-in').onclick = () => zoom(level * 2);
   find('#zoom-out').onclick = () => zoom(level / 2);
-  find('#fit-route').onclick = fit;
   fit();
   const observer = new ResizeObserver(fit);
   observer.observe(preview);
-  return () => observer.disconnect();
+  return { fit, destroy: () => observer.disconnect() };
 }
 
 let loading;
@@ -213,69 +214,137 @@ function drawApple(kit, ride, points, select) {
     return pin;
   });
   apple.hidden = false;
-  const map = new kit.Map(apple, { showsUserLocation: false });
+  const map = new kit.Map(apple, {
+    showsUserLocation: false, colorScheme: document.documentElement.dataset.theme
+  });
   map.addOverlays(lines);
   map.addAnnotations(pins);
-  const fit = () => map.showItems([...lines, ...pins], { animate: false, padding: new kit.Padding(36) });
+  const fit = () => map.showItems([...lines, ...pins], { animate: false, padding: new kit.Padding(view.open ? 36 : 14) });
+  const observer = new ResizeObserver(fit);
+  observer.observe(apple);
   fit();
-  find('#fit-route').onclick = fit;
-  return map;
+  return { map, fit, destroy() { observer.disconnect(); map.destroy(); } };
 }
 
-export function openMap(session) {
+function showList(session, points, timeline) {
+  const { ride } = session;
+  const rows = points.map((point, index) => {
+    const row = marker(point, index, p => showDetails(session, p));
+    const label = element('span', point.name);
+    const info = [point.distance === null ? 'Off track' : length(point.distance)];
+    if (timeline && point.cutoff) info.push('Cut-off ' + point.cutoff.slice(11, 16));
+    if (timeline && point.stop) info.push(duration(point.stop) + ' break');
+    const meta = element('small', info.join(' · '));
+    if (timeline) label.append(meta);
+    row.append(label);
+    if (!timeline) row.append(meta);
+    return row;
+  });
+  if (timeline) {
+    function endpoint(name, distance) {
+      const row = element('div');
+      row.className = 'endpoint';
+      row.append(element('b', name), element('small', length(distance)));
+      return row;
+    }
+    rows.reverse();
+    rows.unshift(endpoint('Finish', ride.totalDistance));
+    rows.push(endpoint('Start', 0));
+  }
+  find('#list-title').textContent = timeline ? 'Timeline' : 'Waypoints';
+  find('#map-list').classList.toggle('timeline', timeline);
+  find('#map-list').replaceChildren(...rows);
+  list.showModal();
+  list.scrollTop = 0;
+}
+
+let onlineMap;
+let releaseMap;
+
+export function setMapTheme(theme) {
+  if (onlineMap) onlineMap.map.colorScheme = theme;
+}
+
+// Move the same map between the card and the full-screen dialog. Only
+// replacing the ride or losing connectivity discards the Apple map.
+export function setRideMap(session) {
+  releaseMap?.();
   const { ride } = session;
   const points = ride.waypoints.filter(p => !p.hidden);
   const select = point => showDetails(session, point);
+  const stage = find('#map-stage');
+  const slot = find('#map-slot');
   find('#map-title').textContent = ride.name;
   find('#map-stats').textContent = length(ride.totalDistance) +
     (ride.hasElevation ? ' · ↑ ' + Math.round(ride.ascent) + ' m' : '');
   find('#waypoints span').textContent = points.length;
-  find('#waypoints').disabled = !points.length;
-  find('#waypoints').onclick = () => {
-    const rows = points.map((p, index) => {
-      const row = marker(p, index, select);
-      row.append(element('span', p.name), element('small', p.distance === null ? 'Off track' : length(p.distance)));
-      return row;
-    });
-    find('#map-list').replaceChildren(...rows);
-    list.showModal();
-    list.scrollTop = 0;
+  find('#ride-points b').textContent = points.length;
+  for (const id of ['#waypoints', '#ride-points']) {
+    find(id).disabled = !points.length;
+    find(id).onclick = () => showList(session, points, false);
+  }
+  find('#timeline').onclick = () => showList(session, points, true);
+  list.onclose = () => find('#map-list').replaceChildren();
+
+  let localMap;
+  const fit = () => (onlineMap ?? localMap)?.fit();
+  find('#fit-route').onclick = fit;
+  function collapse() {
+    preview.inert = true;
+    preview.setAttribute('aria-hidden', 'true');
+    slot.prepend(stage);
+    fit();
+  }
+  collapse();
+  view.onclose = collapse;
+  find('#map-open').onclick = () => {
+    preview.inert = false;
+    preview.removeAttribute('aria-hidden');
+    find('#waypoints').before(stage);
+    view.showModal();
+    fit();
   };
-  view.showModal();
-  let stopPreview = drawPreview(ride, points, select);
-  let map;
-  let closed = false;
-  function fallback() {
-    if (apple.hidden) return;
-    map?.destroy();
-    map = null;
+
+  localMap = drawPreview(ride, points, select);
+  let disposed = false;
+  function removeApple() {
+    window.mapkit?.removeEventListener('error', fallback);
+    onlineMap?.destroy();
+    onlineMap = null;
     apple.replaceChildren();
     apple.hidden = true;
     find('#preview-tools').hidden = preview.hidden = false;
-    stopPreview();
-    stopPreview = drawPreview(ride, points, select);
   }
-  const token = __MAPKIT_TOKEN__;
-  if (token && ride.hasLine && navigator.onLine) {
-    loadApple(token).then(kit => {
-      if (closed || !navigator.onLine) return;
-      map = drawApple(kit, ride, points, select);
-      stopPreview();
-      find('#preview-tools').hidden = preview.hidden = true;
+  function fallback() {
+    if (apple.hidden) return;
+    removeApple();
+    localMap?.destroy();
+    localMap = drawPreview(ride, points, select);
+  }
+  async function connect() {
+    if (!__MAPKIT_TOKEN__ || !navigator.onLine || onlineMap) return;
+    try {
+      const kit = await loadApple(__MAPKIT_TOKEN__);
+      if (disposed || !navigator.onLine || onlineMap) return;
+      onlineMap = drawApple(kit, ride, points, select);
       kit.addEventListener('error', fallback);
-    }).catch(() => { if (!closed) fallback(); });
+      localMap.destroy();
+      localMap = null;
+      preview.replaceChildren();
+      find('#preview-tools').hidden = preview.hidden = true;
+    } catch {
+      if (!disposed) fallback();
+    }
   }
+  connect();
+  window.addEventListener('online', connect);
   window.addEventListener('offline', fallback);
-  view.onclose = () => {
-    closed = true;
+  releaseMap = () => {
+    disposed = true;
+    window.removeEventListener('online', connect);
     window.removeEventListener('offline', fallback);
-    window.mapkit?.removeEventListener('error', fallback);
-    map?.destroy();
-    apple.hidden = true;
-    find('#preview-tools').hidden = preview.hidden = false;
-    stopPreview();
-    for (const id of ['#apple-map', '#route-preview', '#map-list']) find(id).replaceChildren();
-    for (const id of ['#waypoints', '#fit-route', '#zoom-in', '#zoom-out']) find(id).onclick = null;
-    view.onclose = null;
+    localMap?.destroy();
+    removeApple();
+    find('#fit-route').onclick = null;
   };
 }

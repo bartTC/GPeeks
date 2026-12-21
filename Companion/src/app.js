@@ -3,7 +3,7 @@ import 'htmx.org';
 import { loadRide, replaceRide, updateRide } from './storage.js';
 import { readGPX } from './gpx.js';
 import { RideSession } from './forecast.js';
-import { openMap } from './map.js';
+import { showRide, setupAppearance } from './dashboard.js';
 import { setActiveRide } from './location.js';
 
 export let currentRide = null;
@@ -11,7 +11,7 @@ export let currentSession = null;
 
 const find = selector => document.querySelector(selector);
 const error = find('#error');
-const route = find('#route');
+setupAppearance();
 
 const landscape = matchMedia('(orientation: landscape) and (pointer: coarse)');
 const portrait = document.getElementById('portrait');
@@ -71,12 +71,7 @@ function activate(session, id, saved) {
   }
   session.onSpeedChange = speed => save({ speed });
   setActiveRide(session, saved, save);
-  const { filename, points, kind, waypoints } = currentRide;
-  route.querySelector('strong').textContent = filename;
-  route.querySelector('span').textContent =
-    points.length.toLocaleString('en') + ' ' + kind + ' points · ' + waypoints.length +
-    (waypoints.length === 1 ? ' waypoint' : ' waypoints');
-  route.hidden = false;
+  showRide(session);
 }
 
 async function restore() {
@@ -103,7 +98,6 @@ async function restore() {
 const startup = restore();
 Alpine.data('companion', () => ({
   opening: false,
-  showMap() { openMap(currentSession); },
   async openFile(picker) {
     const file = picker.files[0];
     if (!file || this.opening) return;

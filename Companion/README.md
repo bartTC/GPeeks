@@ -38,14 +38,31 @@ ICO favicons, and to the original contour artwork. Vite copies these as regular
 files into the build. The manifest references the 192 × 192 and 512 × 512 PNG
 icons in the same folder.
 
+## Dashboard and appearance
+
+The empty screen offers **Open GPX**. Once a ride is loaded, the dashboard shows
+its title (falling back to the filename), planned start in the file's time zone,
+distance, ascent and visible waypoint count. The elevation profile is omitted on
+short screens and when the file has no usable elevations. **Replace GPX** opens
+the same file picker.
+
+Tap **Waypoints** to open the list or **Open timeline** for a simple view from
+finish to start, with planned breaks and cut-offs. Both views open the same
+waypoint details. The interactive timeline design remains separate.
+
+The gear opens **Settings**. Appearance follows the system by default. Choosing
+Light or Dark overrides the system setting and is remembered locally when
+browser storage is available. For a loaded ride, Settings also shows location
+access, the original filename and the total point counts.
+
 ## Ride map
 
-Choose **Show map** after opening or restoring a ride. Tap a numbered marker for
-its notes, leg distance, ascent, planned break and timing where available.
-**Waypoints** lists the same visible points, including overlapping ones and
-those off the track. Opening details uses the latest forecast for upcoming
-points and the original plan otherwise. Approximate times carry an ≈. The clock
-uses the ride's start offset when available.
+Tap the map on the card to expand it. Tap a numbered marker for its notes, leg
+distance, ascent, planned break and timing where available. **Waypoints** lists
+the same visible points, including overlapping ones and those off the track.
+Opening details uses the latest forecast for upcoming points and the original
+plan otherwise. Approximate times carry an ≈. The clock uses the ride's start
+offset when available.
 
 The **Route only** view works offline and without a Maps token. It draws each
 GPX segment separately. Drag to pan, use + and − to zoom and tap the top-right
@@ -57,8 +74,9 @@ To add Apple's online basemap, set `GPEEKS_MAPKIT_TOKEN` to a
 in the environment or in `Companion/.env.local` before starting Vite or
 building. See `.env.example`. Restrict the production token to
 `compagnion.gpeeks.app`. The JavaScript bundle exposes this public token to
-browsers. Keep signing keys out of the build. The app loads MapKit JS only when
-the map opens online. The offline package excludes Apple's scripts and imagery.
+browsers. Keep signing keys out of the build. An online dashboard with a loaded
+ride and a token loads MapKit JS. Expanding the card reuses that map. The
+offline package excludes Apple's scripts and imagery.
 
 ## Tests
 
@@ -97,8 +115,8 @@ that file successfully.
 `readGPX(file)` decodes the file and `parseGPX(xml)` reads its
 [GPX fields and GPeeks extensions](../Documentation/file-format.md). The active
 ride is available in `currentRide` after import or restore. Its name, notes,
-plan, points, waypoints and legs are available without reopening the file. The
-opening screen shows the filename and counts.
+plan, points, waypoints and legs are available without reopening the file.
+Settings shows the filename and counts.
 
 - Track points take precedence over a planning route. Each segment references
   the same points as the flat list. Distances accumulate in metres, with no
@@ -119,9 +137,8 @@ opening screen shows the filename and counts.
 ## Cycling times
 
 Opening a valid ride starts a new in-memory `RideSession`. The app exports it as
-`currentSession`. The start screen stays unchanged. All calculations use metres,
-km/h for entered speeds, Unix seconds for clocks and seconds for durations.
-Round only for display.
+`currentSession`. All calculations use metres, km/h for entered speeds, Unix
+seconds for clocks and seconds for durations. Round only for display.
 
 - `session.plan` uses the GPX settings and the Mac factory defaults for missing
   values. As in the Mac [cycling model](../Documentation/time-estimate.md), the
@@ -150,10 +167,9 @@ or stop duration from gaps between checks.
 
 ## One saved ride
 
-**Open GPX** is the only file action. The Companion keeps one local copy in
-IndexedDB for this site and app path. On launch it reads the saved GPX again
-without waiting for a network connection or location permission. There is no
-list of previous files.
+The Companion keeps one local copy in IndexedDB for this site and app path. On
+launch it reads the saved GPX again without waiting for a network connection or
+location permission. There is no list of previous files.
 
 - Opening any valid file, even one with the same name, replaces the GPX bytes,
   filename and ride state in a single transaction. Cancelling, choosing an
@@ -176,9 +192,9 @@ list of previous files.
 
 File selection works without location permission. The opening screen checks
 permission without asking for coordinates. Before a ride is open, a manual check
-reports accuracy and discards the coordinates. After opening a file, tap the
-location status and choose **Use live location**. The same dialog lets you stop
-it.
+reports accuracy and discards the coordinates. After opening a file, open
+**Settings**, tap the location status and choose **Use live location**. The same
+dialog lets you stop it.
 
 - Only one watch runs, while the app is visible. Hiding or leaving the page
   clears the watch. Returning requests a fresh fix. Replacing the ride, stopping

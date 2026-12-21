@@ -3,7 +3,10 @@ import { RidePosition, maxAge, qualityIssue } from './position.js';
 // Reading a permission state never requires a position.
 const find = selector => document.querySelector(selector);
 const request = find('#request');
-find('#location').onclick = () => find('#access').showModal();
+find('#location').onclick = () => {
+  find('#preferences').close();
+  find('#access').showModal();
+};
 const states = {
   granted: ['Location allowed', 'Location access is allowed. GPeeks does not track you in the background.'],
   prompt: ['Enable location', 'Allow a single location check to try positioning. The coordinates are discarded immediately.'],
