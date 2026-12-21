@@ -1158,6 +1158,32 @@ class CompanionBrowser(unittest.TestCase):
         expect(page.locator("#dashboard")).to_be_visible()
         expect(page.locator("#route strong")).to_have_text("no-elevation.gpx")
 
+    def test_compact_touch_targets_leave_room_to_scroll(self):
+        page = self.page
+        self.open_ride("waypoints/side-panel.gpx")
+        page.locator("#map-slot").tap()
+        expect(page.locator("#map-view")).to_be_hidden()
+        page.get_by_role("button", name="Show map").tap()
+        expect(page.locator("#map-view")).to_be_visible()
+        page.get_by_role("button", name="Back to ride").tap()
+        for selector in ("#ride-points", "#timeline"):
+            page.locator(selector).tap()
+            page.locator("#map-list").get_by_text("Spring").tap()
+            expect(page.locator("#map-detail")).to_be_hidden()
+            page.locator("#map-list").get_by_role("button", name="Spring").tap()
+            expect(page.locator("#point-title")).to_have_text("Spring")
+            page.get_by_role("button", name="Close details").tap()
+            page.get_by_role("button", name="Close list").tap()
+
+    def test_compact_location_help_target(self):
+        page = self.page
+        page.goto(self.url)
+        page.locator("#location").tap()
+        help_link = page.locator("#access summary")
+        self.assertGreaterEqual(help_link.bounding_box()["height"], 44)
+        help_link.tap()
+        expect(page.locator("#access details")).to_contain_text("a fresh position")
+
     def test_dashboard_fits_with_browser_bars_and_a_two_line_title(self):
         page = self.open_controlled_page()
         page.set_viewport_size({"width": 393, "height": 650})
@@ -1192,8 +1218,13 @@ class CompanionBrowser(unittest.TestCase):
                 )
                 expect(page.locator("#replace")).to_be_in_viewport(ratio=1)
                 self.assertTrue(main.evaluate("el => el.scrollHeight <= el.clientHeight"))
-                for selector in ("#settings", "#timeline", "#replace"):
+                card = page.locator(".ride-info").bounding_box()
+                gap = page.locator("#replace").bounding_box()["y"] - card["y"] - card["height"]
+                self.assertGreaterEqual(gap, 15)
+                for selector in ("#settings", "#map-open", "#ride-points", "#timeline", "#replace"):
                     rect = page.locator(selector).bounding_box()
+                    self.assertGreaterEqual(rect["width"], 44)
+                    self.assertLessEqual(rect["width"], 220)
                     self.assertGreaterEqual(rect["y"], top)
                     self.assertGreaterEqual(rect["height"], 44)
                     self.assertLessEqual(rect["y"] + rect["height"], height - bottom)
@@ -1301,6 +1332,10 @@ class CompanionBrowser(unittest.TestCase):
         page.get_by_role("radio", name="Dark").check()
         self.assertEqual(page.evaluate("testMap.colorScheme"), "dark")
         page.keyboard.press("Escape")
+        page.locator("#map-slot").tap()
+        expect(page.locator("#map-view")).to_be_hidden()
+        page.evaluate("testMap.pins[0].dispatchEvent(new Event('select'))")
+        expect(page.locator("#map-detail")).to_be_hidden()
         page.evaluate("window.cardMap = testMap")
         page.locator("#map-open").click()
         self.assertTrue(page.evaluate("testMap === cardMap"))

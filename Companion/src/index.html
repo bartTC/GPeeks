@@ -36,7 +36,7 @@
 <div class="welcome flex flex-1 flex-col items-center justify-center text-center">
   <div class="brand aspect-square overflow-hidden"><img src="/apple-touch-icon.png" alt=""></div>
   <h1>GPeeks<span>Companion</span></h1>
-  <button id="open" type="button" @click="$refs.file.click()" :disabled="opening" class="primary flex w-full items-center justify-center">
+  <button id="open" type="button" @click="$refs.file.click()" :disabled="opening" class="primary flex items-center justify-center">
     <svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9" fill="none" stroke-linejoin="round" aria-hidden="true">
       <path d="M2 7V5a1 1 0 0 1 1-1h5l3 3h10a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7Zm0 2h20"/>
     </svg>
@@ -80,7 +80,7 @@
         <path fill="url(#elevation-fill)"/>
         <path stroke="var(--blue)" stroke-width="1.7" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
       </svg>
-      <button id="timeline" type="button" class="primary flex w-full items-center justify-center" aria-haspopup="dialog">
+      <button id="timeline" type="button" class="primary flex items-center justify-center" aria-haspopup="dialog">
         <svg width="19" height="23" viewBox="0 0 20 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
           <circle cx="4" cy="4" r="2.3"/><circle cx="4" cy="20" r="2.3"/><path d="M4 6.4v11.2M10 4h8m-8 16h8M10 12h5"/>
         </svg>
@@ -173,7 +173,7 @@
       <summary class="cursor-pointer text-sm text-(--blue)">How live location works</summary>
       <div class="mt-2"></div>
     </details>
-    <button class="primary flex w-full items-center justify-center" id="request">Allow location</button>
+    <button class="primary flex items-center justify-center" id="request">Allow location</button>
   </div>
 </dialog>
 
@@ -184,7 +184,7 @@
   </header>
   <div class="sheet">
     <p id="message"></p>
-    <button class="primary flex w-full items-center justify-center" id="retry" @click="$el.closest('dialog').close(); $refs.file.click()">Choose another file</button>
+    <button class="primary flex items-center justify-center" id="retry" @click="$el.closest('dialog').close(); $refs.file.click()">Choose another file</button>
   </div>
 </dialog>
 

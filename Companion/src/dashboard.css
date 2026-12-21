@@ -86,20 +86,19 @@
 #ride-points:disabled svg { display: none }
 #profile { width: 100%; height: clamp(52px, 8.7svh, 85px); margin-top: 16px; overflow: visible }
 #timeline { margin-top: 22px; min-height: 53px; border-radius: 17px; font-size: 17px; box-shadow: 0 4px 8px #0467de12 }
-#replace { font-weight: 520; font-size: 16px; margin: 15px auto 0; gap: 8px; color: var(--blue) }
+#replace { font-weight: 520; font-size: 16px; margin: clamp(16px, 3cqh, 26px) auto 0; gap: 8px; color: var(--blue) }
 #appearance { padding: 0; border: 0; margin: 18px 0 0 }
 #appearance legend { font-weight: 620; padding: 0 0 8px }
-#appearance label, #ride-location {
+#appearance label {
+  width: fit-content;
+  gap: 12px;
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  border-top: 1px solid var(--line);
   min-height: 48px;
-  cursor: pointer;
 }
-#appearance input { width: 21px; height: 21px; margin: 0; accent-color: var(--blue) }
-#ride-location:empty { display: none }
-#ride-location .location { width: 100%; font-size: 16px; margin: 0 }
+#appearance input { order: -1; width: 21px; height: 21px; margin: 0; accent-color: var(--blue) }
+#ride-location:not(:empty) { border-top: 1px solid var(--line); margin-top: 8px }
+#preferences .location { font-size: 16px }
 @container phone (max-height: 780px) {
   .home { padding-block: 12px }
   .home-header { margin-bottom: 14px }
@@ -108,7 +107,6 @@
   .ride-stats { margin-top: 15px; padding-top: 14px }
   #profile { height: 44px; margin-top: 13px }
   #timeline { margin-top: 17px }
-  #replace { margin-top: 8px }
 }
 @container phone (max-height: 675px) {
   .home { padding-block: 9px }
@@ -118,7 +116,6 @@
   .ride-stats { margin-top: 12px; padding-top: 11px }
   #profile { height: 39px; margin-top: 10px }
   #timeline { margin-top: 14px; min-height: 48px }
-  #replace { margin-top: 5px }
 }
 @container phone (max-height: 595px) {
   .home-header { margin-bottom: 9px; font-size: 18px }
@@ -127,7 +124,6 @@
   #ride-date { font-size: 14px; margin-top: 5px }
   #profile { display: none }
   #timeline { min-height: 46px; margin-top: 16px }
-  #replace { margin-top: 4px }
 }
 @media (max-width: 359px) {
   .ride-stats { font-size: 12px }

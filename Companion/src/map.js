@@ -209,7 +209,7 @@ function drawApple(kit, ride, points, select) {
     });
     pin.addEventListener('select', () => {
       pin.selected = false;
-      select(p);
+      if (view.open) select(p);
     });
     return pin;
   });
@@ -229,14 +229,16 @@ function drawApple(kit, ride, points, select) {
 function showList(session, points, timeline) {
   const { ride } = session;
   const rows = points.map((point, index) => {
-    const row = marker(point, index, p => showDetails(session, p));
+    const row = element('div');
+    row.className = 'waypoint-row';
+    const pin = marker(point, index, p => showDetails(session, p));
     const label = element('span', point.name);
     const info = [point.distance === null ? 'Off track' : length(point.distance)];
     if (timeline && point.cutoff) info.push('Cut-off ' + point.cutoff.slice(11, 16));
     if (timeline && point.stop) info.push(duration(point.stop) + ' break');
     const meta = element('small', info.join(' · '));
     if (timeline) label.append(meta);
-    row.append(label);
+    row.append(pin, label);
     if (!timeline) row.append(meta);
     return row;
   });

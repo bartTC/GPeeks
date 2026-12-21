@@ -47,8 +47,8 @@ short screens and when the file has no usable elevations. **Replace GPX** opens
 the same file picker.
 
 Tap **Waypoints** to open the list or **Open timeline** for a simple view from
-finish to start, with planned breaks and cut-offs. Both views open the same
-waypoint details. The interactive timeline design remains separate.
+finish to start, with planned breaks and cut-offs. Tap a numbered pin in either
+view to open its details. See [Design](DESIGN.md) for touch targets and spacing.
 
 The gear opens **Settings**. Appearance follows the system by default. Choosing
 Light or Dark overrides the system setting and is remembered locally when
@@ -62,12 +62,12 @@ ride reopens from IndexedDB.
 
 ## Ride map
 
-Tap the map on the card to expand it. Tap a numbered marker for its notes, leg
-distance, ascent, planned break and timing where available. **Waypoints** lists
-the same visible points, including overlapping ones and those off the track.
-Opening details uses the latest forecast for upcoming points and the original
-plan otherwise. Approximate times carry an ≈. The clock uses the ride's start
-offset when available.
+Tap the expand button at the top right of the map. Tap a numbered marker for its
+notes, leg distance, ascent, planned break and timing where available.
+**Waypoints** lists the same visible points, including overlapping ones and
+those off the track. Opening details uses the latest forecast for upcoming
+points and the original plan otherwise. Approximate times carry an ≈. The clock
+uses the ride's start offset when available.
 
 The **Route only** view works offline and without a Maps token. It draws each
 GPX segment separately. Drag to pan, use + and − to zoom and tap the top-right

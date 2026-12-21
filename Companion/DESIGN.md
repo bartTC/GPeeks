@@ -1,0 +1,47 @@
+# Companion design
+
+A rider glances at the next waypoint, checks the time and puts the phone away. A
+hand can move unexpectedly on a bike. Leave space where a tap does nothing and a
+swipe can start safely.
+
+## Touch targets
+
+- Give each action one visible control. Keep cards, map previews, row text,
+  notes and empty space available for scrolling.
+- Use a 44 × 44 CSS pixel target for a single icon. Centre the glyph inside it.
+  Keep the target close to the visible control and clear of its neighbours.
+- Size text buttons and links to their content with at least 44 pixels of
+  height. Use a filled button for the main action. Keep secondary actions
+  visually quieter and separate from the primary button.
+- Use native buttons, links and labelled inputs. Name icon buttons for screen
+  readers and keep keyboard focus visible. Activate on click so a drag can
+  cancel a tap before release.
+
+## Dashboard
+
+Only the expand button in the upper right opens the full map. Leave the rest of
+the preview available for scrolling, including the route and markers. Keep
+Apple's attribution links accessible.
+
+The waypoint count and chevron open the list. Distance, ascent and the elevation
+chart are read-only. Centre **Open timeline** within the card and **Replace
+GPX** below it. Leave 16 to 26 pixels between the bottom of the card and the
+start of the replacement button. On short screens, let the map shrink before
+reducing space between controls.
+
+## Maps, lists and settings
+
+On the full map, let riders pan and zoom. A numbered pin opens waypoint details.
+The list also gives access to points that overlap on the map. In the waypoint
+list and timeline, only the numbered pin opens details. Keep the name, notes,
+distance and timing free for scrolling.
+
+In Settings, group each radio with its label in a compact target. Keep the
+remaining width of the sheet inactive.
+
+## Checks
+
+Test taps on the control and just outside it. Check that dragging through a list
+leaves details closed. Verify a two-line ride title, small portrait screens,
+Safari toolbars and Home Screen safe areas. Keep controls reachable when content
+has to scroll.

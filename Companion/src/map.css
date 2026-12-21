@@ -1,4 +1,6 @@
 #waypoints, #open-apple {
+  width: fit-content;
+  margin-inline: auto;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -67,10 +69,10 @@
   box-shadow: 0 1px 5px #0003;
 }
 #preview-tools { pointer-events: none; padding: 12px; display: flex; justify-content: space-between; align-items: end }
-#preview-tools > * { background: var(--paper); border-radius: 15px; box-shadow: 0 2px 9px #0001 }
+#preview-tools small, #preview-tools button { background: var(--paper); border-radius: 15px; box-shadow: 0 2px 9px #0001 }
 #preview-tools small { color: var(--muted); padding: 4px 10px }
 #preview-tools button { pointer-events: auto; display: block; width: 44px; font-size: 24px }
-#zoom-out { border-top: 1px solid var(--line) }
+#zoom-out { margin-top: 8px }
 .map-sheet {
   margin: auto auto 0;
   width: min(100%, 520px);
@@ -80,11 +82,11 @@
   padding-bottom: env(safe-area-inset-bottom);
   overflow-wrap: anywhere;
 }
-.map-sheet header { position: sticky; top: 0; background: var(--paper); gap: 12px; border-bottom: 1px solid var(--line) }
-#map-list button { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; padding: 11px 20px }
-#map-list button + button { border-top: 1px solid var(--line) }
+.map-sheet header { position: sticky; top: 0; z-index: 1; background: var(--paper); gap: 12px; border-bottom: 1px solid var(--line) }
+.waypoint-row { display: flex; align-items: center; gap: 6px; padding: 6px 20px 6px 14px; font-weight: 550 }
+.waypoint-row button { display: grid; place-items: center; flex: none; border-radius: 50% }
+.waypoint-row + .waypoint-row { border-top: 1px solid var(--line) }
 #map-list small { flex: none; margin-left: auto; color: var(--muted) }
-#map-list button:active { background: var(--wash) }
 #point-kind { font-size: 14px; color: var(--muted); font-weight: 550; margin-bottom: 3px }
 #point-title { font-size: 24px; line-height: 1.15 }
 #map-detail header:has(.long-name) { position: static }
@@ -97,20 +99,21 @@
 #point-data .tight { color: var(--orange) }
 #point-data .ok { color: var(--green) }
 
-/* The compact card opens the full map with one tap. */
+/* Keep the preview free for scrolling. Only the expand control opens it. */
 #map-slot { position: relative; aspect-ratio: 996 / 534 }
-#map-slot #map-stage, #map-open { position: absolute; inset: 0 }
-#map-open { width: 100%; color: #17212a }
-#map-open svg {
+#map-slot #map-stage { position: absolute; inset: 0 }
+#map-open {
   position: absolute;
-  top: 12px;
-  right: 12px;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  color: #17212a;
   border-radius: 50%;
-  padding: 7px;
   background: #fffe;
-  box-shadow: 0 3px 9px #0f292529;
+  box-shadow: 0 1px 5px #0f292529;
 }
-#map-open:focus-visible { outline-offset: -4px }
+#map-open svg { width: 23px; height: 23px }
 #map-slot #preview-tools div { display: none }
 #map-slot #preview-tools small { font-size: 11px; color: white; background: #002c3b70; padding: 3px 7px }
 #map-slot #route-preview { overflow: hidden; background: linear-gradient(140deg, #195878, #197565 64%, #155260) }
@@ -133,7 +136,6 @@
 }
 #map-slot .pin-dot { width: 22px; height: 22px; background: #ef7900; font-size: 12px }
 #map-slot .route-end { width: 11px; height: 11px; border-width: 2px }
-#map-slot:has(#apple-map:not([hidden])) #map-open { bottom: 30px }
 #map-slot #apple-map { pointer-events: none }
 #map-slot #apple-map a { pointer-events: auto }
 
@@ -147,7 +149,7 @@
   width: 2px;
   background: var(--blue);
 }
-#map-list.timeline button { border: 0; position: relative }
+.timeline .waypoint-row { border: 0; position: relative }
 .timeline .endpoint {
   display: grid;
   position: relative;
