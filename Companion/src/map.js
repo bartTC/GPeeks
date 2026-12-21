@@ -14,6 +14,10 @@ const colors = {
   fuel: '#008677', other: '#727780'
 };
 
+function dashboardPadding(size) {
+  return Math.min(26, Math.max(20, Math.round(size * 0.16)));
+}
+
 function element(tag, text) {
   const node = document.createElement(tag);
   if (text != null) node.textContent = text;
@@ -149,8 +153,8 @@ function drawPreview(ride, points, select) {
     const w = preview.clientWidth, h = preview.clientHeight;
     if (!w || !h) return;
     const { minX, minY, maxX, maxY } = view.open ? allBounds : trackBounds;
-    const width = w - (view.open ? 72 : 48);
-    const height = h - (view.open ? 96 : 36);
+    const width = w - (view.open ? 72 : 2 * dashboardPadding(w));
+    const height = h - (view.open ? 96 : 2 * dashboardPadding(h));
     const k = Math.min(width / Math.max(1e-8, maxX - minX), height / Math.max(1e-8, maxY - minY));
     const left = (w - (maxX + minX) * k) / 2;
     const top = (h - (maxY + minY) * k) / 2;
@@ -234,7 +238,7 @@ function drawApple(kit, ride, points, select) {
       pinsVisible = view.open;
     }
     map.showItems(view.open ? [...lines, ...pins] : lines, {
-      animate: false, padding: new kit.Padding(view.open ? 36 : 14)
+      animate: false, padding: new kit.Padding(view.open ? 36 : dashboardPadding(apple.clientHeight))
     });
   }
   const observer = new ResizeObserver(fit);
