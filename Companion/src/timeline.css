@@ -240,7 +240,7 @@
   .waypoint.finish { padding-top: calc(10px + var(--finish-inset)) }
 }
 @media (prefers-reduced-motion: reduce) { #rider { transition: none } }
-.limits-only :is(#appearance, #ride-location, #route) { display: none }
+.limits-only :is(#appearance, #ride-location) { display: none }
 .limits-only #distances { border-top: 0; margin-top: 0 }
 #leg-focus.resting #rider svg { display: none }
 #leg-focus.resting #rider:before {

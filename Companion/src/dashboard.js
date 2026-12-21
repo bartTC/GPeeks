@@ -67,7 +67,7 @@ function drawProfile(ride) {
 
 export function showRide(session) {
   const ride = session.ride;
-  const { filename, points, kind, waypoints, settings } = ride;
+  const { filename, settings } = ride;
   find('.welcome').hidden = true;
   find('#dashboard').hidden = false;
   find('#ride-title').textContent = ride.name || filename;
@@ -88,12 +88,6 @@ export function showRide(session) {
   drawProfile(ride);
 
   find('#ride-location').prepend(find('#location'));
-  const hidden = waypoints.filter(point => point.hidden).length;
-  find('#route strong').textContent = filename;
-  find('#route span').textContent =
-    integer(points.length) + ' ' + kind + ' points · ' + integer(waypoints.length) +
-    (waypoints.length === 1 ? ' waypoint' : ' waypoints') + (hidden ? ' (' + integer(hidden) + ' hidden)' : '');
-  find('#route').hidden = false;
   setRideMap(session);
   find('#timeline').onclick = () => openTimeline(session);
 }

@@ -132,7 +132,7 @@ class CompanionBrowser(unittest.TestCase):
         self.assertEqual(demo.evaluate("touched"), [])
         self.assertEqual(page.evaluate("localStorage.getItem('gpeeks-companion:appearance')"), "dark")
         page.goto(self.url + "?demo=1")
-        expect(page.locator("#route strong")).to_have_text("route-notes.gpx")
+        self.expect_ride(page, "route-notes.gpx")
         expect(page.locator("#replace")).to_be_visible()
 
     def test_demo_clock_positions_and_signal_loss(self):
@@ -292,12 +292,17 @@ class CompanionBrowser(unittest.TestCase):
         page.locator("#map-view").evaluate("dialog => dialog.showModal()")
         expect(page.locator("#map-view #map-stage")).to_be_visible()
 
+    @staticmethod
+    def expect_ride(page, filename):
+        page.wait_for_function("name => window.rideTest?.app.currentRide?.filename === name", arg=filename)
+        expect(page.locator("#dashboard")).to_be_visible()
+
     def open_ride(self, path):
         page = self.page
         if page.url != self.url:
             page.goto(self.url)
         page.set_input_files("#file", FIXTURES / path)
-        expect(page.locator("#route strong")).to_have_text(Path(path).name)
+        self.expect_ride(page, Path(path).name)
         return page.evaluate("""async () => {
             const { currentRide } = window.rideTest.app;
             const { points, segments, ...ride } = currentRide;
@@ -590,10 +595,11 @@ class CompanionBrowser(unittest.TestCase):
         with page.expect_file_chooser() as picker:
             page.get_by_role("button", name="Open GPX").click()
         picker.value.set_files(FIXTURES / "tracks/route.gpx")
-        route = page.locator("#route")
-        expect(route).to_contain_text("11 route points · 0 waypoints")
+        self.expect_ride(page, "route.gpx")
+        expect(page.locator("#ride-points b")).to_have_text("0")
+        self.assertEqual(page.evaluate("rideTest.app.currentRide.points.length"), 11)
         page.set_input_files("#file", [])  # Cancel.
-        expect(route).to_contain_text("route.gpx")
+        self.expect_ride(page, "route.gpx")
 
         point = '<trkseg><trkpt lat="3" lon="4"/></trkseg>'
         singletons = {
@@ -604,11 +610,13 @@ class CompanionBrowser(unittest.TestCase):
         for file in (FIXTURES / "tracks/one-point.gpx", singletons, FIXTURES / "broken/truncated.gpx"):
             page.set_input_files("#file", file)
             expect(page.get_by_role("dialog", name="Cannot open GPX")).to_be_visible()
-            expect(route).to_contain_text("route.gpx")
+            self.expect_ride(page, "route.gpx")
             self.assertEqual(page.evaluate("async () => window.rideTest.app.currentRide.kind"), "route")
             page.keyboard.press("Escape")
         page.set_input_files("#file", FIXTURES / "waypoints/finish-at-the-top.gpx")
-        expect(route.locator("span")).to_have_text("101 track points · 1 waypoint")
+        self.expect_ride(page, "finish-at-the-top.gpx")
+        expect(page.locator("#ride-points b")).to_have_text("1")
+        self.assertEqual(page.evaluate("rideTest.app.currentRide.points.length"), 101)
         expect(page.get_by_role("button", name="Replace GPX")).to_be_enabled()
 
     def test_read_failure_and_retry_of_same_file(self):
@@ -627,10 +635,10 @@ class CompanionBrowser(unittest.TestCase):
         with page.expect_file_chooser() as picker:
             page.get_by_role("button", name="Choose another file").click()
         picker.value.set_files(file)
-        expect(page.locator("#route")).to_contain_text("2 track points")
+        expect(page.locator("#ride-title")).to_have_text("Two points")
         expect(page.locator("#file")).to_have_value("")
 
-    def test_summary_is_plain_text_and_stays_on_screen(self):
+    def test_long_filename_is_plain_text_and_stays_on_screen(self):
         page = self.page
         page.set_viewport_size({"width": 320, "height": 568})
         page.emulate_media(color_scheme="dark")
@@ -644,8 +652,11 @@ class CompanionBrowser(unittest.TestCase):
                 "buffer": (FIXTURES / "tracks/long-600km.gpx").read_bytes(),
             },
         )
-        expect(page.locator("#route strong")).to_have_text(name)
-        expect(page.locator("#route span")).to_have_text("6,001 track points · 0 waypoints")
+        self.expect_ride(page, name)
+        self.assertEqual(page.evaluate("rideTest.app.currentRide.points.length"), 6001)
+        expect(page.locator("#ride-points b")).to_have_text("0")
+        page.locator("#timeline").tap()
+        expect(page.locator("#ride-name")).to_have_text(name)
         self.assertTrue(page.locator("main").evaluate("el => el.scrollWidth <= el.clientWidth"))
 
     def test_rotation_preserves_the_open_dialog(self):
@@ -1147,7 +1158,7 @@ class CompanionBrowser(unittest.TestCase):
             document.dispatchEvent(new Event('visibilitychange'));
         }""")
         page.set_input_files("#file", FIXTURES / "tracks/line-10km.gpx")
-        expect(page.locator("#route")).to_contain_text("101 track points")
+        expect(page.locator("#ride-title")).to_have_text("Line 10km")
 
     def open_controlled_page(self):
         # The first visit installs the worker. A new navigation uses it.
@@ -1168,7 +1179,8 @@ class CompanionBrowser(unittest.TestCase):
         requests = []
         self.context.on("request", lambda request: requests.append(request))
         page.set_input_files("#file", FIXTURES / "waypoints/hidden.gpx")
-        expect(page.locator("#route")).to_contain_text("6 waypoints")
+        expect(page.locator("#ride-points b")).to_have_text("3")
+        self.assertEqual(page.evaluate("rideTest.app.currentRide.waypoints.length"), 6)
         expect(page.locator("#storage")).to_contain_text("Route available offline")
         self.assertFalse(any(r.method != "GET" or "hidden.gpx" in r.url for r in requests))
         page.close()
@@ -1176,10 +1188,11 @@ class CompanionBrowser(unittest.TestCase):
         cold = self.context.new_page()
         response = cold.goto(self.url + "?from=home")
         self.assertTrue(response.from_service_worker)
-        expect(cold.locator("#route")).to_contain_text("6 waypoints")
+        expect(cold.locator("#ride-points b")).to_have_text("3")
+        self.assertEqual(cold.evaluate("rideTest.app.currentRide.waypoints.length"), 6)
         self.assertTrue(cold.evaluate("document.images[0].naturalWidth > 0"))
         cold.set_input_files("#file", FIXTURES / "tracks/two-points.gpx")
-        expect(cold.locator("#route")).to_contain_text("2 track points")
+        expect(cold.locator("#ride-title")).to_have_text("Two points")
         self.assertTrue(
             cold.evaluate("""async () => {
             try { await fetch('./not-an-asset'); return false; }
@@ -1199,7 +1212,7 @@ class CompanionBrowser(unittest.TestCase):
             cold = second.new_page()
             response = cold.goto(self.url)
             self.assertTrue(response.from_service_worker)
-            expect(cold.locator("#route strong")).to_have_text("route-notes.gpx")
+            self.expect_ride(cold, "route-notes.gpx")
             notes = cold.evaluate("async () => window.rideTest.app.currentRide.notes")
             self.assertIn("Tyres 40 mm", notes)
 
@@ -1227,9 +1240,9 @@ class CompanionBrowser(unittest.TestCase):
         }""")
         page.set_input_files("#file", FIXTURES / "tracks/route.gpx")
         expect(page.get_by_role("dialog")).to_contain_text("storage")
-        expect(page.locator("#route strong")).to_have_text("utf16.gpx")
+        self.expect_ride(page, "utf16.gpx")
         page.reload()
-        expect(page.locator("#route strong")).to_have_text("utf16.gpx")
+        self.expect_ride(page, "utf16.gpx")
         self.assertEqual(
             page.evaluate("""async () => {
             const { currentRide, currentSession } = window.rideTest.app;
@@ -1239,7 +1252,7 @@ class CompanionBrowser(unittest.TestCase):
         )
         self.open_ride("tracks/route.gpx")
         page.reload()
-        expect(page.locator("#route strong")).to_have_text("route.gpx")
+        self.expect_ride(page, "route.gpx")
         self.assertEqual(
             page.evaluate("async () => window.rideTest.app.currentSession.speedChanges"), []
         )
@@ -1362,7 +1375,7 @@ class CompanionBrowser(unittest.TestCase):
         page.locator("#location").click()
         page.get_by_role("button", name="Stop live location").click()
         page.reload()
-        expect(page.locator("#route strong")).to_have_text("cutoffs-and-stops.gpx")
+        self.expect_ride(page, "cutoffs-and-stops.gpx")
         self.assertEqual(page.evaluate("watches"), 0)
 
     def test_offline_storage_unavailable_still_opens_files(self):
@@ -1384,7 +1397,7 @@ class CompanionBrowser(unittest.TestCase):
         self.assertEqual(messages, [])
         button.tap()
         self.assertIn("not saved", messages[0])
-        expect(page.locator("#route strong")).to_have_text("route.gpx")
+        self.expect_ride(page, "route.gpx")
 
     def test_offline_same_name_replaces_bytes_and_resets_progress(self):
         page = self.page
@@ -1405,9 +1418,9 @@ class CompanionBrowser(unittest.TestCase):
                 "buffer": (FIXTURES / "tracks/two-points.gpx").read_bytes(),
             },
         )
-        expect(page.locator("#route")).to_contain_text("2 track points")
+        expect(page.locator("#ride-title")).to_have_text("Two points")
         page.reload()
-        expect(page.locator("#route")).to_contain_text("2 track points")
+        expect(page.locator("#ride-title")).to_have_text("Two points")
         self.assertEqual(
             page.evaluate("async () => window.rideTest.app.currentSession.speedChanges"), []
         )
@@ -1417,7 +1430,7 @@ class CompanionBrowser(unittest.TestCase):
         self.open_ride("tracks/two-points.gpx")
         other = self.context.new_page()
         other.goto(self.url)
-        expect(other.locator("#route strong")).to_have_text("two-points.gpx")
+        self.expect_ride(other, "two-points.gpx")
         self.open_ride("waypoints/route-notes.gpx")
         other.evaluate("""async () => {
             const { currentSession } = window.rideTest.app;
@@ -1425,7 +1438,7 @@ class CompanionBrowser(unittest.TestCase):
         }""")
         expect(other.locator("#storage")).to_contain_text("replaced")
         page.reload()
-        expect(page.locator("#route strong")).to_have_text("route-notes.gpx")
+        self.expect_ride(page, "route-notes.gpx")
         self.assertEqual(
             page.evaluate("""async () => {
             const { currentRide, currentSession } = window.rideTest.app;
@@ -1442,9 +1455,9 @@ class CompanionBrowser(unittest.TestCase):
         page.set_input_files(
             "#file", {"name": "big.gpx", "mimeType": "application/gpx+xml", "buffer": large}
         )
-        expect(page.locator("#route strong")).to_have_text("big.gpx")
+        self.expect_ride(page, "big.gpx")
         page.reload()
-        expect(page.locator("#route")).to_contain_text("101 track points")
+        expect(page.locator("#ride-title")).to_have_text("Line 10km")
         keys = page.evaluate("""async () => {
             const { loadRide, replaceRide } = window.rideTest.storage;
             const { file } = await loadRide();
@@ -1454,7 +1467,7 @@ class CompanionBrowser(unittest.TestCase):
         self.assertEqual(keys, ["big.gpx", len(large)])
         page.reload()
         expect(page.locator("#storage")).to_contain_text("Open GPX")
-        expect(page.locator("#route")).to_be_hidden()
+        expect(page.locator("#dashboard")).to_be_hidden()
         self.open_ride("tracks/route.gpx")
 
     def test_numbers_follow_the_device_region(self):
@@ -1759,7 +1772,8 @@ class CompanionBrowser(unittest.TestCase):
         page = self.page
         self.open_ride("waypoints/cutoffs-and-stops.gpx")
         page.locator("#settings").tap()
-        default_alarm = page.get_by_role("combobox", name="Default alarm")
+        default_alarm = page.get_by_role("combobox", name="Default alarm duration", exact=True)
+        expect(page.locator("#preferences")).not_to_contain_text("cutoffs-and-stops.gpx")
         expect(default_alarm).to_have_value("20")
         default_alarm.select_option("5")
         page.locator("#reset-distances").click()
@@ -1841,7 +1855,7 @@ class CompanionBrowser(unittest.TestCase):
         page.set_input_files("#file", {
             "name": "finish.gpx", "mimeType": "application/gpx+xml", "buffer": source.encode()
         })
-        expect(page.locator("#route strong")).to_have_text("finish.gpx")
+        self.expect_ride(page, "finish.gpx")
         page.evaluate("sendFix(54.2255, 13.09)")
         page.locator("#timeline").tap()
         page.locator("#pace").tap()
@@ -1979,7 +1993,7 @@ class CompanionBrowser(unittest.TestCase):
         with page.expect_file_chooser() as picker:
             page.get_by_role("button", name="Replace GPX").click()
         picker.value.set_files(FIXTURES / "tracks/no-elevation.gpx")
-        expect(page.locator("#route strong")).to_have_text("no-elevation.gpx")
+        self.expect_ride(page, "no-elevation.gpx")
         expect(page.locator("#ride-date")).to_be_hidden()
         expect(page.locator("#profile")).to_be_hidden()
         expect(page.locator("#ascent")).to_have_text("—")
@@ -1987,7 +2001,7 @@ class CompanionBrowser(unittest.TestCase):
         expect(page.locator("#ride-points")).to_be_disabled()
         page.reload()
         expect(page.locator("#dashboard")).to_be_visible()
-        expect(page.locator("#route strong")).to_have_text("no-elevation.gpx")
+        self.expect_ride(page, "no-elevation.gpx")
 
     def test_compact_touch_targets_leave_room_to_scroll(self):
         page = self.page
@@ -2491,7 +2505,7 @@ class CompanionBrowser(unittest.TestCase):
         page.keyboard.press("Escape")
         page.get_by_role("button", name="Back to ride").click()
         expect(view).to_be_hidden()
-        expect(page.locator("#route strong")).to_have_text("side-panel.gpx")
+        self.expect_ride(page, "side-panel.gpx")
 
     def test_map_offline_segments_zoom_and_overlaps(self):
         page = self.open_controlled_page()
@@ -2551,20 +2565,20 @@ class CompanionBrowser(unittest.TestCase):
         with page.expect_console_message(lambda msg: "Companion update unavailable" in msg.text):
             page.goto(self.url)
         page.set_input_files("#file", FIXTURES / "tracks/two-points.gpx")
-        expect(page.locator("#route")).to_contain_text("2 track points")
+        expect(page.locator("#ride-title")).to_have_text("Two points")
 
         self.server.files["/ride/sw.js"] = worker
         page.evaluate("window.dispatchEvent(new Event('online'))")
         page.wait_for_function("""async () =>
             (await navigator.serviceWorker.getRegistration())?.active?.state === 'activated'
         """)
-        expect(page.locator("#route")).to_contain_text("2 track points")
+        expect(page.locator("#ride-title")).to_have_text("Two points")
 
     def test_failed_release_and_deferred_update(self):
         page = self.open_controlled_page()
         page.evaluate("async () => { await caches.open('another-app'); }")
         page.set_input_files("#file", FIXTURES / "tracks/route.gpx")
-        expect(page.locator("#route")).to_contain_text("11 route points")
+        expect(page.locator("#ride-title")).to_have_text("Route")
         self.publish("incomplete", broken=True)
         page.evaluate("""async () => {
             const registration = await navigator.serviceWorker.ready;
@@ -2578,7 +2592,7 @@ class CompanionBrowser(unittest.TestCase):
         self.publish("updated")
         page.evaluate("window.dispatchEvent(new Event('online'))")
         page.wait_for_function("async () => !!(await navigator.serviceWorker.getRegistration()).waiting")
-        expect(page.locator("#route")).to_contain_text("11 route points")
+        expect(page.locator("#ride-title")).to_have_text("Route")
         self.assertIn("<title>original ", page.evaluate("async () => (await fetch('./')).text()"))
 
         # Observe activation without keeping an app page open or guessing a timeout.
@@ -2595,7 +2609,7 @@ class CompanionBrowser(unittest.TestCase):
         self.context.set_offline(True)
         self.assertTrue(observer.goto(self.url).from_service_worker)
         self.assertTrue(observer.title().startswith("updated "))
-        expect(observer.locator("#route")).to_contain_text("11 route points")
+        expect(observer.locator("#ride-title")).to_have_text("Route")
 
 
 if __name__ == "__main__":

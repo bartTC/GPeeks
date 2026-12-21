@@ -865,10 +865,10 @@ preview, with a 40 pt selection row and 30 pt digits. Set hours and minutes
 separately. Tapping “20 min” selects the current time plus 20 minutes. Set a
 second alarm a few minutes later if needed.
 
-**Default alarm** · In Settings, choose 5 to 120 minutes in five-minute steps.
-Start at 20 minutes and store the preference locally. Use it when the current
-waypoint has no planned break or the rider is between waypoints. Changing this
-value never inserts a stop into the plan.
+**Default alarm duration** · In Settings, choose 5 to 120 minutes in five-minute
+steps. Start at 20 minutes and store the preference locally. Use it when the
+current waypoint has no planned break or the rider is between waypoints.
+Changing this value never inserts a stop into the plan.
 
 **Quick choices** · Centre the exact GPX duration or the default. Round 20% of
 that time up to a five-minute step. Subtract and add that step, rounding the

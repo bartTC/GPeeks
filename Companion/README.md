@@ -90,7 +90,7 @@ targets and spacing.
 The gear opens **Settings**. Appearance follows the system by default. Choosing
 Light or Dark overrides the system setting and is remembered locally when
 browser storage is available. For a loaded ride, Settings also shows location
-access, the original filename and the total point counts.
+access.
 
 **Settings** also controls the track limit, arrival radius, break radius,
 departure buffer and maximum GPS uncertainty. Changes apply immediately to a
@@ -217,7 +217,6 @@ that file successfully.
 [GPX fields and GPeeks extensions](../Documentation/file-format.md). The active
 ride is available in `currentRide` after import or restore. Its name, notes,
 plan, points, waypoints and legs are available without reopening the file.
-Settings shows the filename and counts.
 
 - Track points take precedence over a planning route. Each segment references
   the same points as the flat list. Distances accumulate in metres, with no
