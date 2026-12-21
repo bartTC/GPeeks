@@ -143,11 +143,11 @@ screenshot-window scene="map": test-app
 
 # Builds and serves the standalone Companion at http://localhost:8766.
 companion: companion-build
-    @python3 Tools/companion-demo.py app
+    @python3 Tools/companion-preview.py
 
 # Shares the built PWA over HTTPS for iPhone testing. Keep the QR private.
 companion-ngrok: companion-build
-    @python3 Tools/companion-demo.py ngrok
+    @python3 Tools/companion-preview.py --ngrok
 
 # Runs Vite with hot reload, separately from the installable PWA.
 companion-dev: _companion-install
@@ -180,11 +180,6 @@ companion-test-fast: _companion-install
 [positional-arguments]
 companion-test-browser *args: _companion-install
     @uv run --quiet --script Tests/companion_browser.py "$@"
-
-# Serves the timeline or dashboard on the local network and prints the iPhone URL.
-[positional-arguments]
-companion-demo page:
-    @python3 Tools/companion-demo.py "$1"
 
 # --- The website
 

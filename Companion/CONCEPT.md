@@ -1,7 +1,11 @@
 # GPeeks Companion
 
-**Concept as of 21 December 2026** · [Open GPX](open.html) ·
-[Timeline](timeline.html)
+**Concept as of 21 December 2026**
+
+This document preserves the original product ideas and scenarios. References to
+the simulation and its controls describe the retired HTML prototypes. See the
+[Companion README](README.md) for current features and
+[design guidelines](DESIGN.md) for the interface.
 
 The Companion answers three questions on a ride. What comes next? How far away
 is it? How much time do I have before the tightest cut-off? The bike computer
@@ -14,10 +18,6 @@ and approximate riding time readable without tapping or scrolling. Surface a
 tight cut-off in the same glance. Keep fixed deadlines exact. A useful estimate
 matters more than a perfectly placed marker or a prediction to the minute. Judge
 each new feature by whether it helps that brief check.
-
-**Implementation** · The [standalone PWA](../README.md) starts with the opening
-screen, local file checks and an offline app shell. The timeline and settings
-remain in these design previews.
 
 ## Contents
 
@@ -33,9 +33,9 @@ remain in these design previews.
 
 ## Opening a GPX file
 
-The [opening screen](open.html) has one primary action, **Open GPX**. Use the
-system file picker to reach files in iCloud Drive or on the device. The rider
-manages files in Files. There is no dashboard or recent ride list.
+The opening screen has one primary action, **Open GPX**. Use the system file
+picker to reach files in iCloud Drive or on the device. The rider manages files
+in Files. Keep one active ride without a recent ride list.
 
 - Centre the GPeeks icon and name above a blue folder button. Fade the contour
   lines into the background. Keep the settings button at the top right and the
@@ -49,15 +49,10 @@ manages files in Files. There is no dashboard or recent ride list.
   choose a default break, enter the moving average directly or adjust it by 0.5
   km/h per tap, change [distance settings](#recognising-a-waypoint) or check
   location access. Store preferences locally when possible.
-- Cancellation leaves the screen unchanged. The demo reads the selected file in
-  memory and checks for at least two valid points in one track segment or route.
-  Show the filename and point counts on success. Explain failures and let the
-  rider choose again. The demo saves no file, path or history.
-- The link after a successful check opens the separate
-  [timeline](timeline.html). It uses a fixed sample ride with its own speed
-  changes. Both demos share the default break and distance settings when opened
-  in the same browser on the same origin, including the port. Both use
-  `settings.js` and `settings.css`. Shortcut setup lives on the opening screen.
+- Cancellation leaves the screen unchanged. Check the selected file for at least
+  two valid points in one track segment or route. Explain failures and let the
+  rider choose again. A successful import opens the ride overview with access to
+  the timeline and map.
 
 ## Offline design
 
@@ -93,7 +88,7 @@ Cache the application and its assets with a service worker. For a cold start
 offline, restore the active ride directly from IndexedDB. Core use requires no
 account or upload.
 
-Keep one local ride. The standalone opening demo remains a file picker preview.
+Keep one local ride.
 
 - Store only the active GPX, its filename and a small session record in
   IndexedDB. Keep the last speed, progress along the track, stop context and
@@ -240,15 +235,13 @@ Keep the rest of the block free for scrolling. There is no automatic timer or
 Web Push schedule. The first location check cannot supply a reliable start time
 for a five-minute warning or an end notification.
 
-### Trying the simulation
+### Break scenarios in the original simulation
 
-Open [Inn · 10 min later](timeline.html#later) to try the example above. The
-alarm uses the current device time even when the ride clock shows 19:59. At
-[Break at CP 3](timeline.html#stop), tap **Set alarm** for a 15 minute
-suggestion or leave the phone alone. Press Play to run the sample ride. The demo
-knows the simulated position from its script and can show a full stay, a
-[five-minute stay](timeline.html#short) or a
-[ride-through](timeline.html#through). Movement advances the timeline in all
+In the example “Inn · 10 min later”, the alarm uses the current device time even
+when the ride clock shows 19:59. At Break at CP 3, tap **Set alarm** for a 15
+minute suggestion or leave the phone alone. Press Play to run the sample ride.
+The demo knows the simulated position from its script and can show a full stay,
+a five-minute stay or a ride-through. Movement advances the timeline in all
 three cases, regardless of alarm settings.
 
 While a running demo is hidden, stop animating. When the same page becomes
@@ -350,7 +343,7 @@ panel.
 
 *In the mockup* · Break at CP 3 · Tight cut-off · 15 min late
 
-### Simulation and iOS app
+### Original simulation and iOS app
 
 The timeline fills the browser window. Tap the floating sliders button to show
 or hide the simulation. Drag it to move it, or focus it and use the arrow keys.
@@ -966,38 +959,34 @@ personal Clock list.
 
 ## Test cases
 
-The scenarios load fixed points on the 312 km example ride. Use the same values
-to check the iOS view.
-
-Follow a case link or select a scenario in the simulation panel. Press Play to
-see the ride progress. Switching cases clears manual speed entries. **Set
-alarm** inside the picker requests a real alarm. Close the picker to cancel.
+The scenarios below use fixed points on the original 312 km example ride. They
+preserve the expected outcomes for future testing.
 
 ### Position, display and notes
 
 | Load case | Expected result |
 | -- | -- |
-| [Fuel stop](timeline.html#fuel) | The rider has covered 48.5 of 312 km. Tap the bottom left for 263.5 km left. Switch the right side independently between ETA and time left. Tap the petrol station icon for a distance of 70 km. |
-| [Long note](timeline.html#fuel) | Tap the two lines at Forest Spring. Scroll through several screens of text. The name stays fixed. Closing restores the same viewport. A swipe opens no panel. |
-| [Start](timeline.html#start) | The start is at the bottom. The active section has a square bottom edge. The line ends inside the start icon. |
-| [40% left](timeline.html#approach) | About two fifths of the line lie above the arrow. Press Play. The number stays in place as the marker moves towards the hut. |
-| [Mountain Pass](timeline.html#swipe) | The arrow glows gold on passage. Old Bridge becomes the next waypoint. Free scrolling preserves the viewport. “Find me” returns to the active leg. |
-| [Finish](timeline.html#finish) | The top edge is square. At 312 km a tick and “Finished!” appear. The simulation ends. Time and distance left are zero. |
+| Fuel stop | The rider has covered 48.5 of 312 km. Tap the bottom left for 263.5 km left. Switch the right side independently between ETA and time left. Tap the petrol station icon for a distance of 70 km. |
+| Long note | Tap the two lines at Forest Spring. Scroll through several screens of text. The name stays fixed. Closing restores the same viewport. A swipe opens no panel. |
+| Start | The start is at the bottom. The active section has a square bottom edge. The line ends inside the start icon. |
+| 40% left | About two fifths of the line lie above the arrow. Press Play. The number stays in place as the marker moves towards the hut. |
+| Mountain Pass | The arrow glows gold on passage. Old Bridge becomes the next waypoint. Free scrolling preserves the viewport. “Find me” returns to the active leg. |
+| Finish | The top edge is square. At 312 km a tick and “Finished!” appear. The simulation ends. Time and distance left are zero. |
 
 ### Stops, speed and alarms
 
 | Load case | Expected result |
 | -- | -- |
-| [Before the inn](timeline.html#before-inn) | Striped header with no outside margin. A 30 minute stop and departure at 20:19. The 33.5 label sits above the stop towards the petrol station. |
-| [Arrive at the inn](timeline.html#arrival) | At 19:49 show 30 minutes planned. The alarm suggests 30 minutes from device time. |
-| [At the inn](timeline.html#inn) | At 19:53 show the same 30 minutes. The alarm still suggests 30 minutes from device time. |
-| [Inn · 10 min later](timeline.html#later) | At 19:59 show 30 minutes planned. The wheels suggest 30 minutes from now. Tap 20 min to shorten the interval. Cancelling or confirming must preserve the plan and ETA. |
-| [Back on the bike](timeline.html#departed) | The petrol station is 15.6 km ahead. The inn is 17.9 km behind. The grey stop inside the blue section has four rounded corners. |
-| [Ride through](timeline.html#through) | Skip the 15 minute stop at CP 3. Arrival at the pass is 04:00 with a 40 minute margin. Finish at 08:40. |
-| [Short stop](timeline.html#short) | Five minutes at CP 3 give a 35 minute margin at the pass. Finish at 08:45. |
-| [Break at CP 3](timeline.html#stop) | At 02:10 show 15 minutes planned. The alarm suggests 15 minutes from device time. The rider continues automatically after the simulated stay. The pass has a 25 minute margin. Finish at 08:55. |
-| [30 → 28 → 30 km/h](timeline.html#ride) | At km 189.6 tap the speed at the top and apply 30. Move the time slider to Mountain Pass and apply 28, then set 30 again at Old Bridge. Finish at 06:35. Each edit preserves the current time, position and previous passages. |
-| [Two alarms](timeline.html#alarms) | Tap the clock, choose 20 min and confirm. Reopen, move the wheels five minutes forward and confirm again. Check both GPeeks alarms in Clock. |
+| Before the inn | Striped header with no outside margin. A 30 minute stop and departure at 20:19. The 33.5 label sits above the stop towards the petrol station. |
+| Arrive at the inn | At 19:49 show 30 minutes planned. The alarm suggests 30 minutes from device time. |
+| At the inn | At 19:53 show the same 30 minutes. The alarm still suggests 30 minutes from device time. |
+| Inn · 10 min later | At 19:59 show 30 minutes planned. The wheels suggest 30 minutes from now. Tap 20 min to shorten the interval. Cancelling or confirming must preserve the plan and ETA. |
+| Back on the bike | The petrol station is 15.6 km ahead. The inn is 17.9 km behind. The grey stop inside the blue section has four rounded corners. |
+| Ride through | Skip the 15 minute stop at CP 3. Arrival at the pass is 04:00 with a 40 minute margin. Finish at 08:40. |
+| Short stop | Five minutes at CP 3 give a 35 minute margin at the pass. Finish at 08:45. |
+| Break at CP 3 | At 02:10 show 15 minutes planned. The alarm suggests 15 minutes from device time. The rider continues automatically after the simulated stay. The pass has a 25 minute margin. Finish at 08:55. |
+| 30 → 28 → 30 km/h | At km 189.6 tap the speed at the top and apply 30. Move the time slider to Mountain Pass and apply 28, then set 30 again at Old Bridge. Finish at 06:35. Each edit preserves the current time, position and previous passages. |
+| Two alarms | Tap the clock, choose 20 min and confirm. Reopen, move the wheels five minutes forward and confirm again. Check both GPeeks alarms in Clock. |
 
 **Alarm preview checks**
 
@@ -1015,14 +1004,14 @@ alarm** inside the picker requests a real alarm. Close the picker to cancel.
 
 | Load case | Expected result |
 | -- | -- |
-| [Limit](timeline.html#edge) | At the exact limit the rider is on track. With the default limit set the offset to 101 m. An orange warning and direct distance appear. At 100 m the display returns to 6.4 km along the track and ETA without “≈”. |
-| [Off track](timeline.html#away) | With the default limit, Mountain Hut is 5.7 km away in a straight line at an offset of 240 m. Arrival ≈ 02:10, cut-off 03:00 and ETA ≈ 08:55. Press Play to move the arrow and reduce the direct distance. |
-| [Change limit](timeline.html#away) | Start with the 100 m limit. Tap the text, then the orange marker. Only the marker opens the choices. Choose 500 m. At a distance of 240 m the warning disappears immediately. Tap the blue arrow and select 100 m again. The warning returns at the same position. At the exact limit the rider is still on track. |
-| [Return](timeline.html#back) | After an eight minute delay, the hut has a 42 minute margin. Finish at 09:03. |
-| [Tight cut-off](timeline.html#tight) | Five minutes of margin at the pass. Orange text without a capsule. |
-| [15 min late](timeline.html#late) | The arrival at 04:55 is after the 04:40 cut-off at the pass. “15 min late” appears in an orange capsule. Check the details too. |
-| [Evening](timeline.html#sunset) | Sunset at 23:15, nightfall at 23:45. Icons sit below the times with a dotted line between them. |
-| [Morning](timeline.html#preview) | At 03:40 it is still dark before the pass. Dawn starts at 04:48, Old Bridge is at 05:08 and sunrise at 05:18. Daylight appears behind the waypoints. |
+| Limit | At the exact limit the rider is on track. With the default limit set the offset to 101 m. An orange warning and direct distance appear. At 100 m the display returns to 6.4 km along the track and ETA without “≈”. |
+| Off track | With the default limit, Mountain Hut is 5.7 km away in a straight line at an offset of 240 m. Arrival ≈ 02:10, cut-off 03:00 and ETA ≈ 08:55. Press Play to move the arrow and reduce the direct distance. |
+| Change limit | Start with the 100 m limit. Tap the text, then the orange marker. Only the marker opens the choices. Choose 500 m. At a distance of 240 m the warning disappears immediately. Tap the blue arrow and select 100 m again. The warning returns at the same position. At the exact limit the rider is still on track. |
+| Return | After an eight minute delay, the hut has a 42 minute margin. Finish at 09:03. |
+| Tight cut-off | Five minutes of margin at the pass. Orange text without a capsule. |
+| 15 min late | The arrival at 04:55 is after the 04:40 cut-off at the pass. “15 min late” appears in an orange capsule. Check the details too. |
+| Evening | Sunset at 23:15, nightfall at 23:45. Icons sit below the times with a dotted line between them. |
+| Morning | At 03:40 it is still dark before the pass. Dawn starts at 04:48, Old Bridge is at 05:08 and sunrise at 05:18. Daylight appears behind the waypoints. |
 
 ### Additional device checks
 

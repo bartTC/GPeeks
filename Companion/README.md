@@ -1,10 +1,10 @@
 # GPeeks Companion
 
 A standalone, portrait-first web app for opening a GPX file on a phone. It keeps
-one ride on the device and resumes it on launch. The
-[design previews](CONCEPT/CONCEPT.md) stay separate from the app. The planned
-production origin is `https://compagnion.gpeeks.app/`. The built app also works
-under a subdirectory.
+one ride on the device and resumes it on launch. See the
+[original concept](CONCEPT.md) for design notes. The planned production origin
+is `https://compagnion.gpeeks.app/`. The built app also works under a
+subdirectory.
 
 ## Run locally
 
@@ -33,8 +33,6 @@ the interface.
 - `just companion-build` builds the static site in `Companion/dist/`. Run it
   again after editing `Companion/src/`. A running `just companion` server picks
   up the new bundle names without a restart.
-- `just companion-demo dashboard` and `just companion-demo timeline` serve the
-  original design previews.
 
 ## Bundles and icons
 

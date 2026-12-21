@@ -19,10 +19,10 @@ from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "Fixtures"
-preview = runpy.run_path(ROOT / "Tools/companion-demo.py")
+preview = runpy.run_path(ROOT / "Tools/companion-preview.py")
 
 
-class Handler(preview["DemoHandler"]):
+class Handler(preview["PreviewHandler"]):
     def log_message(self, *args):
         pass
 
@@ -39,7 +39,7 @@ class CompanionBrowser(unittest.TestCase):
             raise RuntimeError("Run 'just companion-test-setup' once to install the test browser.")
         cls.browser = playwright.webkit.launch()
         cls.addClassCleanup(cls.browser.close)
-        cls.server = preview["DemoServer"](("127.0.0.1", 0), Handler)
+        cls.server = preview["PreviewServer"](("127.0.0.1", 0), Handler)
         cls.addClassCleanup(cls.server.server_close)
         cls.origin = f"http://127.0.0.1:{cls.server.server_address[1]}"
         cls.url = cls.origin + "/ride/"
@@ -82,7 +82,7 @@ class CompanionBrowser(unittest.TestCase):
                 build(output, source, map_token=map_token)
             if broken:
                 next(output.glob("*.css")).write_text("/* wrong version */")
-        app = preview["demo_files"]("app", root=release)
+        app = preview["app_files"](release)
         files = {"/ride" + name: path for name, path in app.items()}
         # Outside the worker scope so tests can observe activation after closing the app.
         observer = self.root / "observer.html"
@@ -100,7 +100,7 @@ class CompanionBrowser(unittest.TestCase):
         self.assertEqual(head.headers["cache-control"], "no-store")
         self.assertEqual(head.body(), b"")
         self.assertEqual(int(head.headers["content-length"]), len(client.get(self.url + "sw.js").body()))
-        for name in ("CONCEPT/open.html", "build.py", "timeline.html", "unknown.js"):
+        for name in ("CONCEPT.md", "README.md", "build.py", "unknown.js"):
             self.assertEqual(client.get(self.url + name).status, 404, name)
 
     def test_preview_serves_new_bundles_without_restarting(self):

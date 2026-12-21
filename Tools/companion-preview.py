@@ -1,4 +1,4 @@
-"""Serve the Companion app and previews from a Mac to a phone on the same network."""
+"""Serve the built Companion on the local network or through ngrok."""
 
 import argparse
 import errno
@@ -16,27 +16,12 @@ from threading import Thread
 from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[1]
-PAGES = {"timeline": "timeline.html", "dashboard": "open.html"}
 
 
-def demo_files(page, root=ROOT):
-    if page == "app":
-        folder = root / "Companion/dist"
-        files = {"/" + path.name: path for path in folder.iterdir() if path.is_file()}
-        files["/"] = folder / "index.html"
-        return files
-
-    # The opening screen references artwork outside CONCEPT. Expose only those files.
-    folder = root / "Companion/CONCEPT"
-    names = (*PAGES.values(), "settings.js", "settings.css")
-    files = {"/" + name: folder / name for name in names}
-    files["/"] = folder / PAGES[page]
-    for asset in (
-        "Website/public/apple-touch-icon.png",
-        "Website/public/favicon.svg",
-        "Design/AppIcon.icon/Assets/GPeeks-Icon-Contours 2.svg",
-    ):
-        files["/" + asset] = root / asset
+def app_files(root=ROOT):
+    folder = root / "Companion/dist"
+    files = {"/" + path.name: path for path in folder.iterdir() if path.is_file()}
+    files["/"] = folder / "index.html"
     return files
 
 
@@ -60,16 +45,16 @@ def terminal_qr(url):
 
 
 # HTTPServer does a blocking hostname lookup on startup. We only need the IP.
-class DemoServer(ThreadingTCPServer):
+class PreviewServer(ThreadingTCPServer):
     app_root = None
     allow_reuse_address = True
     daemon_threads = True
 
 
-class DemoHandler(BaseHTTPRequestHandler):
+class PreviewHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         # Rebuilds change the bundle names while the QR code and URL stay valid.
-        files = demo_files("app", self.server.app_root) if self.server.app_root else self.server.files
+        files = app_files(self.server.app_root) if self.server.app_root else self.server.files
         path = files.get(unquote(self.path.partition("?")[0]))
         if path is None or not path.is_file():
             self.send_error(404)
@@ -89,7 +74,7 @@ class DemoHandler(BaseHTTPRequestHandler):
     do_HEAD = do_GET
 
 
-class TunnelHandler(DemoHandler):
+class TunnelHandler(PreviewHandler):
     # Keep the app at / so each scan on the same origin reuses the saved ride.
     # A new QR grants access to this run only. Never log the link or cookies.
     def log_message(self, *args):
@@ -127,7 +112,7 @@ def tunnel_url(line):
 
 
 def run_tunnel():
-    with DemoServer(("127.0.0.1", 0), TunnelHandler) as server:
+    with PreviewServer(("127.0.0.1", 0), TunnelHandler) as server:
         server.app_root = ROOT
         server.ticket = secrets.token_urlsafe(18)
         Thread(target=server.serve_forever, daemon=True).start()
@@ -166,32 +151,28 @@ def run_tunnel():
 
 
 def main():
-    parser = argparse.ArgumentParser(prog="just companion-demo", description=__doc__)
-    parser.add_argument("page", choices=(*PAGES, "app", "ngrok"))
-    page = parser.parse_args().page
-    if page == "ngrok":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--ngrok", action="store_true", help="Run the temporary HTTPS preview")
+    if parser.parse_args().ngrok:
         return run_tunnel()
     addresses = lan_addresses(subprocess.check_output(["/sbin/ifconfig"], text=True))
-    port = 8766 if page == "app" else 8765
+    port = 8766
     try:
-        server = DemoServer(("0.0.0.0", port), DemoHandler)
+        server = PreviewServer(("0.0.0.0", port), PreviewHandler)
     except OSError as error:
         if error.errno != errno.EADDRINUSE:
             raise
-        server = DemoServer(("0.0.0.0", 0), DemoHandler)
+        server = PreviewServer(("0.0.0.0", 0), PreviewHandler)
 
     with server:
-        if page == "app":
-            server.app_root = ROOT
-            print(f"Local PWA → http://localhost:{server.server_address[1]}/", flush=True)
-            print("Phone preview over HTTP. Offline use and location need trusted HTTPS on the phone.")
-        else:
-            server.files = demo_files(page)
+        server.app_root = ROOT
+        print(f"Local PWA → http://localhost:{server.server_address[1]}/", flush=True)
+        print("For iPhone GPS and offline testing, use just companion-ngrok.")
         if not addresses:
             print("No Wi-Fi or Ethernet IPv4 address found. Connect and restart for iPhone access.")
         for host in addresses or ["localhost"]:
             url = f"http://{host}:{server.server_address[1]}/"
-            print(f"Companion {page} → {url}", flush=True)
+            print(f"Companion → {url}", flush=True)
             if addresses and sys.stdout.isatty():
                 print(terminal_qr(url), end="", flush=True)
         print("Press Ctrl+C to stop.", flush=True)
