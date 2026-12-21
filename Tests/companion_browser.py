@@ -786,14 +786,55 @@ class CompanionBrowser(unittest.TestCase):
           }});
         }""")
 
+    def test_first_import_asks_once_and_replacement_uses_fresh_location(self):
+        page = self.page
+        page.add_init_script("""{
+          window.permission = {state: 'prompt'};
+          window.callbacks = [];
+          window.cleared = [];
+          Object.defineProperty(navigator, 'permissions', {value: {query: async () => permission}});
+          Object.defineProperty(navigator, 'geolocation', {value: {
+            watchPosition(next) { return callbacks.push(next) - 1; },
+            clearWatch(id) { cleared.push(id); }
+          }});
+          window.fix = i => callbacks[i]({timestamp: Date.now(),
+            coords: {latitude: 53.1455, longitude: 13.09, accuracy: 5}});
+        }""")
+        page.goto(self.url)
+        page.set_input_files("#file", {"name": "bad.gpx", "mimeType": "text/xml", "buffer": b"<gpx/>"})
+        expect(page.locator("#error")).to_be_visible()
+        page.keyboard.press("Escape")
+        self.assertEqual(page.evaluate("callbacks.length"), 0)
+        self.open_ride("waypoints/cutoffs-and-stops.gpx")
+        self.assertEqual(page.evaluate("callbacks.length"), 1)
+        page.evaluate("permission.state = 'granted'; permission.onchange(); fix(0)")
+        expect(page.locator("#position")).to_contain_text("Lunch")
+        self.open_ride("waypoints/side-panel.gpx")
+        self.assertEqual(page.evaluate("callbacks.length"), 2)
+        self.assertEqual(page.evaluate("cleared"), [0])
+        page.evaluate("fix(0)")
+        expect(page.locator("#position")).to_have_text("Finding position…")
+        page.locator("#settings").tap()
+        expect(page.locator("#ride-location #position")).to_be_visible()
+        page.locator("#location").tap()
+        page.get_by_role("button", name="Stop live location").tap()
+        self.open_ride("tracks/line-10km.gpx")
+        self.assertEqual(page.evaluate("callbacks.length"), 2)
+        page.locator("#timeline").tap()
+        page.locator("#gps-notice button").tap()
+        self.assertEqual(page.evaluate("callbacks.length"), 3)
+        page.keyboard.press("Escape")
+        page.evaluate("permission.state = 'denied'; permission.onchange()")
+        self.open_ride("waypoints/side-panel.gpx")
+        self.assertEqual(page.evaluate("callbacks.length"), 3)
+        page.locator("#timeline").tap()
+        expect(page.locator("#gps-notice")).to_contain_text("Location blocked")
+
     def test_distance_settings_apply_immediately_persist_and_reset(self):
         page = self.page
         page.clock.set_fixed_time("2027-07-23T12:00:00Z")
         self.mock_ride_location()
         self.open_ride("waypoints/cutoffs-and-stops.gpx")
-        page.locator("#settings").tap()
-        page.locator("#location").tap()
-        page.locator("#request").tap()
         page.evaluate("sendFix(53.14, 13.093)")
         expect(page.locator("#position")).to_contain_text("Off track")
         page.locator("#settings").tap()
@@ -842,10 +883,7 @@ class CompanionBrowser(unittest.TestCase):
             });
         }""")
         self.open_ride("waypoints/cutoffs-and-stops.gpx")
-        self.assertEqual(page.evaluate("watches.length"), 0)
-        page.get_by_role("button", name="Settings").click()
-        page.locator("#location").click()
-        page.get_by_role("button", name="Use live location").click()
+        self.assertEqual(page.evaluate("watches.length"), 1)
         status = page.locator("#position")
         page.evaluate("send(0,350)")
         expect(status).to_contain_text("Low accuracy")
@@ -876,21 +914,20 @@ class CompanionBrowser(unittest.TestCase):
         page.evaluate("send(1,2)")
         expect(status).to_contain_text("Location blocked")
         page.evaluate("permission.state = 'granted'; permission.onchange()")
-        page.get_by_role("button", name="Settings").click()
-        page.locator("#location").click()
-        page.get_by_role("button", name="Use live location").click()
+        self.assertEqual(page.evaluate("watches.length"), 3)
         page.evaluate("send(2,8)")
         page.get_by_role("button", name="Settings").click()
         page.locator("#location").click()
         page.get_by_role("button", name="Stop live location").click()
-        expect(status).to_be_hidden()
         page.get_by_role("button", name="Settings").click()
+        expect(status).to_be_hidden()
         page.locator("#location").click()
         page.get_by_role("button", name="Use live location").click()
         self.open_ride("tracks/line-10km.gpx")
         page.evaluate("send(3,8)")
         self.assertEqual(page.evaluate("cleared"), [0, 1, 2, 3])
-        expect(status).to_be_hidden()
+        self.assertEqual(page.evaluate("watches.length"), 5)
+        expect(status).to_have_text("Finding position…")
         self.assertEqual(page.evaluate("localStorage.length"), 0)
 
     def test_location_requires_an_explicit_action(self):
@@ -1067,9 +1104,6 @@ class CompanionBrowser(unittest.TestCase):
             }});
         }""")
         self.open_ride("waypoints/cutoffs-and-stops.gpx")
-        page.get_by_role("button", name="Settings").click()
-        page.locator("#location").click()
-        page.get_by_role("button", name="Use live location").click()
         page.evaluate(
             """sendFix({timestamp: Date.now(), coords: {latitude:53.1455, longitude:13.09, accuracy:8}})"""
         )
@@ -1230,7 +1264,6 @@ class CompanionBrowser(unittest.TestCase):
                 page.get_by_label("Average speed in km/h").fill("28,5")
                 page.get_by_role("button", name="Apply from here").click()
                 expect(page.locator("#pace")).to_have_text(f"28{decimal}5 km/h")
-                page.locator("#gps-notice button").click()
                 page.evaluate("sendFix()")
                 expect(page.locator("#here")).to_contain_text(f"1{group}111{group}949 m from track")
                 expect(page.locator("#here")).to_contain_text(f"2{group}223{decimal}9 km direct")
@@ -1298,9 +1331,6 @@ class CompanionBrowser(unittest.TestCase):
         page.clock.set_fixed_time("2027-07-23T12:00:00Z")
         self.mock_ride_location()
         self.open_ride("waypoints/cutoffs-and-stops.gpx")
-        page.locator("#settings").tap()
-        page.locator("#location").tap()
-        page.locator("#request").tap()
         page.evaluate("sendFix(53.0555, 13.09)")
         page.locator("#timeline").tap()
         view = page.get_by_role("dialog", name="Timeline")
@@ -1420,6 +1450,9 @@ class CompanionBrowser(unittest.TestCase):
             }});
         }""")
         self.open_ride("waypoints/cutoffs-and-stops.gpx")
+        page.locator("#settings").tap()
+        page.locator("#location").tap()
+        page.get_by_role("button", name="Stop live location").tap()
         page.locator("#timeline").tap()
         banner = page.locator("#gps-notice")
         expect(banner).to_contain_text("Location disabled", timeout=1200)
@@ -1445,7 +1478,7 @@ class CompanionBrowser(unittest.TestCase):
         expect(page.locator("#access")).to_be_visible()
         expect(page.locator("#access")).not_to_contain_text("How live location works")
         page.evaluate("permission.state = 'granted'; permission.onchange()")
-        page.locator("#request").tap()
+        page.get_by_role("button", name="Close location").tap()
         page.evaluate("fix(5)")
         expect(banner).to_be_hidden()
 

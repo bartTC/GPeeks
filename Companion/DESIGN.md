@@ -11,6 +11,10 @@ implementation details and GPS logging behaviour out of the interface. Skip “H
 it works” sections. When a setting needs changing, give the steps for the device
 in use.
 
+Start live location when the rider opens a valid GPX. Reuse an existing
+permission when changing rides and respect an explicit stop. Put detailed
+location status in Settings so the dashboard card stays still.
+
 Use one persistent orange striped banner below the timeline header for GPS
 issues. Keep it visible during scrolling and use one compact action when the
 rider can fix the problem. Distinguish a disabled feature, blocked permission,

@@ -87,7 +87,7 @@ async function restore() {
       try { restored.applySpeed(saved.speed.speed, saved.speed); }
       catch { /* A bad speed must not hide a valid GPX. */ }
     }
-    activate(restored, file.id, saved);
+    activate(restored, file.id, saved ?? {});
   } catch {
     notice('Could not load a saved ride. Use Open GPX to choose a file.');
   }

@@ -220,14 +220,14 @@ location permission. There is no list of previous files.
   filename and ride state in a single transaction. Cancelling, choosing an
   invalid file or running out of space during replacement leaves the previous
   ride intact. An old tab cannot write progress to a replacement ride.
-- The small session record stores the last confirmed speed change, whether live
-  location was enabled and one route position with its timestamp, target and
-  break context. No raw location fixes or GPS history are saved. Ordinary
-  progress is written at most once every 15 seconds. A change of waypoint,
-  arrival, departure, finish or hiding the page also saves progress.
-- A restored fix is labelled with its time while waiting for a fresh one.
-  Location resumes automatically only if it was enabled for this ride and the
-  browser still reports granted permission. Otherwise use Location access.
+- The small session record stores the last confirmed speed change and one route
+  position with its timestamp, target and break context. No raw location fixes
+  or GPS history are saved. Ordinary progress is written at most once every 15
+  seconds. A change of waypoint, arrival, departure, finish or hiding the page
+  also saves progress.
+- A restored fix is labelled with its time while waiting for a fresh one. A
+  restored ride resumes automatically if the browser reports granted permission
+  and the rider has not stopped live location.
 - If storage is unavailable, the first ride can still open for this window only.
   If the saved file disappears or is damaged, use Open GPX again. Keep the
   original downloaded in Files. The local copy never changes the original and
@@ -237,12 +237,15 @@ location permission. There is no list of previous files.
 
 File selection works without location permission. The opening screen checks
 permission without asking for coordinates. Before a ride is open, a manual check
-reports accuracy and discards the coordinates. After opening a file, open
-**Settings**, tap the location status and choose **Use live location**. The same
-dialog lets you stop it. In the timeline, tap **Enable** in the top banner.
-**Show steps** gives device-specific instructions if access is blocked. An
-insecure preview, weak GPS and missing fixes share this banner. It clears with a
-reliable fix, including off-track fixes.
+reports accuracy and discards the coordinates. Selecting a valid GPX starts live
+location and lets the browser ask for permission. Replacing the GPX clears the
+old position and starts a fresh watch with the existing permission. A blocked
+permission or an insecure preview leaves the route plan available. **Settings →
+Live location → Stop live location** applies across files. Tap **Enable** in the
+timeline banner to turn it back on. **Show steps** gives device-specific
+instructions if access is blocked. An insecure preview, weak GPS and missing
+fixes share this banner. It clears with a reliable fix, including off-track
+fixes.
 
 - Only one watch runs, while the app is visible. Hiding or leaving the page
   clears the watch. Returning requests a fresh fix. Replacing the ride, stopping

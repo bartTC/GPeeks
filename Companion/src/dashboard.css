@@ -104,7 +104,7 @@
   min-height: 48px;
 }
 #appearance input { order: -1; width: 21px; height: 21px; margin: 0; accent-color: var(--blue) }
-#ride-location:not(:empty) { border-top: 1px solid var(--line); margin-top: 8px }
+#ride-location:has(#location) { border-top: 1px solid var(--line); margin-top: 8px }
 #preferences .location { font-size: 16px }
 @container phone (max-height: 780px) {
   .home { padding-block: 12px }

@@ -86,7 +86,7 @@ export function showRide(session) {
   else find('#ascent').textContent = '—';
   drawProfile(ride);
 
-  find('#ride-location').append(find('#location'));
+  find('#ride-location').prepend(find('#location'));
   const hidden = waypoints.filter(point => point.hidden).length;
   find('#route strong').textContent = filename;
   find('#route span').textContent =

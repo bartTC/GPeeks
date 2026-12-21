@@ -70,7 +70,9 @@ let watch = null;
 let expiry;
 let generation = 0;
 let saveProgress;
-let resumeWhenGranted = false;
+const stoppedKey = 'gpeeks-companion:location-off';
+let stopped = false;
+try { stopped = localStorage.getItem(stoppedKey) === '1'; } catch { /* Memory only. */ }
 let savedFix;
 let recheck;
 
@@ -84,7 +86,7 @@ function save(force = false) {
   if (!force && savedFix && fix?.target === savedFix.target && fix.at === savedFix.at &&
       fix.timestamp - savedFix.timestamp < 15) return;
   savedFix = fix;
-  saveProgress?.({ live: enabled, progress: currentPosition.snapshot() });
+  saveProgress?.({ progress: currentPosition.snapshot() });
 }
 
 const notice = find('#gps-notice');
@@ -137,8 +139,8 @@ function showState(state) {
   find('#location span').textContent = enabled ? 'Live location' : label;
   find('#access-title').textContent = state === 'denied' ? 'Location blocked' : 'Location access';
   help.hidden = state !== 'denied';
-  const active = enabled ? 'Live location is on.' : 'Show your position on this ride.';
-  find('#access-info').textContent = live && ['granted', 'unknown'].includes(state) ? active : info;
+  find('#access-info').textContent = enabled ? 'Live location is on.' :
+    live && ['granted', 'unknown'].includes(state) ? 'Show your position on this ride.' : info;
   request.hidden = ['checking', 'unavailable', 'insecure'].includes(state) || (!live && state === 'granted');
   if (live) request.textContent = enabled ? 'Stop live location' : state === 'denied' ? 'Try again' : 'Use live location';
   else request.textContent = state === 'prompt' ? 'Allow location' : state === 'unknown' ? 'Check location' : 'Try again';
@@ -167,10 +169,13 @@ export function setActiveRide(session, saved, onChange) {
   };
   saveProgress = onChange;
   savedFix = currentPosition.last;
-  resumeWhenGranted = saved?.live === true && currentPosition.state.status !== 'finished';
   output.hidden = true;
   if (currentPosition.last) display(currentPosition.state);
-  permissionChanged(navigator.geolocation?.watchPosition || access === 'insecure' ? access : 'unavailable');
+  // A file selected by the rider can trigger the first permission prompt.
+  // Restoring a saved file on launch must never prompt on its own.
+  const state = !window.isSecureContext ? 'insecure' :
+    navigator.geolocation?.watchPosition ? access : 'unavailable';
+  permissionChanged(state, saved === undefined);
 }
 
 function resume() {
@@ -219,21 +224,19 @@ function resume() {
   }
 }
 
-function permissionChanged(state) {
-  // A restart never prompts for a new grant. Resume only an explicitly
-  // enabled watch when the browser confirms access is still granted.
-  if (resumeWhenGranted && state === 'granted') {
-    resumeWhenGranted = false;
-    enabled = true;
-    resume();
-  }
-  if (enabled && ['denied', 'unavailable', 'insecure'].includes(state)) {
+function permissionChanged(state, opening = false) {
+  const blocked = ['denied', 'unavailable', 'insecure'].includes(state);
+  if (enabled && blocked) {
     enabled = false;
     suspend();
     display(currentPosition.unavailable(state));
     save(true);
   }
+  const start = !blocked && !enabled && !stopped && currentPosition &&
+    currentPosition.state.status !== 'finished' && (state === 'granted' || opening);
+  if (start) enabled = true;
   showState(state);
+  if (start) resume();
 }
 
 async function checkPermission() {
@@ -256,8 +259,12 @@ async function checkPermission() {
 
 request.onclick = () => {
   if (currentPosition && navigator.geolocation?.watchPosition) {
-    resumeWhenGranted = false;
     enabled = !enabled;
+    stopped = !enabled;
+    try {
+      if (stopped) localStorage.setItem(stoppedKey, '1');
+      else localStorage.removeItem(stoppedKey);
+    } catch { /* Memory only. */ }
     if (enabled) resume();
     else {
       suspend();
