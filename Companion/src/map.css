@@ -105,7 +105,8 @@
 #point-data .tight { color: var(--orange) }
 #point-data .ok { color: var(--green) }
 
-#map-slot { position: relative }
+/* Match TrackColors.red in the Mac app for both dashboard renderers. */
+#map-slot { position: relative; --dashboard-track: #f23340 }
 #map-slot #map-stage { position: absolute; inset: 0 }
 #map-heading {
   position: absolute; top: 12px; left: 17px;
@@ -136,7 +137,7 @@
   opacity: .42;
 }
 #map-slot .route-drawing polyline {
-  stroke: #ff4d4d;
+  stroke: var(--dashboard-track);
   stroke-width: 3;
   filter: drop-shadow(0 1px 1px #082321);
 }

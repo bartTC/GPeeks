@@ -241,7 +241,8 @@ function loadApple(token) {
 
 function drawApple(kit, ride, points, select) {
   const coordinate = p => new kit.Coordinate(p.lat, p.lon);
-  const style = new kit.Style({ strokeColor: '#0678f9', lineWidth: 4, lineCap: 'round', lineJoin: 'round' });
+  const dashboardColor = getComputedStyle(find('#map-slot')).getPropertyValue('--dashboard-track').trim();
+  const style = new kit.Style({ strokeColor: dashboardColor, lineWidth: 4, lineCap: 'round', lineJoin: 'round' });
   const lines = ride.segments.filter(segment => segment.length > 1)
     .map(segment => new kit.PolylineOverlay(segment.map(coordinate), { style }));
   const pins = points.map(p => {
@@ -259,7 +260,7 @@ function drawApple(kit, ride, points, select) {
     showsUserLocation: false, colorScheme: document.documentElement.dataset.theme
   });
   map.addOverlays(lines);
-  let pinsVisible = false;
+  let fullScreen = false;
   let rider;
   function updateLocation() {
     const fix = view.open && mapLocation();
@@ -278,15 +279,20 @@ function drawApple(kit, ride, points, select) {
   }
   function fit(includeRider = false) {
     updateLocation();
-    if (pins.length && view.open !== pinsVisible) {
-      if (view.open) map.addAnnotations(pins);
-      else map.removeAnnotations(pins);
-      pinsVisible = view.open;
+    if (view.open !== fullScreen) {
+      fullScreen = view.open;
+      for (const line of lines) line.style.strokeColor = fullScreen ? '#0678f9' : dashboardColor;
+      if (pins.length) {
+        if (fullScreen) map.addAnnotations(pins);
+        else map.removeAnnotations(pins);
+      }
     }
     const visible = view.open ? [...lines, ...pins] : lines;
     if (includeRider && rider) visible.push(rider);
+    // A single MapKit padding argument sets only the top edge.
+    const inset = view.open ? 36 : dashboardPadding(apple.clientHeight);
     map.showItems(visible, {
-      animate: false, padding: new kit.Padding(view.open ? 36 : dashboardPadding(apple.clientHeight))
+      animate: false, padding: new kit.Padding(inset, inset, inset, inset)
     });
   }
   const observer = new ResizeObserver(() => fit());
