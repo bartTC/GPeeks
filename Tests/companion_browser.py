@@ -1223,6 +1223,22 @@ class CompanionBrowser(unittest.TestCase):
         page.keyboard.press("Escape")
         expect(page.locator("#ride-title")).to_have_text("Ride <test> & friends")
 
+    def test_reload_page_fetches_the_latest_preview_and_restores_the_ride(self):
+        # Like the iPhone's HTTP preview on the LAN, this page has no worker.
+        context = self.browser.new_context(service_workers="block")
+        self.addCleanup(context.close)
+        page = context.new_page()
+        page.set_default_timeout(5000)
+        page.goto(self.url)
+        page.set_input_files("#file", FIXTURES / "waypoints/side-panel.gpx")
+        expect(page.locator("#ride-title")).to_have_text("Side panel")
+        self.publish("reloaded")
+        page.get_by_role("button", name="Settings").click()
+        page.get_by_role("button", name="Reload page").click()
+        expect(page).to_have_title("reloaded GPeeks Companion")
+        expect(page.locator("#ride-title")).to_have_text("Side panel")
+        expect(page.locator("#preferences")).to_be_hidden()
+
     def test_dashboard_appearance_survives_reload_and_follows_system(self):
         page = self.open_controlled_page()
         page.emulate_media(color_scheme="light")

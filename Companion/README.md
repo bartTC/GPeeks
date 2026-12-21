@@ -55,6 +55,11 @@ Light or Dark overrides the system setting and is remembered locally when
 browser storage is available. For a loaded ride, Settings also shows location
 access, the original filename and the total point counts.
 
+Use **Settings → Reload page** to refresh the current URL from the Home Screen.
+The LAN preview requests the page from the running server. With an active
+offline worker, a reload can still serve the current cached release. A saved
+ride reopens from IndexedDB.
+
 ## Ride map
 
 Tap the map on the card to expand it. Tap a numbered marker for its notes, leg
