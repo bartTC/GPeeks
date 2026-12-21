@@ -90,13 +90,10 @@ main{
 #gp-night .past{padding-bottom:64px}
 #gp-night .icon{width:44px;background:transparent;color:var(--fg);display:grid;place-items:center}
 #gp-night .icon:hover{background:var(--tint)}
-#gp-night .icon.on{color:var(--blue);background:var(--tint)}
 #gp-night dialog{background:var(--bg);color:var(--fg);border:1px solid var(--rail);width:min(340px,90%);box-sizing:border-box;border-radius:26px;padding:18px}
 #gp-night dialog::backdrop{background:#10182755}
-#gp-night details{margin:12px 0}
-#gp-night summary{cursor:pointer;color:var(--blue);padding:12px 0;font-weight:500}
 #gp-night .durations{background:var(--tint);padding:5px;border-radius:19px;margin:12px 0}
-#gp-night .alarm-time{margin-top:12px;text-align:center}
+#gp-night .alarm-time{text-align:center}
 #gp-night .track .first{padding-top:12px}
 #gp-night .track .first:before{top:26px}
 #gp-night .track .row:not(.focus .row){padding-block:14px}
@@ -114,7 +111,7 @@ main{
 #gp-night button{font:inherit;font-weight:600;border:0;border-radius:15px;min-height:44px;cursor:pointer}
 #gp-night button[data-min]{flex:1;background:var(--bg);color:var(--blue);font-size:14px}
 #gp-night button[aria-pressed=true],#gp-night button[data-switch]{color:white;background:#066be0}
-#gp-night button[data-switch]{width:100%;margin-top:12px}
+#gp-night button[data-switch]{width:100%;min-height:48px;font-size:16px}
 #gp-night .result{border-top:1px solid var(--rail);margin-top:13px;padding-top:10px;display:grid;gap:7px;font-size:14px}
 #gp-night .sim{display:flex;align-items:center;padding:4px;gap:6px}
 #gp-night .sim button{display:grid;place-items:center;min-width:44px;background:transparent;color:var(--fg);border-radius:50%}
@@ -193,7 +190,6 @@ main{
 #gp-night #gp-limit .line{flex-wrap:nowrap}
 #gp-night #gp-limit .title{font-size:20px}
 #gp-night #gp-limit p{margin:4px 0 15px;font-size:14px;color:var(--grey)}
-#gp-night [data-shortcut-help]{display:block;background:transparent;color:var(--blue);font-size:14px;padding:0}
 #gp-night .late{display:inline-block;background:light-dark(#ffae54,#ffaf68);color:#381b00!important;font-size:.94em;line-height:1.35;font-weight:650;letter-spacing:-.01em;border-radius:999px;padding:2px 8px;white-space:nowrap;vertical-align:baseline}
 #gp-night .cutoff .late{margin-left:5px;font-size:1em;padding:1px 6px}
 #gp-night .point-fields .late{justify-self:end}
@@ -313,16 +309,7 @@ main{
 #gp-night .drum span{position:absolute;left:0;right:0;top:50%;height:40px;line-height:40px;font-size:30px;font-weight:450;pointer-events:none}
 #gp-night .drum span:not(.chosen){color:var(--grey)}
 #gp-night .clock-face strong{font-size:27px;font-weight:500;line-height:40px;padding-bottom:4px}
-#gp-night .alarm-time{margin-top:0}
-#gp-night .saved{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}
-#gp-night .saved button{font-size:14px;background:var(--tint);color:var(--blue);padding-inline:10px}
-#gp-night [data-alarm-note]{padding-bottom:7px}
-#gp-night [data-clock]{position:relative}
-#gp-night [data-clock][data-count]:after{content:attr(data-count);position:absolute;right:0;top:0;background:var(--blue);color:var(--bg);border-radius:50%;font-size:11px;line-height:17px;width:17px;text-align:center}
 #gp-night .durations button{padding-inline:3px;font-size:13px}
-#gp-night [data-alarm-note]{text-align:center;display:block;font-size:13px;color:var(--grey);margin-top:7px}
-#gp-night [data-switch]{margin:0 0 10px}
-#gp-night [data-switch]:disabled{opacity:.55}
 #gp-night [data-place]{color:var(--grey);font-size:14px}
 #gp-night .pace-adjust{display:flex;align-items:center;justify-content:space-between;margin:9px 0 16px;gap:6px}
 #gp-night .pace-adjust button{width:44px;background:var(--tint);color:var(--blue);font-size:23px}
@@ -337,9 +324,11 @@ main{
 #gp-night .estimate small{display:block}
 #gp-night [data-where]{margin:4px 0 10px}
 #gp-night [data-delta]{font-size:13px;font-weight:550;color:var(--grey)}
-#gp-night .device-time{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:8px;min-height:44px}
-#gp-night .device-time input{margin:0;width:20px;height:20px;flex-shrink:0;accent-color:var(--blue)}
-#gp-night #clock-result:not(:empty){display:block;text-align:center;padding:8px}
+#gp-night #clock-result:not(:empty){
+ position:absolute;z-index:5;left:50%;transform:translateX(-50%);bottom:calc(65px + env(safe-area-inset-bottom));
+ background:var(--fg);color:var(--bg);padding:10px 15px;border-radius:20px;pointer-events:none;
+ width:max-content;max-width:80%;text-align:center;
+}
 #gp-night .resting .here-copy:has([data-break-alarm]:not([hidden])){
  display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:6px;min-width:0;
 }
@@ -403,7 +392,7 @@ main{
 <button class="ride-name" type="button" aria-haspopup="dialog" aria-controls="gp-ride-note"><b>Alpenbrevet.gpx</b></button>
 <span class="at" aria-hidden="true">@</span>
 <button type="button" data-pace title="Set average speed" aria-haspopup="dialog">28km/h</button>
-<button class="icon" data-clock aria-label="Open alarms" title="Alarm" aria-haspopup="dialog"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M2 6l4-4m12 0 4 4M6 19l-2 3m14-3 2 3"/></svg></button></div>
+<button class="icon" data-clock aria-label="Open alarm" title="Alarm" aria-haspopup="dialog"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M2 6l4-4m12 0 4 4M6 19l-2 3m14-3 2 3"/></svg></button></div>
 <div class="track" role="region" aria-label="Waypoints from finish to start" tabindex="0">
 <div data-ahead></div>
 <div class="focus">
@@ -440,20 +429,7 @@ main{
 <div class="line durations" aria-label="Time from now">
 <button data-min="20">20 min</button><button data-min="30">30 min</button><button data-min="40">40 min</button>
 </div>
-<span data-alarm-note hidden></span>
-<button data-switch>Set alarm</button>
-<div class="saved" aria-label="Saved alarms"></div>
-<details><summary>Try a nap at CP 3</summary>
-<small>From arrival at 02:10 with 5 min to get ready</small>
-<div class="result" aria-live="polite">
-<div class="line"><span>Wake at CP 3</span><b data-wake></b></div>
-<div class="line"><span>Leave</span><b data-go></b></div>
-<div class="line"><span>Arrive at CP 4</span><b data-arr></b></div>
-<div class="line"><span>Margin at 04:40</span><b data-left></b></div>
-</div></details>
-<label class="device-time"><input id="use-clock" type="checkbox" autocomplete="off">Use device time and run “GPeeks Alarm” when I confirm</label>
-<button type="button" data-shortcut-help aria-haspopup="dialog">How to set up GPeeks Alarm</button>
-<small data-mode>Simulation · No alarm will ring</small>
+<button type="button" data-switch>Set alarm</button>
 </dialog>
 <dialog class="pace-sheet" aria-labelledby="gp-pace-title">
 <form>
@@ -847,7 +823,7 @@ function updateTime(){
  etaButton.setAttribute('aria-label',(off?'Rough estimate based on the route plan. ':'')+value+'. '+action);
 }
 etaButton.onclick=()=>{remaining=!remaining;updateTime()};
-let t=108,delay=0,off=false,running=false,alarms=[],min=20,lastKey='',lastTick=0,frame=0;
+let t=108,delay=0,off=false,running=false,lastKey='',lastTick=0,frame=0;
 let home=0,pinned=true,width=0,height=0,history=route.map(p=>p.at);
 const arrow=here.querySelector('svg').outerHTML;
 const marker=here.querySelector('.pin');
@@ -1201,7 +1177,6 @@ function draw(force=false){
   const untilDeparture=(shortStop?.point===b?shortStop.minutes:b.stop)*1000/Number(speed.value);
   glide(before,stop?Math.min(630,untilDeparture*.85):730);
  }
- if(alarms.length&&now>=alarms[0]){alarms=alarms.filter(a=>a>now);render()}
  if(done&&running)setPlay(false);
 }
 let hiddenAt=null;
@@ -1281,11 +1256,12 @@ function seek(time,offset=0,late=0,keepEdits=false){
   slider.max=end-start-saved(end);
  }
  reachedPoint=null;
- setPlay(false);t=time;delay=late;alarms=[];lastSet=null;
+ setPlay(false);t=time;delay=late;lastSet=null;
+ find('#clock-result').textContent='';
  if(!keepEdits&&scene.value==='fuel')edits.push(editFromHere(28));
  history=route.map(p=>actual(p.at)-saved(p.at));setOffset(offset);
  if(late)route.forEach((p,i)=>{if(p.at>=108)history[i]+=late});
- draw(true);render();setPlay(false);
+ draw(true);setPlay(false);
 }
 play.onclick=()=>{
  if(t>=end){scene.value='ride';seek(start)}
@@ -1316,7 +1292,7 @@ distance.oninput=updateOffset;
 function updateOffset(){
  const was=off;setOffset(+distance.value);
  scene.value=off?'away':+distance.value===trackLimit?'edge':was||delay?'back':'ride';
- draw();render();
+ draw();
 };
 const paceSheet=find('.pace-sheet'),kmh=find('[data-kmh]'),paceButton=find('[data-pace]');
 let resumePace=false;
@@ -1355,7 +1331,7 @@ function acceptPace(speed){
  edits=edits.filter(old=>old.u<t);
  edits.push(edit);
  refreshFuture();
- draw(true);render();paceSheet.close();
+ draw(true);paceSheet.close();
 }
 paceButton.onclick=openPace;
 kmh.oninput=previewPace;
@@ -1476,21 +1452,11 @@ rideNote.onclick=e=>{
  if(e.target===rideNote&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))rideNote.close();
 };
 const dialog=find('dialog[aria-labelledby="gp-alarm-title"]'),icon=find('[data-clock]');
-let proposal=null,resumeRide=false,lastSet=null,selected=0,base=0;
-const deviceTime=find('#use-clock');
-deviceTime.checked=false;
-const useClock=()=>deviceTime.checked;
-function alarmBase(){
+let proposal=null,resumeRide=false,lastSet=null,selected=0,noticeTimer,minuteTimer;
+function deviceMinutes(){
  const now=new Date();
- return useClock()?now.getHours()*60+now.getMinutes():Math.floor(forecast(t));
+ return now.getHours()*60+now.getMinutes();
 }
-deviceTime.onchange=()=>{
- lastSet=null;
- base=alarmBase();
- selected=mod(base+min,1440);
- find('#clock-result').textContent='';
- render();
-};
 const mod=(n,size)=>((n%size)+size)%size;
 const pad=n=>String(n).padStart(2,'0');
 const drums=all('.drum').map((el,index)=>{
@@ -1554,64 +1520,48 @@ function openAlarm(point=null){
  resumeRide=running;
  if(running)setPlay(false);
  proposal=point;
- base=alarmBase();
- const recent=lastSet&&lastSet.real===useClock()&&(!point||lastSet.point===point)&&
-   (useClock()?Date.now()-lastSet.stamp<120000:alarms.includes(lastSet.when));
+ const recent=lastSet&&lastSet.point===point&&Date.now()-lastSet.stamp<120000;
  const suggested=point?.stop??20;
- selected=recent?lastSet.time:mod(base+suggested,1440);
+ selected=recent?lastSet.time:mod(deviceMinutes()+suggested,1440);
  find('[data-place]').textContent=point?point.name+' · '+duration(suggested)+' planned':'';
- find('details').open=false;
- render();dialog.showModal();dialog.scrollTop=0;
+ find('#clock-result').textContent='';
+ updateSelection();
+ dialog.showModal();
+ dialog.scrollTop=0;
 }
-dialog.addEventListener('close',()=>{proposal=null;if(resumeRide)setPlay(true);resumeRide=false});
+dialog.addEventListener('close',()=>{
+ clearTimeout(minuteTimer);
+ proposal=null;
+ if(resumeRide)setPlay(true);
+ resumeRide=false;
+});
 function updateSelection(){
  drums.forEach(d=>d.paint());
- min=mod(selected-base,1440)||1440;
- all('[data-min]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.min===min)));
- const tomorrow=Math.floor((base+min)/1440)>Math.floor(base/1440);
- find('[data-interval]').textContent=(tomorrow?'Tomorrow · ':'')+'In '+duration(min)+' · now '+clock(base);
- const dup=!useClock()&&alarms.includes(base+min);
- const hint=find('[data-alarm-note]');
- hint.hidden=!dup;
- hint.textContent=dup?'Already set. Choose a different time.':'';
- find('[data-switch]').disabled=dup;
- const at=Math.floor(forecast(Math.max(t,130))),wake=at+min,go=wake+5,arr=go+Math.floor(actual(255)-actual(145)),left=280-arr;
- find('details').hidden=useClock()||t>=145||!!proposal||min>120;
- find('details small').textContent=(off?'Times are approximate · ':'')+(t<130?'From arrival at '+clock(at):'From now')+' with 5 min to get ready';
- find('[data-wake]').textContent=rough()+clock(wake);
- find('[data-go]').textContent=rough()+clock(go);
- find('[data-arr]').textContent=rough()+clock(arr);
- find('[data-left]').textContent=rough()+Math.abs(left)+' min'+(left<0?' late':left<20?' · tight':'');
- find('[data-left]').classList.toggle('late',left<0);
- find('[data-left]').style.color=left<20?'var(--warn)':'var(--good)';
+ updateInterval();
 }
-function render(){
- const times=useClock()?[]:alarms;
- icon.classList.toggle('on',!!times.length);
- if(times.length)icon.dataset.count=times.length;else delete icon.dataset.count;
- icon.setAttribute('aria-label','Open alarms'+(times.length?' · '+times.map(clock).join(', '):''));
- find('[data-mode]').textContent=useClock()?'Apple Clock · Uses “GPeeks Alarm”. Check in Clock.':'Simulation · No alarm will ring';
- find('.saved').replaceChildren(...times.map(time=>{
-  const button=document.createElement('button');
-  button.textContent=clock(time)+' ×';
-  button.setAttribute('aria-label','Remove alarm for '+clock(time));
-  button.onclick=()=>{alarms=alarms.filter(n=>n!==time);render()};
-  return button;
- }));
+function updateInterval(){
+ clearTimeout(minuteTimer);
+ minuteTimer=setTimeout(updateInterval,60000-Date.now()%60000);
+ const now=deviceMinutes();
+ const minutes=mod(selected-now,1440)||1440;
+ all('[data-min]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.min===minutes)));
+ find('[data-interval]').textContent=(selected<=now?'Tomorrow · ':'')+'In '+duration(minutes)+' · now '+clock(now);
+}
+all('[data-min]').forEach(b=>b.onclick=()=>{
+ selected=mod(deviceMinutes()+Number(b.dataset.min),1440);
  updateSelection();
-}
-all('[data-min]').forEach(b=>b.onclick=()=>{selected=mod(base+Number(b.dataset.min),1440);updateSelection()});
-icon.onclick=()=>openAlarm(currentStop()??null);
+});
+icon.onclick=()=>openAlarm(currentStop());
 find('[data-close]').onclick=()=>dialog.close();
 find('[data-switch]').onclick=()=>{
- const when=base+min;
- lastSet={when,time:selected,point:proposal,real:useClock(),stamp:Date.now()};
- if(!useClock())alarms=[...new Set([...alarms,when])].sort((a,b)=>a-b);
- dialog.close();render();
- if(useClock()){
-  find('#clock-result').textContent='Alarm requested for '+clock(selected)+'. Check in Clock.';
-  window.location.href='shortcuts://run-shortcut?name=GPeeks%20Alarm&input=text&text='+encodeURIComponent(clock(selected));
- }
+ const time=clock(selected);
+ lastSet={time:selected,point:proposal,stamp:Date.now()};
+ dialog.close();
+ const notice=find('#clock-result');
+ notice.textContent='Alarm requested for '+time+' · Check in Clock';
+ clearTimeout(noticeTimer);
+ noticeTimer=setTimeout(()=>{notice.textContent=''},5000);
+ window.location.href='shortcuts://run-shortcut?name=GPeeks%20Alarm&input=text&text='+encodeURIComponent(time);
 };
 function loadScenario(){
  const key=location.hash.slice(1);

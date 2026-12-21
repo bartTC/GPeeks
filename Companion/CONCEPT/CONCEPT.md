@@ -55,9 +55,9 @@ manages files in Files. There is no dashboard or recent ride list.
   rider choose again. The demo saves no file, path or history.
 - The link after a successful check opens the separate
   [timeline](timeline.html). It uses a fixed sample ride with its own speed
-  changes. Both demos share distance settings and the rider’s shortcut
-  confirmation when opened in the same browser on the same origin, including the
-  port. Both use `settings.js` and `settings.css`.
+  changes. Both demos share distance settings when opened in the same browser on
+  the same origin, including the port. Both use `settings.js` and
+  `settings.css`. Shortcut setup lives on the opening screen.
 
 ## Offline design
 
@@ -69,7 +69,7 @@ PWA.
 | -- | -- |
 | “Open GPX” replaces the active route. | The ride note still offers “Close route”. |
 | Use live positions while the ride is visible and get a fresh fix on return. | Play simulates a continuous ride with known passages and stops. |
-| Show the planned duration at a break waypoint. Offer a Clock alarm from now. | Alarms are simulated unless the rider enables the shortcut. |
+| Show the planned duration at a break waypoint. Offer a Clock alarm from now. | Set alarm requests a real alarm through the installed GPeeks Alarm shortcut. |
 | Start with an offline web app. | Keep the SwiftUI details as a reference for a possible native app. |
 
 ### One active route and one file action
@@ -241,7 +241,8 @@ for a five-minute warning or an end notification.
 
 ### Trying the simulation
 
-Open [Inn · 10 min later](timeline.html#later) to try the example above. At
+Open [Inn · 10 min later](timeline.html#later) to try the example above. The
+alarm uses the current device time even when the ride clock shows 19:59. At
 [Break at CP 3](timeline.html#stop), tap **Set alarm** for a 15 minute
 suggestion or leave the phone alone. Press Play to run the sample ride. The demo
 knows the simulated position from its script and can show a full stay, a
@@ -720,8 +721,7 @@ Mac. Add “tomorrow” or a day offset. Alarms use local device time.
 
 The break block compares all upcoming cut-offs with the proposed departure. Show
 the checkpoint and smallest margin if under 20 minutes. Recalculate after a
-speed change or early departure. The separate nap example in the alarm panel
-illustrates CP 4 only.
+speed change or early departure.
 
 ## iOS
 
@@ -871,9 +871,12 @@ duration from the time the picker opens. Reopening the same alarm starts with
 the last selection. A time already reached means the next day. On iOS check the
 device date, time zone and next actual occurrence before confirming.
 
-**Simulation** · Store the selection locally and prevent duplicates. A badge
-shows the count. Use × to remove individual entries. Simulated alarms never
-ring. Changing the scenario or jumping in time clears them.
+**Device time** · Use the phone clock even during a simulated ride. Keep the
+chosen time fixed as the minute changes and refresh the interval. Each quick
+choice starts from the current minute. Reopening within two minutes at the same
+point restores the last requested time to simplify setting a second alarm. Keep
+the panel focused on the time wheels, interval, quick choices and one
+confirmation button. Clock manages all real alarms.
 
 **Preferred handoff** · The current design can call an installed shortcut. A
 [Shortcuts URL](https://support.apple.com/guide/shortcuts/apd624386f42/ios)
@@ -886,9 +889,8 @@ shortcuts://run-shortcut?name=GPeeks%20Alarm&input=text&text=20%3A36
 
 #### Test the optional shortcut on your device
 
-Open **Settings → Alarm shortcut** or **How to set up GPeeks Alarm** in the
-alarm panel. The first attempt to enable device time also opens the guide until
-the rider confirms setup. Closing it leaves simulation enabled.
+Open **Settings → Alarm shortcut** on the opening screen. The timeline invokes
+the named shortcut directly on confirmation.
 
 1. Choose **Open existing shortcut** to look for “GPeeks Alarm” in Shortcuts.
    This
@@ -914,13 +916,9 @@ the rider confirms setup. Closing it leaves simulation enabled.
      resulting date for the time, leave Repeat off and save.
 3. Return to the guide and tap **I’ve set it up**. “Marked ready” records only
    the rider’s confirmation. Opening Shortcuts or returning to the page never
-   counts as success. **Forget setup confirmation** clears this preference and
-   switches back to simulation. It leaves shortcuts and alarms on the phone
-   intact.
-4. **Use device time** keeps the selected duration and changes the time on the
-   wheels. Only **Set alarm** requests the shortcut. Verify the resulting alarm
-   in Clock, including when the selected time falls after midnight. Reloading
-   the demo starts in simulation even if the setup confirmation was saved.
+   counts as success. **Forget setup confirmation** clears only this preference.
+4. In the timeline, choose a time and tap **Set alarm**. Verify the resulting
+   alarm in Clock, including when the selected time falls after midnight.
 
 **App-specific alarm option** ·
 [AlarmKit](https://developer.apple.com/documentation/alarmkit/scheduling-an-alarm-with-alarmkit)
@@ -934,8 +932,8 @@ The scenarios load fixed points on the 312 km example ride. Use the same values
 to check the iOS view.
 
 Follow a case link or select a scenario in the simulation panel. Press Play to
-see the ride progress. Switching cases clears simulated alarms and manual speed
-entries. Leave the device handoff in the alarm panel off for these tests.
+see the ride progress. Switching cases clears manual speed entries. **Set
+alarm** inside the picker requests a real alarm. Close the picker to cancel.
 
 ### Position, display and notes
 
@@ -953,16 +951,15 @@ entries. Leave the device handoff in the alarm panel off for these tests.
 | Load case | Expected result |
 | -- | -- |
 | [Before the inn](timeline.html#before-inn) | Striped header with no outside margin. A 30 minute stop and departure at 20:19. The 33.5 label sits above the stop towards the petrol station. |
-| [Arrive at the inn](timeline.html#arrival) | At 19:49 show 30 minutes planned. Set alarm suggests 20:19. |
-| [At the inn](timeline.html#inn) | At 19:53 show the same 30 minutes. The alarm suggests 20:23. |
-| [Inn · 10 min later](timeline.html#later) | At 19:59 show 30 minutes planned. Check that the wheels open at 20:29. Tap 20 min for 20:19. Cancelling or confirming must preserve the plan and ETA. |
+| [Arrive at the inn](timeline.html#arrival) | At 19:49 show 30 minutes planned. The alarm suggests 30 minutes from device time. |
+| [At the inn](timeline.html#inn) | At 19:53 show the same 30 minutes. The alarm still suggests 30 minutes from device time. |
+| [Inn · 10 min later](timeline.html#later) | At 19:59 show 30 minutes planned. The wheels suggest 30 minutes from now. Tap 20 min to shorten the interval. Cancelling or confirming must preserve the plan and ETA. |
 | [Back on the bike](timeline.html#departed) | The petrol station is 15.6 km ahead. The inn is 17.9 km behind. The grey stop inside the blue section has four rounded corners. |
 | [Ride through](timeline.html#through) | Skip the 15 minute stop at CP 3. Arrival at the pass is 04:00 with a 40 minute margin. Finish at 08:40. |
 | [Short stop](timeline.html#short) | Five minutes at CP 3 give a 35 minute margin at the pass. Finish at 08:45. |
-| [Break at CP 3](timeline.html#stop) | At 02:10 show 15 minutes planned. The alarm suggests 02:25. The rider continues automatically after the simulated stay. The pass has a 25 minute margin. Finish at 08:55. |
+| [Break at CP 3](timeline.html#stop) | At 02:10 show 15 minutes planned. The alarm suggests 15 minutes from device time. The rider continues automatically after the simulated stay. The pass has a 25 minute margin. Finish at 08:55. |
 | [30 → 28 → 30 km/h](timeline.html#ride) | At km 189.6 tap the speed at the top and apply 30. Move the time slider to Mountain Pass and apply 28, then set 30 again at Old Bridge. Finish at 06:35. Each edit preserves the current time, position and previous passages. |
-| [Two alarms](timeline.html#alarms) | At 20:36 tap the clock, choose 20 min and confirm. Reopen and turn the wheels to 21:01. Expect entries for 20:56 and 21:01. Prevent duplicates. |
-| [Nap](timeline.html#ride) | From the clock open “Try a nap at CP 3”. Allow 20 minutes of sleep and 5 minutes to get ready. Departure is 02:35 with a 15 minute margin at the pass. This replaces the planned stop in the calculation. |
+| [Two alarms](timeline.html#alarms) | Tap the clock, choose 20 min and confirm. Reopen, move the wheels five minutes forward and confirm again. Check both GPeeks alarms in Clock. |
 
 ### Track distance and daylight
 

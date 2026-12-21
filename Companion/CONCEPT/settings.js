@@ -11,7 +11,6 @@ const companionSettings = (() => {
     trackLimitMeters: 100, arrivalRadiusMeters: 100, breakRadiusMeters: 100, departureBufferMeters: 50,
   };
   const values = {...defaults};
-  let confirmed = false;
 
   function store(key, value) {
     try { localStorage.setItem(prefix + key, String(value)); } catch {}
@@ -73,6 +72,29 @@ const companionSettings = (() => {
     section.dispatchEvent(new CustomEvent('distanceschange', {detail: changes}));
   }
 
+  function load() {
+    try {
+      for (const [key, options] of Object.entries(distances)) {
+        const value = Number(localStorage.getItem(prefix + key));
+        values[key] = options.includes(value) ? value : defaults[key];
+      }
+    } catch {}
+    render();
+  }
+  window.addEventListener('storage', event => {
+    if (event.key && !event.key.startsWith(prefix)) return;
+    if (!event.key || Object.hasOwn(distances, event.key.slice(prefix.length))) {
+      load();
+      section.dispatchEvent(new CustomEvent('distanceschange', {detail: {}}));
+    }
+  });
+  load();
+  const help = document.querySelector('[data-shortcut-help]');
+  if (help) setupShortcutGuide(help, prefix, store);
+  return values;
+})();
+
+function setupShortcutGuide(help, prefix, store) {
   const guide = document.createElement('dialog');
   guide.id = 'shortcut-guide';
   guide.setAttribute('aria-labelledby', 'shortcut-heading');
@@ -130,75 +152,39 @@ const companionSettings = (() => {
       copyStatus.textContent = 'Touch and hold the text above, then choose Copy.';
     }
   };
-  const check = document.querySelector('#use-clock');
   const status = document.querySelector('[data-shortcut-status]');
-  let enableAfterSetup = false;
+  let confirmed = false;
   function showConfirmation() {
-    if (status) status.textContent = confirmed ? 'Marked ready' : 'Set up';
-    guide.querySelector('[data-guide-confirm]').textContent = enableAfterSetup
-      ? 'I’ve set it up · Use device time' : confirmed ? 'Done' : 'I’ve set it up';
+    status.textContent = confirmed ? 'Marked ready' : 'Set up';
+    guide.querySelector('[data-guide-confirm]').textContent = confirmed ? 'Done' : 'I’ve set it up';
     guide.querySelector('[data-guide-reset]').hidden = !confirmed;
   }
-  function openGuide(enable = false) {
-    enableAfterSetup = enable;
+  help.onclick = () => {
     showConfirmation();
     copyStatus.textContent = '';
     guide.showModal();
     prompt.style.height = 'auto';
     prompt.style.height = prompt.scrollHeight + 'px';
     guide.scrollTop = 0;
-  }
-  function setDeviceTime(on) {
-    if (check && check.checked !== on) {
-      check.checked = on;
-      check.dispatchEvent(new Event('change'));
-    }
-  }
-  document.querySelector('[data-shortcut-help]').onclick = () => openGuide();
-  if (check) check.addEventListener('click', event => {
-    if (check.checked && !confirmed) {
-      event.preventDefault();
-      openGuide(true);
-    }
-  });
+  };
   guide.querySelector('[data-guide-close]').onclick = () => guide.close();
   guide.querySelector('[data-guide-confirm]').onclick = () => {
     confirmed = true;
     store('shortcutConfirmed', true);
-    if (enableAfterSetup) setDeviceTime(true);
     showConfirmation();
     guide.close();
   };
   guide.querySelector('[data-guide-reset]').onclick = () => {
     confirmed = false;
     store('shortcutConfirmed', false);
-    setDeviceTime(false);
     showConfirmation();
   };
-
-  function load() {
-    try {
-      for (const [key, options] of Object.entries(distances)) {
-        const value = Number(localStorage.getItem(prefix + key));
-        values[key] = options.includes(value) ? value : defaults[key];
-      }
-      confirmed = localStorage.getItem(prefix + 'shortcutConfirmed') === 'true';
-    } catch {}
-    render();
-    showConfirmation();
-  }
+  try { confirmed = localStorage.getItem(prefix + 'shortcutConfirmed') === 'true'; } catch {}
+  showConfirmation();
   window.addEventListener('storage', event => {
-    if (event.key && !event.key.startsWith(prefix)) return;
     if (!event.key || event.key === prefix + 'shortcutConfirmed') {
       confirmed = event.newValue === 'true';
-      if (!confirmed) setDeviceTime(false);
       showConfirmation();
     }
-    if (!event.key || Object.hasOwn(distances, event.key.slice(prefix.length))) {
-      load();
-      section.dispatchEvent(new CustomEvent('distanceschange', {detail: {}}));
-    }
   });
-  load();
-  return values;
-})();
+}
