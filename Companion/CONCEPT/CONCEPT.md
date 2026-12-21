@@ -894,10 +894,24 @@ the rider confirms setup. Closing it leaves simulation enabled.
    This
    [opens the named shortcut](https://support.apple.com/guide/shortcuts/apda283236d7/ios)
    without running it. The page cannot silently check the installed shortcuts.
-2. If missing, use **Create shortcut** and name it exactly **GPeeks Alarm**. Add
-   **Get Dates from Input** with **Shortcut Input** as the source. GPeeks sends
-   a local time as text, for example `20:29`. Add **Create Alarm** from Clock,
-   use the resulting date for the time, leave Repeat off and save.
+2. If missing, offer both ways to create **GPeeks Alarm**. The browser has no
+   reliable way to detect whether Apple Intelligence can create a shortcut.
+   Avoid checking the OS in the user agent.
+   [Safari freezes that value](https://webkit.org/blog/17640/webkit-features-for-safari-26-2/).
+   - With
+     [Apple Intelligence on iOS 27 or later](https://support.apple.com/en-euro/guide/shortcuts/apd84c576f8c/ios),
+     tap **Copy prompt**, then **Create shortcut** and paste the description.
+     Verify the exact name and the dynamic time input before saving. Each run
+     should add one alarm and keep existing alarms.
+   - Write the visible prompt only on a tap. The
+     [Clipboard API](https://webkit.org/blog/10855/async-clipboard-api/) needs a
+     secure context. On the local HTTP preview, try copying the selected text
+     directly. If copying fails, leave it selected and explain how to copy
+     manually. Copying never confirms setup or opens Shortcuts.
+   - Without the description field, follow **Set up manually**. Add **Get Dates
+     from Input** with **Shortcut Input** as the source. GPeeks sends a local
+     time as text, for example `20:29`. Add **Create Alarm** from Clock, use the
+     resulting date for the time, leave Repeat off and save.
 3. Return to the guide and tap **I’ve set it up**. “Marked ready” records only
    the rider’s confirmation. Opening Shortcuts or returning to the page never
    counts as success. **Forget setup confirmation** clears this preference and

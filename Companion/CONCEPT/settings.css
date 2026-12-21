@@ -39,7 +39,7 @@
 #shortcut-guide::backdrop { background: #10182766; backdrop-filter: blur(3px) }
 #shortcut-guide header {
   display: flex; justify-content: space-between; align-items: center; padding: 12px 12px 10px 20px;
-  position: sticky; top: 0; background: var(--base);
+  position: sticky; top: 0; background: var(--base); z-index: 1;
 }
 #shortcut-guide h2 { margin: 0; font-size: 21px; letter-spacing: -.035em; font-weight: 660 }
 #shortcut-guide button, #shortcut-guide a {
@@ -52,6 +52,16 @@
 #shortcut-guide a { background: var(--group); margin-block: 12px }
 #shortcut-guide .guide-body { padding: 0 20px 20px }
 #shortcut-guide p { color: var(--secondary); font-size: 14px; margin: 0 }
+#shortcut-guide h3 { font: inherit; font-size: 16px; font-weight: 630; margin: 18px 0 5px }
+#shortcut-guide .prompt-card { background: var(--group); border-radius: 14px; padding: 12px 12px 0; margin-top: 12px }
+#shortcut-guide textarea {
+  display: block; width: 100%; padding: 0; margin: 0; border: 0; background: none;
+  color: inherit; font: inherit; resize: none; user-select: text; -webkit-user-select: text;
+}
+#shortcut-guide [data-copy-prompt] { border-top: 1px solid var(--separator); border-radius: 0; margin-top: 10px }
+#shortcut-guide [data-copy-status]:not(:empty) { text-align: center; padding-bottom: 12px }
+#shortcut-guide summary { cursor: pointer; color: var(--primary); font-weight: 550; line-height: 44px }
+#shortcut-guide details + a { margin-top: 0 }
 #shortcut-guide ol { padding-left: 22px; margin: 14px 0 }
 #shortcut-guide li { padding-left: 3px; margin-bottom: 10px }
 #shortcut-guide li::marker { color: var(--primary); font-weight: 650 }

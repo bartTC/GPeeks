@@ -82,20 +82,54 @@ const companionSettings = (() => {
       <button type="button" aria-label="Close guide" data-guide-close>✕</button>
     </header>
     <div class="guide-body">
-      <p>GPeeks can’t check your iPhone for shortcuts. Open Shortcuts to check for GPeeks Alarm.</p>
+      <p>Already set up? Check the shortcut in Apple Shortcuts without running it.</p>
       <a href="shortcuts://open-shortcut?name=GPeeks%20Alarm">Open existing shortcut ↗</a>
-      <p>This opens GPeeks Alarm in Shortcuts without running it. If it’s missing, follow these steps.</p>
-      <ol>
-        <li>Create a shortcut named exactly <strong>GPeeks Alarm</strong>.</li>
-        <li>Add <strong>Get Dates from Input</strong>. Select <strong>Shortcut Input</strong> as its input. GPeeks sends a time such as 20:29.</li>
-        <li>Add <strong>Create Alarm</strong> from Clock. Set the time to the date from the previous action. Leave Repeat off and save.</li>
-      </ol>
+      <h3>Create with Apple Intelligence</h3>
+      <p>On iOS 27 or later, copy the prompt, tap Create shortcut and paste it into “Describe a Shortcut”.</p>
+      <div class="prompt-card">
+        <textarea readonly aria-label="Shortcut prompt" rows="1" spellcheck="false">Name this shortcut GPeeks Alarm. Read a local 24-hour time (HH:mm) from Shortcut Input as text. Convert it to a date and create one new, non-repeating alarm in Clock for that time. Keep existing alarms. If the input is missing or invalid, stop.</textarea>
+        <button type="button" data-copy-prompt>Copy prompt</button>
+        <p role="status" data-copy-status></p>
+      </div>
+      <details>
+        <summary>Set up manually</summary>
+        <ol>
+          <li>Tap Create shortcut. If a description field appears, tap Edit.</li>
+          <li>Name it exactly <strong>GPeeks Alarm</strong>.</li>
+          <li>Add <strong>Get Dates from Input</strong> with <strong>Shortcut Input</strong> as its input.</li>
+          <li>Add <strong>Create Alarm</strong> from Clock. Use the date from the previous action as the time. Leave Repeat off and save.</li>
+        </ol>
+      </details>
       <a href="shortcuts://create-shortcut">Create shortcut ↗</a>
-      <p>Return here to confirm setup. After your first alarm, verify the time in Clock.</p>
+      <p>Check the name is exactly <strong>GPeeks Alarm</strong> and the time comes from Shortcut Input. Save, then return here. Verify your first alarm in Clock.</p>
       <button type="button" data-guide-confirm>I’ve set it up</button>
       <button type="button" data-guide-reset>Forget setup confirmation</button>
     </div>`;
   document.body.append(guide);
+  const prompt = guide.querySelector('textarea');
+  const copyStatus = guide.querySelector('[data-copy-status]');
+  guide.querySelector('[data-copy-prompt]').onclick = async () => {
+    let copied = false;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(prompt.value);
+        copied = true;
+      } else {
+        // The phone preview may be served over plain HTTP on the local network.
+        prompt.focus();
+        prompt.select();
+        copied = document.execCommand('copy');
+      }
+    } catch { /* Leave the text available for manual copying. */ }
+    if (copied) {
+      prompt.blur();
+      copyStatus.textContent = 'Copied. Paste into Shortcuts.';
+    } else {
+      prompt.focus();
+      prompt.select();
+      copyStatus.textContent = 'Touch and hold the text above, then choose Copy.';
+    }
+  };
   const check = document.querySelector('#use-clock');
   const status = document.querySelector('[data-shortcut-status]');
   let enableAfterSetup = false;
@@ -108,7 +142,10 @@ const companionSettings = (() => {
   function openGuide(enable = false) {
     enableAfterSetup = enable;
     showConfirmation();
+    copyStatus.textContent = '';
     guide.showModal();
+    prompt.style.height = 'auto';
+    prompt.style.height = prompt.scrollHeight + 'px';
     guide.scrollTop = 0;
   }
   function setDeviceTime(on) {
