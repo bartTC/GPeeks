@@ -13,7 +13,10 @@ in use.
 
 Start live location when the rider opens a valid GPX. Reuse an existing
 permission when changing rides and respect an explicit stop. Put detailed
-location status in Settings so the dashboard card stays still.
+location status in Settings so the dashboard card stays still. On a restored
+ride, reserve “Location disabled” for a deliberate stop. Show “Enable location”
+when the rider needs to grant access and “Location blocked” after a denial.
+Leave location off after the finish.
 
 Use one persistent orange striped banner below the timeline header for GPS
 issues. Keep it visible during scrolling and use one compact action when the

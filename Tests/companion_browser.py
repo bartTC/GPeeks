@@ -1235,26 +1235,106 @@ class CompanionBrowser(unittest.TestCase):
             page.evaluate("async () => window.rideTest.app.currentSession.speedChanges"), []
         )
 
-    def test_offline_progress_resumes_only_with_permission(self):
-        page = self.page
-        page.add_init_script("""{
-            window.permission = {state: location.search ? 'prompt' : 'granted'};
+    def mock_location_restart(self):
+        self.page.add_init_script("""{
+            window.permission = {state: location.search.slice(1) || 'prompt'};
             window.watches = 0;
-            Object.defineProperty(navigator, 'permissions', {value: {query: async () => permission}});
+            window.active = new Set();
+            Object.defineProperty(navigator, 'permissions', {value: {query: async () => {
+                if (permission.state === 'unknown') throw Error('Permission query unavailable');
+                if (permission.state === 'pending') await new Promise(resolve => window.resolveQuery = resolve);
+                return permission;
+            }}});
             Object.defineProperty(navigator, 'geolocation', {value: {
-                watchPosition(success) { window.sendFix = success; return ++watches; },
-                clearWatch() {}
+                watchPosition(success, fail) {
+                    window.sendFix = success;
+                    window.rejectFix = fail;
+                    active.add(++watches);
+                    return watches;
+                },
+                clearWatch(id) { active.delete(id); }
             }});
+            window.fix = (accuracy = 8) => sendFix({
+                timestamp: Date.now(), coords: {latitude:53.1455, longitude:13.09, accuracy}
+            });
         }""")
         self.open_ride("waypoints/cutoffs-and-stops.gpx")
-        page.evaluate(
-            """sendFix({timestamp: Date.now(), coords: {latitude:53.1455, longitude:13.09, accuracy:8}})"""
-        )
-        expect(page.locator("#position")).to_contain_text("Lunch")
-        page.goto(self.url + "?permission-reset")
-        expect(page.locator("#position")).to_contain_text("Last fix")
+
+    def test_location_restore_needs_prior_access_and_respects_denial(self):
+        page = self.page
+        self.mock_location_restart()
+        # A file alone does not prove that the rider ever allowed location.
+        page.reload()
+        expect(page.locator("#ride-title")).to_have_text("Cutoffs and stops")
+        self.assertEqual(page.evaluate("watches"), 0)
+        page.locator("#timeline").tap()
+        banner = page.locator("#gps-notice")
+        expect(banner).to_contain_text("Enable location", timeout=1200)
+        banner.locator("button").tap()
+        page.evaluate("fix()")
+        expect(banner).to_be_hidden()
+        page.goto(self.url + "?pending")
+        expect(page.locator("#ride-title")).to_have_text("Cutoffs and stops")
+        self.assertEqual(page.evaluate("watches"), 0)
+        page.evaluate("permission.state = 'denied'; resolveQuery()")
+        expect(page.locator("#location")).to_have_text("Location blocked")
         self.assertEqual(page.evaluate("watches"), 0)
         page.goto(self.url)
+        expect(page.locator("#ride-title")).to_have_text("Cutoffs and stops")
+        self.assertEqual(page.evaluate("watches"), 0)
+
+    def test_location_restarts_after_poor_fix_without_permission_api(self):
+        page = self.page
+        self.mock_location_restart()
+        page.evaluate("fix(120)")
+        expect(page.locator("#position")).to_contain_text("Low accuracy")
+        page.goto(self.url + "?unknown")
+        expect(page.locator("#ride-title")).to_have_text("Cutoffs and stops")
+        page.wait_for_function("active.size === 1", timeout=1500)
+        page.evaluate("rejectFix({code: 1})")
+        expect(page.locator("#location")).to_have_text("Location blocked")
+        page.evaluate("window.dispatchEvent(new Event('pageshow'))")
+        self.assertEqual(page.evaluate("[watches, active.size]"), [1, 0])
+        expect(page.locator("#location")).to_have_text("Location blocked", timeout=1000)
+        page.reload()
+        expect(page.locator("#ride-title")).to_have_text("Cutoffs and stops")
+        self.assertEqual(page.evaluate("watches"), 0)
+
+    def test_location_legacy_progress_and_finished_ride(self):
+        page = self.page
+        self.mock_location_restart()
+        page.evaluate("fix()")
+        page.evaluate("""async () => {
+            const storage = rideTest.storage;
+            const {file} = await storage.loadRide();
+            await storage.updateRide(file.id, {liveLocation: undefined});
+        }""")
+        page.reload()
+        page.wait_for_function("active.size === 1", timeout=1500)
+        page.evaluate("""sendFix({timestamp: Date.now(),
+            coords: {latitude:54.3155, longitude:13.09, accuracy:8}})""")
+        expect(page.locator("#position")).to_contain_text("Finished!")
+        self.assertEqual(page.evaluate("active.size"), 0)
+        page.reload()
+        expect(page.locator("#position")).to_contain_text("Finished!")
+        self.assertEqual(page.evaluate("watches"), 0)
+        page.locator("#settings").tap()
+        page.locator("#location").tap()
+        expect(page.locator("#request")).to_be_hidden(timeout=1000)
+
+    def test_offline_progress_resumes_with_a_fresh_location(self):
+        page = self.page
+        self.mock_location_restart()
+        page.evaluate("fix()")
+        expect(page.locator("#position")).to_contain_text("Lunch")
+        # A browser can report prompt even when the new watch succeeds immediately.
+        page.reload()
+        expect(page.locator("#position")).to_contain_text("Last fix")
+        page.wait_for_function("active.size === 1", timeout=1500)
+        page.evaluate("window.dispatchEvent(new Event('pageshow'))")
+        self.assertEqual(page.evaluate("watches"), 1)
+        page.evaluate("fix()")
+        page.goto(self.url + "?granted")
         expect(page.locator("#position")).to_contain_text("Last fix")
         page.wait_for_function("watches === 1")
         self.assertEqual(page.evaluate("watches"), 1)
@@ -1765,6 +1845,8 @@ class CompanionBrowser(unittest.TestCase):
         expect(banner).to_contain_text("No GPS signal")
         page.evaluate("fail(1)")
         expect(banner).to_contain_text("Location blocked")
+        page.evaluate("window.dispatchEvent(new Event('pageshow'))")
+        expect(banner).to_contain_text("Location blocked", timeout=1000)
         action.tap()
         expect(page.locator("#access")).to_be_visible()
         expect(page.locator("#access")).not_to_contain_text("How live location works")

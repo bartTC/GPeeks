@@ -253,9 +253,14 @@ location permission. There is no list of previous files.
   or GPS history are saved. Ordinary progress is written at most once every 15
   seconds. A change of waypoint, arrival, departure, finish or hiding the page
   also saves progress.
-- A restored fix is labelled with its time while waiting for a fresh one. A
-  restored ride resumes automatically if the browser reports granted permission
-  and the rider has not stopped live location.
+- Show the last position and its time until a fresh fix arrives. Resume a saved
+  ride when the browser reports a grant. If it reports `prompt` or cannot report
+  permissions, retry only when this ride already received location data. The
+  browser may ask again if the grant expired. A blocked request clears the retry
+  flag. An explicit stop or a finished ride prevents automatic requests.
+- Store only a `liveLocation` flag for this decision. Even a low-accuracy
+  reading can confirm access without changing progress. For older rides, use a
+  valid saved position as evidence of previous access.
 - If storage is unavailable, the first ride can still open for this window only.
   If the saved file disappears or is damaged, use Open GPX again. Keep the
   original downloaded in Files. The local copy never changes the original and

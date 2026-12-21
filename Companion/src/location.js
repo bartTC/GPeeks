@@ -65,6 +65,8 @@ function display(position) {
 
 export let currentPosition = null;
 let permission;
+let querying = false;
+let previouslyLive = false;
 let access = 'unknown';
 let enabled = false;
 let watch = null;
@@ -87,7 +89,7 @@ function save(force = false) {
   if (!force && savedFix && fix?.target === savedFix.target && fix.at === savedFix.at &&
       fix.timestamp - savedFix.timestamp < 15) return;
   savedFix = fix;
-  saveProgress?.({ progress: currentPosition.snapshot() });
+  saveProgress?.({ progress: currentPosition.snapshot(), liveLocation: previouslyLive });
 }
 
 const accuracyLabel = find('#gps-accuracy');
@@ -112,13 +114,15 @@ function updateNotice() {
     accuracyLabel.setAttribute('aria-label', 'GPS accuracy ' + metres);
   }
   const problem = ['insecure', 'denied', 'unavailable'].includes(access);
-  const state = enabled ? status : problem ? access : 'disabled';
+  const state = enabled ? status : problem ? access :
+    stopped ? 'disabled' : querying ? 'waiting' : 'prompt';
   notice.hidden = status === 'finished' || state === 'on-track' || state === 'off-track';
   if (notice.hidden) return;
   const last = timestamp == null ? '' : 'Last position at ' +
     new Date(timestamp * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '.';
   const hints = {
-    disabled: ['Location disabled', last || (access === 'granted' ? 'Show your position on this ride.' : 'Tap Enable, then choose Allow.'), 'Enable'],
+    disabled: ['Location disabled', last || 'Tap Enable to resume live location.', 'Enable'],
+    prompt: ['Enable location', last || 'Tap Enable, then choose Allow.', 'Enable'],
     denied: ['Location blocked', 'Allow location for this site.', 'Show steps'],
     insecure: ['GPS unavailable here', states.insecure[1]],
     waiting: ['Finding location…', last],
@@ -142,14 +146,17 @@ function updateNotice() {
 function showState(state) {
   access = state;
   const [label, info] = states[state];
-  const live = currentPosition && locationSource.source?.watchPosition && currentPosition.state.status !== 'finished';
+  const finished = currentPosition?.state.status === 'finished';
+  const live = currentPosition && locationSource.source?.watchPosition && !finished;
   find('#location').dataset.state = state;
-  find('#location span').textContent = enabled ? 'Live location' : label;
+  find('#location span').textContent = finished ? 'Ride finished' : enabled ? 'Live location' : label;
   find('#access-title').textContent = state === 'denied' ? 'Location blocked' : 'Location access';
-  help.hidden = state !== 'denied';
-  find('#access-info').textContent = enabled ? 'Live location is on.' :
+  help.hidden = finished || state !== 'denied';
+  find('#access-info').textContent = finished ? 'Live location stopped at the finish.' :
+    enabled ? 'Live location is on.' :
     live && ['granted', 'unknown'].includes(state) ? 'Show your position on this ride.' : info;
-  request.hidden = ['checking', 'unavailable', 'insecure'].includes(state) || (!live && state === 'granted');
+  request.hidden = finished || ['checking', 'unavailable', 'insecure'].includes(state) ||
+    (!live && state === 'granted');
   if (live) request.textContent = enabled ? 'Stop live location' : state === 'denied' ? 'Try again' : 'Use live location';
   else request.textContent = state === 'prompt' ? 'Allow location' : state === 'unknown' ? 'Check location' : 'Try again';
   updateNotice();
@@ -171,6 +178,8 @@ export function setActiveRide(session, saved, onChange) {
   const gps = new RidePosition(session, limits);
   currentPosition = gps;
   gps.restore(saved?.progress);
+  // Older saves have no flag. Only a validated route position proves prior use.
+  previouslyLive = saved?.liveLocation === true || (saved?.liveLocation == null && !!gps.last);
   session.onSpeedChange = speed => {
     gps.updateDeparture(speed.now);
     onChange({ speed, progress: gps.snapshot() });
@@ -179,15 +188,15 @@ export function setActiveRide(session, saved, onChange) {
   savedFix = currentPosition.last;
   output.hidden = true;
   if (currentPosition.last) display(currentPosition.state);
-  // A file selected by the rider can trigger the first permission prompt.
-  // Restoring a saved file on launch must never prompt on its own.
+  // A new file selection can start a first request. A restore needs evidence
+  // of earlier access or an explicit grant from the browser.
   const state = !locationSource.secure ? 'insecure' :
     locationSource.source?.watchPosition ? access : 'unavailable';
   permissionChanged(state, saved === undefined);
 }
 
 function resume() {
-  if (!enabled || document.hidden || watch !== null) return;
+  if (!enabled || document.hidden || watch !== null || currentPosition.state.status === 'finished') return;
   const token = generation;
   const gps = currentPosition;
   display(gps.unavailable('waiting'));
@@ -198,6 +207,8 @@ function resume() {
     recheck = () => {
       if (clock.now() - position.timestamp / 1000 <= maxAge) success(position);
     };
+    const firstReading = !previouslyLive;
+    previouslyLive = true;
     const state = gps.update(position);
     display(state);
     if (state.status === 'finished') {
@@ -211,7 +222,8 @@ function resume() {
         }
       });
     }
-    if (state === gps.last) save(state.status === 'finished');
+    // Even an imprecise reading confirms access. Never store raw coordinates.
+    if (firstReading || state === gps.last) save(firstReading || state.status === 'finished');
     showState('granted');
   }
   function failed(error) {
@@ -234,41 +246,56 @@ function resume() {
 
 function permissionChanged(state, opening = false) {
   const blocked = ['denied', 'unavailable', 'insecure'].includes(state);
+  if (state === 'denied' && previouslyLive) {
+    previouslyLive = false;
+    if (!enabled) save(true);
+  }
   if (enabled && blocked) {
     enabled = false;
     suspend();
     display(currentPosition.unavailable(state));
     save(true);
   }
+  // Safari can return prompt after reload even when a watch succeeds
+  // without a dialog. Wait for the initial query before using this fallback.
+  const resumeRide = previouslyLive && !querying && (state === 'prompt' || state === 'unknown');
   const start = !blocked && !enabled && !stopped && currentPosition &&
-    currentPosition.state.status !== 'finished' && (state === 'granted' || opening);
+    currentPosition.state.status !== 'finished' && (state === 'granted' || opening || resumeRide);
   if (start) enabled = true;
   showState(state);
   if (start) resume();
 }
 
 async function checkPermission() {
-  if (access === 'checking') return;
+  if (access === 'checking' || querying) return;
   if (!locationSource.secure) return permissionChanged('insecure');
   if (!locationSource.source || (currentPosition && !locationSource.source.watchPosition)) {
     return permissionChanged('unavailable');
   }
-  if (permission) return permissionChanged(permission.state);
-  try {
-    permission = await locationSource.permission();
-    permission.onchange = () => {
-      if (access !== 'checking') permissionChanged(permission.state);
-    };
-    if (access !== 'checking') permissionChanged(permission.state);
-  } catch {
-    if (access !== 'checking') showState('unknown');
+  if (!permission) {
+    querying = true;
+    try {
+      permission = await locationSource.permission();
+      permission.onchange = () => {
+        if (access !== 'checking') permissionChanged(permission.state);
+      };
+    } catch {
+      permission = null;
+    } finally {
+      querying = false;
+    }
   }
+  // An inconclusive check on return cannot overturn a denial from GPS.
+  if (access === 'denied' && permission?.state !== 'granted') return;
+  if (access !== 'checking') permissionChanged(permission?.state ?? 'unknown');
 }
 
 request.onclick = () => {
+  if (currentPosition?.state.status === 'finished') return;
   if (currentPosition && locationSource.source?.watchPosition) {
     enabled = !enabled;
     stopped = !enabled;
+    if (stopped) previouslyLive = false;
     try {
       if (stopped) preferences?.setItem(stoppedKey, '1');
       else preferences?.removeItem(stoppedKey);
