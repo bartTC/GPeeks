@@ -1,3 +1,5 @@
+import { RidePosition, maxAge, qualityIssue } from './position.js';
+
 // Reading a permission state never requires a position.
 const find = selector => document.querySelector(selector);
 const request = find('#request');
@@ -8,44 +10,172 @@ const states = {
   unknown: ['Check location access', 'This browser cannot show permission status in advance. You can try a single location check.'],
   denied: ['Location blocked', 'Allow location for this site in your browser settings, then try again.'],
   unavailable: ['Location unavailable', 'Location access is unavailable here. Try opening the page over HTTPS in a browser with location services enabled.'],
+  inaccurate: ['Low accuracy', 'Location is imprecise. Try again outside.'],
+  stale: ['Outdated location', 'Wait for a fresh location and try again.'],
   checking: ['Checking location…', 'Waiting for a location fix…'],
   retry: ['Location not found', 'No position was available. Check location services or try again outside.']
 };
-function showState(state) {
-  const [label, info] = states[state];
-  find('#location').dataset.state = state;
-  find('#location span').textContent = label;
-  find('#access-info').textContent = info;
-  request.hidden = ['granted', 'unavailable', 'checking'].includes(state);
-  request.textContent = state === 'prompt' ? 'Allow location' : state === 'unknown' ? 'Check location' : 'Try again';
+
+const output = find('#position');
+const messages = {
+  waiting: 'Finding position…', inaccurate: 'Low accuracy', ambiguous: 'Route position unclear',
+  stale: 'Outdated location', unavailable: 'Location unavailable', timeout: 'Location timed out',
+  denied: 'Location blocked', finished: 'Finished!'
+};
+
+function display(position) {
+  const { status, offset, target, at, remaining, timestamp, accuracy } = position;
+  const precision = accuracy == null ? '' : ' · ±' + Math.ceil(accuracy) + ' m';
+  const distance = remaining < 1000 ? Math.round(remaining) + ' m' : (remaining / 1000).toFixed(1) + ' km';
+  let text = messages[status] + precision;
+  if (status === 'off-track') {
+    text = 'Off track by ' + Math.round(offset) + ' m' + precision +
+      '\n' + distance + ' direct to ' + target.name + ' · Times approximate';
+  } else if (status === 'on-track') {
+    const visit = at && (at.name + (at.stop ? ' · Planned break ' + Math.round(at.stop / 60) + ' min' : ''));
+    text = 'On track' + precision + '\n' + (visit || distance + ' to ' + target.name);
+  } else if (timestamp != null && status !== 'finished') {
+    const clock = new Date(timestamp * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    text += '\nLast fix ' + clock + ' · km ' + (position.distance / 1000).toFixed(1);
+  }
+  output.dataset.state = status;
+  output.hidden = false;
+  if (output.textContent !== text) output.textContent = text;
 }
+
+export let currentPosition = null;
 let permission;
-let requesting = false;
+let access = 'unknown';
+let enabled = false;
+let watch = null;
+let expiry;
+let generation = 0;
+
+function showState(state) {
+  access = state;
+  const [label, info] = states[state];
+  const live = currentPosition && navigator.geolocation?.watchPosition && currentPosition.state.status !== 'finished';
+  find('#location').dataset.state = state;
+  find('#location span').textContent = enabled ? 'Live location' : label;
+  find('#access-info').textContent = live && state !== 'denied' ?
+    'Use your location while this ride is visible. GPeeks keeps the last route position in memory and records no GPS track.' : info;
+  request.hidden = state === 'checking' || state === 'unavailable' || (!live && state === 'granted');
+  if (live) request.textContent = enabled ? 'Stop live location' : 'Use live location';
+  else request.textContent = state === 'prompt' ? 'Allow location' : state === 'unknown' ? 'Check location' : 'Try again';
+}
+
+// A cleared watch can still have callbacks queued. Invalidate those on
+// suspension, permission changes and replacement of the current file.
+function suspend() {
+  generation++;
+  clearTimeout(expiry);
+  if (watch !== null) navigator.geolocation?.clearWatch(watch);
+  watch = null;
+}
+
+export function setActiveRide(session) {
+  suspend();
+  enabled = false;
+  currentPosition = new RidePosition(session);
+  output.hidden = true;
+  showState(access);
+}
+
+function resume() {
+  if (!enabled || document.hidden || watch !== null) return;
+  const token = generation;
+  const gps = currentPosition;
+  display(gps.unavailable('waiting'));
+  function success(position) {
+    if (token !== generation || document.hidden) return;
+    clearTimeout(expiry);
+    const state = gps.update(position);
+    display(state);
+    if (state.status === 'finished') {
+      enabled = false;
+      suspend();
+    } else if (state.status === 'on-track' || state.status === 'off-track') {
+      expiry = setTimeout(() => {
+        if (token === generation) display(gps.unavailable('stale'));
+      }, (state.timestamp + maxAge) * 1000 - Date.now());
+    }
+    showState('granted');
+  }
+  function failed(error) {
+    if (token !== generation || document.hidden) return;
+    clearTimeout(expiry);
+    if (error.code === 1) return permissionChanged('denied');
+    display(gps.unavailable(error.code === 3 ? 'timeout' : 'unavailable'));
+  }
+  try {
+    watch = navigator.geolocation.watchPosition(success, failed,
+      { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
+  } catch {
+    enabled = false;
+    suspend();
+    display(gps.unavailable('unavailable'));
+    showState('unavailable');
+  }
+}
+
+function permissionChanged(state) {
+  if (enabled && ['denied', 'unavailable'].includes(state)) {
+    enabled = false;
+    suspend();
+    display(currentPosition.unavailable(state));
+  }
+  showState(state);
+}
+
 async function checkPermission() {
-  if (requesting) return;
-  if (!navigator.geolocation) return showState('unavailable');
+  if (access === 'checking') return;
+  if (!navigator.geolocation) return permissionChanged('unavailable');
+  if (permission) return permissionChanged(permission.state);
   try {
     permission = await navigator.permissions.query({ name: 'geolocation' });
-    permission.onchange = () => { if (!requesting) showState(permission.state); };
-    if (!requesting) showState(permission.state);
+    permission.onchange = () => {
+      if (access !== 'checking') permissionChanged(permission.state);
+    };
+    if (access !== 'checking') permissionChanged(permission.state);
   } catch {
-    if (!requesting) showState('unknown');
+    if (access !== 'checking') showState('unknown');
   }
 }
+
 request.onclick = () => {
-  requesting = true;
-  showState('checking');
-  function finish(state) {
-    requesting = false;
-    showState(state);
+  if (currentPosition && navigator.geolocation?.watchPosition) {
+    enabled = !enabled;
+    if (enabled) resume();
+    else {
+      suspend();
+      output.hidden = true;
+    }
+    showState(access);
+    find('#access').close();
+    return;
   }
+  showState('checking');
   try {
     navigator.geolocation.getCurrentPosition(
-      () => finish('granted'),
-      error => finish(error.code === 1 ? 'denied' : 'retry'),
+      position => {
+        const issue = qualityIssue(position);
+        showState(issue ?? 'granted');
+        if (!issue || issue === 'inaccurate') {
+          find('#access-info').textContent += ' Accuracy ±' + Math.ceil(position.coords.accuracy) + ' m.';
+        }
+      },
+      error => showState(error.code === 1 ? 'denied' : 'retry'),
       { timeout: 10000 }
     );
-  } catch { finish('unavailable'); }
+  } catch { showState('unavailable'); }
 };
-document.addEventListener('visibilitychange', () => { if (!document.hidden) checkPermission(); });
+
+function onReturn() {
+  if (document.hidden) return;
+  checkPermission();
+  resume();
+}
+document.addEventListener('visibilitychange', () => document.hidden ? suspend() : onReturn());
+window.addEventListener('pagehide', suspend);
+window.addEventListener('pageshow', onReturn);
 checkPermission();

@@ -113,9 +113,41 @@ points with valid coordinates in one track segment or route. An invalid file
 leaves the previous summary visible. The app keeps no file history or persistent
 GPX copy. Keep the original downloaded in Files to reopen it offline.
 
-The start screen checks location permission without asking for coordinates. Only
-the button inside Location access requests a single fix. Coordinates are
-discarded. File selection works without location permission.
+## Position and location quality
+
+File selection works without location permission. The opening screen checks
+permission without asking for coordinates. Before a ride is open, a manual check
+reports accuracy and discards the coordinates. After opening a file, tap the
+location status and choose **Use live location**. The same dialog lets you stop
+it.
+
+- Only one watch runs, while the app is visible. Hiding or leaving the page
+  clears the watch. Returning requests a fresh fix. Replacing the ride, stopping
+  live location, losing permission or finishing ends the watch. Callbacks from
+  an older watch cannot advance the current ride.
+- The
+  [browser's accuracy radius](https://www.w3.org/TR/geolocation/#latitude-longitude-and-accuracy-attributes)
+  is in metres. For field testing, fixes over 50 m accuracy radius or over 30
+  seconds old cannot change progress. Missing coordinates, an ambiguous match,
+  timeout and denied access are separate states. The last usable route distance
+  and its time stay available in memory. No location history or raw GPS
+  coordinates are stored.
+- `RidePosition` projects the fix onto the edges of each track segment. At
+  crossings it considers recent progress and heading when moving. If several
+  stretches remain plausible, wait for a clearer fix. Off track, retain the
+  target, show direct distance and mark forecasts approximate. Returning to the
+  track after a gap can skip multiple waypoints.
+- `setLimits` sets the track, arrival and break radii (100 m each) and departure
+  buffer (50 m) for the next fix. Arrival uses direct distance. Departure
+  requires forward progress beyond the radius plus buffer. The stored GPX
+  waypoint placement limit is independent of these four values.
+- `currentPosition.forecast(now)` from `location.js` uses Unix seconds. A
+  planned break retains its last estimated departure when available. An unknown
+  arrival never starts a countdown.
+
+On an iPhone, test on HTTPS with Precise Location both on and off. Check denied
+access, a locked screen, a return after passing a waypoint and an out-and-back
+road. The automated WebKit tests simulate these inputs.
 
 ## Offline and updates
 

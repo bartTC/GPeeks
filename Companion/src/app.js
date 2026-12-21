@@ -1,6 +1,6 @@
 import { readGPX } from './gpx.js';
 import { RideSession } from './forecast.js';
-import './location.js';
+import { setActiveRide } from './location.js';
 
 export let currentRide = null;
 export let currentSession = null;
@@ -60,6 +60,7 @@ picker.onchange = async () => {
   }
   currentSession = new RideSession(ride);
   currentRide = ride;
+  setActiveRide(currentSession);
   const { points, kind, waypoints } = currentRide;
   route.querySelector('strong').textContent = file.name;
   route.querySelector('span').textContent =

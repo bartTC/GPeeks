@@ -125,6 +125,9 @@ h1 span { display: block; font-size: 21px; font-weight: 480; color: var(--muted)
   overflow-wrap: anywhere;
 }
 #route span { font-size: 14px; color: var(--muted) }
+#position { margin-top: 6px; color: var(--orange); font-size: 15px; font-weight: 550; white-space: pre-line }
+#position[data-state="on-track"], #position[data-state="finished"] { color: var(--green) }
+#position[data-state="waiting"] { color: var(--muted) }
 dialog {
   margin: auto;
   padding: 0;

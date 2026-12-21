@@ -548,6 +548,278 @@ class CompanionBrowser(unittest.TestCase):
         page.get_by_role("button", name="Close location").click()
         expect(page.get_by_role("button", name="Open GPX")).to_be_in_viewport()
 
+    def position_scenario(self, path, scenario):
+        self.open_ride(path)
+        return self.page.evaluate(
+            """async () => {
+            const { currentSession: session, currentRide: ride } = await import('./app.js');
+            const { RidePosition } = await import('./position.js');
+            const gps = new RidePosition(session);
+            const north = m => m * 180 / (Math.PI * 6371000);
+            const fix = (lat, lon, time, accuracy = 8, heading = null) => ({
+                timestamp: time * 1000,
+                coords: {latitude: lat, longitude: lon, accuracy, heading, speed: 6}
+            });
+            const move = (point, m, time, accuracy) =>
+                gps.update(fix(point.lat + north(m), point.lon, time, accuracy), time);
+        """
+            + scenario
+            + "}"
+        )
+
+    def test_position_projects_inside_edges_without_bridging_gaps(self):
+        midpoint = self.position_scenario(
+            "tracks/two-points.gpx",
+            """
+            const [a, b] = ride.points;
+            const p = gps.update(fix((a.lat + b.lat)/2, a.lon, 100), 100);
+            return [p.status, p.distance / ride.totalDistance, p.offset];
+        """,
+        )
+        self.assertEqual(midpoint[0], "on-track")
+        self.assertAlmostEqual(midpoint[1], 0.5)
+        self.assertAlmostEqual(midpoint[2], 0)
+        gap = self.position_scenario(
+            "tracks/two-segments.gpx",
+            """
+            const a = ride.segments[0].at(-1), b = ride.segments[1][0];
+            return gps.update(fix((a.lat + b.lat)/2, a.lon, 100), 100);
+        """,
+        )
+        self.assertEqual(gap["status"], "off-track")
+        self.assertGreater(gap["offset"], 990)
+        crossing = self.position_scenario(
+            "tracks/antimeridian.gpx",
+            """
+            return gps.update(fix(-16.8, -179.9995, 100), 100);
+        """,
+        )
+        self.assertEqual(crossing["status"], "on-track")
+        self.assertAlmostEqual(crossing["distance"], 10700, delta=50)
+
+    def test_position_repeated_road_requires_evidence(self):
+        result = self.position_scenario(
+            "tracks/same-climb-twice.gpx",
+            """
+            const here = ride.points[10];
+            const unknown = gps.update(fix(here.lat, here.lon, 100), 100);
+            const returning = gps.update(fix(here.lat, here.lon, 110, 5, 180), 110);
+            const nearby = move(here, -10, 112);
+            const afterGap = move(here, -20, 4000);
+            return [unknown, returning, nearby, afterGap];
+        """,
+        )
+        unknown, returning, nearby, after_gap = result
+        self.assertEqual(unknown["status"], "ambiguous")
+        self.assertIsNone(unknown["distance"])
+        self.assertAlmostEqual(returning["distance"], 9000, delta=10)
+        self.assertGreater(nearby["distance"], returning["distance"])
+        self.assertEqual(after_gap["status"], "ambiguous")
+        self.assertEqual(after_gap["timestamp"], 112)
+
+    def test_position_break_and_departure(self):
+        result = self.position_scenario(
+            "waypoints/cutoffs-and-stops.gpx",
+            """
+            const lunch = ride.waypoints[1];
+            session.applySpeed(30, {distance: 0, now: 100});
+            const approach = move(lunch, -500, 100);
+            const expected = gps.forecast(100).next.departure;
+            const arrive = move(lunch, -100, 148);
+            const wait = gps.forecast(760).wait;
+            const edge = move(lunch, 150, 770);
+            const poor = move(lunch, 300, 771, 200);
+            const past = move(lunch, 151, 772);
+            const drift = move(lunch, 95, 773);
+            const through = new RidePosition(session);
+            through.update(fix(lunch.lat - north(500), lunch.lon, 100), 100);
+            const resumed = through.update(fix(lunch.lat + north(4000), lunch.lon, 3600), 3600);
+            return {approach, arrive, edge, poor, past, drift, resumed, wait, expected,
+                later: through.forecast(3600), planned: lunch.stop};
+        """,
+        )
+        self.assertEqual(result["approach"]["target"]["name"], "Lunch")
+        self.assertIsNone(result["approach"]["at"])
+        self.assertEqual(result["wait"], result["expected"] - 760)
+        self.assertEqual(result["planned"], 2700)
+        for key in ("arrive", "edge", "poor"):
+            self.assertEqual(result[key]["at"]["name"], "Lunch")
+        self.assertEqual(result["poor"]["status"], "inaccurate")
+        for key in ("past", "drift", "resumed"):
+            self.assertIsNone(result[key]["at"])
+            self.assertEqual(result[key]["target"]["name"], "CP2 tight")
+        self.assertEqual(result["later"]["wait"], 0)
+        self.assertEqual(result["later"]["next"]["stops"], 0)
+
+    def test_position_custom_radii_and_first_check_during_stop(self):
+        result = self.position_scenario(
+            "waypoints/cutoffs-and-stops.gpx",
+            """
+            const [cp, lunch] = ride.waypoints;
+            gps.setLimits({arrivalRadiusMeters: 50, breakRadiusMeters: 250, departureBufferMeters: 100});
+            const before = move(cp, -65, 50);
+            const cpVisit = move(cp, -50, 60);
+            const at = move(lunch, -245, 4000);
+            const first = new RidePosition(session);
+            first.update(fix(lunch.lat, lunch.lon, 5000), 5000);
+            const unknown = first.forecast(5000);
+            const hold = move(lunch, 350, 4500);
+            const leave = move(lunch, 351, 4501);
+            return {before,cpVisit,at,unknown,hold,leave};
+        """,
+        )
+        self.assertIsNone(result["before"]["at"])
+        self.assertEqual(result["cpVisit"]["at"]["name"], "CP1 easy")
+        self.assertEqual(result["at"]["at"]["name"], "Lunch")
+        self.assertEqual(result["unknown"]["wait"], 0)
+        self.assertTrue(result["unknown"]["approximate"])
+        self.assertEqual(result["hold"]["at"]["name"], "Lunch")
+        self.assertIsNone(result["leave"]["at"])
+
+    def test_position_off_track_quality_and_finish(self):
+        result = self.position_scenario(
+            "waypoints/cutoffs-and-stops.gpx",
+            """
+            const lunch = ride.waypoints[1], end = ride.points.at(-1);
+            const east = m => lunch.lon + north(m) / Math.cos(lunch.lat * Math.PI / 180);
+            move(lunch,-500,100);
+            const initialMargin = gps.forecast(100).critical.margin;
+            const boundary = gps.update(fix(lunch.lat - north(500), east(90), 101),101);
+            const outside = gps.update(fix(lunch.lat + north(500), east(180), 110),110);
+            const rough = gps.forecast(110);
+            const bad = move(end,0,120,1000);
+            const stale = gps.update(fix(end.lat,end.lon,121),180);
+            const back = move(lunch,-500,580);
+            const eta = gps.forecast(580);
+            const done = move(end,0,20000);
+            return {initialMargin,boundary,outside,rough,bad,stale,back,eta,done,finish:gps.forecast(21000)};
+        """,
+        )
+        self.assertEqual(result["boundary"]["status"], "on-track")
+        outside = result["outside"]
+        self.assertEqual(outside["status"], "off-track")
+        self.assertEqual(outside["target"]["name"], "Lunch")
+        self.assertAlmostEqual(outside["remaining"], 531, delta=2)
+        self.assertTrue(result["rough"]["approximate"])
+        self.assertEqual(result["rough"]["next"]["id"], outside["target"]["id"])
+        self.assertAlmostEqual(result["initialMargin"] - result["eta"]["critical"]["margin"], 480)
+        self.assertEqual(result["bad"]["status"], "inaccurate")
+        self.assertEqual(result["stale"]["status"], "stale")
+        self.assertEqual(result["bad"]["distance"], outside["distance"])
+        self.assertEqual(result["back"]["status"], "on-track")
+        self.assertEqual(result["done"]["status"], "finished")
+        self.assertEqual(result["finish"]["finish"]["arrival"], 20000)
+
+    def test_position_first_fix_far_off_track_is_provisional(self):
+        fixes = self.position_scenario(
+            "waypoints/cutoffs-and-stops.gpx",
+            """
+            const lunch = ride.waypoints[1];
+            const off = (time, metres) => gps.update(fix(lunch.lat - north(500),
+                lunch.lon + north(metres) / Math.cos(lunch.lat * Math.PI / 180), time, 15), time);
+            const first = off(100, 200);
+            const second = off(110, 210);
+            const distant = off(120, 4000);
+            const back = move(ride.waypoints[0], -1000, 3600);
+            return [first, second, distant, back];
+        """,
+        )
+        for fix in fixes[:3]:
+            self.assertEqual(fix["status"], "off-track")
+            self.assertEqual(fix["target"]["name"], "Lunch")
+        self.assertEqual(fixes[3]["target"]["name"], "CP1 easy")
+
+    def test_position_track_limit_and_uncertainty(self):
+        results = self.position_scenario(
+            "tracks/two-points.gpx",
+            """
+            const a = ride.points[0];
+            const east = m => a.lon + north(m) / Math.cos(a.lat * Math.PI / 180);
+            const check = (m, time, accuracy) => gps.update(fix(a.lat, east(m), time, accuracy),time);
+            const edge = check(100, 100, 50);
+            const off = check(101, 110, 8);
+            gps.setLimits({trackLimitMeters: 250});
+            const back = check(101, 120, 8);
+            const poor = check(500, 140, 51);
+            const invalid = check(500, 150, NaN);
+            return [edge,off,back,poor,invalid];
+        """,
+        )
+        self.assertEqual(
+            [p["status"] for p in results],
+            ["on-track", "off-track", "on-track", "inaccurate", "unavailable"],
+        )
+        self.assertEqual(results[-1]["timestamp"], 120)
+
+    def test_live_position_only_while_visible(self):
+        page = self.page
+        page.clock.install()
+        page.add_init_script("""{
+            window.permission = {state: 'granted'};
+            window.watches = [];
+            window.cleared = [];
+            window.hidePage = hidden => {
+                Object.defineProperty(document, 'hidden', {configurable: true, value: hidden});
+                document.dispatchEvent(new Event('visibilitychange'));
+            };
+            Object.defineProperty(navigator, 'permissions', {value: {query: async () => permission}});
+            Object.defineProperty(navigator, 'geolocation', {value: {
+                watchPosition(success, fail) { return watches.push({success, fail}) - 1; },
+                clearWatch(id) { cleared.push(id); }
+            }});
+            window.send = (i, accuracy, age = 0) => watches[i].success({
+                timestamp: Date.now() - age * 1000,
+                coords: {latitude: 53.1455, longitude: 13.09, accuracy}
+            });
+        }""")
+        self.open_ride("waypoints/cutoffs-and-stops.gpx")
+        self.assertEqual(page.evaluate("watches.length"), 0)
+        page.locator("#location").click()
+        page.get_by_role("button", name="Use live location").click()
+        status = page.locator("#position")
+        page.evaluate("send(0,350)")
+        expect(status).to_contain_text("Low accuracy")
+        expect(status).to_contain_text("350 m")
+        page.evaluate("send(0,7)")
+        expect(status).to_contain_text("Lunch")
+        expect(status).to_contain_text("7 m")
+        page.clock.fast_forward(31_000)
+        expect(status).to_contain_text("Outdated")
+        expect(status).to_contain_text("Last fix")
+        page.evaluate("send(0,7)")
+        expect(status).to_contain_text("Lunch")
+        page.evaluate("watches[0].fail({code: 2})")
+        expect(status).to_contain_text("Location unavailable")
+        expect(status).to_contain_text("Last fix")
+        page.evaluate("watches[0].fail({code: 3})")
+        expect(status).to_contain_text("timed out")
+        page.evaluate("hidePage(true); hidePage(false); window.dispatchEvent(new Event('pageshow'))")
+        page.wait_for_function("watches.length === 2")
+        self.assertEqual(page.evaluate("cleared"), [0])
+        page.evaluate("send(1,10,60)")
+        expect(status).to_contain_text("Outdated")
+        page.evaluate("send(1,9); watches[0].fail({code:1})")
+        expect(status).to_contain_text("Lunch")
+        page.evaluate("permission.state = 'denied'; permission.onchange()")
+        expect(status).to_contain_text("Location blocked")
+        self.assertEqual(page.evaluate("cleared"), [0, 1])
+        page.evaluate("send(1,2)")
+        expect(status).to_contain_text("Location blocked")
+        page.evaluate("permission.state = 'granted'; permission.onchange()")
+        page.locator("#location").click()
+        page.get_by_role("button", name="Use live location").click()
+        page.evaluate("send(2,8)")
+        page.locator("#location").click()
+        page.get_by_role("button", name="Stop live location").click()
+        expect(status).to_be_hidden()
+        page.locator("#location").click()
+        page.get_by_role("button", name="Use live location").click()
+        self.open_ride("tracks/line-10km.gpx")
+        page.evaluate("send(3,8)")
+        self.assertEqual(page.evaluate("cleared"), [0, 1, 2, 3])
+        expect(status).to_be_hidden()
+        self.assertEqual(page.evaluate("localStorage.length"), 0)
+
     def test_location_requires_an_explicit_action(self):
         page = self.page
         page.add_init_script("""{
@@ -575,7 +847,15 @@ class CompanionBrowser(unittest.TestCase):
         page.evaluate("fail({code: 1})")
         expect(page.locator("#location")).to_have_text("Location blocked")
         page.get_by_role("button", name="Try again").click()
-        page.evaluate("success({coords:{latitude: 12, longitude: 34}})")
+        page.evaluate(
+            "success({coords:{latitude: 12, longitude: 34, accuracy: 600},timestamp:Date.now()})"
+        )
+        expect(page.locator("#access-info")).to_contain_text("600 m")
+        page.get_by_role("button", name="Try again").click()
+        page.evaluate(
+            "success({coords:{latitude: 12, longitude: 34, accuracy: 8},timestamp:Date.now()})"
+        )
+        expect(page.locator("#access-info")).to_contain_text("8 m")
         expect(page.locator("#location")).to_have_text("Location allowed")
         expect(page.locator("#request")).to_be_hidden()
         page.evaluate("permission.state = 'denied'; permission.onchange()")
@@ -584,7 +864,7 @@ class CompanionBrowser(unittest.TestCase):
             "permission.state = 'granted'; document.dispatchEvent(new Event('visibilitychange'))"
         )
         expect(page.locator("#location")).to_have_text("Location allowed")
-        self.assertEqual(page.evaluate("requests"), 3)
+        self.assertEqual(page.evaluate("requests"), 4)
         self.assertEqual(page.evaluate("localStorage.length"), 0)
 
     def test_opening_files_without_location_support(self):

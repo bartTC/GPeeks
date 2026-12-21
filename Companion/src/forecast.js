@@ -14,7 +14,7 @@ function timestamp(iso) {
 
 // Unix seconds for clocks, seconds for durations, metres along the track.
 // A plan without a start can still give elapsed times.
-function projection(ride, estimate, { distance, now, speed, departure, approximate = false }, planning) {
+function projection(ride, estimate, { distance, now, speed, departure, pendingTarget, approximate = false }, planning) {
   const finished = distance === ride.totalDistance;
   const wait = finished || departure == null ? 0 : Math.max(0, departure - now);
   const planned = speed == null && estimate;
@@ -47,7 +47,7 @@ function projection(ride, estimate, { distance, now, speed, departure, approxima
   let pending = 0;
   for (const point of ride.waypoints) {
     if (point.distance === null || point.distance < distance) continue;
-    if (!planning && point.distance === distance) {
+    if (!planning && point.distance === distance && point.id !== pendingTarget) {
       // The fix tells us where the rider is, never how long they have been here.
       if (!finished && point.stop && departure == null) approximate = true;
       continue;
@@ -64,7 +64,7 @@ function projection(ride, estimate, { distance, now, speed, departure, approxima
   }
   if (at !== ride.totalDistance) stops += pending;
   const finish = arrivalAt({ id: 'finish', distance: ride.totalDistance, cutoff: ride.settings?.cutoff });
-  const next = waypoints.find(row => !row.hidden && row.distance > distance) ?? finish;
+  const next = waypoints.find(row => !row.hidden && (row.distance > distance || row.id === pendingTarget)) ?? finish;
   const average = speed ?? (next.moving > 0 ? (next.distance - distance) * 3.6 / next.moving : null);
   return { waypoints, next, finish, critical, wait, approximate, speed: average };
 }
@@ -81,14 +81,14 @@ export class RideSession {
 
   // A speed or a proposed departure here is a preview only. Always re-anchor
   // at the actual clock and position, even after the phone has been off.
-  forecast({ distance, now, speed, departure, approximate }) {
+  forecast({ distance, now, speed, departure, approximate, pendingTarget }) {
     if (!Number.isFinite(distance) || distance < 0 || distance > this.ride.totalDistance ||
         !Number.isFinite(now) || (departure != null && !Number.isFinite(departure))) {
       throw new RangeError('Expected a position on this ride and a clock in seconds.');
     }
     const kmh = speed == null ? this.speedChanges.at(-1)?.speed : speedKmh(speed);
     if (!this.estimate && kmh == null && distance < this.ride.totalDistance) return null;
-    return projection(this.ride, this.estimate, { distance, now, speed: kmh, departure, approximate }, false);
+    return projection(this.ride, this.estimate, { distance, now, speed: kmh, departure, approximate, pendingTarget }, false);
   }
 
   applySpeed(input, position) {
