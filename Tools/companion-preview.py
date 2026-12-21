@@ -35,12 +35,17 @@ def lan_addresses(config):
     return addresses
 
 
+def render_qr(url, *, timeout, stderr=None):
+    return subprocess.check_output(
+        ["swift", ROOT / "Tools/companion-qr.swift", url],
+        text=True, stderr=stderr, timeout=timeout,
+    )
+
+
 def terminal_qr(url):
+    # The link is already visible. Do not hold up the preview for an optional QR code.
     try:
-        return subprocess.check_output(
-            ["swift", ROOT / "Tools/companion-qr.swift", url],
-            text=True, stderr=subprocess.DEVNULL, timeout=10,
-        )
+        return render_qr(url, timeout=10, stderr=subprocess.DEVNULL)
     except (OSError, subprocess.SubprocessError):
         return ""
 

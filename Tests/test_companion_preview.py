@@ -125,13 +125,17 @@ class CompanionPreviewTests(unittest.TestCase):
         )
 
     def test_terminal_qr_has_a_white_border_and_three_finder_patterns(self):
-        code = preview["terminal_qr"]("http://10.0.0.36:8765/")
+        # A fresh runner may have to compile Swift modules first. Keep compiler
+        # diagnostics visible instead of using the preview's silent fallback.
+        code = preview["render_qr"]("http://10.0.0.36:8765/", timeout=120)
+        self.assertTrue(code.strip(), "The Swift QR generator returned no output")
         lines = [line.split("m", 1)[1].split("\033")[0] for line in code.splitlines()]
         pixels = []
         for line in lines:
             pixels.append("".join("#" if c in "▀█" else "." for c in line))
             pixels.append("".join("#" if c in "▄█" else "." for c in line))
-        border = next(i for i, row in enumerate(pixels) if "#" in row)
+        border = next((i for i, row in enumerate(pixels) if "#" in row), None)
+        self.assertIsNotNone(border, "The QR code contains no black modules")
         self.assertGreaterEqual(border, 4)
         width = len(pixels[0])
         self.assertTrue(all(row.startswith("." * 4) and row.endswith("." * 4) for row in pixels))
@@ -141,9 +145,14 @@ class CompanionPreviewTests(unittest.TestCase):
             self.assertEqual(pixels[y][x:x + 7], "#######")
             self.assertEqual(pixels[y + 3][x:x + 7], "#.###.#")
 
-    def test_missing_swift_leaves_the_preview_available(self):
-        with patch("subprocess.check_output", side_effect=FileNotFoundError):
-            self.assertEqual(preview["terminal_qr"]("http://10.0.0.36:8765/"), "")
+    def test_unavailable_qr_leaves_the_preview_available(self):
+        for error in (
+            FileNotFoundError(),
+            subprocess.TimeoutExpired("swift", 10),
+            subprocess.CalledProcessError(1, "swift"),
+        ):
+            with self.subTest(error=type(error).__name__), patch("subprocess.check_output", side_effect=error):
+                self.assertEqual(preview["terminal_qr"]("http://10.0.0.36:8765/"), "")
 
     def test_only_network_ports_with_ipv4_addresses(self):
         config = """lo0: flags
