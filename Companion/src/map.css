@@ -27,7 +27,7 @@
 #map-stage { position: relative; flex: 1; min-height: 0; isolation: isolate; overflow: hidden }
 #waypoints { min-height: 54px }
 #waypoints span { color: var(--muted); font-weight: 500 }
-#apple-map, #route-preview, #preview-tools { position: absolute; inset: 0 }
+#apple-map, #route-preview { position: absolute; inset: 0 }
 #route-preview {
   overflow: auto;
   overscroll-behavior: contain;
@@ -68,10 +68,16 @@
   border: 2px solid white;
   box-shadow: 0 1px 5px #0003;
 }
-#preview-tools { pointer-events: none; padding: 12px; display: flex; justify-content: space-between; align-items: end }
-#preview-tools small, #preview-tools button { background: var(--paper); border-radius: 15px; box-shadow: 0 2px 9px #0001 }
-#preview-tools small { color: var(--muted); padding: 4px 10px }
-#preview-tools button { pointer-events: auto; display: block; width: 44px; font-size: 24px }
+#preview-tools { position: absolute; right: 12px; bottom: 12px; pointer-events: none }
+#preview-tools button {
+  pointer-events: auto;
+  display: block;
+  width: 44px;
+  font-size: 24px;
+  background: var(--paper);
+  border-radius: 15px;
+  box-shadow: 0 2px 9px #0001;
+}
 #zoom-out { margin-top: 8px }
 .map-sheet {
   margin: auto auto 0;
@@ -114,8 +120,7 @@
 @media (max-width: 359px) {
   #map-heading { top: 9px; left: 14px; font-size: 15px }
 }
-#map-slot #preview-tools div { display: none }
-#map-slot #preview-tools small { font-size: 11px; color: white; background: #002c3b70; padding: 3px 7px }
+#map-slot #preview-tools { display: none }
 #map-slot #route-preview { overflow: clip; background: linear-gradient(140deg, #195878, #197565 64%, #155260) }
 #map-slot .route-drawing {
   position: absolute; inset: 0;

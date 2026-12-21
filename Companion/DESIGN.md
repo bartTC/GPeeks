@@ -6,10 +6,18 @@ swipe can start safely.
 
 ## Language and GPS messages
 
-Tell riders what is happening and what to do next. Keep technical explanations,
-implementation details and GPS logging behaviour out of the interface. Skip “How
-it works” sections. When a setting needs changing, give the steps for the device
-in use.
+Show a status message only when it helps the rider decide what to do next or
+judge whether to trust a value. Omit labels that merely describe what is already
+visible. Keep technical explanations, implementation details and GPS logging
+behaviour out of the interface. Skip “How it works” sections.
+
+- If the map background is unavailable, keep drawing the route. Omit the “Route
+  only” badge on both the dashboard and the full map. The missing background is
+  visible and the label gives the rider no useful next step.
+- If GPS accuracy drops, warn the rider that the position may be wrong. The dot
+  can still look precise even when the rider cannot improve reception.
+- If the rider can fix a problem, offer one clear action. When a setting needs
+  changing, give the steps for the device in use.
 
 Start live location when the rider opens a valid GPX. Reuse an existing
 permission when changing rides and respect an explicit stop. Put detailed

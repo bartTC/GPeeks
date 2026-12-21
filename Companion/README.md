@@ -171,8 +171,8 @@ watch. Use the location arrow to fit the route and your position together. New
 fixes move the dot without changing the map view. The dashboard fits only the
 route and shows no markers.
 
-The **Route only** view works offline and without a Maps token. It draws each
-GPX segment separately. Drag to pan, use + and − to zoom and tap the top-right
+The route preview works offline and without a Maps token. It draws each GPX
+segment separately. Drag to pan, use + and − to zoom and tap the top-right
 button to fit the route again. **Open in Apple Maps** sends the selected name
 and coordinates to Apple when tapped.
 
