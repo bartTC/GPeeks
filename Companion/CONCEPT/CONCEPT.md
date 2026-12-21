@@ -896,6 +896,11 @@ the named shortcut directly on confirmation.
    This
    [opens the named shortcut](https://support.apple.com/guide/shortcuts/apda283236d7/ios)
    without running it. The page cannot silently check the installed shortcuts.
+   For an existing shortcut, edit the Create Alarm action to label the alarm
+   **GPeeks**. After creating the alarm, add Clock’s
+   [Open Tab](https://support.apple.com/en-ca/101583) action and select
+   [Alarms](https://www.shortcutactions.com/actions/open-tab). This opens the
+   list. There is no parameter for scrolling to a specific alarm.
 2. If missing, offer both ways to create **GPeeks Alarm**. The browser has no
    reliable way to detect whether Apple Intelligence can create a shortcut.
    Avoid checking the OS in the user agent.
@@ -904,7 +909,8 @@ the named shortcut directly on confirmation.
      [Apple Intelligence on iOS 27 or later](https://support.apple.com/en-euro/guide/shortcuts/apd84c576f8c/ios),
      tap **Copy prompt**, then **Create shortcut** and paste the description.
      Verify the exact name and the dynamic time input before saving. Each run
-     should add one alarm and keep existing alarms.
+     should add one alarm labeled **GPeeks**, keep existing alarms and open the
+     Alarms tab in Clock.
    - Write the visible prompt only on a tap. The
      [Clipboard API](https://webkit.org/blog/10855/async-clipboard-api/) needs a
      secure context. On the local HTTP preview, try copying the selected text
@@ -913,12 +919,15 @@ the named shortcut directly on confirmation.
    - Without the description field, follow **Set up manually**. Add **Get Dates
      from Input** with **Shortcut Input** as the source. GPeeks sends a local
      time as text, for example `20:29`. Add **Create Alarm** from Clock, use the
-     resulting date for the time, leave Repeat off and save.
+     resulting date for the time, set the label to **GPeeks** and leave Repeat
+     off. Add **Open Tab** from Clock, choose **Alarms** and save.
 3. Return to the guide and tap **I’ve set it up**. “Marked ready” records only
    the rider’s confirmation. Opening Shortcuts or returning to the page never
    counts as success. **Forget setup confirmation** clears only this preference.
-4. In the timeline, choose a time and tap **Set alarm**. Verify the resulting
-   alarm in Clock, including when the selected time falls after midnight.
+4. In the timeline, choose a time and tap **Set alarm**. Verify that Clock shows
+   the Alarms tab and the **GPeeks** alarm at the chosen time is on. Repeat with
+   a time after midnight. An older shortcut that ends immediately after Create
+   Alarm needs the last action from step 1.
 
 **App-specific alarm option** ·
 [AlarmKit](https://developer.apple.com/documentation/alarmkit/scheduling-an-alarm-with-alarmkit)

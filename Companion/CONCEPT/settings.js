@@ -104,12 +104,12 @@ function setupShortcutGuide(help, prefix, store) {
       <button type="button" aria-label="Close guide" data-guide-close>✕</button>
     </header>
     <div class="guide-body">
-      <p>Already set up? Check the shortcut in Apple Shortcuts without running it.</p>
+      <p>Already set up? Tap Edit in Shortcuts. In Create Alarm, set the label to <strong>GPeeks</strong>. After it, add <strong>Open Tab</strong> from Clock and select <strong>Alarms</strong>.</p>
       <a href="shortcuts://open-shortcut?name=GPeeks%20Alarm">Open existing shortcut ↗</a>
       <h3>Create with Apple Intelligence</h3>
       <p>On iOS 27 or later, copy the prompt, tap Create shortcut and paste it into “Describe a Shortcut”.</p>
       <div class="prompt-card">
-        <textarea readonly aria-label="Shortcut prompt" rows="1" spellcheck="false">Name this shortcut GPeeks Alarm. Read a local 24-hour time (HH:mm) from Shortcut Input as text. Convert it to a date and create one new, non-repeating alarm in Clock for that time. Keep existing alarms. If the input is missing or invalid, stop.</textarea>
+        <textarea readonly aria-label="Shortcut prompt" rows="1" spellcheck="false">Name this shortcut GPeeks Alarm. Read a local 24-hour time (HH:mm) from Shortcut Input as text. Convert it to a date and create one new, non-repeating alarm labeled “GPeeks” in Clock for that time. Keep existing alarms. Finally, use the Clock action Open Tab with Alarms selected. If the input is missing or invalid, stop before creating an alarm.</textarea>
         <button type="button" data-copy-prompt>Copy prompt</button>
         <p role="status" data-copy-status></p>
       </div>
@@ -119,11 +119,12 @@ function setupShortcutGuide(help, prefix, store) {
           <li>Tap Create shortcut. If a description field appears, tap Edit.</li>
           <li>Name it exactly <strong>GPeeks Alarm</strong>.</li>
           <li>Add <strong>Get Dates from Input</strong> with <strong>Shortcut Input</strong> as its input.</li>
-          <li>Add <strong>Create Alarm</strong> from Clock. Use the date from the previous action as the time. Leave Repeat off and save.</li>
+          <li>Add <strong>Create Alarm</strong> from Clock. Use the date from the previous action as the time. Label it <strong>GPeeks</strong> and leave Repeat off.</li>
+          <li>Add <strong>Open Tab</strong> from Clock, choose <strong>Alarms</strong> and save.</li>
         </ol>
       </details>
       <a href="shortcuts://create-shortcut">Create shortcut ↗</a>
-      <p>Check the name is exactly <strong>GPeeks Alarm</strong> and the time comes from Shortcut Input. Save, then return here. Verify your first alarm in Clock.</p>
+      <p>Check the name is exactly <strong>GPeeks Alarm</strong> and the time comes from Shortcut Input. Save, then return here. After a test, check the time and switch next to GPeeks in Clock.</p>
       <button type="button" data-guide-confirm>I’ve set it up</button>
       <button type="button" data-guide-reset>Forget setup confirmation</button>
     </div>`;
