@@ -317,12 +317,12 @@ export function openTimeline(session) {
     }
 
     const samples = [];
-    if (ride.settings?.dayNight !== false && state.status !== 'finished') {
+    if (state.status !== 'finished') {
       // The time of a past visit is unknown after a gap. Do not join the
       // original planned start to a live fix that may be days later.
       if (state.distance != null) {
         samples.push({ time: now(), distance: state.distance, y });
-      } else if (start) {
+      } else if (start && ride.settings.dayNight) {
         samples.push({ time: Date.parse(start) / 1000, distance: 0, y: geometry[0].y });
       }
       for (let i = index; i < rows.length && samples.length; i++) {

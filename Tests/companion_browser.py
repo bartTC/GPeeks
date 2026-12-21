@@ -1435,6 +1435,20 @@ class CompanionBrowser(unittest.TestCase):
         expect(page.locator("#trip-time")).to_be_disabled()
         expect(page.locator("#daylight")).to_be_empty()
 
+    def test_timeline_live_daylight_without_a_planned_start(self):
+        page = self.page
+        page.clock.set_fixed_time("2027-07-23T19:10:00Z")
+        self.mock_ride_location()
+        self.open_ride("waypoints/cutoffs-without-start.gpx")
+        page.locator("#timeline").tap()
+        layer = page.locator("#daylight")
+        expect(layer).to_have_css("background-image", "none")
+        page.evaluate("sendFix(54.2264, 13.09)")
+        expect(layer.locator('.solar[aria-label^="Sunset"]')).to_be_visible(timeout=1500)
+        expect(layer).not_to_have_css("background-image", "none")
+        page.evaluate("sendFix(54.3155, 13.09)")
+        expect(layer).to_have_css("background-image", "none")
+
     def test_timeline_live_leg_break_off_track_and_finish(self):
         page = self.page
         page.clock.set_fixed_time("2027-07-23T12:00:00Z")

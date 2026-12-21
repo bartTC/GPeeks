@@ -542,6 +542,11 @@ The background represents the expected time at each point on the route. As the
 forecast changes, the bands move along the list. The phone retains its chosen
 light or dark appearance.
 
+Use the current time, route position and estimated arrivals for live daylight.
+Include upcoming stops. The planned start and desktop daylight preference only
+affect the preview before the first position is available. Leave the background
+plain when no arrival times are available.
+
 Colours from day to night. Reverse the order in the morning.
 
 | Position | Light | Dark |
