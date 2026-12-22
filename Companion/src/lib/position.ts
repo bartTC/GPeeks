@@ -74,15 +74,19 @@ export const maxAge = 30;
 /**
  * The distances of Settings in metres, with their defaults: the largest GPS
  * uncertainty still used, how far from the track still counts as on it, the
- * arrival radius shared by all waypoints and how much farther to ride
- * past that radius before the next leg begins.
+ * waypoint radius shared by all waypoints.
  */
 export const defaultLimits = {
   maxAccuracy: 50,
   trackLimitMeters: 100,
-  arrivalRadiusMeters: 100,
-  departureBufferMeters: 50
+  arrivalRadiusMeters: 100
 };
+
+/** Leave in either direction beyond the waypoint radius plus half of it, capped at 50 m extra. */
+export function departureRadius(radius: number) {
+  return radius + Math.min(radius / 2, 50);
+}
+
 const metres = (6371000 * Math.PI) / 180;
 const wrap = (degrees: number) =>
   degrees > 180 ? degrees - 360 : degrees < -180 ? degrees + 360 : degrees;
@@ -249,6 +253,8 @@ export class RidePosition {
   limits = defaultLimits;
   expectedStop?: PointID;
   expectedDeparture?: number | null;
+  /** A stop already reached on this leg, even after turning back. */
+  private visitedStop?: PointID;
   constructor(session: RideSession, limits: Partial<Limits> = {}) {
     this.session = session;
     const ride = session.ride;
@@ -290,6 +296,7 @@ export class RidePosition {
       at: !!at,
       finished: status === 'finished',
       confirmed: this.targets[this.index].id,
+      visited: this.visitedStop === target.id,
       departure: this.expectedStop === target.id ? this.expectedDeparture : null
     };
   }
@@ -321,6 +328,8 @@ export class RidePosition {
     )
       return;
     this.index = index;
+    if (target.stop && (saved.at || saved.visited))
+      this.visitedStop = target.id;
     if (departure != null && Number.isFinite(departure) && target.stop) {
       this.expectedStop = target.id;
       this.expectedDeparture = departure;
@@ -360,9 +369,10 @@ export class RidePosition {
    * rest are matched to the track. On a first fix or after a
    * long gap the rider may be several waypoints ahead; a waypoint counts as
    * passed only once the rider is beyond it both along the route and in a
-   * straight line. Within a waypoint's radius, the rider is at it. The
-   * distance stays between the last waypoint passed and the next one, so
-   * progress never jumps. An off-track fix never confirms passage.
+   * straight line. Once inside a waypoint's radius, stay there until beyond
+   * its outer radius. Riding back then reopens the approach to the same
+   * point. The distance stays between the last waypoint passed and the
+   * next one. An off-track fix never confirms passage.
    */
   update(position: Reading, now = clock.now()) {
     if (this.last?.status === 'finished') return this.last;
@@ -405,27 +415,26 @@ export class RidePosition {
     let at = this.last?.at ?? null;
 
     // A first fix, or one after a long gap, may be several stops ahead.
-    // Leaving requires both direct separation and progress on the outgoing leg.
+    // Both directions require separation on the route and in a straight line.
+    const radius = limits.arrivalRadiusMeters;
+    const leave = departureRadius(radius) + epsilon;
     while (target.id !== 'finish') {
-      const radius = limits.arrivalRadiusMeters;
-      const leave = radius + limits.departureBufferMeters;
       const progress = hit.distance - target.distance;
-      if (
-        (!off || !this.last) &&
-        progress > leave + epsilon &&
-        direct > leave + epsilon
-      ) {
+      if ((!off || !this.last) && progress > leave && direct > leave) {
         target = this.targets[++index];
         direct = distanceBetween(fix, target);
         at = null;
         continue;
       }
-      if (
+      if (!off && progress < -leave && direct > leave) {
+        at = null;
+      } else if (
         !off &&
         direct <= radius + epsilon &&
         Math.abs(progress) <= radius + target.offset + epsilon
       ) {
         at = target;
+        if (target.stop) this.visitedStop = target.id;
       }
       break;
     }
@@ -433,8 +442,8 @@ export class RidePosition {
     const finished =
       !off &&
       target.id === 'finish' &&
-      direct <= limits.arrivalRadiusMeters + epsilon &&
-      target.distance - hit.distance <= limits.arrivalRadiusMeters + epsilon;
+      direct <= radius + epsilon &&
+      target.distance - hit.distance <= radius + epsilon;
     // Keep an off-track estimate on the current leg. It must not consume
     // a stop just because a different part of the track is closer.
     // A first off-track estimate is provisional. It cannot confirm passage.
@@ -471,7 +480,12 @@ export class RidePosition {
    */
   updateDeparture(time: number) {
     const { status, at, target } = this.state;
-    if (status === 'on-track' && !at && target?.stop) {
+    if (
+      status === 'on-track' &&
+      !at &&
+      target?.stop &&
+      target.id !== this.visitedStop
+    ) {
       this.expectedDeparture = this.forecast(time)?.next.departure;
       this.expectedStop = target.id;
     }
@@ -486,14 +500,17 @@ export class RidePosition {
     const { distance, status, timestamp, at, target } = this.state;
     if (distance === null || !target || timestamp === null) return null;
     const finished = status === 'finished';
+    const departure =
+      this.expectedStop === target.id ? (this.expectedDeparture ?? null) : null;
     return this.session.forecast({
       distance,
       speed,
       now: finished ? timestamp : now,
       approximate: !finished && status !== 'on-track',
       pendingTarget: at || finished ? null : target.id,
-      departure:
-        at && this.expectedStop === at.id ? this.expectedDeparture : null
+      departure: at ? departure : null,
+      returnDeparture:
+        !at && this.visitedStop === target.id ? departure : undefined
     });
   }
 }

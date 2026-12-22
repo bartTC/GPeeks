@@ -181,22 +181,26 @@ confirm or end a break.
 
 Use the order along the route to choose the next plausible waypoint. Measure the
 direct distance to that point so a rider can reach a shop set back from the
-road. Use the same arrival radius at every waypoint. The track limit controls
+road. Use the same waypoint radius at every waypoint. The track limit controls
 the off-track warning.
 
 | Setting | Default | Choices in metres |
 | -- | -- | -- |
 | Track distance limit | 100 m | 100, 250, 500 |
-| Arrival radius | 100 m | 50, 100, 250, 500 |
+| Waypoint radius | 100 m | 50, 100, 250, 500 |
 | GPS accuracy | 50 m | 25, 50, 100 |
-| Departure buffer | +50 m | 25, 50, 100, 250 |
 
-Include the boundary on arrival. Require a reliable fix and forward progress
-**beyond the arrival radius plus the departure buffer** on the outgoing leg and
-in a straight line. With the defaults, arrive within 100 m and advance after 150
-m. With a 250 m arrival radius and the same buffer, advance after 300 m. Show
-the resulting distance in Settings and apply edits immediately. “Reset
-distances” restores these four defaults.
+Use one **Waypoint radius** control. Add half the radius, capped at 50 m, to get
+the outer boundary. Show both distances below the control. Apply changes
+immediately and keep the saved radius when upgrading. Ignore old departure
+buffer preferences. **Reset distances** restores the three defaults.
+
+| Waypoint radius | Automatic buffer | Outer boundary |
+| -- | -- | -- |
+| 50 m | 25 m | 75 m |
+| 100 m | 50 m | 150 m |
+| 250 m | 50 m | 300 m |
+| 500 m | 50 m | 550 m |
 
 The demo approximates approach distance from the remaining metres along the leg
 and the lateral offset. After reaching an intermediate point, small changes in
@@ -210,6 +214,46 @@ real fixes. A rider on the return leg may be close to a different checkpoint. A
 single nearby fix can offer a break without recording a stop. A rider can also
 pass a waypoint between checks. In that case advance to the next plausible leg
 without requiring a response.
+
+### Two-way hysteresis at the current waypoint
+
+The
+[Companion documentation](../Documentation/companion.md#approaching-and-leaving-a-waypoint)
+shows how the two radii apply in both directions.
+
+Keep the inner boundary for arrival and use the outer boundary in either
+direction after arrival. Between the two boundaries, keep the previous state.
+The dot marks the waypoint on a straight road. Distances are in metres.
+
+```text
+                 -150 -100         0        +100 +150
+                   │    │          │          │    │
+Enter Reached           ├──────────●──────────┤
+Stay Reached       ├───────────────●───────────────┤
+              ← Approach again              Next leg →
+```
+
+| Ride in order | State |
+| -- | -- |
+| Approach to 120 m before the waypoint | Approaching |
+| Ride to 98 m before it | Reached |
+| Turn back to 120 m, then 150 m before it | Still reached |
+| Ride back to 160 m before it | Approaching the same waypoint again |
+| Return to 120 m before it | Still approaching |
+| Reach 100 m before it | Reached again |
+| Ride through to 160 m beyond it | Passed. Follow the next waypoint. |
+
+Use the rider's position along the route to tell the incoming and outgoing legs
+apart. Require a reliable on-track fix beyond the outer boundary both along the
+route and in a straight line. Keep the current state on an ambiguous fix. A
+rider can still pass a waypoint between fixes. Once passed, it stays passed. The
+rule applies equally to waypoints with and without a planned break. Returning to
+the same waypoint must never restart the full planned delay.
+
+Keep the original forecast departure if the rider approaches the same stop
+again. Count only the time left after the new arrival. Without a known
+departure, add no wait and mark the forecast approximate. The finish ends the
+ride at the inner boundary.
 
 ### At the waypoint
 
@@ -298,8 +342,8 @@ Tap your own round marker to open “Distance settings” on or off the track,
 including while at a waypoint. Leave the text beside it free for scrolling. The
 blue circle is 37 pt across and the orange one is 31 pt. Centre a 44 × 44 pt tap
 target on each. Highlight the selected track limit. Choosing a track limit
-closes this picker. Editing a radius or the buffer keeps it open so the rider
-can check the resulting departure distances.
+closes this picker. Editing the waypoint radius keeps it open so the rider can
+check the resulting outer boundary.
 
 **Round waypoint icon or note preview**
 

@@ -181,6 +181,32 @@ keep to.
   issue leaves the list when it is fixed. Open work is in GitHub issues; there
   is no `TODO.md`.
 
+## Writing documentation
+
+Use [Surface](Documentation/surface.md) and
+[Time estimate](Documentation/time-estimate.md) as models for both GPeeks and
+Companion. Write technical documentation in plain English. A reader who knows
+the route should be able to work out how the app arrived at a result without
+reading the source.
+
+- Start with what the result means and what it affects. Then follow the data
+  from its source through the calculation to the result. Give the reason for a
+  rule where it helps explain the outcome.
+- Use the words in the [glossary](Documentation/glossary.md) and the labels in
+  the app. Explain a technical term when it first occurs. Keep instructions for
+  tapping or clicking to the steps needed to find or change a setting.
+- Give the units, defaults and exact thresholds. Say what happens at the
+  boundary. For example, with a waypoint radius of 100 m, a rider who has
+  reached the waypoint is still there at 150 m. On a straight road the next leg
+  has begun at 151 m past it.
+- Use a worked example with numbers the reader can check. A short formula, table
+  or diagram can make a rule easier to follow. Explain what each quantity or
+  mark means.
+- Distinguish measurements, estimates and assumptions. Say where the result can
+  be wrong and what the app does with missing or ambiguous data. Check the rules
+  and examples against the implementation. Keep source names in a short code
+  reference where useful.
+
 ## Interface
 
 - **No grey text on the map.** Labels, units and legends on the map, and on the

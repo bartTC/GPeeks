@@ -103,8 +103,8 @@ distance and timing free for scrolling.
 In Settings, group each radio with its label in a compact target. Keep the
 remaining width of the sheet inactive. Use a native dropdown on the right for
 each distance setting. Explain its effect below the row, using the selected
-distance. Show the total departure distance for all waypoints. Keep the text
-free for scrolling.
+distance. Show both the waypoint radius and its automatic outer boundary. Keep
+the text free for scrolling.
 
 ## Timeline
 
@@ -141,14 +141,16 @@ at the pace of the ride and never jumps:
   they were to their new places, and the rider glides with the pin it waited on
   to its place on the new leg. The whole timeline seems to scroll on. With
   reduced motion, everything moves at once.
-- Use the arrival radius and departure buffer from Settings for every waypoint.
-  A planned break adds time to the forecast and leaves the path of the rider
-  unchanged.
+- Add half the selected waypoint radius, up to 50 m, to find the outer boundary.
+  Crossing it on the incoming leg restores the distance to the current waypoint.
+  Crossing it on the outgoing leg advances to the next waypoint. Keep the same
+  behaviour for waypoints with and without a break.
 - The rider and the pin of the next waypoint turn from blue to gold together.
   The glow begins five minutes before the forecast arrival and is full at the
-  arrival radius. Time, not distance, so that gold means the same on foot and on
-  a bike, and on a short leg and a long one. On a leg shorter than five minutes
-  it begins with the leg. Without a forecast, the pair turn gold at the radius.
+  waypoint radius. Time, not distance, so that gold means the same on foot and
+  on a bike, and on a short leg and a long one. On a leg shorter than five
+  minutes it begins with the leg. Without a forecast, the pair turn gold at the
+  radius.
 - They stay gold while the rider is at the waypoint. When the next leg begins,
   the rider and the waypoint left behind fade back to blue, without a blink of
   blue as the rows move.

@@ -142,20 +142,113 @@ test('position break and departure', async () => {
   expect(result.later.next.stops).toBe(0);
 });
 
+test('position uses both boundaries in both directions for every waypoint radius', async () => {
+  const cases = await t.positionScenario(
+    'waypoints/cutoffs-and-stops.gpx',
+    `
+      const cp = ride.waypoints[0];
+      return [[50,75],[100,150],[250,300],[500,550]].map(([radius,outer]) => {
+        const tracker = new RidePosition(session, {arrivalRadiusMeters:radius});
+        let time = 0;
+        function state(m, accuracy = 5) {
+          time += 60;
+          const p = tracker.update(fix(cp.lat + north(m), cp.lon, time, accuracy),time);
+          return p.target.id !== cp.id ? 'passed' : p.at ? 'reached' : 'approach';
+        }
+        return [state(-radius-1),state(-radius),state(-outer),state(-outer-1,200),
+          state(-outer-1),state(-radius-1),state(-radius),state(outer),state(outer+1),state(-outer-1)];
+      });
+    `
+  );
+  for (const states of cases)
+    expect(states).toEqual([
+      'approach',
+      'reached',
+      'reached',
+      'reached',
+      'approach',
+      'approach',
+      'reached',
+      'reached',
+      'passed',
+      'passed'
+    ]);
+});
+
+test('returning to a break keeps the original departure across a reload', async () => {
+  const result = await t.positionScenario(
+    'waypoints/cutoffs-and-stops.gpx',
+    `
+      const lunch = ride.waypoints[1];
+      session.applySpeed(30, {distance: 0, now: 100});
+      move(lunch,-500,100);
+      const expected = gps.forecast(100).next.departure;
+      move(lunch,-98,150);
+      move(lunch,-160,750);
+      const back = gps.forecast(750);
+      const resumed = new RidePosition(session);
+      resumed.restore(gps.snapshot());
+      resumed.update(fix(lunch.lat-north(120), lunch.lon, 760),760);
+      const again = resumed.forecast(760);
+      resumed.update(fix(lunch.lat-north(98), lunch.lon, 770),770);
+      const wait = resumed.forecast(770).wait;
+      resumed.update(fix(lunch.lat-north(160), lunch.lon, 4000),4000);
+      const expired = resumed.forecast(4000);
+      return {expected,back,again,wait,expired};
+    `
+  );
+  for (const forecast of [result.back, result.again]) {
+    expect(forecast.next.departure).toBe(result.expected);
+    expectClose(
+      forecast.waypoints[1].stops,
+      result.expected - forecast.next.arrival
+    );
+  }
+  expect(result.wait).toBe(result.expected - 770);
+  expect(result.expired.next.departure).toBe(result.expired.next.arrival);
+  expect(result.expired.waypoints[1].stops).toBe(0);
+});
+
+test('returning to a stop first seen on arrival keeps the wait unknown', async () => {
+  const result = await t.positionScenario(
+    'waypoints/cutoffs-and-stops.gpx',
+    `
+      const lunch = ride.waypoints[1];
+      move(lunch, 0, 100);
+      // Outside the outer radius in a straight line, but only 130 m back on the route.
+      const east = lunch.lon + north(90) / Math.cos(lunch.lat * Math.PI / 180);
+      const near = gps.update(fix(lunch.lat-north(130), east, 150),150);
+      const off = gps.update(fix(lunch.lat-north(170), east + 0.01, 200),200);
+      move(lunch,-160,250);
+      const back = gps.forecast(250);
+      move(lunch,-95,300);
+      return {near,off,back,again:gps.forecast(300)};
+    `
+  );
+  expect(result.near.at.name).toBe('Lunch');
+  expect(result.off.status).toBe('off-track');
+  expect(result.off.at.name).toBe('Lunch');
+  expect(result.back.next.departure).toBeNull();
+  expect(result.back.waypoints[1].stops).toBe(0);
+  expect(result.back.approximate).toBe(true);
+  expect(result.again.wait).toBe(0);
+  expect(result.again.approximate).toBe(true);
+});
+
 test('position custom radii and first check during stop', async () => {
   const result = await t.positionScenario(
     'waypoints/cutoffs-and-stops.gpx',
     `
             const [cp, lunch] = ride.waypoints;
-            gps.setLimits({arrivalRadiusMeters: 250, departureBufferMeters: 100});
+            gps.setLimits({arrivalRadiusMeters: 250});
             const before = move(cp, -265, 50);
             const cpVisit = move(cp, -250, 60);
             const at = move(lunch, -245, 4000);
             const first = new RidePosition(session);
             first.update(fix(lunch.lat, lunch.lon, 5000), 5000);
             const unknown = first.forecast(5000);
-            const hold = move(lunch, 350, 4500);
-            const leave = move(lunch, 351, 4501);
+            const hold = move(lunch, 300, 4500);
+            const leave = move(lunch, 301, 4501);
             return {before,cpVisit,at,unknown,hold,leave};
         `
   );

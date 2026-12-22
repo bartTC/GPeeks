@@ -50,45 +50,150 @@ The dots have no fixed time value. To see how long twilight lasts, read the
 times just outside the two marks. In the evening example, the sun sets at
 **21:21** and night begins at **22:09**, giving you **48 minutes** of twilight.
 
-## When does the next leg start?
+## Approaching and leaving a waypoint
 
-Imagine you stop at a café just past a checkpoint. Your phone first puts you 48
-m beyond the checkpoint, then 53 m, then 47 m. You have stayed at the same
-table. Should the timeline move on?
+Companion takes the visible waypoints in their order along the track, followed
+by the finish. A waypoint on the far side of a bend can be closer than the next
+one in that order. The order decides which waypoint to test.
 
-Companion uses two distances. The **arrival radius** decides when you have
-reached the waypoint. The **departure buffer** adds a little distance on the way
-out. Once you have arrived, you stay at that waypoint on the timeline until you
-ride beyond the radius plus the buffer.
+Two radii govern the change from one leg to the next. At the inner radius the
+waypoint counts as reached. It stays reached up to and including the outer
+radius, in either direction. With the defaults, on a straight road in metres:
 
-### The same ride with and without a buffer
+```text
+                 -150 -100         0        +100 +150
+                   │    │          │          │    │
+Enter Reached           ├──────────●──────────┤
+Stay Reached       ├───────────────●───────────────┤
+              ← Approach again              Next leg →
+```
 
-For this example, set **Arrival radius** to 50 m on a straight road. Compare two
-departure buffers below. The **0 m** column is hypothetical. The smallest buffer
-you can select is 25 m. **+50 m** is the default.
+The dot is the waypoint. Distances before it are negative, those past it
+positive. At −120 m on the first approach there are 120 m left. A rider who gets
+to −98 m and turns back to −120 m has reached the waypoint and is still there as
+far as Companion is concerned. The same holds for a stationary receiver whose
+GPS readings move between the two positions.
 
-| GPS | 0 m | +50 m |
+### The two radii
+
+The inner radius is **Waypoint radius** in [Settings](#adjust-the-distances).
+The difference between the two radii is the buffer. Companion calculates it in
+metres:
+
+```text
+buffer       = min(waypoint radius / 2, 50 m)
+outer radius = waypoint radius + buffer
+```
+
+| Waypoint radius | Buffer | Outer radius |
 | -- | -- | -- |
-| 80 m before | En route | En route |
-| 45 m before | Reached | Reached |
-| 48 m past | Reached | Reached |
-| 53 m past | Next leg | Reached |
-| 47 m past | Next leg | Reached |
-| 102 m past | Next leg | Next leg |
+| 50 m | 25 m | 75 m |
+| 100 m (default) | 50 m | 150 m |
+| 250 m | 50 m | 300 m |
+| 500 m | 50 m | 550 m |
 
-The important reading is **53 m past**. Without a buffer, that one reading would
-advance the timeline. The next reading at 47 m would leave you on the next leg
-because passing a waypoint is a one-way change.
+Keeping the previous state between the two radii is called *hysteresis*. It
+keeps small changes in the GPS position from repeatedly registering an arrival
+and a departure. The 50 m limit bounds the extra distance on a large radius. The
+accuracy reported by the phone determines whether a reading is usable and plays
+no part in the size of the buffer.
 
-The buffer moves the departure boundary to 100 m. A jump from 98 m to 103 m
-could still advance the timeline. The benefit is that small movements around the
-arrival radius no longer count as departures. Using separate thresholds for
-entering and leaving is called *hysteresis*.
+### Matching a position to a waypoint
 
-On a bend, Companion checks both the straight-line distance from the waypoint
-and how far you have ridden along the route beyond it. Both must exceed the
-departure distance. Riding 100 m along a hairpin can still leave you close to
-the café.
+A waypoint has coordinates of its own and a distance along the track. On import,
+Companion assigns it the distance of the nearest recorded track point, taking
+the first on a tie. The distance from the waypoint to that point is its
+**offset**. A shop 60 m down a side road can therefore have the same distance
+along the track as the junction.
+
+For each usable GPS position Companion measures:
+
+- **Direct distance** from the GPS coordinates to the waypoint coordinates.
+- **Progress** along the track, the distance from the start to the matched
+  position less the distance from the start to the waypoint.
+
+Arrival requires a position on the route and both of these conditions:
+
+```text
+direct distance ≤ waypoint radius
+|progress|      ≤ waypoint radius + offset
+```
+
+For the shop, a radius of 100 m allows 160 m along the track on either side of
+the junction. The rider still has to be within 100 m of the shop itself. On a
+winding road, passing within sight of the shop a kilometre before the junction
+does not count as arrival.
+
+### When does the next leg start?
+
+Companion counts a rider as having left a waypoint only when both distances
+exceed the outer radius. On a hairpin, a rider 200 m past the waypoint along the
+track can still be only 80 m from it in a straight line. With the defaults the
+waypoint stays **Reached**, even at exactly 150 m in either measure.
+
+Once both distances exceed the outer radius, the position along the track
+decides what happens next.
+
+- **Past the waypoint** (progress > +150 m by default), the next leg begins.
+- **Back on the approach** (progress < −150 m), the same waypoint is ahead
+  again. Reaching it a second time takes another reading within the inner
+  radius.
+
+On the straight road above, in the order of the GPS readings:
+
+| Progress | State | Distance left to this waypoint |
+| -- | -- | -- |
+| −120 m | Approaching | 120 m |
+| −98 m | Reached | 0 m |
+| −120 m | Reached | 0 m |
+| −150 m | Reached | 0 m |
+| −160 m | Approaching again | 160 m |
+| −120 m | Approaching | 120 m |
+| −100 m | Reached | 0 m |
+| +150 m | Reached | 0 m |
+| +151 m | Passed | — |
+
+Passage is final. Riding back after +151 m in this example leaves the next
+waypoint as the target. A gap in GPS readings can take the rider past several
+waypoints without a reading inside any of their radii. Companion applies the
+same forward test to each in turn. At the finish, arrival ends the ride.
+
+### GPS readings at crossings and off the track
+
+Companion projects the GPS position onto the lines between consecutive track
+points, leaving gaps between track segments. At a crossing it considers matches
+within the reported accuracy of the nearest match, up to 25 m extra. Recent
+progress and the direction of travel help separate the legs. If the remaining
+matches are more than 50 m apart along the track, the position is ambiguous.
+
+An ambiguous position, a reading over 30 seconds old or one over the **GPS
+accuracy** limit leaves the last usable position in place. Beyond the **Track
+distance limit**, Companion shows a direct distance to the waypoint. A first
+off-track estimate is provisional. An off-track reading cannot confirm arrival
+or passage.
+
+### Planned stops on a second approach
+
+A [planned stop](#take-a-break) affects the [time estimate](time-estimate.md).
+The two radii are the same with or without a stop. At arrival Companion keeps
+the last departure time estimated on the approach. Turning back beyond the outer
+radius and approaching the same stop again gives:
+
+```text
+remaining stop = max(0, saved departure − estimated arrival on return)
+```
+
+With a departure of 15:05, a return at 14:55 adds ten minutes to the times
+farther along the route. A return at 15:10 adds none. If the first reading was
+already at the stop, there may be no departure time to use. The forecast then
+adds no wait and is marked approximate.
+
+### Code reference
+
+In `Companion/src/lib/`, `track.ts` places the waypoints on the track.
+`project`, `departureRadius` and `RidePosition.update` in `position.ts` match
+the GPS position and decide arrival and passage. `forecast.ts` accounts for the
+remaining stop.
 
 ## When does the next waypoint turn gold?
 
@@ -100,12 +205,12 @@ near, the arrow and the waypoint's symbol turn gold together, little by little:
   and from the estimate of the ride otherwise. Going by time means the glow
   starts later when you walk and earlier when you speed downhill, and the same
   on a 10 km leg as on a 200 km one.
-- It is full once you are within the **arrival radius**, including at a waypoint
-  with a planned break.
-- It stays gold while you are at the waypoint. When the next leg starts, the
-  arrow and the waypoint you left fade back to blue.
+- It is full once you are within the **Waypoint radius**, including at a
+  waypoint with a planned break.
+- It stays gold while the waypoint shows **Reached**. When the next leg starts,
+  the arrow and the waypoint you left fade back to blue.
 
-On a straight road at 30 km/h with the default arrival radius of 100 m:
+On a straight road at 30 km/h with the default waypoint radius of 100 m:
 
 | Distance to the waypoint | Time left | Colour |
 | -- | -- | -- |
@@ -116,7 +221,7 @@ On a straight road at 30 km/h with the default arrival radius of 100 m:
 
 If the whole leg takes less than five minutes, the glow begins as soon as the
 leg starts. Without a time estimate, the waypoint turns gold when you reach the
-arrival radius.
+waypoint radius.
 
 ## Adjust the distances
 
@@ -126,13 +231,8 @@ carry over to the next ride. **Reset distances** restores the defaults below.
 | Setting and default | What it controls |
 | -- | -- |
 | **Track distance limit** (100 m) | How far you can stray from the route before **Off track** appears. |
-| **Arrival radius** (100 m) | How close you need to be to reach any waypoint. |
-| **Departure buffer** (+50 m) | How far beyond the arrival radius you must ride to start the next leg. |
+| **Waypoint radius** (100 m) | How close you need to be to reach a waypoint. Companion calculates the outer boundary automatically. |
 | **GPS accuracy** (50 m) | How much uncertainty Companion accepts from your phone before keeping your last reliable position. |
-
-All waypoints use the same radius. With the defaults, you arrive within 100 m
-and move on once you are more than 150 m past the point. Reducing the **Arrival
-radius** to 50 m brings that distance down to 100 m.
 
 **Off track** means the orange distance is a straight line to the next waypoint.
 Times marked ≈ are approximate. If the phone cannot get a reliable position,

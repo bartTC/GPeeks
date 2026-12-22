@@ -58,6 +58,31 @@ test('first import asks once and replacement uses fresh location', async () => {
   await expect(page.locator('#gps-notice')).toContainText('Location blocked');
 });
 
+test('old distance preferences keep the radius and ignore the saved buffer', async () => {
+  const page = t.page;
+  await page.addInitScript(() =>
+    localStorage.setItem(
+      'gpeeks-companion:distances',
+      JSON.stringify({
+        arrivalRadiusMeters: 250,
+        departureBufferMeters: 250
+      })
+    )
+  );
+  await t.openRide('waypoints/cutoffs-and-stops.gpx');
+  await page.locator('#settings').tap();
+  const panel = page.locator('#preferences');
+  await expect(panel.getByLabel('Departure buffer')).toHaveCount(0);
+  const radius = panel.getByLabel('Waypoint radius');
+  await expect(radius).toHaveValue('250');
+  await expect(radius).toHaveAccessibleDescription(/250 m.*300 m/);
+  await radius.selectOption('100');
+  const saved = await page.evaluate(() =>
+    JSON.parse(localStorage.getItem('gpeeks-companion:distances')!)
+  );
+  expect(saved).not.toHaveProperty('departureBufferMeters');
+});
+
 test('distance settings apply immediately persist and reset', async () => {
   const page = t.page;
   await page.clock.setFixedTime('2027-07-23T12:00:00Z');
@@ -67,15 +92,14 @@ test('distance settings apply immediately persist and reset', async () => {
   await expect(page.locator('#position')).toContainText('Off track');
   await page.locator('#settings').tap();
   const panel = page.locator('#preferences');
-  await expect(panel.locator('#distances select')).toHaveCount(4, {
+  await expect(panel.locator('#distances select')).toHaveCount(3, {
     timeout: 1000
   });
   const track = panel.getByLabel('Track distance limit');
   await expect(track.locator('option')).toHaveText(['100 m', '250 m', '500 m']);
   for (const [name, value] of [
     ['Track distance limit', '100 m'],
-    ['Arrival radius', '100 m'],
-    ['Departure buffer', '150 m'],
+    ['Waypoint radius', '100 m.*150 m'],
     ['GPS accuracy', '50 m']
   ]) {
     const control = panel.getByRole('combobox', { name });
@@ -87,11 +111,17 @@ test('distance settings apply immediately persist and reset', async () => {
     new RegExp('250 m.*Off track.*straight-line')
   );
   await expect(page.locator('#position')).toContainText('On track');
-  await panel.getByLabel('Departure buffer').selectOption('100');
-  await panel.getByLabel('Arrival radius').selectOption('50');
-  await expect(
-    panel.getByLabel('Departure buffer')
-  ).toHaveAccessibleDescription(new RegExp('150 m'));
+  const radius = panel.getByLabel('Waypoint radius');
+  for (const [inner, outer] of [
+    [250, 300],
+    [500, 550],
+    [50, 75]
+  ]) {
+    await radius.selectOption(String(inner));
+    await expect(radius).toHaveAccessibleDescription(
+      new RegExp(inner + ' m.*' + outer + ' m')
+    );
+  }
   await panel.getByLabel('GPS accuracy').selectOption('25');
   await page.evaluate('sendFix(53.1455, 13.09, 35)');
   await expect(page.locator('#position')).toContainText('Low accuracy');
@@ -102,15 +132,15 @@ test('distance settings apply immediately persist and reset', async () => {
   await page.locator('#settings').tap();
   await expect(panel.getByLabel('GPS accuracy')).toHaveValue('25');
   await expect(track).toHaveValue('250');
-  await expect(panel.getByLabel('Arrival radius')).toHaveValue('50');
+  await expect(panel.getByLabel('Waypoint radius')).toHaveValue('50');
   await panel.getByRole('button', { name: 'Reset distances' }).tap();
-  await expect(panel.getByLabel('Departure buffer')).toHaveValue('50');
+  await expect(radius).toHaveAccessibleDescription(/100 m.*150 m/);
   await expect(panel.getByLabel('GPS accuracy')).toHaveValue('50');
   await expect(track).toHaveValue('100');
   await expect(track).toHaveAccessibleDescription(
     new RegExp('100 m.*Off track')
   );
-  await expect(panel.getByLabel('Arrival radius')).toHaveValue('100');
+  await expect(panel.getByLabel('Waypoint radius')).toHaveValue('100');
 });
 
 test('live position only while visible', async () => {

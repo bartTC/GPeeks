@@ -185,10 +185,11 @@ Light or Dark overrides the system setting and is remembered locally when
 browser storage is available. For a loaded ride, Settings also shows location
 access.
 
-**Settings** also controls the track limit, arrival radius, departure buffer and
-maximum GPS uncertainty. Changes apply immediately to a fresh fix and persist
-locally across rides. **Reset distances** restores 100 m for the track limit and
-arrival radius, 50 m for the departure buffer and 50 m for GPS accuracy.
+**Settings** also controls the track limit, waypoint radius and maximum GPS
+uncertainty. Changes apply immediately to a fresh fix and persist locally across
+rides. **Reset distances** restores 100 m for the track limit and waypoint
+radius and 50 m for GPS accuracy. Companion retains the saved radius and ignores
+any previously saved departure buffer.
 
 The version status stays at the bottom of the screen before and after opening a
 ride. The short Git revision identifies the running version. Double-tap **You
@@ -473,13 +474,15 @@ fixes.
   limit, use recent progress and direction to resolve crossings. Only report an
   unclear position if several legs remain plausible there. Returning to the
   track after a gap can skip multiple waypoints.
-- `setLimits` sets the track, arrival and break radii (100 m each) and departure
-  buffer (50 m) for the next fix. Arrival uses direct distance. Departure
-  requires forward progress beyond the radius plus buffer. The stored GPX
-  waypoint placement limit is independent of these four values.
+- `setLimits` applies the track limit, waypoint radius and maximum GPS
+  uncertainty to the next fix. The outer boundary is the waypoint radius plus
+  half of it, capped at 50 m extra. Beyond it in both direct and along-route
+  distance, riding back reopens the approach and riding on confirms passage. See
+  [Approaching and leaving a waypoint](../Documentation/companion.md#approaching-and-leaving-a-waypoint).
 - `currentPosition.forecast(now)` from `src/state/location.svelte.ts` uses Unix
-  seconds. A planned break retains its last estimated departure when available.
-  An unknown arrival never starts a countdown.
+  seconds. A planned break retains its last estimated departure when available,
+  even after turning back and approaching the same stop again. An unknown
+  arrival never starts a countdown.
 
 On an iPhone, test on HTTPS with Precise Location both on and off. Check denied
 access, a locked screen, a return after passing a waypoint and an out-and-back

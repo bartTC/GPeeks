@@ -12,7 +12,6 @@ export const key = 'gpeeks-companion:distances';
 export const choices = {
   trackLimitMeters: [100, 250, 500],
   arrivalRadiusMeters: [50, 100, 250, 500],
-  departureBufferMeters: [25, 50, 100, 250],
   maxAccuracy: [25, 50, 100]
 };
 

@@ -15,7 +15,7 @@ Opened from the timeline's rider marker, it shows only the distances.
     readLimits,
     storeLimits
   } from '../state/settings.svelte.ts';
-  import { defaultLimits } from '../lib/position.ts';
+  import { defaultLimits, departureRadius } from '../lib/position.ts';
   import { gpsUI, applyLimits } from '../state/location.svelte.ts';
   import { setMapTheme } from '../lib/map.ts';
   import AlarmSetup from './AlarmSetup.svelte';
@@ -83,29 +83,20 @@ Opened from the timeline's rider marker, it shows only the distances.
 
   const fields = [
     { id: 'track', name: 'trackLimitMeters', label: 'Track distance limit' },
-    { id: 'arrival', name: 'arrivalRadiusMeters', label: 'Arrival radius' },
-    {
-      id: 'departure',
-      name: 'departureBufferMeters',
-      label: 'Departure buffer'
-    },
+    { id: 'arrival', name: 'arrivalRadiusMeters', label: 'Waypoint radius' },
     { id: 'accuracy', name: 'maxAccuracy', label: 'GPS accuracy' }
   ] as const;
   const limits = $derived(settings.limits);
   const help = $derived.by(() => {
     const {
       trackLimitMeters,
-      arrivalRadiusMeters,
-      departureBufferMeters,
+      arrivalRadiusMeters: radius,
       maxAccuracy
     } = limits;
-    const waypoint = arrivalRadiusMeters + departureBufferMeters;
+    const leave = departureRadius(radius);
     return {
       track: `More than ${trackLimitMeters} m from the route? You’ll see “Off track” and only the straight-line distance to your next waypoint.`,
-      arrival: `The timeline marks a waypoint as reached when you’re within ${arrivalRadiusMeters} m of it.`,
-      departure:
-        `Ride an extra ${departureBufferMeters} m beyond the radius to start the next leg. ` +
-        `That’s ${waypoint} m past the waypoint.`,
+      arrival: `Within ${radius} m, the waypoint shows “Reached”. Beyond ${leave} m, riding ahead starts the next leg. Riding back shows the distance to this waypoint again.`,
       accuracy: `If GPS could be off by more than ${maxAccuracy} m, you’ll see your last reliable position.`
     };
   });
@@ -213,9 +204,7 @@ Opened from the timeline's rider marker, it shows only the distances.
             }
           >
             {#each choices[name] as value}
-              <option {value}
-                >{name === 'departureBufferMeters' ? '+' : ''}{value} m</option
-              >
+              <option {value}>{value} m</option>
             {/each}
           </select>
           <p id={id + '-help'}>{help[id]}</p>

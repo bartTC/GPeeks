@@ -194,10 +194,10 @@ async function rideMidway(
 
 // The distances Settings offers, from the smallest to the largest.
 const waypointLimits = [
-  { arrivalRadiusMeters: 50, departureBufferMeters: 25 },
-  { arrivalRadiusMeters: 100, departureBufferMeters: 50 },
-  { arrivalRadiusMeters: 250, departureBufferMeters: 100 },
-  { arrivalRadiusMeters: 500, departureBufferMeters: 250 }
+  { radius: 50, leave: 75 },
+  { radius: 100, leave: 150 },
+  { radius: 250, leave: 300 },
+  { radius: 500, leave: 550 }
 ];
 
 test.each(
@@ -205,11 +205,12 @@ test.each(
     [false, true].map((stop) => ({ ...limits, stop }))
   )
 )(
-  'timeline rider glides over a waypoint (radius $arrivalRadiusMeters m, buffer $departureBufferMeters m, break $stop)',
-  async ({ stop, ...limits }) => {
-    const { ride, measure, expectBetween } = await rideMidway({ limits, stop });
-    const radius = limits.arrivalRadiusMeters;
-    const leave = radius + limits.departureBufferMeters;
+  'timeline rider glides over a waypoint (radius $radius m, leave beyond $leave m, break $stop)',
+  async ({ stop, radius, leave }) => {
+    const { ride, measure, expectBetween } = await rideMidway({
+      limits: { arrivalRadiusMeters: radius },
+      stop
+    });
     const start = '.start .waypoint-pin',
       mid = '.target .waypoint-pin';
 
@@ -245,6 +246,28 @@ test.each(
     }
   }
 );
+
+test('turning back reopens the approach only beyond the outer radius', async () => {
+  const { page, ride } = await rideMidway({ stop: true });
+  const target = page.locator('.target');
+  const here = page.locator('#here');
+  for (const metres of [4902, 4880, 4851]) {
+    await ride(metres);
+    await expect(target).toContainText('You are here');
+    await expect(here).toContainText('Reached');
+  }
+  for (const metres of [4840, 4880]) {
+    await ride(metres);
+    await expect(target).toContainText('Up next');
+    await expect(here).toContainText(5000 - metres + ' m left');
+  }
+  await ride(4902);
+  await expect(here).toContainText('Reached');
+  await ride(5160);
+  await expect(target).toContainText('Finish');
+  await ride(4840);
+  await expect(target).toContainText('Finish');
+});
 
 // A short leg before the waypoint and a long one after it, and the other way
 // round: past the pin the rider must not run ahead at the scale of the leg it
@@ -471,7 +494,7 @@ test.each([
   'timeline rider glows five minutes before a waypoint ($kmh km/h, radius $radius m, $metres m)',
   async ({ kmh, radius, metres, glow }) => {
     const { page, ride } = await rideMidway({
-      limits: { arrivalRadiusMeters: radius, departureBufferMeters: 50 }
+      limits: { arrivalRadiusMeters: radius }
     });
     await ride(1);
     await setSpeed(page, kmh);

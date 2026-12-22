@@ -29,6 +29,8 @@ interface ProjectionInput {
   now: number | null;
   speed?: number;
   departure?: number | null;
+  /** On a second approach, keep the original departure. Null means it was unknown. */
+  returnDeparture?: number | null;
   pendingTarget?: PointID | null;
   approximate?: boolean;
 }
@@ -113,6 +115,7 @@ function projection(
     now,
     speed,
     departure,
+    returnDeparture,
     pendingTarget,
     approximate = false
   }: ProjectionInput,
@@ -127,7 +130,8 @@ function projection(
   const origin = planned ? planned.movingAt(distance) : 0;
   const waypoints = [];
   let critical: Forecast['critical'] = null;
-  let stops = 0;
+  let stops = 0,
+    pending = 0;
 
   /** The forecast for one point; a visible one with the smallest margin so far becomes the critical one. */
   function arrivalAt(
@@ -143,6 +147,20 @@ function projection(
         : 0;
     const elapsed = moving * (planned ? planned.pauseFactor : 1) + wait + stops;
     const arrival = now === null ? null : now + elapsed;
+    // On a second approach, only the wait left after getting back counts.
+    let stop = target.stop ?? 0;
+    let leave = arrival === null ? null : arrival + stop;
+    if (
+      target.id === pendingTarget &&
+      returnDeparture !== undefined &&
+      arrival !== null
+    ) {
+      if (returnDeparture === null) approximate = true;
+      leave =
+        returnDeparture === null ? null : Math.max(arrival, returnDeparture);
+      stop = (leave ?? arrival) - arrival;
+    }
+    pending += stop;
     const cutoff = timestamp(target.cutoff);
     const margin =
       cutoff === null || arrival === null ? null : cutoff - arrival;
@@ -161,7 +179,7 @@ function projection(
       stops,
       elapsed,
       arrival,
-      departure: arrival === null ? null : arrival + (target.stop ?? 0),
+      departure: leave,
       cutoff,
       margin,
       state
@@ -178,7 +196,6 @@ function projection(
   // At identical distances all arrivals precede all stops. A stop at the
   // finish cannot delay arrival there. Hidden stops still cost time on the Mac.
   let at = null;
-  let pending = 0;
   for (const point of ride.waypoints) {
     if (point.distance === null || point.distance < distance) continue;
     if (
@@ -198,7 +215,6 @@ function projection(
     const row = arrivalAt(point);
     row.hidden = point.hidden;
     waypoints.push(row);
-    pending += point.stop ?? 0;
   }
   if (at !== ride.totalDistance) stops += pending;
   const finish = arrivalAt({
@@ -328,6 +344,7 @@ export class RideSession {
     now,
     speed,
     departure,
+    returnDeparture,
     approximate,
     pendingTarget
   }: ProjectionInput & { now: number }) {
@@ -336,7 +353,8 @@ export class RideSession {
       distance < 0 ||
       distance > this.ride.totalDistance ||
       !Number.isFinite(now) ||
-      (departure != null && !Number.isFinite(departure))
+      (departure != null && !Number.isFinite(departure)) ||
+      (returnDeparture != null && !Number.isFinite(returnDeparture))
     ) {
       throw new RangeError(
         'Expected a position on this ride and a clock in seconds.'
@@ -349,7 +367,15 @@ export class RideSession {
     return projection(
       this.ride,
       this.estimate,
-      { distance, now, speed: kmh, departure, approximate, pendingTarget },
+      {
+        distance,
+        now,
+        speed: kmh,
+        departure,
+        returnDeparture,
+        approximate,
+        pendingTarget
+      },
       false
     );
   }
