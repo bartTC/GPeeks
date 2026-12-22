@@ -677,6 +677,32 @@ test('a planned night at the hotel is inline and riding through removes its dela
   await expect(past).not.toContainText('Leave');
 });
 
+test('simulator reset at night shades the start before moving without an ETA', async () => {
+  await t.publish('sim');
+  const page = t.page;
+  // The undated track starts at the device time. Midnight UTC is night
+  // here, and without elevations or a set speed there is only one fix.
+  await page.clock.setFixedTime('2027-07-23T00:00:00Z');
+  await page.goto(t.origin + '/demo/');
+  const [chooser] = await Promise.all([
+    page.waitForEvent('filechooser'),
+    page.locator('#replace').tap()
+  ]);
+  await chooser.setFiles(fixture('tracks/no-elevation.gpx'));
+  await t.expectRide(page, 'no-elevation.gpx');
+  await page.locator('#timeline').tap();
+  await page.locator('#sim-toggle').tap();
+  const layer = page.locator('#daylight');
+  await page.locator('#sim-break').selectOption('28800');
+  await page.locator('#sim-take-break').tap();
+  await expect(layer).toHaveAttribute('style', /var\(--paper\)/);
+  await page.locator('#sim-reset').tap();
+  await expect(page.locator('#sim-distance')).toHaveValue('0');
+  await expect(page.locator('#trip-time')).toHaveText('ETA —');
+  await expect(layer).toHaveAttribute('style', /var\(--night\)/);
+  await expect(layer).toBeEmpty();
+});
+
 test('simulator custom file rewind and drag', async () => {
   await t.publish('sim');
   const page = t.page;

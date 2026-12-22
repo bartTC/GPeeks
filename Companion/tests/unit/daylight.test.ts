@@ -181,15 +181,35 @@ describe('daylight', () => {
     1440
   );
 
-  test('fewer than two samples draw nothing', () => {
-    expect(daylight(berlin, day.slice(0, 1), 500, utc)).toEqual({
+  test('no samples leave the background unset', () => {
+    expect(daylight(berlin, [], 500, utc)).toEqual({
       height: 500,
       background: '',
       edges: [],
       labels: []
     });
-    expect(daylight(berlin, [], 500, utc).labels).toEqual([]);
   });
+
+  test.each([
+    ['00:00', 'var(--night)'],
+    ['02:00', 'light-dark(#ffe3bf,#4c3021)'],
+    ['12:00', 'var(--paper)']
+  ])(
+    'one fix at %s UTC shows the local light without any crossings',
+    (time, background) => {
+      const fix = {
+        time: seconds('2027-06-21T' + time + ':00Z'),
+        distance: 0,
+        y: 450
+      };
+      expect(daylight(berlin, [fix], 500, utc)).toEqual({
+        height: 500,
+        background,
+        edges: [],
+        labels: []
+      });
+    }
+  );
 
   // Nightfall is drawn at about 216 px and sunset at about 267 px; sunrise
   // and dawn, at about 1277 and 1327 px, would run past a timeline 1000 px

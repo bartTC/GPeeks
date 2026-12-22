@@ -186,7 +186,7 @@ export function sunlight(points: TrackPoint[], samples: Sample[]) {
  * boundary of the twilight band. The text sits outside the band and
  * `link` joins its two boundaries. If both events fall at one position,
  * `edgeAt` places a hatched edge there instead of a gradient and labels.
- * Fewer than two samples give no shading.
+ * A single sample gives the local colour without any transitions.
  */
 export function daylight(
   points: TrackPoint[],
@@ -206,21 +206,23 @@ export function daylight(
     compact: boolean;
     link: number | null;
   }[] = [];
-  const edges = new Set<number>();
-  if (samples.length < 2) return { height, background: '', labels, edges: [] };
+  if (!samples.length) return { height, background: '', labels, edges: [] };
+  const { start, end, events } = sunlight(points, samples);
+  const amber = 'light-dark(#ffe3bf,#4c3021)';
+  const colour = (angle: number) =>
+    angle < -6 ? 'var(--night)' : angle < -0.833 ? amber : 'var(--paper)';
+  if (samples.length === 1)
+    return { height, background: colour(start), labels, edges: [] };
+
   // There is no road behind the first fix. While waiting there, use the
   // latest known light at that spot, even if the wait spans a whole night.
   let from = 0;
   while (samples[from + 1]?.y === samples[0].y && samples[from + 1].time <= now)
     from++;
-  const { start, end, events } = sunlight(points, samples);
   const departure = samples[from];
   const initialLight = from
     ? elevation(departure.time, at(points, departure.distance))
     : start;
-  const amber = 'light-dark(#ffe3bf,#4c3021)';
-  const colour = (angle: number) =>
-    angle < -6 ? 'var(--night)' : angle < -0.833 ? amber : 'var(--paper)';
   const first = samples[0].y;
   const px = (y: number) => Math.min(y, first) + 'px';
   const stops = [colour(end) + ' 0px'];
@@ -228,6 +230,7 @@ export function daylight(
     (a === 'Sunrise' && b === 'Dawn') || (a === 'Nightfall' && b === 'Sunset');
   // At a standstill the whole twilight can pass at one place. Move both
   // boundaries together to the edge of the row and omit their labels.
+  const edges = new Set<number>();
   const hidden = new Set<number>();
   for (let i = 1; i < events.length; i++) {
     const prev = events[i - 1],

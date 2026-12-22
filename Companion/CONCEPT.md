@@ -518,8 +518,9 @@ light or dark appearance.
 
 Use the current time, route position and estimated arrivals for live daylight.
 Include upcoming stops. The planned start and desktop daylight preference only
-affect the preview before the first position is available. Leave the background
-plain when no arrival times are available.
+affect the preview before the first position is available. A single position and
+time give the background its local daylight, twilight or night colour, even
+without an arrival estimate. Leave the background plain until both are known.
 
 Colours from day to night. Reverse the order in the morning.
 
