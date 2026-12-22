@@ -2,6 +2,7 @@
 // services and local storage. Vite resolves `#ride-runtime` to this file for
 // the ordinary build and to `simulator/demo.ts` for the simulator, so both
 // export the same names.
+import { localTime, nextAlarm } from './alarm.ts';
 
 /**
  * The ride's clock, in Unix seconds.
@@ -19,6 +20,27 @@ export const clock = {
   onTick(callback: () => void) {
     const id = setInterval(callback, 15000);
     return () => clearInterval(id);
+  }
+};
+
+/** Clock uses local time. Update the displayed interval at each full minute. */
+export const alarmClock = {
+  now: () => new Date(),
+  parts: localTime,
+  next: nextAlarm,
+  onTick(callback: () => void) {
+    let timer: number;
+    function schedule() {
+      timer = window.setTimeout(
+        () => {
+          callback();
+          schedule();
+        },
+        60000 - (Date.now() % 60000)
+      );
+    }
+    schedule();
+    return () => clearTimeout(timer);
   }
 };
 

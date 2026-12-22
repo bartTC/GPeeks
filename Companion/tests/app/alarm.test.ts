@@ -288,3 +288,73 @@ test('alarm break replaces wait and preserves live eta', async () => {
   await page.keyboard.press('Escape');
   await expect(page.locator('#trip-time')).toHaveText(eta);
 });
+
+test('the split break button opens the departure alarm without editing the plan', async () => {
+  const page = t.page;
+  await page.clock.setFixedTime('2027-07-23T20:03:00Z');
+  await t.mockRideLocation();
+  await t.openRide('waypoints/cutoffs-and-stops.gpx');
+  await page.evaluate('sendFix(53.1455, 13.09)');
+  await page.locator('#timeline').tap();
+  await page.locator('.target .reached-name').tap();
+  const sheet = page.locator('#map-detail');
+  await sheet.locator('.break-action').tap();
+  await page.locator('#break-editor').getByText('20 min').tap();
+  await expect(sheet.locator('.leave')).toHaveText(
+    'Planned Departure: Today at 22:23'
+  );
+  await page.clock.setFixedTime('2027-07-23T20:10:00Z');
+  await page.evaluate('sendFix(53.1455, 13.09)');
+  const alarm = sheet.getByRole('button', { name: /Set alarm for break/ });
+  await alarm.tap();
+  await expect(page.locator('#break-editor')).toBeHidden();
+  await expect(page.locator('#alarm-interval')).toHaveText('In 13 min');
+  await expect(page.locator('#alarm-options button')).toHaveText([
+    '15 min',
+    '20 min',
+    '25 min'
+  ]);
+  const local = await page.evaluate(() =>
+    new Date('2027-07-23T20:23:00Z').toTimeString().slice(0, 5)
+  );
+  const link = page.locator('#set-alarm');
+  await expect(link).toHaveAttribute(
+    'href',
+    'shortcuts://run-shortcut?name=GPeeks%20Alarm&input=text&text=' +
+      encodeURIComponent(local)
+  );
+  await page.locator('#alarm-options button').first().tap();
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeVisible();
+  await expect(sheet.locator('.break-action')).toContainText('20 min');
+  await alarm.tap();
+  await expect(page.locator('#alarm-interval')).toHaveText('In 13 min');
+  await page.evaluate(() => {
+    document.addEventListener('click', (e) => {
+      if ((e.target as Element).closest('#set-alarm')) e.preventDefault();
+    });
+  });
+  await link.tap();
+  await expect(sheet.getByRole('status')).toContainText(
+    'Alarm requested · ' + local
+  );
+  await expect(sheet.locator('.leave')).toContainText('Today at 22:23');
+  // An explicit break edit takes priority over recalling the last alarm.
+  await sheet.locator('.break-action').tap();
+  await page.locator('#break-editor').getByText('30 min').tap();
+  await alarm.tap();
+  await expect(page.locator('#alarm-interval')).toHaveText('In 23 min');
+});
+
+test('a later waypoint warns if Clock would ring on another day', async () => {
+  const page = t.page;
+  await page.clock.setFixedTime('2027-07-20T12:00:00Z');
+  await t.openRide('waypoints/cutoffs-and-stops.gpx');
+  await page.locator('#ride-points').tap();
+  await page.locator('#map-list').getByRole('button', { name: 'Hotel' }).tap();
+  await page.locator('.waypoint-alarm').tap();
+  await expect(page.locator('#alarm-sheet')).toContainText('different day');
+  await expect(page.locator('#alarm-summary')).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#map-detail')).toBeVisible();
+});

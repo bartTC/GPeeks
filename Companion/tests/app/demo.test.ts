@@ -292,6 +292,13 @@ test('setting Current Time keeps the start and position and advances from the ne
   await expect(shown).toHaveText('00:10 +1');
   await expect(now).toHaveAccessibleName('Current Time');
   await expect(now).toHaveValue('00:10');
+  await page.locator('#sim-close').tap();
+  await page.locator('#alarm-open').tap();
+  await expect(page.locator('#alarm-hour .chosen')).toHaveText('00');
+  await expect(page.locator('#alarm-minute .chosen')).toHaveText('30');
+  await expect(page.locator('#alarm-interval')).toHaveText('In 20 min');
+  await page.keyboard.press('Escape');
+  await page.locator('#sim-toggle').tap();
   await page.locator('#sim-reset').tap();
   await expect(start).toHaveValue('17:00');
   await expect(now).toHaveValue('17:00');
@@ -350,6 +357,55 @@ test('simulator break moves the clock and not the rider', async () => {
   await page.locator('#sim-reset').tap();
   await page.locator('#sim-next').tap();
   await expect(shown).toHaveText('18:15');
+});
+
+test('the alarm at Water uses the simulated time for the wait, presets and cut-offs', async () => {
+  await t.publish('sim');
+  const page = t.page;
+  await page.clock.setFixedTime(
+    await page.evaluate('new Date(2026, 11, 22, 17, 53).toISOString()')
+  );
+  await page.goto(t.origin + '/demo/');
+  await page.locator('#timeline').tap();
+  await page.locator('#sim-toggle').tap();
+  await page.locator('#sim-break').selectOption('900');
+  await page.locator('#sim-next').tap();
+  await page.locator('#sim-next').tap();
+  await expect(page.locator('#sim-start')).toHaveValue('17:00');
+  await expect(page.locator('#sim-now')).toHaveValue('19:19');
+  await page.locator('#sim-close').tap();
+  await expect(page.locator('#sim-clock')).toHaveText('19:19');
+  await page.locator('.target .reached-name').tap();
+  await page.locator('.break-action').tap();
+  await page.locator('#break-editor').getByText('20 min').tap();
+  await expect(page.locator('.leave')).toContainText('Today at 19:39');
+  await page.locator('.waypoint-alarm').tap();
+  const interval = page.locator('#alarm-interval');
+  const minutes = page.locator('#alarm-minute .chosen');
+  await expect(page.locator('#alarm-hour .chosen')).toHaveText('19');
+  await expect(minutes).toHaveText('39');
+  await expect(interval).toHaveText('In 20 min');
+  await expect(page.locator('#alarm-options [aria-pressed=true]')).toHaveText(
+    '20 min'
+  );
+  // CP3 at 22:03 without a break, against a 21:45 cut-off.
+  await expect(page.locator('#alarm-summary')).toContainText('38 min late');
+  await page.locator('#alarm-options button').first().tap();
+  await expect(minutes).toHaveText('34');
+  await expect(interval).toHaveText('In 15 min');
+  await expect(page.locator('#alarm-summary')).toContainText('33 min late');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await page.locator('#alarm-open').tap();
+  await expect(page.locator('#alarm-hour .chosen')).toHaveText('19');
+  await expect(minutes).toHaveText('39');
+  await expect(interval).toHaveText('In 20 min');
+  await page
+    .locator('#sim-take-break')
+    .evaluate((el) => (el as HTMLElement).click());
+  await expect(page.locator('#sim-now')).toHaveValue('19:34');
+  await expect(minutes).toHaveText('39');
+  await expect(interval).toHaveText('In 5 min');
 });
 
 /** What the timeline shows, in px from the top of the shading. */
@@ -762,6 +818,13 @@ test('a planned night at the hotel is inline and riding through removes its dela
   await expect(stripe).toHaveCount(1);
   await expect(page.locator('#break-alarm')).toHaveCount(0);
   await plan.tap();
+  await page.locator('.waypoint-alarm').tap();
+  await expect(page.locator('#alarm-hour .chosen')).toHaveText('01');
+  await expect(page.locator('#alarm-minute .chosen')).toHaveText('07');
+  await expect(page.locator('#alarm-interval')).toHaveText(/^Tomorrow · in /);
+  await expect(page.locator('#set-alarm')).toHaveText('Preview only');
+  await expect(page.locator('#set-alarm')).not.toHaveAttribute('href');
+  await page.keyboard.press('Escape');
   await page.locator('.break-field').tap();
   await page.getByText('Remove break').tap();
   await expect(stripe).toHaveCount(0);

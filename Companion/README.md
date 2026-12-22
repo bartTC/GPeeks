@@ -273,12 +273,17 @@ missing, the guide offers a prompt, manual creation or a check of the existing
 actions. See
 [Check your iPhone shortcut](../Documentation/companion.md#check-your-iphone-shortcut).
 
-Only the alarm icon in the timeline header opens the alarm picker. The middle
-preset uses the planned break or the default from Settings (initially 20
+The timeline header and the waypoint details share one alarm picker. The
+waypoint alarm opens at the planned departure in device time. Without a
+departure time it uses the middle preset. Before reaching the waypoint, the
+picker omits the cut-off preview because the interval includes travel time. The
+middle preset uses the planned break or the default from Settings (initially 20
 minutes). The two other choices scale with that duration. Set the time using the
-wheels or a preset, then tap **Set alarm** to hand off to Shortcuts. Reopen
-within two minutes to adjust the last requested time for a second alarm. The
-demo only previews the selection.
+wheels or a preset, then tap **Set alarm** to hand off to Shortcuts. Reopen from
+the header within two minutes to adjust the last requested time for a second
+alarm. The simulator previews the selection using **Current Time** for the
+presets, remaining time and cut-off comparison. It never sends a request to
+Shortcuts.
 
 The summary shows the tightest upcoming cut-off, including the finish. Tap it to
 compare **Current ETA** and **With alarm** for all upcoming waypoints. The

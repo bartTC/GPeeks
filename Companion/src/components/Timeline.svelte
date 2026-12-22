@@ -12,7 +12,8 @@ what it shows.
   import { km, integer } from '../lib/numbers.ts';
   import SpeedPicker from './SpeedPicker.svelte';
   import LocationBanner from './LocationBanner.svelte';
-  import AlarmPicker from './AlarmPicker.svelte';
+  import AlarmIcon from './AlarmIcon.svelte';
+  import type AlarmPicker from './AlarmPicker.svelte';
   import { openTimeline } from '../state/timeline-controller.ts';
   import { gpsUI } from '../state/location.svelte.ts';
 
@@ -22,11 +23,11 @@ what it shows.
   let notes: HTMLDialogElement;
   let controls: ReturnType<typeof openTimeline> | undefined;
   let speedPicker: SpeedPicker;
-  let alarm: AlarmPicker;
+  let { openAlarm }: { openAlarm: AlarmPicker['open'] } = $props();
   let request = $state('');
   let timeout: number;
   /** Confirms an alarm request for four seconds. */
-  function showRequest(stamp: string) {
+  export function showRequest(stamp: string) {
     clearTimeout(timeout);
     request = stamp;
     if (stamp) timeout = window.setTimeout(() => (request = ''), 4000);
@@ -38,7 +39,7 @@ what it shows.
         view,
         ride.currentSession,
         speedPicker,
-        alarm.open
+        openAlarm
       );
   }
   function close() {
@@ -104,20 +105,7 @@ what it shows.
       aria-label="Alarm"
       aria-haspopup="dialog"
     >
-      <svg
-        width="24"
-        height="24"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-      >
-        <circle cx="12" cy="13" r="8" />
-        <path d="M12 9v4l3 2M2 6l4-4m12 0 4 4M6 19l-2 2m14-2 2 2" />
-      </svg>
+      <AlarmIcon />
     </button>
     <span
       id="gps-accuracy"
@@ -310,7 +298,6 @@ what it shows.
 </dialog>
 
 <SpeedPicker bind:this={speedPicker} />
-<AlarmPicker bind:this={alarm} onrequest={showRequest} />
 
 <style>
   #ride-timeline {

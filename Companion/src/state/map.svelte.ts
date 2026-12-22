@@ -34,7 +34,7 @@ export function showDetails(
 }
 
 /** A date and time in the offset of an ISO time, or in the phone's zone without one. */
-function clock(
+export function clock(
   seconds: number,
   reference?: string | null,
   relativeTo = rideClock.now()
@@ -155,8 +155,8 @@ export function pointDetails(
     fields,
     editable,
     stop: stop ?? 0,
+    departure: departure ?? null,
     leave,
-    departureLabel,
     apple: 'https://maps.apple.com/?' + query,
     google:
       'https://www.google.com/maps/search/?' +

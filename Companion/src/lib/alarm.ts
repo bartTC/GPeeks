@@ -38,13 +38,18 @@ export function shortcutURL(time: string) {
   );
 }
 
+/** Local calendar fields for the wheels and the next-day label. */
+export function localTime(date: Date) {
+  return {
+    hour: date.getHours(),
+    minute: date.getMinutes(),
+    day: date.getDate()
+  };
+}
+
 /**
  * The next time the phone's clock shows `hour:minute`, today or tomorrow.
- *
- * Clock gets a local wall time, so this keeps to the real date while the
- * phone clock advances, even when the ride clock is paused in the website
- * demo. Returns null when that wall time does not exist, as in the hour
- * skipped when summer time begins.
+ * Returns null for a time skipped when summer time begins.
  */
 export function nextAlarm(now: Date, hour: number, minute: number) {
   const target = new Date(now);

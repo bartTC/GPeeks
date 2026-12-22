@@ -299,10 +299,11 @@ test('map waypoint metadata and hidden points', async () => {
     await expect(detail).toContainText(text);
   }
   await expect(detail.locator('dt')).toHaveText(['Planned arrival']);
-  await expect(detail.locator('.leave')).toContainText('Planned departure');
+  await expect(detail.locator('.leave')).toContainText('Planned Departure:');
+  await expect(detail.locator('.leave')).toHaveCSS('text-align', 'center');
   // The striped field shares the text column and sits just below the timing rows.
   const note = detail.locator('#point-note');
-  const field = detail.locator('.break-field');
+  const field = detail.locator('.break-row');
   await expect(note).toHaveCSS('font-size', '17px');
   await expect(field).toHaveCSS(
     'background-image',

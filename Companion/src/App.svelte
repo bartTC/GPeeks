@@ -10,6 +10,9 @@ to turn upright.
   import Dashboard from './components/Dashboard.svelte';
   import Settings from './components/Settings.svelte';
   import Timeline from './components/Timeline.svelte';
+  import AlarmPicker from './components/AlarmPicker.svelte';
+  import WaypointDetails from './components/WaypointDetails.svelte';
+  import { selected } from './state/map.svelte.ts';
   import RouteMap from './components/RouteMap.svelte';
   import LocationAccess from './components/LocationAccess.svelte';
   import { startup, openFile } from './state/ride.svelte.ts';
@@ -18,6 +21,8 @@ to turn upright.
 
   let map: RouteMap;
   let timeline: Timeline;
+  let alarm: AlarmPicker;
+  const openAlarm: AlarmPicker['open'] = (...args) => alarm.open(...args);
   let settings: Settings;
   let dashboard: Dashboard;
   let errorDialog: HTMLDialogElement;
@@ -66,8 +71,15 @@ to turn upright.
   {load}
 />
 <Settings bind:this={settings} />
-<Timeline bind:this={timeline} />
+<Timeline bind:this={timeline} {openAlarm} />
 <RouteMap bind:this={map} />
+{#if selected.current}
+  <WaypointDetails {...selected.current} {openAlarm} />
+{/if}
+<AlarmPicker
+  bind:this={alarm}
+  onrequest={(stamp) => timeline.showRequest(stamp)}
+/>
 <LocationAccess />
 
 <dialog id="error" bind:this={errorDialog} aria-labelledby="error-title">

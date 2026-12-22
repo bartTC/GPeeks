@@ -5,8 +5,11 @@ taps and Escape local to the open menu, including when the timeline is modal.
 -->
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
-  import { selected, pointDetails } from '../state/map.svelte.ts';
+  import AlarmIcon from './AlarmIcon.svelte';
+  import type AlarmPicker from './AlarmPicker.svelte';
+  import { clock, selected, pointDetails } from '../state/map.svelte.ts';
   import {
+    currentPosition,
     editBreak,
     positionEvents,
     showAppleMaps
@@ -18,9 +21,14 @@ taps and Escape local to the open menu, including when the timeline is modal.
   let {
     session,
     point,
-    timelineTime
-  }: { session: RideSession; point: Waypoint; timelineTime?: Timing } =
-    $props();
+    timelineTime,
+    openAlarm
+  }: {
+    session: RideSession;
+    point: Waypoint;
+    timelineTime?: Timing;
+    openAlarm: AlarmPicker['open'];
+  } = $props();
   let data = $state.raw(
     untrack(() => pointDetails(session, point, timelineTime))
   );
@@ -31,6 +39,9 @@ taps and Escape local to the open menu, including when the timeline is modal.
   let invalid = $state(false);
   let removed = $state(0);
   let timer: number | undefined;
+  let request = $state('');
+  let requestTimer: number | undefined;
+  let breakRow = $state<HTMLDivElement>();
   const presets = [10, 20, 30, 60];
   const short = (seconds: number) => duration(seconds).replace(/ 0 min$/, '');
 
@@ -47,6 +58,7 @@ taps and Escape local to the open menu, including when the timeline is modal.
     positionEvents.addEventListener('change', refresh);
     return () => {
       clearTimeout(timer);
+      clearTimeout(requestTimer);
       positionEvents.removeEventListener('change', refresh);
     };
   });
@@ -108,11 +120,31 @@ taps and Escape local to the open menu, including when the timeline is modal.
     );
   }
 
-  function edit(button: HTMLElement) {
+  function edit() {
+    if (!breakRow) return;
     field.value = '';
     invalid = false;
-    openMenu(editor, button);
+    openMenu(editor, breakRow);
     field.focus({ preventScroll: true });
+  }
+
+  function openBreakAlarm() {
+    const zone = session.ride.settings?.start || point.cutoff;
+    openAlarm(
+      session,
+      point,
+      () => currentPosition?.forecast() ?? null,
+      (seconds) => clock(seconds, zone),
+      {
+        departure: data.departure,
+        onrequest(stamp) {
+          clearTimeout(requestTimer);
+          request = stamp;
+          if (stamp)
+            requestTimer = window.setTimeout(() => (request = ''), 4000);
+        }
+      }
+    );
   }
 
   function apply(seconds: number) {
@@ -184,29 +216,47 @@ taps and Escape local to the open menu, including when the timeline is modal.
       {/each}
     </dl>
     {#if data.editable}
-      <button
-        class={['break-field', { planned: !!data.stop }]}
-        type="button"
-        aria-haspopup="dialog"
-        onclick={(e) => edit(e.currentTarget)}
-      >
-        <span>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="10" />
-            <path d="M12 6v6l4 2" />
-          </svg>
-          Planned break
-        </span>
-        <span class="break-action">
-          {data.stop ? short(data.stop) : 'Add break'}
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d={data.stop ? 'm5 9 7 7 7-7' : 'M5 12h14M12 5v14'} />
-          </svg>
-        </span>
-      </button>
+      <div bind:this={breakRow} class={['break-row', { planned: !!data.stop }]}>
+        <button
+          class="break-field"
+          type="button"
+          aria-haspopup="dialog"
+          onclick={edit}
+        >
+          <span>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 6v6l4 2" />
+            </svg>
+            Planned break
+          </span>
+          <span class="break-action">
+            {data.stop ? short(data.stop) : 'Add break'}
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d={data.stop ? 'm5 9 7 7 7-7' : 'M5 12h14M12 5v14'} />
+            </svg>
+          </span>
+        </button>
+        {#if data.stop}
+          <button
+            class="waypoint-alarm"
+            type="button"
+            aria-label={
+              'Set alarm for break · ' + (data.leave || short(data.stop))
+            }
+            aria-haspopup="dialog"
+            onclick={openBreakAlarm}
+          >
+            <AlarmIcon size={22} />
+          </button>
+        {/if}
+      </div>
       {#if data.leave}
-        <div class="leave"
-          ><span>{data.departureLabel}</span><b>{data.leave}</b></div
+        <div class="leave">Planned Departure: <b>{data.leave}</b></div>
+      {/if}
+      {#if request}
+        <div class="alarm-request" role="status"
+          >Alarm requested · {request}</div
         >
       {/if}
       {#if removed}
@@ -404,7 +454,6 @@ taps and Escape local to the open menu, including when the timeline is modal.
   }
   .break-field,
   .break-field span,
-  .leave,
   .undo,
   .choice,
   .map-link,
@@ -414,26 +463,30 @@ taps and Escape local to the open menu, including when the timeline is modal.
     gap: 8px;
   }
   .break-field,
-  .leave,
   .undo,
   .choice,
   .map-link {
     justify-content: space-between;
   }
-  .break-field {
+  .break-row {
+    --capsule: light-dark(#065ecc, #075dc5);
+    display: flex;
     width: 100%;
     min-height: 54px;
     margin-top: 12px;
     padding: 5px 0;
+    border-radius: 14px;
+  }
+  .break-field {
+    flex: 1;
+    min-width: 0;
     font-weight: 400;
     line-height: 1.15;
     color: var(--muted);
-    border-radius: 14px;
     text-align: left;
   }
-  .break-field.planned {
+  .break-row.planned {
     padding-inline: 12px 5px;
-    font-weight: 550;
     color: light-dark(#005ac2, #91caff);
     --stripe: light-dark(#d8eaff, #1b3a5a);
     background:
@@ -444,6 +497,11 @@ taps and Escape local to the open menu, including when the timeline is modal.
       ),
       var(--sky);
   }
+  .planned .break-field {
+    color: inherit;
+    font-weight: 550;
+    align-items: stretch;
+  }
   .break-field .break-action {
     justify-content: center;
     min-width: 108px;
@@ -451,10 +509,34 @@ taps and Escape local to the open menu, including when the timeline is modal.
     padding-inline: 15px;
     gap: 7px;
     border-radius: 999px;
-    background: light-dark(#065ecc, #075dc5);
+    background: var(--capsule);
     color: white;
     font-weight: 655;
     text-align: center;
+  }
+  .planned .break-action {
+    border-radius: 999px 0 0 999px;
+    min-width: 0;
+    padding-inline: 14px 10px;
+    gap: 5px;
+  }
+  .waypoint-alarm {
+    position: relative;
+    flex: 0 0 48px;
+    display: grid;
+    place-items: center;
+    padding-right: 3px;
+    background: var(--capsule);
+    color: white;
+    border-radius: 0 999px 999px 0;
+  }
+  .waypoint-alarm::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    inset-block: 10px;
+    width: 1px;
+    background: rgb(255 255 255 / 45%);
   }
   .break-action svg {
     width: 16px;
@@ -462,14 +544,21 @@ taps and Escape local to the open menu, including when the timeline is modal.
   }
   .leave {
     padding: 10px 0 2px;
-    gap: 6px;
+    text-align: center;
+    font-size: 1rem;
+    text-wrap: balance;
     line-height: 1.3;
     color: var(--muted);
   }
   .leave b {
+    display: inline-block;
     color: var(--ink);
     font-weight: 565;
-    text-align: right;
+  }
+  .alarm-request {
+    color: var(--muted);
+    margin-top: 8px;
+    text-align: center;
   }
   .undo {
     background: var(--wash);
@@ -565,6 +654,18 @@ taps and Escape local to the open menu, including when the timeline is modal.
   #break-error {
     color: var(--destructive);
   }
+  @media (max-width: 369px) {
+    .planned .break-field > span:first-child svg {
+      display: none;
+    }
+    .planned .break-action {
+      padding-inline: 10px 7px;
+      gap: 4px;
+    }
+    .waypoint-alarm {
+      flex-basis: 44px;
+    }
+  }
   @media (max-width: 335px) {
     #map-detail {
       font-size: 16px;
@@ -581,7 +682,7 @@ taps and Escape local to the open menu, including when the timeline is modal.
     .break-field {
       gap: 4px;
     }
-    .break-field.planned {
+    .break-row.planned {
       padding-inline: 7px 4px;
     }
     .break-field .break-action {

@@ -120,10 +120,13 @@ the right edge for daylight icons and times. The night gradient sits behind the
 full width of the track. A break shares its waypoint row. Put the duration and
 forecast departure on the right in a striped area that opens waypoint details.
 Repeat the stripes on the editable duration. Keep the available map links behind
-one button beside Close. The alarm stays in the timeline header. Keep notes
-below both columns. Use the same 130° stripes for a 12 px band above the row
-when dusk or dawn passes entirely during the stop. In that case omit both
-twilight labels.
+one button beside Close. In the waypoint details, split the blue capsule only
+when a break is planned. Separate the duration and alarm icon with a thin
+vertical line. Give the icon at least 44 × 44 px. Centre **Planned Departure**
+and its time beneath the striped row. Keep the general alarm in the timeline
+header. Keep notes below both columns. Use the same 130° stripes for a 12 px
+band above the row when dusk or dawn passes entirely during the stop. In that
+case omit both twilight labels.
 
 Keep the rider pin passive. Allow scrolling from the pin and ignore taps on it
 even when it covers a waypoint. Move the rider pin along the line while the

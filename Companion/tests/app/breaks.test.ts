@@ -26,15 +26,21 @@ test('a break changes later times and survives a reload until the file is replac
   const checkCapsule = async (label: string, inset: number) => {
     await expect(field).toHaveAccessibleName('Planned break ' + label);
     const action = field.getByText(label, { exact: true });
-    await expect(action).toHaveCSS('border-radius', '999px');
+    await expect(action).toHaveCSS('border-top-left-radius', '999px');
     await expect(action).toHaveCSS('color', 'rgb(255, 255, 255)');
     const capsule = (await action.boundingBox())!;
     const column = (await sheet.locator('#point-data').boundingBox())!;
     expect(capsule.height).toBeGreaterThanOrEqual(44);
-    expect(capsule.x + capsule.width).toBeCloseTo(
-      column.x + column.width - inset,
-      0
-    );
+    const alarm = sheet.locator('.waypoint-alarm');
+    let end = capsule;
+    if (inset) {
+      end = (await alarm.boundingBox())!;
+      expect(end.width).toBeGreaterThanOrEqual(44);
+      expect(end.height).toBe(capsule.height);
+      expect(end.x).toBeCloseTo(capsule.x + capsule.width, 0);
+      expect(end.y).toBe(capsule.y);
+    } else await expect(alarm).toHaveCount(0);
+    expect(end.x + end.width).toBeCloseTo(column.x + column.width - inset, 0);
   };
   await checkCapsule('Add break', 0);
   await field.tap();

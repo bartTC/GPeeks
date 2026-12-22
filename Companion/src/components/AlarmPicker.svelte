@@ -3,25 +3,29 @@
 The alarm sheet: pick a time, see what a break that long does to the
 cut-offs, and hand the time to the GPeeks Alarm shortcut. For a stop with a
 planned break the presets are around that break, otherwise around the
-default duration. Opening it again within two minutes returns to the time
-just sent. `onrequest` reports the time sent, for the timeline to confirm.
+default duration. Reopening from the header within two minutes recalls the
+last request. The waypoint button always starts with its departure instead.
 The simulator sends nothing.
 -->
 <script lang="ts">
   import type { PointID } from '../lib/types.ts';
   import type { RideSession } from '../lib/forecast.ts';
+  import { alarmClock } from '#ride-runtime';
   import { positionEvents, currentPosition } from '../state/location.svelte.ts';
   import { settings } from '../state/settings.svelte.ts';
   import { duration } from '../lib/time.ts';
   import {
     choices,
-    nextAlarm,
     previewCutoffs,
     shortcutURL,
     upcomingPoints
   } from '../lib/alarm.ts';
   import NumberWheel from './NumberWheel.svelte';
 
+  type BreakAlarm = {
+    departure: number | null;
+    onrequest: (stamp: string) => void;
+  };
   type Context = {
     session: RideSession;
     key: PointID | 'global';
@@ -29,6 +33,7 @@ The simulator sends nothing.
     points: ReturnType<typeof upcomingPoints>;
     forecast: () => ReturnType<RideSession['forecast']>;
     time: (seconds: number) => string;
+    waypoint?: BreakAlarm;
   };
   const demo = __DEMO__;
   const requests = new WeakMap<
@@ -46,9 +51,12 @@ The simulator sends nothing.
   let { onrequest }: { onrequest: (stamp: string) => void } = $props();
 
   function selectTime(time: Date) {
-    hour = time.getHours();
-    minute = time.getMinutes();
-    now = new Date();
+    ({ hour, minute } = alarmClock.parts(time));
+  }
+
+  function selectPreset(minutes: number) {
+    now = alarmClock.now();
+    selectTime(new Date(now.getTime() + minutes * 60000));
   }
 
   /** Opens the sheet for a stop with a planned break, else for the whole ride. */
@@ -56,7 +64,8 @@ The simulator sends nothing.
     session: RideSession,
     stop: { id: PointID; stop?: number | null } | null,
     forecast: Context['forecast'],
-    time: Context['time']
+    time: Context['time'],
+    waypoint?: BreakAlarm
   ) {
     const key = stop?.stop ? stop.id : 'global';
     const planned = Math.round((stop?.stop ?? 0) / 60);
@@ -69,38 +78,38 @@ The simulator sends nothing.
       presets,
       points: upcomingPoints(session.ride),
       forecast,
-      time
+      time,
+      waypoint
     };
     expanded = false;
     withAlarm = true;
-    onrequest('');
+    (waypoint?.onrequest ?? onrequest)('');
     const last = requests.get(session);
-    const sent = Date.now();
+    now = alarmClock.now();
+    const sent = now.getTime();
     const repeat =
       last &&
       last.key === key &&
       sent - last.sent < 120000 &&
       last.target.getTime() > sent;
-    selectTime(repeat ? last.target : new Date(sent + presets[1] * 60000));
+    if (waypoint?.departure != null)
+      selectTime(new Date(Math.round(waypoint.departure / 60) * 60000));
+    else if (!waypoint && repeat) selectTime(last.target);
+    else selectPreset(presets[1]);
     sheet.showModal();
     sheet.scrollTop = 0;
   }
 
-  // The actual device clock sets the alarm, even in a simulated ride.
   $effect(() => {
     if (!context) return;
-    let timer: number;
     function tick() {
-      clearTimeout(timer);
-      if (document.hidden) return;
-      now = new Date();
-      timer = window.setTimeout(tick, 60000 - (Date.now() % 60000));
+      if (!document.hidden) now = alarmClock.now();
     }
-    tick();
+    const unsubscribe = alarmClock.onTick(tick);
     positionEvents.addEventListener('change', tick);
     document.addEventListener('visibilitychange', tick);
     return () => {
-      clearTimeout(timer);
+      unsubscribe();
       positionEvents.removeEventListener('change', tick);
       document.removeEventListener('visibilitychange', tick);
     };
@@ -109,7 +118,22 @@ The simulator sends nothing.
   const stamp = $derived(
     [hour, minute].map((n) => String(n).padStart(2, '0')).join(':')
   );
-  const target = $derived(nextAlarm(now, hour, minute));
+  const target = $derived(alarmClock.next(now, hour, minute));
+  const tomorrow = $derived(
+    target && alarmClock.parts(target).day !== alarmClock.parts(now).day
+  );
+  // The shortcut takes a time of day only. Flag a different date before
+  // sending a request for a stop in the past or more than a day ahead.
+  const otherDay = $derived.by(() => {
+    const departure = context?.waypoint?.departure;
+    if (demo || departure == null || !target) return false;
+    const planned = new Date(Math.round(departure / 60) * 60000);
+    return (
+      planned.getHours() === hour &&
+      planned.getMinutes() === minute &&
+      planned.getTime() !== target.getTime()
+    );
+  });
   const delay = $derived(
     target ? (target.getTime() - now.getTime()) / 1000 : 0
   );
@@ -119,6 +143,9 @@ The simulator sends nothing.
       !context ||
       !target ||
       !currentPosition ||
+      // Until arrival, the time until departure includes the ride there.
+      // Counting it as a wait at the current position would double it.
+      (context.waypoint && currentPosition.state.at?.id !== context.key) ||
       currentPosition.state.status === 'finished'
     )
       return null;
@@ -164,12 +191,13 @@ The simulator sends nothing.
 
   /** Records the request and closes the sheet; the link itself opens Shortcuts. */
   function send(event: MouseEvent) {
-    const sent = Date.now();
-    const target = nextAlarm(new Date(sent), hour, minute);
+    const requested = alarmClock.now();
+    const sent = requested.getTime();
+    const target = alarmClock.next(requested, hour, minute);
     if (!target || demo || !context) return event.preventDefault();
     requests.set(context.session, { key: context.key, sent, target });
     sheet.close();
-    onrequest(stamp);
+    (context.waypoint?.onrequest ?? onrequest)(stamp);
   }
 
   function showCutoffs() {
@@ -211,10 +239,14 @@ The simulator sends nothing.
     </div>
     <output id="alarm-interval" aria-live="polite">
       {target
-        ? (target.getDate() !== now.getDate() ? 'Tomorrow · in ' : 'In ') +
-          interval
+        ? (tomorrow ? 'Tomorrow · in ' : 'In ') + interval
         : 'This time is unavailable. Choose another time.'}
     </output>
+    {#if otherDay}
+      <p class="date-warning"
+        >This alarm will ring on a different day from the planned departure.</p
+      >
+    {/if}
     <div id="alarm-options">
       {#each options as { minutes, disabled, risk, label }}
         <button
@@ -222,7 +254,7 @@ The simulator sends nothing.
           class={{ risky: risk }}
           aria-pressed={!!target && Math.ceil(delay / 60) === minutes}
           aria-label={label + (risk ? ', at risk of missing a cut-off' : '')}
-          onclick={() => selectTime(new Date(Date.now() + minutes * 60000))}
+          onclick={() => selectPreset(minutes)}
           >{label}</button
         >
       {/each}
@@ -315,6 +347,11 @@ The simulator sends nothing.
     display: block;
     color: var(--muted);
     font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+  #alarm-sheet .date-warning {
+    margin-top: 6px;
+    color: var(--orange);
     text-align: center;
   }
   #alarm-options {

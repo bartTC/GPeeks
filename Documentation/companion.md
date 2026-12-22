@@ -321,6 +321,23 @@ After creating or repairing the shortcut, tap **Back to test** to check it.
 
 ### Choose a wake-up time
 
+In waypoint details, tap the duration to edit a planned break or the alarm icon
+beside it to open the picker at **Planned Departure**. For a departure at 22:23,
+opening the picker at 22:10 leaves 13 minutes. Without a departure time the
+picker uses the middle preset. Changing the alarm leaves the break and the ride
+forecast unchanged.
+
+The phone converts departure to local time. Clock uses the next occurrence of
+that time. The picker warns if the day differs from the planned departure. For a
+waypoint still ahead, the interval includes the ride there, so the cut-off
+comparison becomes available on arrival.
+
+In the simulator panel, **Current Time** sets the clock without moving the rider
+or changing **Start**. The alarm preview uses this simulated time. At Water on
+the sample ride, a 17:00 start puts you there at 19:19. A 20-minute break sets
+the planned departure to 19:39. After 15 simulated minutes the waypoint alarm
+still shows 19:39 with five minutes remaining.
+
 The alarm icon at the top right of the timeline opens the alarm picker. At a
 planned stop the middle button uses the full planned duration if it is under 24
 hours. Elsewhere it uses **Default alarm duration** from Settings. Each button

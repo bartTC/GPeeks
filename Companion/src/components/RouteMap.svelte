@@ -1,15 +1,14 @@
 <!--
 @component
-The full-screen map of the ride, the waypoint list and the details sheet of
-a waypoint. The map itself is made by `lib/map.ts` and lives on the dashboard
+The full-screen map of the ride and the waypoint list.
+The map itself is made by `lib/map.ts` and lives on the dashboard
 card while this dialog is closed.
 -->
 <script lang="ts">
-  import WaypointDetails from './WaypointDetails.svelte';
   import { untrack } from 'svelte';
   import { ride } from '../state/ride.svelte.ts';
   import { mapLocation, positionEvents } from '../state/location.svelte.ts';
-  import { selected, showDetails } from '../state/map.svelte.ts';
+  import { showDetails } from '../state/map.svelte.ts';
   import { setRideMap, listColors } from '../lib/map.ts';
   import { distanceText, integer } from '../lib/numbers.ts';
 
@@ -177,10 +176,6 @@ card while this dialog is closed.
     {/if}
   </div>
 </dialog>
-
-{#if selected.current}
-  <WaypointDetails {...selected.current} />
-{/if}
 
 <style>
   #map-view {

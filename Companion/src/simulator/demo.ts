@@ -8,6 +8,7 @@
  * the build.
  */
 import { mount } from 'svelte';
+import { localTime, nextAlarm } from '../lib/alarm.ts';
 import { offsetMinutes } from '../lib/time.ts';
 import type { RideSession } from '../lib/forecast.ts';
 import type { Reading } from '../lib/position.ts';
@@ -35,6 +36,33 @@ export const clock = {
       callback();
     });
     return cancel;
+  }
+};
+
+/**
+ * The alarm preview follows the minute shown in the simulator. A dated
+ * ride uses the fixed GPX offset, independent of the device's time zone
+ * and summer time. Undated rides follow the device's local calendar.
+ */
+export const alarmClock = {
+  now: () => new Date(Math.round(time / 60) * 60000),
+  onTick: clock.onTick,
+  parts(date: Date) {
+    if (offset == null) return localTime(date);
+    const wall = new Date(date.getTime() + offset * 60000);
+    return {
+      hour: wall.getUTCHours(),
+      minute: wall.getUTCMinutes(),
+      day: wall.getUTCDate()
+    };
+  },
+  next(now: Date, hour: number, minute: number) {
+    if (offset == null) return nextAlarm(now, hour, minute);
+    const wall = new Date(now.getTime() + offset * 60000);
+    wall.setUTCHours(hour, minute, 0, 0);
+    const target = new Date(wall.getTime() - offset * 60000);
+    if (target <= now) target.setUTCDate(target.getUTCDate() + 1);
+    return target;
   }
 };
 

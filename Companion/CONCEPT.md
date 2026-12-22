@@ -280,12 +280,10 @@ warning or an end notification.
 
 ### Break scenarios in the original simulation
 
-In the example “Inn · 10 min later”, the alarm uses the current device time even
-when the ride clock shows 19:59. At Break at CP 3, tap **Set alarm** for a 15
-minute suggestion or leave the phone alone. Press Play to run the sample ride.
-The demo knows the simulated position from its script and can show a full stay,
-a five-minute stay or a ride-through. Movement advances the timeline in all
-three cases, regardless of alarm settings.
+In the original simulation, the alarm used device time even when the ride clock
+showed 19:59. The current simulator uses the ride clock for the whole preview.
+The original script included a full stay, a five-minute stay and a ride-through.
+Movement advanced the timeline in all three cases, regardless of alarm settings.
 
 While a running demo is hidden, stop animating. When the same page becomes
 visible again, advance once by the elapsed wall time at the selected playback
@@ -360,10 +358,11 @@ at 23:26” or “Tomorrow at 23:26” and use the date and time for other days.
 The map button beside Close offers Google Maps on every device and Apple Maps on
 iOS, iPadOS and macOS. Below the times, show a clock and **Planned break** on
 the left and a solid blue **Add break** capsule with a plus on the right. When a
-break is set, stripe the row and show the duration and a chevron inside the
-capsule. The whole row opens the same duration menu with four presets and a text
-field. Keep removal inside the menu and offer Undo in the details. A tap outside
-closes only the topmost layer. See
+break is set, stripe the row and split the capsule. The duration and chevron on
+the left open the duration menu. The alarm icon on the right opens the picker at
+the planned departure. Centre **Planned Departure** and the date and time on one
+line below. Keep removal inside the duration menu and offer Undo in the details.
+A tap outside closes only the topmost layer. See
 [Changing a planned break](../Documentation/companion.md#changing-a-planned-break).
 
 **Close route**
@@ -387,10 +386,10 @@ and difference from the previous estimate. “Apply from here” sets the speed 
 the current position. Reopening the panel shows the last confirmed value.
 Closing discards only the pending edit.
 
-The alarm icon in the timeline header is the sole entry to the picker. At a
-break it suggests the planned duration from now. The wheels and three quick
-choices only change the selection. “Set alarm” inside the panel confirms it and
-closes the panel.
+The timeline header and the waypoint share an alarm picker. The header suggests
+the planned duration from now at a break. The waypoint uses the planned
+departure when available. The wheels and three quick choices only change the
+selection. “Set alarm” inside the panel confirms it and closes the panel.
 
 *In the mockup* · Break at CP 3 · Tight cut-off · 15 min late
 
@@ -744,7 +743,7 @@ this mockup. Agree on a shared rule before releasing both together.
 
 Read cut-offs with their date and time zone offset. Compare absolute timestamps
 across midnight. Display route times in the time zone of the start, as on the
-Mac. Add “tomorrow” or a day offset. Alarms use local device time.
+Mac. Add “tomorrow” or a day offset. Real alarms use local device time.
 
 The alarm preview compares all upcoming cut-offs with the proposed departure.
 Show the checkpoint and smallest margin if under 20 minutes. Recalculate after a
@@ -905,24 +904,27 @@ gives 15 / 20 / 25, a 30 minute break gives 20 / 30 / 40 and 27 gives 20 / 27 /
 35\. For breaks of at most five minutes use up to two minutes either side. Five
 gives 3 / 5 / 7. Disable the shorter choice if the plan allows just one minute.
 
-At a stop, suggest the full planned duration from the time the picker opens.
-Reopening the same alarm starts with the last selection. A time already reached
-means the next day. On iOS check the device date, time zone and next actual
-occurrence before confirming.
+At a stop, the header suggests the full planned duration from the time the
+picker opens. The waypoint always opens at the latest planned departure, even
+after an edit. A time already reached means the next day. On iOS check the
+device date, time zone and next actual occurrence before confirming.
 
-**Device time** · Use the phone clock even during a simulated ride. Keep the
-chosen time fixed as the minute changes and refresh the interval. Each quick
-choice starts from the current minute. Reopening within two minutes at the same
-point restores the last requested time to simplify setting a second alarm. Keep
-the panel focused on the wheels, interval, quick choices, one cut-off summary
-and the confirmation button. Clock manages all real alarms.
+**Time source** · Use the phone clock for real alarms. In the simulator, show
+**Current Time** beside **Start** in the control panel. Use that same simulated
+minute and the planned start offset for the wheels, quick choices and interval.
+Without a planned start, use the device time zone. Keep the chosen time fixed as
+the minute changes and refresh the interval. Each quick choice starts from the
+current minute. Reopening from the header within two minutes at the same point
+restores the last requested time to simplify setting a second alarm. Keep the
+panel focused on the wheels, interval, quick choices, one cut-off summary and
+the confirmation button. Clock manages all real alarms.
 
 **Cut-off preview** · Treat the selected interval as the time until departure
 from the current position. Shift future arrivals by that interval minus any
 remaining wait already included for the current planned stop. Between stops, add
 the entire interval. Keep all later planned breaks and speed changes. Use the
-ride clock for ETAs and deadlines even during simulation. The phone clock
-supplies only the interval. This preview never changes the ride or its ETA.
+ride clock for ETAs and deadlines. This preview never changes the ride or its
+ETA.
 
 Show the smallest margin across all upcoming cut-offs including the finish. Use
 orange below 20 minutes and an orange pill for lateness. A quick choice turns
@@ -1009,13 +1011,13 @@ preserve the expected outcomes for future testing.
 | Load case | Expected result |
 | -- | -- |
 | Before the inn | The striped area beside the inn shows a 30 minute stop and departure at 20:19. The 33.5 label sits above the stop towards the petrol station. |
-| Arrive at the inn | At 19:49 show 30 minutes planned. The alarm suggests 30 minutes from device time. |
-| At the inn | At 19:53 show the same 30 minutes. The alarm still suggests 30 minutes from device time. |
+| Arrive at the inn | At 19:49 show 30 minutes planned. The header and waypoint alarms both suggest 20:19. |
+| At the inn | At 19:53 show the same 30 minutes. The header suggests 20:23. The waypoint keeps 20:19. |
 | Inn · 10 min later | At 19:59 show 30 minutes planned. The wheels suggest 30 minutes from now. Tap 20 min to shorten the interval. Cancelling or confirming must preserve the plan and ETA. |
 | Back on the bike | The petrol station is 15.6 km ahead. The inn is 17.9 km behind. The planned duration is grey beside the inn. |
 | Ride through | Skip the 15 minute stop at CP 3. Arrival at the pass is 04:00 with a 40 minute margin. Finish at 08:40. |
 | Short stop | Five minutes at CP 3 give a 35 minute margin at the pass. Finish at 08:45. |
-| Break at CP 3 | At 02:10 show 15 minutes planned. The alarm suggests 15 minutes from device time. The rider continues automatically after the simulated stay. The pass has a 25 minute margin. Finish at 08:55. |
+| Break at CP 3 | At 02:10 show 15 minutes planned. The alarm suggests 02:25. The rider continues automatically after the simulated stay. The pass has a 25 minute margin. Finish at 08:55. |
 | 30 → 28 → 30 km/h | At km 189.6 tap the speed at the top and apply 30. Move the time slider to Mountain Pass and apply 28, then set 30 again at Old Bridge. Finish at 06:35. Each edit preserves the current time, position and previous passages. |
 | Two alarms | Tap the clock, choose 20 min and confirm. Reopen, move the wheels five minutes forward and confirm again. Check both GPeeks alarms in Clock. |
 
