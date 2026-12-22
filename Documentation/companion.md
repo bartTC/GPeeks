@@ -28,6 +28,28 @@ tap **Find me** to return to your position.
 - Tap the distance at the bottom to see how far you have left. Tap **ETA** to
   switch between your finish time and the time remaining.
 
+### What do the sun and moon symbols mean?
+
+Read the right edge of the timeline **from bottom to top**. The lower horizontal
+line marks where civil twilight begins on your ride. The upper line marks where
+it ends. The dotted line connects the two marks along the stretch where the
+background changes colour.
+
+![Evening twilight from sunset at 21:21 to nightfall at 22:09. Morning twilight from dawn at 04:22 to sunrise at 05:08.](companion-twilight.svg)
+
+- **Sunset** (sun with a down arrow) marks the start of evening twilight as the
+  sun slips below the horizon.
+- **Nightfall** (crescent moon and star) marks the end of evening twilight and
+  the start of night.
+- **Dawn** (sun with rays and no arrow) marks the start of morning twilight. The
+  sun is still below the horizon.
+- **Sunrise** (sun with an up arrow) ends morning twilight as the sun appears
+  above the horizon.
+
+The dots have no fixed time value. To see how long twilight lasts, read the
+times just outside the two marks. In the evening example, the sun sets at
+**21:21** and night begins at **22:09**, giving you **48 minutes** of twilight.
+
 ## When does the next leg start?
 
 Imagine you stop at a café just past a checkpoint. Your phone first puts you 48

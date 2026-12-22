@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="285" viewBox="0 0 440 190" font-family="system-ui, sans-serif" font-size="16" font-weight="600">
+  <title>Reading twilight from bottom to top on the Companion timeline</title>
+  <desc>The dotted line runs from sunset to nightfall in the evening and from dawn to sunrise in the morning. Short horizontal lines mark the start and end of each colour change.</desc>
+  <defs>
+    <linearGradient id="evening" x1="0" y1="100%" x2="0" y2="0">
+      <stop offset="26.32%" stop-color="#fff"/>
+      <stop offset="34.84%" stop-color="#ffe3bf"/>
+      <stop offset="50%" stop-color="#f3d9db"/>
+      <stop offset="73.68%" stop-color="#ebe9f5"/>
+    </linearGradient>
+    <g id="band">
+      <rect x="1" y="1" width="212" height="188" rx="14" fill="url(#evening)" stroke="#dce1e6"/>
+      <path d="M185 50h20" stroke="#634767" stroke-width="1.5"/>
+      <path d="M195 57v77" stroke="#606873" stroke-width="2.5" stroke-dasharray="0 7.6" stroke-linecap="round"/>
+      <path d="M185 140h20" stroke="#8a4408" stroke-width="1.5"/>
+    </g>
+  </defs>
+  <use href="#band"/>
+  <use href="#band" transform="translate(226 190) scale(1 -1)"/>
+  <g fill="#121419">
+    <text x="15" y="32">Nightfall</text>
+    <text x="15" y="170">Sunset</text>
+    <text x="241" y="32">Sunrise</text>
+    <text x="241" y="170">Dawn</text>
+  </g>
+  <g font-size="15" fill="#53485a">
+    <text x="15" y="101">Evening twilight</text>
+    <text x="241" y="101">Morning twilight</text>
+  </g>
+  <g text-anchor="end">
+    <text x="172" y="32" fill="#634767">22:09</text>
+    <text x="172" y="170" fill="#8a4408">21:21</text>
+    <text x="398" y="32" fill="#8a4408">05:08</text>
+    <text x="398" y="170" fill="#634767">04:22</text>
+  </g>
+  <g fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path transform="translate(183 14)" stroke="#634767" d="M20.5 15A9 9 0 0 1 9 3.5 9 9 0 1 0 20.5 15ZM17 3v6m-3-3h6"/>
+    <path transform="translate(183 152)" stroke="#8a4408" d="M2 17h20M4 20h16M6 17a6 6 0 0 1 12 0M12 2v6m-3-3 3 3 3-3M3 9l2 2m16-2-2 2"/>
+    <path transform="translate(409 14)" stroke="#8a4408" d="M2 17h20M4 20h16M6 17a6 6 0 0 1 12 0M12 8V2M9 5l3-3 3 3M3 9l2 2m16-2-2 2"/>
+    <path transform="translate(409 152)" stroke="#634767" d="M2 18h20M5 21h14M7 18a5 5 0 0 1 10 0M12 4v5M3 9l3 3m15-3-3 3"/>
+  </g>
+</svg>
