@@ -85,9 +85,62 @@ TypeScript. The service worker runs directly in the browser.
 - **src/simulator/** supplies a simulated clock, GPS fixes and the playback
   controls for the demo build.
 
-Use Tailwind utilities in the markup for layout, spacing and typography. Shared
-colours, touch targets and dialog defaults live in `src/app.css`. Keep custom
-drawing and positioning rules in the owning component's style block.
+## Styles
+
+Write styles in plain CSS. The design has its own sizes, weights and colours,
+and the timeline and the maps need CSS of their own in any case. A utility
+framework would only add a second way to say the same thing.
+
+- Keep the rules of a component in its `<style>` block. Svelte scopes them to
+  the component, and `npm run check` fails on a selector that matches nothing.
+- Keep what several components share in `src/app.css`: the colour tokens, the
+  touch targets, the defaults for buttons, dialogs and headings, and the shared
+  classes `.round`, `.primary`, `.sheet`, `.map-sheet` and `.speed-picker`. A
+  rule needed by a second component moves there instead of being copied, such as
+  the late pill, the break stripes and the eyebrow label.
+- Take colours from the tokens. Define each with `light-dark()` so it serves
+  both appearances. A literal colour used in two places becomes a token.
+- Use `:global()` only for elements the component does not render itself: the
+  drawing and pins that `lib/map.ts` creates, or a child that looks different in
+  one place, such as the first row of `#leg-focus` or `#passed`. The component
+  that owns the place holds the rule.
+- Name a class after what the element is, such as `.waypoint-pin`, not after how
+  it looks.
+- Use width media queries for narrow phones and the `phone` size container for
+  short screens on the dashboard.
+- Stop movement when the rider prefers reduced motion, in CSS transitions and in
+  animations started from script.
+
+## Comments in code
+
+Give every module, exported function, class, type and component a doc comment.
+Write it for an experienced developer who is new to the code.
+
+- Start with one sentence on what it is for. After an empty line, explain in
+  prose what is not obvious from the code: units, edge cases, what is saved and
+  what is not, side effects, and why it works this way. Name the Mac source file
+  when a number or rule has to match the Mac app, such as `GPX.swift` or
+  `RideModel.swift`.
+- Use `/** … */` in TypeScript and JavaScript, in plain prose without `@param`,
+  `@returns` or `@throws`. The types are in the code. Say in the text when a
+  function throws and why.
+- Put an `<!-- @component … -->` block at the top of each Svelte component. Its
+  exported methods get `/** … */` like any function.
+- When a file starts with an export, give it a `//` header. A leading `/** … */`
+  would document that declaration instead of the file.
+- A comment above a declaration belongs in its doc comment. Do not stack a
+  second comment on it. Inside a function, comment only a step whose reason is
+  not obvious.
+- One line is enough for a small helper.
+- Write in English with the spelling the code uses, such as metres and colour.
+- Keep comments true. A change in behaviour updates its comment in the same
+  commit.
+
+Comments must not change the build. The minifier removes them from the bundles,
+so avoid `/*!`, `@license` and `@preserve`, which it keeps. `src/sw.js` is
+copied as it is and the build fills in its placeholders by their first match.
+Put its comments below the constants and never name a placeholder in them. A
+test reads the first line of the built worker as its cache version.
 
 ## Bundles and icons
 
