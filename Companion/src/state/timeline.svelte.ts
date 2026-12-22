@@ -39,7 +39,7 @@ export const timeline = $state({
   rows: [] as WaypointRow[],
   jump: '',
   index: 1,
-  near: false,
+  near: '' as '' | 'target' | 'previous',
   resting: false,
   done: false,
   off: false,

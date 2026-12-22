@@ -20,7 +20,14 @@ margin and note, with its planned break below it.
   class={[
     'waypoint axis-row',
     row.endpoint,
-    { endpoint: row.endpoint, target, previous, near: target && timeline.near }
+    {
+      endpoint: row.endpoint,
+      target,
+      previous,
+      near:
+        (target && timeline.near === 'target') ||
+        (previous && timeline.near === 'previous')
+    }
   ]}
 >
   <button
@@ -113,7 +120,13 @@ margin and note, with its planned break below it.
     height: 1em;
   }
   :global(#leg-focus) .waypoint-pin span {
-    background: var(--blue);
+    --pin-top: var(--blue);
+    --pin-bottom: var(--blue);
+    background: linear-gradient(155deg, var(--pin-top), var(--pin-bottom));
+    transition:
+      --pin-top var(--pin-fade, 0.6s) ease,
+      --pin-bottom var(--pin-fade, 0.6s) ease,
+      box-shadow var(--pin-fade, 0.6s) ease;
   }
   .target .waypoint-pin span {
     width: 37px;
@@ -121,11 +134,8 @@ margin and note, with its planned break below it.
     font-size: 22px;
   }
   :global(#leg-focus) .near .waypoint-pin span {
-    background: linear-gradient(
-      155deg,
-      light-dark(#f1b33c, #ffe39a),
-      light-dark(#bd7105, #ffba37)
-    );
+    --pin-top: light-dark(#f1b33c, #ffe39a);
+    --pin-bottom: light-dark(#bd7105, #ffba37);
     box-shadow:
       0 0 0 4px light-dark(#fff2cb, #524327),
       0 0 18px 6px #f9af3077;
@@ -202,5 +212,10 @@ margin and note, with its planned break below it.
   }
   :global(#leg-focus.off) .waypoint-pin span {
     background: var(--muted);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :global(#leg-focus) .waypoint-pin span {
+      transition: none;
+    }
   }
 </style>

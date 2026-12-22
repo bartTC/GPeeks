@@ -200,7 +200,7 @@ what it shows.
       <div id="here" class="axis-row">
         <button
           id="rider"
-          class={{ near: trip.near }}
+          class={{ near: !!trip.near }}
           onclick={openLimits}
           hidden={trip.hiddenPin}
           type="button"
@@ -553,17 +553,20 @@ what it shows.
   }
   #rider svg {
     padding: 7px;
-    background: var(--blue);
+    --pin-top: var(--blue);
+    --pin-bottom: var(--blue);
+    background: linear-gradient(155deg, var(--pin-top), var(--pin-bottom));
+    transition:
+      --pin-top var(--pin-fade, 0.6s) ease,
+      --pin-bottom var(--pin-fade, 0.6s) ease,
+      box-shadow var(--pin-fade, 0.6s) ease;
     box-shadow:
       0 0 0 4px var(--tint),
       0 0 0 8px color-mix(in srgb, var(--blue) 17%, transparent);
   }
   #rider.near svg {
-    background: linear-gradient(
-      155deg,
-      light-dark(#f1b33c, #ffe39a),
-      light-dark(#bd7105, #ffba37)
-    );
+    --pin-top: light-dark(#f1b33c, #ffe39a);
+    --pin-bottom: light-dark(#bd7105, #ffba37);
     box-shadow:
       0 0 0 4px light-dark(#fff2cb, #524327),
       0 0 18px 6px #f9af3077;
@@ -732,7 +735,8 @@ what it shows.
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    #rider {
+    #rider,
+    #rider svg {
       transition: none;
     }
   }

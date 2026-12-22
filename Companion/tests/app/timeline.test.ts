@@ -124,7 +124,7 @@ test('timeline rider stays on start while progress rounds to zero', async () => 
 // A 10 km line due north with one waypoint at 5 km, with or without a planned
 // break there, so every position of the rider can be worked out from the
 // metres ridden and the pins of its leg.
-function midway(stop: boolean) {
+function midway(stop: boolean, mid = 5000) {
   const extension = stop
     ? '<extensions><gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="food" stop="45"/></extensions>'
     : '';
@@ -134,7 +134,7 @@ function midway(stop: boolean) {
       `<trkpt lat="${54.2255 + (i * 100) / 111195}" lon="13.09"><ele>100</ele></trkpt>`
   );
   return `<gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1">
-<wpt lat="${54.2255 + 5000 / 111195}" lon="13.09"><name>Mid</name>${extension}</wpt>
+<wpt lat="${54.2255 + mid / 111195}" lon="13.09"><name>Mid</name>${extension}</wpt>
 <trk><name>Midway</name><trkseg>${points.join('\n')}</trkseg></trk></gpx>`;
 }
 
@@ -142,6 +142,7 @@ function midway(stop: boolean) {
 async function rideMidway(
   options: {
     stop?: boolean;
+    mid?: number;
     limits?: Record<string, number>;
     reducedMotion?: 'reduce' | 'no-preference';
   } = {}
@@ -159,7 +160,7 @@ async function rideMidway(
   await page.setInputFiles('#file', {
     name: 'midway.gpx',
     mimeType: 'application/gpx+xml',
-    buffer: Buffer.from(midway(!!options.stop))
+    buffer: Buffer.from(midway(!!options.stop, options.mid))
   });
   await expect(page.locator('#ride-title')).toHaveText('Midway');
   await page.locator('#timeline').tap();
@@ -298,19 +299,80 @@ test.each(breakLimits)(
 
 test('timeline rider stays with the waypoint it leaves', async () => {
   // With motion, as riders see it: the next leg re-orders the rows, and the
-  // rider must move with its pin rather than slide across the leg.
-  const { page, ride, measure } = await rideMidway({
-    reducedMotion: 'no-preference'
-  });
+  // rider must move with its pin rather than slide across the leg. The rows
+  // slide in as well, so all three are measured in the same frame.
+  const { page, ride } = await rideMidway({ reducedMotion: 'no-preference' });
   await ride(5140);
   await page.waitForTimeout(600);
   await ride(5160);
-  const lower = await measure('.previous .waypoint-pin'),
-    upper = await measure('.finish .waypoint-pin');
-  expectClose(await measure('#rider'), lower - (lower - upper) * (160 / 5000), {
-    delta: 3
-  });
+  const [rider, lower, upper] = await page.evaluate(() =>
+    ['#rider', '.previous .waypoint-pin', '.finish .waypoint-pin'].map(
+      (selector) => {
+        const r = document.querySelector(selector)!.getBoundingClientRect();
+        return r.y + r.height / 2;
+      }
+    )
+  );
+  expectClose(rider, lower - (lower - upper) * (160 / 5000), { delta: 3 });
 });
+
+test('timeline rider and pin fade between blue and gold', async () => {
+  // Reaching the waypoint turns both gold, leaving it turns the rider blue
+  // again; neither may change colour at once.
+  const { page, ride } = await rideMidway({ reducedMotion: 'no-preference' });
+  const colour = (selector: string) =>
+    page.locator(selector).evaluate((el: Element) => {
+      const style = getComputedStyle(el);
+      return style.backgroundImage + ' ' + style.backgroundColor;
+    });
+  const expectFade = async (selectors: string[], step: () => Promise<void>) => {
+    const before = await Promise.all(selectors.map(colour));
+    await step();
+    const early = await Promise.all(selectors.map(colour));
+    await page.waitForTimeout(1200);
+    const settled = await Promise.all(selectors.map(colour));
+    selectors.forEach((selector, i) => {
+      expect(settled[i], selector).not.toBe(before[i]);
+      expect(early[i], `${selector} right after`).not.toBe(settled[i]);
+    });
+  };
+
+  const mid = '#leg-focus .waypoint:has-text("Mid") .waypoint-pin span';
+  await ride(2500);
+  await page.waitForTimeout(1200);
+  await expectFade(['#rider svg', mid], () => ride(5000));
+  const gold = await colour(mid);
+  // The next leg begins while the rider still touches the pin: it stays gold,
+  // without a blink of blue as the rows move.
+  await ride(5160);
+  expect(await colour(mid)).toBe(gold);
+  expect(await colour('#rider svg')).toBe(gold);
+  // 1.5 km on, far from the pin it passed.
+  await expectFade(['#rider svg', mid], () => ride(6500));
+});
+
+// A waypoint at 2 km makes a long first leg on screen, so that the arrival
+// radius can be far from the pin and a fix outside it can touch the pin.
+test.each([
+  { radius: 500, metres: 1600, pin: '.target', gold: false },
+  { radius: 50, metres: 1850, pin: '.target', gold: true },
+  { radius: 50, metres: 2000, pin: '.target', gold: true },
+  { radius: 50, metres: 2100, pin: '.previous', gold: true },
+  { radius: 50, metres: 3500, pin: '.previous', gold: false }
+])(
+  'timeline rider is gold while it touches a pin ($metres m, radius $radius m)',
+  async ({ radius, metres, pin, gold }) => {
+    const { page, ride } = await rideMidway({
+      mid: 2000,
+      limits: { arrivalRadiusMeters: radius, departureBufferMeters: 25 }
+    });
+    await ride(1000);
+    await ride(metres);
+    const near = gold ? /\bnear\b/ : /^(?!.*\bnear\b)/;
+    await expect(page.locator('#rider')).toHaveClass(near);
+    await expect(page.locator(`#leg-focus ${pin}`)).toHaveClass(near);
+  }
+);
 
 test('timeline bars span the screen and leave space above finish', async () => {
   const page = t.page;

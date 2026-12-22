@@ -127,8 +127,7 @@ at the pace of the ride and never jumps:
 - At the start it sits on the start pin until the footer shows 0.1 km, then
   moves off at that pace.
 - It does not stop short of the next waypoint. It reaches the pin at the
-  waypoint itself and covers it, and turns gold within the arrival radius. It
-  stays in sight there.
+  waypoint itself and covers it, and stays in sight there.
 - Past the pin it goes on at the same scale until the departure buffer is
   ridden. Then the next leg begins and the rows move: the rider moves with the
   pin it passed instead of sliding across the leg, and continues from there.
@@ -137,6 +136,12 @@ at the pace of the ride and never jumps:
   the break.
 - The arrival radius, the break radius and the departure buffer are those set in
   Settings.
+- The rider and a pin turn gold together while their circles touch, rings
+  included: the next waypoint's as the rider closes in, and the passed one's
+  until the rider has moved clear of it. This depends on the picture alone, not
+  on the radii in Settings. Fade from blue to gold and back over 0.6 s; with
+  reduced motion, change at once. When the rows move to the next leg, keep the
+  colour as it is, without a fade.
 - Where the rider covers a pin, the rider takes the tap. The waypoint still
   opens from the list.
 

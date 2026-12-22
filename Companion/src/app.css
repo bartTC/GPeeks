@@ -6,6 +6,21 @@
  */
 @layer base, components;
 
+/*
+ * The two colours of the gradient of a pin in the active leg, registered so
+ * that a pin fades from blue to gold and back instead of changing at once.
+ */
+@property --pin-top {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+@property --pin-bottom {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+
 @layer base {
   :root {
     color-scheme: light dark;

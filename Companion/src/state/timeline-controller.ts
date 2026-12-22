@@ -430,11 +430,27 @@ export function openTimeline(
       : resting
         ? top(here) + here.offsetHeight / 2
         : lower - (lower - upper) * (state.at ? passing : Math.min(1, passing));
-    const near =
-      state.status === 'on-track' &&
-      !resting &&
-      (state.at || (y - upper < 42 && progress > 0.5));
-    trip.near = !!near;
+    // Gold while the circles of the rider and a pin touch, with the light ring
+    // around them: the target's, or that of the waypoint just passed, not the
+    // start's. How near that is in metres does not matter, nor the radii.
+    const mark = rider.querySelector<SVGElement>('svg');
+    const touches = (i: number) => {
+      const dot = rows[i].pin.firstElementChild as HTMLElement | null;
+      const reach =
+        ((mark?.getBoundingClientRect().height ?? 0) +
+          (dot?.offsetHeight ?? 0)) /
+          2 +
+        4;
+      return Math.abs(safeY - geometry[i].y) < reach;
+    };
+    const live = state.status === 'on-track' && !resting && !atStart;
+    trip.near = !live
+      ? ''
+      : touches(index)
+        ? 'target'
+        : index > 1 && touches(index - 1)
+          ? 'previous'
+          : '';
     rider.style.setProperty('--shift', safeY - top(here) - 22 + 'px');
     for (let i = 1; i < rows.length; i++) {
       const end = geometry[i - 1];
@@ -581,7 +597,11 @@ export function openTimeline(
     // A new leg or break re-orders the rows: the rider moves with its pin
     // instead of sliding across the leg.
     const relaid = previousKey !== key;
-    if (relaid) rider.style.transition = 'none';
+    if (relaid) {
+      rider.style.transition = 'none';
+      // The pins are new elements there: no fade from blue to their colour.
+      active.style.setProperty('--pin-fade', '0s');
+    }
     layout(
       index,
       state,
@@ -592,8 +612,10 @@ export function openTimeline(
       follow && previousIndex != null && previousIndex !== index
     );
     if (relaid) {
+      flushSync();
       void rider.offsetWidth;
       rider.style.transition = '';
+      active.style.removeProperty('--pin-fade');
     }
     previousIndex = index;
     previousKey = key;
