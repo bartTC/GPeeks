@@ -1,0 +1,243 @@
+// Following a ride's position along the track, checked against the Python suite's scenarios.
+import { expect } from '@playwright/test';
+import { test } from 'vitest';
+import { expectClose } from '../support/assert.ts';
+import { useCompanion } from '../support/companion.ts';
+
+const t = useCompanion();
+
+test('position projects inside edges without bridging gaps', async () => {
+  const midpoint = await t.positionScenario(
+    'tracks/two-points.gpx',
+    `
+            const [a, b] = ride.points;
+            const p = gps.update(fix((a.lat + b.lat)/2, a.lon, 100), 100);
+            return [p.status, p.distance / ride.totalDistance, p.offset];
+        `
+  );
+  expect(midpoint[0]).toBe('on-track');
+  expectClose(midpoint[1], 0.5);
+  expectClose(midpoint[2], 0);
+  const gap = await t.positionScenario(
+    'tracks/two-segments.gpx',
+    `
+            const a = ride.segments[0].at(-1), b = ride.segments[1][0];
+            return gps.update(fix((a.lat + b.lat)/2, a.lon, 100), 100);
+        `
+  );
+  expect(gap.status).toBe('off-track');
+  expect(gap.offset).toBeGreaterThan(990);
+  const crossing = await t.positionScenario(
+    'tracks/antimeridian.gpx',
+    `
+            return gps.update(fix(-16.8, -179.9995, 100), 100);
+        `
+  );
+  expect(crossing.status).toBe('on-track');
+  expectClose(crossing.distance, 10700, { delta: 50 });
+});
+
+test('position distant repeated road shows off track in timeline', async () => {
+  const page = t.page;
+  await t.mockRideLocation();
+  await t.openRide('tracks/same-climb-twice.gpx');
+  // A point 600 km south of the repeated base of the climb. Both
+  // visits are equally near, but neither is within the track limit.
+  await page.evaluate('sendFix(54.2705 - 600000 * 180 / (Math.PI * 6371000), 13.09)');
+  await page.locator('#timeline').tap();
+  const here = page.locator('#leg-focus #here');
+  const notice = page.locator('#gps-notice');
+  await expect(here).toContainText('Off track', { timeout: 1500 });
+  await expect(here).toContainText('600,000 m from track');
+  await expect(here).toContainText('605.0 km direct');
+  await expect(here).toContainText('Times are approximate');
+  await expect(notice).toBeHidden();
+  await page.evaluate('sendFix(54.2795, 13.09)');
+  await expect(notice).toContainText('Route position unclear');
+  await page.evaluate('sendFix(54.2795, 13.093)');
+  await expect(here).toContainText('Off track');
+  await expect(notice).toBeHidden();
+  await page.locator('#rider').tap();
+  await page.getByLabel('Track distance limit').selectOption('250');
+  await expect(notice).toContainText('Route position unclear');
+});
+
+test('position off track tie keeps progress on the return leg', async () => {
+  const result = await t.positionScenario(
+    'tracks/same-climb-twice.gpx',
+    `
+            const here = ride.points[10];
+            const back = gps.update(fix(here.lat, here.lon, 100, 5, 180), 100);
+            const far = gps.update(fix(here.lat, here.lon + 9, 4000), 4000);
+            const poor = gps.update(fix(here.lat, here.lon + 9, 4010, 100), 4010);
+            return [back, far, poor];
+        `
+  );
+  expect(result.length).toBe(3);
+  const [back, far, poor] = result;
+  expect(far.status).toBe('off-track');
+  expect(far.distance).toBe(back.distance);
+  expect(far.target).toEqual(back.target);
+  expect(poor.status).toBe('inaccurate');
+});
+
+test('position repeated road requires evidence', async () => {
+  const result = await t.positionScenario(
+    'tracks/same-climb-twice.gpx',
+    `
+            const here = ride.points[10];
+            const unknown = gps.update(fix(here.lat, here.lon, 100), 100);
+            const returning = gps.update(fix(here.lat, here.lon, 110, 5, 180), 110);
+            const nearby = move(here, -10, 112);
+            const afterGap = move(here, -20, 4000);
+            return [unknown, returning, nearby, afterGap];
+        `
+  );
+  expect(result.length).toBe(4);
+  const [unknown, returning, nearby, afterGap] = result;
+  expect(unknown.status).toBe('ambiguous');
+  expect(unknown.distance).toBeNull();
+  expectClose(returning.distance, 9000, { delta: 10 });
+  expect(nearby.distance).toBeGreaterThan(returning.distance);
+  expect(afterGap.status).toBe('ambiguous');
+  expect(afterGap.timestamp).toBe(112);
+});
+
+test('position break and departure', async () => {
+  const result = await t.positionScenario(
+    'waypoints/cutoffs-and-stops.gpx',
+    `
+            const lunch = ride.waypoints[1];
+            session.applySpeed(30, {distance: 0, now: 100});
+            const approach = move(lunch, -500, 100);
+            const expected = gps.forecast(100).next.departure;
+            const arrive = move(lunch, -100, 148);
+            const wait = gps.forecast(760).wait;
+            const edge = move(lunch, 150, 770);
+            const poor = move(lunch, 300, 771, 200);
+            const past = move(lunch, 151, 772);
+            const drift = move(lunch, 95, 773);
+            const through = new RidePosition(session);
+            through.update(fix(lunch.lat - north(500), lunch.lon, 100), 100);
+            const resumed = through.update(fix(lunch.lat + north(4000), lunch.lon, 3600), 3600);
+            return {approach, arrive, edge, poor, past, drift, resumed, wait, expected,
+                later: through.forecast(3600), planned: lunch.stop};
+        `
+  );
+  expect(result.approach.target.name).toBe('Lunch');
+  expect(result.approach.at).toBeNull();
+  expect(result.wait).toBe(result.expected - 760);
+  expect(result.planned).toBe(2700);
+  for (const key of ['arrive', 'edge', 'poor']) {
+    expect(result[key].at.name).toBe('Lunch');
+  }
+  expect(result.poor.status).toBe('inaccurate');
+  for (const key of ['past', 'drift', 'resumed']) {
+    expect(result[key].at).toBeNull();
+    expect(result[key].target.name).toBe('CP2 tight');
+  }
+  expect(result.later.wait).toBe(0);
+  expect(result.later.next.stops).toBe(0);
+});
+
+test('position custom radii and first check during stop', async () => {
+  const result = await t.positionScenario(
+    'waypoints/cutoffs-and-stops.gpx',
+    `
+            const [cp, lunch] = ride.waypoints;
+            gps.setLimits({arrivalRadiusMeters: 50, breakRadiusMeters: 250, departureBufferMeters: 100});
+            const before = move(cp, -65, 50);
+            const cpVisit = move(cp, -50, 60);
+            const at = move(lunch, -245, 4000);
+            const first = new RidePosition(session);
+            first.update(fix(lunch.lat, lunch.lon, 5000), 5000);
+            const unknown = first.forecast(5000);
+            const hold = move(lunch, 350, 4500);
+            const leave = move(lunch, 351, 4501);
+            return {before,cpVisit,at,unknown,hold,leave};
+        `
+  );
+  expect(result.before.at).toBeNull();
+  expect(result.cpVisit.at.name).toBe('CP1 easy');
+  expect(result.at.at.name).toBe('Lunch');
+  expect(result.unknown.wait).toBe(0);
+  expect(result.unknown.approximate).toBeTruthy();
+  expect(result.hold.at.name).toBe('Lunch');
+  expect(result.leave.at).toBeNull();
+});
+
+test('position off track quality and finish', async () => {
+  const result = await t.positionScenario(
+    'waypoints/cutoffs-and-stops.gpx',
+    `
+            const lunch = ride.waypoints[1], end = ride.points.at(-1);
+            const east = m => lunch.lon + north(m) / Math.cos(lunch.lat * Math.PI / 180);
+            move(lunch,-500,100);
+            const initialMargin = gps.forecast(100).critical.margin;
+            const boundary = gps.update(fix(lunch.lat - north(500), east(90), 101),101);
+            const outside = gps.update(fix(lunch.lat + north(500), east(180), 110),110);
+            const rough = gps.forecast(110);
+            const bad = move(end,0,120,1000);
+            const stale = gps.update(fix(end.lat,end.lon,121),180);
+            const back = move(lunch,-500,580);
+            const eta = gps.forecast(580);
+            const done = move(end,0,20000);
+            return {initialMargin,boundary,outside,rough,bad,stale,back,eta,done,finish:gps.forecast(21000)};
+        `
+  );
+  expect(result.boundary.status).toBe('on-track');
+  const outside = result.outside;
+  expect(outside.status).toBe('off-track');
+  expect(outside.target.name).toBe('Lunch');
+  expectClose(outside.remaining, 531, { delta: 2 });
+  expect(result.rough.approximate).toBeTruthy();
+  expect(result.rough.next.id).toBe(outside.target.id);
+  expectClose(result.initialMargin - result.eta.critical.margin, 480);
+  expect(result.bad.status).toBe('inaccurate');
+  expect(result.stale.status).toBe('stale');
+  expect(result.bad.distance).toBe(outside.distance);
+  expect(result.back.status).toBe('on-track');
+  expect(result.done.status).toBe('finished');
+  expect(result.finish.finish.arrival).toBe(20000);
+});
+
+test('position first fix far off track is provisional', async () => {
+  const fixes = await t.positionScenario(
+    'waypoints/cutoffs-and-stops.gpx',
+    `
+            const lunch = ride.waypoints[1];
+            const off = (time, metres) => gps.update(fix(lunch.lat - north(500),
+                lunch.lon + north(metres) / Math.cos(lunch.lat * Math.PI / 180), time, 15), time);
+            const first = off(100, 200);
+            const second = off(110, 210);
+            const distant = off(120, 4000);
+            const back = move(ride.waypoints[0], -1000, 3600);
+            return [first, second, distant, back];
+        `
+  );
+  for (const fix of fixes.slice(0, 3)) {
+    expect(fix.status).toBe('off-track');
+    expect(fix.target.name).toBe('Lunch');
+  }
+  expect(fixes[3].target.name).toBe('CP1 easy');
+});
+
+test('position track limit and uncertainty', async () => {
+  const results = await t.positionScenario(
+    'tracks/two-points.gpx',
+    `
+            const a = ride.points[0];
+            const east = m => a.lon + north(m) / Math.cos(a.lat * Math.PI / 180);
+            const check = (m, time, accuracy) => gps.update(fix(a.lat, east(m), time, accuracy),time);
+            const edge = check(100, 100, 50);
+            const off = check(101, 110, 8);
+            gps.setLimits({trackLimitMeters: 250});
+            const back = check(101, 120, 8);
+            const poor = check(500, 140, 51);
+            const invalid = check(500, 150, NaN);
+            return [edge,off,back,poor,invalid];
+        `
+  );
+  expect(results.map((p: any) => p.status)).toEqual(['on-track', 'off-track', 'on-track', 'inaccurate', 'unavailable']);
+  expect(results.at(-1).timestamp).toBe(120);
+});

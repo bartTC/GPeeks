@@ -259,18 +259,33 @@ offline package excludes Apple's scripts and imagery.
 
 ## Tests
 
-Run `just companion-test setup` once to install the WebKit build used by
-Playwright. Only the browser tests use these dependencies. Each run builds a
-temporary copy of the app and serves it on loopback.
+The tests are written with [Vitest](https://vitest.dev) in `tests/`. Run
+`just companion-test setup` once to install the WebKit build that Playwright
+drives. Python remains only for the tests of the preview server in
+`Tools/companion-preview.py`.
 
-- `just companion-test` runs both the fast tests and the WebKit suite.
-- `just companion-test fast` runs Svelte and TypeScript checks, then tests the
-  package, cache version, icons and preview server without launching a browser.
-  Run `npm run check` in `Companion/` for the static checks alone.
-- `just companion-test browser` exercises imports, maps, location permissions,
-  rotation, offline startup and updates. Use `-k location` to run a subset.
-- `just companion-test parity` runs the Mac fixture suite and the WebKit import
-  check against the same [expected results](../Tests/GPXFixtures.json).
+- `tests/build.test.ts` checks what `vite build` writes: the package, the cache
+  version, the icons and the simulator's separation from the app.
+- `tests/app/` drives the built app in WebKit: imports, maps, location
+  permissions, rotation, offline startup and updates. Each run builds the test
+  releases once (`tests/support/releases.ts`); each test file serves them on
+  loopback from a server of its own (`tests/support/server.ts`), and each test
+  gets a fresh phone-sized browser context (`tests/support/companion.ts`). A
+  test fails when a page raised an uncaught error.
+
+The recipes:
+
+- `just companion-test` runs the static checks and every test.
+- `just companion-test fast` runs the Svelte and TypeScript checks, the build
+  tests and the preview server tests, without launching a browser. Run
+  `npm run check` in `Companion/` for the static checks alone.
+- `just companion-test browser` runs the app tests. Add a file or `-t` with a
+  part of a test name to run a subset, such as `-t location`.
+- `just companion-test watch` runs Vitest in watch mode, with the same filters.
+  A change in `src` or `public` builds the test releases again and reruns.
+- `just companion-test parity` runs the GPX tests of the app suite and hands the
+  planned times to the Mac fixture suite, both against the same
+  [expected results](../Tests/GPXFixtures.json).
 
 ### GPX parity
 

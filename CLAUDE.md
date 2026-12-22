@@ -55,7 +55,7 @@ just translation-new fr    # starts a language: every text of the source, in Eng
 just screenshots        # takes the pictures Screenshots/scenes.txt describes, in English
 just companion [ngrok] [sim] # watch and serve locally, optionally through ngrok or with simulated GPS
 just companion-build [sim]   # build Companion/dist or Companion/dist-demo
-just companion-test          # all Companion tests, or add fast, browser, parity or setup
+just companion-test          # all Companion tests, or add fast, browser, parity, setup or watch
 just site-start         # serves the website in Website (Astro) for working on it
 just site-status        # says whether the website is being served, without starting it
 just site-logs          # what a server in the background has logged; one from site-start logs into its terminal
@@ -224,9 +224,9 @@ no network and read none of the app's settings.
   hand as much as for the tests, and `Fixtures/README.md` says what each is and
   what to look at. `Fixtures/make.py` writes the files and the list.
   `FixtureFilesTests` opens every one, all the way to the map.
-  `Tests/companion_browser.py` reads the same files in WebKit. For a new case,
-  add it to `make.py`, run it and record the expected import result by hand in
-  `Tests/GPXFixtures.json` for both suites.
+  `Companion/tests/app/gpx.test.ts` reads the same files in WebKit. For a new
+  case, add it to `make.py`, run it and record the expected import result by
+  hand in `Tests/GPXFixtures.json` for both suites.
 - A test says what must be so, worked out by hand; it does not copy what the
   code gives today.
 - What `Documentation/known-issues.md` lists is in `KnownIssuesTests.swift` as a

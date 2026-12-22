@@ -1,0 +1,247 @@
+// Ride checks of the Companion, in WebKit: speed changes, live stops, file opening and the open dialog through a rotation.
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { expect } from '@playwright/test';
+import { test } from 'vitest';
+import { expectClose, nulls } from '../support/assert.ts';
+import { useCompanion } from '../support/companion.ts';
+import { FIXTURES } from '../support/paths.ts';
+
+const t = useCompanion();
+
+function fixture(name: string) {
+  return path.join(FIXTURES, name);
+}
+
+test('speed changes apply from here', async () => {
+  await t.openRide('tracks/no-elevation.gpx');
+  const result = nulls(
+    await t.page.evaluate(async () => {
+      const { currentSession: s, currentRide: ride } = (window as any).rideTest.app;
+      const start = { distance: 0, now: 1000 };
+      const before = s.forecast(start);
+      const first = s.applySpeed('30', start);
+      const slower = s.applySpeed('28,5', { distance: 2000, now: 1240 });
+      const preview = s.forecast({ distance: 2000, now: 1240, speed: 30 });
+      const after = s.forecast({ distance: 2000, now: 1240 });
+      const later = s.applySpeed(30, { distance: 4850, now: 1600 });
+      const finish = s.forecast({ distance: ride.totalDistance, now: 3000 });
+      const invalid = ['', '0', '-1', '28.51', '100', '28 km/h', Infinity].map((speed) => {
+        try {
+          s.applySpeed(speed, start);
+          return false;
+        } catch (e) {
+          return e instanceof RangeError;
+        }
+      });
+      return { before, first, slower, preview, after, later, finish, invalid, changes: s.speedChanges };
+    })
+  );
+  expect(result.before).toBeNull();
+  const eta = result.first.finish.arrival;
+  expectClose(result.preview.finish.arrival, eta);
+  expect(result.slower).toEqual(result.after);
+  // 2.85 km took 360 s instead of 342 s. Going back to 30 must keep the lost 18 s.
+  expectClose(result.later.finish.arrival, eta + 18);
+  expect(result.changes.map((x: any) => x.speed)).toEqual([30, 28.5, 30]);
+  expect(result.invalid.every(Boolean)).toBeTruthy();
+  expect(result.finish.finish.elapsed).toBe(0);
+  expect(result.finish.finish.arrival).toBe(3000);
+});
+
+test('finish needs no speed or remaining wait', async () => {
+  await t.openRide('tracks/no-elevation.gpx');
+  const result = nulls(
+    await t.page.evaluate(async () => {
+      const { currentSession: session, currentRide: ride } = (window as any).rideTest.app;
+      const atFinish = { distance: ride.totalDistance, now: 3000, departure: 3200 };
+      const forecast = session.forecast(atFinish);
+      try {
+        session.applySpeed(28, atFinish);
+      } catch (e) {
+        if (!(e instanceof RangeError)) throw e;
+      }
+      return [forecast, session.speedChanges];
+    })
+  );
+  expect(result.length).toBe(2);
+  const [forecast, changes] = result;
+  expect(forecast).not.toBeNull();
+  expect(forecast.finish.elapsed).toBe(0);
+  expect(forecast.finish.arrival).toBe(3000);
+  expect(changes).toEqual([]);
+});
+
+test('live stops and midnight', async () => {
+  await t.page.goto(t.url);
+  const result = nulls(
+    await t.page.evaluate(async () => {
+      const { RideSession } = (window as any).rideTest.forecast;
+      const ride = {
+        points: [],
+        totalDistance: 30000,
+        settings: { pauseMinutes: 10, cutoff: '2027-07-24T01:00:00Z' },
+        waypoints: [
+          { id: 1, distance: 5000, stop: 900, cutoff: '2027-07-24T01:30:00+02:00' },
+          { id: 2, distance: 10000, stop: 300, hidden: true },
+          { id: 3, distance: 15000, cutoff: '2027-07-24T00:10:00Z' },
+          { id: 4, distance: 15000, stop: 600, cutoff: '2027-07-24T00:05:00Z' },
+          { id: 5, distance: 30000, stop: 7200 },
+          { id: 6, distance: null, stop: 7200 }
+        ]
+      };
+      const s = new RideSession(ride);
+      const now = Date.parse('2027-07-23T23:00:00Z') / 1000;
+      const start = s.applySpeed(30, { distance: 0, now });
+      const halt = s.forecast({ distance: 0, now: now + 600, approximate: true });
+      const at = { distance: 5000, now: now + 1200 };
+      const unknown = s.forecast(at);
+      const remaining = s.forecast({ ...at, departure: start.next.departure });
+      const overrun = s.forecast({ ...at, now: now + 1800, departure: start.next.departure });
+      const through = s.forecast({ distance: 5500, now: now + 660 });
+      const preview = s.forecast({ ...at, departure: at.now + 1800 });
+      return { start, halt, unknown, remaining, overrun, through, preview, again: s.forecast(at) };
+    })
+  );
+  const start = result.start;
+  expect(start.next.margin).toBe(1200);
+  expect(start.next.state).toBe('ok');
+  expect(start.finish.elapsed).toBe(3600 + 1800);
+  expect(start.finish.margin).toBe(1800);
+  expect(start.waypoints.length).toBe(5);
+  expect(start.waypoints[2].arrival).toBe(start.waypoints[3].arrival);
+  expect(start.critical.id).toBe(4);
+  expect(start.critical.margin).toBe(900);
+  expect(result.halt.critical.margin).toBe(300);
+  expect(result.halt.approximate).toBeTruthy();
+  expect(result.unknown.approximate).toBeTruthy();
+  expect(result.unknown.finish.elapsed).toBe(3000 + 900);
+  expect(result.remaining.finish.arrival).toBe(start.finish.arrival);
+  expect(result.overrun.finish.arrival).toBe(start.finish.arrival + 300);
+  expect(result.through.finish.arrival).toBe(start.finish.arrival - 900);
+  expect(result.preview.critical.margin).toBe(-600);
+  expect(result.preview.critical.state).toBe('late');
+  expect(result.unknown).toEqual(result.again);
+});
+
+test('segments and coordinates', async () => {
+  const page = t.page;
+  await page.goto(t.url);
+  const a = '<trkpt lat="-90" lon="180"/>';
+  const b = '<trkpt lat="90" lon="-180"/>';
+  const track = `<trk><trkseg>${a}${b}</trkseg></trk>`;
+  const invalid = [
+    `<!DOCTYPE gpx><gpx>${track}</gpx>`,
+    `<gpx><extensions>${track}</extensions></gpx>`,
+    `<gpx><trk xmlns="urn:other"><trkseg>${a}${b}</trkseg></trk></gpx>`
+  ];
+  for (const value of ['', ' ', 'NaN', '0x10', '90.1', '-91']) {
+    invalid.push(`<gpx><rte><rtept lat="${value}" lon="0"/></rte></gpx>`);
+  }
+  invalid.push('<gpx><rte><rtept lat="0" lon="-180.1"/></rte></gpx>');
+  const valid = `<gpx><wpt lat="0" lon="1"/>${track}</gpx>`;
+  const results = nulls(
+    await page.evaluate(
+      async (cases) => {
+        const { parseGPX } = (window as any).rideTest.gpx;
+        return cases.map((xml) => parseGPX(xml));
+      },
+      [valid, ...invalid]
+    )
+  );
+  expect(results[0].points.length).toBe(2);
+  expect(results[0].waypoints.length).toBe(1);
+  invalid.forEach((xml, index) => {
+    expect(results[index + 1], xml).toBeNull();
+  });
+});
+
+test('only a continuous line can replace the current ride', async () => {
+  const page = t.page;
+  await page.goto(t.url);
+  const [chooser] = await Promise.all([
+    page.waitForEvent('filechooser'),
+    page.getByRole('button', { name: 'Open GPX' }).click()
+  ]);
+  await chooser.setFiles(fixture('tracks/route.gpx'));
+  await t.expectRide(page, 'route.gpx');
+  await expect(page.locator('#ride-points b')).toHaveText('0');
+  expect(await page.evaluate('rideTest.app.currentRide.points.length')).toBe(11);
+  await page.setInputFiles('#file', []); // Cancel.
+  await t.expectRide(page, 'route.gpx');
+
+  const point = '<trkseg><trkpt lat="3" lon="4"/></trkseg>';
+  const singletons = {
+    name: 'gap.gpx',
+    mimeType: 'application/gpx+xml',
+    buffer: Buffer.from(`<gpx><trk>${point}${point}</trk></gpx>`)
+  };
+  for (const file of [fixture('tracks/one-point.gpx'), singletons, fixture('broken/truncated.gpx')]) {
+    await page.setInputFiles('#file', file as any);
+    await expect(page.getByRole('dialog', { name: 'Cannot open GPX' })).toBeVisible();
+    await t.expectRide(page, 'route.gpx');
+    expect(await page.evaluate(async () => (window as any).rideTest.app.currentRide.kind)).toBe('route');
+    await page.keyboard.press('Escape');
+  }
+  await page.setInputFiles('#file', fixture('waypoints/finish-at-the-top.gpx'));
+  await t.expectRide(page, 'finish-at-the-top.gpx');
+  await expect(page.locator('#ride-points b')).toHaveText('1');
+  expect(await page.evaluate('rideTest.app.currentRide.points.length')).toBe(101);
+  await expect(page.getByRole('button', { name: 'Replace GPX' })).toBeEnabled();
+});
+
+test('read failure and retry of same file', async () => {
+  const page = t.page;
+  await page.goto(t.url);
+  await page.evaluate(() => {
+    const read = FileReader.prototype.readAsText;
+    FileReader.prototype.readAsText = function () {
+      FileReader.prototype.readAsText = read;
+      this.dispatchEvent(new Event('error'));
+    };
+  });
+  const file = fixture('tracks/two-points.gpx');
+  await page.setInputFiles('#file', file);
+  await expect(page.getByRole('dialog')).toContainText('downloaded');
+  const [chooser] = await Promise.all([
+    page.waitForEvent('filechooser'),
+    page.getByRole('button', { name: 'Choose another file' }).click()
+  ]);
+  await chooser.setFiles(file);
+  await expect(page.locator('#ride-title')).toHaveText('Two points');
+  await expect(page.locator('#file')).toHaveValue('');
+});
+
+test('long filename is plain text and stays on screen', async () => {
+  const page = t.page;
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto(t.url);
+  const name = '<b>' + 'x'.repeat(140) + '.gpx';
+  await page.setInputFiles('#file', {
+    name,
+    mimeType: 'application/gpx+xml',
+    buffer: readFileSync(fixture('tracks/long-600km.gpx'))
+  });
+  await t.expectRide(page, name);
+  expect(await page.evaluate('rideTest.app.currentRide.points.length')).toBe(6001);
+  await expect(page.locator('#ride-points b')).toHaveText('0');
+  await page.locator('#timeline').tap();
+  await expect(page.locator('#ride-name')).toHaveText(name);
+  expect(await page.locator('main').evaluate((el: Element) => el.scrollWidth <= el.clientWidth)).toBeTruthy();
+});
+
+test('rotation preserves the open dialog', async () => {
+  const page = t.page;
+  await page.goto(t.url);
+  await page.locator('#location').click();
+  await page.setViewportSize({ width: 844, height: 390 });
+  const upright = page.getByRole('dialog', { name: 'Turn your phone upright' });
+  await expect(upright).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(upright).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect(upright).toBeHidden();
+  await page.getByRole('button', { name: 'Close location' }).click();
+  await expect(page.getByRole('button', { name: 'Open GPX' })).toBeInViewport();
+});

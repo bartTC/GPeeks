@@ -1,0 +1,294 @@
+// The dashboard of the Companion in WebKit: the ride it shows, the timeline,
+// the location banner, and how the page fits a phone-sized screen.
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { expect } from '@playwright/test';
+import type { Locator } from 'playwright';
+import { test } from 'vitest';
+import { expectClose } from '../support/assert.ts';
+import { useCompanion } from '../support/companion.ts';
+import { FIXTURES } from '../support/paths.ts';
+
+const t = useCompanion();
+
+/** The box of an element the tests measure; each one is on the page when it is asked for. */
+async function boxOf(locator: Locator) {
+  return (await locator.boundingBox())!;
+}
+
+test('dashboard focuses on the active ride', async () => {
+  const page = t.page;
+  await t.openRide('waypoints/side-panel.gpx');
+  await expect(page.getByRole('button', { name: 'Open GPX' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Side panel' })).toBeVisible();
+  await expect(page.locator('#ride-date')).toHaveText('Fri, 23 July 2027 · 06:00');
+  await expect(page.locator('#distance')).toHaveText('15.0 km');
+  await expect(page.locator('#ascent')).toHaveText('700 m');
+  await expect(page.locator('#profile')).toBeVisible();
+  await expect(page.locator('#map-slot .map-pin:visible')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Loaded GPX' })).toBeVisible();
+  await expect(page.locator('#map-slot :is(button, a):visible')).toHaveCount(0);
+  await page.getByRole('button', { name: '6 Waypoints' }).click();
+  await expect(page.locator('#map-list button')).toHaveCount(6);
+  await page.getByRole('button', { name: 'Spring', exact: true }).click();
+  await expect(page.locator('#point-note')).toHaveText('Tap behind the chapel');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Open timeline' }).click();
+  const timeline = page.getByRole('dialog', { name: 'Timeline' });
+  await expect(timeline.locator('.waypoint').first()).toContainText('Finish');
+  await expect(timeline.locator('.waypoint').last()).toContainText('Start');
+  await expect(timeline).toContainText('10 min');
+  await expect(timeline).toContainText('06:10');
+  await expect(timeline).not.toContainText('Hidden spring');
+  await page.keyboard.press('Escape');
+  const [picker] = await Promise.all([
+    page.waitForEvent('filechooser'),
+    page.getByRole('button', { name: 'Replace GPX' }).click()
+  ]);
+  await picker.setFiles(path.join(FIXTURES, 'tracks/no-elevation.gpx'));
+  await t.expectRide(page, 'no-elevation.gpx');
+  await expect(page.locator('#ride-date')).toBeHidden();
+  await expect(page.locator('#profile')).toBeHidden();
+  await expect(page.locator('#ascent')).toHaveText('—');
+  await expect(page.locator('#map-slot .map-pin')).toHaveCount(0);
+  await expect(page.locator('#ride-points')).toBeDisabled();
+  await page.reload();
+  await expect(page.locator('#dashboard')).toBeVisible();
+  await t.expectRide(page, 'no-elevation.gpx');
+});
+
+test('compact touch targets leave room to scroll', async () => {
+  const page = t.page;
+  await t.openRide('waypoints/side-panel.gpx');
+  await page.locator('#map-slot').tap();
+  await expect(page.locator('#map-view')).toBeHidden();
+  const label = await boxOf(page.getByRole('heading', { name: 'Loaded GPX' }));
+  await page.touchscreen.tap(label.x + label.width / 2, label.y + label.height / 2);
+  await expect(page.locator('#map-view')).toBeHidden();
+  for (const selector of ['#ride-points', '#timeline']) {
+    await page.locator(selector).tap();
+    const listing = page.locator(selector === '#ride-points' ? '#map-list' : '#timeline-track');
+    await listing.getByText('Spring', { exact: true }).tap();
+    await expect(page.locator('#map-detail')).toBeHidden();
+    await listing.getByRole('button', { name: 'Spring', exact: true }).tap();
+    await expect(page.locator('#point-title')).toHaveText('Spring');
+    await page.getByRole('button', { name: 'Close details' }).tap();
+    const close = selector === '#ride-points' ? 'Close list' : 'Back to dashboard';
+    await page.getByRole('button', { name: close }).tap();
+  }
+});
+
+test('timeline location banner tracks permission and accuracy', async () => {
+  const page = t.page;
+  await page.addInitScript(`{
+            window.permission = {state: 'prompt'};
+            Object.defineProperty(navigator, 'permissions', {value: {query: async () => permission}});
+            Object.defineProperty(navigator, 'geolocation', {value: {
+              watchPosition(ok, fail) {
+                window.fix = accuracy => ok({ timestamp: Date.now(),
+                  coords: {latitude: 53.0555, longitude: 13.09, accuracy} });
+                window.fail = code => fail({code});
+                return 1;
+              },
+              clearWatch() {}
+            }});
+        }`);
+  await t.openRide('waypoints/cutoffs-and-stops.gpx');
+  await page.locator('#settings').tap();
+  await page.locator('#location').tap();
+  await page.getByRole('button', { name: 'Stop live location' }).tap();
+  await page.locator('#timeline').tap();
+  const banner = page.locator('#gps-notice');
+  const accuracy = page.locator('.ride-bar #gps-accuracy');
+  await expect(accuracy).toBeHidden();
+  await expect(banner).toContainText('Location disabled', { timeout: 1200 });
+  await expect(page.locator('#here')).not.toContainText('location');
+  const action = banner.locator('button');
+  expect((await boxOf(action)).height).toBeGreaterThanOrEqual(44);
+  const y = (await boxOf(banner)).y;
+  await page.locator('#timeline-track').evaluate((el: HTMLElement) => (el.scrollTop = 0));
+  expect((await boxOf(banner)).y).toBe(y);
+  await action.tap();
+  await expect(banner).toContainText('Finding location');
+  await page.evaluate('fix(120)');
+  await expect(banner).toContainText('±120 m');
+  await expect(accuracy).toHaveText('120 m', { timeout: 1200 });
+  await page.evaluate('fix(5.8)');
+  await expect(banner).toBeHidden();
+  await expect(accuracy).toBeVisible();
+  await expect(accuracy).toHaveText('6 m');
+  await expect(accuracy).toHaveAccessibleName('GPS accuracy 6 m');
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.evaluate('fix(8)');
+  await expect(accuracy).toHaveText('8 m');
+  const box = await boxOf(accuracy);
+  expectClose(box.x + box.width, 320, { delta: 16 });
+  const pace = await boxOf(page.locator('#pace'));
+  expect(pace.x + pace.width).toBeLessThan(box.x);
+  await page.evaluate('fail(2)');
+  await expect(accuracy).toBeHidden();
+  await expect(banner).toContainText('GPS unavailable');
+  await page.evaluate('fail(3)');
+  await expect(banner).toContainText('No GPS signal');
+  await page.evaluate('fail(1)');
+  await expect(banner).toContainText('Location blocked');
+  await page.evaluate("window.dispatchEvent(new Event('pageshow'))");
+  await expect(banner).toContainText('Location blocked', { timeout: 1000 });
+  await action.tap();
+  await expect(page.locator('#access')).toBeVisible();
+  await expect(page.locator('#access')).not.toContainText('How live location works');
+  await page.evaluate("permission.state = 'granted'; permission.onchange()");
+  await page.getByRole('button', { name: 'Close location' }).tap();
+  await page.evaluate('fix(5)');
+  await expect(banner).toBeHidden();
+});
+
+test('insecure preview avoids misleading permission prompt', async () => {
+  const page = t.page;
+  await page.addInitScript(`{
+            Object.defineProperty(window, 'isSecureContext', {value: false});
+            Object.defineProperty(navigator, 'permissions', {value: {query: async () => ({state: 'denied'})}});
+        }`);
+  await t.openRide('tracks/line-10km.gpx');
+  await page.locator('#timeline').tap();
+  const banner = page.locator('#gps-notice');
+  await expect(banner).toContainText('HTTPS', { timeout: 1200 });
+  await expect(banner).not.toContainText('blocked');
+  await expect(banner.locator('button')).toBeHidden();
+});
+
+test('dashboard status stays at bottom with and without a ride', async () => {
+  const page = t.page;
+  await page.goto(t.url);
+  for (const loaded of [false, true]) {
+    if (loaded) {
+      await t.openRide('waypoints/side-panel.gpx');
+      const label = page.getByRole('heading', { name: 'Loaded GPX' });
+      await expect(label).toHaveText('Loaded GPX');
+      const box = await boxOf(page.locator('#map-slot'));
+      expect((await boxOf(label)).x - box.x).toBeLessThan(20);
+      expect((await boxOf(label)).y - box.y).toBeLessThan(15);
+    }
+    for (const [width, height] of [
+      [390, 844],
+      [430, 932],
+      [320, 480]
+    ]) {
+      await page.setViewportSize({ width, height });
+      const release = await boxOf(page.locator('#release'));
+      expectClose(release.y + release.height, height - 8, { delta: 1 });
+      await page.locator('.home-scroll').evaluate((el: HTMLElement) => (el.scrollTop = el.scrollHeight));
+      expect(await boxOf(page.locator('#release'))).toEqual(release);
+      const last = await boxOf(page.locator(loaded ? '#replace' : '#location'));
+      expect(last.y + last.height).toBeLessThanOrEqual(release.y + 1);
+    }
+  }
+});
+
+test('dashboard fits with browser bars and a two line title', async () => {
+  const page = await t.openControlledPage();
+  await page.setViewportSize({ width: 393, height: 650 });
+  const data = await readFile(path.join(FIXTURES, 'waypoints/side-panel.gpx'));
+  const title = '2026 UNBOUND Gravel 350 Mile';
+  await page.setInputFiles('#file', {
+    name: 'event.gpx',
+    mimeType: 'application/gpx+xml',
+    buffer: Buffer.from(data.toString('latin1').replaceAll('Side panel', title), 'latin1')
+  });
+  await expect(page.locator('#ride-title')).toHaveText(title);
+  await expect(page.locator('#storage')).toBeVisible();
+  for (const [width, height, top, bottom] of [
+    [393, 650, 0, 0],
+    [390, 664, 0, 34],
+    [430, 746, 0, 0],
+    [393, 852, 59, 34],
+    [375, 554, 0, 0],
+    [320, 500, 0, 0]
+  ]) {
+    // subTest(width=..., height=...): the size is the message of each check
+    const where = `width=${width} height=${height}`;
+    await page.setViewportSize({ width, height });
+    const main = page.locator('main');
+    await main.evaluate(
+      (el: HTMLElement, [top, bottom]: number[]) => {
+        el.style.paddingBlock = top + 'px ' + bottom + 'px';
+      },
+      [top, bottom]
+    );
+    await expect(page.locator('#replace'), where).toBeInViewport({ ratio: 1 });
+    expect(await main.evaluate((el: HTMLElement) => el.scrollHeight <= el.clientHeight), where).toBeTruthy();
+    const release = await boxOf(page.locator('#release'));
+    expectClose(release.y + release.height, height - bottom - 8, { delta: 1 });
+    const logo = await boxOf(page.locator('.home-header img'));
+    const preview = await boxOf(page.locator('#map-slot'));
+    expect(preview.y - logo.y - logo.height, where).toBeGreaterThanOrEqual(18);
+    expect(preview.height, where).toBeLessThanOrEqual(preview.width * 0.43);
+    const route = await boxOf(page.locator('#map-slot polyline'));
+    const above = route.y - preview.y;
+    const below = preview.height - route.height - above;
+    expect(Math.min(above, below), where).toBeGreaterThanOrEqual(18);
+    expectClose(above, below, { delta: 2 });
+    const card = await boxOf(page.locator('.ride-info'));
+    const gap = (await boxOf(page.locator('#replace'))).y - card.y - card.height;
+    expect(gap, where).toBeGreaterThanOrEqual(15);
+    for (const selector of ['#settings', '#ride-points', '#timeline', '#replace', '#reload']) {
+      const rect = await boxOf(page.locator(selector));
+      expect(rect.width, where).toBeGreaterThanOrEqual(44);
+      expect(rect.width, where).toBeLessThanOrEqual(220);
+      expect(rect.y, where).toBeGreaterThanOrEqual(top);
+      expect(rect.height, where).toBeGreaterThanOrEqual(44);
+      expect(rect.y + rect.height, where).toBeLessThanOrEqual(height - bottom);
+    }
+    if (height - top - bottom >= 640) {
+      await expect(page.locator('#profile'), where).toBeVisible();
+    }
+  }
+});
+
+test('dashboard small screen and filename fallback', async () => {
+  const page = t.page;
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto(t.url);
+  await page.setInputFiles('#file', {
+    name: 'Ride <test> & friends.gpx',
+    mimeType: 'application/gpx+xml',
+    buffer: Buffer.from('<gpx><trk><trkseg><trkpt lat="3" lon="4"/><trkpt lat="4" lon="5"/></trkseg></trk></gpx>')
+  });
+  await expect(page.locator('#ride-title')).toHaveText('Ride <test> & friends');
+  await expect(page.locator('#replace')).toBeInViewport();
+  await expect(page.getByRole('button', { name: 'Open timeline' })).toBeVisible();
+  await page.locator('#timeline').click();
+  await expect(page.locator('#ride-timeline .endpoint')).toHaveCount(2);
+  await page.keyboard.press('Escape');
+  await page.setInputFiles('#file', path.join(FIXTURES, 'broken/truncated.gpx'));
+  await expect(page.locator('#error')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#ride-title')).toHaveText('Ride <test> & friends');
+});
+
+test('dashboard appearance survives reload and follows system', async () => {
+  const page = await t.openControlledPage();
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await expect(page.getByRole('radio', { name: 'System' })).toBeChecked();
+  await page.getByRole('radio', { name: 'Dark' }).check();
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
+  await page.getByRole('button', { name: 'Close settings' }).click();
+  await t.openRide('tracks/two-points.gpx');
+  await t.context.setOffline(true);
+  await page.reload();
+  await expect(page.locator('#dashboard')).toBeVisible();
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await expect(page.locator('.ride-info')).toHaveCSS('background-color', 'rgb(32, 34, 38)');
+  await expect(page.getByRole('radio', { name: 'Dark' })).toBeChecked();
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.getByRole('radio', { name: 'Light' }).check();
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'light');
+  await expect(page.locator('.ride-info')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await page.getByRole('radio', { name: 'System' }).check();
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'light');
+});

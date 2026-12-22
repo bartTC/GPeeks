@@ -158,34 +158,40 @@ companion-build mode="": _companion-install
       *) echo "Usage: just companion-build [sim]" >&2; exit 2 ;;
     esac
 
-# Run all Companion tests or choose fast, browser, parity or setup.
+# Run all Companion tests or choose fast, browser, parity, setup or watch.
 [positional-arguments]
 companion-test *args: _companion-install
     #!/usr/bin/env bash
     set -eu
     suite="${1:-all}"
     if (( $# )); then shift; fi
-    if [[ "$suite" != browser && $# != 0 ]]; then
-      echo "Only the browser suite accepts test filters." >&2
+    if [[ "$suite" != browser && "$suite" != watch && $# != 0 ]]; then
+      echo "Only the browser and watch suites accept test filters." >&2
       exit 2
     fi
     case "$suite" in
-      all|fast|browser|parity|setup) ;;
-      *) echo "Usage: just companion-test [fast|browser|parity|setup]" >&2; exit 2 ;;
+      all|fast|browser|parity|setup|watch) ;;
+      *) echo "Usage: just companion-test [fast|browser|parity|setup|watch]" >&2; exit 2 ;;
+    esac
+    bin=Companion/node_modules/.bin
+    case "$suite" in
+      setup) exec "$bin/playwright" install webkit ;;
+      watch) cd Companion && exec node_modules/.bin/vitest "$@" ;;
     esac
     if [[ "$suite" == all || "$suite" == fast ]]; then
       (cd Companion && npm run check)
       python3 -B -m unittest discover -s Tests -p 'test_companion*.py'
     fi
     case "$suite" in
-      all|browser) uv run --quiet --script Tests/companion_browser.py "$@" ;;
-      parity) uv run --quiet --script Tests/companion_browser.py --parity ;;
-      setup) uv run --quiet --script Tests/companion_browser.py --install ;;
+      all) cd Companion && node_modules/.bin/vitest run ;;
+      fast) cd Companion && node_modules/.bin/vitest run --project build ;;
+      browser) cd Companion && node_modules/.bin/vitest run --project app "$@" ;;
+      parity) cd Companion && COMPANION_COMPARE_SWIFT=1 node_modules/.bin/vitest run --project app -t 'gpx parity' ;;
     esac
 
 [private]
 _companion-install:
-    @cd Companion && { [ -x node_modules/.bin/vite ] && [ -x node_modules/.bin/svelte-check ] || npm ci; }
+    @cd Companion && { [ -x node_modules/.bin/vite ] && [ -x node_modules/.bin/svelte-check ] && [ -x node_modules/.bin/vitest ] && [ -x node_modules/.bin/playwright ] || npm ci; }
 
 # --- The website
 

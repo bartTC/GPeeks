@@ -1,8 +1,11 @@
 """Run python3 Tests/test_companion_preview.py. Uses only loopback connections."""
 
+import json
 import runpy
 import subprocess
+import time
 import unittest
+from contextlib import contextmanager
 from http.client import HTTPConnection
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -11,6 +14,32 @@ from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 preview = runpy.run_path(ROOT / "Tools/companion-preview.py")
+
+
+class QuietHandler(preview["PreviewHandler"]):
+    def log_message(self, *args):
+        pass
+
+
+@contextmanager
+def serving(files):
+    """Serve a file map with the preview's own handler and yield a request function."""
+    with preview["PreviewServer"](("127.0.0.1", 0), QuietHandler) as server:
+        server.files = files
+        Thread(target=server.serve_forever, daemon=True).start()
+
+        def request(path, method="GET"):
+            client = HTTPConnection(*server.server_address, timeout=2)
+            client.request(method, path)
+            response = client.getresponse()
+            body = response.read()
+            client.close()
+            return response, body
+
+        try:
+            yield server, request
+        finally:
+            server.shutdown()
 
 
 class CompanionPreviewTests(unittest.TestCase):
@@ -169,6 +198,59 @@ en2: flags
 """
         self.assertEqual(preview["lan_addresses"](config), ["10.0.0.36", "192.168.1.31"])
         self.assertEqual(preview["lan_addresses"]("lo0: flags\n    inet 127.0.0.1"), [])
+
+
+    def test_preview_serves_the_package_only(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            app = root / "Companion"
+            (app / "dist").mkdir(parents=True)
+            (app / "dist/index.html").write_text("<title>Companion</title>")
+            (app / "dist/manifest.webmanifest").write_text('{"start_url": "./"}')
+            (app / "dist/sw.js").write_text("const version = 'test';")
+            for name in ("CONCEPT.md", "README.md", "build.py"):
+                (app / name).write_text(name)
+            with serving(preview["app_files"](root)) as (_, request):
+                manifest, body = request("/manifest.webmanifest?v=1")
+                self.assertEqual(manifest.getheader("Content-Type"), "application/manifest+json")
+                self.assertEqual(json.loads(body)["start_url"], "./")
+                head, body = request("/sw.js", "HEAD")
+                self.assertIn("javascript", head.getheader("Content-Type"))
+                self.assertEqual(head.getheader("Cache-Control"), "no-store")
+                self.assertEqual(body, b"")
+                self.assertEqual(int(head.getheader("Content-Length")), len(request("/sw.js")[1]))
+                for name in ("CONCEPT.md", "README.md", "build.py", "unknown.js"):
+                    self.assertEqual(request("/" + name)[0].status, 404, name)
+
+    def test_preview_serves_new_bundles_without_restarting(self):
+        # Run the real watcher against an isolated, cheap build recipe.
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "Companion/src"
+            source.mkdir(parents=True)
+            (source / "index.html").write_text("first")
+            (source.parent / ".env.local").write_text("private")
+            (root / "Justfile").write_text(
+                "companion-build:\n    mkdir -p Companion/dist\n    cp Companion/src/* Companion/dist/\n"
+            )
+            with serving({}) as (server, request):
+                runner = preview["Preview"](False, root)
+                runner.attach(server)
+                try:
+                    self.assertEqual(request("/")[1], b"first")
+                    (source / "index-new.js").write_text("second")
+                    # Wait for the watched build to replace the first snapshot.
+                    for _ in range(50):
+                        if request("/index-new.js")[0].status == 200:
+                            break
+                        time.sleep(0.1)
+                    else:
+                        self.fail("New bundle unavailable")
+                    self.assertEqual(request("/index-new.js")[1], b"second")
+                    self.assertEqual(request("/.env.local")[0].status, 404)
+                finally:
+                    runner.stop.set()
+                    runner.watcher.join()
 
 
 if __name__ == "__main__":

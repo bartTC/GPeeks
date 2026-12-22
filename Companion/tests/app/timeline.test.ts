@@ -1,0 +1,420 @@
+import { expect, type Locator } from '@playwright/test';
+import { test } from 'vitest';
+import { expectClose } from '../support/assert.ts';
+import { useCompanion } from '../support/companion.ts';
+
+const t = useCompanion();
+
+test('numbers follow the device region', async () => {
+  for (const [locale, group, decimal] of [
+    ['de-DE', '.', ','],
+    ['en-US', ',', '.']
+  ]) {
+    const page = await t.browser.newPage({ locale, viewport: { width: 390, height: 844 } });
+    t.cleanup(() => page.close());
+    await page.addInitScript(`{
+                    Object.defineProperty(navigator, 'permissions', {value: {query: async () => ({state: 'granted'})}});
+                    Object.defineProperty(navigator, 'geolocation', {value: {
+                        watchPosition(ok) {
+                            window.sendFix = () => ok({ timestamp: Date.now(),
+                              coords: {latitude: -10, longitude: 0, accuracy: 5} });
+                            return 1;
+                        },
+                        clearWatch() {}
+                    }});
+                }`);
+    await page.goto(t.url);
+    await page.setInputFiles('#file', {
+      name: 'long.gpx',
+      mimeType: 'application/gpx+xml',
+      buffer: Buffer.from(`<gpx version="1.1"><trk><trkseg>
+                      <trkpt lat="0" lon="0"><ele>0</ele></trkpt>
+                      <trkpt lat="10" lon="0"><ele>2345</ele></trkpt>
+                    </trkseg></trk></gpx>`)
+    });
+    const length = `1${group}111${decimal}9 km`;
+    const ascent = `2${group}345 m`;
+    await expect(page.locator('#distance'), locale).toHaveText(length, { timeout: 1500 });
+    await expect(page.locator('#ascent'), locale).toHaveText(ascent);
+    await t.showMapDialog(page);
+    await expect(page.locator('#map-stats'), locale).toContainText(length);
+    await expect(page.locator('#map-stats'), locale).toContainText(ascent);
+    await page.keyboard.press('Escape');
+    await page.locator('#timeline').click();
+    await expect(page.locator('#trip-distance'), locale).toHaveText(length);
+    await expect(page.locator('.leg.current'), locale).toHaveText(length);
+    await page.locator('#pace').click();
+    await expect(page.locator('#speed-decimal'), locale).toHaveText(decimal);
+    await page.getByRole('spinbutton', { name: 'Whole km/h' }).pressSequentially('28');
+    await page.getByRole('spinbutton', { name: 'Tenths' }).press('End');
+    await page.getByRole('button', { name: 'Apply from here' }).click();
+    await expect(page.locator('#pace'), locale).toHaveText(`28${decimal}5 km/h`);
+    await page.evaluate('sendFix()');
+    await expect(page.locator('#here'), locale).toContainText(`1${group}111${group}949 m from track`);
+    await expect(page.locator('#here'), locale).toContainText(`2${group}223${decimal}9 km direct`);
+    await page.locator('.target .waypoint-pin').click();
+    await expect(page.locator('#point-data'), locale).toContainText(ascent);
+  }
+});
+
+test('timeline rider stays on start while progress rounds to zero', async () => {
+  const page = t.page;
+  await t.mockRideLocation();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await t.openRide('tracks/line-10km.gpx');
+  await page.locator('#timeline').tap();
+  const start = page.locator('.start .waypoint-pin');
+  const rider = page.locator('#rider');
+  const footer = page.locator('#trip-distance');
+  await expect(start).toBeVisible();
+  await expect(rider).toBeHidden();
+
+  const move = async (metres: number) => {
+    await page.evaluate((m: number) => sendFix(54.2255 + m / 111195, 13.09), metres);
+    await page.evaluate(() => new Promise(requestAnimationFrame));
+  };
+
+  const centre = (node: Locator) =>
+    node.evaluate((el: Element) => {
+      const r = el.getBoundingClientRect();
+      return [r.x + r.width / 2, r.y + r.height / 2];
+    });
+
+  for (const distance of [1, 0, 49]) {
+    await move(distance);
+    await expect(footer).toHaveText('0.0 of 10.0 km');
+    await expect(rider).toBeVisible();
+    expect(await centre(rider)).toEqual(await centre(start));
+    await expect(start).toBeHidden();
+    await expect(start).not.toHaveText('✓');
+    await expect(page.locator('.start')).not.toContainText('ago');
+  }
+
+  await footer.tap();
+  await expect(footer).toContainText('km left');
+  expect(await centre(rider)).toEqual(await centre(start));
+  await rider.tap();
+  await expect(page.locator('#preferences')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await footer.tap();
+  await move(51);
+  await expect(footer).toHaveText('0.1 of 10.0 km');
+  await expect(start).toBeVisible();
+  await expect(start).toHaveText('✓');
+  await expect(page.locator('.start')).toContainText('51 m ago');
+  expect((await centre(rider))[1]).toBeLessThan((await centre(start))[1]);
+});
+
+test('timeline bars span the screen and leave space above finish', async () => {
+  const page = t.page;
+  await t.mockRideLocation();
+  await t.openRide('tracks/line-10km.gpx');
+  await page.evaluate('sendFix(54.2255, 13.09)');
+  await page.locator('#timeline').tap();
+  for (const [width, height] of [
+    [390, 844],
+    [320, 568]
+  ]) {
+    await page.setViewportSize({ width, height });
+    for (const selector of ['.ride-bar', '.trip']) {
+      const bar = page.locator(selector);
+      const box = (await bar.boundingBox())!;
+      expect(box.x).toBe(0);
+      expect(box.width).toBe(width);
+      await expect(bar).not.toHaveCSS('box-shadow', 'none');
+    }
+    const finish = page.locator('.finish');
+    const top = (await finish.boundingBox())!.y;
+    expect((await finish.locator('button').boundingBox())!.y - top).toBeGreaterThanOrEqual(14);
+    expect((await finish.locator('.eyebrow').boundingBox())!.y - top).toBeGreaterThanOrEqual(20);
+  }
+});
+
+test('timeline fills available height on short rides', async () => {
+  const page = t.page;
+  await t.mockRideLocation();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const track = page.locator('#timeline-track');
+
+  const checkFit = async () => {
+    const area = (await track.boundingBox())!;
+    const finish = (await track.locator('.finish').boundingBox())!;
+    const start = (await track.locator('.start').boundingBox())!;
+    expectClose(finish.y, area.y, { delta: 1 });
+    expectClose(start.y + start.height, area.y + area.height, { delta: 1 });
+    expect(await track.evaluate((el: Element) => el.scrollHeight === el.clientHeight)).toBeTruthy();
+    await expect(page.locator('#find-me')).toBeHidden();
+  };
+
+  await t.openRide('tracks/two-points.gpx');
+  await page.locator('#timeline').tap();
+  await checkFit();
+  await page.evaluate('sendFix(54.248, 13.09)');
+  await expect(page.locator('#gps-notice')).toBeHidden();
+  await checkFit();
+
+  const centre = async (selector: string) => {
+    const box = (await track.locator(selector).boundingBox())!;
+    return box.y + box.height / 2;
+  };
+
+  const midpoint = ((await centre('.finish button')) + (await centre('.start button'))) / 2;
+  expectClose(await centre('#rider'), midpoint, { delta: 1 });
+  expectClose(await centre('.leg.current'), midpoint, { delta: 1 });
+  await page.keyboard.press('Escape');
+
+  await t.openRide('waypoints/route-notes.gpx');
+  await page.evaluate('sendFix(54.230, 13.09)');
+  await page.locator('#timeline').tap();
+  await checkFit();
+  const before = await centre('.target button');
+  await page.setViewportSize({ width: 390, height: 944 });
+  await checkFit();
+  expect(await centre('.target button')).toBeGreaterThan(before);
+  await page.evaluate('sendFix(54.26, 13.09)');
+  await expect(track.locator('.target')).toContainText('CP1');
+  await checkFit();
+  await page.setViewportSize({ width: 320, height: 480 });
+  expect(await track.evaluate((el: Element) => el.scrollHeight > el.clientHeight)).toBeTruthy();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await checkFit();
+});
+
+test('timeline shortens only long inactive leg labels', async () => {
+  const page = t.page;
+  await t.openRide('waypoints/cutoffs-and-stops.gpx');
+  await page.locator('#timeline').tap();
+  const labels = page.locator('#leg-labels .leg');
+  await expect(labels.first()).toHaveText('40.0 km');
+  await expect(labels.nth(1)).toHaveText('30', { timeout: 1000 });
+  await expect(labels.first()).toHaveCSS('left', '16px');
+  await page.keyboard.press('Escape');
+  await t.openRide('waypoints/side-panel.gpx');
+  await page.locator('#timeline').tap();
+  await expect(labels.first()).toHaveText('1.5 km');
+  await expect(labels.nth(4)).toHaveText('0.2');
+});
+
+test('speed wheels cover the picker and keep text readable', async () => {
+  const page = t.page;
+  await t.openRide('tracks/no-elevation.gpx');
+  await page.locator('#timeline').tap();
+  await page.locator('#pace').tap();
+  const sheet = page.locator('#speed-sheet');
+  const picker = sheet.locator('.speed-picker');
+  const wheels = await sheet.getByRole('spinbutton').all();
+  expect(wheels.length).toBe(2);
+  const [whole, tenths] = wheels;
+  for (const [width, height] of [
+    [390, 844],
+    [320, 568]
+  ]) {
+    await page.setViewportSize({ width, height });
+    const box = (await picker.boundingBox())!;
+    const middle = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    const points: [number, Locator][] = [
+      [box.x + 3, whole],
+      [middle - 1, whole],
+      [middle + 1, tenths],
+      [middle * 2 - box.x - 3, tenths]
+    ];
+    for (const [x, wheel] of points) {
+      for (const offset of [-44, 0, 44]) {
+        expect(
+          await wheel.evaluate(
+            (el: Element, [x, y]: number[]) => document.elementFromPoint(x, y) === el,
+            [x, y + offset]
+          )
+        ).toBeTruthy();
+      }
+    }
+    await page.touchscreen.tap(box.x + 4, y - 44);
+    await expect(whole).toHaveAttribute('aria-valuenow', '24');
+    await page.touchscreen.tap(box.x + box.width - 4, y + 44);
+    await expect(tenths).toHaveAttribute('aria-valuenow', '5');
+    await whole.press('ArrowUp');
+    await tenths.press('Home');
+    const unit = (await picker.locator('.speed-unit').boundingBox())!;
+    await page.mouse.move(unit.x + 4, y);
+    await page.mouse.down();
+    await page.mouse.move(unit.x + 4, y - 44, { steps: 4 });
+    await page.mouse.up();
+    await expect(tenths).toHaveAttribute('aria-valuenow', '5');
+    await tenths.press('Home');
+    for (const selector of ['form p', 'output', 'button.primary']) {
+      expect(
+        await sheet.locator(selector).evaluate((el: Element) => parseFloat(getComputedStyle(el).fontSize))
+      ).toBeGreaterThanOrEqual(18);
+    }
+    expect(await sheet.evaluate((el: Element) => el.scrollWidth === el.clientWidth)).toBeTruthy();
+  }
+});
+
+test('speed wheels drag preview and cancel', async () => {
+  const page = t.page;
+  await page.setViewportSize({ width: 320, height: 568 });
+  await t.openRide('tracks/no-elevation.gpx');
+  await page.locator('#timeline').tap();
+  await page.locator('#pace').tap();
+  const whole = page.getByRole('spinbutton', { name: 'Whole km/h' });
+  const fraction = page.getByRole('spinbutton', { name: 'Tenths' });
+  await expect(whole).toHaveAttribute('aria-valuenow', '25', { timeout: 1200 });
+  await expect(fraction).toHaveAttribute('aria-valuenow', '0');
+  const before = await page.locator('#speed-sheet output').innerText();
+  const box = (await whole.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y - 88, { steps: 6 });
+  await page.mouse.up();
+  await expect(whole).toHaveAttribute('aria-valuenow', '27');
+  await expect(page.locator('#speed-sheet output')).not.toHaveText(before);
+  expectClose((await whole.boundingBox())!.y, box.y, { delta: 1 });
+  await fraction.press('ArrowUp');
+  await expect(fraction).toHaveAttribute('aria-valuenow', '5');
+  await expect(whole).toHaveAttribute('aria-valuenow', '27');
+  await expect(page.getByRole('button', { name: 'Apply from here' })).toBeInViewport();
+  await page.getByRole('button', { name: 'Close speed' }).tap();
+  await expect(page.locator('#pace')).toHaveText('Set speed');
+  await page.locator('#pace').tap();
+  await expect(whole).toHaveAttribute('aria-valuenow', '25');
+  await expect(fraction).toHaveAttribute('aria-valuenow', '0');
+});
+
+test('timeline and details follow ride replacement without reload', async () => {
+  const page = t.page;
+  await t.openRide('waypoints/route-notes.gpx');
+  await page.locator('#timeline').tap();
+  const target = page.locator('#leg-focus .target .waypoint-pin');
+  await target.tap();
+  await expect(page.locator('#point-title')).toHaveText('Well');
+  await page.getByRole('button', { name: 'Close details' }).tap();
+  await page.getByRole('button', { name: 'Back to dashboard' }).tap();
+
+  await t.openRide('tracks/two-points.gpx');
+  await expect(page.locator('#ride-points')).toBeDisabled();
+  await page.locator('#timeline').tap();
+  await expect(page.locator('#ride-name')).toHaveText('two-points.gpx');
+  await expect(page.locator('#timeline-track .waypoint')).toHaveCount(2);
+  await target.tap();
+  await expect(page.locator('#point-title')).toHaveText('Finish');
+  await page.getByRole('button', { name: 'Close details' }).tap();
+  await page.locator('#ride-name').tap();
+  await expect(page.locator('#ride-notes p')).toHaveText('No ride notes.');
+});
+
+test('timeline notes plan and manual speed', async () => {
+  const page = t.page;
+  await t.openRide('waypoints/route-notes.gpx');
+  await page.locator('#timeline').tap();
+  const view = page.getByRole('dialog', { name: 'Timeline' });
+  await expect(view.locator('#ride-name')).toHaveText('route-notes.gpx', { timeout: 1500 });
+  await expect(view.locator('#here')).toContainText('Route plan');
+  await view.locator('#ride-name').tap();
+  await expect(page.locator('#ride-notes')).toContainText('2.5 bar & <no> mudguards');
+  await page.keyboard.press('Escape');
+  await view.locator('#pace').tap();
+  await page.getByRole('spinbutton', { name: 'Whole km/h' }).pressSequentially('28');
+  const fraction = page.getByRole('spinbutton', { name: 'Tenths' });
+  await fraction.press('Home');
+  const fractionBox = (await fraction.boundingBox())!;
+  await fraction.tap({ position: { x: 25, y: fractionBox.height / 2 + 44 } });
+  await expect(fraction).toHaveAttribute('aria-valuenow', '5');
+  await page.getByRole('button', { name: 'Apply from here' }).tap();
+  await expect(view.locator('#pace')).toHaveText('28.5 km/h');
+  await page.reload();
+  await expect(page.locator('#ride-title')).toHaveText('Route notes');
+  await page.locator('#timeline').tap();
+  await expect(view.locator('#pace')).toHaveText('28.5 km/h');
+  await expect(view.locator('#trip-time')).toContainText('ETA');
+  await view.locator('#trip-time').tap();
+  await expect(view.locator('#trip-time')).toContainText('left');
+});
+
+test('timeline without elevation or start uses elapsed time', async () => {
+  const page = t.page;
+  await t.openRide('tracks/no-elevation.gpx');
+  await page.locator('#timeline').tap();
+  await expect(page.locator('#trip-time')).toHaveText('ETA —');
+  await expect(page.locator('#here .gain')).toBeEmpty();
+  await page.locator('#pace').tap();
+  const speed = page.getByRole('spinbutton', { name: 'Whole km/h' });
+  await speed.press('Home');
+  await page.getByRole('spinbutton', { name: 'Tenths' }).press('Home');
+  const apply = page.getByRole('button', { name: 'Apply from here' });
+  await expect(apply).toBeDisabled();
+  await speed.pressSequentially('25');
+  await apply.tap();
+  await expect(page.locator('#trip-time')).toHaveText('24 min total');
+  await expect(page.locator('#trip-time')).toBeDisabled();
+  await expect(page.locator('#daylight')).toBeEmpty();
+});
+
+test('timeline live daylight without a planned start', async () => {
+  const page = t.page;
+  await page.clock.setFixedTime('2027-07-23T19:10:00Z');
+  await t.mockRideLocation();
+  await t.openRide('waypoints/cutoffs-without-start.gpx');
+  await page.locator('#timeline').tap();
+  const layer = page.locator('#daylight');
+  await expect(layer).toHaveCSS('background-image', 'none');
+  await page.evaluate('sendFix(54.2264, 13.09)');
+  await expect(layer.locator('.solar[aria-label^="Sunset"]')).toBeVisible({ timeout: 1500 });
+  await expect(layer).not.toHaveCSS('background-image', 'none');
+  await page.evaluate('sendFix(54.3155, 13.09)');
+  await expect(layer).toHaveCSS('background-image', 'none');
+});
+
+test('timeline live leg break off track and finish', async () => {
+  const page = t.page;
+  await page.clock.setFixedTime('2027-07-23T12:00:00Z');
+  await t.mockRideLocation();
+  await t.openRide('waypoints/cutoffs-and-stops.gpx');
+  await page.evaluate('sendFix(53.0555, 13.09)');
+  await page.locator('#timeline').tap();
+  const view = page.getByRole('dialog', { name: 'Timeline' });
+  const focus = view.locator('#leg-focus');
+  await expect(focus.locator('.target')).toContainText('Lunch', { timeout: 1500 });
+  await expect(focus.locator('.break-row')).toContainText('45 min');
+  await expect(focus.locator('#here')).toContainText('10.0 km left');
+  await expect(view.locator('#trip-time')).toContainText('+1');
+  for (const event of ['Sunset', 'Nightfall']) {
+    await expect(view.locator(`.solar[aria-label^="${event}"]`)).toBeAttached();
+  }
+  await expect(view.locator('.late').first()).toBeAttached();
+  await view.locator('#trip-distance').tap();
+  await expect(view.locator('#trip-distance')).toContainText('left');
+  await page.evaluate('sendFix(53.0555, 13.093)');
+  await expect(focus).toContainText('Off track');
+  await expect(focus).toContainText('direct');
+  await view.locator('#rider').tap();
+  await page.getByLabel('Track distance limit').selectOption('250');
+  await expect(page.locator('#preferences')).toBeHidden();
+  await expect(focus).not.toContainText('Off track');
+  await view.locator('#pace').tap();
+  await page.getByRole('spinbutton', { name: 'Whole km/h' }).pressSequentially('30');
+  await page.getByRole('spinbutton', { name: 'Tenths' }).press('Home');
+  await page.getByRole('button', { name: 'Apply from here' }).tap();
+  await expect(focus.locator('.break-row')).toContainText('Leave 15:05');
+  const eta = await view.locator('#trip-time').innerText();
+  await page.evaluate('sendFix(53.1455, 13.09)');
+  await expect(focus.locator('#here')).toContainText('Planned break');
+  await expect(focus.locator('#here')).toContainText('45 min');
+  await expect(view.locator('#rider')).toBeVisible();
+  await expect(view.locator('#trip-time')).toHaveText(eta, { timeout: 1000 });
+  await page.evaluate('sendFix(53.148, 13.09)');
+  await expect(focus.locator('.target')).toContainText('CP2 tight');
+  await expect(focus.locator('.break-row')).toContainText('45 min');
+  await view.locator('#timeline-track').evaluate((el: Element) => (el.scrollTop = el.scrollHeight));
+  await expect(view.locator('#find-me')).toBeVisible();
+  await page.evaluate('sendFix(53.149, 13.09)');
+  await expect(focus.locator('#here')).toContainText('29.6 km left');
+  await expect(view.locator('#find-me')).toBeVisible();
+  await view.locator('#find-me').tap();
+  await expect(view.locator('#find-me')).toBeHidden();
+  await page.evaluate('sendFix(54.3155, 13.09)');
+  await expect(focus.locator('#here')).toContainText('Finished');
+  await expect(view.locator('#pace')).toBeDisabled();
+});
