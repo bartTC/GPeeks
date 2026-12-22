@@ -114,12 +114,12 @@ test('simulator controls drive the timeline', async () => {
   await expect(panel).toBeHidden();
 });
 
-// Jumping ahead takes as long as riding there at the forecast's speed, as
-// Play would; going back takes no time. With 20 km/h set, the 10 km from the
-// start of the sample to Lunch take 1800 s and 5 km more take 900 s. The
-// panel shows the clock in the offset of the planned start, +02:00, so the
-// sample's noon UTC is 14:00 on the day of the start; at 5 km/h, 100 km more
-// take 20 h, to 10:45 the next day.
+// A jump moves the clock by the time the distance takes at the forecast's
+// speed, forwards and back, so the same place has the same time however one
+// drags the slider. With 20 km/h set, the 10 km from the start of the sample
+// to Lunch take 1800 s and 5 km take 900 s. The panel shows the clock in the
+// offset of the planned start, +02:00, so the sample's noon UTC is 14:00 on
+// the day of the start; at 5 km/h, 100 km take 20 h, to 10:00 the next day.
 test('simulator jumps move the clock at the forecast speed', async () => {
   await t.publish('sim');
   const page = t.page;
@@ -129,13 +129,24 @@ test('simulator jumps move the clock at the forecast speed', async () => {
   const here = page.locator('#here');
   await expect(here).toContainText('10.0 km left');
   const start = (await page.evaluate('rideTest.clock.now()')) as number;
-  await page.evaluate(() => {
-    const { app, location, clock } = rideTest;
-    app.currentSession.applySpeed(20, {
-      distance: location.currentPosition.state.distance,
-      now: clock.now()
-    });
+  // By the estimate, with no speed set, 30 km ahead and back is no time.
+  await page.locator('#sim-distance').evaluate((el) => {
+    const input = el as HTMLInputElement;
+    for (const metres of [30_000, -30_000]) {
+      input.value = String(Number(input.value) + metres);
+      input.dispatchEvent(new Event('input'));
+    }
   });
+  expect(await page.evaluate('rideTest.clock.now()')).toBeCloseTo(start, 3);
+  const setSpeed = (speed: number) =>
+    page.evaluate((speed) => {
+      const { app, location, clock } = rideTest;
+      app.currentSession.applySpeed(speed, {
+        distance: location.currentPosition.state.distance,
+        now: clock.now()
+      });
+    }, speed);
+  await setSpeed(20);
   const clock = () => page.evaluate('rideTest.clock.now()') as Promise<number>;
   const shown = page.locator('#sim-clock');
   await expect(shown).toHaveText('14:00');
@@ -152,19 +163,19 @@ test('simulator jumps move the clock at the forecast speed', async () => {
   await expect(shown).toHaveText('14:30');
   await move(5000);
   expect(await clock()).toBeCloseTo(start + 2700, 3);
-  await move(-5000);
+  // Back and forth, as a finger drags, ends where it began.
+  for (const metres of [-5000, 3000, -3000, 5000, -5000]) await move(metres);
   await expect(here).toContainText('Planned break');
-  expect(await clock()).toBeCloseTo(start + 2700, 3);
-  await expect(shown).toHaveText('14:45');
-  await page.evaluate(() => {
-    const { app, location, clock } = rideTest;
-    app.currentSession.applySpeed(5, {
-      distance: location.currentPosition.state.distance,
-      now: clock.now()
-    });
-  });
+  expect(await clock()).toBeCloseTo(start + 1800, 3);
+  await expect(shown).toHaveText('14:30');
+  await move(-10_000);
+  expect(await clock()).toBeCloseTo(start, 3);
+  await expect(shown).toHaveText('14:00');
+  await setSpeed(5);
   await move(100_000);
-  await expect(shown).toHaveText('10:45 +1');
+  await expect(shown).toHaveText('10:00 +1');
+  await move(-100_000);
+  await expect(shown).toHaveText('14:00');
   await page.locator('#sim-reset').tap();
   await expect(shown).toHaveText('14:00');
 });

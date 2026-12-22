@@ -99,6 +99,12 @@ export const demoRide = {
     time += seconds;
     for (const tick of ticks) tick();
   },
+  /** Sets the clock to a Unix time, also an earlier one, and runs every timer. */
+  setTime(seconds: number) {
+    if (!Number.isFinite(seconds)) throw new RangeError('Expected a time.');
+    time = seconds;
+    for (const tick of ticks) tick();
+  },
   /** Gives every watch a fix at the simulated time, 6 m accurate unless given. */
   fix(coords: Omit<Reading['coords'], 'accuracy'> & { accuracy?: number }) {
     reading = { timestamp: time * 1000, coords: { accuracy: 6, ...coords } };

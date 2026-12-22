@@ -139,6 +139,11 @@ Each change sends a simulated fix through `demoRide`.
   let timer = $state<number | null>(null);
   let clockText = $state(''),
     startDay = 0;
+  let timedFrom: {
+    distance: number;
+    time: number;
+    change: RideSession['speedChanges'][number] | undefined;
+  };
   let layer: HTMLDivElement, panel: HTMLElement, toggle: HTMLButtonElement;
   const finished = $derived(distance >= total);
 
@@ -216,6 +221,7 @@ Each change sends a simulated fix through `demoRide`.
     rate = '60';
     restart();
     emit();
+    anchor();
   }
   /** Takes over a newly opened ride; `restartPosition` starts the position tracking afresh. */
   export function load(
@@ -239,21 +245,41 @@ Each change sends a simulated fix through `demoRide`.
       const remaining = ((total - distance) * 3.6) / pace;
       source.advance(Math.min(elapsed, remaining));
       seek(elapsed >= remaining ? total : distance + (elapsed * pace) / 3.6);
+      anchor();
     }, 120);
   }
   /**
-   * Jumps to a distance. Ahead, the clock moves on by the time it takes at
-   * the forecast speed, as Play would take, riding through stops without
-   * their break; going back leaves the clock as it is. Without the time the
+   * The moving time from the start to a distance, in seconds: at the speed
+   * the rider set, else by the cycling estimate, else at 25 km/h. Stops add
+   * no break, as Play rides through them too.
+   */
+  function movingAt(metres: number) {
+    const speed = session.speedChanges.at(-1)?.speed;
+    if (speed) return (metres * 3.6) / speed;
+    return session.estimate?.movingAt(metres) ?? (metres * 3.6) / 25;
+  }
+  /** Takes the current place and time as the point jumps are timed from. */
+  function anchor() {
+    timedFrom = {
+      distance,
+      time: source.now(),
+      change: session.speedChanges.at(-1)
+    };
+  }
+  /**
+   * Jumps to a distance, with the clock at the time it takes from the point
+   * jumps are timed from: later ahead of it, earlier behind it, so the same
+   * place always has the same time however the slider is dragged. Reset,
+   * each step of Play and a new speed set that point. Without the time the
    * sun would stay where it was on the timeline, moving with the rider.
    */
   function jump(value: number) {
     pause();
-    const to = Math.min(value, total);
-    if (to > distance) {
-      updatePace();
-      source.advance(((to - distance) * 3.6) / pace);
-    }
+    const to = Math.max(0, Math.min(value, total));
+    if (session.speedChanges.at(-1) !== timedFrom.change) anchor();
+    source.setTime(
+      timedFrom.time + movingAt(to) - movingAt(timedFrom.distance)
+    );
     seek(to);
   }
   function next() {
