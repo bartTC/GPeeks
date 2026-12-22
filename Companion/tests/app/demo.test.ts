@@ -41,7 +41,7 @@ test('demo uses no device location or saved ride', async () => {
   await expect(demo.locator('#replace')).toBeVisible();
   await expect(demo.locator('#reload')).toBeHidden();
   await demo.locator('#settings').tap();
-  await expect(demo.getByRole('radio', { name: 'System' })).toBeChecked();
+  await expect(demo.getByRole('radio', { name: 'Auto' })).toBeChecked();
   await demo.getByRole('radio', { name: 'Light' }).check();
   await demo.getByLabel('Track distance limit').selectOption('500');
   await demo.keyboard.press('Escape');

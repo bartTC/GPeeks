@@ -307,7 +307,7 @@ test('dashboard appearance survives reload and follows system', async () => {
   const page = await t.openControlledPage();
   await page.emulateMedia({ colorScheme: 'light' });
   await page.getByRole('button', { name: 'Settings' }).click();
-  await expect(page.getByRole('radio', { name: 'System' })).toBeChecked();
+  await expect(page.getByRole('radio', { name: 'Auto' })).toBeChecked();
   await page.getByRole('radio', { name: 'Dark' }).check();
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
   await page.getByRole('button', { name: 'Close settings' }).click();
@@ -329,8 +329,41 @@ test('dashboard appearance survives reload and follows system', async () => {
     'background-color',
     'rgb(255, 255, 255)'
   );
-  await page.getByRole('radio', { name: 'System' }).check();
+  await page.getByRole('radio', { name: 'Auto' }).check();
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
   await page.emulateMedia({ colorScheme: 'light' });
   await expect(page.locator('html')).toHaveCSS('color-scheme', 'light');
+});
+
+test('appearance fits three equal touch targets in one row on a narrow phone', async () => {
+  const page = await t.openControlledPage();
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.locator('#settings').tap();
+  const group = page.getByRole('group', { name: 'Appearance' });
+  const labels = group.locator('label');
+  await expect(labels).toHaveText(['Dark', 'Light', 'Auto']);
+  const boxes = await labels.evaluateAll((nodes) =>
+    nodes.map((node) => node.getBoundingClientRect().toJSON())
+  );
+  const title = (await group.getByText('Appearance').boundingBox())!;
+  const row = (await group.boundingBox())!;
+  expect(title.height).toBeLessThan(boxes[0].height);
+  expect(title.x + title.width).toBeLessThan(boxes[0].left);
+  expect(title.y + title.height / 2).toBeCloseTo(
+    boxes[0].top + boxes[0].height / 2,
+    0
+  );
+  expect(boxes[2].right).toBeCloseTo(row.x + row.width - 2, 0);
+  for (const box of boxes) {
+    expect(box.top).toBe(boxes[0].top);
+    expect(box.width).toBeCloseTo(boxes[0].width, 0);
+    expect(box.right).toBeLessThanOrEqual(320);
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+  }
+  await labels.first().tap();
+  await expect(group.getByRole('radio', { name: 'Dark' })).toBeChecked();
+  await group.getByRole('radio', { name: 'Dark' }).press('ArrowRight');
+  await expect(group.getByRole('radio', { name: 'Light' })).toBeChecked();
+  await expect(group.locator('.capsule')).toHaveText('Light');
 });

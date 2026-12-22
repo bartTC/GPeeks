@@ -48,6 +48,11 @@ location, and the GPS distances with what each means for the rider.
   }
 
   const themeKey = 'gpeeks-companion:appearance';
+  const themes = [
+    { value: 'dark', label: 'Dark' },
+    { value: 'light', label: 'Light' },
+    { value: 'system', label: 'Auto' }
+  ];
   const system = matchMedia('(prefers-color-scheme: dark)');
   let choice = $state('system');
   try {
@@ -158,19 +163,23 @@ location, and the GPS distances with what each means for the rider.
         </select>
       </div>
     </section>
-    <fieldset id="appearance">
-      <legend>Appearance</legend>
-      {#each ['System', 'Light', 'Dark'] as mode}
-        <label
-          >{mode}<input
-            type="radio"
-            name="theme"
-            value={mode.toLowerCase()}
-            checked={choice === mode.toLowerCase()}
-            onchange={changeTheme}
-        /></label>
-      {/each}
-    </fieldset>
+    <div id="appearance" role="group" aria-labelledby="appearance-label">
+      <span id="appearance-label">Appearance</span>
+      <div>
+        {#each themes as { value, label }}
+          <label>
+            <input
+              type="radio"
+              name="theme"
+              {value}
+              checked={choice === value}
+              onchange={changeTheme}
+            />
+            <span class={{ capsule: choice === value }}>{label}</span>
+          </label>
+        {/each}
+      </div>
+    </div>
     <div id="ride-location" hidden={demo}>
       {#if ride.currentSession}<LocationButton />{/if}
       <div
@@ -239,27 +248,54 @@ location, and the GPS distances with what each means for the rider.
     color: var(--muted);
   }
   #appearance {
-    padding: 0;
-    border: 0;
-    margin: 18px 0 0;
-  }
-  #appearance legend {
-    font-weight: 620;
-    padding: 0 0 8px;
-  }
-  #appearance label {
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    width: fit-content;
-    min-height: 3rem;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 8px;
+    font-weight: 560;
+    overflow-wrap: normal;
+  }
+  #appearance > div {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    width: 12.25rem;
+    padding-inline: 2px;
+    font-size: 0.9375rem;
+  }
+  /* The visible track is 36 px tall within the 44 px tap targets. */
+  #appearance > div::before {
+    content: '';
+    position: absolute;
+    inset: 4px 0;
+    border-radius: 999px;
+    background: var(--wash);
+  }
+  #appearance label {
+    position: relative;
+    display: grid;
+    align-items: center;
+    text-align: center;
+  }
+  #appearance label span {
+    display: grid;
+    align-items: center;
+    min-height: 32px;
+    border-radius: 999px;
   }
   #appearance input {
-    order: -1;
-    width: 21px;
-    height: 21px;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
     margin: 0;
-    accent-color: var(--blue);
+    opacity: 0;
+    cursor: pointer;
+  }
+  #appearance input:focus-visible + span {
+    outline: 3px solid var(--blue);
+    outline-offset: 2px;
   }
   #ride-location:has(:global(#location)) {
     border-top: 1px solid var(--line);

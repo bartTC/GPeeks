@@ -117,9 +117,9 @@ framework would only add a second way to say the same thing.
   the component, and `npm run check` fails on a selector that matches nothing.
 - Keep what several components share in `src/app.css`: the colour tokens, the
   touch targets, the defaults for buttons, dialogs and headings, and the shared
-  classes `.round`, `.primary`, `.sheet`, `.map-sheet` and `.speed-picker`. A
-  rule needed by a second component moves there instead of being copied, such as
-  the late pill, the break stripes and the eyebrow label.
+  classes `.round`, `.capsule`, `.primary`, `.sheet`, `.map-sheet` and
+  `.speed-picker`. A rule needed by a second component moves there instead of
+  being copied, such as the late pill, the break stripes and the eyebrow label.
 - Take colours from the tokens. Define each with `light-dark()` so it serves
   both appearances. A literal colour used in two places becomes a token.
 - Use `:global()` only for elements the component does not render itself: the
@@ -186,10 +186,10 @@ Tap **Waypoints** to open the list or **Open timeline** to follow the ride. Tap
 a waypoint pin in either view to open details. See [Design](DESIGN.md) for touch
 targets and spacing.
 
-The gear opens **Settings**. Appearance follows the system by default. Choosing
-Light or Dark overrides the system setting and is remembered locally when
-browser storage is available. For a loaded ride, Settings also shows location
-access.
+The gear opens **Settings**. Under **Appearance**, **Auto** follows the system
+by default. **Dark** and **Light** override the system setting. The app
+remembers the selection locally when browser storage is available. For a loaded
+ride, Settings also shows location access.
 
 **Settings** also controls the track limit, waypoint radius and maximum GPS
 uncertainty. Changes apply immediately to a fresh fix and persist locally across

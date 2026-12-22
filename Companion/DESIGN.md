@@ -53,6 +53,20 @@ length. A large tap target still needs a legible label.
   space and allow vertical scrolling. Keep controls steady as values change.
   Check long values and larger text settings for clipping.
 
+## Reusing controls
+
+Use the same control for the same task across screens. Reuse its shape, colours
+and interaction. Introduce a new control only when the existing ones cannot
+support the interaction. If a row is crowded, move the control below its label
+before adding another size.
+
+The full-size capsule used for waypoint breaks is the default. For a few short
+choices beside a label, reuse the compact segmented control from **Appearance**.
+It sets the smallest supported size. At the default text size, keep the track at
+least 36 px high, the selected capsule at least 32 px high and the labels at
+least 15 px. Each option needs a touch target of at least 44 × 44 px. Extend the
+target above and below the visible capsule.
+
 ## Touch targets
 
 - Give each action one visible control. Keep cards, map previews, row text,
@@ -100,11 +114,13 @@ list also gives access to points that overlap on the map. In the waypoint list
 and timeline, only the waypoint pin opens details. Keep the name, notes,
 distance and timing free for scrolling.
 
-In Settings, group each radio with its label in a compact target. Keep the
-remaining width of the sheet inactive. Use a native dropdown on the right for
-each distance setting. Explain its effect below the row, using the selected
-distance. Show both the waypoint radius and its automatic outer boundary. Keep
-the text free for scrolling.
+In Settings, align **Dark**, **Light** and **Auto** to the right of
+**Appearance** in three equal segments. Mark the selection with the same blue
+capsule used for waypoint breaks. Keep native radio controls for keyboard and
+screen reader access. Use a native dropdown on the right for each distance
+setting. Explain its effect below the row, using the selected distance. Show
+both the waypoint radius and its automatic outer boundary. Keep the text free
+for scrolling.
 
 ## Timeline
 
@@ -172,7 +188,8 @@ in details.
 
 ## Checks
 
-Test taps on the control and just outside it. Check that dragging through a list
-leaves details closed. Verify a two-line ride title, small portrait screens,
-Safari toolbars and Home Screen safe areas. Keep controls reachable when content
-has to scroll.
+At 320 CSS pixels wide, check that **Appearance** and all three choices fit on
+one line at the default text size. Test taps on the control and just outside it.
+Check that dragging through a list leaves details closed. Verify a two-line ride
+title, small portrait screens, Safari toolbars and Home Screen safe areas. Keep
+controls reachable when content has to scroll.

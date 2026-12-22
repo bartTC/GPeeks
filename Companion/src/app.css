@@ -146,6 +146,14 @@
     width: 2.75rem;
     border-radius: 999px;
   }
+  .capsule {
+    min-height: 44px;
+    border-radius: 999px;
+    background: light-dark(#065ecc, #075dc5);
+    color: white;
+    font-weight: 655;
+    text-align: center;
+  }
   .primary {
     gap: 0.625rem;
     width: fit-content;

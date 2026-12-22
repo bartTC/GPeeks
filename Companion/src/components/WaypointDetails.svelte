@@ -230,7 +230,7 @@ taps and Escape local to the open menu, including when the timeline is modal.
             </svg>
             Planned break
           </span>
-          <span class="break-action">
+          <span class="break-action capsule">
             {data.stop ? short(data.stop) : 'Add break'}
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d={data.stop ? 'm5 9 7 7 7-7' : 'M5 12h14M12 5v14'} />
@@ -239,7 +239,7 @@ taps and Escape local to the open menu, including when the timeline is modal.
         </button>
         {#if data.stop}
           <button
-            class="waypoint-alarm"
+            class="waypoint-alarm capsule"
             type="button"
             aria-label={
               'Set alarm for break · ' + (data.leave || short(data.stop))
@@ -469,7 +469,6 @@ taps and Escape local to the open menu, including when the timeline is modal.
     justify-content: space-between;
   }
   .break-row {
-    --capsule: light-dark(#065ecc, #075dc5);
     display: flex;
     width: 100%;
     min-height: 54px;
@@ -505,14 +504,8 @@ taps and Escape local to the open menu, including when the timeline is modal.
   .break-field .break-action {
     justify-content: center;
     min-width: 108px;
-    min-height: 44px;
     padding-inline: 15px;
     gap: 7px;
-    border-radius: 999px;
-    background: var(--capsule);
-    color: white;
-    font-weight: 655;
-    text-align: center;
   }
   .planned .break-action {
     border-radius: 999px 0 0 999px;
@@ -526,8 +519,6 @@ taps and Escape local to the open menu, including when the timeline is modal.
     display: grid;
     place-items: center;
     padding-right: 3px;
-    background: var(--capsule);
-    color: white;
     border-radius: 0 999px 999px 0;
   }
   .waypoint-alarm::before {
