@@ -20,6 +20,18 @@
   inherits: false;
   initial-value: transparent;
 }
+/* How far the highlight of the active leg reaches beyond it, while it glides
+   from one leg to the next. Inherited, so that its ::before can use them. */
+@property --focus-top {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+@property --focus-bottom {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
 
 @layer base {
   :root {

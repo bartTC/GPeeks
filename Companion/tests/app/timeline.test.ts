@@ -209,8 +209,9 @@ test.each(waypointLimits)(
     const start = '.start .waypoint-pin',
       mid = '.target .waypoint-pin';
 
-    // Up to the waypoint, through its radius and on past its pin: no stop
-    // short of it, no step onto it, and the rider stays in sight.
+    // Up to the waypoint and through its radius: no stop short of it and no
+    // step onto it. Past the pin it waits there, in sight, until the next leg
+    // begins.
     for (const metres of [
       51,
       2500,
@@ -224,10 +225,9 @@ test.each(waypointLimits)(
         metres,
         await measure(start),
         await measure(mid),
-        metres / 5000
+        Math.min(1, metres / 5000)
       );
     }
-    const before = (await measure('#rider')) - (await measure(mid));
 
     // Once the next leg begins, the rider goes on from the pin it passed.
     for (const metres of [5000 + leave + 10, 7000]) {
@@ -238,14 +238,36 @@ test.each(waypointLimits)(
         await measure('.finish .waypoint-pin'),
         (metres - 5000) / 5000
       );
-      if (metres === 5000 + leave + 10) {
-        const after =
-          (await measure('#rider')) -
-          (await measure('.previous .waypoint-pin'));
-        // 20 m further on, by a few pixels at most.
-        expectClose(after, before, { delta: 6 });
-      }
     }
+  }
+);
+
+// A short leg before the waypoint and a long one after it, and the other way
+// round: past the pin the rider must not run ahead at the scale of the leg it
+// is leaving, only to fall back when the next leg begins.
+test.each([
+  { mid: 1000, next: 9000 },
+  { mid: 9000, next: 1000 }
+])(
+  'timeline rider waits at a waypoint between legs of $mid m and $next m',
+  async ({ mid }) => {
+    const { ride, measure, expectBetween } = await rideMidway({ mid });
+    for (const metres of [mid, mid + 140]) {
+      await ride(metres);
+      await expectBetween(
+        metres,
+        await measure('.start .waypoint-pin'),
+        await measure('.target .waypoint-pin'),
+        1
+      );
+    }
+    await ride(mid + 160);
+    await expectBetween(
+      mid + 160,
+      await measure('.previous .waypoint-pin'),
+      await measure('.finish .waypoint-pin'),
+      160 / (10000 - mid)
+    );
   }
 );
 
@@ -297,24 +319,81 @@ test.each(breakLimits)(
   }
 );
 
-test('timeline rider stays with the waypoint it leaves', async () => {
-  // With motion, as riders see it: the next leg re-orders the rows, and the
-  // rider must move with its pin rather than slide across the leg. The rows
-  // slide in as well, so all three are measured in the same frame.
-  const { page, ride } = await rideMidway({ reducedMotion: 'no-preference' });
-  await ride(5140);
-  await page.waitForTimeout(600);
-  await ride(5160);
-  const [rider, lower, upper] = await page.evaluate(() =>
-    ['#rider', '.previous .waypoint-pin', '.finish .waypoint-pin'].map(
-      (selector) => {
-        const r = document.querySelector(selector)!.getBoundingClientRect();
-        return r.y + r.height / 2;
-      }
-    )
-  );
-  expectClose(rider, lower - (lower - upper) * (160 / 5000), { delta: 3 });
-});
+// When a fix changes the rows, at the arrival radius and when the next leg
+// begins, nothing may jump: in the first frame after the fix the rider, the
+// pins and the edges of the active leg are where they were, and from there
+// they glide to their new places. A short leg next to a long one moves the
+// rows most.
+test.each([
+  { change: 'arrival', mid: 1000, before: 1000 - 105, after: 1000 - 95 },
+  { change: 'arrival', mid: 9000, before: 9000 - 105, after: 9000 - 95 },
+  { change: 'departure', mid: 1000, before: 1140, after: 1160 },
+  { change: 'departure', mid: 9000, before: 9140, after: 9160 }
+])(
+  'timeline glides without a jump at the $change ($mid m of 10 km)',
+  async ({ change, mid, before, after }) => {
+    const { page, ride, measure, expectBetween } = await rideMidway({
+      mid,
+      reducedMotion: 'no-preference'
+    });
+    await ride(before);
+    await page.waitForTimeout(700);
+    const frames = await page.evaluate(
+      async (lat) => {
+        const snapshot = () => {
+          const centre = (el: Element | null | undefined) => {
+            const r = el!.getBoundingClientRect();
+            return r.y + r.height / 2;
+          };
+          const box = document.querySelector('#leg-focus')!;
+          const r = box.getBoundingClientRect();
+          // The highlight of the active leg may be drawn beyond the box.
+          const shape = getComputedStyle(box, '::before');
+          return {
+            rider: centre(document.querySelector('#rider')),
+            mid: centre(
+              [...document.querySelectorAll('.waypoint')]
+                .find((row) => row.textContent!.includes('Mid'))
+                ?.querySelector('.waypoint-pin')
+            ),
+            start: centre(document.querySelector('.start .waypoint-pin')),
+            finish: centre(document.querySelector('.finish .waypoint-pin')),
+            top: r.top + (parseFloat(shape.top) || 0),
+            bottom: r.bottom - (parseFloat(shape.bottom) || 0)
+          };
+        };
+        const first = snapshot();
+        sendFix(lat, 13.09);
+        await new Promise(requestAnimationFrame);
+        return [first, snapshot()];
+      },
+      54.2255 + after / 111195
+    );
+    for (const [name, value] of Object.entries(frames[1])) {
+      const was = frames[0][name as keyof (typeof frames)[0]];
+      expect(
+        Math.abs(value - was),
+        `${name} jumped from ${was} to ${value}`
+      ).toBeLessThanOrEqual(name === 'rider' ? 4 : 3);
+    }
+
+    await page.waitForTimeout(700);
+    if (change === 'arrival')
+      await expectBetween(
+        after,
+        await measure('.start .waypoint-pin'),
+        await measure('.target .waypoint-pin'),
+        after / mid
+      );
+    else
+      await expectBetween(
+        after,
+        await measure('.previous .waypoint-pin'),
+        await measure('.finish .waypoint-pin'),
+        (after - mid) / (10000 - mid)
+      );
+  }
+);
 
 /** Sets the moving average, so that the forecast is distance over speed. */
 async function setSpeed(page: Page, kmh: number) {

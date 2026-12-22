@@ -496,8 +496,19 @@ what it shows.
     flex-direction: column;
     border-radius: 0 1.5rem 1.5rem 0;
     flex: 1 0 auto;
+  }
+  /* The highlight, drawn apart from the box so that it can glide to the next
+     leg while the box is already there. Behind everything in the track but
+     the daylight, as the box's own background was. */
+  #leg-focus::before {
+    content: '';
+    position: absolute;
+    inset: calc(-1 * var(--focus-top)) 0 calc(-1 * var(--focus-bottom));
+    z-index: -1;
+    border-radius: inherit;
     background: var(--tint);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 9%, transparent);
+    pointer-events: none;
   }
   #leg-focus:has(:global(.finish)) {
     border-top-right-radius: 0;
@@ -659,7 +670,7 @@ what it shows.
   #leg-focus.resting .estimate {
     color: var(--ink);
   }
-  #leg-focus.off {
+  #leg-focus.off::before {
     background: color-mix(in srgb, var(--orange) 8%, var(--paper));
     box-shadow: inset 0 0 0 1px
       color-mix(in srgb, var(--orange) 14%, transparent);

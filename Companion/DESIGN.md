@@ -128,9 +128,16 @@ at the pace of the ride and never jumps:
   moves off at that pace.
 - It does not stop short of the next waypoint. It reaches the pin at the
   waypoint itself and covers it, and stays in sight there.
-- Past the pin it goes on at the same scale until the departure buffer is
-  ridden. Then the next leg begins and the rows move: the rider moves with the
-  pin it passed instead of sliding across the leg, and continues from there.
+- Past the pin it waits on it until the departure buffer is ridden, even while
+  the rider moves on: a short pause the radius and the buffer explain. Running
+  on past the pin at the scale of the old leg would make it fall back when the
+  next leg begins at another scale.
+- When the next leg begins, the rows move, and when a label at the waypoint
+  takes another height, they shift. Nothing jumps: the pins, the breaks, the leg
+  lengths, the estimate and the highlight of the active leg glide in 0.42 s from
+  where they were to their new places, and the rider glides with the pin it
+  waited on to its place on the new leg. The whole timeline seems to scroll on.
+  With reduced motion, everything moves at once.
 - At a stop with a planned break, the rider marks the break in the active leg
   from the break radius on. When the next leg begins, it goes on from the end of
   the break.

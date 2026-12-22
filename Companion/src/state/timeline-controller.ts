@@ -158,6 +158,11 @@ export function openTimeline(
   let home = 0,
     following = true;
   let previousKey: string | undefined, previousIndex: number | undefined;
+  /** Where layout() places the rider, kept to glide there after a relayout. */
+  let riderShift = '0px';
+  /** The size of the track at the last render, and the glides under way. */
+  let size = '';
+  let glides: Animation[] = [];
   const clip = new IntersectionObserver(
     (entries) => {
       for (const entry of entries)
@@ -427,8 +432,7 @@ export function openTimeline(
     resting: boolean,
     atStart: boolean,
     follow: boolean,
-    anchor: { node: MeasuredRow; offset: number } | undefined,
-    transition: boolean
+    anchor: { node: MeasuredRow; offset: number } | undefined
   ) {
     const origin = track.getBoundingClientRect().top - track.scrollTop;
     const top = (node: Element) => node.getBoundingClientRect().top - origin;
@@ -455,8 +459,8 @@ export function openTimeline(
         )
       : 1;
     const y = lower - (lower - upper) * progress;
-    // The rider follows the matched distance, and while at the waypoint goes
-    // on past its pin, at the same scale, until the next leg begins there.
+    // The rider follows the matched distance up to the pin, and waits there
+    // while at the waypoint, until the next leg begins.
     const passing = target.metres
       ? Math.max(
           0,
@@ -469,9 +473,10 @@ export function openTimeline(
       ? lower
       : resting
         ? top(here) + here.offsetHeight / 2
-        : lower - (lower - upper) * (state.at ? passing : Math.min(1, passing));
+        : lower - (lower - upper) * Math.min(1, passing);
     trip.glow = glow(index, state, resting, atStart);
-    rider.style.setProperty('--shift', safeY - top(here) - 22 + 'px');
+    riderShift = safeY - top(here) - 22 + 'px';
+    rider.style.setProperty('--shift', riderShift);
     for (let i = 1; i < rows.length; i++) {
       const end = geometry[i - 1];
       const gap = end.exit < end.y ? 10 : 0;
@@ -536,15 +541,6 @@ export function openTimeline(
     );
     if (follow) track.scrollTop = home;
     else if (anchor) track.scrollTop = top(anchor.node.row) - anchor.offset;
-    if (transition && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      active.animate(
-        [
-          { transform: 'translateY(38px)', opacity: 0.7 },
-          { transform: 'none', opacity: 1 }
-        ],
-        { duration: 420, easing: 'ease-out' }
-      );
-    }
     scrollStatus();
   }
 
@@ -559,12 +555,129 @@ export function openTimeline(
   }
 
   /**
+   * Where the rows, the breaks, the leg lengths, the estimate, the rider and
+   * the highlight of the active leg are on screen, as drawn at this moment,
+   * gliding included. Waypoint rows are taken in the order of `rows`, as
+   * measureRows() does, since a row that moves is drawn anew in another place.
+   */
+  function capture() {
+    const top = (node: Element) => node.getBoundingClientRect().top;
+    const nodes = [...track.querySelectorAll('.waypoint')].reverse();
+    const breaks = new Map<number, number>();
+    for (const pause of track.querySelectorAll('.break-row')) {
+      const index = nodes.indexOf(pause.nextElementSibling!);
+      if (index >= 0) breaks.set(index, top(pause));
+    }
+    const box = active.getBoundingClientRect();
+    const reach = getComputedStyle(active);
+    return {
+      nodes,
+      // By its pin, which the eye follows: a row that moves may be laid out
+      // differently in its new place.
+      rows: nodes.map((node) => top(node.querySelector('.waypoint-pin')!)),
+      breaks,
+      legs: new Map(
+        [...track.querySelectorAll<HTMLElement>('.leg')].map((leg) => [
+          leg.dataset.index!,
+          top(leg)
+        ])
+      ),
+      here: top(here),
+      rider: rider.hidden ? null : top(rider),
+      box: {
+        top: box.top - parseFloat(reach.getPropertyValue('--focus-top') || '0'),
+        bottom:
+          box.bottom +
+          parseFloat(reach.getPropertyValue('--focus-bottom') || '0')
+      }
+    };
+  }
+
+  /**
+   * Lets whatever a render moved glide from where it was drawn before to its
+   * new place, so that a new leg, a break or a longer label never makes the
+   * timeline jump. Every row, break, leg length and the estimate move by a
+   * translate from their old place, the highlight of the active leg reaches
+   * back to its old edges, and the rider starts where it was and moves at the
+   * same pace, so that it stays with the pin it waited on. A render during a
+   * glide starts a new one from where things are at that moment.
+   */
+  function glide(before: ReturnType<typeof capture>) {
+    const after = capture();
+    const timing = { duration: 420, easing: 'ease-out' };
+    const moves: [Element, number][] = [];
+    after.nodes.forEach((node, i) =>
+      moves.push([node, before.rows[i] - after.rows[i]])
+    );
+    for (const [i, y] of after.breaks) {
+      const node = after.nodes[i].previousElementSibling!;
+      moves.push([node, (before.breaks.get(i) ?? before.rows[i]) - y]);
+    }
+    for (const leg of track.querySelectorAll<HTMLElement>('.leg')) {
+      const was = before.legs.get(leg.dataset.index!);
+      if (was != null)
+        moves.push([leg, was - after.legs.get(leg.dataset.index!)!]);
+    }
+    const shift = before.here - after.here;
+    moves.push([here, shift]);
+    const reach = {
+      top: after.box.top - before.box.top,
+      bottom: before.box.bottom - after.box.bottom
+    };
+    if (
+      moves.every(([, y]) => Math.abs(y) < 0.5) &&
+      Math.abs(reach.top) < 0.5 &&
+      Math.abs(reach.bottom) < 0.5
+    )
+      return;
+    if (before.rider != null && !rider.hidden) {
+      // The rider starts where it was drawn. Its own transition has the same
+      // length and easing, so it keeps pace with the rows on its way.
+      rider.style.transition = 'none';
+      const end = rider.getBoundingClientRect().top;
+      rider.style.setProperty(
+        '--shift',
+        parseFloat(riderShift) + before.rider - end - shift + 'px'
+      );
+      void rider.offsetWidth;
+      rider.style.transition = '';
+      rider.style.setProperty('--shift', riderShift);
+    }
+    for (const [node, y] of moves) {
+      if (Math.abs(y) < 0.5) continue;
+      glides.push(
+        node.animate([{ translate: `0 ${y}px` }, { translate: '0 0' }], timing)
+      );
+    }
+    glides.push(
+      active.animate(
+        [
+          {
+            '--focus-top': reach.top + 'px',
+            '--focus-bottom': reach.bottom + 'px'
+          },
+          { '--focus-top': '0px', '--focus-bottom': '0px' }
+        ],
+        timing
+      )
+    );
+  }
+
+  /**
    * Brings the whole timeline up to date with the position and the clock.
    * When the target or a break changes while the rider has scrolled away,
    * the row at the top of the view stays where it was.
    */
   function render() {
     if (!view.open || document.hidden) return;
+    // Where everything is on screen now, to glide from if the rows move. Not
+    // after a resize, nor with reduced motion.
+    const before =
+      size === track.clientWidth + 'x' + track.clientHeight &&
+      !matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? capture()
+        : null;
+    for (const animation of glides.splice(0)) animation.cancel();
     const state = currentPosition!.state;
     day = Math.floor(
       minutes(
@@ -614,25 +727,13 @@ export function openTimeline(
     // Geometry must reflect this fix, including text wrapping, before scrolling.
     flushSync();
     if (previousKey !== key) measureRows();
-    // A new leg or break re-orders the rows: the rider moves with its pin
-    // instead of sliding across the leg.
+    // A new leg or break re-orders the rows. Its pins are new elements there:
+    // they take the colour of the moment without a fade, then the rider and
+    // the waypoint left behind fade on.
     const relaid = previousKey !== key;
-    // Its pins are new elements there. They take the colour of the moment
-    // without a fade; then the rider and the waypoint left behind fade on.
     const glowBefore = trip.glow;
-    if (relaid) {
-      rider.style.transition = 'none';
-      active.style.setProperty('--pin-fade', '0s');
-    }
-    layout(
-      index,
-      state,
-      resting,
-      atStart,
-      follow,
-      anchor,
-      follow && previousIndex != null && previousIndex !== index
-    );
+    if (relaid) active.style.setProperty('--pin-fade', '0s');
+    layout(index, state, resting, atStart, follow, anchor);
     if (relaid) {
       const next = trip.glow;
       trip.glow = glowBefore;
@@ -640,11 +741,12 @@ export function openTimeline(
         previousIndex != null && index === previousIndex + 1 ? glowBefore : 0;
       flushSync();
       void rider.offsetWidth;
-      rider.style.transition = '';
       active.style.removeProperty('--pin-fade');
       trip.glow = next;
       trip.passedGlow = 0;
     }
+    if (before) glide(before);
+    size = track.clientWidth + 'x' + track.clientHeight;
     previousIndex = index;
     previousKey = key;
   }
