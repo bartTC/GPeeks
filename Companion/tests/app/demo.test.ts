@@ -117,9 +117,9 @@ test('simulator controls drive the timeline', async () => {
   await expect(panel).toBeHidden();
 });
 
-// A jump moves the clock by the time the distance takes at the forecast's
-// speed, forwards and back, so the same place has the same time however one
-// drags the slider. The sample starts at its planned start, 17:00 at +02:00.
+// The clock is the start time and the moving time to the place of the
+// slider, at the speed set or by the estimate, so the same place has the
+// same time however one drags. The sample starts at 17:00 at +02:00.
 // With 20 km/h set, the 30 km to CP1 take 5400 s (a few more, as the track
 // measures CP1 at 30.02 km) and 5 km take 900 s; at 5 km/h, 100 km take
 // 20 h, from 18:00 to 14:00 the next day.
@@ -180,6 +180,26 @@ test('simulator jumps move the clock at the forecast speed', async () => {
   await move(-100_000);
   await expect(shown).toHaveText('18:00');
   await page.locator('#sim-reset').tap();
+  await expect(shown).toHaveText('17:00');
+  // Riding by the estimate with no speed set reaches CP1 at its planned
+  // arrival, as the sample has no pause per hour.
+  const planned = (await page.evaluate(
+    'rideTest.app.currentSession.plan.waypoints[0].arrival'
+  )) as number;
+  await page.locator('#sim-next').tap();
+  await expect(here).toContainText('Reached');
+  expect(await clock()).toBeCloseTo(planned, 3);
+  // Three hours earlier a start, three hours earlier the same place.
+  const startField = page.locator('#sim-start');
+  await expect(startField).toHaveValue('17:00');
+  await startField.fill('14:00');
+  expect(await clock()).toBeCloseTo(planned - 3 * 3600, 3);
+  await expect(here).toContainText('Reached');
+  await move(-cp1);
+  expect(await clock()).toBeCloseTo(start - 3 * 3600, 3);
+  await expect(shown).toHaveText('14:00');
+  await page.locator('#sim-reset').tap();
+  await expect(startField).toHaveValue('17:00');
   await expect(shown).toHaveText('17:00');
 });
 

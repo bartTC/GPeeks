@@ -2,8 +2,9 @@
 @component
 The simulator's controls in the timeline: a button to drag anywhere that
 opens a panel to play the ride at a chosen rate, seek or jump to the next
-waypoint, and pick the GPS signal and accuracy. It shows the simulated clock.
-Each change sends a simulated fix through `demoRide`.
+waypoint, set the start time, and pick the GPS signal and accuracy. It shows
+the simulated clock: the start time and the moving time to the place of the
+slider. Each change sends a simulated fix through `demoRide`.
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
@@ -138,12 +139,17 @@ Each change sends a simulated fix through `demoRide`.
     rate = $state('60');
   let timer = $state<number | null>(null);
   let clockText = $state(''),
-    startDay = 0;
-  let timedFrom: {
-    distance: number;
-    time: number;
-    change: RideSession['speedChanges'][number] | undefined;
-  };
+    startText = $state(''),
+    startDay = 0,
+    startTime = 0;
+  type SpeedChange = RideSession['speedChanges'][number];
+  /**
+   * The stretches of moving time from the start: each from a distance on, at
+   * the speed set there or by the estimate (null), with the moving time up
+   * to it. A speed set on the way starts one, so it changes no time before.
+   */
+  let stretches: { from: number; moving: number; speed: number | null }[] = [];
+  let lastChange: SpeedChange | undefined;
   let layer: HTMLDivElement, panel: HTMLElement, toggle: HTMLButtonElement;
   const finished = $derived(distance >= total);
 
@@ -155,21 +161,26 @@ Each change sends a simulated fix through `demoRide`.
    * timeline shows its times, or in the device's zone without a start.
    */
   function minutes(seconds: number) {
+    return Math.round(seconds / 60) + offsetAt(seconds);
+  }
+  /** The offset of the planned start in minutes, or of the device's zone at a time without one. */
+  function offsetAt(seconds: number) {
     const start = session.ride.settings?.start;
-    return (
-      Math.round(seconds / 60) +
-      (start
-        ? offsetMinutes(start)
-        : -new Date(seconds * 1000).getTimezoneOffset())
-    );
+    return start
+      ? offsetMinutes(start)
+      : -new Date(seconds * 1000).getTimezoneOffset();
+  }
+  /** A time as "HH:MM" in that offset. */
+  function hhmm(seconds: number) {
+    return new Date(minutes(seconds) * 60000).toISOString().slice(11, 16);
   }
   /** The simulated time of day, with the days since the day of the start, as "10:45 +1". */
   function updateClock() {
     const m = minutes(source.now());
     const days = Math.floor(m / 1440) - startDay;
     clockText =
-      new Date(m * 60000).toISOString().slice(11, 16) +
-      (days ? (days > 0 ? ' +' : ' ') + days : '');
+      hhmm(source.now()) + (days ? (days > 0 ? ' +' : ' ') + days : '');
+    startText = hhmm(startTime);
   }
   function pause() {
     if (timer !== null) clearInterval(timer);
@@ -203,11 +214,11 @@ Each change sends a simulated fix through `demoRide`.
     pause();
     const ride = session.ride;
     source.resetClock(ride.settings?.start);
-    const start = Date.parse(ride.settings?.start ?? '');
-    startDay = Math.floor(
-      minutes(Number.isFinite(start) ? start / 1000 : source.now()) / 1440
-    );
+    startTime = source.now();
+    startDay = Math.floor(minutes(startTime) / 1440);
     session.speedChanges.length = 0;
+    stretches = [{ from: 0, moving: 0, speed: null }];
+    lastChange = undefined;
     distance = 0;
     total = ride.totalDistance;
     signal = 'track';
@@ -215,7 +226,6 @@ Each change sends a simulated fix through `demoRide`.
     rate = '60';
     restart();
     emit();
-    anchor();
   }
   /** Takes over a newly opened ride; `restartPosition` starts the position tracking afresh. */
   export function load(rideSession: RideSession, restartPosition: () => void) {
@@ -223,7 +233,10 @@ Each change sends a simulated fix through `demoRide`.
     restart = restartPosition;
     reset();
   }
-  /** Plays or pauses: the clock moves at the chosen rate, and the rider at the forecast speed. */
+  /**
+   * Plays or pauses: the clock moves at the chosen rate, and the rider to
+   * where the moving time from the start has taken it by then.
+   */
   function play() {
     if (timer !== null) return pause();
     let last = performance.now();
@@ -231,45 +244,73 @@ Each change sends a simulated fix through `demoRide`.
       const now = performance.now();
       const elapsed = Math.min((now - last) / 1000, 1) * Number(rate);
       last = now;
-      const remaining = ((total - distance) * 3.6) / pace;
-      source.advance(Math.min(elapsed, remaining));
-      seek(elapsed >= remaining ? total : distance + (elapsed * pace) / 3.6);
-      anchor();
+      const time = Math.min(source.now() + elapsed, timeAt(total));
+      source.setTime(time);
+      seek(placeAt(time));
     }, 120);
   }
+  /** Starts a stretch where the rider set a new speed, at the current place. */
+  function followSpeed() {
+    const change = session.speedChanges.at(-1);
+    if (change === lastChange) return;
+    lastChange = change;
+    if (!change) return;
+    const moving = movingAt(distance);
+    stretches = stretches.filter((stretch) => stretch.from < distance);
+    stretches.push({ from: distance, moving, speed: change.speed });
+  }
   /**
-   * The moving time from the start to a distance, in seconds: at the speed
-   * the rider set, else by the cycling estimate, else at 25 km/h. Stops add
-   * no break, as Play rides through them too.
+   * The moving time from the start to a distance, in seconds: in each
+   * stretch at its speed, else by the cycling estimate, else at 25 km/h.
+   * Planned stops add nothing: they are a note of the plan, not a halt.
    */
   function movingAt(metres: number) {
-    const speed = session.speedChanges.at(-1)?.speed;
-    if (speed) return (metres * 3.6) / speed;
-    return session.estimate?.movingAt(metres) ?? (metres * 3.6) / 25;
+    const stretch = stretches.findLast((s) => s.from <= metres) ?? stretches[0];
+    const estimate = (at: number) =>
+      session.estimate?.movingAt(at) ?? (at * 3.6) / 25;
+    return (
+      stretch.moving +
+      (stretch.speed
+        ? ((metres - stretch.from) * 3.6) / stretch.speed
+        : estimate(metres) - estimate(stretch.from))
+    );
   }
-  /** Takes the current place and time as the point jumps are timed from. */
-  function anchor() {
-    timedFrom = {
-      distance,
-      time: source.now(),
-      change: session.speedChanges.at(-1)
-    };
+  /** The simulated time at a distance: the start time and the moving time to it. */
+  function timeAt(metres: number) {
+    followSpeed();
+    return startTime + movingAt(metres);
+  }
+  /** The distance the moving time from the start reaches at a time, the inverse of timeAt. */
+  function placeAt(time: number) {
+    let lo = 0,
+      hi = total;
+    for (let i = 0; i < 48; i++) {
+      const mid = (lo + hi) / 2;
+      if (timeAt(mid) < time) lo = mid;
+      else hi = mid;
+    }
+    return time >= timeAt(total) ? total : lo;
   }
   /**
-   * Jumps to a distance, with the clock at the time it takes from the point
-   * jumps are timed from: later ahead of it, earlier behind it, so the same
-   * place always has the same time however the slider is dragged. Reset,
-   * each step of Play and a new speed set that point. Without the time the
-   * sun would stay where it was on the timeline, moving with the rider.
+   * Jumps to a distance, with the clock at the time of that place, so the
+   * same place always has the same time however the slider is dragged.
+   * Without the time the sun would stay where it was on the timeline,
+   * moving with the rider.
    */
   function jump(value: number) {
     pause();
     const to = Math.max(0, Math.min(value, total));
-    if (session.speedChanges.at(-1) !== timedFrom.change) anchor();
-    source.setTime(
-      timedFrom.time + movingAt(to) - movingAt(timedFrom.distance)
-    );
+    source.setTime(timeAt(to));
     seek(to);
+  }
+  /** Sets the start time on the day of the start, from "HH:MM", and the clock to the time of this place. */
+  function setStart(text: string) {
+    const match = /^(\d\d):(\d\d)/.exec(text);
+    if (!match) return;
+    const midnight = (startDay * 1440 - offsetAt(startTime)) * 60;
+    startTime = midnight + (Number(match[1]) * 60 + Number(match[2])) * 60;
+    source.setTime(timeAt(distance));
+    emit();
   }
   function next() {
     jump(
@@ -388,6 +429,15 @@ Each change sends a simulated fix through `demoRide`.
       />
     {/key}
     <div class="sim-row">
+      <label for="sim-start">Start</label>
+      <input
+        id="sim-start"
+        type="time"
+        value={startText}
+        onchange={(e) => setStart(e.currentTarget.value)}
+      />
+    </div>
+    <div class="sim-row">
       <select
         id="sim-signal"
         value={signal}
@@ -487,8 +537,22 @@ Each change sends a simulated fix through `demoRide`.
     font: inherit;
     font-weight: 580;
   }
-  #sim-panel select {
+  #sim-panel select,
+  #sim-panel input[type='time'] {
     height: 44px;
+  }
+  #sim-panel input[type='time'] {
+    color: var(--sim);
+    font: inherit;
+    font-weight: 580;
+  }
+  #sim-panel .sim-row > label {
+    flex: 0 0 auto;
+    background: none;
+    padding-inline: 0 4px;
+  }
+  #sim-panel .sim-row + .sim-row {
+    margin-top: 8px;
   }
   #sim-panel :is(button, select):disabled {
     opacity: 0.5;

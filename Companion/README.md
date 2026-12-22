@@ -43,12 +43,15 @@ Tap **Open timeline**, then tap the purple sliders button. Drag it to move the
 controls. The sample, `Fixtures/waypoints/evening-ride.gpx`, starts paused at
 its planned start: 140 km from 17:00 into the night, with no planned stops.
 
-- **Play** moves along the GPX at the current forecast speed (25 km/h when no
-  estimate is available). Choose 1×, 10×, 60× or 300×. Closing the controls
-  keeps playback running. Closing the timeline or hiding the page pauses it.
-- Drag the distance slider or tap **Next** to pause and jump. The simulated time
-  moves with the jump by the forecast's moving time, back as well as forward.
-  Seek backwards to revisit a waypoint.
+- The simulated time is the **Start** time and the moving time to the place of
+  the slider: at the speed set, or by the cycling estimate (25 km/h when there
+  is none). A speed set on the way counts from where it was set. Planned stops
+  add no time. The start is the file's planned start, or the time of opening.
+- **Play** runs the clock at 1×, 10×, 60× or 300× and moves the rider to where
+  that time takes it. Closing the controls keeps playback running. Closing the
+  timeline or hiding the page pauses it.
+- Drag the distance slider or tap **Next** to pause and jump; the clock goes
+  with it. Seek backwards to revisit a waypoint.
 - Choose **On track**, **Off track** or **No GPS**. Set the accuracy separately
   to test the warning banner. The simulated coordinates use the same route
   matching as a real ride.
