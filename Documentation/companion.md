@@ -20,6 +20,15 @@ highlighted section shows your next waypoint and the distance left to it. The
 numbers on the left show the full distance between waypoints. Scroll ahead and
 tap **Find me** to return to your position.
 
+The line below the distance shows the time left to the next waypoint (clock),
+average speed (**Ø**) and remaining ascent (mountain). Tap this line to set the
+average speed. The mountain appears only when the track has elevation data.
+
+At the next waypoint, **Margin** is the time between your expected arrival and
+the cut-off. If you expect to arrive after the cut-off, **Late** shows by how
+much. Before the first position fix, **Plan** gives the planned arrival. Without
+a start time, **From start** gives the elapsed time instead.
+
 - The waypoint symbol and the striped break open the same details as the
   waypoint list. At a reached waypoint the rider covers the symbol and the name
   opens the details. Tap the filename for notes about the whole ride.

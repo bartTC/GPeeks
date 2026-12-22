@@ -898,7 +898,7 @@ test('simulator custom file rewind and drag', async () => {
     el.dispatchEvent(new Event('input'));
   });
   await expect(page.locator('#sim-play')).toBeEnabled();
-  await expect(page.locator('#here')).toContainText('To waypoint');
+  await expect(page.locator('#here .remaining')).toContainText('km left');
   await page.setViewportSize({ width: 320, height: 500 });
   await expect(panel).toBeInViewport({ ratio: 1 });
   await page.keyboard.press('Escape');

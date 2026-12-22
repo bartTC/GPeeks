@@ -11,7 +11,35 @@ margin and note, with its planned break on the right.
   let { row }: { row: WaypointRow } = $props();
   const target = $derived(row.index === timeline.index);
   const previous = $derived(row.index === timeline.index - 1);
+  const late = $derived(row.urgency === 'late');
+  const times = $derived(
+    [
+      { label: row.arrivalLabel, value: row.arrival, kind: 'timing' },
+      { label: 'Cut-off', value: row.deadline, kind: 'deadline' },
+      { label: late ? 'Late' : 'Margin', value: row.buffer, kind: 'margin' }
+    ].filter((field) => field.value)
+  );
+  const arrivalText = $derived(
+    row.arrivalLabel === 'From start'
+      ? row.arrival + ' from start'
+      : [row.arrivalLabel, row.arrival].filter(Boolean).join(' ')
+  );
 </script>
+
+{#snippet targetTimes()}
+  <dl
+    class={['times', { single: times.length === 1, two: times.length === 2 }]}
+  >
+    {#each times as field}
+      <div>
+        <dt>{field.label}</dt>
+        <dd class={[field.kind, field.kind === 'margin' && row.urgency]}>{
+          field.value
+        }</dd>
+      </div>
+    {/each}
+  </dl>
+{/snippet}
 
 <div
   class={[
@@ -63,12 +91,27 @@ margin and note, with its planned break on the right.
       {:else}
         <strong>{row.name}</strong>
       {/if}
-      <small class="timing">{row.arrival}</small>
-      <small class="deadline">{row.deadline}</small>
-      <small class={['margin', row.urgency]}>{row.buffer}</small>
+      {#if target}
+        {#if times.length === 1}{@render targetTimes()}{/if}
+      {:else}
+        <small class="timing">{
+          [row.ago, arrivalText].filter(Boolean).join(' · ')
+        }</small>
+        {#if row.deadline}<small class="deadline">Cut-off {row.deadline}</small>
+        {:else if row.invalidCutoff}<small class="deadline"
+            >Invalid cut-off</small
+          >{/if}
+        {#if row.buffer}<small class={['margin', row.urgency]}
+            >{row.buffer} {late ? 'late' : 'margin'}</small
+          >{/if}
+      {/if}
     </div>
     {#if row.stop}<Break {row} />{/if}
   </div>
+  {#if target && times.length > 1}{@render targetTimes()}{/if}
+  {#if target && row.invalidCutoff}<small class="invalid"
+      >Invalid cut-off</small
+    >{/if}
   <div class="note">{row.note}</div>
 </div>
 
@@ -186,18 +229,64 @@ margin and note, with its planned break on the right.
     line-height: 1.25;
     letter-spacing: -0.035em;
   }
-  :global(#timeline-track) .target .timing {
+  .times {
+    display: grid;
+    grid-template-columns: 1fr 1.1fr 1.1fr;
+    margin: 12px 0 0;
+  }
+  .times.two {
+    grid-template-columns: 1fr 1fr;
+  }
+  .times > div + div {
+    border-left: 1px solid color-mix(in srgb, var(--blue) 22%, var(--tint));
+    padding-left: clamp(5px, 2.8vw, 15px);
+  }
+  dt {
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.2;
+    color: var(--muted);
+  }
+  dd {
+    margin: 3px 0 0;
     font-size: 15px;
-    color: var(--ink);
-    margin-top: 6px;
+    font-weight: 630;
+    line-height: 1.35;
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+  .times.single {
+    margin-top: 7px;
+    display: block;
+  }
+  .single > div {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 3px 6px;
+  }
+  .single dt {
+    font-size: 14px;
+  }
+  .single dd {
+    margin: 0;
+  }
+  :global(#timeline-track) .invalid {
+    margin-top: 9px;
+    color: var(--orange);
+    font-weight: 570;
+  }
+  .invalid::before {
+    content: '⚠︎ ';
+  }
+  small.margin {
+    font-weight: 580;
   }
   :global(#timeline-track) .margin {
-    font-weight: 580;
     color: var(--green);
   }
   :global(#timeline-track) .tight {
     color: var(--orange);
-    font-weight: 580;
   }
   :global(#timeline-track) .late {
     width: fit-content;
@@ -206,6 +295,10 @@ margin and note, with its planned break on the right.
     border-radius: 14px;
     background: light-dark(#ffae54, #ffaf68);
     color: #381b00;
+  }
+  :global(#timeline-track) .times .late {
+    padding: 0 5px;
+    margin-left: -3px;
   }
   .waypoint .note {
     display: -webkit-box;
@@ -218,6 +311,37 @@ margin and note, with its planned break on the right.
     border-left: 2px solid var(--blue);
     font-size: 14px;
     white-space: pre-line;
+  }
+  .target .note {
+    margin-top: 12px;
+  }
+  @media (max-width: 405px) {
+    dt {
+      font-size: 12px;
+    }
+    dd {
+      font-size: 14px;
+    }
+    .times > div + div {
+      padding-left: 7px;
+    }
+  }
+  @media (max-width: 360px) {
+    .target strong {
+      font-size: 19px;
+    }
+    .times {
+      grid-template-columns: 1fr 1fr 1.2fr;
+    }
+    .times > div + div {
+      padding-left: 5px;
+    }
+    dd {
+      font-size: 13px;
+    }
+    :global(#timeline-track) .times .late {
+      padding-inline: 3px;
+    }
   }
   @media (max-height: 740px) {
     .waypoint {

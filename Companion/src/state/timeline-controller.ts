@@ -177,8 +177,11 @@ export function openTimeline(
       metres,
       reached: false,
       label: '',
+      ago: '',
+      arrivalLabel: '',
       arrival: '',
       deadline: '',
+      invalidCutoff: !point.cutoff && !!point.unreadableCutoff,
       buffer: '',
       urgency: '',
       departure: '',
@@ -252,31 +255,30 @@ export function openTimeline(
       row.reached =
         (passed && state.distance != null) || (target && stationary);
       const approx = predicted ? rough : '';
+      row.ago =
+        passed && state.distance != null
+          ? distanceText(state.distance - point.distance) + ' ago'
+          : '';
       let arrival = '';
+      let arrivalLabel = '';
       if (i === 0) arrival = start ? time(Date.parse(start) / 1000) : '';
       else if (timing?.arrival != null) {
         const planned = passed || !predicted || state.distance == null;
-        arrival =
-          (planned ? 'Plan ' : 'Arrival ' + approx) + time(timing.arrival);
-      } else if (timing) arrival = duration(timing.elapsed) + ' from start';
-      if (target && stationary) arrival = '';
-      if (passed && state.distance != null) {
-        arrival =
-          distanceText(state.distance - point.distance) +
-          ' ago' +
-          (arrival ? ' · ' + arrival : '');
+        arrivalLabel = planned ? 'Plan' : 'Arrival';
+        arrival = (planned ? '' : approx) + time(timing.arrival);
+      } else if (timing) {
+        arrivalLabel = 'From start';
+        arrival = duration(timing.elapsed);
       }
-      row.arrival = arrival;
-      row.deadline = point.cutoff
-        ? 'Cut-off ' + time(Date.parse(point.cutoff) / 1000)
-        : point.unreadableCutoff
-          ? 'Invalid cut-off'
-          : '';
+      row.arrivalLabel = arrivalLabel;
+      row.arrival = target && stationary ? '' : arrival;
+      row.deadline = point.cutoff ? time(Date.parse(point.cutoff) / 1000) : '';
       const buffer =
         target && stationary && point.cutoff
           ? Date.parse(point.cutoff) / 1000 - state.timestamp!
           : timing?.margin;
-      row.buffer = !passed && buffer != null ? approx + margin(buffer) : '';
+      row.buffer =
+        !passed && buffer != null ? approx + duration(Math.abs(buffer)) : '';
       row.urgency =
         buffer == null
           ? ''
@@ -339,33 +341,32 @@ export function openTimeline(
           ? 'Waypoint'
           : planned
             ? 'Route plan'
-            : 'To waypoint';
+            : '';
     trip.remaining = done
       ? 'Finished!'
       : !off && state.at
         ? 'Reached'
         : distanceText(remaining) + (off || planned ? '' : ' left');
-    trip.gain = '';
+    let gain = '';
+    let estimate = '';
     trip.visit = '';
     if (off) {
       trip.visit = integer(state.offset!) + ' m from track';
-      trip.gain = 'Times are approximate';
     } else if (done) trip.visit = km(ride.totalDistance) + ' km';
     else if (state.at)
       trip.visit = 'Next · ' + (rows[index + 1]?.point.name ?? 'Finish');
     else {
       const seconds = timing?.elapsed;
-      trip.estimate =
-        seconds == null
-          ? 'Set average speed for an estimate'
-          : 'About ' + duration(Math.ceil(seconds / 60) * 60);
+      if (seconds != null) estimate = duration(Math.ceil(seconds / 60) * 60);
       const stats = sectionStats(
         ride.points,
         state.distance ?? 0,
         point.distance
       );
-      if (stats.hasElevation) trip.gain = integer(stats.ascent) + ' m gain';
+      if (stats.hasElevation) gain = integer(stats.ascent) + ' m';
     }
+    trip.estimate = estimate;
+    trip.gain = gain;
     trip.hiddenPin = planned || done;
   }
 

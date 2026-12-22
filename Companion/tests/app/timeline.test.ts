@@ -795,12 +795,84 @@ test('timeline notes plan and manual speed', async () => {
   await expect(view.locator('#trip-time')).toContainText('left');
 });
 
+test('active leg keeps the three times and the compact ride data in their own rows', async () => {
+  const page = t.page;
+  await page.clock.setFixedTime('2027-07-23T15:00:00Z');
+  await t.mockRideLocation();
+  await t.openRide('waypoints/evening-ride.gpx');
+  await page.evaluate('sendFix(53.0555, 13.09)');
+  await page.locator('#timeline').tap();
+  const target = page.locator('#leg-focus .target');
+  const estimate = page.locator('#here .estimate');
+  await expect(target.locator('dt')).toHaveText([
+    'Arrival',
+    'Cut-off',
+    'Margin'
+  ]);
+  await expect(target.locator('dd')).toHaveText([
+    '18:15',
+    '20:00',
+    '1 h 45 min'
+  ]);
+  await expect(estimate.locator('.gain')).toHaveText('297 m');
+  await expect(estimate).toContainText('Ø 24 km/h');
+  for (const width of [430, 375, 320]) {
+    await page.setViewportSize({ width, height: 740 });
+    for (const cells of [
+      target.locator('dd'),
+      estimate.locator(':scope > span')
+    ]) {
+      const tops = await cells.evaluateAll((nodes) =>
+        nodes.map((node) => Math.round(node.getBoundingClientRect().top))
+      );
+      expect(tops).toHaveLength(3);
+      expect(new Set(tops).size).toBe(1);
+    }
+  }
+  await estimate.tap();
+  await expect(page.locator('#speed-sheet')).toBeVisible();
+});
+
+test('a break and an invalid cut-off leave room for the note without empty columns', async () => {
+  const page = t.page;
+  await page.setViewportSize({ width: 320, height: 640 });
+  const ride = midway(true)
+    .replace('stop="45"', 'stop="45" cutoff="bad"')
+    .replace(
+      'Mid</name>',
+      'Forest campsite</name><desc>Follow the gravel path behind the kiosk. Water is available next to the gate at the far end of the field.</desc>'
+    );
+  await page.goto(t.url);
+  await page.setInputFiles('#file', {
+    name: 'campsite.gpx',
+    mimeType: 'application/gpx+xml',
+    buffer: Buffer.from(ride)
+  });
+  await page.locator('#timeline').tap();
+  const target = page.locator('#leg-focus .target');
+  await expect(target.locator('dt')).toHaveText(['From start']);
+  await expect(target.locator('.invalid')).toHaveText('Invalid cut-off');
+  await expect(target.locator('.break-plan')).toContainText('45 min');
+  await expect(target.locator('.note')).toContainText('Follow the gravel path');
+  const note = await target.locator('.note').boundingBox();
+  const pause = await target.locator('.break-plan').boundingBox();
+  expect(note!.y).toBeGreaterThan(pause!.y + pause!.height);
+  expect(note!.height).toBeLessThanOrEqual(40);
+  expect(await target.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
+    true
+  );
+});
+
 test('timeline without elevation or start uses elapsed time', async () => {
   const page = t.page;
   await t.openRide('tracks/no-elevation.gpx');
   await page.locator('#timeline').tap();
   await expect(page.locator('#trip-time')).toHaveText('ETA —');
-  await expect(page.locator('#here .gain')).toBeEmpty();
+  await expect(page.locator('#here .gain')).toHaveCount(0);
+  await expect(page.locator('.target dl')).toHaveCount(0);
+  await expect(page.locator('#here .estimate')).toHaveText(
+    'Set average speed for an estimate'
+  );
   await page.locator('#pace').tap();
   const speed = page.getByRole('spinbutton', { name: 'Whole km/h' });
   await speed.press('Home');
@@ -810,6 +882,9 @@ test('timeline without elevation or start uses elapsed time', async () => {
   await speed.pressSequentially('25');
   await apply.tap();
   await expect(page.locator('#trip-time')).toHaveText('24 min total');
+  await expect(page.locator('.target dt')).toHaveText('From start');
+  await expect(page.locator('.target dd')).toHaveText('24 min');
+  await expect(page.locator('#here .gain')).toHaveCount(0);
   await expect(page.locator('#trip-time')).toBeDisabled();
   await expect(page.locator('#daylight')).toBeEmpty();
 });
@@ -820,9 +895,18 @@ test('timeline live daylight without a planned start', async () => {
   await t.mockRideLocation();
   await t.openRide('waypoints/cutoffs-without-start.gpx');
   await page.locator('#timeline').tap();
+  await expect(page.locator('.target dt')).toHaveText([
+    'From start',
+    'Cut-off'
+  ]);
   const layer = page.locator('#daylight');
   await expect(layer).toHaveCSS('background-image', 'none');
   await page.evaluate('sendFix(54.2264, 13.09)');
+  await expect(page.locator('.target dt')).toHaveText([
+    'Arrival',
+    'Cut-off',
+    'Late'
+  ]);
   await expect(layer.locator('.solar[aria-label^="Sunset"]')).toBeVisible({
     timeout: 1500
   });
@@ -844,6 +928,7 @@ test('timeline live leg break off track and finish', async () => {
     timeout: 1500
   });
   await expect(focus.locator('.target .break-plan')).toContainText('45 min');
+  await expect(focus.locator('.target .split dt')).toHaveText('Arrival');
   await expect(focus.locator('#here')).toContainText('10.0 km left');
   await expect(view.locator('#trip-time')).toContainText('+1');
   await expect(view.locator('.night-edge')).toHaveCount(1);
@@ -853,6 +938,7 @@ test('timeline live leg break off track and finish', async () => {
   await expect(view.locator('#trip-distance')).toContainText('left');
   await page.evaluate('sendFix(53.0555, 13.093)');
   await expect(focus).toContainText('Off track');
+  await expect(focus).toContainText('Times are approximate');
   await expect(focus).toContainText('direct');
   await view.locator('#rider').tap();
   await expect(page.locator('#preferences')).toBeHidden();

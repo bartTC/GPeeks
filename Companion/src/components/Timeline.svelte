@@ -214,13 +214,44 @@ what it shows.
             type="button"
             class="estimate"
             onclick={() => controls?.speed()}
+            aria-label={
+              trip.estimate
+                ? [
+                    'About ' + trip.estimate,
+                    trip.speed && 'Average speed ' + trip.speed,
+                    trip.gain && trip.gain + ' gain',
+                    'Set average speed'
+                  ]
+                    .filter(Boolean)
+                    .join('. ')
+                : undefined
+            }
             aria-haspopup="dialog"
             hidden={!trip.editable}
           >
-            {trip.estimate}{#if trip.speed}{' at '}<b>Ø {trip.speed}</b>{/if}
+            {#if trip.estimate}
+              <span class="duration">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 6.8V12l3.5 2" />
+                </svg>
+                {trip.estimate}
+              </span>
+              {#if trip.speed}<span class="speed">Ø {trip.speed}</span>{/if}
+              {#if trip.gain}
+                <span class="gain">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M2 19 10 5l5 8 3-5 5 11H2Zm5-8 3 2 3-2" />
+                  </svg>
+                  {trip.gain}
+                </span>
+              {/if}
+            {:else if trip.editable}
+              Set average speed for an estimate
+            {/if}
           </button>
           <div class="visit" hidden={trip.editable}>{trip.visit}</div>
-          <small class="gain">{trip.gain}</small>
+          {#if trip.off}<small>Times are approximate</small>{/if}
           <small class="warning">{trip.warning}</small>
         </div>
       </div>
@@ -515,7 +546,7 @@ what it shows.
     align-items: flex-start;
     justify-content: center;
     min-height: 138px;
-    padding-inline: var(--text-start) 9px;
+    padding: 29px 9px 23px var(--text-start);
   }
   #leg-focus > :global(*) {
     --rail: var(--blue);
@@ -581,9 +612,6 @@ what it shows.
     color: var(--orange);
     font-weight: 580;
   }
-  #here {
-    padding-block: 18px;
-  }
   .remaining {
     color: var(--blue);
     font-size: clamp(22px, 8.3vw, 36px);
@@ -596,12 +624,69 @@ what it shows.
     letter-spacing: -0.02em;
   }
   .estimate {
-    margin-top: 5px;
+    --gap: clamp(6px, 2.1vw, 11px);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px calc(2 * var(--gap) + 3px);
+    overflow: clip;
+    margin-top: -6px;
+    max-width: 100%;
+    text-align: left;
+    line-height: 1.25;
     font-size: 14px;
-    font-weight: 510;
-  }
-  .estimate b {
+    font-weight: 610;
     color: var(--blue);
+  }
+  .estimate span {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    position: relative;
+  }
+  .estimate span + span::before {
+    content: '';
+    position: absolute;
+    right: calc(100% + var(--gap));
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: var(--muted);
+  }
+  .estimate svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  .duration {
+    color: var(--ink);
+  }
+  .gain {
+    color: color-mix(in srgb, var(--blue) 45%, var(--ink));
+  }
+  @media (max-width: 390px) {
+    .estimate {
+      --gap: 6px;
+      font-size: 13px;
+    }
+    .estimate svg {
+      width: 14px;
+      height: 14px;
+    }
+  }
+  @media (max-width: 350px) {
+    .estimate {
+      --gap: 5px;
+      font-size: 12px;
+    }
+    .duration svg {
+      display: none;
+    }
   }
   #timeline-track .warning {
     margin-top: 6px;
@@ -739,7 +824,7 @@ what it shows.
   @media (max-height: 740px) {
     #here {
       min-height: 106px;
-      padding-block: 9px;
+      padding-block: 21px 15px;
     }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -757,12 +842,6 @@ what it shows.
     flex-direction: column;
     align-items: flex-start;
     background: var(--focus-fill);
-  }
-  #here .estimate {
-    text-align: left;
-    max-width: 100%;
-    margin-top: 0;
-    line-height: 1.25;
   }
   #here .visit {
     margin-block: 4px;

@@ -58,9 +58,9 @@ A waypoint's planned break. Tap the striped area to open the waypoint details.
   :global(.target) .break-plan {
     margin-top: calc(-1 * var(--row-padding));
     padding-top: var(--row-padding);
-    padding-bottom: 12px;
+    padding-bottom: 9px;
+    gap: 0;
     border-radius: 0 24px 0 15px;
-    font-size: 14px;
   }
   .planned {
     display: flex;
@@ -78,11 +78,8 @@ A waypoint's planned break. Tap the striped area to open the waypoint details.
     letter-spacing: -0.025em;
   }
   :global(.target) .duration {
-    font-size: 18px;
-    line-height: 1.45;
-  }
-  :global(.target) .departure {
-    margin-top: 4px;
+    font-size: 16px;
+    line-height: 22px;
   }
   .passed {
     --stripe: color-mix(in srgb, var(--muted) 9%, transparent);
@@ -94,12 +91,6 @@ A waypoint's planned break. Tap the striped area to open the waypoint details.
   @media (max-width: 390px) {
     .break-plan {
       padding-inline: 9px;
-    }
-    :global(.target) .duration {
-      font-size: 16px;
-    }
-    .departure {
-      font-size: 13px;
     }
   }
   @media (max-width: 350px) {

@@ -17,8 +17,11 @@ export interface WaypointRow {
   metres: number;
   reached: boolean;
   label: string;
+  ago: string;
+  arrivalLabel: string;
   arrival: string;
   deadline: string;
+  invalidCutoff: boolean;
   buffer: string;
   urgency: string;
   departure: string;

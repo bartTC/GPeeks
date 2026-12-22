@@ -129,6 +129,16 @@ finish at the top and the start just above the footer. Centre the estimate in
 the active leg. Preserve the size of the pins, text and break stripes. Allow
 longer rides to scroll without compressing the rows.
 
+Give the remaining distance the largest type in the active leg. Group the
+duration, average speed and ascent beneath it in one tap target. Separate the
+values with dots and keep each value with its icon if the line wraps.
+
+At the next waypoint, show a single time beside its label under the name. For
+two or three values, use the full width below the name and break. Put each label
+above its value and separate the columns with thin vertical rules. Omit missing
+columns and the entire row when no times are available. Keep the note below the
+times and show at most two lines.
+
 Keep the active leg flush left. Put leg lengths vertically between pins on the
 left, 16 px from the edge. Show one decimal and the unit on the active leg. Omit
 the unit on other legs and round those over 10 km to whole kilometres. Reserve
