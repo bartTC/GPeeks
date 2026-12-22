@@ -116,7 +116,10 @@ test('simulator controls drive the timeline', async () => {
 
 // Jumping ahead takes as long as riding there at the forecast's speed, as
 // Play would; going back takes no time. With 20 km/h set, the 10 km from the
-// start of the sample to Lunch take 1800 s and 5 km more take 900 s.
+// start of the sample to Lunch take 1800 s and 5 km more take 900 s. The
+// panel shows the clock in the offset of the planned start, +02:00, so the
+// sample's noon UTC is 14:00 on the day of the start; at 5 km/h, 100 km more
+// take 20 h, to 10:45 the next day.
 test('simulator jumps move the clock at the forecast speed', async () => {
   await t.publish('sim');
   const page = t.page;
@@ -134,6 +137,8 @@ test('simulator jumps move the clock at the forecast speed', async () => {
     });
   });
   const clock = () => page.evaluate('rideTest.clock.now()') as Promise<number>;
+  const shown = page.locator('#sim-clock');
+  await expect(shown).toHaveText('14:00');
   const position = page.locator('#sim-distance');
   const move = (metres: number) =>
     position.evaluate((el, metres) => {
@@ -144,11 +149,24 @@ test('simulator jumps move the clock at the forecast speed', async () => {
   await page.locator('#sim-next').tap();
   await expect(here).toContainText('Planned break');
   expect(await clock()).toBeCloseTo(start + 1800, 3);
+  await expect(shown).toHaveText('14:30');
   await move(5000);
   expect(await clock()).toBeCloseTo(start + 2700, 3);
   await move(-5000);
   await expect(here).toContainText('Planned break');
   expect(await clock()).toBeCloseTo(start + 2700, 3);
+  await expect(shown).toHaveText('14:45');
+  await page.evaluate(() => {
+    const { app, location, clock } = rideTest;
+    app.currentSession.applySpeed(5, {
+      distance: location.currentPosition.state.distance,
+      now: clock.now()
+    });
+  });
+  await move(100_000);
+  await expect(shown).toHaveText('10:45 +1');
+  await page.locator('#sim-reset').tap();
+  await expect(shown).toHaveText('14:00');
 });
 
 test('simulator custom file rewind and drag', async () => {

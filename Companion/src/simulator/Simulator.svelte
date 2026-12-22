@@ -2,8 +2,8 @@
 @component
 The simulator's controls in the timeline: a button to drag anywhere that
 opens a panel to play the ride at a chosen rate, seek or jump to the next
-waypoint, and pick the GPS signal and accuracy. Each change sends a simulated
-fix through `demoRide`.
+waypoint, and pick the GPS signal and accuracy. It shows the simulated clock.
+Each change sends a simulated fix through `demoRide`.
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
@@ -12,6 +12,7 @@ fix through `demoRide`.
   import type { demoRide } from './demo.ts';
   import { lowerBound } from '../lib/track.ts';
   import { km, speedText } from '../lib/numbers.ts';
+  import { offsetMinutes } from '../lib/time.ts';
 
   /**
    * The simulated position and heading at a distance along the track, or a
@@ -136,11 +137,34 @@ fix through `demoRide`.
     accuracy = $state('6'),
     rate = $state('60');
   let timer = $state<number | null>(null);
+  let clockText = $state(''),
+    startDay = 0;
   let layer: HTMLDivElement, panel: HTMLElement, toggle: HTMLButtonElement;
   const finished = $derived(distance >= total);
 
   function updatePace() {
     pace = session.forecast({ distance, now: source.now() })?.speed ?? 25;
+  }
+  /**
+   * Minutes of a Unix time in the offset of the planned start, as the
+   * timeline shows its times, or in the device's zone without a start.
+   */
+  function minutes(seconds: number) {
+    const start = session.ride.settings?.start;
+    return (
+      Math.round(seconds / 60) +
+      (start
+        ? offsetMinutes(start)
+        : -new Date(seconds * 1000).getTimezoneOffset())
+    );
+  }
+  /** The simulated time of day, with the days since the day of the start, as "10:45 +1". */
+  function updateClock() {
+    const m = minutes(source.now());
+    const days = Math.floor(m / 1440) - startDay;
+    clockText =
+      new Date(m * 60000).toISOString().slice(11, 16) +
+      (days ? (days > 0 ? ' +' : ' ') + days : '');
   }
   function pause() {
     if (timer !== null) clearInterval(timer);
@@ -149,6 +173,7 @@ fix through `demoRide`.
   /** Sends a fix, or a lost signal, for the current distance. */
   function emit() {
     updatePace();
+    updateClock();
     if (signal === 'lost') source.fail();
     else
       source.fix({
@@ -173,6 +198,10 @@ fix through `demoRide`.
     pause();
     const ride = session.ride;
     source.resetClock(ride.settings?.start, sample);
+    const start = Date.parse(ride.settings?.start ?? '');
+    startDay = Math.floor(
+      minutes(Number.isFinite(start) ? start / 1000 : source.now()) / 1440
+    );
     session.speedChanges.length = 0;
     distance = sample
       ? Math.max(
@@ -325,6 +354,7 @@ fix through `demoRide`.
     </div>
     <div class="sim-metrics">
       <span id="sim-km">{km(distance)} / {km(total)} km</span
+      ><span id="sim-clock" aria-label="Simulated time">{clockText}</span
       ><span id="sim-speed">{speedText(pace)} km/h</span>
     </div>
     <input
