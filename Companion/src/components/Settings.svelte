@@ -1,3 +1,9 @@
+<!--
+@component
+Settings: the alarm shortcut and default alarm duration, appearance, live
+location, and the GPS distances with what each means for the rider.
+Opened from the timeline's rider marker, it shows only the distances.
+-->
 <script lang="ts">
   import { onMount } from 'svelte';
   import { preferences } from '#ride-runtime';
@@ -14,6 +20,7 @@
   let setupButton = $state<HTMLButtonElement>();
   let panel: HTMLDialogElement;
   let limitsOnly = $state(false);
+  /** Opens Settings; with `distances` it shows only the GPS distances. */
   export function open(distances = false) {
     limitsOnly = distances;
     panel.showModal();
@@ -47,6 +54,7 @@
     /* Use the system default. */
   }
 
+  /** Applies the chosen appearance, or the system's, to the page, its theme colour and the map. */
   function applyTheme() {
     const theme = choice === 'system' ? (system.matches ? 'dark' : 'light') : choice;
     document.documentElement.dataset.theme = theme;
@@ -99,6 +107,7 @@
     save({ ...limits, [name]: value });
     if (name === 'trackLimitMeters' && panel.classList.contains('limits-only')) panel.close();
   }
+  /** Takes up distances changed in another window of the app. */
   function syncLimits(event: StorageEvent) {
     if (!preferences || (event.key !== key && event.key !== null)) return;
     settings.limits = readLimits();

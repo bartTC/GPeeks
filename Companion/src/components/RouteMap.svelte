@@ -1,3 +1,9 @@
+<!--
+@component
+The full-screen map of the ride, the waypoint list and the details sheet of
+a waypoint. The map itself is made by `lib/map.ts` and lives on the dashboard
+card while this dialog is closed.
+-->
 <script lang="ts">
   import { untrack } from 'svelte';
   import { ride } from '../state/ride.svelte.ts';
@@ -29,6 +35,7 @@
       );
   });
 
+  /** Opens the waypoint list; its rows are made only once it is opened. */
   export function openWaypoints() {
     listing = true;
     list.showModal();

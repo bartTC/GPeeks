@@ -1,5 +1,7 @@
-// Map and timeline share the drawings. Only the map uses the light and
-// dark AppKit colours. The timeline inherits the current ride state.
+// The symbols of the waypoint kinds. Map and timeline share the drawings. Only
+// the map uses the light and dark AppKit colours. The timeline inherits the
+// current ride state. Each entry is the light colour, the dark colour and an
+// SVG path in a 24-unit square.
 const symbols: Record<string, [string, string, string]> = {
   food: [
     'ff8d28',
@@ -49,10 +51,12 @@ const symbols: Record<string, [string, string, string]> = {
   other: ['8e8e93', '98989d', 'M11 13a6 6 0 1 1 2 0v8l-1 2-1-2ZM12 5a2 2 0 1 0-4 0 2 2 0 1 0 4 0']
 };
 
+/** The SVG path of a kind's symbol; an unknown kind gets the one of "other". */
 export function waypointPath(kind: string) {
   return (symbols[kind] ?? symbols.other)[2];
 }
 
+/** A kind's symbol as a 20 px SVG in the current text colour. */
 export function waypointGlyph(kind: string) {
   const path = waypointPath(kind);
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -68,6 +72,7 @@ export function waypointGlyph(kind: string) {
   return svg;
 }
 
+/** A kind's symbol on a round pin in its light or dark colour, for the map. */
 export function mapSymbol(kind: string) {
   const [light, dark] = symbols[kind] ?? symbols.other;
   const dot = document.createElement('span');
@@ -77,6 +82,7 @@ export function mapSymbol(kind: string) {
   return dot;
 }
 
+/** The dot that marks the rider on either map. */
 export function riderDot() {
   const dot = document.createElement('span');
   dot.className = 'map-rider';

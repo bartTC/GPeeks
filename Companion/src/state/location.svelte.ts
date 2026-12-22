@@ -1,3 +1,14 @@
+/**
+ * Live location: the permission, the GPS watch, and what the interface says
+ * about them.
+ *
+ * This joins the browser to `RidePosition`. It asks for and follows the
+ * location permission, and runs a watch only while a ride is open, the page
+ * is visible and the rider has not switched live location off. Each fix goes
+ * to the ride's `RidePosition`; the result is shown through `gpsUI`,
+ * announced on `positionEvents`, and the route position is saved now and
+ * then. Coordinates stay in memory, for the dot on the map.
+ */
 import type { RideSession } from '../lib/forecast.ts';
 import type { SavedRide } from '../lib/storage.ts';
 import type { Reading, Located, PositionState, Limits } from '../lib/position.ts';
@@ -6,6 +17,10 @@ import { distanceText, integer, km } from '../lib/numbers.ts';
 import { settings } from './settings.svelte.ts';
 import { RidePosition, maxAge, qualityIssue } from '../lib/position.ts';
 
+/**
+ * The texts and states of the location button, the access dialog, the
+ * position line in Settings and the banner over the timeline.
+ */
 export const gpsUI = $state({
   state: 'unknown',
   label: 'Checking location access…',
@@ -19,7 +34,10 @@ export const gpsUI = $state({
   notice: null as { state: string; title: string; hint: string; label?: string } | null
 });
 
-// Reading a permission state never requires a position.
+/**
+ * Opens the location access dialog in place of Settings. Reading a
+ * permission state never requires a position.
+ */
 export function showAccess() {
   document.querySelector<HTMLDialogElement>('#preferences')!.close();
   document.querySelector<HTMLDialogElement>('#access')!.showModal();
@@ -29,6 +47,10 @@ const ios =
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const safari =
   /Safari/.test(navigator.userAgent) && !/Chrome|CriOS|FxiOS|EdgiOS|Android/.test(navigator.userAgent);
+/**
+ * Where the app runs, for the steps to allow location: on an iPhone home
+ * screen, in Safari on iOS, in Safari on a Mac, or in another browser.
+ */
 export const device =
   ios && 'standalone' in navigator && navigator.standalone
     ? 'home'
@@ -54,6 +76,7 @@ const states = {
   retry: ['Location not found', 'Move into the open and try again.']
 };
 
+/** Fires `change` whenever the route position or the banner changes. */
 export const positionEvents = new EventTarget();
 function notify() {
   updateNotice();
@@ -70,6 +93,10 @@ const messages: Record<string, string> = {
   finished: 'Finished!'
 };
 
+/**
+ * Shows a position in the position line of Settings: its status and
+ * accuracy, then the distance to the next waypoint or when the last fix was.
+ */
 function display(position: PositionState) {
   const { status, offset, target, at, remaining, timestamp, accuracy } = position;
   const precision = accuracy == null ? '' : ' · ±' + integer(Math.ceil(accuracy)) + ' m';
@@ -97,6 +124,7 @@ function display(position: PositionState) {
   notify();
 }
 
+/** The tracker of the open ride, or null before a ride is open. */
 export let currentPosition: RidePosition | null = null;
 let permission: PermissionStatus | null;
 let querying = false;
@@ -116,20 +144,33 @@ try {
 }
 let savedFix: Located | null | undefined;
 let recheck: (() => void) | null;
-// A single in-memory fix also serves the map. Route ambiguity does not
-// prevent placing the GPS dot, but a stale or imprecise fix does.
 let latestFix: Reading | null;
+/**
+ * The rider's coordinates for the dot on the map, or null.
+ *
+ * A single in-memory fix also serves the map. Route ambiguity does not
+ * prevent placing the GPS dot, but a stale or imprecise fix does, and so
+ * does a hidden page.
+ */
 export function mapLocation() {
   if (!latestFix || document.hidden || qualityIssue(latestFix, clock.now(), settings.limits.maxAccuracy))
     return null;
   return { lat: latestFix.coords.latitude, lon: latestFix.coords.longitude };
 }
 
+/**
+ * Applies new distances from Settings and judges the latest fix again by them,
+ * so the change shows at once.
+ */
 export function applyLimits(next: Limits) {
   currentPosition?.setLimits(next);
   recheck?.();
 }
 
+/**
+ * Saves the route position, at most every 15 seconds while the target and
+ * the waypoint the rider is at stay the same, unless `force`d.
+ */
 function save(force = false) {
   if (!currentPosition) return;
   const fix = currentPosition.last;
@@ -145,6 +186,10 @@ function save(force = false) {
   saveProgress?.({ progress: currentPosition.snapshot(), liveLocation: previouslyLive });
 }
 
+/**
+ * The banner's button: the steps to allow location when it is blocked, a
+ * request when it is off, else a fresh watch.
+ */
 export function retryLocation() {
   if (access === 'denied') showAccess();
   else if (!enabled) requestLocation();
@@ -154,6 +199,10 @@ export function retryLocation() {
   }
 }
 
+/**
+ * Sets the banner over the timeline: none while on or off track or once
+ * finished, otherwise what is wrong and what the rider can do about it.
+ */
 function updateNotice() {
   if (!currentPosition) return;
   const { status, accuracy, timestamp } = currentPosition.state;
@@ -193,6 +242,7 @@ function updateNotice() {
   gpsUI.notice = { state, title, hint, label };
 }
 
+/** Records the permission state and sets the location button and the access dialog to match. */
 function showState(state: keyof typeof states) {
   access = state;
   const [label, info] = states[state];
@@ -219,8 +269,12 @@ function showState(state: keyof typeof states) {
   updateNotice();
 }
 
-// A cleared watch can still have callbacks queued. Invalidate those on
-// suspension, permission changes and replacement of the current file.
+/**
+ * Stops the GPS watch and forgets the latest fix.
+ *
+ * A cleared watch can still have callbacks queued. Invalidate those on
+ * suspension, permission changes and replacement of the current file.
+ */
 function suspend() {
   generation++;
   latestFix = null;
@@ -230,6 +284,12 @@ function suspend() {
   watch = null;
 }
 
+/**
+ * Starts following a ride that was opened or restored.
+ *
+ * The saved route position is taken up, and live location resumes if it was
+ * on before. `onChange` saves progress and speed changes.
+ */
 export function setActiveRide(
   session: RideSession,
   saved: SavedRide | undefined,
@@ -260,6 +320,14 @@ export function setActiveRide(
   permissionChanged(state, saved === undefined);
 }
 
+/**
+ * Starts the GPS watch when location is on, the page visible and the ride
+ * not finished.
+ *
+ * Each fix updates the position, is set to go stale after `maxAge`, and is
+ * saved; an error becomes an issue, or a denial. Callbacks of an earlier
+ * watch are recognised by their generation and ignored.
+ */
 function resume() {
   if (
     !currentPosition ||
@@ -324,6 +392,11 @@ function resume() {
   }
 }
 
+/**
+ * Follows a new permission state: stops tracking when location is blocked,
+ * and starts it when it is granted, when a file was just opened, or when it
+ * was on before and Safari answers inconclusively.
+ */
 function permissionChanged(state: keyof typeof states, opening = false) {
   const blocked = ['denied', 'unavailable', 'insecure'].includes(state);
   if (state === 'denied' && previouslyLive) {
@@ -352,6 +425,7 @@ function permissionChanged(state: keyof typeof states, opening = false) {
   if (start) resume();
 }
 
+/** Queries the permission state, once, and follows its changes from then on. */
 async function checkPermission() {
   if (access === 'checking' || querying) return;
   if (!locationSource.secure) return permissionChanged('insecure');
@@ -376,6 +450,12 @@ async function checkPermission() {
   if (gpsUI.state !== 'checking') permissionChanged(permission?.state ?? 'unknown');
 }
 
+/**
+ * The main button of the access dialog.
+ *
+ * With a ride open it switches live location on or off, and remembers off
+ * across launches. Without one it takes a single position to check access.
+ */
 export function requestLocation() {
   if (currentPosition?.state.status === 'finished') return;
   if (currentPosition && locationSource.source?.watchPosition) {
@@ -418,16 +498,22 @@ export function requestLocation() {
   }
 }
 
+/** Checks permission again and resumes the watch when the page is visible again. */
 function onReturn() {
   if (document.hidden) return;
   checkPermission();
   resume();
 }
+/** Saves the position and stops the watch when the page is hidden: there is no tracking in the background. */
 function onHide() {
   if (enabled && currentPosition?.last !== savedFix) save(true);
   suspend();
   notify();
 }
+/**
+ * Follows the page's visibility and checks permission for the first time;
+ * returns the function that stops it.
+ */
 export function watchLocation() {
   const change = () => (document.hidden ? onHide() : onReturn());
   document.addEventListener('visibilitychange', change);

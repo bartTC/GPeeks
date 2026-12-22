@@ -1,3 +1,10 @@
+<!--
+@component
+The home screen. Without a ride it offers Open GPX; with one it shows the
+ride's name, planned start, distance, ascent and waypoints, the map card, the
+elevation profile and the way into the timeline. At the bottom is the
+version line, which reloads into an update.
+-->
 <script lang="ts">
   import { integer, km } from '../lib/numbers.ts';
   import { settings } from '../state/settings.svelte.ts';
@@ -39,6 +46,7 @@
       : ''
   );
 
+  /** Opens the file picker, also from the error dialog. */
   export function chooseFile() {
     picker.click();
   }
@@ -55,6 +63,7 @@
     }
   }
 
+  /** Reloads into the latest version, unless that would lose a ride that is not saved. */
   async function reloadApp(event: MouseEvent) {
     if (demo || opening || updating || !shouldReload(event) || !canReload()) return;
     updating = true;

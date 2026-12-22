@@ -1,3 +1,8 @@
+<!--
+@component
+One waypoint row of the timeline: its pin, label, name, arrival, cut-off,
+margin and note, with its planned break below it.
+-->
 <script lang="ts">
   import Break from './Break.svelte';
   import { waypointPath } from '../lib/map-symbols.ts';

@@ -1,3 +1,10 @@
+<!--
+@component
+The simulator's controls in the timeline: a button to drag anywhere that
+opens a panel to play the ride at a chosen rate, seek or jump to the next
+waypoint, and pick the GPS signal and accuracy. Each change sends a simulated
+fix through `demoRide`.
+-->
 <script lang="ts">
   import { onMount } from 'svelte';
   import type { RideSession } from '../lib/forecast.ts';
@@ -6,7 +13,11 @@
   import { lowerBound } from '../lib/track.ts';
   import { km, speedText } from '../lib/numbers.ts';
 
-  // Interpolate only inside a segment. Two ends of a gap share the same distance.
+  /**
+   * The simulated position and heading at a distance along the track, or a
+   * kilometre to the right of it when `off` track. Interpolate only inside a
+   * segment. Two ends of a gap share the same distance.
+   */
   function coordinates(points: TrackPoint[], distance: number, off: boolean) {
     const end = lowerBound(points, distance);
     const a = points[Math.max(0, end - 1)],
@@ -26,6 +37,10 @@
     };
   }
 
+  /**
+   * Makes the toggle draggable, also with the arrow keys, and keeps the panel
+   * beside it and inside the dialog. A drag does not count as a tap.
+   */
   function floatingControls(layer: HTMLElement, toggle: HTMLButtonElement, panel: HTMLElement) {
     let drag: { x: number; y: number; left: number; top: number } | null,
       moved = false;
@@ -112,6 +127,7 @@
     if (timer !== null) clearInterval(timer);
     timer = null;
   }
+  /** Sends a fix, or a lost signal, for the current distance. */
   function emit() {
     updatePace();
     if (signal === 'lost') source.fail();
@@ -123,12 +139,17 @@
       });
     if (finished) pause();
   }
+  /**
+   * Moves to a distance; going back starts the position tracking afresh, so
+   * passed waypoints can be revisited.
+   */
   function seek(value: number) {
     const backwards = value < distance;
     distance = Math.min(value, total);
     if (backwards) restart();
     emit();
   }
+  /** Returns to the start of the loaded ride, or 10 km before the first break of the sample. */
   function reset() {
     pause();
     const ride = session.ride;
@@ -144,12 +165,14 @@
     restart();
     emit();
   }
+  /** Takes over a newly opened ride; `restartPosition` starts the position tracking afresh. */
   export function load(rideSession: RideSession, isSample: boolean, restartPosition: () => void) {
     session = rideSession;
     sample = isSample;
     restart = restartPosition;
     reset();
   }
+  /** Plays or pauses: the clock moves at the chosen rate, and the rider at the forecast speed. */
   function play() {
     if (timer !== null) return pause();
     let last = performance.now();

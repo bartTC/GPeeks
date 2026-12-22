@@ -1,3 +1,10 @@
+/**
+ * The open ride: opening a file, saving it, and restoring it at launch.
+ *
+ * One ride is open at a time. It is saved in IndexedDB with its progress; when
+ * a write finds that another window has replaced the ride, this window stops
+ * saving and says so. The simulator build opens its sample and saves nothing.
+ */
 import type { SavedRide } from '../lib/storage.ts';
 import { demoRide } from '#ride-runtime';
 import { loadRide, replaceRide, updateRide } from '../lib/storage.ts';
@@ -5,6 +12,7 @@ import { readGPX } from '../lib/gpx.ts';
 import { RideSession } from '../lib/forecast.ts';
 import { setActiveRide } from './location.svelte.ts';
 
+/** The reactive state of the open ride, and the notice shown on the dashboard. */
 class ActiveRide {
   // A new session replaces the whole GPX. Never proxy its thousands of points.
   currentSession = $state.raw<RideSession | null>(null);
@@ -18,6 +26,7 @@ class ActiveRide {
   saved = $state(false);
   private timer?: number;
 
+  /** Shows a message on the dashboard; one that confirms a save goes away after 3.5 seconds. */
   notice(message: string, saved = false) {
     clearTimeout(this.timer);
     this.message = message;
@@ -26,14 +35,23 @@ class ActiveRide {
   }
 }
 
+/** The open ride, shared by every view. */
 export const ride = new ActiveRide();
 
 let activeId: string | null;
 
+/**
+ * Whether reloading may go ahead: always, unless the open ride is not saved and
+ * the rider declines to lose it.
+ */
 export function canReload() {
   return !ride.currentRide || !!activeId || confirm('This ride is not saved. Reload and lose this copy?');
 }
 
+/**
+ * Asks for persistent storage, and asks the service worker whether it has
+ * every file of the app, so the dashboard can confirm the ride works offline.
+ */
 async function checkOffline(id: string) {
   // Both APIs are optional. A denied persistence request cannot undo a
   // completed IndexedDB transaction or turn an import into a file error.
@@ -49,6 +67,12 @@ async function checkOffline(id: string) {
   }
 }
 
+/**
+ * Makes a session the open ride and starts following it.
+ *
+ * `id` is the id of the saved copy, null for a ride that is not saved.
+ * Progress is saved only while that id still owns the stored ride.
+ */
 function activate(session: RideSession, id: string | null, saved?: SavedRide, sample = false) {
   ride.currentSession = session;
   activeId = id;
@@ -68,6 +92,10 @@ function activate(session: RideSession, id: string | null, saved?: SavedRide, sa
   else setActiveRide(session, saved, save);
 }
 
+/**
+ * Opens the saved ride with its latest speed and route position. A saved
+ * copy that cannot be read is reported, and a bad saved speed is ignored.
+ */
 async function restore() {
   try {
     const { file, session } = await loadRide();
@@ -90,6 +118,10 @@ async function restore() {
   }
 }
 
+/**
+ * Opens the ride at launch: the saved one, or the sample in the simulator.
+ * Also listens for the worker's answer that the ride is available offline.
+ */
 export async function startup() {
   if (__DEMO__) {
     if (!demoRide) throw new Error('Missing simulator runtime');
@@ -106,6 +138,12 @@ export async function startup() {
   await restore();
 }
 
+/**
+ * Opens a file the rider chose and saves it as the new ride.
+ *
+ * When saving fails, an earlier ride stays as it was and the error is shown;
+ * without an earlier ride, the new one is open in this window only.
+ */
 export async function openFile(file: File, showError: (message: string) => void) {
   try {
     const bytes = await file.arrayBuffer();

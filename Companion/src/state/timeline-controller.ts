@@ -1,3 +1,13 @@
+/**
+ * Drives the open timeline: the texts of the rows, the rider between two
+ * waypoints, the daylight, and the scroll position.
+ *
+ * The timeline runs upwards, from the start at the bottom to the finish at
+ * the top. Svelte renders the rows from `timeline`. This controller fills
+ * that state on every fix and clock tick, then measures the rendered rows to
+ * place the rider on the leg by the share of it ridden, and keeps the active
+ * leg in view unless the rider has scrolled away.
+ */
 import type { Ride, PointID, Target } from '../lib/types.ts';
 import type { RideSession, Forecast, Timing } from '../lib/forecast.ts';
 import type { PositionState } from '../lib/position.ts';
@@ -16,8 +26,16 @@ import { daylight, type Sample } from '../lib/daylight.ts';
 const margin = (s: number) => duration(Math.abs(s)) + (s < 0 ? ' late' : ' margin');
 const now = clock.now;
 
-// Off-route waypoints have no place on a distance axis. They remain in the
-// map list. Preserve distinct GPX waypoints at the same track position.
+/**
+ * The rows of the timeline: the start, each visible waypoint on the track,
+ * and the finish.
+ *
+ * Off-route waypoints have no place on a distance axis. They remain in the
+ * map list. Preserve distinct GPX waypoints at the same track position. A
+ * waypoint at the very end of the track becomes the finish row, with its
+ * name and details but the route's cut-off first; `timingId` then names its
+ * forecast row.
+ */
 function makeRows(ride: Ride) {
   const points = ride.waypoints.filter((p): p is Target => !p.hidden && p.distance !== null);
   const start: Target = {
@@ -46,6 +64,7 @@ function makeRows(ride: Ride) {
   });
 }
 
+/** The rendered elements of a row, found again after each change of layout, and the timing it shows. */
 class LayoutRow {
   row!: HTMLElement;
   pin!: HTMLElement;
@@ -55,13 +74,17 @@ class LayoutRow {
 }
 type MeasuredRow = LayoutRow & ReturnType<typeof makeRows>[number];
 
-// Until the first fix we show the plan, never a made-up rider location.
+/**
+ * The forecast the timeline shows, at the rider's speed when one is set.
+ * Until the first fix we show the plan, never a made-up rider location.
+ */
 function projection(session: RideSession, speed?: number) {
   if (currentPosition!.state.distance != null) return currentPosition!.forecast(now(), speed);
   const manual = speed ?? session.speedChanges.at(-1)?.speed;
   return manual ? session.planAtSpeed(manual) : session.plan;
 }
 
+/** The forecast rows by waypoint id, the finish included. */
 function times(result: Forecast | null): Map<PointID, Timing> {
   if (!result) return new Map();
   const map = new Map(result.waypoints.map((row) => [row.id, row]));
@@ -69,6 +92,16 @@ function times(result: Forecast | null): Map<PointID, Timing> {
   return map;
 }
 
+/**
+ * Opens the timeline dialog for a ride and keeps it up to date until it is
+ * closed.
+ *
+ * It renders again on a position change, a clock tick while riding, a
+ * resize and on return to the page, at most once per animation frame. Times
+ * are shown in the offset of the planned start, or in the phone's zone for
+ * an undated file, with "+1" for the next day. Returns what the timeline's
+ * controls do, and `close`, which stops all of it.
+ */
 export function openTimeline(
   view: HTMLDialogElement,
   session: RideSession,
@@ -129,8 +162,11 @@ export function openTimeline(
     };
   });
 
-  // Svelte owns the rows. Refresh layout references only when a waypoint
-  // moves between the upcoming, active and passed groups.
+  /**
+   * Finds the rendered elements of each row. Svelte owns the rows. Refresh
+   * layout references only when a waypoint moves between the upcoming,
+   * active and passed groups.
+   */
   function measureRows() {
     const nodes = [...track.querySelectorAll<HTMLElement>('.waypoint')].reverse();
     rows.forEach((item, i) => {
@@ -147,6 +183,10 @@ export function openTimeline(
     }
   }
 
+  /**
+   * The arrival, cut-off, margin and departure texts of every row. A passed
+   * row shows how far back it is and the plan; an upcoming one the forecast.
+   */
   function updateRows(
     index: number,
     forecast: Forecast | null,
@@ -204,6 +244,10 @@ export function openTimeline(
     }
   }
 
+  /**
+   * The panel of the current leg: the distance and climbing left to the next
+   * waypoint, or the break, the finish or being off track.
+   */
   function updateHere(
     index: number,
     forecast: Forecast | null,
@@ -263,6 +307,7 @@ export function openTimeline(
     trip.hiddenPin = planned || done || (!!state.at && !resting && !off);
   }
 
+  /** The footer: distance ridden or left, and the arrival at the finish or the time left. */
   function updateTrip(result: Forecast | null, state: PositionState, rough: string) {
     const total = ride.totalDistance;
     const ridden = state.distance;
@@ -279,6 +324,10 @@ export function openTimeline(
         : 'ETA ' + rough + time(finish.arrival);
   }
 
+  /**
+   * Places the rider between the pins of the current leg and each leg's
+   * label between its pins, works out the daylight, and scrolls.
+   */
   function layout(
     index: number,
     state: PositionState,
@@ -364,6 +413,7 @@ export function openTimeline(
     scrollStatus();
   }
 
+  /** Whether the view follows the rider, and the label of the button that brings it back. */
   function scrollStatus() {
     const delta = home - track.scrollTop;
     following = Math.abs(delta) < 40;
@@ -372,6 +422,11 @@ export function openTimeline(
       : (delta > 0 ? '↓ ' : '↑ ') + (currentPosition!.state.distance == null ? 'Back to start' : 'Find me');
   }
 
+  /**
+   * Brings the whole timeline up to date with the position and the clock.
+   * When the target or a break changes while the rider has scrolled away,
+   * the row at the top of the view stays where it was.
+   */
   function render() {
     if (!view.open || document.hidden) return;
     const state = currentPosition!.state;

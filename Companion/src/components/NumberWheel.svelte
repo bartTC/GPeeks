@@ -1,3 +1,10 @@
+<!--
+@component
+A wheel for picking a number, as on an iPhone, bound to `value`. It turns
+by dragging, scrolling, arrow keys or typing digits, and a tap above or below
+picks that row. A `clock` wheel wraps around from `max` to 0; any other stops
+at its ends. `step` picks only multiples, such as halves of a km/h.
+-->
 <script lang="ts">
   import { onMount } from 'svelte';
 
@@ -36,7 +43,10 @@
     })
   );
 
-  // Clock wheels wrap, speed wheels stop at their limits.
+  /**
+   * Moves the wheel to a position, keeping the fraction of a row as offset
+   * while dragging. Clock wheels wrap, speed wheels stop at their limits.
+   */
   function select(n: number) {
     const position = clock ? n : Math.max(0, Math.min(max, n));
     const rounded = Math.round(position / step) * step;
@@ -49,6 +59,7 @@
     offset = 0;
   }
 
+  /** Arrow keys, Home and End step; digits typed within 0.8 s of each other make one number. */
   function keydown(e: KeyboardEvent) {
     const keys: Record<string, number> = { ArrowUp: value + step, ArrowDown: value - step, Home: 0, End: max };
     if (Object.hasOwn(keys, e.key)) {
@@ -62,6 +73,10 @@
       if (Number(typed) <= max && Number(typed) % step === 0) select(Number(typed));
     }
   }
+  /**
+   * Scrolling turns one row per row height scrolled, starting afresh after a
+   * pause or a change of direction.
+   */
   function wheel(e: WheelEvent) {
     e.preventDefault();
     if (e.timeStamp - lastWheel > 160 || Math.sign(scroll) !== Math.sign(e.deltaY)) scroll = 0;

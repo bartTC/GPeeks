@@ -1,3 +1,12 @@
+/**
+ * Draws the ride on a map, on the dashboard card and in the full-screen map.
+ *
+ * Apple Maps (MapKit JS) is used when the build has a token and the phone is
+ * online. Otherwise, and as soon as MapKit fails or the phone goes offline,
+ * an SVG drawing of the GPX takes its place: the track, its ends, the
+ * waypoints and the rider, without map tiles. The same map moves between
+ * the card and the dialog instead of being built again each time.
+ */
 import type { Ride, Waypoint, Coordinates } from './types.ts';
 import { mapSymbol, riderDot } from './map-symbols.ts';
 
@@ -5,6 +14,7 @@ type Select = (point: Waypoint) => void;
 type Location = () => Coordinates | null;
 const find = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 let view: HTMLDialogElement, preview: HTMLElement, apple: HTMLElement, locate: HTMLButtonElement;
+/** The colour of each waypoint kind in the waypoint list. */
 export const listColors = {
   food: '#bd6400',
   water: '#007aff',
@@ -22,10 +32,12 @@ export const listColors = {
   other: '#727780'
 };
 
+/** Space around the route on the dashboard card, growing with the card from 20 to 32 px. */
 function dashboardPadding(size: number) {
   return Math.min(32, Math.max(20, Math.round(size * 0.215)));
 }
 
+/** A button with the kind's symbol that opens a waypoint's details. */
 function marker(point: Waypoint, select: Select) {
   const button = document.createElement('button');
   button.setAttribute('aria-label', point.name);
@@ -34,7 +46,15 @@ function marker(point: Waypoint, select: Select) {
   return button;
 }
 
-// An offline drawing of the GPX only. Native scrolling handles panning.
+/**
+ * The offline map: an SVG drawing of the GPX only, without tiles.
+ *
+ * Coordinates are projected once onto a plane at the first point. The card
+ * shows only the track; the full-screen map adds its ends, the waypoints and
+ * the rider. Zooming doubles the drawing's size, up to 16 times, and native
+ * scrolling handles panning. It returns the same `fit`, `updateLocation`
+ * and `destroy` as the Apple map, so the caller can use either.
+ */
 function drawPreview(ride: Ride, points: Waypoint[], select: Select, mapLocation: Location) {
   const drawing = document.createElement('div');
   drawing.className = 'route-drawing';
@@ -144,6 +164,7 @@ function drawPreview(ride: Ride, points: Waypoint[], select: Select, mapLocation
 }
 
 let loading: Promise<MapKit> | null;
+/** Loads MapKit JS from Apple once; a failed load is forgotten, so the next time online tries again. */
 function loadApple(token: string) {
   if (!loading)
     loading = new Promise((resolve, reject) => {
@@ -163,6 +184,12 @@ function loadApple(token: string) {
   return loading;
 }
 
+/**
+ * The online map with Apple Maps.
+ *
+ * The track is drawn in the dashboard colour on the card and in blue in the
+ * full-screen map, which alone shows the waypoints and the rider.
+ */
 function drawApple(kit: MapKit, ride: Ride, points: Waypoint[], select: Select, mapLocation: Location) {
   const coordinate = (p: Coordinates) => new kit.Coordinate(p.lat, p.lon);
   const dashboardColor = getComputedStyle(find('#map-slot')).getPropertyValue('--dashboard-track').trim();
@@ -248,12 +275,20 @@ function drawApple(kit: MapKit, ride: Ride, points: Waypoint[], select: Select, 
 
 let onlineMap: ReturnType<typeof drawApple> | null;
 
+/** Switches the Apple map between light and dark with the app's appearance. */
 export function setMapTheme(theme: string) {
   if (onlineMap) onlineMap.map.colorScheme = theme;
 }
 
-// Move the same map between the card and the full-screen dialog. Only
-// replacing the ride or losing connectivity discards the Apple map.
+/**
+ * Shows the map of a ride and returns a function that removes it.
+ *
+ * The map moves between the dashboard card and the full-screen dialog as the
+ * dialog opens and closes. It starts as the offline drawing and becomes the
+ * Apple map once that has loaded. Only replacing the ride or losing
+ * connectivity discards the Apple map; coming back online loads it again.
+ * The rider's dot follows `positionEvents`.
+ */
 export function setRideMap(
   ride: Ride,
   points: Waypoint[],

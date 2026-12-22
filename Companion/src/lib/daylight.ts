@@ -1,11 +1,24 @@
+/**
+ * Day, twilight and night along the timeline.
+ *
+ * The timeline's vertical axis is time. These functions find where on it the
+ * sun crosses the civil thresholds, sunrise and sunset at −0.833° and dawn
+ * and nightfall at −6°, and turn that into a background and labels. The
+ * solar elevation and the thresholds are the same as in Sun.swift and
+ * DaylightPlan.swift.
+ */
 import type { TrackPoint, Coordinates } from './types.ts';
 
+/**
+ * A point of the timeline where time and place are known (a fix, an arrival
+ * or a departure) at its height `y` in pixels.
+ */
 export interface Sample {
   distance: number;
   time: number;
   y: number;
 }
-// Same solar elevation and civil twilight thresholds as Sun.swift and DaylightPlan.swift.
+/** The sun's elevation above the horizon in degrees, at a Unix time and place. */
 function elevation(seconds: number, { lat, lon }: Coordinates) {
   const rad = Math.PI / 180;
   const { sin, cos, asin, atan2 } = Math;
@@ -19,6 +32,7 @@ function elevation(seconds: number, { lat, lon }: Coordinates) {
   return asin(sin(lat * rad) * sin(declination) + cos(lat * rad) * cos(declination) * cos(angle)) / rad;
 }
 
+/** The position at a distance along the track, interpolated, also across the antimeridian. */
 function at(points: TrackPoint[], distance: number) {
   let lo = 0,
     hi = points.length - 1;
@@ -43,8 +57,15 @@ const paths = {
   Sunrise: 'M2 17h20M4 20h16M6 17a6 6 0 0 1 12 0M12 8V2M9 5l3-3 3 3M3 9l2 2m16-2-2 2'
 };
 
-// Interpolate time between forecast points, including a stationary interval
-// at each stop. The time axis runs upwards from start to finish.
+/**
+ * The sun's elevation at the first and last sample, and every crossing of a
+ * threshold between them.
+ *
+ * Time and place are interpolated between the samples, with a stationary
+ * interval at each stop, and the sun is checked every five minutes. Each
+ * crossing gets its clock and its `y`; the time axis runs upwards from
+ * start to finish. The events come sorted from top to bottom.
+ */
 export function sunlight(points: TrackPoint[], samples: Sample[]) {
   const events: { name: keyof typeof paths; time: number; y: number; soft: boolean }[] = [];
   let previous: { time: number; height: number; y: number } | undefined;
@@ -81,6 +102,16 @@ export function sunlight(points: TrackPoint[], samples: Sample[]) {
   return { start: start!, end: previous!.height, events: events.sort((a, b) => a.y - b.y) };
 }
 
+/**
+ * The background and the labels that show daylight on the timeline.
+ *
+ * The background is a CSS gradient from the top, where the last sample is,
+ * to the bottom: paper by day, amber in twilight, the night colour at night,
+ * with a 60 px blend at sunrise and sunset and a tint between two events of a
+ * twilight pair. Labels keep clear of each other and are left out where they
+ * would run past `height`; `link` joins the two labels of a pair. Fewer
+ * than two samples give no shading.
+ */
 export function daylight(
   points: TrackPoint[],
   samples: Sample[],

@@ -1,3 +1,10 @@
+<!--
+@component
+The whole app: the dashboard, with the map, Settings, the timeline and the
+location dialog over it. On mount it restores the saved ride, starts
+following location and checks for updates. A phone held in landscape is asked
+to turn upright.
+-->
 <script lang="ts">
   import { onMount } from 'svelte';
   import Dashboard from './components/Dashboard.svelte';
@@ -36,6 +43,7 @@
     };
   });
 
+  /** Opens a chosen file; a file that cannot be used shows the error dialog. */
   async function load(file: File) {
     // Finish restoring the previous ride before accepting a new one.
     await ready;

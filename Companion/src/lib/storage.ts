@@ -1,16 +1,35 @@
+/**
+ * Keeps the one active ride in IndexedDB, so it opens again at the next
+ * launch, offline too.
+ *
+ * The database name includes the installation path, so two installations on
+ * one origin keep their own rides. The GPX bytes and the small progress
+ * record are separate entries, so a location fix never rewrites a
+ * multi-megabyte file. Both carry the same random id; a new file gets a new
+ * one, which is how a tab notices that another tab has replaced its ride.
+ */
 import type { Snapshot } from './position.ts';
 import type { SpeedChange } from './forecast.ts';
 
+/**
+ * The small, often written part of a saved ride: the latest speed, the route
+ * position and whether live location was on.
+ */
 export interface SavedRide {
   speed?: SpeedChange;
   progress?: Snapshot | null;
   liveLocation?: boolean;
 }
-// One active ride per installation path. Keep GPX bytes separate from small
-// progress writes so a location fix never rewrites a multi-megabyte file.
 const database = 'gpeeks-companion:' + new URL('.', document.baseURI).pathname;
 let connection: Promise<IDBDatabase> | null;
 
+/**
+ * Opens the database once and shares the connection.
+ *
+ * A connection the browser closes, or one a newer version asks to close, is
+ * dropped, and the next call opens a new one. A failed or blocked open is
+ * not kept either.
+ */
 function openDatabase() {
   if (!connection) {
     connection = new Promise<IDBDatabase>((resolve, reject) => {
@@ -37,6 +56,11 @@ function openDatabase() {
   return connection;
 }
 
+/**
+ * Runs `work` in one transaction and resolves with what its getter reads
+ * once the transaction has committed, so a result is reported only for data
+ * that is stored. A synchronous error aborts the whole transaction.
+ */
 async function transaction<T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => () => T) {
   const db = await openDatabase();
   return new Promise<T>((resolve, reject) => {
@@ -53,6 +77,7 @@ async function transaction<T>(mode: IDBTransactionMode, work: (store: IDBObjectS
   });
 }
 
+/** The saved file and progress record; either may be missing. */
 export function loadRide(): Promise<{
   file?: { id: string; name: string; bytes: ArrayBuffer };
   session?: SavedRide & { id: string };
@@ -64,6 +89,10 @@ export function loadRide(): Promise<{
   });
 }
 
+/**
+ * Saves a new file with an empty progress record under a new id, in one
+ * transaction, and resolves with the id.
+ */
 export function replaceRide(name: string, bytes: ArrayBuffer) {
   const id = crypto.getRandomValues(new Uint32Array(4)).join('-');
   return transaction('readwrite', (store) => {
@@ -73,8 +102,14 @@ export function replaceRide(name: string, bytes: ArrayBuffer) {
   });
 }
 
-// Test ownership inside the same transaction. An old tab may still receive
-// fixes after another tab has replaced the ride, even with the same filename.
+/**
+ * Merges changes into the progress record if `id` still owns it, and
+ * resolves with whether it did.
+ *
+ * Ownership is tested inside the same transaction. An old tab may still
+ * receive fixes after another tab has replaced the ride, even with the same
+ * filename; its writes must not land on the new ride.
+ */
 export function updateRide(id: string, changes: SavedRide) {
   return transaction('readwrite', (store) => {
     const current = store.get('session');

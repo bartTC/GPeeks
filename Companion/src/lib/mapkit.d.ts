@@ -38,4 +38,5 @@ interface Window {
   mapkit: MapKit;
   gpeeksMapReady: () => void;
 }
+/** The Apple Maps token from GPEEKS_MAPKIT_TOKEN, set by Vite; empty when the build has none. */
 declare const __MAPKIT_TOKEN__: string;

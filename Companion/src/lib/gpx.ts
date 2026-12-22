@@ -1,9 +1,27 @@
+/**
+ * Reads a GPX file into the ride the Companion works with.
+ *
+ * Like GPXLoader on the Mac, it keeps only what it uses: the track segments,
+ * or the route points when the file has no track, the waypoints, the name,
+ * and GPeeks' own elements in the `urn:gpeeks:gpx:1` namespace (route
+ * settings, waypoint details, hidden waypoints and notes). Every value is
+ * checked as it is read, so a malformed one becomes null instead of a wrong
+ * number.
+ */
 import type { RideSettings, Waypoint } from './types.ts';
 import { measureTrack } from './track.ts';
 import { endsStage, waypointKind } from './waypoints.ts';
 
 const namespace = 'urn:gpeeks:gpx:1';
 
+/**
+ * Reads a GPX file, honouring its declared character encoding.
+ *
+ * Only the first 512 bytes are searched for the XML declaration; FileReader
+ * then decodes the whole file with that encoding, or by its byte order mark,
+ * or as UTF-8. Resolves to null for anything that is not a usable GPX file
+ * and rejects only when the file cannot be read.
+ */
 export async function readGPX(file: File, options: { waypointLimit?: number } = {}) {
   // FileReader honours the BOM for UTF-16. Only a real XML declaration can
   // select a legacy encoding, never an example inside a comment.
@@ -18,18 +36,29 @@ export async function readGPX(file: File, options: { waypointLimit?: number } = 
   return parseGPX(xml, { ...options, filename: file.name });
 }
 
+/**
+ * Direct children of that local name in the parent's own namespace, so that
+ * elements of other namespaces, such as a device's extensions, are never
+ * taken for GPX ones.
+ */
 function children(parent: Element, name: string) {
   return Array.from(parent.children).filter(
     (child) => child.localName === name && child.namespaceURI === parent.namespaceURI
   );
 }
 
+/** Text of the last such child: a repeated element counts once, with its last value. */
 function text(parent: Element, name: string) {
   return children(parent, name).at(-1)?.textContent;
 }
 
-// GPeeks declares its prefix on the extension itself. Never read a lookalike
-// from a foreign extension, a nested example or an inherited prefix.
+/**
+ * GPeeks' own elements of that name inside the parent's `<extensions>`.
+ *
+ * GPeeks declares its prefix on each of its elements. Only an element that
+ * declares the GPeeks namespace itself counts, so a lookalike in a foreign
+ * extension, a nested example or an inherited prefix is never read.
+ */
 function own(parent: Element, name: string) {
   return children(parent, 'extensions').flatMap((group) =>
     Array.from(group.children).filter(
@@ -39,6 +68,12 @@ function own(parent: Element, name: string) {
   );
 }
 
+/**
+ * A plain decimal number within the range, or null.
+ *
+ * Empty text, hexadecimal and the other forms `Number()` would also accept
+ * are refused, so a stray value never becomes 0.
+ */
 function number(value: string | null | undefined, min = -Infinity, max = Infinity) {
   const raw = value?.trim();
   if (!raw || !/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw)) return null;
@@ -46,6 +81,14 @@ function number(value: string | null | undefined, min = -Infinity, max = Infinit
   return Number.isFinite(n) && n >= min && n <= max ? n : null;
 }
 
+/**
+ * Coordinates and elevation of a `wpt`, `trkpt` or `rtept`, or null when a
+ * coordinate is missing or out of range.
+ *
+ * A hidden waypoint, which is a GPeeks element, has its elevation in an
+ * `ele` attribute instead of a child element. Elevations outside −500 to
+ * 9,000 m are dropped as implausible.
+ */
 function position(node: Element, hidden = false) {
   const lat = number(node.getAttribute('lat'), -90, 90);
   const lon = number(node.getAttribute('lon'), -180, 180);
@@ -54,12 +97,28 @@ function position(node: Element, hidden = false) {
   return { lat, lon, elevation };
 }
 
-// Preserve the file's offset. A local wall time without a zone is ambiguous.
+/**
+ * An ISO 8601 time with seconds and an explicit zone, returned as it is, or
+ * null.
+ *
+ * The text is kept, not converted, so its offset survives for showing times
+ * in the plan's own time zone. A local wall time without a zone is ambiguous
+ * and is refused.
+ */
 function timestamp(value: string | null | undefined) {
   if (!value || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:Z|[+-]\d\d:?\d\d)$/.test(value)) return null;
   return Number.isFinite(Date.parse(value)) ? value : null;
 }
 
+/**
+ * The route plan from a `gpeeks:settings` element.
+ *
+ * An unknown sport is read as cycling, and only the inputs of the chosen
+ * sport's model are read. Day and night shading needs a start time. A start
+ * or cut-off that cannot be read is kept as text, so it can be shown as
+ * invalid. A value out of range becomes null, and the forecast then takes
+ * its default.
+ */
 function settings(node?: Element): RideSettings | null {
   if (!node) return null;
   const get = (key: string) => node.getAttribute(key);
@@ -90,6 +149,7 @@ function settings(node?: Element): RideSettings | null {
   };
 }
 
+/** A stop given in minutes, in seconds; zero, negative or unreadable means no stop. */
 function stopSeconds(value: string | null | undefined) {
   const minutes = number(value);
   if (minutes === null) return null;
@@ -97,6 +157,21 @@ function stopSeconds(value: string | null | undefined) {
   return seconds > 0 && Number.isFinite(seconds) ? seconds : null;
 }
 
+/**
+ * One waypoint: a `<wpt>`, or a hidden waypoint, which is a GPeeks element
+ * in the metadata.
+ *
+ * A `<wpt>` has its details in child elements and in a `gpeeks:waypoint`
+ * extension; a hidden waypoint has all of them as attributes. The label
+ * GPeeks appends to the name for a device (such as "by Sat 12:00") is taken
+ * off again. Stop and cut-off come from the extension, or else from the
+ * "Cut-off …; Stop … min" comment GPeeks writes for other programs. The kind
+ * is the saved kind, else what the file's `sym` and `type` suggest, else
+ * what the name suggests.
+ *
+ * Returns null without valid coordinates. Id, distance and offset are filled
+ * in later by `measureTrack`.
+ */
 function waypoint(node: Element, hidden: boolean): Waypoint | null {
   const place = position(node, hidden);
   if (!place) return null;
@@ -138,6 +213,7 @@ function waypoint(node: Element, hidden: boolean): Waypoint | null {
   };
 }
 
+/** The valid points of a track segment or route, at distance 0 until `measureTrack` measures them. */
 function points(group: Element, tag: string) {
   return children(group, tag)
     .map((node) => position(node))
@@ -145,6 +221,19 @@ function points(group: Element, tag: string) {
     .map((p) => ({ ...p, distance: 0 }));
 }
 
+/**
+ * Parses GPX text into a ride, or null when it is not a usable GPX file.
+ *
+ * A file is refused when it has a DOCTYPE, which GPX never needs and which
+ * could declare entities, when it does not parse, when its root is not
+ * `<gpx>`, or when it has no valid point. Track segments win over routes: a
+ * route is read only when the file has no track point. The name is the first
+ * one in the metadata, replaced by that of a track or route, else the
+ * filename without its extension. Waypoints farther than `waypointLimit`
+ * metres from the track get no distance.
+ *
+ * A single point passes here; callers check `hasLine` before opening a ride.
+ */
 export function parseGPX(xml: string, { filename = '', waypointLimit = 1000 } = {}) {
   if (/<!DOCTYPE/i.test(xml)) return null;
   const doc = new DOMParser().parseFromString(xml, 'application/xml');

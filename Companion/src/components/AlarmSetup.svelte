@@ -1,3 +1,11 @@
+<!--
+@component
+The guide to making the GPeeks Alarm shortcut. It is a page of its own at
+`#alarm-setup`, with its own history entry, so going back leaves it. It has
+the description of the shortcut to copy and a test alarm ten minutes ahead,
+and remembers when the rider marks the shortcut as working. `onenter` and
+`onexit` let Settings close and open again around it.
+-->
 <script lang="ts">
   import { onMount, tick } from 'svelte';
   import { preferences } from '#ride-runtime';
@@ -57,6 +65,7 @@
     return () => window.removeEventListener('popstate', syncPage);
   });
 
+  /** Shows the guide from Settings, as a new history entry. */
   export function open() {
     prompt.open = false;
     copied = false;
@@ -65,6 +74,7 @@
     syncPage();
   }
 
+  /** Leaves the guide by going back, or by replacing the entry when it was opened directly. */
   function back() {
     if (history.state?.fromSettings) return history.back();
     history.replaceState(null, '', location.pathname + location.search);
@@ -87,6 +97,7 @@
     result.scrollIntoView({ block: 'nearest' });
   }
 
+  /** Copies the description; where the clipboard is refused, selects it for the text menu. */
   async function copyPrompt() {
     try {
       await navigator.clipboard.writeText(field.value);

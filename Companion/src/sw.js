@@ -4,6 +4,11 @@ const scope = self.registration.scope;
 const prefix = 'gpeeks-companion:' + scope + ':';
 const cacheName = prefix + version;
 
+// The offline cache of the installed app. The build fills in every file of the
+// app with its SHA-256, and a version made from them: a new deployment is a new
+// cache, installed whole or not at all, and the old cache is deleted only once
+// the new version is active.
+
 // Cloudflare redirects index.html to the directory. WebKit rejects a cached
 // redirect chain when opening the app, so cache the scope URL directly.
 function assetURL(name) {
@@ -34,6 +39,8 @@ self.addEventListener('activate', event => {
   })());
 });
 
+// Serve the app's own files from the cache, and leave every other request to
+// the network.
 self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET' || !request.url.startsWith(scope)) return;

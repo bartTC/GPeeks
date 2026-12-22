@@ -1,4 +1,7 @@
-// Match WaypointMapping.swift in order. A device's symbol and type win over the name.
+// Guesses the kind of a waypoint from what other programs wrote, for its
+// symbol on the map and in the timeline. Match WaypointMapping.swift in order:
+// the first kind with a matching word wins. A device's symbol and type win over
+// the name.
 const symbols: [string, string[]][] = [
   ['toilet', ['restroom', 'toilet', 'wc']],
   ['water', ['water', 'wasser', 'drinking']],
@@ -45,6 +48,11 @@ const warnings = [
 ];
 const stages = new Set(['checkpoint', 'food', 'lodging', 'camping', 'ferry', 'transport']);
 
+/**
+ * The kind of a waypoint: the kind GPeeks saved, else the first kind whose
+ * words appear in the file's `sym` or `type`, else "danger" when the name
+ * warns of something, else "other".
+ */
 export function waypointKind(saved: string | null, hints: string[], name: string) {
   if (saved && (saved === 'other' || symbols.some(([kind]) => kind === saved))) return saved;
   const text = hints.join(' ').toLowerCase().replace(/[_-]/g, ' ');
@@ -54,6 +62,11 @@ export function waypointKind(saved: string | null, hints: string[], name: string
   return warnings.some((word) => name.toLowerCase().includes(word)) ? 'danger' : 'other';
 }
 
+/**
+ * Whether a waypoint ends a stage: the file's own choice, else true for the
+ * kinds in `stages` (checkpoints, food, lodging, camping, ferries and
+ * transport).
+ */
 export function endsStage(kind: string, stageEnd: boolean | null) {
   return stageEnd ?? stages.has(kind);
 }

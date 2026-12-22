@@ -1,3 +1,4 @@
+/** The details sheet of a waypoint, shared by the map, the waypoint list and the timeline. */
 import type { RideSession, Timing } from '../lib/forecast.ts';
 import type { Waypoint } from '../lib/types.ts';
 import { currentPosition } from './location.svelte.ts';
@@ -10,6 +11,7 @@ interface DetailField {
   state?: string;
 }
 
+/** What the details sheet shows; `open` makes `RouteMap` show it. */
 export const selected = $state({
   open: false,
   kind: '',
@@ -19,6 +21,7 @@ export const selected = $state({
   fields: [] as DetailField[]
 });
 
+/** A date and time in the offset of an ISO time, or in the phone's zone without one. */
 function clock(seconds: number, reference?: string | null) {
   return new Date((Math.round(seconds / 60) + offsetMinutes(reference)) * 60000).toLocaleString('en-GB', {
     day: 'numeric',
@@ -29,6 +32,14 @@ function clock(seconds: number, reference?: string | null) {
   });
 }
 
+/**
+ * Fills the details sheet for a waypoint and opens it.
+ *
+ * Times come from the timeline's row when given, else from the live
+ * forecast, else from the plan, and are shown in the offset of the planned
+ * start or the cut-off. A field without a value is left out. The link opens
+ * the place in Apple Maps.
+ */
 export function showDetails(session: RideSession, point: Waypoint, timelineTime?: Timing) {
   const { ride, plan } = session;
   const { distance, name, kind, cutoff, stop } = point;

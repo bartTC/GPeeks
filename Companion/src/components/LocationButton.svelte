@@ -1,3 +1,7 @@
+<!--
+@component
+The button that shows the state of location and opens the access dialog.
+-->
 <script lang="ts">
   import { gpsUI, showAccess } from '../state/location.svelte.ts';
 </script>

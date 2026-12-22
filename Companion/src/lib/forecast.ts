@@ -1,11 +1,29 @@
+/**
+ * Arrival times, breaks and cut-off margins for the rest of a ride.
+ *
+ * A forecast starts at a position along the track and a clock, and walks the
+ * remaining waypoints in order: moving time from the cycling estimate or a
+ * speed the rider set, the planned pause, the rest of a break in progress,
+ * and every stop still ahead. Clocks are Unix seconds, durations seconds and
+ * positions metres along the track.
+ */
 import type { Ride, PointID, Waypoint } from './types.ts';
 import { cyclingEstimate } from './cycling.ts';
 
+/** A moving average in km/h the rider set, with where and when; the latest is saved with the ride. */
 export interface SpeedChange {
   speed: number;
   distance: number;
   now: number;
 }
+/**
+ * Where and when a forecast starts.
+ *
+ * `departure` is the planned end of the break the rider is at. The
+ * `pendingTarget` is the waypoint the rider is heading for: it stays in the
+ * forecast even when the position has reached its distance but the rider has
+ * not arrived. `approximate` marks times that rest on an uncertain position.
+ */
 interface ProjectionInput {
   distance: number;
   now: number | null;
@@ -14,6 +32,15 @@ interface ProjectionInput {
   pendingTarget?: PointID | null;
   approximate?: boolean;
 }
+/**
+ * The forecast for one waypoint or the finish.
+ *
+ * `moving` is the moving time from where the forecast starts, `stops` the
+ * breaks before this point, and `elapsed` the whole time, with pause and
+ * wait. `arrival`, `departure` and `cutoff` are clocks, null without one.
+ * `margin` is the time left before the cut-off, negative when late, and
+ * `state` grades it as "ok", "tight" (under 20 minutes) or "late".
+ */
 export interface Timing {
   id: PointID;
   distance: number;
@@ -27,6 +54,14 @@ export interface Timing {
   state: string | null;
   hidden?: boolean;
 }
+/**
+ * A whole forecast: every remaining waypoint, the next visible one, the
+ * finish, and the visible point with the smallest cut-off margin.
+ *
+ * `wait` is what is left of the current break and `speed` the average to
+ * the next waypoint in km/h. `approximate` says the times rest on an
+ * uncertain position, or on an unknown time already spent at a stop.
+ */
 export interface Forecast {
   waypoints: Timing[];
   next: Timing;
@@ -37,6 +72,11 @@ export interface Forecast {
   speed: number | null;
 }
 
+/**
+ * A moving average in km/h from 0.1 to 99.9 with at most one decimal; a
+ * decimal comma is accepted. Anything else throws a RangeError whose message
+ * is meant for the rider.
+ */
 function speedKmh(input: number | string) {
   const text = String(input).trim().replace(',', '.');
   if (!/^\d{1,2}(\.\d)?$/.test(text) || Number(text) < 0.1) {
@@ -45,12 +85,26 @@ function speedKmh(input: number | string) {
   return Number(text);
 }
 
+/** Unix seconds of an ISO time, or null. */
 function timestamp(iso?: string | null) {
   return iso ? Date.parse(iso) / 1000 : null;
 }
 
-// Unix seconds for clocks, seconds for durations, metres along the track.
-// A plan without a start can still give elapsed times.
+/**
+ * Runs a forecast from a position and a clock to the finish.
+ *
+ * Without a speed, moving times come from the cycling estimate and the
+ * planned pause is added on top. With a speed, the rest of the distance is
+ * covered at that moving average with no pause added; planned stops still
+ * count either way. Without a
+ * clock, as for a plan with no start time, the rows still have elapsed times
+ * but no arrivals or margins.
+ *
+ * `planning` forecasts the whole plan. Otherwise waypoints at the rider's
+ * position count as reached, except the pending target, and a stop there
+ * makes the result approximate unless its departure is known: a fix tells
+ * where the rider is, never how long they have been there.
+ */
 function projection(
   ride: Ride,
   estimate: ReturnType<typeof cyclingEstimate>,
@@ -65,6 +119,7 @@ function projection(
   let critical: Forecast['critical'] = null;
   let stops = 0;
 
+  /** The forecast for one point; a visible one with the smallest margin so far becomes the critical one. */
   function arrivalAt(
     target: Pick<Waypoint, 'id' | 'hidden' | 'cutoff' | 'stop'> & { distance: number | null }
   ): Timing {
@@ -130,6 +185,15 @@ function projection(
   return { waypoints, next, finish, critical, wait, approximate, speed: average };
 }
 
+/**
+ * One opened ride with its estimate, its plan and the speeds the rider set.
+ *
+ * The estimate and the plan from the planned start are worked out once, when
+ * the file is opened; `plan` is null without an estimate. `forecast` is then
+ * called for every fix and clock tick and is cheap. The latest speed in
+ * `speedChanges` replaces the estimate in every later forecast, and
+ * `onSpeedChange` lets the location state save it.
+ */
 export class RideSession {
   readonly ride: Ride;
   readonly speedChanges: SpeedChange[] = [];
@@ -152,8 +216,11 @@ export class RideSession {
       );
   }
 
-  // Preview a manual pace before the first GPS fix. Keep elapsed times
-  // available for undated GPX files without inventing a departure time.
+  /**
+   * The plan from the start at a speed, before the first GPS fix.
+   *
+   * An undated file still gets elapsed times; no departure time is made up.
+   */
   planAtSpeed(speed: number) {
     return projection(
       this.ride,
@@ -167,8 +234,16 @@ export class RideSession {
     );
   }
 
-  // A speed or a proposed departure here is a preview only. Always re-anchor
-  // at the actual clock and position, even after the phone has been off.
+  /**
+   * The forecast from the rider's position at the given clock.
+   *
+   * A speed or a proposed departure passed here is a preview only and is not
+   * kept. Every call starts again from the actual clock and position, so the
+   * forecast is right even after the phone has been off. Returns null short
+   * of the finish when there is neither an estimate nor a speed to go by.
+   * Throws a RangeError for a position off this ride or a clock that is not a
+   * number.
+   */
   forecast({ distance, now, speed, departure, approximate, pendingTarget }: ProjectionInput & { now: number }) {
     if (
       !Number.isFinite(distance) ||
@@ -189,6 +264,13 @@ export class RideSession {
     );
   }
 
+  /**
+   * Sets the rider's moving average from here on and returns the forecast
+   * with it.
+   *
+   * The change is recorded and reported through `onSpeedChange`. At the
+   * finish there is nothing left to apply it to, and it throws.
+   */
   applySpeed(input: string | number, position: Pick<SpeedChange, 'now' | 'distance'>) {
     if (position.distance === this.ride.totalDistance) throw new RangeError('Already at the finish.');
     const speed = speedKmh(input);

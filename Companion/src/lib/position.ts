@@ -1,8 +1,18 @@
+/**
+ * Turns GPS fixes into a position along the route.
+ *
+ * Each fix is checked for age and accuracy, projected onto the track and
+ * matched to the leg the rider is on. From that follow the distance ridden,
+ * the next waypoint, and whether the rider is at a waypoint, off track or
+ * finished. Positions are metres along the track, times Unix seconds. Only
+ * the route position is ever saved, never coordinates.
+ */
 import type { RideSession } from './forecast.ts';
 import type { Coordinates, Target, PointID, TrackPoint } from './types.ts';
 import { clock } from '#ride-runtime';
 import { distanceBetween } from './track.ts';
 
+/** A fix as the Geolocation API delivers it, or the simulator imitates it; `timestamp` is milliseconds. */
 export interface Reading {
   timestamp: number;
   coords: Pick<GeolocationCoordinates, 'latitude' | 'longitude' | 'accuracy'> & {
@@ -10,8 +20,18 @@ export interface Reading {
     speed?: number | null;
   };
 }
+/** Why there is no usable route position at the moment. */
 type Issue =
   'stale' | 'waiting' | 'inaccurate' | 'ambiguous' | 'unavailable' | 'timeout' | 'denied' | 'insecure';
+/**
+ * What is known about where the rider is.
+ *
+ * `distance` and `timestamp` stay at the last usable route position while
+ * newer fixes cannot be used. `target` is the next waypoint and `at` the one
+ * the rider is at. `remaining` is the distance to the target, along the
+ * route on the track and in a straight line off it; `offset` is the
+ * distance from the track.
+ */
 export interface PositionState {
   status: Issue | 'on-track' | 'off-track' | 'finished';
   distance: number | null;
@@ -22,11 +42,21 @@ export interface PositionState {
   at?: Target | null;
   target?: Target;
 }
+/** A state with a usable route position. */
 export type Located = PositionState & { target: Target; distance: number; timestamp: number };
+/** The route position as it is saved; see `RidePosition.snapshot`. */
 export type Snapshot = NonNullable<ReturnType<RidePosition['snapshot']>>;
+/** The distances of Settings; see `defaultLimits`. */
 export type Limits = typeof defaultLimits;
 
-export const maxAge = 30; // seconds
+/** Seconds after which a fix is too old to place the rider. */
+export const maxAge = 30;
+/**
+ * The distances of Settings in metres, with their defaults: the largest GPS
+ * uncertainty still used, how far from the track still counts as on it, the
+ * radius for arriving at a waypoint and at a stop with a break, and how much
+ * farther to ride past a radius before the next leg begins.
+ */
 export const defaultLimits = {
   maxAccuracy: 50,
   trackLimitMeters: 100,
@@ -38,6 +68,13 @@ const metres = (6371000 * Math.PI) / 180;
 const wrap = (degrees: number) => (degrees > 180 ? degrees - 360 : degrees < -180 ? degrees + 360 : degrees);
 const epsilon = 1e-6; // absorb floating point error at inclusive metre boundaries
 
+/**
+ * Why a fix cannot be used, or null.
+ *
+ * A fix is stale when it is older than `maxAge` or more than a second in the
+ * future, unavailable when its coordinates or accuracy are not real numbers,
+ * and inaccurate when its uncertainty is more than `maxAccuracy` metres.
+ */
 export function qualityIssue(position: Reading, now = clock.now(), maxAccuracy = defaultLimits.maxAccuracy) {
   const time = position.timestamp / 1000;
   if (!Number.isFinite(time) || time > now + 1 || now - time > maxAge) return 'stale';
@@ -54,8 +91,22 @@ export function qualityIssue(position: Reading, now = clock.now(), maxAccuracy =
   return accuracy > maxAccuracy ? 'inaccurate' : null;
 }
 
-// Project onto individual GPX edges, never across a segment break. Use a
-// local tangent plane and unwrap the edge itself at the antimeridian.
+/**
+ * Finds where on the track a fix lies.
+ *
+ * The fix is projected onto each edge between two points of a segment,
+ * never across a segment break, in a local tangent plane that unwraps the
+ * edge itself at the antimeridian. Every edge within the GPS tolerance (the
+ * accuracy, at most 25 m) of the nearest one stays a candidate, so a road
+ * that the route takes twice gives two.
+ *
+ * Beyond `trackLimit` the rider is off track, and the nearest candidate
+ * gives the distance; `tied` says that another one far along the route was
+ * as near. On the track, candidates are narrowed to those near the previous
+ * position (50 m back, 40 m/s forward) and, when moving, to edges that point
+ * the way the rider is heading. If candidates more than 50 m apart along the
+ * route are left, the position is ambiguous and this returns null.
+ */
 function project(
   segments: TrackPoint[][],
   fix: Coordinates & { time: number; accuracy: number; heading?: number | null; speed?: number | null },
@@ -124,6 +175,18 @@ function project(
   return { off: false, distance: best.distance, offset: best.offset };
 }
 
+/**
+ * Follows one rider along one ride.
+ *
+ * `targets` are the visible waypoints on the track in order, then the
+ * finish; `index` is the target the rider is confirmed to be heading for.
+ * `last` is the last usable position and `anchor` the last one on the
+ * track, which decides between legs where the route crosses itself. `state`
+ * is what the interface shows: an issue on top of the last position, or the
+ * position itself. For a stop with a planned break, the departure expected on
+ * approach is kept, so the break does not start again once the rider is
+ * there.
+ */
 export class RidePosition {
   session: RideSession;
   targets: Target[];
@@ -152,11 +215,18 @@ export class RidePosition {
     this.setLimits(limits);
   }
 
+  /** Changes the distances; the next fix is judged by them. */
   setLimits(limits: Partial<Limits>) {
     this.limits = { ...defaultLimits, ...this.limits, ...limits };
   }
 
-  // Persist one route position, never the incoming coordinates or a trail.
+  /**
+   * The route position to save, or null before the first usable fix.
+   *
+   * It is one position along the route and the ids of its targets, never the
+   * incoming coordinates or a trail. A planned departure is kept only for the
+   * stop the rider was heading for.
+   */
   snapshot() {
     if (!this.last) return null;
     const { distance, timestamp, target, at, status } = this.last;
@@ -171,6 +241,11 @@ export class RidePosition {
     };
   }
 
+  /**
+   * Takes up a saved position after a reload, as stale until a new fix
+   * confirms it. A snapshot that does not fit this ride, such as an unknown
+   * target, a distance past it or a time in the future, is ignored.
+   */
   restore(saved?: Snapshot | null) {
     if (!saved) return;
     const { distance, timestamp, departure } = saved;
@@ -204,13 +279,30 @@ export class RidePosition {
     };
   }
 
-  // Keep only the last usable route position, with its original timestamp.
+  /**
+   * Reports an issue and keeps the last usable route position, with its
+   * original timestamp, so the interface can say where the rider was and
+   * when. A finished ride stays finished.
+   */
   unavailable(status: Issue, accuracy: number | null = null) {
     if (this.last?.status === 'finished') return this.last;
     this.state = { distance: null, timestamp: null, ...this.last, status, accuracy };
     return this.state;
   }
 
+  /**
+   * Takes a new fix and returns the new state.
+   *
+   * A fix older than the last one is ignored, or reported as stale while
+   * waiting for a first new fix. An unusable one becomes an issue, and the
+   * rest are matched to the track. On a first fix or after a
+   * long gap the rider may be several waypoints ahead; a waypoint counts as
+   * passed only once the rider is beyond it both along the route and in a
+   * straight line. Within a waypoint's radius, or the break radius for a
+   * stop, the rider is at it. The distance stays between the last waypoint
+   * passed and the next one, so progress never jumps, and an off-track fix
+   * never confirms passing a waypoint.
+   */
   update(position: Reading, now = clock.now()) {
     if (this.last?.status === 'finished') return this.last;
     const time = position.timestamp / 1000;
@@ -281,8 +373,11 @@ export class RidePosition {
     return this.state;
   }
 
-  // Refresh a planned departure on approach, including a change of pace
-  // between fixes. Once at the stop, never restart the full break.
+  /**
+   * Refreshes the planned departure while approaching a stop, including
+   * after a change of pace between fixes. Once at the stop, the full break
+   * never starts again.
+   */
   updateDeparture(time: number) {
     const { status, at, target } = this.state;
     if (status === 'on-track' && !at && target?.stop) {
@@ -291,6 +386,11 @@ export class RidePosition {
     }
   }
 
+  /**
+   * The forecast from the current state, or null before a usable position.
+   * Once finished, it is the forecast at the time of the last fix; while
+   * not on the track, it is approximate.
+   */
   forecast(now = clock.now(), speed?: number) {
     const { distance, status, timestamp, at, target } = this.state;
     if (distance === null || !target || timestamp === null) return null;

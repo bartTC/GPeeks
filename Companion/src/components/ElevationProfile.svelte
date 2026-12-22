@@ -1,3 +1,8 @@
+<!--
+@component
+The elevation profile on the dashboard, one line for each track segment. It
+is left out when the file has no usable elevations.
+-->
 <script lang="ts">
   import type { Ride } from '../lib/types.ts';
   let { ride }: { ride: Ride } = $props();

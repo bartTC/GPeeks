@@ -9,14 +9,19 @@ import { defineConfig, loadEnv } from 'vite';
 const here = import.meta.dirname;
 const hash = data => createHash('sha256').update(data);
 
-// Vite resolves the port after binding. Prefer the first Mac Wi-Fi or
-// Ethernet address and skip bridges, VPNs and link-local addresses.
+/**
+ * The LAN address of the preview, for opening it on a phone.
+ *
+ * Vite resolves the port after binding. Prefer the first Mac Wi-Fi or
+ * Ethernet address and skip bridges, VPNs and link-local addresses.
+ */
 export function phoneUrl({ network, networkInterfaceNames }) {
   return network.find((url, i) =>
     /^en\d+$/.test(networkInterfaceNames?.[i]) && !new URL(url).hostname.startsWith('169.254.')
   );
 }
 
+/** Prints a QR code of the LAN address when the preview starts in a terminal on a Mac. */
 function phonePreview() {
   return {
     name: 'companion-phone-preview',
@@ -35,6 +40,7 @@ function phonePreview() {
   };
 }
 
+/** The short commit of the build: Cloudflare Pages' commit, else git's, else "local". */
 function revision() {
   const sha = process.env.CF_PAGES_COMMIT_SHA;
   if (/^[a-f0-9]{7,40}$/i.test(sha)) return sha.slice(0, 7);
@@ -45,8 +51,14 @@ function revision() {
   } catch { return 'local'; }
 }
 
-// Hash the final bundles and public files, including the icons and manifest.
-// The worker itself belongs to the version but cannot include its own digest.
+/**
+ * Writes the service worker with the list of every built file and its
+ * SHA-256, once the bundle is written.
+ *
+ * Hash the final bundles and public files, including the icons and manifest.
+ * The worker itself belongs to the version but cannot include its own
+ * digest, so its version is a hash of the finished worker.
+ */
 function offlineWorker() {
   let source;
   return {
@@ -76,6 +88,11 @@ function offlineWorker() {
   };
 }
 
+/**
+ * The ordinary build is the installable app. The "demo" mode builds the
+ * simulator: `#ride-runtime` is the simulator's, with no manifest, no service
+ * worker and no Maps token.
+ */
 export default defineConfig(({ mode }) => {
   const demo = mode === 'demo';
   const env = demo ? {} : loadEnv(mode, here, 'GPEEKS_MAPKIT_TOKEN');

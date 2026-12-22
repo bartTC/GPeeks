@@ -1,3 +1,9 @@
+<!--
+@component
+The sheet for setting the moving average. It shows what the speed means for
+the next waypoint and the finish, and how much earlier or later that is, and
+applies it from the rider's position on.
+-->
 <script lang="ts">
   import { integer, speedText } from '../lib/numbers.ts';
   import { duration } from '../lib/time.ts';
@@ -21,6 +27,10 @@
     result && before ? Math.round((result.finish.elapsed - before.finish.elapsed) / 60) : 0
   );
 
+  /**
+   * Opens the sheet at the current speed, rounded to half a km/h. `project`
+   * gives the forecast at a speed, and `apply` sets the chosen one.
+   */
   export function open(current: number, options: Context) {
     const initial = Math.min(99.5, Math.max(0.5, Math.round((current || 25) * 2) / 2));
     whole = Math.floor(initial);

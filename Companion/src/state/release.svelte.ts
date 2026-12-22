@@ -1,3 +1,10 @@
+// Updates of the installed app: whether a new version is there, and moving to
+// it. In production the service worker holds the version, and a new worker
+// waits until the rider reloads. The plain HTTP preview on the LAN has no
+// worker; there the build id of the served HTML is compared instead. The
+// simulator never checks.
+
+/** The version line on the dashboard; `state` is "current", "available", "error" or empty while checking. */
 export const release = $state({ text: 'Checking…', state: '' });
 
 const workers = !__DEMO__ && import.meta.env.PROD && navigator.serviceWorker;
@@ -5,8 +12,15 @@ let registration: ServiceWorkerRegistration | undefined;
 let reloading = false;
 let lastTap: number | null = null;
 
-// Mobile browsers can send two independent clicks for a double tap.
-// Keep native keyboard and assistive activation available.
+/**
+ * Whether a tap on the version line reloads the app.
+ *
+ * An available update or a failed check takes one tap; on the latest version
+ * it takes a double tap. Mobile browsers can send two independent clicks for
+ * a double tap, so they are timed here. Keep native keyboard and assistive
+ * activation available: without a click count, they reload the latest
+ * version at once.
+ */
 export function shouldReload(event: MouseEvent) {
   const state = release.state;
   if (state !== 'current') return state === 'available' || state === 'error';
@@ -23,6 +37,7 @@ function status(text: string, state = '') {
   release.state = state;
 }
 
+/** Resolves when a worker reaches one of `states`; rejects when it becomes redundant or after 20 seconds. */
 function waitFor(worker: ServiceWorker, states: ServiceWorkerState[]) {
   return new Promise<void>((resolve, reject) => {
     const timeout = setTimeout(() => finish(new Error('Update timed out')), 20000);
@@ -41,6 +56,11 @@ function waitFor(worker: ServiceWorker, states: ServiceWorkerState[]) {
   });
 }
 
+/**
+ * Whether a newer version is ready. With a service worker it asks for an
+ * update and waits for a new worker to install; without one it fetches
+ * index.html and compares the build id.
+ */
 async function latest() {
   if (workers) {
     if (!registration) {
@@ -66,6 +86,7 @@ async function latest() {
   return build !== document.documentElement.dataset.build;
 }
 
+/** Checks for an update and sets the version line to match. */
 async function check() {
   if (reloading || document.hidden) return;
   try {
@@ -79,6 +100,7 @@ async function check() {
   }
 }
 
+/** Checks for updates now, and whenever the app comes back into view or online. */
 export function setupUpdates() {
   document.addEventListener('visibilitychange', check);
   window.addEventListener('pageshow', (event) => {
@@ -88,6 +110,7 @@ export function setupUpdates() {
   check();
 }
 
+/** Activates a waiting worker, if there is one, and reloads into the new version. */
 export async function reloadLatest() {
   reloading = true;
   status('Checking…');

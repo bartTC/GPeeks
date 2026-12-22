@@ -1,3 +1,8 @@
+<!--
+@component
+The planned break of a waypoint on the timeline, with its departure time. A
+tap opens the alarm sheet for the break.
+-->
 <script lang="ts">
   import { timeline, type WaypointRow } from '../state/timeline.svelte.ts';
   let { row }: { row: WaypointRow } = $props();

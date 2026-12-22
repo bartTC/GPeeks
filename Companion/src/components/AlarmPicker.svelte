@@ -1,3 +1,12 @@
+<!--
+@component
+The alarm sheet: pick a time, see what a break that long does to the
+cut-offs, and hand the time to the GPeeks Alarm shortcut. For a stop with a
+planned break the presets are around that break, otherwise around the
+default duration. Opening it again within two minutes returns to the time
+just sent. `onrequest` reports the time sent, for the timeline to confirm.
+The simulator sends nothing.
+-->
 <script lang="ts">
   import type { PointID } from '../lib/types.ts';
   import type { RideSession } from '../lib/forecast.ts';
@@ -33,6 +42,7 @@
     now = new Date();
   }
 
+  /** Opens the sheet for a stop with a planned break, else for the whole ride. */
   export function open(
     session: RideSession,
     stop: { id: PointID; stop?: number | null } | null,
@@ -90,6 +100,7 @@
     if (!preview && expanded) details.close();
   });
 
+  /** Whether an alarm this many minutes away would miss the tightest cut-off. */
   function risky(minutes: number) {
     const result = preview?.result;
     const proposed = minutes * 60 - now.getSeconds() - now.getMilliseconds() / 1000;
@@ -103,6 +114,7 @@
     })
   );
 
+  /** Records the request and closes the sheet; the link itself opens Shortcuts. */
   function send(event: MouseEvent) {
     const sent = Date.now();
     const target = nextAlarm(new Date(sent), hour, minute);

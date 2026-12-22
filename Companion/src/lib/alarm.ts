@@ -1,3 +1,10 @@
+/**
+ * The numbers of the alarm sheet: preset durations, the link that sets an
+ * alarm in Clock, and what a break of that length does to the cut-offs.
+ *
+ * A web app cannot set an alarm itself. It runs the rider's "GPeeks Alarm"
+ * shortcut with a local time, and the shortcut adds the alarm in Clock.
+ */
 import type { Ride, Waypoint } from './types.ts';
 import type { Forecast } from './forecast.ts';
 import type { PositionState } from './position.ts';
@@ -5,18 +12,30 @@ import { duration } from './time.ts';
 
 type CutoffPoint = Pick<Waypoint, 'id' | 'name' | 'cutoff' | 'stop'> & { distance?: number | null };
 
+/**
+ * Three preset alarm durations in minutes around a break: two minutes either
+ * side of a short break, otherwise steps of about a fifth of it, rounded to
+ * five minutes. A 0 for a one-minute break is shown as unavailable.
+ */
 export function choices(minutes: number) {
   if (minutes <= 5) return [minutes === 1 ? 0 : Math.max(1, minutes - 2), minutes, minutes + 2];
   const step = Math.ceil(minutes / 25) * 5;
   return [Math.ceil((minutes - step) / 5) * 5, minutes, Math.floor((minutes + step) / 5) * 5];
 }
 
+/** The `shortcuts://` link that runs the GPeeks Alarm shortcut with an HH:mm time. */
 export function shortcutURL(time: string) {
   return 'shortcuts://run-shortcut?name=GPeeks%20Alarm&input=text&text=' + encodeURIComponent(time);
 }
 
-// Clock gets a local wall time. Keep that time fixed while the phone clock
-// advances, even when the ride clock is paused in the website demo.
+/**
+ * The next time the phone's clock shows `hour:minute`, today or tomorrow.
+ *
+ * Clock gets a local wall time, so this keeps to the real date while the
+ * phone clock advances, even when the ride clock is paused in the website
+ * demo. Returns null when that wall time does not exist, as in the hour
+ * skipped when summer time begins.
+ */
 export function nextAlarm(now: Date, hour: number, minute: number) {
   const target = new Date(now);
   target.setHours(hour, minute, 0, 0);
@@ -27,10 +46,17 @@ export function nextAlarm(now: Date, hour: number, minute: number) {
   return target.getHours() === hour && target.getMinutes() === minute ? target : null;
 }
 
+/** A margin as "25 min margin" or "10 min late". */
 function marginText(seconds: number) {
   return duration(Math.abs(seconds)) + (seconds < 0 ? ' late' : ' margin');
 }
 
+/**
+ * The visible waypoints on the track and the finish, for the cut-off list.
+ *
+ * The finish is left out only when the last waypoint lies at the finish and
+ * the route has no other cut-off.
+ */
 export function upcomingPoints(ride: Ride) {
   const points: CutoffPoint[] = ride.waypoints.filter((p) => !p.hidden && p.distance !== null);
   const finish: CutoffPoint = { id: 'finish', name: 'Finish', cutoff: ride.settings?.cutoff };
@@ -41,8 +67,17 @@ export function upcomingPoints(ride: Ride) {
   return points;
 }
 
-// A proposed break replaces only the wait already included at this position.
-// All future stops, even hidden ones, are accounted for in the ride forecast.
+/**
+ * What an alarm `delay` seconds from now would do to the cut-offs.
+ *
+ * A proposed break replaces only the wait already included at this
+ * position: at a stop with ten minutes of break left, a 25-minute alarm
+ * moves everything by fifteen. All future stops, even hidden ones, are
+ * already in the ride forecast. The summary names the tightest cut-off. The
+ * list, worked out only when `expanded`, gives the arrival, break and margin
+ * of each point ahead, moved by the break only `withAlarm`. Without a
+ * forecast it still lists the points ahead of the rider.
+ */
 export function previewCutoffs(
   points: CutoffPoint[],
   result: Forecast | null,

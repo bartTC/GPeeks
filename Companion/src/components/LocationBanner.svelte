@@ -1,3 +1,8 @@
+<!--
+@component
+The banner over the timeline that says why there is no live position and
+what to do, with a button where the rider can act.
+-->
 <script lang="ts">
   import { gpsUI, retryLocation } from '../state/location.svelte.ts';
 </script>

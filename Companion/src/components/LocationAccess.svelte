@@ -1,3 +1,9 @@
+<!--
+@component
+The location access dialog: the state of the permission, the button that
+asks for or switches live location, and, when location is blocked, the steps
+to allow it on this device.
+-->
 <script lang="ts">
   import { gpsUI, device, requestLocation } from '../state/location.svelte.ts';
 </script>

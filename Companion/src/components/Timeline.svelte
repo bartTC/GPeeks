@@ -1,3 +1,10 @@
+<!--
+@component
+The timeline of the ride, from the start at the bottom to the finish at the
+top, with the rider between two waypoints, the daylight behind, and the
+distance and arrival at the foot. `state/timeline-controller.ts` works out
+what it shows.
+-->
 <script lang="ts">
   import Waypoint from './Waypoint.svelte';
   import { timeline as trip } from '../state/timeline.svelte.ts';
@@ -19,11 +26,13 @@
   let alarm: AlarmPicker;
   let request = $state('');
   let timeout: number;
+  /** Confirms an alarm request for four seconds. */
   function showRequest(stamp: string) {
     clearTimeout(timeout);
     request = stamp;
     if (stamp) timeout = window.setTimeout(() => (request = ''), 4000);
   }
+  /** Opens the timeline of the open ride. */
   export function open() {
     if (ride.currentSession) controls = openTimeline(view, ride.currentSession, speedPicker, alarm.open);
   }

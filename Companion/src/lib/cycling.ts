@@ -1,6 +1,14 @@
+/**
+ * The cycling time estimate: how long the bike model takes for each stretch
+ * of the track.
+ *
+ * The model and its numbers match RideModel.swift and TimeEstimate.swift for
+ * a track without a surface map. The Companion has no OpenStreetMap data, so
+ * every stretch counts as asphalt. Hiking and running have no model here;
+ * their forecast needs a speed from the rider.
+ */
 import type { Ride, RideSettings, TrackPoint } from './types.ts';
 
-// Match RideModel.swift and TimeEstimate.swift for tracks without a surface map.
 // Each bike has a drag area (m²) and rolling resistance on asphalt.
 const bikes = {
   road: [0.32, 0.005],
@@ -9,6 +17,17 @@ const bikes = {
   mountain: [0.48, 0.012]
 };
 
+/**
+ * Steady speed in m/s on a slope after `hours` of riding.
+ *
+ * Solves the balance of the rider's power against air drag, rolling
+ * resistance and gravity by bisection. Power drops with fatigue, never below
+ * 60 %, and loses 3 % in the drivetrain. Descents are capped at the maximum
+ * speed, 30 % lower on slopes steeper than 8 %, before the rider's offset is
+ * added. Never less than 1 m/s, so a wall in the data cannot stall the
+ * estimate. Missing settings mean a gravel bike, 90 kg, 150 W, 1 % fatigue
+ * per hour and 45 km/h.
+ */
 function speedOnSlope(slope: number, hours: number, settings: RideSettings) {
   const [area, rolling] = bikes[settings.bike ?? 'gravel'];
   const drag = 0.5 * 1.2 * area;
@@ -31,8 +50,20 @@ function speedOnSlope(slope: number, hours: number, settings: RideSettings) {
   return Math.max(1, lo + (settings.offset ?? 0) / 3.6);
 }
 
-// Build once per file. Interpolate sparse elevations at the same equally spaced
-// boundaries as GPXLoader.gradeSegments, then interpolate time within each stretch.
+/**
+ * Builds the cycling estimate of a ride, once per file.
+ *
+ * The track is cut into equal stretches of about 100 m (at most 20,000), at
+ * the same boundaries as GPXLoader.gradeSegments. Elevations are
+ * interpolated at the boundaries, so a file with sparse heights still gives
+ * gradients. The moving time of each stretch adds up into a table, and
+ * `movingAt` interpolates within it, so every later forecast is a lookup
+ * instead of a new simulation. Fatigue grows with the moving time so far.
+ *
+ * Returns null for hiking and running, and for a track without length or
+ * with fewer than two elevations. `pauseFactor` adds the planned pause per
+ * hour of moving time.
+ */
 export function cyclingEstimate(ride: Ride) {
   const settings = ride.settings ?? {};
   if (settings.sport && settings.sport !== 'cycling') return null;
