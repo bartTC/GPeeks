@@ -84,10 +84,10 @@ test('simulator controls drive the timeline', async () => {
   await play.tap();
   await expect(play).toHaveText('Play');
   expect(Number(await position.inputValue())).toBeGreaterThan(initial);
-  const paused = await page.evaluate('rideTest.clock.now()');
+  const paused = (await page.evaluate('rideTest.clock.now()')) as number;
   await page.locator('#sim-next').tap();
   await expect(here).toContainText('Planned break');
-  expect(await page.evaluate('rideTest.clock.now()')).toBe(paused);
+  expect(await page.evaluate('rideTest.clock.now()')).toBeGreaterThan(paused);
   await page.locator('#sim-next').tap();
   await expect(here).toContainText('Reached');
   await position.evaluate((el) => {
@@ -112,6 +112,43 @@ test('simulator controls drive the timeline', async () => {
   expect(Number(await position.inputValue())).toBe(initial);
   await page.locator('#sim-close').tap();
   await expect(panel).toBeHidden();
+});
+
+// Jumping ahead takes as long as riding there at the forecast's speed, as
+// Play would; going back takes no time. With 20 km/h set, the 10 km from the
+// start of the sample to Lunch take 1800 s and 5 km more take 900 s.
+test('simulator jumps move the clock at the forecast speed', async () => {
+  await t.publish('sim');
+  const page = t.page;
+  await page.goto(t.origin + '/demo/');
+  await page.locator('#timeline').tap();
+  await page.locator('#sim-toggle').tap();
+  const here = page.locator('#here');
+  await expect(here).toContainText('10.0 km left');
+  const start = (await page.evaluate('rideTest.clock.now()')) as number;
+  await page.evaluate(() => {
+    const { app, location, clock } = rideTest;
+    app.currentSession.applySpeed(20, {
+      distance: location.currentPosition.state.distance,
+      now: clock.now()
+    });
+  });
+  const clock = () => page.evaluate('rideTest.clock.now()') as Promise<number>;
+  const position = page.locator('#sim-distance');
+  const move = (metres: number) =>
+    position.evaluate((el, metres) => {
+      const input = el as HTMLInputElement;
+      input.value = String(Number(input.value) + metres);
+      input.dispatchEvent(new Event('input'));
+    }, metres);
+  await page.locator('#sim-next').tap();
+  await expect(here).toContainText('Planned break');
+  expect(await clock()).toBeCloseTo(start + 1800, 3);
+  await move(5000);
+  expect(await clock()).toBeCloseTo(start + 2700, 3);
+  await move(-5000);
+  await expect(here).toContainText('Planned break');
+  expect(await clock()).toBeCloseTo(start + 2700, 3);
 });
 
 test('simulator custom file rewind and drag', async () => {

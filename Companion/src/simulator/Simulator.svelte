@@ -159,8 +159,8 @@ fix through `demoRide`.
     if (finished) pause();
   }
   /**
-   * Moves to a distance; going back starts the position tracking afresh, so
-   * passed waypoints can be revisited.
+   * Moves to a distance and leaves the clock as it is; going back starts the
+   * position tracking afresh, so passed waypoints can be revisited.
    */
   function seek(value: number) {
     const backwards = value < distance;
@@ -212,9 +212,23 @@ fix through `demoRide`.
       seek(elapsed >= remaining ? total : distance + (elapsed * pace) / 3.6);
     }, 120);
   }
-  function next() {
+  /**
+   * Jumps to a distance. Ahead, the clock moves on by the time it takes at
+   * the forecast speed, as Play would take, riding through stops without
+   * their break; going back leaves the clock as it is. Without the time the
+   * sun would stay where it was on the timeline, moving with the rider.
+   */
+  function jump(value: number) {
     pause();
-    seek(
+    const to = Math.min(value, total);
+    if (to > distance) {
+      updatePace();
+      source.advance(((to - distance) * 3.6) / pace);
+    }
+    seek(to);
+  }
+  function next() {
+    jump(
       session.ride.legs.find((leg) => leg.to > distance + 0.01)?.to ?? total
     );
   }
@@ -317,13 +331,7 @@ fix through `demoRide`.
       id="sim-distance"
       max={total}
       aria-valuetext={km(distance) + ' km'}
-      bind:value={
-        () => distance,
-        (n: number) => {
-          pause();
-          seek(n);
-        }
-      }
+      bind:value={() => distance, (n: number) => jump(n)}
       aria-label="Simulated distance"
       type="range"
       min="0"
