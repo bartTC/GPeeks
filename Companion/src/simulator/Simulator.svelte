@@ -574,7 +574,8 @@ slider. Each change sends a simulated fix through `demoRide`.
   }
   /* The pill: play or pause, the simulated time, and the settings. */
   #sim-dock {
-    right: 6px;
+    /* The layer already leaves 8px of the daylight gutter free. */
+    right: calc(var(--gutter) - 8px);
     top: 68px;
     display: flex;
     align-items: center;

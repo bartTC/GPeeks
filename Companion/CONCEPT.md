@@ -542,26 +542,20 @@ Colours from day to night. Reverse the order in the morning.
 
 | Position | Light | Dark |
 | -- | -- | -- |
-| Day | #FFFFFF | #161719 |
-| 12 pt | #FFF9EE | #1E1B1B |
-| 30 pt | #FFF0D4 | #32251E |
-| 48 pt | #FFE5BD | #493021 |
-| 54 pt · 0% | #FFE3BF | #4C3021 |
-| 10% | #FFE3C3 | #4B2F22 |
-| 34% | #FCE2D2 | #422929 |
-| 62% | #F4E4E6 | #322438 |
-| 87% | #EDE8F3 | #261E31 |
-| 100% | #EBE9F5 | #241D30 |
+| 0% · Sunset | #FFFFFF | #161719 |
+| 18% | #FFE3BF | #4C3021 |
+| 50% | #F3D9DB | #40283B |
+| 100% · Nightfall | #EBE9F5 | #241D30 |
 
-The first 54 pt transition from daylight to sunrise or sunset. Percentages then
-mark the distance to the night boundary. The night background joins the two
-twilight bands without rounded corners or a visible seam.
+Keep the entire colour transition between the two marks. The day stays plain
+until sunset and returns to plain at sunrise.
 
 Interpolate each event in time between departure and the next arrival. During a
 stop interpolate from the waypoint icon to the top of the stop block. On the
-right place the icon below the time, omitting the event name. Keep at least 26
-pt between labels. Move only the labels apart, equally in each direction, and
-connect them with a dotted line.
+right mark both edges of twilight with short horizontal lines and join them with
+dots. Place the start time below the lower line and the end time above the upper
+line. Put each icon below its time, or beside it when space is tight. Keep the
+marks aligned with the gradient as the rider passes them.
 
 *In the mockup* · Sunset · Before sunrise
 

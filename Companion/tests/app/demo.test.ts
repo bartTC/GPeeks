@@ -274,6 +274,8 @@ const daylightView = () =>
           .find((row) => row.textContent!.includes(name))!
           .querySelector('.waypoint-pin')!
       );
+    const marks = [...layer.querySelectorAll('.solar-mark')];
+    const link = layer.querySelector('.solar-link')?.getBoundingClientRect();
     // A gradient stop has a theme colour and a pixel position.
     const background = layer.style.background.replace(/\s+/g, '');
     const stops = [
@@ -287,9 +289,12 @@ const daylightView = () =>
       cp2: pin('CP2 tight'),
       cp3: pin('CP3 missed'),
       finish: pin('Finish'),
-      labels: [...layer.querySelectorAll('.solar')].map((label) => ({
+      link: link && { top: link.top - top, bottom: link.bottom - top },
+      labels: [...layer.querySelectorAll('.solar')].map((label, i) => ({
         name: label.getAttribute('aria-label')!.split(' ')[0],
-        y: middle(label)
+        y: middle(marks[i]),
+        top: label.getBoundingClientRect().top - top,
+        bottom: label.getBoundingClientRect().bottom - top
       })),
       stops
     };
@@ -346,9 +351,31 @@ test('simulator evening: the sun on the timeline as time passes', async () => {
     await page.waitForTimeout(900);
   };
 
+  function checkBand(view: Awaited<ReturnType<typeof daylightView>>) {
+    const [upper, lower] = view.labels;
+    expect(upper.bottom).toBeLessThan(upper.y);
+    expect(lower.top).toBeGreaterThan(lower.y);
+    expect(view.link?.top).toBeCloseTo(upper.y, 0);
+    expect(view.link?.bottom).toBeCloseTo(lower.y, 0);
+    expect(upper.y).toBeCloseTo(
+      view.stops.findLast((stop) => stop.colour === night)!.y,
+      0
+    );
+    const warm = view.stops.find((stop) => stop.colour === amber)!;
+    expect(warm.y).toBeGreaterThan(upper.y);
+    expect(warm.y).toBeLessThan(lower.y);
+    expect(lower.y).toBeCloseTo(
+      view.stops.find((stop) => stop.colour === paper)!.y,
+      0
+    );
+    for (const stop of view.stops.filter((s) => s.y >= lower.y))
+      expect(stop.colour).toBe(paper);
+  }
+
   // 20:40, by day: sunset before CP3 (22:03), nightfall after it.
   await page.waitForTimeout(900);
   let view = await daylightView();
+  checkBand(view);
   expect(names(view)).toEqual(['Nightfall', 'Sunset']);
   expect(label(view, 'Sunset')).toBeGreaterThan(view.cp3);
   expect(label(view, 'Sunset')).toBeLessThan(view.rider);
@@ -370,7 +397,8 @@ test('simulator evening: the sun on the timeline as time passes', async () => {
   expect(names(view)).toEqual(['Nightfall', 'Sunset']);
   expect(label(view, 'Nightfall')).toBeLessThan(view.rider);
   expect(label(view, 'Nightfall')).toBeGreaterThan(view.cp3);
-  atRider(view, amber);
+  checkBand(view);
+  expect(label(view, 'Sunset')).toBeCloseTo(view.rider, 0);
 
   // 22:10, night: nothing to come before the finish at 00:37.
   await takeBreak('22:10');
@@ -378,6 +406,7 @@ test('simulator evening: the sun on the timeline as time passes', async () => {
   expect(names(view)).toEqual(['Nightfall', 'Sunset']);
   expect(label(view, 'Sunset')).toBeGreaterThan(label(view, 'Nightfall'));
   await expect(page.locator('#daylight .solar-link')).toHaveCount(1);
+  checkBand(view);
   atRider(view, night);
 });
 
@@ -402,7 +431,7 @@ test('simulator: the sunset stays at its place as the rider comes up to it', asy
     }, metres);
     // Leaving CP2, its card glides from here to up next for a moment.
     await page.waitForTimeout(metres === 86100 ? 1200 : 300);
-    // The kilometre of the sunset label, from the pins of CP2 and CP3.
+    // The kilometre of the sunset mark, from the pins of CP2 and CP3.
     const place = await page.evaluate(() => {
       const layer = document.querySelector('#daylight')!;
       const middle = (node: Element) => {
@@ -415,9 +444,7 @@ test('simulator: the sunset stays at its place as the rider comes up to it', asy
             .find((row) => row.textContent!.includes(name))!
             .querySelector('.waypoint-pin')!
         );
-      const sunset = [...layer.querySelectorAll('.solar')].find((label) =>
-        label.getAttribute('aria-label')!.startsWith('Sunset')
-      );
+      const sunset = layer.querySelector('.solar-mark:not(.soft)');
       if (!sunset) return null;
       const cp2 = pin('CP2 tight'),
         cp3 = pin('CP3 missed');

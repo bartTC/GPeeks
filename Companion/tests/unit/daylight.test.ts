@@ -203,11 +203,13 @@ describe('daylight', () => {
     expect(nightfall.soft).toBe(true);
     expect(sunset.soft).toBe(false);
     expect(nightfall.link).toBeNull();
-    // The dotted line runs from the end of the label of nightfall.
-    expect(sunset.link).toBe(nightfall.y + 31);
-    // 50 minutes apart are 50 px, too close for two labels: they keep 35 px
-    // clear beside their 31 px.
-    expect(sunset.y - nightfall.y).toBeGreaterThanOrEqual(66);
+    // The marks enclose exactly the gradient, with both labels outside.
+    expect(nightfall.above).toBe(true);
+    expect(sunset.above).toBe(false);
+    expect(sunset.link).toBe(nightfall.y);
+    expect(sunset.y - nightfall.y).toBeCloseTo(50, 0);
+    expect(background).toContain('var(--night) ' + nightfall.y + 'px');
+    expect(background).toContain('var(--paper) ' + sunset.y + 'px');
     // The night at the first sample continues below it.
     expect(background).toMatch(/^linear-gradient\(var\(--night\) 0px,/);
     expect(background).toMatch(/var\(--night\) 1440px\)$/);
@@ -232,11 +234,36 @@ describe('daylight', () => {
     expect(background).not.toContain('var(--paper)');
   });
 
+  test('a narrow twilight band stays at the two calculated crossings', () => {
+    const ride = [
+      { time: seconds('2027-06-21T19:00:00Z'), distance: 0, y: 240 },
+      { time: seconds('2027-06-21T21:00:00Z'), distance: 30000, y: 200 }
+    ];
+    const { events } = sunlight(berlin, ride);
+    const { labels } = daylight(berlin, ride, 350, utc);
+    expect(labels.map((l) => l.y)).toEqual(events.map((e) => e.y));
+    expect(labels[1].y - labels[0].y).toBeLessThan(30);
+  });
+
+  test('sunset still brings twilight when the sun never reaches nightfall', () => {
+    const north = track([62, 0], [62, 0]);
+    const ride = samples(
+      [
+        ['2027-06-21T18:00:00Z', 0],
+        ['2027-06-22T06:00:00Z', 0]
+      ],
+      820
+    );
+    const { background, labels } = daylight(north, ride, 900, utc);
+    expect(labels.map((l) => l.name)).toEqual(['Sunrise', 'Sunset']);
+    expect(background).toContain('#ffe3bf');
+    expect(background).not.toContain('var(--night)');
+  });
+
   // Ten minutes before sunset in Berlin (19:33 UTC), the rider at 200 px:
-  // the sunset is drawn some 10 px above, and its blend into the day below it
-  // stops at the rider instead of reaching past it.
-  test('a blend ends at the first known sample', () => {
-    const { background } = daylight(
+  // every pixel below the sunset mark must still be daylight.
+  test('the evening colours start at sunset', () => {
+    const { background, labels } = daylight(
       berlin,
       samples(
         [
@@ -248,11 +275,11 @@ describe('daylight', () => {
       1000,
       utc
     );
-    const places = [...background.matchAll(/(-?[\d.]+)px/g)].map((m) =>
-      Number(m[1])
-    );
-    expect(Math.max(...places)).toBe(200);
-    expect(background).toMatch(/var\(--paper\) 200px\)$/);
+    const sunset = labels.find((label) => label.name === 'Sunset')!;
+    expect(sunset.y).toBeCloseTo(190, 0);
+    expect(
+      background.endsWith('var(--paper) ' + sunset.y + 'px,var(--paper) 200px)')
+    ).toBe(true);
   });
 });
 
@@ -261,7 +288,7 @@ describe('behind the rider', () => {
 
   // Ridden by day from 19:00 UTC at 300 px, sunset at 19:33, the rider at
   // 20:00 in twilight at 240 px, the finish at 21:00 at 180 px. The sunset
-  // is drawn where the rider was at its time, about 267 px, fading into the day;
+  // is drawn where the rider was at its time, about 267 px, with daylight below it;
   // its label stays linked to nightfall, still ahead at 20:23.
   test('the road ridden is coloured by when the rider was there', () => {
     const { background, labels } = daylight(
@@ -279,12 +306,13 @@ describe('behind the rider', () => {
       seconds('2027-06-21T20:00:00Z')
     );
     expect(labels.map((label) => label.name)).toEqual(['Nightfall', 'Sunset']);
-    expect(labels[1].link).toBe(labels[0].y + 31);
+    expect(labels[1].link).toBe(labels[0].y);
     const sunset = background.match(
       /light-dark\(#ffe3bf,#4c3021\) ([\d.]+)px,var\(--paper\) ([\d.]+)px/
     )!;
-    expect(Number(sunset[1])).toBeCloseTo(266.75, 0);
-    expect(Number(sunset[2])).toBe(300);
+    expect(Number(sunset[1])).toBeGreaterThan(labels[0].y);
+    expect(Number(sunset[1])).toBeLessThan(labels[1].y);
+    expect(Number(sunset[2])).toBeCloseTo(266.75, 0);
     expect(background).toMatch(/var\(--paper\) 300px\)$/);
   });
 
@@ -322,6 +350,17 @@ describe('behind the rider', () => {
     const after = daylight(berlin, morning, 500, utc, morning[1].time);
     expect(before.labels.map((l) => l.name)).toEqual(['Sunrise', 'Dawn']);
     expect(after.labels).toEqual(before.labels);
+    const [rise, dawn] = after.labels;
+    expect(rise.above).toBe(true);
+    expect(dawn.above).toBe(false);
+    expect(dawn.link).toBe(rise.y);
+    expect(
+      after.background.startsWith(
+        'linear-gradient(var(--paper) 0px,var(--paper) ' +
+          rise.y +
+          'px,light-dark(#ffe3bf,#4c3021)'
+      )
+    ).toBe(true);
     expect(after.background).toBe(before.background);
     expect(after.background).toMatch(/var\(--night\) 300px\)$/);
   });
@@ -356,14 +395,15 @@ describe('behind the rider', () => {
       'Sunset'
     ]);
     const [nightfall, sunset] = view.labels;
-    expect(sunset.y - nightfall.y).toBeGreaterThanOrEqual(66);
-    expect(sunset.y + 31).toBeLessThanOrEqual(view.height);
+    expect(sunset.compact).toBe(true);
+    expect(sunset.link).toBe(nightfall.y);
+    expect(sunset.y).toBe(300);
   });
 
   // Standing still from 19:00 to 20:40 at 240 px: sunset and nightfall both
   // happen at one place. Night blends through twilight back into the day.
   test('two events at one height keep their order', () => {
-    const { background } = daylight(
+    const { background, labels } = daylight(
       berlin,
       [
         { time: seconds('2027-06-21T18:00:00Z'), distance: 0, y: 300 },
@@ -375,8 +415,10 @@ describe('behind the rider', () => {
       utc,
       seconds('2027-06-21T20:40:00Z')
     );
+    expect(labels.map((l) => l.y)).toEqual([240, 270]);
+    expect(labels[1].link).toBe(240);
     expect(background).toMatch(
-      /var\(--night\) 240px,light-dark\(#f3d9db,#40283b\) 255px,light-dark\(#ffe3bf,#4c3021\) 270px,var\(--paper\) 300px/
+      /var\(--night\) 240px,light-dark\(#f3d9db,#40283b\) 255px,light-dark\(#ffe3bf,#4c3021\) 264\.6px,var\(--paper\) 270px/
     );
   });
 });

@@ -163,11 +163,20 @@ what it shows.
           <span
             class="solar-link"
             style:top={label.link + 'px'}
-            style:height={label.y - label.link - 31 + 'px'}
+            style:height={label.y - label.link + 'px'}
+            aria-hidden="true"
           ></span>
         {/if}
         <span
-          class={['solar', { soft: label.soft }]}
+          class={['solar-mark', { soft: label.soft }]}
+          style:top={label.y + 'px'}
+          aria-hidden="true"
+        ></span>
+        <span
+          class={[
+            'solar',
+            { soft: label.soft, above: label.above, compact: label.compact }
+          ]}
           style:top={label.y + 'px'}
           role="img"
           aria-label={label.name + ' ' + label.time}
@@ -442,6 +451,7 @@ what it shows.
   }
   #daylight {
     z-index: -1;
+    --solar-axis: calc(var(--gutter) / 2);
   }
   #upcoming {
     display: contents;
@@ -714,23 +724,56 @@ what it shows.
   .leg.current {
     color: var(--blue);
   }
+  .solar,
+  .solar-mark {
+    right: var(--solar-axis);
+    color: light-dark(#8a4408, #ffce8f);
+  }
+  #daylight .soft {
+    color: light-dark(#634767, #e5c4ea);
+  }
   .solar {
-    right: 6px;
+    --gap: 6px;
     display: flex;
     align-items: center;
     gap: 5px;
-    color: light-dark(#8a4408, #ffce8f);
+    transform: translate(50%, var(--gap)) rotate(180deg);
+  }
+  .solar.above {
+    transform: translate(50%, calc(-100% - var(--gap))) rotate(180deg);
+  }
+  .solar.compact {
+    --gap: 3px;
+    flex-direction: column;
+    gap: 0;
+  }
+  .solar.compact svg {
+    width: 11px;
+    height: 11px;
   }
   .solar svg {
     transform: rotate(180deg);
   }
-  .solar.soft {
-    color: light-dark(#634767, #e5c4ea);
+  .solar-mark {
+    position: absolute;
+    transform: translate(50%, -50%);
+    width: 13px;
+    height: 1px;
+    border-radius: 1px;
+    background: currentColor;
   }
   .solar-link {
     position: absolute;
-    right: 13px;
-    border-right: 2px dotted var(--muted);
+    right: var(--solar-axis);
+    transform: translateX(50%);
+    width: 3px;
+  }
+  .solar-link::before {
+    content: '';
+    position: absolute;
+    inset: 2px 0;
+    background: radial-gradient(circle, var(--muted) 0.6px, transparent 1px)
+      center / 3px 6px no-repeat round;
   }
   #ride-notes .sheet {
     padding-top: 18px;

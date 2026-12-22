@@ -182,10 +182,9 @@ export function sunlight(points: TrackPoint[], samples: Sample[]) {
  * The background is a CSS gradient from the top, where the last sample is,
  * down to the first: paper by day, amber in twilight, the night colour at
  * night, with a tint between two events of a twilight pair. The colour of
- * the first departure continues to the bottom. Labels stay with their
- * events on both sides of the rider and keep clear of each other.
- * `link` joins the two labels of a pair. Fewer than two samples give no
- * shading.
+ * the first departure continues to the bottom. Each label's `y` is the
+ * boundary of the twilight band. The text sits outside the band and
+ * `link` joins its two boundaries. Fewer than two samples give no shading.
  */
 export function daylight(
   points: TrackPoint[],
@@ -200,6 +199,8 @@ export function daylight(
     time: string;
     y: number;
     soft: boolean;
+    above: boolean;
+    compact: boolean;
     link: number | null;
   }[] = [];
   if (samples.length < 2) return { height, background: '', labels };
@@ -221,61 +222,63 @@ export function daylight(
   const stops = [colour(end) + ' 0px'];
   const paired = (a: string | undefined, b: string | undefined) =>
     (a === 'Sunrise' && b === 'Dawn') || (a === 'Nightfall' && b === 'Sunset');
+  const edges = events.map((event) => event.y);
   for (const [i, event] of events.entries()) {
     // Events during the initial wait have labels but no stretch of road.
     if (from && event.time <= departure.time) break;
     const { name, y } = event;
     const prev = events[i - 1];
     const next = events[i + 1];
-    // At a standstill both crossings can land on the same pixel. Give
-    // twilight half the width of the daylight blend in that case, towards
-    // the earlier part of the ride. Keep the actual event times and labels.
-    let edge = y;
+    // Keep every tint inside the two marks. Read from daylight towards
+    // night at dusk and in reverse at dawn. A stop can put both events
+    // at one height, so keep the band visible when there is room.
     if (paired(prev?.name, name)) {
-      edge = Math.max(y, Math.min(prev.y + 30, next?.y ?? first));
-      stops.push('light-dark(#f3d9db,#40283b) ' + px((prev.y + edge) / 2));
+      const edge = y === prev.y ? Math.min(y + 30, next?.y ?? first) : y;
+      edges[i] = edge;
+      const dusk = name === 'Sunset';
+      const span = edge - prev.y;
+      const warm =
+        amber + ' ' + px(dusk ? edge - span * 0.18 : prev.y + span * 0.18);
+      const rose = 'light-dark(#f3d9db,#40283b) ' + px((prev.y + edge) / 2);
+      if (dusk) stops.push(rose, warm);
+      else stops.push(warm, rose);
+    } else if (prev?.name === 'Sunrise' && name === 'Sunset') {
+      // At high latitudes the whole night can be twilight.
+      stops.push(amber + ' ' + px((prev.y + y) / 2));
     }
-    if (name === 'Sunset')
-      stops.push(
-        amber + ' ' + px(edge),
-        'var(--paper) ' + px(Math.min(edge + 60, next?.y ?? first))
-      );
-    else if (name === 'Sunrise')
-      stops.push('var(--paper) ' + px(y - 60), amber + ' ' + px(y));
-    else stops.push('var(--night) ' + px(edge));
+    const boundary = event.soft ? 'var(--night)' : 'var(--paper)';
+    stops.push(boundary + ' ' + px(edges[i]));
   }
   stops.push(colour(initialLight) + ' ' + px(first));
 
-  let last = 0;
-  let prior: string | undefined;
-  for (const [i, { name, time, soft, y }] of events.entries()) {
+  // Time runs upwards. The later event sits above the band and the earlier
+  // one below. When space is tight, put the icon beside the time.
+  const fullHeight = 62,
+    compactHeight = 35;
+  let bottom = 0;
+  for (const [i, { name, time, soft }] of events.entries()) {
+    const y = edges[i];
     if (y > height) break;
-    const prev = events[i - 1];
-    const next = events[i + 1];
-
-    // Keep adjacent labels readable even when dusk falls during a short row.
-    const offset = paired(name, next?.name)
-      ? -Math.max(0, 76 - (next.y - y)) / 2
-      : paired(prev?.name, name)
-        ? Math.max(0, 76 - (y - prev.y)) / 2
-        : 0;
-    // When the pair sits on the start pin, move both up enough to fit.
-    const reserve = paired(name, next?.name) && next.y <= height ? 76 : 0;
-    const centre = Math.max(
-      last + 35,
-      Math.min(y + offset, height - 31 - reserve)
-    );
-    if (centre + 31 > height) continue;
+    const above = name === 'Nightfall' || name === 'Sunrise';
+    const next = edges[i + 1];
+    // Leave half the space between neighbouring bands for the next label.
+    const room = above
+      ? y - bottom
+      : Math.min(height - y, next == null ? Infinity : (next - y) / 2);
+    if (y < bottom || room < compactHeight) continue;
+    const compact = room < fullHeight;
+    const previous = labels.at(-1);
     labels.push({
       name,
       path: paths[name],
       time: clock(time),
-      y: centre,
+      y,
       soft,
-      link: paired(prior, name) ? last : null
+      above,
+      compact,
+      link: previous && paired(previous.name, name) ? previous.y : null
     });
-    last = centre + 31;
-    prior = name;
+    bottom = above ? y : y + (compact ? compactHeight : fullHeight);
   }
   return {
     height,
