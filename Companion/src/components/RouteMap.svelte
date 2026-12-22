@@ -45,7 +45,6 @@ card while this dialog is closed.
 
 <dialog
   id="map-view"
-  class="h-dvh max-h-none w-full max-w-none rounded-none open:flex open:flex-col"
   aria-label="Route map"
 >
   <header>
@@ -68,8 +67,8 @@ card while this dialog is closed.
       >
     </button>
     <div>
-      <h2 id="map-title" class="truncate text-[18px]">{data?.name}</h2>
-      <p id="map-stats" class="text-[14px] text-muted tabular-nums">
+      <h2 id="map-title">{data?.name}</h2>
+      <p id="map-stats">
         {#if data}{distanceText(data.totalDistance)}{data.hasElevation
             ? ' · ↑ ' + integer(data.ascent) + ' m'
             : ''}{/if}
@@ -94,9 +93,9 @@ card while this dialog is closed.
       >
     </button>
   </header>
-  <div id="map-stage" class="relative isolate min-h-0 flex-1 overflow-hidden">
+  <div id="map-stage">
     <div id="route-preview"></div>
-    <div id="preview-tools" class="pointer-events-none absolute right-3 bottom-3">
+    <div id="preview-tools">
       <button type="button" aria-label="Zoom in" id="zoom-in">+</button>
       <button type="button" aria-label="Zoom out" id="zoom-out">−</button>
     </div>
@@ -104,7 +103,6 @@ card while this dialog is closed.
   </div>
   <button
     id="waypoints"
-    class="mx-auto flex min-h-[54px] w-fit items-center justify-center gap-2 font-semibold text-accent"
     disabled={!points.length}
     onclick={openWaypoints}
     type="button"
@@ -142,7 +140,7 @@ card while this dialog is closed.
   <div id="map-list">
     {#if listing}
       {#each points as point, index}
-        <div class="waypoint-row flex items-center gap-1.5 py-1.5 pr-5 pl-3.5 font-[550]">
+        <div class="waypoint-row">
           <button
             type="button"
             aria-label={point.name}
@@ -167,7 +165,7 @@ card while this dialog is closed.
 >
   <header>
     <div>
-      <div id="point-kind" class="mb-[3px] text-[14px] font-[550] text-muted">{selected.kind}</div>
+      <div id="point-kind">{selected.kind}</div>
       <h2 id="point-title" class={{ 'long-name': selected.name.length > 50 }}>{selected.name}</h2>
     </div>
     <button
@@ -179,22 +177,20 @@ card while this dialog is closed.
   <div class="sheet">
     <p
       id="point-note"
-      class="my-4 text-[19px] leading-[1.45] whitespace-pre-wrap text-ink"
       hidden={!selected.note}
     >
       {selected.note}
     </p>
-    <dl id="point-data" class="mt-1.5 mb-2.5">
+    <dl id="point-data">
       {#each selected.fields as row}
-        <div class="flex justify-between gap-2.5 py-[9px]">
-          <dt class="shrink-0 text-muted">{row.key}</dt>
-          <dd class={['m-0 text-right font-[550] tabular-nums', row.state]}>{row.value}</dd>
+        <div>
+          <dt>{row.key}</dt>
+          <dd class={row.state}>{row.value}</dd>
         </div>
       {/each}
     </dl>
     <a
       id="open-apple"
-      class="mx-auto flex min-h-[46px] w-fit items-center justify-center gap-2 font-semibold text-accent no-underline"
       href={selected.href}
       aria-label="Open in Apple Maps"
       target="_blank"
@@ -205,7 +201,40 @@ card while this dialog is closed.
 
 <style>
   #map-view {
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    border-radius: 0;
     padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+  }
+  #map-view[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  #map-title {
+    overflow: hidden;
+    font-size: 18px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #map-stats {
+    color: var(--muted);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+  #map-stage {
+    position: relative;
+    isolation: isolate;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+  #preview-tools {
+    position: absolute;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    pointer-events: none;
   }
   #map-view header {
     padding: 9px 14px;
@@ -218,6 +247,24 @@ card while this dialog is closed.
   }
   #map-view .round {
     color: var(--blue);
+  }
+  #waypoints,
+  #open-apple {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: fit-content;
+    margin-inline: auto;
+    color: var(--blue);
+    font-weight: 600;
+  }
+  #waypoints {
+    min-height: 54px;
+  }
+  #open-apple {
+    min-height: 46px;
+    text-decoration-line: none;
   }
   #waypoints span {
     color: var(--muted);
@@ -251,6 +298,13 @@ card while this dialog is closed.
     flex: none;
     border-radius: 50%;
   }
+  .waypoint-row {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0.375rem 1.25rem 0.375rem 0.875rem;
+    font-weight: 550;
+  }
   .waypoint-row + .waypoint-row {
     border-top: 1px solid var(--line);
   }
@@ -258,6 +312,40 @@ card while this dialog is closed.
     flex: none;
     margin-left: auto;
     color: var(--muted);
+  }
+  #point-kind {
+    margin-bottom: 3px;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 550;
+  }
+  #point-note {
+    margin-block: 1rem;
+    color: var(--ink);
+    font-size: 19px;
+    line-height: 1.45;
+    white-space: pre-wrap;
+  }
+  #point-data {
+    margin-top: 0.375rem;
+    margin-bottom: 0.625rem;
+  }
+  #point-data div {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.625rem;
+    padding-block: 9px;
+    border-bottom: 1px solid var(--line);
+  }
+  #point-data dt {
+    flex-shrink: 0;
+    color: var(--muted);
+  }
+  #point-data dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+    font-weight: 550;
+    text-align: right;
   }
   #point-title {
     font-size: 24px;
@@ -277,12 +365,7 @@ card while this dialog is closed.
   }
   #point-data .ok {
     color: var(--green);
-  }
-
-  #point-data div {
-    border-bottom: 1px solid var(--line);
-  }
-  /* The map renderer moves the stage between hosts and creates its own pins. */
+  }  /* The map renderer moves the stage between hosts and creates its own pins. */
   :global {
     .route-drawing {
       position: relative;

@@ -45,12 +45,11 @@ what it shows.
 
 <dialog
   id="ride-timeline"
-  class="h-dvh max-h-none w-full max-w-none overflow-hidden rounded-none tabular-nums open:flex open:flex-col"
   bind:this={view}
   onclose={close}
   aria-label="Timeline"
 >
-  <header class="ride-bar z-1 flex-none justify-start gap-1.5 bg-paper px-3 py-2 text-[17px] text-muted">
+  <header class="ride-bar">
     <button
       class="round"
       type="button"
@@ -71,7 +70,6 @@ what it shows.
     </button>
     <button
       id="ride-name"
-      class="min-w-0 truncate text-left font-[680] tracking-[-.03em] text-ink"
       onclick={() => {
         notes.showModal();
         notes.scrollTop = 0;
@@ -82,7 +80,6 @@ what it shows.
     <span aria-hidden="true" hidden={trip.done}>@</span>
     <button
       id="pace"
-      class="flex-none font-semibold text-accent"
       onclick={() => controls?.speed()}
       type="button"
       aria-haspopup="dialog"
@@ -114,7 +111,6 @@ what it shows.
     </button>
     <span
       id="gps-accuracy"
-      class="flex flex-none items-center gap-1 text-[13px] font-medium whitespace-nowrap"
       role="img"
       hidden={!gpsUI.accuracy}
       aria-label={'GPS accuracy ' + gpsUI.accuracy}
@@ -140,7 +136,6 @@ what it shows.
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <div
     id="timeline-track"
-    class="relative isolate flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto overscroll-contain"
     onscroll={() => controls?.scrollStatus()}
     role="region"
     aria-label="Waypoints from finish to start"
@@ -148,7 +143,6 @@ what it shows.
   >
     <div
       id="daylight"
-      class="pointer-events-none absolute inset-0 -z-1"
       style:height={(trip.daylight?.height ?? 0) + 'px'}
       style:background={trip.daylight?.background}
     >
@@ -176,20 +170,17 @@ what it shows.
         </span>
       {/each}
     </div>
-    <div id="upcoming" class="contents">
+    <div id="upcoming">
       {#each trip.rows.slice(trip.index + 1).reverse() as row (row.index)}
         <Waypoint {row} />
       {/each}
     </div>
     <div
       id="leg-focus"
-      class={[
-        'relative flex flex-col rounded-r-3xl',
-        { resting: trip.resting, off: trip.off, 'at-start': trip.atStart }
-      ]}
+      class={{ resting: trip.resting, off: trip.off, 'at-start': trip.atStart }}
     >
       {#if target && !trip.resting}<Waypoint row={target} />{/if}
-      <div id="here" class="axis-row flex min-h-[138px] flex-col items-start justify-center">
+      <div id="here" class="axis-row">
         <button
           id="rider"
           class={{ near: trip.near }}
@@ -230,12 +221,12 @@ what it shows.
       {#if target && trip.resting}<Waypoint row={target} />{/if}
       {#if previous}<Waypoint row={previous} />{/if}
     </div>
-    <div id="passed" class="contents text-muted">
+    <div id="passed">
       {#each trip.rows.slice(0, trip.index - 1).reverse() as row (row.index)}
         <Waypoint {row} />
       {/each}
     </div>
-    <div id="leg-labels" class="pointer-events-none absolute inset-0" aria-hidden="true">
+    <div id="leg-labels" aria-hidden="true">
       {#each trip.rows as row (row.index)}
         {#if row.metres > 0}
           <span class={['leg', { current: row.index === trip.index }]} data-index={row.index}>
@@ -252,14 +243,13 @@ what it shows.
   <button id="find-me" onclick={() => controls?.jump()} type="button" hidden={!trip.jump}>{trip.jump}</button>
   <div
     id="alarm-request"
-    class="pointer-events-none absolute z-4 self-center rounded-[22px] bg-ink px-4 py-2.5 text-[1.0625rem] text-paper"
     role="status"
     hidden={!request}
   >
     Alarm requested · {request}
   </div>
   <footer
-    class="trip z-1 flex flex-none items-center justify-between bg-paper px-3 pt-1 pb-1.5"
+    class="trip"
     aria-label="Whole ride"
   >
     <button
@@ -313,8 +303,27 @@ what it shows.
       system-ui,
       sans-serif;
     letter-spacing: -0.02em;
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    overflow: hidden;
+    border-radius: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  #ride-timeline[open] {
+    display: flex;
+    flex-direction: column;
   }
   #ride-timeline .ride-bar {
+    z-index: 1;
+    flex: none;
+    justify-content: flex-start;
+    gap: 0.375rem;
+    padding: 0.5rem 0.75rem;
+    background-color: var(--paper);
+    color: var(--muted);
+    font-size: 17px;
     box-shadow: 0 5px 12px -5px var(--bar-shadow);
     border-bottom: 1px solid var(--line);
   }
@@ -322,7 +331,38 @@ what it shows.
     color: var(--blue);
     background: transparent;
   }
+  #ride-name {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--ink);
+    font-weight: 680;
+    letter-spacing: -0.03em;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #pace {
+    flex: none;
+    color: var(--blue);
+    font-weight: 600;
+  }
+  #gps-accuracy {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
   #ride-timeline .trip {
+    z-index: 1;
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.25rem 0.75rem 0.375rem;
+    background-color: var(--paper);
     box-shadow: 0 -5px 12px -5px var(--bar-shadow);
     border-top: 1px solid var(--line);
   }
@@ -345,11 +385,36 @@ what it shows.
     font-weight: 400;
   }
   #timeline-track {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     overflow-anchor: none;
     scrollbar-width: none;
   }
   #timeline-track::-webkit-scrollbar {
     display: none;
+  }
+  #daylight,
+  #leg-labels {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  #daylight {
+    z-index: -1;
+  }
+  #upcoming {
+    display: contents;
+  }
+  #passed {
+    display: contents;
+    color: var(--muted);
   }
   #timeline-track :global(small) {
     display: block;
@@ -394,6 +459,10 @@ what it shows.
     flex-grow: 1;
   }
   #leg-focus {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    border-radius: 0 1.5rem 1.5rem 0;
     flex: 1 0 auto;
     background: var(--tint);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 9%, transparent);
@@ -405,6 +474,11 @@ what it shows.
     border-bottom-right-radius: 0;
   }
   #here {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    min-height: 138px;
     padding-inline: var(--text-start) 9px;
   }
   #leg-focus > :global(*) {
@@ -664,6 +738,15 @@ what it shows.
     text-underline-offset: 3px;
   }
   #alarm-request {
+    position: absolute;
     bottom: calc(64px + env(safe-area-inset-bottom));
+    z-index: 4;
+    align-self: center;
+    padding: 0.625rem 1rem;
+    border-radius: 22px;
+    background-color: var(--ink);
+    color: var(--paper);
+    font-size: 1.0625rem;
+    pointer-events: none;
   }
 </style>

@@ -9,9 +9,7 @@ tap opens the alarm sheet for the break.
 </script>
 
 <div class={['break-row axis-row', { elapsed: row.index < timeline.index }]}>
-  <div
-    class="flex flex-wrap items-center justify-between gap-[3px] rounded-[11px] px-[11px] text-[14px] font-[630] text-accent"
-  >
+  <div>
     <button
       type="button"
       aria-haspopup="dialog"
@@ -29,6 +27,16 @@ tap opens the alarm sheet for the break.
     padding: 4px 8px 4px calc(var(--text-start) - 11px);
   }
   .break-row div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 3px;
+    border-radius: 11px;
+    padding-inline: 11px;
+    color: var(--blue);
+    font-size: 14px;
+    font-weight: 630;
     --stripe: color-mix(in srgb, currentColor 7%, transparent);
     background:
       repeating-linear-gradient(130deg, transparent 0 6px, var(--stripe) 6px 8px),

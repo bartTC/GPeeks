@@ -147,12 +147,12 @@ The simulator sends nothing.
       <span aria-hidden="true">:</span>
       <NumberWheel id="alarm-minute" label="Minute" max={59} clock bind:value={minute} />
     </div>
-    <output id="alarm-interval" class="block text-center text-muted tabular-nums" aria-live="polite">
+    <output id="alarm-interval" aria-live="polite">
       {target
         ? (target.getDate() !== now.getDate() ? 'Tomorrow · in ' : 'In ') + interval
         : 'This time is unavailable. Choose another time.'}
     </output>
-    <div id="alarm-options" class="my-3.5 grid grid-cols-3 gap-1.5">
+    <div id="alarm-options">
       {#each options as { minutes, disabled, risk, label }}
         <button
           {disabled}
@@ -168,15 +168,12 @@ The simulator sends nothing.
       aria-haspopup="dialog"
       onclick={showCutoffs}
       hidden={!preview}
-      class={[
-        'grid w-full grid-cols-[1fr_auto] text-left',
-        { tight: preview?.summary.tight, late: preview?.summary.late }
-      ]}
+      class={{ tight: preview?.summary.tight, late: preview?.summary.late }}
     >
       <span>{preview?.summary.heading}</span><strong>{preview?.summary.margin}</strong>
     </button>
     <a
-      class="primary grid w-full place-items-center text-center no-underline"
+      class="primary"
       id="set-alarm"
       href={target && !demo ? shortcutURL(stamp) : undefined}
       aria-disabled={!target || demo || undefined}
@@ -194,7 +191,7 @@ The simulator sends nothing.
   <header>
     <div>
       <h2 id="cutoff-heading">Upcoming waypoints</h2>
-      <p id="cutoff-context" class="mt-1 text-[1rem] text-muted">
+      <p id="cutoff-context">
         {!preview?.result ? 'No arrival estimate' : withAlarm ? 'Leaving in ' + interval : 'Current forecast'}
       </p>
     </div>
@@ -202,27 +199,24 @@ The simulator sends nothing.
   </header>
   <div
     id="cutoff-mode"
-    class="mx-5 mt-3.5 mb-1 flex rounded-[14px] bg-wash p-1"
     role="group"
     aria-label="Departure time"
     hidden={!preview?.result}
   >
     <button
-      class="flex-1 rounded-[11px] text-[1rem]"
       type="button"
       aria-pressed={!withAlarm}
       onclick={() => (withAlarm = false)}>Current ETA</button
     >
     <button
-      class="flex-1 rounded-[11px] text-[1rem]"
       type="button"
       aria-pressed={withAlarm}
       onclick={() => (withAlarm = true)}>With alarm</button
     >
   </div>
-  <ol id="cutoff-list" class="sheet m-0 list-none tabular-nums">
+  <ol id="cutoff-list" class="sheet">
     {#each preview?.items ?? [] as item}
-      <li class={['grid gap-[3px] py-3.5', { critical: item.critical }]}>
+      <li class={{ critical: item.critical }}>
         {#if item.critical}<small>Tightest cut-off</small>{/if}
         <b>{item.name}</b>
         {#if item.info}<span>{item.info}</span>{/if}
@@ -237,6 +231,18 @@ The simulator sends nothing.
   #alarm-sheet .speed-picker > span {
     position: absolute;
     pointer-events: none;
+  }
+  #alarm-interval {
+    display: block;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+  #alarm-options {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.375rem;
+    margin-block: 0.875rem;
   }
   #alarm-options button {
     min-width: 0;
@@ -255,6 +261,10 @@ The simulator sends nothing.
     color: var(--orange);
   }
   #alarm-summary {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    width: 100%;
+    text-align: left;
     border-top: 1px solid var(--line);
     padding-top: 10px;
     align-items: center;
@@ -288,8 +298,42 @@ The simulator sends nothing.
     padding: 1px 9px;
     border-radius: 18px;
   }
+  #set-alarm {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    text-align: center;
+    text-decoration-line: none;
+  }
   #set-alarm[aria-disabled] {
     opacity: 0.5;
+  }
+  #cutoff-context {
+    margin-top: 0.25rem;
+    color: var(--muted);
+    font-size: 1rem;
+  }
+  #cutoff-mode {
+    display: flex;
+    margin: 0.875rem 1.25rem 0.25rem;
+    padding: 0.25rem;
+    border-radius: 14px;
+    background-color: var(--wash);
+  }
+  #cutoff-mode button {
+    flex: 1;
+    border-radius: 11px;
+    font-size: 1rem;
+  }
+  #cutoff-list {
+    margin: 0;
+    list-style-type: none;
+    font-variant-numeric: tabular-nums;
+  }
+  #cutoff-list li {
+    display: grid;
+    gap: 3px;
+    padding-block: 0.875rem;
   }
   #cutoff-list li + li {
     border-top: 1px solid var(--line);

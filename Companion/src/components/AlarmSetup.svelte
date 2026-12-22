@@ -124,7 +124,7 @@ and remembers when the rider marks the shortcut as working. `onenter` and
 
 <div id="shortcut" role="main" aria-labelledby="shortcut-heading" bind:this={guide} hidden={!settings.guide}>
   <header>
-    <div class="flex items-center gap-3 px-3 py-1.5">
+    <div>
       <button id="shortcut-back" onclick={back} type="button">
         <svg
           width="20"
@@ -160,7 +160,7 @@ and remembers when the rider marks the shortcut as working. `onenter` and
         <p role="status">
           Did Clock show an enabled <b>GPeeks</b> alarm for <b><time id="test-time">{time}</time></b>?
         </p>
-        <div class="shortcut-actions mt-2.5 flex flex-wrap gap-x-[18px] gap-y-1">
+        <div class="shortcut-actions">
           <button
             id="shortcut-confirm"
             onclick={() => {
@@ -187,7 +187,7 @@ and remembers when the rider marks the shortcut as working. `onenter` and
       <p>
         Copy the prompt, open Shortcuts and paste it into the description field. Save as <b>GPeeks Alarm</b>.
       </p>
-      <div class="shortcut-actions mt-2.5 flex flex-wrap gap-x-[18px] gap-y-1">
+      <div class="shortcut-actions">
         <button id="copy-prompt" onclick={copyPrompt}>
           <svg
             width="19"
@@ -257,6 +257,12 @@ and remembers when the rider marks the shortcut as working. `onenter` and
   #shortcut article {
     max-width: 580px;
     margin-inline: auto;
+  }
+  #shortcut header div {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.375rem 0.75rem;
   }
   #shortcut-heading {
     flex: 1;
@@ -334,6 +340,12 @@ and remembers when the rider marks the shortcut as working. `onenter` and
     border-radius: 15px;
     font-size: 1.125rem;
     font-weight: 620;
+  }
+  #shortcut .shortcut-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 18px;
+    margin-top: 0.625rem;
   }
   #shortcut .shortcut-actions .primary {
     margin: 0;

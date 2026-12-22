@@ -9,7 +9,6 @@ what to do, with a button where the rider can act.
 
 <div
   id="gps-notice"
-  class="flex flex-none items-center gap-2.5 py-2 pr-3 pl-4"
   hidden={!gpsUI.notice}
   data-state={gpsUI.notice?.state}
 >
@@ -26,13 +25,12 @@ what to do, with a button where the rider can act.
     <path d="M10.3 4a2 2 0 0 1 3.4 0l8 14a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3Z" />
     <path d="M12 9v4.5M12 17v.1" />
   </svg>
-  <div class="flex-1 leading-tight" role="status" aria-atomic="true">
-    <strong class="text-[15px] font-[690]">{gpsUI.notice?.title}</strong><span class="mt-0.5 block text-[13px]"
+  <div class="notice-text" role="status" aria-atomic="true">
+    <strong>{gpsUI.notice?.title}</strong><span
       >{gpsUI.notice?.hint}</span
     >
   </div>
   <button
-    class="rounded-[14px] px-3.5 text-[14px] font-[650]"
     type="button"
     hidden={!gpsUI.notice?.label}
     onclick={retryLocation}>{gpsUI.notice?.label}</button
@@ -41,12 +39,36 @@ what to do, with a button where the rider can act.
 
 <style>
   #gps-notice {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.625rem;
+    padding-block: 0.5rem;
+    padding-right: 0.75rem;
+    padding-left: 1rem;
     color: light-dark(#752900, #ffbd7d);
     background:
       repeating-linear-gradient(-55deg, transparent 0 8px, #f6841217 8px 11px), light-dark(#ffead2, #402514);
     border-block: 1px solid light-dark(#ecb678, #865229);
   }
+  .notice-text {
+    flex: 1;
+    line-height: 1.25;
+  }
+  .notice-text strong {
+    font-size: 15px;
+    font-weight: 690;
+  }
+  .notice-text span {
+    display: block;
+    margin-top: 0.125rem;
+    font-size: 13px;
+  }
   #gps-notice button {
+    border-radius: 14px;
+    padding-inline: 0.875rem;
+    font-size: 14px;
+    font-weight: 650;
     background: light-dark(#913800, #ffb56a);
     color: light-dark(white, #3c1b02);
   }

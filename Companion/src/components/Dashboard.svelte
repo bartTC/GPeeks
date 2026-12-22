@@ -75,7 +75,7 @@ version line, which reloads into an update.
   }
 </script>
 
-<main hidden={settings.guide} class="phone relative isolate flex w-full flex-col overflow-hidden">
+<main hidden={settings.guide} class="phone">
   <input
     id="file"
     bind:this={picker}
@@ -84,14 +84,14 @@ version line, which reloads into an update.
     accept=".gpx,application/gpx+xml"
     hidden
   />
-  <div class="home-scroll flex flex-1 flex-col overflow-auto">
-    <div class="home m-auto w-full max-w-[464px]">
-      <header class="home-header flex flex-none gap-2.5 items-center">
+  <div class="home-scroll">
+    <div class="home">
+      <header class="home-header">
         <img width="42" height="42" src="./apple-touch-icon.png" alt="" />
         <div>GPeeks <span>Companion</span></div>
         <button
           type="button"
-          class="round gear ml-auto"
+          class="round gear"
           id="settings"
           onclick={openSettings}
           aria-label="Settings"
@@ -116,10 +116,10 @@ version line, which reloads into an update.
       </header>
       <div
         hidden={!!data || demo}
-        class="welcome flex px-3 py-9 flex-1 flex-col items-center justify-center text-center"
+        class="welcome"
       >
-        <div class="brand aspect-square overflow-hidden">
-          <img class="block w-full" src="./apple-touch-icon.png" alt="" />
+        <div class="brand">
+          <img src="./apple-touch-icon.png" alt="" />
         </div>
         <h1>GPeeks<span>Companion</span></h1>
         <button
@@ -127,7 +127,7 @@ version line, which reloads into an update.
           type="button"
           onclick={chooseFile}
           disabled={opening || updating}
-          class="primary flex items-center justify-center"
+          class="primary"
         >
           <svg
             width="23"
@@ -146,16 +146,15 @@ version line, which reloads into an update.
         {#if !data}<LocationButton />{/if}
       </div>
 
-      <section id="dashboard" class="contents" aria-labelledby="ride-title" hidden={!data}>
-        <article class="ride-card contents">
-          <div id="map-slot" class="relative overflow-hidden rounded-t-[29px]">
+      <section id="dashboard" aria-labelledby="ride-title" hidden={!data}>
+        <article class="ride-card">
+          <div id="map-slot">
             <h2 id="map-heading">Loaded GPX</h2>
           </div>
-          <div class="ride-info flex-none rounded-b-[29px] bg-paper wrap-anywhere">
-            <h1 id="ride-title" class="line-clamp-2">{data?.name || data?.filename}</h1>
+          <div class="ride-info">
+            <h1 id="ride-title">{data?.name || data?.filename}</h1>
             <div
               id="ride-date"
-              class="mt-2 flex items-center gap-[7px] text-[15px] font-[465] text-muted"
               hidden={!start}
             >
               <svg
@@ -173,7 +172,7 @@ version line, which reloads into an update.
               </svg>
               <time datetime={start}>{date}</time>
             </div>
-            <div class="ride-stats mt-[21px] flex justify-between pt-[19px] text-[14px] font-[455] text-muted">
+            <div class="ride-stats">
               <div><b id="distance">{km(data?.totalDistance ?? 0)}<small>{' km'}</small></b>Distance</div>
               <div>
                 <b id="ascent"
@@ -182,7 +181,6 @@ version line, which reloads into an update.
               </div>
               <button
                 id="ride-points"
-                class="text-left"
                 onclick={openWaypoints}
                 disabled={!ride.visibleWaypoints.length}
                 type="button"
@@ -207,7 +205,7 @@ version line, which reloads into an update.
               id="timeline"
               onclick={openTimeline}
               type="button"
-              class="primary flex items-center justify-center"
+              class="primary"
               aria-haspopup="dialog"
             >
               <svg
@@ -231,7 +229,6 @@ version line, which reloads into an update.
         <button
           id="replace"
           type="button"
-          class="flex items-center flex-none gap-2 text-[16px] font-[520] text-accent"
           onclick={chooseFile}
           disabled={opening || updating}
         >
@@ -251,7 +248,6 @@ version line, which reloads into an update.
       </section>
       <div
         id="storage"
-        class="mx-auto mt-2 max-w-[310px] flex-none text-center text-[14px] text-caution"
         role="status"
         hidden={!ride.message}
         data-saved={ride.saved || undefined}
@@ -262,7 +258,7 @@ version line, which reloads into an update.
   </div>
   <div
     id="release"
-    class={['flex min-h-11 flex-none items-center justify-center gap-2.5 text-[14px] text-muted', { demo }]}
+    class={{ demo }}
   >
     {#if demo}
       Simulator · Open timeline to play
@@ -270,7 +266,6 @@ version line, which reloads into an update.
       <button
         type="button"
         id="reload"
-        class="flex items-center gap-1.5 select-none"
         disabled={opening || updating}
         data-state={release.state}
         title={release.state === 'current' ? 'Double-tap to reload' : ''}
@@ -291,13 +286,19 @@ version line, which reloads into an update.
         </svg>
         <span aria-live="polite">{release.text}</span>
       </button>
-      <code id="revision" class="text-[12px] tracking-normal" title="Running version">{revision}</code>
+      <code id="revision" title="Running version">{revision}</code>
     {/if}
   </div>
 </main>
 
 <style>
   .phone {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    overflow: hidden;
     container: phone / size;
     height: 100vh;
     height: 100dvh;
@@ -327,13 +328,28 @@ version line, which reloads into an update.
     filter: none;
     opacity: 0.4;
   }
+  .welcome {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2.25rem 0.75rem;
+    text-align: center;
+  }
   .brand {
+    aspect-ratio: 1;
+    overflow: hidden;
     width: clamp(82px, 13svh, 108px);
     border-radius: 23%;
     margin-bottom: 21px;
     box-shadow:
       0 12px 24px -8px #005f643d,
       0 3px 7px #1226230a;
+  }
+  .brand img {
+    display: block;
+    width: 100%;
   }
   h1 {
     font-size: 37px;
@@ -350,8 +366,19 @@ version line, which reloads into an update.
     margin-top: 5px;
   }
   #open {
+    display: flex;
+    align-items: center;
+    justify-content: center;
     margin-top: clamp(38px, 8svh, 72px);
     box-shadow: 0 5px 15px #0067db1c;
+  }
+  #storage {
+    flex: none;
+    max-width: 310px;
+    margin: 0.5rem auto 0;
+    color: var(--orange);
+    font-size: 14px;
+    text-align: center;
   }
   #storage[data-saved] {
     color: var(--green);
@@ -374,10 +401,23 @@ version line, which reloads into an update.
       margin-top: 22px;
     }
   }
+  .home-scroll {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    overflow: auto;
+  }
   .home {
+    width: 100%;
+    max-width: 464px;
+    margin: auto;
     padding: 18px clamp(14px, 4.7vw, 22px);
   }
   .home-header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.625rem;
     margin: 0 3px clamp(26px, 4.5svh, 42px);
     font-size: 21px;
     font-weight: 740;
@@ -394,6 +434,7 @@ version line, which reloads into an update.
     color: var(--muted);
   }
   .gear {
+    margin-left: auto;
     background: light-dark(#ffffffbb, #283035cc);
     box-shadow:
       inset 0 0 0 1px #80808020,
@@ -422,11 +463,19 @@ version line, which reloads into an update.
     min-height: 0;
     container-type: inline-size;
   }
+  #dashboard,
+  .ride-card {
+    display: contents;
+  }
   .ride-card #map-slot {
     flex: 0 1 42cqw;
     min-height: min(106px, 18cqh);
   }
   .ride-info {
+    flex: none;
+    border-radius: 0 0 29px 29px;
+    background-color: var(--paper);
+    overflow-wrap: anywhere;
     box-shadow:
       0 14px 36px -14px #183a5b25,
       0 2px 7px #173a580a,
@@ -434,13 +483,34 @@ version line, which reloads into an update.
     padding: 21px 21px 20px;
   }
   #ride-title {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
     font-size: clamp(28px, 8.2vw, 34px);
     line-height: 1.09;
     letter-spacing: -0.045em;
     font-weight: 735;
   }
+  #ride-date {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 0.5rem;
+    color: var(--muted);
+    font-size: 15px;
+    font-weight: 465;
+  }
   .ride-stats {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 21px;
+    padding-top: 19px;
     border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 455;
   }
   .ride-stats > * + * {
     padding-left: clamp(10px, 4vw, 22px);
@@ -462,6 +532,7 @@ version line, which reloads into an update.
   }
   #ride-points {
     font-weight: inherit;
+    text-align: left;
   }
   #ride-points svg {
     display: inline;
@@ -474,6 +545,9 @@ version line, which reloads into an update.
     display: none;
   }
   #timeline {
+    display: flex;
+    align-items: center;
+    justify-content: center;
     margin-top: 22px;
     min-height: 53px;
     border-radius: 17px;
@@ -481,7 +555,22 @@ version line, which reloads into an update.
     box-shadow: 0 4px 8px #0467de12;
   }
   #release {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 0.625rem;
+    min-height: 2.75rem;
     margin-bottom: max(0px, 8px - env(safe-area-inset-bottom));
+    color: var(--muted);
+    font-size: 14px;
+  }
+  #reload {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    -webkit-user-select: none;
+    user-select: none;
   }
   #reload[data-state='current'] {
     font-weight: 450;
@@ -498,6 +587,10 @@ version line, which reloads into an update.
   }
   #release.demo {
     font-size: 1.0625rem;
+  }
+  #revision {
+    font-size: 12px;
+    letter-spacing: 0;
   }
   @container phone (max-height: 780px) {
     .home {
@@ -597,6 +690,9 @@ version line, which reloads into an update.
   /* Match TrackColors.red in the Mac app for both dashboard renderers. */
   #map-slot {
     --dashboard-track: #f23340;
+    position: relative;
+    overflow: hidden;
+    border-radius: 29px 29px 0 0;
   }
   #map-heading {
     position: absolute;
@@ -622,6 +718,13 @@ version line, which reloads into an update.
     }
   }
   #replace {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.5rem;
     margin: clamp(16px, 3cqh, 26px) auto 0;
+    color: var(--blue);
+    font-size: 16px;
+    font-weight: 520;
   }
 </style>

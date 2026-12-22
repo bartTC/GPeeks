@@ -62,7 +62,7 @@ applies it from the rider's position on.
   </header>
   <form class="sheet" onsubmit={submit}>
     <p>Use the moving average from your bike computer.</p>
-    <div class="speed-picker my-3">
+    <div class="speed-picker">
       <NumberWheel id="speed-whole" label="Whole km/h" max={99} bind:value={whole} />
       <span id="speed-decimal" aria-hidden="true">{speedText(1.5).slice(1, -1)}</span>
       <NumberWheel id="speed-tenths" label="Tenths" max={5} step={5} bind:value={tenths} />
@@ -82,11 +82,17 @@ applies it from the rider's position on.
         <span id="speed-error">Choose at least {speedText(0.5)} km/h.</span>
       {/if}
     </output>
-    <button type="submit" class="primary block" disabled={!result}>Apply from here</button>
+    <button type="submit" class="primary" disabled={!result}>Apply from here</button>
   </form>
 </dialog>
 
 <style>
+  .speed-picker {
+    margin-block: 0.75rem;
+  }
+  .primary {
+    display: block;
+  }
   #speed-sheet p {
     font-size: 1.125rem;
     text-wrap: balance;

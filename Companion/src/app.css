@@ -1,18 +1,10 @@
-@layer theme, base, components, utilities;
-@import 'tailwindcss/theme.css' layer(theme);
-@import 'tailwindcss/utilities.css' layer(utilities) source(none);
-@source "./**/*.svelte";
-
-@theme inline {
-  --color-paper: var(--paper);
-  --color-ink: var(--ink);
-  --color-muted: var(--muted);
-  --color-wash: var(--wash);
-  --color-line: var(--line);
-  --color-accent: var(--blue);
-  --color-caution: var(--orange);
-  --color-positive: var(--green);
-}
+/*
+ * Styles shared by every component. The base layer holds the colour tokens and
+ * the defaults for elements; the components layer holds the classes more than
+ * one component uses. The style blocks of the components are not in a layer,
+ * so a rule there wins over both without needing a stronger selector.
+ */
+@layer base, components;
 
 @layer base {
   :root {
@@ -52,7 +44,10 @@
   button,
   #open-apple,
   #appearance label {
-    @apply min-h-11 min-w-11 cursor-pointer touch-manipulation;
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+    cursor: pointer;
+    touch-action: manipulation;
   }
   button {
     background: none;
@@ -110,49 +105,92 @@
 
 @layer components {
   .round {
-    @apply grid w-11 flex-none place-items-center rounded-full;
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2.75rem;
+    border-radius: 999px;
   }
   .primary {
-    @apply mx-auto w-fit max-w-full gap-2.5 rounded-[18px] bg-[#066be0] px-6 text-[18px] font-[620] text-white;
+    gap: 0.625rem;
+    width: fit-content;
+    max-width: 100%;
     min-height: 54px;
+    margin-inline: auto;
+    padding-inline: 1.5rem;
+    border-radius: 18px;
+    background-color: #066be0;
+    color: #fff;
+    font-size: 18px;
+    font-weight: 620;
   }
   dialog header {
-    @apply flex items-center justify-between pt-3 pr-3 pb-2.5 pl-5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.75rem 0.75rem 0.625rem 1.25rem;
   }
   dialog header .round {
-    @apply bg-wash text-[18px] text-muted;
+    background-color: var(--wash);
+    color: var(--muted);
+    font-size: 18px;
   }
   .sheet {
-    @apply px-5 pb-5 text-[1.0625rem];
+    padding-inline: 1.25rem;
+    padding-bottom: 1.25rem;
+    font-size: 1.0625rem;
   }
   .sheet p + p {
-    @apply mt-2.5;
+    margin-top: 0.625rem;
   }
   .sheet p {
-    @apply text-[1.0625rem] text-muted wrap-anywhere;
+    color: var(--muted);
+    font-size: 1.0625rem;
+    overflow-wrap: anywhere;
   }
   .sheet .primary {
-    @apply mt-5 min-h-12 rounded-[15px] text-[1.125rem];
+    min-height: 3rem;
+    margin-top: 1.25rem;
+    border-radius: 15px;
+    font-size: 1.125rem;
   }
   .map-sheet {
-    @apply mx-auto mt-auto mb-0 max-h-[80dvh] max-w-none rounded-t-[24px] rounded-b-none wrap-anywhere;
     width: min(100%, 520px);
+    max-width: none;
+    max-height: 80dvh;
+    margin: auto auto 0;
     padding-bottom: env(safe-area-inset-bottom);
+    border-radius: 24px 24px 0 0;
+    overflow-wrap: anywhere;
   }
   .map-sheet header {
-    @apply sticky top-0 z-1 gap-3 bg-paper;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    gap: 0.75rem;
     border-bottom: 1px solid var(--line);
+    background-color: var(--paper);
   }
   .speed-picker {
-    @apply relative flex items-center justify-center text-[2.125rem] font-medium tabular-nums;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.125rem;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
   }
   .speed-picker::before {
     content: '';
-    @apply absolute inset-x-0 h-11 rounded-xl bg-wash;
+    position: absolute;
+    inset-inline: 0;
+    height: 2.75rem;
+    border-radius: 0.75rem;
+    background-color: var(--wash);
   }
   #speed-whole,
   #alarm-hour {
-    @apply text-right;
+    text-align: right;
   }
   @media (hover: hover) {
     .primary:hover {

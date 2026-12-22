@@ -44,7 +44,7 @@ margin and note, with its planned break below it.
   <small class="timing">{row.arrival}</small>
   <small class="deadline">{row.deadline}</small>
   <small class={['margin', row.urgency]}>{row.buffer}</small>
-  <div class="note mt-[9px] line-clamp-2 pl-[9px] text-[14px] whitespace-pre-line">{row.note}</div>
+  <div class="note">{row.note}</div>
 </div>
 
 <style>
@@ -156,7 +156,16 @@ margin and note, with its planned break below it.
     color: #381b00;
   }
   .waypoint .note {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    margin-top: 9px;
+    padding-left: 9px;
     border-left: 2px solid var(--blue);
+    font-size: 14px;
+    white-space: pre-line;
   }
   @media (max-height: 740px) {
     .waypoint {

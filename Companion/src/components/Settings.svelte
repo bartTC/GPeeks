@@ -137,7 +137,6 @@ Opened from the timeline's rider marker, it shows only the distances.
       {#if !demo}
         <button
           id="alarm-help"
-          class="flex w-full items-center justify-between gap-1.5 font-[620]"
           bind:this={setupButton}
           type="button"
           onclick={() => guide?.open()}
@@ -145,7 +144,7 @@ Opened from the timeline's rider marker, it shows only the distances.
           Alarm shortcut <span>{settings.shortcutReady ? 'Marked ready ›' : 'Set up ›'}</span>
         </button>
       {/if}
-      <div class="limit-choice grid grid-cols-[1fr_auto] items-center gap-x-2 pt-[3px] pb-[13px] font-[560]">
+      <div class="limit-choice">
         <label for="default-break">Default alarm duration</label>
         <select
           id="default-break"
@@ -161,7 +160,7 @@ Opened from the timeline's rider marker, it shows only the distances.
     <fieldset id="appearance">
       <legend>Appearance</legend>
       {#each ['System', 'Light', 'Dark'] as mode}
-        <label class="flex min-h-12 w-fit items-center gap-3"
+        <label
           >{mode}<input
             type="radio"
             name="theme"
@@ -180,7 +179,7 @@ Opened from the timeline's rider marker, it shows only the distances.
     </div>
     <section id="distances">
       {#each fields as { name, id, label }}
-        <div class="limit-choice grid grid-cols-[1fr_auto] items-center gap-x-2 pt-[3px] pb-[13px] font-[560]">
+        <div class="limit-choice">
           <span id={id + '-label'}>{label}</span>
           <select
             {name}
@@ -238,6 +237,13 @@ Opened from the timeline's rider marker, it shows only the distances.
     font-weight: 620;
     padding: 0 0 8px;
   }
+  #appearance label {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: fit-content;
+    min-height: 3rem;
+  }
   #appearance input {
     order: -1;
     width: 21px;
@@ -252,6 +258,15 @@ Opened from the timeline's rider marker, it shows only the distances.
   #distances {
     border-block: 1px solid var(--line);
     margin-top: 12px;
+  }
+  .limit-choice {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 0.5rem;
+    padding-top: 3px;
+    padding-bottom: 13px;
+    font-weight: 560;
   }
   .limit-choice + .limit-choice {
     border-top: 1px solid var(--line);
@@ -303,6 +318,14 @@ Opened from the timeline's rider marker, it shows only the distances.
   #alarm-settings {
     border-bottom: 1px solid var(--line);
     padding-top: 6px;
+  }
+  #alarm-help {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.375rem;
+    width: 100%;
+    font-weight: 620;
   }
   #alarm-help span {
     color: var(--blue);

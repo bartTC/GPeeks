@@ -78,7 +78,7 @@ to turn upright.
   <div class="sheet">
     <p id="message">{errorMessage}</p>
     <button
-      class="primary flex items-center justify-center"
+      class="primary"
       id="retry"
       onclick={() => {
         errorDialog.close();
@@ -107,6 +107,11 @@ to turn upright.
 </dialog>
 
 <style>
+  #retry {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
   #portrait {
     outline: none;
     border: 0;

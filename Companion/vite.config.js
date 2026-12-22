@@ -2,7 +2,6 @@ import { execFile, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import tailwindcss from '@tailwindcss/vite';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { defineConfig, loadEnv } from 'vite';
 
@@ -104,7 +103,7 @@ export default defineConfig(({ mode }) => {
     resolve: {
       alias: { '#ride-runtime': resolve(here, demo ? 'src/simulator/demo.ts' : 'src/lib/device.ts') },
     },
-    plugins: [svelte(), tailwindcss(), phonePreview(), demo ? {
+    plugins: [svelte(), phonePreview(), demo ? {
       name: 'companion-demo',
       transformIndexHtml: html => html.replace(/<link rel="manifest"[^>]*>/, ''),
     } : offlineWorker()],

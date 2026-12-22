@@ -52,7 +52,7 @@ to allow it on this device.
       </div>
     </div>
     <button
-      class="primary flex items-center justify-center"
+      class="primary"
       id="request"
       hidden={gpsUI.hideRequest}
       onclick={requestLocation}>{gpsUI.request}</button
@@ -61,6 +61,11 @@ to allow it on this device.
 </dialog>
 
 <style>
+  #request {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
   #location-help [data-guide] {
     display: none;
   }

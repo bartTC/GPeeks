@@ -8,7 +8,7 @@ The button that shows the state of location and opens the access dialog.
 
 <button
   type="button"
-  class="location flex gap-1.5 items-center"
+  class="location"
   id="location"
   data-state={gpsUI.state}
   onclick={showAccess}
@@ -22,6 +22,9 @@ The button that shows the state of location and opens the access dialog.
 
 <style>
   .location {
+    display: flex;
+    gap: 0.375rem;
+    align-items: center;
     margin-top: 9px;
     font-size: 14px;
     font-weight: 490;
