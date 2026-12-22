@@ -67,6 +67,24 @@ test('simulator controls drive the timeline', async () => {
   const toggle = page.locator('#sim-toggle');
   const panel = page.locator('#sim-panel');
   await expect(panel).toBeHidden();
+  // Play, pause and the time are in the pill, without the panel.
+  const play = page.locator('#sim-play');
+  const shown = page.locator('#sim-clock');
+  await expect(shown).toBeVisible();
+  await expect(shown).toHaveText('17:00');
+  await page.locator('#sim-rate').evaluate((el) => {
+    (el as HTMLSelectElement).value = '300';
+    el.dispatchEvent(new Event('change'));
+  });
+  await play.tap();
+  await expect(play).toHaveAccessibleName('Pause');
+  await expect(shown).not.toHaveText('17:00');
+  await play.tap();
+  await expect(play).toHaveAccessibleName('Play');
+  await expect(panel).toBeHidden();
+  await page
+    .locator('#sim-reset')
+    .evaluate((el) => (el as HTMLElement).click());
   await toggle.tap();
   await expect(panel).toBeInViewport({ ratio: 1 });
   const here = page.locator('#here');
@@ -75,14 +93,13 @@ test('simulator controls drive the timeline', async () => {
   const position = page.locator('#sim-distance');
   const initial = Number(await position.inputValue());
   await page.locator('#sim-rate').selectOption('60');
-  const play = page.locator('#sim-play');
   await play.tap();
   await toggle.tap();
   await expect(panel).toBeHidden();
   await page.waitForFunction(`rideTest.clock.now() > ${start + 5}`);
   await toggle.tap();
   await play.tap();
-  await expect(play).toHaveText('Play');
+  await expect(play).toHaveAccessibleName('Play');
   expect(Number(await position.inputValue())).toBeGreaterThan(initial);
   const paused = (await page.evaluate('rideTest.clock.now()')) as number;
   const km = page.locator('#sim-km');
@@ -261,7 +278,7 @@ test('simulator custom file rewind and drag', async () => {
   await page.mouse.move(42, 680, { steps: 8 });
   await page.mouse.up();
   await expect(panel).toBeHidden();
-  expect((await toggle.boundingBox())!.x).toBeLessThan(60);
+  expect((await page.locator('#sim-dock').boundingBox())!.x).toBeLessThan(60);
   await toggle.tap();
   await expect(panel).toBeInViewport({ ratio: 1 });
   await page.locator('#sim-next').tap();

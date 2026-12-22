@@ -39,17 +39,20 @@ Ctrl+C stops the preview, watcher and any tunnel.
 
 ## Simulator
 
-Tap **Open timeline**, then tap the purple sliders button. Drag it to move the
-controls. The sample, `Fixtures/waypoints/evening-ride.gpx`, starts paused at
-its planned start: 140 km from 17:00 into the night, with no planned stops.
+Tap **Open timeline**. The purple pill holds play and pause, the simulated time
+and the sliders button that opens the settings; drag it anywhere. The sample,
+`Fixtures/waypoints/evening-ride.gpx`, starts paused at its planned start: 140
+km from 17:00 into the night, with no planned stops.
 
 - The simulated time is the **Start** time and the moving time to the place of
   the slider: at the speed set, or by the cycling estimate (25 km/h when there
   is none). A speed set on the way counts from where it was set. Planned stops
   add no time. The start is the file's planned start, or the time of opening.
 - **Play** runs the clock at 1×, 10×, 60× or 300× and moves the rider to where
-  that time takes it. Closing the controls keeps playback running. Closing the
+  that time takes it. Closing the settings keeps playback running. Closing the
   timeline or hiding the page pauses it.
+- **Break** takes a break of the chosen length where the rider is: the clock
+  moves on, the rider stays. Dragging back before it undoes it.
 - Drag the distance slider or tap **Next** to pause and jump; the clock goes
   with it. Seek backwards to revisit a waypoint.
 - Choose **On track**, **Off track** or **No GPS**. Set the accuracy separately

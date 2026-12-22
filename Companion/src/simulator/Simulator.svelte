@@ -41,61 +41,88 @@ slider. Each change sends a simulated fix through `demoRide`.
   }
 
   /**
-   * Makes the toggle draggable, also with the arrow keys, and keeps the panel
-   * beside it and inside the dialog. A drag does not count as a tap.
+   * Makes the pill draggable by any part of it, also with the arrow keys on
+   * its settings button, and keeps the panel beside it and inside the
+   * dialog. The pill never takes the pointer, so a tap reaches its buttons,
+   * and a drag does not count as a tap.
    */
   function floatingControls(
     layer: HTMLElement,
+    dock: HTMLElement,
     toggle: HTMLButtonElement,
     panel: HTMLElement
   ) {
-    let drag: { x: number; y: number; left: number; top: number } | null,
+    let drag: {
+        id: number;
+        x: number;
+        y: number;
+        left: number;
+        top: number;
+      } | null,
       moved = false;
     const clamp = (value: number, limit: number) =>
       Math.max(0, Math.min(limit, value));
     const place = (node: HTMLElement, x: number, y: number) => {
       node.style.left = clamp(x, layer.clientWidth - node.offsetWidth) + 'px';
       node.style.top = clamp(y, layer.clientHeight - node.offsetHeight) + 'px';
+      node.style.right = 'auto';
     };
     function layout() {
       if (!layer.clientWidth) return;
-      if (toggle.style.left) place(toggle, toggle.offsetLeft, toggle.offsetTop);
+      if (dock.style.left) place(dock, dock.offsetLeft, dock.offsetTop);
       if (panel.hidden) return;
       const y =
-        toggle.offsetTop < layer.clientHeight / 2
-          ? toggle.offsetTop + toggle.offsetHeight + 8
-          : toggle.offsetTop - panel.offsetHeight - 8;
-      place(
-        panel,
-        toggle.offsetLeft + toggle.offsetWidth - panel.offsetWidth,
-        y
-      );
+        dock.offsetTop < layer.clientHeight / 2
+          ? dock.offsetTop + dock.offsetHeight + 8
+          : dock.offsetTop - panel.offsetHeight - 8;
+      place(panel, dock.offsetLeft + dock.offsetWidth - panel.offsetWidth, y);
     }
     function show(open: boolean) {
       panel.hidden = !open;
       toggle.setAttribute('aria-expanded', String(open));
       layout();
     }
-    toggle.addEventListener('pointerdown', (event) => {
-      if (!event.isPrimary || event.button !== 0) return;
-      moved = false;
-      drag = {
-        x: event.clientX,
-        y: event.clientY,
-        left: toggle.offsetLeft,
-        top: toggle.offsetTop
-      };
-      toggle.setPointerCapture(event.pointerId);
-    });
-    toggle.addEventListener('pointermove', (event) => {
-      if (!drag || !event.isPrimary) return;
+    // While a drag lasts, its moves are followed on the whole document: a
+    // quick one leaves the pill before it counts as a drag.
+    const doc = dock.ownerDocument;
+    function move(event: PointerEvent) {
+      if (!drag || event.pointerId !== drag.id) return;
       const dx = event.clientX - drag.x,
         dy = event.clientY - drag.y;
       if (!moved && Math.hypot(dx, dy) < 6) return;
       moved = true;
-      place(toggle, drag.left + dx, drag.top + dy);
+      place(dock, drag.left + dx, drag.top + dy);
       layout();
+    }
+    function end() {
+      drag = null;
+      doc.removeEventListener('pointermove', move);
+      doc.removeEventListener('pointerup', end);
+      doc.removeEventListener('pointercancel', end);
+    }
+    dock.addEventListener('pointerdown', (event) => {
+      if (!event.isPrimary || event.button !== 0) return;
+      moved = false;
+      drag = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        left: dock.offsetLeft,
+        top: dock.offsetTop
+      };
+      doc.addEventListener('pointermove', move);
+      doc.addEventListener('pointerup', end);
+      doc.addEventListener('pointercancel', end);
     });
+    // A click that ends a drag reaches no button.
+    dock.addEventListener(
+      'click',
+      (event) => {
+        if (moved && event.detail) event.stopPropagation();
+        moved = false;
+      },
+      true
+    );
     toggle.addEventListener('keydown', (event) => {
       const directions: Record<string, number[]> = {
         ArrowLeft: [-1, 0],
@@ -107,18 +134,13 @@ slider. Each change sends a simulated fix through `demoRide`.
       if (!direction) return;
       event.preventDefault();
       place(
-        toggle,
-        toggle.offsetLeft + direction[0] * 24,
-        toggle.offsetTop + direction[1] * 24
+        dock,
+        dock.offsetLeft + direction[0] * 24,
+        dock.offsetTop + direction[1] * 24
       );
       layout();
     });
-    toggle.addEventListener('lostpointercapture', () => {
-      drag = null;
-    });
-    toggle.addEventListener('click', (event) => {
-      if (!moved || !event.detail) show(!!panel.hidden);
-    });
+    toggle.addEventListener('click', () => show(!!panel.hidden));
     layer.querySelector('#sim-close')!.addEventListener('click', () => {
       show(false);
       toggle.focus();
@@ -153,7 +175,10 @@ slider. Each change sends a simulated fix through `demoRide`.
   /** The breaks taken with the break button: where, and how long in seconds. */
   let breaks: { distance: number; seconds: number }[] = [];
   let breakLength = $state('1800');
-  let layer: HTMLDivElement, panel: HTMLElement, toggle: HTMLButtonElement;
+  let layer: HTMLDivElement,
+    dock: HTMLElement,
+    panel: HTMLElement,
+    toggle: HTMLButtonElement;
   const finished = $derived(distance >= total);
 
   function updatePace() {
@@ -334,7 +359,7 @@ slider. Each change sends a simulated fix through `demoRide`.
   }
   onMount(() => {
     const view = layer.closest('dialog')!;
-    const controls = floatingControls(layer, toggle, panel);
+    const controls = floatingControls(layer, dock, toggle, panel);
     const events = new AbortController();
     const options = { signal: events.signal };
     view.addEventListener(
@@ -372,30 +397,50 @@ slider. Each change sends a simulated fix through `demoRide`.
   }}
 />
 <div id="sim-layer" bind:this={layer}>
-  <button
-    id="sim-toggle"
-    bind:this={toggle}
-    class={{ playing: timer !== null }}
-    type="button"
-    aria-label="Simulator"
-    aria-controls="sim-panel"
-    aria-expanded="false"
-  >
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.8"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      aria-hidden="true"
+  <div id="sim-dock" bind:this={dock} role="toolbar" aria-label="Simulator">
+    <button
+      id="sim-play"
+      onclick={play}
+      disabled={finished}
+      type="button"
+      aria-label={timer === null ? 'Play' : 'Pause'}
     >
-      <path d="M4 6h7m5 0h4M4 12h2m5 0h9M4 18h9m5 0h2" />
-      <circle cx="13.5" cy="6" r="2.5" />
-      <circle cx="8.5" cy="12" r="2.5" />
-      <circle cx="15.5" cy="18" r="2.5" />
-    </svg>
-  </button>
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        {#if timer === null}
+          <path
+            d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"
+          />
+        {:else}
+          <rect x="6.5" y="5" width="4" height="14" rx="1.2" />
+          <rect x="13.5" y="5" width="4" height="14" rx="1.2" />
+        {/if}
+      </svg>
+    </button>
+    <span id="sim-clock" aria-label="Simulated time">{clockText}</span>
+    <button
+      id="sim-toggle"
+      bind:this={toggle}
+      type="button"
+      aria-label="Simulator settings"
+      aria-controls="sim-panel"
+      aria-expanded="false"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M4 6h7m5 0h4M4 12h2m5 0h9M4 18h9m5 0h2" />
+        <circle cx="13.5" cy="6" r="2.5" />
+        <circle cx="8.5" cy="12" r="2.5" />
+        <circle cx="15.5" cy="18" r="2.5" />
+      </svg>
+    </button>
+  </div>
   <section id="sim-panel" bind:this={panel} hidden aria-label="Ride simulator">
     <div class="sim-bar">
       <strong>Simulator</strong>
@@ -404,28 +449,8 @@ slider. Each change sends a simulated fix through `demoRide`.
         >✕</button
       >
     </div>
-    <div class="sim-row">
-      <button id="sim-play" onclick={play} disabled={finished} type="button">{
-        timer === null ? 'Play' : 'Pause'
-      }</button>
-      <select id="sim-rate" bind:value={rate} aria-label="Playback speed">
-        <option value="1">1×</option
-        ><option value="10">10×</option>
-        <option value="60">60×</option
-        ><option value="300">300×</option>
-      </select>
-      <button
-        id="sim-next"
-        onclick={next}
-        disabled={finished}
-        type="button"
-        aria-label="Next waypoint"
-        >Next ▸</button
-      >
-    </div>
     <div class="sim-metrics">
       <span id="sim-km">{km(distance)} / {km(total)} km</span
-      ><span id="sim-clock" aria-label="Simulated time">{clockText}</span
       ><span id="sim-speed">{speedText(pace)} km/h</span>
     </div>
     <!-- Made anew for each length of route: a range whose value was never
@@ -443,57 +468,78 @@ slider. Each change sends a simulated fix through `demoRide`.
         step="any"
       />
     {/key}
-    <div class="sim-row">
+    <div class="sim-grid">
+      <span>Ride</span>
+      <div>
+        <button
+          id="sim-next"
+          onclick={next}
+          disabled={finished}
+          type="button"
+          aria-label="Next waypoint"
+          >Next ▸</button
+        >
+        <select id="sim-rate" bind:value={rate} aria-label="Playback speed">
+          <option value="1">1×</option
+          ><option value="10">10×</option>
+          <option value="60">60×</option
+          ><option value="300">300×</option>
+        </select>
+      </div>
       <label for="sim-start">Start</label>
-      <input
-        id="sim-start"
-        type="time"
-        value={startText}
-        onchange={(e) => setStart(e.currentTarget.value)}
-      />
-    </div>
-    <div class="sim-row">
-      <select id="sim-break" bind:value={breakLength} aria-label="Break length">
-        <option value="900">15 min</option>
-        <option value="1800">30 min</option>
-        <option value="3600">1 h</option>
-        <option value="7200">2 h</option>
-        <option value="28800">8 h</option>
-      </select>
-      <button id="sim-take-break" onclick={takeBreak} type="button"
-        >Take break</button
-      >
-    </div>
-    <div class="sim-row">
-      <select
-        id="sim-signal"
-        value={signal}
-        onchange={(e) => {
-          signal = e.currentTarget.value;
-          emit();
-        }}
-        aria-label="GPS scenario"
-      >
-        <option value="track">On track</option>
-        <option value="off">Off track</option>
-        <option value="lost">No GPS</option>
-      </select>
-      <select
-        id="sim-accuracy"
-        value={accuracy}
-        disabled={signal === 'lost'}
-        onchange={(e) => {
-          accuracy = e.currentTarget.value;
-          emit();
-        }}
-        aria-label="Simulated accuracy"
-      >
-        <option value="6">±6 m</option
-        ><option value="25">±25 m</option>
-        <option value="50">±50 m</option
-        ><option value="75">±75 m</option>
-        <option value="120">±120 m</option>
-      </select>
+      <div>
+        <input
+          id="sim-start"
+          type="time"
+          value={startText}
+          onchange={(e) => setStart(e.currentTarget.value)}
+        />
+      </div>
+      <label for="sim-break">Break</label>
+      <div>
+        <select id="sim-break" bind:value={breakLength}>
+          <option value="900">15 min</option>
+          <option value="1800">30 min</option>
+          <option value="3600">1 h</option>
+          <option value="7200">2 h</option>
+          <option value="28800">8 h</option>
+        </select>
+        <button id="sim-take-break" onclick={takeBreak} type="button"
+          >Take</button
+        >
+      </div>
+      <label for="sim-signal">GPS</label>
+      <div>
+        <select
+          id="sim-signal"
+          value={signal}
+          onchange={(e) => {
+            signal = e.currentTarget.value;
+            emit();
+          }}
+          aria-label="GPS scenario"
+        >
+          <option value="track">On track</option>
+          <option value="off">Off track</option>
+          <option value="lost">No GPS</option>
+        </select>
+        <select
+          id="sim-accuracy"
+          value={accuracy}
+          disabled={signal === 'lost'}
+          onchange={(e) => {
+            accuracy = e.currentTarget.value;
+            emit();
+          }}
+          aria-label="Simulated accuracy"
+        >
+          <option value="6">±6 m</option
+          ><option value="25">±25 m</option>
+          <option value="50">±50 m</option
+          ><option value="75">±75 m</option>
+          <option value="120">±120 m</option>
+        </select>
+      </div>
     </div>
   </section>
 </div>
@@ -508,7 +554,7 @@ slider. Each change sends a simulated fix through `demoRide`.
     inset: calc(8px + env(safe-area-inset-top)) 8px
       calc(8px + env(safe-area-inset-bottom));
   }
-  #sim-toggle,
+  #sim-dock,
   #sim-panel {
     position: absolute;
     pointer-events: auto;
@@ -516,35 +562,45 @@ slider. Each change sends a simulated fix through `demoRide`.
       0 5px 22px #09052433,
       0 1px 5px #0905241f;
   }
-  #sim-toggle {
+  /* The pill: play or pause, the simulated time, and the settings. */
+  #sim-dock {
     right: 6px;
     top: 68px;
-    width: 46px;
+    display: flex;
+    align-items: center;
     height: 46px;
-    border-radius: 50%;
+    padding: 0 3px;
+    border-radius: 23px;
     color: white;
     background: #6946d3;
-    display: grid;
-    place-items: center;
     cursor: grab;
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
   }
-  #sim-toggle svg {
-    width: 26px;
-    height: 26px;
-  }
-  #sim-toggle.playing::after {
-    content: '';
-    position: absolute;
-    top: 0;
-    right: 0;
-    width: 13px;
-    height: 13px;
-    background: #26cf86;
-    border: 2px solid var(--paper);
+  #sim-dock button {
+    width: 40px;
+    height: 40px;
     border-radius: 50%;
+    color: inherit;
+    display: grid;
+    place-items: center;
+  }
+  #sim-dock button:disabled {
+    opacity: 0.5;
+  }
+  #sim-dock svg {
+    width: 24px;
+    height: 24px;
+  }
+  #sim-clock {
+    min-width: 3.2em;
+    padding: 0 4px;
+    text-align: center;
+    font-size: 1.0625rem;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
   #sim-panel {
     width: min(100%, 340px);
@@ -558,63 +614,28 @@ slider. Each change sends a simulated fix through `demoRide`.
     padding: 4px 16px 16px;
     font-size: 1.0625rem;
   }
-  #sim-panel :is(button, select) {
+  #sim-panel :is(button, select, input[type='time']) {
     color: var(--sim);
     min-height: 44px;
     font: inherit;
     font-weight: 580;
   }
-  #sim-panel select,
-  #sim-panel input[type='time'] {
-    height: 44px;
-  }
-  #sim-panel input[type='time'] {
-    color: var(--sim);
-    font: inherit;
-    font-weight: 580;
-  }
-  #sim-panel .sim-row > label {
-    flex: 0 0 auto;
-    background: none;
-    padding-inline: 0 4px;
-  }
-  #sim-panel .sim-row + .sim-row {
-    margin-top: 8px;
-  }
   #sim-panel :is(button, select):disabled {
     opacity: 0.5;
   }
   #sim-panel .sim-bar,
-  #sim-panel .sim-metrics,
-  #sim-panel .sim-row {
+  #sim-panel .sim-metrics {
     display: flex;
     align-items: center;
     gap: 8px;
     justify-content: space-between;
   }
   #sim-panel .sim-bar {
-    margin: 0 -8px 8px 0;
+    margin: 0 -8px 4px 0;
   }
   #sim-panel strong {
     margin-right: auto;
     font-size: 1.125rem;
-  }
-  #sim-panel .sim-row > * {
-    flex: 1;
-    background: var(--wash);
-    border: none;
-    border-radius: 12px;
-    padding-inline: 5px;
-    text-align: center;
-    min-width: 0;
-  }
-  #sim-panel #sim-play {
-    background: #6946d3;
-    color: white;
-  }
-  #sim-panel .sim-metrics {
-    margin-top: 16px;
-    flex-wrap: wrap;
   }
   #sim-speed {
     color: var(--muted);
@@ -625,5 +646,30 @@ slider. Each change sends a simulated fix through `demoRide`.
     height: 44px;
     accent-color: var(--sim);
     margin: 0 0 6px;
+  }
+  /* A label on the left of each row, its controls sharing the rest. */
+  #sim-panel .sim-grid {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 8px 12px;
+  }
+  #sim-panel .sim-grid > :is(span, label) {
+    color: var(--muted);
+    font-size: 0.9375rem;
+  }
+  #sim-panel .sim-grid > div {
+    display: flex;
+    gap: 8px;
+  }
+  #sim-panel .sim-grid > div > * {
+    flex: 1;
+    height: 44px;
+    min-width: 0;
+    background: var(--wash);
+    border: none;
+    border-radius: 12px;
+    padding-inline: 5px;
+    text-align: center;
   }
 </style>
