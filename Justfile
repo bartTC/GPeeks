@@ -184,7 +184,7 @@ companion-test *args: _companion-install
     fi
     case "$suite" in
       all) cd Companion && node_modules/.bin/vitest run ;;
-      fast) cd Companion && node_modules/.bin/vitest run --project build ;;
+      fast) cd Companion && node_modules/.bin/vitest run --project build --project unit ;;
       browser) cd Companion && node_modules/.bin/vitest run --project app "$@" ;;
       parity) cd Companion && COMPANION_COMPARE_SWIFT=1 node_modules/.bin/vitest run --project app -t 'gpx parity' ;;
     esac

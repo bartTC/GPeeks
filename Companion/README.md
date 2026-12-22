@@ -301,6 +301,9 @@ drives. Python remains only for the tests of the preview server in
 
 - `tests/build.test.ts` checks what `vite build` writes: the package, the cache
   version, the icons and the simulator's separation from the app.
+- `tests/unit/` runs pure functions of `src/lib` in Node, without a build or a
+  browser: so far the sun along the timeline, against times from NOAA's Solar
+  Calculator.
 - `tests/app/` drives the built app in WebKit: imports, maps, location
   permissions, rotation, offline startup and updates. Each run builds the test
   releases once (`tests/support/releases.ts`); each test file serves them on
@@ -312,8 +315,8 @@ The recipes:
 
 - `just companion-test` runs the static checks and every test.
 - `just companion-test fast` runs the Svelte and TypeScript checks, the build
-  tests and the preview server tests, without launching a browser. Run
-  `npm run check` in `Companion/` for the static checks alone.
+  tests, the unit tests and the preview server tests, without launching a
+  browser. Run `npm run check` in `Companion/` for the static checks alone.
 - `just companion-test browser` runs the app tests. Add a file or `-t` with a
   part of a test name to run a subset, such as `-t location`.
 - `just companion-test watch` runs Vitest in watch mode, with the same filters.

@@ -1,7 +1,8 @@
 /**
  * The Companion tests. `build` checks what `vite build` writes, in Node.
- * `app` drives the built app in WebKit through Playwright, one server and
- * one browser per file, against releases built once per run.
+ * `unit` runs pure functions of `src/lib` in Node. `app` drives the built
+ * app in WebKit through Playwright, one server and one browser per file,
+ * against releases built once per run.
  */
 import { fileURLToPath } from 'node:url';
 import { configDefaults, defineConfig } from 'vitest/config';
@@ -25,6 +26,13 @@ export default defineConfig({
           include: ['tests/build.test.ts'],
           environment: 'node',
           testTimeout: 60_000
+        }
+      },
+      {
+        test: {
+          name: 'unit',
+          include: ['tests/unit/**/*.test.ts'],
+          environment: 'node'
         }
       },
       {
