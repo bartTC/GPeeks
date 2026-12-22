@@ -129,7 +129,7 @@ Each change sends a simulated fix through `demoRide`.
   }
 
   let { source }: { source: typeof demoRide } = $props();
-  let session: RideSession, sample: boolean, restart: () => void;
+  let session: RideSession, restart: () => void;
   let distance = $state(0),
     pace = $state(25),
     total = $state(0);
@@ -198,23 +198,17 @@ Each change sends a simulated fix through `demoRide`.
     if (backwards) restart();
     emit();
   }
-  /** Returns to the start of the loaded ride, or 10 km before the first break of the sample. */
+  /** Returns to the start of the loaded ride, at its planned start. */
   function reset() {
     pause();
     const ride = session.ride;
-    source.resetClock(ride.settings?.start, sample);
+    source.resetClock(ride.settings?.start);
     const start = Date.parse(ride.settings?.start ?? '');
     startDay = Math.floor(
       minutes(Number.isFinite(start) ? start / 1000 : source.now()) / 1440
     );
     session.speedChanges.length = 0;
-    distance = sample
-      ? Math.max(
-          0,
-          (ride.waypoints.find((p) => p.stop && !p.hidden)?.distance ?? 0) -
-            10000
-        )
-      : 0;
+    distance = 0;
     total = ride.totalDistance;
     signal = 'track';
     accuracy = '6';
@@ -224,13 +218,8 @@ Each change sends a simulated fix through `demoRide`.
     anchor();
   }
   /** Takes over a newly opened ride; `restartPosition` starts the position tracking afresh. */
-  export function load(
-    rideSession: RideSession,
-    isSample: boolean,
-    restartPosition: () => void
-  ) {
+  export function load(rideSession: RideSession, restartPosition: () => void) {
     session = rideSession;
-    sample = isSample;
     restart = restartPosition;
     reset();
   }
@@ -383,16 +372,21 @@ Each change sends a simulated fix through `demoRide`.
       ><span id="sim-clock" aria-label="Simulated time">{clockText}</span
       ><span id="sim-speed">{speedText(pace)} km/h</span>
     </div>
-    <input
-      id="sim-distance"
-      max={total}
-      aria-valuetext={km(distance) + ' km'}
-      bind:value={() => distance, (n: number) => jump(n)}
-      aria-label="Simulated distance"
-      type="range"
-      min="0"
-      step="any"
-    />
+    <!-- Made anew for each length of route: a range whose value was never
+    written takes the middle of its new maximum, and 0 km is never written
+    when the slider was at 0 km already. -->
+    {#key total}
+      <input
+        id="sim-distance"
+        max={total}
+        aria-valuetext={km(distance) + ' km'}
+        bind:value={() => distance, (n: number) => jump(n)}
+        aria-label="Simulated distance"
+        type="range"
+        min="0"
+        step="any"
+      />
+    {/key}
     <div class="sim-row">
       <select
         id="sim-signal"

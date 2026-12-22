@@ -242,6 +242,16 @@ simple("waypoints", "cutoffs-and-stops.gpx", "200 km with a start time: checkpoi
        + wpt(*along(170000, count=2001), "CP3 missed", "Generic", own='kind="checkpoint" cutoff="2027-07-23T10:00:00+02:00"')
        + wpt(*along(200000, count=2001), "Finish", "Generic", own='kind="checkpoint" cutoff="2027-07-24T20:00:00+02:00"'),
        SETTINGS)
+EVENING_START = "2027-07-23T17:00:00+02:00"
+simple("waypoints", "evening-ride.gpx", "140 km from 17:00 into the night with no planned stops: checkpoints whose cut-off is easy, tight and missed, water, and a finish after nightfall. No pause per hour, so the plan is the moving time.",
+       "The sample of the Companion's simulator: the reserve at each checkpoint and its colour while riding, sunset and nightfall on the way, the clock of the simulator matching the plan.",
+       north(1401, rolling),
+       wpt(*along(30000, count=1401), "CP1 easy", "Generic", own='kind="checkpoint" cutoff="2027-07-23T20:00:00+02:00"')
+       + wpt(*along(55000, count=1401), "Water", "Water", own='kind="water"')
+       + wpt(*along(85000, count=1401), "CP2 tight", "Generic", own='kind="checkpoint" cutoff="2027-07-23T20:50:00+02:00"')
+       + wpt(*along(115000, count=1401), "CP3 missed", "Generic", own='kind="checkpoint" cutoff="2027-07-23T21:45:00+02:00"')
+       + wpt(*along(140000, count=1401), "Finish", "Generic", own='kind="checkpoint" cutoff="2027-07-24T00:30:00+02:00"'),
+       SETTINGS.replace(f'start="{START}"', f'start="{EVENING_START}"').replace('pause="5"', 'pause="0"'))
 simple("waypoints", "stages.gpx", "100 km with waypoints that end a stage by their kind, and some set by hand the other way.",
        "The table of stages: water set to end a stage does, a checkpoint set not to does not.",
        north(1001, rolling),

@@ -106,7 +106,7 @@ test('demo build keeps the device and test route separate', async () => {
       (await scripts(demo)).map((file) => readFile(file, 'utf8'))
     )
   ).join('');
-  expect(script).toContain('Cutoffs and stops');
+  expect(script).toContain('Evening ride');
   expect(script).toContain('sim-panel');
   expect(script).not.toContain('production-token-marker');
   expect(script).not.toContain('rideTest');
@@ -119,7 +119,7 @@ test('demo build keeps the device and test route separate', async () => {
   }
   for (const file of await scripts(output)) {
     const text = await readFile(file, 'utf8');
-    expect(text).not.toContain('Cutoffs and stops');
+    expect(text).not.toContain('Evening ride');
     expect(text).not.toContain('sim-panel');
   }
 });

@@ -40,14 +40,15 @@ Ctrl+C stops the preview, watcher and any tunnel.
 ## Simulator
 
 Tap **Open timeline**, then tap the purple sliders button. Drag it to move the
-controls. The sample starts paused 10 km before Lunch on
-`Fixtures/waypoints/cutoffs-and-stops.gpx`.
+controls. The sample, `Fixtures/waypoints/evening-ride.gpx`, starts paused at
+its planned start: 140 km from 17:00 into the night, with no planned stops.
 
 - **Play** moves along the GPX at the current forecast speed (25 km/h when no
   estimate is available). Choose 1×, 10×, 60× or 300×. Closing the controls
   keeps playback running. Closing the timeline or hiding the page pauses it.
-- Drag the distance slider or tap **Next** to pause and jump without changing
-  the simulated time. Seek backwards to revisit a waypoint.
+- Drag the distance slider or tap **Next** to pause and jump. The simulated time
+  moves with the jump by the forecast's moving time, back as well as forward.
+  Seek backwards to revisit a waypoint.
 - Choose **On track**, **Off track** or **No GPS**. Set the accuracy separately
   to test the warning banner. The simulated coordinates use the same route
   matching as a real ride.

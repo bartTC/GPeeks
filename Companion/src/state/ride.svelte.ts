@@ -82,12 +82,7 @@ async function checkOffline(id: string) {
  * `id` is the id of the saved copy, null for a ride that is not saved.
  * Progress is saved only while that id still owns the stored ride.
  */
-function activate(
-  session: RideSession,
-  id: string | null,
-  saved?: SavedRide,
-  sample = false
-) {
+function activate(session: RideSession, id: string | null, saved?: SavedRide) {
   ride.currentSession = session;
   activeId = id;
   ride.notice('');
@@ -108,9 +103,7 @@ function activate(
     }
   }
   if (__DEMO__)
-    demoRide!.load(session, sample, () =>
-      setActiveRide(session, undefined, save)
-    );
+    demoRide!.load(session, () => setActiveRide(session, undefined, save));
   else setActiveRide(session, saved, save);
 }
 
@@ -150,7 +143,7 @@ export async function startup() {
     if (!demoRide) throw new Error('Missing simulator runtime');
     const sample = await readGPX(demoRide.file);
     if (!sample) throw new Error('Missing sample ride');
-    activate(new RideSession(sample), null, undefined, true);
+    activate(new RideSession(sample), null);
     return;
   }
   navigator.serviceWorker?.addEventListener('message', ({ data }) => {

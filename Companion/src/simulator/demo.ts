@@ -11,11 +11,10 @@ import { mount } from 'svelte';
 import type { RideSession } from '../lib/forecast.ts';
 import type { Reading } from '../lib/position.ts';
 import Simulator from './Simulator.svelte';
-import example from '../../../Fixtures/waypoints/cutoffs-and-stops.gpx?raw';
+import example from '../../../Fixtures/waypoints/evening-ride.gpx?raw';
 
-// One isolated ride per document. Only the simulator advances its clock.
-const sampleTime = Date.parse('2027-07-23T12:00:00Z') / 1000;
-let time = sampleTime;
+// One isolated ride per document. Only the simulator moves its clock.
+let time = Date.now() / 1000;
 const ticks = new Set<() => void>();
 /**
  * The simulated clock. Time moves only in the simulator's steps, so `at`
@@ -75,23 +74,21 @@ export const preferences = null;
 let controls: ReturnType<typeof Simulator> | undefined;
 /** The simulator's control over the clock and the fixes, for its controls and for `ride.svelte.ts`. */
 export const demoRide = {
-  load(session: RideSession, sample: boolean, restart: () => void) {
+  load(session: RideSession, restart: () => void) {
     // Only the simulator build mounts controls inside the timeline dialog.
     controls ??= mount(Simulator, {
       target: document.querySelector('#ride-timeline')!,
       props: { source: demoRide }
     });
-    controls.load(session, sample, restart);
+    controls.load(session, restart);
   },
-  /** Sets the clock to the sample's fixed noon (UTC), else to the file's planned start, else to now. */
-  resetClock(start: string | null | undefined, sample: boolean) {
+  /** Sets the clock to the file's planned start, else to now. */
+  resetClock(start: string | null | undefined) {
     const planned = Date.parse(start ?? '');
-    time = sample
-      ? sampleTime
-      : (Number.isFinite(planned) ? planned : Date.now()) / 1000;
+    time = (Number.isFinite(planned) ? planned : Date.now()) / 1000;
   },
   now: clock.now,
-  file: new File([example], 'cutoffs-and-stops.gpx'),
+  file: new File([example], 'evening-ride.gpx'),
   /** Moves the clock on and runs every timer. */
   advance(seconds: number) {
     if (!Number.isFinite(seconds) || seconds < 0)

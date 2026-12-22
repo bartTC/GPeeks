@@ -72,6 +72,7 @@
   "waypoints/cutoffs-that-cannot-be.gpx": {"points": 101, "km": 10.0, "waypoints": 3},
   "waypoints/cutoffs-unreadable.gpx": {"points": 101, "km": 10.0, "waypoints": 3},
   "waypoints/cutoffs-without-start.gpx": {"points": 101, "km": 10.0, "waypoints": 3},
+  "waypoints/evening-ride.gpx": {"points": 1401, "km": 140.0, "waypoints": 5, "waypointKm": [30, 55, 85, 115, 140]},
   "waypoints/finish-at-the-top.gpx": {"points": 101, "km": 10.0, "waypoints": 1},
   "waypoints/finish-before-start.gpx": {"points": 101, "km": 10.0},
   "waypoints/finish-cutoff.gpx": {"points": 1001, "km": 100.0, "waypoints": 5},

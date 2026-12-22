@@ -186,7 +186,7 @@ def sources(sim, root=ROOT):
     for folder in ("src", "public"):
         paths.extend((app / folder).rglob("*"))
     if sim:
-        paths.append(root / "Fixtures/waypoints/cutoffs-and-stops.gpx")
+        paths.append(root / "Fixtures/waypoints/evening-ride.gpx")
     # Follow the public artwork symlinks. Editors can rename files during a scan.
     result = {}
     for path in paths:

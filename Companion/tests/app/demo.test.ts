@@ -35,7 +35,7 @@ test('demo uses no device location or saved ride', async () => {
             }
         }`);
   await demo.goto(t.origin + '/demo/');
-  await expect(demo.locator('#ride-title')).toHaveText('Cutoffs and stops', {
+  await expect(demo.locator('#ride-title')).toHaveText('Evening ride', {
     timeout: 2000
   });
   await expect(demo.locator('#replace')).toBeVisible();
@@ -70,7 +70,7 @@ test('simulator controls drive the timeline', async () => {
   await toggle.tap();
   await expect(panel).toBeInViewport({ ratio: 1 });
   const here = page.locator('#here');
-  await expect(here).toContainText('10.0 km left');
+  await expect(here).toContainText('30.0 km left');
   const start = (await page.evaluate('rideTest.clock.now()')) as number;
   const position = page.locator('#sim-distance');
   const initial = Number(await position.inputValue());
@@ -85,10 +85,13 @@ test('simulator controls drive the timeline', async () => {
   await expect(play).toHaveText('Play');
   expect(Number(await position.inputValue())).toBeGreaterThan(initial);
   const paused = (await page.evaluate('rideTest.clock.now()')) as number;
+  const km = page.locator('#sim-km');
   await page.locator('#sim-next').tap();
-  await expect(here).toContainText('Planned break');
+  await expect(km).toContainText('30.0 /');
+  await expect(here).toContainText('Reached');
   expect(await page.evaluate('rideTest.clock.now()')).toBeGreaterThan(paused);
   await page.locator('#sim-next').tap();
+  await expect(km).toContainText('55.0 /');
   await expect(here).toContainText('Reached');
   await position.evaluate((el) => {
     (el as HTMLInputElement).value = 30000 as any;
@@ -107,7 +110,7 @@ test('simulator controls drive the timeline', async () => {
   await expect(page.locator('#gps-notice')).toContainText('Low GPS accuracy');
   await page.locator('#sim-reset').tap();
   await expect(page.locator('#gps-notice')).toBeHidden();
-  await expect(here).toContainText('10.0 km left');
+  await expect(here).toContainText('30.0 km left');
   expect(await page.evaluate('rideTest.clock.now()')).toBe(start);
   expect(Number(await position.inputValue())).toBe(initial);
   await page.locator('#sim-close').tap();
@@ -116,10 +119,10 @@ test('simulator controls drive the timeline', async () => {
 
 // A jump moves the clock by the time the distance takes at the forecast's
 // speed, forwards and back, so the same place has the same time however one
-// drags the slider. With 20 km/h set, the 10 km from the start of the sample
-// to Lunch take 1800 s and 5 km take 900 s. The panel shows the clock in the
-// offset of the planned start, +02:00, so the sample's noon UTC is 14:00 on
-// the day of the start; at 5 km/h, 100 km take 20 h, to 10:00 the next day.
+// drags the slider. The sample starts at its planned start, 17:00 at +02:00.
+// With 20 km/h set, the 30 km to CP1 take 5400 s (a few more, as the track
+// measures CP1 at 30.02 km) and 5 km take 900 s; at 5 km/h, 100 km take
+// 20 h, from 18:00 to 14:00 the next day.
 test('simulator jumps move the clock at the forecast speed', async () => {
   await t.publish('sim');
   const page = t.page;
@@ -127,17 +130,23 @@ test('simulator jumps move the clock at the forecast speed', async () => {
   await page.locator('#timeline').tap();
   await page.locator('#sim-toggle').tap();
   const here = page.locator('#here');
-  await expect(here).toContainText('10.0 km left');
+  await expect(here).toContainText('30.0 km left');
   const start = (await page.evaluate('rideTest.clock.now()')) as number;
-  // By the estimate, with no speed set, 30 km ahead and back is no time.
-  await page.locator('#sim-distance').evaluate((el) => {
-    const input = el as HTMLInputElement;
-    for (const metres of [30_000, -30_000]) {
+  expect(start).toBe(Date.parse('2027-07-23T17:00:00+02:00') / 1000);
+  const clock = () => page.evaluate('rideTest.clock.now()') as Promise<number>;
+  const shown = page.locator('#sim-clock');
+  await expect(shown).toHaveText('17:00');
+  const position = page.locator('#sim-distance');
+  const move = (metres: number) =>
+    position.evaluate((el, metres) => {
+      const input = el as HTMLInputElement;
       input.value = String(Number(input.value) + metres);
       input.dispatchEvent(new Event('input'));
-    }
-  });
-  expect(await page.evaluate('rideTest.clock.now()')).toBeCloseTo(start, 3);
+    }, metres);
+  // By the estimate, with no speed set, 30 km ahead and back is no time.
+  await move(30_000);
+  await move(-30_000);
+  expect(await clock()).toBeCloseTo(start, 3);
   const setSpeed = (speed: number) =>
     page.evaluate((speed) => {
       const { app, location, clock } = rideTest;
@@ -147,37 +156,31 @@ test('simulator jumps move the clock at the forecast speed', async () => {
       });
     }, speed);
   await setSpeed(20);
-  const clock = () => page.evaluate('rideTest.clock.now()') as Promise<number>;
-  const shown = page.locator('#sim-clock');
-  await expect(shown).toHaveText('14:00');
-  const position = page.locator('#sim-distance');
-  const move = (metres: number) =>
-    position.evaluate((el, metres) => {
-      const input = el as HTMLInputElement;
-      input.value = String(Number(input.value) + metres);
-      input.dispatchEvent(new Event('input'));
-    }, metres);
+  const cp1 = (await page.evaluate(
+    'rideTest.app.currentSession.ride.waypoints[0].distance'
+  )) as number;
+  expect(cp1).toBeCloseTo(30_000, -2);
+  const atCp1 = start + (cp1 * 3.6) / 20;
   await page.locator('#sim-next').tap();
-  await expect(here).toContainText('Planned break');
-  expect(await clock()).toBeCloseTo(start + 1800, 3);
-  await expect(shown).toHaveText('14:30');
+  await expect(here).toContainText('Reached');
+  expect(await clock()).toBeCloseTo(atCp1, 3);
+  await expect(shown).toHaveText('18:30');
   await move(5000);
-  expect(await clock()).toBeCloseTo(start + 2700, 3);
+  expect(await clock()).toBeCloseTo(atCp1 + 900, 3);
   // Back and forth, as a finger drags, ends where it began.
   for (const metres of [-5000, 3000, -3000, 5000, -5000]) await move(metres);
-  await expect(here).toContainText('Planned break');
-  expect(await clock()).toBeCloseTo(start + 1800, 3);
-  await expect(shown).toHaveText('14:30');
+  expect(await clock()).toBeCloseTo(atCp1, 3);
+  await expect(shown).toHaveText('18:30');
   await move(-10_000);
-  expect(await clock()).toBeCloseTo(start, 3);
-  await expect(shown).toHaveText('14:00');
+  expect(await clock()).toBeCloseTo(atCp1 - 1800, 3);
+  await expect(shown).toHaveText('18:00');
   await setSpeed(5);
   await move(100_000);
-  await expect(shown).toHaveText('10:00 +1');
+  await expect(shown).toHaveText('14:00 +1');
   await move(-100_000);
-  await expect(shown).toHaveText('14:00');
+  await expect(shown).toHaveText('18:00');
   await page.locator('#sim-reset').tap();
-  await expect(shown).toHaveText('14:00');
+  await expect(shown).toHaveText('17:00');
 });
 
 test('simulator custom file rewind and drag', async () => {
@@ -221,7 +224,7 @@ test('simulator custom file rewind and drag', async () => {
   await toggle.tap();
   await expect(panel).toBeVisible();
   await page.reload();
-  await expect(page.locator('#ride-title')).toHaveText('Cutoffs and stops');
+  await expect(page.locator('#ride-title')).toHaveText('Evening ride');
 });
 
 test('demo clock positions and signal loss', async () => {
@@ -230,8 +233,20 @@ test('demo clock positions and signal loss', async () => {
   await page.clock.install();
   await page.goto(t.origin + '/demo/');
   await page.locator('#timeline').tap();
-  await expect(page.locator('#here')).toContainText('10.0 km left');
+  await expect(page.locator('#here')).toContainText('30.0 km left');
   const start = (await page.evaluate('rideTest.clock.now()')) as number;
+  // Places of the sample: 5 km along it, and CP1.
+  const [lat, lon] = (await page.evaluate(() => {
+    const { points } = rideTest.app.currentSession.ride;
+    const p = points.find(
+      (point: { distance: number }) => point.distance >= 5000
+    )!;
+    return [p.lat, p.lon];
+  })) as [number, number];
+  const cp1 = (await page.evaluate(() => {
+    const p = rideTest.app.currentSession.ride.waypoints[0];
+    return [p.lat, p.lon];
+  })) as [number, number];
   const eta = await page.locator('#trip-time').innerText();
   // The sample is paused. Device time must not age its fix or advance its ETA.
   await page.clock.fastForward(120_000);
@@ -240,11 +255,14 @@ test('demo clock positions and signal loss', async () => {
   expect(await page.locator('#trip-time').innerText()).toBe(eta);
   await page.evaluate('rideTest.demoRide.advance(31)');
   await expect(page.locator('#gps-notice')).toContainText('out of date');
-  await page.evaluate(() => {
-    const { demoRide } = rideTest;
-    demoRide.advance(569);
-    demoRide.fix({ latitude: 53.0555, longitude: 13.09 });
-  });
+  await page.evaluate(
+    ([latitude, longitude]) => {
+      const { demoRide } = rideTest;
+      demoRide.advance(569);
+      demoRide.fix({ latitude, longitude });
+    },
+    [lat, lon]
+  );
   await expect(page.locator('#gps-notice')).toBeHidden();
   await expect(page.locator('#trip-time')).not.toHaveText(eta);
   expect(
@@ -256,21 +274,25 @@ test('demo clock positions and signal loss', async () => {
     await page.evaluate('rideTest.app.currentSession.speedChanges.at(-1).now')
   ).toBe(start + 600);
   await page.evaluate(
-    'rideTest.demoRide.fix({latitude:53.0555, longitude:13.093})'
+    ([latitude, longitude]) => rideTest.demoRide.fix({ latitude, longitude }),
+    [lat, lon + 0.003]
   );
   await expect(page.locator('#here')).toContainText('Off track');
   await page.evaluate(
-    'rideTest.demoRide.fix({latitude:53.0555, longitude:13.09, accuracy:120})'
+    ([latitude, longitude]) =>
+      rideTest.demoRide.fix({ latitude, longitude, accuracy: 120 }),
+    [lat, lon]
   );
   await expect(page.locator('#gps-notice')).toContainText('Low GPS accuracy');
   await page.evaluate('rideTest.demoRide.fail()');
   await expect(page.locator('#gps-notice')).toContainText('GPS unavailable');
   await page.evaluate(
-    'rideTest.demoRide.fix({latitude:53.1455, longitude:13.09})'
+    ([latitude, longitude]) => rideTest.demoRide.fix({ latitude, longitude }),
+    cp1
   );
-  await expect(page.locator('#here')).toContainText('Planned break');
+  await expect(page.locator('#here')).toContainText('Reached');
   await page.reload();
-  await expect(page.locator('#ride-title')).toHaveText('Cutoffs and stops');
+  await expect(page.locator('#ride-title')).toHaveText('Evening ride');
   expect(await page.evaluate('rideTest.clock.now()')).toBe(start);
   expect(
     await page.evaluate('rideTest.app.currentSession.speedChanges.length')
