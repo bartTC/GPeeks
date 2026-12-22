@@ -338,12 +338,11 @@ reading view and omit the waypoint data.
 
 **Blue and orange location arrows**
 
-Tap your own round marker to open “Distance settings” on or off the track,
-including while at a waypoint. Leave the text beside it free for scrolling. The
-blue circle is 37 pt across and the orange one is 31 pt. Centre a 44 × 44 pt tap
-target on each. Highlight the selected track limit. Choosing a track limit
-closes this picker. Editing the waypoint radius keeps it open so the rider can
-check the resulting outer boundary.
+The position arrow is a passive marker. A swipe starting on it scrolls the
+timeline. A tap opens nothing, even when the arrow covers a waypoint pin. The
+waypoint name opens details while the rider is there. The blue circle is 37 pt
+across and the orange one is 31 pt. Distance controls live in dashboard
+Settings.
 
 **Round waypoint icon or note preview**
 
@@ -1038,7 +1037,7 @@ preserve the expected outcomes for future testing.
 | -- | -- |
 | Limit | At the exact limit the rider is on track. With the default limit set the offset to 101 m. An orange warning and direct distance appear. At 100 m the display returns to 6.4 km along the track and ETA without “≈”. |
 | Off track | With the default limit, Mountain Hut is 5.7 km away in a straight line at an offset of 240 m. Arrival ≈ 02:10, cut-off 03:00 and ETA ≈ 08:55. Press Play to move the arrow and reduce the direct distance. |
-| Change limit | Start with the 100 m limit. Tap the text, then the orange marker. Only the marker opens the choices. Choose 500 m. At a distance of 240 m the warning disappears immediately. Tap the blue arrow and select 100 m again. The warning returns at the same position. At the exact limit the rider is still on track. |
+| Change limit | At 240 m from the track with the 100 m limit, tap the orange arrow. The timeline stays open. Return to the dashboard and choose 500 m in Settings. Reopen the timeline and check that the warning has disappeared. Restore 100 m in Settings and check that the warning returns at the same position. At the exact limit the rider is still on track. |
 | Return | After an eight minute delay, the hut has a 42 minute margin. Finish at 09:03. |
 | Tight cut-off | Five minutes of margin at the pass. Orange text without a capsule. |
 | 15 min late | The arrival at 04:55 is after the 04:40 cut-off at the pass. “15 min late” appears in an orange capsule. Check the details too. |

@@ -2,7 +2,6 @@
 @component
 Settings: the alarm shortcut and default alarm duration, appearance, live
 location, and the GPS distances with what each means for the rider.
-Opened from the timeline's rider marker, it shows only the distances.
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
@@ -25,10 +24,8 @@ Opened from the timeline's rider marker, it shows only the distances.
   let guide = $state<AlarmSetup>();
   let setupButton = $state<HTMLButtonElement>();
   let panel: HTMLDialogElement;
-  let limitsOnly = $state(false);
-  /** Opens Settings; with `distances` it shows only the GPS distances. */
-  export function open(distances = false) {
-    limitsOnly = distances;
+
+  export function open() {
     panel.showModal();
     panel.scrollTop = 0;
   }
@@ -105,11 +102,6 @@ Opened from the timeline's rider marker, it shows only the distances.
     storeLimits(next);
     applyLimits(next);
   }
-  function changeLimit(name: keyof typeof defaultLimits, value: number) {
-    save({ ...limits, [name]: value });
-    if (name === 'trackLimitMeters' && panel.classList.contains('limits-only'))
-      panel.close();
-  }
   /** Takes up distances changed in another window of the app. */
   function syncLimits(event: StorageEvent) {
     if (!preferences || (event.key !== key && event.key !== null)) return;
@@ -127,12 +119,12 @@ Opened from the timeline's rider marker, it shows only the distances.
 
 <dialog
   id="preferences"
-  class={['map-sheet', { 'limits-only': limitsOnly }]}
+  class="map-sheet"
   aria-labelledby="settings-title"
   bind:this={panel}
 >
   <header>
-    <h2 id="settings-title">{limitsOnly ? 'Distance settings' : 'Settings'}</h2>
+    <h2 id="settings-title">Settings</h2>
     <button
       class="round"
       aria-label="Close settings"
@@ -200,7 +192,7 @@ Opened from the timeline's rider marker, it shows only the distances.
             aria-describedby={id + '-help'}
             value={limits[name]}
             onchange={(event) =>
-              changeLimit(name, Number(event.currentTarget.value))
+              save({ ...limits, [name]: Number(event.currentTarget.value) })
             }
           >
             {#each choices[name] as value}
@@ -322,16 +314,6 @@ Opened from the timeline's rider marker, it shows only the distances.
   }
   #reset-distances {
     color: var(--blue);
-  }
-  .limits-only :is(#appearance, #ride-location) {
-    display: none;
-  }
-  .limits-only #distances {
-    border-top: 0;
-    margin-top: 0;
-  }
-  .limits-only #alarm-settings {
-    display: none;
   }
   #alarm-settings {
     border-bottom: 1px solid var(--line);

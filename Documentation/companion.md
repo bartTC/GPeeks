@@ -245,8 +245,8 @@ waypoint radius.
 
 ## Adjust the distances
 
-Open **Settings** or tap your position arrow on the timeline. These settings
-carry over to the next ride. **Reset distances** restores the defaults below.
+Open **Settings** on the dashboard. These settings carry over to the next ride.
+**Reset distances** restores the defaults below.
 
 | Setting and default | What it controls |
 | -- | -- |

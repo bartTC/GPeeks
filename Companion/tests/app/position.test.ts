@@ -59,8 +59,11 @@ test('position distant repeated road shows off track in timeline', async () => {
   await page.evaluate('sendFix(54.2795, 13.093)');
   await expect(here).toContainText('Off track');
   await expect(notice).toBeHidden();
-  await page.locator('#rider').tap();
+  await page.getByRole('button', { name: 'Back to dashboard' }).tap();
+  await page.locator('#settings').tap();
   await page.getByLabel('Track distance limit').selectOption('250');
+  await page.getByRole('button', { name: 'Close settings' }).tap();
+  await page.locator('#timeline').tap();
   await expect(notice).toContainText('Route position unclear');
 });
 

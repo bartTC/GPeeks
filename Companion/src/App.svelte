@@ -66,7 +66,7 @@ to turn upright.
   {load}
 />
 <Settings bind:this={settings} />
-<Timeline bind:this={timeline} openLimits={() => settings.open(true)} />
+<Timeline bind:this={timeline} />
 <RouteMap bind:this={map} />
 <LocationAccess />
 

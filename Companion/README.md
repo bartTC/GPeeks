@@ -202,9 +202,9 @@ confirmation before leaving the page.
 The ride runs upwards from start to finish. Before the first fix, **Route plan**
 shows the first leg. A saved position can resume the ride while GPS gets a fresh
 fix. The rider pin moves within the active leg. Scroll to inspect another part
-of the ride and tap **Find me** to return. Tap the rider pin to adjust distance
-settings. Off track, the orange pin shows the direct distance to the target.
-Approximate times carry an ≈.
+of the ride and tap **Find me** to return. The rider pin is a passive marker.
+Adjust distance limits in **Settings** on the dashboard. Off track, the orange
+pin shows the direct distance to the target. Approximate times carry an ≈.
 
 Tap the filename for ride notes. Tap the speed or the estimate to preview a new
 moving average in 0.5 km/h steps. **Apply from here** changes the remaining ride

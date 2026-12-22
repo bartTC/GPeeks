@@ -125,9 +125,10 @@ below both columns. Use the same 130° stripes for a 12 px band above the row
 when dusk or dawn passes entirely during the stop. In that case omit both
 twilight labels.
 
-Move the rider pin along the line while the estimate stays in place. Place it as
-far between the two pins of its leg as the metres ridden say, so that it moves
-at the pace of the ride and never jumps:
+Keep the rider pin passive. Allow scrolling from the pin and ignore taps on it
+even when it covers a waypoint. Move the rider pin along the line while the
+estimate stays in place. Place it as far between the two pins of its leg as the
+metres ridden say, so that it moves at the pace of the ride and never jumps:
 
 - At the start it sits on the start pin until the footer shows 0.1 km, then
   moves off at that pace.

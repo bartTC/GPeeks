@@ -111,8 +111,8 @@ test('timeline rider stays on start while progress rounds to zero', async () => 
   await expect(footer).toContainText('km left');
   expect(await centre(rider)).toEqual(await centre(start));
   await rider.tap();
-  await expect(page.locator('#preferences')).toBeVisible();
-  await page.keyboard.press('Escape');
+  await expect(page.locator('#preferences')).toBeHidden();
+  await expect(page.locator('#ride-timeline button#rider')).toHaveCount(0);
   await footer.tap();
   await move(51);
   await expect(footer).toHaveText('0.1 of 10.0 km');
@@ -855,8 +855,8 @@ test('timeline live leg break off track and finish', async () => {
   await expect(focus).toContainText('Off track');
   await expect(focus).toContainText('direct');
   await view.locator('#rider').tap();
-  await page.getByLabel('Track distance limit').selectOption('250');
   await expect(page.locator('#preferences')).toBeHidden();
+  await page.evaluate('sendFix(53.0555, 13.09)');
   await expect(focus).not.toContainText('Off track');
   await view.locator('#pace').tap();
   await page
@@ -875,6 +875,9 @@ test('timeline live leg break off track and finish', async () => {
     'Leave 15:05'
   );
   await expect(view.locator('#rider')).toBeVisible();
+  await view.locator('#rider').tap();
+  await expect(page.locator('#preferences')).toBeHidden();
+  await expect(page.locator('#map-detail')).toBeHidden();
   await expect(view.locator('#trip-time')).toHaveText(eta, { timeout: 1000 });
   await page.evaluate('sendFix(53.148, 13.09)');
   await expect(focus.locator('.target')).toContainText('CP2 tight');

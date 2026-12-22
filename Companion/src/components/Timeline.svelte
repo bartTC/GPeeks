@@ -18,7 +18,6 @@ what it shows.
 
   const target = $derived(trip.rows[trip.index]);
   const previous = $derived(trip.rows[trip.index - 1]);
-  let { openLimits }: { openLimits: () => void } = $props();
   let view: HTMLDialogElement;
   let notes: HTMLDialogElement;
   let controls: ReturnType<typeof openTimeline> | undefined;
@@ -207,15 +206,7 @@ what it shows.
     <div id="leg-focus" class={{ off: trip.off, 'at-start': trip.atStart }}>
       {#if target}<Waypoint row={target} />{/if}
       <div id="here" class="axis-row">
-        <button
-          id="rider"
-          style:--glow={trip.glow}
-          onclick={openLimits}
-          hidden={trip.hiddenPin}
-          type="button"
-          aria-label="Distance settings"
-          aria-haspopup="dialog"
-        >
+        <span id="rider" style:--glow={trip.glow} hidden={trip.hiddenPin}>
           <svg
             width="23"
             height="23"
@@ -225,7 +216,7 @@ what it shows.
           >
             <path d="M2 11 22 2 13 22l-2-9z" />
           </svg>
-        </button>
+        </span>
         <div class="here-text">
           <div class="eyebrow">{trip.label}</div>
           <div class="remaining">
@@ -542,43 +533,26 @@ what it shows.
   #leg-focus > :global(*) {
     --rail: var(--blue);
   }
+  /* Keep the arrow above the pins so a tap cannot open a covered waypoint. */
   #rider {
     position: absolute;
     left: calc(var(--axis) - 22px);
-    top: 4px;
+    top: 0;
     width: 44px;
     height: 44px;
     display: grid;
     place-items: center;
-    z-index: 1;
-    border-radius: 50%;
-    touch-action: pan-y pinch-zoom;
-  }
-  #rider svg {
-    display: grid;
-    place-items: center;
-    color: var(--paper);
-    background: var(--muted);
-    width: 29px;
-    height: 29px;
-    border-radius: 50%;
-    font-size: 18px;
-    font-weight: 600;
-  }
-  #rider svg {
-    width: 37px;
-    height: 37px;
-    font-size: 22px;
-  }
-  #rider {
-    top: 0;
-    left: calc(var(--axis) - 22px);
     z-index: 2;
+    border-radius: 50%;
     transform: translateY(var(--shift, 0px));
     transition: transform 0.42s ease-out;
   }
   /* Blue, turning gold by --glow (0 to 1) as the next waypoint comes near. */
   #rider svg {
+    width: 37px;
+    height: 37px;
+    color: var(--paper);
+    border-radius: 50%;
     padding: 7px;
     --pin-top: color-mix(
       in srgb,
