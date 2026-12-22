@@ -408,6 +408,76 @@ test.each([
   }
 );
 
+// When the next leg begins, the waypoint just left glides down through the
+// text of the active leg. It passes under that text, which has the colour of
+// the box: where the two meet, only the text of the active leg can be seen.
+test('timeline waypoint it leaves glides under the text of the active leg', async () => {
+  const { page, ride } = await rideMidway({
+    mid: 1000,
+    reducedMotion: 'no-preference'
+  });
+  await ride(1140);
+  await page.waitForTimeout(700);
+  await page.evaluate((lat) => sendFix(lat, 13.09), 54.2255 + 1160 / 111195);
+  await page.evaluate(() => new Promise(requestAnimationFrame));
+  // Holds the glide at a moment, and gives the part of the screen where the
+  // text of the waypoint lies over the text of the active leg.
+  const overlapAt = (time: number) =>
+    page.evaluate((time) => {
+      for (const animation of document.getAnimations()) {
+        animation.pause();
+        animation.currentTime = time;
+      }
+      const union = (els: Element[]) => {
+        const rects = els
+          .map((el) => el.getBoundingClientRect())
+          .filter((r) => r.width && r.height);
+        return {
+          left: Math.min(...rects.map((r) => r.left)),
+          top: Math.min(...rects.map((r) => r.top)),
+          right: Math.max(...rects.map((r) => r.right)),
+          bottom: Math.max(...rects.map((r) => r.bottom))
+        };
+      };
+      const text = union([
+        ...document.querySelectorAll(
+          '#here :is(.eyebrow, .remaining, .estimate)'
+        )
+      ]);
+      const row = union([
+        ...document.querySelectorAll(
+          '.previous :is(.eyebrow, strong, small, .note)'
+        )
+      ]);
+      const x = Math.max(text.left, row.left),
+        y = Math.max(text.top, row.top);
+      return {
+        x,
+        y,
+        width: Math.min(text.right, row.right) - x,
+        height: Math.min(text.bottom, row.bottom) - y
+      };
+    }, time);
+  let best = { time: 0, clip: { x: 0, y: 0, width: 0, height: 0 } };
+  // Not to the end: a finished glide can no longer be held.
+  for (let time = 0; time <= 400; time += 20) {
+    const clip = await overlapAt(time);
+    if (clip.width > 0 && clip.height > best.clip.height && clip.height > 0)
+      best = { time, clip };
+  }
+  expect(best.clip.height, 'the texts never meet').toBeGreaterThan(8);
+  const clip = await overlapAt(best.time);
+  const seen = await page.screenshot({ clip });
+  await page.addStyleTag({
+    content:
+      '.previous :is(.eyebrow, strong, small, .note) { visibility: hidden }'
+  });
+  expect(
+    (await page.screenshot({ clip })).equals(seen),
+    `the waypoint shows through at ${best.time} ms`
+  ).toBe(true);
+});
+
 /** Sets the moving average, so that the forecast is distance over speed. */
 async function setSpeed(page: Page, kmh: number) {
   await page.locator('#pace').click();

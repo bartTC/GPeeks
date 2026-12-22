@@ -217,30 +217,32 @@ what it shows.
             <path d="M2 11 22 2 13 22l-2-9z" />
           </svg>
         </button>
-        <div class="eyebrow">{trip.label}</div>
-        <div class="remaining">
-          {trip.remaining}{#if trip.off}<span>{' direct'}</span>{/if}
+        <div class="here-text">
+          <div class="eyebrow">{trip.label}</div>
+          <div class="remaining">
+            {trip.remaining}{#if trip.off}<span>{' direct'}</span>{/if}
+          </div>
+          <button
+            type="button"
+            class="estimate"
+            onclick={() => controls?.speed()}
+            aria-haspopup="dialog"
+            hidden={!trip.editable}
+          >
+            {trip.estimate}{#if trip.speed}{' at '}<b>Ø {trip.speed}</b>{/if}
+          </button>
+          <div class="visit" hidden={trip.editable}>{trip.visit}</div>
+          <small class="gain">{trip.gain}</small>
+          <small class="warning">{trip.warning}</small>
+          <button
+            id="break-alarm"
+            onclick={() => controls?.alarm()}
+            type="button"
+            aria-haspopup="dialog"
+            hidden={!trip.resting}
+            >Set alarm</button
+          >
         </div>
-        <button
-          type="button"
-          class="estimate"
-          onclick={() => controls?.speed()}
-          aria-haspopup="dialog"
-          hidden={!trip.editable}
-        >
-          {trip.estimate}{#if trip.speed}{' at '}<b>Ø {trip.speed}</b>{/if}
-        </button>
-        <div class="visit" hidden={trip.editable}>{trip.visit}</div>
-        <small class="gain">{trip.gain}</small>
-        <small class="warning">{trip.warning}</small>
-        <button
-          id="break-alarm"
-          onclick={() => controls?.alarm()}
-          type="button"
-          aria-haspopup="dialog"
-          hidden={!trip.resting}
-          >Set alarm</button
-        >
       </div>
       {#if target && trip.resting}<Waypoint row={target} />{/if}
       {#if previous}<Waypoint row={previous} />{/if}
@@ -491,6 +493,7 @@ what it shows.
     flex-grow: 1;
   }
   #leg-focus {
+    --focus-fill: var(--tint);
     position: relative;
     display: flex;
     flex-direction: column;
@@ -506,7 +509,7 @@ what it shows.
     inset: calc(-1 * var(--focus-top)) 0 calc(-1 * var(--focus-bottom));
     z-index: -1;
     border-radius: inherit;
-    background: var(--tint);
+    background: var(--focus-fill);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 9%, transparent);
     pointer-events: none;
   }
@@ -673,8 +676,10 @@ what it shows.
   #leg-focus.resting .estimate {
     color: var(--ink);
   }
+  #leg-focus.off {
+    --focus-fill: color-mix(in srgb, var(--orange) 8%, var(--paper));
+  }
   #leg-focus.off::before {
-    background: color-mix(in srgb, var(--orange) 8%, var(--paper));
     box-shadow: inset 0 0 0 1px
       color-mix(in srgb, var(--orange) 14%, transparent);
   }
@@ -780,6 +785,19 @@ what it shows.
     color: var(--paper);
     font-size: 19px;
     font-weight: 720;
+  }
+  /* The text of the active leg has the colour of the box, which it never
+     leaves: a waypoint gliding to its new place passes under it instead of
+     showing through. In a break the row has its own background. */
+  .here-text {
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    background: var(--focus-fill);
+  }
+  #leg-focus.resting .here-text {
+    background: none;
   }
   #here .estimate {
     text-align: left;
