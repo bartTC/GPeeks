@@ -239,7 +239,9 @@ test('map all kinds and live dot only on expanded map', async () => {
 
 test.each([
   ['Android', 'Android', 'Linux armv8l', 5, false],
-  ['Mac', 'Macintosh', 'MacIntel', 0, false],
+  ['Windows', 'Windows NT 10.0', 'Win32', 0, false],
+  ['Mac Safari', 'Macintosh Safari', 'MacIntel', 0, true],
+  ['Mac Chrome', 'Macintosh Chrome Safari', 'MacIntel', 0, true],
   ['iPad in desktop mode', 'Macintosh', 'MacIntel', 5, true],
   ['iPhone', 'iPhone CriOS', 'iPhone', 5, true]
 ] as const)(

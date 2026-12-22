@@ -308,8 +308,8 @@ route and shows no markers.
 The route preview works offline and without a Maps token. It draws each GPX
 segment separately. Drag to pan, use + and − to zoom and tap the top-right
 button to fit the route again. The waypoint menu offers Google Maps
-(coordinates) on every device. On iOS and iPadOS it also offers Apple Maps (name
-and coordinates). Only following a link sends those details.
+(coordinates) on every device. On iOS, iPadOS and macOS it also offers Apple
+Maps (name and coordinates). Only following a link sends those details.
 
 To add Apple's online basemap, set `GPEEKS_MAPKIT_TOKEN` to a
 [MapKit JS token](https://developer.apple.com/documentation/mapkitjs/creating-a-maps-token)

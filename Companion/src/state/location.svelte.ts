@@ -55,9 +55,12 @@ export function showAccess() {
 }
 
 /** Includes iPads that identify as a Mac when requesting desktop sites. */
-export const ios =
+const ios =
   /iPhone|iPad|iPod/.test(navigator.userAgent) ||
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const mac = navigator.platform.startsWith('Mac');
+export const showAppleMaps = ios || mac;
+
 const safari =
   /Safari/.test(navigator.userAgent) &&
   !/Chrome|CriOS|FxiOS|EdgiOS|Android/.test(navigator.userAgent);
@@ -70,7 +73,7 @@ export const device =
     ? 'home'
     : ios && safari
       ? 'ios'
-      : safari && /Mac/.test(navigator.platform)
+      : safari && mac
         ? 'mac'
         : 'browser';
 

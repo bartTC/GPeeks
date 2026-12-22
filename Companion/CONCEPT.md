@@ -358,12 +358,12 @@ margin, planned break and departure where available. Give the cut-off as “Toda
 at 23:26” or “Tomorrow at 23:26” and use the date and time for other days.
 
 The map button beside Close offers Google Maps on every device and Apple Maps on
-iOS and iPadOS. Below the times, show a clock and **Planned break** on the left
-and a solid blue **Add break** capsule with a plus on the right. When a break is
-set, stripe the row and show the duration and a chevron inside the capsule. The
-whole row opens the same duration menu with four presets and a text field. Keep
-removal inside the menu and offer Undo in the details. A tap outside closes only
-the topmost layer. See
+iOS, iPadOS and macOS. Below the times, show a clock and **Planned break** on
+the left and a solid blue **Add break** capsule with a plus on the right. When a
+break is set, stripe the row and show the duration and a chevron inside the
+capsule. The whole row opens the same duration menu with four presets and a text
+field. Keep removal inside the menu and offer Undo in the details. A tap outside
+closes only the topmost layer. See
 [Changing a planned break](../Documentation/companion.md#changing-a-planned-break).
 
 **Close route**

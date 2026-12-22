@@ -6,7 +6,11 @@ taps and Escape local to the open menu, including when the timeline is modal.
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
   import { selected, pointDetails } from '../state/map.svelte.ts';
-  import { editBreak, ios, positionEvents } from '../state/location.svelte.ts';
+  import {
+    editBreak,
+    positionEvents,
+    showAppleMaps
+  } from '../state/location.svelte.ts';
   import { duration } from '../lib/time.ts';
   import type { RideSession, Timing } from '../lib/forecast.ts';
   import type { Waypoint } from '../lib/types.ts';
@@ -239,7 +243,7 @@ taps and Escape local to the open menu, including when the timeline is modal.
       </svg>
     </a>
   {/snippet}
-  {#if ios}
+  {#if showAppleMaps}
     {@render mapLink(
       'Apple Maps',
       data.apple,
