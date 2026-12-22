@@ -203,6 +203,45 @@ test('simulator jumps move the clock at the forecast speed', async () => {
   await expect(shown).toHaveText('17:00');
 });
 
+// A break taken in the simulator moves the clock and not the rider, and
+// every forecast with it; going back before it undoes it. The sample's
+// finish is planned at 23:07, CP1 at 18:15.
+test('simulator break moves the clock and not the rider', async () => {
+  await t.publish('sim');
+  const page = t.page;
+  await page.goto(t.origin + '/demo/');
+  await page.locator('#timeline').tap();
+  await page.locator('#sim-toggle').tap();
+  const shown = page.locator('#sim-clock');
+  const km = page.locator('#sim-km');
+  const eta = page.locator('#trip-time');
+  await expect(shown).toHaveText('17:00');
+  await expect(eta).toHaveText('ETA 23:07');
+  await page.locator('#sim-take-break').tap();
+  await expect(shown).toHaveText('17:30');
+  await expect(km).toContainText('0.0 /');
+  await expect(eta).toHaveText('ETA 23:37');
+  await page.locator('#sim-next').tap();
+  await expect(shown).toHaveText('18:45');
+  await page.locator('#sim-break').selectOption('3600');
+  await page.locator('#sim-take-break').tap();
+  await expect(shown).toHaveText('19:45');
+  await expect(km).toContainText('30.0 /');
+  await expect(eta).toHaveText('ETA 00:37 +1');
+  const move = (metres: number) =>
+    page.locator('#sim-distance').evaluate((el, metres) => {
+      const input = el as HTMLInputElement;
+      input.value = String(Number(input.value) + metres);
+      input.dispatchEvent(new Event('input'));
+    }, metres);
+  await move(-1000);
+  await move(1000);
+  await expect(shown).toHaveText('19:45');
+  await page.locator('#sim-reset').tap();
+  await page.locator('#sim-next').tap();
+  await expect(shown).toHaveText('18:15');
+});
+
 test('simulator custom file rewind and drag', async () => {
   await t.publish('sim');
   const page = t.page;

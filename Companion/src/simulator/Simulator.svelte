@@ -150,6 +150,9 @@ slider. Each change sends a simulated fix through `demoRide`.
    */
   let stretches: { from: number; moving: number; speed: number | null }[] = [];
   let lastChange: SpeedChange | undefined;
+  /** The breaks taken with the break button: where, and how long in seconds. */
+  let breaks: { distance: number; seconds: number }[] = [];
+  let breakLength = $state('1800');
   let layer: HTMLDivElement, panel: HTMLElement, toggle: HTMLButtonElement;
   const finished = $derived(distance >= total);
 
@@ -219,6 +222,7 @@ slider. Each change sends a simulated fix through `demoRide`.
     session.speedChanges.length = 0;
     stretches = [{ from: 0, moving: 0, speed: null }];
     lastChange = undefined;
+    breaks = [];
     distance = 0;
     total = ride.totalDistance;
     signal = 'track';
@@ -275,10 +279,21 @@ slider. Each change sends a simulated fix through `demoRide`.
         : estimate(metres) - estimate(stretch.from))
     );
   }
-  /** The simulated time at a distance: the start time and the moving time to it. */
+  /**
+   * The simulated time at a distance: the start time, the moving time to it
+   * and the breaks taken up to it, so going back before a break undoes it.
+   */
   function timeAt(metres: number) {
     followSpeed();
-    return startTime + movingAt(metres);
+    let paused = 0;
+    for (const b of breaks) if (b.distance <= metres) paused += b.seconds;
+    return startTime + movingAt(metres) + paused;
+  }
+  /** Takes a break here: the clock moves on by its length, the rider stays. */
+  function takeBreak() {
+    breaks.push({ distance, seconds: Number(breakLength) });
+    source.setTime(timeAt(distance));
+    emit();
   }
   /** The distance the moving time from the start reaches at a time, the inverse of timeAt. */
   function placeAt(time: number) {
@@ -436,6 +451,18 @@ slider. Each change sends a simulated fix through `demoRide`.
         value={startText}
         onchange={(e) => setStart(e.currentTarget.value)}
       />
+    </div>
+    <div class="sim-row">
+      <select id="sim-break" bind:value={breakLength} aria-label="Break length">
+        <option value="900">15 min</option>
+        <option value="1800">30 min</option>
+        <option value="3600">1 h</option>
+        <option value="7200">2 h</option>
+        <option value="28800">8 h</option>
+      </select>
+      <button id="sim-take-break" onclick={takeBreak} type="button"
+        >Take break</button
+      >
     </div>
     <div class="sim-row">
       <select
