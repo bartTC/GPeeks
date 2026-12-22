@@ -1,6 +1,6 @@
 <!--
 @component
-A waypoint's planned break. Tap the striped area to set an alarm.
+A waypoint's planned break. Tap the striped area to open the waypoint details.
 -->
 <script lang="ts">
   import { timeline, type WaypointRow } from '../state/timeline.svelte.ts';
@@ -12,8 +12,8 @@ A waypoint's planned break. Tap the striped area to set an alarm.
   class={['break-plan', { passed }]}
   type="button"
   aria-haspopup="dialog"
-  aria-label={'Set alarm for ' + row.name + ' · ' + row.stop}
-  onclick={row.alarm}
+  aria-label={'Planned break for ' + row.name + ' · ' + row.stop}
+  onclick={row.inspect}
 >
   <span class="planned">
     <svg

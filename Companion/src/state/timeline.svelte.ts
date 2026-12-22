@@ -5,7 +5,7 @@
  * The texts of one timeline row, worked out by the timeline controller.
  *
  * `index` counts from the start row, `metres` is the length of the leg that
- * ends here, and `inspect` and `alarm` open the details and the alarm sheet.
+ * ends here, and `inspect` opens the waypoint details.
  */
 export interface WaypointRow {
   index: number;
@@ -23,7 +23,6 @@ export interface WaypointRow {
   urgency: string;
   departure: string;
   inspect: () => void;
-  alarm: () => void;
 }
 
 /**

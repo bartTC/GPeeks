@@ -52,7 +52,17 @@ margin and note, with its planned break on the right.
   <div class={{ split: !!row.stop }}>
     <div>
       <div class="eyebrow">{row.label}</div>
-      <strong>{row.name}</strong>
+      {#if target && row.reached && !row.endpoint}
+        <button
+          type="button"
+          class="reached-name"
+          aria-haspopup="dialog"
+          onclick={row.inspect}
+          ><strong>{row.name}</strong></button
+        >
+      {:else}
+        <strong>{row.name}</strong>
+      {/if}
       <small class="timing">{row.arrival}</small>
       <small class="deadline">{row.deadline}</small>
       <small class={['margin', row.urgency]}>{row.buffer}</small>
@@ -150,6 +160,15 @@ margin and note, with its planned break on the right.
     width: 37px;
     height: 37px;
     font-size: 22px;
+  }
+  /* The rider covers the pin on arrival. Keep the name available for edits. */
+  .reached-name {
+    display: block;
+    text-align: left;
+    min-height: 0;
+    padding-block: 9px;
+    margin-block: -9px;
+    touch-action: pan-y pinch-zoom;
   }
   .waypoint strong {
     font-weight: 650;

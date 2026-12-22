@@ -213,9 +213,10 @@ switches between progress and distance left, and between finish time and time
 left. Without a start time or a fix, only durations are available.
 
 A striped area beside the waypoint shows the planned break and expected
-departure. Tap it to set an alarm. The rider follows the same pins and arrival
-rules at every waypoint. After departure the duration stays visible in grey as a
-plan. The forecast drops any unused time. No timer starts on arrival.
+departure. Tap it to open the waypoint details. The rider follows the same pins
+and arrival rules at every waypoint. After departure the duration stays visible
+in grey as a plan. The forecast drops any unused time. No timer starts on
+arrival.
 
 The timeline shows daylight, twilight and night. Above the rider it uses the
 forecast, including upcoming stops. Below the rider it uses the times recorded
@@ -266,12 +267,12 @@ missing, the guide offers a prompt, manual creation or a check of the existing
 actions. See
 [Check your iPhone shortcut](../Documentation/companion.md#check-your-iphone-shortcut).
 
-Tap the alarm icon in the timeline header, the duration on a break stripe or
-**Set alarm** at a stop. The middle preset uses the planned break or the default
-from Settings (initially 20 minutes). The two other choices scale with that
-duration. Set the time using the wheels or a preset, then tap **Set alarm** to
-hand off to Shortcuts. Reopen within two minutes to adjust the last requested
-time for a second alarm. The demo only previews the selection.
+Only the alarm icon in the timeline header opens the alarm picker. The middle
+preset uses the planned break or the default from Settings (initially 20
+minutes). The two other choices scale with that duration. Set the time using the
+wheels or a preset, then tap **Set alarm** to hand off to Shortcuts. Reopen
+within two minutes to adjust the last requested time for a second alarm. The
+demo only previews the selection.
 
 The summary shows the tightest upcoming cut-off, including the finish. Tap it to
 compare **Current ETA** and **With alarm** for all upcoming waypoints. The
@@ -283,10 +284,19 @@ leave no margin or miss a deadline.
 
 The dashboard shows a read-only route preview under **Loaded GPX**. Tap
 **Waypoints** to list all visible points, including overlapping ones and those
-off the track. Tap a numbered marker for notes, leg distance, ascent, planned
-break and timing. Opening details uses the latest forecast for upcoming points
-and the original plan otherwise. Approximate times carry an ≈. The clock uses
-the ride's start offset when available.
+off the track. The waypoint heading gives the distance along the route from the
+current position, or from the start before the first fix. The details show the
+note, planned break and timing. Opening details uses the latest forecast for
+upcoming points and the original plan otherwise. Approximate times carry an ≈.
+The clock uses the ride's start offset when available. Times on the current or
+following day show “Today” or “Tomorrow” in that same offset.
+
+The map, list and timeline share `WaypointDetails.svelte`. The duration field
+edits the
+[planned break](../Documentation/companion.md#changing-a-planned-break). An edit
+refreshes the session plan and the forecast from the current position. The rider
+covers the pin on arrival, so the reached waypoint name opens the same sheet. A
+tap outside dismisses one layer at a time.
 
 The full-screen map is currently unlinked. Both renderers use the same local SVG
 symbols and light and dark colours for all 14 waypoint kinds. The numbered list
@@ -297,8 +307,9 @@ route and shows no markers.
 
 The route preview works offline and without a Maps token. It draws each GPX
 segment separately. Drag to pan, use + and − to zoom and tap the top-right
-button to fit the route again. **Open in Apple Maps** sends the selected name
-and coordinates to Apple when tapped.
+button to fit the route again. The map button offers links to Apple Maps (name
+and coordinates) and Google Maps (coordinates). Only following a link sends
+those details.
 
 To add Apple's online basemap, set `GPEEKS_MAPKIT_TOKEN` to a
 [MapKit JS token](https://developer.apple.com/documentation/mapkitjs/creating-a-maps-token)
@@ -425,10 +436,12 @@ location permission. There is no list of previous files.
   invalid file or running out of space during replacement leaves the previous
   ride intact. An old tab cannot write progress to a replacement ride.
 - The small session record stores the last confirmed speed change and one route
-  position with its timestamp, target and break context. No raw location fixes
-  or GPS history are saved. Ordinary progress is written at most once every 15
-  seconds. A change of waypoint, arrival, departure, finish or hiding the page
-  also saves progress.
+  position with its timestamp, target and break context. Break edits are saved
+  in seconds by waypoint id. A zero overrides an imported stop. Restore edits
+  before the first forecast and the saved position. No raw location fixes or GPS
+  history are saved. Ordinary progress is written at most once every 15 seconds.
+  A change of waypoint, arrival, departure, finish or hiding the page also saves
+  progress.
 - Show the last position and its time until a fresh fix arrives. Resume a saved
   ride when the browser reports a grant. If it reports `prompt` or cannot report
   permissions, retry only when this ride already received location data. The

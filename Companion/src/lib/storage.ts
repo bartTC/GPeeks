@@ -13,10 +13,11 @@ import type { SpeedChange } from './forecast.ts';
 
 /**
  * The small, often written part of a saved ride: the latest speed, the route
- * position and whether live location was on.
+ * position, edited break durations in seconds and whether live location was on.
  */
 export interface SavedRide {
   speed?: SpeedChange;
+  breaks?: Record<number, number>;
   progress?: Snapshot | null;
   liveLocation?: boolean;
 }

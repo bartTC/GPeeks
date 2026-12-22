@@ -10,6 +10,7 @@
  * then. Coordinates stay in memory, for the dot on the map.
  */
 import type { RideSession } from '../lib/forecast.ts';
+import type { Waypoint } from '../lib/types.ts';
 import type { SavedRide } from '../lib/storage.ts';
 import type {
   Reading,
@@ -195,6 +196,19 @@ export function mapLocation() {
 export function applyLimits(next: Limits) {
   currentPosition?.setLimits(next);
   recheck?.();
+}
+
+/** Update the forecast and persist a break with the position it was edited at. */
+export function editBreak(point: Waypoint, seconds: number) {
+  const gps = currentPosition;
+  if (!gps?.editBreak(point, seconds)) return false;
+  saveProgress?.({
+    breaks: { ...gps.session.breaks },
+    progress: gps.snapshot()
+  });
+  if (gps.last) display(gps.state);
+  else notify();
+  return true;
 }
 
 /**

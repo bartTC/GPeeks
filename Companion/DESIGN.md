@@ -118,10 +118,11 @@ left, 16 px from the edge. Show one decimal and the unit on the active leg. Omit
 the unit on other legs and round those over 10 km to whole kilometres. Reserve
 the right edge for daylight icons and times. The night gradient sits behind the
 full width of the track. A break shares its waypoint row. Put the duration and
-forecast departure on the right in a striped area that opens the alarm sheet.
-Keep notes below both columns. Use the same 130° stripes for a 12 px band above
-the row when dusk or dawn passes entirely during the stop. In that case omit
-both twilight labels.
+forecast departure on the right in a striped area that opens waypoint details.
+Repeat the stripes on the editable duration. Group both map links behind one
+button beside Close. The alarm stays in the timeline header. Keep notes below
+both columns. Use the same 130° stripes for a 12 px band above the row when dusk
+or dawn passes entirely during the stop. In that case omit both twilight labels.
 
 Move the rider pin along the line while the estimate stays in place. Place it as
 far between the two pins of its leg as the metres ridden say, so that it moves

@@ -149,9 +149,8 @@ export function openTimeline(
       (days && Math.abs(days) < 100 ? (days > 0 ? ' +' : ' ') + days : '')
     );
   };
-  const alarm = (stop?: Target | null) =>
-    openAlarm(session, stop ?? null, () => projection(session), time);
-  const plan = times(session.plan);
+  let original = session.plan;
+  let plan = times(original);
   let distanceLeft = false,
     timeLeft = false;
   let home = 0,
@@ -187,12 +186,8 @@ export function openTimeline(
       kind: point.kind,
       note: point.note ?? '',
       endpoint: id === 'start' || id === 'finish' ? id : '',
-      stop:
-        point.stop && id !== 'finish'
-          ? duration(point.stop).replace(/ 0 min$/, '')
-          : '',
-      inspect: () => showDetails(session, point, item.timing),
-      alarm: () => alarm(point)
+      stop: '',
+      inspect: () => showDetails(session, point, item.timing)
     };
   });
 
@@ -229,6 +224,10 @@ export function openTimeline(
     stationary: boolean,
     atStart: boolean
   ) {
+    if (original !== session.plan) {
+      original = session.plan;
+      plan = times(original);
+    }
     const future = times(forecast);
     for (const [i, item] of rows.entries()) {
       const { point, id, timingId } = item;
@@ -245,6 +244,10 @@ export function openTimeline(
             ? 'You are here'
             : 'Up next'
         : '';
+      row.stop =
+        point.stop && id !== 'finish'
+          ? duration(point.stop).replace(/ 0 min$/, '')
+          : '';
       row.label = label;
       row.reached =
         (passed && state.distance != null) || (target && stationary);
@@ -760,7 +763,13 @@ export function openTimeline(
   document.addEventListener('visibilitychange', schedule);
   positionEvents.addEventListener('change', schedule);
   return {
-    alarm: () => alarm(currentPosition!.state.at),
+    alarm: () =>
+      openAlarm(
+        session,
+        currentPosition!.state.at ?? null,
+        () => projection(session),
+        time
+      ),
     speed() {
       const current =
         session.speedChanges.at(-1)?.speed ?? projection(session)?.speed;

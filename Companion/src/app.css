@@ -44,6 +44,7 @@
     --blue: light-dark(#0067db, #61afff);
     --green: light-dark(#13734a, #70dfa9);
     --orange: light-dark(#aa4605, #ffaf68);
+    --destructive: light-dark(#c52a36, #ff818b);
     font:
       100%/1.4 -apple-system,
       BlinkMacSystemFont,
@@ -69,7 +70,6 @@
     margin: 0;
   }
   button,
-  #open-apple,
   #appearance label {
     min-height: 2.75rem;
     min-width: 2.75rem;
@@ -89,7 +89,7 @@
   button:active:not(:disabled) {
     opacity: 0.7;
   }
-  :is(button, #open-apple):focus-visible {
+  :is(button, .map-link):focus-visible {
     outline: 3px solid var(--blue);
     outline-offset: 3px;
   }
@@ -131,6 +131,14 @@
 }
 
 @layer components {
+  .break-plan,
+  .night-edge {
+    --hatching: repeating-linear-gradient(
+      130deg,
+      transparent 0 6px,
+      var(--stripe) 6px 8px
+    );
+  }
   .round {
     display: grid;
     flex: none;

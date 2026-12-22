@@ -66,7 +66,8 @@ test('numbers follow the device region', async () => {
       `2${group}223${decimal}9 km direct`
     );
     await page.locator('.target .waypoint-pin').click();
-    await expect(page.locator('#point-data'), locale).toContainText(ascent);
+    await expect(page.locator('#point-kind'), locale).toContainText(length);
+    await expect(page.locator('#point-data'), locale).not.toContainText(ascent);
   }
 });
 

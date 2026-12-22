@@ -250,21 +250,43 @@ test('map waypoint metadata and hidden points', async () => {
   await view.getByRole('button', { name: 'Spring', exact: true }).click();
   const detail = page.getByRole('dialog', { name: 'Spring', exact: true });
   for (const text of [
-    'Water',
-    '1.5 km',
+    'Water · 1.5 km from start',
     'Tap behind the chapel',
-    '10 min',
-    '13.5 km',
-    '105 m'
+    '10 min'
   ]) {
     await expect(detail).toContainText(text);
   }
+  await expect(detail.locator('dt')).toHaveText(['Planned arrival']);
+  await expect(detail.locator('.leave')).toContainText('Planned departure');
+  // The striped field shares the text column and sits just below the timing rows.
+  const note = detail.locator('#point-note');
+  const field = detail.locator('.break-field');
+  await expect(note).toHaveCSS('font-size', '17px');
+  await expect(field).toHaveCSS(
+    'background-image',
+    /repeating-linear-gradient/
+  );
+  const column = await boxOf(note);
+  const timings = await boxOf(detail.locator('#point-data'));
+  const stripe = await boxOf(field);
+  expect(stripe.x).toBe(column.x);
+  expect(stripe.width).toBe(column.width);
+  expect(stripe.height).toBe(54);
+  expect(stripe.y - timings.y - timings.height).toBeCloseTo(12, 0);
   await expect(
-    detail.getByRole('link', { name: 'Open in Apple Maps' })
-  ).toHaveAttribute(
+    detail.getByRole('button', { name: 'Close details' }).locator('svg')
+  ).toBeVisible();
+  await detail.getByRole('button', { name: 'Open in Maps' }).tap();
+  await expect(page.getByRole('link', { name: 'Google Maps' })).toHaveAttribute(
+    'href',
+    'https://www.google.com/maps/search/?api=1&query=54.284%2C13.09'
+  );
+  await expect(page.getByRole('link', { name: 'Apple Maps' })).toHaveAttribute(
     'href',
     'https://maps.apple.com/?ll=54.284%2C13.09&q=Spring'
   );
+  await page.keyboard.press('Escape');
+  await expect(detail).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(view).toBeVisible();
   await view.getByRole('button', { name: 'Waypoints', exact: true }).click();
@@ -290,6 +312,55 @@ test('map waypoint metadata and hidden points', async () => {
   await page.getByRole('button', { name: 'Back to ride' }).click();
   await expect(view).toBeHidden();
   await t.expectRide(page, 'side-panel.gpx');
+});
+
+test('waypoint cut-offs use the ride day across midnight in the start offset', async () => {
+  const page = t.page;
+  await t.openRide('waypoints/side-panel.gpx');
+  await page.locator('#ride-points').tap();
+  const top = page
+    .locator('#map-list')
+    .getByRole('button', { name: 'Top', exact: true });
+  const cutoff = page
+    .locator('#point-data div')
+    .filter({ hasText: 'Cut-off' })
+    .locator('dd');
+  // The ride uses UTC+02:00. Its midnight falls at 22:00 UTC.
+  for (const [now, text] of [
+    ['2027-07-21T21:59:00Z', /23 Jul.*06:10/],
+    ['2027-07-22T21:59:59Z', 'Tomorrow at 06:10'],
+    ['2027-07-22T22:00:00Z', 'Today at 06:10'],
+    ['2027-07-23T22:00:00Z', /23 Jul.*06:10/]
+  ] as const) {
+    await page.clock.setFixedTime(now);
+    await top.click();
+    await expect(cutoff).toHaveText(text);
+    await page.keyboard.press('Escape');
+  }
+});
+
+test('waypoint heading follows progress without repeating the distance below', async () => {
+  const page = t.page;
+  await t.mockRideLocation();
+  await t.openRide('waypoints/cutoffs-and-stops.gpx');
+  // The rider arrow covers the pin at the waypoint. The list stays accessible.
+  await page.locator('#ride-points').tap();
+  for (const [lat, text] of [
+    [52.6415, 'in 26.0 km'],
+    [52.8755, 'Reached'],
+    [52.8845, '1.0 km ago']
+  ] as const) {
+    await page.evaluate((lat) => sendFix(lat, 13.09), lat);
+    await page
+      .locator('#map-list')
+      .getByRole('button', { name: 'CP1 easy', exact: true })
+      .click();
+    await expect(page.locator('#point-kind')).toHaveText(
+      'Checkpoint · ' + text
+    );
+    await expect(page.locator('#point-data')).not.toContainText('Along route');
+    await page.keyboard.press('Escape');
+  }
 });
 
 test('map offline segments zoom and overlaps', async () => {

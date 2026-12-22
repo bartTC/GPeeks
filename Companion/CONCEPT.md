@@ -259,8 +259,8 @@ ride at the inner boundary.
 
 | Situation | What the rider sees and does |
 | -- | -- |
-| Approaching | The striped area on the right of the waypoint shows the planned duration and forecast departure. Tap it for the alarm. |
-| Near a planned break | Keep the arrow at the waypoint and the planned duration beside it. Show **Set alarm** and any tight cut-off warning. Omit a countdown and an assumed arrival time. |
+| Approaching | The striped area on the right of the waypoint shows the planned duration and forecast departure. Tap it to open the waypoint details. |
+| Near a planned break | Keep the arrow at the waypoint and the planned duration beside it. Keep the name tappable and show any tight cut-off warning. Omit a countdown and an assumed arrival time. |
 | Set alarm | Open the existing wheels at the current time plus the full planned duration. Let the rider choose a shorter or longer interval. Only confirmation sets an alarm. Cancelling leaves the ride untouched. |
 | Riding past or leaving | Automatically switch to the next waypoint once there is reliable forward progress beyond the stop. Drop any unused planned delay from the forecast. This works live and after a gap. |
 | Still there | Keep the break visible while the rider remains at the waypoint, even if the scheduled departure or an alarm has passed. |
@@ -353,10 +353,19 @@ more than 3 px or if the touch is cancelled.
 
 **Details**
 
-Keep the view type, route kilometre, name, distance and arrival or passage time
-at the top. Below them, scroll the full note and any available data on the
-cut-off, margin, planned and actual stop, departure, leg length, climb and
-distance to the finish.
+Show the waypoint type and distance above the name. A waypoint ahead reads
+“Water · in 26.0 km”. Below the name show the full note, arrival, cut-off,
+margin, planned break and departure where available. Give the cut-off as “Today
+at 23:26” or “Tomorrow at 23:26” and use the date and time for other days.
+
+The header has a map button for Apple Maps and Google Maps beside the close
+button. Below the times, show a clock and **Planned break** on the left and a
+solid blue **Add break** capsule with a plus on the right. When a break is set,
+stripe the row and show the duration and a chevron inside the capsule. The whole
+row opens the same duration menu with four presets and a text field. Keep
+removal inside the menu and offer Undo in the details. A tap outside closes only
+the topmost layer. See
+[Changing a planned break](../Documentation/companion.md#changing-a-planned-break).
 
 **Close route**
 
@@ -379,9 +388,10 @@ and difference from the previous estimate. “Apply from here” sets the speed 
 the current position. Reopening the panel shows the last confirmed value.
 Closing discards only the pending edit.
 
-The alarm icon stays available in the header. At a break it uses the same preset
-as **Set alarm** at the waypoint. The wheels and three quick choices only change
-the selection. “Set alarm” inside the panel confirms it and closes the panel.
+The alarm icon in the timeline header is the sole entry to the picker. At a
+break it suggests the planned duration from now. The wheels and three quick
+choices only change the selection. “Set alarm” inside the panel confirms it and
+closes the panel.
 
 *In the mockup* · Break at CP 3 · Tight cut-off · 15 min late
 
@@ -889,12 +899,12 @@ steps. Start at 20 minutes and store the preference locally. Use it when the
 current waypoint has no planned break or the rider is between waypoints.
 Changing this value never inserts a stop into the plan.
 
-**Quick choices** · Centre the exact GPX duration or the default. Round 20% of
-that time up to a five-minute step. Subtract and add that step, rounding the
-outer values towards the centre to multiples of five. A 20 minute break gives 15
-/ 20 / 25, a 30 minute break gives 20 / 30 / 40 and 27 gives 20 / 27 / 35. For
-breaks of at most five minutes use up to two minutes either side. Five gives 3 /
-5 / 7. Disable the shorter choice if the plan allows just one minute.
+**Quick choices** · Centre the current planned duration or the default. Round
+20% of that time up to a five-minute step. Subtract and add that step, rounding
+the outer values towards the centre to multiples of five. A 20 minute break
+gives 15 / 20 / 25, a 30 minute break gives 20 / 30 / 40 and 27 gives 20 / 27 /
+35\. For breaks of at most five minutes use up to two minutes either side. Five
+gives 3 / 5 / 7. Disable the shorter choice if the plan allows just one minute.
 
 At a stop, suggest the full planned duration from the time the picker opens.
 Reopening the same alarm starts with the last selection. A time already reached

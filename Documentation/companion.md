@@ -20,8 +20,9 @@ highlighted section shows your next waypoint and the distance left to it. The
 numbers on the left show the full distance between waypoints. Scroll ahead and
 tap **Find me** to return to your position.
 
-- Tap a waypoint symbol to read the full note, planned break and cut-off. Tap
-  the filename for notes about the whole ride.
+- The waypoint symbol and the striped break open the same details as the
+  waypoint list. At a reached waypoint the rider covers the symbol and the name
+  opens the details. Tap the filename for notes about the whole ride.
 - Tap the speed beside the filename to enter the moving average from your bike
   computer. **Apply from here** updates the remaining ride. Planned stops ahead
   count towards your arrival time.
@@ -49,6 +50,24 @@ background changes colour.
 The dots have no fixed time value. To see how long twilight lasts, read the
 times just outside the two marks. In the evening example, the sun sets at
 **21:21** and night begins at **22:09**, giving you **48 minutes** of twilight.
+
+### Waypoint details
+
+The distance above the name is measured along the track. Before the first fix it
+counts from the start. With a position on the route, “in 26.0 km” is the
+distance still to ride and “1.0 km ago” the distance since passing the point. An
+off-track waypoint has no position along the track.
+
+Arrival, cut-off and departure use the UTC offset of the planned start, or that
+of the cut-off when there is no start time. Without either, the phone's time
+zone applies. “Today” and “Tomorrow” refer to calendar days in the same offset
+as the displayed time. Other days show the date. In the simulator the ride clock
+decides which day is today.
+
+The map button beside the name offers **Apple Maps** and **Google Maps**.
+Choosing Apple Maps shares the waypoint name and coordinates with Apple.
+Choosing Google Maps shares the coordinates with Google. Tapping outside an open
+menu closes just that menu. Tapping outside the details closes the sheet.
 
 ## Approaching and leaving a waypoint
 
@@ -250,6 +269,38 @@ If the entire twilight passes during a break, a narrow striped line marks where
 day turns to night or night turns to day. When you ride through twilight, the
 colours change gradually between the two times on the right.
 
+### Changing a planned break
+
+Tap **Add break** to set a break or the striped **Planned break** row to change
+one. Enter a duration in whole minutes or in hours and minutes. The four presets
+are 10, 20, 30 and 60 minutes. A preset applies immediately. A typed value takes
+effect on Return or the checkmark. Closing the menu leaves an unconfirmed entry
+out of the plan.
+
+| Entry | Planned duration |
+| -- | -- |
+| `45` | 45 minutes |
+| `120` or `2:00` | 2 hours |
+| `8:00` | 8 hours |
+
+A change affects departure at this waypoint and the estimates farther along the
+track, including daylight and cut-off margins. The arrival time at the waypoint
+is independent of its own break. **Remove break** drops the wait, including a
+stop imported from the GPX. **Undo** restores the previous duration.
+
+At a reached waypoint the entry gives the total duration. Companion keeps the
+arrival implied by the last departure estimate on approach. If there was no such
+estimate, an explicit edit uses the first position observed at the waypoint. The
+true arrival may have been earlier. For an arrival of 17:00, changing an
+eight-hour break to six hours at 19:00 gives a departure of 23:00 and four hours
+left. An elapsed break adds no wait. Passed waypoints, the finish and points off
+the track are read-only.
+
+Companion saves edits with the ride on this device. Opening the GPX again as a
+replacement restores the file's durations. The original GPX stays unchanged. The
+simulator keeps edits in memory. Editing a break leaves alarms in Clock
+untouched.
+
 ### Check your iPhone shortcut
 
 Open **Settings → Alarm shortcut**. The guide keeps the test, setup and manual
@@ -269,8 +320,9 @@ After creating or repairing the shortcut, tap **Back to test** to check it.
 
 ### Choose a wake-up time
 
-Tap the break duration or the alarm icon on the timeline. The middle button uses
-the planned duration or **Default alarm duration** from Settings. Each button
+The alarm icon at the top right of the timeline opens the alarm picker. At a
+planned stop the middle button uses the full planned duration if it is under 24
+hours. Elsewhere it uses **Default alarm duration** from Settings. Each button
 sets a time relative to now. If you have already spent 10 minutes of a 30-minute
 break at the café, choose 20 minutes.
 

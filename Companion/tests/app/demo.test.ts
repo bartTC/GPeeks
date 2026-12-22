@@ -667,7 +667,16 @@ test('a planned night at the hotel is inline and riding through removes its dela
   await expect(target).toContainText('You are here');
   await expect(plan).toContainText('Leave 01:07 +1');
   await expect(stripe).toHaveCount(1);
-  await expect(page.locator('#break-alarm')).toBeVisible();
+  await expect(page.locator('#break-alarm')).toHaveCount(0);
+  await plan.tap();
+  await page.locator('.break-field').tap();
+  await page.getByText('Remove break').tap();
+  await expect(stripe).toHaveCount(0);
+  await expect(page.locator('#trip-time')).toHaveText('ETA 19:57');
+  await page.getByText('Undo').tap();
+  await expect(stripe).toHaveCount(1);
+  await expect(page.locator('#trip-time')).toHaveText('ETA 03:57 +1');
+  await page.keyboard.press('Escape');
   await move(141000);
   await expect(target).toContainText('CP3 missed');
   await expect(stripe).toHaveCount(0);

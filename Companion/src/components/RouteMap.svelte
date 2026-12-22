@@ -5,6 +5,7 @@ a waypoint. The map itself is made by `lib/map.ts` and lives on the dashboard
 card while this dialog is closed.
 -->
 <script lang="ts">
+  import WaypointDetails from './WaypointDetails.svelte';
   import { untrack } from 'svelte';
   import { ride } from '../state/ride.svelte.ts';
   import { mapLocation, positionEvents } from '../state/location.svelte.ts';
@@ -15,15 +16,8 @@ card while this dialog is closed.
   const data = $derived(ride.currentRide);
   const points = $derived(ride.visibleWaypoints);
   const colors: Record<string, string> = listColors;
-  let detail: HTMLDialogElement;
   let list: HTMLDialogElement;
 
-  $effect(() => {
-    if (selected.open) {
-      detail.showModal();
-      detail.scrollTop = 0;
-    }
-  });
   let listing = $state(false);
 
   $effect(() => {
@@ -184,49 +178,9 @@ card while this dialog is closed.
   </div>
 </dialog>
 
-<dialog
-  id="map-detail"
-  bind:this={detail}
-  onclose={() => (selected.open = false)}
-  class="map-sheet"
-  aria-labelledby="point-title"
->
-  <header>
-    <div>
-      <div id="point-kind">{selected.kind}</div>
-      <h2 id="point-title" class={{ 'long-name': selected.name.length > 50 }}>{
-        selected.name
-      }</h2>
-    </div>
-    <button
-      class="round"
-      aria-label="Close details"
-      onclick={(event) => event.currentTarget.closest('dialog')?.close()}
-      >✕</button
-    >
-  </header>
-  <div class="sheet">
-    <p id="point-note" hidden={!selected.note}>
-      {selected.note}
-    </p>
-    <dl id="point-data">
-      {#each selected.fields as row}
-        <div>
-          <dt>{row.key}</dt>
-          <dd class={row.state}>{row.value}</dd>
-        </div>
-      {/each}
-    </dl>
-    <a
-      id="open-apple"
-      href={selected.href}
-      aria-label="Open in Apple Maps"
-      target="_blank"
-      rel="noopener noreferrer"
-      >Open in Apple Maps ↗</a
-    >
-  </div>
-</dialog>
+{#if selected.current}
+  <WaypointDetails {...selected.current} />
+{/if}
 
 <style>
   #map-view {
@@ -270,15 +224,13 @@ card while this dialog is closed.
     gap: 10px;
     text-align: center;
   }
-  #map-view header div,
-  #map-detail header div {
+  #map-view header div {
     min-width: 0;
   }
   #map-view .round {
     color: var(--blue);
   }
-  #waypoints,
-  #open-apple {
+  #waypoints {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -290,10 +242,6 @@ card while this dialog is closed.
   }
   #waypoints {
     min-height: 54px;
-  }
-  #open-apple {
-    min-height: 46px;
-    text-decoration-line: none;
   }
   #waypoints span {
     color: var(--muted);
@@ -342,59 +290,7 @@ card while this dialog is closed.
     margin-left: auto;
     color: var(--muted);
   }
-  #point-kind {
-    margin-bottom: 3px;
-    color: var(--muted);
-    font-size: 14px;
-    font-weight: 550;
-  }
-  #point-note {
-    margin-block: 1rem;
-    color: var(--ink);
-    font-size: 19px;
-    line-height: 1.45;
-    white-space: pre-wrap;
-  }
-  #point-data {
-    margin-top: 0.375rem;
-    margin-bottom: 0.625rem;
-  }
-  #point-data div {
-    display: flex;
-    justify-content: space-between;
-    gap: 0.625rem;
-    padding-block: 9px;
-    border-bottom: 1px solid var(--line);
-  }
-  #point-data dt {
-    flex-shrink: 0;
-    color: var(--muted);
-  }
-  #point-data dd {
-    margin: 0;
-    font-variant-numeric: tabular-nums;
-    font-weight: 550;
-    text-align: right;
-  }
-  #point-title {
-    font-size: 24px;
-    line-height: 1.15;
-  }
-  #map-detail header:has(.long-name) {
-    position: static;
-  }
-  #point-data .late {
-    background: light-dark(#ffae54, #ffaf68);
-    color: #381b00;
-    border-radius: 14px;
-    padding: 0 8px;
-  }
-  #point-data .tight {
-    color: var(--orange);
-  }
-  #point-data .ok {
-    color: var(--green);
-  } /* The map renderer moves the stage between hosts and creates its own pins. */
+  /* The map renderer moves the stage between hosts and creates its own pins. */
   :global {
     .route-drawing {
       position: relative;

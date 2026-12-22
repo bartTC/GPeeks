@@ -8,7 +8,13 @@
  * the route position is ever saved, never coordinates.
  */
 import type { RideSession } from './forecast.ts';
-import type { Coordinates, Target, PointID, TrackPoint } from './types.ts';
+import type {
+  Coordinates,
+  Target,
+  PointID,
+  Waypoint,
+  TrackPoint
+} from './types.ts';
 import { clock } from '#ride-runtime';
 import { distanceBetween } from './track.ts';
 
@@ -253,8 +259,8 @@ export class RidePosition {
   limits = defaultLimits;
   expectedStop?: PointID;
   expectedDeparture?: number | null;
-  /** A stop already reached on this leg, even after turning back. */
-  private visitedStop?: PointID;
+  /** The arrival to use for an explicit edit, retained on a second approach. */
+  private visit?: { id: PointID; arrival: number };
   constructor(session: RideSession, limits: Partial<Limits> = {}) {
     this.session = session;
     const ride = session.ride;
@@ -296,7 +302,9 @@ export class RidePosition {
       at: !!at,
       finished: status === 'finished',
       confirmed: this.targets[this.index].id,
-      visited: this.visitedStop === target.id,
+      visited: this.visit?.id === target.id,
+      breakArrival:
+        this.visit?.id === target.id ? this.visit.arrival : undefined,
       departure: this.expectedStop === target.id ? this.expectedDeparture : null
     };
   }
@@ -328,8 +336,17 @@ export class RidePosition {
     )
       return;
     this.index = index;
-    if (target.stop && (saved.at || saved.visited))
-      this.visitedStop = target.id;
+    if (saved.at || saved.visited) {
+      const arrival =
+        saved.breakArrival ??
+        (departure != null && target.stop
+          ? departure - target.stop
+          : timestamp);
+      this.visit = {
+        id: target.id,
+        arrival: Number.isFinite(arrival) && arrival > 0 ? arrival : timestamp
+      };
+    }
     if (departure != null && Number.isFinite(departure) && target.stop) {
       this.expectedStop = target.id;
       this.expectedDeparture = departure;
@@ -434,7 +451,15 @@ export class RidePosition {
         Math.abs(progress) <= radius + target.offset + epsilon
       ) {
         at = target;
-        if (target.stop) this.visitedStop = target.id;
+        if (this.visit?.id !== target.id) {
+          const arrival =
+            this.expectedStop === target.id &&
+            this.expectedDeparture != null &&
+            target.stop
+              ? this.expectedDeparture - target.stop
+              : time;
+          this.visit = { id: target.id, arrival };
+        }
       }
       break;
     }
@@ -473,6 +498,35 @@ export class RidePosition {
     return this.state;
   }
 
+  /** Only visible stops still on this ride can change the forecast. */
+  canEditBreak(point: Waypoint) {
+    return (
+      typeof point.id === 'number' &&
+      this.targets.findIndex((target) => target === point) >= this.index
+    );
+  }
+
+  /**
+   * An edit changes the total duration. Keep the last predicted arrival at
+   * a reached stop, even across removal and undo. Without an approach, only
+   * an explicit edit uses the first reading at the waypoint as a starting time.
+   */
+  editBreak(point: Waypoint, seconds: number, now = clock.now()) {
+    if (!this.canEditBreak(point)) return false;
+    this.session.setBreak(point, seconds);
+    if (this.state.target?.id === point.id) {
+      if (this.visit?.id === point.id) {
+        this.expectedStop = seconds ? point.id : undefined;
+        this.expectedDeparture = seconds ? this.visit.arrival + seconds : null;
+      } else {
+        this.expectedStop = undefined;
+        this.expectedDeparture = null;
+        this.updateDeparture(now);
+      }
+    }
+    return true;
+  }
+
   /**
    * Refreshes the planned departure while approaching a stop, including
    * after a change of pace between fixes. Once at the stop, the full break
@@ -484,7 +538,7 @@ export class RidePosition {
       status === 'on-track' &&
       !at &&
       target?.stop &&
-      target.id !== this.visitedStop
+      target.id !== this.visit?.id
     ) {
       this.expectedDeparture = this.forecast(time)?.next.departure;
       this.expectedStop = target.id;
@@ -510,7 +564,9 @@ export class RidePosition {
       pendingTarget: at || finished ? null : target.id,
       departure: at ? departure : null,
       returnDeparture:
-        !at && this.visitedStop === target.id ? departure : undefined
+        !at && target.stop && this.visit?.id === target.id
+          ? departure
+          : undefined
     });
   }
 }

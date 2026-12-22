@@ -245,8 +245,8 @@ function projection(
 /**
  * One opened ride with its estimate, its plan and the speeds the rider set.
  *
- * The estimate and the plan from the planned start are worked out once, when
- * the file is opened; `plan` is null without an estimate. `forecast` is then
+ * The estimate is worked out once. Editing a break updates the plan from
+ * the planned start. `plan` is null without an estimate. `forecast` is then
  * called for every fix and clock tick and is cheap. The latest speed in
  * `speedChanges` replaces the estimate in every later forecast, and
  * `onSpeedChange` lets the location state save it. `trail` is when the
@@ -263,22 +263,60 @@ export class RideSession {
    */
   readonly trail: { distance: number; time: number }[] = [];
   readonly estimate: ReturnType<typeof cyclingEstimate>;
-  readonly plan: Forecast | null;
+  plan: Forecast | null;
+  /** Only the edits to this copy, keyed by waypoint id. Zero removes a GPX stop. */
+  readonly breaks: Record<number, number> = {};
   onSpeedChange?: (speed: SpeedChange) => void;
-  constructor(ride: Ride) {
+  constructor(ride: Ride, saved?: Record<number, number>) {
     this.ride = ride;
+    if (saved) {
+      for (const point of ride.waypoints) {
+        if (
+          typeof point.id !== 'number' ||
+          point.hidden ||
+          point.distance == null ||
+          point.distance >= ride.totalDistance
+        )
+          continue;
+        const seconds = saved[point.id];
+        if (
+          Number.isSafeInteger(seconds) &&
+          seconds >= 0 &&
+          seconds % 60 === 0
+        ) {
+          this.breaks[point.id] = seconds;
+          point.stop = seconds || null;
+        }
+      }
+    }
     this.estimate = cyclingEstimate(ride);
-    this.plan =
+    this.plan = this.makePlan();
+  }
+
+  private makePlan() {
+    return (
       this.estimate &&
       projection(
-        ride,
+        this.ride,
         this.estimate,
-        {
-          distance: 0,
-          now: timestamp(ride.settings?.start)
-        },
+        { distance: 0, now: timestamp(this.ride.settings?.start) },
         true
-      );
+      )
+    );
+  }
+
+  /** Change a stop on the shared waypoint so every view sees the same plan. */
+  setBreak(point: Waypoint, seconds: number) {
+    if (
+      typeof point.id !== 'number' ||
+      !Number.isSafeInteger(seconds) ||
+      seconds < 0 ||
+      seconds % 60 !== 0
+    )
+      throw new RangeError('Invalid break');
+    this.breaks[point.id] = seconds;
+    point.stop = seconds || null;
+    this.plan = this.makePlan();
   }
 
   /**

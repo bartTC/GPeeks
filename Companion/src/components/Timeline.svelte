@@ -243,14 +243,6 @@ what it shows.
           <div class="visit" hidden={trip.editable}>{trip.visit}</div>
           <small class="gain">{trip.gain}</small>
           <small class="warning">{trip.warning}</small>
-          <button
-            id="break-alarm"
-            onclick={() => controls?.alarm()}
-            type="button"
-            aria-haspopup="dialog"
-            hidden={!(target?.stop && target.reached && !trip.off)}
-            >Set alarm</button
-          >
         </div>
       </div>
       {#if previous}<Waypoint row={previous} />{/if}
@@ -438,14 +430,6 @@ what it shows.
     overscroll-behavior: contain;
     overflow-anchor: none;
     scrollbar-width: none;
-  }
-  #timeline-track :global(.break-plan),
-  .night-edge {
-    --hatching: repeating-linear-gradient(
-      130deg,
-      transparent 0 6px,
-      var(--stripe) 6px 8px
-    );
   }
   .night-edge {
     position: absolute;
@@ -829,14 +813,6 @@ what it shows.
     margin-left: auto;
     color: var(--blue);
     background: transparent;
-  }
-  #break-alarm {
-    color: var(--blue);
-    font-weight: 650;
-    touch-action: pan-y pinch-zoom;
-    font-size: 1.0625rem;
-    text-decoration: underline;
-    text-underline-offset: 3px;
   }
   #alarm-request {
     position: absolute;

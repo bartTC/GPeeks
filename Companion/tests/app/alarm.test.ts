@@ -243,14 +243,17 @@ test('alarm break replaces wait and preserves live eta', async () => {
   await page.evaluate('sendFix(53.0555, 13.09)');
   await page.locator('#timeline').tap();
   await page.locator('#leg-focus .target .break-plan').tap();
+  await expect(page.locator('#map-detail')).toBeVisible();
+  await expect(page.locator('#alarm-sheet')).toBeHidden();
+  await page.keyboard.press('Escape');
+  await page.evaluate('sendFix(53.1455, 13.09)');
+  await expect(page.locator('.target')).toContainText('You are here');
+  await page.locator('#alarm-open').tap();
   await expect(page.locator('#alarm-options button')).toHaveText([
     '35 min',
     '45 min',
     '55 min'
   ]);
-  await page.keyboard.press('Escape');
-  await page.evaluate('sendFix(53.1455, 13.09)');
-  await page.locator('#break-alarm').tap();
   const eta = (await page.locator('#trip-time').textContent())!;
   await expect(page.locator('#alarm-summary')).toContainText('CP3 missed');
   await expect(page.locator('#alarm-options .risky')).toHaveCount(3);

@@ -119,8 +119,8 @@ async function restore() {
       throw new Error('Invalid copy');
     const parsed = await readGPX(new File([file.bytes], file.name));
     if (!parsed?.hasLine) throw new Error('Incomplete GPX');
-    const restored = new RideSession(parsed);
     const saved = session?.id === file.id ? session : null;
+    const restored = new RideSession(parsed, saved?.breaks);
     if (saved?.speed) {
       try {
         restored.applySpeed(saved.speed.speed, saved.speed);
