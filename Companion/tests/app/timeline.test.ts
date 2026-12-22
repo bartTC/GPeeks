@@ -338,7 +338,7 @@ test.each([
     });
     await ride(before);
     await page.waitForTimeout(700);
-    const frames = await page.evaluate(
+    const result = await page.evaluate(
       async (lat) => {
         const snapshot = () => {
           const centre = (el: Element | null | undefined) => {
@@ -365,10 +365,23 @@ test.each([
         const first = snapshot();
         sendFix(lat, 13.09);
         await new Promise(requestAnimationFrame);
-        return [first, snapshot()];
+        // While the rows glide, the rider stays in front of the pins and the
+        // line: what is drawn at its middle and near its edges is the rider.
+        const rider = document.querySelector('#rider')!;
+        const r = rider.getBoundingClientRect();
+        const x = r.x + r.width / 2;
+        const hidden = [-16, 0, 16].filter(
+          (dy) =>
+            !rider.contains(
+              document.elementFromPoint(x, r.y + r.height / 2 + dy)
+            )
+        );
+        return { frames: [first, snapshot()], hidden };
       },
       54.2255 + after / 111195
     );
+    const { frames, hidden } = result;
+    expect(hidden, 'rider covered at these offsets').toEqual([]);
     for (const [name, value] of Object.entries(frames[1])) {
       const was = frames[0][name as keyof (typeof frames)[0]];
       expect(

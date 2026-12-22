@@ -516,7 +516,10 @@ what it shows.
   #leg-focus:has(:global(.start)) {
     border-bottom-right-radius: 0;
   }
+  /* Above every pin, like the rider in it: while the row glides it is a
+     stacking context of its own, and the rider can only be as high as it. */
   #here {
+    z-index: 2;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
