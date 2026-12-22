@@ -200,10 +200,14 @@ const waypointLimits = [
   { arrivalRadiusMeters: 500, departureBufferMeters: 250 }
 ];
 
-test.each(waypointLimits)(
-  'timeline rider glides over a waypoint (radius $arrivalRadiusMeters m, buffer $departureBufferMeters m)',
-  async (limits) => {
-    const { ride, measure, expectBetween } = await rideMidway({ limits });
+test.each(
+  waypointLimits.flatMap((limits) =>
+    [false, true].map((stop) => ({ ...limits, stop }))
+  )
+)(
+  'timeline rider glides over a waypoint (radius $arrivalRadiusMeters m, buffer $departureBufferMeters m, break $stop)',
+  async ({ stop, ...limits }) => {
+    const { ride, measure, expectBetween } = await rideMidway({ limits, stop });
     const radius = limits.arrivalRadiusMeters;
     const leave = radius + limits.departureBufferMeters;
     const start = '.start .waypoint-pin',
@@ -268,54 +272,6 @@ test.each([
       await measure('.finish .waypoint-pin'),
       160 / (10000 - mid)
     );
-  }
-);
-
-const breakLimits = [
-  { breakRadiusMeters: 50, departureBufferMeters: 25 },
-  { breakRadiusMeters: 100, departureBufferMeters: 50 },
-  { breakRadiusMeters: 500, departureBufferMeters: 250 }
-];
-
-test.each(breakLimits)(
-  'timeline rider takes a planned break and goes on (radius $breakRadiusMeters m, buffer $departureBufferMeters m)',
-  async (limits) => {
-    const { ride, measure, expectBetween } = await rideMidway({
-      stop: true,
-      limits
-    });
-    const radius = limits.breakRadiusMeters;
-    const leave = radius + limits.departureBufferMeters;
-
-    // Up to the break radius the rider closes in on the stop's pin.
-    for (const metres of [2500, 5000 - radius - 20]) {
-      await ride(metres);
-      await expectBetween(
-        metres,
-        await measure('.start .waypoint-pin'),
-        await measure('.target .waypoint-pin'),
-        metres / 5000
-      );
-    }
-    // Within it, and until the next leg begins, it marks the break.
-    for (const metres of [5000 - radius + 10, 5000, 5000 + leave - 10]) {
-      await ride(metres);
-      await expect(t.page.locator('#leg-focus'), `${metres} m`).toHaveClass(
-        /resting/
-      );
-      await expectBetween(metres, await measure('#here'), 0, 0);
-    }
-    // Then it goes on from the end of the break towards the finish.
-    for (const metres of [5000 + leave + 10, 7000]) {
-      await ride(metres);
-      await expect(t.page.locator('#leg-focus')).not.toHaveClass(/resting/);
-      await expectBetween(
-        metres,
-        await measure('#leg-focus .break-row', 'top'),
-        await measure('.finish .waypoint-pin'),
-        (metres - 5000) / 5000
-      );
-    }
   }
 );
 
@@ -863,12 +819,11 @@ test('timeline live leg break off track and finish', async () => {
   await expect(focus.locator('.target')).toContainText('Lunch', {
     timeout: 1500
   });
-  await expect(focus.locator('.break-row')).toContainText('45 min');
+  await expect(focus.locator('.target .break-plan')).toContainText('45 min');
   await expect(focus.locator('#here')).toContainText('10.0 km left');
   await expect(view.locator('#trip-time')).toContainText('+1');
-  for (const event of ['Sunset', 'Nightfall']) {
-    await expect(view.locator(`.solar[aria-label^="${event}"]`)).toBeAttached();
-  }
+  await expect(view.locator('.night-edge')).toHaveCount(1);
+  await expect(view.locator('.solar[aria-label^="Sunset"]')).toHaveCount(0);
   await expect(view.locator('.late').first()).toBeAttached();
   await view.locator('#trip-distance').tap();
   await expect(view.locator('#trip-distance')).toContainText('left');
@@ -885,16 +840,21 @@ test('timeline live leg break off track and finish', async () => {
     .pressSequentially('30');
   await page.getByRole('spinbutton', { name: 'Tenths' }).press('Home');
   await page.getByRole('button', { name: 'Apply from here' }).tap();
-  await expect(focus.locator('.break-row')).toContainText('Leave 15:05');
+  await expect(focus.locator('.target .break-plan')).toContainText(
+    'Leave 15:05'
+  );
   const eta = await view.locator('#trip-time').innerText();
   await page.evaluate('sendFix(53.1455, 13.09)');
-  await expect(focus.locator('#here')).toContainText('Planned break');
-  await expect(focus.locator('#here')).toContainText('45 min');
+  await expect(focus.locator('#here')).toContainText('Reached');
+  await expect(focus.locator('.target .break-plan')).toContainText('45 min');
+  await expect(focus.locator('.target .break-plan')).toContainText(
+    'Leave 15:05'
+  );
   await expect(view.locator('#rider')).toBeVisible();
   await expect(view.locator('#trip-time')).toHaveText(eta, { timeout: 1000 });
   await page.evaluate('sendFix(53.148, 13.09)');
   await expect(focus.locator('.target')).toContainText('CP2 tight');
-  await expect(focus.locator('.break-row')).toContainText('45 min');
+  await expect(focus.locator('.previous .break-plan')).toContainText('45 min');
   await view
     .locator('#timeline-track')
     .evaluate((el: Element) => (el.scrollTop = el.scrollHeight));

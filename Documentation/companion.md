@@ -78,8 +78,8 @@ near, the arrow and the waypoint's symbol turn gold together, little by little:
   and from the estimate of the ride otherwise. Going by time means the glow
   starts later when you walk and earlier when you speed downhill, and the same
   on a 10 km leg as on a 200 km one.
-- It is full once you are within the **arrival radius**, or the **break radius**
-  for a stop with a planned break.
+- It is full once you are within the **arrival radius**, including at a waypoint
+  with a planned break.
 - It stays gold while you are at the waypoint. When the next leg starts, the
   arrow and the waypoint you left fade back to blue.
 
@@ -104,15 +104,13 @@ carry over to the next ride. **Reset distances** restores the defaults below.
 | Setting and default | What it controls |
 | -- | -- |
 | **Track distance limit** (100 m) | How far you can stray from the route before **Off track** appears. |
-| **Arrival radius** (100 m) | How close you need to be to reach an ordinary waypoint. |
-| **Break radius** (100 m) | How close you need to be to a waypoint with a planned break. |
-| **Departure buffer** (+50 m) | How far beyond the applicable radius you must ride to start the next leg. |
+| **Arrival radius** (100 m) | How close you need to be to reach any waypoint. |
+| **Departure buffer** (+50 m) | How far beyond the arrival radius you must ride to start the next leg. |
 | **GPS accuracy** (50 m) | How much uncertainty Companion accepts from your phone before keeping your last reliable position. |
 
-Each waypoint uses **one radius**. With the defaults, you arrive within 100 m
-and move on once you are more than 150 m past the point. If you reduce only
-**Arrival radius** to 50 m, you move on after 100 m at ordinary waypoints and
-after 150 m at planned stops.
+All waypoints use the same radius. With the defaults, you arrive within 100 m
+and move on once you are more than 150 m past the point. Reducing the **Arrival
+radius** to 50 m brings that distance down to 100 m.
 
 **Off track** means the orange distance is a straight line to the next waypoint.
 Times marked ≈ are approximate. If the phone cannot get a reliable position,
@@ -120,9 +118,15 @@ check the message above the timeline.
 
 ## Take a break
 
-A striped block shows a planned break. You can ride straight through or stay as
-long as you like. Companion may first see you several minutes after you arrive,
-so it never starts a countdown. Ride on to advance automatically.
+The striped area to the right of a waypoint shows your planned break and
+expected departure. You can ride straight through or stay as long as you like.
+Companion may first see you several minutes after you arrive, so it never starts
+a countdown. Once you ride on, the forecast drops any unused break time. The
+planned duration stays visible in grey.
+
+If the entire twilight passes during a break, a narrow striped line marks where
+day turns to night or night turns to day. When you ride through twilight, the
+colours change gradually between the two times on the right.
 
 ### Check your iPhone shortcut
 

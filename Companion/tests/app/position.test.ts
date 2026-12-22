@@ -147,9 +147,9 @@ test('position custom radii and first check during stop', async () => {
     'waypoints/cutoffs-and-stops.gpx',
     `
             const [cp, lunch] = ride.waypoints;
-            gps.setLimits({arrivalRadiusMeters: 50, breakRadiusMeters: 250, departureBufferMeters: 100});
-            const before = move(cp, -65, 50);
-            const cpVisit = move(cp, -50, 60);
+            gps.setLimits({arrivalRadiusMeters: 250, departureBufferMeters: 100});
+            const before = move(cp, -265, 50);
+            const cpVisit = move(cp, -250, 60);
             const at = move(lunch, -245, 4000);
             const first = new RidePosition(session);
             first.update(fix(lunch.lat, lunch.lon, 5000), 5000);

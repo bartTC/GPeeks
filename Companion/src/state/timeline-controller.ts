@@ -78,7 +78,6 @@ function makeRows(ride: Ride) {
 class LayoutRow {
   row!: HTMLElement;
   pin!: HTMLElement;
-  pause: Element | null = null;
   leg?: HTMLElement;
   timing?: Timing;
 }
@@ -157,7 +156,7 @@ export function openTimeline(
     timeLeft = false;
   let home = 0,
     following = true;
-  let previousKey: string | undefined, previousIndex: number | undefined;
+  let previousIndex: number | undefined;
   /** Where layout() places the rider, kept to glide there after a relayout. */
   let riderShift = '0px';
   /** The size of the track at the last render, and the glides under way. */
@@ -188,7 +187,10 @@ export function openTimeline(
       kind: point.kind,
       note: point.note ?? '',
       endpoint: id === 'start' || id === 'finish' ? id : '',
-      stop: point.stop && id !== 'finish' ? duration(point.stop) : '',
+      stop:
+        point.stop && id !== 'finish'
+          ? duration(point.stop).replace(/ 0 min$/, '')
+          : '',
       inspect: () => showDetails(session, point, item.timing),
       alarm: () => alarm(point)
     };
@@ -206,10 +208,8 @@ export function openTimeline(
     rows.forEach((item, i) => {
       item.row = nodes[i];
       item.pin = item.row.querySelector<HTMLElement>('.waypoint-pin')!;
-      const before = item.row.previousElementSibling;
-      item.pause = before?.classList.contains('break-row') ? before : null;
     });
-    if (!previousKey) {
+    if (previousIndex == null) {
       for (const leg of track.querySelectorAll<HTMLElement>('.leg')) {
         rows[Number(leg.dataset.index)].leg = leg;
         clip.observe(leg);
@@ -282,25 +282,28 @@ export function openTimeline(
             : buffer < 1200
               ? 'tight'
               : 'ok';
-      row.departure = passed
-        ? 'Planned'
-        : timing?.departure != null
-          ? 'Leave ' + approx + time(timing.departure)
-          : '';
+      // Once reached, the live forecast no longer includes this point.
+      // Keep the departure from the approach while there is still a wait.
+      const departure =
+        target && state.at
+          ? forecast?.wait
+            ? currentPosition?.expectedDeparture
+            : null
+          : timing?.departure;
+      row.departure =
+        !passed && departure != null ? 'Leave ' + approx + time(departure) : '';
     }
   }
 
   /**
-   * The panel of the current leg: the distance and climbing left to the next
-   * waypoint, or the break, the finish or being off track.
+   * The current leg, arrival at a waypoint or the finish, or an off-track fix.
    */
   function updateHere(
     index: number,
     forecast: Forecast | null,
     state: PositionState,
     off: boolean,
-    done: boolean,
-    resting: boolean
+    done: boolean
   ) {
     const { point, metres, timing } = rows[index];
     const planned = state.distance == null;
@@ -309,7 +312,12 @@ export function openTimeline(
     trip.speed = speed ? speedText(speed) + ' km/h' : '';
     trip.editable = !off && !state.at && !done;
     let message = '';
-    if (resting && forecast?.critical && forecast.critical.margin < 1200) {
+    if (
+      !off &&
+      state.at?.stop &&
+      forecast?.critical &&
+      forecast.critical.margin < 1200
+    ) {
       const critical = rows.find(
         (item) =>
           item.id === forecast.critical!.id ||
@@ -324,20 +332,16 @@ export function openTimeline(
       ? 'Off track'
       : done
         ? 'Finish'
-        : resting
-          ? 'Planned break'
-          : state.at
-            ? 'Waypoint'
-            : planned
-              ? 'Route plan'
-              : 'To waypoint';
+        : state.at
+          ? 'Waypoint'
+          : planned
+            ? 'Route plan'
+            : 'To waypoint';
     trip.remaining = done
       ? 'Finished!'
-      : resting
-        ? duration(point.stop!)
-        : !off && state.at
-          ? 'Reached'
-          : distanceText(remaining) + (off || planned ? '' : ' left');
+      : !off && state.at
+        ? 'Reached'
+        : distanceText(remaining) + (off || planned ? '' : ' left');
     trip.gain = '';
     trip.visit = '';
     if (off) {
@@ -393,25 +397,18 @@ export function openTimeline(
   /**
    * How gold the rider and the pin of the next waypoint are, from 0 for blue
    * to 1 for gold. It begins `glowLeadSeconds` before the forecast arrival
-   * and is full at the arrival radius, or the break radius of a stop, so that
+   * and is full at the arrival radius, so that
    * it means the same at any speed and on a leg of any length. The time from
    * the radius to the pin is taken at the pace of the forecast. Without a
    * forecast it turns gold only within the radius.
    */
-  function glow(
-    index: number,
-    state: PositionState,
-    resting: boolean,
-    atStart: boolean
-  ) {
-    if (state.status !== 'on-track' || resting || atStart) return 0;
+  function glow(index: number, state: PositionState, atStart: boolean) {
+    if (state.status !== 'on-track' || atStart) return 0;
     if (state.at) return 1;
     const { point, timing } = rows[index];
     const remaining =
       (point.distance ?? 0) - (state.matched ?? state.distance ?? 0);
-    const radius = point.stop
-      ? settings.limits.breakRadiusMeters
-      : settings.limits.arrivalRadiusMeters;
+    const radius = settings.limits.arrivalRadiusMeters;
     if (remaining <= radius) return 1;
     const seconds = timing?.moving;
     if (seconds == null || seconds >= glowLeadSeconds) return 0;
@@ -429,59 +426,35 @@ export function openTimeline(
   function layout(
     index: number,
     state: PositionState,
-    resting: boolean,
     atStart: boolean,
+    wait: number,
     follow: boolean,
     anchor: { node: MeasuredRow; offset: number } | undefined
   ) {
     const origin = track.getBoundingClientRect().top - track.scrollTop;
     const top = (node: Element) => node.getBoundingClientRect().top - origin;
-    const geometry = rows.map(({ pin, pause }, i) => {
-      const y = top(pin) + pin.offsetHeight / 2;
-      const exit = pause?.isConnected
-        ? top(pause)
-        : i === index && resting
-          ? top(here)
-          : y;
-      return { y, exit };
-    });
-    const target = rows[index];
-    const upper = geometry[index].y,
-      lower = geometry[index - 1].exit;
-    const progress = target.metres
-      ? Math.min(
-          1,
-          Math.max(
-            0,
-            ((state.distance ?? 0) - rows[index - 1].point.distance) /
-              target.metres
-          )
-        )
-      : 1;
-    const y = lower - (lower - upper) * progress;
+    const pins = rows.map(({ pin }) => top(pin) + pin.offsetHeight / 2);
+    // Use the same interpolation for the trail and the live position so a
+    // stationary interval always lands on one pixel, including between pins.
+    function onLeg(i: number, distance: number) {
+      const from = rows[i - 1].point.distance;
+      const span = rows[i].metres;
+      if (!span || distance >= rows[i].point.distance) return pins[i];
+      const fraction = Math.max(0, (distance - from) / span);
+      return pins[i - 1] + fraction * (pins[i] - pins[i - 1]);
+    }
+    const y = onLeg(index, state.distance ?? 0);
     // The rider follows the matched distance up to the pin, and waits there
     // while at the waypoint, until the next leg begins.
-    const passing = target.metres
-      ? Math.max(
-          0,
-          ((state.matched ?? state.distance ?? 0) -
-            rows[index - 1].point.distance) /
-            target.metres
-        )
-      : 1;
     const safeY = atStart
-      ? lower
-      : resting
-        ? top(here) + here.offsetHeight / 2
-        : lower - (lower - upper) * Math.min(1, passing);
-    trip.glow = glow(index, state, resting, atStart);
+      ? pins[index - 1]
+      : onLeg(index, state.matched ?? state.distance ?? 0);
+    trip.glow = glow(index, state, atStart);
     riderShift = safeY - top(here) - 22 + 'px';
     rider.style.setProperty('--shift', riderShift);
     for (let i = 1; i < rows.length; i++) {
-      const end = geometry[i - 1];
-      const gap = end.exit < end.y ? 10 : 0;
       const leg = rows[i].leg;
-      if (leg) leg.style.top = (geometry[i].y + end.exit + gap) / 2 + 'px';
+      if (leg) leg.style.top = (pins[i] + pins[i - 1]) / 2 + 'px';
     }
 
     const samples: Sample[] = [];
@@ -499,19 +472,18 @@ export function openTimeline(
       samples.push({
         time: Date.parse(start) / 1000,
         distance: 0,
-        y: geometry[0].y
+        y: pins[0]
       });
     }
     if (!finished) {
       for (let i = index; i < rows.length && samples.length; i++) {
         const { timing, point } = rows[i];
         if (i === index && state.at) {
-          const departure = currentPosition?.expectedDeparture;
-          if (resting && departure != null && departure > currentTime) {
+          if (wait > 0) {
             samples.push({
-              time: departure,
+              time: currentTime + wait,
               distance: point.distance,
-              y: geometry[i].exit
+              y: pins[i]
             });
           }
           continue;
@@ -521,13 +493,13 @@ export function openTimeline(
         samples.push({
           time: timing.arrival,
           distance: point.distance,
-          y: geometry[i].y
+          y: pins[i]
         });
-        if (point.stop && geometry[i].exit < geometry[i].y) {
+        if (point.stop && timing.departure != null) {
           samples.push({
-            time: timing.departure!,
+            time: timing.departure,
             distance: point.distance,
-            y: geometry[i].exit
+            y: pins[i]
           });
         }
       }
@@ -541,17 +513,13 @@ export function openTimeline(
     );
     // A gap between fixes can span several legs of different heights. Map
     // the distances *after* adding intermediate samples, in one pass from
-    // start to rider. Forecast samples already have their pin or break height.
+    // start to rider. Forecast samples already have their pin height.
     if (state.distance != null) {
       let leg = 1;
       for (const sample of timed) {
         if (sample.time >= currentTime) break;
         while (leg < index && sample.distance > rows[leg].point.distance) leg++;
-        const from = rows[leg - 1].point.distance;
-        const span = rows[leg].metres;
-        const fraction = span ? (sample.distance - from) / span : 1;
-        const bottom = geometry[leg - 1].exit;
-        sample.y = bottom + fraction * (geometry[leg].y - bottom);
+        sample.y = onLeg(leg, sample.distance);
       }
     }
     trip.daylight = daylight(
@@ -559,13 +527,18 @@ export function openTimeline(
       timed,
       height,
       (t) => time(t).slice(0, 5),
-      state.distance == null ? undefined : currentTime
+      state.distance == null ? undefined : currentTime,
+      (y) => {
+        // Keep the stripes clear of the name and above the active highlight.
+        const i = pins.indexOf(y);
+        return i > 0 ? top(rows[i].row) : y;
+      }
     );
 
     // Stay on the same pair of waypoints until the departure threshold is
     // crossed. Reserve spare height for upcoming points above the active leg.
     const bottom = top(active) + active.offsetHeight;
-    const ideal = Math.min(top(active) - 4, bottom - track.clientHeight + 10);
+    const ideal = Math.min(top(active) - 12, bottom - track.clientHeight + 10);
     home = Math.max(
       0,
       Math.min(track.scrollHeight - track.clientHeight, Math.round(ideal))
@@ -586,7 +559,7 @@ export function openTimeline(
   }
 
   /**
-   * Where the rows, the breaks, the leg lengths, the estimate, the rider and
+   * Where the rows, the leg lengths, the estimate, the rider and
    * the highlight of the active leg are on screen, as drawn at this moment,
    * gliding included. Waypoint rows are taken in the order of `rows`, as
    * measureRows() does, since a row that moves is drawn anew in another place.
@@ -594,11 +567,6 @@ export function openTimeline(
   function capture() {
     const top = (node: Element) => node.getBoundingClientRect().top;
     const nodes = [...track.querySelectorAll('.waypoint')].reverse();
-    const breaks = new Map<number, number>();
-    for (const pause of track.querySelectorAll('.break-row')) {
-      const index = nodes.indexOf(pause.nextElementSibling!);
-      if (index >= 0) breaks.set(index, top(pause));
-    }
     const box = active.getBoundingClientRect();
     const reach = getComputedStyle(active);
     return {
@@ -606,7 +574,6 @@ export function openTimeline(
       // By its pin, which the eye follows: a row that moves may be laid out
       // differently in its new place.
       rows: nodes.map((node) => top(node.querySelector('.waypoint-pin')!)),
-      breaks,
       legs: new Map(
         [...track.querySelectorAll<HTMLElement>('.leg')].map((leg) => [
           leg.dataset.index!,
@@ -626,8 +593,8 @@ export function openTimeline(
 
   /**
    * Lets whatever a render moved glide from where it was drawn before to its
-   * new place, so that a new leg, a break or a longer label never makes the
-   * timeline jump. Every row, break, leg length and the estimate move by a
+   * new place, so that a new leg or a longer label never makes the
+   * timeline jump. Every row, leg length and the estimate move by a
    * translate from their old place, the highlight of the active leg reaches
    * back to its old edges, and the rider starts where it was and moves at the
    * same pace, so that it stays with the pin it waited on. A render during a
@@ -640,10 +607,6 @@ export function openTimeline(
     after.nodes.forEach((node, i) =>
       moves.push([node, before.rows[i] - after.rows[i]])
     );
-    for (const [i, y] of after.breaks) {
-      const node = after.nodes[i].previousElementSibling!;
-      moves.push([node, (before.breaks.get(i) ?? before.rows[i]) - y]);
-    }
     for (const leg of track.querySelectorAll<HTMLElement>('.leg')) {
       const was = before.legs.get(leg.dataset.index!);
       if (was != null)
@@ -696,7 +659,7 @@ export function openTimeline(
 
   /**
    * Brings the whole timeline up to date with the position and the clock.
-   * When the target or a break changes while the rider has scrolled away,
+   * When the target changes while the rider has scrolled away,
    * the row at the top of the view stays where it was.
    */
   function render() {
@@ -718,15 +681,14 @@ export function openTimeline(
     const result = projection(session);
     const off = state.status === 'off-track',
       done = state.status === 'finished';
-    const resting = !!state.at?.stop && !off;
     const index = Math.max(
       1,
       rows.findIndex((row) => row.id === state.target?.id)
     );
-    const key = index + '/' + resting;
+    const relaid = previousIndex !== index;
     const follow = following;
     let anchor;
-    if (!follow && previousKey !== key) {
+    if (!follow && relaid) {
       const edge = track.getBoundingClientRect().top;
       const node = rows.findLast(
         (item) => item.row.getBoundingClientRect().bottom > edge
@@ -743,7 +705,7 @@ export function openTimeline(
       !off &&
       !done &&
       km(state.distance) === km(0);
-    Object.assign(trip, { index, done, resting, atStart, off });
+    Object.assign(trip, { index, done, atStart, off });
     const rough = result?.approximate ? '≈ ' : '';
     updateRows(
       index,
@@ -753,18 +715,17 @@ export function openTimeline(
       done || (!!state.at && !off),
       atStart
     );
-    updateHere(index, result, state, off, done, resting);
+    updateHere(index, result, state, off, done);
     updateTrip(result, state, rough);
     // Geometry must reflect this fix, including text wrapping, before scrolling.
     flushSync();
-    if (previousKey !== key) measureRows();
-    // A new leg or break re-orders the rows. Its pins are new elements there:
+    if (relaid) measureRows();
+    // A new leg re-orders the rows. Its pins are new elements there:
     // they take the colour of the moment without a fade, then the rider and
     // the waypoint left behind fade on.
-    const relaid = previousKey !== key;
     const glowBefore = trip.glow;
     if (relaid) active.style.setProperty('--pin-fade', '0s');
-    layout(index, state, resting, atStart, follow, anchor);
+    layout(index, state, atStart, result?.wait ?? 0, follow, anchor);
     if (relaid) {
       const next = trip.glow;
       trip.glow = glowBefore;
@@ -779,7 +740,6 @@ export function openTimeline(
     if (before) glide(before);
     size = track.clientWidth + 'x' + track.clientHeight;
     previousIndex = index;
-    previousKey = key;
   }
 
   function schedule() {

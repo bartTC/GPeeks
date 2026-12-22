@@ -185,6 +185,7 @@ describe('daylight', () => {
     expect(daylight(berlin, day.slice(0, 1), 500, utc)).toEqual({
       height: 500,
       background: '',
+      edges: [],
       labels: []
     });
     expect(daylight(berlin, [], 500, utc).labels).toEqual([]);
@@ -400,26 +401,39 @@ describe('behind the rider', () => {
     expect(sunset.y).toBe(300);
   });
 
-  // Standing still from 19:00 to 20:40 at 240 px: sunset and nightfall both
-  // happen at one place. Night blends through twilight back into the day.
-  test('two events at one height keep their order', () => {
-    const { background, labels } = daylight(
-      berlin,
-      [
-        { time: seconds('2027-06-21T18:00:00Z'), distance: 0, y: 300 },
-        { time: seconds('2027-06-21T19:00:00Z'), distance: 0, y: 240 },
-        { time: seconds('2027-06-21T20:40:00Z'), distance: 0, y: 240 },
-        { time: seconds('2027-06-21T21:00:00Z'), distance: 0, y: 200 }
-      ],
-      1000,
-      utc,
-      seconds('2027-06-21T20:40:00Z')
-    );
-    expect(labels.map((l) => l.y)).toEqual([240, 270]);
-    expect(labels[1].link).toBe(240);
-    expect(background).toMatch(
-      /var\(--night\) 240px,light-dark\(#f3d9db,#40283b\) 255px,light-dark\(#ffe3bf,#4c3021\) 264\.6px,var\(--paper\) 270px/
-    );
+  test.each([
+    ['dusk', '18:00', '19:00', '20:40', '21:00', 'night', 'paper'],
+    ['dawn', '00:00', '01:00', '03:30', '04:30', 'paper', 'night']
+  ])(
+    'a stop spanning %s has a single hatched edge',
+    (_, start, arrive, leave, finish, above, below) => {
+      const ride = [start, arrive, leave, finish].map((t, i) => ({
+        time: seconds('2027-06-21T' + t + ':00Z'),
+        distance: [0, 1000, 1000, 2000][i],
+        y: [300, 240, 240, 200][i]
+      }));
+      for (const { time } of ride) {
+        const view = daylight(berlin, ride, 500, utc, time);
+        expect(view.labels).toEqual([]);
+        expect(view.edges).toEqual([240]);
+        expect(view.background).toContain(
+          'var(--' + above + ') 240px,var(--' + below + ') 240px'
+        );
+        expect(view.background).not.toContain('light-dark');
+      }
+    }
+  );
+
+  test('a stop from day through night to day leaves no seam', () => {
+    const ride = [
+      { time: seconds('2027-06-21T18:00:00Z'), distance: 0, y: 300 },
+      { time: seconds('2027-06-21T19:00:00Z'), distance: 1000, y: 240 },
+      { time: seconds('2027-06-22T04:00:00Z'), distance: 1000, y: 240 },
+      { time: seconds('2027-06-22T05:00:00Z'), distance: 2000, y: 200 }
+    ];
+    const view = daylight(berlin, ride, 500, utc);
+    expect(view.edges).toEqual([]);
+    expect(view.labels).toEqual([]);
   });
 });
 

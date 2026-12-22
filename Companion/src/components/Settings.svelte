@@ -84,7 +84,6 @@ Opened from the timeline's rider marker, it shows only the distances.
   const fields = [
     { id: 'track', name: 'trackLimitMeters', label: 'Track distance limit' },
     { id: 'arrival', name: 'arrivalRadiusMeters', label: 'Arrival radius' },
-    { id: 'break', name: 'breakRadiusMeters', label: 'Break radius' },
     {
       id: 'departure',
       name: 'departureBufferMeters',
@@ -97,21 +96,16 @@ Opened from the timeline's rider marker, it shows only the distances.
     const {
       trackLimitMeters,
       arrivalRadiusMeters,
-      breakRadiusMeters,
       departureBufferMeters,
       maxAccuracy
     } = limits;
     const waypoint = arrivalRadiusMeters + departureBufferMeters;
-    const stop = breakRadiusMeters + departureBufferMeters;
     return {
       track: `More than ${trackLimitMeters} m from the route? You’ll see “Off track” and only the straight-line distance to your next waypoint.`,
       arrival: `The timeline marks a waypoint as reached when you’re within ${arrivalRadiusMeters} m of it.`,
-      break: `Your planned break appears when you’re within ${breakRadiusMeters} m of the stop.`,
       departure:
         `Ride an extra ${departureBufferMeters} m beyond the radius to start the next leg. ` +
-        (waypoint === stop
-          ? `That’s ${waypoint} m past the waypoint or stop.`
-          : `That’s ${waypoint} m past a waypoint or ${stop} m past a planned stop.`),
+        `That’s ${waypoint} m past the waypoint.`,
       accuracy: `If GPS could be off by more than ${maxAccuracy} m, you’ll see your last reliable position.`
     };
   });

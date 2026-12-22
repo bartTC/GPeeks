@@ -74,14 +74,13 @@ export const maxAge = 30;
 /**
  * The distances of Settings in metres, with their defaults: the largest GPS
  * uncertainty still used, how far from the track still counts as on it, the
- * radius for arriving at a waypoint and at a stop with a break, and how much
- * farther to ride past a radius before the next leg begins.
+ * arrival radius shared by all waypoints and how much farther to ride
+ * past that radius before the next leg begins.
  */
 export const defaultLimits = {
   maxAccuracy: 50,
   trackLimitMeters: 100,
   arrivalRadiusMeters: 100,
-  breakRadiusMeters: 100,
   departureBufferMeters: 50
 };
 const metres = (6371000 * Math.PI) / 180;
@@ -361,10 +360,9 @@ export class RidePosition {
    * rest are matched to the track. On a first fix or after a
    * long gap the rider may be several waypoints ahead; a waypoint counts as
    * passed only once the rider is beyond it both along the route and in a
-   * straight line. Within a waypoint's radius, or the break radius for a
-   * stop, the rider is at it. The distance stays between the last waypoint
-   * passed and the next one, so progress never jumps, and an off-track fix
-   * never confirms passing a waypoint.
+   * straight line. Within a waypoint's radius, the rider is at it. The
+   * distance stays between the last waypoint passed and the next one, so
+   * progress never jumps. An off-track fix never confirms passage.
    */
   update(position: Reading, now = clock.now()) {
     if (this.last?.status === 'finished') return this.last;
@@ -409,9 +407,7 @@ export class RidePosition {
     // A first fix, or one after a long gap, may be several stops ahead.
     // Leaving requires both direct separation and progress on the outgoing leg.
     while (target.id !== 'finish') {
-      const radius = target.stop
-        ? limits.breakRadiusMeters
-        : limits.arrivalRadiusMeters;
+      const radius = limits.arrivalRadiusMeters;
       const leave = radius + limits.departureBufferMeters;
       const progress = hit.distance - target.distance;
       if (

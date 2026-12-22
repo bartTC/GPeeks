@@ -185,10 +185,10 @@ Light or Dark overrides the system setting and is remembered locally when
 browser storage is available. For a loaded ride, Settings also shows location
 access.
 
-**Settings** also controls the track limit, arrival radius, break radius,
-departure buffer and maximum GPS uncertainty. Changes apply immediately to a
-fresh fix and persist locally across rides. **Reset distances** restores 100 m
-for all three radii, 50 m for the departure buffer and 50 m for GPS accuracy.
+**Settings** also controls the track limit, arrival radius, departure buffer and
+maximum GPS uncertainty. Changes apply immediately to a fresh fix and persist
+locally across rides. **Reset distances** restores 100 m for the track limit and
+arrival radius, 50 m for the departure buffer and 50 m for GPS accuracy.
 
 The version status stays at the bottom of the screen before and after opening a
 ride. The short Git revision identifies the running version. Double-tap **You
@@ -211,16 +211,18 @@ from the current position, or from the start before the first fix. The footer
 switches between progress and distance left, and between finish time and time
 left. Without a start time or a fix, only durations are available.
 
-Striped breaks show planned stops. Entering the break radius shows the planned
-duration. Riding beyond the departure buffer advances the leg automatically.
-Past planned times remain labelled as plans. No timer starts on arrival.
+A striped area beside the waypoint shows the planned break and expected
+departure. Tap it to set an alarm. The rider follows the same pins and arrival
+rules at every waypoint. After departure the duration stays visible in grey as a
+plan. The forecast drops any unused time. No timer starts on arrival.
 
 The timeline shows daylight, twilight and night. Above the rider it uses the
 forecast, including upcoming stops. Below the rider it uses the times recorded
 along the route since the ride was opened. Those distances and times stay in
 memory only. Going back in the simulator discards later positions. The earliest
 known colour extends to the bottom. Dawn, sunrise, sunset and nightfall keep
-their time labels as the rider passes them.
+their time labels as the rider passes them. When a whole twilight falls during a
+stop, a narrow striped line marks the change at that location.
 
 The cycling estimate distributes travel time kilometre by kilometre. A set speed
 gives an even pace. The app checks the same solar elevation thresholds as the

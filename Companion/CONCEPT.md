@@ -181,22 +181,22 @@ confirm or end a break.
 
 Use the order along the route to choose the next plausible waypoint. Measure the
 direct distance to that point so a rider can reach a shop set back from the
-road. A waypoint with a planned break uses the break radius instead of the
-ordinary arrival radius. The track limit controls the off-track warning.
+road. Use the same arrival radius at every waypoint. The track limit controls
+the off-track warning.
 
 | Setting | Default | Choices in metres |
 | -- | -- | -- |
 | Track distance limit | 100 m | 100, 250, 500 |
 | Arrival radius | 100 m | 50, 100, 250, 500 |
-| Break radius | 100 m | 50, 100, 250, 500 |
+| GPS accuracy | 50 m | 25, 50, 100 |
 | Departure buffer | +50 m | 25, 50, 100, 250 |
 
 Include the boundary on arrival. Require a reliable fix and forward progress
-**beyond the applicable radius plus the departure buffer** on the outgoing leg
-to leave. With the defaults, offer a break at 100 m and advance after 150 m.
-With a 250 m break radius and the same buffer, advance after 300 m at breaks and
-150 m at ordinary waypoints. Show the resulting distances in Settings. Apply
-edits immediately. “Reset distances” restores just these four defaults.
+**beyond the arrival radius plus the departure buffer** on the outgoing leg and
+in a straight line. With the defaults, arrive within 100 m and advance after 150
+m. With a 250 m arrival radius and the same buffer, advance after 300 m. Show
+the resulting distance in Settings and apply edits immediately. “Reset
+distances” restores these four defaults.
 
 The demo approximates approach distance from the remaining metres along the leg
 and the lateral offset. After reaching an intermediate point, small changes in
@@ -215,8 +215,8 @@ without requiring a response.
 
 | Situation | What the rider sees and does |
 | -- | -- |
-| Approaching | The compact striped header shows the planned duration and forecast departure. Tap it for waypoint details. |
-| Near a planned break | Keep the waypoint visible below the striped block. Show **Planned break**, the full duration and one optional **Set alarm** button. Keep any tight cut-off warning visible. Omit a countdown and an assumed arrival time. |
+| Approaching | The striped area on the right of the waypoint shows the planned duration and forecast departure. Tap it for the alarm. |
+| Near a planned break | Keep the arrow at the waypoint and the planned duration beside it. Show **Set alarm** and any tight cut-off warning. Omit a countdown and an assumed arrival time. |
 | Set alarm | Open the existing wheels at the current time plus the full planned duration. Let the rider choose a shorter or longer interval. Only confirmation sets an alarm. Cancelling leaves the ride untouched. |
 | Riding past or leaving | Automatically switch to the next waypoint once there is reliable forward progress beyond the stop. Drop any unused planned delay from the forecast. This works live and after a gap. |
 | Still there | Keep the break visible while the rider remains at the waypoint, even if the scheduled departure or an alarm has passed. |
@@ -229,11 +229,10 @@ controls neither the forecast nor the transition to the next leg. A confirmed
 alarm in Apple Clock belongs to the rider and stays independent of the Companion
 when the rider moves on.
 
-The break block uses the existing stripes and pause symbol. Put the duration on
-the left and a 44 pt high alarm button with a small clock icon on the right.
-Keep the rest of the block free for scrolling. There is no automatic timer or
-Web Push schedule. The first location check cannot supply a reliable start time
-for a five-minute warning or an end notification.
+The striped area with the clock icon is at least 44 pt high. Keep the text
+beside it free for scrolling. There is no automatic timer or Web Push schedule.
+The first location check cannot supply a reliable start time for a five-minute
+warning or an end notification.
 
 ### Break scenarios in the original simulation
 
@@ -296,11 +295,11 @@ reading view and omit the waypoint data.
 **Blue and orange location arrows**
 
 Tap your own round marker to open “Distance settings” on or off the track,
-including the pause marker during a break. Leave the text beside it free for
-scrolling. The blue circle is 37 pt across and the orange one is 31 pt. Centre a
-44 × 44 pt tap target on each. Highlight the selected track limit. Choosing a
-track limit closes this picker. Editing a radius or the buffer keeps it open so
-the rider can check the resulting departure distances.
+including while at a waypoint. Leave the text beside it free for scrolling. The
+blue circle is 37 pt across and the orange one is 31 pt. Centre a 44 × 44 pt tap
+target on each. Highlight the selected track limit. Choosing a track limit
+closes this picker. Editing a radius or the buffer keeps it open so the rider
+can check the resulting departure distances.
 
 **Round waypoint icon or note preview**
 
@@ -337,9 +336,8 @@ the current position. Reopening the panel shows the last confirmed value.
 Closing discards only the pending edit.
 
 The alarm icon stays available in the header. At a break it uses the same preset
-as **Set alarm** in the striped block. The wheels and three quick choices only
-change the selection. “Set alarm” inside the panel confirms it and closes the
-panel.
+as **Set alarm** at the waypoint. The wheels and three quick choices only change
+the selection. “Set alarm” inside the panel confirms it and closes the panel.
 
 *In the mockup* · Break at CP 3 · Tight cut-off · 15 min late
 
@@ -423,18 +421,11 @@ sunrise and sunset.
 
 ### Drawing a stop
 
-Blend 7% of the status colour into the background. Overlay stripes at a CSS
-angle of 130°, alternating 6 pt transparent with 2 pt of the status colour at 7%
-opacity. Use blue for upcoming stops and grey for past stops.
-
-| Position | Shape |
-| -- | -- |
-| Top of the active section | For a planned or ongoing stop, leave no margin on the left, top or right. Use a radius of 24 at the top right and 0 elsewhere. The compact version is at least 44 high. Keep the line at its usual x position. |
-| In the active leg after departure | Use a separate grey block with four 11 pt corners. Replace the planned departure with the actual time. For a shorter stop, strike through the planned duration and add the actual duration. |
-| Elsewhere in the list | Compact block with four 11 pt corners. Leave 4 above and below. Start at x = 66 and leave 8 on the right inside the content area. Use 9 vertical and 11 horizontal padding. |
-| Skipped | Strike through the duration and show “Skipped”. Use a dashed grey outline. Remove the stripes. A tap still opens the waypoint details. |
-
-*In the mockup* · Planned stop · Current stop · After departure
+Show the plan to the right of the waypoint name and arrival. Put the full note
+preview below both columns. Use 2 px stripes every 8 px at 130°. Meet the
+rounded upper right corner of the active section. After passing, use muted
+stripes and keep only the planned duration. Without a stop, the waypoint text
+uses the whole width.
 
 ## Motion
 
@@ -448,28 +439,20 @@ A 30 km leg can occupy the same vertical space as a 15 km leg.
 Sort the data from start to finish and display the rows in reverse order. In
 SwiftUI use a vertical scroll view with stable waypoint IDs. Measure the
 contents at their available width first. For each row store the icon centre and
-diameter, top of the stop and text bounds in content coordinates.
+diameter and text bounds in content coordinates.
 
-Draw daylight, twilight and night first, followed by the active background and
-stops, then the line, content and icons. Keep the location arrow in front.
-Distances on the left and daylight times on the right share these measurements.
-Decorative layers let touches pass through.
+Draw daylight, twilight and night first, followed by the active background, then
+the line, content and icons. Keep the location arrow in front. Distances on the
+left and daylight times on the right share these measurements. Decorative layers
+let touches pass through.
 
 ```text
-Without a stop
 centre = (lowerY + upperY) / 2
 minimum distance between icon centres =
 max(72, labelHeight + largerDiameter + 16)
-
-With a stop at the lower waypoint
-centre = (stopTop + upperIconBottom) / 2
-clearance ≥ labelHeight + 16
 ```
 
-Allow 20 pt of clearance instead of 16 immediately above an active destination
-with no stop at its top. For a current stop, measure from the top of the large
-striped area. For a compact stop, use the visible top edge, excluding its
-margin. Show the label on the left only when at least 98% of it is visible.
+Show the label on the left only when at least 98% of it is visible.
 
 ### Moving the arrow by distance
 
@@ -508,7 +491,7 @@ about 45.7% of the visible leg.
    to zero. This preserves the visual identity of the waypoint.
 4. Move the active section over 730 ms using `cubic-bezier(0.36, 0, 0.24, 1)`.
    At 44% its top edge rises at least 46 pt from its initial position. Fade in
-   the new values from 36%. Limit the transition into a stop to 630 ms.
+   the new values from 36%.
 5. Hold gold for the first 24% of a 940 ms animation after passage, then fade it
    out. At the final destination the tick stays gold. With Reduce Motion
    enabled, switch legs without the sweep or glow.
@@ -550,12 +533,18 @@ Colours from day to night. Reverse the order in the morning.
 Keep the entire colour transition between the two marks. The day stays plain
 until sunset and returns to plain at sunrise.
 
-Interpolate each event in time between departure and the next arrival. During a
-stop interpolate from the waypoint icon to the top of the stop block. On the
-right mark both edges of twilight with short horizontal lines and join them with
-dots. Place the start time below the lower line and the end time above the upper
-line. Put each icon below its time, or beside it when space is tight. Keep the
-marks aligned with the gradient as the rider passes them.
+Keep arrival and departure at the same pin. When both ends of twilight fall at
+one position, use a 12 px striped band across the background above the waypoint.
+Omit the two times. If the rider goes straight through, recalculate the light
+from the actual ride. When a stay spans both dusk and dawn and the light is the
+same on departure, omit the band.
+
+For twilight on the road, interpolate each event in time between departure and
+the next arrival. On the right mark both edges of twilight with short horizontal
+lines and join them with dots. Place the start time below the lower line and the
+end time above the upper line. Put each icon below its time, or beside it when
+space is tight. Keep the marks aligned with the gradient as the rider passes
+them.
 
 *In the mockup* · Sunset · Before sunrise
 
@@ -664,8 +653,8 @@ Mountain Pass is 110 minutes of riding away with a cut-off at 04:40.
 
 Play the first three cases in the demo. The normal ride includes the full stay.
 The fourth is a calculation example for iOS. Count time saved by riding through
-only once the rider passes the waypoint. Keep the planned stop visible as
-skipped.
+only once the rider passes the waypoint. Keep the planned duration visible in
+grey.
 
 **On a real ride**, expect gaps between checks. Keep the active leg stable
 through small GPS changes. A single fix near a waypoint cannot establish whether
@@ -703,8 +692,8 @@ Read cut-offs with their date and time zone offset. Compare absolute timestamps
 across midnight. Display route times in the time zone of the start, as on the
 Mac. Add “tomorrow” or a day offset. Alarms use local device time.
 
-The break block compares all upcoming cut-offs with the proposed departure. Show
-the checkpoint and smallest margin if under 20 minutes. Recalculate after a
+The alarm preview compares all upcoming cut-offs with the proposed departure.
+Show the checkpoint and smallest margin if under 20 minutes. Recalculate after a
 speed change or early departure.
 
 ## iOS
@@ -965,11 +954,11 @@ preserve the expected outcomes for future testing.
 
 | Load case | Expected result |
 | -- | -- |
-| Before the inn | Striped header with no outside margin. A 30 minute stop and departure at 20:19. The 33.5 label sits above the stop towards the petrol station. |
+| Before the inn | The striped area beside the inn shows a 30 minute stop and departure at 20:19. The 33.5 label sits above the stop towards the petrol station. |
 | Arrive at the inn | At 19:49 show 30 minutes planned. The alarm suggests 30 minutes from device time. |
 | At the inn | At 19:53 show the same 30 minutes. The alarm still suggests 30 minutes from device time. |
 | Inn · 10 min later | At 19:59 show 30 minutes planned. The wheels suggest 30 minutes from now. Tap 20 min to shorten the interval. Cancelling or confirming must preserve the plan and ETA. |
-| Back on the bike | The petrol station is 15.6 km ahead. The inn is 17.9 km behind. The grey stop inside the blue section has four rounded corners. |
+| Back on the bike | The petrol station is 15.6 km ahead. The inn is 17.9 km behind. The planned duration is grey beside the inn. |
 | Ride through | Skip the 15 minute stop at CP 3. Arrival at the pass is 04:00 with a 40 minute margin. Finish at 08:40. |
 | Short stop | Five minutes at CP 3 give a 35 minute margin at the pass. Finish at 08:45. |
 | Break at CP 3 | At 02:10 show 15 minutes planned. The alarm suggests 15 minutes from device time. The rider continues automatically after the simulated stay. The pass has a 25 minute margin. Finish at 08:55. |

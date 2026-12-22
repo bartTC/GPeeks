@@ -242,7 +242,7 @@ test('alarm break replaces wait and preserves live eta', async () => {
   await t.openRide('waypoints/cutoffs-and-stops.gpx');
   await page.evaluate('sendFix(53.0555, 13.09)');
   await page.locator('#timeline').tap();
-  await page.locator('#leg-focus .break-row button').tap();
+  await page.locator('#leg-focus .target .break-plan').tap();
   await expect(page.locator('#alarm-options button')).toHaveText([
     '35 min',
     '45 min',

@@ -67,7 +67,7 @@ test('distance settings apply immediately persist and reset', async () => {
   await expect(page.locator('#position')).toContainText('Off track');
   await page.locator('#settings').tap();
   const panel = page.locator('#preferences');
-  await expect(panel.locator('#distances select')).toHaveCount(5, {
+  await expect(panel.locator('#distances select')).toHaveCount(4, {
     timeout: 1000
   });
   const track = panel.getByLabel('Track distance limit');
@@ -75,7 +75,6 @@ test('distance settings apply immediately persist and reset', async () => {
   for (const [name, value] of [
     ['Track distance limit', '100 m'],
     ['Arrival radius', '100 m'],
-    ['Break radius', '100 m'],
     ['Departure buffer', '150 m'],
     ['GPS accuracy', '50 m']
   ]) {
@@ -88,27 +87,24 @@ test('distance settings apply immediately persist and reset', async () => {
     new RegExp('250 m.*Off track.*straight-line')
   );
   await expect(page.locator('#position')).toContainText('On track');
-  await panel.getByLabel('Break radius').selectOption('250');
   await panel.getByLabel('Departure buffer').selectOption('100');
   await panel.getByLabel('Arrival radius').selectOption('50');
   await expect(
     panel.getByLabel('Departure buffer')
-  ).toHaveAccessibleDescription(new RegExp('150 m.*350 m'));
+  ).toHaveAccessibleDescription(new RegExp('150 m'));
   await panel.getByLabel('GPS accuracy').selectOption('25');
-  await page.evaluate('sendFix(53.144, 13.09, 35)');
+  await page.evaluate('sendFix(53.1455, 13.09, 35)');
   await expect(page.locator('#position')).toContainText('Low accuracy');
-  await page.evaluate('sendFix(53.144, 13.09)');
+  await page.evaluate('sendFix(53.1455, 13.09)');
   await expect(page.locator('#position')).toContainText('Planned break');
   await page.reload();
   await expect(page.locator('#ride-title')).toHaveText('Cutoffs and stops');
   await page.locator('#settings').tap();
   await expect(panel.getByLabel('GPS accuracy')).toHaveValue('25');
-  await expect(panel.getByLabel('Break radius')).toHaveValue('250');
   await expect(track).toHaveValue('250');
   await expect(panel.getByLabel('Arrival radius')).toHaveValue('50');
   await panel.getByRole('button', { name: 'Reset distances' }).tap();
   await expect(panel.getByLabel('Departure buffer')).toHaveValue('50');
-  await expect(panel.getByLabel('Break radius')).toHaveValue('100');
   await expect(panel.getByLabel('GPS accuracy')).toHaveValue('50');
   await expect(track).toHaveValue('100');
   await expect(track).toHaveAccessibleDescription(

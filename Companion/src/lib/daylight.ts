@@ -184,14 +184,17 @@ export function sunlight(points: TrackPoint[], samples: Sample[]) {
  * night, with a tint between two events of a twilight pair. The colour of
  * the first departure continues to the bottom. Each label's `y` is the
  * boundary of the twilight band. The text sits outside the band and
- * `link` joins its two boundaries. Fewer than two samples give no shading.
+ * `link` joins its two boundaries. If both events fall at one position,
+ * `edgeAt` places a hatched edge there instead of a gradient and labels.
+ * Fewer than two samples give no shading.
  */
 export function daylight(
   points: TrackPoint[],
   samples: Sample[],
   height: number,
   clock: (seconds: number) => string,
-  now = samples[0]?.time
+  now = samples[0]?.time,
+  edgeAt: (y: number) => number = (y) => y
 ) {
   const labels: {
     name: string;
@@ -203,7 +206,8 @@ export function daylight(
     compact: boolean;
     link: number | null;
   }[] = [];
-  if (samples.length < 2) return { height, background: '', labels };
+  const edges = new Set<number>();
+  if (samples.length < 2) return { height, background: '', labels, edges: [] };
   // There is no road behind the first fix. While waiting there, use the
   // latest known light at that spot, even if the wait spans a whole night.
   let from = 0;
@@ -222,32 +226,40 @@ export function daylight(
   const stops = [colour(end) + ' 0px'];
   const paired = (a: string | undefined, b: string | undefined) =>
     (a === 'Sunrise' && b === 'Dawn') || (a === 'Nightfall' && b === 'Sunset');
-  const edges = events.map((event) => event.y);
-  for (const [i, event] of events.entries()) {
-    // Events during the initial wait have labels but no stretch of road.
+  // At a standstill the whole twilight can pass at one place. Move both
+  // boundaries together to the edge of the row and omit their labels.
+  const hidden = new Set<number>();
+  for (let i = 1; i < events.length; i++) {
+    const prev = events[i - 1],
+      event = events[i];
     if (from && event.time <= departure.time) break;
-    const { name, y } = event;
+    if (prev.y !== event.y || !paired(prev.name, event.name)) continue;
+    const y = edgeAt(event.y);
+    prev.y = event.y = y;
+    hidden.add(i - 1);
+    hidden.add(i);
+    // A long stay can span both dusk and dawn, leaving no change.
+    if (edges.has(y)) edges.delete(y);
+    else edges.add(y);
+  }
+  for (const [i, { name, time, soft, y }] of events.entries()) {
+    // Events during the initial wait have labels but no stretch of road.
+    if (from && time <= departure.time) break;
     const prev = events[i - 1];
-    const next = events[i + 1];
-    // Keep every tint inside the two marks. Read from daylight towards
-    // night at dusk and in reverse at dawn. A stop can put both events
-    // at one height, so keep the band visible when there is room.
-    if (paired(prev?.name, name)) {
-      const edge = y === prev.y ? Math.min(y + 30, next?.y ?? first) : y;
-      edges[i] = edge;
+    if (paired(prev?.name, name) && prev.y !== y) {
       const dusk = name === 'Sunset';
-      const span = edge - prev.y;
+      const span = y - prev.y;
       const warm =
-        amber + ' ' + px(dusk ? edge - span * 0.18 : prev.y + span * 0.18);
-      const rose = 'light-dark(#f3d9db,#40283b) ' + px((prev.y + edge) / 2);
+        amber + ' ' + px(dusk ? y - span * 0.18 : prev.y + span * 0.18);
+      const rose = 'light-dark(#f3d9db,#40283b) ' + px((prev.y + y) / 2);
       if (dusk) stops.push(rose, warm);
       else stops.push(warm, rose);
     } else if (prev?.name === 'Sunrise' && name === 'Sunset') {
       // At high latitudes the whole night can be twilight.
       stops.push(amber + ' ' + px((prev.y + y) / 2));
     }
-    const boundary = event.soft ? 'var(--night)' : 'var(--paper)';
-    stops.push(boundary + ' ' + px(edges[i]));
+    const boundary = soft ? 'var(--night)' : 'var(--paper)';
+    stops.push(boundary + ' ' + px(y));
   }
   stops.push(colour(initialLight) + ' ' + px(first));
 
@@ -256,11 +268,11 @@ export function daylight(
   const fullHeight = 62,
     compactHeight = 35;
   let bottom = 0;
-  for (const [i, { name, time, soft }] of events.entries()) {
-    const y = edges[i];
+  for (const [i, { name, time, soft, y }] of events.entries()) {
+    if (hidden.has(i)) continue;
     if (y > height) break;
     const above = name === 'Nightfall' || name === 'Sunrise';
-    const next = edges[i + 1];
+    const next = events[i + 1]?.y;
     // Leave half the space between neighbouring bands for the next label.
     const room = above
       ? y - bottom
@@ -276,12 +288,18 @@ export function daylight(
       soft,
       above,
       compact,
-      link: previous && paired(previous.name, name) ? previous.y : null
+      link:
+        previous &&
+        previous.y === events[i - 1]?.y &&
+        paired(previous.name, name)
+          ? previous.y
+          : null
     });
     bottom = above ? y : y + (compact ? compactHeight : fullHeight);
   }
   return {
     height,
+    edges: [...edges],
     labels,
     background: 'linear-gradient(' + stops.join(',') + ')'
   };

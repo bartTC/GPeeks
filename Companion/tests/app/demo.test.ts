@@ -320,22 +320,10 @@ test('simulator evening: the sun on the timeline as time passes', async () => {
   const night = 'var(--night)',
     amber = 'light-dark(#ffe3bf,#4c3021)',
     paper = 'var(--paper)';
-  function atRider(
-    view: Awaited<ReturnType<typeof daylightView>>,
-    colour: string
-  ) {
-    if (colour === paper) {
-      expect(view.stops.at(-1)?.colour).toBe(paper);
-      for (const stop of view.stops.filter((s) => s.y >= view.rider + 1))
-        expect(stop.colour).toBe(paper);
-      return;
-    }
-    const edge = view.stops.findLast((stop) => stop.colour === colour)!;
-    expect(edge.y).toBeCloseTo(view.rider, 0);
-    // There is room for the transition back to daytime behind the rider.
-    const day = view.stops.find((stop) => stop.colour === paper)!;
-    expect(day.y).toBeGreaterThan(edge.y);
-    expect(day.y).toBeLessThanOrEqual(view.start);
+  function daylightBehind(view: Awaited<ReturnType<typeof daylightView>>) {
+    expect(view.stops.at(-1)?.colour).toBe(paper);
+    for (const stop of view.stops.filter((s) => s.y >= view.rider + 1))
+      expect(stop.colour).toBe(paper);
   }
   const names = (view: Awaited<ReturnType<typeof daylightView>>) =>
     view.labels.map((label) => label.name);
@@ -381,7 +369,7 @@ test('simulator evening: the sun on the timeline as time passes', async () => {
   expect(label(view, 'Sunset')).toBeLessThan(view.rider);
   expect(label(view, 'Nightfall')).toBeGreaterThan(view.finish);
   expect(label(view, 'Nightfall')).toBeLessThan(view.cp3);
-  atRider(view, paper);
+  daylightBehind(view);
 
   // 21:10, still day: both before CP3, now 22:33.
   await takeBreak('21:10');
@@ -389,7 +377,7 @@ test('simulator evening: the sun on the timeline as time passes', async () => {
   expect(names(view)).toEqual(['Nightfall', 'Sunset']);
   expect(label(view, 'Sunset')).toBeLessThan(view.rider);
   expect(label(view, 'Nightfall')).toBeGreaterThan(view.cp3);
-  atRider(view, paper);
+  daylightBehind(view);
 
   // 21:40, twilight: sunset at CP2, nightfall before CP3.
   await takeBreak('21:40');
@@ -403,11 +391,24 @@ test('simulator evening: the sun on the timeline as time passes', async () => {
   // 22:10, night: nothing to come before the finish at 00:37.
   await takeBreak('22:10');
   view = await daylightView();
-  expect(names(view)).toEqual(['Nightfall', 'Sunset']);
-  expect(label(view, 'Sunset')).toBeGreaterThan(label(view, 'Nightfall'));
-  await expect(page.locator('#daylight .solar-link')).toHaveCount(1);
-  checkBand(view);
-  atRider(view, night);
+  expect(names(view)).toEqual([]);
+  expect(view.link).toBeUndefined();
+  const edge = page.locator('#daylight .night-edge');
+  await expect(edge).toHaveCSS('height', '12px');
+  await expect(edge).toHaveCSS('background-image', /repeating-linear-gradient/);
+  const targetTop =
+    (await page.locator('.target').boundingBox())!.y -
+    (await page.locator('#daylight').boundingBox())!.y;
+  expect(targetTop).toBeLessThan(view.rider);
+  expect(view.stops.findLast((s) => s.colour === night)!.y).toBeCloseTo(
+    targetTop,
+    0
+  );
+  expect(view.stops.find((s) => s.colour === paper)!.y).toBeCloseTo(
+    targetTop,
+    0
+  );
+  daylightBehind(view);
 });
 
 // Riding the sample from CP2 (85.1 km) at the forecast's pace, the sunset
@@ -586,14 +587,15 @@ test('simulator: night behind the rider after a late start or a long break', asy
   await expect(page.locator('#leg-focus .target .timing')).toContainText(
     '22:45'
   );
-  await expect(page.locator('#daylight .solar')).toHaveCount(2);
-  await expect(page.locator('#daylight .solar-link')).toHaveCount(1);
+  await expect(page.locator('#daylight .solar')).toHaveCount(0);
+  await expect(page.locator('#daylight .night-edge')).toHaveCount(1);
   const pause = await daylightView();
   const dusk = pause.stops.findLast((s) => s.colour === 'var(--night)')!;
   expect(dusk.y).toBeCloseTo(pause.rider, 0);
-  expect(
-    pause.stops.find((s) => s.colour === 'var(--paper)')!.y
-  ).toBeGreaterThan(pause.rider + 10);
+  expect(pause.stops.find((s) => s.colour === 'var(--paper)')!.y).toBeCloseTo(
+    pause.rider,
+    0
+  );
   expect(pause.stops.at(-1)?.colour).toBe('var(--paper)');
   await move(21000);
   await expect(page.locator('#here .remaining')).toContainText('9.0 km');
@@ -601,13 +603,13 @@ test('simulator: night behind the rider after a late start or a long break', asy
   expect(
     riding.stops.findLast((s) => s.colour === 'var(--night)')!.y
   ).toBeGreaterThan(riding.rider + 10);
-  // Skip the rest of the leg and then the rest of the ride. Both events
-  // still belong to the same break and keep the same clock times.
+  // The hatch stays on the road behind, even at the finish.
   const labels = page.locator('#daylight .solar');
-  const times = await labels.allTextContents();
+  const edge = page.locator('#daylight .night-edge');
   await move(83000);
   await expect(page.locator('#leg-focus .target')).toContainText('CP2 tight');
-  await expect(labels).toHaveText(times);
+  await expect(labels).toHaveCount(0);
+  await expect(edge).toHaveCount(1);
   await page.locator('#sim-close').tap();
   await page.locator('#sim-distance').evaluate((el) => {
     const input = el as HTMLInputElement;
@@ -615,8 +617,64 @@ test('simulator: night behind the rider after a late start or a long break', asy
     input.dispatchEvent(new Event('input'));
   });
   await expect(page.locator('#here')).toContainText('Finished!');
-  await expect(labels).toHaveText(times);
-  await expect(page.locator('#daylight .solar-link')).toHaveCount(1);
+  await expect(labels).toHaveCount(0);
+  await expect(edge).toHaveCount(1);
+});
+
+test('a planned night at the hotel is inline and riding through removes its delay and hatch', async () => {
+  await t.publish('sim');
+  const page = t.page;
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(t.origin + '/demo/');
+  const [chooser] = await Promise.all([
+    page.waitForEvent('filechooser'),
+    page.locator('#replace').tap()
+  ]);
+  await chooser.setFiles(fixture('waypoints/cutoffs-and-stops.gpx'));
+  await expect(page.locator('#ride-title')).toHaveText('Cutoffs and stops');
+  await page.locator('#timeline').tap();
+  await page.locator('#sim-toggle').tap();
+  await page.locator('#sim-start').fill('11:00');
+  await page.locator('#sim-close').tap();
+  const move = (metres: number) =>
+    page.locator('#sim-distance').evaluate((el, m) => {
+      (el as HTMLInputElement).value = String(m);
+      el.dispatchEvent(new Event('input'));
+    }, metres);
+  await move(139800);
+  const target = page.locator('.target');
+  const plan = target.locator('.break-plan');
+  const stripe = page.locator('#daylight .night-edge');
+  await expect(plan).toContainText('8 h break');
+  await expect(plan).toContainText('Leave 01:07 +1');
+  await expect(page.locator('#trip-time')).toHaveText('ETA 03:57 +1');
+  await expect(stripe).toHaveCount(1);
+  await expect(page.locator('#daylight .solar')).toHaveCount(0);
+  for (const width of [410, 320]) {
+    await page.setViewportSize({ width, height: 812 });
+    await page.evaluate(() => new Promise(requestAnimationFrame));
+    const box = (await stripe.boundingBox())!;
+    expect(box.width).toBe(width);
+    expect(box.y + box.height).toBeCloseTo((await target.boundingBox())!.y, 0);
+    const name = (await target.locator('strong').boundingBox())!;
+    const side = (await plan.boundingBox())!;
+    expect(side.x).toBeGreaterThan(name.x + name.width);
+    expect(side.x + side.width).toBeLessThan(width);
+    expect(side.y).toBeLessThan(name.y);
+    expect(side.y + side.height).toBeGreaterThan(name.y + name.height);
+  }
+  await move(140100);
+  await expect(target).toContainText('You are here');
+  await expect(plan).toContainText('Leave 01:07 +1');
+  await expect(stripe).toHaveCount(1);
+  await expect(page.locator('#break-alarm')).toBeVisible();
+  await move(141000);
+  await expect(target).toContainText('CP3 missed');
+  await expect(stripe).toHaveCount(0);
+  await expect(page.locator('#trip-time')).toHaveText('ETA 19:57');
+  const past = page.locator('.previous .break-plan');
+  await expect(past).toContainText('8 h break');
+  await expect(past).not.toContainText('Leave');
 });
 
 test('simulator custom file rewind and drag', async () => {

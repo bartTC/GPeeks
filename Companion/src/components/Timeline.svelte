@@ -158,6 +158,9 @@ what it shows.
       style:height={(trip.daylight?.height ?? 0) + 'px'}
       style:background={trip.daylight?.background}
     >
+      {#each trip.daylight?.edges ?? [] as y}
+        <span class="night-edge" style:top={y + 'px'} aria-hidden="true"></span>
+      {/each}
       {#each trip.daylight?.labels ?? [] as label}
         {#if label.link !== null}
           <span
@@ -201,11 +204,8 @@ what it shows.
         <Waypoint {row} />
       {/each}
     </div>
-    <div
-      id="leg-focus"
-      class={{ resting: trip.resting, off: trip.off, 'at-start': trip.atStart }}
-    >
-      {#if target && !trip.resting}<Waypoint row={target} />{/if}
+    <div id="leg-focus" class={{ off: trip.off, 'at-start': trip.atStart }}>
+      {#if target}<Waypoint row={target} />{/if}
       <div id="here" class="axis-row">
         <button
           id="rider"
@@ -248,12 +248,11 @@ what it shows.
             onclick={() => controls?.alarm()}
             type="button"
             aria-haspopup="dialog"
-            hidden={!trip.resting}
+            hidden={!(target?.stop && target.reached && !trip.off)}
             >Set alarm</button
           >
         </div>
       </div>
-      {#if target && trip.resting}<Waypoint row={target} />{/if}
       {#if previous}<Waypoint row={previous} />{/if}
     </div>
     <div id="passed">
@@ -440,6 +439,23 @@ what it shows.
     overflow-anchor: none;
     scrollbar-width: none;
   }
+  #timeline-track :global(.break-plan),
+  .night-edge {
+    --hatching: repeating-linear-gradient(
+      130deg,
+      transparent 0 6px,
+      var(--stripe) 6px 8px
+    );
+  }
+  .night-edge {
+    position: absolute;
+    inset-inline: 0;
+    height: 12px;
+    transform: translateY(-100%);
+    --stripe: color-mix(in srgb, light-dark(#634767, #e5c4ea) 18%, transparent);
+    background:
+      var(--hatching), color-mix(in srgb, var(--night) 60%, var(--paper));
+  }
   #timeline-track::-webkit-scrollbar {
     display: none;
   }
@@ -498,8 +514,7 @@ what it shows.
 
   #upcoming > :global(.waypoint),
   #passed > :global(.waypoint:not(.start)),
-  #leg-focus:not(.resting) #here,
-  #leg-focus.resting :global(.target) {
+  #leg-focus #here {
     flex-grow: 1;
   }
   #leg-focus {
@@ -660,32 +675,6 @@ what it shows.
     border-radius: 24px;
     white-space: nowrap;
   }
-  #leg-focus.resting #here {
-    --stripe: color-mix(in srgb, currentColor 7%, transparent);
-    background:
-      repeating-linear-gradient(
-        130deg,
-        transparent 0 6px,
-        var(--stripe) 6px 8px
-      ),
-      color-mix(in srgb, currentColor 7%, var(--paper));
-  }
-  #leg-focus.resting #here {
-    padding-left: var(--text-start);
-    border-radius: 0 24px 0 0;
-    min-height: 44px;
-  }
-  #leg-focus.resting #here:before {
-    background: var(--line);
-  }
-  #leg-focus.resting #here {
-    color: var(--blue);
-    padding-block: 14px;
-    min-height: 90px;
-  }
-  #leg-focus.resting .estimate {
-    color: var(--ink);
-  }
   #leg-focus.off {
     --focus-fill: color-mix(in srgb, var(--orange) 8%, var(--paper));
   }
@@ -814,33 +803,15 @@ what it shows.
       transition: none;
     }
   }
-  #leg-focus.resting #rider svg {
-    display: none;
-  }
-  #leg-focus.resting #rider:before {
-    content: 'Ⅱ';
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    width: 35px;
-    height: 35px;
-    background: var(--blue);
-    color: var(--paper);
-    font-size: 19px;
-    font-weight: 720;
-  }
   /* The text of the active leg has the colour of the box, which it never
      leaves: a waypoint gliding to its new place passes under it instead of
-     showing through. In a break the row has its own background. */
+     showing through. */
   .here-text {
     align-self: stretch;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     background: var(--focus-fill);
-  }
-  #leg-focus.resting .here-text {
-    background: none;
   }
   #here .estimate {
     text-align: left;
@@ -860,11 +831,9 @@ what it shows.
     background: transparent;
   }
   #break-alarm {
-    color: inherit;
+    color: var(--blue);
     font-weight: 650;
     touch-action: pan-y pinch-zoom;
-  }
-  #break-alarm {
     font-size: 1.0625rem;
     text-decoration: underline;
     text-underline-offset: 3px;

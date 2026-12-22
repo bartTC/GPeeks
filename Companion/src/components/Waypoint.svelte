@@ -1,7 +1,7 @@
 <!--
 @component
 One waypoint row of the timeline: its pin, label, name, arrival, cut-off,
-margin and note, with its planned break below it.
+margin and note, with its planned break on the right.
 -->
 <script lang="ts">
   import Break from './Break.svelte';
@@ -13,9 +13,6 @@ margin and note, with its planned break below it.
   const previous = $derived(row.index === timeline.index - 1);
 </script>
 
-{#if row.stop && !(target && timeline.resting)}
-  <Break {row} />
-{/if}
 <div
   class={[
     'waypoint axis-row',
@@ -52,18 +49,29 @@ margin and note, with its planned break below it.
       {/if}
     </span>
   </button>
-  <div class="eyebrow">{row.label}</div>
-  <strong>{row.name}</strong>
-  <small class="timing">{row.arrival}</small>
-  <small class="deadline">{row.deadline}</small>
-  <small class={['margin', row.urgency]}>{row.buffer}</small>
+  <div class={{ split: !!row.stop }}>
+    <div>
+      <div class="eyebrow">{row.label}</div>
+      <strong>{row.name}</strong>
+      <small class="timing">{row.arrival}</small>
+      <small class="deadline">{row.deadline}</small>
+      <small class={['margin', row.urgency]}>{row.buffer}</small>
+    </div>
+    {#if row.stop}<Break {row} />{/if}
+  </div>
   <div class="note">{row.note}</div>
 </div>
 
 <style>
   .waypoint {
     min-height: 79px;
-    padding: 15px 9px 14px var(--text-start);
+    --row-padding: 15px;
+    padding: var(--row-padding) 9px 14px var(--text-start);
+  }
+  .split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    gap: 8px;
   }
   .waypoint.start {
     min-height: 66px;
@@ -194,7 +202,8 @@ margin and note, with its planned break below it.
   }
   @media (max-height: 740px) {
     .waypoint {
-      padding-block: 10px;
+      --row-padding: 10px;
+      padding-block: var(--row-padding);
     }
     .waypoint.finish {
       padding-top: calc(10px + var(--finish-inset));

@@ -103,8 +103,8 @@ distance and timing free for scrolling.
 In Settings, group each radio with its label in a compact target. Keep the
 remaining width of the sheet inactive. Use a native dropdown on the right for
 each distance setting. Explain its effect below the row, using the selected
-distance. Show the total departure distance for both regular waypoints and
-planned stops when their radii differ. Keep the text free for scrolling.
+distance. Show the total departure distance for all waypoints. Keep the text
+free for scrolling.
 
 ## Timeline
 
@@ -114,11 +114,14 @@ the active leg. Preserve the size of the pins, text and break stripes. Allow
 longer rides to scroll without compressing the rows.
 
 Keep the active leg flush left. Put leg lengths vertically between pins on the
-left, 16 px from the edge and clear of the previous break. Show one decimal and
-the unit on the active leg. Omit the unit on other legs and round those over 10
-km to whole kilometres. Reserve the right edge for daylight icons and times. The
-night gradient sits behind the full width of the track. Only a break at the head
-of the active leg has square bottom corners.
+left, 16 px from the edge. Show one decimal and the unit on the active leg. Omit
+the unit on other legs and round those over 10 km to whole kilometres. Reserve
+the right edge for daylight icons and times. The night gradient sits behind the
+full width of the track. A break shares its waypoint row. Put the duration and
+forecast departure on the right in a striped area that opens the alarm sheet.
+Keep notes below both columns. Use the same 130° stripes for a 12 px band above
+the row when dusk or dawn passes entirely during the stop. In that case omit
+both twilight labels.
 
 Move the rider pin along the line while the estimate stays in place. Place it as
 far between the two pins of its leg as the metres ridden say, so that it moves
@@ -133,22 +136,19 @@ at the pace of the ride and never jumps:
   on past the pin at the scale of the old leg would make it fall back when the
   next leg begins at another scale.
 - When the next leg begins, the rows move, and when a label at the waypoint
-  takes another height, they shift. Nothing jumps: the pins, the breaks, the leg
-  lengths, the estimate and the highlight of the active leg glide in 0.42 s from
-  where they were to their new places, and the rider glides with the pin it
-  waited on to its place on the new leg. The whole timeline seems to scroll on.
-  With reduced motion, everything moves at once.
-- At a stop with a planned break, the rider marks the break in the active leg
-  from the break radius on. When the next leg begins, it goes on from the end of
-  the break.
-- The arrival radius, the break radius and the departure buffer are those set in
-  Settings.
+  takes another height, they shift. Nothing jumps: the pins, the leg lengths,
+  the estimate and the highlight of the active leg glide in 0.42 s from where
+  they were to their new places, and the rider glides with the pin it waited on
+  to its place on the new leg. The whole timeline seems to scroll on. With
+  reduced motion, everything moves at once.
+- Use the arrival radius and departure buffer from Settings for every waypoint.
+  A planned break adds time to the forecast and leaves the path of the rider
+  unchanged.
 - The rider and the pin of the next waypoint turn from blue to gold together.
   The glow begins five minutes before the forecast arrival and is full at the
-  arrival radius, or at the break radius of a stop. Time, not distance, so that
-  gold means the same on foot and on a bike, and on a short leg and a long one.
-  On a leg shorter than five minutes it begins with the leg. Without a forecast,
-  the pair turn gold at the radius.
+  arrival radius. Time, not distance, so that gold means the same on foot and on
+  a bike, and on a short leg and a long one. On a leg shorter than five minutes
+  it begins with the leg. Without a forecast, the pair turn gold at the radius.
 - They stay gold while the rider is at the waypoint. When the next leg begins,
   the rider and the waypoint left behind fade back to blue, without a blink of
   blue as the rows move.

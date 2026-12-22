@@ -41,7 +41,6 @@ export const timeline = $state({
   index: 1,
   glow: 0,
   passedGlow: 0,
-  resting: false,
   done: false,
   off: false,
   atStart: false,
