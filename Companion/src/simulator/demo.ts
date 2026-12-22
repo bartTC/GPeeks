@@ -8,6 +8,7 @@
  * the build.
  */
 import { mount } from 'svelte';
+import { offsetMinutes } from '../lib/time.ts';
 import type { RideSession } from '../lib/forecast.ts';
 import type { Reading } from '../lib/position.ts';
 import Simulator from './Simulator.svelte';
@@ -15,6 +16,7 @@ import example from '../../../Fixtures/waypoints/evening-ride.gpx?raw';
 
 // One isolated ride per document. Only the simulator moves its clock.
 let time = Date.now() / 1000;
+let offset: number | undefined;
 const ticks = new Set<() => void>();
 /**
  * The simulated clock. Time moves only in the simulator's steps, so `at`
@@ -85,7 +87,11 @@ export const demoRide = {
   /** Sets the clock to the file's planned start, else to now. */
   resetClock(start: string | null | undefined) {
     const planned = Date.parse(start ?? '');
+    offset = start ? offsetMinutes(start) : undefined;
     time = (Number.isFinite(planned) ? planned : Date.now()) / 1000;
+  },
+  offsetAt(seconds: number) {
+    return offset ?? -new Date(seconds * 1000).getTimezoneOffset();
   },
   now: clock.now,
   file: new File([example], 'evening-ride.gpx'),

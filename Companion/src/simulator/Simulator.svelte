@@ -3,8 +3,8 @@
 The simulator's controls in the timeline: a button to drag anywhere that
 opens a panel to play the ride at a chosen rate, seek or jump to the next
 waypoint, set the start time, and pick the GPS signal and accuracy. It shows
-the simulated clock: the start time and the moving time to the place of the
-slider. Each change sends a simulated fix through `demoRide`.
+the simulated clock. Setting Current Time changes the time at the current position.
+Each change sends a simulated fix through `demoRide`.
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
@@ -13,7 +13,6 @@ slider. Each change sends a simulated fix through `demoRide`.
   import type { demoRide } from './demo.ts';
   import { lowerBound } from '../lib/track.ts';
   import { km, speedText } from '../lib/numbers.ts';
-  import { offsetMinutes } from '../lib/time.ts';
 
   /**
    * The simulated position and heading at a distance along the track, or a
@@ -160,10 +159,15 @@ slider. Each change sends a simulated fix through `demoRide`.
     accuracy = $state('6'),
     rate = $state('60');
   let timer = $state<number | null>(null);
-  let clockText = $state(''),
+  let nowText = $state(''),
+    dayText = $state(''),
     startText = $state(''),
     startDay = 0,
     startTime = 0;
+  const clockText = $derived(nowText + dayText);
+  let timeError = $state('');
+  // A manual time at a particular point in the simulated ride.
+  let manual: { elapsed: number; time: number } | undefined;
   type SpeedChange = RideSession['speedChanges'][number];
   /**
    * The stretches of moving time from the start: each from a distance on, at
@@ -189,14 +193,7 @@ slider. Each change sends a simulated fix through `demoRide`.
    * timeline shows its times, or in the device's zone without a start.
    */
   function minutes(seconds: number) {
-    return Math.round(seconds / 60) + offsetAt(seconds);
-  }
-  /** The offset of the planned start in minutes, or of the device's zone at a time without one. */
-  function offsetAt(seconds: number) {
-    const start = session.ride.settings?.start;
-    return start
-      ? offsetMinutes(start)
-      : -new Date(seconds * 1000).getTimezoneOffset();
+    return Math.round(seconds / 60) + source.offsetAt(seconds);
   }
   /** A time as "HH:MM" in that offset. */
   function hhmm(seconds: number) {
@@ -204,10 +201,11 @@ slider. Each change sends a simulated fix through `demoRide`.
   }
   /** The simulated time of day, with the days since the day of the start, as "10:45 +1". */
   function updateClock() {
+    timeError = '';
     const m = minutes(source.now());
     const days = Math.floor(m / 1440) - startDay;
-    clockText =
-      hhmm(source.now()) + (days ? (days > 0 ? ' +' : ' ') + days : '');
+    nowText = hhmm(source.now());
+    dayText = days ? (days > 0 ? ' +' : ' ') + days : '';
     startText = hhmm(startTime);
   }
   function pause() {
@@ -243,6 +241,7 @@ slider. Each change sends a simulated fix through `demoRide`.
     const ride = session.ride;
     source.resetClock(ride.settings?.start);
     startTime = source.now();
+    manual = undefined;
     startDay = Math.floor(minutes(startTime) / 1440);
     session.speedChanges.length = 0;
     session.trail.length = 0;
@@ -305,18 +304,30 @@ slider. Each change sends a simulated fix through `demoRide`.
         : estimate(metres) - estimate(stretch.from))
     );
   }
-  /**
-   * The simulated time at a distance: the start time, the moving time to it
-   * and the breaks taken up to it, so going back before a break undoes it.
-   */
-  function timeAt(metres: number) {
+  /** Moving time and the breaks taken up to this distance. */
+  function elapsedAt(metres: number) {
     followSpeed();
     let paused = 0;
     for (const b of breaks) if (b.distance <= metres) paused += b.seconds;
-    return startTime + movingAt(metres) + paused;
+    return movingAt(metres) + paused;
+  }
+  /**
+   * After setting Current Time, continue at the selected pace from that time.
+   * For a seek back, fit the earlier part of the ride between Start and
+   * Current Time so the time still increases with distance for placeAt().
+   */
+  function timeAt(metres: number) {
+    const elapsed = elapsedAt(metres);
+    if (!manual) return startTime + elapsed;
+    if (elapsed < manual.elapsed)
+      return startTime + (manual.time - startTime) * (elapsed / manual.elapsed);
+    return manual.time + (elapsed - manual.elapsed);
   }
   /** Takes a break here: the clock moves on by its length, the rider stays. */
   function takeBreak() {
+    // A new break after rewinding must still add its exact duration.
+    if (manual && elapsedAt(distance) < manual.elapsed)
+      manual = { elapsed: elapsedAt(distance), time: source.now() };
     breaks.push({ distance, seconds: Number(breakLength) });
     source.setTime(timeAt(distance));
     emit();
@@ -344,23 +355,57 @@ slider. Each change sends a simulated fix through `demoRide`.
     source.setTime(timeAt(to));
     seek(to);
   }
-  /** Sets the start time on the day of the start, from "HH:MM", and the clock to the time of this place. */
-  function setStart(text: string) {
-    const match = /^(\d\d):(\d\d)/.exec(text);
-    if (!match) return;
-    const midnight = (startDay * 1440 - offsetAt(startTime)) * 60;
-    const nextStart =
-      midnight + (Number(match[1]) * 60 + Number(match[2])) * 60;
-    // Changing the start shifts the whole ride, including any breaks. A
-    // second fix at this distance alone would look like a stop here.
+  /** Editing either clock changes only the time on its existing calendar day. */
+  function readTime(input: HTMLInputElement, previous: number) {
+    timeError = '';
+    if (!input.value) {
+      input.value = hhmm(previous);
+      timeError = 'Enter a time.';
+      return previous;
+    }
+    const day = Math.floor(minutes(previous) / 1440);
+    return (
+      (day * 1440 - source.offsetAt(previous)) * 60 + input.valueAsNumber / 1000
+    );
+  }
+  function applyTime(time: number) {
+    const backwards = time < source.now();
+    source.setTime(time);
+    // The tracker rejects earlier fixes and stops accepting fixes at the finish.
+    if (backwards || finished) restart();
+    emit();
+  }
+  function setManualTime(time: number) {
+    manual = { elapsed: elapsedAt(distance), time };
+    applyTime(time);
+  }
+  function setNow(input: HTMLInputElement) {
+    pause();
+    const previous = source.now();
+    const time = readTime(input, previous);
+    if (time === previous) return;
+    if (time < startTime) {
+      input.value = nowText;
+      timeError = 'Current Time cannot be earlier than Start.';
+      return;
+    }
+    setManualTime(time);
+  }
+  function setStart(input: HTMLInputElement) {
+    pause();
+    const nextStart = readTime(input, startTime);
     const shift = nextStart - startTime;
     if (!shift) return;
-    for (const point of session.trail) point.time += shift;
+    if (manual && nextStart > source.now()) {
+      input.value = startText;
+      timeError = 'Start cannot be later than Current Time.';
+      return;
+    }
     startTime = nextStart;
-    source.setTime(timeAt(distance));
-    // The tracker rejects fixes older than its last one.
-    if (shift < 0) restart();
-    emit();
+    if (manual) return setManualTime(source.now());
+    // Before Current Time is set, moving Start shifts the entire ride.
+    for (const point of session.trail) point.time += shift;
+    applyTime(timeAt(distance));
   }
   function next() {
     jump(
@@ -496,14 +541,26 @@ slider. Each change sends a simulated fix through `demoRide`.
           ><option value="300">300×</option>
         </select>
       </div>
-      <label for="sim-start">Start</label>
-      <div>
+      <div class="sim-times">
+        <label for="sim-start">Start</label>
+        <label for="sim-now">Current Time</label>
         <input
           id="sim-start"
           type="time"
           value={startText}
-          onchange={(e) => setStart(e.currentTarget.value)}
+          onfocus={pause}
+          onchange={(e) => setStart(e.currentTarget)}
         />
+        <input
+          id="sim-now"
+          type="time"
+          value={nowText}
+          onfocus={pause}
+          onchange={(e) => setNow(e.currentTarget)}
+        />
+        {#if timeError}
+          <div id="sim-time-error" role="alert">{timeError}</div>
+        {/if}
       </div>
       <label for="sim-break">Break</label>
       <div>
@@ -665,16 +722,18 @@ slider. Each change sends a simulated fix through `demoRide`.
     align-items: center;
     gap: 8px 12px;
   }
-  #sim-panel .sim-grid > :is(span, label) {
+  #sim-panel .sim-grid > span,
+  #sim-panel .sim-grid label {
     color: var(--muted);
     font-size: 0.9375rem;
   }
   #sim-panel .sim-grid > div {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
   }
-  #sim-panel .sim-grid > div > * {
-    flex: 1;
+  #sim-panel .sim-grid > div > :is(input, button, select) {
+    width: 100%;
     height: 44px;
     min-width: 0;
     background: var(--wash);
@@ -682,5 +741,18 @@ slider. Each change sends a simulated fix through `demoRide`.
     border-radius: 12px;
     padding-inline: 5px;
     text-align: center;
+  }
+  #sim-panel .sim-grid > .sim-times {
+    grid-column: 2;
+    row-gap: 4px;
+  }
+  .sim-times label {
+    padding-inline-start: 10px;
+    align-self: end;
+  }
+  #sim-time-error {
+    grid-column: 1 / -1;
+    color: var(--orange);
+    font-size: 0.9375rem;
   }
 </style>

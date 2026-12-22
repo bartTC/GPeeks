@@ -194,6 +194,7 @@ test('simulator jumps move the clock at the forecast speed', async () => {
   await setSpeed(5);
   await move(100_000);
   await expect(shown).toHaveText('14:00 +1');
+  await expect(page.locator('#sim-now')).toHaveValue('14:00');
   await move(-100_000);
   await expect(shown).toHaveText('18:00');
   await page.locator('#sim-reset').tap();
@@ -208,16 +209,108 @@ test('simulator jumps move the clock at the forecast speed', async () => {
   expect(await clock()).toBeCloseTo(planned, 3);
   // Three hours earlier a start, three hours earlier the same place.
   const startField = page.locator('#sim-start');
+  const now = page.locator('#sim-now');
   await expect(startField).toHaveValue('17:00');
   await startField.fill('14:00');
+  await expect(now).toHaveValue('15:15');
   expect(await clock()).toBeCloseTo(planned - 3 * 3600, 3);
   await expect(here).toContainText('Reached');
   await move(-cp1);
   expect(await clock()).toBeCloseTo(start - 3 * 3600, 3);
   await expect(shown).toHaveText('14:00');
+  await expect(now).toHaveValue('14:00');
   await page.locator('#sim-reset').tap();
   await expect(startField).toHaveValue('17:00');
+  await expect(now).toHaveValue('17:00');
   await expect(shown).toHaveText('17:00');
+});
+
+test('invalid simulator times leave the clock and the ride unchanged', async () => {
+  await t.publish('sim');
+  const page = t.page;
+  await page.goto(t.origin + '/demo/');
+  await page.locator('#timeline').tap();
+  await page.locator('#sim-toggle').tap();
+  const start = page.locator('#sim-start');
+  const now = page.locator('#sim-now');
+  const error = page.locator('#sim-time-error');
+  const clock = () => page.evaluate('rideTest.clock.now()');
+  const initial = await clock();
+  await now.fill('15:00');
+  await expect(now).toHaveValue('17:00');
+  await expect(error).toContainText('Current Time');
+  expect(await clock()).toBe(initial);
+  await now.fill('19:00');
+  await expect(error).toBeHidden();
+  const later = await clock();
+  await start.fill('19:01');
+  await expect(start).toHaveValue('17:00');
+  await expect(error).toContainText('Start');
+  expect(await clock()).toBe(later);
+  await start.fill('19:00');
+  await expect(error).toBeHidden();
+  await expect(start).toHaveValue('19:00');
+  await expect(now).toHaveValue('19:00');
+  await now.fill('18:59');
+  await expect(error).toBeVisible();
+  await page.locator('#sim-reset').tap();
+  await expect(error).toBeHidden();
+  expect(await clock()).toBe(initial);
+});
+
+test('setting Current Time keeps the start and position and advances from the new time', async () => {
+  await t.publish('sim');
+  const page = t.page;
+  await page.goto(t.origin + '/demo/');
+  await page.locator('#timeline').tap();
+  await page.locator('#sim-toggle').tap();
+  const start = page.locator('#sim-start');
+  const now = page.locator('#sim-now');
+  const shown = page.locator('#sim-clock');
+  const distance = page.locator('#sim-distance');
+  await page.locator('#sim-next').tap();
+  const cp1 = await distance.inputValue();
+  await now.fill('22:00');
+  await expect(start).toHaveValue('17:00');
+  await expect(shown).toHaveText('22:00');
+  await expect(distance).toHaveValue(cp1);
+  await expect(page.locator('#trip-time')).toHaveText('ETA 02:52 +1');
+  await start.fill('16:00');
+  await expect(now).toHaveValue('22:00');
+  await page.locator('#sim-next').tap();
+  await expect(shown).toHaveText('23:04');
+  await page.locator('#sim-take-break').tap();
+  await expect(now).toHaveValue('23:34');
+  await now.fill('00:10');
+  await expect(shown).toHaveText('23:34');
+  await expect(page.locator('#sim-time-error')).toBeVisible();
+  // Only after a real midnight crossing can the clock show the next morning.
+  await page.locator('#sim-take-break').tap();
+  await expect(shown).toHaveText('00:04 +1');
+  await expect(page.locator('#sim-time-error')).toBeHidden();
+  await now.fill('00:10');
+  await expect(shown).toHaveText('00:10 +1');
+  await expect(now).toHaveAccessibleName('Current Time');
+  await expect(now).toHaveValue('00:10');
+  await page.locator('#sim-reset').tap();
+  await expect(start).toHaveValue('17:00');
+  await expect(now).toHaveValue('17:00');
+  await page.locator('#sim-next').tap();
+  await now.fill('18:00');
+  await expect(page.locator('#trip-time')).toHaveText('ETA 22:52');
+  await page.locator('#sim-next').tap();
+  await expect(shown).toHaveText('19:04');
+  await page.locator('#sim-reset').tap();
+  await now.fill('22:00');
+  await expect(start).toHaveValue('17:00');
+  await expect(distance).toHaveValue('0');
+  await page.locator('#sim-rate').selectOption('300');
+  await page.locator('#sim-play').tap();
+  await page.waitForFunction(
+    'Number(document.querySelector("#sim-distance").value) > 0'
+  );
+  await page.locator('#sim-play').tap();
+  await expect(shown).toHaveText(/^22:/);
 });
 
 // A break taken in the simulator moves the clock and not the rider, and

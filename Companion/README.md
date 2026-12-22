@@ -44,11 +44,17 @@ and the sliders button that opens the settings; drag it anywhere. The sample,
 `Fixtures/waypoints/evening-ride.gpx`, starts paused at its planned start: 140
 km from 17:00 into the night, with no planned stops.
 
-- The simulated time is the **Start** time and the moving time to the place of
-  the slider: at the speed set, or by the cycling estimate (25 km/h when there
-  is none). A speed set on the way counts from where it was set. Planned stops
-  add no time. The start defaults to the file's planned start or the time of
-  opening. Changing **Start** shifts the whole ride, including earlier stops.
+- **Start** defaults to the planned start in the file or the time of opening.
+  Until you edit **Current Time**, changing **Start** shifts the entire ride.
+  Moving time uses the selected speed or the cycling estimate (25 km/h when
+  there is none). A speed change applies from that position. Only breaks taken
+  add time.
+- **Current Time** pauses playback and sets the clock at the current position.
+  Once set, it stays fixed when you edit **Start**. Both fields keep their
+  calendar day. They can be equal. An edit that puts **Current Time** before
+  **Start** shows an error and restores the previous value. After riding or
+  taking a break across midnight, **Current Time** edits the new day. **Play**
+  and **Next** continue from the new time. **Reset** clears the manual time.
 - **Play** runs the clock at 1×, 10×, 60× or 300× and moves the rider to where
   that time takes it. Closing the settings keeps playback running. Closing the
   timeline or hiding the page pauses it.
