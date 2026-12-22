@@ -47,7 +47,8 @@ km from 17:00 into the night, with no planned stops.
 - The simulated time is the **Start** time and the moving time to the place of
   the slider: at the speed set, or by the cycling estimate (25 km/h when there
   is none). A speed set on the way counts from where it was set. Planned stops
-  add no time. The start is the file's planned start, or the time of opening.
+  add no time. The start defaults to the file's planned start or the time of
+  opening. Changing **Start** shifts the whole ride, including earlier stops.
 - **Play** runs the clock at 1×, 10×, 60× or 300× and moves the rider to where
   that time takes it. Closing the settings keeps playback running. Closing the
   timeline or hiding the page pauses it.
@@ -214,11 +215,17 @@ Striped breaks show planned stops. Entering the break radius shows the planned
 duration. Riding beyond the departure buffer advances the leg automatically.
 Past planned times remain labelled as plans. No timer starts on arrival.
 
-Unless the file disables daylight, the right edge marks dusk and dawn when a
-clock forecast is available. The background follows the route forecast,
-including time spent at stops. It uses the Mac solar elevation thresholds and
-samples about every five minutes, interpolating distance between visible
-waypoints. Daylight times are approximate.
+The timeline shows daylight, twilight and night. Above the rider it uses the
+forecast, including upcoming stops. Below the rider it uses the times recorded
+along the route since the ride was opened. Those distances and times stay in
+memory only. Going back in the simulator discards later positions. The earliest
+known colour extends to the bottom. Dawn, sunrise, sunset and nightfall keep
+their time labels as the rider passes them.
+
+The cycling estimate distributes travel time kilometre by kilometre. A set speed
+gives an even pace. The app checks the same solar elevation thresholds as the
+Mac at intervals of up to five minutes. Times are approximate. Before the first
+fix, the preview uses the planned start and the file's daylight setting.
 
 ### Smoothness in Safari
 

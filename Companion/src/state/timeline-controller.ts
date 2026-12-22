@@ -22,7 +22,7 @@ import { flushSync } from 'svelte';
 import { timeline as trip } from './timeline.svelte.ts';
 import { settings } from './settings.svelte.ts';
 import { sectionStats } from '../lib/track.ts';
-import { daylight, type Sample } from '../lib/daylight.ts';
+import { along, daylight, type Sample } from '../lib/daylight.ts';
 
 const margin = (s: number) =>
   duration(Math.abs(s)) + (s < 0 ? ' late' : ' margin');
@@ -485,23 +485,29 @@ export function openTimeline(
     }
 
     const samples: Sample[] = [];
-    if (state.status !== 'finished') {
-      // The time of a past visit is unknown after a gap. Do not join the
-      // original planned start to a live fix that may be days later.
-      if (state.distance != null) {
-        samples.push({ time: now(), distance: state.distance, y });
-      } else if (start && ride.settings?.dayNight) {
-        samples.push({
-          time: Date.parse(start) / 1000,
-          distance: 0,
-          y: geometry[0].y
-        });
-      }
+    // Keep the completed ride on the timeline, fixed at the arrival time.
+    const finished = state.status === 'finished';
+    const currentTime = finished ? (state.timestamp ?? now()) : now();
+    // Only use recorded times behind a live fix. The GPX start may be
+    // days away from the actual ride.
+    if (state.distance != null) {
+      for (const point of session.trail)
+        if (point.distance <= state.distance && point.time < currentTime)
+          samples.push({ ...point, y: 0 });
+      samples.push({ time: currentTime, distance: state.distance, y });
+    } else if (start && ride.settings?.dayNight) {
+      samples.push({
+        time: Date.parse(start) / 1000,
+        distance: 0,
+        y: geometry[0].y
+      });
+    }
+    if (!finished) {
       for (let i = index; i < rows.length && samples.length; i++) {
         const { timing, point } = rows[i];
         if (i === index && state.at) {
           const departure = currentPosition?.expectedDeparture;
-          if (resting && departure != null && departure > samples[0].time) {
+          if (resting && departure != null && departure > currentTime) {
             samples.push({
               time: departure,
               distance: point.distance,
@@ -527,8 +533,33 @@ export function openTimeline(
       }
     }
     const height = top(rows[0].row) + rows[0].row.offsetHeight;
-    trip.daylight = daylight(ride.points, samples, height, (t) =>
-      time(t).slice(0, 5)
+    // At a set speed the pace is even; otherwise the estimate times the road.
+    const estimate = session.speedChanges.length ? null : session.estimate;
+    const timed = along(
+      samples,
+      estimate ? (distance) => estimate.movingAt(distance) : undefined
+    );
+    // A gap between fixes can span several legs of different heights. Map
+    // the distances *after* adding intermediate samples, in one pass from
+    // start to rider. Forecast samples already have their pin or break height.
+    if (state.distance != null) {
+      let leg = 1;
+      for (const sample of timed) {
+        if (sample.time >= currentTime) break;
+        while (leg < index && sample.distance > rows[leg].point.distance) leg++;
+        const from = rows[leg - 1].point.distance;
+        const span = rows[leg].metres;
+        const fraction = span ? (sample.distance - from) / span : 1;
+        const bottom = geometry[leg - 1].exit;
+        sample.y = bottom + fraction * (geometry[leg].y - bottom);
+      }
+    }
+    trip.daylight = daylight(
+      ride.points,
+      timed,
+      height,
+      (t) => time(t).slice(0, 5),
+      state.distance == null ? undefined : currentTime
     );
 
     // Stay on the same pair of waypoints until the departure threshold is

@@ -259,6 +259,339 @@ test('simulator break moves the clock and not the rider', async () => {
   await expect(shown).toHaveText('18:15');
 });
 
+/** What the timeline shows, in px from the top of the shading. */
+const daylightView = () =>
+  t.page.evaluate(() => {
+    const layer = document.querySelector<HTMLElement>('#daylight')!;
+    const top = layer.getBoundingClientRect().top;
+    const middle = (node: Element) => {
+      const box = node.getBoundingClientRect();
+      return box.top + box.height / 2 - top;
+    };
+    const pin = (name: string) =>
+      middle(
+        [...document.querySelectorAll('#timeline-track .waypoint')]
+          .find((row) => row.textContent!.includes(name))!
+          .querySelector('.waypoint-pin')!
+      );
+    // A gradient stop has a theme colour and a pixel position.
+    const background = layer.style.background.replace(/\s+/g, '');
+    const stops = [
+      ...background.matchAll(
+        /(var\(--(?:paper|night)\)|light-dark\(#[a-f0-9]+,#[a-f0-9]+\))(-?[\d.]+)px/g
+      )
+    ].map(([, colour, y]) => ({ colour, y: Number(y) }));
+    return {
+      rider: middle(document.querySelector('#rider')!),
+      start: pin('Start'),
+      cp2: pin('CP2 tight'),
+      cp3: pin('CP3 missed'),
+      finish: pin('Finish'),
+      labels: [...layer.querySelectorAll('.solar')].map((label) => ({
+        name: label.getAttribute('aria-label')!.split(' ')[0],
+        y: middle(label)
+      })),
+      stops
+    };
+  });
+
+// The sun on the timeline as the sample's evening goes on, at CP2 (planned
+// 20:40) with breaks of 30 min letting the time pass: sunset is about 21:21
+// and nightfall about 22:09 along the way, and CP3 and the finish come 1 h
+// 23 min and 2 h 27 min after the time at CP2. Each step says which labels
+// show and between which pins, and how the light at the rider blends
+// into the day on the road ridden.
+test('simulator evening: the sun on the timeline as time passes', async () => {
+  await t.publish('sim');
+  const page = t.page;
+  await page.goto(t.origin + '/demo/');
+  await page.locator('#timeline').tap();
+  await page.locator('#sim-toggle').tap();
+  for (let i = 0; i < 3; i++) await page.locator('#sim-next').tap();
+  await expect(page.locator('#sim-km')).toContainText('85.1 /');
+  const shown = page.locator('#sim-clock');
+  await expect(shown).toHaveText('20:40');
+  await page.locator('#sim-close').tap();
+  const night = 'var(--night)',
+    amber = 'light-dark(#ffe3bf,#4c3021)',
+    paper = 'var(--paper)';
+  function atRider(
+    view: Awaited<ReturnType<typeof daylightView>>,
+    colour: string
+  ) {
+    if (colour === paper) {
+      expect(view.stops.at(-1)?.colour).toBe(paper);
+      for (const stop of view.stops.filter((s) => s.y >= view.rider + 1))
+        expect(stop.colour).toBe(paper);
+      return;
+    }
+    const edge = view.stops.findLast((stop) => stop.colour === colour)!;
+    expect(edge.y).toBeCloseTo(view.rider, 0);
+    // There is room for the transition back to daytime behind the rider.
+    const day = view.stops.find((stop) => stop.colour === paper)!;
+    expect(day.y).toBeGreaterThan(edge.y);
+    expect(day.y).toBeLessThanOrEqual(view.start);
+  }
+  const names = (view: Awaited<ReturnType<typeof daylightView>>) =>
+    view.labels.map((label) => label.name);
+  const label = (
+    view: Awaited<ReturnType<typeof daylightView>>,
+    name: string
+  ) => view.labels.find((l) => l.name === name)!.y;
+  const takeBreak = async (time: string) => {
+    await page.locator('#sim-take-break').evaluate((el) => {
+      (el as HTMLElement).click();
+    });
+    await expect(shown).toHaveText(time);
+    await page.waitForTimeout(900);
+  };
+
+  // 20:40, by day: sunset before CP3 (22:03), nightfall after it.
+  await page.waitForTimeout(900);
+  let view = await daylightView();
+  expect(names(view)).toEqual(['Nightfall', 'Sunset']);
+  expect(label(view, 'Sunset')).toBeGreaterThan(view.cp3);
+  expect(label(view, 'Sunset')).toBeLessThan(view.rider);
+  expect(label(view, 'Nightfall')).toBeGreaterThan(view.finish);
+  expect(label(view, 'Nightfall')).toBeLessThan(view.cp3);
+  atRider(view, paper);
+
+  // 21:10, still day: both before CP3, now 22:33.
+  await takeBreak('21:10');
+  view = await daylightView();
+  expect(names(view)).toEqual(['Nightfall', 'Sunset']);
+  expect(label(view, 'Sunset')).toBeLessThan(view.rider);
+  expect(label(view, 'Nightfall')).toBeGreaterThan(view.cp3);
+  atRider(view, paper);
+
+  // 21:40, twilight: sunset at CP2, nightfall before CP3.
+  await takeBreak('21:40');
+  view = await daylightView();
+  expect(names(view)).toEqual(['Nightfall', 'Sunset']);
+  expect(label(view, 'Nightfall')).toBeLessThan(view.rider);
+  expect(label(view, 'Nightfall')).toBeGreaterThan(view.cp3);
+  atRider(view, amber);
+
+  // 22:10, night: nothing to come before the finish at 00:37.
+  await takeBreak('22:10');
+  view = await daylightView();
+  expect(names(view)).toEqual(['Nightfall', 'Sunset']);
+  expect(label(view, 'Sunset')).toBeGreaterThan(label(view, 'Nightfall'));
+  await expect(page.locator('#daylight .solar-link')).toHaveCount(1);
+  atRider(view, night);
+});
+
+// Riding the sample from CP2 (85.1 km) at the forecast's pace, the sunset
+// (21:21) is where the forecast has the rider at that time, a place on the
+// road: it stays at the same kilometre while the rider comes up to it. The
+// leg to CP3 climbs, so an even pace between the pins would put it nearer
+// the rider each step, and it would travel with them.
+test('simulator: the sunset stays at its place as the rider comes up to it', async () => {
+  await t.publish('sim');
+  const page = t.page;
+  await page.goto(t.origin + '/demo/');
+  await page.locator('#timeline').tap();
+  await page.locator('#sim-toggle').tap();
+  for (let i = 0; i < 3; i++) await page.locator('#sim-next').tap();
+  await expect(page.locator('#sim-km')).toContainText('85.1 /');
+  const places: number[] = [];
+  for (let metres = 86100; metres <= 104100; metres += 2000) {
+    await page.locator('#sim-distance').evaluate((el, value) => {
+      (el as HTMLInputElement).value = String(value);
+      el.dispatchEvent(new Event('input'));
+    }, metres);
+    // Leaving CP2, its card glides from here to up next for a moment.
+    await page.waitForTimeout(metres === 86100 ? 1200 : 300);
+    // The kilometre of the sunset label, from the pins of CP2 and CP3.
+    const place = await page.evaluate(() => {
+      const layer = document.querySelector('#daylight')!;
+      const middle = (node: Element) => {
+        const box = node.getBoundingClientRect();
+        return box.top + box.height / 2;
+      };
+      const pin = (name: string) =>
+        middle(
+          [...document.querySelectorAll('#timeline-track .waypoint')]
+            .find((row) => row.textContent!.includes(name))!
+            .querySelector('.waypoint-pin')!
+        );
+      const sunset = [...layer.querySelectorAll('.solar')].find((label) =>
+        label.getAttribute('aria-label')!.startsWith('Sunset')
+      );
+      if (!sunset) return null;
+      const cp2 = pin('CP2 tight'),
+        cp3 = pin('CP3 missed');
+      return 85.1 + ((cp2 - middle(sunset)) / (cp2 - cp3)) * 30;
+    });
+    expect(place).not.toBeNull();
+    places.push(place!);
+  }
+  expect(Math.max(...places) - Math.min(...places)).toBeLessThan(0.6);
+  // And it is where the rider gets at sunset.
+  await page.locator('#sim-distance').evaluate(
+    (el, value) => {
+      (el as HTMLInputElement).value = String(value);
+      el.dispatchEvent(new Event('input'));
+    },
+    Math.round(places.at(-1)! * 1000)
+  );
+  await expect(page.locator('#sim-clock')).toHaveText(/^21:2[012]$/);
+});
+
+// Riding the sample from CP2 (20:40) on to CP3 (22:03), the sun sets on
+// the way (21:21, about 105.6 km). Behind the rider the timeline is coloured
+// by when they were there: the sunset's amber lies on the road ridden, below
+// the rider and above CP2, and the start (17:00) is day. At CP3 it is
+// twilight. Sunset stays labelled below the rider and nightfall above.
+test('simulator: the road ridden is coloured by when the rider was there', async () => {
+  await t.publish('sim');
+  const page = t.page;
+  await page.goto(t.origin + '/demo/');
+  await page.locator('#timeline').tap();
+  await page.locator('#sim-toggle').tap();
+  for (let i = 0; i < 3; i++) await page.locator('#sim-next').tap();
+  for (let metres = 86100; metres <= 114100; metres += 1000)
+    await page.locator('#sim-distance').evaluate((el, value) => {
+      (el as HTMLInputElement).value = String(value);
+      el.dispatchEvent(new Event('input'));
+    }, metres);
+  await page.locator('#sim-next').tap();
+  await expect(page.locator('#sim-clock')).toHaveText('22:03');
+  await page.locator('#sim-close').tap();
+  await page.waitForTimeout(1200);
+  const amber = 'light-dark(#ffe3bf,#4c3021)',
+    paper = 'var(--paper)';
+  let view = await daylightView();
+  expect(view.labels.map((l) => l.name)).toEqual(['Nightfall', 'Sunset']);
+  expect(view.labels[0].y).toBeLessThan(view.rider);
+  expect(view.labels[1].y).toBeGreaterThan(view.rider);
+  // The sunset on the road ridden.
+  expect(
+    view.stops.some(
+      (stop) =>
+        stop.colour === amber && stop.y > view.rider + 5 && stop.y < view.cp2
+    )
+  ).toBe(true);
+  // Twilight at the rider: a stop near it is not paper.
+  expect(
+    view.stops.some(
+      (stop) => stop.colour !== paper && Math.abs(stop.y - view.rider) < 40
+    )
+  ).toBe(true);
+  // Day at the start, which is where the colours end.
+  expect(view.stops.at(-1)).toEqual({ colour: paper, y: view.start });
+  expect(view.stops.at(-2)!.colour).toBe(paper);
+
+  // Back to 95 km, by the slider, and to its time: the rider has not been
+  // past it yet. The sunset is ahead again, with its label, and the road
+  // behind is day only.
+  await page.locator('#sim-toggle').tap();
+  await page.locator('#sim-distance').evaluate((el) => {
+    (el as HTMLInputElement).value = '95000';
+    el.dispatchEvent(new Event('input'));
+  });
+  await expect(page.locator('#sim-clock')).toHaveText('20:55');
+  await page.locator('#sim-close').tap();
+  await page.waitForTimeout(1200);
+  view = await daylightView();
+  expect(view.labels.map((l) => l.name)).toEqual(['Nightfall', 'Sunset']);
+  for (const stop of view.stops.filter((s) => s.y > view.rider + 1))
+    expect(stop.colour).toBe(paper);
+
+  // Jump over both crossings in one step. The labels stay at the times
+  // forecast for this pace and are now on the road behind the rider.
+  const labels = page.locator('#daylight .solar');
+  const times = await labels.allTextContents();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.locator('#sim-distance').evaluate((el) => {
+    (el as HTMLInputElement).value = '128000';
+    el.dispatchEvent(new Event('input'));
+  });
+  await expect(page.locator('#leg-focus .target')).toContainText('Finish');
+  await expect(labels).toHaveText(times);
+  await expect(page.locator('#daylight .solar-link')).toHaveCount(1);
+  view = await daylightView();
+  expect(view.labels[0].y).toBeGreaterThan(view.rider);
+  expect(view.labels[1].y).toBeGreaterThan(view.labels[0].y);
+});
+
+// At 17.2 km, moving the start from 19:00 to 21:30 puts the rider at
+// 22:26. The ride now started in twilight, with nightfall on the road
+// behind. Waiting 2 h 30 min here gives the same clock but a different sky.
+test('simulator: night behind the rider after a late start or a long break', async () => {
+  await t.publish('sim');
+  const page = t.page;
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(t.origin + '/demo/');
+  await page.locator('#timeline').tap();
+  await page.locator('#sim-toggle').tap();
+  const start = page.locator('#sim-start');
+  const shown = page.locator('#sim-clock');
+  const move = (metres: number) =>
+    page.locator('#sim-distance').evaluate((el, m) => {
+      (el as HTMLInputElement).value = String(m);
+      el.dispatchEvent(new Event('input'));
+    }, metres);
+  await start.fill('19:00');
+  await move(17200);
+  await expect(shown).toHaveText('19:56');
+  await start.fill('21:30');
+  await expect(shown).toHaveText('22:26');
+  await expect(page.locator('#daylight .solar')).toHaveCount(1);
+  await expect(page.locator('#daylight .solar')).toHaveAttribute(
+    'aria-label',
+    /^Nightfall 22:/
+  );
+  const late = await daylightView();
+  expect(late.stops.at(-1)?.colour).toBe('light-dark(#ffe3bf,#4c3021)');
+  const night = late.stops.findLast((s) => s.colour === 'var(--night)')!;
+  expect(night.y).toBeGreaterThan(late.rider + 10);
+  expect(night.y).toBeLessThan(late.start);
+
+  await start.fill('19:00');
+  await expect(shown).toHaveText('19:56');
+  await expect(page.locator('#daylight .solar')).toHaveCount(2);
+  await page.locator('#sim-break').selectOption('7200');
+  await page.locator('#sim-take-break').tap();
+  await page.locator('#sim-break').selectOption('1800');
+  await page.locator('#sim-take-break').tap();
+  await expect(shown).toHaveText('22:26');
+  await expect(page.locator('#leg-focus .target .timing')).toContainText(
+    '22:45'
+  );
+  await expect(page.locator('#daylight .solar')).toHaveCount(2);
+  await expect(page.locator('#daylight .solar-link')).toHaveCount(1);
+  const pause = await daylightView();
+  const dusk = pause.stops.findLast((s) => s.colour === 'var(--night)')!;
+  expect(dusk.y).toBeCloseTo(pause.rider, 0);
+  expect(
+    pause.stops.find((s) => s.colour === 'var(--paper)')!.y
+  ).toBeGreaterThan(pause.rider + 10);
+  expect(pause.stops.at(-1)?.colour).toBe('var(--paper)');
+  await move(21000);
+  await expect(page.locator('#here .remaining')).toContainText('9.0 km');
+  const riding = await daylightView();
+  expect(
+    riding.stops.findLast((s) => s.colour === 'var(--night)')!.y
+  ).toBeGreaterThan(riding.rider + 10);
+  // Skip the rest of the leg and then the rest of the ride. Both events
+  // still belong to the same break and keep the same clock times.
+  const labels = page.locator('#daylight .solar');
+  const times = await labels.allTextContents();
+  await move(83000);
+  await expect(page.locator('#leg-focus .target')).toContainText('CP2 tight');
+  await expect(labels).toHaveText(times);
+  await page.locator('#sim-close').tap();
+  await page.locator('#sim-distance').evaluate((el) => {
+    const input = el as HTMLInputElement;
+    input.value = input.max;
+    input.dispatchEvent(new Event('input'));
+  });
+  await expect(page.locator('#here')).toContainText('Finished!');
+  await expect(labels).toHaveText(times);
+  await expect(page.locator('#daylight .solar-link')).toHaveCount(1);
+});
+
 test('simulator custom file rewind and drag', async () => {
   await t.publish('sim');
   const page = t.page;

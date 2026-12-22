@@ -4,7 +4,12 @@
 // (https://gml.noaa.gov/grad/solcalc/calcdetails.html, after Meeus), not with
 // the code under test, whose simpler model may differ by some seconds.
 import { describe, expect, test } from 'vitest';
-import { daylight, sunlight, type Sample } from '../../src/lib/daylight.ts';
+import {
+  along,
+  daylight,
+  sunlight,
+  type Sample
+} from '../../src/lib/daylight.ts';
 import type { TrackPoint } from '../../src/lib/types.ts';
 
 const seconds = (iso: string) => Date.parse(iso) / 1000;
@@ -203,8 +208,206 @@ describe('daylight', () => {
     // 50 minutes apart are 50 px, too close for two labels: they keep 35 px
     // clear beside their 31 px.
     expect(sunset.y - nightfall.y).toBeGreaterThanOrEqual(66);
-    // Night at both ends of the day.
+    // The night at the first sample continues below it.
     expect(background).toMatch(/^linear-gradient\(var\(--night\) 0px,/);
-    expect(background).toMatch(/var\(--night\) 100%\)$/);
+    expect(background).toMatch(/var\(--night\) 1440px\)$/);
+  });
+
+  // Ridden on after sunset in Berlin, at 21:40 summer time: twilight now.
+  // With no earlier fix, the first known colour fills the space below.
+  test('twilight continues below the first fix', () => {
+    const { background } = daylight(
+      berlin,
+      samples(
+        [
+          ['2027-06-21T19:40:00Z', 0],
+          ['2027-06-21T21:00:00Z', 0]
+        ],
+        80
+      ),
+      1000,
+      utc
+    );
+    expect(background).toContain('light-dark(#ffe3bf,#4c3021) 80px');
+    expect(background).not.toContain('var(--paper)');
+  });
+
+  // Ten minutes before sunset in Berlin (19:33 UTC), the rider at 200 px:
+  // the sunset is drawn some 10 px above, and its blend into the day below it
+  // stops at the rider instead of reaching past it.
+  test('a blend ends at the first known sample', () => {
+    const { background } = daylight(
+      berlin,
+      samples(
+        [
+          ['2027-06-21T19:23:00Z', 0],
+          ['2027-06-21T21:00:00Z', 0]
+        ],
+        200
+      ),
+      1000,
+      utc
+    );
+    const places = [...background.matchAll(/(-?[\d.]+)px/g)].map((m) =>
+      Number(m[1])
+    );
+    expect(Math.max(...places)).toBe(200);
+    expect(background).toMatch(/var\(--paper\) 200px\)$/);
+  });
+});
+
+describe('behind the rider', () => {
+  const berlin = track([52.52, 13.405], [52.52, 13.405]);
+
+  // Ridden by day from 19:00 UTC at 300 px, sunset at 19:33, the rider at
+  // 20:00 in twilight at 240 px, the finish at 21:00 at 180 px. The sunset
+  // is drawn where the rider was at its time, about 267 px, fading into the day;
+  // its label stays linked to nightfall, still ahead at 20:23.
+  test('the road ridden is coloured by when the rider was there', () => {
+    const { background, labels } = daylight(
+      berlin,
+      samples(
+        [
+          ['2027-06-21T19:00:00Z', 0],
+          ['2027-06-21T20:00:00Z', 0],
+          ['2027-06-21T21:00:00Z', 0]
+        ],
+        300
+      ),
+      1000,
+      utc,
+      seconds('2027-06-21T20:00:00Z')
+    );
+    expect(labels.map((label) => label.name)).toEqual(['Nightfall', 'Sunset']);
+    expect(labels[1].link).toBe(labels[0].y + 31);
+    const sunset = background.match(
+      /light-dark\(#ffe3bf,#4c3021\) ([\d.]+)px,var\(--paper\) ([\d.]+)px/
+    )!;
+    expect(Number(sunset[1])).toBeCloseTo(266.75, 0);
+    expect(Number(sunset[2])).toBe(300);
+    expect(background).toMatch(/var\(--paper\) 300px\)$/);
+  });
+
+  test('passing sunset and nightfall preserves the labels and gradient', () => {
+    const ride = samples(
+      [
+        ['2027-06-21T18:00:00Z', 0],
+        ['2027-06-21T19:23:00Z', 0],
+        ['2027-06-21T20:00:00Z', 0],
+        ['2027-06-21T20:40:00Z', 0],
+        ['2027-06-21T21:00:00Z', 0]
+      ],
+      300
+    );
+    const views = ride.map(({ time }) =>
+      daylight(berlin, ride, 500, utc, time)
+    );
+    expect(views[0].labels.map((label) => label.time)).toEqual([
+      '20:23',
+      '19:33'
+    ]);
+    for (const view of views) expect(view).toEqual(views[0]);
+  });
+
+  test('after sunrise the night behind the rider is still visible', () => {
+    const morning = samples(
+      [
+        ['2027-06-21T01:00:00Z', 0],
+        ['2027-06-21T03:30:00Z', 0],
+        ['2027-06-21T04:30:00Z', 0]
+      ],
+      300
+    );
+    const before = daylight(berlin, morning, 500, utc);
+    const after = daylight(berlin, morning, 500, utc, morning[1].time);
+    expect(before.labels.map((l) => l.name)).toEqual(['Sunrise', 'Dawn']);
+    expect(after.labels).toEqual(before.labels);
+    expect(after.background).toBe(before.background);
+    expect(after.background).toMatch(/var\(--night\) 300px\)$/);
+  });
+
+  test('a first fix at night has no white seam at the rider or start', () => {
+    const night = samples(
+      [
+        ['2027-06-21T21:00:00Z', 0],
+        ['2027-06-21T22:00:00Z', 0]
+      ],
+      300
+    );
+    expect(daylight(berlin, night, 500, utc).background).toBe(
+      'linear-gradient(var(--night) 0px,var(--night) 300px)'
+    );
+  });
+
+  test('a wait at the start leaves the colour at departure below the pin', () => {
+    const departure = seconds('2027-06-21T21:00:00Z');
+    const ride = [
+      { distance: 0, time: departure - 3 * 3600, y: 300 },
+      { distance: 0, time: departure, y: 300 },
+      { distance: 20000, time: departure + 3600, y: 120 }
+    ];
+    const view = daylight(berlin, ride, 350, utc, departure);
+    expect(view.background).toEqual(
+      daylight(berlin, ride.slice(1), 350, utc).background
+    );
+    expect(view.background).not.toContain('var(--paper)');
+    expect(view.labels.map((label) => label.name)).toEqual([
+      'Nightfall',
+      'Sunset'
+    ]);
+    const [nightfall, sunset] = view.labels;
+    expect(sunset.y - nightfall.y).toBeGreaterThanOrEqual(66);
+    expect(sunset.y + 31).toBeLessThanOrEqual(view.height);
+  });
+
+  // Standing still from 19:00 to 20:40 at 240 px: sunset and nightfall both
+  // happen at one place. Night blends through twilight back into the day.
+  test('two events at one height keep their order', () => {
+    const { background } = daylight(
+      berlin,
+      [
+        { time: seconds('2027-06-21T18:00:00Z'), distance: 0, y: 300 },
+        { time: seconds('2027-06-21T19:00:00Z'), distance: 0, y: 240 },
+        { time: seconds('2027-06-21T20:40:00Z'), distance: 0, y: 240 },
+        { time: seconds('2027-06-21T21:00:00Z'), distance: 0, y: 200 }
+      ],
+      1000,
+      utc,
+      seconds('2027-06-21T20:40:00Z')
+    );
+    expect(background).toMatch(
+      /var\(--night\) 240px,light-dark\(#f3d9db,#40283b\) 255px,light-dark\(#ffe3bf,#4c3021\) 270px,var\(--paper\) 300px/
+    );
+  });
+});
+
+describe('along', () => {
+  // A leg of 3 km from 1000 s to 2000 s, drawn from 300 px up to 0 px. The
+  // first kilometre is a climb that takes as long as the other two: the
+  // moving times are 0, 600, 900 and 1200 s at 0, 1, 2 and 3 km. The
+  // forecast's own 1000 s for the leg stay, shared out 2:1:1.
+  const movingAt = (metres: number) =>
+    metres <= 1000 ? metres * 0.6 : 600 + (metres - 1000) * 0.3;
+  const leg: Sample[] = [
+    { distance: 0, time: 1000, y: 300 },
+    { distance: 3000, time: 2000, y: 0 }
+  ];
+
+  test('a sample a kilometre, timed by the moving times', () => {
+    expect(along(leg, movingAt)).toEqual([
+      { distance: 0, time: 1000, y: 300 },
+      { distance: 1000, time: 1500, y: 200 },
+      { distance: 2000, time: 1750, y: 100 },
+      { distance: 3000, time: 2000, y: 0 }
+    ]);
+  });
+
+  test('a stop and an even pace add nothing', () => {
+    const stop: Sample[] = [
+      { distance: 3000, time: 2000, y: 0 },
+      { distance: 3000, time: 2600, y: -40 }
+    ];
+    expect(along(stop, movingAt)).toEqual(stop);
+    expect(along(leg)).toEqual(leg);
   });
 });

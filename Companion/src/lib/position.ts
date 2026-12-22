@@ -461,6 +461,8 @@ export class RidePosition {
       remaining: off ? direct : Math.max(0, target.distance - distance)
     };
     if (!off) this.anchor = located;
+    // An off-track distance is a guess, and not where the rider has been.
+    if (!off) this.session.pass(distance, time);
     this.state = this.last = located;
     this.updateDeparture(time);
     return this.state;

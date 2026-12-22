@@ -233,11 +233,19 @@ function projection(
  * the file is opened; `plan` is null without an estimate. `forecast` is then
  * called for every fix and clock tick and is cheap. The latest speed in
  * `speedChanges` replaces the estimate in every later forecast, and
- * `onSpeedChange` lets the location state save it.
+ * `onSpeedChange` lets the location state save it. `trail` is when the
+ * rider was where, for the colours of the road ridden.
  */
 export class RideSession {
   readonly ride: Ride;
   readonly speedChanges: SpeedChange[] = [];
+  /**
+   * When the rider was where on this ride since it was opened, in metres and
+   * Unix seconds, from the earliest. Points are at least 100 m apart, and
+   * where the rider stays there are two: the arrival and the latest time.
+   * It is kept in memory only, as no trail is saved.
+   */
+  readonly trail: { distance: number; time: number }[] = [];
   readonly estimate: ReturnType<typeof cyclingEstimate>;
   readonly plan: Forecast | null;
   onSpeedChange?: (speed: SpeedChange) => void;
@@ -255,6 +263,36 @@ export class RideSession {
         },
         true
       );
+  }
+
+  /**
+   * Notes that the rider was at a distance at a time. A point behind the
+   * last one, or earlier, first drops everything past it: a rider who went
+   * back, as the simulator lets them, has not been there yet.
+   */
+  pass(distance: number, time: number) {
+    const trail = this.trail;
+    while (
+      trail.length &&
+      (trail.at(-1)!.distance > distance || trail.at(-1)!.time > time)
+    )
+      trail.pop();
+    const last = trail.at(-1),
+      prior = trail.at(-2);
+    if (!last) trail.push({ distance, time });
+    else if (distance === last.distance) {
+      if (time === last.time) return;
+      // Staying: the arrival is kept and the latest time moves on.
+      if (prior?.distance === distance) last.time = time;
+      else trail.push({ distance, time });
+    } else if (
+      prior &&
+      prior.distance !== last.distance &&
+      distance - prior.distance < 100
+    )
+      // Moving on within 100 m of the point before: the last one moves.
+      trail[trail.length - 1] = { distance, time };
+    else trail.push({ distance, time });
   }
 
   /**

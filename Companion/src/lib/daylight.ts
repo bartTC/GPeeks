@@ -18,6 +18,47 @@ export interface Sample {
   time: number;
   y: number;
 }
+/**
+ * The samples with one more a kilometre between each pair that moves, timed
+ * by the moving times of the estimate: an event then lands where the
+ * forecast has the rider at its time, not where an even pace between two
+ * waypoints would, and it stays at its place on the road as the rider comes
+ * up to it. Each pair keeps its own times, so the forecast's pause and breaks
+ * still count; the height is even in distance, as the timeline draws a leg.
+ * Without moving times, as at a set speed, the pace is even and nothing is
+ * added.
+ */
+export function along(
+  samples: Sample[],
+  movingAt?: (distance: number) => number
+): Sample[] {
+  if (!movingAt) return samples;
+  const result: Sample[] = [];
+  for (const [i, end] of samples.entries()) {
+    const from = samples[i - 1];
+    if (from && end.distance > from.distance) {
+      const origin = movingAt(from.distance);
+      const span = movingAt(end.distance) - origin;
+      for (
+        let distance = (Math.floor(from.distance / 1000) + 1) * 1000;
+        span > 0 && distance < end.distance;
+        distance += 1000
+      ) {
+        const share = (movingAt(distance) - origin) / span;
+        const part =
+          (distance - from.distance) / (end.distance - from.distance);
+        result.push({
+          distance,
+          time: from.time + (end.time - from.time) * share,
+          y: from.y + (end.y - from.y) * part
+        });
+      }
+    }
+    result.push(end);
+  }
+  return result;
+}
+
 /** The sun's elevation above the horizon in degrees, at a Unix time and place. */
 function elevation(seconds: number, { lat, lon }: Coordinates) {
   const rad = Math.PI / 180;
@@ -130,7 +171,8 @@ export function sunlight(points: TrackPoint[], samples: Sample[]) {
   return {
     start: start!,
     end: previous!.height,
-    events: events.sort((a, b) => a.y - b.y)
+    // At one height, as while the rider stays, the later event is on top.
+    events: events.sort((a, b) => a.y - b.y || b.time - a.time)
   };
 }
 
@@ -138,17 +180,19 @@ export function sunlight(points: TrackPoint[], samples: Sample[]) {
  * The background and the labels that show daylight on the timeline.
  *
  * The background is a CSS gradient from the top, where the last sample is,
- * to the bottom: paper by day, amber in twilight, the night colour at night,
- * with a 60 px blend at sunrise and sunset and a tint between two events of a
- * twilight pair. Labels keep clear of each other and are left out where they
- * would run past `height`; `link` joins the two labels of a pair. Fewer
- * than two samples give no shading.
+ * down to the first: paper by day, amber in twilight, the night colour at
+ * night, with a tint between two events of a twilight pair. The colour of
+ * the first departure continues to the bottom. Labels stay with their
+ * events on both sides of the rider and keep clear of each other.
+ * `link` joins the two labels of a pair. Fewer than two samples give no
+ * shading.
  */
 export function daylight(
   points: TrackPoint[],
   samples: Sample[],
   height: number,
-  clock: (seconds: number) => string
+  clock: (seconds: number) => string,
+  now = samples[0]?.time
 ) {
   const labels: {
     name: string;
@@ -159,27 +203,55 @@ export function daylight(
     link: number | null;
   }[] = [];
   if (samples.length < 2) return { height, background: '', labels };
+  // There is no road behind the first fix. While waiting there, use the
+  // latest known light at that spot, even if the wait spans a whole night.
+  let from = 0;
+  while (samples[from + 1]?.y === samples[0].y && samples[from + 1].time <= now)
+    from++;
   const { start, end, events } = sunlight(points, samples);
+  const departure = samples[from];
+  const initialLight = from
+    ? elevation(departure.time, at(points, departure.distance))
+    : start;
   const amber = 'light-dark(#ffe3bf,#4c3021)';
   const colour = (angle: number) =>
     angle < -6 ? 'var(--night)' : angle < -0.833 ? amber : 'var(--paper)';
+  const first = samples[0].y;
+  const px = (y: number) => Math.min(y, first) + 'px';
   const stops = [colour(end) + ' 0px'];
-  let last = 0;
   const paired = (a: string | undefined, b: string | undefined) =>
     (a === 'Sunrise' && b === 'Dawn') || (a === 'Nightfall' && b === 'Sunset');
-  let prior: string | undefined;
   for (const [i, event] of events.entries()) {
-    const { name, time, soft, y } = event;
+    // Events during the initial wait have labels but no stretch of road.
+    if (from && event.time <= departure.time) break;
+    const { name, y } = event;
     const prev = events[i - 1];
     const next = events[i + 1];
+    // At a standstill both crossings can land on the same pixel. Give
+    // twilight half the width of the daylight blend in that case, towards
+    // the earlier part of the ride. Keep the actual event times and labels.
+    let edge = y;
     if (paired(prev?.name, name)) {
-      stops.push('light-dark(#f3d9db,#40283b) ' + (prev.y + y) / 2 + 'px');
+      edge = Math.max(y, Math.min(prev.y + 30, next?.y ?? first));
+      stops.push('light-dark(#f3d9db,#40283b) ' + px((prev.y + edge) / 2));
     }
     if (name === 'Sunset')
-      stops.push(amber + ' ' + y + 'px', 'var(--paper) ' + (y + 60) + 'px');
+      stops.push(
+        amber + ' ' + px(edge),
+        'var(--paper) ' + px(Math.min(edge + 60, next?.y ?? first))
+      );
     else if (name === 'Sunrise')
-      stops.push('var(--paper) ' + (y - 60) + 'px', amber + ' ' + y + 'px');
-    else stops.push('var(--night) ' + y + 'px');
+      stops.push('var(--paper) ' + px(y - 60), amber + ' ' + px(y));
+    else stops.push('var(--night) ' + px(edge));
+  }
+  stops.push(colour(initialLight) + ' ' + px(first));
+
+  let last = 0;
+  let prior: string | undefined;
+  for (const [i, { name, time, soft, y }] of events.entries()) {
+    if (y > height) break;
+    const prev = events[i - 1];
+    const next = events[i + 1];
 
     // Keep adjacent labels readable even when dusk falls during a short row.
     const offset = paired(name, next?.name)
@@ -187,7 +259,12 @@ export function daylight(
       : paired(prev?.name, name)
         ? Math.max(0, 76 - (y - prev.y)) / 2
         : 0;
-    const centre = Math.max(last + 35, y + offset);
+    // When the pair sits on the start pin, move both up enough to fit.
+    const reserve = paired(name, next?.name) && next.y <= height ? 76 : 0;
+    const centre = Math.max(
+      last + 35,
+      Math.min(y + offset, height - 31 - reserve)
+    );
     if (centre + 31 > height) continue;
     labels.push({
       name,
@@ -200,7 +277,6 @@ export function daylight(
     last = centre + 31;
     prior = name;
   }
-  stops.push(colour(start) + ' 100%');
   return {
     height,
     labels,

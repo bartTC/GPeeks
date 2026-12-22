@@ -245,6 +245,7 @@ slider. Each change sends a simulated fix through `demoRide`.
     startTime = source.now();
     startDay = Math.floor(minutes(startTime) / 1440);
     session.speedChanges.length = 0;
+    session.trail.length = 0;
     stretches = [{ from: 0, moving: 0, speed: null }];
     lastChange = undefined;
     breaks = [];
@@ -348,8 +349,17 @@ slider. Each change sends a simulated fix through `demoRide`.
     const match = /^(\d\d):(\d\d)/.exec(text);
     if (!match) return;
     const midnight = (startDay * 1440 - offsetAt(startTime)) * 60;
-    startTime = midnight + (Number(match[1]) * 60 + Number(match[2])) * 60;
+    const nextStart =
+      midnight + (Number(match[1]) * 60 + Number(match[2])) * 60;
+    // Changing the start shifts the whole ride, including any breaks. A
+    // second fix at this distance alone would look like a stop here.
+    const shift = nextStart - startTime;
+    if (!shift) return;
+    for (const point of session.trail) point.time += shift;
+    startTime = nextStart;
     source.setTime(timeAt(distance));
+    // The tracker rejects fixes older than its last one.
+    if (shift < 0) restart();
     emit();
   }
   function next() {
