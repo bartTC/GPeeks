@@ -18,10 +18,17 @@ test('bundled controls and location help work offline', async () => {
   await page.reload();
   await expect(page.locator('.welcome')).toHaveCSS('display', 'flex');
   await page.locator('#location').click();
-  await expect(page.locator('#access')).toContainText('Website Settings', { timeout: 1200 });
-  await expect(page.getByText('Location Services', { exact: false }).first()).toBeVisible();
+  await expect(page.locator('#access')).toContainText('Website Settings', {
+    timeout: 1200
+  });
+  await expect(
+    page.getByText('Location Services', { exact: false }).first()
+  ).toBeVisible();
   await page.getByRole('button', { name: 'Close location' }).click();
-  await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Open GPX' }).click()]);
+  await Promise.all([
+    page.waitForEvent('filechooser'),
+    page.getByRole('button', { name: 'Open GPX' }).click()
+  ]);
 });
 
 test('first visit without worker recovers when online', async () => {
@@ -34,12 +41,20 @@ test('first visit without worker recovers when online', async () => {
     }),
     page.goto(t.url)
   ]);
-  await page.setInputFiles('#file', path.join(FIXTURES, 'tracks/two-points.gpx'));
+  await page.setInputFiles(
+    '#file',
+    path.join(FIXTURES, 'tracks/two-points.gpx')
+  );
   await expect(page.locator('#ride-title')).toHaveText('Two points');
 
   t.server.files.set('/ride/sw.js', worker);
   await page.evaluate("window.dispatchEvent(new Event('online'))");
-  await waitUntil(page, async () => (await navigator.serviceWorker.getRegistration())?.active?.state === 'activated');
+  await waitUntil(
+    page,
+    async () =>
+      (await navigator.serviceWorker.getRegistration())?.active?.state ===
+      'activated'
+  );
   await expect(page.locator('#ride-title')).toHaveText('Two points');
 });
 
@@ -55,13 +70,25 @@ test('failed release and deferred update', async () => {
     const registration = await navigator.serviceWorker.ready;
     await registration.update();
   });
-  await waitUntil(page, async () => !(await navigator.serviceWorker.getRegistration())!.installing);
-  expect(await page.evaluate(async () => !!(await navigator.serviceWorker.ready).waiting)).toBeFalsy();
+  await waitUntil(
+    page,
+    async () => !(await navigator.serviceWorker.getRegistration())!.installing
+  );
+  expect(
+    await page.evaluate(
+      async () => !!(await navigator.serviceWorker.ready).waiting
+    )
+  ).toBeFalsy();
   await t.publish('updated');
   await page.evaluate("window.dispatchEvent(new Event('online'))");
-  await waitUntil(page, async () => !!(await navigator.serviceWorker.getRegistration())!.waiting);
+  await waitUntil(
+    page,
+    async () => !!(await navigator.serviceWorker.getRegistration())!.waiting
+  );
   await expect(page.locator('#ride-title')).toHaveText('Route');
-  expect(await page.evaluate(async () => (await fetch('./')).text())).toContain('<title>original ');
+  expect(await page.evaluate(async () => (await fetch('./')).text())).toContain(
+    '<title>original '
+  );
 
   // Observe activation without keeping an app page open or guessing a timeout.
   const observer = await t.context.newPage();

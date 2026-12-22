@@ -2,12 +2,12 @@
 // Workers Builds runs `npm run build` in this folder, then `npx wrangler deploy` for production
 // and `npx wrangler preview` for any other branch.
 {
-	"name": "gpeeks-companion",
-	"compatibility_date": "2026-12-20",
-	// `npx wrangler preview` needs this block, even empty: the assets below are the same for a preview.
-	"previews": {},
-	"assets": {
-		"directory": "./dist",
-		"not_found_handling": "404-page"
-	}
+  "name": "gpeeks-companion",
+  "compatibility_date": "2026-12-20",
+  // `npx wrangler preview` needs this block, even empty: the assets below are the same for a preview.
+  "previews": {},
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  }
 }

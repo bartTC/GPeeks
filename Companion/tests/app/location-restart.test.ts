@@ -40,7 +40,9 @@ test('location restarts after poor fix without permission api', async () => {
   await expect(page.locator('#location')).toHaveText('Location blocked');
   await page.evaluate("window.dispatchEvent(new Event('pageshow'))");
   expect(await page.evaluate('[watches, active.size]')).toEqual([1, 0]);
-  await expect(page.locator('#location')).toHaveText('Location blocked', { timeout: 1000 });
+  await expect(page.locator('#location')).toHaveText('Location blocked', {
+    timeout: 1000
+  });
   await page.reload();
   await expect(page.locator('#ride-title')).toHaveText('Cutoffs and stops');
   expect(await page.evaluate('watches')).toBe(0);

@@ -34,7 +34,8 @@ function openDatabase() {
   if (!connection) {
     connection = new Promise<IDBDatabase>((resolve, reject) => {
       const request = indexedDB.open(database, 1);
-      request.onupgradeneeded = () => request.result.createObjectStore('active');
+      request.onupgradeneeded = () =>
+        request.result.createObjectStore('active');
       request.onerror = () => reject(request.error);
       request.onblocked = () => {
         request.onsuccess = () => request.result.close();
@@ -61,7 +62,10 @@ function openDatabase() {
  * once the transaction has committed, so a result is reported only for data
  * that is stored. A synchronous error aborts the whole transaction.
  */
-async function transaction<T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) => () => T) {
+async function transaction<T>(
+  mode: IDBTransactionMode,
+  work: (store: IDBObjectStore) => () => T
+) {
   const db = await openDatabase();
   return new Promise<T>((resolve, reject) => {
     const tx = db.transaction('active', mode);
@@ -114,7 +118,8 @@ export function updateRide(id: string, changes: SavedRide) {
   return transaction('readwrite', (store) => {
     const current = store.get('session');
     current.onsuccess = () => {
-      if (current.result?.id === id) store.put({ ...current.result, ...changes }, 'session');
+      if (current.result?.id === id)
+        store.put({ ...current.result, ...changes }, 'session');
     };
     return () => current.result?.id === id;
   });

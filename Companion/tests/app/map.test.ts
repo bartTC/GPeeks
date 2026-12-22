@@ -25,10 +25,18 @@ test('map dashboard fits only the track with distant pins', async () => {
     const box = await boxOf(preview);
     const route = await boxOf(line);
     expectClose(route.x, box.x + box.width / 2, { delta: 2 });
-    expectClose(route.y + route.height / 2, box.y + box.height / 2, { delta: 2 });
+    expectClose(route.y + route.height / 2, box.y + box.height / 2, {
+      delta: 2
+    });
     expectClose(route.y - box.y, 32, { delta: 2 });
-    await expect(preview.locator('.map-pin:visible, .route-end:visible')).toHaveCount(0);
-    expect(await preview.evaluate((el: HTMLElement) => el.scrollWidth === el.clientWidth)).toBeTruthy();
+    await expect(
+      preview.locator('.map-pin:visible, .route-end:visible')
+    ).toHaveCount(0);
+    expect(
+      await preview.evaluate(
+        (el: HTMLElement) => el.scrollWidth === el.clientWidth
+      )
+    ).toBeTruthy();
   };
 
   await checkCard();
@@ -80,8 +88,15 @@ test('map loads apple on demand and falls back offline', async () => {
 
   const checkRoute = async (inset: number, colour: string) => {
     const padding = await page.evaluate('testMap.padding');
-    expect(padding).toEqual({ top: inset, right: inset, bottom: inset, left: inset });
-    expect(await page.evaluate('testMap.lines[0].style.strokeColor')).toBe(colour);
+    expect(padding).toEqual({
+      top: inset,
+      right: inset,
+      bottom: inset,
+      left: inset
+    });
+    expect(await page.evaluate('testMap.lines[0].style.strokeColor')).toBe(
+      colour
+    );
   };
 
   const page = t.page;
@@ -118,12 +133,18 @@ test('map loads apple on demand and falls back offline', async () => {
   expect(await page.evaluate('testMap.pins.length')).toBe(6);
   expect(await page.evaluate('testMap.lines[0].path.length')).toBe(151);
   expect(await page.evaluate('testMap.pins[0].title')).toBe('Spring');
-  expect(await page.evaluate("testMap.pins[0].node.matches('.map-symbol')")).toBeTruthy();
+  expect(
+    await page.evaluate("testMap.pins[0].node.matches('.map-symbol')")
+  ).toBeTruthy();
   await page.evaluate('sendFix(54.29, 13.09)');
   expect(await page.evaluate('testMap.pins.length')).toBe(7);
-  expect(await page.evaluate('testMap.pins.at(-1).node.className')).toBe('map-rider');
+  expect(await page.evaluate('testMap.pins.at(-1).node.className')).toBe(
+    'map-rider'
+  );
   await page.evaluate('sendFix(54.292, 13.09)');
-  expect(await page.evaluate('testMap.pins.at(-1).coordinate.lat')).toBe(54.292);
+  expect(await page.evaluate('testMap.pins.at(-1).coordinate.lat')).toBe(
+    54.292
+  );
   expect(await page.evaluate('testMap.count')).toBe(7);
   await page.locator('#map-locate').tap();
   expect(await page.evaluate('testMap.count')).toBe(8);
@@ -135,7 +156,9 @@ test('map loads apple on demand and falls back offline', async () => {
   expect(await page.evaluate('testMap.destroyed')).toBeTruthy();
   await expect(page.locator('#route-preview .map-rider')).toBeVisible();
   await page.getByRole('button', { name: 'Spring', exact: true }).click();
-  await expect(page.locator('#map-detail')).toContainText('Tap behind the chapel');
+  await expect(page.locator('#map-detail')).toContainText(
+    'Tap behind the chapel'
+  );
 });
 
 test('timeline uses map motifs and keeps ride colours', async () => {
@@ -144,7 +167,12 @@ test('timeline uses map motifs and keeps ride colours', async () => {
   await t.openRide('waypoints/all-kinds.gpx');
   await t.showMapDialog(page);
   const shapes = (els: Element[]) =>
-    Object.fromEntries(els.map((el) => [el.getAttribute('aria-label'), el.querySelector('path')!.getAttribute('d')]));
+    Object.fromEntries(
+      els.map((el) => [
+        el.getAttribute('aria-label'),
+        el.querySelector('path')!.getAttribute('d')
+      ])
+    );
   const expected = await page.locator('.map-pin').evaluateAll(shapes);
   expect(Object.keys(expected).length).toBe(14);
   await page.getByRole('button', { name: 'Back to ride' }).tap();
@@ -153,12 +181,22 @@ test('timeline uses map motifs and keeps ride colours', async () => {
   expect(await pins.evaluateAll(shapes)).toEqual(expected);
   const warning = page.locator('.waypoint-pin[aria-label="Danger"]');
   const colour = (el: Element) => getComputedStyle(el).backgroundColor;
-  const muted = await page.locator('.waypoint-pin[aria-label="Water"] span').evaluate(colour);
+  const muted = await page
+    .locator('.waypoint-pin[aria-label="Water"] span')
+    .evaluate(colour);
   await expect(warning.locator('span')).toHaveCSS('background-color', muted);
   await page.evaluate('sendFix(54.277, 13.09)');
-  await expect(page.locator('.target .waypoint-pin')).toHaveAccessibleName('Danger');
-  await expect(warning.locator('span')).not.toHaveCSS('background-color', muted);
-  await expect(warning.locator('path')).toHaveAttribute('d', expected['Danger']);
+  await expect(page.locator('.target .waypoint-pin')).toHaveAccessibleName(
+    'Danger'
+  );
+  await expect(warning.locator('span')).not.toHaveCSS(
+    'background-color',
+    muted
+  );
+  await expect(warning.locator('path')).toHaveAttribute(
+    'd',
+    expected['Danger']
+  );
   await page.evaluate('sendFix(54.2804, 13.09)');
   await expect(warning).toHaveText('✓');
 });
@@ -172,8 +210,15 @@ test('map all kinds and live dot only on expanded map', async () => {
   await t.showMapDialog(page);
   const icons = page.locator('.map-pin .map-symbol path');
   await expect(icons).toHaveCount(14);
-  expect(await icons.evaluateAll((els: Element[]) => new Set(els.map((el) => el.getAttribute('d'))).size)).toBe(14);
-  await expect(page.locator('.map-pin[aria-label="Water"] .pin-dot')).toHaveCSS('background-color', 'rgb(0, 136, 255)');
+  expect(
+    await icons.evaluateAll(
+      (els: Element[]) => new Set(els.map((el) => el.getAttribute('d'))).size
+    )
+  ).toBe(14);
+  await expect(page.locator('.map-pin[aria-label="Water"] .pin-dot')).toHaveCSS(
+    'background-color',
+    'rgb(0, 136, 255)'
+  );
   const dot = page.locator('#route-preview .map-rider');
   await expect(dot).toBeInViewport();
   const top = (await boxOf(dot)).y;
@@ -199,13 +244,24 @@ test('map waypoint metadata and hidden points', async () => {
   const view = page.getByRole('dialog', { name: 'Route map' });
   await expect(view).toBeVisible();
   await expect(view.locator('.map-pin')).toHaveCount(6);
-  await expect(view.getByRole('button', { name: 'Hidden spring' })).toHaveCount(0);
+  await expect(view.getByRole('button', { name: 'Hidden spring' })).toHaveCount(
+    0
+  );
   await view.getByRole('button', { name: 'Spring', exact: true }).click();
   const detail = page.getByRole('dialog', { name: 'Spring', exact: true });
-  for (const text of ['Water', '1.5 km', 'Tap behind the chapel', '10 min', '13.5 km', '105 m']) {
+  for (const text of [
+    'Water',
+    '1.5 km',
+    'Tap behind the chapel',
+    '10 min',
+    '13.5 km',
+    '105 m'
+  ]) {
     await expect(detail).toContainText(text);
   }
-  await expect(detail.getByRole('link', { name: 'Open in Apple Maps' })).toHaveAttribute(
+  await expect(
+    detail.getByRole('link', { name: 'Open in Apple Maps' })
+  ).toHaveAttribute(
     'href',
     'https://maps.apple.com/?ll=54.284%2C13.09&q=Spring'
   );
@@ -215,7 +271,13 @@ test('map waypoint metadata and hidden points', async () => {
   const listing = page.getByRole('dialog', { name: 'Waypoints' });
   await listing.getByRole('button', { name: 'Top', exact: true }).click();
   const top = page.getByRole('dialog', { name: 'Top', exact: true });
-  for (const text of ['Checkpoint', 'Cut-off', '06:10', 'late', 'Planned arrival']) {
+  for (const text of [
+    'Checkpoint',
+    'Cut-off',
+    '06:10',
+    'late',
+    'Planned arrival'
+  ]) {
     await expect(top).toContainText(text);
   }
   await page.keyboard.press('Escape');
@@ -237,14 +299,20 @@ test('map offline segments zoom and overlaps', async () => {
   await t.showMapDialog(page);
   const view = page.getByRole('dialog', { name: 'Route map' });
   await expect(view.locator('polyline')).toHaveCount(2);
-  await expect(view.getByRole('button', { name: 'Waypoints', exact: true })).toBeDisabled();
+  await expect(
+    view.getByRole('button', { name: 'Waypoints', exact: true })
+  ).toBeDisabled();
   await page.getByRole('button', { name: 'Zoom in' }).click();
   expect(
-    await page.locator('#route-preview').evaluate((el: HTMLElement) => el.scrollWidth > el.clientWidth)
+    await page
+      .locator('#route-preview')
+      .evaluate((el: HTMLElement) => el.scrollWidth > el.clientWidth)
   ).toBeTruthy();
   await page.getByRole('button', { name: 'Fit route' }).click();
   expect(
-    await page.locator('#route-preview').evaluate((el: HTMLElement) => el.scrollWidth === el.clientWidth)
+    await page
+      .locator('#route-preview')
+      .evaluate((el: HTMLElement) => el.scrollWidth === el.clientWidth)
   ).toBeTruthy();
   await page.keyboard.press('Escape');
   await t.openRide('waypoints/overlapping.gpx');
@@ -263,11 +331,15 @@ test('map names render as text', async () => {
   await t.showMapDialog(page);
   await page.getByRole('button', { name: 'Waypoints', exact: true }).click();
   await page.locator('#map-list button').nth(4).click();
-  await expect(page.locator('#map-detail')).toContainText('Bakery <Müller> & Sons "on the corner"');
+  await expect(page.locator('#map-detail')).toContainText(
+    'Bakery <Müller> & Sons "on the corner"'
+  );
   await page.keyboard.press('Escape');
   await page.locator('#map-list button').nth(10).click();
   await expect(page.locator('#map-detail')).toContainText('x'.repeat(300));
   expect(
-    await page.locator('#map-detail').evaluate((el: HTMLElement) => el.scrollWidth <= el.clientWidth)
+    await page
+      .locator('#map-detail')
+      .evaluate((el: HTMLElement) => el.scrollWidth <= el.clientWidth)
   ).toBeTruthy();
 });

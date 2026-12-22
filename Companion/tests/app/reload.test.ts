@@ -15,7 +15,9 @@ test('reload current release requires a double tap', async () => {
   await expect(button).toHaveText('You are on the latest version');
   await button.tap();
   expect(await button.isEnabled()).toBeTruthy();
-  expect((await button.innerText()).trim()).toBe('You are on the latest version');
+  expect((await button.innerText()).trim()).toBe(
+    'You are on the latest version'
+  );
   const navigated = page.waitForNavigation({ timeout: 4000 });
   await button.tap();
   await navigated;
@@ -30,7 +32,10 @@ test('reload page fetches the latest preview and restores the ride', async () =>
   const page = await context.newPage();
   page.setDefaultTimeout(5000);
   await page.goto(t.url);
-  await page.setInputFiles('#file', path.join(FIXTURES, 'waypoints/side-panel.gpx'));
+  await page.setInputFiles(
+    '#file',
+    path.join(FIXTURES, 'waypoints/side-panel.gpx')
+  );
   await expect(page.locator('#ride-title')).toHaveText('Side panel');
   const revision = await page.locator('#revision').innerText();
   expect(revision).toMatch(/^(?:[0-9a-f]{7,12}|local)$/);
@@ -42,7 +47,9 @@ test('reload page fetches the latest preview and restores the ride', async () =>
   await expect(page).toHaveTitle('reloaded GPeeks Companion');
   await expect(page.locator('#ride-title')).toHaveText('Side panel');
   await expect(page.locator('#revision')).toHaveText(revision);
-  await expect(page.locator('#reload')).toHaveText('You are on the latest version');
+  await expect(page.locator('#reload')).toHaveText(
+    'You are on the latest version'
+  );
 });
 
 test('reload stays on the ride if the lan server disappears', async () => {
@@ -50,7 +57,10 @@ test('reload stays on the ride if the lan server disappears', async () => {
   t.cleanup(() => context.close());
   const page = await context.newPage();
   await page.goto(t.url);
-  await page.setInputFiles('#file', path.join(FIXTURES, 'waypoints/side-panel.gpx'));
+  await page.setInputFiles(
+    '#file',
+    path.join(FIXTURES, 'waypoints/side-panel.gpx')
+  );
   await expect(page.locator('#ride-title')).toHaveText('Side panel');
   const button = page.locator('#reload');
   await expect(button).toHaveText('You are on the latest version');
@@ -76,7 +86,9 @@ test('reload activates waiting release and restores offline', async () => {
   await page.locator('#reload').tap();
   await expect(page).toHaveTitle('manual GPeeks Companion');
   await expect(page.locator('#ride-title')).toHaveText('Side panel');
-  await expect(page.locator('#reload')).toHaveText('You are on the latest version');
+  await expect(page.locator('#reload')).toHaveText(
+    'You are on the latest version'
+  );
   await t.context.setOffline(true);
   await page.reload();
   await expect(page).toHaveTitle('manual GPeeks Companion');

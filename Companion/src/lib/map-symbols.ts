@@ -8,19 +8,31 @@ const symbols: Record<string, [string, string, string]> = {
     'ff9230',
     'M3 2h1.6v6h1.6V2h1.6v6h1.6V2H11v7q0 3-2.6 3.8V22H5.6v-9.2Q3 12 3 9ZM18 2h2v20h-3v-8h-3Q14 5 18 2Z'
   ],
-  water: ['0088ff', '0091ff', 'M12 1C10 5 4.5 10 4.5 15a7.5 7.5 0 0 0 15 0C19.5 10 14 5 12 1Z'],
+  water: [
+    '0088ff',
+    '0091ff',
+    'M12 1C10 5 4.5 10 4.5 15a7.5 7.5 0 0 0 15 0C19.5 10 14 5 12 1Z'
+  ],
   shop: [
     '34c759',
     '30d158',
     'M1 3h4l.7 3H23l-3 9H8l.5 2H20v2H7L3.5 5H1ZM11 21a2 2 0 1 1-4 0 2 2 0 0 1 4 0M20 21a2 2 0 1 1-4 0 2 2 0 0 1 4 0'
   ],
-  toilet: ['ac7f5e', 'b78a66', 'M3 2h6v9H3zm7 7h12v2H10zm-7 4h19q-1 5-7 6l1 3H5l1-5q-3-1-3-4'],
+  toilet: [
+    'ac7f5e',
+    'b78a66',
+    'M3 2h6v9H3zm7 7h12v2H10zm-7 4h19q-1 5-7 6l1 3H5l1-5q-3-1-3-4'
+  ],
   lodging: [
     'cb30e0',
     'db34f2',
     'M2 5q0-2 2-2h16q2 0 2 2v6h-2V8h-7v3h-2V8H4v3H2zM1 14q0-2 2-2h18q2 0 2 2v7h-3v-3H4v3H1z'
   ],
-  camping: ['00c3d0', '00d2e0', 'M8 3l2-1 2 3 2-3 2 1-2.7 4L23 21H1L10.7 7ZM12 12l-4 9h8Z'],
+  camping: [
+    '00c3d0',
+    '00d2e0',
+    'M8 3l2-1 2 3 2-3 2 1-2.7 4L23 21H1L10.7 7ZM12 12l-4 9h8Z'
+  ],
   checkpoint: [
     'ff383c',
     'ff4245',
@@ -32,7 +44,11 @@ const symbols: Record<string, [string, string, string]> = {
     'd98c00',
     'M10.5 3q1.5-2.6 3 0L23 20q.6 1.5-1.5 1.5h-19Q.4 21.5 1 20ZM10.6 8l.4 7h2l.4-7ZM13.4 18a1.4 1.4 0 1 0-2.8 0 1.4 1.4 0 1 0 2.8 0'
   ],
-  parking: ['2666bf', '2666bf', 'M6 2h7a7 7 0 0 1 0 14h-3v6H6ZM10 6v6h3a3 3 0 0 0 0-6Z'],
+  parking: [
+    '2666bf',
+    '2666bf',
+    'M6 2h7a7 7 0 0 1 0 14h-3v6H6ZM10 6v6h3a3 3 0 0 0 0-6Z'
+  ],
   ferry: [
     '00c0e8',
     '3cd3fe',
@@ -48,7 +64,11 @@ const symbols: Record<string, [string, string, string]> = {
     '00dac3',
     'M3 4q0-2 2-2h8q2 0 2 2v7q3 0 3 3v3a1 1 0 0 0 2 0v-7l-2-2V6l-2-2 1.5-1.5L22 7v10a3 3 0 0 1-6 0v-3q0-1-1-1v7h1v2H2v-2h1ZM6 5v5h6V5Z'
   ],
-  other: ['8e8e93', '98989d', 'M11 13a6 6 0 1 1 2 0v8l-1 2-1-2ZM12 5a2 2 0 1 0-4 0 2 2 0 1 0 4 0']
+  other: [
+    '8e8e93',
+    '98989d',
+    'M11 13a6 6 0 1 1 2 0v8l-1 2-1-2ZM12 5a2 2 0 1 0-4 0 2 2 0 1 0 4 0'
+  ]
 };
 
 /** The SVG path of a kind's symbol; an unknown kind gets the one of "other". */

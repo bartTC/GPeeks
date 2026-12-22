@@ -10,7 +10,9 @@ import type { Forecast } from './forecast.ts';
 import type { PositionState } from './position.ts';
 import { duration } from './time.ts';
 
-type CutoffPoint = Pick<Waypoint, 'id' | 'name' | 'cutoff' | 'stop'> & { distance?: number | null };
+type CutoffPoint = Pick<Waypoint, 'id' | 'name' | 'cutoff' | 'stop'> & {
+  distance?: number | null;
+};
 
 /**
  * Three preset alarm durations in minutes around a break: two minutes either
@@ -18,14 +20,22 @@ type CutoffPoint = Pick<Waypoint, 'id' | 'name' | 'cutoff' | 'stop'> & { distanc
  * five minutes. A 0 for a one-minute break is shown as unavailable.
  */
 export function choices(minutes: number) {
-  if (minutes <= 5) return [minutes === 1 ? 0 : Math.max(1, minutes - 2), minutes, minutes + 2];
+  if (minutes <= 5)
+    return [minutes === 1 ? 0 : Math.max(1, minutes - 2), minutes, minutes + 2];
   const step = Math.ceil(minutes / 25) * 5;
-  return [Math.ceil((minutes - step) / 5) * 5, minutes, Math.floor((minutes + step) / 5) * 5];
+  return [
+    Math.ceil((minutes - step) / 5) * 5,
+    minutes,
+    Math.floor((minutes + step) / 5) * 5
+  ];
 }
 
 /** The `shortcuts://` link that runs the GPeeks Alarm shortcut with an HH:mm time. */
 export function shortcutURL(time: string) {
-  return 'shortcuts://run-shortcut?name=GPeeks%20Alarm&input=text&text=' + encodeURIComponent(time);
+  return (
+    'shortcuts://run-shortcut?name=GPeeks%20Alarm&input=text&text=' +
+    encodeURIComponent(time)
+  );
 }
 
 /**
@@ -43,7 +53,9 @@ export function nextAlarm(now: Date, hour: number, minute: number) {
     target.setDate(target.getDate() + 1);
     target.setHours(hour, minute, 0, 0);
   }
-  return target.getHours() === hour && target.getMinutes() === minute ? target : null;
+  return target.getHours() === hour && target.getMinutes() === minute
+    ? target
+    : null;
 }
 
 /** A margin as "25 min margin" or "10 min late". */
@@ -58,11 +70,20 @@ function marginText(seconds: number) {
  * the route has no other cut-off.
  */
 export function upcomingPoints(ride: Ride) {
-  const points: CutoffPoint[] = ride.waypoints.filter((p) => !p.hidden && p.distance !== null);
-  const finish: CutoffPoint = { id: 'finish', name: 'Finish', cutoff: ride.settings?.cutoff };
+  const points: CutoffPoint[] = ride.waypoints.filter(
+    (p) => !p.hidden && p.distance !== null
+  );
+  const finish: CutoffPoint = {
+    id: 'finish',
+    name: 'Finish',
+    cutoff: ride.settings?.cutoff
+  };
   const last = points.at(-1);
   // A named destination and the route can have different deadlines.
-  if (last?.distance !== ride.totalDistance || (finish.cutoff && last.cutoff !== finish.cutoff))
+  if (
+    last?.distance !== ride.totalDistance ||
+    (finish.cutoff && last.cutoff !== finish.cutoff)
+  )
     points.push(finish);
   return points;
 }
@@ -108,10 +129,15 @@ export function previewCutoffs(
     if (result && !row) continue;
     if (!result && point.id !== 'finish' && state.distance != null) {
       if (point.distance! < state.distance) continue;
-      if (point.distance === state.distance && (state.at || point.id !== state.target?.id)) continue;
+      if (
+        point.distance === state.distance &&
+        (state.at || point.id !== state.target?.id)
+      )
+        continue;
     }
     const info = [];
-    if (row?.arrival != null) info.push('ETA ' + rough + time(row.arrival + adjustment));
+    if (row?.arrival != null)
+      info.push('ETA ' + rough + time(row.arrival + adjustment));
     else if (row) info.push('In ' + duration(row.elapsed + adjustment));
     if (point.stop) info.push('Break ' + duration(point.stop));
     const remaining = row?.margin == null ? null : row.margin - adjustment;
@@ -119,9 +145,18 @@ export function previewCutoffs(
       name: point.name,
       critical: critical?.id === point.id,
       info: info.join(' · '),
-      cutoff: point.cutoff ? 'Cut-off ' + time(Date.parse(point.cutoff) / 1000) : '',
+      cutoff: point.cutoff
+        ? 'Cut-off ' + time(Date.parse(point.cutoff) / 1000)
+        : '',
       margin: remaining == null ? '' : rough + marginText(remaining),
-      urgency: remaining == null ? '' : remaining < 0 ? 'late' : remaining < 1200 ? 'tight' : ''
+      urgency:
+        remaining == null
+          ? ''
+          : remaining < 0
+            ? 'late'
+            : remaining < 1200
+              ? 'tight'
+              : ''
     });
   }
   return { summary, items };

@@ -7,12 +7,17 @@ import { fileURLToPath } from 'node:url';
 import { configDefaults, defineConfig } from 'vitest/config';
 
 // Absolute, so that the copies of src the tests build from do not count.
-const app = (folder: string) => fileURLToPath(new URL(`./${folder}/`, import.meta.url)) + '**';
+const app = (folder: string) =>
+  fileURLToPath(new URL(`./${folder}/`, import.meta.url)) + '**';
 
 export default defineConfig({
   test: {
     // The app tests import nothing from src, so changes there would not rerun them.
-    forceRerunTriggers: [...configDefaults.forceRerunTriggers, app('src'), app('public')],
+    forceRerunTriggers: [
+      ...configDefaults.forceRerunTriggers,
+      app('src'),
+      app('public')
+    ],
     projects: [
       {
         test: {

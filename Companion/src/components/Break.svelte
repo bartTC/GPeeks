@@ -39,7 +39,11 @@ tap opens the alarm sheet for the break.
     font-weight: 630;
     --stripe: color-mix(in srgb, currentColor 7%, transparent);
     background:
-      repeating-linear-gradient(130deg, transparent 0 6px, var(--stripe) 6px 8px),
+      repeating-linear-gradient(
+        130deg,
+        transparent 0 6px,
+        var(--stripe) 6px 8px
+      ),
       color-mix(in srgb, currentColor 7%, var(--paper));
   }
   .break-row.elapsed div {

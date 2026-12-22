@@ -13,7 +13,13 @@ The simulator sends nothing.
   import { positionEvents, currentPosition } from '../state/location.svelte.ts';
   import { settings } from '../state/settings.svelte.ts';
   import { duration } from '../lib/time.ts';
-  import { choices, nextAlarm, previewCutoffs, shortcutURL, upcomingPoints } from '../lib/alarm.ts';
+  import {
+    choices,
+    nextAlarm,
+    previewCutoffs,
+    shortcutURL,
+    upcomingPoints
+  } from '../lib/alarm.ts';
   import NumberWheel from './NumberWheel.svelte';
 
   type Context = {
@@ -25,7 +31,10 @@ The simulator sends nothing.
     time: (seconds: number) => string;
   };
   const demo = __DEMO__;
-  const requests = new WeakMap<RideSession, { key: PointID | 'global'; sent: number; target: Date }>();
+  const requests = new WeakMap<
+    RideSession,
+    { key: PointID | 'global'; sent: number; target: Date }
+  >();
   let sheet: HTMLDialogElement;
   let details: HTMLDialogElement;
   let context = $state.raw<Context>();
@@ -51,14 +60,27 @@ The simulator sends nothing.
   ) {
     const key = stop?.stop ? stop.id : 'global';
     const planned = Math.round((stop?.stop ?? 0) / 60);
-    const presets = choices(planned > 0 && planned < 1440 ? planned : settings.alarmMinutes);
-    context = { session, key, presets, points: upcomingPoints(session.ride), forecast, time };
+    const presets = choices(
+      planned > 0 && planned < 1440 ? planned : settings.alarmMinutes
+    );
+    context = {
+      session,
+      key,
+      presets,
+      points: upcomingPoints(session.ride),
+      forecast,
+      time
+    };
     expanded = false;
     withAlarm = true;
     onrequest('');
     const last = requests.get(session);
     const sent = Date.now();
-    const repeat = last && last.key === key && sent - last.sent < 120000 && last.target.getTime() > sent;
+    const repeat =
+      last &&
+      last.key === key &&
+      sent - last.sent < 120000 &&
+      last.target.getTime() > sent;
     selectTime(repeat ? last.target : new Date(sent + presets[1] * 60000));
     sheet.showModal();
     sheet.scrollTop = 0;
@@ -84,16 +106,34 @@ The simulator sends nothing.
     };
   });
 
-  const stamp = $derived([hour, minute].map((n) => String(n).padStart(2, '0')).join(':'));
+  const stamp = $derived(
+    [hour, minute].map((n) => String(n).padStart(2, '0')).join(':')
+  );
   const target = $derived(nextAlarm(now, hour, minute));
-  const delay = $derived(target ? (target.getTime() - now.getTime()) / 1000 : 0);
+  const delay = $derived(
+    target ? (target.getTime() - now.getTime()) / 1000 : 0
+  );
   const interval = $derived(duration(Math.ceil(delay / 60) * 60));
   const preview = $derived.by(() => {
-    if (!context || !target || !currentPosition || currentPosition.state.status === 'finished') return null;
+    if (
+      !context ||
+      !target ||
+      !currentPosition ||
+      currentPosition.state.status === 'finished'
+    )
+      return null;
     const result = context.forecast();
     return {
       result,
-      ...previewCutoffs(context.points, result, delay, context.time, withAlarm, expanded, currentPosition.state)
+      ...previewCutoffs(
+        context.points,
+        result,
+        delay,
+        context.time,
+        withAlarm,
+        expanded,
+        currentPosition.state
+      )
     };
   });
   $effect(() => {
@@ -103,14 +143,22 @@ The simulator sends nothing.
   /** Whether an alarm this many minutes away would miss the tightest cut-off. */
   function risky(minutes: number) {
     const result = preview?.result;
-    const proposed = minutes * 60 - now.getSeconds() - now.getMilliseconds() / 1000;
-    return !!result?.critical && result.critical.margin + result.wait <= proposed;
+    const proposed =
+      minutes * 60 - now.getSeconds() - now.getMilliseconds() / 1000;
+    return (
+      !!result?.critical && result.critical.margin + result.wait <= proposed
+    );
   }
 
   const options = $derived(
     (context?.presets ?? []).map((minutes) => {
       const disabled = !minutes || minutes >= 1440;
-      return { minutes, disabled, risk: !disabled && risky(minutes), label: disabled ? '—' : minutes + ' min' };
+      return {
+        minutes,
+        disabled,
+        risk: !disabled && risky(minutes),
+        label: disabled ? '—' : minutes + ' min'
+      };
     })
   );
 
@@ -139,17 +187,32 @@ The simulator sends nothing.
 >
   <header>
     <h2 id="alarm-heading">Alarm</h2>
-    <button class="round" aria-label="Close alarm" onclick={() => sheet.close()}>✕</button>
+    <button class="round" aria-label="Close alarm" onclick={() => sheet.close()}
+      >✕</button
+    >
   </header>
   <div class="sheet">
     <div class="speed-picker">
-      <NumberWheel id="alarm-hour" label="Hour" max={23} clock bind:value={hour} />
+      <NumberWheel
+        id="alarm-hour"
+        label="Hour"
+        max={23}
+        clock
+        bind:value={hour}
+      />
       <span aria-hidden="true">:</span>
-      <NumberWheel id="alarm-minute" label="Minute" max={59} clock bind:value={minute} />
+      <NumberWheel
+        id="alarm-minute"
+        label="Minute"
+        max={59}
+        clock
+        bind:value={minute}
+      />
     </div>
     <output id="alarm-interval" aria-live="polite">
       {target
-        ? (target.getDate() !== now.getDate() ? 'Tomorrow · in ' : 'In ') + interval
+        ? (target.getDate() !== now.getDate() ? 'Tomorrow · in ' : 'In ') +
+          interval
         : 'This time is unavailable. Choose another time.'}
     </output>
     <div id="alarm-options">
@@ -159,7 +222,8 @@ The simulator sends nothing.
           class={{ risky: risk }}
           aria-pressed={!!target && Math.ceil(delay / 60) === minutes}
           aria-label={label + (risk ? ', at risk of missing a cut-off' : '')}
-          onclick={() => selectTime(new Date(Date.now() + minutes * 60000))}>{label}</button
+          onclick={() => selectTime(new Date(Date.now() + minutes * 60000))}
+          >{label}</button
         >
       {/each}
     </div>
@@ -170,14 +234,16 @@ The simulator sends nothing.
       hidden={!preview}
       class={{ tight: preview?.summary.tight, late: preview?.summary.late }}
     >
-      <span>{preview?.summary.heading}</span><strong>{preview?.summary.margin}</strong>
+      <span>{preview?.summary.heading}</span
+      ><strong>{preview?.summary.margin}</strong>
     </button>
     <a
       class="primary"
       id="set-alarm"
       href={target && !demo ? shortcutURL(stamp) : undefined}
       aria-disabled={!target || demo || undefined}
-      onclick={send}>{demo ? 'Preview only' : 'Set alarm'}</a
+      onclick={send}
+      >{demo ? 'Preview only' : 'Set alarm'}</a
     >
   </div>
 </dialog>
@@ -192,10 +258,19 @@ The simulator sends nothing.
     <div>
       <h2 id="cutoff-heading">Upcoming waypoints</h2>
       <p id="cutoff-context">
-        {!preview?.result ? 'No arrival estimate' : withAlarm ? 'Leaving in ' + interval : 'Current forecast'}
+        {!preview?.result
+          ? 'No arrival estimate'
+          : withAlarm
+            ? 'Leaving in ' + interval
+            : 'Current forecast'}
       </p>
     </div>
-    <button class="round" aria-label="Close waypoints" onclick={() => details.close()}>✕</button>
+    <button
+      class="round"
+      aria-label="Close waypoints"
+      onclick={() => details.close()}
+      >✕</button
+    >
   </header>
   <div
     id="cutoff-mode"
@@ -206,12 +281,14 @@ The simulator sends nothing.
     <button
       type="button"
       aria-pressed={!withAlarm}
-      onclick={() => (withAlarm = false)}>Current ETA</button
+      onclick={() => (withAlarm = false)}
+      >Current ETA</button
     >
     <button
       type="button"
       aria-pressed={withAlarm}
-      onclick={() => (withAlarm = true)}>With alarm</button
+      onclick={() => (withAlarm = true)}
+      >With alarm</button
     >
   </div>
   <ol id="cutoff-list" class="sheet">
@@ -221,7 +298,9 @@ The simulator sends nothing.
         <b>{item.name}</b>
         {#if item.info}<span>{item.info}</span>{/if}
         {#if item.cutoff}<span>{item.cutoff}</span>{/if}
-        {#if item.margin}<strong class={item.urgency}>{item.margin}</strong>{/if}
+        {#if item.margin}<strong class={item.urgency}>{
+            item.margin
+          }</strong>{/if}
       </li>
     {/each}
   </ol>

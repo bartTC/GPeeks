@@ -34,7 +34,13 @@ what it shows.
   }
   /** Opens the timeline of the open ride. */
   export function open() {
-    if (ride.currentSession) controls = openTimeline(view, ride.currentSession, speedPicker, alarm.open);
+    if (ride.currentSession)
+      controls = openTimeline(
+        view,
+        ride.currentSession,
+        speedPicker,
+        alarm.open
+      );
   }
   function close() {
     controls?.close();
@@ -65,8 +71,10 @@ what it shows.
         stroke-width="2.5"
         stroke-linecap="round"
         stroke-linejoin="round"
-        aria-hidden="true"><path d="m15 4-8 8 8 8" /></svg
+        aria-hidden="true"
       >
+        <path d="m15 4-8 8 8 8" />
+      </svg>
     </button>
     <button
       id="ride-name"
@@ -75,7 +83,8 @@ what it shows.
         notes.scrollTop = 0;
       }}
       type="button"
-      aria-haspopup="dialog">{ride.currentRide?.filename}</button
+      aria-haspopup="dialog"
+      >{ride.currentRide?.filename}</button
     >
     <span aria-hidden="true" hidden={trip.done}>@</span>
     <button
@@ -85,7 +94,8 @@ what it shows.
       aria-haspopup="dialog"
       title="Set average speed"
       disabled={trip.done || !ride.currentRide?.totalDistance}
-      hidden={trip.done}>{trip.speed || 'Set speed'}</button
+      hidden={trip.done}
+      >{trip.speed || 'Set speed'}</button
     >
     <button
       class="round"
@@ -106,7 +116,8 @@ what it shows.
         stroke-linejoin="round"
         aria-hidden="true"
       >
-        <circle cx="12" cy="13" r="8" /><path d="M12 9v4l3 2M2 6l4-4m12 0 4 4M6 19l-2 2m14-2 2 2" />
+        <circle cx="12" cy="13" r="8" />
+        <path d="M12 9v4l3 2M2 6l4-4m12 0 4 4M6 19l-2 2m14-2 2 2" />
       </svg>
     </button>
     <span
@@ -125,7 +136,8 @@ what it shows.
         stroke-width="2"
         stroke-linecap="round"
       >
-        <circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" />
+        <circle cx="12" cy="12" r="8" />
+        <circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" />
         <path d="M12 1v3m0 16v3M1 12h3m16 0h3" />
       </svg>
       <span>{gpsUI.accuracy}</span>
@@ -148,7 +160,10 @@ what it shows.
     >
       {#each trip.daylight?.labels ?? [] as label}
         {#if label.link !== null}
-          <span class="solar-link" style:top={label.link + 'px'} style:height={label.y - label.link - 31 + 'px'}
+          <span
+            class="solar-link"
+            style:top={label.link + 'px'}
+            style:height={label.y - label.link - 31 + 'px'}
           ></span>
         {/if}
         <span
@@ -165,7 +180,9 @@ what it shows.
             stroke="currentColor"
             stroke-width="1.8"
             stroke-linecap="round"
-            stroke-linejoin="round"><path d={label.path} /></svg
+            stroke-linejoin="round"
+          >
+            <path d={label.path} /></svg
           >{label.time}
         </span>
       {/each}
@@ -190,9 +207,15 @@ what it shows.
           aria-label="Distance settings"
           aria-haspopup="dialog"
         >
-          <svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
-            ><path d="M2 11 22 2 13 22l-2-9z" /></svg
+          <svg
+            width="23"
+            height="23"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            aria-hidden="true"
           >
+            <path d="M2 11 22 2 13 22l-2-9z" />
+          </svg>
         </button>
         <div class="eyebrow">{trip.label}</div>
         <div class="remaining">
@@ -215,7 +238,8 @@ what it shows.
           onclick={() => controls?.alarm()}
           type="button"
           aria-haspopup="dialog"
-          hidden={!trip.resting}>Set alarm</button
+          hidden={!trip.resting}
+          >Set alarm</button
         >
       </div>
       {#if target && trip.resting}<Waypoint row={target} />{/if}
@@ -229,7 +253,10 @@ what it shows.
     <div id="leg-labels" aria-hidden="true">
       {#each trip.rows as row (row.index)}
         {#if row.metres > 0}
-          <span class={['leg', { current: row.index === trip.index }]} data-index={row.index}>
+          <span
+            class={['leg', { current: row.index === trip.index }]}
+            data-index={row.index}
+          >
             {row.index === trip.index
               ? km(row.metres) + ' km'
               : row.metres > 10000
@@ -240,42 +267,47 @@ what it shows.
       {/each}
     </div>
   </div>
-  <button id="find-me" onclick={() => controls?.jump()} type="button" hidden={!trip.jump}>{trip.jump}</button>
-  <div
-    id="alarm-request"
-    role="status"
-    hidden={!request}
+  <button
+    id="find-me"
+    onclick={() => controls?.jump()}
+    type="button"
+    hidden={!trip.jump}
+    >{trip.jump}</button
   >
+  <div id="alarm-request" role="status" hidden={!request}>
     Alarm requested · {request}
   </div>
-  <footer
-    class="trip"
-    aria-label="Whole ride"
-  >
+  <footer class="trip" aria-label="Whole ride">
     <button
       type="button"
       id="trip-distance"
       onclick={() => controls?.toggleDistance()}
       disabled={!trip.hasDistance}
-      >{trip.distance}{#if trip.total}<span>{trip.total}</span>{/if}</button
-    >
+      >{trip.distance}{#if trip.total}<span>{trip.total}</span>{/if}</button>
     <button
       type="button"
       id="trip-time"
       onclick={() => controls?.toggleTime()}
       title="Includes planned breaks"
-      disabled={!trip.hasTime}>{trip.time}</button
+      disabled={!trip.hasTime}
+      >{trip.time}</button
     >
   </footer>
 </dialog>
 
-<dialog id="ride-notes" bind:this={notes} class="map-sheet" aria-labelledby="notes-heading">
+<dialog
+  id="ride-notes"
+  bind:this={notes}
+  class="map-sheet"
+  aria-labelledby="notes-heading"
+>
   <header>
     <h2 id="notes-heading">Ride notes</h2>
     <button
       class="round"
       aria-label="Close notes"
-      onclick={(event) => event.currentTarget.closest('dialog')?.close()}>✕</button
+      onclick={(event) => event.currentTarget.closest('dialog')?.close()}
+      >✕</button
     >
   </header>
   <div class="sheet">
@@ -296,8 +328,8 @@ what it shows.
     --gutter: 27px;
     --bar-shadow: light-dark(#10203714, #0004);
     --finish-inset: 12px;
-    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
-      env(safe-area-inset-left);
+    padding: env(safe-area-inset-top) env(safe-area-inset-right)
+      env(safe-area-inset-bottom) env(safe-area-inset-left);
     font:
       15px/1.4 -apple-system,
       system-ui,
@@ -527,7 +559,11 @@ what it shows.
       0 0 0 8px color-mix(in srgb, var(--blue) 17%, transparent);
   }
   #rider.near svg {
-    background: linear-gradient(155deg, light-dark(#f1b33c, #ffe39a), light-dark(#bd7105, #ffba37));
+    background: linear-gradient(
+      155deg,
+      light-dark(#f1b33c, #ffe39a),
+      light-dark(#bd7105, #ffba37)
+    );
     box-shadow:
       0 0 0 4px light-dark(#fff2cb, #524327),
       0 0 18px 6px #f9af3077;
@@ -585,7 +621,11 @@ what it shows.
   #leg-focus.resting #here {
     --stripe: color-mix(in srgb, currentColor 7%, transparent);
     background:
-      repeating-linear-gradient(130deg, transparent 0 6px, var(--stripe) 6px 8px),
+      repeating-linear-gradient(
+        130deg,
+        transparent 0 6px,
+        var(--stripe) 6px 8px
+      ),
       color-mix(in srgb, currentColor 7%, var(--paper));
   }
   #leg-focus.resting #here {
@@ -606,7 +646,8 @@ what it shows.
   }
   #leg-focus.off {
     background: color-mix(in srgb, var(--orange) 8%, var(--paper));
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--orange) 14%, transparent);
+    box-shadow: inset 0 0 0 1px
+      color-mix(in srgb, var(--orange) 14%, transparent);
   }
   #leg-focus.off > :global(*) {
     --rail: var(--line);

@@ -10,7 +10,14 @@
  * service worker expects. The releases are read only by the tests; each test
  * file serves them from a server of its own.
  */
-import { cp, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import {
+  cp,
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  writeFile
+} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import type { TestProject } from 'vitest/node';
@@ -28,7 +35,10 @@ export const releases = {
   apple: { mapToken: 'test-token' },
   incomplete: { broken: true },
   updated: {}
-} satisfies Record<string, { demo?: boolean; broken?: boolean; mapToken?: string }>;
+} satisfies Record<
+  string,
+  { demo?: boolean; broken?: boolean; mapToken?: string }
+>;
 
 export type Release = keyof typeof releases;
 
@@ -52,18 +62,29 @@ async function buildRelease(
     const source = path.join(tmp, 'src');
     await cp(path.join(APP, 'src'), source, { recursive: true });
     const index = path.join(source, 'index.html');
-    let imports = modules.map((name) => `import * as ${name}Module from "./lib/${name}.ts";`).join('');
+    let imports = modules
+      .map((name) => `import * as ${name}Module from "./lib/${name}.ts";`)
+      .join('');
     imports += 'import * as locationModule from "./state/location.svelte.ts";';
     imports += 'import { ride as app } from "./state/ride.svelte.ts";';
-    let exports = 'app, location: locationModule, ' + modules.map((name) => `${name}: ${name}Module`).join(', ');
+    let exports =
+      'app, location: locationModule, ' +
+      modules.map((name) => `${name}: ${name}Module`).join(', ');
     if (options.demo) {
       imports += 'import { clock, demoRide } from "#ride-runtime";';
       exports += ', clock, demoRide';
     }
     const bridge = `<script type="module">${imports}window.rideTest = {${exports}}</script>`;
-    const html = (await readFile(index, 'utf8')).replace('<title>', `<title>${version} `);
+    const html = (await readFile(index, 'utf8')).replace(
+      '<title>',
+      `<title>${version} `
+    );
     await writeFile(index, html.replace('</body>', bridge + '</body>'));
-    await build(output, { source, mapToken: options.mapToken, demo: options.demo });
+    await build(output, {
+      source,
+      mapToken: options.mapToken,
+      demo: options.demo
+    });
   } finally {
     await rm(tmp, { recursive: true, force: true });
   }

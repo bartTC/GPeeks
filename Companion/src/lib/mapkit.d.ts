@@ -8,7 +8,12 @@ interface Overlay {
 }
 interface MapKit extends EventTarget {
   Coordinate: new (latitude: number, longitude: number) => object;
-  Style: new (style: { strokeColor: string; lineWidth: number; lineCap: string; lineJoin: string }) => object;
+  Style: new (style: {
+    strokeColor: string;
+    lineWidth: number;
+    lineCap: string;
+    lineJoin: string;
+  }) => object;
   PolylineOverlay: new (line: object[], options: { style: object }) => Overlay;
   Annotation: new (
     coordinate: object,
@@ -21,7 +26,12 @@ interface MapKit extends EventTarget {
       displayPriority?: number;
     }
   ) => Annotation;
-  Padding: new (top: number, right: number, bottom: number, left: number) => object;
+  Padding: new (
+    top: number,
+    right: number,
+    bottom: number,
+    left: number
+  ) => object;
   Map: new (
     element: HTMLElement,
     options: { showsUserLocation: boolean; colorScheme?: string }
@@ -30,7 +40,10 @@ interface MapKit extends EventTarget {
     addAnnotations(items: Annotation[]): void;
     removeAnnotations(items: Annotation[]): void;
     addOverlays(lines: Overlay[]): void;
-    showItems(items: (Annotation | Overlay)[], options: { animate: boolean; padding: object }): void;
+    showItems(
+      items: (Annotation | Overlay)[],
+      options: { animate: boolean; padding: object }
+    ): void;
     destroy(): void;
   };
 }

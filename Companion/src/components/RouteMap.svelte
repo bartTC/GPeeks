@@ -31,7 +31,13 @@ card while this dialog is closed.
     const visible = points;
     if (session)
       return untrack(() =>
-        setRideMap(session.ride, visible, (point) => showDetails(session, point), mapLocation, positionEvents)
+        setRideMap(
+          session.ride,
+          visible,
+          (point) => showDetails(session, point),
+          mapLocation,
+          positionEvents
+        )
       );
   });
 
@@ -43,10 +49,7 @@ card while this dialog is closed.
   }
 </script>
 
-<dialog
-  id="map-view"
-  aria-label="Route map"
->
+<dialog id="map-view" aria-label="Route map">
   <header>
     <button
       class="round"
@@ -63,8 +66,10 @@ card while this dialog is closed.
         stroke-width="2.5"
         stroke-linecap="round"
         stroke-linejoin="round"
-        aria-hidden="true"><path d="m15 4-8 8 8 8" /></svg
+        aria-hidden="true"
       >
+        <path d="m15 4-8 8 8 8" />
+      </svg>
     </button>
     <div>
       <h2 id="map-title">{data?.name}</h2>
@@ -74,10 +79,22 @@ card while this dialog is closed.
             : ''}{/if}
       </p>
     </div>
-    <button id="map-locate" class="round" type="button" aria-label="Show my location" hidden>
-      <svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
-        ><path d="M2 11 22 2 13 22l-2-9z" /></svg
+    <button
+      id="map-locate"
+      class="round"
+      type="button"
+      aria-label="Show my location"
+      hidden
+    >
+      <svg
+        width="21"
+        height="21"
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        aria-hidden="true"
       >
+        <path d="M2 11 22 2 13 22l-2-9z" />
+      </svg>
     </button>
     <button id="fit-route" class="round" type="button" aria-label="Fit route">
       <svg
@@ -89,8 +106,10 @@ card while this dialog is closed.
         stroke-width="2.1"
         stroke-linecap="round"
         stroke-linejoin="round"
-        aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" /></svg
+        aria-hidden="true"
       >
+        <path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" />
+      </svg>
     </button>
   </header>
   <div id="map-stage">
@@ -116,8 +135,10 @@ card while this dialog is closed.
       stroke="currentColor"
       stroke-width="2.1"
       stroke-linecap="round"
-      aria-hidden="true"><path d="M3 6h.1M3 12h.1M3 18h.1M8 6h13M8 12h13M8 18h13" /></svg
+      aria-hidden="true"
     >
+      <path d="M3 6h.1M3 12h.1M3 18h.1M8 6h13M8 12h13M8 18h13" />
+    </svg>
     Waypoints <span>{integer(points.length)}</span>
   </button>
 </dialog>
@@ -134,7 +155,8 @@ card while this dialog is closed.
     <button
       class="round"
       aria-label="Close list"
-      onclick={(event) => event.currentTarget.closest('dialog')?.close()}>✕</button
+      onclick={(event) => event.currentTarget.closest('dialog')?.close()}
+      >✕</button
     >
   </header>
   <div id="map-list">
@@ -144,12 +166,18 @@ card while this dialog is closed.
           <button
             type="button"
             aria-label={point.name}
-            onclick={() => ride.currentSession && showDetails(ride.currentSession, point)}
+            onclick={() =>
+              ride.currentSession && showDetails(ride.currentSession, point)
+            }
           >
-            <span class="pin-dot" style:--pin={colors[point.kind]}>{integer(index + 1)}</span>
+            <span class="pin-dot" style:--pin={colors[point.kind]}>{
+              integer(index + 1)
+            }</span>
           </button>
           <span>{point.name}</span>
-          <small>{point.distance === null ? 'Off track' : distanceText(point.distance)}</small>
+          <small>{
+            point.distance === null ? 'Off track' : distanceText(point.distance)
+          }</small>
         </div>
       {/each}
     {/if}
@@ -166,19 +194,19 @@ card while this dialog is closed.
   <header>
     <div>
       <div id="point-kind">{selected.kind}</div>
-      <h2 id="point-title" class={{ 'long-name': selected.name.length > 50 }}>{selected.name}</h2>
+      <h2 id="point-title" class={{ 'long-name': selected.name.length > 50 }}>{
+        selected.name
+      }</h2>
     </div>
     <button
       class="round"
       aria-label="Close details"
-      onclick={(event) => event.currentTarget.closest('dialog')?.close()}>✕</button
+      onclick={(event) => event.currentTarget.closest('dialog')?.close()}
+      >✕</button
     >
   </header>
   <div class="sheet">
-    <p
-      id="point-note"
-      hidden={!selected.note}
-    >
+    <p id="point-note" hidden={!selected.note}>
       {selected.note}
     </p>
     <dl id="point-data">
@@ -194,7 +222,8 @@ card while this dialog is closed.
       href={selected.href}
       aria-label="Open in Apple Maps"
       target="_blank"
-      rel="noopener noreferrer">Open in Apple Maps ↗</a
+      rel="noopener noreferrer"
+      >Open in Apple Maps ↗</a
     >
   </div>
 </dialog>
@@ -365,7 +394,7 @@ card while this dialog is closed.
   }
   #point-data .ok {
     color: var(--green);
-  }  /* The map renderer moves the stage between hosts and creates its own pins. */
+  } /* The map renderer moves the stage between hosts and creates its own pins. */
   :global {
     .route-drawing {
       position: relative;

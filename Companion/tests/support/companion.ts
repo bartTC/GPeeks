@@ -11,7 +11,12 @@
 import { readFile, readdir, mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { webkit, type Browser, type BrowserContext, type Page } from 'playwright';
+import {
+  webkit,
+  type Browser,
+  type BrowserContext,
+  type Page
+} from 'playwright';
 import { expect } from '@playwright/test';
 import { afterAll, afterEach, beforeAll, beforeEach, inject } from 'vitest';
 import { nulls } from './assert.ts';
@@ -27,10 +32,16 @@ import { TestServer } from './server.ts';
  * counts as true at once, in Python as in Node. The Python suite had such
  * waits that never waited; here they do.
  */
-export async function waitUntil(page: Page, predicate: (arg?: any) => unknown, arg?: unknown, timeout = 5000) {
+export async function waitUntil(
+  page: Page,
+  predicate: (arg?: any) => unknown,
+  arg?: unknown,
+  timeout = 5000
+) {
   const until = Date.now() + timeout;
   while (!(await page.evaluate(predicate, arg))) {
-    if (Date.now() > until) throw new Error(`Timed out after ${timeout} ms waiting for ${predicate}`);
+    if (Date.now() > until)
+      throw new Error(`Timed out after ${timeout} ms waiting for ${predicate}`);
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
 }
@@ -67,7 +78,11 @@ export interface Companion {
 async function appFiles(folder: string) {
   const files = new Map<string, Buffer>();
   for (const entry of await readdir(folder, { withFileTypes: true })) {
-    if (entry.isFile()) files.set('/' + entry.name, await readFile(path.join(folder, entry.name)));
+    if (entry.isFile())
+      files.set(
+        '/' + entry.name,
+        await readFile(path.join(folder, entry.name))
+      );
   }
   files.set('/', files.get('/index.html')!);
   return files;
@@ -121,7 +136,9 @@ export function useCompanion(): Companion {
 
   t.publish = async (version) => {
     const app = await appFiles(path.join(inject('releases'), version));
-    const files = new Map([...app].map(([name, data]) => ['/ride' + name, data]));
+    const files = new Map(
+      [...app].map(([name, data]) => ['/ride' + name, data])
+    );
     // Outside the worker scope so tests can observe activation after closing the app.
     files.set('/observer.html', Buffer.from('<title>Observer</title>'));
     if ((releases[version] as { demo?: boolean }).demo) {
@@ -132,7 +149,10 @@ export function useCompanion(): Companion {
   };
 
   t.expectRide = async (page, filename) => {
-    await page.waitForFunction((name) => (window as any).rideTest?.app.currentRide?.filename === name, filename);
+    await page.waitForFunction(
+      (name) => (window as any).rideTest?.app.currentRide?.filename === name,
+      filename
+    );
     await expect(page.locator('#dashboard')).toBeVisible();
   };
 
@@ -152,7 +172,9 @@ export function useCompanion(): Companion {
 
   t.showMapDialog = async (page) => {
     // Exercise the map in isolation. The dashboard preview is read-only.
-    await page.locator('#map-view').evaluate((dialog: HTMLDialogElement) => dialog.showModal());
+    await page
+      .locator('#map-view')
+      .evaluate((dialog: HTMLDialogElement) => dialog.showModal());
     await expect(page.locator('#map-view #map-stage')).toBeVisible();
   };
 
@@ -193,7 +215,9 @@ export function useCompanion(): Companion {
     await first.goto(t.url);
     await waitUntil(
       first,
-      async () => (await navigator.serviceWorker.getRegistration())?.active?.state === 'activated'
+      async () =>
+        (await navigator.serviceWorker.getRegistration())?.active?.state ===
+        'activated'
     );
     await first.evaluate(async () => {
       await navigator.serviceWorker.ready;

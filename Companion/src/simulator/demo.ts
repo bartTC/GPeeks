@@ -86,13 +86,16 @@ export const demoRide = {
   /** Sets the clock to the sample's fixed noon (UTC), else to the file's planned start, else to now. */
   resetClock(start: string | null | undefined, sample: boolean) {
     const planned = Date.parse(start ?? '');
-    time = sample ? sampleTime : (Number.isFinite(planned) ? planned : Date.now()) / 1000;
+    time = sample
+      ? sampleTime
+      : (Number.isFinite(planned) ? planned : Date.now()) / 1000;
   },
   now: clock.now,
   file: new File([example], 'cutoffs-and-stops.gpx'),
   /** Moves the clock on and runs every timer. */
   advance(seconds: number) {
-    if (!Number.isFinite(seconds) || seconds < 0) throw new RangeError('Expected elapsed seconds.');
+    if (!Number.isFinite(seconds) || seconds < 0)
+      throw new RangeError('Expected elapsed seconds.');
     time += seconds;
     for (const tick of ticks) tick();
   },

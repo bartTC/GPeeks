@@ -1,6 +1,12 @@
 // Reading GPX files in WebKit, checked against what the Mac app reads.
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { expect } from '@playwright/test';
@@ -25,7 +31,9 @@ function fixtures(folder: string, prefix = ''): string[] {
 }
 
 test('gpx parity with mac', async () => {
-  const expected = JSON.parse(readFileSync(path.join(ROOT, 'Tests/GPXFixtures.json'), 'utf8'));
+  const expected = JSON.parse(
+    readFileSync(path.join(ROOT, 'Tests/GPXFixtures.json'), 'utf8')
+  );
   const paths = fixtures(FIXTURES)
     .filter((file) => file.split('/')[0] !== 'large')
     .sort();
@@ -56,7 +64,9 @@ test('gpx parity with mac', async () => {
               moving: plan.finish.moving,
               elapsed: plan.finish.elapsed,
               arrivals: plan.waypoints.map((w: any) => w.elapsed),
-              margins: [...plan.waypoints, plan.finish].map((w: any) => w.margin)
+              margins: [...plan.waypoints, plan.finish].map(
+                (w: any) => w.margin
+              )
             },
             points: t.points.length,
             waypoints: t.waypoints.length,
@@ -68,7 +78,9 @@ test('gpx parity with mac', async () => {
             ascent: t.ascent,
             descent: t.descent,
             kinds: t.waypoints.map((w: any) => w.kind),
-            waypointKm: t.waypoints.map((w: any) => (w.distance === null ? null : w.distance / 1000))
+            waypointKm: t.waypoints.map((w: any) =>
+              w.distance === null ? null : w.distance / 1000
+            )
           }
         ]);
       }
@@ -117,7 +129,8 @@ test('gpx parity with mac', async () => {
       writeFileSync(
         report,
         JSON.stringify(plans, (key, value) => {
-          if (typeof value === 'number' && !Number.isFinite(value)) throw new Error(`${key} is ${value}`);
+          if (typeof value === 'number' && !Number.isFinite(value))
+            throw new Error(`${key} is ${value}`);
           return value;
         })
       );
@@ -133,7 +146,14 @@ test('gpx parity with mac', async () => {
 }, 600_000);
 
 test('gpx parity text and encodings', async () => {
-  for (const name of ['latin1', 'utf16', 'utf8-bom', 'misleading-declaration', 'comments', 'cdata']) {
+  for (const name of [
+    'latin1',
+    'utf16',
+    'utf8-bom',
+    'misleading-declaration',
+    'comments',
+    'cdata'
+  ]) {
     const ride = await t.openRide(`files/${name}.gpx`);
     expect(ride.name, name).toBe('Umlauts äöü');
     const first = name === 'cdata' ? 'Café <Müller> & Co' : 'Café Müller';
@@ -154,11 +174,17 @@ test('gpx parity text and encodings', async () => {
 test('gpx parity xml boundaries', async () => {
   const ride = await t.openRide('files/xml-route-names.gpx');
   expect(ride.name).toBe('Example </name> text');
-  expect((await t.openRide('files/xml-metadata-boundaries.gpx')).settings).toBeNull();
-  expect((await t.openRide('files/xml-height-boundaries.gpx')).maxElevation).toBe(500);
-  const first = (await t.openRide('files/xml-waypoint-fields.gpx')).waypoints[0];
+  expect(
+    (await t.openRide('files/xml-metadata-boundaries.gpx')).settings
+  ).toBeNull();
+  expect(
+    (await t.openRide('files/xml-height-boundaries.gpx')).maxElevation
+  ).toBe(500);
+  const first = (await t.openRide('files/xml-waypoint-fields.gpx'))
+    .waypoints[0];
   expect(first.symbol).toBe('Food');
-  for (const field of ['elevation', 'note', 'cutoff']) expect(first[field], field).toBeNull();
+  for (const field of ['elevation', 'note', 'cutoff'])
+    expect(first[field], field).toBeNull();
 });
 
 test('gpx parity plan', async () => {
@@ -167,17 +193,23 @@ test('gpx parity plan', async () => {
   const plan = ride.settings;
   expect(plan.sport).toBe('cycling');
   expect(plan.dayNight).toBeTruthy();
-  expect(['power', 'mass', 'bike', 'maxSpeed', 'pauseMinutes', 'fatigue', 'offset'].map((k) => plan[k])).toEqual([
-    210,
-    78.5,
-    'road',
-    60,
-    10,
-    2.5,
-    -1.5
-  ]);
+  expect(
+    [
+      'power',
+      'mass',
+      'bike',
+      'maxSpeed',
+      'pauseMinutes',
+      'fatigue',
+      'offset'
+    ].map((k) => plan[k])
+  ).toEqual([210, 78.5, 'road', 60, 10, 2.5, -1.5]);
   const hiking = (await t.openRide('files/settings-hiking.gpx')).settings;
-  expect([hiking.sport, hiking.flatSpeed, hiking.climbRate]).toEqual(['hiking', 4.5, 350]);
+  expect([hiking.sport, hiking.flatSpeed, hiking.climbRate]).toEqual([
+    'hiking',
+    4.5,
+    350
+  ]);
   expect('power' in hiking).toBe(false);
   const mixed = await t.openRide('waypoints/cutoffs-mixed-offsets.gpx');
   expect(mixed.settings.cutoff).toBe('2027-07-24T04:00:00Z');
@@ -190,13 +222,30 @@ test('gpx parity plan', async () => {
   ride = await t.openRide('waypoints/cutoffs-unreadable.gpx');
   expect(ride.settings.cutoff).toBeNull();
   expect(ride.settings.unreadableCutoff).toBe('Sat noon');
-  expect(ride.waypoints.map((w: any) => w.cutoff)).toEqual([null, null, '2027-07-23T09:00:00+02:00']);
+  expect(ride.waypoints.map((w: any) => w.cutoff)).toEqual([
+    null,
+    null,
+    '2027-07-23T09:00:00+02:00'
+  ]);
   expect(ride.waypoints[1].unreadableCutoff).toBe('2027-07-23T08:00:00');
   ride = await t.openRide('waypoints/cutoffs-and-stops.gpx');
-  expect(ride.waypoints.map((w: any) => w.stop)).toEqual([null, 2700, null, 28800, null, null]);
+  expect(ride.waypoints.map((w: any) => w.stop)).toEqual([
+    null,
+    2700,
+    null,
+    28800,
+    null,
+    null
+  ]);
   expect(ride.legs.length).toBe(6);
   const stages = (await t.openRide('waypoints/stages.gpx')).waypoints;
-  expect(stages.map((w: any) => w.endsStage)).toEqual([true, true, false, false, true]);
+  expect(stages.map((w: any) => w.endsStage)).toEqual([
+    true,
+    true,
+    false,
+    false,
+    true
+  ]);
 });
 
 test('gpx parity legs', async () => {
@@ -213,7 +262,9 @@ test('gpx parity legs', async () => {
   expect(shop.distance).toBeNull();
   const legs = ride.legs;
   // Python's round() rounds halves to even; none of these distances sits on a half.
-  expect(legs.map((x: any) => Math.round(x.distance / 100) / 10)).toEqual([1.5, 1.5, 1, 0.8, 0.2, 10]);
+  expect(legs.map((x: any) => Math.round(x.distance / 100) / 10)).toEqual([
+    1.5, 1.5, 1, 0.8, 0.2, 10
+  ]);
   expect(legs.map((x: any) => x.ascent)).toEqual([105, 105, 70, 56, 14, 350]);
   expect(legs.at(-1).descent).toBe(350);
   expectClose(
@@ -223,9 +274,13 @@ test('gpx parity legs', async () => {
   const ends = await t.openRide('waypoints/at-the-ends.gpx');
   expect(ends.legs.length).toBe(1);
   expect(ends.waypoints.length).toBe(4);
-  expect((await t.openRide('tracks/no-elevation.gpx')).legs[0].hasElevation).toBeFalsy();
+  expect(
+    (await t.openRide('tracks/no-elevation.gpx')).legs[0].hasElevation
+  ).toBeFalsy();
   expect((await t.openRide('tracks/standing-still.gpx')).legs).toEqual([]);
-  expect((await t.openRide('tracks/noisy-flat-20km.gpx')).ascent).toBeLessThan(20);
+  expect((await t.openRide('tracks/noisy-flat-20km.gpx')).ascent).toBeLessThan(
+    20
+  );
   const off = await t.openRide('waypoints/off-track.gpx');
   expect(off.legs.length).toBe(5); // The Mac default includes the first four.
 });
@@ -263,13 +318,22 @@ test('waypoint extension precedence and foreign fields', async () => {
               <extensions><outer><x:waypoint xmlns:x="urn:gpeeks:gpx:1" kind="shop"/></outer></extensions>
             </wpt>
             <rte><rtept lat="0" lon="0"/><rtept lat="1" lon="0"/></rte></gpx>`;
-  const ride = nulls(await t.page.evaluate(async (xml) => (window as any).rideTest.gpx.parseGPX(xml), xml));
+  const ride = nulls(
+    await t.page.evaluate(
+      async (xml) => (window as any).rideTest.gpx.parseGPX(xml),
+      xml
+    )
+  );
   expect(ride.notes).toBe('');
   expect(ride.settings.unreadableStart).toBeNull();
   expect(ride.settings.unreadableCutoff).toBe('Friday');
   expect(ride.waypoints.length).toBe(2);
   const [tap, warning] = ride.waypoints;
-  expect([tap.name, tap.symbol, tap.kind]).toEqual(['Tap', 'Drinking Water', 'water']);
+  expect([tap.name, tap.symbol, tap.kind]).toEqual([
+    'Tap',
+    'Drinking Water',
+    'water'
+  ]);
   expect(tap.stop).toBe(300);
   expect(tap.hidden).toBeTruthy();
   expect(tap.cutoff).toBe('2027-01-01T04:30:00Z');
@@ -278,10 +342,19 @@ test('waypoint extension precedence and foreign fields', async () => {
 
 test('gpx parity planned times', async () => {
   await t.openRide('waypoints/cutoffs-and-stops.gpx');
-  const plan = nulls(await t.page.evaluate(async () => (window as any).rideTest.app.currentSession.plan));
+  const plan = nulls(
+    await t.page.evaluate(
+      async () => (window as any).rideTest.app.currentSession.plan
+    )
+  );
   expect(plan.waypoints.length).toBe(6);
   const [first, lunch, second, hotel, late, finish] = plan.waypoints;
-  expect([first, second, late, finish].map((p: any) => p.state)).toEqual(['ok', 'tight', 'late', 'ok']);
+  expect([first, second, late, finish].map((p: any) => p.state)).toEqual([
+    'ok',
+    'tight',
+    'late',
+    'ok'
+  ]);
   expect(lunch.stops).toBe(0);
   expect(lunch.departure - lunch.arrival).toBe(45 * 60);
   expect(hotel.stops).toBe(45 * 60);
@@ -289,7 +362,11 @@ test('gpx parity planned times', async () => {
   expectClose(finish.elapsed, finish.moving * (1 + 5 / 60) + finish.stops);
   expect(plan.critical.id).toBe(late.id);
   await t.openRide('waypoints/finish-cutoff.gpx');
-  const deadline = nulls(await t.page.evaluate(async () => (window as any).rideTest.app.currentSession.plan.finish));
+  const deadline = nulls(
+    await t.page.evaluate(
+      async () => (window as any).rideTest.app.currentSession.plan.finish
+    )
+  );
   expectClose(deadline.margin, 36000 - deadline.elapsed, { places: 5 });
   expect(deadline.margin).toBeGreaterThan(0);
   await t.openRide('tracks/line-10km.gpx');

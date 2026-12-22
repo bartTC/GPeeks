@@ -12,8 +12,12 @@ import { mapSymbol, riderDot } from './map-symbols.ts';
 
 type Select = (point: Waypoint) => void;
 type Location = () => Coordinates | null;
-const find = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
-let view: HTMLDialogElement, preview: HTMLElement, apple: HTMLElement, locate: HTMLButtonElement;
+const find = <T extends HTMLElement = HTMLElement>(selector: string) =>
+  document.querySelector<T>(selector)!;
+let view: HTMLDialogElement,
+  preview: HTMLElement,
+  apple: HTMLElement,
+  locate: HTMLButtonElement;
 /** The colour of each waypoint kind in the waypoint list. */
 export const listColors = {
   food: '#bd6400',
@@ -55,7 +59,12 @@ function marker(point: Waypoint, select: Select) {
  * scrolling handles panning. It returns the same `fit`, `updateLocation`
  * and `destroy` as the Apple map, so the caller can use either.
  */
-function drawPreview(ride: Ride, points: Waypoint[], select: Select, mapLocation: Location) {
+function drawPreview(
+  ride: Ride,
+  points: Waypoint[],
+  select: Select,
+  mapLocation: Location
+) {
   const drawing = document.createElement('div');
   drawing.className = 'route-drawing';
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -101,7 +110,9 @@ function drawPreview(ride: Ride, points: Waypoint[], select: Select, mapLocation
   preview.replaceChildren(drawing);
 
   const dot = riderDot();
-  let place: ((node: HTMLElement, xy: { x: number; y: number }) => void) | undefined;
+  let place:
+    | ((node: HTMLElement, xy: { x: number; y: number }) => void)
+    | undefined;
   function updateLocation() {
     const fix = view.open && mapLocation();
     locate.hidden = !fix;
@@ -124,12 +135,20 @@ function drawPreview(ride: Ride, points: Waypoint[], select: Select, mapLocation
     }
     const width = w - (view.open ? 72 : 2 * dashboardPadding(w));
     const height = h - (view.open ? 96 : 2 * dashboardPadding(h));
-    const k = Math.min(width / Math.max(1e-8, maxX - minX), height / Math.max(1e-8, maxY - minY));
+    const k = Math.min(
+      width / Math.max(1e-8, maxX - minX),
+      height / Math.max(1e-8, maxY - minY)
+    );
     const left = (w - (maxX + minX) * k) / 2;
     const top = (h - (maxY + minY) * k) / 2;
     svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
     for (const { path, locations } of lines) {
-      path.setAttribute('points', locations.map((p) => [left + p.x * k, top + p.y * k].join(',')).join(' '));
+      path.setAttribute(
+        'points',
+        locations
+          .map((p) => [left + p.x * k, top + p.y * k].join(','))
+          .join(' ')
+      );
     }
     place = (node, { x, y }) => {
       node.style.left = ((left + x * k) / w) * 100 + '%';
@@ -190,9 +209,17 @@ function loadApple(token: string) {
  * The track is drawn in the dashboard colour on the card and in blue in the
  * full-screen map, which alone shows the waypoints and the rider.
  */
-function drawApple(kit: MapKit, ride: Ride, points: Waypoint[], select: Select, mapLocation: Location) {
+function drawApple(
+  kit: MapKit,
+  ride: Ride,
+  points: Waypoint[],
+  select: Select,
+  mapLocation: Location
+) {
   const coordinate = (p: Coordinates) => new kit.Coordinate(p.lat, p.lon);
-  const dashboardColor = getComputedStyle(find('#map-slot')).getPropertyValue('--dashboard-track').trim();
+  const dashboardColor = getComputedStyle(find('#map-slot'))
+    .getPropertyValue('--dashboard-track')
+    .trim();
   const style = new kit.Style({
     strokeColor: dashboardColor,
     lineWidth: 4,
@@ -201,7 +228,9 @@ function drawApple(kit: MapKit, ride: Ride, points: Waypoint[], select: Select, 
   });
   const lines = ride.segments
     .filter((segment) => segment.length > 1)
-    .map((segment) => new kit.PolylineOverlay(segment.map(coordinate), { style }));
+    .map(
+      (segment) => new kit.PolylineOverlay(segment.map(coordinate), { style })
+    );
   const pins = points.map((p) => {
     const pin = new kit.Annotation(coordinate(p), () => mapSymbol(p.kind), {
       title: p.name,
@@ -244,7 +273,8 @@ function drawApple(kit: MapKit, ride: Ride, points: Waypoint[], select: Select, 
     updateLocation();
     if (view.open !== fullScreen) {
       fullScreen = view.open;
-      for (const line of lines) line.style.strokeColor = fullScreen ? '#0678f9' : dashboardColor;
+      for (const line of lines)
+        line.style.strokeColor = fullScreen ? '#0678f9' : dashboardColor;
       if (pins.length) {
         if (fullScreen) map.addAnnotations(pins);
         else map.removeAnnotations(pins);

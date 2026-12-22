@@ -14,9 +14,15 @@ The button that shows the state of location and opens the access dialog.
   onclick={showAccess}
   aria-haspopup="dialog"
 >
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"
-    ><path d="M2 11 22 2 13 22l-2-9z" /></svg
+  <svg
+    width="20"
+    height="20"
+    viewBox="0 0 24 24"
+    fill="currentColor"
+    aria-hidden="true"
   >
+    <path d="M2 11 22 2 13 22l-2-9z" />
+  </svg>
   <span aria-live="polite">{gpsUI.label}</span>
 </button>
 

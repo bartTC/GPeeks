@@ -11,7 +11,12 @@
  */
 import type { RideSession } from '../lib/forecast.ts';
 import type { SavedRide } from '../lib/storage.ts';
-import type { Reading, Located, PositionState, Limits } from '../lib/position.ts';
+import type {
+  Reading,
+  Located,
+  PositionState,
+  Limits
+} from '../lib/position.ts';
 import { clock, locationSource, preferences } from '#ride-runtime';
 import { distanceText, integer, km } from '../lib/numbers.ts';
 import { settings } from './settings.svelte.ts';
@@ -31,7 +36,12 @@ export const gpsUI = $state({
   request: 'Allow location',
   accuracy: '',
   position: null as { status: string; text: string } | null,
-  notice: null as { state: string; title: string; hint: string; label?: string } | null
+  notice: null as {
+    state: string;
+    title: string;
+    hint: string;
+    label?: string;
+  } | null
 });
 
 /**
@@ -46,7 +56,8 @@ const ios =
   /iPhone|iPad|iPod/.test(navigator.userAgent) ||
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const safari =
-  /Safari/.test(navigator.userAgent) && !/Chrome|CriOS|FxiOS|EdgiOS|Android/.test(navigator.userAgent);
+  /Safari/.test(navigator.userAgent) &&
+  !/Chrome|CriOS|FxiOS|EdgiOS|Android/.test(navigator.userAgent);
 /**
  * Where the app runs, for the steps to allow location: on an iPhone home
  * screen, in Safari on iOS, in Safari on a Mac, or in another browser.
@@ -63,7 +74,10 @@ export const device =
 const states = {
   granted: ['Location allowed', 'Location is ready.'],
   prompt: ['Enable location', 'Choose Allow when asked for your location.'],
-  unknown: ['Check location access', 'Check whether you can use your location here.'],
+  unknown: [
+    'Check location access',
+    'Check whether you can use your location here.'
+  ],
   denied: ['Location blocked', ''],
   insecure: ['Location unavailable', 'Open the HTTPS link to use GPS.'],
   unavailable: [
@@ -98,8 +112,10 @@ const messages: Record<string, string> = {
  * accuracy, then the distance to the next waypoint or when the last fix was.
  */
 function display(position: PositionState) {
-  const { status, offset, target, at, remaining, timestamp, accuracy } = position;
-  const precision = accuracy == null ? '' : ' · ±' + integer(Math.ceil(accuracy)) + ' m';
+  const { status, offset, target, at, remaining, timestamp, accuracy } =
+    position;
+  const precision =
+    accuracy == null ? '' : ' · ±' + integer(Math.ceil(accuracy)) + ' m';
   const distance = distanceText(remaining ?? 0);
   let text = messages[status] + precision;
   if (status === 'off-track') {
@@ -114,10 +130,20 @@ function display(position: PositionState) {
       target!.name +
       ' · Times approximate';
   } else if (status === 'on-track') {
-    const visit = at && at.name + (at.stop ? ' · Planned break ' + integer(at.stop / 60) + ' min' : '');
-    text = 'On track' + precision + '\n' + (visit || distance + ' to ' + target!.name);
+    const visit =
+      at &&
+      at.name +
+        (at.stop ? ' · Planned break ' + integer(at.stop / 60) + ' min' : '');
+    text =
+      'On track' +
+      precision +
+      '\n' +
+      (visit || distance + ' to ' + target!.name);
   } else if (timestamp != null && status !== 'finished') {
-    const lastTime = new Date(timestamp * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const lastTime = new Date(timestamp * 1000).toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit'
+    });
     text += '\nLast fix ' + lastTime + ' · km ' + km(position.distance!);
   }
   gpsUI.position = { status, text };
@@ -153,7 +179,11 @@ let latestFix: Reading | null;
  * does a hidden page.
  */
 export function mapLocation() {
-  if (!latestFix || document.hidden || qualityIssue(latestFix, clock.now(), settings.limits.maxAccuracy))
+  if (
+    !latestFix ||
+    document.hidden ||
+    qualityIssue(latestFix, clock.now(), settings.limits.maxAccuracy)
+  )
     return null;
   return { lat: latestFix.coords.latitude, lon: latestFix.coords.longitude };
 }
@@ -183,7 +213,10 @@ function save(force = false) {
   )
     return;
   savedFix = fix;
-  saveProgress?.({ progress: currentPosition.snapshot(), liveLocation: previouslyLive });
+  saveProgress?.({
+    progress: currentPosition.snapshot(),
+    liveLocation: previouslyLive
+  });
 }
 
 /**
@@ -206,9 +239,18 @@ export function retryLocation() {
 function updateNotice() {
   if (!currentPosition) return;
   const { status, accuracy, timestamp } = currentPosition.state;
-  gpsUI.accuracy = enabled && accuracy != null ? integer(Math.ceil(accuracy)) + ' m' : '';
+  gpsUI.accuracy =
+    enabled && accuracy != null ? integer(Math.ceil(accuracy)) + ' m' : '';
   const problem = ['insecure', 'denied', 'unavailable'].includes(access);
-  const state = enabled ? status : problem ? access : stopped ? 'disabled' : querying ? 'waiting' : 'prompt';
+  const state = enabled
+    ? status
+    : problem
+      ? access
+      : stopped
+        ? 'disabled'
+        : querying
+          ? 'waiting'
+          : 'prompt';
   if (status === 'finished' || state === 'on-track' || state === 'off-track') {
     gpsUI.notice = null;
     return;
@@ -217,19 +259,34 @@ function updateNotice() {
     timestamp == null
       ? ''
       : 'Last position at ' +
-        new Date(timestamp * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) +
+        new Date(timestamp * 1000).toLocaleTimeString([], {
+          hour: '2-digit',
+          minute: '2-digit'
+        }) +
         '.';
   const hints: Record<string, string[]> = {
-    disabled: ['Location disabled', last || 'Tap Enable to resume live location.', 'Enable'],
-    prompt: ['Enable location', last || 'Tap Enable, then choose Allow.', 'Enable'],
+    disabled: [
+      'Location disabled',
+      last || 'Tap Enable to resume live location.',
+      'Enable'
+    ],
+    prompt: [
+      'Enable location',
+      last || 'Tap Enable, then choose Allow.',
+      'Enable'
+    ],
     denied: ['Location blocked', 'Allow location for this site.', 'Show steps'],
     insecure: ['GPS unavailable here', states.insecure[1]],
     waiting: ['Finding location…', last],
     inaccurate: [
-      'Low GPS accuracy' + (accuracy == null ? '' : ' · ±' + integer(Math.ceil(accuracy)) + ' m'),
+      'Low GPS accuracy' +
+        (accuracy == null ? '' : ' · ±' + integer(Math.ceil(accuracy)) + ' m'),
       last || 'Move into the open.'
     ],
-    ambiguous: ['Route position unclear', 'Check again further along the route.'],
+    ambiguous: [
+      'Route position unclear',
+      'Check again further along the route.'
+    ],
     stale: ['Location out of date', last || 'Waiting for GPS.', 'Retry'],
     timeout: ['No GPS signal', last || 'Move into the open.', 'Retry'],
     unavailable: [
@@ -247,7 +304,8 @@ function showState(state: keyof typeof states) {
   access = state;
   const [label, info] = states[state];
   const finished = currentPosition?.state.status === 'finished';
-  const live = currentPosition && locationSource.source?.watchPosition && !finished;
+  const live =
+    currentPosition && locationSource.source?.watchPosition && !finished;
   gpsUI.state = state;
   gpsUI.label = finished ? 'Ride finished' : enabled ? 'Live location' : label;
   gpsUI.title = state === 'denied' ? 'Location blocked' : 'Location access';
@@ -260,12 +318,22 @@ function showState(state: keyof typeof states) {
         ? 'Show your position on this ride.'
         : info;
   gpsUI.hideRequest =
-    finished || ['checking', 'unavailable', 'insecure'].includes(state) || (!live && state === 'granted');
+    finished ||
+    ['checking', 'unavailable', 'insecure'].includes(state) ||
+    (!live && state === 'granted');
   if (live)
-    gpsUI.request = enabled ? 'Stop live location' : state === 'denied' ? 'Try again' : 'Use live location';
+    gpsUI.request = enabled
+      ? 'Stop live location'
+      : state === 'denied'
+        ? 'Try again'
+        : 'Use live location';
   else
     gpsUI.request =
-      state === 'prompt' ? 'Allow location' : state === 'unknown' ? 'Check location' : 'Try again';
+      state === 'prompt'
+        ? 'Allow location'
+        : state === 'unknown'
+          ? 'Check location'
+          : 'Try again';
   updateNotice();
 }
 
@@ -301,7 +369,8 @@ export function setActiveRide(
   currentPosition = gps;
   gps.restore(saved?.progress);
   // Older saves have no flag. Only a validated route position proves prior use.
-  previouslyLive = saved?.liveLocation === true || (saved?.liveLocation == null && !!gps.last);
+  previouslyLive =
+    saved?.liveLocation === true || (saved?.liveLocation == null && !!gps.last);
   session.onSpeedChange = (speed) => {
     gps.updateDeparture(speed.now);
     onChange({ speed, progress: gps.snapshot() });
@@ -342,7 +411,12 @@ function resume() {
   display(gps.unavailable('waiting'));
   function success(position: Reading) {
     if (token !== generation || document.hidden) return;
-    if (gps.last && position.timestamp / 1000 < gps.last.timestamp && gps.state.status !== 'waiting') return;
+    if (
+      gps.last &&
+      position.timestamp / 1000 < gps.last.timestamp &&
+      gps.state.status !== 'waiting'
+    )
+      return;
     cancelExpiry?.();
     // Keep at most one fix for reclassification while the watch is visible.
     recheck = () => {
@@ -352,7 +426,9 @@ function resume() {
     previouslyLive = true;
     const state = gps.update(position);
     const reliable =
-      state.status === 'on-track' || state.status === 'off-track' || state.status === 'ambiguous';
+      state.status === 'on-track' ||
+      state.status === 'off-track' ||
+      state.status === 'ambiguous';
     latestFix = reliable ? position : null;
     display(state);
     if (state.status === 'finished') {
@@ -368,7 +444,8 @@ function resume() {
       });
     }
     // Even an imprecise reading confirms access. Never store raw coordinates.
-    if (firstReading || state === gps.last) save(firstReading || state.status === 'finished');
+    if (firstReading || state === gps.last)
+      save(firstReading || state.status === 'finished');
     showState('granted');
   }
   function failed(error: Pick<GeolocationPositionError, 'code'>) {
@@ -407,12 +484,17 @@ function permissionChanged(state: keyof typeof states, opening = false) {
     enabled = false;
     suspend();
     if (currentPosition)
-      display(currentPosition.unavailable(state === 'denied' || state === 'insecure' ? state : 'unavailable'));
+      display(
+        currentPosition.unavailable(
+          state === 'denied' || state === 'insecure' ? state : 'unavailable'
+        )
+      );
     save(true);
   }
   // Safari can return prompt after reload even when a watch succeeds
   // without a dialog. Wait for the initial query before using this fallback.
-  const resumeRide = previouslyLive && !querying && (state === 'prompt' || state === 'unknown');
+  const resumeRide =
+    previouslyLive && !querying && (state === 'prompt' || state === 'unknown');
   const start =
     !blocked &&
     !enabled &&
@@ -429,7 +511,10 @@ function permissionChanged(state: keyof typeof states, opening = false) {
 async function checkPermission() {
   if (access === 'checking' || querying) return;
   if (!locationSource.secure) return permissionChanged('insecure');
-  if (!locationSource.source || (currentPosition && !locationSource.source.watchPosition)) {
+  if (
+    !locationSource.source ||
+    (currentPosition && !locationSource.source.watchPosition)
+  ) {
     return permissionChanged('unavailable');
   }
   if (!permission) {
@@ -437,7 +522,8 @@ async function checkPermission() {
     try {
       permission = await locationSource.permission();
       permission.onchange = () => {
-        if (gpsUI.state !== 'checking') permissionChanged(permission?.state ?? 'unknown');
+        if (gpsUI.state !== 'checking')
+          permissionChanged(permission?.state ?? 'unknown');
       };
     } catch {
       permission = null;
@@ -447,7 +533,8 @@ async function checkPermission() {
   }
   // An inconclusive check on return cannot overturn a denial from GPS.
   if (access === 'denied' && permission?.state !== 'granted') return;
-  if (gpsUI.state !== 'checking') permissionChanged(permission?.state ?? 'unknown');
+  if (gpsUI.state !== 'checking')
+    permissionChanged(permission?.state ?? 'unknown');
 }
 
 /**
@@ -484,10 +571,17 @@ export function requestLocation() {
   try {
     locationSource.source!.getCurrentPosition!(
       (position) => {
-        const issue = qualityIssue(position, clock.now(), settings.limits.maxAccuracy);
+        const issue = qualityIssue(
+          position,
+          clock.now(),
+          settings.limits.maxAccuracy
+        );
         showState(issue ?? 'granted');
         if (!issue || issue === 'inaccurate') {
-          gpsUI.info += ' Accuracy ±' + integer(Math.ceil(position.coords.accuracy)) + ' m.';
+          gpsUI.info +=
+            ' Accuracy ±' +
+            integer(Math.ceil(position.coords.accuracy)) +
+            ' m.';
         }
       },
       (error) => showState(error.code === 1 ? 'denied' : 'retry'),

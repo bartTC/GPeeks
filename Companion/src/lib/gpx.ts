@@ -22,11 +22,16 @@ const namespace = 'urn:gpeeks:gpx:1';
  * or as UTF-8. Resolves to null for anything that is not a usable GPX file
  * and rejects only when the file cannot be read.
  */
-export async function readGPX(file: File, options: { waypointLimit?: number } = {}) {
+export async function readGPX(
+  file: File,
+  options: { waypointLimit?: number } = {}
+) {
   // FileReader honours the BOM for UTF-16. Only a real XML declaration can
   // select a legacy encoding, never an example inside a comment.
   const header = await file.slice(0, 512).text();
-  const encoding = /^<\?xml\s+[^?]*?\bencoding\s*=\s*["']([^"']+)["']/i.exec(header)?.[1];
+  const encoding = /^<\?xml\s+[^?]*?\bencoding\s*=\s*["']([^"']+)["']/i.exec(
+    header
+  )?.[1];
   const xml = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(reader.result as string);
@@ -43,7 +48,8 @@ export async function readGPX(file: File, options: { waypointLimit?: number } = 
  */
 function children(parent: Element, name: string) {
   return Array.from(parent.children).filter(
-    (child) => child.localName === name && child.namespaceURI === parent.namespaceURI
+    (child) =>
+      child.localName === name && child.namespaceURI === parent.namespaceURI
   );
 }
 
@@ -63,7 +69,9 @@ function own(parent: Element, name: string) {
   return children(parent, 'extensions').flatMap((group) =>
     Array.from(group.children).filter(
       (child) =>
-        child.localName === name && child.prefix && child.getAttribute('xmlns:' + child.prefix) === namespace
+        child.localName === name &&
+        child.prefix &&
+        child.getAttribute('xmlns:' + child.prefix) === namespace
     )
   );
 }
@@ -74,9 +82,14 @@ function own(parent: Element, name: string) {
  * Empty text, hexadecimal and the other forms `Number()` would also accept
  * are refused, so a stray value never becomes 0.
  */
-function number(value: string | null | undefined, min = -Infinity, max = Infinity) {
+function number(
+  value: string | null | undefined,
+  min = -Infinity,
+  max = Infinity
+) {
   const raw = value?.trim();
-  if (!raw || !/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw)) return null;
+  if (!raw || !/^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/.test(raw))
+    return null;
   const n = Number(raw);
   return Number.isFinite(n) && n >= min && n <= max ? n : null;
 }
@@ -93,7 +106,11 @@ function position(node: Element, hidden = false) {
   const lat = number(node.getAttribute('lat'), -90, 90);
   const lon = number(node.getAttribute('lon'), -180, 180);
   if (lat === null || lon === null) return null;
-  const elevation = number(hidden ? node.getAttribute('ele') : text(node, 'ele'), -500, 9000);
+  const elevation = number(
+    hidden ? node.getAttribute('ele') : text(node, 'ele'),
+    -500,
+    9000
+  );
   return { lat, lon, elevation };
 }
 
@@ -106,7 +123,11 @@ function position(node: Element, hidden = false) {
  * and is refused.
  */
 function timestamp(value: string | null | undefined) {
-  if (!value || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:Z|[+-]\d\d:?\d\d)$/.test(value)) return null;
+  if (
+    !value ||
+    !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:Z|[+-]\d\d:?\d\d)$/.test(value)
+  )
+    return null;
   return Number.isFinite(Date.parse(value)) ? value : null;
 }
 
@@ -124,7 +145,9 @@ function settings(node?: Element): RideSettings | null {
   const get = (key: string) => node.getAttribute(key);
   const start = timestamp(get('start'));
   const cutoff = timestamp(get('cutoff'));
-  const sport = ['hiking', 'running'].includes(get('sport') ?? '') ? get('sport')! : 'cycling';
+  const sport = ['hiking', 'running'].includes(get('sport') ?? '')
+    ? get('sport')!
+    : 'cycling';
   const bike = get('bike');
   const plan = {
     start,
@@ -138,13 +161,23 @@ function settings(node?: Element): RideSettings | null {
     offset: number(get('offset')) ?? 0
   };
   if (sport !== 'cycling') {
-    return { ...plan, flatSpeed: number(get('flatspeed'), 0.1), climbRate: number(get('climbrate'), 1) };
+    return {
+      ...plan,
+      flatSpeed: number(get('flatspeed'), 0.1),
+      climbRate: number(get('climbrate'), 1)
+    };
   }
   return {
     ...plan,
     power: number(get('power'), 1),
     mass: number(get('mass'), 1),
-    bike: bike === 'road' || bike === 'gravel' || bike === 'loaded' || bike === 'mountain' ? bike : null,
+    bike:
+      bike === 'road' ||
+      bike === 'gravel' ||
+      bike === 'loaded' ||
+      bike === 'mountain'
+        ? bike
+        : null,
     maxSpeed: number(get('maxspeed'), 1)
   };
 }
@@ -182,7 +215,11 @@ function waypoint(node: Element, hidden: boolean): Waypoint | null {
   const label = get('label');
   if (label && name.endsWith(label)) name = name.slice(0, -label.length);
   const hints = Array.from(node.children)
-    .filter((child) => child.namespaceURI === node.namespaceURI && ['sym', 'type'].includes(child.localName))
+    .filter(
+      (child) =>
+        child.namespaceURI === node.namespaceURI &&
+        ['sym', 'type'].includes(child.localName)
+    )
     .map((child) => child.textContent.trim())
     .filter(Boolean);
   const kind = waypointKind(get('kind'), hints, name);
@@ -190,9 +227,13 @@ function waypoint(node: Element, hidden: boolean): Waypoint | null {
   const stageEnd = stage === 'true' ? true : stage === 'false' ? false : null;
   const comments = (field('cmt') ?? '').split(';').map((part) => part.trim());
   const cutoff =
-    timestamp(get('cutoff')) ?? timestamp(comments.find((part) => part.startsWith('Cut-off '))?.slice(8));
+    timestamp(get('cutoff')) ??
+    timestamp(comments.find((part) => part.startsWith('Cut-off '))?.slice(8));
   const stop =
-    stopSeconds(get('stop')) ?? stopSeconds(comments.find((part) => /^Stop .+ min$/.test(part))?.slice(5, -4));
+    stopSeconds(get('stop')) ??
+    stopSeconds(
+      comments.find((part) => /^Stop .+ min$/.test(part))?.slice(5, -4)
+    );
   return {
     ...place,
     id: 0,
@@ -234,7 +275,10 @@ function points(group: Element, tag: string) {
  *
  * A single point passes here; callers check `hasLine` before opening a ride.
  */
-export function parseGPX(xml: string, { filename = '', waypointLimit = 1000 } = {}) {
+export function parseGPX(
+  xml: string,
+  { filename = '', waypointLimit = 1000 } = {}
+) {
   if (/<!DOCTYPE/i.test(xml)) return null;
   const doc = new DOMParser().parseFromString(xml, 'application/xml');
   const root = doc.documentElement;
@@ -259,7 +303,8 @@ export function parseGPX(xml: string, { filename = '', waypointLimit = 1000 } = 
       name ??= text(node, 'name');
       plan = own(node, 'settings').at(-1) ?? plan;
       notes ??= own(node, 'notes')[0]?.textContent;
-      for (const entry of own(node, 'hidden')) waypoints.push(waypoint(entry, true));
+      for (const entry of own(node, 'hidden'))
+        waypoints.push(waypoint(entry, true));
     } else if (node.localName === 'wpt') {
       waypoints.push(waypoint(node, false));
     } else if (node.localName === 'trk' || node.localName === 'rte') {

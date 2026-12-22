@@ -9,7 +9,11 @@ version line, which reloads into an update.
   import { integer, km } from '../lib/numbers.ts';
   import { settings } from '../state/settings.svelte.ts';
   import { ride, canReload } from '../state/ride.svelte.ts';
-  import { release, shouldReload, reloadLatest } from '../state/release.svelte.ts';
+  import {
+    release,
+    shouldReload,
+    reloadLatest
+  } from '../state/release.svelte.ts';
   import LocationButton from './LocationButton.svelte';
   import ElevationProfile from './ElevationProfile.svelte';
 
@@ -65,7 +69,8 @@ version line, which reloads into an update.
 
   /** Reloads into the latest version, unless that would lose a ride that is not saved. */
   async function reloadApp(event: MouseEvent) {
-    if (demo || opening || updating || !shouldReload(event) || !canReload()) return;
+    if (demo || opening || updating || !shouldReload(event) || !canReload())
+      return;
     updating = true;
     try {
       await reloadLatest();
@@ -114,10 +119,7 @@ version line, which reloads into an update.
           </svg>
         </button>
       </header>
-      <div
-        hidden={!!data || demo}
-        class="welcome"
-      >
+      <div hidden={!!data || demo} class="welcome">
         <div class="brand">
           <img src="./apple-touch-icon.png" alt="" />
         </div>
@@ -139,7 +141,9 @@ version line, which reloads into an update.
             stroke-linejoin="round"
             aria-hidden="true"
           >
-            <path d="M2 7V5a1 1 0 0 1 1-1h5l3 3h10a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7Zm0 2h20" />
+            <path
+              d="M2 7V5a1 1 0 0 1 1-1h5l3 3h10a1 1 0 0 1 1 1v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7Zm0 2h20"
+            />
           </svg>
           <span>{opening ? 'Opening…' : 'Open GPX'}</span>
         </button>
@@ -153,10 +157,7 @@ version line, which reloads into an update.
           </div>
           <div class="ride-info">
             <h1 id="ride-title">{data?.name || data?.filename}</h1>
-            <div
-              id="ride-date"
-              hidden={!start}
-            >
+            <div id="ride-date" hidden={!start}>
               <svg
                 width="17"
                 height="17"
@@ -168,15 +169,21 @@ version line, which reloads into an update.
                 fill="none"
                 aria-hidden="true"
               >
-                <rect x="3" y="5" width="18" height="16" rx="3" /><path d="M7 3v4m10-4v4M3 10h18" />
+                <rect x="3" y="5" width="18" height="16" rx="3" />
+                <path d="M7 3v4m10-4v4M3 10h18" />
               </svg>
               <time datetime={start}>{date}</time>
             </div>
             <div class="ride-stats">
-              <div><b id="distance">{km(data?.totalDistance ?? 0)}<small>{' km'}</small></b>Distance</div>
+              <div
+                ><b id="distance"
+                  >{km(data?.totalDistance ?? 0)}<small>{' km'}</small></b
+                >Distance</div
+              >
               <div>
-                <b id="ascent"
-                  >{#if data?.hasElevation}{integer(data.ascent)}<small>{' m'}</small>{:else}—{/if}</b
+                <b id="ascent">{#if data?.hasElevation}{integer(
+                      data.ascent
+                    )}<small>{' m'}</small>{:else}—{/if}</b
                 >Ascent
               </div>
               <button
@@ -196,8 +203,10 @@ version line, which reloads into an update.
                   stroke-width="3"
                   stroke-linecap="round"
                   stroke-linejoin="round"
-                  aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg
+                  aria-hidden="true"
                 >
+                  <path d="m9 6 6 6-6 6" />
+                </svg>
               </button>
             </div>
             {#if data}<ElevationProfile ride={data} />{/if}
@@ -218,9 +227,9 @@ version line, which reloads into an update.
                 stroke-linecap="round"
                 aria-hidden="true"
               >
-                <circle cx="4" cy="4" r="2.3" /><circle cx="4" cy="20" r="2.3" /><path
-                  d="M4 6.4v11.2M10 4h8m-8 16h8M10 12h5"
-                />
+                <circle cx="4" cy="4" r="2.3" />
+                <circle cx="4" cy="20" r="2.3" />
+                <path d="M4 6.4v11.2M10 4h8m-8 16h8M10 12h5" />
               </svg>
               Open timeline
             </button>
@@ -241,8 +250,10 @@ version line, which reloads into an update.
             stroke-linecap="round"
             stroke-linejoin="round"
             fill="none"
-            aria-hidden="true"><path d="M3.5 7.5h17l-4.6-4.4m4.6 13.4h-17l4.6 4.4" /></svg
+            aria-hidden="true"
           >
+            <path d="M3.5 7.5h17l-4.6-4.4m4.6 13.4h-17l4.6 4.4" />
+          </svg>
           <span>{opening ? 'Opening…' : 'Replace GPX'}</span>
         </button>
       </section>
@@ -256,10 +267,7 @@ version line, which reloads into an update.
       </div>
     </div>
   </div>
-  <div
-    id="release"
-    class={{ demo }}
-  >
+  <div id="release" class={{ demo }}>
     {#if demo}
       Simulator · Open timeline to play
     {:else}
@@ -302,8 +310,8 @@ version line, which reloads into an update.
     container: phone / size;
     height: 100vh;
     height: 100dvh;
-    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
-      env(safe-area-inset-left);
+    padding: env(safe-area-inset-top) env(safe-area-inset-right)
+      env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
   .phone::before,
   .phone::after {
@@ -316,12 +324,21 @@ version line, which reloads into an update.
   }
   .phone::before {
     background:
-      radial-gradient(ellipse at 68% 0, light-dark(#dbf7eb, #103f36), transparent 82%),
-      radial-gradient(ellipse at 0 15%, light-dark(#e2f2ff, #142f45), transparent 78%);
+      radial-gradient(
+        ellipse at 68% 0,
+        light-dark(#dbf7eb, #103f36),
+        transparent 82%
+      ),
+      radial-gradient(
+        ellipse at 0 15%,
+        light-dark(#e2f2ff, #142f45),
+        transparent 78%
+      );
   }
   .phone::after {
     background: url('/contours.svg') 53% 28% / cover no-repeat;
-    filter: brightness(0) saturate(100%) invert(38%) sepia(32%) saturate(674%) hue-rotate(134deg);
+    filter: brightness(0) saturate(100%) invert(38%) sepia(32%) saturate(674%)
+      hue-rotate(134deg);
     opacity: 0.55;
   }
   :global(:root[data-theme='dark']) .phone::after {

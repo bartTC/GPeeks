@@ -31,7 +31,9 @@ const bikes = {
 function speedOnSlope(slope: number, hours: number, settings: RideSettings) {
   const [area, rolling] = bikes[settings.bike ?? 'gravel'];
   const drag = 0.5 * 1.2 * area;
-  const resistance = ((settings.mass ?? 90) * 9.81 * (slope + rolling)) / Math.sqrt(1 + slope * slope);
+  const resistance =
+    ((settings.mass ?? 90) * 9.81 * (slope + rolling)) /
+    Math.sqrt(1 + slope * slope);
   const remaining = Math.max(0.6, 1 - ((settings.fatigue ?? 1) / 100) * hours);
   const power = (settings.power ?? 150) * remaining * 0.97;
 
@@ -68,18 +70,26 @@ export function cyclingEstimate(ride: Ride) {
   const settings = ride.settings ?? {};
   if (settings.sport && settings.sport !== 'cycling') return null;
   const profile = ride.points.filter(
-    (point): point is TrackPoint & { elevation: number } => point.elevation !== null
+    (point): point is TrackPoint & { elevation: number } =>
+      point.elevation !== null
   );
   if (profile.length < 2 || ride.totalDistance <= 0) return null;
-  const count = Math.max(1, Math.min(20000, Math.floor(ride.totalDistance / 100)));
+  const count = Math.max(
+    1,
+    Math.min(20000, Math.floor(ride.totalDistance / 100))
+  );
   const step = ride.totalDistance / count;
   let index = 0;
   function elevation(distance: number) {
-    while (index < profile.length - 2 && profile[index + 1].distance < distance) index++;
+    while (index < profile.length - 2 && profile[index + 1].distance < distance)
+      index++;
     const a = profile[index];
     const b = profile[index + 1];
     if (b.distance <= a.distance) return a.elevation;
-    const t = Math.max(0, Math.min(1, (distance - a.distance) / (b.distance - a.distance)));
+    const t = Math.max(
+      0,
+      Math.min(1, (distance - a.distance) / (b.distance - a.distance))
+    );
     return a.elevation + (b.elevation - a.elevation) * t;
   }
 
@@ -87,7 +97,11 @@ export function cyclingEstimate(ride: Ride) {
   let previous = elevation(0);
   for (let i = 0; i < count; i++) {
     const height = elevation((i + 1) * step);
-    const speed = speedOnSlope((height - previous) / step, seconds[i] / 3600, settings);
+    const speed = speedOnSlope(
+      (height - previous) / step,
+      seconds[i] / 3600,
+      settings
+    );
     seconds[i + 1] = seconds[i] + step / speed;
     previous = height;
   }

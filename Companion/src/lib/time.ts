@@ -16,5 +16,7 @@ export function duration(seconds: number) {
  */
 export function offsetMinutes(reference?: string | null) {
   const zone = /([+-])(\d\d):?(\d\d)$/.exec(reference ?? '');
-  return zone ? (zone[1] === '-' ? -1 : 1) * (Number(zone[2]) * 60 + Number(zone[3])) : 0;
+  return zone
+    ? (zone[1] === '-' ? -1 : 1) * (Number(zone[2]) * 60 + Number(zone[3]))
+    : 0;
 }

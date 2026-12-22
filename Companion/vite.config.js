@@ -6,7 +6,7 @@ import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { defineConfig, loadEnv } from 'vite';
 
 const here = import.meta.dirname;
-const hash = data => createHash('sha256').update(data);
+const hash = (data) => createHash('sha256').update(data);
 
 /**
  * The LAN address of the preview, for opening it on a phone.
@@ -15,8 +15,10 @@ const hash = data => createHash('sha256').update(data);
  * Ethernet address and skip bridges, VPNs and link-local addresses.
  */
 export function phoneUrl({ network, networkInterfaceNames }) {
-  return network.find((url, i) =>
-    /^en\d+$/.test(networkInterfaceNames?.[i]) && !new URL(url).hostname.startsWith('169.254.')
+  return network.find(
+    (url, i) =>
+      /^en\d+$/.test(networkInterfaceNames?.[i]) &&
+      !new URL(url).hostname.startsWith('169.254.')
   );
 }
 
@@ -32,10 +34,11 @@ function phonePreview() {
         if (!url) return;
         const script = resolve(here, '../Tools/companion-qr.swift');
         execFile('swift', [script, url], { timeout: 10000 }, (error, code) => {
-          if (!error && server.httpServer?.listening) process.stdout.write(`\n  iPhone → ${url}\n${code}`);
+          if (!error && server.httpServer?.listening)
+            process.stdout.write(`\n  iPhone → ${url}\n${code}`);
         });
       });
-    },
+    }
   };
 }
 
@@ -45,9 +48,13 @@ function revision() {
   if (/^[a-f0-9]{7,40}$/i.test(sha)) return sha.slice(0, 7);
   try {
     return execFileSync('git', ['rev-parse', '--short=7', 'HEAD'], {
-      cwd: here, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'],
+      cwd: here,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore']
     }).trim();
-  } catch { return 'local'; }
+  } catch {
+    return 'local';
+  }
 }
 
 /**
@@ -64,7 +71,9 @@ function offlineWorker() {
     name: 'companion-offline',
     apply: 'build',
     enforce: 'post',
-    configResolved(config) { source = resolve(config.root, 'sw.js'); },
+    configResolved(config) {
+      source = resolve(config.root, 'sw.js');
+    },
     writeBundle({ dir: out }) {
       const assets = {};
       for (const name of readdirSync(out).sort()) {
@@ -74,16 +83,26 @@ function offlineWorker() {
       // The LAN preview has no worker. Stamp its HTML with a content ID so
       // rebuilding uncommitted changes is visible even at the same revision.
       const template = readFileSync(source, 'utf8');
-      const build = hash(template + JSON.stringify(assets)).digest('hex').slice(0, 16);
+      const build = hash(template + JSON.stringify(assets))
+        .digest('hex')
+        .slice(0, 16);
       const index = resolve(out, 'index.html');
-      const html = readFileSync(index, 'utf8').replace('<html ', `<html data-build="${build}" `);
+      const html = readFileSync(index, 'utf8').replace(
+        '<html ',
+        `<html data-build="${build}" `
+      );
       writeFileSync(index, html);
       assets['index.html'] = 'sha256-' + hash(html).digest('base64');
-      const worker = template
-        .replace('__ASSETS__', JSON.stringify(assets, null, 2));
+      const worker = template.replace(
+        '__ASSETS__',
+        JSON.stringify(assets, null, 2)
+      );
       const version = hash(worker).digest('hex').slice(0, 16);
-      writeFileSync(resolve(out, 'sw.js'), worker.replace('__VERSION__', version));
-    },
+      writeFileSync(
+        resolve(out, 'sw.js'),
+        worker.replace('__VERSION__', version)
+      );
+    }
   };
 }
 
@@ -101,27 +120,43 @@ export default defineConfig(({ mode }) => {
     publicDir: resolve(here, 'public'),
     envDir: here,
     resolve: {
-      alias: { '#ride-runtime': resolve(here, demo ? 'src/simulator/demo.ts' : 'src/lib/device.ts') },
+      alias: {
+        '#ride-runtime': resolve(
+          here,
+          demo ? 'src/simulator/demo.ts' : 'src/lib/device.ts'
+        )
+      }
     },
-    plugins: [svelte(), phonePreview(), demo ? {
-      name: 'companion-demo',
-      transformIndexHtml: html => html.replace(/<link rel="manifest"[^>]*>/, ''),
-    } : offlineWorker()],
+    plugins: [
+      svelte(),
+      phonePreview(),
+      demo
+        ? {
+            name: 'companion-demo',
+            transformIndexHtml: (html) =>
+              html.replace(/<link rel="manifest"[^>]*>/, '')
+          }
+        : offlineWorker()
+    ],
     define: {
       __DEMO__: demo,
       __REVISION__: JSON.stringify(revision()),
-      __MAPKIT_TOKEN__: JSON.stringify(env.GPEEKS_MAPKIT_TOKEN?.trim() || ''),
+      __MAPKIT_TOKEN__: JSON.stringify(env.GPEEKS_MAPKIT_TOKEN?.trim() || '')
     },
     server: {
       port: 8767,
       fs: {
-        allow: [here, resolve(here, '../Website/public'), resolve(here, '../Design/AppIcon.icon/Assets')],
-      },
+        allow: [
+          here,
+          resolve(here, '../Website/public'),
+          resolve(here, '../Design/AppIcon.icon/Assets')
+        ]
+      }
     },
     build: {
       outDir: resolve(here, demo ? 'dist-demo' : 'dist'),
       emptyOutDir: true,
-      assetsDir: '',
-    },
+      assetsDir: ''
+    }
   };
 });

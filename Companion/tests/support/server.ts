@@ -57,9 +57,13 @@ export class TestServer {
       } catch {
         url = raw;
       }
-      const data = request.method === 'GET' || request.method === 'HEAD' ? this.files.get(url) : undefined;
+      const data =
+        request.method === 'GET' || request.method === 'HEAD'
+          ? this.files.get(url)
+          : undefined;
       if (!data) {
-        const body = '<!DOCTYPE html><title>Error response</title><p>Error code: 404</p>';
+        const body =
+          '<!DOCTYPE html><title>Error response</title><p>Error code: 404</p>';
         response.writeHead(404, {
           'Content-Type': 'text/html;charset=utf-8',
           'Content-Length': Buffer.byteLength(body)
@@ -77,7 +81,9 @@ export class TestServer {
   }
 
   async start() {
-    await new Promise<void>((resolve) => this.server.listen(0, '127.0.0.1', resolve));
+    await new Promise<void>((resolve) =>
+      this.server.listen(0, '127.0.0.1', resolve)
+    );
     this.origin = `http://127.0.0.1:${(this.server.address() as AddressInfo).port}`;
   }
 

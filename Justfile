@@ -251,6 +251,10 @@ lint:
 format-docs:
     pre-commit run mdformat --all-files
 
+# Formats the Companion's code by .oxfmtrc.json, as the pre-commit hook does.
+format-companion:
+    pre-commit run oxfmt --all-files
+
 # Every pre-commit hook, over all files.
 hooks:
     pre-commit run --all-files

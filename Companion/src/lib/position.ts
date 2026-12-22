@@ -15,14 +15,24 @@ import { distanceBetween } from './track.ts';
 /** A fix as the Geolocation API delivers it, or the simulator imitates it; `timestamp` is milliseconds. */
 export interface Reading {
   timestamp: number;
-  coords: Pick<GeolocationCoordinates, 'latitude' | 'longitude' | 'accuracy'> & {
+  coords: Pick<
+    GeolocationCoordinates,
+    'latitude' | 'longitude' | 'accuracy'
+  > & {
     heading?: number | null;
     speed?: number | null;
   };
 }
 /** Why there is no usable route position at the moment. */
 type Issue =
-  'stale' | 'waiting' | 'inaccurate' | 'ambiguous' | 'unavailable' | 'timeout' | 'denied' | 'insecure';
+  | 'stale'
+  | 'waiting'
+  | 'inaccurate'
+  | 'ambiguous'
+  | 'unavailable'
+  | 'timeout'
+  | 'denied'
+  | 'insecure';
 /**
  * What is known about where the rider is.
  *
@@ -43,7 +53,11 @@ export interface PositionState {
   target?: Target;
 }
 /** A state with a usable route position. */
-export type Located = PositionState & { target: Target; distance: number; timestamp: number };
+export type Located = PositionState & {
+  target: Target;
+  distance: number;
+  timestamp: number;
+};
 /** The route position as it is saved; see `RidePosition.snapshot`. */
 export type Snapshot = NonNullable<ReturnType<RidePosition['snapshot']>>;
 /** The distances of Settings; see `defaultLimits`. */
@@ -65,7 +79,8 @@ export const defaultLimits = {
   departureBufferMeters: 50
 };
 const metres = (6371000 * Math.PI) / 180;
-const wrap = (degrees: number) => (degrees > 180 ? degrees - 360 : degrees < -180 ? degrees + 360 : degrees);
+const wrap = (degrees: number) =>
+  degrees > 180 ? degrees - 360 : degrees < -180 ? degrees + 360 : degrees;
 const epsilon = 1e-6; // absorb floating point error at inclusive metre boundaries
 
 /**
@@ -75,9 +90,14 @@ const epsilon = 1e-6; // absorb floating point error at inclusive metre boundari
  * future, unavailable when its coordinates or accuracy are not real numbers,
  * and inaccurate when its uncertainty is more than `maxAccuracy` metres.
  */
-export function qualityIssue(position: Reading, now = clock.now(), maxAccuracy = defaultLimits.maxAccuracy) {
+export function qualityIssue(
+  position: Reading,
+  now = clock.now(),
+  maxAccuracy = defaultLimits.maxAccuracy
+) {
   const time = position.timestamp / 1000;
-  if (!Number.isFinite(time) || time > now + 1 || now - time > maxAge) return 'stale';
+  if (!Number.isFinite(time) || time > now + 1 || now - time > maxAge)
+    return 'stale';
   const { latitude, longitude, accuracy } = position.coords;
   if (
     !Number.isFinite(latitude) ||
@@ -109,14 +129,24 @@ export function qualityIssue(position: Reading, now = clock.now(), maxAccuracy =
  */
 function project(
   segments: TrackPoint[][],
-  fix: Coordinates & { time: number; accuracy: number; heading?: number | null; speed?: number | null },
+  fix: Coordinates & {
+    time: number;
+    accuracy: number;
+    heading?: number | null;
+    speed?: number | null;
+  },
   previous: Located | null,
   trackLimit: number
 ) {
   const scale = metres * Math.cos((fix.lat * Math.PI) / 180);
   const tolerance = Math.min(fix.accuracy, 25);
   let nearest = Infinity;
-  let candidates: { distance: number; offset: number; dx: number; dy: number }[] = [];
+  let candidates: {
+    distance: number;
+    offset: number;
+    dx: number;
+    dy: number;
+  }[] = [];
   for (const segment of segments) {
     let previousT = 1;
     for (let i = 1; i < segment.length; i++) {
@@ -133,12 +163,18 @@ function project(
       // far off a straight road. Only a local minimum is a competing match.
       const approaching = previousT === 1;
       previousT = t;
-      if ((t === 0 && !approaching) || (t === 1 && i < segment.length - 1)) continue;
+      if ((t === 0 && !approaching) || (t === 1 && i < segment.length - 1))
+        continue;
       const offset = Math.hypot(x + t * dx, y + t * dy);
       if (offset > nearest + tolerance) continue;
       if (offset < nearest - tolerance) candidates = [];
       nearest = Math.min(nearest, offset);
-      candidates.push({ distance: a.distance + t * (b.distance - a.distance), offset, dx, dy });
+      candidates.push({
+        distance: a.distance + t * (b.distance - a.distance),
+        offset,
+        dx,
+        dy
+      });
     }
   }
   candidates = candidates.filter((p) => p.offset <= nearest + tolerance);
@@ -149,7 +185,9 @@ function project(
   const limit = trackLimit + epsilon;
   if (nearest > limit) {
     const closest = candidates.find((p) => p.offset === nearest)!;
-    const tied = candidates.some((p) => Math.abs(p.distance - closest.distance) > 50);
+    const tied = candidates.some(
+      (p) => Math.abs(p.distance - closest.distance) > 50
+    );
     return { off: true, offset: nearest, distance: closest.distance, tied };
   }
   candidates = candidates.filter((p) => p.offset <= limit);
@@ -159,19 +197,28 @@ function project(
     // Allow 50 m of drift and up to 40 m/s of forward travel.
     const forward = 50 + 40 * (fix.time - previous.timestamp);
     const nearby = candidates.filter(
-      (p) => p.distance >= previous.distance - 50 && p.distance <= previous.distance + forward
+      (p) =>
+        p.distance >= previous.distance - 50 &&
+        p.distance <= previous.distance + forward
     );
     if (nearby.length) candidates = nearby;
   }
-  if (fix.heading != null && Number.isFinite(fix.heading) && (fix.speed ?? 0) > 1) {
+  if (
+    fix.heading != null &&
+    Number.isFinite(fix.heading) &&
+    (fix.speed ?? 0) > 1
+  ) {
     const angle = (fix.heading * Math.PI) / 180;
     const aligned = candidates.filter(
-      (p) => p.dx * Math.sin(angle) + p.dy * Math.cos(angle) > 0.7 * Math.hypot(p.dx, p.dy)
+      (p) =>
+        p.dx * Math.sin(angle) + p.dy * Math.cos(angle) >
+        0.7 * Math.hypot(p.dx, p.dy)
     );
     if (aligned.length) candidates = aligned;
   }
   const best = candidates.reduce((a, b) => (a.offset <= b.offset ? a : b));
-  if (candidates.some((p) => Math.abs(p.distance - best.distance) > 50)) return null;
+  if (candidates.some((p) => Math.abs(p.distance - best.distance) > 50))
+    return null;
   return { off: false, distance: best.distance, offset: best.offset };
 }
 
@@ -201,7 +248,8 @@ export class RidePosition {
     this.session = session;
     const ride = session.ride;
     this.targets = ride.waypoints.filter(
-      (w): w is Target => !w.hidden && w.distance !== null && w.distance < ride.totalDistance
+      (w): w is Target =>
+        !w.hidden && w.distance !== null && w.distance < ride.totalDistance
     );
     this.targets.push({
       ...ride.points.at(-1)!,
@@ -249,7 +297,9 @@ export class RidePosition {
   restore(saved?: Snapshot | null) {
     if (!saved) return;
     const { distance, timestamp, departure } = saved;
-    const index = this.targets.findIndex((point) => point.id === saved.confirmed);
+    const index = this.targets.findIndex(
+      (point) => point.id === saved.confirmed
+    );
     const target = this.targets.find((point) => point.id === saved.target);
     if (
       !target ||
@@ -261,7 +311,8 @@ export class RidePosition {
       timestamp <= 0 ||
       timestamp > clock.now() + 1 ||
       (saved.at && distance !== target.distance) ||
-      (saved.finished && (target.id !== 'finish' || distance !== target.distance))
+      (saved.finished &&
+        (target.id !== 'finish' || distance !== target.distance))
     )
       return;
     this.index = index;
@@ -286,7 +337,13 @@ export class RidePosition {
    */
   unavailable(status: Issue, accuracy: number | null = null) {
     if (this.last?.status === 'finished') return this.last;
-    this.state = { distance: null, timestamp: null, ...this.last, status, accuracy };
+    this.state = {
+      distance: null,
+      timestamp: null,
+      ...this.last,
+      status,
+      accuracy
+    };
     return this.state;
   }
 
@@ -306,20 +363,39 @@ export class RidePosition {
   update(position: Reading, now = clock.now()) {
     if (this.last?.status === 'finished') return this.last;
     const time = position.timestamp / 1000;
-    const { latitude: lat, longitude: lon, accuracy, heading, speed } = position.coords;
-    if (this.last && time < this.last.timestamp && this.state.status !== 'waiting') return this.state;
+    const {
+      latitude: lat,
+      longitude: lon,
+      accuracy,
+      heading,
+      speed
+    } = position.coords;
+    if (
+      this.last &&
+      time < this.last.timestamp &&
+      this.state.status !== 'waiting'
+    )
+      return this.state;
     const issue = qualityIssue(position, now, this.limits.maxAccuracy);
-    if (issue) return this.unavailable(issue, issue === 'inaccurate' ? accuracy : null);
-    if (this.last && time < this.last.timestamp) return this.unavailable('stale');
+    if (issue)
+      return this.unavailable(issue, issue === 'inaccurate' ? accuracy : null);
+    if (this.last && time < this.last.timestamp)
+      return this.unavailable('stale');
 
     const fix = { lat, lon, time, accuracy, heading, speed };
     const limits = this.limits;
-    const hit = project(this.session.ride.segments, fix, this.anchor, limits.trackLimitMeters);
+    const hit = project(
+      this.session.ride.segments,
+      fix,
+      this.anchor,
+      limits.trackLimitMeters
+    );
     if (!hit) return this.unavailable('ambiguous', accuracy);
     const { off } = hit;
     // Keep progress stable when the same road occurs twice in the GPX.
     if (hit.tied && this.last) hit.distance = this.last.distance;
-    let index = off && this.last ? this.targets.indexOf(this.last.target) : this.index;
+    let index =
+      off && this.last ? this.targets.indexOf(this.last.target) : this.index;
     let target = this.targets[index];
     let direct = distanceBetween(fix, target);
     let at = this.last?.at ?? null;
@@ -327,16 +403,26 @@ export class RidePosition {
     // A first fix, or one after a long gap, may be several stops ahead.
     // Leaving requires both direct separation and progress on the outgoing leg.
     while (target.id !== 'finish') {
-      const radius = target.stop ? limits.breakRadiusMeters : limits.arrivalRadiusMeters;
+      const radius = target.stop
+        ? limits.breakRadiusMeters
+        : limits.arrivalRadiusMeters;
       const leave = radius + limits.departureBufferMeters;
       const progress = hit.distance - target.distance;
-      if ((!off || !this.last) && progress > leave + epsilon && direct > leave + epsilon) {
+      if (
+        (!off || !this.last) &&
+        progress > leave + epsilon &&
+        direct > leave + epsilon
+      ) {
         target = this.targets[++index];
         direct = distanceBetween(fix, target);
         at = null;
         continue;
       }
-      if (!off && direct <= radius + epsilon && Math.abs(progress) <= radius + target.offset + epsilon) {
+      if (
+        !off &&
+        direct <= radius + epsilon &&
+        Math.abs(progress) <= radius + target.offset + epsilon
+      ) {
         at = target;
       }
       break;
@@ -401,7 +487,8 @@ export class RidePosition {
       now: finished ? timestamp : now,
       approximate: !finished && status !== 'on-track',
       pendingTarget: at || finished ? null : target.id,
-      departure: at && this.expectedStop === at.id ? this.expectedDeparture : null
+      departure:
+        at && this.expectedStop === at.id ? this.expectedDeparture : null
     });
   }
 }

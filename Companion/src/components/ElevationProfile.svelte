@@ -20,7 +20,9 @@ is left out when the file has no usable elevations.
           if (point.elevation === null) continue;
           const x = Math.round((point.distance / ride.totalDistance) * 640) / 2;
           if (x === last) continue;
-          const y = range ? 64 - (58 * (point.elevation - ride.minElevation!)) / range : 35;
+          const y = range
+            ? 64 - (58 * (point.elevation - ride.minElevation!)) / range
+            : 35;
           first ??= x;
           last = x;
           path.push(x + ' ' + y.toFixed(1));
@@ -36,16 +38,19 @@ is left out when the file has no usable elevations.
 </script>
 
 {#if paths.line}
-  <svg id="profile" viewBox="0 0 320 70" preserveAspectRatio="none" aria-label="Elevation profile" role="img">
-    <defs
-      ><linearGradient id="elevation-fill" x1="0" x2="0" y1="0" y2="1">
-        <stop stop-color="#148bff" stop-opacity=".29" /><stop
-          offset="1"
-          stop-color="#148bff"
-          stop-opacity=".02"
-        />
-      </linearGradient></defs
-    >
+  <svg
+    id="profile"
+    viewBox="0 0 320 70"
+    preserveAspectRatio="none"
+    aria-label="Elevation profile"
+    role="img"
+  >
+    <defs>
+      <linearGradient id="elevation-fill" x1="0" x2="0" y1="0" y2="1">
+        <stop stop-color="#148bff" stop-opacity=".29" />
+        <stop offset="1" stop-color="#148bff" stop-opacity=".02" />
+      </linearGradient>
+    </defs>
     <path d={paths.area} fill="url(#elevation-fill)" />
     <path
       d={paths.line}

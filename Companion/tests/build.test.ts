@@ -1,6 +1,14 @@
 // What `vite build` writes for the installable app and for the simulator.
 import { createHash } from 'node:crypto';
-import { cp, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import {
+  cp,
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  stat,
+  writeFile
+} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
@@ -25,9 +33,14 @@ const isFile = (file: string) =>
     () => false
   );
 /** Width and height from a PNG header. */
-const pngSize = (data: Buffer) => [data.readUInt32BE(16), data.readUInt32BE(20)];
+const pngSize = (data: Buffer) => [
+  data.readUInt32BE(16),
+  data.readUInt32BE(20)
+];
 const scripts = async (directory: string) =>
-  (await readdir(directory)).filter((name) => name.endsWith('.js')).map((name) => path.join(directory, name));
+  (await readdir(directory))
+    .filter((name) => name.endsWith('.js'))
+    .map((name) => path.join(directory, name));
 
 test('installable app has only its own files', async () => {
   const manifest = JSON.parse(await read('manifest.webmanifest'));
@@ -37,7 +50,9 @@ test('installable app has only its own files', async () => {
   expect(manifest.orientation).toBe('portrait');
   const sizes = new Set<number>();
   for (const icon of manifest.icons) {
-    const [width, height] = pngSize(await readFile(path.join(output, icon.src)));
+    const [width, height] = pngSize(
+      await readFile(path.join(output, icon.src))
+    );
     expect(icon.sizes).toBe(`${width}x${height}`);
     sizes.add(width);
   }
@@ -45,7 +60,9 @@ test('installable app has only its own files', async () => {
   const html = await read('index.html');
   expect(html).toContain('rel="manifest"');
   expect(html).toContain('rel="apple-touch-icon"');
-  const bundle = (await readdir(output)).find((name) => /^index-.*\.js$/.test(name))!;
+  const bundle = (await readdir(output)).find((name) =>
+    /^index-.*\.js$/.test(name)
+  )!;
   expect(await read(bundle)).toContain('Open GPX');
   expect(html).not.toContain('CONCEPT');
   for (const [, file] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
@@ -58,7 +75,9 @@ test('bundles and home screen artwork', async () => {
   const html = await read('index.html');
   expect(html).toMatch(/src="\.\/index-[^"]+\.js"/);
   expect(html).toMatch(/href="\.\/index-[^"]+\.css"/);
-  const bundle = (await scripts(output)).find((file) => path.basename(file) !== 'sw.js')!;
+  const bundle = (await scripts(output)).find(
+    (file) => path.basename(file) !== 'sw.js'
+  )!;
   expect(await readFile(bundle, 'utf8')).not.toContain('rideTest');
   expect(await isFile(path.join(output, 'app.js'))).toBe(false);
   for (const name of ['apple-touch-icon.png', 'favicon.svg', 'favicon.ico']) {
@@ -69,21 +88,33 @@ test('bundles and home screen artwork', async () => {
       )
     ).toBe(true);
   }
-  expect(pngSize(await readFile(path.join(output, 'apple-touch-icon.png')))).toEqual([180, 180]);
+  expect(
+    pngSize(await readFile(path.join(output, 'apple-touch-icon.png')))
+  ).toEqual([180, 180]);
 });
 
 test('demo build keeps the device and test route separate', async () => {
   const demo = path.join(folder, 'demo');
   await build(demo, { demo: true, mapToken: 'production-token-marker' });
   expect(await isFile(path.join(demo, 'sw.js'))).toBe(false);
-  expect(await readFile(path.join(demo, 'index.html'), 'utf8')).not.toContain('rel="manifest"');
+  expect(await readFile(path.join(demo, 'index.html'), 'utf8')).not.toContain(
+    'rel="manifest"'
+  );
   expect(await isFile(path.join(output, 'sw.js'))).toBe(true);
-  const script = (await Promise.all((await scripts(demo)).map((file) => readFile(file, 'utf8')))).join('');
+  const script = (
+    await Promise.all(
+      (await scripts(demo)).map((file) => readFile(file, 'utf8'))
+    )
+  ).join('');
   expect(script).toContain('Cutoffs and stops');
   expect(script).toContain('sim-panel');
   expect(script).not.toContain('production-token-marker');
   expect(script).not.toContain('rideTest');
-  for (const api of ['navigator.geolocation', 'navigator.serviceWorker', 'indexedDB.open']) {
+  for (const api of [
+    'navigator.geolocation',
+    'navigator.serviceWorker',
+    'indexedDB.open'
+  ]) {
     expect(script).not.toContain(api);
   }
   for (const file of await scripts(output)) {
@@ -95,7 +126,9 @@ test('demo build keeps the device and test route separate', async () => {
 
 test('offline list covers all app files', async () => {
   const worker = await read('sw.js');
-  const assets: Record<string, string> = JSON.parse(worker.split('const assets = ')[1].split(';')[0]);
+  const assets: Record<string, string> = JSON.parse(
+    worker.split('const assets = ')[1].split(';')[0]
+  );
   const names = (await readdir(output)).filter((name) => name !== 'sw.js');
   expect(new Set(Object.keys(assets))).toEqual(new Set(names));
   for (const [name, integrity] of Object.entries(assets)) {
@@ -120,7 +153,10 @@ test('cache version tracks content', async () => {
       ['sw.js', '/* changed */']
     ]) {
       const file = path.join(source, name);
-      await writeFile(file, (await readFile(file, 'utf8')) + '\n' + change + '\n');
+      await writeFile(
+        file,
+        (await readFile(file, 'utf8')) + '\n' + change + '\n'
+      );
       await build(output, { source });
       const after = await readFile(worker, 'utf8');
       expect(before.split('\n')[0]).not.toBe(after.split('\n')[0]);

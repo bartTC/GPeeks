@@ -32,7 +32,8 @@ fix through `demoRide`.
     const shift = off ? 1000 / 111195 : 0;
     return {
       latitude: Math.max(-90, Math.min(90, latitude - shift * Math.sin(angle))),
-      longitude: ((longitude + (shift * Math.cos(angle)) / scale + 540) % 360) - 180,
+      longitude:
+        ((longitude + (shift * Math.cos(angle)) / scale + 540) % 360) - 180,
       heading: ((angle * 180) / Math.PI + 360) % 360
     };
   }
@@ -41,10 +42,15 @@ fix through `demoRide`.
    * Makes the toggle draggable, also with the arrow keys, and keeps the panel
    * beside it and inside the dialog. A drag does not count as a tap.
    */
-  function floatingControls(layer: HTMLElement, toggle: HTMLButtonElement, panel: HTMLElement) {
+  function floatingControls(
+    layer: HTMLElement,
+    toggle: HTMLButtonElement,
+    panel: HTMLElement
+  ) {
     let drag: { x: number; y: number; left: number; top: number } | null,
       moved = false;
-    const clamp = (value: number, limit: number) => Math.max(0, Math.min(limit, value));
+    const clamp = (value: number, limit: number) =>
+      Math.max(0, Math.min(limit, value));
     const place = (node: HTMLElement, x: number, y: number) => {
       node.style.left = clamp(x, layer.clientWidth - node.offsetWidth) + 'px';
       node.style.top = clamp(y, layer.clientHeight - node.offsetHeight) + 'px';
@@ -57,7 +63,11 @@ fix through `demoRide`.
         toggle.offsetTop < layer.clientHeight / 2
           ? toggle.offsetTop + toggle.offsetHeight + 8
           : toggle.offsetTop - panel.offsetHeight - 8;
-      place(panel, toggle.offsetLeft + toggle.offsetWidth - panel.offsetWidth, y);
+      place(
+        panel,
+        toggle.offsetLeft + toggle.offsetWidth - panel.offsetWidth,
+        y
+      );
     }
     function show(open: boolean) {
       panel.hidden = !open;
@@ -67,7 +77,12 @@ fix through `demoRide`.
     toggle.addEventListener('pointerdown', (event) => {
       if (!event.isPrimary || event.button !== 0) return;
       moved = false;
-      drag = { x: event.clientX, y: event.clientY, left: toggle.offsetLeft, top: toggle.offsetTop };
+      drag = {
+        x: event.clientX,
+        y: event.clientY,
+        left: toggle.offsetLeft,
+        top: toggle.offsetTop
+      };
       toggle.setPointerCapture(event.pointerId);
     });
     toggle.addEventListener('pointermove', (event) => {
@@ -89,7 +104,11 @@ fix through `demoRide`.
       const direction = directions[event.key];
       if (!direction) return;
       event.preventDefault();
-      place(toggle, toggle.offsetLeft + direction[0] * 24, toggle.offsetTop + direction[1] * 24);
+      place(
+        toggle,
+        toggle.offsetLeft + direction[0] * 24,
+        toggle.offsetTop + direction[1] * 24
+      );
       layout();
     });
     toggle.addEventListener('lostpointercapture', () => {
@@ -156,7 +175,11 @@ fix through `demoRide`.
     source.resetClock(ride.settings?.start, sample);
     session.speedChanges.length = 0;
     distance = sample
-      ? Math.max(0, (ride.waypoints.find((p) => p.stop && !p.hidden)?.distance ?? 0) - 10000)
+      ? Math.max(
+          0,
+          (ride.waypoints.find((p) => p.stop && !p.hidden)?.distance ?? 0) -
+            10000
+        )
       : 0;
     total = ride.totalDistance;
     signal = 'track';
@@ -166,7 +189,11 @@ fix through `demoRide`.
     emit();
   }
   /** Takes over a newly opened ride; `restartPosition` starts the position tracking afresh. */
-  export function load(rideSession: RideSession, isSample: boolean, restartPosition: () => void) {
+  export function load(
+    rideSession: RideSession,
+    isSample: boolean,
+    restartPosition: () => void
+  ) {
     session = rideSession;
     sample = isSample;
     restart = restartPosition;
@@ -187,7 +214,9 @@ fix through `demoRide`.
   }
   function next() {
     pause();
-    seek(session.ride.legs.find((leg) => leg.to > distance + 0.01)?.to ?? total);
+    seek(
+      session.ride.legs.find((leg) => leg.to > distance + 0.01)?.to ?? total
+    );
   }
   onMount(() => {
     const view = layer.closest('dialog')!;
@@ -212,7 +241,9 @@ fix through `demoRide`.
       },
       options
     );
-    document.querySelector('#speed-sheet')!.addEventListener('close', updatePace, options);
+    document
+      .querySelector('#speed-sheet')!
+      .addEventListener('close', updatePace, options);
     return () => {
       events.abort();
       pause();
@@ -246,29 +277,41 @@ fix through `demoRide`.
       aria-hidden="true"
     >
       <path d="M4 6h7m5 0h4M4 12h2m5 0h9M4 18h9m5 0h2" />
-      <circle cx="13.5" cy="6" r="2.5" /><circle cx="8.5" cy="12" r="2.5" /><circle cx="15.5" cy="18" r="2.5" />
+      <circle cx="13.5" cy="6" r="2.5" />
+      <circle cx="8.5" cy="12" r="2.5" />
+      <circle cx="15.5" cy="18" r="2.5" />
     </svg>
   </button>
   <section id="sim-panel" bind:this={panel} hidden aria-label="Ride simulator">
     <div class="sim-bar">
       <strong>Simulator</strong>
       <button id="sim-reset" onclick={reset} type="button">Reset</button>
-      <button id="sim-close" type="button" aria-label="Close simulator">✕</button>
+      <button id="sim-close" type="button" aria-label="Close simulator"
+        >✕</button
+      >
     </div>
     <div class="sim-row">
-      <button id="sim-play" onclick={play} disabled={finished} type="button"
-        >{timer === null ? 'Play' : 'Pause'}</button
-      >
+      <button id="sim-play" onclick={play} disabled={finished} type="button">{
+        timer === null ? 'Play' : 'Pause'
+      }</button>
       <select id="sim-rate" bind:value={rate} aria-label="Playback speed">
-        <option value="1">1×</option><option value="10">10×</option>
-        <option value="60">60×</option><option value="300">300×</option>
+        <option value="1">1×</option
+        ><option value="10">10×</option>
+        <option value="60">60×</option
+        ><option value="300">300×</option>
       </select>
-      <button id="sim-next" onclick={next} disabled={finished} type="button" aria-label="Next waypoint"
+      <button
+        id="sim-next"
+        onclick={next}
+        disabled={finished}
+        type="button"
+        aria-label="Next waypoint"
         >Next ▸</button
       >
     </div>
     <div class="sim-metrics">
-      <span id="sim-km">{km(distance)} / {km(total)} km</span><span id="sim-speed">{speedText(pace)} km/h</span>
+      <span id="sim-km">{km(distance)} / {km(total)} km</span
+      ><span id="sim-speed">{speedText(pace)} km/h</span>
     </div>
     <input
       id="sim-distance"
@@ -310,8 +353,10 @@ fix through `demoRide`.
         }}
         aria-label="Simulated accuracy"
       >
-        <option value="6">±6 m</option><option value="25">±25 m</option>
-        <option value="50">±50 m</option><option value="75">±75 m</option>
+        <option value="6">±6 m</option
+        ><option value="25">±25 m</option>
+        <option value="50">±50 m</option
+        ><option value="75">±75 m</option>
         <option value="120">±120 m</option>
       </select>
     </div>
@@ -325,7 +370,8 @@ fix through `demoRide`.
     position: absolute;
     z-index: 8;
     pointer-events: none;
-    inset: calc(8px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom));
+    inset: calc(8px + env(safe-area-inset-top)) 8px
+      calc(8px + env(safe-area-inset-bottom));
   }
   #sim-toggle,
   #sim-panel {

@@ -15,7 +15,10 @@ export function distanceBetween(a: Coordinates, b: Coordinates) {
   const dLat = (b.lat - a.lat) * radians;
   const dLon = (b.lon - a.lon) * radians;
   const h =
-    Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * radians) * Math.cos(b.lat * radians) * Math.sin(dLon / 2) ** 2;
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(a.lat * radians) *
+      Math.cos(b.lat * radians) *
+      Math.sin(dLon / 2) ** 2;
   return 2 * 6371000 * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
@@ -35,7 +38,9 @@ function locate(waypoint: Waypoint, points: TrackPoint[], limit: number) {
   let best = Infinity;
   let nearest = points[0];
   for (const point of points) {
-    const squared = (point.lat - waypoint.lat) ** 2 + ((point.lon - waypoint.lon) * scale) ** 2;
+    const squared =
+      (point.lat - waypoint.lat) ** 2 +
+      ((point.lon - waypoint.lon) * scale) ** 2;
     if (squared < best) {
       best = squared;
       nearest = point;
@@ -65,7 +70,11 @@ export function lowerBound(points: TrackPoint[], distance: number) {
 /** Index of the track point nearest to `distance`. */
 function pointIndex(points: TrackPoint[], distance: number) {
   let lo = lowerBound(points, distance);
-  if (lo > 0 && distance - points[lo - 1].distance < points[lo].distance - distance) lo--;
+  if (
+    lo > 0 &&
+    distance - points[lo - 1].distance < points[lo].distance - distance
+  )
+    lo--;
   return lo;
 }
 
@@ -96,7 +105,13 @@ function heights(points: TrackPoint[], first: number, last: number) {
       reference = height;
     }
   }
-  return { hasElevation: reference !== null, minElevation, maxElevation, ascent, descent };
+  return {
+    hasElevation: reference !== null,
+    minElevation,
+    maxElevation,
+    ascent,
+    descent
+  };
 }
 
 /**
@@ -129,7 +144,11 @@ export function sectionStats(points: TrackPoint[], from: number, to: number) {
  * has the elevation range and climbing of the whole route, and `hasLine`:
  * whether any segment has the two points a route needs.
  */
-export function measureTrack(segments: TrackPoint[][], waypoints: Waypoint[], waypointLimit: number) {
+export function measureTrack(
+  segments: TrackPoint[][],
+  waypoints: Waypoint[],
+  waypointLimit: number
+) {
   const points: TrackPoint[] = [];
   let totalDistance = 0;
   for (const segment of segments) {
@@ -152,11 +171,17 @@ export function measureTrack(segments: TrackPoint[][], waypoints: Waypoint[], wa
   for (const [index, waypoint] of waypoints.entries()) {
     waypoint.id = index + 1;
     if (!waypoint.name) waypoint.name = 'Waypoint ' + waypoint.id;
-    if (waypoint.hidden || waypoint.distance === null || waypoint.distance === from) continue;
+    if (
+      waypoint.hidden ||
+      waypoint.distance === null ||
+      waypoint.distance === from
+    )
+      continue;
     legs.push(sectionStats(points, from, waypoint.distance));
     from = waypoint.distance;
   }
-  if (from < totalDistance) legs.push(sectionStats(points, from, totalDistance));
+  if (from < totalDistance)
+    legs.push(sectionStats(points, from, totalDistance));
   return {
     points,
     segments,

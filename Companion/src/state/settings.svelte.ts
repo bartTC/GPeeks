@@ -24,7 +24,8 @@ export function readLimits() {
     if (!preferences) return limits;
     const saved = JSON.parse(preferences.getItem(key) ?? 'null');
     for (const [name, options] of Object.entries(choices)) {
-      if (options.includes(saved?.[name])) limits[name as keyof typeof limits] = saved[name];
+      if (options.includes(saved?.[name]))
+        limits[name as keyof typeof limits] = saved[name];
     }
   } catch {
     /* Settings also work in memory. */
@@ -37,7 +38,12 @@ export function readLimits() {
  * once the rider has marked the shortcut as working, and `alarmMinutes` is
  * the default alarm duration.
  */
-export const settings = $state({ guide: false, shortcutReady: false, limits: readLimits(), alarmMinutes: 20 });
+export const settings = $state({
+  guide: false,
+  shortcutReady: false,
+  limits: readLimits(),
+  alarmMinutes: 20
+});
 
 /** Sets new distances and saves them. */
 export function storeLimits(next: typeof defaultLimits) {

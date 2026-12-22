@@ -18,4 +18,5 @@ const tenth = format(1);
 /** Metres as kilometres with one decimal, without the unit. */
 export const km = (metres: number) => tenth(metres / 1000);
 /** A distance with its unit: metres below 1 km, kilometres with one decimal from there. */
-export const distanceText = (metres: number) => (metres < 1000 ? integer(metres) + ' m' : km(metres) + ' km');
+export const distanceText = (metres: number) =>
+  metres < 1000 ? integer(metres) + ' m' : km(metres) + ' km';

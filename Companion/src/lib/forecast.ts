@@ -108,11 +108,21 @@ function timestamp(iso?: string | null) {
 function projection(
   ride: Ride,
   estimate: ReturnType<typeof cyclingEstimate>,
-  { distance, now, speed, departure, pendingTarget, approximate = false }: ProjectionInput,
+  {
+    distance,
+    now,
+    speed,
+    departure,
+    pendingTarget,
+    approximate = false
+  }: ProjectionInput,
   planning: boolean
 ): Forecast {
   const finished = distance === ride.totalDistance;
-  const wait = finished || departure == null || now == null ? 0 : Math.max(0, departure - now);
+  const wait =
+    finished || departure == null || now == null
+      ? 0
+      : Math.max(0, departure - now);
   const planned = speed == null ? estimate : null;
   const origin = planned ? planned.movingAt(distance) : 0;
   const waypoints = [];
@@ -121,7 +131,9 @@ function projection(
 
   /** The forecast for one point; a visible one with the smallest margin so far becomes the critical one. */
   function arrivalAt(
-    target: Pick<Waypoint, 'id' | 'hidden' | 'cutoff' | 'stop'> & { distance: number | null }
+    target: Pick<Waypoint, 'id' | 'hidden' | 'cutoff' | 'stop'> & {
+      distance: number | null;
+    }
   ): Timing {
     const remaining = target.distance! - distance;
     const moving = planned
@@ -132,8 +144,16 @@ function projection(
     const elapsed = moving * (planned ? planned.pauseFactor : 1) + wait + stops;
     const arrival = now === null ? null : now + elapsed;
     const cutoff = timestamp(target.cutoff);
-    const margin = cutoff === null || arrival === null ? null : cutoff - arrival;
-    const state = margin === null ? null : margin < 0 ? 'late' : margin < 1200 ? 'tight' : 'ok';
+    const margin =
+      cutoff === null || arrival === null ? null : cutoff - arrival;
+    const state =
+      margin === null
+        ? null
+        : margin < 0
+          ? 'late'
+          : margin < 1200
+            ? 'tight'
+            : 'ok';
     const row = {
       id: target.id,
       distance: target.distance!,
@@ -146,7 +166,11 @@ function projection(
       margin,
       state
     };
-    if (margin !== null && !target.hidden && (!critical || margin < critical.margin))
+    if (
+      margin !== null &&
+      !target.hidden &&
+      (!critical || margin < critical.margin)
+    )
       critical = { ...row, margin };
     return row;
   }
@@ -157,7 +181,11 @@ function projection(
   let pending = 0;
   for (const point of ride.waypoints) {
     if (point.distance === null || point.distance < distance) continue;
-    if (!planning && point.distance === distance && point.id !== pendingTarget) {
+    if (
+      !planning &&
+      point.distance === distance &&
+      point.id !== pendingTarget
+    ) {
       // The fix tells us where the rider is, never how long they have been here.
       if (!finished && point.stop && departure == null) approximate = true;
       continue;
@@ -180,9 +208,22 @@ function projection(
     cutoff: ride.settings?.cutoff
   });
   const next =
-    waypoints.find((row) => !row.hidden && (row.distance > distance || row.id === pendingTarget)) ?? finish;
-  const average = speed ?? (next.moving > 0 ? ((next.distance - distance) * 3.6) / next.moving : null);
-  return { waypoints, next, finish, critical, wait, approximate, speed: average };
+    waypoints.find(
+      (row) =>
+        !row.hidden && (row.distance > distance || row.id === pendingTarget)
+    ) ?? finish;
+  const average =
+    speed ??
+    (next.moving > 0 ? ((next.distance - distance) * 3.6) / next.moving : null);
+  return {
+    waypoints,
+    next,
+    finish,
+    critical,
+    wait,
+    approximate,
+    speed: average
+  };
 }
 
 /**
@@ -244,7 +285,14 @@ export class RideSession {
    * Throws a RangeError for a position off this ride or a clock that is not a
    * number.
    */
-  forecast({ distance, now, speed, departure, approximate, pendingTarget }: ProjectionInput & { now: number }) {
+  forecast({
+    distance,
+    now,
+    speed,
+    departure,
+    approximate,
+    pendingTarget
+  }: ProjectionInput & { now: number }) {
     if (
       !Number.isFinite(distance) ||
       distance < 0 ||
@@ -252,10 +300,14 @@ export class RideSession {
       !Number.isFinite(now) ||
       (departure != null && !Number.isFinite(departure))
     ) {
-      throw new RangeError('Expected a position on this ride and a clock in seconds.');
+      throw new RangeError(
+        'Expected a position on this ride and a clock in seconds.'
+      );
     }
-    const kmh = speed == null ? this.speedChanges.at(-1)?.speed : speedKmh(speed);
-    if (!this.estimate && kmh == null && distance < this.ride.totalDistance) return null;
+    const kmh =
+      speed == null ? this.speedChanges.at(-1)?.speed : speedKmh(speed);
+    if (!this.estimate && kmh == null && distance < this.ride.totalDistance)
+      return null;
     return projection(
       this.ride,
       this.estimate,
@@ -271,8 +323,12 @@ export class RideSession {
    * The change is recorded and reported through `onSpeedChange`. At the
    * finish there is nothing left to apply it to, and it throws.
    */
-  applySpeed(input: string | number, position: Pick<SpeedChange, 'now' | 'distance'>) {
-    if (position.distance === this.ride.totalDistance) throw new RangeError('Already at the finish.');
+  applySpeed(
+    input: string | number,
+    position: Pick<SpeedChange, 'now' | 'distance'>
+  ) {
+    if (position.distance === this.ride.totalDistance)
+      throw new RangeError('Already at the finish.');
     const speed = speedKmh(input);
     const result = this.forecast({ ...position, speed });
     const change = { now: position.now, distance: position.distance, speed };

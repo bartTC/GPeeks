@@ -85,6 +85,14 @@ TypeScript. The service worker runs directly in the browser.
 - **src/simulator/** supplies a simulated clock, GPS fixes and the playback
   controls for the demo build.
 
+oxfmt formats the code, TypeScript, Svelte, CSS, HTML and JSON, with the options
+in the repository's `.oxfmtrc.json`. The pre-commit hook runs it on every
+commit, and `just format-companion` runs it over all files. The options keep
+markup whitespace as written (`htmlWhitespaceSensitivity: strict`): a space
+between two elements is visible, and a formatter must not add or remove one. The
+website is not formatted by it yet, because oxfmt's Astro printer still breaks
+lines between inline elements, which puts a visible space there.
+
 ## Styles
 
 Write styles in plain CSS. The design has its own sizes, weights and colours,

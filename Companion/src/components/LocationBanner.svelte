@@ -7,11 +7,7 @@ what to do, with a button where the rider can act.
   import { gpsUI, retryLocation } from '../state/location.svelte.ts';
 </script>
 
-<div
-  id="gps-notice"
-  hidden={!gpsUI.notice}
-  data-state={gpsUI.notice?.state}
->
+<div id="gps-notice" hidden={!gpsUI.notice} data-state={gpsUI.notice?.state}>
   <svg
     aria-hidden="true"
     width="22"
@@ -26,15 +22,11 @@ what to do, with a button where the rider can act.
     <path d="M12 9v4.5M12 17v.1" />
   </svg>
   <div class="notice-text" role="status" aria-atomic="true">
-    <strong>{gpsUI.notice?.title}</strong><span
-      >{gpsUI.notice?.hint}</span
-    >
+    <strong>{gpsUI.notice?.title}</strong><span>{gpsUI.notice?.hint}</span>
   </div>
-  <button
-    type="button"
-    hidden={!gpsUI.notice?.label}
-    onclick={retryLocation}>{gpsUI.notice?.label}</button
-  >
+  <button type="button" hidden={!gpsUI.notice?.label} onclick={retryLocation}>{
+    gpsUI.notice?.label
+  }</button>
 </div>
 
 <style>
@@ -48,7 +40,8 @@ what to do, with a button where the rider can act.
     padding-left: 1rem;
     color: light-dark(#752900, #ffbd7d);
     background:
-      repeating-linear-gradient(-55deg, transparent 0 8px, #f6841217 8px 11px), light-dark(#ffead2, #402514);
+      repeating-linear-gradient(-55deg, transparent 0 8px, #f6841217 8px 11px),
+      light-dark(#ffead2, #402514);
     border-block: 1px solid light-dark(#ecb678, #865229);
   }
   .notice-text {

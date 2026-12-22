@@ -24,7 +24,9 @@ to turn upright.
   let portrait: HTMLDialogElement;
   let errorMessage = $state('');
   let ready: Promise<void>;
-  const landscape = matchMedia('(orientation: landscape) and (pointer: coarse)');
+  const landscape = matchMedia(
+    '(orientation: landscape) and (pointer: coarse)'
+  );
 
   function checkOrientation() {
     if (landscape.matches) portrait.showModal();
@@ -71,7 +73,10 @@ to turn upright.
 <dialog id="error" bind:this={errorDialog} aria-labelledby="error-title">
   <header>
     <h2 id="error-title">Cannot open GPX</h2>
-    <button class="round" aria-label="Close" onclick={(event) => event.currentTarget.closest('dialog')?.close()}
+    <button
+      class="round"
+      aria-label="Close"
+      onclick={(event) => event.currentTarget.closest('dialog')?.close()}
       >✕</button
     >
   </header>
@@ -83,12 +88,18 @@ to turn upright.
       onclick={() => {
         errorDialog.close();
         dashboard.chooseFile();
-      }}>Choose another file</button
+      }}
+      >Choose another file</button
     >
   </div>
 </dialog>
 
-<dialog id="portrait" bind:this={portrait} oncancel={(e) => e.preventDefault()} aria-labelledby="turn-phone">
+<dialog
+  id="portrait"
+  bind:this={portrait}
+  oncancel={(e) => e.preventDefault()}
+  aria-labelledby="turn-phone"
+>
   <svg
     width="54"
     height="54"

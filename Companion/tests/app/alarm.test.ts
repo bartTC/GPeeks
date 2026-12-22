@@ -11,15 +11,22 @@ test('alarm preferences and shortcut guide', async () => {
   const page = t.page;
   await t.openRide('waypoints/cutoffs-and-stops.gpx');
   await page.locator('#settings').tap();
-  const defaultAlarm = page.getByRole('combobox', { name: 'Default alarm duration', exact: true });
-  await expect(page.locator('#preferences')).not.toContainText('cutoffs-and-stops.gpx');
+  const defaultAlarm = page.getByRole('combobox', {
+    name: 'Default alarm duration',
+    exact: true
+  });
+  await expect(page.locator('#preferences')).not.toContainText(
+    'cutoffs-and-stops.gpx'
+  );
   await expect(defaultAlarm).toHaveValue('20');
   await defaultAlarm.selectOption('5');
   await page.locator('#reset-distances').click();
   await page.locator('#alarm-help').tap();
   const guide = page.locator('#shortcut');
   await expect(guide.locator('textarea')).toBeHidden();
-  await page.clock.setFixedTime(await page.evaluate('new Date(2027, 6, 23, 23, 55).toISOString()'));
+  await page.clock.setFixedTime(
+    await page.evaluate('new Date(2027, 6, 23, 23, 55).toISOString()')
+  );
   await page.evaluate(() => {
     document.addEventListener('click', (event) => {
       if ((event.target as Element).closest('#test-shortcut')) {
@@ -32,16 +39,25 @@ test('alarm preferences and shortcut guide', async () => {
     });
   });
   await guide.locator('#test-shortcut').tap();
-  expect(await page.evaluate('testURL')).toBe('shortcuts://run-shortcut?name=GPeeks%20Alarm&input=text&text=00%3A05');
+  expect(await page.evaluate('testURL')).toBe(
+    'shortcuts://run-shortcut?name=GPeeks%20Alarm&input=text&text=00%3A05'
+  );
   await expect(guide.locator('#test-time')).toHaveText('00:05');
   await expect(page.locator('#alarm-help')).toContainText('Set up');
   await guide.locator('#shortcut-failed').tap();
   await guide.getByText('Show prompt').tap();
-  await expect(guide.locator('textarea')).toHaveValue(/GPeeks Alarm.*Shortcut Input.*Alarms/);
+  await expect(guide.locator('textarea')).toHaveValue(
+    /GPeeks Alarm.*Shortcut Input.*Alarms/
+  );
   await guide.locator('#copy-prompt').tap();
-  expect(await page.evaluate('promptCopy')).toBe(await guide.locator('textarea').inputValue());
+  expect(await page.evaluate('promptCopy')).toBe(
+    await guide.locator('textarea').inputValue()
+  );
   await expect(guide.locator('#create-shortcut')).toBeVisible();
-  await expect(guide.locator('#create-shortcut')).toHaveAttribute('href', 'shortcuts://create-shortcut');
+  await expect(guide.locator('#create-shortcut')).toHaveAttribute(
+    'href',
+    'shortcuts://create-shortcut'
+  );
   await expect(page.locator('#alarm-help')).toContainText('Set up');
   await expect(guide.locator('#copy-prompt')).toContainText('Copied');
   await guide.locator('#back-to-test').tap();
@@ -62,7 +78,11 @@ test('alarm preferences and shortcut guide', async () => {
   await page.keyboard.press('Escape');
   await page.locator('#timeline').tap();
   await page.locator('#alarm-open').tap();
-  await expect(page.locator('#alarm-options button')).toHaveText(['3 min', '5 min', '7 min']);
+  await expect(page.locator('#alarm-options button')).toHaveText([
+    '3 min',
+    '5 min',
+    '7 min'
+  ]);
 });
 
 test('alarm shortcut manual steps and copy fallback', async () => {
@@ -82,7 +102,9 @@ test('alarm shortcut manual steps and copy fallback', async () => {
   ]) {
     await page.setViewportSize({ width, height });
     expect((await guide.boundingBox())!.height).toBe(height);
-    expect(await guide.evaluate((el: Element) => el.scrollWidth <= el.clientWidth)).toBeTruthy();
+    expect(
+      await guide.evaluate((el: Element) => el.scrollWidth <= el.clientWidth)
+    ).toBeTruthy();
   }
   await page.setViewportSize({ width: 320, height: 568 });
   await page.evaluate(() => {
@@ -96,7 +118,11 @@ test('alarm shortcut manual steps and copy fallback', async () => {
     'href',
     'shortcuts://open-shortcut?name=GPeeks%20Alarm'
   );
-  await expect(guide.locator('li b:first-child')).toHaveText(['Get Dates from Input', 'Create Alarm', 'Open Tab']);
+  await expect(guide.locator('li b:first-child')).toHaveText([
+    'Get Dates from Input',
+    'Create Alarm',
+    'Open Tab'
+  ]);
   await guide.locator('#back-to-test').scrollIntoViewIfNeeded();
   await expect(guide.locator('#shortcut-back')).toBeInViewport();
   await page.goBack();
@@ -124,7 +150,9 @@ test('alarm guide direct link returns to settings', async () => {
 
 test('alarm two requests across midnight', async () => {
   const page = t.page;
-  await page.clock.setFixedTime(await page.evaluate('new Date(2027, 6, 23, 23, 50).toISOString()'));
+  await page.clock.setFixedTime(
+    await page.evaluate('new Date(2027, 6, 23, 23, 50).toISOString()')
+  );
   await t.mockRideLocation();
   await t.openRide('waypoints/cutoffs-and-stops.gpx');
   await page.evaluate('sendFix(53.0555, 13.09)');
@@ -132,7 +160,9 @@ test('alarm two requests across midnight', async () => {
   await page.locator('#alarm-open').tap();
   const buttons = page.locator('#alarm-options button');
   await expect(buttons).toHaveText(['15 min', '20 min', '25 min']);
-  await expect(page.locator('#alarm-interval')).toHaveText('Tomorrow · in 20 min');
+  await expect(page.locator('#alarm-interval')).toHaveText(
+    'Tomorrow · in 20 min'
+  );
   await expect(page.locator('#alarm-hour .chosen')).toHaveText('00');
   await expect(page.locator('#alarm-minute .chosen')).toHaveText('10');
   // Inspect the handoff while keeping all tests inside WebKit.
@@ -142,7 +172,8 @@ test('alarm two requests across midnight', async () => {
                 window.requested = e.target.href;
             }
         })`);
-  const prefix = 'shortcuts://run-shortcut?name=GPeeks%20Alarm&input=text&text=';
+  const prefix =
+    'shortcuts://run-shortcut?name=GPeeks%20Alarm&input=text&text=';
   await buttons.last().tap();
   await page.locator('#set-alarm').tap();
   await expect(page.locator('#alarm-sheet')).toBeHidden();
@@ -171,7 +202,10 @@ test('alarm finish deadline and ride without cutoffs', async () => {
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   // A 20-minute ride with 43 minutes until the finish closes.
-  const source = readFileSync(path.join(FIXTURES, 'tracks/line-10km.gpx'), 'utf8').replace(
+  const source = readFileSync(
+    path.join(FIXTURES, 'tracks/line-10km.gpx'),
+    'utf8'
+  ).replace(
     '</metadata>',
     '<extensions><gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" ' +
       'cutoff="2027-07-23T12:43:00Z"/></extensions></metadata>'
@@ -209,7 +243,11 @@ test('alarm break replaces wait and preserves live eta', async () => {
   await page.evaluate('sendFix(53.0555, 13.09)');
   await page.locator('#timeline').tap();
   await page.locator('#leg-focus .break-row button').tap();
-  await expect(page.locator('#alarm-options button')).toHaveText(['35 min', '45 min', '55 min']);
+  await expect(page.locator('#alarm-options button')).toHaveText([
+    '35 min',
+    '45 min',
+    '55 min'
+  ]);
   await page.keyboard.press('Escape');
   await page.evaluate('sendFix(53.1455, 13.09)');
   await page.locator('#break-alarm').tap();
@@ -218,7 +256,12 @@ test('alarm break replaces wait and preserves live eta', async () => {
   await expect(page.locator('#alarm-options .risky')).toHaveCount(3);
   await page.locator('#alarm-summary').tap();
   const rows = page.locator('#cutoff-list li');
-  await expect(rows.locator('b')).toHaveText(['CP2 tight', 'Hotel', 'CP3 missed', 'Finish']);
+  await expect(rows.locator('b')).toHaveText([
+    'CP2 tight',
+    'Hotel',
+    'CP3 missed',
+    'Finish'
+  ]);
   await expect(rows.nth(1)).toContainText('Break 8 h');
   await expect(rows.nth(2)).toContainClass('critical');
   await expect(rows.filter({ has: page.locator('small') })).toHaveCount(1);

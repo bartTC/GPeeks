@@ -8,7 +8,13 @@ Opened from the timeline's rider marker, it shows only the distances.
   import { onMount } from 'svelte';
   import { preferences } from '#ride-runtime';
   import { ride } from '../state/ride.svelte.ts';
-  import { key, choices, settings, readLimits, storeLimits } from '../state/settings.svelte.ts';
+  import {
+    key,
+    choices,
+    settings,
+    readLimits,
+    storeLimits
+  } from '../state/settings.svelte.ts';
   import { defaultLimits } from '../lib/position.ts';
   import { gpsUI, applyLimits } from '../state/location.svelte.ts';
   import { setMapTheme } from '../lib/map.ts';
@@ -56,10 +62,12 @@ Opened from the timeline's rider marker, it shows only the distances.
 
   /** Applies the chosen appearance, or the system's, to the page, its theme colour and the map. */
   function applyTheme() {
-    const theme = choice === 'system' ? (system.matches ? 'dark' : 'light') : choice;
+    const theme =
+      choice === 'system' ? (system.matches ? 'dark' : 'light') : choice;
     document.documentElement.dataset.theme = theme;
-    document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content =
-      theme === 'dark' ? '#12342f' : '#e2f5ee';
+    document.querySelector<HTMLMetaElement>(
+      'meta[name="theme-color"]'
+    )!.content = theme === 'dark' ? '#12342f' : '#e2f5ee';
     setMapTheme(theme);
   }
 
@@ -77,13 +85,22 @@ Opened from the timeline's rider marker, it shows only the distances.
     { id: 'track', name: 'trackLimitMeters', label: 'Track distance limit' },
     { id: 'arrival', name: 'arrivalRadiusMeters', label: 'Arrival radius' },
     { id: 'break', name: 'breakRadiusMeters', label: 'Break radius' },
-    { id: 'departure', name: 'departureBufferMeters', label: 'Departure buffer' },
+    {
+      id: 'departure',
+      name: 'departureBufferMeters',
+      label: 'Departure buffer'
+    },
     { id: 'accuracy', name: 'maxAccuracy', label: 'GPS accuracy' }
   ] as const;
   const limits = $derived(settings.limits);
   const help = $derived.by(() => {
-    const { trackLimitMeters, arrivalRadiusMeters, breakRadiusMeters, departureBufferMeters, maxAccuracy } =
-      limits;
+    const {
+      trackLimitMeters,
+      arrivalRadiusMeters,
+      breakRadiusMeters,
+      departureBufferMeters,
+      maxAccuracy
+    } = limits;
     const waypoint = arrivalRadiusMeters + departureBufferMeters;
     const stop = breakRadiusMeters + departureBufferMeters;
     return {
@@ -105,7 +122,8 @@ Opened from the timeline's rider marker, it shows only the distances.
   }
   function changeLimit(name: keyof typeof defaultLimits, value: number) {
     save({ ...limits, [name]: value });
-    if (name === 'trackLimitMeters' && panel.classList.contains('limits-only')) panel.close();
+    if (name === 'trackLimitMeters' && panel.classList.contains('limits-only'))
+      panel.close();
   }
   /** Takes up distances changed in another window of the app. */
   function syncLimits(event: StorageEvent) {
@@ -130,7 +148,12 @@ Opened from the timeline's rider marker, it shows only the distances.
 >
   <header>
     <h2 id="settings-title">{limitsOnly ? 'Distance settings' : 'Settings'}</h2>
-    <button class="round" aria-label="Close settings" onclick={() => panel.close()}>✕</button>
+    <button
+      class="round"
+      aria-label="Close settings"
+      onclick={() => panel.close()}
+      >✕</button
+    >
   </header>
   <div class="sheet">
     <section id="alarm-settings">
@@ -141,7 +164,8 @@ Opened from the timeline's rider marker, it shows only the distances.
           type="button"
           onclick={() => guide?.open()}
         >
-          Alarm shortcut <span>{settings.shortcutReady ? 'Marked ready ›' : 'Set up ›'}</span>
+          Alarm shortcut
+          <span>{settings.shortcutReady ? 'Marked ready ›' : 'Set up ›'}</span>
         </button>
       {/if}
       <div class="limit-choice">
@@ -167,13 +191,17 @@ Opened from the timeline's rider marker, it shows only the distances.
             value={mode.toLowerCase()}
             checked={choice === mode.toLowerCase()}
             onchange={changeTheme}
-          /></label
-        >
+        /></label>
       {/each}
     </fieldset>
     <div id="ride-location" hidden={demo}>
       {#if ride.currentSession}<LocationButton />{/if}
-      <div id="position" role="status" hidden={!gpsUI.position} data-state={gpsUI.position?.status}>
+      <div
+        id="position"
+        role="status"
+        hidden={!gpsUI.position}
+        data-state={gpsUI.position?.status}
+      >
         {gpsUI.position?.text}
       </div>
     </div>
@@ -186,16 +214,23 @@ Opened from the timeline's rider marker, it shows only the distances.
             aria-labelledby={id + '-label'}
             aria-describedby={id + '-help'}
             value={limits[name]}
-            onchange={(event) => changeLimit(name, Number(event.currentTarget.value))}
+            onchange={(event) =>
+              changeLimit(name, Number(event.currentTarget.value))
+            }
           >
             {#each choices[name] as value}
-              <option {value}>{name === 'departureBufferMeters' ? '+' : ''}{value} m</option>
+              <option {value}
+                >{name === 'departureBufferMeters' ? '+' : ''}{value} m</option
+              >
             {/each}
           </select>
           <p id={id + '-help'}>{help[id]}</p>
         </div>
       {/each}
-      <button type="button" id="reset-distances" onclick={() => save({ ...defaultLimits })}
+      <button
+        type="button"
+        id="reset-distances"
+        onclick={() => save({ ...defaultLimits })}
         >Reset distances</button
       >
     </section>

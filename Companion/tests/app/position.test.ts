@@ -43,7 +43,9 @@ test('position distant repeated road shows off track in timeline', async () => {
   await t.openRide('tracks/same-climb-twice.gpx');
   // A point 600 km south of the repeated base of the climb. Both
   // visits are equally near, but neither is within the track limit.
-  await page.evaluate('sendFix(54.2705 - 600000 * 180 / (Math.PI * 6371000), 13.09)');
+  await page.evaluate(
+    'sendFix(54.2705 - 600000 * 180 / (Math.PI * 6371000), 13.09)'
+  );
   await page.locator('#timeline').tap();
   const here = page.locator('#leg-focus #here');
   const notice = page.locator('#gps-notice');
@@ -238,6 +240,12 @@ test('position track limit and uncertainty', async () => {
             return [edge,off,back,poor,invalid];
         `
   );
-  expect(results.map((p: any) => p.status)).toEqual(['on-track', 'off-track', 'on-track', 'inaccurate', 'unavailable']);
+  expect(results.map((p: any) => p.status)).toEqual([
+    'on-track',
+    'off-track',
+    'on-track',
+    'inaccurate',
+    'unavailable'
+  ]);
   expect(results.at(-1).timestamp).toBe(120);
 });

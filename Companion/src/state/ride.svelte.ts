@@ -20,7 +20,9 @@ class ActiveRide {
     return this.currentSession?.ride ?? null;
   }
 
-  visibleWaypoints = $derived(this.currentRide?.waypoints.filter((p) => !p.hidden) ?? []);
+  visibleWaypoints = $derived(
+    this.currentRide?.waypoints.filter((p) => !p.hidden) ?? []
+  );
 
   message = $state('');
   saved = $state(false);
@@ -45,7 +47,11 @@ let activeId: string | null;
  * the rider declines to lose it.
  */
 export function canReload() {
-  return !ride.currentRide || !!activeId || confirm('This ride is not saved. Reload and lose this copy?');
+  return (
+    !ride.currentRide ||
+    !!activeId ||
+    confirm('This ride is not saved. Reload and lose this copy?')
+  );
 }
 
 /**
@@ -62,7 +68,10 @@ async function checkOffline(id: string) {
   }
   if (import.meta.env.DEV || !navigator.serviceWorker) return;
   const registration = await navigator.serviceWorker.ready;
-  if (activeId === id && registration.scope === new URL('.', document.baseURI).href) {
+  if (
+    activeId === id &&
+    registration.scope === new URL('.', document.baseURI).href
+  ) {
     registration.active?.postMessage({ type: 'check-offline', id });
   }
 }
@@ -73,7 +82,12 @@ async function checkOffline(id: string) {
  * `id` is the id of the saved copy, null for a ride that is not saved.
  * Progress is saved only while that id still owns the stored ride.
  */
-function activate(session: RideSession, id: string | null, saved?: SavedRide, sample = false) {
+function activate(
+  session: RideSession,
+  id: string | null,
+  saved?: SavedRide,
+  sample = false
+) {
   ride.currentSession = session;
   activeId = id;
   ride.notice('');
@@ -82,13 +96,21 @@ function activate(session: RideSession, id: string | null, saved?: SavedRide, sa
     try {
       if (!(await updateRide(id, changes)) && id === activeId) {
         activeId = null;
-        ride.notice('This ride was replaced in another window. Changes here will not be saved.');
+        ride.notice(
+          'This ride was replaced in another window. Changes here will not be saved.'
+        );
       }
     } catch {
-      if (id === activeId) ride.notice('Could not save your latest progress. Check device storage.');
+      if (id === activeId)
+        ride.notice(
+          'Could not save your latest progress. Check device storage.'
+        );
     }
   }
-  if (__DEMO__) demoRide!.load(session, sample, () => setActiveRide(session, undefined, save));
+  if (__DEMO__)
+    demoRide!.load(session, sample, () =>
+      setActiveRide(session, undefined, save)
+    );
   else setActiveRide(session, saved, save);
 }
 
@@ -100,7 +122,8 @@ async function restore() {
   try {
     const { file, session } = await loadRide();
     if (!file) return;
-    if (!file.id || !file.name || !(file.bytes instanceof ArrayBuffer)) throw new Error('Invalid copy');
+    if (!file.id || !file.name || !(file.bytes instanceof ArrayBuffer))
+      throw new Error('Invalid copy');
     const parsed = await readGPX(new File([file.bytes], file.name));
     if (!parsed?.hasLine) throw new Error('Incomplete GPX');
     const restored = new RideSession(parsed);
@@ -131,7 +154,12 @@ export async function startup() {
     return;
   }
   navigator.serviceWorker?.addEventListener('message', ({ data }) => {
-    if (data?.type === 'offline-status' && data.id === activeId && data.ready && !ride.message) {
+    if (
+      data?.type === 'offline-status' &&
+      data.id === activeId &&
+      data.ready &&
+      !ride.message
+    ) {
       ride.notice('✓ Route available offline', true);
     }
   });
@@ -144,12 +172,17 @@ export async function startup() {
  * When saving fails, an earlier ride stays as it was and the error is shown;
  * without an earlier ride, the new one is open in this window only.
  */
-export async function openFile(file: File, showError: (message: string) => void) {
+export async function openFile(
+  file: File,
+  showError: (message: string) => void
+) {
   try {
     const bytes = await file.arrayBuffer();
     const parsed = await readGPX(new File([bytes], file.name));
     if (!parsed?.hasLine) {
-      showError('Choose a GPX file with at least two valid points in one track segment or route.');
+      showError(
+        'Choose a GPX file with at least two valid points in one track segment or route.'
+      );
       return;
     }
     const session = new RideSession(parsed);
@@ -159,18 +192,25 @@ export async function openFile(file: File, showError: (message: string) => void)
       id = await replaceRide(file.name, bytes);
     } catch {
       if (activeId) {
-        showError('Could not save the new ride. Check device storage. Your previous ride is unchanged.');
+        showError(
+          'Could not save the new ride. Check device storage. Your previous ride is unchanged.'
+        );
         return;
       }
       activate(session, null);
-      ride.notice('Storage unavailable. This ride is open in this window only.');
+      ride.notice(
+        'Storage unavailable. This ride is open in this window only.'
+      );
       return;
     }
     activate(session, id);
     checkOffline(id).catch(() => {
-      if (id === activeId) ride.notice('Ride saved. Could not verify offline availability.');
+      if (id === activeId)
+        ride.notice('Ride saved. Could not verify offline availability.');
     });
   } catch {
-    showError('Could not read the file. Check that it is downloaded to your device and try again.');
+    showError(
+      'Could not read the file. Check that it is downloaded to your device and try again.'
+    );
   }
 }

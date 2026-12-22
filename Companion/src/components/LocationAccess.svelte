@@ -14,7 +14,8 @@ to allow it on this device.
     <button
       class="round"
       aria-label="Close location"
-      onclick={(event) => event.currentTarget.closest('dialog')?.close()}>✕</button
+      onclick={(event) => event.currentTarget.closest('dialog')?.close()}
+      >✕</button
     >
   </header>
   <div class="sheet">
@@ -22,40 +23,55 @@ to allow it on this device.
     <div id="location-help" data-device={device} hidden={!gpsUI.showHelp}>
       <div data-guide="ios">
         <p>
-          Open this page in Safari. Tap the page menu beside the address, then choose <b
-            >Website Settings → Location → Allow</b
-          >.
+          Open this page in Safari. Tap the page menu beside the address, then
+          choose
+          <b>Website Settings → Location → Allow</b>.
         </p>
         <p>
-          Still blocked? Open <b>Settings → Privacy &amp; Security → Location Services</b>. Turn on Location
-          Services and allow Safari Websites while using the app.
+          Still blocked? Open
+          <b>Settings → Privacy &amp; Security → Location Services</b>. Turn on
+          Location Services and allow Safari Websites while using the app.
         </p>
       </div>
       <div data-guide="home">
         <p>
-          Open <b>Settings → Privacy &amp; Security → Location Services</b>. Turn on Location Services and allow
-          Companion while using the app if listed.
+          Open <b>Settings → Privacy &amp; Security → Location Services</b>.
+          Turn on Location Services and allow Companion while using the app if
+          listed.
         </p>
-        <p>Return to Companion and try again. Choose <b>Allow</b> if prompted.</p>
+        <p
+          >Return to Companion and try again. Choose <b>Allow</b> if
+          prompted.</p
+        >
       </div>
       <div data-guide="mac">
         <p>
-          In Safari, open <b>Safari → Settings → Websites → Location</b>. Choose <b>Allow</b> for this site.
+          In Safari, open <b>Safari → Settings → Websites → Location</b>. Choose
+          <b>Allow</b> for this site.
         </p>
         <p>
-          Still blocked? Open <b>System Settings → Privacy &amp; Security → Location Services</b> and allow Safari.
+          Still blocked? Open
+          <b>System Settings → Privacy &amp; Security → Location Services</b>
+          and allow Safari.
         </p>
       </div>
       <div data-guide="browser">
-        <p>Open the site controls next to the address. Choose <b>Permissions → Location → Allow</b>.</p>
-        <p>Check that location is enabled for your browser in your device settings, then try again.</p>
+        <p
+          >Open the site controls next to the address. Choose
+          <b>Permissions → Location → Allow</b>.</p
+        >
+        <p
+          >Check that location is enabled for your browser in your device
+          settings, then try again.</p
+        >
       </div>
     </div>
     <button
       class="primary"
       id="request"
       hidden={gpsUI.hideRequest}
-      onclick={requestLocation}>{gpsUI.request}</button
+      onclick={requestLocation}
+      >{gpsUI.request}</button
     >
   </div>
 </dialog>

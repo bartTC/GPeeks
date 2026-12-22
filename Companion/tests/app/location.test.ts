@@ -22,13 +22,19 @@ test('first import asks once and replacement uses fresh location', async () => {
             coords: {latitude: 53.1455, longitude: 13.09, accuracy: 5}});
         }`);
   await page.goto(t.url);
-  await page.setInputFiles('#file', { name: 'bad.gpx', mimeType: 'text/xml', buffer: Buffer.from('<gpx/>') });
+  await page.setInputFiles('#file', {
+    name: 'bad.gpx',
+    mimeType: 'text/xml',
+    buffer: Buffer.from('<gpx/>')
+  });
   await expect(page.locator('#error')).toBeVisible();
   await page.keyboard.press('Escape');
   expect(await page.evaluate('callbacks.length')).toBe(0);
   await t.openRide('waypoints/cutoffs-and-stops.gpx');
   expect(await page.evaluate('callbacks.length')).toBe(1);
-  await page.evaluate("permission.state = 'granted'; permission.onchange(); fix(0)");
+  await page.evaluate(
+    "permission.state = 'granted'; permission.onchange(); fix(0)"
+  );
   await expect(page.locator('#position')).toContainText('Lunch');
   await t.openRide('waypoints/side-panel.gpx');
   expect(await page.evaluate('callbacks.length')).toBe(2);
@@ -61,7 +67,9 @@ test('distance settings apply immediately persist and reset', async () => {
   await expect(page.locator('#position')).toContainText('Off track');
   await page.locator('#settings').tap();
   const panel = page.locator('#preferences');
-  await expect(panel.locator('#distances select')).toHaveCount(5, { timeout: 1000 });
+  await expect(panel.locator('#distances select')).toHaveCount(5, {
+    timeout: 1000
+  });
   const track = panel.getByLabel('Track distance limit');
   await expect(track.locator('option')).toHaveText(['100 m', '250 m', '500 m']);
   for (const [name, value] of [
@@ -76,12 +84,16 @@ test('distance settings apply immediately persist and reset', async () => {
     await expect(control).toHaveAccessibleDescription(new RegExp(value));
   }
   await track.selectOption('250');
-  await expect(track).toHaveAccessibleDescription(new RegExp('250 m.*Off track.*straight-line'));
+  await expect(track).toHaveAccessibleDescription(
+    new RegExp('250 m.*Off track.*straight-line')
+  );
   await expect(page.locator('#position')).toContainText('On track');
   await panel.getByLabel('Break radius').selectOption('250');
   await panel.getByLabel('Departure buffer').selectOption('100');
   await panel.getByLabel('Arrival radius').selectOption('50');
-  await expect(panel.getByLabel('Departure buffer')).toHaveAccessibleDescription(new RegExp('150 m.*350 m'));
+  await expect(
+    panel.getByLabel('Departure buffer')
+  ).toHaveAccessibleDescription(new RegExp('150 m.*350 m'));
   await panel.getByLabel('GPS accuracy').selectOption('25');
   await page.evaluate('sendFix(53.144, 13.09, 35)');
   await expect(page.locator('#position')).toContainText('Low accuracy');
@@ -99,7 +111,9 @@ test('distance settings apply immediately persist and reset', async () => {
   await expect(panel.getByLabel('Break radius')).toHaveValue('100');
   await expect(panel.getByLabel('GPS accuracy')).toHaveValue('50');
   await expect(track).toHaveValue('100');
-  await expect(track).toHaveAccessibleDescription(new RegExp('100 m.*Off track'));
+  await expect(track).toHaveAccessibleDescription(
+    new RegExp('100 m.*Off track')
+  );
   await expect(panel.getByLabel('Arrival radius')).toHaveValue('100');
 });
 
@@ -143,7 +157,9 @@ test('live position only while visible', async () => {
   await expect(status).toContainText('Last fix');
   await page.evaluate('watches[0].fail({code: 3})');
   await expect(status).toContainText('timed out');
-  await page.evaluate("hidePage(true); hidePage(false); window.dispatchEvent(new Event('pageshow'))");
+  await page.evaluate(
+    "hidePage(true); hidePage(false); window.dispatchEvent(new Event('pageshow'))"
+  );
   await page.waitForFunction('watches.length === 2');
   expect(await page.evaluate('cleared')).toEqual([0]);
   await page.evaluate('send(1,10,60)');
@@ -200,16 +216,22 @@ test('location requires an explicit action', async () => {
   await page.evaluate('fail({code: 1})');
   await expect(page.locator('#location')).toHaveText('Location blocked');
   await page.getByRole('button', { name: 'Try again' }).click();
-  await page.evaluate('success({coords:{latitude: 12, longitude: 34, accuracy: 600},timestamp:Date.now()})');
+  await page.evaluate(
+    'success({coords:{latitude: 12, longitude: 34, accuracy: 600},timestamp:Date.now()})'
+  );
   await expect(page.locator('#access-info')).toContainText('600 m');
   await page.getByRole('button', { name: 'Try again' }).click();
-  await page.evaluate('success({coords:{latitude: 12, longitude: 34, accuracy: 8},timestamp:Date.now()})');
+  await page.evaluate(
+    'success({coords:{latitude: 12, longitude: 34, accuracy: 8},timestamp:Date.now()})'
+  );
   await expect(page.locator('#access-info')).toContainText('8 m');
   await expect(page.locator('#location')).toHaveText('Location allowed');
   await expect(page.locator('#request')).toBeHidden();
   await page.evaluate("permission.state = 'denied'; permission.onchange()");
   await expect(page.locator('#location')).toHaveText('Location blocked');
-  await page.evaluate("permission.state = 'granted'; document.dispatchEvent(new Event('visibilitychange'))");
+  await page.evaluate(
+    "permission.state = 'granted'; document.dispatchEvent(new Event('visibilitychange'))"
+  );
   await expect(page.locator('#location')).toHaveText('Location allowed');
   expect(await page.evaluate('requests')).toBe(4);
   expect(await page.evaluate('localStorage.length')).toBe(0);
@@ -225,13 +247,18 @@ test('opening files without location support', async () => {
         }`);
   await page.goto(t.url);
   await page.getByRole('button', { name: 'Check location access' }).click();
-  await page.getByRole('button', { name: 'Check location', exact: true }).click();
+  await page
+    .getByRole('button', { name: 'Check location', exact: true })
+    .click();
   await expect(page.locator('#location')).toHaveText('Location unavailable');
   await page.getByRole('button', { name: 'Close location' }).click();
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'geolocation', { value: undefined });
     document.dispatchEvent(new Event('visibilitychange'));
   });
-  await page.setInputFiles('#file', path.join(FIXTURES, 'tracks/line-10km.gpx'));
+  await page.setInputFiles(
+    '#file',
+    path.join(FIXTURES, 'tracks/line-10km.gpx')
+  );
   await expect(page.locator('#ride-title')).toHaveText('Line 10km');
 });

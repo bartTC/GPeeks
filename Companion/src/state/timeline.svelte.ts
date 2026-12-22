@@ -33,7 +33,9 @@ export interface WaypointRow {
  * history and measured elements out of the component's state.
  */
 export const timeline = $state({
-  daylight: null as ReturnType<typeof import('../lib/daylight.ts').daylight> | null,
+  daylight: null as ReturnType<
+    typeof import('../lib/daylight.ts').daylight
+  > | null,
   rows: [] as WaypointRow[],
   jump: '',
   index: 1,

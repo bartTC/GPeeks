@@ -18,19 +18,32 @@ export interface BuildOptions {
   demo?: boolean;
 }
 
-export async function build(output: string, { source, mapToken = '', demo = false }: BuildOptions = {}) {
+export async function build(
+  output: string,
+  { source, mapToken = '', demo = false }: BuildOptions = {}
+) {
   const args = ['build'];
   if (demo) args.push('--mode', 'demo');
   if (source) args.push(source);
   args.push('--config', path.join(APP, 'vite.config.js'), '--outDir', output);
   // Vitest sets NODE_ENV to "test", and Vite would then build without
   // import.meta.env.PROD: no service worker. Build as a release would.
-  const env: Record<string, string | undefined> = { ...process.env, GPEEKS_MAPKIT_TOKEN: mapToken };
-  for (const name of Object.keys(env)) if (name === 'NODE_ENV' || name.startsWith('VITEST')) delete env[name];
+  const env: Record<string, string | undefined> = {
+    ...process.env,
+    GPEEKS_MAPKIT_TOKEN: mapToken
+  };
+  for (const name of Object.keys(env))
+    if (name === 'NODE_ENV' || name.startsWith('VITEST')) delete env[name];
   try {
-    await run(path.join(APP, 'node_modules/.bin/vite'), args, { cwd: APP, env });
+    await run(path.join(APP, 'node_modules/.bin/vite'), args, {
+      cwd: APP,
+      env
+    });
   } catch (error) {
-    const { stdout = '', stderr = '' } = error as { stdout?: string; stderr?: string };
+    const { stdout = '', stderr = '' } = error as {
+      stdout?: string;
+      stderr?: string;
+    };
     throw new Error(`vite build failed\n${stdout}${stderr}`);
   }
 }

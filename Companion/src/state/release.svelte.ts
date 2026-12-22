@@ -40,7 +40,10 @@ function status(text: string, state = '') {
 /** Resolves when a worker reaches one of `states`; rejects when it becomes redundant or after 20 seconds. */
 function waitFor(worker: ServiceWorker, states: ServiceWorkerState[]) {
   return new Promise<void>((resolve, reject) => {
-    const timeout = setTimeout(() => finish(new Error('Update timed out')), 20000);
+    const timeout = setTimeout(
+      () => finish(new Error('Update timed out')),
+      20000
+    );
     function finish(error?: Error) {
       clearTimeout(timeout);
       worker.removeEventListener('statechange', check);
@@ -49,7 +52,8 @@ function waitFor(worker: ServiceWorker, states: ServiceWorkerState[]) {
     }
     function check() {
       if (states.includes(worker.state)) finish();
-      else if (worker.state === 'redundant') finish(new Error('Incomplete update'));
+      else if (worker.state === 'redundant')
+        finish(new Error('Incomplete update'));
     }
     worker.addEventListener('statechange', check);
     check();
@@ -64,14 +68,20 @@ function waitFor(worker: ServiceWorker, states: ServiceWorkerState[]) {
 async function latest() {
   if (workers) {
     if (!registration) {
-      registration = await workers.register('./sw.js', { updateViaCache: 'none' });
+      registration = await workers.register('./sw.js', {
+        updateViaCache: 'none'
+      });
     }
     if (registration) {
       // The first install also passes through 'installed' before activation.
       const hadActiveWorker = !!registration.active;
       if (hadActiveWorker) await registration.update();
       if (registration.installing) {
-        await waitFor(registration.installing, ['installed', 'activating', 'activated']);
+        await waitFor(registration.installing, [
+          'installed',
+          'activating',
+          'activated'
+        ]);
       }
       return hadActiveWorker && !!registration.waiting;
     }
@@ -79,7 +89,10 @@ async function latest() {
 
   // Plain HTTP on the LAN has no service worker. Check the actual HTML,
   // including rebuilds at the same commit, before leaving a working page.
-  const response = await fetch('./index.html', { cache: 'no-store', signal: AbortSignal.timeout(10000) });
+  const response = await fetch('./index.html', {
+    cache: 'no-store',
+    signal: AbortSignal.timeout(10000)
+  });
   if (!response.ok) throw new Error('Preview unavailable');
   const build = (await response.text()).match(/data-build="([a-f0-9]+)"/)?.[1];
   if (import.meta.env.PROD && !build) throw new Error('Missing build ID');
@@ -95,7 +108,11 @@ async function check() {
     if (available) status('Update available', 'available');
     else status('You are on the latest version', 'current');
   } catch (error) {
-    if (!reloading) status(navigator.onLine ? 'Check failed · Retry' : 'Offline · Retry', 'error');
+    if (!reloading)
+      status(
+        navigator.onLine ? 'Check failed · Retry' : 'Offline · Retry',
+        'error'
+      );
     if (navigator.onLine) console.warn('Companion update unavailable', error);
   }
 }
@@ -125,6 +142,9 @@ export async function reloadLatest() {
     window.location.reload();
   } catch {
     reloading = false;
-    status(navigator.onLine ? 'Update failed · Retry' : 'Offline · Retry', 'error');
+    status(
+      navigator.onLine ? 'Update failed · Retry' : 'Offline · Retry',
+      'error'
+    );
   }
 }

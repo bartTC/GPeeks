@@ -23,9 +23,17 @@ margin and note, with its planned break below it.
     { endpoint: row.endpoint, target, previous, near: target && timeline.near }
   ]}
 >
-  <button class="waypoint-pin" type="button" aria-haspopup="dialog" aria-label={row.name} onclick={row.inspect}>
+  <button
+    class="waypoint-pin"
+    type="button"
+    aria-haspopup="dialog"
+    aria-label={row.name}
+    onclick={row.inspect}
+  >
     <span>
-      {#if row.reached}✓{:else if row.endpoint}{row.endpoint === 'start' ? '●' : '⚑'}{:else}
+      {#if row.reached}✓{:else if row.endpoint}{row.endpoint === 'start'
+          ? '●'
+          : '⚑'}{:else}
         <svg
           viewBox="0 0 24 24"
           width="20"
@@ -113,7 +121,11 @@ margin and note, with its planned break below it.
     font-size: 22px;
   }
   :global(#leg-focus) .near .waypoint-pin span {
-    background: linear-gradient(155deg, light-dark(#f1b33c, #ffe39a), light-dark(#bd7105, #ffba37));
+    background: linear-gradient(
+      155deg,
+      light-dark(#f1b33c, #ffe39a),
+      light-dark(#bd7105, #ffba37)
+    );
     box-shadow:
       0 0 0 4px light-dark(#fff2cb, #524327),
       0 0 18px 6px #f9af3077;

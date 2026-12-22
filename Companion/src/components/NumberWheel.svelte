@@ -25,7 +25,8 @@ at its ends. `step` picks only multiples, such as halves of a km/h.
   } = $props();
 
   let el: HTMLDivElement;
-  let drag: { id: number; y: number; value: number; moved?: boolean } | null = null;
+  let drag: { id: number; y: number; value: number; moved?: boolean } | null =
+    null;
   let typed = '',
     lastKey = 0,
     scroll = 0,
@@ -38,7 +39,11 @@ at its ends. `step` picks only multiples, such as halves of a km/h.
     [-2, -1, 0, 1, 2].map((i) => {
       const n = value + i * step;
       const angle = (i - offset / step) * 0.4;
-      const text = clock ? String(wrap(n)).padStart(2, '0') : n < 0 || n > max ? '' : n;
+      const text = clock
+        ? String(wrap(n)).padStart(2, '0')
+        : n < 0 || n > max
+          ? ''
+          : n;
       return { chosen: i === 0, angle, text };
     })
   );
@@ -61,16 +66,25 @@ at its ends. `step` picks only multiples, such as halves of a km/h.
 
   /** Arrow keys, Home and End step; digits typed within 0.8 s of each other make one number. */
   function keydown(e: KeyboardEvent) {
-    const keys: Record<string, number> = { ArrowUp: value + step, ArrowDown: value - step, Home: 0, End: max };
+    const keys: Record<string, number> = {
+      ArrowUp: value + step,
+      ArrowDown: value - step,
+      Home: 0,
+      End: max
+    };
     if (Object.hasOwn(keys, e.key)) {
       e.preventDefault();
       typed = '';
       select(keys[e.key]);
     } else if (/^[0-9]$/.test(e.key) && !e.metaKey && !e.ctrlKey && !e.altKey) {
       e.preventDefault();
-      typed = e.timeStamp - lastKey < 800 && typed.length < String(max).length ? typed + e.key : e.key;
+      typed =
+        e.timeStamp - lastKey < 800 && typed.length < String(max).length
+          ? typed + e.key
+          : e.key;
       lastKey = e.timeStamp;
-      if (Number(typed) <= max && Number(typed) % step === 0) select(Number(typed));
+      if (Number(typed) <= max && Number(typed) % step === 0)
+        select(Number(typed));
     }
   }
   /**
@@ -79,7 +93,11 @@ at its ends. `step` picks only multiples, such as halves of a km/h.
    */
   function wheel(e: WheelEvent) {
     e.preventDefault();
-    if (e.timeStamp - lastWheel > 160 || Math.sign(scroll) !== Math.sign(e.deltaY)) scroll = 0;
+    if (
+      e.timeStamp - lastWheel > 160 ||
+      Math.sign(scroll) !== Math.sign(e.deltaY)
+    )
+      scroll = 0;
     lastWheel = e.timeStamp;
     scroll += e.deltaMode ? Math.sign(e.deltaY) * rowHeight : e.deltaY;
     if (Math.abs(scroll) >= rowHeight) {
@@ -101,7 +119,9 @@ at its ends. `step` picks only multiples, such as halves of a km/h.
   function pointerup(e: PointerEvent) {
     if (drag?.id !== e.pointerId || drag.moved) return;
     const rect = el.getBoundingClientRect();
-    const row = Math.round((e.clientY - rect.top - rect.height / 2) / rowHeight);
+    const row = Math.round(
+      (e.clientY - rect.top - rect.height / 2) / rowHeight
+    );
     select(value + row * step);
   }
 
@@ -135,7 +155,13 @@ at its ends. `step` picks only multiples, such as halves of a km/h.
   {#each rows as { chosen, angle, text }}
     <span
       class={{ chosen }}
-      style:transform={'translateY(' + (Math.sin(angle) * rowHeight) / 0.4 + 'px) rotateX(' + -angle + 'rad)'}
+      style:transform={
+        'translateY(' +
+        (Math.sin(angle) * rowHeight) / 0.4 +
+        'px) rotateX(' +
+        -angle +
+        'rad)'
+      }
     >
       {text}
     </span>

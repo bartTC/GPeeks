@@ -18,30 +18,50 @@ test('cloudflare html redirects allow offline navigation', async () => {
     const response = await page.goto(t.url + path);
     expect(response!.fromServiceWorker()).toBeTruthy();
     await expect(page.getByRole('button', { name: 'Open GPX' })).toBeVisible();
-    await expect(page.locator('#location-help [data-guide]').first()).toBeAttached();
+    await expect(
+      page.locator('#location-help [data-guide]').first()
+    ).toBeAttached();
   }
   await page.setInputFiles('#file', path.join(FIXTURES, 'tracks/route.gpx'));
-  await expect(page.locator('#storage')).toContainText('Route available offline');
+  await expect(page.locator('#storage')).toContainText(
+    'Route available offline'
+  );
 });
 
 test('cold start offline and private file selection', async () => {
   const page = await t.openControlledPage();
   const requests: Request[] = [];
   t.context.on('request', (request) => requests.push(request));
-  await page.setInputFiles('#file', path.join(FIXTURES, 'waypoints/hidden.gpx'));
+  await page.setInputFiles(
+    '#file',
+    path.join(FIXTURES, 'waypoints/hidden.gpx')
+  );
   await expect(page.locator('#ride-points b')).toHaveText('3');
-  expect(await page.evaluate('rideTest.app.currentRide.waypoints.length')).toBe(6);
-  await expect(page.locator('#storage')).toContainText('Route available offline');
-  expect(requests.some((r) => r.method() !== 'GET' || r.url().includes('hidden.gpx'))).toBeFalsy();
+  expect(await page.evaluate('rideTest.app.currentRide.waypoints.length')).toBe(
+    6
+  );
+  await expect(page.locator('#storage')).toContainText(
+    'Route available offline'
+  );
+  expect(
+    requests.some((r) => r.method() !== 'GET' || r.url().includes('hidden.gpx'))
+  ).toBeFalsy();
   await page.close();
   await t.context.setOffline(true);
   const cold = await t.context.newPage();
   const response = await cold.goto(t.url + '?from=home');
   expect(response!.fromServiceWorker()).toBeTruthy();
   await expect(cold.locator('#ride-points b')).toHaveText('3');
-  expect(await cold.evaluate('rideTest.app.currentRide.waypoints.length')).toBe(6);
-  expect(await cold.evaluate('document.images[0].naturalWidth > 0')).toBeTruthy();
-  await cold.setInputFiles('#file', path.join(FIXTURES, 'tracks/two-points.gpx'));
+  expect(await cold.evaluate('rideTest.app.currentRide.waypoints.length')).toBe(
+    6
+  );
+  expect(
+    await cold.evaluate('document.images[0].naturalWidth > 0')
+  ).toBeTruthy();
+  await cold.setInputFiles(
+    '#file',
+    path.join(FIXTURES, 'tracks/two-points.gpx')
+  );
   await expect(cold.locator('#ride-title')).toHaveText('Two points');
   expect(
     await cold.evaluate(`(async () => {
@@ -57,19 +77,28 @@ test('offline restart in a new webkit process', async () => {
   try {
     const page = await first.newPage();
     await page.goto(t.url);
-    await page.setInputFiles('#file', path.join(FIXTURES, 'waypoints/route-notes.gpx'));
-    await expect(page.locator('#storage')).toContainText('Route available offline');
+    await page.setInputFiles(
+      '#file',
+      path.join(FIXTURES, 'waypoints/route-notes.gpx')
+    );
+    await expect(page.locator('#storage')).toContainText(
+      'Route available offline'
+    );
   } finally {
     await first.close();
   }
   // No open page, worker process or in-memory database from the import survives.
-  const second = await t.browser.browserType().launchPersistentContext(profile, { offline: true });
+  const second = await t.browser
+    .browserType()
+    .launchPersistentContext(profile, { offline: true });
   try {
     const cold = await second.newPage();
     const response = await cold.goto(t.url);
     expect(response!.fromServiceWorker()).toBeTruthy();
     await t.expectRide(cold, 'route-notes.gpx');
-    const notes = await cold.evaluate('(async () => window.rideTest.app.currentRide.notes)()');
+    const notes = await cold.evaluate(
+      '(async () => window.rideTest.app.currentRide.notes)()'
+    );
     expect(notes).toContain('Tyres 40 mm');
   } finally {
     await second.close();
@@ -84,8 +113,13 @@ test('offline one ride survives failed replacement', async () => {
             currentSession.applySpeed(28.5, {distance: 500, now: 3000});
         })()`);
   await page.setInputFiles('#file', []);
-  await page.setInputFiles('#file', path.join(FIXTURES, 'broken/truncated.gpx'));
-  await expect(page.getByRole('dialog', { name: 'Cannot open GPX' })).toBeVisible();
+  await page.setInputFiles(
+    '#file',
+    path.join(FIXTURES, 'broken/truncated.gpx')
+  );
+  await expect(
+    page.getByRole('dialog', { name: 'Cannot open GPX' })
+  ).toBeVisible();
   await page.keyboard.press('Escape');
   // Fail after the file write, while replacing its associated ride state.
   await page.evaluate(`(() => {
@@ -112,7 +146,11 @@ test('offline one ride survives failed replacement', async () => {
   await t.openRide('tracks/route.gpx');
   await page.reload();
   await t.expectRide(page, 'route.gpx');
-  expect(await page.evaluate('(async () => window.rideTest.app.currentSession.speedChanges)()')).toEqual([]);
+  expect(
+    await page.evaluate(
+      '(async () => window.rideTest.app.currentSession.speedChanges)()'
+    )
+  ).toEqual([]);
 });
 
 test('offline progress resumes with a fresh location', async () => {
@@ -137,7 +175,9 @@ test('offline progress resumes with a fresh location', async () => {
             return [currentPosition.state.at.name, currentPosition.forecast().wait];
         })()`)
   ).toEqual(['Lunch', 0]);
-  await page.evaluate(`sendFix({timestamp: Date.now(), coords: {latitude:53.155, longitude:13.09, accuracy:8}})`);
+  await page.evaluate(
+    `sendFix({timestamp: Date.now(), coords: {latitude:53.155, longitude:13.09, accuracy:8}})`
+  );
   await expect(page.locator('#position')).toContainText('CP2 tight');
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.locator('#location').click();
@@ -149,7 +189,9 @@ test('offline progress resumes with a fresh location', async () => {
 
 test('offline storage unavailable still opens files', async () => {
   const page = t.page;
-  await page.addInitScript("Object.defineProperty(window, 'indexedDB', {value: undefined})");
+  await page.addInitScript(
+    "Object.defineProperty(window, 'indexedDB', {value: undefined})"
+  );
   await t.openRide('tracks/route.gpx');
   await expect(page.locator('#storage')).toContainText('only');
   await expect(page.getByRole('button', { name: 'Replace GPX' })).toBeEnabled();
@@ -187,7 +229,11 @@ test('offline same name replaces bytes and resets progress', async () => {
   await expect(page.locator('#ride-title')).toHaveText('Two points');
   await page.reload();
   await expect(page.locator('#ride-title')).toHaveText('Two points');
-  expect(await page.evaluate('(async () => window.rideTest.app.currentSession.speedChanges)()')).toEqual([]);
+  expect(
+    await page.evaluate(
+      '(async () => window.rideTest.app.currentSession.speedChanges)()'
+    )
+  ).toEqual([]);
 });
 
 test('offline single copy and stale tab', async () => {
@@ -223,7 +269,11 @@ test('offline large file and damaged copy', async () => {
       .join('<!--' + 'x'.repeat(4 * 1024 * 1024) + '--></gpx>'),
     'latin1'
   );
-  await page.setInputFiles('#file', { name: 'big.gpx', mimeType: 'application/gpx+xml', buffer: large });
+  await page.setInputFiles('#file', {
+    name: 'big.gpx',
+    mimeType: 'application/gpx+xml',
+    buffer: large
+  });
   await t.expectRide(page, 'big.gpx');
   await page.reload();
   await expect(page.locator('#ride-title')).toHaveText('Line 10km');

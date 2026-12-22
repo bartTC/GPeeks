@@ -12,12 +12,16 @@ export function expectClose(
   { delta, places = 7 }: { delta?: number; places?: number } = {}
 ) {
   if (delta !== undefined) {
-    expect(Math.abs(actual - expected), `${actual} is not within ${delta} of ${expected}`).toBeLessThanOrEqual(delta);
+    expect(
+      Math.abs(actual - expected),
+      `${actual} is not within ${delta} of ${expected}`
+    ).toBeLessThanOrEqual(delta);
   } else {
     const factor = 10 ** places;
-    expect(Math.round((actual - expected) * factor) / factor, `${actual} is not ${expected} to ${places} places`).toBe(
-      0
-    );
+    expect(
+      Math.round((actual - expected) * factor) / factor,
+      `${actual} is not ${expected} to ${places} places`
+    ).toBe(0);
   }
 }
 
@@ -30,8 +34,14 @@ export function expectClose(
 export function nulls<T>(value: T): T {
   if (value === undefined) return null as T;
   if (Array.isArray(value)) return value.map(nulls) as T;
-  if (value && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype) {
-    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, nulls(item)])) as T;
+  if (
+    value &&
+    typeof value === 'object' &&
+    Object.getPrototypeOf(value) === Object.prototype
+  ) {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, nulls(item)])
+    ) as T;
   }
   return value;
 }

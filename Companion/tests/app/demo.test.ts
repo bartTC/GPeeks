@@ -15,8 +15,12 @@ function fixture(name: string) {
 test('demo uses no device location or saved ride', async () => {
   const page = t.page;
   await t.openRide('waypoints/route-notes.gpx');
-  await page.evaluate("localStorage.setItem('gpeeks-companion:appearance', 'dark')");
-  await page.evaluate("localStorage.setItem('gpeeks-companion:location-off', '1')");
+  await page.evaluate(
+    "localStorage.setItem('gpeeks-companion:appearance', 'dark')"
+  );
+  await page.evaluate(
+    "localStorage.setItem('gpeeks-companion:location-off', '1')"
+  );
   await t.publish('demo');
   const demo = await t.context.newPage();
   await demo.addInitScript(`{
@@ -31,7 +35,9 @@ test('demo uses no device location or saved ride', async () => {
             }
         }`);
   await demo.goto(t.origin + '/demo/');
-  await expect(demo.locator('#ride-title')).toHaveText('Cutoffs and stops', { timeout: 2000 });
+  await expect(demo.locator('#ride-title')).toHaveText('Cutoffs and stops', {
+    timeout: 2000
+  });
   await expect(demo.locator('#replace')).toBeVisible();
   await expect(demo.locator('#reload')).toBeHidden();
   await demo.locator('#settings').tap();
@@ -45,7 +51,9 @@ test('demo uses no device location or saved ride', async () => {
   await expect(demo.locator('#set-alarm')).toHaveText('Preview only');
   await expect(demo.locator('#alarm-sheet a[href]')).toHaveCount(0);
   expect(await demo.evaluate('touched')).toEqual([]);
-  expect(await page.evaluate("localStorage.getItem('gpeeks-companion:appearance')")).toBe('dark');
+  expect(
+    await page.evaluate("localStorage.getItem('gpeeks-companion:appearance')")
+  ).toBe('dark');
   await page.goto(t.url + '?demo=1');
   await t.expectRide(page, 'route-notes.gpx');
   await expect(page.locator('#replace')).toBeVisible();
@@ -110,7 +118,10 @@ test('simulator custom file rewind and drag', async () => {
   await t.publish('sim');
   const page = t.page;
   await page.goto(t.origin + '/demo/');
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.locator('#replace').tap()]);
+  const [chooser] = await Promise.all([
+    page.waitForEvent('filechooser'),
+    page.locator('#replace').tap()
+  ]);
   await chooser.setFiles(fixture('tracks/no-elevation.gpx'));
   await t.expectRide(page, 'no-elevation.gpx');
   await page.locator('#timeline').tap();
@@ -170,20 +181,32 @@ test('demo clock positions and signal loss', async () => {
   });
   await expect(page.locator('#gps-notice')).toBeHidden();
   await expect(page.locator('#trip-time')).not.toHaveText(eta);
-  expect(await page.evaluate('rideTest.location.currentPosition.state.timestamp')).toBe(start + 600);
+  expect(
+    await page.evaluate('rideTest.location.currentPosition.state.timestamp')
+  ).toBe(start + 600);
   await page.locator('#pace').tap();
   await page.getByRole('button', { name: 'Apply from here' }).tap();
-  expect(await page.evaluate('rideTest.app.currentSession.speedChanges.at(-1).now')).toBe(start + 600);
-  await page.evaluate('rideTest.demoRide.fix({latitude:53.0555, longitude:13.093})');
+  expect(
+    await page.evaluate('rideTest.app.currentSession.speedChanges.at(-1).now')
+  ).toBe(start + 600);
+  await page.evaluate(
+    'rideTest.demoRide.fix({latitude:53.0555, longitude:13.093})'
+  );
   await expect(page.locator('#here')).toContainText('Off track');
-  await page.evaluate('rideTest.demoRide.fix({latitude:53.0555, longitude:13.09, accuracy:120})');
+  await page.evaluate(
+    'rideTest.demoRide.fix({latitude:53.0555, longitude:13.09, accuracy:120})'
+  );
   await expect(page.locator('#gps-notice')).toContainText('Low GPS accuracy');
   await page.evaluate('rideTest.demoRide.fail()');
   await expect(page.locator('#gps-notice')).toContainText('GPS unavailable');
-  await page.evaluate('rideTest.demoRide.fix({latitude:53.1455, longitude:13.09})');
+  await page.evaluate(
+    'rideTest.demoRide.fix({latitude:53.1455, longitude:13.09})'
+  );
   await expect(page.locator('#here')).toContainText('Planned break');
   await page.reload();
   await expect(page.locator('#ride-title')).toHaveText('Cutoffs and stops');
   expect(await page.evaluate('rideTest.clock.now()')).toBe(start);
-  expect(await page.evaluate('rideTest.app.currentSession.speedChanges.length')).toBe(0);
+  expect(
+    await page.evaluate('rideTest.app.currentSession.speedChanges.length')
+  ).toBe(0);
 });

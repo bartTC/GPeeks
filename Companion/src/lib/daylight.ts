@@ -24,12 +24,23 @@ function elevation(seconds: number, { lat, lon }: Coordinates) {
   const { sin, cos, asin, atan2 } = Math;
   const days = seconds / 86400 - 10957.5;
   const anomaly = (357.529 + 0.98560028 * days) * rad;
-  const longitude = (280.459 + 0.98564736 * days + 1.915 * sin(anomaly) + 0.02 * sin(2 * anomaly)) * rad;
+  const longitude =
+    (280.459 +
+      0.98564736 * days +
+      1.915 * sin(anomaly) +
+      0.02 * sin(2 * anomaly)) *
+    rad;
   const tilt = (23.439 - 0.00000036 * days) * rad;
   const ascension = atan2(cos(tilt) * sin(longitude), cos(longitude));
   const declination = asin(sin(tilt) * sin(longitude));
-  const angle = ((18.697374558 + 24.06570982441908 * days) * 15 + lon) * rad - ascension;
-  return asin(sin(lat * rad) * sin(declination) + cos(lat * rad) * cos(declination) * cos(angle)) / rad;
+  const angle =
+    ((18.697374558 + 24.06570982441908 * days) * 15 + lon) * rad - ascension;
+  return (
+    asin(
+      sin(lat * rad) * sin(declination) +
+        cos(lat * rad) * cos(declination) * cos(angle)
+    ) / rad
+  );
 }
 
 /** The position at a distance along the track, interpolated, also across the antimeridian. */
@@ -51,10 +62,12 @@ function at(points: TrackPoint[], distance: number) {
 }
 
 const paths = {
-  Sunset: 'M2 17h20M4 20h16M6 17a6 6 0 0 1 12 0M12 2v6m-3-3 3 3 3-3M3 9l2 2m16-2-2 2',
+  Sunset:
+    'M2 17h20M4 20h16M6 17a6 6 0 0 1 12 0M12 2v6m-3-3 3 3 3-3M3 9l2 2m16-2-2 2',
   Nightfall: 'M20.5 15A9 9 0 0 1 9 3.5 9 9 0 1 0 20.5 15ZM17 3v6m-3-3h6',
   Dawn: 'M2 18h20M5 21h14M7 18a5 5 0 0 1 10 0M12 4v5M3 9l3 3m15-3-3 3',
-  Sunrise: 'M2 17h20M4 20h16M6 17a6 6 0 0 1 12 0M12 8V2M9 5l3-3 3 3M3 9l2 2m16-2-2 2'
+  Sunrise:
+    'M2 17h20M4 20h16M6 17a6 6 0 0 1 12 0M12 8V2M9 5l3-3 3 3M3 9l2 2m16-2-2 2'
 };
 
 /**
@@ -67,7 +80,12 @@ const paths = {
  * start to finish. The events come sorted from top to bottom.
  */
 export function sunlight(points: TrackPoint[], samples: Sample[]) {
-  const events: { name: keyof typeof paths; time: number; y: number; soft: boolean }[] = [];
+  const events: {
+    name: keyof typeof paths;
+    time: number;
+    y: number;
+    soft: boolean;
+  }[] = [];
   let previous: { time: number; height: number; y: number } | undefined;
   let start: number | undefined;
   function sample(time: number, distance: number, y: number) {
@@ -80,7 +98,13 @@ export function sunlight(points: TrackPoint[], samples: Sample[]) {
         const rising = height > previous.height;
         const soft = limit === -6;
         events.push({
-          name: soft ? (rising ? 'Dawn' : 'Nightfall') : rising ? 'Sunrise' : 'Sunset',
+          name: soft
+            ? rising
+              ? 'Dawn'
+              : 'Nightfall'
+            : rising
+              ? 'Sunrise'
+              : 'Sunset',
           time: previous.time + (time - previous.time) * f,
           y: previous.y + (y - previous.y) * f,
           soft
@@ -93,13 +117,21 @@ export function sunlight(points: TrackPoint[], samples: Sample[]) {
     const end = samples[i],
       from = samples[i - 1] ?? end;
     // Bound the cost of malformed files with extremely long stops.
-    const steps = Math.max(1, Math.min(2880, Math.ceil((end.time - from.time) / 300)));
+    const steps = Math.max(
+      1,
+      Math.min(2880, Math.ceil((end.time - from.time) / 300))
+    );
     for (let j = 1; j <= steps; j++) {
-      const lerp = (key: keyof Sample) => from[key] + ((end[key] - from[key]) * j) / steps;
+      const lerp = (key: keyof Sample) =>
+        from[key] + ((end[key] - from[key]) * j) / steps;
       sample(lerp('time'), lerp('distance'), lerp('y'));
     }
   }
-  return { start: start!, end: previous!.height, events: events.sort((a, b) => a.y - b.y) };
+  return {
+    start: start!,
+    end: previous!.height,
+    events: events.sort((a, b) => a.y - b.y)
+  };
 }
 
 /**
@@ -118,12 +150,19 @@ export function daylight(
   height: number,
   clock: (seconds: number) => string
 ) {
-  const labels: { name: string; path: string; time: string; y: number; soft: boolean; link: number | null }[] =
-    [];
+  const labels: {
+    name: string;
+    path: string;
+    time: string;
+    y: number;
+    soft: boolean;
+    link: number | null;
+  }[] = [];
   if (samples.length < 2) return { height, background: '', labels };
   const { start, end, events } = sunlight(points, samples);
   const amber = 'light-dark(#ffe3bf,#4c3021)';
-  const colour = (angle: number) => (angle < -6 ? 'var(--night)' : angle < -0.833 ? amber : 'var(--paper)');
+  const colour = (angle: number) =>
+    angle < -6 ? 'var(--night)' : angle < -0.833 ? amber : 'var(--paper)';
   const stops = [colour(end) + ' 0px'];
   let last = 0;
   const paired = (a: string | undefined, b: string | undefined) =>
@@ -136,8 +175,10 @@ export function daylight(
     if (paired(prev?.name, name)) {
       stops.push('light-dark(#f3d9db,#40283b) ' + (prev.y + y) / 2 + 'px');
     }
-    if (name === 'Sunset') stops.push(amber + ' ' + y + 'px', 'var(--paper) ' + (y + 60) + 'px');
-    else if (name === 'Sunrise') stops.push('var(--paper) ' + (y - 60) + 'px', amber + ' ' + y + 'px');
+    if (name === 'Sunset')
+      stops.push(amber + ' ' + y + 'px', 'var(--paper) ' + (y + 60) + 'px');
+    else if (name === 'Sunrise')
+      stops.push('var(--paper) ' + (y - 60) + 'px', amber + ' ' + y + 'px');
     else stops.push('var(--night) ' + y + 'px');
 
     // Keep adjacent labels readable even when dusk falls during a short row.
@@ -160,5 +201,9 @@ export function daylight(
     prior = name;
   }
   stops.push(colour(start) + ' 100%');
-  return { height, labels, background: 'linear-gradient(' + stops.join(',') + ')' };
+  return {
+    height,
+    labels,
+    background: 'linear-gradient(' + stops.join(',') + ')'
+  };
 }

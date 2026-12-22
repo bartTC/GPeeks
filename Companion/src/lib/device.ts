@@ -37,7 +37,8 @@ export const locationSource = {
 };
 
 /** The simulator's controller, null here, which keeps the simulator out of this build. */
-export const demoRide: typeof import('../simulator/demo.ts').demoRide | null = null;
+export const demoRide: typeof import('../simulator/demo.ts').demoRide | null =
+  null;
 /** Local storage for small settings, or undefined when the browser blocks it. */
 export let preferences: Storage | undefined;
 try {
