@@ -105,17 +105,10 @@ taps and Escape local to the open menu, including when the timeline is modal.
   }
 
   function edit(button: HTMLElement) {
-    const minutes = Math.round(data.stop / 60);
-    field.value =
-      minutes >= 60
-        ? Math.floor(minutes / 60) + ':' + String(minutes % 60).padStart(2, '0')
-        : minutes
-          ? String(minutes)
-          : '';
+    field.value = '';
     invalid = false;
     openMenu(editor, button);
     field.focus({ preventScroll: true });
-    field.select();
   }
 
   function apply(seconds: number) {
@@ -271,23 +264,21 @@ taps and Escape local to the open menu, including when the timeline is modal.
     <input
       bind:this={field}
       aria-label="Break duration"
-      aria-describedby="break-help"
+      aria-describedby={invalid ? 'break-error' : undefined}
       aria-invalid={invalid}
       oninput={() => (invalid = false)}
       enterkeyhint="done"
       autocomplete="off"
-      placeholder="Minutes or H:MM"
+      placeholder="120 or 8:00"
     />
     <button type="submit" aria-label="Save break"
       ><svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="m4 12 5 5L20 6" /></svg
     ></button>
   </form>
-  <div id="break-help" class={{ invalid }} role="status">{
-    invalid
-      ? 'Enter minutes or H:MM, e.g. 90 or 1:30.'
-      : 'Minutes or H:MM · 120 = 2:00'
-  }</div>
+  <div id="break-error" role="status" hidden={!invalid}>
+    Enter minutes or H:MM, e.g. 120 or 8:00.
+  </div>
   {#each presets as minutes}
     <button
       class="choice"
@@ -493,6 +484,8 @@ taps and Escape local to the open menu, including when the timeline is modal.
     width: min(245px, 100vw - 28px);
     padding: 6px;
     border-radius: 17px;
+    outline: 1px solid light-dark(rgb(22 33 51 / 34%), rgb(255 255 255 / 32%));
+    outline-offset: -1px;
     box-shadow:
       0 12px 50px #0f172a35,
       0 1px 8px #10172218;
@@ -551,10 +544,12 @@ taps and Escape local to the open menu, including when the timeline is modal.
     color: white;
     background: #066be0;
   }
-  #break-help {
+  form input::placeholder {
+    color: var(--muted);
+  }
+  #break-error {
     font-size: 14px;
     margin: 4px 6px 10px;
-    color: var(--muted);
   }
   .choice.remove {
     border-top: 4px solid var(--wash);
@@ -563,7 +558,7 @@ taps and Escape local to the open menu, including when the timeline is modal.
     min-height: 48px;
   }
   .choice.remove,
-  #break-help.invalid {
+  #break-error {
     color: var(--destructive);
   }
   @media (max-width: 335px) {

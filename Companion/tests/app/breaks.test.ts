@@ -38,6 +38,9 @@ test('a break changes later times and survives a reload until the file is replac
   };
   await checkCapsule('Add break', 0);
   await field.tap();
+  await expect(input).toHaveValue('');
+  await expect(input).toHaveAttribute('placeholder', '120 or 8:00');
+  await expect(editor.getByRole('status')).toBeHidden();
   await expect(editor.locator('.choice')).toHaveText([
     '10 min',
     '20 min',
@@ -50,15 +53,21 @@ test('a break changes later times and survives a reload until the file is replac
   await expect(eta).not.toHaveText(before);
   expect(await plan()).toEqual([arrival, lunch + 1200, finish + 1200]);
   await field.tap();
+  await expect(input).toHaveValue('');
+  await expect(editor.getByRole('button', { name: '20 min' })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  );
   await input.fill('1:90');
   await input.press('Enter');
   await expect(input).toHaveAttribute('aria-invalid', 'true');
+  await expect(editor.getByRole('status')).toBeVisible();
   expect(await plan()).toEqual([arrival, lunch + 1200, finish + 1200]);
   await input.fill('120');
   await editor.getByRole('button', { name: 'Save break' }).tap();
   await expect(field).toContainText('2 h');
   await field.tap();
-  await expect(input).toHaveValue('2:00');
+  await expect(input).toHaveValue('');
   await input.fill('8:00');
   await input.press('Enter');
   await expect(page.locator('.target .break-plan')).toContainText('8 h break');
