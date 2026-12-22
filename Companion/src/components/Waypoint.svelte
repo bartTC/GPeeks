@@ -23,12 +23,10 @@ margin and note, with its planned break below it.
     {
       endpoint: row.endpoint,
       target,
-      previous,
-      near:
-        (target && timeline.near === 'target') ||
-        (previous && timeline.near === 'previous')
+      previous
     }
   ]}
+  style:--glow={target ? timeline.glow : previous ? timeline.passedGlow : 0}
 >
   <button
     class="waypoint-pin"
@@ -119,10 +117,22 @@ margin and note, with its planned break below it.
     width: 1em;
     height: 1em;
   }
+  /* Blue, turning gold by --glow (0 to 1) as the waypoint comes near. */
   :global(#leg-focus) .waypoint-pin span {
-    --pin-top: var(--blue);
-    --pin-bottom: var(--blue);
+    --pin-top: color-mix(
+      in srgb,
+      var(--blue),
+      light-dark(#f1b33c, #ffe39a) calc(var(--glow, 0) * 100%)
+    );
+    --pin-bottom: color-mix(
+      in srgb,
+      var(--blue),
+      light-dark(#bd7105, #ffba37) calc(var(--glow, 0) * 100%)
+    );
     background: linear-gradient(155deg, var(--pin-top), var(--pin-bottom));
+    box-shadow:
+      0 0 0 calc(var(--glow, 0) * 4px) light-dark(#fff2cb, #524327),
+      0 0 calc(var(--glow, 0) * 18px) calc(var(--glow, 0) * 6px) #f9af3077;
     transition:
       --pin-top var(--pin-fade, 0.6s) ease,
       --pin-bottom var(--pin-fade, 0.6s) ease,
@@ -132,13 +142,6 @@ margin and note, with its planned break below it.
     width: 37px;
     height: 37px;
     font-size: 22px;
-  }
-  :global(#leg-focus) .near .waypoint-pin span {
-    --pin-top: light-dark(#f1b33c, #ffe39a);
-    --pin-bottom: light-dark(#bd7105, #ffba37);
-    box-shadow:
-      0 0 0 4px light-dark(#fff2cb, #524327),
-      0 0 18px 6px #f9af3077;
   }
   .waypoint strong {
     font-weight: 650;

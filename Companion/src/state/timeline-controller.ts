@@ -20,6 +20,7 @@ import { offsetMinutes, duration } from '../lib/time.ts';
 import { showDetails } from './map.svelte.ts';
 import { flushSync } from 'svelte';
 import { timeline as trip } from './timeline.svelte.ts';
+import { settings } from './settings.svelte.ts';
 import { sectionStats } from '../lib/track.ts';
 import { daylight, type Sample } from '../lib/daylight.ts';
 
@@ -93,6 +94,13 @@ function projection(session: RideSession, speed?: number) {
   const manual = speed ?? session.speedChanges.at(-1)?.speed;
   return manual ? session.planAtSpeed(manual) : session.plan;
 }
+
+/**
+ * How long before the forecast arrival at the next waypoint the rider and its
+ * pin begin to turn gold, in seconds. Not a setting: a value to try others
+ * with. Documentation/companion.md and DESIGN.md give it in words.
+ */
+export const glowLeadSeconds = 5 * 60;
 
 /** The forecast rows by waypoint id, the finish included. */
 function times(result: Forecast | null): Map<PointID, Timing> {
@@ -378,6 +386,38 @@ export function openTimeline(
   }
 
   /**
+   * How gold the rider and the pin of the next waypoint are, from 0 for blue
+   * to 1 for gold. It begins `glowLeadSeconds` before the forecast arrival
+   * and is full at the arrival radius, or the break radius of a stop, so that
+   * it means the same at any speed and on a leg of any length. The time from
+   * the radius to the pin is taken at the pace of the forecast. Without a
+   * forecast it turns gold only within the radius.
+   */
+  function glow(
+    index: number,
+    state: PositionState,
+    resting: boolean,
+    atStart: boolean
+  ) {
+    if (state.status !== 'on-track' || resting || atStart) return 0;
+    if (state.at) return 1;
+    const { point, timing } = rows[index];
+    const remaining =
+      (point.distance ?? 0) - (state.matched ?? state.distance ?? 0);
+    const radius = point.stop
+      ? settings.limits.breakRadiusMeters
+      : settings.limits.arrivalRadiusMeters;
+    if (remaining <= radius) return 1;
+    const seconds = timing?.moving;
+    if (seconds == null || seconds >= glowLeadSeconds) return 0;
+    const inside = (seconds * radius) / remaining;
+    return Math.min(
+      1,
+      Math.max(0, (glowLeadSeconds - seconds) / (glowLeadSeconds - inside))
+    );
+  }
+
+  /**
    * Places the rider between the pins of the current leg and each leg's
    * label between its pins, works out the daylight, and scrolls.
    */
@@ -430,27 +470,7 @@ export function openTimeline(
       : resting
         ? top(here) + here.offsetHeight / 2
         : lower - (lower - upper) * (state.at ? passing : Math.min(1, passing));
-    // Gold while the circles of the rider and a pin touch, with the light ring
-    // around them: the target's, or that of the waypoint just passed, not the
-    // start's. How near that is in metres does not matter, nor the radii.
-    const mark = rider.querySelector<SVGElement>('svg');
-    const touches = (i: number) => {
-      const dot = rows[i].pin.firstElementChild as HTMLElement | null;
-      const reach =
-        ((mark?.getBoundingClientRect().height ?? 0) +
-          (dot?.offsetHeight ?? 0)) /
-          2 +
-        4;
-      return Math.abs(safeY - geometry[i].y) < reach;
-    };
-    const live = state.status === 'on-track' && !resting && !atStart;
-    trip.near = !live
-      ? ''
-      : touches(index)
-        ? 'target'
-        : index > 1 && touches(index - 1)
-          ? 'previous'
-          : '';
+    trip.glow = glow(index, state, resting, atStart);
     rider.style.setProperty('--shift', safeY - top(here) - 22 + 'px');
     for (let i = 1; i < rows.length; i++) {
       const end = geometry[i - 1];
@@ -597,9 +617,11 @@ export function openTimeline(
     // A new leg or break re-orders the rows: the rider moves with its pin
     // instead of sliding across the leg.
     const relaid = previousKey !== key;
+    // Its pins are new elements there. They take the colour of the moment
+    // without a fade; then the rider and the waypoint left behind fade on.
+    const glowBefore = trip.glow;
     if (relaid) {
       rider.style.transition = 'none';
-      // The pins are new elements there: no fade from blue to their colour.
       active.style.setProperty('--pin-fade', '0s');
     }
     layout(
@@ -612,10 +634,16 @@ export function openTimeline(
       follow && previousIndex != null && previousIndex !== index
     );
     if (relaid) {
+      const next = trip.glow;
+      trip.glow = glowBefore;
+      trip.passedGlow =
+        previousIndex != null && index === previousIndex + 1 ? glowBefore : 0;
       flushSync();
       void rider.offsetWidth;
       rider.style.transition = '';
       active.style.removeProperty('--pin-fade');
+      trip.glow = next;
+      trip.passedGlow = 0;
     }
     previousIndex = index;
     previousKey = key;

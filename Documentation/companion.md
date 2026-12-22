@@ -68,6 +68,34 @@ and how far you have ridden along the route beyond it. Both must exceed the
 departure distance. Riding 100 m along a hairpin can still leave you close to
 the café.
 
+## When does the next waypoint turn gold?
+
+The arrow that marks you on the timeline is blue. As the next waypoint comes
+near, the arrow and the waypoint's symbol turn gold together, little by little:
+
+- The glow begins about **five minutes** before your expected arrival there.
+  Companion takes the time from your moving average when you have entered one,
+  and from the estimate of the ride otherwise. Going by time means the glow
+  starts later when you walk and earlier when you speed downhill, and the same
+  on a 10 km leg as on a 200 km one.
+- It is full once you are within the **arrival radius**, or the **break radius**
+  for a stop with a planned break.
+- It stays gold while you are at the waypoint. When the next leg starts, the
+  arrow and the waypoint you left fade back to blue.
+
+On a straight road at 30 km/h with the default arrival radius of 100 m:
+
+| Distance to the waypoint | Time left | Colour |
+| -- | -- | -- |
+| 3 km | 6 min | Blue |
+| 2.5 km | 5 min | Begins to glow |
+| 1.25 km | 2.5 min | About half gold |
+| 100 m | 12 s | Gold |
+
+If the whole leg takes less than five minutes, the glow begins as soon as the
+leg starts. Without a time estimate, the waypoint turns gold when you reach the
+arrival radius.
+
 ## Adjust the distances
 
 Open **Settings** or tap your position arrow on the timeline. These settings

@@ -1,4 +1,4 @@
-import { expect, type Locator } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { test } from 'vitest';
 import { expectClose } from '../support/assert.ts';
 import { useCompanion } from '../support/companion.ts';
@@ -316,63 +316,92 @@ test('timeline rider stays with the waypoint it leaves', async () => {
   expectClose(rider, lower - (lower - upper) * (160 / 5000), { delta: 3 });
 });
 
-test('timeline rider and pin fade between blue and gold', async () => {
-  // Reaching the waypoint turns both gold, leaving it turns the rider blue
-  // again; neither may change colour at once.
+/** Sets the moving average, so that the forecast is distance over speed. */
+async function setSpeed(page: Page, kmh: number) {
+  await page.locator('#pace').click();
+  await page
+    .getByRole('spinbutton', { name: 'Whole km/h' })
+    .pressSequentially(String(kmh));
+  await page.getByRole('spinbutton', { name: 'Tenths' }).press('Home');
+  await page.getByRole('button', { name: 'Apply from here' }).click();
+}
+
+// The glow begins five minutes before the forecast arrival and is full at the
+// arrival radius. With a speed set, the forecast is the distance left over
+// that speed, so each value is worked out by hand: (300 s - time left) over
+// (300 s - time from the radius to the pin).
+test.each([
+  // 30 km/h, 8.33 m/s: five minutes are 2.5 km.
+  { kmh: 30, radius: 100, metres: 2000, glow: 0 },
+  { kmh: 30, radius: 100, metres: 3750, glow: 150 / 288 },
+  { kmh: 30, radius: 100, metres: 4500, glow: 240 / 288 },
+  { kmh: 30, radius: 100, metres: 4950, glow: 1 },
+  { kmh: 30, radius: 500, metres: 3750, glow: 150 / 240 },
+  { kmh: 30, radius: 500, metres: 4600, glow: 1 },
+  // 5 km/h on foot: five minutes are 417 m.
+  { kmh: 5, radius: 100, metres: 4500, glow: 0 },
+  { kmh: 5, radius: 100, metres: 4700, glow: 84 / 228 },
+  // 99 km/h, the most the speed picker takes: five minutes are 8.25 km, more
+  // than the whole leg, so it glows from the start of the leg on.
+  {
+    kmh: 99,
+    radius: 100,
+    metres: 1000,
+    glow: (300 - 14400 / 99) / (300 - 144 / 39.6)
+  }
+])(
+  'timeline rider glows five minutes before a waypoint ($kmh km/h, radius $radius m, $metres m)',
+  async ({ kmh, radius, metres, glow }) => {
+    const { page, ride } = await rideMidway({
+      limits: { arrivalRadiusMeters: radius, departureBufferMeters: 50 }
+    });
+    await ride(1);
+    await setSpeed(page, kmh);
+    await ride(metres);
+    for (const selector of ['#rider', '#leg-focus .target']) {
+      const value = await page
+        .locator(selector)
+        .evaluate((el: HTMLElement) =>
+          parseFloat(el.style.getPropertyValue('--glow'))
+        );
+      expectClose(value, glow, { delta: 0.01 });
+    }
+  }
+);
+
+test('timeline rider fades to gold and back to blue', async () => {
+  // As riders see it: the colour follows the glow gently, and when the next
+  // leg begins the rider and the waypoint left behind fade back to blue,
+  // without a blink as the rows move.
   const { page, ride } = await rideMidway({ reducedMotion: 'no-preference' });
+  const mid = '#leg-focus .waypoint:has-text("Mid") .waypoint-pin span';
   const colour = (selector: string) =>
     page.locator(selector).evaluate((el: Element) => {
       const style = getComputedStyle(el);
-      return style.backgroundImage + ' ' + style.backgroundColor;
+      return style.backgroundImage;
     });
-  const expectFade = async (selectors: string[], step: () => Promise<void>) => {
-    const before = await Promise.all(selectors.map(colour));
-    await step();
-    const early = await Promise.all(selectors.map(colour));
-    await page.waitForTimeout(1200);
-    const settled = await Promise.all(selectors.map(colour));
-    selectors.forEach((selector, i) => {
-      expect(settled[i], selector).not.toBe(before[i]);
-      expect(early[i], `${selector} right after`).not.toBe(settled[i]);
-    });
-  };
+  await ride(1);
+  await setSpeed(page, 30);
+  await ride(1000);
+  await page.waitForTimeout(800);
+  const blue = await colour('#rider svg');
+  expect(await colour(mid)).toBe(blue);
 
-  const mid = '#leg-focus .waypoint:has-text("Mid") .waypoint-pin span';
-  await ride(2500);
-  await page.waitForTimeout(1200);
-  await expectFade(['#rider svg', mid], () => ride(5000));
-  const gold = await colour(mid);
-  // The next leg begins while the rider still touches the pin: it stays gold,
-  // without a blink of blue as the rows move.
-  await ride(5160);
+  await ride(4950);
+  expect(await colour('#rider svg'), 'right after arriving').not.toBe(blue);
+  await page.waitForTimeout(800);
+  const gold = await colour('#rider svg');
+  // The gold of the light theme, #f1b33c, at the top of the gradient.
+  expect(gold).toContain('color(srgb 0.945098 0.701961 0.235294)');
   expect(await colour(mid)).toBe(gold);
-  expect(await colour('#rider svg')).toBe(gold);
-  // 1.5 km on, far from the pin it passed.
-  await expectFade(['#rider svg', mid], () => ride(6500));
-});
 
-// A waypoint at 2 km makes a long first leg on screen, so that the arrival
-// radius can be far from the pin and a fix outside it can touch the pin.
-test.each([
-  { radius: 500, metres: 1600, pin: '.target', gold: false },
-  { radius: 50, metres: 1850, pin: '.target', gold: true },
-  { radius: 50, metres: 2000, pin: '.target', gold: true },
-  { radius: 50, metres: 2100, pin: '.previous', gold: true },
-  { radius: 50, metres: 3500, pin: '.previous', gold: false }
-])(
-  'timeline rider is gold while it touches a pin ($metres m, radius $radius m)',
-  async ({ radius, metres, pin, gold }) => {
-    const { page, ride } = await rideMidway({
-      mid: 2000,
-      limits: { arrivalRadiusMeters: radius, departureBufferMeters: 25 }
-    });
-    await ride(1000);
-    await ride(metres);
-    const near = gold ? /\bnear\b/ : /^(?!.*\bnear\b)/;
-    await expect(page.locator('#rider')).toHaveClass(near);
-    await expect(page.locator(`#leg-focus ${pin}`)).toHaveClass(near);
-  }
-);
+  // The rows move: the pin left behind is drawn anew, and starts from gold.
+  await ride(5160);
+  expect(await colour(mid), 'right after leaving').not.toBe(blue);
+  await page.waitForTimeout(800);
+  expect(await colour('#rider svg')).toBe(blue);
+  expect(await colour(mid)).toBe(blue);
+});
 
 test('timeline bars span the screen and leave space above finish', async () => {
   const page = t.page;

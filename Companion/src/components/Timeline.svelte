@@ -200,7 +200,7 @@ what it shows.
       <div id="here" class="axis-row">
         <button
           id="rider"
-          class={{ near: !!trip.near }}
+          style:--glow={trip.glow}
           onclick={openLimits}
           hidden={trip.hiddenPin}
           type="button"
@@ -551,25 +551,37 @@ what it shows.
     transform: translateY(var(--shift, 0px));
     transition: transform 0.42s ease-out;
   }
+  /* Blue, turning gold by --glow (0 to 1) as the next waypoint comes near. */
   #rider svg {
     padding: 7px;
-    --pin-top: var(--blue);
-    --pin-bottom: var(--blue);
+    --pin-top: color-mix(
+      in srgb,
+      var(--blue),
+      light-dark(#f1b33c, #ffe39a) calc(var(--glow, 0) * 100%)
+    );
+    --pin-bottom: color-mix(
+      in srgb,
+      var(--blue),
+      light-dark(#bd7105, #ffba37) calc(var(--glow, 0) * 100%)
+    );
     background: linear-gradient(155deg, var(--pin-top), var(--pin-bottom));
     transition:
       --pin-top var(--pin-fade, 0.6s) ease,
       --pin-bottom var(--pin-fade, 0.6s) ease,
       box-shadow var(--pin-fade, 0.6s) ease;
     box-shadow:
-      0 0 0 4px var(--tint),
-      0 0 0 8px color-mix(in srgb, var(--blue) 17%, transparent);
-  }
-  #rider.near svg {
-    --pin-top: light-dark(#f1b33c, #ffe39a);
-    --pin-bottom: light-dark(#bd7105, #ffba37);
-    box-shadow:
-      0 0 0 4px light-dark(#fff2cb, #524327),
-      0 0 18px 6px #f9af3077;
+      0 0 0 4px
+        color-mix(
+          in srgb,
+          var(--tint),
+          light-dark(#fff2cb, #524327) calc(var(--glow, 0) * 100%)
+        ),
+      0 0 calc(var(--glow, 0) * 18px) calc(8px - var(--glow, 0) * 2px)
+        color-mix(
+          in srgb,
+          color-mix(in srgb, var(--blue) 17%, transparent),
+          #f9af3077 calc(var(--glow, 0) * 100%)
+        );
   }
   .eyebrow {
     font-weight: 680;

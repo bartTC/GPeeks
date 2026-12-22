@@ -136,12 +136,17 @@ at the pace of the ride and never jumps:
   the break.
 - The arrival radius, the break radius and the departure buffer are those set in
   Settings.
-- The rider and a pin turn gold together while their circles touch, rings
-  included: the next waypoint's as the rider closes in, and the passed one's
-  until the rider has moved clear of it. This depends on the picture alone, not
-  on the radii in Settings. Fade from blue to gold and back over 0.6 s; with
-  reduced motion, change at once. When the rows move to the next leg, keep the
-  colour as it is, without a fade.
+- The rider and the pin of the next waypoint turn from blue to gold together.
+  The glow begins five minutes before the forecast arrival and is full at the
+  arrival radius, or at the break radius of a stop. Time, not distance, so that
+  gold means the same on foot and on a bike, and on a short leg and a long one.
+  On a leg shorter than five minutes it begins with the leg. Without a forecast,
+  the pair turn gold at the radius.
+- They stay gold while the rider is at the waypoint. When the next leg begins,
+  the rider and the waypoint left behind fade back to blue, without a blink of
+  blue as the rows move.
+- Let the colour follow the glow with a 0.6 s fade, so that it changes gently
+  between fixes; with reduced motion, without one.
 - Where the rider covers a pin, the rider takes the tap. The waypoint still
   opens from the list.
 
