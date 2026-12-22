@@ -41,10 +41,16 @@ type Issue =
  * the rider is at. `remaining` is the distance to the target, along the
  * route on the track and in a straight line off it; `offset` is the
  * distance from the track.
+ *
+ * At a waypoint `distance` is the waypoint's own, so that times and margins
+ * count from it. `matched` is the distance as the fix was matched, also past
+ * the waypoint: the timeline moves the rider by it, so that the rider glides
+ * over the waypoint instead of jumping onto it and off it again.
  */
 export interface PositionState {
   status: Issue | 'on-track' | 'off-track' | 'finished';
   distance: number | null;
+  matched?: number | null;
   timestamp: number | null;
   accuracy?: number | null;
   offset?: number;
@@ -446,6 +452,7 @@ export class RidePosition {
     const located: Located = {
       status: finished ? 'finished' : off ? 'off-track' : 'on-track',
       distance,
+      matched: finished || off ? distance : Math.max(from, hit.distance),
       offset: hit.offset,
       timestamp: time,
       accuracy,

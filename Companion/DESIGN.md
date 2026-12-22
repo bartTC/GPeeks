@@ -120,11 +120,30 @@ km to whole kilometres. Reserve the right edge for daylight icons and times. The
 night gradient sits behind the full width of the track. Only a break at the head
 of the active leg has square bottom corners.
 
-Move the rider pin along the line while the estimate stays in place. Leave room
-to tap both the rider and the destination. Follow the active leg until the rider
-scrolls away. Keep **Find me** available during manual exploration. Use the
-filename for ride notes and the speed for pace changes. Clamp note previews to
-two lines and keep the full note scrollable in details.
+Move the rider pin along the line while the estimate stays in place. Place it as
+far between the two pins of its leg as the metres ridden say, so that it moves
+at the pace of the ride and never jumps:
+
+- At the start it sits on the start pin until the footer shows 0.1 km, then
+  moves off at that pace.
+- It does not stop short of the next waypoint. It reaches the pin at the
+  waypoint itself and covers it, and turns gold within the arrival radius. It
+  stays in sight there.
+- Past the pin it goes on at the same scale until the departure buffer is
+  ridden. Then the next leg begins and the rows move: the rider moves with the
+  pin it passed instead of sliding across the leg, and continues from there.
+- At a stop with a planned break, the rider marks the break in the active leg
+  from the break radius on. When the next leg begins, it goes on from the end of
+  the break.
+- The arrival radius, the break radius and the departure buffer are those set in
+  Settings.
+- Where the rider covers a pin, the rider takes the tap. The waypoint still
+  opens from the list.
+
+Follow the active leg until the rider scrolls away. Keep **Find me** available
+during manual exploration. Use the filename for ride notes and the speed for
+pace changes. Clamp note previews to two lines and keep the full note scrollable
+in details.
 
 ## Checks
 

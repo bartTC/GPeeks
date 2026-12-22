@@ -121,6 +121,197 @@ test('timeline rider stays on start while progress rounds to zero', async () => 
   expect((await centre(rider))[1]).toBeLessThan((await centre(start))[1]);
 });
 
+// A 10 km line due north with one waypoint at 5 km, with or without a planned
+// break there, so every position of the rider can be worked out from the
+// metres ridden and the pins of its leg.
+function midway(stop: boolean) {
+  const extension = stop
+    ? '<extensions><gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="food" stop="45"/></extensions>'
+    : '';
+  const points = Array.from(
+    { length: 101 },
+    (_, i) =>
+      `<trkpt lat="${54.2255 + (i * 100) / 111195}" lon="13.09"><ele>100</ele></trkpt>`
+  );
+  return `<gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1">
+<wpt lat="${54.2255 + 5000 / 111195}" lon="13.09"><name>Mid</name>${extension}</wpt>
+<trk><name>Midway</name><trkseg>${points.join('\n')}</trkseg></trk></gpx>`;
+}
+
+/** Opens the midway ride in the timeline, with these distances in Settings. */
+async function rideMidway(
+  options: {
+    stop?: boolean;
+    limits?: Record<string, number>;
+    reducedMotion?: 'reduce' | 'no-preference';
+  } = {}
+) {
+  const page = t.page;
+  await t.mockRideLocation();
+  await page.emulateMedia({ reducedMotion: options.reducedMotion ?? 'reduce' });
+  if (options.limits)
+    await page.addInitScript(
+      (limits: string) =>
+        localStorage.setItem('gpeeks-companion:distances', limits),
+      JSON.stringify(options.limits)
+    );
+  await page.goto(t.url);
+  await page.setInputFiles('#file', {
+    name: 'midway.gpx',
+    mimeType: 'application/gpx+xml',
+    buffer: Buffer.from(midway(!!options.stop))
+  });
+  await expect(page.locator('#ride-title')).toHaveText('Midway');
+  await page.locator('#timeline').tap();
+  const ride = async (metres: number) => {
+    await page.evaluate(
+      (m: number) => sendFix(54.2255 + m / 111195, 13.09),
+      metres
+    );
+    await page.evaluate(() => new Promise(requestAnimationFrame));
+  };
+  const measure = (selector: string, edge: 'top' | 'centre' = 'centre') =>
+    page.locator(selector).evaluate((el: Element, edge: string) => {
+      const r = el.getBoundingClientRect();
+      return edge === 'top' ? r.y : r.y + r.height / 2;
+    }, edge);
+  const rider = page.locator('#rider');
+  /** Checks that the rider is as far from `from` towards `to` as `progress` says. */
+  const expectBetween = async (
+    metres: number,
+    from: number,
+    to: number,
+    progress: number
+  ) => {
+    await expect(rider, `${metres} m`).toBeVisible();
+    expectClose(await measure('#rider'), from - (from - to) * progress, {
+      delta: 1
+    });
+  };
+  return { page, ride, measure, rider, expectBetween };
+}
+
+// The distances Settings offers, from the smallest to the largest.
+const waypointLimits = [
+  { arrivalRadiusMeters: 50, departureBufferMeters: 25 },
+  { arrivalRadiusMeters: 100, departureBufferMeters: 50 },
+  { arrivalRadiusMeters: 250, departureBufferMeters: 100 },
+  { arrivalRadiusMeters: 500, departureBufferMeters: 250 }
+];
+
+test.each(waypointLimits)(
+  'timeline rider glides over a waypoint (radius $arrivalRadiusMeters m, buffer $departureBufferMeters m)',
+  async (limits) => {
+    const { ride, measure, expectBetween } = await rideMidway({ limits });
+    const radius = limits.arrivalRadiusMeters;
+    const leave = radius + limits.departureBufferMeters;
+    const start = '.start .waypoint-pin',
+      mid = '.target .waypoint-pin';
+
+    // Up to the waypoint, through its radius and on past its pin: no stop
+    // short of it, no step onto it, and the rider stays in sight.
+    for (const metres of [
+      51,
+      2500,
+      5000 - radius - 20,
+      5000 - radius + 10,
+      5000,
+      5000 + leave - 10
+    ]) {
+      await ride(metres);
+      await expectBetween(
+        metres,
+        await measure(start),
+        await measure(mid),
+        metres / 5000
+      );
+    }
+    const before = (await measure('#rider')) - (await measure(mid));
+
+    // Once the next leg begins, the rider goes on from the pin it passed.
+    for (const metres of [5000 + leave + 10, 7000]) {
+      await ride(metres);
+      await expectBetween(
+        metres,
+        await measure('.previous .waypoint-pin'),
+        await measure('.finish .waypoint-pin'),
+        (metres - 5000) / 5000
+      );
+      if (metres === 5000 + leave + 10) {
+        const after =
+          (await measure('#rider')) -
+          (await measure('.previous .waypoint-pin'));
+        // 20 m further on, by a few pixels at most.
+        expectClose(after, before, { delta: 6 });
+      }
+    }
+  }
+);
+
+const breakLimits = [
+  { breakRadiusMeters: 50, departureBufferMeters: 25 },
+  { breakRadiusMeters: 100, departureBufferMeters: 50 },
+  { breakRadiusMeters: 500, departureBufferMeters: 250 }
+];
+
+test.each(breakLimits)(
+  'timeline rider takes a planned break and goes on (radius $breakRadiusMeters m, buffer $departureBufferMeters m)',
+  async (limits) => {
+    const { ride, measure, expectBetween } = await rideMidway({
+      stop: true,
+      limits
+    });
+    const radius = limits.breakRadiusMeters;
+    const leave = radius + limits.departureBufferMeters;
+
+    // Up to the break radius the rider closes in on the stop's pin.
+    for (const metres of [2500, 5000 - radius - 20]) {
+      await ride(metres);
+      await expectBetween(
+        metres,
+        await measure('.start .waypoint-pin'),
+        await measure('.target .waypoint-pin'),
+        metres / 5000
+      );
+    }
+    // Within it, and until the next leg begins, it marks the break.
+    for (const metres of [5000 - radius + 10, 5000, 5000 + leave - 10]) {
+      await ride(metres);
+      await expect(t.page.locator('#leg-focus'), `${metres} m`).toHaveClass(
+        /resting/
+      );
+      await expectBetween(metres, await measure('#here'), 0, 0);
+    }
+    // Then it goes on from the end of the break towards the finish.
+    for (const metres of [5000 + leave + 10, 7000]) {
+      await ride(metres);
+      await expect(t.page.locator('#leg-focus')).not.toHaveClass(/resting/);
+      await expectBetween(
+        metres,
+        await measure('#leg-focus .break-row', 'top'),
+        await measure('.finish .waypoint-pin'),
+        (metres - 5000) / 5000
+      );
+    }
+  }
+);
+
+test('timeline rider stays with the waypoint it leaves', async () => {
+  // With motion, as riders see it: the next leg re-orders the rows, and the
+  // rider must move with its pin rather than slide across the leg.
+  const { page, ride, measure } = await rideMidway({
+    reducedMotion: 'no-preference'
+  });
+  await ride(5140);
+  await page.waitForTimeout(600);
+  await ride(5160);
+  const lower = await measure('.previous .waypoint-pin'),
+    upper = await measure('.finish .waypoint-pin');
+  expectClose(await measure('#rider'), lower - (lower - upper) * (160 / 5000), {
+    delta: 3
+  });
+});
+
 test('timeline bars span the screen and leave space above finish', async () => {
   const page = t.page;
   await t.mockRideLocation();

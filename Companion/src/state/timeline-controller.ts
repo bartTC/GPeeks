@@ -346,7 +346,7 @@ export function openTimeline(
       );
       if (stats.hasElevation) trip.gain = integer(stats.ascent) + ' m gain';
     }
-    trip.hiddenPin = planned || done || (!!state.at && !resting && !off);
+    trip.hiddenPin = planned || done;
   }
 
   /** The footer: distance ridden or left, and the arrival at the finish or the time left. */
@@ -415,11 +415,21 @@ export function openTimeline(
         )
       : 1;
     const y = lower - (lower - upper) * progress;
+    // The rider follows the matched distance, and while at the waypoint goes
+    // on past its pin, at the same scale, until the next leg begins there.
+    const passing = target.metres
+      ? Math.max(
+          0,
+          ((state.matched ?? state.distance ?? 0) -
+            rows[index - 1].point.distance) /
+            target.metres
+        )
+      : 1;
     const safeY = atStart
       ? lower
       : resting
         ? top(here) + here.offsetHeight / 2
-        : Math.max(upper + 44, Math.min(lower - 44, y));
+        : lower - (lower - upper) * (state.at ? passing : Math.min(1, passing));
     const near =
       state.status === 'on-track' &&
       !resting &&
@@ -568,6 +578,10 @@ export function openTimeline(
     // Geometry must reflect this fix, including text wrapping, before scrolling.
     flushSync();
     if (previousKey !== key) measureRows();
+    // A new leg or break re-orders the rows: the rider moves with its pin
+    // instead of sliding across the leg.
+    const relaid = previousKey !== key;
+    if (relaid) rider.style.transition = 'none';
     layout(
       index,
       state,
@@ -577,6 +591,10 @@ export function openTimeline(
       anchor,
       follow && previousIndex != null && previousIndex !== index
     );
+    if (relaid) {
+      void rider.offsetWidth;
+      rider.style.transition = '';
+    }
     previousIndex = index;
     previousKey = key;
   }
