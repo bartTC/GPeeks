@@ -53,7 +53,9 @@ export function showAccess() {
   document.querySelector<HTMLDialogElement>('#preferences')!.close();
   document.querySelector<HTMLDialogElement>('#access')!.showModal();
 }
-const ios =
+
+/** Includes iPads that identify as a Mac when requesting desktop sites. */
+export const ios =
   /iPhone|iPad|iPod/.test(navigator.userAgent) ||
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const safari =

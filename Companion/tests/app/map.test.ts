@@ -237,6 +237,46 @@ test('map all kinds and live dot only on expanded map', async () => {
   await expect(page.locator('#map-list .map-symbol')).toHaveCount(0);
 });
 
+test.each([
+  ['Android', 'Android', 'Linux armv8l', 5, false],
+  ['Mac', 'Macintosh', 'MacIntel', 0, false],
+  ['iPad in desktop mode', 'Macintosh', 'MacIntel', 5, true],
+  ['iPhone', 'iPhone CriOS', 'iPhone', 5, true]
+] as const)(
+  'waypoint map links on %s',
+  async (_, userAgent, platform, maxTouchPoints, apple) => {
+    const page = t.page;
+    await page.addInitScript(
+      (values) => {
+        for (const [key, value] of Object.entries(values))
+          Object.defineProperty(navigator, key, { value });
+      },
+      { userAgent, platform, maxTouchPoints }
+    );
+    await t.openRide('waypoints/side-panel.gpx');
+    await page.locator('#ride-points').tap();
+    await page
+      .locator('#map-list')
+      .getByRole('button', { name: 'Spring', exact: true })
+      .tap();
+    await page.getByRole('button', { name: 'Open in Maps' }).tap();
+    const menu = page.locator('#map-options');
+    await expect(
+      menu.getByRole('link', { name: 'Google Maps' })
+    ).toHaveAttribute(
+      'href',
+      'https://www.google.com/maps/search/?api=1&query=54.284%2C13.09'
+    );
+    const appleLink = menu.getByRole('link', { name: 'Apple Maps' });
+    if (apple)
+      await expect(appleLink).toHaveAttribute(
+        'href',
+        'https://maps.apple.com/?ll=54.284%2C13.09&q=Spring'
+      );
+    else await expect(appleLink).toHaveCount(0);
+  }
+);
+
 test('map waypoint metadata and hidden points', async () => {
   const page = t.page;
   await t.openRide('waypoints/side-panel.gpx');
@@ -277,14 +317,7 @@ test('map waypoint metadata and hidden points', async () => {
     detail.getByRole('button', { name: 'Close details' }).locator('svg')
   ).toBeVisible();
   await detail.getByRole('button', { name: 'Open in Maps' }).tap();
-  await expect(page.getByRole('link', { name: 'Google Maps' })).toHaveAttribute(
-    'href',
-    'https://www.google.com/maps/search/?api=1&query=54.284%2C13.09'
-  );
-  await expect(page.getByRole('link', { name: 'Apple Maps' })).toHaveAttribute(
-    'href',
-    'https://maps.apple.com/?ll=54.284%2C13.09&q=Spring'
-  );
+  await expect(page.locator('#map-options')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(detail).toBeVisible();
   await page.keyboard.press('Escape');

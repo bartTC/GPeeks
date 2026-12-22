@@ -64,10 +64,11 @@ zone applies. “Today” and “Tomorrow” refer to calendar days in the same 
 as the displayed time. Other days show the date. In the simulator the ride clock
 decides which day is today.
 
-The map button beside the name offers **Apple Maps** and **Google Maps**.
-Choosing Apple Maps shares the waypoint name and coordinates with Apple.
-Choosing Google Maps shares the coordinates with Google. Tapping outside an open
-menu closes just that menu. Tapping outside the details closes the sheet.
+The map button beside the name offers **Google Maps** on all devices and **Apple
+Maps** on iPhone and iPad. Choosing Google Maps shares the coordinates with
+Google. Choosing Apple Maps shares the waypoint name and coordinates with Apple.
+Tapping outside an open menu closes just that menu. Tapping outside the details
+closes the sheet.
 
 ## Approaching and leaving a waypoint
 

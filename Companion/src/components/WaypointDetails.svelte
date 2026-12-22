@@ -6,7 +6,7 @@ taps and Escape local to the open menu, including when the timeline is modal.
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
   import { selected, pointDetails } from '../state/map.svelte.ts';
-  import { editBreak, positionEvents } from '../state/location.svelte.ts';
+  import { editBreak, ios, positionEvents } from '../state/location.svelte.ts';
   import { duration } from '../lib/time.ts';
   import type { RideSession, Timing } from '../lib/forecast.ts';
   import type { Waypoint } from '../lib/types.ts';
@@ -230,12 +230,7 @@ taps and Escape local to the open menu, including when the timeline is modal.
   aria-label="Open in Maps"
   {@attach dismissOutside}
 >
-  {#each
-    [
-      ['Apple Maps', data.apple],
-      ['Google Maps', data.google]
-    ] as [label, href]
-  }
+  {#snippet mapLink(label: string, href: string, icon: string)}
     <a
       class="map-link"
       {href}
@@ -244,19 +239,25 @@ taps and Escape local to the open menu, including when the timeline is modal.
       onclick={() => maps.close()}
     >
       <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path
-          d={
-            href === data.apple
-              ? 'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16'
-              : 'M19 10c0 5-7 12-7 12S5 15 5 10a7 7 0 1 1 14 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0'
-          }
-        />
+        <path d={icon} />
       </svg>
       {label}<svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M7 17 18 6M7 6h11v11" />
       </svg>
     </a>
-  {/each}
+  {/snippet}
+  {#if ios}
+    {@render mapLink(
+      'Apple Maps',
+      data.apple,
+      'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16'
+    )}
+  {/if}
+  {@render mapLink(
+    'Google Maps',
+    data.google,
+    'M19 10c0 5-7 12-7 12S5 15 5 10a7 7 0 1 1 14 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0'
+  )}
 </dialog>
 
 <dialog
