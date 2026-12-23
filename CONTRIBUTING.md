@@ -232,7 +232,7 @@ The workflow needs these secrets of the repository:
 | `APPLE_ID` | The Apple Account of the developer team. |
 | `APPLE_TEAM_ID` | The ID of the team, ten characters, as in the name of the certificate. |
 | `APPLE_APP_SPECIFIC_PASSWORD` | An app-specific password of that Apple Account, for the notary service. |
-| `CLOUDFLARE_DEPLOY_HOOK` | The address of a deploy hook of the Worker `gpeeks` for the branch `main`: in the Cloudflare dashboard under Workers & Pages › gpeeks › Settings › Builds › Deploy Hooks. The address is the password; a hook that leaked is deleted there and made anew. |
+| `CLOUDFLARE_DEPLOY_HOOK` | The address of a deploy hook of the Worker `gpeeks-website` for the branch `main`: in the Cloudflare dashboard under Workers & Pages › gpeeks-website › Settings › Builds › Deploy Hooks. The address is the password; a hook that leaked is deleted there and made anew. |
 
 `just release-build` and `just dmg` work on a Mac whose keychain holds the
 Developer ID too; `just notarize` there needs `APPLE_ID`, `APPLE_TEAM_ID` and

@@ -5,7 +5,7 @@
 // in Build variables and secrets. Local builds use examples when neither is set in Website/.env.
 // public/_headers says how long a browser may keep the files.
 {
-	"name": "gpeeks",
+	"name": "gpeeks-website",
 	"compatibility_date": "2026-12-20",
 	// `npx wrangler preview` needs this block, even empty: the assets below are the same for a preview.
 	"previews": {},
