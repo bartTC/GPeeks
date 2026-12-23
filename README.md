@@ -102,9 +102,18 @@ The file, the Mac and the network:
 - [External services](Documentation/external-services.md) and their terms
 - [Known issues](Documentation/known-issues.md)
 
+GPeeks Companion:
+
+- [How Companion handles GPX files](Documentation/companion.md)
+- [Speed and moving time](Documentation/companion-speed.md)
+- [GPS positions and waypoint detection](Documentation/companion-gps.md)
+- [Arrival times, breaks and daylight](Documentation/companion-timing.md)
+- [Alarm requests and iPhone shortcuts](Documentation/companion-alarms.md)
+- [Local storage, offline use and external services](Documentation/companion-data.md)
+- [Known limitations of Companion](Documentation/companion-known-issues.md)
+
 Devices:
 
-- [GPeeks Companion](Documentation/companion.md)
 - [Hammerhead Karoo: waypoint types](Documentation/karoo-poi-types.md)
 
 For working on the code:

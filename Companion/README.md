@@ -6,8 +6,8 @@ one ride on the device and resumes it on launch. See the
 is `https://compagnion.gpeeks.app/`. The built app also works under a
 subdirectory.
 
-See the [Companion guide](../Documentation/companion.md) for the timeline,
-distance settings and alarms.
+The [technical documentation](../Documentation/companion.md) follows the GPX
+file through import, the cycling estimate and the live forecast.
 
 ## Run Companion
 
@@ -255,7 +255,7 @@ iPhone. Check the time in Clock and delete the test alarm. Only a rider’s
 confirmation marks the shortcut ready. If the test fails or the shortcut is
 missing, the guide offers a prompt, manual creation or a check of the existing
 actions. See
-[Check your iPhone shortcut](../Documentation/companion.md#check-your-iphone-shortcut).
+[Alarm requests and iPhone shortcuts](../Documentation/companion-alarms.md).
 
 The timeline alarm opens at the current time plus **Default alarm duration**
 (initially 20 minutes). Reopening it within two minutes recalls the last
@@ -291,10 +291,11 @@ day show “Today” or “Tomorrow” in that same offset.
 
 The map, list and timeline share `WaypointDetails.svelte`. The duration field
 edits the
-[planned break](../Documentation/companion.md#changing-a-planned-break). An edit
-refreshes the session plan and the forecast from the current position. Taps pass
-through the rider marker to the waypoint pin underneath. On arrival the waypoint
-name also opens the sheet. A tap outside dismisses one layer at a time.
+[planned break](../Documentation/companion-timing.md#changing-a-planned-break).
+An edit refreshes the session plan and the forecast from the current position.
+Taps pass through the rider marker to the waypoint pin underneath. On arrival
+the waypoint name also opens the sheet. A tap outside dismisses one layer at a
+time.
 
 Open **More → Map** from the timeline. The timeline stays open underneath. The
 button at the top right returns to it. Tap a waypoint symbol to open the same
@@ -536,7 +537,7 @@ fixes.
   uncertainty to the next fix. The outer boundary is the waypoint radius plus
   half of it, capped at 50 m extra. Beyond it in both direct and along-route
   distance, riding back reopens the approach and riding on confirms passage. See
-  [Approaching and leaving a waypoint](../Documentation/companion.md#approaching-and-leaving-a-waypoint).
+  [Approaching and leaving a waypoint](../Documentation/companion-gps.md#approaching-and-leaving-a-waypoint).
 - `currentPosition.forecast(now)` from `src/state/location.svelte.ts` uses Unix
   seconds. A planned break retains its last estimated departure when available,
   even after turning back and approaching the same stop again. An unknown

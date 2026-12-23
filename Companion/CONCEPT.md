@@ -218,7 +218,7 @@ without requiring a response.
 ### Two-way hysteresis at the current waypoint
 
 The
-[Companion documentation](../Documentation/companion.md#approaching-and-leaving-a-waypoint)
+[Companion documentation](../Documentation/companion-gps.md#approaching-and-leaving-a-waypoint)
 shows how the two radii apply in both directions.
 
 Keep the inner boundary for arrival and use the outer boundary in either
@@ -360,7 +360,7 @@ icon on the right opens the picker at the planned departure. Centre **Planned
 Departure** and the date and time on one line below. Keep removal inside the
 break sheet and offer Undo in the details. A tap outside closes only the topmost
 layer. See
-[Changing a planned break](../Documentation/companion.md#changing-a-planned-break).
+[Changing a planned break](../Documentation/companion-timing.md#changing-a-planned-break).
 
 **Close route**
 
@@ -903,10 +903,10 @@ time requested there if it is still ahead. Keep the remaining duration in the
 header. Clock manages all real alarms.
 
 **Cut-off preview** · Compare arrivals in the
-[break editor](../Documentation/companion.md#changing-a-planned-break). Use the
-plan before the first GPS fix and the live forecast afterwards. Preview the
-selected total duration, keeping all other stops and the rider's chosen speed.
-An alarm has no effect on either forecast.
+[break editor](../Documentation/companion-timing.md#changing-a-planned-break).
+Use the plan before the first GPS fix and the live forecast afterwards. Preview
+the selected total duration, keeping all other stops and the rider's chosen
+speed. An alarm has no effect on either forecast.
 
 **Preferred handoff** · The current design can call an installed shortcut. A
 [Shortcuts URL](https://support.apple.com/guide/shortcuts/apd624386f42/ios)

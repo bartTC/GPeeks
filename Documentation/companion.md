@@ -1,384 +1,77 @@
-# GPeeks Companion
+# How Companion handles GPX files
 
-GPeeks Companion shows how far you have to ride to the next waypoint, when you
-should arrive and how much time you have before a cut-off.
+A GPX file supplies the geometry of a ride. The GPeeks extensions can also
+supply a plan, including the rider and bike settings used to estimate moving
+time. Companion reads the file locally. Its copy of the plan and the progress of
+the ride stay separate from the original file.
 
-## Open a ride
+## Tracks and routes
 
-Tap **Open GPX** on your phone and choose a file. Companion keeps one ride on
-the device. Open it again to resume, even offline. **Replace GPX** replaces the
-saved ride and its progress. The original file stays in Files.
+Companion reads the character encoding from the XML declaration, a byte order
+mark or, by default, UTF-8. It rejects malformed XML, a document type
+declaration and a root element other than `gpx`.
 
-Allow location access to follow your ride. Companion checks your position while
-the app is visible and asks for a fresh position when you return. You can still
-read the plan without location access.
+Valid track points (`trkpt`) take precedence over route points (`rtept`). Only a
+file with no valid track points falls back to routes. At least one segment or
+route must contain two valid points for the file to open as a ride. Two isolated
+points in separate segments do not form a line.
 
-## Read the timeline
+A point needs a latitude between −90° and 90° and a longitude between −180° and
+180°. An elevation outside −500 to 9,000 m is discarded. The point itself still
+contributes to distance.
 
-Tap **Open timeline**. Start is at the bottom and finish at the top. The
-highlighted section shows your next waypoint and the distance left to it. The
-numbers on the left show the full distance between waypoints. Scroll ahead and
-tap **Find me** to return to your position.
+## Distance and elevation
 
-At the top right, **Ride notes** opens the full filename and notes for the whole
-ride. With notes, **Alarm** is under **…**. Without notes, the alarm icon opens
-**Alarm** directly. **Back to dashboard** is always under **…**.
+Each segment contributes the sum of the great-circle distances between
+successive points, using an Earth radius of 6,371 km. A gap between segments
+adds zero distance. For example, two segments of 12 km and 8 km separated by a 3
+km ferry crossing give a ride of 20 km.
 
-The line below the distance shows the time left to the next waypoint (clock),
-the ride average in blue and the remaining ascent (mountain). **Ø 22.9 km/h** is
-the average for the whole ride, excluding breaks. It stays fixed until you
-change it. GPS updates your position and the arrival times.
+As on the Mac, [ascent and descent](distance-and-climbs.md) count changes of at
+least 3 m from the last accepted height. Missing heights are skipped. The
+[cycling estimate](companion-speed.md) interpolates the original valid heights
+separately. The 3 m rule applies only to the ascent and descent totals.
 
-With power, mass, bike type and an elevation profile, Companion divides the
-route length by the moving time from the [cycling estimate](time-estimate.md).
-Changing the average scales the time for each stretch by the same factor. Climbs
-still take longer than descents of the same length.
+## Waypoints and legs
 
-If Companion cannot calculate an average, **Set average speed for an estimate**
-appears in its place. The wheels open at 25 km/h for the preview. Only **Apply
-from here** sets the speed for the ride. With no cycling profile, the forecast
-uses a steady pace. Companion remembers your choice when you resume this ride.
-Opening another GPX starts a new ride with its own settings.
+Each waypoint takes the distance of the nearest recorded track point. The first
+point wins a tie. A waypoint more than 1,000 m from its nearest point keeps its
+coordinates and notes but has no distance along the route. This import limit is
+independent of the [live GPS limits](companion-gps.md).
 
-**Set average speed** previews the finish and the next waypoint as the wheels
-turn. Each arrival with a cut-off shows the margin or how late it would be.
-Without a finish cut-off, the preview compares the finish time with the current
-forecast, rounded to the nearest minute. **Total planned breaks** adds the time
-left in the current break to the waypoint breaks still ahead. The finish time
-already includes that total.
+Distinct distances of visible waypoints divide the track into legs. Waypoints at
+the same distance share an arrival time. A hidden waypoint does not split a leg,
+but a planned stop there still delays later arrivals.
 
-At the next waypoint, **Margin** is the time between your expected arrival and
-the cut-off. If you expect to arrive after the cut-off, **Late** shows by how
-much. Before the first position fix, **Plan** gives the planned arrival. Without
-a start time, **From start** gives the elapsed time instead.
+## Ride settings and missing data
 
-- The waypoint symbol and the striped break open the same details as the
-  waypoint list. The symbol stays tappable even when the rider covers it. On
-  arrival you can also tap the waypoint name. A chevron beside a two-line
-  preview means the note continues. Tap the text or the chevron to read the full
-  note.
-- Tap the blue speed setting in the highlighted section to enter the moving
-  average from your bike computer, even while stopped at a waypoint. **Apply
-  from here** updates the forecast for the remaining distance. Planned stops
-  ahead still count towards your arrival time.
+Companion reads settings, notes and waypoint details in the
+[`urn:gpeeks:gpx:1` extensions](file-format.md). For a waypoint without a usable
+stop or cut-off in the extension, it also recognises the corresponding
+`Stop … min` and `Cut-off …` entries in the GPX comment.
 
-### What do the sun and moon symbols mean?
-
-Read the right edge of the timeline **from bottom to top**. The lower horizontal
-line marks where civil twilight begins on your ride. The upper line marks where
-it ends. The dotted line connects the two marks along the stretch where the
-background changes colour.
-
-![Evening twilight from sunset at 21:21 to nightfall at 22:09. Morning twilight from dawn at 04:22 to sunrise at 05:08.](companion-twilight.svg)
-
-- **Sunset** (sun with a down arrow) marks the start of evening twilight as the
-  sun slips below the horizon.
-- **Nightfall** (crescent moon and star) marks the end of evening twilight and
-  the start of night.
-- **Dawn** (sun with rays and no arrow) marks the start of morning twilight. The
-  sun is still below the horizon.
-- **Sunrise** (sun with an up arrow) ends morning twilight as the sun appears
-  above the horizon.
-
-The dots have no fixed time value. To see how long twilight lasts, read the
-times just outside the two marks. In the evening example, the sun sets at
-**21:21** and night begins at **22:09**, giving you **48 minutes** of twilight.
-
-### Waypoint details
-
-The distance above the name is measured along the track. Before the first fix it
-counts from the start. With a position on the route, “in 26.0 km” is the
-distance still to ride and “1.0 km ago” the distance since passing the point. An
-off-track waypoint has no position along the track.
-
-Arrival, cut-off and departure use the UTC offset of the planned start, or that
-of the cut-off when there is no start time. Without either, the phone's time
-zone applies. “Today” and “Tomorrow” refer to calendar days in the same offset
-as the displayed time. Other days show the date. In the simulator the ride clock
-decides which day is today.
-
-The map button beside the name offers **Google Maps** on all devices and **Apple
-Maps** on iPhone, iPad and Mac. Choosing Google Maps shares the coordinates with
-Google. Choosing Apple Maps shares the waypoint name and coordinates with Apple.
-Tapping outside an open menu closes just that menu. Tapping outside the details
-closes the sheet.
-
-## Approaching and leaving a waypoint
-
-Companion takes the visible waypoints in their order along the track, followed
-by the finish. A waypoint on the far side of a bend can be closer than the next
-one in that order. The order decides which waypoint to test.
-
-Two radii govern the change from one leg to the next. At the inner radius the
-waypoint counts as reached. It stays reached up to and including the outer
-radius, in either direction. With the defaults, on a straight road in metres:
-
-```text
-                 -150 -100         0        +100 +150
-                   │    │          │          │    │
-Enter Reached           ├──────────●──────────┤
-Stay Reached       ├───────────────●───────────────┤
-              ← Approach again              Next leg →
-```
-
-The dot is the waypoint. Distances before it are negative, those past it
-positive. At −120 m on the first approach there are 120 m left. A rider who gets
-to −98 m and turns back to −120 m has reached the waypoint and is still there as
-far as Companion is concerned. The same holds for a stationary receiver whose
-GPS readings move between the two positions.
-
-### The two radii
-
-The inner radius is **Waypoint radius** in [Settings](#adjust-the-distances).
-The difference between the two radii is the buffer. Companion calculates it in
-metres:
-
-```text
-buffer       = min(waypoint radius / 2, 50 m)
-outer radius = waypoint radius + buffer
-```
-
-| Waypoint radius | Buffer | Outer radius |
-| -- | -- | -- |
-| 50 m | 25 m | 75 m |
-| 100 m (default) | 50 m | 150 m |
-| 250 m | 50 m | 300 m |
-| 500 m | 50 m | 550 m |
-
-Keeping the previous state between the two radii is called *hysteresis*. It
-keeps small changes in the GPS position from repeatedly registering an arrival
-and a departure. The 50 m limit bounds the extra distance on a large radius. The
-accuracy reported by the phone determines whether a reading is usable and plays
-no part in the size of the buffer.
-
-### Matching a position to a waypoint
-
-A waypoint has coordinates of its own and a distance along the track. On import,
-Companion assigns it the distance of the nearest recorded track point, taking
-the first on a tie. The distance from the waypoint to that point is its
-**offset**. A shop 60 m down a side road can therefore have the same distance
-along the track as the junction.
-
-For each usable GPS position Companion measures:
-
-- **Direct distance** from the GPS coordinates to the waypoint coordinates.
-- **Progress** along the track, the distance from the start to the matched
-  position less the distance from the start to the waypoint.
-
-Arrival requires a position on the route and both of these conditions:
-
-```text
-direct distance ≤ waypoint radius
-|progress|      ≤ waypoint radius + offset
-```
-
-For the shop, a radius of 100 m allows 160 m along the track on either side of
-the junction. The rider still has to be within 100 m of the shop itself. On a
-winding road, passing within sight of the shop a kilometre before the junction
-does not count as arrival.
-
-### When does the next leg start?
-
-Companion counts a rider as having left a waypoint only when both distances
-exceed the outer radius. On a hairpin, a rider 200 m past the waypoint along the
-track can still be only 80 m from it in a straight line. With the defaults the
-waypoint stays **Reached**, even at exactly 150 m in either measure.
-
-Once both distances exceed the outer radius, the position along the track
-decides what happens next.
-
-- **Past the waypoint** (progress > +150 m by default), the next leg begins.
-- **Back on the approach** (progress < −150 m), the same waypoint is ahead
-  again. Reaching it a second time takes another reading within the inner
-  radius.
-
-On the straight road above, in the order of the GPS readings:
-
-| Progress | State | Distance left to this waypoint |
-| -- | -- | -- |
-| −120 m | Approaching | 120 m |
-| −98 m | Reached | 0 m |
-| −120 m | Reached | 0 m |
-| −150 m | Reached | 0 m |
-| −160 m | Approaching again | 160 m |
-| −120 m | Approaching | 120 m |
-| −100 m | Reached | 0 m |
-| +150 m | Reached | 0 m |
-| +151 m | Passed | — |
-
-Passage is final. Riding back after +151 m in this example leaves the next
-waypoint as the target. A gap in GPS readings can take the rider past several
-waypoints without a reading inside any of their radii. Companion applies the
-same forward test to each in turn. At the finish, arrival ends the ride.
-
-### GPS readings at crossings and off the track
-
-Companion projects the GPS position onto the lines between consecutive track
-points, leaving gaps between track segments. At a crossing it considers matches
-within the reported accuracy of the nearest match, up to 25 m extra. Recent
-progress and the direction of travel help separate the legs. If the remaining
-matches are more than 50 m apart along the track, the position is ambiguous.
-
-An ambiguous position, a reading over 30 seconds old or one over the **GPS
-accuracy** limit leaves the last usable position in place. Beyond the **Track
-distance limit**, Companion shows a direct distance to the waypoint. A first
-off-track estimate is provisional. An off-track reading cannot confirm arrival
-or passage.
-
-### Planned stops on a second approach
-
-A [planned stop](#take-a-break) affects the [time estimate](time-estimate.md).
-The two radii are the same with or without a stop. At arrival Companion keeps
-the last departure time estimated on the approach. Turning back beyond the outer
-radius and approaching the same stop again gives:
-
-```text
-remaining stop = max(0, saved departure − estimated arrival on return)
-```
-
-With a departure of 15:05, a return at 14:55 adds ten minutes to the times
-farther along the route. A return at 15:10 adds none. If the first reading was
-already at the stop, there may be no departure time to use. The forecast then
-adds no wait and is marked approximate.
-
-### Code reference
-
-In `Companion/src/lib/`, `track.ts` places the waypoints on the track.
-`project`, `departureRadius` and `RidePosition.update` in `position.ts` match
-the GPS position and decide arrival and passage. `forecast.ts` accounts for the
-remaining stop.
-
-## When does the next waypoint turn gold?
-
-The arrow that marks you on the timeline is blue. As the next waypoint comes
-near, the arrow and the waypoint's symbol turn gold together, little by little:
-
-- The glow begins about **five minutes** before your expected arrival there.
-  Companion uses the predicted moving time to the waypoint. Going by time means
-  the glow starts later when you walk and earlier when you speed downhill, and
-  the same on a 10 km leg as on a 200 km one.
-- It is full once you are within the **Waypoint radius**, including at a
-  waypoint with a planned break.
-- It stays gold while the waypoint shows **Reached**. When the next leg starts,
-  the arrow and the waypoint you left fade back to blue.
-
-On a straight road at 30 km/h with the default waypoint radius of 100 m:
-
-| Distance to the waypoint | Time left | Colour |
-| -- | -- | -- |
-| 3 km | 6 min | Blue |
-| 2.5 km | 5 min | Begins to glow |
-| 1.25 km | 2.5 min | About half gold |
-| 100 m | 12 s | Gold |
-
-If the whole leg takes less than five minutes, the glow begins as soon as the
-leg starts. Without a time estimate, the waypoint turns gold when you reach the
-waypoint radius.
-
-## Adjust the distances
-
-Open **Settings** on the dashboard. These settings carry over to the next ride.
-**Reset distances** restores the defaults below.
-
-| Setting and default | What it controls |
+| Available data | Result |
 | -- | -- |
-| **Track distance limit** (100 m) | How far you can stray from the route before **Off track** appears. |
-| **Waypoint radius** (100 m) | How close you need to be to reach a waypoint. Companion calculates the outer boundary automatically. |
-| **GPS accuracy** (50 m) | How much uncertainty Companion accepts from your phone before keeping your last reliable position. |
+| Track or route alone | Distances and waypoint order. A moving average is needed for a time estimate. |
+| Track with heights but no rider or bike settings | Ascent and descent are available. The heights alone cannot determine a cycling speed. |
+| Positive distance, at least two heights, cycling power, system weight and bike type | A moving time for each stretch and a moving average for the ride. |
+| Moving time without a planned start | Elapsed times from the start. A live position and the device clock provide a basis for arrival times. |
+| Moving time and a planned start | Planned arrival times and margins at valid cut-offs before the first position fix. |
 
-**Off track** means the orange distance is a straight line to the next waypoint.
-Times marked ≈ are approximate. If the phone cannot get a reliable position,
-check the message above the timeline.
+Companion does not derive a moving average from recorded track point timestamps.
+The start of the plan and the time of a live position serve different purposes
+in the [arrival calculation](companion-timing.md).
 
-## Take a break
+## Ride state
 
-The striped area to the right of a waypoint shows your planned break and
-expected departure. You can ride straight through or stay as long as you like.
-Companion may first see you several minutes after you arrive, so it never starts
-a countdown. Once you ride on, the forecast drops any unused break time. The
-planned duration stays visible in grey.
+A new import replaces the [saved ride](companion-data.md). Resuming that ride
+reapplies local changes to the average and planned stops. Neither operation
+writes back to the file. An [alarm request](companion-alarms.md) has no effect
+on the plan. [Known limitations](companion-known-issues.md) lists the
+differences from the Mac and the limits of the device integrations.
 
-If the entire twilight passes during a break, a narrow striped line marks where
-day turns to night or night turns to day. When you ride through twilight, the
-colours change gradually between the two times on the right.
+## Code reference
 
-### Changing a planned break
-
-**Planned break** sets the total time allowed at a waypoint. **Add break** opens
-the wheels at 30 minutes. Tapping an existing duration opens them at the saved
-value. The left wheel sets hours and the right wheel sets minutes. The buttons
-select 10, 20, 30 or 60 minutes. **Apply break** or **Update break** saves the
-selection. Closing the sheet discards it.
-
-The striped row shows the proposed departure. The finish sits above the next two
-cut-offs beyond this waypoint. Stage ends fill any spare places. The number
-beside each dotted line counts the stops in that gap. Tap it to reveal them.
-
-Each changed arrival shows the current estimate on the left and the proposed one
-on the right. Both include the other planned breaks. The margin is the cut-off
-minus the proposed arrival. It turns orange from zero to just under 20 minutes
-and red below zero. For example, a 30-minute break at a waypoint reached at
-18:15 gives a departure of 18:45. A later arrival moves from 20:40 to 21:10.
-Against a 20:50 cut-off, the margin changes from +10 to −20 minutes.
-
-A change affects departure at this waypoint and the estimates farther along the
-track, including daylight and cut-off margins. The arrival time at the waypoint
-is independent of its own break. **Remove break** drops the wait, including a
-stop imported from the GPX. **Undo** restores the previous duration.
-
-At a reached waypoint the entry gives the total duration. Companion keeps the
-arrival implied by the last departure estimate on approach. If there was no such
-estimate, an explicit edit uses the first position observed at the waypoint. The
-true arrival may have been earlier. For an arrival of 17:00, changing an
-eight-hour break to six hours at 19:00 gives a departure of 23:00 and four hours
-left. An elapsed break adds no wait. Passed waypoints, the finish and points off
-the track are read-only.
-
-Companion saves edits with the ride on this device. Opening the GPX again as a
-replacement restores the file's durations. The original GPX stays unchanged. The
-simulator keeps edits in memory. Editing a break leaves alarms in Clock
-untouched.
-
-### Check your iPhone shortcut
-
-Open **Settings → Alarm shortcut**. The guide keeps the test, setup and manual
-instructions on one page. If you are new to Shortcuts, start with **Create
-GPeeks Alarm**.
-
-1. **Test the shortcut.** Tap **Set test alarm** to request a real alarm ten
-   minutes from now. Compare the time in Clock with the time on the page. Delete
-   the test alarm before it rings. Tap **Yes, it worked** to return to Settings.
-2. **Create GPeeks Alarm.** Tap **Copy prompt**, then **Create shortcut**. Paste
-   the text into the description field and save as **GPeeks Alarm**.
-3. **Set up manually or repair.** If there is no description field, add the
-   three actions listed on the page. To check a shortcut you already have, tap
-   **Open existing shortcut** and compare its actions with the list.
-
-After creating or repairing the shortcut, tap **Back to test** to check it.
-
-### Choose a wake-up time
-
-In waypoint details, tap the duration to edit a planned break or the alarm icon
-beside it to open the picker at **Planned Departure**. For a departure at 22:23,
-opening the picker at 22:10 leaves 13 minutes. The header shows the remaining
-time. Changing the alarm leaves the planned break and ride forecast unchanged.
-
-For a waypoint ahead, the countdown includes the ride there. The phone converts
-the departure to local time and rounds it to the nearest minute. Clock takes
-only hours and minutes, so the alarm icon appears only when the next occurrence
-of that time matches the planned departure. If the time passes with the picker
-open, choose another time before confirming.
-
-In the simulator panel, **Current Time** sets the clock without moving the rider
-or changing **Start**. The alarm preview uses this simulated time. At Water on
-the sample ride, a 17:00 start puts you there at 19:19. A 20-minute break sets
-the planned departure to 19:39. After 15 simulated minutes the waypoint alarm
-still shows 19:39 with five minutes remaining.
-
-On the timeline, **Alarm** opens the same sheet at the current time plus
-**Default alarm duration** from Settings, initially 20 minutes. This also
-applies while stopped. Reopening the timeline alarm within two minutes recalls
-the last time requested from the timeline if it is still ahead. The three
-buttons always select 10, 20 or 30 minutes from now.
-
-After tapping **Set alarm**, check the time and switch in Clock.
+In `Companion/src/lib/`, `gpx.ts` reads the file and its extensions. `track.ts`
+measures the route and assigns waypoints. `forecast.ts` builds the plan and
+projects the rest of the ride.

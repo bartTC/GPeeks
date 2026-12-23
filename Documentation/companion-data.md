@@ -1,0 +1,81 @@
+# Local storage, offline use and external services
+
+Companion keeps one ride on the device. Opening the ride offline requires two
+independent pieces of data, the saved GPX file and a complete local copy of the
+application. Neither includes Apple's background map.
+
+## Data on the device
+
+| Storage | Contents | Lifetime |
+| -- | -- | -- |
+| IndexedDB, the browser's local database | GPX bytes, filename, ride identifier and session state | One ride per site and application path |
+| Browser local storage | Display units, GPS limits, default alarm duration and shortcut test confirmation | Shared across rides on the same origin |
+| Service worker cache | Versioned application files | Replaced when a complete update becomes active |
+| Session memory | Parsed track, calculated times and distance samples used for daylight | Rebuilt when the application restarts |
+
+The saved session contains the last confirmed speed change, break edits by
+waypoint, the position along the route, its time, the target and the state of
+the current stop. A zero duration overrides a stop in the GPX. The GPX contains
+the coordinates of the planned route. Companion saves no history of raw GPS
+readings.
+
+Ordinary progress is written at most once every 15 seconds. Arrival, departure,
+a change of target, the finish and hiding the page also trigger a write. The
+[forecast refresh](companion-timing.md) runs on a separate timer.
+
+## Replacement, reset and recovery
+
+A replacement writes the file and session in one database transaction, even when
+the filename is unchanged. An invalid file or a failed write leaves the previous
+ride intact. Without a previous ride, a storage failure permits a session in
+memory only. The original file stays unchanged in all cases.
+
+A reset keeps the file and break changes, applies the manual average from
+distance zero and clears progress. The dates of the planned start and cut-offs
+stay fixed. Both replacement and reset assign a new ride identifier. A page
+still open on the previous identifier cannot overwrite the new progress.
+
+On restart Companion reads the [GPX](companion.md) again and applies the saved
+edits before restoring the last position. The saved time distinguishes that
+position from a fresh reading. The browser or operating system can remove site
+data, including the saved ride.
+
+## Offline availability and updates
+
+A service worker caches the application files as a set. Installation checks each
+file against the build's integrity value. An incomplete download leaves the
+previous version active. **Route available offline** requires a committed ride
+and confirmation from the active worker that all required files are present.
+
+The application checks for updates at launch, on return to the foreground and
+when connectivity returns. A new version waits for activation or for the last
+page using the previous version to close. Activation removes obsolete caches for
+that application path. It leaves the ride database in place.
+
+## External services
+
+Reading a GPX file, matching [positions](companion-gps.md), estimating
+[cycling times](companion-speed.md) and calculating daylight run on the device.
+Companion has no server endpoint for uploading a ride or GPS history.
+
+| Service | When used | Data involved |
+| -- | -- | -- |
+| Companion host | Initial load and update checks | Application files and version information |
+| Browser Geolocation API | Live location while the page is visible | The device supplies coordinates, accuracy and time, and may supply heading and speed. |
+| Apple MapKit JS | Online map with a configured token, including the dashboard preview | The page loads Apple's script from `cdn.apple-mapkit.com`. The library receives the route geometry and, on the full map, waypoint and rider positions. Apple supplies the background map for the visible area. |
+| Google Maps | Following a waypoint link to `www.google.com/maps/search/` | Latitude and longitude |
+| Apple Maps | Following a waypoint link to `maps.apple.com` on Apple devices | Waypoint name, latitude and longitude |
+| Apple Shortcuts | An [alarm request](companion-alarms.md) on iPhone | Shortcut name and local time |
+
+The online map and the external waypoint links are independent. The map can load
+without following a link. Offline or without a token, Companion draws the GPX
+segments locally, preserving gaps between them. The background map and MapKit
+script are outside the offline cache. Companion downloads no elevation tiles or
+OpenStreetMap extracts for the forecast.
+
+## Code reference
+
+In `Companion/src/`, `lib/storage.ts` manages the database,
+`state/ride.svelte.ts` restores the session and `sw.js` manages the offline
+cache. `lib/map.ts` draws the route and `state/map.svelte.ts` builds the
+external links.

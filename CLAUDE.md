@@ -183,18 +183,29 @@ keep to.
 
 ## Writing documentation
 
-Use [Surface](Documentation/surface.md) and
-[Time estimate](Documentation/time-estimate.md) as models for both GPeeks and
-Companion. Write technical documentation in plain English. A reader who knows
-the route should be able to work out how the app arrived at a result without
-reading the source.
+The public articles in `Documentation/` are a technical reference for GPeeks and
+Companion. Write in plain English. A reader who knows the route should be able
+to work out how the app arrived at a result without reading the source. Use
+[Surface](Documentation/surface.md),
+[Time estimate](Documentation/time-estimate.md) and
+[Speed and moving time](Documentation/companion-speed.md) as models.
 
+- Name articles and sections after the data, calculation or behaviour they
+  explain. “How Companion handles GPX files” covers which points count, which
+  settings the file supplies and what can be calculated when data is missing.
+  Avoid task headings such as “Open a ride” and first-person FAQ questions.
+- Omit onboarding, step-by-step instructions, support FAQs and troubleshooting
+  checklists. Describe a setting by its effect on the result. For a known
+  limitation, give the conditions that trigger it and the observable
+  consequence.
 - Start with what the result means and what it affects. Then follow the data
   from its source through the calculation to the result. Give the reason for a
   rule where it helps explain the outcome.
+- For an external service or device integration, state what triggers a request,
+  what data crosses the boundary, what the app can verify and what happens when
+  the service is unavailable.
 - Use the words in the [glossary](Documentation/glossary.md) and the labels in
-  the app. Explain a technical term when it first occurs. Keep instructions for
-  tapping or clicking to the steps needed to find or change a setting.
+  the app. Explain a technical term when it first occurs.
 - Give the units, defaults and exact thresholds. Say what happens at the
   boundary. For example, with a waypoint radius of 100 m, a rider who has
   reached the waypoint is still there at 150 m. On a straight road the next leg
