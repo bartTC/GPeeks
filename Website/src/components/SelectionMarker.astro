@@ -15,13 +15,18 @@ interface Props {
 ></span>
 
 <script>
-	for (const marker of document.querySelectorAll<HTMLElement>('[data-selection-marker]')) {
+	for (const marker of document.querySelectorAll<HTMLElement>(
+		'[data-selection-marker]',
+	)) {
 		const bar = marker.parentElement!;
 		const attributes = ['aria-current', 'aria-selected', 'aria-pressed'];
 		function place(animate: boolean) {
-			const active = bar.querySelector<HTMLElement>('[aria-current="location"], [aria-selected="true"], [aria-pressed="true"]');
+			const active = bar.querySelector<HTMLElement>(
+				'[aria-current="location"], [aria-selected="true"], [aria-pressed="true"]',
+			);
 			if (!active?.offsetWidth) return;
-			marker.style.transitionDuration = animate && marker.style.width ? '' : '0s';
+			marker.style.transitionDuration =
+				animate && marker.style.width ? '' : '0s';
 			marker.style.width = active.offsetWidth + 'px';
 			marker.style.transform = 'translateX(' + active.offsetLeft + 'px)';
 		}

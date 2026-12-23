@@ -9,12 +9,18 @@
 	class="m-0 h-dvh max-h-none w-screen max-w-none cursor-zoom-out bg-transparent p-0 backdrop:bg-transparent"
 	aria-label="Picture"
 >
-	<div class="viewer flex size-full items-center justify-center bg-paper p-4 [container-type:size] tablet:p-10" hidden>
+	<div
+		class="viewer flex size-full items-center justify-center bg-paper p-4 [container-type:size] tablet:p-10"
+		hidden
+	>
 		<div class="relative"></div>
 	</div>
 	<div role="status" class="absolute inset-0 grid place-items-center" hidden>
 		<span class="flex items-center gap-3 rounded-full bg-ink px-5 py-3 text-small text-paper shadow-lg">
-			<span class="size-5 animate-spin rounded-full border-2 border-paper/40 border-t-paper" aria-hidden="true"></span>
+			<span
+				class="size-5 animate-spin rounded-full border-2 border-paper/40 border-t-paper"
+				aria-hidden="true"
+			></span>
 			Loading picture…
 		</span>
 	</div>
@@ -35,7 +41,9 @@
 	}
 
 	@keyframes reveal {
-		from { opacity: 0; }
+		from {
+			opacity: 0;
+		}
 	}
 </style>
 
@@ -61,7 +69,8 @@
 		try {
 			await large.decode();
 		} catch (error) {
-			if (!dialog.open || !large.isConnected || large.src === preview) throw error;
+			if (!dialog.open || !large.isConnected || large.src === preview)
+				throw error;
 			large.src = preview;
 			await large.decode();
 		}
@@ -76,7 +85,9 @@
 		status.hidden = true;
 		frame.replaceChildren(large);
 		// Copy only the still overlay. Its position is relative to the fitted image.
-		const overlay = picture.parentElement?.querySelector('[data-zoom-overlay]:not([inert] *)');
+		const overlay = picture.parentElement?.querySelector(
+			'[data-zoom-overlay]:not([inert] *)',
+		);
 		if (overlay) large.after(overlay.cloneNode(true));
 		dialog.showModal();
 
@@ -97,7 +108,9 @@
 	}
 
 	const zoomable = (target: EventTarget | null) =>
-		target instanceof HTMLImageElement && target.hasAttribute('data-zoom') ? target : null;
+		target instanceof HTMLImageElement && target.hasAttribute('data-zoom')
+			? target
+			: null;
 
 	document.addEventListener('click', (event) => {
 		const picture = zoomable(event.target);
@@ -111,7 +124,9 @@
 		}
 	});
 	// Reachable with the keyboard too.
-	for (const picture of document.querySelectorAll<HTMLImageElement>('img[data-zoom]')) {
+	for (const picture of document.querySelectorAll<HTMLImageElement>(
+		'img[data-zoom]',
+	)) {
 		picture.tabIndex = 0;
 		picture.setAttribute('role', 'button');
 		picture.setAttribute('aria-haspopup', 'dialog');

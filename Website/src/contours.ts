@@ -81,7 +81,8 @@ function path(lines: Segment[]): string {
 	});
 	const used = new Uint8Array(lines.length);
 	// From a point, the line that goes on from it and is not drawn yet.
-	const next = (key: string) => (ends.get(key) ?? []).find((index) => !used[index]);
+	const next = (key: string) =>
+		(ends.get(key) ?? []).find((index) => !used[index]);
 	const walk = (from: string): string[] => {
 		const points: string[] = [];
 		let key = from;

@@ -1,5 +1,12 @@
 ---
-import { downloadURL, issuesURL, pages, product, requirement, sourceURL } from '../site';
+import {
+	downloadURL,
+	issuesURL,
+	pages,
+	product,
+	requirement,
+	sourceURL,
+} from '../site';
 import BackToTop from './BackToTop.astro';
 
 // The bottom of every page: the name and what GPeeks is on the left, short lists of links on
@@ -9,7 +16,10 @@ import BackToTop from './BackToTop.astro';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 const lists = [
-	{ title: product.name, links: pages.map((page) => ({ title: page.title, href: base + page.path })) },
+	{
+		title: product.name,
+		links: pages.map((page) => ({ title: page.title, href: base + page.path })),
+	},
 	{
 		title: 'Project',
 		links: [
@@ -23,7 +33,10 @@ const lists = [
 	{
 		title: 'Data & privacy',
 		links: [
-			{ title: 'What leaves your Mac', href: `${base}/docs/data-on-disk/#what-leaves-the-mac` },
+			{
+				title: 'What leaves your Mac',
+				href: `${base}/docs/data-on-disk/#what-leaves-the-mac`,
+			},
 			{ title: 'GPX file format', href: `${base}/docs/file-format/` },
 			{ title: 'External services', href: `${base}/docs/external-services/` },
 			{ title: 'Privacy policy', href: `${base}/legal-notice/#privacy` },
@@ -40,38 +53,53 @@ const lists = [
 				GPX planning for cycling, hiking and running on {requirement}.
 			</p>
 			<p class="mt-2 max-w-80 text-small text-muted">
-				Free and open source. Official downloads only from gpeeks.app and GitHub.
+				Free and open source. Official downloads only from gpeeks.app and
+				GitHub.
 			</p>
 		</div>
 		<div class="grid grid-cols-2 gap-x-6 gap-y-8 tablet:col-span-4 tablet:grid-cols-3">
-			{
-				lists.map((list) => (
-					<nav aria-label={list.title}>
-						<p class="mb-3 text-small text-muted">{list.title}</p>
-						<ul class="flex flex-col gap-2">
-							{list.links.map((link) => (
-								<li>
-									<a class="font-medium text-ink transition-colors hover:text-muted" href={link.href}>
-										{link.title}
-									</a>
-								</li>
-							))}
-						</ul>
-					</nav>
-				))
-			}
+			{lists.map((list) => (
+				<nav aria-label={list.title}>
+					<p class="mb-3 text-small text-muted">{list.title}</p>
+					<ul class="flex flex-col gap-2">
+						{list.links.map((link) => (
+							<li>
+								<a
+									class="font-medium text-ink transition-colors hover:text-muted"
+									href={link.href}
+								>
+									{link.title}
+								</a>
+							</li>
+						))}
+					</ul>
+				</nav>
+			))}
 		</div>
 	</div>
 	<div class="border-t border-line">
 		<div class="page flex items-center gap-6 py-6">
 			<p class="text-small text-pretty text-muted">
-				{product.name} is a planning aid. Times are estimates. Surface, places of supply and opening hours come from
-				OpenStreetMap and may be wrong or out of date. You decide, and you are responsible for your route and your
-				safety. {product.name} is an independent project, not affiliated with or endorsed by the makers of the devices,
-				apps and services it names. Maps, surface and places of supply: ©{' '}
-				<a class="text-link font-normal text-muted" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, under the Open Database License. Map style CyclOSM. Extracts by Geofabrik GmbH. Heights
-				from Terrain Tiles by Mapzen.{' '}
-				<a class="text-link font-normal text-muted" href={`${base}/docs/external-services/`}>All services and their terms</a>
+				{product.name} is a planning aid. Times are estimates. Surface, places
+				of supply and opening hours come from OpenStreetMap and may be wrong or
+				out of date. You decide, and you are responsible for your route and your
+				safety. {product.name} is an independent project, not affiliated with or
+				endorsed by the makers of the devices, apps and services it names. Maps,
+				surface and places of supply: ©{' '}
+				<a
+					class="text-link font-normal text-muted"
+					href="https://www.openstreetmap.org/copyright"
+				>
+					OpenStreetMap contributors
+				</a>
+				, under the Open Database License. Map style CyclOSM. Extracts by
+				Geofabrik GmbH. Heights from Terrain Tiles by Mapzen.{' '}
+				<a
+					class="text-link font-normal text-muted"
+					href={`${base}/docs/external-services/`}
+				>
+					All services and their terms
+				</a>
 			</p>
 			<BackToTop class="ml-auto" />
 		</div>

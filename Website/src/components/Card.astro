@@ -14,5 +14,9 @@ const { title, link } = Astro.props;
 	<div class="flex max-w-measure flex-col gap-3 text-text">
 		<slot />
 	</div>
-	{link && <div class="mt-auto pt-4"><TextLink href={link.href}>{link.label}</TextLink></div>}
+	{link && (
+		<div class="mt-auto pt-4">
+			<TextLink href={link.href}>{link.label}</TextLink>
+		</div>
+	)}
 </div>

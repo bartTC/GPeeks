@@ -18,12 +18,10 @@ const { title, grey = false, id } = Astro.props;
 				<slot name="lead" />
 			</div>
 		)}
-		{
-			Astro.slots.has('default') && (
-				<div class="mt-10 grid gap-x-6 gap-y-10 tablet:mt-12 tablet:grid-cols-2 desktop:mt-16 desktop:grid-cols-3">
-					<slot />
-				</div>
-			)
-		}
+		{Astro.slots.has('default') && (
+			<div class="mt-10 grid gap-x-6 gap-y-10 tablet:mt-12 tablet:grid-cols-2 desktop:mt-16 desktop:grid-cols-3">
+				<slot />
+			</div>
+		)}
 	</div>
 </section>

@@ -1,7 +1,10 @@
 ---
 import { Image } from 'astro:assets';
 import SplitSection from './SplitSection.astro';
-import PictureSteps, { type Comparison, type Frame } from './PictureSteps.astro';
+import PictureSteps, {
+	type Comparison,
+	type Frame,
+} from './PictureSteps.astro';
 
 interface Props {
 	id: string;
@@ -17,7 +20,8 @@ const { id, title, picture, shadow = true } = Astro.props;
 // 1200 for a phone across its width (up to 440 px at 3x), 1480 for 730 px on a Retina screen
 // (1460); without them both would get the next larger one, 1440 and 2160.
 const widths = [640, 960, 1200, 1440, 1480, 2160];
-const sizes = '(min-width: 1316px) 730px, (min-width: 1200px) 56vw, (min-width: 810px) calc(100vw - 48px), calc(100vw - 40px)';
+const sizes =
+	'(min-width: 1316px) 730px, (min-width: 1200px) 56vw, (min-width: 810px) calc(100vw - 48px), calc(100vw - 40px)';
 ---
 
 <SplitSection id={id} anchor={Astro.props.anchor}>
@@ -28,7 +32,14 @@ const sizes = '(min-width: 1316px) 730px, (min-width: 1200px) 56vw, (min-width: 
 			<PictureSteps label={title} {...picture} widths={widths} sizes={sizes} />
 		) : (
 			<div class="relative">
-				<Image class:list={['w-full cursor-zoom-in', shadow && 'screenshot-shadow']} src={picture.image} alt={picture.alt} widths={widths} sizes={sizes} data-zoom />
+				<Image
+					class:list={['w-full cursor-zoom-in', shadow && 'screenshot-shadow']}
+					src={picture.image}
+					alt={picture.alt}
+					widths={widths}
+					sizes={sizes}
+					data-zoom
+				/>
 				<slot name="picture-overlay" />
 			</div>
 		)}

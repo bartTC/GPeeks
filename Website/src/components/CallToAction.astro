@@ -17,29 +17,65 @@ const profile = `M0 95 L10 89 25 55 30 48 55 42 60 37 65 27 70 24 80 31 100 5 10
 ---
 
 <section>
-	<div class="relative mt-6 h-[clamp(5rem,11vw,11rem)] tablet:mt-0" aria-hidden="true">
-		<svg class="absolute top-[72%] left-[77%] w-[clamp(4rem,10vw,10rem)] -translate-1/2 text-marker" viewBox="-50 -50 100 100">
+	<div
+		class="relative mt-6 h-[clamp(5rem,11vw,11rem)] tablet:mt-0"
+		aria-hidden="true"
+	>
+		<svg
+			class="absolute top-[72%] left-[77%] w-[clamp(4rem,10vw,10rem)] -translate-1/2 text-marker"
+			viewBox="-50 -50 100 100"
+		>
 			<circle r="34" fill="currentColor" />
 			<g stroke="currentColor" stroke-width="3" stroke-linecap="round">
-				{[-90, -60, -30, 0, 30, 60, 90].map(angle => (
+				{[-90, -60, -30, 0, 30, 60, 90].map((angle) => (
 					<path d="M0 -41 V-48" transform={`rotate(${angle})`} />
 				))}
 			</g>
 		</svg>
-		<svg class="absolute inset-0 size-full" viewBox="0 0 1000 100" preserveAspectRatio="none">
+		<svg
+			class="absolute inset-0 size-full"
+			viewBox="0 0 1000 100"
+			preserveAspectRatio="none"
+		>
 			<path d={`${profile} V100 H0 Z`} class="fill-panel" />
-			<path d={profile} fill="none" class="stroke-track" stroke-width="3" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
+			<path
+				d={profile}
+				fill="none"
+				class="stroke-track"
+				stroke-width="3"
+				stroke-linejoin="round"
+				vector-effect="non-scaling-stroke"
+			/>
 		</svg>
-		<TrailMarker kind="climb" class="absolute top-[5%] left-[10%] h-auto w-7 -translate-x-1/2 -translate-y-[92%] tablet:w-10" />
-		<TrailMarker kind="food" class="absolute top-[42%] left-[39%] h-auto w-7 -translate-x-1/2 -translate-y-[92%] tablet:w-10" />
-		<TrailMarker kind="checkpoint" class="absolute top-[60%] left-[91%] h-auto w-7 -translate-x-1/2 -translate-y-[92%] tablet:w-10" />
+		<TrailMarker
+			kind="climb"
+			class="absolute top-[5%] left-[10%] h-auto w-7 -translate-x-1/2 -translate-y-[92%] tablet:w-10"
+		/>
+		<TrailMarker
+			kind="food"
+			class="absolute top-[42%] left-[39%] h-auto w-7 -translate-x-1/2 -translate-y-[92%] tablet:w-10"
+		/>
+		<TrailMarker
+			kind="checkpoint"
+			class="absolute top-[60%] left-[91%] h-auto w-7 -translate-x-1/2 -translate-y-[92%] tablet:w-10"
+		/>
 	</div>
 	<div class="relative -mt-px bg-panel">
 		<div class="page flex flex-col items-center gap-6 pt-10 pb-16 text-center tablet:gap-8 tablet:pt-16 tablet:pb-25">
-			<h2 class="text-title"><slot name="title" /></h2>
-			<a href={Astro.props.href} class="group action-link inline-flex min-h-11 items-center gap-3 text-h3 font-medium text-ink">
+			<h2 class="text-title">
+				<slot name="title" />
+			</h2>
+			<a
+				href={Astro.props.href}
+				class="group action-link inline-flex min-h-11 items-center gap-3 text-h3 font-medium text-ink"
+			>
 				<slot />
-				<span class="transition-transform group-hover:translate-x-1" aria-hidden="true">→</span>
+				<span
+					class="transition-transform group-hover:translate-x-1"
+					aria-hidden="true"
+				>
+					→
+				</span>
 			</a>
 		</div>
 	</div>

@@ -99,31 +99,65 @@ const serif = "ui-serif, 'Iowan Old Style', Georgia, serif";
 	}`
 >
 	<WindowTitleBar title={title} />
-	<div x-ref="messages" class="flex flex-auto flex-col gap-4 overflow-y-auto px-4 py-3 desktop:px-5">
-		<p class="ml-4 shrink-0 self-end px-4 py-2 desktop:ml-10" style={`background: ${bubble}; border-radius: 1rem`} x-show="sent">
+	<div
+		x-ref="messages"
+		class="flex flex-auto flex-col gap-4 overflow-y-auto px-4 py-3 desktop:px-5"
+	>
+		<p
+			class="ml-4 shrink-0 self-end px-4 py-2 desktop:ml-10"
+			style={`background: ${bubble}; border-radius: 1rem`}
+			x-show="sent"
+		>
 			{question}
 		</p>
 		<p class="flex items-center gap-2 text-muted" x-cloak x-show="thinking">
-			<span class="size-2.5 animate-pulse rounded-full" style={`background: ${accent}`}></span>
+			<span
+				class="size-2.5 animate-pulse rounded-full"
+				style={`background: ${accent}`}
+			></span>
 			Thinking…
 		</p>
-		<div x-ref="reply" class="flex shrink-0 flex-col gap-1 desktop:text-base" style={`font-family: ${serif}`} x-show="!thinking">
-			{answer.map((text, index) => <p x-text={`line(${index})`}>{text}</p>)}
+		<div
+			x-ref="reply"
+			class="flex shrink-0 flex-col gap-1 desktop:text-base"
+			style={`font-family: ${serif}`}
+			x-show="!thinking"
+		>
+			{answer.map((text, index) => (
+				<p x-text={`line(${index})`}>{text}</p>
+			))}
 		</div>
 	</div>
-	<div class="m-3 flex shrink-0 flex-col gap-2 border border-line bg-paper p-3 shadow-sm" style="border-radius: 1rem">
+	<div
+		class="m-3 flex shrink-0 flex-col gap-2 border border-line bg-paper p-3 shadow-sm"
+		style="border-radius: 1rem"
+	>
 		<p class="min-h-6">
-			<span class="text-muted" x-show="sent || typed === 0">Reply…</span>
-			<span x-cloak x-show="!sent" x-text="question.slice(0, typed)"></span><span
+			<span class="text-muted" x-show="sent || typed === 0">
+				Reply…
+			</span>
+			<span x-cloak x-show="!sent" x-text="question.slice(0, typed)"></span>
+			<span
 				class="ml-px inline-block h-4 w-px animate-pulse bg-ink align-text-bottom"
 				aria-hidden="true"
 				x-cloak
-				x-show="!sent"></span>
+				x-show="!sent"
+			></span>
 		</p>
 		<div class="flex items-center justify-between gap-3">
 			<span class="flex h-7 min-w-0 items-center gap-1.5 rounded-full border border-line px-2.5 text-text">
-				<svg class="size-4 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
-					<path d="M6 5 8 3a3.54 3.54 0 0 1 5 5l-2 2M5 6 3 8a3.54 3.54 0 0 0 5 5l2-2M5.5 10.5l5-5" stroke-linecap="round"></path>
+				<svg
+					class="size-4 shrink-0"
+					viewBox="0 0 16 16"
+					fill="none"
+					stroke="currentColor"
+					stroke-width="1.25"
+					aria-hidden="true"
+				>
+					<path
+						d="M6 5 8 3a3.54 3.54 0 0 1 5 5l-2 2M5 6 3 8a3.54 3.54 0 0 0 5 5l2-2M5.5 10.5l5-5"
+						stroke-linecap="round"
+					></path>
 				</svg>
 				<span class="sr-only">Connected to</span>
 				<span class="truncate">{connection}</span>

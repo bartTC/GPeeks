@@ -12,12 +12,20 @@ interface Props {
 	class?: string;
 }
 
-const { label, items, model, tabs, variant = 'pill', class: className } = Astro.props;
-const padding = items.length >= 4
-	? 'px-1 text-small tablet:px-2 desktop:px-5 desktop:text-label'
-	: items.length === 3
-		? 'px-2 text-small tablet:px-5 tablet:text-label'
-		: 'px-3 text-label tablet:px-5';
+const {
+	label,
+	items,
+	model,
+	tabs,
+	variant = 'pill',
+	class: className,
+} = Astro.props;
+const padding =
+	items.length >= 4
+		? 'px-1 text-small tablet:px-2 desktop:px-5 desktop:text-label'
+		: items.length === 3
+			? 'px-2 text-small tablet:px-5 tablet:text-label'
+			: 'px-3 text-label tablet:px-5';
 const style = {
 	pill: {
 		bar: 'gap-1 overflow-x-auto rounded-full bg-ink p-1',
@@ -31,18 +39,16 @@ const style = {
 	},
 	dots: {
 		bar: 'rounded-full bg-ink/85 px-1 backdrop-blur-sm',
-		marker: 'inset-y-0 grid place-items-center after:h-1.5 after:w-4 after:rounded-full after:bg-paper',
-		button: 'group/dot grid h-7 w-6 place-items-center rounded-full focus-visible:-outline-offset-2 focus-visible:outline-paper after:size-1.5 after:rounded-full after:bg-paper/55 hover:after:bg-paper',
+		marker:
+			'inset-y-0 grid place-items-center after:h-1.5 after:w-4 after:rounded-full after:bg-paper',
+		button:
+			'group/dot grid h-7 w-6 place-items-center rounded-full focus-visible:-outline-offset-2 focus-visible:outline-paper after:size-1.5 after:rounded-full after:bg-paper/55 hover:after:bg-paper',
 	},
 }[variant];
 ---
 
 <div
-	class:list={[
-		'relative mx-auto flex w-fit max-w-full',
-		style.bar,
-		className,
-	]}
+	class:list={['relative mx-auto flex w-fit max-w-full', style.bar, className]}
 	role={tabs ? 'tablist' : 'group'}
 	aria-label={label}
 	x-cloak
@@ -63,16 +69,29 @@ const style = {
 			x-bind:aria-selected={tabs && `${model} === ${index}`}
 			x-bind:tabindex={tabs && `${model} === ${index} ? 0 : -1`}
 			x-on:focus={tabs && `${model} = ${index}`}
-			x-on:keydown.home.prevent={tabs && `document.getElementById('${tabs}-tab-0').focus()`}
-			x-on:keydown.end.prevent={tabs && `document.getElementById('${tabs}-tab-${items.length - 1}').focus()`}
-			x-on:keydown.left.prevent={tabs && `document.getElementById('${tabs}-tab-${(index + items.length - 1) % items.length}').focus()`}
-			x-on:keydown.right.prevent={tabs && `document.getElementById('${tabs}-tab-${(index + 1) % items.length}').focus()`}
+			x-on:keydown.home.prevent={
+				tabs && `document.getElementById('${tabs}-tab-0').focus()`
+			}
+			x-on:keydown.end.prevent={
+				tabs &&
+				`document.getElementById('${tabs}-tab-${items.length - 1}').focus()`
+			}
+			x-on:keydown.left.prevent={
+				tabs &&
+				`document.getElementById('${tabs}-tab-${(index + items.length - 1) % items.length}').focus()`
+			}
+			x-on:keydown.right.prevent={
+				tabs &&
+				`document.getElementById('${tabs}-tab-${(index + 1) % items.length}').focus()`
+			}
 		>
 			{variant === 'dots' ? (
 				<span class="pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 rounded-full bg-ink px-3 text-small text-paper opacity-0 transition-opacity group-hover/dot:opacity-100 group-focus-visible/dot:opacity-100">
 					{item}
 				</span>
-			) : item}
+			) : (
+				item
+			)}
 		</button>
 	))}
 </div>

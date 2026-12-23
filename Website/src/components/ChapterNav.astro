@@ -13,7 +13,10 @@ const { label, chapters } = Astro.props;
 <nav class="chapter-nav group" aria-label={label}>
 	<div class="page flex h-full items-center tablet:pl-20 min-[90rem]:pl-6">
 		<BackToTop class="invisible absolute left-2 max-tablet:hidden group-data-[stuck]:visible" />
-		<div class="relative flex h-full flex-1 justify-between gap-3 overflow-x-auto [scrollbar-width:none] tablet:gap-6" data-chapters>
+		<div
+			class="relative flex h-full flex-1 justify-between gap-3 overflow-x-auto [scrollbar-width:none] tablet:gap-6"
+			data-chapters
+		>
 			<SelectionMarker class="bottom-0 h-0.5 bg-action" />
 			{chapters.map(([id, title]) => (
 				<a
@@ -31,7 +34,9 @@ const { label, chapters } = Astro.props;
 	const nav = document.querySelector<HTMLElement>('.chapter-nav')!;
 	const bar = nav.querySelector<HTMLElement>('[data-chapters]')!;
 	const links = Array.from(bar.querySelectorAll('a'));
-	const sections = links.map((link) => document.getElementById(link.hash.slice(1))!);
+	const sections = links.map((link) =>
+		document.getElementById(link.hash.slice(1))!,
+	);
 	const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 	let current = -1;
 	let frame = 0;
@@ -61,7 +66,11 @@ const { label, chapters } = Astro.props;
 		if (frame) return;
 		let index = 0;
 		sections.forEach((section, i) => {
-			if (section.getBoundingClientRect().top <= Math.max(0, bounds.bottom) + 32) index = i;
+			if (
+				section.getBoundingClientRect().top <=
+				Math.max(0, bounds.bottom) + 32
+			)
+				index = i;
 		});
 		if (resized) select(index, false);
 		else if (current !== index) select(index);
@@ -77,8 +86,16 @@ const { label, chapters } = Astro.props;
 	nav.querySelector('a[href="#top"]')!.addEventListener('click', interrupt);
 	links.forEach((link, index) => {
 		link.addEventListener('click', (event) => {
-			if (reduced.matches || event.defaultPrevented || event.button !== 0 ||
-				event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+			if (
+				reduced.matches ||
+				event.defaultPrevented ||
+				event.button !== 0 ||
+				event.metaKey ||
+				event.ctrlKey ||
+				event.shiftKey ||
+				event.altKey
+			)
+				return;
 			event.preventDefault();
 			// A second click redirects a jump in progress. Don't save the halfway point.
 			if (frame) {

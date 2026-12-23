@@ -5,18 +5,53 @@ import '../styles/global.css';
 import { catalogue } from './design';
 import Foundations from './Foundations.astro';
 
-const small = ['InfoIcon', 'TextLink', 'Button', 'Card', 'SetupStep', 'WindowTitleBar', 'Trail', 'TrailMarker', 'Device', 'Devices', 'Agent', 'BackToTop', 'Pagination', 'SelectionMarker', 'FileDownload'];
+const small = [
+	'InfoIcon',
+	'TextLink',
+	'Button',
+	'Card',
+	'SetupStep',
+	'WindowTitleBar',
+	'Trail',
+	'TrailMarker',
+	'Device',
+	'Devices',
+	'Agent',
+	'BackToTop',
+	'Pagination',
+	'SelectionMarker',
+	'FileDownload',
+];
 const medium = ['PictureSteps', 'WaypointMenu', 'Lightbox'];
 
 // Follow component tags from each page, including the shared Base layout.
-const sources = import.meta.glob<string>([
-	'../components/*.astro', '../layouts/Base.astro', '../pages/{index,features,mcp}.astro',
-], { eager: true, import: 'default', query: '?raw' });
-const files = Object.fromEntries(Object.entries(sources).map(([path, text]) => [path.split('/').pop()!.slice(0, -6), text]));
+const sources = import.meta.glob<string>(
+	[
+		'../components/*.astro',
+		'../layouts/Base.astro',
+		'../pages/{index,features,mcp}.astro',
+	],
+	{ eager: true, import: 'default', query: '?raw' },
+);
+const files = Object.fromEntries(
+	Object.entries(sources).map(([path, text]) => [
+		path.split('/').pop()!.slice(0, -6),
+		text,
+	]),
+);
 const pages = { index: 'Homepage', features: 'Features', mcp: 'MCP' };
-const children = Object.fromEntries(Object.entries(files).map(([name, text]) => [
-	name, [...new Set([...text.matchAll(/<([A-Z]\w*)[\s/>]/g)].map(match => match[1]).filter(key => key in files))],
-]));
+const children = Object.fromEntries(
+	Object.entries(files).map(([name, text]) => [
+		name,
+		[
+			...new Set(
+				[...text.matchAll(/<([A-Z]\w*)[\s/>]/g)]
+					.map((match) => match[1])
+					.filter((key) => key in files),
+			),
+		],
+	]),
+);
 function componentsOn(page: string) {
 	const found = new Set(children[page]);
 	for (const name of found) {
@@ -24,21 +59,39 @@ function componentsOn(page: string) {
 	}
 	return found;
 }
-const usage = Object.entries(pages).map(([page, title]) => ({ title, components: componentsOn(page) }));
-const groups = await catalogue(Object.keys(files).filter(name => !(name in pages) && name !== 'Base'));
-const entries = groups.flatMap(group => group.entries);
-const missing = entries.filter(entry => !Astro.slots.has(entry.name)).map(entry => entry.name);
-if (missing.length) throw new Error(`Missing examples in Styleguide.astro for ${missing.join(', ')}`);
+const usage = Object.entries(pages).map(([page, title]) => ({
+	title,
+	components: componentsOn(page),
+}));
+const groups = await catalogue(
+	Object.keys(files).filter((name) => !(name in pages) && name !== 'Base'),
+);
+const entries = groups.flatMap((group) => group.entries);
+const missing = entries
+	.filter((entry) => !Astro.slots.has(entry.name))
+	.map((entry) => entry.name);
+if (missing.length)
+	throw new Error(
+		`Missing examples in Styleguide.astro for ${missing.join(', ')}`,
+	);
 
-const examples = await Promise.all(entries.map(async ({ name, summary, rules }) => ({
-	name, summary, rules,
-	used: usage.filter(page => page.components.has(name)).map(page => page.title),
-	relations: {
-		'Contains': children[name],
-		'Used in': Object.keys(children).filter(parent => children[parent].includes(name) && !(parent in pages)),
-	},
-	preview: await Astro.slots.render(name),
-})));
+const examples = await Promise.all(
+	entries.map(async ({ name, summary, rules }) => ({
+		name,
+		summary,
+		rules,
+		used: usage
+			.filter((page) => page.components.has(name))
+			.map((page) => page.title),
+		relations: {
+			Contains: children[name],
+			'Used in': Object.keys(children).filter(
+				(parent) => children[parent].includes(name) && !(parent in pages),
+			),
+		},
+		preview: await Astro.slots.render(name),
+	})),
+);
 ---
 
 <!doctype html>
@@ -52,9 +105,14 @@ const examples = await Promise.all(entries.map(async ({ name, summary, rules }) 
 	<body>
 		<div id="index" class="guide-head">
 			<div class="page">
-				<div class="eyebrow">GPeeks <span>/</span> Development</div>
+				<div class="eyebrow">
+					GPeeks <span>/</span> Development
+				</div>
 				<h1 class="text-display">Style guide</h1>
-				<p>{entries.length} components from <code>src/components</code>. The page filter includes nested and optional components.</p>
+				<p>
+					{entries.length} components from <code>src/components</code>. The page
+					filter includes nested and optional components.
+				</p>
 			</div>
 		</div>
 		<main>
@@ -62,10 +120,16 @@ const examples = await Promise.all(entries.map(async ({ name, summary, rules }) 
 			<nav class="page catalogue" aria-label="Components">
 				<h2 class="text-h3 mb-4">Components</h2>
 				<div class="filters">
-					<input type="search" aria-label="Search components" placeholder="Search components…" />
+					<input
+						type="search"
+						aria-label="Search components"
+						placeholder="Search components…"
+					/>
 					<select aria-label="Filter by page">
 						<option value="">All components</option>
-						{Object.values(pages).map(page => <option>{page}</option>)}
+						{Object.values(pages).map((page) => (
+							<option>{page}</option>
+						))}
 						<option value="unused">Unused on all three pages</option>
 					</select>
 					<output aria-live="polite">{entries.length} results</output>
@@ -74,25 +138,51 @@ const examples = await Promise.all(entries.map(async ({ name, summary, rules }) 
 					{groups.map(({ title, entries }) => (
 						<div data-group>
 							<h3>{title}</h3>
-							{entries.map(({ name }) => <a href={`#${name}`} data-jump={name}>{name}</a>)}
+							{entries.map(({ name }) => (
+								<a href={`#${name}`} data-jump={name}>
+									{name}
+								</a>
+							))}
 						</div>
 					))}
 				</div>
 			</nav>
 			{examples.map(({ name, summary, rules, relations, used, preview }) => (
-				<section id={name} data-example data-pages={used.join(' ') || 'unused'} aria-labelledby={`title-${name}`}>
+				<section
+					id={name}
+					data-example
+					data-pages={used.join(' ') || 'unused'}
+					aria-labelledby={`title-${name}`}
+				>
 					<div class="sample-head">
 						<div class="page">
 							<div class="heading">
-								<h2 id={`title-${name}`} class="text-h3"><a href={`#${name}`}>{name}</a></h2>
-								<a class="up" href="#index">Overview ↑</a>
+								<h2 id={`title-${name}`} class="text-h3">
+									<a href={`#${name}`}>{name}</a>
+								</h2>
+								<a class="up" href="#index">
+									Overview ↑
+								</a>
 							</div>
 							<div class="relations">
 								<span>{used.join(' · ') || 'Unused on all three pages'}</span>
-								{Object.entries(relations).map(([label, list]) => list.length > 0 && (
-									<span>{label} {list.map(child => child === 'Base' ? 'Base' :
-										<a href={`#${child}`} class="text-link">{child}</a>)}</span>
-								))}
+								{Object.entries(relations).map(
+									([label, list]) =>
+										list.length > 0 && (
+											<span>
+												{label}{' '}
+												{list.map((child) =>
+													child === 'Base' ? (
+														'Base'
+													) : (
+														<a href={`#${child}`} class="text-link">
+															{child}
+														</a>
+													),
+												)}
+											</span>
+										),
+								)}
 							</div>
 							<div class="purpose" set:html={summary} />
 							<details>
@@ -105,11 +195,17 @@ const examples = await Promise.all(entries.map(async ({ name, summary, rules }) 
 							</details>
 						</div>
 					</div>
-					<div class:list={[
-						'preview', small.includes(name) && 'small', medium.includes(name) && 'medium',
-						name === 'Hero' && 'hero', name === 'ConversationDemo' && 'page padded',
-						name === 'BackToTop' && 'center',
-					]} set:html={preview} />
+					<div
+						class:list={[
+							'preview',
+							small.includes(name) && 'small',
+							medium.includes(name) && 'medium',
+							name === 'Hero' && 'hero',
+							name === 'ConversationDemo' && 'page padded',
+							name === 'BackToTop' && 'center',
+						]}
+						set:html={preview}
+					/>
 				</section>
 			))}
 		</main>
@@ -130,21 +226,32 @@ const examples = await Promise.all(entries.map(async ({ name, summary, rules }) 
 		const term = search.value.toLowerCase().trim();
 		let count = 0;
 		for (const example of examples) {
-			const match = example.id.toLowerCase().includes(term) && example.dataset.pages!.includes(filter.value);
+			const match =
+				example.id.toLowerCase().includes(term) &&
+				example.dataset.pages!.includes(filter.value);
 			example.hidden = !match;
-			document.querySelector<HTMLElement>(`[data-jump="${example.id}"]`)!.hidden = !match;
+			document.querySelector<HTMLElement>(
+				`[data-jump="${example.id}"]`,
+			)!.hidden = !match;
 			if (match) count++;
 		}
-		for (const group of document.querySelectorAll<HTMLElement>('[data-group]')) {
+		for (const group of document.querySelectorAll<HTMLElement>(
+			'[data-group]',
+		)) {
 			group.hidden = !group.querySelector('a:not([hidden])');
 		}
 		results.value = `${count} ${count === 1 ? 'result' : 'results'}`;
 	}
 	search.addEventListener('input', update);
 	filter.addEventListener('change', update);
-	document.addEventListener('click', event => {
+	document.addEventListener('click', (event) => {
 		const link = (event.target as Element).closest('a');
-		if (link?.hash && document.getElementById(link.hash.slice(1))?.closest('[data-example][hidden]')) {
+		if (
+			link?.hash &&
+			document
+				.getElementById(link.hash.slice(1))
+				?.closest('[data-example][hidden]')
+		) {
 			search.value = filter.value = '';
 			update();
 		}
@@ -152,38 +259,158 @@ const examples = await Promise.all(entries.map(async ({ name, summary, rules }) 
 </script>
 
 <style>
-	.guide-head { background: var(--color-ink); color: var(--color-on-dark); padding-block: 2rem; }
-	.eyebrow { font-weight: 500; color: var(--color-paper); }
-	.eyebrow span { color: var(--color-marker); margin-inline: .5rem; }
-	.guide-head h1 { margin: 1.25rem 0 1rem; color: var(--color-paper); }
-	.guide-head code { color: var(--color-marker); }
-	.catalogue { padding-block: 2rem 4rem; }
-	.filters, .heading, .relations { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; }
-	.filters input, .filters select { border: 1px solid var(--color-line); border-radius: .5rem; padding: .6rem 1rem; max-width: 100%; }
-	.filters select { min-height: 3rem; background: var(--color-panel); cursor: pointer; }
-	.filters input { flex: 1 1 16rem; }
-	.filters output { font-variant-numeric: tabular-nums; min-width: 5rem; }
-	.groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1.5rem; margin-top: 2rem; }
-	.groups h3 { font-size: 1.15rem; border-top: 1px solid var(--color-line); padding-block: 1rem .5rem; }
-	.groups a { display: block; padding-block: .25rem; }
-	.groups a:hover, .up:hover, summary:hover { color: var(--color-ink); text-decoration: underline var(--color-action) 2px; text-underline-offset: .25rem; }
-	.sample-head { padding-block: 1.5rem; background: var(--color-panel); border-block: 1px solid var(--color-line); }
-	.heading { justify-content: space-between; }
-	.heading h2 { overflow-wrap: anywhere; }
-	.up, .relations, details { font-size: .875rem; }
-	.relations, details { margin-top: .55rem; }
-	.relations span { display: flex; gap: .25rem .65rem; flex-wrap: wrap; }
-	.relations span:first-child { font-weight: 500; color: var(--color-ink); }
-	.purpose { margin-block: 1.25rem 1rem; max-width: var(--container-doc); }
-	.rules { max-width: var(--container-doc); margin-block: 1rem 1.5rem; overflow-wrap: anywhere; font-size: var(--text-base); }
-	.rules :global(.table-box) { background: var(--color-paper); }
-	summary { font-weight: 500; cursor: pointer; width: fit-content; }
-	pre { max-height: 28rem; margin-top: .75rem; background: var(--color-ink); color: var(--color-paper); padding: 1rem; overflow: auto; tab-size: 2; }
-	.preview { display: flow-root; }
-	.small, .medium, .padded { padding-block: 3rem; }
-	.small, .medium { width: calc(100% - 2.5rem); margin: auto; }
-	.small { max-width: 32rem; }
-	.medium { max-width: 46rem; }
-	.hero { padding-bottom: 6rem; }
-	.center { display: grid; justify-items: center; }
+	.guide-head {
+		background: var(--color-ink);
+		color: var(--color-on-dark);
+		padding-block: 2rem;
+	}
+	.eyebrow {
+		font-weight: 500;
+		color: var(--color-paper);
+	}
+	.eyebrow span {
+		color: var(--color-marker);
+		margin-inline: 0.5rem;
+	}
+	.guide-head h1 {
+		margin: 1.25rem 0 1rem;
+		color: var(--color-paper);
+	}
+	.guide-head code {
+		color: var(--color-marker);
+	}
+	.catalogue {
+		padding-block: 2rem 4rem;
+	}
+	.filters,
+	.heading,
+	.relations {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem 1.5rem;
+	}
+	.filters input,
+	.filters select {
+		border: 1px solid var(--color-line);
+		border-radius: 0.5rem;
+		padding: 0.6rem 1rem;
+		max-width: 100%;
+	}
+	.filters select {
+		min-height: 3rem;
+		background: var(--color-panel);
+		cursor: pointer;
+	}
+	.filters input {
+		flex: 1 1 16rem;
+	}
+	.filters output {
+		font-variant-numeric: tabular-nums;
+		min-width: 5rem;
+	}
+	.groups {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+		gap: 1.5rem;
+		margin-top: 2rem;
+	}
+	.groups h3 {
+		font-size: 1.15rem;
+		border-top: 1px solid var(--color-line);
+		padding-block: 1rem 0.5rem;
+	}
+	.groups a {
+		display: block;
+		padding-block: 0.25rem;
+	}
+	.groups a:hover,
+	.up:hover,
+	summary:hover {
+		color: var(--color-ink);
+		text-decoration: underline var(--color-action) 2px;
+		text-underline-offset: 0.25rem;
+	}
+	.sample-head {
+		padding-block: 1.5rem;
+		background: var(--color-panel);
+		border-block: 1px solid var(--color-line);
+	}
+	.heading {
+		justify-content: space-between;
+	}
+	.heading h2 {
+		overflow-wrap: anywhere;
+	}
+	.up,
+	.relations,
+	details {
+		font-size: 0.875rem;
+	}
+	.relations,
+	details {
+		margin-top: 0.55rem;
+	}
+	.relations span {
+		display: flex;
+		gap: 0.25rem 0.65rem;
+		flex-wrap: wrap;
+	}
+	.relations span:first-child {
+		font-weight: 500;
+		color: var(--color-ink);
+	}
+	.purpose {
+		margin-block: 1.25rem 1rem;
+		max-width: var(--container-doc);
+	}
+	.rules {
+		max-width: var(--container-doc);
+		margin-block: 1rem 1.5rem;
+		overflow-wrap: anywhere;
+		font-size: var(--text-base);
+	}
+	.rules :global(.table-box) {
+		background: var(--color-paper);
+	}
+	summary {
+		font-weight: 500;
+		cursor: pointer;
+		width: fit-content;
+	}
+	pre {
+		max-height: 28rem;
+		margin-top: 0.75rem;
+		background: var(--color-ink);
+		color: var(--color-paper);
+		padding: 1rem;
+		overflow: auto;
+		tab-size: 2;
+	}
+	.preview {
+		display: flow-root;
+	}
+	.small,
+	.medium,
+	.padded {
+		padding-block: 3rem;
+	}
+	.small,
+	.medium {
+		width: calc(100% - 2.5rem);
+		margin: auto;
+	}
+	.small {
+		max-width: 32rem;
+	}
+	.medium {
+		max-width: 46rem;
+	}
+	.hero {
+		padding-bottom: 6rem;
+	}
+	.center {
+		display: grid;
+		justify-items: center;
+	}
 </style>

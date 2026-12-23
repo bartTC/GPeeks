@@ -30,25 +30,57 @@
 
 	/* A size grows from its value on a phone (390 px wide) to the one on a desktop (1200 px). */
 	--text-*: initial;
-	--text-display: clamp(3rem, calc(3rem + 42 * (100vw - 24.375rem) / 810), 5.625rem);
+	--text-display: clamp(
+		3rem,
+		calc(3rem + 42 * (100vw - 24.375rem) / 810),
+		5.625rem
+	);
 	--text-display--line-height: 1.04;
-	--text-title: clamp(2.5rem, calc(2.5rem + 32 * (100vw - 24.375rem) / 810), 4.5rem);
+	--text-title: clamp(
+		2.5rem,
+		calc(2.5rem + 32 * (100vw - 24.375rem) / 810),
+		4.5rem
+	);
 	--text-title--line-height: 1.08;
-	--text-h1: clamp(2.125rem, calc(2.125rem + 20 * (100vw - 24.375rem) / 810), 3.375rem);
+	--text-h1: clamp(
+		2.125rem,
+		calc(2.125rem + 20 * (100vw - 24.375rem) / 810),
+		3.375rem
+	);
 	--text-h1--line-height: 1.22;
-	--text-h2: clamp(1.75rem, calc(1.75rem + 6 * (100vw - 24.375rem) / 810), 2.125rem);
+	--text-h2: clamp(
+		1.75rem,
+		calc(1.75rem + 6 * (100vw - 24.375rem) / 810),
+		2.125rem
+	);
 	--text-h2--line-height: 1.29;
-	--text-h3: clamp(1.25rem, calc(1.25rem + 8 * (100vw - 24.375rem) / 810), 1.75rem);
+	--text-h3: clamp(
+		1.25rem,
+		calc(1.25rem + 8 * (100vw - 24.375rem) / 810),
+		1.75rem
+	);
 	--text-h3--line-height: 1.42;
-	--text-h4: clamp(1.125rem, calc(1.125rem + 6 * (100vw - 24.375rem) / 810), 1.5rem);
+	--text-h4: clamp(
+		1.125rem,
+		calc(1.125rem + 6 * (100vw - 24.375rem) / 810),
+		1.5rem
+	);
 	--text-h4--line-height: 1.1;
-	--text-large: clamp(1rem, calc(1rem + 2 * (100vw - 24.375rem) / 810), 1.125rem);
+	--text-large: clamp(
+		1rem,
+		calc(1rem + 2 * (100vw - 24.375rem) / 810),
+		1.125rem
+	);
 	--text-large--line-height: 1.66;
 	--text-base: 1rem;
 	--text-base--line-height: 1.66;
 	--text-small: 0.875rem;
 	--text-small--line-height: 1.71;
-	--text-label: clamp(1rem, calc(1rem + 2 * (100vw - 24.375rem) / 810), 1.125rem);
+	--text-label: clamp(
+		1rem,
+		calc(1rem + 2 * (100vw - 24.375rem) / 810),
+		1.125rem
+	);
 	--text-label--line-height: 1.1;
 
 	/* Phone below 810 px, tablet from there, desktop from 1200 px. */
@@ -112,7 +144,8 @@
 		@apply box-decoration-clone text-ink;
 		padding-inline: 0.25em;
 		margin-inline: -0.15em;
-		background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'><path fill='%23ffe45c' d='M1.5 27 L28 21 L61 17 L99 9 L99.5 38 L97.5 66 L98.5 86 L64 91 L27 96 L0.5 98 L2 70 L0 48 Z'/></svg>") center / 100% 100% no-repeat;
+		background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'><path fill='%23ffe45c' d='M1.5 27 L28 21 L61 17 L99 9 L99.5 38 L97.5 66 L98.5 86 L64 91 L27 96 L0.5 98 L2 70 L0 48 Z'/></svg>")
+			center / 100% 100% no-repeat;
 	}
 
 	:focus-visible {
@@ -146,14 +179,20 @@
 	.prose a {
 		box-decoration-break: clone;
 		background-repeat: no-repeat;
-		background-image: linear-gradient(var(--color-action) 0 0), linear-gradient(var(--rule, transparent) 0 0);
+		background-image:
+			linear-gradient(var(--color-action) 0 0),
+			linear-gradient(var(--rule, transparent) 0 0);
 		background-position: left bottom;
-		background-size: 0% 2px, 100% 1px;
+		background-size:
+			0% 2px,
+			100% 1px;
 		transition: background-size 0.25s ease-out;
 
 		&:focus-visible,
 		&:hover {
-			background-size: 100% 2px, 100% 1px;
+			background-size:
+				100% 2px,
+				100% 1px;
 		}
 
 		@media (forced-colors: active), print {
@@ -368,7 +407,9 @@
 /* Follow the window outline and let the shadow extend beyond the image. */
 @utility screenshot-shadow {
 	filter: drop-shadow(0 1px 1px rgb(0 0 0 / 0.16))
-		drop-shadow(0 clamp(4px, 0.7vw, 8px) clamp(6px, 1vw, 12px) rgb(0 0 0 / 0.18));
+		drop-shadow(
+			0 clamp(4px, 0.7vw, 8px) clamp(6px, 1vw, 12px) rgb(0 0 0 / 0.18)
+		);
 }
 
 /* As wide as the grid, with the padding at the edge of the window. */

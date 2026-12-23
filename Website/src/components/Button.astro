@@ -12,10 +12,19 @@ interface Props {
 	download?: string;
 }
 
-const { href, kind = 'primary', dark = false, large = false, class: extra, download } = Astro.props;
+const {
+	href,
+	kind = 'primary',
+	dark = false,
+	large = false,
+	class: extra,
+	download,
+} = Astro.props;
 
 const colours = {
-	primary: dark ? 'bg-paper text-ink hover:bg-on-dark' : 'bg-ink text-paper hover:bg-ink-soft',
+	primary: dark
+		? 'bg-paper text-ink hover:bg-on-dark'
+		: 'bg-ink text-paper hover:bg-ink-soft',
 	secondary: dark
 		? 'border border-paper/40 bg-black text-paper hover:border-paper'
 		: 'border border-line bg-paper text-ink hover:border-ink',
@@ -33,11 +42,12 @@ const colours = {
 	download={download}
 >
 	<slot />
-	{
-		kind === 'primary' && (
-			<span class="transition-transform group-hover:translate-x-1" aria-hidden="true">
-				→
-			</span>
-		)
-	}
+	{kind === 'primary' && (
+		<span
+			class="transition-transform group-hover:translate-x-1"
+			aria-hidden="true"
+		>
+			→
+		</span>
+	)}
 </a>

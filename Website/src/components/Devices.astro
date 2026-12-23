@@ -15,8 +15,14 @@ const devices = [
 		frame: karoo,
 		screen: { x: 114, y: 224 },
 		views: [
-			{ image: karooList, alt: 'Hammerhead Karoo showing the cut-offs at Alt Schönau and Groß Vielen.' },
-			{ image: karooMap, alt: 'Hammerhead Karoo showing the MSR route and food stops near Neubrandenburg.' },
+			{
+				image: karooList,
+				alt: 'Hammerhead Karoo showing the cut-offs at Alt Schönau and Groß Vielen.',
+			},
+			{
+				image: karooMap,
+				alt: 'Hammerhead Karoo showing the MSR route and food stops near Neubrandenburg.',
+			},
 		],
 	},
 	{
@@ -24,8 +30,14 @@ const devices = [
 		frame: garmin,
 		screen: { x: 80, y: 180 },
 		views: [
-			{ image: garminList, alt: 'Garmin Edge 1050 listing course points and distances, including Röbel at 151.5 km.' },
-			{ image: garminMap, alt: 'Garmin Edge 1050 showing the food stop in Feldberg on the MSR route.' },
+			{
+				image: garminList,
+				alt: 'Garmin Edge 1050 listing course points and distances, including Röbel at 151.5 km.',
+			},
+			{
+				image: garminMap,
+				alt: 'Garmin Edge 1050 showing the food stop in Feldberg on the MSR route.',
+			},
 		],
 	},
 ];
@@ -34,72 +46,86 @@ const views = ['Waypoints', 'Map'];
 ---
 
 <div id="devices" class="flex flex-col" x-data="{ device: 0, view: 0 }">
-	<Pagination label="Bike computer" items={names} model="device" tabs="device" />
-	{
-		names.map((name, index) => {
-			const model = devices[index];
-			return (
-				<div
-					class="relative order-first aspect-square overflow-clip"
-					id={`device-${index}`}
-					role="tabpanel"
-					aria-labelledby={`device-tab-${index}`}
-					hidden={index > 0}
-					x-bind:hidden={`device !== ${index}`}
-				>
-					{model ? (
+	<Pagination
+		label="Bike computer"
+		items={names}
+		model="device"
+		tabs="device"
+	/>
+	{names.map((name, index) => {
+		const model = devices[index];
+		return (
+			<div
+				class="relative order-first aspect-square overflow-clip"
+				id={`device-${index}`}
+				role="tabpanel"
+				aria-labelledby={`device-tab-${index}`}
+				hidden={index > 0}
+				x-bind:hidden={`device !== ${index}`}
+			>
+				{model ? (
+					<div
+						class="relative mx-auto h-[calc(100%-2rem)]"
+						style={{
+							aspectRatio: `${model.frame.width} / ${model.frame.height}`,
+						}}
+					>
 						<div
-							class="relative mx-auto h-[calc(100%-2rem)]"
-							style={{ aspectRatio: `${model.frame.width} / ${model.frame.height}` }}
+							class="absolute outline outline-black"
+							style={{
+								insetInline: `${(100 * model.screen.x) / model.frame.width}%`,
+								top: `${(100 * model.screen.y) / model.frame.height}%`,
+							}}
 						>
-							<div
-								class="absolute outline outline-black"
-								style={{
-									insetInline: `${100 * model.screen.x / model.frame.width}%`,
-									top: `${100 * model.screen.y / model.frame.height}%`,
-								}}
-							>
-								{model.views.map(({ image, alt }, i) => (
-									<img
-										class="w-full cursor-zoom-in"
-										src={image.src}
-										width={image.width}
-										height={image.height}
-										alt={alt}
-										hidden={i > 0}
-										x-bind:hidden={`view !== ${i}`}
-										data-zoom
-									/>
-								))}
-							</div>
-							<img
-								class="pointer-events-none relative w-full"
-								src={model.frame.src}
-								width={model.frame.width}
-								height={model.frame.height}
-								alt=""
-								fetchpriority="low"
-							/>
+							{model.views.map(({ image, alt }, i) => (
+								<img
+									class="w-full cursor-zoom-in"
+									src={image.src}
+									width={image.width}
+									height={image.height}
+									alt={alt}
+									hidden={i > 0}
+									x-bind:hidden={`view !== ${i}`}
+									data-zoom
+								/>
+							))}
 						</div>
-					) : (
-						<div class="flex h-full items-center justify-center tablet:pl-14 desktop:pr-12 desktop:pl-24">
-							<div class="flex flex-col items-center gap-3 rounded-[1.5rem] bg-panel px-4 py-8 text-center text-small desktop:gap-5 desktop:px-6 desktop:py-12 desktop:text-base">
-								<h3 class="text-h3">Ride with a <mark>{name}</mark>?</h3>
-								<p class="max-w-80">
-									GPeeks is open source. We don’t have a {name} bike computer to test with yet.
-									Could you lend us one or share screenshots of the map and waypoint list?
-								</p>
-								<a class="action-link font-medium text-ink" href={issuesURL}>
-									Get in touch on GitHub <span aria-hidden="true">↗</span>
-								</a>
-							</div>
+						<img
+							class="pointer-events-none relative w-full"
+							src={model.frame.src}
+							width={model.frame.width}
+							height={model.frame.height}
+							alt=""
+							fetchpriority="low"
+						/>
+					</div>
+				) : (
+					<div class="flex h-full items-center justify-center tablet:pl-14 desktop:pr-12 desktop:pl-24">
+						<div class="flex flex-col items-center gap-3 rounded-[1.5rem] bg-panel px-4 py-8 text-center text-small desktop:gap-5 desktop:px-6 desktop:py-12 desktop:text-base">
+							<h3 class="text-h3">
+								Ride with a <mark>{name}</mark>?
+							</h3>
+							<p class="max-w-80">
+								GPeeks is open source. We don’t have a {name} bike computer to
+								test with yet. Could you lend us one or share screenshots of the
+								map and waypoint list?
+							</p>
+							<a class="action-link font-medium text-ink" href={issuesURL}>
+								Get in touch on GitHub <span aria-hidden="true">↗</span>
+							</a>
 						</div>
-					)}
-				</div>
-			);
-		})
-	}
+					</div>
+				)}
+			</div>
+		);
+	})}
 	<div x-bind:class={`device >= ${devices.length} && 'invisible'`}>
-		<Pagination label="Device screen" items={views} model="view" variant="underline" class="mt-1" />
+		<Pagination
+			label="Device screen"
+			items={views}
+			model="view"
+			variant="underline"
+			class="mt-1"
+		/>
 	</div>
 </div>

@@ -8,8 +8,15 @@
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
-<div class="on-dark relative isolate bg-ink" style={`background-image: url(${base}/contours.svg)`} data-contours>
-	<canvas class="pointer-events-none absolute inset-0 -z-10 size-full" aria-hidden="true"></canvas>
+<div
+	class="on-dark relative isolate bg-ink"
+	style={`background-image: url(${base}/contours.svg)`}
+	data-contours
+>
+	<canvas
+		class="pointer-events-none absolute inset-0 -z-10 size-full"
+		aria-hidden="true"
+	></canvas>
 	<slot />
 </div>
 
@@ -28,11 +35,19 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 		return (x, y) => {
 			const dx = x - cx;
 			const dy = y - cy;
-			return landscape(x, y) + rise * strength * Math.exp(-(dx * dx + dy * dy) / (reach * reach));
+			return (
+				landscape(x, y) +
+				rise * strength * Math.exp(-(dx * dx + dy * dy) / (reach * reach))
+			);
 		};
 	}
 
-	function stroke(context: CanvasRenderingContext2D, lines: Segment[], width: number, opacity: number) {
+	function stroke(
+		context: CanvasRenderingContext2D,
+		lines: Segment[],
+		width: number,
+		opacity: number,
+	) {
 		context.beginPath();
 		for (const [p, q] of lines) {
 			context.moveTo(p[0], p[1]);
@@ -59,7 +74,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 			context.clearRect(0, 0, width, height);
 			context.lineCap = 'round';
 			context.lineJoin = 'round';
-			const { thin, thick } = segments(width, height, shaped(now.x, now.y, now.strength));
+			const { thin, thick } = segments(
+				width,
+				height,
+				shaped(now.x, now.y, now.strength),
+			);
 			stroke(context, thin, 1, 0.055);
 			stroke(context, thick, 1.2, 0.11);
 		};
@@ -103,7 +122,11 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 		});
 	}
 
-	if (matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)').matches) {
+	if (
+		matchMedia(
+			'(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)',
+		).matches
+	) {
 		document.querySelectorAll<HTMLElement>('[data-contours]').forEach(animate);
 	}
 </script>

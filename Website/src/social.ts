@@ -51,11 +51,17 @@ export async function renderCard(name: Card): Promise<Buffer> {
 			position: sharp.gravity.northwest,
 		})
 		.toBuffer();
-	const appIcon = await sharp(resolve('src/assets/app-icon.png')).resize({ width: icon.size }).toBuffer();
+	const appIcon = await sharp(resolve('src/assets/app-icon.png'))
+		.resize({ width: icon.size })
+		.toBuffer();
 	return sharp({ create: { ...card, channels: 3, background: ink } })
 		.composite([
 			{ input: Buffer.from(contoursSVG(card.width, card.height)) },
-			{ input: appIcon, left: icon.left, top: Math.round((card.height - icon.size) / 2) },
+			{
+				input: appIcon,
+				left: icon.left,
+				top: Math.round((card.height - icon.size) / 2),
+			},
 			{ input: window, left: picture.left, top: picture.top },
 		])
 		.jpeg({ quality: 82, mozjpeg: true })

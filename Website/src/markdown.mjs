@@ -29,7 +29,10 @@ export const description = {
 			const frontmatter = ctx.data.astro.frontmatter;
 			if (frontmatter.description) return;
 			const paragraph = ctx.textContent(node).replace(/\s+/g, ' ').trim();
-			frontmatter.description = sentences.segment(paragraph).containing(0)?.segment.trim();
+			frontmatter.description = sentences
+				.segment(paragraph)
+				.containing(0)
+				?.segment.trim();
 		},
 	},
 };

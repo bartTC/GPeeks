@@ -29,89 +29,135 @@ const places = [
 ---
 
 <div class="flex aspect-square items-center justify-center bg-panel p-6 tablet:p-10">
-	<svg class="h-full drop-shadow-xl" viewBox="0 0 300 480" role="img" aria-label={alt} font-family={sans}>
+	<svg
+		class="h-full drop-shadow-xl"
+		viewBox="0 0 300 480"
+		role="img"
+		aria-label={alt}
+		font-family={sans}
+	>
 		<!-- The buttons at its sides, and the body. -->
 		<rect x="0" y="120" width="8" height="44" rx="3" fill="#0e0e10"></rect>
 		<rect x="0" y="300" width="8" height="44" rx="3" fill="#0e0e10"></rect>
 		<rect x="292" y="120" width="8" height="44" rx="3" fill="#0e0e10"></rect>
 		<rect x="292" y="300" width="8" height="44" rx="3" fill="#0e0e10"></rect>
 		<rect x="4" y="0" width="292" height="480" rx="34" fill="#1c1c1e"></rect>
-		<rect x="5" y="1" width="290" height="478" rx="33" fill="none" stroke="#3a3a3d"></rect>
+		<rect
+			x="5"
+			y="1"
+			width="290"
+			height="478"
+			rx="33"
+			fill="none"
+			stroke="#3a3a3d"
+		></rect>
 
 		<!-- The screen. -->
-		<clipPath id="device-screen"><rect x="22" y="26" width="256" height="412" rx="10"></rect></clipPath>
+		<clipPath id="device-screen">
+			<rect x="22" y="26" width="256" height="412" rx="10"></rect>
+		</clipPath>
 		<g clip-path="url(#device-screen)">
 			<rect x="22" y="26" width="256" height="412" fill="#eef0ea"></rect>
 
 			<!-- Two fields of numbers. -->
 			<rect x="22" y="26" width="256" height="58" fill="#111113"></rect>
 			<path d="M 150 26 V 84" stroke="#3a3a3d"></path>
-			<text x="34" y="46" font-size="10" fill="#a1a1a6">SPEED</text>
-			<text x="34" y="72" font-size="24" font-weight="600" fill="#fff">{speed}</text>
-			<text x="162" y="46" font-size="10" fill="#a1a1a6">DISTANCE</text>
-			<text x="162" y="72" font-size="24" font-weight="600" fill="#fff">{distance}</text>
+			<text x="34" y="46" font-size="10" fill="#a1a1a6">
+				SPEED
+			</text>
+			<text x="34" y="72" font-size="24" font-weight="600" fill="#fff">
+				{speed}
+			</text>
+			<text x="162" y="46" font-size="10" fill="#a1a1a6">
+				DISTANCE
+			</text>
+			<text x="162" y="72" font-size="24" font-weight="600" fill="#fff">
+				{distance}
+			</text>
 
 			<!-- The map: a lake, two roads, the route and where the rider is. -->
-			<path d="M 22 200 C 60 178, 84 212, 70 250 C 60 274, 34 268, 22 262 Z" fill="#cfe0ee"></path>
-			<path d="M 22 128 C 90 140, 160 96, 278 112" stroke="#fff" stroke-width="6" fill="none"></path>
-			<path d="M 226 84 C 214 150, 250 210, 232 276" stroke="#fff" stroke-width="6" fill="none"></path>
+			<path
+				d="M 22 200 C 60 178, 84 212, 70 250 C 60 274, 34 268, 22 262 Z"
+				fill="#cfe0ee"
+			></path>
+			<path
+				d="M 22 128 C 90 140, 160 96, 278 112"
+				stroke="#fff"
+				stroke-width="6"
+				fill="none"
+			></path>
+			<path
+				d="M 226 84 C 214 150, 250 210, 232 276"
+				stroke="#fff"
+				stroke-width="6"
+				fill="none"
+			></path>
 			<path
 				d="M 96 276 C 92 236, 104 204, 150 168 C 178 146, 186 132, 206 122 C 236 108, 256 118, 278 96"
 				stroke={track}
 				stroke-width="5"
 				stroke-linecap="round"
-				fill="none"></path>
+				fill="none"
+			></path>
 			<circle cx="99" cy="240" r="11" fill="#fff"></circle>
 			<path d="M 99 231 L 106 246 L 99 242 L 92 246 Z" fill="#0a84ff"></path>
 
-			{
-				places.map((place) => (
-					<g transform={`translate(${place.x} ${place.y})`}>
-						<circle r="13" fill="#fff"></circle>
-						<circle r="11" fill={food}></circle>
-						<g transform="scale(0.055) translate(-512 -512)" fill="#fff">
-							<rect x="419" y="392" width="16" height="92" rx="8" />
-							<rect x="443" y="392" width="16" height="92" rx="8" />
-							<rect x="467" y="392" width="16" height="92" rx="8" />
-							<path d="M 419 462 H 483 V 478 A 32 32 0 0 1 419 478 Z" />
-							<rect x="438" y="496" width="26" height="138" rx="13" />
-							<path d="M 556 390 C 604 404, 614 486, 606 548 H 556 Z" />
-							<rect x="556" y="530" width="26" height="104" rx="13" />
-						</g>
+			{places.map((place) => (
+				<g transform={`translate(${place.x} ${place.y})`}>
+					<circle r="13" fill="#fff"></circle>
+					<circle r="11" fill={food}></circle>
+					<g transform="scale(0.055) translate(-512 -512)" fill="#fff">
+						<rect x="419" y="392" width="16" height="92" rx="8" />
+						<rect x="443" y="392" width="16" height="92" rx="8" />
+						<rect x="467" y="392" width="16" height="92" rx="8" />
+						<path d="M 419 462 H 483 V 478 A 32 32 0 0 1 419 478 Z" />
+						<rect x="438" y="496" width="26" height="138" rx="13" />
+						<path d="M 556 390 C 604 404, 614 486, 606 548 H 556 Z" />
+						<rect x="556" y="530" width="26" height="104" rx="13" />
 					</g>
-				))
-			}
+				</g>
+			))}
 
 			<!-- The next waypoints, as a list. -->
 			<rect x="22" y="276" width="256" height="162" fill="#fff"></rect>
 			<path d="M 22 276 H 278" stroke="#d1d1d6"></path>
-			<text x="34" y="297" font-size="10" fill="#6e6e73">UPCOMING</text>
-			{
-				stops.map((stop, index) => (
-					<g transform={`translate(0 ${308 + index * 42})`}>
-						<path d="M 34 0 H 278" stroke="#e5e5ea" />
-						<circle cx="46" cy="21" r="11" fill={food} />
-						<g transform="translate(46 21) scale(0.055) translate(-512 -512)" fill="#fff">
-							<rect x="419" y="392" width="16" height="92" rx="8" />
-							<rect x="443" y="392" width="16" height="92" rx="8" />
-							<rect x="467" y="392" width="16" height="92" rx="8" />
-							<path d="M 419 462 H 483 V 478 A 32 32 0 0 1 419 478 Z" />
-							<rect x="438" y="496" width="26" height="138" rx="13" />
-							<path d="M 556 390 C 604 404, 614 486, 606 548 H 556 Z" />
-							<rect x="556" y="530" width="26" height="104" rx="13" />
-						</g>
-						<text x="66" y="18" font-size="12" font-weight="600" fill="#151314">
-							{stop.name}
-						</text>
-						<text x="66" y="33" font-size="10" fill="#6e6e73">
-							Food
-						</text>
-						<text x="266" y="26" font-size="14" font-weight="600" fill="#151314" text-anchor="end">
-							{stop.distance}
-						</text>
+			<text x="34" y="297" font-size="10" fill="#6e6e73">
+				UPCOMING
+			</text>
+			{stops.map((stop, index) => (
+				<g transform={`translate(0 ${308 + index * 42})`}>
+					<path d="M 34 0 H 278" stroke="#e5e5ea" />
+					<circle cx="46" cy="21" r="11" fill={food} />
+					<g
+						transform="translate(46 21) scale(0.055) translate(-512 -512)"
+						fill="#fff"
+					>
+						<rect x="419" y="392" width="16" height="92" rx="8" />
+						<rect x="443" y="392" width="16" height="92" rx="8" />
+						<rect x="467" y="392" width="16" height="92" rx="8" />
+						<path d="M 419 462 H 483 V 478 A 32 32 0 0 1 419 478 Z" />
+						<rect x="438" y="496" width="26" height="138" rx="13" />
+						<path d="M 556 390 C 604 404, 614 486, 606 548 H 556 Z" />
+						<rect x="556" y="530" width="26" height="104" rx="13" />
 					</g>
-				))
-			}
+					<text x="66" y="18" font-size="12" font-weight="600" fill="#151314">
+						{stop.name}
+					</text>
+					<text x="66" y="33" font-size="10" fill="#6e6e73">
+						Food
+					</text>
+					<text
+						x="266"
+						y="26"
+						font-size="14"
+						font-weight="600"
+						fill="#151314"
+						text-anchor="end"
+					>
+						{stop.distance}
+					</text>
+				</g>
+			))}
 		</g>
 	</svg>
 </div>

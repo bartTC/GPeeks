@@ -23,7 +23,12 @@ const meta = page ? await metadata(page, canonical) : null;
 	<head>
 		<meta charset="utf-8" />
 		<link rel="icon" sizes="16x16 32x32 48x48" href={`${base}/favicon.ico`} />
-		<link rel="icon" type="image/svg+xml" sizes="any" href={`${base}/favicon.svg`} />
+		<link
+			rel="icon"
+			type="image/svg+xml"
+			sizes="any"
+			href={`${base}/favicon.svg`}
+		/>
 		<link rel="apple-touch-icon" href={`${base}/apple-touch-icon.png`} />
 		<!-- ink: every page starts on a dark band. -->
 		<meta name="theme-color" content="#151314" />
@@ -34,16 +39,23 @@ const meta = page ? await metadata(page, canonical) : null;
 				<title>{meta.title}</title>
 				<link rel="canonical" href={canonical} />
 				<meta name="description" content={meta.description} />
-				{Object.entries(meta.openGraph).map(([property, content]) => <meta property={property} content={content} />)}
+				{Object.entries(meta.openGraph).map(([property, content]) => (
+					<meta property={property} content={content} />
+				))}
 				<meta name="twitter:card" content="summary_large_image" />
 				<script type="application/ld+json" set:html={meta.jsonLD} />
 			</>
 		)}
 		<slot name="head" />
-		{import.meta.env.PROD && <link rel="sitemap" href={`${base}/sitemap-index.xml`} />}
+		{import.meta.env.PROD && (
+			<link rel="sitemap" href={`${base}/sitemap-index.xml`} />
+		)}
 	</head>
 	<body class="flex min-h-screen flex-col">
-		<a href="#main" class="sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:not-sr-only focus:bg-paper focus:px-4 focus:py-2 focus:text-ink">
+		<a
+			href="#main"
+			class="sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:not-sr-only focus:bg-paper focus:px-4 focus:py-2 focus:text-ink"
+		>
 			Skip to content
 		</a>
 		<div class:list={[dark && 'bg-ink']}>
@@ -51,7 +63,9 @@ const meta = page ? await metadata(page, canonical) : null;
 		</div>
 		<main id="main" tabindex="-1" class="flex-1">
 			<slot />
-		<slot name="closing"><CallBand /></slot>
+			<slot name="closing">
+				<CallBand />
+			</slot>
 		</main>
 		<Footer />
 		<Lightbox />

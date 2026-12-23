@@ -13,16 +13,24 @@ const { id, dark = false } = Astro.props;
 	{dark ? (
 		<DarkBand>
 			<div class="page pt-16 pb-10 tablet:pt-25 tablet:pb-16">
-				<h2 class="text-title text-paper"><slot name="title" /></h2>
+				<h2 class="text-title text-paper">
+					<slot name="title" />
+				</h2>
 			</div>
-			<div class="text-on-dark"><slot /></div>
+			<div class="text-on-dark">
+				<slot />
+			</div>
 		</DarkBand>
 	) : (
 		<div class="page py-16 tablet:py-25">
-			<h2 class="mb-10 text-h1"><slot name="title" /></h2>
+			<h2 class="mb-10 text-h1">
+				<slot name="title" />
+			</h2>
 			<slot />
 			{Astro.slots.has('caption') && (
-				<p class="mx-auto mt-4 max-w-measure text-center text-small"><slot name="caption" /></p>
+				<p class="mx-auto mt-4 max-w-measure text-center text-small">
+					<slot name="caption" />
+				</p>
 			)}
 		</div>
 	)}

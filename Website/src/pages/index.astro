@@ -14,32 +14,58 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
 <Base page="home" dark>
-	<Hero title={product.name} image={home} alt="The 306 km MSR route in GPeeks, with kilometre markers, seven rest stops and the elevation profile.">
+	<Hero
+		title={product.name}
+		image={home}
+		alt="The 306 km MSR route in GPeeks, with kilometre markers, seven rest stops and the elevation profile."
+	>
 		<p>
-			Plan long rides, hikes and runs on your Mac. See where you’ll be at sunset,
-			where to refill your bottles and whether you’re on track for the next cut-off.
+			Plan long rides, hikes and runs on your Mac. See where you’ll be at
+			sunset, where to refill your bottles and whether you’re on track for the
+			next cut-off.
 		</p>
 	</Hero>
 
 	<Opening>
-		<Fragment slot="title">Not a GPX editor, but a <mark>planner</mark> for everything along the way</Fragment>
+		<Fragment slot="title">Not a GPX editor, but a <mark>planner</mark> for
+			everything along the way</Fragment>
 		<p>
-			GPeeks <em>draws no routes</em> and moves no track points, and that is on purpose: there are many good GPX editors and route planners, and each tool should do what it does best. The route comes from the organiser of your event, or from the planner you like to draw in. GPeeks is made for what comes after, on long distances, multi-day tours and endurance events.
+			GPeeks <em>draws no routes</em> and moves no track points, and that is on
+			purpose: there are many good GPX editors and route planners, and each tool
+			should do what it does best. The route comes from the organiser of your
+			event, or from the planner you like to draw in. GPeeks is made for what
+			comes after, on long distances, multi-day tours and endurance events.
 		</p>
 		<p>
-			<em>Your plan is the waypoints</em> on that route: checkpoints, stops, a place to sleep, food and water. For each one GPeeks says <em>when you are there</em>, whether it is day or night, and how much time is left before the cut-off. Move a stop or change your pace, and <em>everything after it is worked out again</em>.
+			<em>Your plan is the waypoints</em> on that route: checkpoints, stops, a
+			place to sleep, food and water. For each one GPeeks says{' '}
+			<em>when you are there</em>, whether it is day or night, and how much time
+			is left before the cut-off. Move a stop or change your pace, and{' '}
+			<em>everything after it is worked out again</em>.
 		</p>
 		<p>
-			The plan is kept <em>in the GPX file itself</em>. The same file goes onto your bike computer, and on a Hammerhead Karoo each waypoint <em>arrives with a symbol the Karoo knows</em>: food as food, water as water, a place to sleep as lodging.
+			The plan is kept <em>in the GPX file itself</em>. The same file goes onto
+			your bike computer, and on a Hammerhead Karoo each waypoint{' '}
+			<em>arrives with a symbol the Karoo knows</em>: food as food, water as
+			water, a place to sleep as lodging.
 		</p>
 	</Opening>
 
-	<Pair wideSteps={{ label: 'GPeeks views', frames: [pictures.waypoints, pictures.deviceCheck] }} squareAlt="" arrow>
+	<Pair
+		wideSteps={{
+			label: 'GPeeks views',
+			frames: [pictures.waypoints, pictures.deviceCheck],
+		}}
+		squareAlt=""
+		arrow
+	>
 		<Devices slot="square" />
 	</Pair>
 
 	<CallToAction href={`${base}/features/`}>
-		<Fragment slot="title">There’s <mark>more</mark> <span class="inline-block">to your route.</span></Fragment>
+		<Fragment slot="title">There’s <mark>more</mark>{' '}
+			<span class="inline-block">to your route.</span>
+		</Fragment>
 		Explore features
 	</CallToAction>
 

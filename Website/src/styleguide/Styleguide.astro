@@ -44,22 +44,34 @@ import { Image } from 'astro:assets';
 import { analysis, daylight, pictures, stops } from '../features';
 import { zugspitze } from '../assets/zugspitze';
 
-const text = 'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nunc sit amet metus eget lorem consequat tincidunt.';
+const text =
+	'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nunc sit amet metus eget lorem consequat tincidunt.';
 const photo = pictures.waypoints;
-const sizes = { widths: [640, 960, 1200, 1440, 1480, 2160], sizes: '(max-width: 810px) 90vw, 730px' };
+const sizes = {
+	widths: [640, 960, 1200, 1440, 1480, 2160],
+	sizes: '(max-width: 810px) 90vw, 730px',
+};
 const link = '#index';
-const estimate = import.meta.env.BASE_URL.replace(/\/$/, '') + '/docs/time-estimate/';
+const estimate =
+	import.meta.env.BASE_URL.replace(/\/$/, '') + '/docs/time-estimate/';
 ---
 
 <Catalogue>
 	<Header slot="Header" />
 	<Footer slot="Footer" />
 	<div slot="ChapterNav">
-		<ChapterNav label="Sample chapters" chapters={[
-			['sample-start', 'Start'], ['sample-route', 'Route'], ['sample-finish', 'Finish'],
-		]} />
-		{['start', 'route', 'finish'].map(name => (
-			<section id={`sample-${name}`} class="page py-10"><p>{text}</p></section>
+		<ChapterNav
+			label="Sample chapters"
+			chapters={[
+				['sample-start', 'Start'],
+				['sample-route', 'Route'],
+				['sample-finish', 'Finish'],
+			]}
+		/>
+		{['start', 'route', 'finish'].map((name) => (
+			<section id={`sample-${name}`} class="page py-10">
+				<p>{text}</p>
+			</section>
 		))}
 	</div>
 	<BackToTop slot="BackToTop" />
@@ -70,10 +82,13 @@ const estimate = import.meta.env.BASE_URL.replace(/\/$/, '') + '/docs/time-estim
 	<TitleBand slot="TitleBand" title="Lorem ipsum" overview />
 	<Opening slot="Opening" chapterId="sample-opening">
 		<Fragment slot="title">Lorem <mark>ipsum</mark> dolor sit amet</Fragment>
-		<p>{text}</p><p>{text}</p>
+		<p>{text}</p>
+		<p>{text}</p>
 	</Opening>
 	<DarkBand slot="DarkBand">
-		<div class="page py-16 text-paper"><p class="max-w-measure">{text}</p></div>
+		<div class="page py-16 text-paper">
+			<p class="max-w-measure">{text}</p>
+		</div>
 	</DarkBand>
 	<DividerBand slot="DividerBand" title="Lorem ipsum" />
 	<Fragment slot="CallBand">
@@ -83,39 +98,88 @@ const estimate = import.meta.env.BASE_URL.replace(/\/$/, '') + '/docs/time-estim
 
 	<FeatureChapter slot="FeatureChapter" id="sample-chapter">
 		<Fragment slot="title"><mark>Lorem</mark> ipsum</Fragment>
-		<Feature id="sample-child" title="Dolor sit amet" picture={pictures.cutOffs}><p>{text}</p></Feature>
-		<Feature id="sample-next" title="Lorem ipsum" picture={pictures.waypoints}><p>{text}</p></Feature>
+		<Feature
+			id="sample-child"
+			title="Dolor sit amet"
+			picture={pictures.cutOffs}
+		>
+			<p>{text}</p>
+		</Feature>
+		<Feature id="sample-next" title="Lorem ipsum" picture={pictures.waypoints}>
+			<p>{text}</p>
+		</Feature>
 	</FeatureChapter>
-	<Feature slot="Feature" id="sample-feature" title="Lorem ipsum dolor sit amet" picture={{ frames: stops }}>
-		<p>{text}</p><TextLink href={estimate}>How the estimate works</TextLink>
+	<Feature
+		slot="Feature"
+		id="sample-feature"
+		title="Lorem ipsum dolor sit amet"
+		picture={{ frames: stops }}
+	>
+		<p>{text}</p>
+		<TextLink href={estimate}>How the estimate works</TextLink>
 	</Feature>
 	<SplitSection slot="SplitSection" id="sample-split">
 		<Fragment slot="title">Lorem <mark>ipsum</mark></Fragment>
-		<p>{text}</p><p>{text}</p>
-		<Image slot="picture" src={photo.image} alt={photo.alt} class="screenshot-shadow w-full" {...sizes} />
+		<p>{text}</p>
+		<p>{text}</p>
+		<Image
+			slot="picture"
+			src={photo.image}
+			alt={photo.alt}
+			class="screenshot-shadow w-full"
+			{...sizes}
+		/>
 	</SplitSection>
 	<DemoSection slot="DemoSection" id="sample-demo">
 		<Fragment slot="title">Lorem ipsum dolor sit amet</Fragment>
 		<PictureSteps frames={stops} {...sizes} />
 		<Fragment slot="caption">Lorem ipsum dolor sit amet.</Fragment>
 	</DemoSection>
-	<FeatureShowcase slot="FeatureShowcase" id="sample-showcase" items={analysis.map(item => ({ ...item, id: `sample-${item.id}` }))}>
+	<FeatureShowcase
+		slot="FeatureShowcase"
+		id="sample-showcase"
+		items={analysis.map((item) => ({ ...item, id: `sample-${item.id}` }))}
+	>
 		<Fragment slot="title">The <mark>Basics</mark></Fragment>
 	</FeatureShowcase>
 	<Gallery slot="Gallery" id="sample-gallery" items={analysis.slice(0, 2)}>
 		<Fragment slot="title">Lorem <mark>ipsum</mark></Fragment>
 	</Gallery>
-	<Pair slot="Pair" wide={photo.image} wideAlt={photo.alt} squareAlt="Lorem ipsum">
-		<p>{text}</p><p>{text}</p>
+	<Pair
+		slot="Pair"
+		wide={photo.image}
+		wideAlt={photo.alt}
+		squareAlt="Lorem ipsum"
+	>
+		<p>{text}</p>
+		<p>{text}</p>
 	</Pair>
 	<Section slot="Section" title="Lorem ipsum" grey>
 		<p slot="lead">{text}</p>
-		{['Lorem', 'Ipsum', 'Dolor'].map(title => <Card title={title}>{text}</Card>)}
+		{['Lorem', 'Ipsum', 'Dolor'].map((title) => (
+			<Card title={title}>{text}</Card>
+		))}
 	</Section>
-	<Card slot="Card" title="Lorem ipsum" link={{ href: estimate, label: 'How the estimate works' }}>{text}</Card>
-	<ReferenceList slot="ReferenceList" id="sample-list" items={[
-		{ label: 'Lorem', text }, { label: 'Ipsum', text, link: { href: estimate, label: 'How the estimate works' } }, { label: 'Dolor', text },
-	]}>
+	<Card
+		slot="Card"
+		title="Lorem ipsum"
+		link={{ href: estimate, label: 'How the estimate works' }}
+	>
+		{text}
+	</Card>
+	<ReferenceList
+		slot="ReferenceList"
+		id="sample-list"
+		items={[
+			{ label: 'Lorem', text },
+			{
+				label: 'Ipsum',
+				text,
+				link: { href: estimate, label: 'How the estimate works' },
+			},
+			{ label: 'Dolor', text },
+		]}
+	>
 		<Fragment slot="title">Lorem <mark>ipsum</mark></Fragment>
 		{text}
 	</ReferenceList>
@@ -124,7 +188,9 @@ const estimate = import.meta.env.BASE_URL.replace(/\/$/, '') + '/docs/time-estim
 		<SetupStep title="Lorem">{text}</SetupStep>
 		<SetupStep title="Ipsum">{text}</SetupStep>
 	</SetupSteps>
-	<ol slot="SetupStep" class="ml-5"><SetupStep title="Lorem ipsum">{text}</SetupStep></ol>
+	<ol slot="SetupStep" class="ml-5">
+		<SetupStep title="Lorem ipsum">{text}</SetupStep>
+	</ol>
 	<MCPTools slot="MCPTools" />
 
 	<InfoIcon slot="InfoIcon" class="size-28 text-ink" />
@@ -143,22 +209,57 @@ const estimate = import.meta.env.BASE_URL.replace(/\/$/, '') + '/docs/time-estim
 	</CallToAction>
 	<FileDownload slot="FileDownload" {...zugspitze.media.pdf.file} />
 	<div slot="Pagination" class="grid gap-6" x-data="{ example: 0 }">
-		{(['pill', 'underline', 'dots'] as const).map(variant => (
-			<Pagination label={variant} items={['Lorem', 'Ipsum', 'Dolor']} model="example" variant={variant} />
+		{(['pill', 'underline', 'dots'] as const).map((variant) => (
+			<Pagination
+				label={variant}
+				items={['Lorem', 'Ipsum', 'Dolor']}
+				model="example"
+				variant={variant}
+			/>
 		))}
 	</div>
-	<div slot="SelectionMarker" class="relative mx-auto flex w-fit gap-8" x-data="{ selected: 0 }">
+	<div
+		slot="SelectionMarker"
+		class="relative mx-auto flex w-fit gap-8"
+		x-data="{ selected: 0 }"
+	>
 		<SelectionMarker class="bottom-0 h-0.5 bg-action" />
 		{['Lorem', 'Ipsum', 'Dolor'].map((name, i) => (
-			<button class="h-11 cursor-pointer" x-bind:aria-pressed={`selected === ${i}`} x-on:click={`selected = ${i}`}>{name}</button>
+			<button
+				class="h-11 cursor-pointer"
+				x-bind:aria-pressed={`selected === ${i}`}
+				x-on:click={`selected = ${i}`}
+			>
+				{name}
+			</button>
 		))}
 	</div>
 
-	<PictureSteps slot="PictureSteps" frames={daylight} views={['Profile', 'Stages']} bottomPanelHeight={710} label="Start time" {...sizes} />
-	<Image slot="Lightbox" src={photo.image} alt={photo.alt} class="screenshot-shadow w-full cursor-zoom-in" {...sizes} data-zoom />
+	<PictureSteps
+		slot="PictureSteps"
+		frames={daylight}
+		views={['Profile', 'Stages']}
+		bottomPanelHeight={710}
+		label="Start time"
+		{...sizes}
+	/>
+	<Image
+		slot="Lightbox"
+		src={photo.image}
+		alt={photo.alt}
+		class="screenshot-shadow w-full cursor-zoom-in"
+		{...sizes}
+		data-zoom
+	/>
 	<Lightbox slot="dialog" />
 	<div slot="WaypointMenu" class="relative">
-		<Image src={photo.image} alt={photo.alt} class="screenshot-shadow w-full cursor-zoom-in" {...sizes} data-zoom />
+		<Image
+			src={photo.image}
+			alt={photo.alt}
+			class="screenshot-shadow w-full cursor-zoom-in"
+			{...sizes}
+			data-zoom
+		/>
 		<WaypointMenu />
 	</div>
 	<Trail slot="Trail" class="mx-auto h-16" />
@@ -168,9 +269,23 @@ const estimate = import.meta.env.BASE_URL.replace(/\/$/, '') + '/docs/time-estim
 		<TrailMarker kind="checkpoint" />
 	</div>
 	<Devices slot="Devices" />
-	<Device slot="Device" speed="25.4" distance="46.2" alt="Bike computer showing two stops"
-		stops={[{name: 'Lorem', distance: '2 km'}, {name: 'Ipsum', distance: '14 km'}]} />
-	<Agent slot="Agent" title="Lorem" connection="GPeeks" question="Lorem ipsum dolor sit amet?" answer={[text, text]} />
+	<Device
+		slot="Device"
+		speed="25.4"
+		distance="46.2"
+		alt="Bike computer showing two stops"
+		stops={[
+			{ name: 'Lorem', distance: '2 km' },
+			{ name: 'Ipsum', distance: '14 km' },
+		]}
+	/>
+	<Agent
+		slot="Agent"
+		title="Lorem"
+		connection="GPeeks"
+		question="Lorem ipsum dolor sit amet?"
+		answer={[text, text]}
+	/>
 	<ConversationDemo slot="ConversationDemo" {...zugspitze} />
 	<div slot="WindowTitleBar" class="grid gap-6">
 		<WindowTitleBar title="Lorem ipsum" />

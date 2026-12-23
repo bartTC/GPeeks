@@ -10,13 +10,27 @@ const titled = Astro.slots.has('title');
 ---
 
 <div id={id} class="feature-panel scroll-mt-4 tablet:scroll-mt-20">
-	<div id={anchor} class="page grid scroll-mt-4 grid-cols-1 items-center gap-x-6 gap-y-8 tablet:scroll-mt-20 desktop:grid-cols-12">
+	<div
+		id={anchor}
+		class="page grid scroll-mt-4 grid-cols-1 items-center gap-x-6 gap-y-8 tablet:scroll-mt-20 desktop:grid-cols-12"
+	>
 		<div class="feature-copy desktop:col-span-5">
-			{titled && <h3 class="text-h2"><slot name="title" /></h3>}
-			<div class:list={['flex max-w-measure flex-col gap-4 text-large', titled && 'mt-5']}>
+			{titled && (
+				<h3 class="text-h2">
+					<slot name="title" />
+				</h3>
+			)}
+			<div
+				class:list={[
+					'flex max-w-measure flex-col gap-4 text-large',
+					titled && 'mt-5',
+				]}
+			>
 				<slot />
 			</div>
 		</div>
-		<div class="desktop:col-span-7"><slot name="picture" /></div>
+		<div class="desktop:col-span-7">
+			<slot name="picture" />
+		</div>
 	</div>
 </div>

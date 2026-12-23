@@ -8,10 +8,12 @@ const { chapterId } = Astro.props;
 ---
 
 <section id={chapterId} class:list={['page', !chapterId && 'desktop:mt-16']}>
-	<div class:list={[
-		'grid gap-y-6 pb-10 tablet:pb-16 desktop:grid-cols-2 desktop:gap-x-16',
-		chapterId ? 'pt-10 tablet:pt-16' : 'pt-25 tablet:pt-31 desktop:pt-25',
-	]}>
+	<div
+		class:list={[
+			'grid gap-y-6 pb-10 tablet:pb-16 desktop:grid-cols-2 desktop:gap-x-16',
+			chapterId ? 'pt-10 tablet:pt-16' : 'pt-25 tablet:pt-31 desktop:pt-25',
+		]}
+	>
 		<h2 class="text-title">
 			<slot name="title" />
 		</h2>

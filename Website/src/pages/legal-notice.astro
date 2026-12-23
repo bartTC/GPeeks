@@ -1,158 +1,160 @@
 ---
-import { z } from "astro/zod";
-import TextLink from "../components/TextLink.astro";
-import TitleBand from "../components/TitleBand.astro";
-import Base from "../layouts/Base.astro";
-import { product, sourceURL } from "../site";
+import { z } from 'astro/zod';
+import TextLink from '../components/TextLink.astro';
+import TitleBand from '../components/TitleBand.astro';
+import Base from '../layouts/Base.astro';
+import { product, sourceURL } from '../site';
 
 // Workers Builds also passes build variables to preview branches. Link to the
 // published notice there so that old previews never keep a copy of the address.
-const cloudflare = process.env.WORKERS_CI === "1";
+const cloudflare = process.env.WORKERS_CI === '1';
 const branch = process.env.WORKERS_CI_BRANCH;
-const preview = cloudflare && branch && branch !== "main";
+const preview = cloudflare && branch && branch !== 'main';
 const example =
-  !cloudflare &&
-  !import.meta.env.IMPRINT_ADDRESS &&
-  !import.meta.env.IMPRINT_EMAIL;
+	!cloudflare &&
+	!import.meta.env.IMPRINT_ADDRESS &&
+	!import.meta.env.IMPRINT_EMAIL;
 const address: string = example
-  ? "Alex Example<br/>12 Example Street<br/>12345 Example City<br/>Germany"
-  : (import.meta.env.IMPRINT_ADDRESS ?? "");
+	? 'Alex Example<br/>12 Example Street<br/>12345 Example City<br/>Germany'
+	: (import.meta.env.IMPRINT_ADDRESS ?? '');
 const email: string = example
-  ? "alex@example.com"
-  : (import.meta.env.IMPRINT_EMAIL?.trim() ?? "");
-const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+	? 'alex@example.com'
+	: (import.meta.env.IMPRINT_EMAIL?.trim() ?? '');
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 // Treat only line breaks as markup. Astro escapes each line as ordinary text.
 const lines = address
-  .split(/<br\s*\/?>|\r?\n/i)
-  .map((line) => line.trim())
-  .filter(Boolean);
+	.split(/<br\s*\/?>|\r?\n/i)
+	.map((line) => line.trim())
+	.filter(Boolean);
 if (!preview) {
-  if (!lines.length)
-    throw new Error("Missing IMPRINT_ADDRESS for the GPeeks legal notice.");
-  if (!z.email().safeParse(email).success)
-    throw new Error(
-      "Missing or invalid IMPRINT_EMAIL for the GPeeks legal notice.",
-    );
+	if (!lines.length)
+		throw new Error('Missing IMPRINT_ADDRESS for the GPeeks legal notice.');
+	if (!z.email().safeParse(email).success)
+		throw new Error(
+			'Missing or invalid IMPRINT_EMAIL for the GPeeks legal notice.',
+		);
 }
 ---
 
 <Base dark>
-  <Fragment slot="head">
-    <title>Legal notice (Impressum) · {product.name}</title>
-    <meta name="robots" content="noindex" />
-  </Fragment>
-  <TitleBand title="Legal notice" />
-  <div class="page grid gap-6 py-10 tablet:py-16 desktop:grid-cols-12 desktop:py-25">
-    {/* Both headings: the English name, and below it the German one, smaller and muted. */}
-    <h2 class="text-h2 desktop:col-span-4">
-      Legal notice{" "}
-      <span lang="de" class="mt-2 block text-large text-muted">Impressum</span>
-    </h2>
-    <div class="max-w-doc text-large desktop:col-span-8">
-      <p class="text-base">
-        GPeeks is an <mark>open-source</mark> project, made in spare time by its maintainer
-        and by everyone who contributes on <TextLink href={sourceURL}>GitHub</TextLink>.
-        It is free to use, change and share under the GPL. It is not a company,
-        and nothing is sold here.
-      </p>
-      <p class="mt-4 text-base">
-        German law asks whoever runs a website to say who they are. For the
-        GPeeks website, the macOS app and the repository on GitHub, that is the
-        maintainer:
-      </p>
-      {preview ? (
-        <p class="mt-8">
-          <TextLink href={new URL("/legal-notice/", product.website).href}>
-            View the legal notice on gpeeks.app
-          </TextLink>
-        </p>
-      ) : (
-        <address class="mt-8 not-italic [overflow-wrap:anywhere]">
-          {lines.map((line) => (
-            <div>{line}</div>
-          ))}
-          <p class="mt-4">
-            E-Mail: <!--email_off-->
-            <TextLink href={"mailto:" + email}>{email}</TextLink>
-            <!--/email_off-->
-          </p>
-        </address>
-      )}
-    </div>
-  </div>
-  <section
-    id="privacy"
-    class="scroll-mt-4 border-t border-line tablet:scroll-mt-20"
-  >
-    <div class="page grid gap-6 py-10 tablet:py-16 desktop:grid-cols-12 desktop:py-25">
-      <h2 class="text-h2 desktop:col-span-4">
-        Privacy policy{" "}
-        <span lang="de" class="mt-2 block text-large text-muted">
-          Datenschutzerklärung
-        </span>
-      </h2>
-      <div class="prose max-w-doc desktop:col-span-8">
-        <h3>Who is responsible</h3>
-        <p>
-          The person named in the legal notice above is responsible for this
-          website and for what happens to your data here (the controller under
-          the GDPR).
-        </p>
-        <h3>This website</h3>
-        <p>
-          This website sets no cookies, stores nothing in your browser, runs no
-          script that counts or follows visitors, and loads nothing from another
-          server.
-        </p>
-        <p>
-          The pages are delivered by Cloudflare, Inc., 101 Townsend Street, San
-          Francisco, CA 94107, USA, on my behalf. To deliver a page, Cloudflare
-          processes your IP address, the time, the address of the page, the page
-          you came from if your browser sends it, and what your browser says
-          about itself. From these requests it shows me summed-up figures that
-          name no one. I keep no log files of my own. The legal basis is Art.
-          6(1)(f) GDPR: my interest in a website that works and is secure.
-        </p>
-        <p>
-          Cloudflare may process the data in the United States. It is certified
-          under the EU–U.S. Data Privacy Framework, and its{" "}
-          <a href="https://www.cloudflare.com/cloudflare-customer-dpa/">
-            Data Processing Addendum
-          </a>{" "}
-          includes the EU standard contractual clauses.
-        </p>
-        <h3>E-mail</h3>
-        <p>
-          If you write to me, I use your address and what you wrote to answer
-          you (Art. 6(1)(f) GDPR). I keep the mail with my correspondence, so
-          that I can come back to it if you write again, and I delete it if you
-          ask me to. The mail is handled on my behalf by Google Workspace, a
-          service of Google Cloud EMEA Limited, Ireland. Google may process it in the
-          United States. Google LLC is certified under the EU–U.S. Data Privacy
-          Framework, and Google’s data processing addendum includes the EU
-          standard contractual clauses.
-        </p>
-        <h3>The app</h3>
-        <p>
-          {product.name} has no server of its own and no account, and it sends
-          nothing to me. It never sends a GPX file anywhere. For maps, heights
-          and OpenStreetMap data the app fetches from servers that others run.
-          Which ones, and what each of them learns, is in{" "}
-          <a href={`${base}/docs/data-on-disk/#what-leaves-the-mac`}>
-            What leaves your Mac
-          </a>
-          .
-        </p>
-        <h3>Your rights</h3>
-        <p>
-          Under the GDPR you may ask me what data I hold about you, have it
-          corrected or deleted, have its use restricted, and object to its use
-          (Art. 15 to 18 and 21). You may also complain to a data protection
-          authority (Art. 77), for example the one where you live.
-        </p>
-      </div>
-    </div>
-  </section>
-  <Fragment slot="closing" />
+	<Fragment slot="head">
+		<title>Legal notice (Impressum) · {product.name}</title>
+		<meta name="robots" content="noindex" />
+	</Fragment>
+	<TitleBand title="Legal notice" />
+	<div class="page grid gap-6 py-10 tablet:py-16 desktop:grid-cols-12 desktop:py-25">
+		{/* Both headings: the English name, and below it the German one, smaller and muted. */}
+		<h2 class="text-h2 desktop:col-span-4">
+			Legal notice{' '}
+			<span lang="de" class="mt-2 block text-large text-muted">
+				Impressum
+			</span>
+		</h2>
+		<div class="max-w-doc text-large desktop:col-span-8">
+			<p class="text-base">
+				GPeeks is an <mark>open-source</mark> project, made in spare time by its
+				maintainer and by everyone who contributes on{' '}
+				<TextLink href={sourceURL}>GitHub</TextLink>. It is free to use, change
+				and share under the GPL. It is not a company, and nothing is sold here.
+			</p>
+			<p class="mt-4 text-base">
+				German law asks whoever runs a website to say who they are. For the
+				GPeeks website, the macOS app and the repository on GitHub, that is the
+				maintainer:
+			</p>
+			{preview ? (
+				<p class="mt-8">
+					<TextLink href={new URL('/legal-notice/', product.website).href}>
+						View the legal notice on gpeeks.app
+					</TextLink>
+				</p>
+			) : (
+				<address class="mt-8 not-italic [overflow-wrap:anywhere]">
+					{lines.map((line) => (
+						<div>{line}</div>
+					))}
+					<p class="mt-4">
+						E-Mail: <!--email_off-->
+						<TextLink href={'mailto:' + email}>{email}</TextLink>
+						<!--/email_off-->
+					</p>
+				</address>
+			)}
+		</div>
+	</div>
+	<section
+		id="privacy"
+		class="scroll-mt-4 border-t border-line tablet:scroll-mt-20"
+	>
+		<div class="page grid gap-6 py-10 tablet:py-16 desktop:grid-cols-12 desktop:py-25">
+			<h2 class="text-h2 desktop:col-span-4">
+				Privacy policy{' '}
+				<span lang="de" class="mt-2 block text-large text-muted">
+					Datenschutzerklärung
+				</span>
+			</h2>
+			<div class="prose max-w-doc desktop:col-span-8">
+				<h3>Who is responsible</h3>
+				<p>
+					The person named in the legal notice above is responsible for this
+					website and for what happens to your data here (the controller under
+					the GDPR).
+				</p>
+				<h3>This website</h3>
+				<p>
+					This website sets no cookies, stores nothing in your browser, runs no
+					script that counts or follows visitors, and loads nothing from another
+					server.
+				</p>
+				<p>
+					The pages are delivered by Cloudflare, Inc., 101 Townsend Street, San
+					Francisco, CA 94107, USA, on my behalf. To deliver a page, Cloudflare
+					processes your IP address, the time, the address of the page, the page
+					you came from if your browser sends it, and what your browser says
+					about itself. From these requests it shows me summed-up figures that
+					name no one. I keep no log files of my own. The legal basis is Art.
+					6(1)(f) GDPR: my interest in a website that works and is secure.
+				</p>
+				<p>
+					Cloudflare may process the data in the United States. It is certified
+					under the EU–U.S. Data Privacy Framework, and its{' '}
+					<a href="https://www.cloudflare.com/cloudflare-customer-dpa/">
+						Data Processing Addendum
+					</a>{' '}
+					includes the EU standard contractual clauses.
+				</p>
+				<h3>E-mail</h3>
+				<p>
+					If you write to me, I use your address and what you wrote to answer
+					you (Art. 6(1)(f) GDPR). I keep the mail with my correspondence, so
+					that I can come back to it if you write again, and I delete it if you
+					ask me to. The mail is handled on my behalf by Google Workspace, a
+					service of Google Cloud EMEA Limited, Ireland. Google may process it
+					in the United States. Google LLC is certified under the EU–U.S. Data
+					Privacy Framework, and Google’s data processing addendum includes the
+					EU standard contractual clauses.
+				</p>
+				<h3>The app</h3>
+				<p>
+					{product.name} has no server of its own and no account, and it sends
+					nothing to me. It never sends a GPX file anywhere. For maps, heights
+					and OpenStreetMap data the app fetches from servers that others run.
+					Which ones, and what each of them learns, is in{' '}
+					<a href={`${base}/docs/data-on-disk/#what-leaves-the-mac`}>
+						What leaves your Mac
+					</a>
+					.
+				</p>
+				<h3>Your rights</h3>
+				<p>
+					Under the GDPR you may ask me what data I hold about you, have it
+					corrected or deleted, have its use restricted, and object to its use
+					(Art. 15 to 18 and 21). You may also complain to a data protection
+					authority (Art. 77), for example the one where you live.
+				</p>
+			</div>
+		</div>
+	</section>
+	<Fragment slot="closing" />
 </Base>

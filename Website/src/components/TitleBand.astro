@@ -13,8 +13,17 @@ const { title, overview = false } = Astro.props;
 ---
 
 <DarkBand>
-	<div class:list={['page', overview ? 'py-10 tablet:py-16' : 'py-16 tablet:py-25']}>
-		<h1 class:list={['text-paper', overview && 'text-display desktop:text-title']}>{title}</h1>
+	<div
+		class:list={[
+			'page',
+			overview ? 'py-10 tablet:py-16' : 'py-16 tablet:py-25',
+		]}
+	>
+		<h1
+			class:list={['text-paper', overview && 'text-display desktop:text-title']}
+		>
+			{title}
+		</h1>
 		<div class="mt-6 flex items-center gap-3 text-label font-medium text-paper empty:hidden">
 			<slot />
 		</div>
@@ -24,12 +33,18 @@ const { title, overview = false } = Astro.props;
 <style>
 	/* Keep the home page's type size. Narrow the letters to fit “Documentation” on phones. */
 	@media (width < 26rem) {
-		.text-display { font-stretch: 96%; }
+		.text-display {
+			font-stretch: 96%;
+		}
 	}
 	@media (width < 24rem) {
-		.text-display { font-stretch: 90%; }
+		.text-display {
+			font-stretch: 90%;
+		}
 	}
 	@media (width < 22rem) {
-		.text-display { font-stretch: 83%; }
+		.text-display {
+			font-stretch: 83%;
+		}
 	}
 </style>

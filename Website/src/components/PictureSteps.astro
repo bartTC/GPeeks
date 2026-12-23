@@ -36,15 +36,32 @@ type Props = Comparison & {
 	dialogs?: boolean;
 };
 
-const { frames, views, bottomPanelHeight, widths, sizes, label = 'Steps', overlay = false, dialogs = false } = Astro.props;
+const {
+	frames,
+	views,
+	bottomPanelHeight,
+	widths,
+	sizes,
+	label = 'Steps',
+	overlay = false,
+	dialogs = false,
+} = Astro.props;
 // Each view has the same steps, in the same order, with one shared caption per step.
-const slides = views ? [...frames, ...frames.map(frame => frame.alternate)] : frames;
+const slides = views
+	? [...frames, ...frames.map((frame) => frame.alternate)]
+	: frames;
 const labels = frames.map((frame, index) => frame.label ?? `Step ${index + 1}`);
 const announcements = slides.map((slide, index) => {
 	const step = index % frames.length;
 	const view = views?.[Math.floor(index / frames.length)];
 	const description = 'file' in slide ? slide.file.filename : slide.alt;
-	return [view, `${step + 1} of ${frames.length}`, frames[step].text || description].filter(Boolean).join('. ');
+	return [
+		view,
+		`${step + 1} of ${frames.length}`,
+		frames[step].text || description,
+	]
+		.filter(Boolean)
+		.join('. ');
 });
 const dots = !!views || overlay;
 const described = frames.some((frame) => frame.text);
@@ -89,11 +106,18 @@ const paired = Astro.slots.has('beside');
 		}
 	}`}
 >
-	<div class:list={[dots && 'col-start-1 row-start-1', paired && 'grid grid-cols-1 gap-6 tablet:grid-cols-12']}>
+	<div
+		class:list={[
+			dots && 'col-start-1 row-start-1',
+			paired && 'grid grid-cols-1 gap-6 tablet:grid-cols-12',
+		]}
+	>
 		<div
 			class:list={[
 				'grid touch-pan-y touch-pinch-zoom grid-cols-1 items-center',
-				dialogs ? 'relative window-stack' : 'has-[img:not([inert])]:screenshot-shadow',
+				dialogs
+					? 'relative window-stack'
+					: 'has-[img:not([inert])]:screenshot-shadow',
 				paired && 'tablet:col-span-7',
 			]}
 			x-init="prepare($el.children)"
@@ -101,8 +125,8 @@ const paired = Astro.slots.has('beside');
 			x-on:touchcancel="start = null"
 			x-on:touchend="swipe($event)"
 		>
-			{
-				slides.map((frame, index) => 'file' in frame ? (
+			{slides.map((frame, index) =>
+				'file' in frame ? (
 					<div
 						class="col-start-1 row-start-1 inert:invisible"
 						inert={index > 0}
@@ -111,8 +135,15 @@ const paired = Astro.slots.has('beside');
 						<FileDownload {...frame.file} />
 					</div>
 				) : dialogs && index > 0 ? (
-					<div class="pointer-events-none absolute inset-0 inert:invisible" inert x-bind:inert={`shown !== ${index}`}>
-						<div class="absolute inset-0 grid place-items-center rounded-[1.4%/1.9%] bg-black/25" data-zoom-overlay>
+					<div
+						class="pointer-events-none absolute inset-0 inert:invisible"
+						inert
+						x-bind:inert={`shown !== ${index}`}
+					>
+						<div
+							class="absolute inset-0 grid place-items-center rounded-[1.4%/1.9%] bg-black/25"
+							data-zoom-overlay
+						>
 							<Image
 								class="w-full"
 								src={frame.image}
@@ -130,7 +161,8 @@ const paired = Astro.slots.has('beside');
 						class:list={[
 							'col-start-1 row-start-1 w-full cursor-zoom-in inert:opacity-0',
 							// Extend the dark panel so the dots leave the time axis clear.
-							bottomPanelHeight && 'rounded-[min(0.75rem,2vw)] bg-[#1e1f23] pb-10',
+							bottomPanelHeight &&
+								'rounded-[min(0.75rem,2vw)] bg-[#1e1f23] pb-10',
 						]}
 						src={frame.image}
 						alt={frame.alt}
@@ -149,14 +181,26 @@ const paired = Astro.slots.has('beside');
 						x-bind:inert={dialogs ? undefined : `shown !== ${index}`}
 						data-zoom
 					/>
-				))
-			}
+				),
+			)}
 		</div>
-		{paired && <div class="relative min-w-0 tablet:col-span-5"><slot name="beside" /></div>}
+		{paired && (
+			<div class="relative min-w-0 tablet:col-span-5">
+				<slot name="beside" />
+			</div>
+		)}
 	</div>
-	<span class="sr-only" aria-live="polite" aria-atomic="true" x-init={`$watch('shown', index => $el.textContent = ${JSON.stringify(announcements)}[index])`}></span>
+	<span
+		class="sr-only"
+		aria-live="polite"
+		aria-atomic="true"
+		x-init={`$watch('shown', index => $el.textContent = ${JSON.stringify(announcements)}[index])`}
+	></span>
 	{dots && (
-		<div class="relative col-start-1 row-start-1 mb-2.5 self-end justify-self-center" x-cloak>
+		<div
+			class="relative col-start-1 row-start-1 mb-2.5 self-end justify-self-center"
+			x-cloak
+		>
 			<Pagination
 				label={views ? 'View' : label}
 				items={views ?? labels}
@@ -168,34 +212,53 @@ const paired = Astro.slots.has('beside');
 	)}
 	{!overlay && (
 		<div class="mt-4 flex justify-center" x-cloak>
-			<Pagination label={label} items={labels} model="choice" class="shadow-lg ring-2 ring-paper" />
+			<Pagination
+				label={label}
+				items={labels}
+				model="choice"
+				class="shadow-lg ring-2 ring-paper"
+			/>
 		</div>
 	)}
-	{frames.slice(1).map((frame) => 'file' in frame && (
-		<noscript>
-			<a class="text-link mx-auto mt-4 block" href={frame.file.href} download={frame.file.filename}>
-				Download {frame.file.filename}
-			</a>
-		</noscript>
-	))}
-	{
-		described && (
-			<div class:list={['mt-4 grid text-center', dialogs ? 'text-small text-balance text-text' : 'text-base text-ink']}>
-				{frames.map((frame, index) => (
-					<p
-						class:list={['col-start-1 row-start-1 mx-auto max-w-measure', index > 0 && 'invisible']}
-						x-bind:style={`shown % ${frames.length} === ${index} ? 'visibility: visible' : 'visibility: hidden'`}
+	{frames.slice(1).map(
+		(frame) =>
+			'file' in frame && (
+				<noscript>
+					<a
+						class="text-link mx-auto mt-4 block"
+						href={frame.file.href}
+						download={frame.file.filename}
 					>
-						{frame.text}
-					</p>
-				))}
-			</div>
-		)
-	}
+						Download {frame.file.filename}
+					</a>
+				</noscript>
+			),
+	)}
+	{described && (
+		<div
+			class:list={[
+				'mt-4 grid text-center',
+				dialogs ? 'text-small text-balance text-text' : 'text-base text-ink',
+			]}
+		>
+			{frames.map((frame, index) => (
+				<p
+					class:list={[
+						'col-start-1 row-start-1 mx-auto max-w-measure',
+						index > 0 && 'invisible',
+					]}
+					x-bind:style={`shown % ${frames.length} === ${index} ? 'visibility: visible' : 'visibility: hidden'`}
+				>
+					{frame.text}
+				</p>
+			))}
+		</div>
+	)}
 </div>
 
 <style>
 	.window-stack {
-		filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.4)) drop-shadow(0 22px 30px rgb(0 0 0 / 0.45));
+		filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.4))
+			drop-shadow(0 22px 30px rgb(0 0 0 / 0.45));
 	}
 </style>

@@ -14,7 +14,15 @@ import SplitSection from '../components/SplitSection.astro';
 import TextLink from '../components/TextLink.astro';
 import TitleBand from '../components/TitleBand.astro';
 import WaypointMenu from '../components/WaypointMenu.astro';
-import { analysis, daylight, fileFeatures, pictures, sports, stops, supply } from '../features';
+import {
+	analysis,
+	daylight,
+	fileFeatures,
+	pictures,
+	sports,
+	stops,
+	supply,
+} from '../features';
 import Base from '../layouts/Base.astro';
 import { sections } from '../site';
 
@@ -24,14 +32,17 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 <Base page="features" dark>
 	<TitleBand title={sections.features.title} overview />
 
-	<ChapterNav label="Feature chapters" chapters={[
-		['analysis', 'The Basics'],
-		['time-estimate', 'Time estimates'],
-		['waypoints', 'Waypoints'],
-		['day-and-night', 'Time management'],
-		['mcp', 'MCP'],
-		['files', 'GPX files'],
-	]} />
+	<ChapterNav
+		label="Feature chapters"
+		chapters={[
+			['analysis', 'The Basics'],
+			['time-estimate', 'Time estimates'],
+			['waypoints', 'Waypoints'],
+			['day-and-night', 'Time management'],
+			['mcp', 'MCP'],
+			['files', 'GPX files'],
+		]}
+	/>
 
 	<FeatureShowcase id="analysis" items={analysis}>
 		<Fragment slot="title">The <mark>Basics</mark></Fragment>
@@ -41,16 +52,18 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 		<Fragment slot="title">Plan at your own <mark>pace</mark></Fragment>
 		<SplitSection>
 			<p>
-				On a bike, set your power, total weight and bike type. A loaded touring bike
-				and a road bike roll differently. You can limit your downhill speed, too.
+				On a bike, set your power, total weight and bike type. A loaded touring
+				bike and a road bike roll differently. You can limit your downhill
+				speed, too.
 			</p>
 			<p>
-				For a hike or run, start with your walking speed or running pace on flat ground
-				and how many metres you can climb in an hour.
+				For a hike or run, start with your walking speed or running pace on flat
+				ground and how many metres you can climb in an hour.
 			</p>
 			<p>
-				GPeeks estimates each 100 m stretch using the slope and the surface it knows.
-				Allow for fatigue and regular breaks to see how the second half of a long day changes.
+				GPeeks estimates each 100 m stretch using the slope and the surface it
+				knows. Allow for fatigue and regular breaks to see how the second half
+				of a long day changes.
 			</p>
 			<TextLink href={`${base}/docs/time-estimate/`}>How the estimate works</TextLink>
 			<PictureSteps
@@ -68,29 +81,34 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 		<Feature
 			id="waypoint-editor"
 			title="Give each stop a purpose"
-			picture={{ image: pictures.waypoints.image, alt: 'The Add Waypoint menu opens on the MSR route between Neustrelitz and Feldberg, with 14 choices from Food to Other.' }}
+			picture={{
+				image: pictures.waypoints.image,
+				alt: 'The Add Waypoint menu opens on the MSR route between Neustrelitz and Feldberg, with 14 choices from Food to Other.',
+			}}
 		>
 			<WaypointMenu slot="picture-overlay" />
 			<p>
-				Right-click on the map or the profile to add a waypoint. Choose from 14 kinds,
-				from a campsite to a ferry. Drag it into place, add a note and set how long you’ll stay.
+				Right-click on the map or the profile to add a waypoint. Choose from 14
+				kinds, from a campsite to a ferry. Drag it into place, add a note and
+				set how long you’ll stay.
 			</p>
 			<p>
-				Hide a whole group to clear the map or keep a backup stop just for yourself.
-				You decide which points go into the GPX for your bike computer.
+				Hide a whole group to clear the map or keep a backup stop just for
+				yourself. You decide which points go into the GPX for your bike
+				computer.
 			</p>
 		</Feature>
 		<Feature id="supply" title="Resupply Planning" picture={{ frames: supply }}>
 			<p>
-				GPeeks shows drinking water, shops, places to eat, petrol stations, toilets and
-				lodging along your route. You can filter by category and distance from the track
-				and save individual stops as GPX waypoints.
+				GPeeks shows drinking water, shops, places to eat, petrol stations,
+				toilets and lodging along your route. You can filter by category and
+				distance from the track and save individual stops as GPX waypoints.
 			</p>
 			<p>
 				The panel shows the longest gap between stops that match your filters.
 				If you set a start time, GPeeks also shows when you’ll cross that gap.
-				It uses opening hours from OpenStreetMap to show whether each place is likely
-				to be open when you arrive. Missing hours appear as “Unknown”.
+				It uses opening hours from OpenStreetMap to show whether each place is
+				likely to be open when you arrive. Missing hours appear as “Unknown”.
 			</p>
 			<TextLink href={`${base}/docs/supply/`}>How suggestions work</TextLink>
 		</Feature>
@@ -101,19 +119,22 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 			picture={pictures.deviceCheck}
 		>
 			<p>
-				Some bike computers skip waypoints if they don’t recognise the type.
-				In <strong>Settings › Waypoints</strong>, set “Waypoint symbols for” to
+				Some bike computers skip waypoints if they don’t recognise the type. In{' '}
+				<strong>Settings › Waypoints</strong>, set “Waypoint symbols for” to
 				Hammerhead Karoo or Plain names.
 			</p>
 			<p>
-				Open <strong>On the Device</strong> in the toolbar to check which waypoints the GPX file
-				will include and what names and types they’ll have.
+				Open <strong>On the Device</strong> in the toolbar to check which
+				waypoints the GPX file will include and what names and types they’ll
+				have.
 			</p>
 			<p>
-				Here, seven green ticks show that the Karoo recognises all seven food stops.
-				A shop would also appear as <strong>Food</strong>. GPeeks flags that change in yellow.
+				Here, seven green ticks show that the Karoo recognises all seven food
+				stops. A shop would also appear as <strong>Food</strong>. GPeeks flags
+				that change in yellow.
 			</p>
-			<TextLink href={`${base}/docs/karoo-poi-types/`}>How Karoo waypoint symbols work</TextLink>
+			<TextLink href={`${base}/docs/karoo-poi-types/`}>How Karoo waypoint
+				symbols work</TextLink>
 		</Feature>
 	</FeatureChapter>
 
@@ -130,36 +151,45 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 			}}
 		>
 			<p>
-				This hike takes about 15 hours without breaks.
-				The sun rises around 05:45 and sets around 18:45.
+				This hike takes about 15 hours without breaks. The sun rises around
+				05:45 and sets around 18:45.
 			</p>
 			<p>
-				Try three start times. The blue bands on the profile show where you’ll walk
-				in twilight or darkness. Switch to Stages to see how much daylight you’ll have
-				left at the campground and the finish.
+				Try three start times. The blue bands on the profile show where you’ll
+				walk in twilight or darkness. Switch to Stages to see how much daylight
+				you’ll have left at the campground and the finish.
 			</p>
 			<TextLink href={`${base}/docs/times-and-daylight/`}>How daylight works</TextLink>
 		</Feature>
-		<Feature id="stops" anchor="stages" title="How much time is there for lunch?" picture={{ frames: stops }}>
+		<Feature
+			id="stops"
+			anchor="stages"
+			title="How much time is there for lunch?"
+			picture={{ frames: stops }}
+		>
 			<p>
-				An hour in Röbel moves the finish of this 306 km ride from 21:18 to 22:18.
-				The stage table shows exactly which arrivals move with it.
+				An hour in Röbel moves the finish of this 306 km ride from 21:18 to
+				22:18. The stage table shows exactly which arrivals move with it.
 			</p>
 			<p>
-				Choose which waypoints end a stage. Compare distance, ascent, time in motion,
-				night riding and arrival at each one. Short breaks per hour and longer stops at
-				specific places both count towards your arrival time.
+				Choose which waypoints end a stage. Compare distance, ascent, time in
+				motion, night riding and arrival at each one. Short breaks per hour and
+				longer stops at specific places both count towards your arrival time.
 			</p>
 		</Feature>
-		<Feature id="cut-offs" title="Find the first missed cut-off" picture={pictures.cutOffs}>
+		<Feature
+			id="cut-offs"
+			title="Find the first missed cut-off"
+			picture={pictures.cutOffs}
+		>
 			<p>
-				Starting at 04:45 leaves seven minutes at Nossentiner Hütte. The next stop,
-				Alt Schönau, closes at 19:30. You’re due there at 19:48.
+				Starting at 04:45 leaves seven minutes at Nossentiner Hütte. The next
+				stop, Alt Schönau, closes at 19:30. You’re due there at 19:48.
 			</p>
 			<p>
-				Set deadlines at checkpoints and at the finish. The colours show where you have
-				time to spare, where the margin is tight and where you’ll be late.
-				Move the event to another day and the deadlines move with it.
+				Set deadlines at checkpoints and at the finish. The colours show where
+				you have time to spare, where the margin is tight and where you’ll be
+				late. Move the event to another day and the deadlines move with it.
 			</p>
 		</Feature>
 	</FeatureChapter>
@@ -169,7 +199,10 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 		<Pair
 			wide={before}
 			wideAlt="The MSR route before adding checkpoints. The finish is at 21:18."
-			wideAfter={{ image: after, alt: 'Seven stops on the MSR route with their cut-offs and an hour in Röbel. The finish is now at 22:18.' }}
+			wideAfter={{
+				image: after,
+				alt: 'Seven stops on the MSR route with their cut-offs and an hour in Röbel. The finish is now at 22:18.',
+			}}
 			squareAlt=""
 		>
 			<Agent
@@ -184,17 +217,25 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 				]}
 			/>
 			<p class="max-w-doc tablet:col-span-2">
-				In this example, Claude adds the missing feed stations and their cut-off times,
-				then schedules an hour’s break halfway through the ride. You see the changes in GPeeks right away.
+				In this example, Claude adds the missing feed stations and their cut-off
+				times, then schedules an hour’s break halfway through the ride. You see
+				the changes in GPeeks right away.
 			</p>
-			<a class="action-link w-fit font-medium text-paper" href={`${base}/mcp/`}>Learn more about the MCP →</a>
+			<a class="action-link w-fit font-medium text-paper" href={`${base}/mcp/`}>
+				Learn more about the MCP →
+			</a>
 		</Pair>
 	</DemoSection>
 
 	<ReferenceList id="files" items={fileFeatures}>
 		<Fragment slot="title">Your route, your <mark>file</mark></Fragment>
-		GPeeks saves your waypoints, breaks, cut-offs, notes and pace settings in the GPX file
-		on your Mac. Open it on another Mac and GPeeks recalculates the arrival times from your plan.
-		<TextLink slot="link" class="mt-4 inline-block" href={`${base}/docs/file-format/`}>How the GPX file format works</TextLink>
+		GPeeks saves your waypoints, breaks, cut-offs, notes and pace settings in
+		the GPX file on your Mac. Open it on another Mac and GPeeks recalculates the
+		arrival times from your plan.
+		<TextLink
+			slot="link"
+			class="mt-4 inline-block"
+			href={`${base}/docs/file-format/`}
+		>How the GPX file format works</TextLink>
 	</ReferenceList>
 </Base>

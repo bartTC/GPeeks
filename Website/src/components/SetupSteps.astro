@@ -7,7 +7,10 @@ interface Props {
 const { id, title } = Astro.props;
 ---
 
-<section id={id} class="page section grid items-start gap-y-10 desktop:grid-cols-12 desktop:gap-x-6">
+<section
+	id={id}
+	class="page section grid items-start gap-y-10 desktop:grid-cols-12 desktop:gap-x-6"
+>
 	<div class="desktop:col-span-4">
 		<h2 class="text-h1">{title}</h2>
 		<div class="mt-4 flex max-w-measure flex-col items-start gap-4 text-large">

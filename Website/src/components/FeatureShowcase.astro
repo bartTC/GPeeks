@@ -5,21 +5,29 @@ import type { Frame } from './PictureSteps.astro';
 
 interface Props {
 	id: string;
-	items: ({ id: string; title: string; text: string } & (Frame | { frames: Frame[] }))[];
+	items: ({ id: string; title: string; text: string } & (
+		| Frame
+		| { frames: Frame[] }
+	))[];
 }
 
 const { id, items } = Astro.props;
-const topics = items.map(item => ({ ...item, views: 'frames' in item ? item.frames : [item] }));
+const topics = items.map((item) => ({
+	...item,
+	views: 'frames' in item ? item.frames : [item],
+}));
 ---
 
 <FeatureChapter id={id}>
-	<Fragment slot="title"><slot name="title" /></Fragment>
+	<Fragment slot="title">
+		<slot name="title" />
+	</Fragment>
 	<div class="feature-panel feature-showcase">
 		<div
 			class="page tablet:scroll-mt-20 tablet:grid tablet:grid-cols-12 tablet:grid-rows-[repeat(var(--rows),auto)] tablet:gap-x-6"
 			style={{ '--rows': topics.length }}
 			x-data={`{
-				ids: ${JSON.stringify(topics.map(item => item.id))},
+				ids: ${JSON.stringify(topics.map((item) => item.id))},
 				active: 0,
 				shown: { topic: 0, view: 0 },
 				requested: null,
@@ -66,7 +74,10 @@ const topics = items.map(item => ({ ...item, views: 'frames' in item ? item.fram
 				<div class="tablet:contents" x-data="{ view: 0 }">
 					<div
 						id={topic}
-						class:list={['scroll-mt-4 border-t border-line tablet:col-span-5 tablet:col-start-1 tablet:mr-3 tablet:scroll-mt-20 desktop:mr-10', index === topics.length - 1 && 'tablet:border-b']}
+						class:list={[
+							'scroll-mt-4 border-t border-line tablet:col-span-5 tablet:col-start-1 tablet:mr-3 tablet:scroll-mt-20 desktop:mr-10',
+							index === topics.length - 1 && 'tablet:border-b',
+						]}
 					>
 						<h3>
 							<button
@@ -79,27 +90,50 @@ const topics = items.map(item => ({ ...item, views: 'frames' in item ? item.fram
 								x-on:click={`select(${index})`}
 							>
 								{title}
-								<svg class="size-5 shrink-0 transition-transform group-hover:text-action group-aria-expanded:rotate-90 group-aria-expanded:text-action" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+								<svg
+									class="size-5 shrink-0 transition-transform group-hover:text-action group-aria-expanded:rotate-90 group-aria-expanded:text-action"
+									viewBox="0 0 20 20"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									aria-hidden="true"
+								>
 									<path d="m7 4 6 6-6 6" />
 								</svg>
 							</button>
 						</h3>
-						<div id={`${topic}-description`} class="pb-5" hidden={index > 0} x-bind:hidden={`active !== ${index}`}>
+						<div
+							id={`${topic}-description`}
+							class="pb-5"
+							hidden={index > 0}
+							x-bind:hidden={`active !== ${index}`}
+						>
 							<p>{text}</p>
 							{views.length > 1 && (
-								<div class="mt-2 flex flex-wrap gap-x-4" role="group" aria-label={title} x-cloak>
+								<div
+									class="mt-2 flex flex-wrap gap-x-4"
+									role="group"
+									aria-label={title}
+									x-cloak
+								>
 									{views.map(({ label }, i) => (
 										<button
 											type="button"
 											class="min-h-11 cursor-pointer text-small font-medium hover:text-ink aria-pressed:text-ink aria-pressed:underline aria-pressed:decoration-action aria-pressed:decoration-2 aria-pressed:underline-offset-6"
 											x-on:click={`view = ${i}`}
 											x-bind:aria-pressed={`view === ${i}`}
-										>{label}</button>
+										>
+											{label}
+										</button>
 									))}
 								</div>
 							)}
 						</div>
-						{index > 0 && <noscript><p class="pb-5">{text}</p></noscript>}
+						{index > 0 && (
+							<noscript>
+								<p class="pb-5">{text}</p>
+							</noscript>
+						)}
 					</div>
 					<div
 						id={`${topic}-picture`}
