@@ -112,7 +112,7 @@ A picture that needs something the app cannot be told yet (a panel with no
 command, a state `scene` does not print) gets a new command in
 `TestHooks.swift`, and where it belongs to what a scene is, a line from `scene`.
 That is a change to the app: build, test and commit it by the rules of
-`CLAUDE.md`, before the scene that uses it.
+`AGENTS.md`, before the scene that uses it.
 
 ## Taking the pictures
 
@@ -139,7 +139,7 @@ not grey. Say which picture you looked at and which you did not.
 
 ## Committing
 
-Follow the Git rules in `CLAUDE.md` for scenes, pictures and website changes.
+Follow the Git rules in `AGENTS.md` for scenes, pictures and website changes.
 Keep the GPX files out of Git.
 
 ## What to tell the user

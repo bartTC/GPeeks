@@ -9,7 +9,7 @@ A housekeeping pass over this macOS app. No behaviour changes, no new features.
 
 ## Before editing
 
-1. Read `CLAUDE.md` and skim the project layout (`Sources/GPeeks`,
+1. Read `AGENTS.md` and skim the project layout (`Sources/GPeeks`,
    `Documentation/`, `Tools/build.sh`, `Info.plist`, `Resources/`). Infer the
    conventions the codebase already mostly follows: naming, file structure, MARK
    sections, access control, error handling. Where it is inconsistent, adopt the
