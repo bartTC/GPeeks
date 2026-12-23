@@ -98,7 +98,7 @@ Remove write to the ride. Dismissing the sheet discards the selection.
 
 <dialog
   id="break-editor"
-  class="map-sheet detail-sheet slide-up time-sheet"
+  class="map-sheet detail-sheet time-sheet"
   {@attach bottomSheet}
   aria-labelledby="break-heading"
   bind:this={sheet}

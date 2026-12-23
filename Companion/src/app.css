@@ -32,6 +32,12 @@
   inherits: true;
   initial-value: 0px;
 }
+/* The backdrop inherits the sheet's progress during opening and dragging. */
+@property --sheet-shade {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 1;
+}
 
 @layer base {
   :root {
@@ -328,12 +334,15 @@
     pointer-events: none;
   }
   @media (prefers-reduced-motion: no-preference) {
-    .slide-up[open] {
-      animation: slide-up 190ms ease-out;
+    .map-sheet[open] {
+      /* Reverse the cubic exit so the sheet slows to a stop. */
+      animation: slide-up var(--sheet-duration)
+        cubic-bezier(0.33333, 1, 0.66667, 1);
     }
     @keyframes slide-up {
       from {
         transform: translateY(100%);
+        --sheet-shade: 0;
       }
     }
   }

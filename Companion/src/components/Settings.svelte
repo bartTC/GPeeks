@@ -287,7 +287,7 @@ location, and the GPS distances with what each means for the rider.
 
 <dialog
   id="ride-reset"
-  class="map-sheet slide-up"
+  class="map-sheet"
   bind:this={confirmation}
   aria-labelledby="reset-heading"
   aria-describedby="reset-explanation"

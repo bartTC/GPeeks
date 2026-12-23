@@ -118,7 +118,7 @@ alarm never edits a break or forecasts a departure.
 
 <dialog
   id="alarm-sheet"
-  class="map-sheet detail-sheet slide-up time-sheet"
+  class="map-sheet detail-sheet time-sheet"
   {@attach bottomSheet}
   aria-labelledby="alarm-heading"
   bind:this={sheet}

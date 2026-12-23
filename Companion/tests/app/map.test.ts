@@ -535,6 +535,7 @@ test('map waypoint metadata and hidden points', async () => {
     'background-image',
     /repeating-linear-gradient/
   );
+  await expect(detail).toHaveCSS('transform', 'none');
   const column = await boxOf(note);
   const timings = await boxOf(detail.locator('#point-data'));
   const stripe = await boxOf(field);
@@ -592,6 +593,7 @@ test('waypoint details put the margin between arrival and cut-off across midnigh
     ]);
     await expect(data.locator('dd b')).toHaveText([arrival, margin, cutoff]);
     await expect(data.locator('.day')).toHaveText(['Today', day]);
+    await expect(page.locator('#map-detail')).toHaveCSS('transform', 'none');
     for (const width of [402, 320]) {
       await page.setViewportSize({ width, height: 720 });
       await page.emulateMedia({

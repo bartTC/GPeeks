@@ -28,7 +28,7 @@ const profiles = {
   }
 };
 const feel = profiles.balanced;
-const closeDuration = 120; // ms to travel one sheet height from rest.
+const sheetDuration = 120; // ms to travel one sheet height on open or close.
 const closeExponent = 3; // Cubic ease-in increases acceleration toward the edge.
 const minimumFlick = 23; // Ignore fast, tiny movements during a tap.
 const reverseSpeed = 0.36;
@@ -46,6 +46,7 @@ type Drag = {
 
 /** Attach to the dialog so only its own header can dismiss it. */
 export function bottomSheet(dialog: HTMLDialogElement) {
+  dialog.style.setProperty('--sheet-duration', sheetDuration + 'ms');
   const header = dialog.querySelector('header')!;
   const outside = dismissOutside(dialog, dismiss);
   const controller = new AbortController();
@@ -95,7 +96,7 @@ export function bottomSheet(dialog: HTMLDialogElement) {
         if (!dialog.open) return reset();
         const ms = Math.max(0, now - start);
         const y =
-          from + velocity * ms + height * (ms / closeDuration) ** closeExponent;
+          from + velocity * ms + height * (ms / sheetDuration) ** closeExponent;
         if (y >= height) return finish();
         move(y);
         frame = requestAnimationFrame(exit);

@@ -468,6 +468,37 @@ test('dashboard small screen and filename fallback', async () => {
   await expect(page.locator('#ride-title')).toHaveText('Ride <test> & friends');
 });
 
+test('settings slide up as the backdrop dims and respect reduced motion', async () => {
+  const page = t.page;
+  await page.goto(t.url);
+  await page.addStyleTag({
+    content: '.map-sheet[open] { animation-play-state: paused !important }'
+  });
+  const sheet = page.locator('#preferences');
+  await page.locator('#settings').tap();
+  const frames = await sheet.evaluate((el) => {
+    const [opening] = el.getAnimations();
+    const duration = Number(opening.effect!.getTiming().duration);
+    return [0, 0.5, 1].map((fraction) => {
+      opening.currentTime = fraction * duration;
+      const { top, height } = el.getBoundingClientRect();
+      return {
+        visible: (window.innerHeight - top) / height,
+        shade: Number(getComputedStyle(el, '::backdrop').opacity)
+      };
+    });
+  });
+  expect(frames[0].visible).toBeCloseTo(0);
+  expect(frames[1].visible).toBeCloseTo(0.875);
+  expect(frames[2].visible).toBeCloseTo(1);
+  for (const { visible, shade } of frames) expect(shade).toBeCloseTo(visible);
+  await page.keyboard.press('Escape');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.locator('#settings').tap();
+  await expect(sheet).toBeInViewport({ ratio: 1 });
+  expect(await sheet.evaluate((el) => el.getAnimations().length)).toBe(0);
+});
+
 test('the close button and backdrop both slide the sheet down before closing', async () => {
   const page = t.page;
   await page.clock.install({ time: new Date('2027-07-23T12:00:00Z') });
@@ -476,6 +507,7 @@ test('the close button and backdrop both slide the sheet down before closing', a
   const sheet = page.locator('#preferences');
   for (const target of ['button', 'backdrop']) {
     await page.locator('#settings').tap();
+    await expect(sheet).toBeInViewport({ ratio: 1 });
     const start = await boxOf(sheet);
     if (target === 'button')
       await sheet.getByRole('button', { name: 'Close settings' }).tap();
@@ -526,6 +558,7 @@ test('appearance fits three equal touch targets in one row on a narrow phone', a
   const page = await t.openControlledPage();
   await page.setViewportSize({ width: 320, height: 640 });
   await page.locator('#settings').tap();
+  await expect(page.locator('#preferences')).toHaveCSS('transform', 'none');
   const group = page.getByRole('group', { name: 'Appearance' });
   const labels = group.locator('label');
   await expect(labels).toHaveText(['Dark', 'Light', 'Auto']);

@@ -95,6 +95,11 @@ colon. Each wheel owns its half from top to bottom, including the faded rows and
 the edges of the selection bar. Let touches pass through the separator and
 units. Keep the text above and below available for scrolling.
 
+Slide every bottom sheet up from below the screen, slowing to a stop as the
+background dims. Use the reverse of the closing curve and tie the backdrop
+opacity to the visible fraction of the sheet. Skip the animation when the rider
+prefers reduced motion.
+
 Give every bottom sheet a centred grip above the title. The whole header,
 including the title, accepts a downward drag except where a control takes the
 tap. Leave the body available for scrolling and the wheels for picking values.

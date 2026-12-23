@@ -113,7 +113,7 @@ average. Only applying the speed changes the ride.
 
 <dialog
   id="speed-sheet"
-  class="map-sheet detail-sheet slide-up"
+  class="map-sheet detail-sheet"
   {@attach bottomSheet}
   aria-labelledby="speed-heading"
   bind:this={sheet}

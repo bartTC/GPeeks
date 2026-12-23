@@ -49,7 +49,7 @@
 
 <dialog
   id="map-points"
-  class="map-sheet slide-up"
+  class="map-sheet"
   aria-labelledby="list-title"
   bind:this={list}
   {@attach bottomSheet}
