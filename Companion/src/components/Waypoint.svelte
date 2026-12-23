@@ -1,7 +1,7 @@
 <!--
 @component
-One waypoint row of the timeline: its pin, label, name, arrival, cut-off,
-margin and note, with its planned break on the right.
+One waypoint row of the timeline: its pin, label, name, note, arrival, cut-off
+and margin, with its planned break on the right.
 -->
 <script lang="ts">
   import Break from './Break.svelte';
@@ -12,6 +12,16 @@ margin and note, with its planned break on the right.
   const target = $derived(row.index === timeline.index);
   const previous = $derived(row.index === timeline.index - 1);
   const late = $derived(row.urgency === 'late');
+  let clipped = $state(false);
+
+  /** Wrapping depends on the available width, not the length of the note. */
+  function watchNote(text: HTMLElement) {
+    const resize = new ResizeObserver(() => {
+      clipped = text.scrollHeight > text.clientHeight;
+    });
+    resize.observe(text);
+    return () => resize.disconnect();
+  }
   const times = $derived(
     [
       { label: row.arrivalLabel, value: row.arrival, kind: 'timing' },
@@ -19,6 +29,7 @@ margin and note, with its planned break on the right.
       { label: late ? 'Late' : 'Margin', value: row.buffer, kind: 'margin' }
     ].filter((field) => field.value)
   );
+  const inlineTimes = $derived(!row.note && (!target || times.length === 1));
   const arrivalText = $derived(
     row.arrivalLabel === 'From start'
       ? row.arrival + ' from start'
@@ -26,19 +37,32 @@ margin and note, with its planned break on the right.
   );
 </script>
 
-{#snippet targetTimes()}
-  <dl
-    class={['times', { single: times.length === 1, two: times.length === 2 }]}
-  >
-    {#each times as field}
-      <div>
-        <dt>{field.label}</dt>
-        <dd class={[field.kind, field.kind === 'margin' && row.urgency]}>{
-          field.value
-        }</dd>
-      </div>
-    {/each}
-  </dl>
+{#snippet waypointTimes()}
+  {#if !target}
+    <small class="timing">{
+      [row.ago, arrivalText].filter(Boolean).join(' · ')
+    }</small>
+    {#if row.deadline}<small class="deadline">Cut-off {row.deadline}</small>
+    {:else if row.invalidCutoff}<small class="deadline"
+        >Invalid cut-off</small
+      >{/if}
+    {#if row.buffer}<small class={['margin', row.urgency]}
+        >{row.buffer} {late ? 'late' : 'margin'}</small
+      >{/if}
+  {:else if times.length}
+    <dl
+      class={['times', { single: times.length === 1, two: times.length === 2 }]}
+    >
+      {#each times as field}
+        <div>
+          <dt>{field.label}</dt>
+          <dd class={[field.kind, field.kind === 'margin' && row.urgency]}>{
+            field.value
+          }</dd>
+        </div>
+      {/each}
+    </dl>
+  {/if}
 {/snippet}
 
 <div
@@ -91,28 +115,42 @@ margin and note, with its planned break on the right.
       {:else}
         <strong>{row.name}</strong>
       {/if}
-      {#if target}
-        {#if times.length === 1}{@render targetTimes()}{/if}
-      {:else}
-        <small class="timing">{
-          [row.ago, arrivalText].filter(Boolean).join(' · ')
-        }</small>
-        {#if row.deadline}<small class="deadline">Cut-off {row.deadline}</small>
-        {:else if row.invalidCutoff}<small class="deadline"
-            >Invalid cut-off</small
-          >{/if}
-        {#if row.buffer}<small class={['margin', row.urgency]}
-            >{row.buffer} {late ? 'late' : 'margin'}</small
-          >{/if}
-      {/if}
+      {#if inlineTimes}{@render waypointTimes()}{/if}
     </div>
     {#if row.stop}<Break {row} />{/if}
   </div>
-  {#if target && times.length > 1}{@render targetTimes()}{/if}
+  {#if row.note}
+    <div class="note-preview">
+      <div class="note" {@attach watchNote}>{row.note}</div>
+      {#if clipped}
+        <button
+          type="button"
+          class="read-note"
+          aria-label={'Read note for ' + row.name}
+          aria-haspopup="dialog"
+          onclick={row.inspect}
+        >
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m9 6 6 6-6 6" />
+          </svg>
+        </button>
+      {/if}
+    </div>
+  {/if}
+  {#if !inlineTimes}{@render waypointTimes()}{/if}
   {#if target && row.invalidCutoff}<small class="invalid"
       >Invalid cut-off</small
     >{/if}
-  <div class="note">{row.note}</div>
 </div>
 
 <style>
@@ -223,9 +261,12 @@ margin and note, with its planned break on the right.
     letter-spacing: 0.055em;
     font-size: 12px;
   }
+  .target {
+    --title-size: 21px;
+  }
   .target strong {
     display: block;
-    font-size: 21px;
+    font-size: var(--title-size);
     line-height: 1.25;
     letter-spacing: -0.035em;
   }
@@ -300,20 +341,42 @@ margin and note, with its planned break on the right.
     padding: 0 5px;
     margin-left: -3px;
   }
-  .waypoint .note {
+  .note-preview {
+    position: relative;
+    margin-top: 7px;
+  }
+  .note-preview + .times,
+  .note-preview + .timing {
+    margin-top: 12px;
+  }
+  .note {
     display: -webkit-box;
     overflow: hidden;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     line-clamp: 2;
-    margin-top: 9px;
-    padding-left: 9px;
-    border-left: 2px solid var(--blue);
-    font-size: 14px;
+    padding-right: 26px;
+    font-size: 17px;
+    font-weight: 410;
+    line-height: 1.32;
+    letter-spacing: -0.018em;
+    color: var(--muted);
     white-space: pre-line;
   }
   .target .note {
-    margin-top: 12px;
+    font-size: var(--title-size);
+    color: light-dark(#144b83, #b5d7f8);
+  }
+  .read-note {
+    position: absolute;
+    inset: 50% 0 auto;
+    transform: translateY(-50%);
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    color: var(--blue);
+    touch-action: pan-y pinch-zoom;
   }
   @media (max-width: 405px) {
     dt {
@@ -327,8 +390,8 @@ margin and note, with its planned break on the right.
     }
   }
   @media (max-width: 360px) {
-    .target strong {
-      font-size: 19px;
+    .target {
+      --title-size: 19px;
     }
     .times {
       grid-template-columns: 1fr 1fr 1.2fr;

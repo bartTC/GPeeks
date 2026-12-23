@@ -145,11 +145,17 @@ the average. Keep this control in the active leg, including at a stop, and leave
 the header free for the filename and alarm. Show low GPS accuracy in the
 location banner.
 
-At the next waypoint, show a single time beside its label under the name. For
-two or three values, use the full width below the name and break. Put each label
-above its value and separate the columns with thin vertical rules. Omit missing
-columns and the entire row when no times are available. Keep the note below the
-times and show at most two lines.
+Place the note directly below the waypoint name and any break, before the times.
+Align it with the name and leave the timeline as the only vertical line. At the
+active waypoint use the same size as the name in a lighter weight and a soft
+blue. Elsewhere use 17 px in the muted text colour. Show up to two lines. When
+the text is cut off, put a chevron on the right and let a tap anywhere on the
+preview open the waypoint details. Keep vertical swipes available for scrolling.
+
+At the next waypoint, show a single time beside its label. For two or three
+values, use the full width. Put each label above its value and separate the
+columns with thin vertical rules. Omit missing columns and the entire row when
+no times are available.
 
 In waypoint details, place the arrival on the left and the cut-off on the right.
 Put the day beneath each clock. Centre the margin or lateness between the times,

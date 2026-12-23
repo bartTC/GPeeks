@@ -432,7 +432,7 @@ what it shows.
     color: var(--muted);
     font-size: 13px;
   }
-  #timeline-track :global(:is(small, .note, .eyebrow, .estimate):empty) {
+  #timeline-track :global(:is(small, .eyebrow, .estimate):empty) {
     display: none;
   }
   /* Give each leg one share of spare height. Keep the start, notes and

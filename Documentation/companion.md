@@ -50,8 +50,9 @@ a start time, **From start** gives the elapsed time instead.
 
 - The waypoint symbol and the striped break open the same details as the
   waypoint list. The symbol stays tappable even when the rider covers it. On
-  arrival you can also tap the waypoint name. Tap the filename for notes about
-  the whole ride.
+  arrival you can also tap the waypoint name. A chevron beside a two-line
+  preview means the note continues. Tap the text or the chevron to read the full
+  note. Tap the filename for notes about the whole ride.
 - Tap the blue speed setting in the highlighted section to enter the moving
   average from your bike computer, even while stopped at a waypoint. **Apply
   from here** updates the forecast for the remaining distance. Planned stops

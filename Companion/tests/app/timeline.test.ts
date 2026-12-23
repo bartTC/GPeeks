@@ -1011,11 +1011,47 @@ test('a break and an invalid cut-off leave room for the note without empty colum
   await expect(target.locator('.note')).toContainText('Follow the gravel path');
   const note = await target.locator('.note').boundingBox();
   const pause = await target.locator('.break-plan').boundingBox();
+  const invalid = await target.locator('.invalid').boundingBox();
   expect(note!.y).toBeGreaterThan(pause!.y + pause!.height);
-  expect(note!.height).toBeLessThanOrEqual(40);
+  expect(invalid!.y).toBeGreaterThan(note!.y + note!.height);
+  await expect(target.locator('.note')).toHaveCSS('font-size', '19px');
+  await expect(target.locator('.note')).toHaveCSS('border-left-width', '0px');
+  expectClose(note!.height, 2 * 19 * 1.32, { delta: 1 });
   expect(await target.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
     true
   );
+  const more = target.getByRole('button', {
+    name: 'Read note for Forest campsite'
+  });
+  await expect(more).toBeVisible({ timeout: 1200 });
+  await page.touchscreen.tap(note!.x + 25, note!.y + 10);
+  await expect(page.locator('#point-note')).toHaveText(
+    'Follow the gravel path behind the kiosk. Water is available next to the gate at the far end of the field.'
+  );
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({ width: 900, height: 640 });
+  await expect(more).toHaveCount(0);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await more.locator('svg').tap();
+  await expect(page.locator('#point-title')).toHaveText('Forest campsite');
+});
+
+test('a short note sits flush under the active waypoint title before the time', async () => {
+  const page = t.page;
+  await page.setViewportSize({ width: 402, height: 760 });
+  await t.openRide('waypoints/side-panel.gpx');
+  await page.locator('#timeline').tap();
+  const target = page.locator('#leg-focus .target');
+  const note = target.locator('.note');
+  await expect(note).toContainText('Tap behind the chapel');
+  await expect(note).toHaveCSS('font-size', '21px');
+  await expect(target.locator('.read-note')).toHaveCount(0);
+  const title = (await target.locator('strong').boundingBox())!;
+  const text = (await note.boundingBox())!;
+  const timing = (await target.locator('.times').boundingBox())!;
+  expect(text.x).toBe(title.x);
+  expect(text.y).toBeGreaterThan(title.y + title.height);
+  expect(timing.y).toBeGreaterThan(text.y + text.height);
 });
 
 test('timeline without elevation or start uses elapsed time', async () => {
