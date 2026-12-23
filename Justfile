@@ -252,13 +252,17 @@ format:
 lint:
     swift format lint --strict --recursive Sources Tests
 
-# Formats the Markdown by .mdformat.toml, as the pre-commit hook does.
+# Format tracked Markdown files outside Fixtures/.
 format-docs:
-    pre-commit run mdformat --all-files
+    pre-commit run oxfmt-markdown --all-files
 
-# Formats the Companion's code by .oxfmtrc.json, as the pre-commit hook does.
+# Format the Companion code with the repository's oxfmt settings.
 format-companion:
-    pre-commit run oxfmt --all-files
+    pre-commit run oxfmt-companion --all-files
+
+# Format the website code, including Astro templates.
+format-website:
+    pre-commit run oxfmt-website --all-files
 
 # Every pre-commit hook, over all files.
 hooks:

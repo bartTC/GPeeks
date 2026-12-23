@@ -4,9 +4,24 @@
   "trailingComma": "none",
   "htmlWhitespaceSensitivity": "strict",
   "sortPackageJson": false,
+  "proseWrap": "always",
+  "overrides": [
+    {
+      "files": ["Website/**"],
+      "options": {
+        "useTabs": true,
+        "trailingComma": "all",
+        "astro": { "compressHTML": "jsx" }
+      }
+    }
+  ],
   "ignorePatterns": [
-    "/*",
-    "!/Companion/",
-    "*.md"
+    "*",
+    "!*/",
+    "!*.md",
+    "!/Companion/**",
+    "!/Website/**",
+    "/Fixtures/",
+    "package-lock.json"
   ]
 }

@@ -1,8 +1,0 @@
-# How Markdown is formatted, for `just format-docs` and the pre-commit hook:
-# paragraphs wrapped at 80 characters, ordered lists numbered 1, 2, 3,
-# tables without padding so that one long cell does not widen every row.
-wrap = 80
-number = true
-
-[plugin.tables]
-compact_tables = true

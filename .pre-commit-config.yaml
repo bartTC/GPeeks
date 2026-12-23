@@ -22,27 +22,29 @@ repos:
         # The pictures for the website, which `just screenshots` takes: a megabyte and more each.
         exclude: '^Screenshots/.+\.png$'
 
-  # Markdown, with the options in .mdformat.toml. Not the fixtures: some of them are broken on
-  # purpose, to reproduce a bug, and must stay as they are; make.py writes Fixtures/README.md.
-  - repo: https://github.com/hukkin/mdformat
-    rev: 1.0.0
-    hooks:
-      - id: mdformat
-        additional_dependencies: [mdformat-gfm==1.0.0, mdformat-frontmatter==2.2.0]
-        exclude: '^Fixtures/'
-
-  # The Companion's code, with the options in .oxfmtrc.json; its ignorePatterns keep
-  # oxfmt to Companion, and files: to the kinds of file it is meant for. Pinned like
-  # mdformat, since a 0.x release may change what it writes.
+  # Share one pinned formatter and its environment across the three recipes.
+  # Keep generated GPX fixtures, route plans and npm lockfiles as written.
   - repo: local
     hooks:
-      - id: oxfmt
-        name: oxfmt
+      - &oxfmt
+        id: oxfmt-companion
+        alias: oxfmt
+        name: oxfmt (Companion)
         entry: oxfmt --no-error-on-unmatched-pattern
         language: node
         language_version: system
         additional_dependencies: ['oxfmt@0.84.0']
         files: '^Companion/.+\.(ts|js|svelte|css|html|json|jsonc)$'
+        exclude: '/package-lock\.json$'
+      - <<: *oxfmt
+        id: oxfmt-website
+        name: oxfmt (Website)
+        files: '^Website/.+\.(ts|js|mjs|astro|css|html|json|jsonc)$'
+      - <<: *oxfmt
+        id: oxfmt-markdown
+        name: oxfmt (Markdown)
+        files: '\.md$'
+        exclude: '^Fixtures/'
 
   - repo: https://github.com/shellcheck-py/shellcheck-py
     rev: v0.11.0.1-1

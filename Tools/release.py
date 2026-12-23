@@ -109,7 +109,7 @@ def cut(text: str, version: str, today: str) -> str:
         if before
         else f"{REPOSITORY}/releases/tag/v{version}"
     )
-    # The links at the end, sorted by their label, as mdformat sorts them.
+    # Keep the link definitions at the end in label order.
     definition = re.compile(r"^\[([^\]]+)\]: \S+\n?", re.M)
     links = {m.group(1).lower(): m.group(0).strip() for m in definition.finditer(text)}
     links["unreleased"] = f"[unreleased]: {REPOSITORY}/compare/v{version}...HEAD"
