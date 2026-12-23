@@ -199,11 +199,8 @@ test('stage badges respect GPX overrides and do not require a deadline', async (
   await expect(page.locator('.map-cutoff')).toHaveCount(0);
 });
 
-test('map loads apple on demand and falls back offline', async () => {
+async function mockAppleMaps() {
   await t.publish('apple');
-  await t.page.addInitScript(() => {
-    Object.defineProperty(screen, 'height', { get: () => innerHeight + 160 });
-  });
   // Exercise the real loader and UI without an Apple account or remote requests.
   const sdk = `
             const script = document.currentScript;
@@ -261,6 +258,42 @@ test('map loads apple on demand and falls back offline', async () => {
   await t.context.route('https://cdn.apple-mapkit.com/**', (route) =>
     route.fulfill({ contentType: 'text/javascript', body: sdk })
   );
+}
+
+test('MapKit failures keep the route usable and a later connection restores Apple Maps', async () => {
+  const page = t.page;
+  await mockAppleMaps();
+  await t.context.route(
+    'https://cdn.apple-mapkit.com/**',
+    (route) => route.abort(),
+    { times: 1 }
+  );
+  const failed = page.waitForEvent('requestfailed', (request) =>
+    request.url().includes('cdn.apple-mapkit.com')
+  );
+  await t.openRide('waypoints/side-panel.gpx');
+  await failed;
+  await t.showMapDialog(page);
+  const apple = page.locator('#apple-map');
+  const spring = page.getByRole('button', { name: 'Spring', exact: true });
+  await expect(spring).toBeVisible();
+  await expect(apple).toBeHidden();
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect(apple).toBeVisible();
+  await page.evaluate("mapkit.dispatchEvent(new Event('error'))");
+  await expect(apple).toBeHidden();
+  await expect(page.locator('#zoom-in')).toBeVisible();
+  await spring.tap();
+  await expect(page.locator('#map-detail')).toContainText(
+    'Tap behind the chapel'
+  );
+});
+
+test('map loads apple on demand and falls back offline', async () => {
+  await mockAppleMaps();
+  await t.page.addInitScript(() => {
+    Object.defineProperty(screen, 'height', { get: () => innerHeight + 160 });
+  });
 
   const checkRoute = async (
     colour: string,

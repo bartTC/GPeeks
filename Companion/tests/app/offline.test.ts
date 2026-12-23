@@ -8,6 +8,163 @@ import { FIXTURES } from '../support/paths.ts';
 
 const t = useCompanion();
 
+// Abort after IndexedDB accepts the write, before the transaction commits.
+async function abortNextSessionWrite() {
+  await t.page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (value, key) {
+      const request = put.call(this, value, key);
+      if (key === 'session') {
+        IDBObjectStore.prototype.put = put;
+        request.onsuccess = () => this.transaction.abort();
+      }
+      return request;
+    };
+  });
+}
+
+test('a failed progress write warns, keeps the last save and allows another save', async () => {
+  const page = t.page;
+  await t.mockRideLocation();
+  await t.openRide('waypoints/cutoffs-and-stops.gpx');
+  const advance = (latitude: number) =>
+    page.evaluate((lat) => sendFix(lat, 13.09), latitude);
+  await advance(53.1455);
+  await expect(page.locator('#position')).toContainText('Lunch');
+  const saved = () =>
+    page.evaluate(async () => (await rideTest.storage.loadRide()).session);
+  const before = await saved();
+  expect(before.progress.at).toBe(true);
+  await abortNextSessionWrite();
+  await advance(53.155);
+  await expect(page.locator('#storage')).toContainText(
+    'Could not save your latest progress'
+  );
+  await expect(page.locator('#position')).toContainText('CP2 tight');
+  expect(await saved()).toEqual(before);
+  await advance(53.4155);
+  expect((await saved()).progress.distance).toBeGreaterThan(
+    before.progress.distance
+  );
+  await page.reload();
+  await expect(page.locator('#position')).toContainText('Last fix');
+  expect(
+    await page.evaluate(() => rideTest.location.currentPosition.last.at.name)
+  ).toBe('CP2 tight');
+});
+
+test('a failed reset keeps the finished ride open and on disk', async () => {
+  const page = t.page;
+  await t.mockRideLocation();
+  await t.openRide('waypoints/evening-ride.gpx');
+  await page.evaluate('sendFix(54.3155, 13.09)');
+  await expect(page.locator('#location')).toHaveText('Ride finished');
+  await page.locator('#settings').tap();
+  await page.locator('#reset-ride').tap();
+  await abortNextSessionWrite();
+  const dialog = page.locator('#ride-reset');
+  await dialog.getByRole('button', { name: 'Reset ride' }).tap();
+  await expect(dialog.getByRole('alert')).toContainText('Could not reset');
+  await expect(page.locator('#location')).toHaveText('Ride finished');
+  await page.reload();
+  await t.expectRide(page, 'evening-ride.gpx');
+  await expect(page.locator('#location')).toHaveText('Ride finished');
+});
+
+test('saved progress records the route distance without the raw GPS fix', async () => {
+  await t.mockRideLocation();
+  await t.openRide('waypoints/cutoffs-and-stops.gpx');
+  const saved = await t.page.evaluate(async () => {
+    sendFix(53.1455123, 13.0900123);
+    return (await rideTest.storage.loadRide()).session;
+  });
+  expect(saved.progress.distance).toBeGreaterThan(0);
+  expect(saved.progress.at).toBe(true);
+  expect(JSON.stringify(saved)).not.toMatch(/53\.1455123|13\.0900123/);
+});
+
+test('a different session cannot supply speed or progress for the saved GPX', async () => {
+  const page = t.page;
+  await t.mockLocationRestart();
+  await page.evaluate('fix()');
+  await page.evaluate(async () => {
+    const { session } = await rideTest.storage.loadRide();
+    const open = indexedDB.open('gpeeks-companion:/ride/');
+    await new Promise<void>((resolve, reject) => {
+      open.onerror = () => reject(open.error);
+      open.onsuccess = () => {
+        const tx = open.result.transaction('active', 'readwrite');
+        tx.objectStore('active').put(
+          {
+            ...session,
+            id: 'another-ride',
+            speed: { speed: 21, distance: 0, now: 100 }
+          },
+          'session'
+        );
+        tx.oncomplete = () => resolve();
+        tx.onabort = () => reject(tx.error);
+        open.result.close();
+      };
+    });
+  });
+  await page.reload();
+  await t.expectRide(page, 'cutoffs-and-stops.gpx');
+  expect(
+    await page.evaluate(() => rideTest.app.currentSession.speedChanges)
+  ).toEqual([]);
+  expect(
+    await page.evaluate(() => rideTest.location.currentPosition.last)
+  ).toBeNull();
+  expect(await page.evaluate('watches')).toBe(0);
+});
+
+test('the next save reopens storage after another window requests an upgrade', async () => {
+  const page = t.page;
+  await t.openRide('tracks/two-points.gpx');
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        // Cancel the upgrade once the app has closed its connection. The schema stays at v1.
+        const open = indexedDB.open('gpeeks-companion:/ride/', 2);
+        open.onblocked = () =>
+          reject(new Error('The previous connection is still open'));
+        open.onupgradeneeded = () => open.transaction!.abort();
+        open.onerror = () =>
+          open.error?.name === 'AbortError' ? resolve() : reject(open.error);
+      })
+  );
+  await t.openRide('waypoints/evening-ride.gpx');
+  await page.reload();
+  await t.expectRide(page, 'evening-ride.gpx');
+});
+
+test('an active worker with a missing asset cannot promise offline availability', async () => {
+  const page = await t.openControlledPage();
+  const removed = await page.evaluate(async () => {
+    const [key] = await caches.keys();
+    const cache = await caches.open(key);
+    return cache.delete('./icon-192.png');
+  });
+  expect(removed).toBe(true);
+  const [ready] = await Promise.all([
+    page.evaluate(
+      () =>
+        new Promise<boolean>((resolve) => {
+          navigator.serviceWorker.addEventListener('message', ({ data }) => {
+            if (data.type === 'offline-status') resolve(data.ready);
+          });
+        })
+    ),
+    t.openRide('tracks/route.gpx')
+  ]);
+  expect(ready).toBe(false);
+  // Read once after the reply. A retry could wait out a false confirmation.
+  expect(await page.locator('#storage').textContent()).not.toContain(
+    'available offline'
+  );
+});
+
 test('cloudflare html redirects allow offline navigation', async () => {
   // Cloudflare serves directory indexes at canonical URLs.
   t.server.redirects.set('/ride/index.html', '/ride/');

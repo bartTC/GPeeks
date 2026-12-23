@@ -4,6 +4,30 @@ import { useCompanion } from '../support/companion.ts';
 
 const t = useCompanion();
 
+test('Retry after a timeout gets a fresh position and ignores the old watch', async () => {
+  const page = t.page;
+  await t.mockLocationRestart();
+  await page.locator('#timeline').tap();
+  await page.evaluate('window.lateError = rejectFix; rejectFix({code: 3})');
+  const banner = page.locator('#gps-notice');
+  await expect(banner).toContainText('No GPS signal');
+  await banner.getByRole('button', { name: 'Retry' }).tap();
+  await expect(banner).toContainText('Finding location');
+  await page.evaluate('fix(); lateError({code: 1})');
+  await expect(banner).toBeHidden();
+  await expect(page.locator('#position')).toContainText('Lunch');
+  expect(await page.evaluate('active.size')).toBe(1);
+  // Even the new watch may deliver a cached fix out of order.
+  const marker = await page.evaluate(() => {
+    sendFix({
+      timestamp: Date.now() - 5000,
+      coords: { latitude: 52.8755, longitude: 13.09, accuracy: 5 }
+    });
+    return rideTest.location.mapLocation();
+  });
+  expect(marker).toEqual({ lat: 53.1455, lon: 13.09 });
+});
+
 test('location restore needs prior access and respects denial', async () => {
   const page = t.page;
   await t.mockLocationRestart();

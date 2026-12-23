@@ -9,6 +9,26 @@ import { useCompanion } from '../support/companion.ts';
 const t = useCompanion();
 const fixture = 'waypoints/cutoffs-and-stops.gpx';
 
+test('damaged break durations leave the GPX stops intact alongside valid edits', async () => {
+  const page = t.page;
+  await t.openRide(fixture);
+  await page.evaluate(async () => {
+    const [checkpoint, lunch, , hotel] = rideTest.app.currentRide.waypoints;
+    const { file } = await rideTest.storage.loadRide();
+    await rideTest.storage.updateRide(file.id, {
+      breaks: { [checkpoint.id]: 600, [lunch.id]: -60, [hotel.id]: 61 }
+    });
+  });
+  await page.reload();
+  await t.expectRide(page, 'cutoffs-and-stops.gpx');
+  expect(
+    await page.evaluate(() => {
+      const [checkpoint, lunch, , hotel] = rideTest.app.currentRide.waypoints;
+      return [checkpoint.stop, lunch.stop, hotel.stop];
+    })
+  ).toEqual([600, 45 * 60, 480 * 60]);
+});
+
 test('a break changes later times and survives a reload until the file is replaced', async () => {
   const page = t.page;
   await page.clock.setFixedTime('2027-07-23T04:00:00Z');

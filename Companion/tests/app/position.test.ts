@@ -6,6 +6,50 @@ import { useCompanion } from '../support/companion.ts';
 
 const t = useCompanion();
 
+test('a late fix cannot move the rider back or replace the last fix on resume', async () => {
+  const result = await t.positionScenario(
+    'waypoints/cutoffs-and-stops.gpx',
+    `
+    const lunch = ride.waypoints[1];
+    const current = move(lunch, 500, 100);
+    const older = fix(lunch.lat, lunch.lon, 99);
+    const late = gps.update(older, 101);
+    gps.unavailable('waiting');
+    const resumed = gps.update(older, 102);
+    return {current, late, resumed, fresh: move(lunch, 550, 103)};
+  `
+  );
+  expect(result.current.target.name).toBe('CP2 tight');
+  expect(result.late).toEqual(result.current);
+  expect(result.resumed.status).toBe('stale');
+  expect(result.resumed.distance).toBe(result.current.distance);
+  expect(result.fresh.distance).toBeGreaterThan(result.current.distance);
+});
+
+test.each([
+  ['unknown target', { target: 'missing' }],
+  ['unknown confirmed waypoint', { confirmed: 'missing' }],
+  ['negative distance', { distance: -1 }],
+  ['distance beyond the target', { distance: 200000 }],
+  ['future timestamp', { timestamp: Date.UTC(2100, 0, 1) / 1000 }],
+  ['finish at an intermediate stop', { finished: true }]
+] as const)('restore ignores progress with %s', async (_, damage) => {
+  const result = await t.positionScenario(
+    'waypoints/cutoffs-and-stops.gpx',
+    `
+    move(ride.waypoints[1], -500, 100);
+    const saved = gps.snapshot();
+    const restored = new RidePosition(session);
+    restored.restore({...saved, ...${JSON.stringify(damage)}});
+    const damaged = restored.snapshot();
+    restored.restore(saved);
+    return {damaged, restored: restored.state.target.name};
+  `
+  );
+  expect(result.damaged).toBeNull();
+  expect(result.restored).toBe('Lunch');
+});
+
 test('position projects inside edges without bridging gaps', async () => {
   const midpoint = await t.positionScenario(
     'tracks/two-points.gpx',

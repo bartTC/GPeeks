@@ -639,8 +639,10 @@ test('the page scrolls behind the bars and clears Start, Finish and the actions'
   const initial = (await more.boundingBox())!;
   expect(initial.y).toBeGreaterThanOrEqual(59);
 
-  async function checkVisible(selector: string) {
-    for (const element of await page.locator(selector).all()) {
+  async function checkVisible(...selectors: string[]) {
+    for (const selector of selectors) {
+      const element = page.locator(selector);
+      await expect(element).toBeVisible();
       const box = (await element.boundingBox())!;
       expect(box.y, selector).toBeGreaterThanOrEqual(59);
       expect(box.y + box.height, selector).toBeLessThanOrEqual(655 - 34);
@@ -648,13 +650,13 @@ test('the page scrolls behind the bars and clears Start, Finish and the actions'
   }
 
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
-  await expect(track.locator('.start .timing')).toBeVisible();
-  await checkVisible('#rider, .start strong, .start .timing');
+  await checkVisible('#rider', '.start strong', '.start .timing');
   await page.evaluate(() => window.scrollTo(0, 0));
-  await expect(page.locator('#find-me')).toBeVisible();
-  await expect(track.locator('.finish .times')).toBeVisible();
   await checkVisible(
-    '.finish .waypoint-pin, .finish strong, .finish .times, #find-me'
+    '#find-me',
+    '.finish .waypoint-pin',
+    '.finish strong',
+    '.finish .times'
   );
   expect((await more.boundingBox())!.y).toBe(initial.y);
   await more.tap();

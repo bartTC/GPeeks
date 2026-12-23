@@ -1,16 +1,18 @@
 """Run python3 Tests/test_companion_preview.py. Uses only loopback connections."""
 
+import errno
 import json
 import runpy
 import subprocess
 import time
 import unittest
-from contextlib import contextmanager
+from contextlib import contextmanager, redirect_stdout
 from http.client import HTTPConnection
+from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Thread
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 preview = runpy.run_path(ROOT / "Tools/companion-preview.py")
@@ -142,6 +144,37 @@ class CompanionPreviewTests(unittest.TestCase):
                 self.assertEqual(get("/", session).status, 404)
             finally:
                 server.shutdown()
+
+    def test_busy_preview_port_advertises_the_assigned_port_and_simulator_path(self):
+        run = preview["run_local"]
+        server = MagicMock(server_address=("0.0.0.0", 49123), landing="/sim/")
+        bind = Mock(side_effect=[OSError(errno.EADDRINUSE, "busy"), server])
+        network = "en0: flags\n    inet 10.0.0.36 netmask 0xffffff00"
+        with patch.dict(run.__globals__, PreviewServer=bind), patch(
+            "subprocess.check_output", return_value=network
+        ), redirect_stdout(StringIO()) as output:
+            run(Mock(sim=True))
+        self.assertEqual([call.args[0][1] for call in bind.call_args_list], [8767, 0])
+        self.assertIn("http://localhost:49123/sim/", output.getvalue())
+        self.assertIn("http://10.0.0.36:49123/sim/", output.getvalue())
+
+    def test_tunnel_without_a_public_url_reports_failure_even_on_clean_exit(self):
+        agent = Mock(stdout=['{"msg":"started tunnel","url":"http://localhost"}'])
+        agent.wait.return_value = agent.poll.return_value = 0
+        with patch("subprocess.Popen", return_value=agent), redirect_stdout(StringIO()) as output:
+            with self.assertRaisesRegex(SystemExit, "could not serve"):
+                preview["run_tunnel"](Mock())
+        self.assertNotIn("/start/", output.getvalue())
+
+    def test_interrupted_tunnel_reaps_an_agent_that_ignores_termination(self):
+        agent = Mock(stdout=[])
+        agent.poll.return_value = None
+        agent.wait.side_effect = [KeyboardInterrupt, subprocess.TimeoutExpired("ngrok", 3), 0]
+        with patch("subprocess.Popen", return_value=agent), redirect_stdout(StringIO()):
+            preview["run_tunnel"](Mock())
+        agent.terminate.assert_called_once()
+        agent.kill.assert_called_once()
+        self.assertEqual(agent.wait.call_count, 3)
 
     def test_ngrok_qr_uses_the_https_endpoint(self):
         url = preview["tunnel_url"]

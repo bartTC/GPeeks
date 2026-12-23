@@ -101,6 +101,7 @@ test('the first leg has a rounded lower corner and the night colour reaches the 
   await expect(light).toHaveCSS('position', 'sticky');
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
+    await expect(page.locator('html')).toHaveCSS('color-scheme', colorScheme);
     const colour = await light.evaluate(
       (el) => getComputedStyle(el).backgroundColor
     );
