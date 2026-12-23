@@ -236,6 +236,31 @@ test('alarm finish deadline and ride without cutoffs', async () => {
   await expect(list).toBeHidden();
 });
 
+test('the alarm action stays visible with Safari controls and an expanded list', async () => {
+  const page = t.page;
+  await page.setViewportSize({ width: 402, height: 660 });
+  await page.clock.setFixedTime('2027-07-23T15:00:00Z');
+  await t.openRide('waypoints/evening-ride.gpx');
+  await page.locator('#timeline').tap();
+  await page.locator('#alarm-open').tap();
+  const action = page.locator('#set-alarm');
+  const more = page.locator('#alarm-more');
+  await expect(action).toBeInViewport({ ratio: 1 });
+  await expect(more).toBeInViewport({ ratio: 1 });
+  await more.tap();
+  await expect(page.locator('#cutoff-list .extra .name')).toBeInViewport();
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect(action).toBeInViewport({ ratio: 1 });
+  await page.locator('#cutoff-list .stop').last().scrollIntoViewIfNeeded();
+  await expect(page.locator('#alarm-heading')).toBeInViewport({ ratio: 1 });
+  await expect(action).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('Escape');
+  await page.locator('#alarm-open').tap();
+  await expect(page.locator('#alarm-hour')).toBeInViewport({ ratio: 1 });
+  await expect(more).toBeInViewport({ ratio: 1 });
+  await expect(action).toBeInViewport({ ratio: 1 });
+});
+
 test('the alarm shows the next two deadlines first and expands in route order', async () => {
   const page = t.page;
   await page.setViewportSize({ width: 320, height: 568 });

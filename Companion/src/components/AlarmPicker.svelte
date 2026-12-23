@@ -34,6 +34,7 @@ The header recalls the last request for two minutes. The simulator sends nothing
     { key: PointID | 'global'; sent: number; target: Date }
   >();
   let sheet: HTMLDialogElement;
+  let content: HTMLDivElement;
   let context = $state.raw<Context>();
   let hour = $state(0);
   let minute = $state(0);
@@ -83,7 +84,7 @@ The header recalls the last request for two minutes. The simulator sends nothing
         planned > 0 && planned < 1440 ? planned : settings.alarmMinutes
       );
     sheet.showModal();
-    sheet.scrollTop = 0;
+    content.scrollTop = 0;
   }
 
   $effect(() => {
@@ -213,7 +214,7 @@ The header recalls the last request for two minutes. The simulator sends nothing
       </svg>
     </button>
   </header>
-  <div class="sheet">
+  <div class="sheet" bind:this={content}>
     <div class="speed-picker">
       <NumberWheel
         id="alarm-hour"
@@ -329,6 +330,8 @@ The header recalls the last request for two minutes. The simulator sends nothing
         </button>
       {/if}
     {/if}
+  </div>
+  <div class="action">
     <a
       class="capsule"
       id="set-alarm"
@@ -341,6 +344,24 @@ The header recalls the last request for two minutes. The simulator sends nothing
 </dialog>
 
 <style>
+  #alarm-sheet[open] {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - max(44px, env(safe-area-inset-top)));
+    overflow: hidden;
+  }
+  header,
+  .action {
+    flex: none;
+  }
+  .sheet {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: 0;
+  }
+  .action {
+    padding: 1.25rem 1rem max(1.8125rem, env(safe-area-inset-bottom));
+  }
   #alarm-sheet .speed-picker > span {
     position: absolute;
     pointer-events: none;
@@ -532,7 +553,7 @@ The header recalls the last request for two minutes. The simulator sends nothing
     gap: 7px;
     color: var(--blue);
     font-size: 0.9375rem;
-    margin: 2px auto -8px;
+    margin: 2px auto 0;
   }
   /* Release the space occupied by the button as the extra stops unfold. */
   @media (prefers-reduced-motion: no-preference) {
@@ -541,7 +562,7 @@ The header recalls the last request for two minutes. The simulator sends nothing
     }
     @keyframes release-space {
       from {
-        padding-bottom: calc(2.75rem - 6px);
+        padding-bottom: calc(2.75rem + 2px);
       }
     }
   }
@@ -589,13 +610,36 @@ The header recalls the last request for two minutes. The simulator sends nothing
       font-size: 0.75rem;
     }
   }
+  @media (max-height: 740px) {
+    header {
+      padding-block: 10px 9px;
+    }
+    #alarm-sheet .speed-picker {
+      margin-top: 4px;
+    }
+    #alarm-options {
+      margin-block: 6px;
+    }
+    .stop {
+      padding-bottom: 3px;
+    }
+    .action {
+      padding-block: 12px max(16px, env(safe-area-inset-bottom));
+    }
+  }
+  @media (max-height: 640px) {
+    /* Trim the faded rows before the first three stops need to scroll. */
+    #alarm-sheet :global(.wheel) {
+      max-height: 112px;
+    }
+  }
   #set-alarm {
     display: grid;
     place-items: center;
     width: fit-content;
     max-width: 100%;
     min-height: 3rem;
-    margin: 1.25rem auto 0;
+    margin-inline: auto;
     padding-inline: 1.5rem;
     font-size: 1.125rem;
     text-decoration: none;

@@ -184,7 +184,10 @@ with the proposed arrival and put its margin below. A dotted line between the
 finish and the second visible stop indicates omitted stops. Expand them in place
 over 620 ms and remove the expansion button as the list opens. Reset on the next
 visit. Respect Reduce Motion for both animations. Centre a single **Set alarm**
-capsule below the list.
+capsule below the list. Keep the header and action visible above the safe areas
+as Safari's controls change height. Leave at least 44 px of backdrop above the
+sheet. When space runs out, scroll the wheels and comparison together between
+the header and action.
 
 Keep the rider pin passive. Allow scrolling from the pin and pass taps through
 to any waypoint underneath. Move the rider pin along the line while the estimate
