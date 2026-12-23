@@ -33,6 +33,7 @@ taps and Escape local to the open menu, including when the timeline is modal.
   let data = $state.raw(
     untrack(() => pointDetails(session, point, timelineTime))
   );
+  const interval = $derived(data.interval);
   let detail: HTMLDialogElement;
   let maps: HTMLDialogElement;
   let editor: HTMLDialogElement;
@@ -184,11 +185,44 @@ taps and Escape local to the open menu, including when the timeline is modal.
   </header>
   <div class="sheet">
     <p id="point-note" hidden={!point.note}>{point.note}</p>
-    <dl id="point-data">
-      {#each data.fields as row}
-        <div><dt>{row.key}</dt><dd class={row.state}>{row.value}</dd></div>
-      {/each}
-    </dl>
+    <div id="point-data">
+      {#if interval}
+        <dl class="interval">
+          <div>
+            <dt>{interval.arrival.key}</dt>
+            <dd
+              ><b>{interval.arrival.value}</b>
+              <span class="day">{interval.arrival.day}</span></dd
+            >
+          </div>
+          <div class={['gap', interval.state]}>
+            <dt>{interval.state === 'late' ? 'Late' : 'Margin'}</dt>
+            <dd><b>{interval.margin}</b></dd>
+          </div>
+          <div>
+            <dt>{interval.deadline.key}</dt>
+            <dd
+              ><b>{interval.deadline.value}</b>
+              <span class="day">{interval.deadline.day}</span></dd
+            >
+          </div>
+        </dl>
+      {/if}
+      {#if data.fields.length}
+        <dl class="fields">
+          {#each data.fields as row}
+            <div>
+              <dt>{row.key}</dt>
+              <dd>
+                {#if row.day}<span class="day">{row.day}</span>
+                  <b>{row.value}</b>
+                {:else}{row.value}{/if}
+              </dd>
+            </div>
+          {/each}
+        </dl>
+      {/if}
+    </div>
     {#if data.editable}
       <div bind:this={breakRow} class={['break-row', { planned: !!data.stop }]}>
         <button
@@ -359,25 +393,148 @@ taps and Escape local to the open menu, including when the timeline is modal.
     white-space: pre-wrap;
   }
   #point-data {
+    container-type: inline-size;
+  }
+  dl,
+  dd {
     margin: 0;
   }
-  #point-data div {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 6px;
-    line-height: 1.3;
-    padding-block: 10px;
-    border-bottom: 1px solid var(--line);
-  }
-  #point-data dt {
-    flex-shrink: 0;
+  dt,
+  .day {
     color: var(--muted);
   }
-  #point-data dd {
-    margin: 0;
+  .fields div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 6px;
+    padding-block: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .fields dd {
     font-weight: 565;
     text-align: right;
+  }
+  .fields b {
+    font-size: 1.25rem;
+    margin-left: 4px;
+  }
+  .fields .day {
+    font-size: 0.9375rem;
+  }
+  .interval {
+    display: grid;
+    grid-template-columns: 24% minmax(0, 1fr) 24%;
+    align-items: start;
+    padding-block: 18px;
+    border-bottom: 1px solid var(--line);
+  }
+  .interval > div:last-child {
+    text-align: right;
+  }
+  .interval dt,
+  .interval .day {
+    font-size: 0.875rem;
+    line-height: 1.3;
+  }
+  .interval dt {
+    font-weight: 520;
+    white-space: nowrap;
+    margin-bottom: 4px;
+  }
+  .interval b,
+  .interval .day {
+    display: block;
+  }
+  .interval > div:not(.gap) b {
+    white-space: nowrap;
+  }
+  .interval .day {
+    margin-top: 4px;
+  }
+  #point-data b {
+    font-weight: 650;
+    letter-spacing: -0.03em;
+  }
+  .interval dd {
+    font-size: 1.4375rem;
+    line-height: 1.2;
+  }
+  .gap {
+    --tone: var(--green);
+    text-align: center;
+    padding-inline: 4px;
+  }
+  .gap.tight {
+    --tone: var(--orange);
+  }
+  .gap.late {
+    --tone: light-dark(#ffae54, #ffaf68);
+  }
+  .gap dd {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 1.2em;
+    color: var(--tone);
+  }
+  .gap b {
+    font-size: 1rem;
+  }
+  .gap.late b {
+    background: var(--tone);
+    color: #381b00;
+    border-radius: 14px;
+    padding: 2px 7px;
+  }
+  .gap dd::before,
+  .gap dd::after {
+    content: '';
+    flex: 1;
+    height: 10px;
+    background: repeating-linear-gradient(
+        90deg,
+        var(--tone) 0 2px,
+        transparent 2px 6px
+      )
+      center / 100% 2px no-repeat;
+    opacity: 0.65;
+  }
+  .gap dd::before {
+    border-left: 2px solid;
+  }
+  .gap dd::after {
+    border-right: 2px solid;
+  }
+  @container (max-width: 21rem) {
+    .interval dd {
+      font-size: 1.3125rem;
+    }
+    .interval dt,
+    .interval .day {
+      font-size: 0.8125rem;
+    }
+    .gap b {
+      font-size: 0.875rem;
+    }
+  }
+  @container (max-width: 18.5rem) {
+    .interval dt {
+      font-size: 0.75rem;
+    }
+  }
+  @container (max-width: 17rem) {
+    .interval {
+      grid-template-columns: 1fr 1fr;
+      row-gap: 12px;
+    }
+    .gap {
+      grid-area: 2 / 1 / 3 / -1;
+    }
+    .interval dt {
+      white-space: normal;
+    }
   }
   #point-title {
     font-size: 24px;
@@ -386,18 +543,6 @@ taps and Escape local to the open menu, including when the timeline is modal.
   }
   #map-detail header:has(.long-name) {
     position: static;
-  }
-  #point-data .late {
-    background: light-dark(#ffae54, #ffaf68);
-    color: #381b00;
-    border-radius: 14px;
-    padding: 0 8px;
-  }
-  #point-data .tight {
-    color: var(--orange);
-  }
-  #point-data .ok {
-    color: var(--green);
   }
   svg {
     width: 21px;

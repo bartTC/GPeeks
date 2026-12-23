@@ -151,6 +151,11 @@ above its value and separate the columns with thin vertical rules. Omit missing
 columns and the entire row when no times are available. Keep the note below the
 times and show at most two lines.
 
+In waypoint details, place the arrival on the left and the cut-off on the right.
+Put the day beneath each clock. Centre the margin or lateness between the times,
+with a dotted line and a short vertical mark at each end. If only one time is
+known, show it beside its label and omit the line.
+
 Keep the active leg flush left. Put leg lengths vertically between pins on the
 left, 16 px from the edge. Show one decimal and the unit on the active leg. Omit
 the unit on other legs and round those over 10 km to whole kilometres. Reserve

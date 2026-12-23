@@ -9,7 +9,7 @@ import { clock as rideClock } from '#ride-runtime';
 interface DetailField {
   key: string;
   value: string;
-  state?: string;
+  day?: string;
 }
 
 /** Keep the same waypoint object as the tracker and the timeline. */
@@ -34,7 +34,7 @@ export function showDetails(
 }
 
 /** A date and time in the offset of an ISO time, or in the phone's zone without one. */
-export function clock(
+function clockParts(
   seconds: number,
   reference?: string | null,
   relativeTo = rideClock.now()
@@ -48,22 +48,35 @@ export function clock(
       (d.getTime() - (reference ? 0 : d.getTimezoneOffset() * 60000)) / 86400000
     );
   const days = day(date) - day(today);
-  if (days === 0 || days === 1)
-    return (
-      (days === 0 ? 'Today at ' : 'Tomorrow at ') +
-      date.toLocaleTimeString('en-GB', {
-        hour: '2-digit',
-        minute: '2-digit',
-        timeZone: reference ? 'UTC' : undefined
-      })
-    );
-  return date.toLocaleString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZone: reference ? 'UTC' : undefined
-  });
+  const timeZone = reference ? 'UTC' : undefined;
+  const relative = days === 0 || days === 1;
+  return {
+    day: relative
+      ? days === 0
+        ? 'Today'
+        : 'Tomorrow'
+      : date.toLocaleDateString('en-GB', {
+          day: 'numeric',
+          month: 'short',
+          timeZone
+        }),
+    value: date.toLocaleTimeString('en-GB', {
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone
+    }),
+    relative
+  };
+}
+
+/** A single line for the planned departure and alarm. */
+export function clock(
+  seconds: number,
+  reference?: string | null,
+  relativeTo?: number
+) {
+  const { day, value, relative } = clockParts(seconds, reference, relativeTo);
+  return day + (relative ? ' at ' : ', ') + value;
 }
 
 /** Build the details from the latest position, or the plan before the first fix. */
@@ -98,28 +111,35 @@ export function pointDetails(
   const label =
     kind === 'other' ? 'Waypoint' : kind[0].toUpperCase() + kind.slice(1);
   const fields: DetailField[] = [];
-  function field(key: string, value: string, state?: string | null) {
-    fields.push({ key, value, state: state ?? undefined });
+  function field(key: string, value: string) {
+    fields.push({ key, value });
   }
-  if (time?.arrival != null) {
-    field(
-      actual ? 'Arrival' : 'Planned arrival',
-      rough + clock(time.arrival, zone)
-    );
-  } else if (time) {
-    field('From start', duration(time.elapsed));
+  const arrival =
+    time?.arrival != null
+      ? {
+          key: actual ? 'Arrival' : 'Planned arrival',
+          ...clockParts(time.arrival, zone)
+        }
+      : null;
+  if (arrival) arrival.value = rough + arrival.value;
+  const deadline = cutoff
+    ? { key: 'Cut-off', ...clockParts(Date.parse(cutoff) / 1000, zone) }
+    : null;
+  const interval =
+    arrival && deadline && time?.margin != null
+      ? {
+          arrival,
+          deadline,
+          state: time.state,
+          margin: rough + duration(Math.abs(time.margin)).replace(/ 0 min$/, '')
+        }
+      : null;
+  if (!interval) {
+    if (arrival) fields.push(arrival);
+    else if (time) field('From start', duration(time.elapsed));
+    if (deadline) fields.push(deadline);
   }
-  if (cutoff) field('Cut-off', clock(Date.parse(cutoff) / 1000, zone));
   if (point.unreadableCutoff) field('Invalid cut-off', point.unreadableCutoff);
-  if (time?.margin != null) {
-    field(
-      'Margin',
-      rough +
-        duration(Math.abs(time.margin)) +
-        (time.margin < 0 ? ' late' : ''),
-      time.state
-    );
-  }
   const editable = currentPosition?.canEditBreak(point) ?? false;
   const reached = state?.at?.id === point.id;
   const departure = reached
@@ -152,6 +172,7 @@ export function pointDetails(
   }
   return {
     kind: label + ' · ' + position,
+    interval,
     fields,
     editable,
     stop: stop ?? 0,

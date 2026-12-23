@@ -299,6 +299,7 @@ test('map waypoint metadata and hidden points', async () => {
     await expect(detail).toContainText(text);
   }
   await expect(detail.locator('dt')).toHaveText(['Planned arrival']);
+  await expect(detail.locator('.interval')).toHaveCount(0);
   await expect(detail.locator('.leave')).toContainText('Planned Departure:');
   await expect(detail.locator('.leave')).toHaveCSS('text-align', 'center');
   // The striped field shares the text column and sits just below the timing rows.
@@ -333,7 +334,7 @@ test('map waypoint metadata and hidden points', async () => {
     'Checkpoint',
     'Cut-off',
     '06:10',
-    'late',
+    'Late',
     'Planned arrival'
   ]) {
     await expect(top).toContainText(text);
@@ -350,6 +351,42 @@ test('map waypoint metadata and hidden points', async () => {
   await t.expectRide(page, 'side-panel.gpx');
 });
 
+test('waypoint details put the margin between arrival and cut-off across midnight', async () => {
+  const page = t.page;
+  await page.clock.setFixedTime('2027-07-23T15:00:00Z');
+  await t.openRide('waypoints/evening-ride.gpx');
+  await page.locator('#ride-points').tap();
+  const list = page.locator('#map-list');
+  const data = page.locator('#point-data');
+  for (const [name, arrival, margin, cutoff, day] of [
+    ['CP1 easy', '18:15', '1 h 45 min', '20:00', 'Today'],
+    ['Finish', '23:07', '1 h 23 min', '00:30', 'Tomorrow']
+  ]) {
+    await list.getByRole('button', { name, exact: true }).tap();
+    await expect(data.locator('dt')).toHaveText([
+      'Planned arrival',
+      'Margin',
+      'Cut-off'
+    ]);
+    await expect(data.locator('dd b')).toHaveText([arrival, margin, cutoff]);
+    await expect(data.locator('.day')).toHaveText(['Today', day]);
+    for (const width of [402, 320]) {
+      await page.setViewportSize({ width, height: 720 });
+      await page.emulateMedia({
+        colorScheme: width === 402 ? 'dark' : 'light'
+      });
+      const [left, middle, right] = await Promise.all(
+        (await data.locator('dd b').all()).map(boxOf)
+      );
+      expect(left.x + left.width).toBeLessThan(middle.x);
+      expect(middle.x + middle.width).toBeLessThan(right.x);
+      expectClose(middle.x + middle.width / 2, width / 2, { delta: 2 });
+      expectClose(left.y, right.y, { delta: 1 });
+    }
+    await page.keyboard.press('Escape');
+  }
+});
+
 test('waypoint cut-offs use the ride day across midnight in the start offset', async () => {
   const page = t.page;
   await t.openRide('waypoints/side-panel.gpx');
@@ -363,14 +400,16 @@ test('waypoint cut-offs use the ride day across midnight in the start offset', a
     .locator('dd');
   // The ride uses UTC+02:00. Its midnight falls at 22:00 UTC.
   for (const [now, text] of [
-    ['2027-07-21T21:59:00Z', /23 Jul.*06:10/],
-    ['2027-07-22T21:59:59Z', 'Tomorrow at 06:10'],
-    ['2027-07-22T22:00:00Z', 'Today at 06:10'],
-    ['2027-07-23T22:00:00Z', /23 Jul.*06:10/]
+    ['2027-07-21T21:59:00Z', '23 Jul'],
+    ['2027-07-22T21:59:59Z', 'Tomorrow'],
+    ['2027-07-22T22:00:00Z', 'Today'],
+    ['2027-07-23T22:00:00Z', '23 Jul']
   ] as const) {
     await page.clock.setFixedTime(now);
     await top.click();
-    await expect(cutoff).toHaveText(text);
+    await expect(cutoff.locator('b')).toHaveText('06:10');
+    await expect(cutoff.locator('.day')).toHaveText(text);
+    await expect(page.locator('#point-data .late dt')).toHaveText('Late');
     await page.keyboard.press('Escape');
   }
 });
