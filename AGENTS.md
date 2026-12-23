@@ -36,8 +36,8 @@ fixtures, example routes and text in screenshots. Use English for commit
 messages and GitHub content too. Preserve proper names, original source credits
 and verbatim transcripts such as the Zugspitze demo.
 
-Write design notes, mockup text and concept documents such as `CONCEPT.md` in
-English too. Translate German drafts before adding them to the repository.
+Write design notes, mockup text and concept documents in English too. Translate
+German drafts before adding them to the repository.
 
 Only the Mac app is localised. Its guide covers translation files.
 

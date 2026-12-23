@@ -1,8 +1,14 @@
 # Companion design
 
-A rider glances at the next waypoint, checks the time and puts the phone away. A
-hand can move unexpectedly on a bike. Leave space where a tap does nothing and a
-swipe can start safely.
+A rider takes out the phone for a few seconds. Keep the next waypoint, the
+distance left and the estimated riding time together so the rider can read them
+without tapping or scrolling. Keep a tight cut-off visible beside the forecast.
+Pair status colours with words or symbols. Leave space where a hand moving
+unexpectedly on the bike can start a swipe without triggering an action.
+
+Design for portrait on phones. In landscape on a touch device, show **Turn your
+phone upright** over the current screen. On rotation back, reveal the same ride
+and any open sheet. Leave desktop windows free to resize.
 
 ## Language and GPS messages
 
@@ -121,6 +127,12 @@ discards the preview. Only **Apply from here** saves the speed.
 Extend the dashboard background behind both Safari bars. Keep the header, ride
 card and version status in the visible area.
 
+With no ride open, centre the app icon and name above **Open GPX**. Keep the
+contours faint, the settings gear at the top right and location status below the
+button. Opening a file must work even when location access is blocked. Show one
+ride at a time. Cancelling **Replace GPX** or choosing an invalid file leaves
+the current ride in place.
+
 Inset the loaded ride card by 40 px on each side and leave 32 px below the
 header. Reduce the insets on narrow phones to keep the three stats readable. On
 short screens reduce the gap above the card.
@@ -179,9 +191,9 @@ maps. Mark the start with a green play symbol. Keep the waypoint symbol at the
 left of the white pill, the cut-off flag and time in the middle and the stage
 number in a dark circle at the right. Omit missing fields. A fine line joins the
 label to its position on the route. The live position dot is passive. The
-dashboard list gives access to points that overlap on the map. In the waypoint
-list and timeline, only the waypoint pin opens details. Keep the name, notes,
-distance and timing free for scrolling.
+dashboard list gives access to points that overlap on the map. In the dashboard
+list, only the waypoint pin opens details. Keep the name, notes, distance and
+timing free for scrolling.
 
 In Settings, align **Dark**, **Light** and **Auto** to the right of
 **Appearance** in three equal segments. Directly below it, use the same width
@@ -199,6 +211,10 @@ counts as **Reached**. For **GPS accuracy**, explain which readings the app
 ignores and that it keeps the last reliable position.
 
 ## Timeline
+
+Read the route upwards. Upcoming waypoints sit above the active leg and passed
+waypoints below it. Row height follows the content. Two legs of very different
+lengths can occupy the same space.
 
 Let the timeline scroll behind both Safari toolbars. Keep the finish and start
 clear of the bars at their respective scroll limits. Float one split capsule at
@@ -220,6 +236,33 @@ Outside the active leg, leave at least 32 px between the last line of one
 waypoint and the next heading or the top of the active section. Count the next
 heading's top padding towards that gap. Keep the route line continuous.
 
+### Distances and estimates
+
+Keep the three distance readings distinct.
+
+| Where | What the rider reads |
+| -- | -- |
+| Left of the line | The full length of that leg. It stays fixed as the rider moves. |
+| Large number in the active leg | The remaining distance to the next waypoint. |
+| Above the name in waypoint details | The waypoint type and its position relative to the rider. Before the first fix, measure from the start. |
+
+For example, with 5.7 km left on a 26.2 km leg, the left label still reads
+**26.2 km**. If a water stop is another 30.8 km beyond the next waypoint, its
+details read **Water · in 36.5 km**. For remaining distances below one
+kilometre, switch to metres. In imperial units, switch to feet below one mile.
+
+Off track, label the large value **direct** and show the distance **from track**
+separately. Mark approximate arrivals with **≈**. A fixed cut-off always keeps
+its exact time. At a waypoint, replace the remaining distance with **Reached**
+and name the next waypoint. At the finish, show **Finished!** and the total
+distance.
+
+Keep the active leg flush left and round its lower right corner even at the
+start. Put leg lengths vertically between pins on the left, 16 px from the edge.
+Show one decimal and the unit on the active leg. Omit the unit on other legs and
+round those over 10 km or 10 mi to whole units. Hide a leg label if less than
+98% of it is visible so the rider never reads a clipped number.
+
 Give the remaining distance the largest type in the active leg. Group the
 duration, speed setting and ascent beneath it in one tap target. Separate the
 values on the same line with dots. On narrow screens, omit the duration icon
@@ -228,6 +271,13 @@ with **Ø** in blue. Keep it steady as the terrain changes. When the file lacks
 the inputs for an estimate, use the same blue tap target to ask for the average.
 Keep this control in the active leg, including at a stop, and leave the header
 free for the filename and alarm. Show low GPS accuracy in the location banner.
+
+### Waypoint details and notes
+
+The waypoint pin opens details. When the rider reaches an intermediate waypoint,
+the rider pin can cover the waypoint pin. Let the name open details there too.
+Elsewhere leave names free for scrolling. Keep the full note scrollable beneath
+the heading in details.
 
 Place the note directly below the waypoint name and any break, before the times.
 Align it with the name and leave the timeline as the only vertical line. At the
@@ -253,23 +303,22 @@ Put the day beneath each clock. Centre the margin or lateness between the times,
 with a dotted line and a short vertical mark at each end. If only one time is
 known, show it beside its label and omit the line.
 
-Keep the active leg flush left and round its lower right corner even at the
-start. Put leg lengths vertically between pins on the left, 16 px from the edge.
-Show one decimal and the unit on the active leg. Omit the unit on other legs and
-round those over 10 km to whole kilometres. Reserve the right edge for daylight
-icons and times. The night gradient sits behind the full width of the track.
-Continue the finish colour behind Safari's status bar at the top of the
-timeline. A break shares its waypoint row. For upcoming waypoints centre a
-striped duration beside the name, leaving the full width below for the note and
-times. Keep the 36 px stripe tappable over 44 px. In the active row, include
-**Planned** and the forecast departure. Both versions open waypoint details.
-Repeat the stripes on the editable duration. Keep the available map links behind
-one button beside Close. In the waypoint details, split the blue capsule when
-the planned departure can be set in Clock. Separate the duration and alarm icon
-with a thin vertical line. Give the icon at least 44 × 44 px. Centre **Planned
-Departure** and its time beneath the striped row. Keep notes below both columns.
-Use the same 130° stripes for a 12 px band above the row when dusk or dawn
-passes entirely during the stop. In that case omit both twilight labels.
+### Breaks and alarms
+
+A break shares its waypoint row. For upcoming waypoints centre a striped
+duration beside the name, leaving the full width below for the note and times.
+Keep the 36 px stripe tappable over 44 px. In the active row, include
+**Planned** and the forecast departure when available. After passage, mute the
+stripes and retain the duration as a plan. The actual stay may have been shorter
+or longer. Tapping the stripes opens waypoint details.
+
+In details, keep the map links behind one button beside Close. Show **Add
+break** for an editable waypoint without a break. Repeat the stripes on the
+editable duration once set. Offer **Undo** in details after removal. Split the
+blue capsule when the planned departure can be set in Clock. Separate the
+duration and alarm icon with a thin vertical line. Give the icon at least 44 ×
+44 px. Centre **Planned Departure** and its time beneath the striped row. Keep
+timeline notes below both columns.
 
 Use the same bottom sheet and wheels for breaks and alarms. Keep the header and
 single primary capsule visible above the safe areas as Safari's controls change
@@ -290,6 +339,26 @@ visit. Respect Reduce Motion.
 **Alarm** uses a colon between the wheels. Place the clock icon and remaining
 duration before Close, with **Tomorrow** below when needed. Keep the 10, 20 and
 30 minute choices in a row under the wheels. Centre **Set alarm** below.
+
+On iPhone, only **Set alarm** sends the selected time to Shortcuts. Say **Alarm
+requested** because Companion cannot verify what Clock created. Changing the
+alarm time leaves the planned departure and forecast intact.
+
+### Daylight
+
+Use the full width behind the track to show
+[light along the route](../Documentation/companion-timing.md#daylight-along-the-route).
+Keep the rider's chosen appearance. Continue the finish colour behind Safari's
+status bar. Align the right-hand marks with the edges of twilight as the
+forecast changes. Put the earlier time below the band and the later one above
+it. Join the marks with dots. When space is tight, move the icon beside its
+time, then omit labels that would overlap.
+
+When a whole twilight passes during a stop, use the same 130° stripes as the
+break for a 12 px band above the row. Omit both times. If the stay spans dusk
+and dawn and the light is the same on departure, omit the band too.
+
+### Rider position and scrolling
 
 Keep the rider pin passive. Allow scrolling from the pin and pass taps through
 to any waypoint underneath. Move the rider pin along the line while the estimate
@@ -326,11 +395,22 @@ ridden say, so that it moves at the pace of the ride and never jumps:
 - Let the colour follow the glow with a 0.6 s fade, so that it changes gently
   between fixes; with reduced motion, without one.
 
-Follow the active leg until the rider scrolls away. Hide **Find me** while the
-whole active leg stays in view, even during manual scrolling. Place the button
-12 px above the bottom safe area. Raise it only when the simulator dock needs
-the space. Tap the speed to change the pace. Clamp note previews to two lines
-and keep the full note scrollable in details.
+Follow the active leg until the rider scrolls away. While the rider browses
+elsewhere, keep the first visible waypoint at the same offset when the active
+leg changes. Restore the same scroll position when the map closes.
+
+Hide the return button while following the rider or while the whole active leg
+stays in view. Otherwise point the arrow towards the leg and label it **Back to
+start** before the first fix or **Find me** during the ride. Place it 12 px
+above the bottom safe area. Raise it only when the simulator dock needs the
+space.
+
+## Simulator
+
+Keep the purple playback controls exclusive to the simulator. Let the rider drag
+the pill clear of the route without activating its buttons. Keep the settings
+panel beside the pill and within the safe area. Closing the panel preserves the
+scroll position and playback. Hiding the page pauses playback.
 
 ## Checks
 
@@ -339,3 +419,9 @@ one line at the default text size. Test taps on the control and just outside it.
 Check that dragging through a list leaves details closed. Verify a two-line ride
 title, small portrait screens, Safari toolbars and Home Screen safe areas. Keep
 controls reachable when content has to scroll.
+
+With larger text, check that the leg labels, rider pin and daylight marks still
+align after a note wraps. With VoiceOver, check that distances have units and a
+clear reference point. Avoid announcing every change in metres or reading
+decorative labels twice. With Reduce Motion on, check a change of leg while
+following the rider and while reading a different waypoint.

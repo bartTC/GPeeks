@@ -2,9 +2,9 @@
 
 A standalone, portrait-first web app for opening a GPX file on a phone. It keeps
 one ride on the device and resumes it on launch. See the
-[original concept](CONCEPT.md) for design notes. The planned production origin
-is `https://compagnion.gpeeks.app/`. The built app also works under a
-subdirectory.
+[design guidelines](DESIGN.md) for layout and interaction. The planned
+production origin is `https://compagnion.gpeeks.app/`. The built app also works
+under a subdirectory.
 
 The [technical documentation](../Documentation/companion.md) follows the GPX
 file through import, the cycling estimate and the live forecast.

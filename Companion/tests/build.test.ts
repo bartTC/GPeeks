@@ -64,7 +64,10 @@ test('installable app has only its own files', async () => {
     /^index-.*\.js$/.test(name)
   )!;
   expect(await read(bundle)).toContain('Open GPX');
-  expect(html).not.toContain('CONCEPT');
+  expect(html).not.toMatch(/\.md\b/i);
+  expect(
+    (await readdir(output)).filter((name) => name.endsWith('.md'))
+  ).toEqual([]);
   for (const [, file] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
     expect(file.startsWith('./'), file).toBe(true);
     expect(await isFile(path.join(output, file)), file).toBe(true);

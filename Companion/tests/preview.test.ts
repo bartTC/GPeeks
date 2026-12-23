@@ -299,6 +299,7 @@ test('the preview serves only the package, including HEAD and manifest requests'
   writeFileSync(join(app, 'src/manifest.webmanifest'), '{"start_url":"./"}');
   writeFileSync(join(app, 'src/sw.js'), 'const version = "test";');
   writeFileSync(join(app, 'README.md'), 'private');
+  writeFileSync(join(app, 'DESIGN.md'), 'private');
   const preview = new Preview(false, base);
   await preview.build(new AbortController().signal);
   const { origin } = await serve(previewServer(preview));
@@ -315,7 +316,7 @@ test('the preview serves only the package, including HEAD and manifest requests'
     (await (await fetch(origin + '/sw.js')).arrayBuffer()).byteLength
   );
   for (const path of [
-    '/CONCEPT.md',
+    '/DESIGN.md',
     '/README.md',
     '/.env.local',
     '/unknown.js',
