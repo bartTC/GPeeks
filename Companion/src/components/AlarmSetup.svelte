@@ -283,7 +283,7 @@ and remembers when the rider marks the shortcut as working. `onenter` and
     overscroll-behavior: contain;
     background: var(--paper);
     color: var(--ink);
-    font-size: 1.0625rem;
+    font-size: var(--text-base);
     line-height: 1.45;
   }
   #shortcut header {
@@ -309,7 +309,7 @@ and remembers when the rider marks the shortcut as working. `onenter` and
     flex: 1;
     text-align: center;
     margin-right: 88px;
-    font-size: 1.125rem;
+    font-size: var(--text-lg);
     line-height: 1.2;
     letter-spacing: -0.025em;
     font-weight: 650;
@@ -329,7 +329,7 @@ and remembers when the rider marks the shortcut as working. `onenter` and
     display: flex;
     align-items: center;
     gap: 10px;
-    font-size: 1.375rem;
+    font-size: var(--text-xl);
     letter-spacing: -0.03em;
     margin-bottom: 12px;
     scroll-margin-top: calc(84px + env(safe-area-inset-top));
@@ -341,7 +341,7 @@ and remembers when the rider marks the shortcut as working. `onenter` and
     height: 28px;
     display: grid;
     place-items: center;
-    font-size: 1.0625rem;
+    font-size: var(--text-base);
     border-radius: 50%;
     color: var(--blue);
     background: color-mix(in srgb, var(--blue) 12%, transparent);
@@ -379,7 +379,7 @@ and remembers when the rider marks the shortcut as working. `onenter` and
     margin: 16px 0 0;
     min-height: 48px;
     border-radius: 15px;
-    font-size: 1.125rem;
+    font-size: var(--text-base);
     font-weight: 620;
   }
   #shortcut .shortcut-actions {

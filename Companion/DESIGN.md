@@ -33,16 +33,26 @@ an unsuitable preview address and a weak or missing signal. Clear the banner
 when a reliable position returns. Keep off-track distances and cut-off warnings
 with the active leg.
 
-## Mobile typography
+## Typography
 
 Design for one quick glance at a phone outdoors. Read the screen at arm’s
 length. A large tap target still needs a legible label.
 
-- Use the system font and respect the browser’s default text size. Set type in
-  rem. The sizes below assume a 16 px default.
-- Start body text, field labels and explanations at 17 px. Use 18 px for
-  instructions and primary actions, 20 px semibold for forecast values and 24 px
-  for sheet titles. Keep picker digits around 34 px.
+Use the system font and keep the root at the browser’s default text size. The
+dashboard, timeline, sheets and simulator share the scale in `src/app.css`.
+Inherit the surrounding size where possible. When a role needs a different size,
+use one of these variables. The pixel equivalents assume a 16 px root.
+
+| Variable | Size | At default | Examples |
+| -- | -- | -- | -- |
+| `--text-xs` | 0.875rem | 14 px | Time labels, day offsets, leg lengths and the start time |
+| `--text-sm` | 1rem | 16 px | Margins, ride estimates, compact break durations and units |
+| `--text-base` | 1.125rem | 18 px | Body text, actions, ordinary waypoint names, Start and cut-off times |
+| `--text-lg` | 1.25rem | 20 px | Arrival times on the timeline and speed forecast, break input |
+| `--text-xl` | 1.5rem | 24 px | Active waypoint name and note, sheet titles and waypoint detail clocks |
+| `--text-2xl` | 1.75rem | 28 px | Dashboard distance, ascent and waypoint count |
+| `--text-3xl` | 2.375rem | 38 px | Ride title, remaining distance and picker digits |
+
 - Use size, weight and spacing to show what matters. Reserve smaller type for
   secondary markers such as the vertical distance labels. Keep essential
   instructions readable in muted colours in both light and dark mode.
@@ -64,7 +74,7 @@ The full-size capsule used for waypoint breaks is the default. For a few short
 choices beside a label, reuse the compact segmented control from **Appearance**.
 It sets the smallest supported size. At the default text size, keep the track at
 least 36 px high, the selected capsule at least 32 px high and the labels at
-least 15 px. Each option needs a touch target of at least 44 × 44 px. Extend the
+least 16 px. Each option needs a touch target of at least 44 × 44 px. Extend the
 target above and below the visible capsule.
 
 ## Touch targets
@@ -142,29 +152,30 @@ heading's top padding towards that gap. Keep the route line continuous.
 
 Give the remaining distance the largest type in the active leg. Group the
 duration, speed setting and ascent beneath it in one tap target. Separate the
-values with dots and keep each value with its icon if the line wraps. Show the
-ride average with **Ø** in blue. Keep it steady as the terrain changes. When the
-file lacks the inputs for an estimate, use the same blue tap target to ask for
-the average. Keep this control in the active leg, including at a stop, and leave
-the header free for the filename and alarm. Show low GPS accuracy in the
-location banner.
+values on the same line with dots. On narrow screens, omit the duration icon
+first, then move ascent to its own line with its icon. Show the ride average
+with **Ø** in blue. Keep it steady as the terrain changes. When the file lacks
+the inputs for an estimate, use the same blue tap target to ask for the average.
+Keep this control in the active leg, including at a stop, and leave the header
+free for the filename and alarm. Show low GPS accuracy in the location banner.
 
 Place the note directly below the waypoint name and any break, before the times.
 Align it with the name and leave the timeline as the only vertical line. At the
 active waypoint use the same size as the name in a lighter weight and a soft
-blue. Use the same size for the full note in waypoint details, 21 px or 19 px on
-screens up to 360 px wide. Other timeline previews use 17 px in the muted text
-colour. Show up to two lines. When the text is cut off, put a chevron on the
-right and let a tap anywhere on the preview open the waypoint details. Keep
-vertical swipes available for scrolling.
+blue. Use `--text-xl` for both the active preview and the full note in waypoint
+details. Other timeline previews use `--text-base` in the muted text colour.
+Show up to two lines. When the text is cut off, put a chevron on the right and
+let a tap anywhere on the preview open the waypoint details. Keep vertical
+swipes available for scrolling.
 
 At the active and upcoming waypoints, show a single time beside its label. When
 several values are available, put the labels above the times and separate the
 columns with thin vertical rules. Raise the day offset beside the clock. Give
-arrival the largest type in both tables. Omit missing columns. Keep **Margin**
-as the heading on either side of the cut-off. Show spare time with a plus sign
-in green, turning orange below 20 minutes. Show a missed cut-off with a minus
-sign in red, as in **−18 min**.
+arrival the largest type in both tables. On narrow screens, keep both clocks
+side by side and put the margin on its own line. Omit missing columns. Keep
+**Margin** as the heading on either side of the cut-off. Show spare time with a
+plus sign in green, turning orange below 20 minutes. Show a missed cut-off with
+a minus sign in red, as in **−18 min**.
 
 In waypoint details, place the arrival on the left and the cut-off on the right.
 Put the day beneath each clock. Centre the margin or lateness between the times,

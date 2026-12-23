@@ -296,10 +296,6 @@ top, with the rider between two waypoints and daylight behind the route.
     --finish-inset: 12px;
     padding: env(safe-area-inset-top) env(safe-area-inset-right)
       env(safe-area-inset-bottom) env(safe-area-inset-left);
-    font:
-      15px/1.4 -apple-system,
-      system-ui,
-      sans-serif;
     letter-spacing: -0.02em;
     width: 100%;
     max-width: none;
@@ -321,7 +317,6 @@ top, with the rider between two waypoints and daylight behind the route.
     padding: 0.5rem 0.75rem;
     background-color: var(--paper);
     color: var(--muted);
-    font-size: 17px;
     box-shadow: 0 5px 12px -5px var(--bar-shadow);
     border-bottom: 1px solid var(--line);
   }
@@ -384,7 +379,7 @@ top, with the rider between two waypoints and daylight behind the route.
   #timeline-track :global(small) {
     display: block;
     color: var(--muted);
-    font-size: 13px;
+    font-size: var(--text-xs);
   }
   #timeline-track :global(:is(small, .eyebrow, .estimate):empty) {
     display: none;
@@ -519,42 +514,46 @@ top, with the rider between two waypoints and daylight behind the route.
     color: var(--blue);
     text-transform: uppercase;
     letter-spacing: 0.055em;
-    font-size: 12px;
+    font-size: var(--text-xs);
+  }
+  .visit {
+    font-size: var(--text-sm);
   }
   #timeline-track .warning {
+    font-size: var(--text-base);
     color: var(--orange);
     font-weight: 580;
   }
   .remaining {
     color: var(--blue);
-    font-size: clamp(22px, 8.3vw, 36px);
+    font-size: var(--text-3xl);
     line-height: 1.26;
     font-weight: 720;
     letter-spacing: -0.05em;
   }
   .remaining span {
-    font-size: 0.56em;
+    font-size: var(--text-lg);
     letter-spacing: -0.02em;
   }
   .estimate {
-    --gap: clamp(6px, 2.1vw, 11px);
+    --gap: 5px;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 4px calc(2 * var(--gap) + 3px);
+    gap: 7px calc(2 * var(--gap) + 3px);
     overflow: clip;
-    margin-top: -6px;
+    margin-top: 5px;
     max-width: 100%;
     text-align: left;
     line-height: 1.25;
-    font-size: 14px;
+    font-size: var(--text-sm);
     font-weight: 610;
     color: var(--blue);
   }
   .estimate span {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: 3px;
     white-space: nowrap;
     position: relative;
   }
@@ -591,21 +590,19 @@ top, with the rider between two waypoints and daylight behind the route.
   }
   @media (max-width: 390px) {
     .estimate {
-      --gap: 6px;
-      font-size: 13px;
+      --gap: 4px;
     }
     .estimate svg {
       width: 14px;
       height: 14px;
     }
-  }
-  @media (max-width: 350px) {
-    .estimate {
-      --gap: 5px;
-      font-size: 12px;
-    }
     .duration svg {
       display: none;
+    }
+  }
+  @media (max-width: 370px) {
+    .estimate .gain {
+      flex-basis: 100%;
     }
   }
   #timeline-track .warning {
@@ -623,7 +620,7 @@ top, with the rider between two waypoints and daylight behind the route.
     background: #066be0;
     color: #fff;
     padding-inline: 20px;
-    font-size: 16px;
+    font-size: var(--text-base);
     box-shadow: 0 3px 14px #0002;
     border-radius: 24px;
     white-space: nowrap;
@@ -653,7 +650,7 @@ top, with the rider between two waypoints and daylight behind the route.
     position: absolute;
     writing-mode: vertical-rl;
     transform: translateY(-50%) rotate(180deg);
-    font-size: 11px;
+    font-size: var(--text-xs);
     line-height: 1;
     font-weight: 600;
     white-space: nowrap;
@@ -724,7 +721,7 @@ top, with the rider between two waypoints and daylight behind the route.
   #ride-notes p {
     margin-top: 12px;
     color: var(--ink);
-    font-size: 20px;
+    font-size: var(--text-lg);
     line-height: 1.48;
     white-space: pre-wrap;
   }
@@ -734,11 +731,7 @@ top, with the rider between two waypoints and daylight behind the route.
       --gutter: 23px;
     }
     #ride-timeline .ride-bar {
-      font-size: 15px;
       padding-inline: 6px;
-    }
-    .remaining {
-      font-size: 7.5vw;
     }
   }
   @media (max-height: 740px) {
@@ -781,7 +774,7 @@ top, with the rider between two waypoints and daylight behind the route.
     border-radius: 22px;
     background-color: var(--ink);
     color: var(--paper);
-    font-size: 1.0625rem;
+    font-size: var(--text-base);
     pointer-events: none;
   }
 </style>

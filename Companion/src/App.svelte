@@ -142,7 +142,7 @@ to turn upright.
     background: transparent;
     color: light-dark(#121419, #fafafa);
     font:
-      600 18px/1.3 -apple-system,
+      600 var(--text-base)/1.3 -apple-system,
       system-ui,
       sans-serif;
     text-align: center;

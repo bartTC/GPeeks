@@ -362,23 +362,20 @@ taps and Escape local to the open menu, including when the timeline is modal.
 <style>
   #map-detail {
     --sky: light-dark(#eaf4ff, #152c43);
-    font-size: 1.0625rem;
+    font-size: var(--text-base);
     line-height: 1.35;
     font-variant-numeric: tabular-nums;
-  }
-  #map-detail .sheet {
-    font-size: inherit;
   }
   #point-kind {
     margin-bottom: 3px;
     color: var(--muted);
-    font-size: 14px;
+    font-size: var(--text-xs);
     font-weight: 550;
   }
   #point-note {
     margin: 16px 0 11px;
     color: var(--ink);
-    font-size: var(--waypoint-title-size);
+    font-size: var(--text-xl);
     line-height: 1.4;
     text-wrap: pretty;
     white-space: pre-wrap;
@@ -407,11 +404,11 @@ taps and Escape local to the open menu, including when the timeline is modal.
     text-align: right;
   }
   .fields b {
-    font-size: 1.25rem;
+    font-size: var(--text-lg);
     margin-left: 4px;
   }
   .fields .day {
-    font-size: 0.9375rem;
+    font-size: var(--text-sm);
   }
   .interval {
     display: grid;
@@ -425,7 +422,7 @@ taps and Escape local to the open menu, including when the timeline is modal.
   }
   .interval dt,
   .interval .day {
-    font-size: 0.875rem;
+    font-size: var(--text-xs);
     line-height: 1.3;
   }
   .interval dt {
@@ -448,7 +445,7 @@ taps and Escape local to the open menu, including when the timeline is modal.
     letter-spacing: -0.03em;
   }
   .interval dd {
-    font-size: 1.4375rem;
+    font-size: var(--text-xl);
     line-height: 1.2;
   }
   .gap {
@@ -471,7 +468,7 @@ taps and Escape local to the open menu, including when the timeline is modal.
     color: var(--tone);
   }
   .gap b {
-    font-size: 1rem;
+    font-size: var(--text-sm);
   }
   .gap.late b {
     background: var(--tone);
@@ -498,23 +495,6 @@ taps and Escape local to the open menu, including when the timeline is modal.
   .gap dd::after {
     border-right: 2px solid;
   }
-  @container (max-width: 21rem) {
-    .interval dd {
-      font-size: 1.3125rem;
-    }
-    .interval dt,
-    .interval .day {
-      font-size: 0.8125rem;
-    }
-    .gap b {
-      font-size: 0.875rem;
-    }
-  }
-  @container (max-width: 18.5rem) {
-    .interval dt {
-      font-size: 0.75rem;
-    }
-  }
   @container (max-width: 17rem) {
     .interval {
       grid-template-columns: 1fr 1fr;
@@ -528,7 +508,6 @@ taps and Escape local to the open menu, including when the timeline is modal.
     }
   }
   #point-title {
-    font-size: 24px;
     font-weight: 670;
     line-height: 1.15;
   }
@@ -639,7 +618,7 @@ taps and Escape local to the open menu, including when the timeline is modal.
   .leave {
     padding: 10px 0 2px;
     text-align: center;
-    font-size: 1rem;
+    font-size: var(--text-base);
     text-wrap: balance;
     line-height: 1.3;
     color: var(--muted);
@@ -688,7 +667,7 @@ taps and Escape local to the open menu, including when the timeline is modal.
     padding: 0 12px;
     border-radius: 11px;
     border-top: 1px solid var(--line);
-    font-size: 1rem;
+    font-size: var(--text-base);
     font-weight: 560;
     line-height: 1.15;
     gap: 11px;
@@ -718,7 +697,7 @@ taps and Escape local to the open menu, including when the timeline is modal.
     background: var(--wash);
     color: var(--ink);
     font: inherit;
-    font-size: 19px;
+    font-size: var(--text-lg);
     font-weight: 580;
     border-radius: 12px;
     border: 1.5px solid var(--blue);
@@ -735,7 +714,7 @@ taps and Escape local to the open menu, including when the timeline is modal.
     color: var(--muted);
   }
   #break-error {
-    font-size: 14px;
+    font-size: var(--text-sm);
     margin: 4px 6px 10px;
   }
   .choice.remove {
@@ -761,15 +740,6 @@ taps and Escape local to the open menu, including when the timeline is modal.
     }
   }
   @media (max-width: 335px) {
-    #map-detail {
-      font-size: 16px;
-    }
-    #point-title {
-      font-size: 22px;
-    }
-    #point-kind {
-      font-size: 13px;
-    }
     .break-field {
       gap: 4px;
     }

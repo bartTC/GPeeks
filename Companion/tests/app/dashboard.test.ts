@@ -268,6 +268,30 @@ test('dashboard fits with browser bars and a two line title', async () => {
   }
 });
 
+test('dashboard keeps units together on narrow screens and scales with the root font', async () => {
+  const page = t.page;
+  await page.setViewportSize({ width: 320, height: 568 });
+  await t.openRide('waypoints/evening-ride.gpx');
+  for (const id of ['distance', 'ascent']) {
+    const value = page.locator('#' + id);
+    await expect(value).toHaveCSS('font-size', '28px');
+    const lines = await value.evaluate(
+      (el) =>
+        el.getBoundingClientRect().height /
+        parseFloat(getComputedStyle(el).lineHeight)
+    );
+    expectClose(lines, 1, { delta: 0.05 });
+  }
+  await page.locator('#ride-points').click();
+  const label = page.locator('#map-list small').first();
+  await expect(label).toHaveCSS('font-size', '14px');
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = '20px';
+  });
+  await expect(label).toHaveCSS('font-size', '17.5px');
+  await expect(page.locator('#distance')).toHaveCSS('font-size', '35px');
+});
+
 test('dashboard small screen and filename fallback', async () => {
   const page = t.page;
   await page.setViewportSize({ width: 320, height: 568 });

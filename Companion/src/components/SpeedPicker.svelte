@@ -193,13 +193,13 @@ average. Only applying the speed changes the ride.
     position: absolute;
     left: calc(50% + 3.125rem);
     color: var(--muted);
-    font-size: 1.125rem;
+    font-size: var(--text-base);
     pointer-events: none;
   }
   #speed-forecast {
     --tint: light-dark(#edf6ff, #132a41);
     display: block;
-    font-size: 1.125rem;
+    font-size: var(--text-base);
     font-variant-numeric: tabular-nums;
     line-height: 1.35;
   }
@@ -262,18 +262,27 @@ average. Only applying the speed changes the ride.
     white-space: nowrap;
   }
   .arrival b {
-    font-size: 1.25rem;
+    font-size: var(--text-lg);
     font-weight: 620;
     white-space: nowrap;
   }
   .deadline,
   #speed-delta {
     color: var(--muted);
-    font-size: 0.9375rem;
+    font-size: var(--text-sm);
     margin-top: 3px;
+  }
+  .times {
+    container-type: inline-size;
   }
   .deadline {
     flex-wrap: wrap;
+  }
+  /* Reserve the second line before changing speed can move the wheels. */
+  @container (max-width: 17.5rem) {
+    .deadline {
+      flex-direction: column;
+    }
   }
   .margin {
     margin-left: auto;
@@ -293,7 +302,7 @@ average. Only applying the speed changes the ride.
   }
   .break-total {
     align-items: center;
-    font-size: 0.9375rem;
+    font-size: var(--text-sm);
     font-weight: 560;
     padding: 10px 12px;
     border-radius: 12px;
@@ -309,10 +318,6 @@ average. Only applying the speed changes the ride.
     text-align: right;
   }
   @media (max-width: 360px) {
-    .deadline,
-    .break-total {
-      font-size: 0.875rem;
-    }
     .break-total {
       padding-inline: 8px;
     }

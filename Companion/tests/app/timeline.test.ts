@@ -645,7 +645,9 @@ test('upcoming waypoints keep signed times below a duration-only break', async (
       .evaluateAll((nodes) =>
         nodes.map((node) => node.getBoundingClientRect().top)
       );
-    expect(new Set(values).size).toBe(1);
+    expect(values[1]).toBe(values[0]);
+    if (width <= 370) expect(values[2]).toBeGreaterThan(values[0]);
+    else expect(values[2]).toBe(values[0]);
     expect(values[0]).toBeGreaterThan(stripe.y + stripe.height);
   }
   await pause.tap();
@@ -1044,10 +1046,20 @@ test('active leg keeps the three times and the compact ride data in their own ro
       .evaluateAll((cells) =>
         cells.map((cell) => getComputedStyle(cell).fontSize)
       );
-  for (const width of [430, 393, 375, 320]) {
+  await expect(page.locator('.previous strong')).toHaveCSS('font-size', '18px');
+  await expect(page.locator('.previous .timing')).toHaveCSS(
+    'font-size',
+    '14px'
+  );
+  for (const width of [430, 393, 375, 370, 320]) {
     await page.setViewportSize({ width, height: 740 });
-    expect(await sizes(target)).toEqual(
-      await sizes(page.locator('#upcoming .finish'))
+    const expected = ['14px', '20px', '14px', '18px', '14px', '16px'];
+    expect(await sizes(target)).toEqual(expected);
+    expect(await sizes(page.locator('#upcoming .finish'))).toEqual(expected);
+    await expect(estimate).toHaveCSS('font-size', '16px');
+    await expect(page.locator('#here .remaining')).toHaveCSS(
+      'font-size',
+      '38px'
     );
     const values = target.locator('dd');
     expect(
@@ -1068,7 +1080,9 @@ test('active leg keeps the three times and the compact ride data in their own ro
         nodes.map((node) => Math.round(node.getBoundingClientRect().top))
       );
       expect(tops).toHaveLength(3);
-      expect(new Set(tops).size).toBe(1);
+      expect(tops[1]).toBe(tops[0]);
+      if (width <= 370) expect(tops[2]).toBeGreaterThan(tops[0]);
+      else expect(tops[2]).toBe(tops[0]);
     }
   }
   await estimate.locator('.speed').tap();
@@ -1117,9 +1131,9 @@ test('a break and an invalid cut-off leave room for the note without empty colum
   const invalid = await target.locator('.invalid').boundingBox();
   expect(note!.y).toBeGreaterThan(pause!.y + pause!.height);
   expect(invalid!.y).toBeGreaterThan(note!.y + note!.height);
-  await expect(target.locator('.note')).toHaveCSS('font-size', '19px');
+  await expect(target.locator('.note')).toHaveCSS('font-size', '24px');
   await expect(target.locator('.note')).toHaveCSS('border-left-width', '0px');
-  expectClose(note!.height, 2 * 19 * 1.32, { delta: 1 });
+  expectClose(note!.height, 2 * 24 * 1.32, { delta: 1 });
   expect(await target.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(
     true
   );
@@ -1131,7 +1145,7 @@ test('a break and an invalid cut-off leave room for the note without empty colum
   await expect(page.locator('#point-note')).toHaveText(
     'Follow the gravel path behind the kiosk. Water is available next to the gate at the far end of the field.'
   );
-  await expect(page.locator('#point-note')).toHaveCSS('font-size', '19px');
+  await expect(page.locator('#point-note')).toHaveCSS('font-size', '24px');
   await page.keyboard.press('Escape');
   await page.setViewportSize({ width: 900, height: 640 });
   await expect(more).toHaveCount(0);
@@ -1148,7 +1162,7 @@ test('a short note sits flush under the active waypoint title before the time', 
   const target = page.locator('#leg-focus .target');
   const note = target.locator('.note');
   await expect(note).toContainText('Tap behind the chapel');
-  await expect(note).toHaveCSS('font-size', '21px');
+  await expect(note).toHaveCSS('font-size', '24px');
   await expect(target.locator('.read-note')).toHaveCount(0);
   const title = (await target.locator('strong').boundingBox())!;
   const text = (await note.boundingBox())!;
@@ -1157,7 +1171,7 @@ test('a short note sits flush under the active waypoint title before the time', 
   expect(text.y).toBeGreaterThan(title.y + title.height);
   expect(timing.y).toBeGreaterThan(text.y + text.height);
   await target.locator('.waypoint-pin').tap();
-  await expect(page.locator('#point-note')).toHaveCSS('font-size', '21px');
+  await expect(page.locator('#point-note')).toHaveCSS('font-size', '24px');
 });
 
 test('timeline without elevation or start uses elapsed time', async () => {

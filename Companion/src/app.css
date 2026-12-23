@@ -45,7 +45,13 @@
     --green: light-dark(#13734a, #70dfa9);
     --orange: light-dark(#aa4605, #ffaf68);
     --destructive: light-dark(#c52a36, #ff818b);
-    --waypoint-title-size: 21px;
+    --text-xs: 0.875rem;
+    --text-sm: 1rem;
+    --text-base: 1.125rem;
+    --text-lg: 1.25rem;
+    --text-xl: 1.5rem;
+    --text-2xl: 1.75rem;
+    --text-3xl: 2.375rem;
     font:
       100%/1.4 -apple-system,
       BlinkMacSystemFont,
@@ -55,11 +61,6 @@
     color: var(--ink);
     background: var(--paper);
   }
-  @media (max-width: 360px) {
-    :root {
-      --waypoint-title-size: 19px;
-    }
-  }
   :root[data-theme='light'] {
     color-scheme: light;
   }
@@ -68,6 +69,12 @@
   }
   * {
     box-sizing: border-box;
+  }
+  body {
+    font-size: var(--text-base);
+  }
+  small {
+    font-size: var(--text-xs);
   }
   body,
   h1,
@@ -128,7 +135,7 @@
     backdrop-filter: blur(3px);
   }
   h2 {
-    font-size: 1.5rem;
+    font-size: var(--text-xl);
     line-height: 1.2;
     overflow-wrap: anywhere;
     font-weight: 660;
@@ -178,7 +185,7 @@
     border-radius: 18px;
     background-color: #066be0;
     color: #fff;
-    font-size: 18px;
+    font-size: var(--text-base);
     font-weight: 620;
   }
   dialog header {
@@ -190,26 +197,24 @@
   dialog header .round {
     background-color: var(--wash);
     color: var(--muted);
-    font-size: 18px;
+    font-size: var(--text-base);
   }
   .sheet {
     padding-inline: 1.25rem;
     padding-bottom: 1.25rem;
-    font-size: 1.0625rem;
+    font-size: var(--text-base);
   }
   .sheet p + p {
     margin-top: 0.625rem;
   }
   .sheet p {
     color: var(--muted);
-    font-size: 1.0625rem;
     overflow-wrap: anywhere;
   }
   .sheet .primary {
     min-height: 3rem;
     margin-top: 1.25rem;
     border-radius: 15px;
-    font-size: 1.125rem;
   }
   .map-sheet {
     width: min(100%, 520px);
@@ -262,7 +267,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 2.125rem;
+    font-size: var(--text-3xl);
     font-weight: 500;
     font-variant-numeric: tabular-nums;
   }

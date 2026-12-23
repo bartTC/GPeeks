@@ -192,13 +192,13 @@ card while this dialog is closed.
   }
   #map-title {
     overflow: hidden;
-    font-size: 18px;
+    font-size: var(--text-base);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
   #map-stats {
     color: var(--muted);
-    font-size: 14px;
+    font-size: var(--text-xs);
     font-variant-numeric: tabular-nums;
   }
   #map-stage {
@@ -256,7 +256,7 @@ card while this dialog is closed.
     pointer-events: auto;
     display: block;
     width: 44px;
-    font-size: 24px;
+    font-size: var(--text-xl);
     background: var(--paper);
     border-radius: 15px;
     box-shadow: 0 2px 9px #0001;
@@ -336,7 +336,7 @@ card while this dialog is closed.
       border-radius: 50%;
       background: var(--pin);
       color: white;
-      font-size: 14px;
+      font-size: var(--text-xs);
       font-weight: 700;
       letter-spacing: -0.025em;
       width: 32px;

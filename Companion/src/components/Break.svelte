@@ -49,7 +49,7 @@ A waypoint's planned break. Tap the striped area to open the waypoint details.
     margin-right: -9px;
     padding: 9px 14px;
     border-radius: 12px;
-    font-size: 13px;
+    font-size: var(--text-base);
     white-space: nowrap;
     touch-action: pan-y pinch-zoom;
   }
@@ -67,20 +67,20 @@ A waypoint's planned break. Tap the striped area to open the waypoint details.
     display: flex;
     align-items: center;
     gap: 5px;
-    font-size: 11px;
+    font-size: var(--text-xs);
     font-weight: 680;
-    line-height: 17px;
+    line-height: 1.2;
     text-transform: uppercase;
     letter-spacing: 0.055em;
   }
   .duration {
-    font-size: 15px;
+    font-size: var(--text-sm);
     font-weight: 620;
     letter-spacing: -0.025em;
   }
   :global(.target) .duration {
-    font-size: 16px;
-    line-height: 22px;
+    font-size: var(--text-base);
+    line-height: 1.25;
   }
   .compact {
     position: relative;
@@ -95,7 +95,6 @@ A waypoint's planned break. Tap the striped area to open the waypoint details.
     inset: -4px 0;
   }
   .compact .duration {
-    font-size: 0.875rem;
     line-height: 1.125rem;
     letter-spacing: -0.014em;
   }
@@ -114,16 +113,6 @@ A waypoint's planned break. Tap the striped area to open the waypoint details.
   @media (max-width: 350px) {
     .break-plan {
       padding-inline: 7px;
-    }
-    .duration,
-    :global(.target) .duration {
-      font-size: 14px;
-    }
-    .compact .duration {
-      font-size: 0.8125rem;
-    }
-    .departure {
-      font-size: 12px;
     }
   }
 </style>

@@ -667,7 +667,7 @@ Each change sends a simulated fix through `demoRide`.
     min-width: 3.2em;
     padding: 0 4px;
     text-align: center;
-    font-size: 1.0625rem;
+    font-size: var(--text-base);
     font-weight: 650;
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
@@ -682,7 +682,7 @@ Each change sends a simulated fix through `demoRide`.
     color: var(--ink);
     border: 1px solid var(--line);
     padding: 4px 16px 16px;
-    font-size: 1.0625rem;
+    font-size: var(--text-base);
   }
   #sim-panel :is(button, select, input[type='time']) {
     color: var(--sim);
@@ -705,7 +705,6 @@ Each change sends a simulated fix through `demoRide`.
   }
   #sim-panel strong {
     margin-right: auto;
-    font-size: 1.125rem;
   }
   #sim-speed {
     color: var(--muted);
@@ -727,7 +726,7 @@ Each change sends a simulated fix through `demoRide`.
   #sim-panel .sim-grid > span,
   #sim-panel .sim-grid label {
     color: var(--muted);
-    font-size: 0.9375rem;
+    font-size: var(--text-sm);
   }
   #sim-panel .sim-grid > div {
     display: grid;
@@ -755,6 +754,6 @@ Each change sends a simulated fix through `demoRide`.
   #sim-time-error {
     grid-column: 1 / -1;
     color: var(--orange);
-    font-size: 0.9375rem;
+    font-size: var(--text-sm);
   }
 </style>

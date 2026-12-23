@@ -236,7 +236,7 @@ location, and the GPS distances with what each means for the rider.
   #position {
     margin-top: 6px;
     color: var(--orange);
-    font-size: 15px;
+    font-size: var(--text-sm);
     font-weight: 550;
     white-space: pre-line;
   }
@@ -262,7 +262,7 @@ location, and the GPS distances with what each means for the rider.
     grid-template-columns: repeat(3, 1fr);
     width: 12.25rem;
     padding-inline: 2px;
-    font-size: 0.9375rem;
+    font-size: var(--text-sm);
   }
   /* The visible track is 36 px tall within the 44 px tap targets. */
   #appearance > div::before {

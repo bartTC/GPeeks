@@ -32,7 +32,7 @@ The button that shows the state of location and opens the access dialog.
     gap: 0.375rem;
     align-items: center;
     margin-top: 9px;
-    font-size: 14px;
+    font-size: var(--text-sm);
     font-weight: 490;
     color: var(--blue);
   }

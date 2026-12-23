@@ -49,18 +49,18 @@ what to do, with a button where the rider can act.
     line-height: 1.25;
   }
   .notice-text strong {
-    font-size: 15px;
+    font-size: var(--text-base);
     font-weight: 690;
   }
   .notice-text span {
     display: block;
     margin-top: 0.125rem;
-    font-size: 13px;
+    font-size: var(--text-xs);
   }
   #gps-notice button {
     border-radius: 14px;
     padding-inline: 0.875rem;
-    font-size: 14px;
+    font-size: var(--text-sm);
     font-weight: 650;
     background: light-dark(#913800, #ffb56a);
     color: light-dark(white, #3c1b02);

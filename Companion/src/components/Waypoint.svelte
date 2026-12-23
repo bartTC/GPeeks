@@ -212,7 +212,7 @@ and margin, with its planned break on the right.
     width: 29px;
     height: 29px;
     border-radius: 50%;
-    font-size: 18px;
+    font-size: var(--text-base);
     font-weight: 600;
   }
   .waypoint-pin svg {
@@ -243,7 +243,7 @@ and margin, with its planned break on the right.
   .target .waypoint-pin span {
     width: 37px;
     height: 37px;
-    font-size: 22px;
+    font-size: var(--text-xl);
   }
   /* The rider covers the pin on arrival. Keep the name available for edits. */
   .reached-name {
@@ -262,17 +262,17 @@ and margin, with its planned break on the right.
     color: var(--blue);
     text-transform: uppercase;
     letter-spacing: 0.055em;
-    font-size: 12px;
+    font-size: var(--text-xs);
   }
   .target strong {
     display: block;
-    font-size: var(--waypoint-title-size);
+    font-size: var(--text-xl);
     line-height: 1.25;
     letter-spacing: -0.035em;
   }
   .times {
     display: grid;
-    grid-template-columns: 1fr 1fr 1.5fr;
+    grid-template-columns: 1fr 1fr 1.48fr;
     margin: 12px 0 0;
   }
   .times.two {
@@ -280,17 +280,17 @@ and margin, with its planned break on the right.
   }
   .times > div + div {
     border-left: 1px solid color-mix(in srgb, var(--blue) 22%, var(--tint));
-    padding-left: clamp(5px, 2.8vw, 15px);
+    padding-left: 6px;
   }
   dt {
-    font-size: 0.875rem;
+    font-size: var(--text-xs);
     font-weight: 520;
     line-height: 1.3;
     color: var(--muted);
   }
   dd {
     margin: 3px 0 0;
-    font-size: 1.1875rem;
+    font-size: var(--text-lg);
     font-weight: 650;
     line-height: 1.4375rem;
     letter-spacing: -0.025em;
@@ -318,11 +318,11 @@ and margin, with its planned break on the right.
     content: '⚠︎ ';
   }
   dd.deadline {
-    font-size: 1.0625rem;
+    font-size: var(--text-base);
     font-weight: 590;
   }
   .margin {
-    font-size: 1rem;
+    font-size: var(--text-sm);
     font-weight: 660;
     font-variant-numeric: tabular-nums;
     color: var(--green);
@@ -334,7 +334,7 @@ and margin, with its planned break on the right.
     color: var(--destructive);
   }
   sup {
-    font-size: 0.64em;
+    font-size: var(--text-xs);
     line-height: 0;
   }
   .note-preview {
@@ -352,7 +352,7 @@ and margin, with its planned break on the right.
     -webkit-line-clamp: 2;
     line-clamp: 2;
     padding-right: 26px;
-    font-size: 17px;
+    font-size: var(--text-base);
     font-weight: 410;
     line-height: 1.32;
     letter-spacing: -0.018em;
@@ -360,7 +360,7 @@ and margin, with its planned break on the right.
     white-space: pre-line;
   }
   .target .note {
-    font-size: var(--waypoint-title-size);
+    font-size: var(--text-xl);
     color: light-dark(#144b83, #b5d7f8);
   }
   .read-note {
@@ -374,23 +374,11 @@ and margin, with its planned break on the right.
     color: var(--blue);
     touch-action: pan-y pinch-zoom;
   }
-  @media (max-width: 405px) {
-    .times > div + div {
-      padding-left: 7px;
-    }
-  }
-  @media (max-width: 360px) {
-    .times > div + div {
-      padding-left: 5px;
-    }
-  }
   .upcoming strong {
-    font-size: 1rem;
     line-height: 1.375;
     font-weight: 670;
   }
   .upcoming .times {
-    --column-gap: 12px;
     display: flex;
     flex-wrap: wrap;
     row-gap: 6px;
@@ -401,8 +389,7 @@ and margin, with its planned break on the right.
   }
   .upcoming .times > div + div {
     border-color: color-mix(in srgb, var(--muted) 32%, transparent);
-    margin-left: var(--column-gap);
-    padding-left: var(--column-gap);
+    margin-left: 6px;
   }
   .upcoming dd {
     white-space: nowrap;
@@ -411,24 +398,24 @@ and margin, with its planned break on the right.
     align-items: center;
     padding-bottom: 7px;
   }
-  @media (max-width: 374px) {
-    .upcoming .times {
-      --column-gap: 8px;
+  /* Keep the clocks side by side and give the margin a full line. */
+  @media (max-width: 370px) {
+    .times:not(.single, .two) {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      row-gap: 7px;
     }
-    dt {
-      font-size: 0.8125rem;
+    .waypoint .times > div:nth-child(3) {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      border: 0;
+      margin-left: 0;
+      padding-left: 0;
     }
-    dd,
-    dd.deadline {
-      font-size: 1rem;
-    }
-    .margin {
-      font-size: 0.875rem;
-    }
-  }
-  @media (max-width: 342px) {
-    .upcoming .times {
-      --column-gap: 6px;
+    .times dd.margin {
+      margin-top: 0;
     }
   }
   @media (max-height: 740px) {

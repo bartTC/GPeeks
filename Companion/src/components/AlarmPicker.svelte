@@ -388,7 +388,7 @@ The header recalls the last request for two minutes. The simulator sends nothing
     gap: 6px;
     margin-left: auto;
     color: var(--muted);
-    font-size: 0.875rem;
+    font-size: var(--text-sm);
     line-height: 1.15;
     font-weight: 550;
     font-variant-numeric: tabular-nums;
@@ -398,7 +398,7 @@ The header recalls the last request for two minutes. The simulator sends nothing
     text-align: center;
   }
   #alarm-sheet .tomorrow {
-    font-size: 0.9375rem;
+    font-size: var(--text-sm);
   }
   #alarm-sheet .date-warning {
     margin-top: 6px;
@@ -413,7 +413,7 @@ The header recalls the last request for two minutes. The simulator sends nothing
   #alarm-options button {
     min-width: 0;
     border-radius: 12px;
-    font-size: 1rem;
+    font-size: var(--text-base);
     color: var(--blue);
     background: var(--wash);
     font-weight: 630;
@@ -430,7 +430,7 @@ The header recalls the last request for two minutes. The simulator sends nothing
     margin: 0;
     padding: 0;
     list-style: none;
-    font-size: 1rem;
+    font-size: var(--text-base);
     line-height: 1.28;
     font-variant-numeric: tabular-nums;
   }
@@ -516,13 +516,13 @@ The header recalls the last request for two minutes. The simulator sends nothing
     color: var(--ink);
   }
   li:first-child .arrival {
-    font-size: 1.1875rem;
+    font-size: var(--text-lg);
   }
   li:first-child .proposed {
     color: var(--blue);
   }
   sup {
-    font-size: 0.62em;
+    font-size: var(--text-xs);
     line-height: 0;
     margin-left: 1px;
   }
@@ -530,12 +530,12 @@ The header recalls the last request for two minutes. The simulator sends nothing
     margin-top: 3px;
     color: var(--muted);
     font-weight: 500;
-    font-size: 0.8125rem;
+    font-size: var(--text-xs);
   }
   .deadline strong {
     color: var(--green);
     font-weight: 640;
-    font-size: 0.875rem;
+    font-size: var(--text-sm);
   }
   .deadline .tight {
     color: var(--orange);
@@ -545,7 +545,6 @@ The header recalls the last request for two minutes. The simulator sends nothing
     background: #ffaf68;
     border-radius: 18px;
     padding: 1px 6px;
-    font-size: 0.8125rem;
   }
   .alarm-more {
     display: flex;
@@ -554,7 +553,7 @@ The header recalls the last request for two minutes. The simulator sends nothing
     padding-left: 22px;
     gap: 7px;
     color: var(--blue);
-    font-size: 0.9375rem;
+    font-size: var(--text-sm);
     margin: 2px auto 0;
   }
   /* Release the space occupied by the button as the extra stops unfold. */
@@ -599,17 +598,8 @@ The header recalls the last request for two minutes. The simulator sends nothing
     }
   }
   @media (max-width: 368px) {
-    #cutoff-list {
-      font-size: 0.9375rem;
-    }
     .pair {
       gap: 4px;
-    }
-    li:first-child .arrival {
-      font-size: 1.0625rem;
-    }
-    .deadline {
-      font-size: 0.75rem;
     }
   }
   @media (max-height: 740px) {
@@ -643,7 +633,7 @@ The header recalls the last request for two minutes. The simulator sends nothing
     min-height: 3rem;
     margin-inline: auto;
     padding-inline: 1.5rem;
-    font-size: 1.125rem;
+    font-size: var(--text-base);
     text-decoration: none;
   }
   #set-alarm:focus-visible {

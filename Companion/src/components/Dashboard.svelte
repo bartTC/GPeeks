@@ -369,14 +369,14 @@ version line, which reloads into an update.
     width: 100%;
   }
   h1 {
-    font-size: 37px;
+    font-size: var(--text-3xl);
     font-weight: 730;
     line-height: 1.05;
     letter-spacing: -0.052em;
   }
   h1 span {
     display: block;
-    font-size: 21px;
+    font-size: var(--text-xl);
     font-weight: 480;
     color: var(--muted);
     letter-spacing: -0.025em;
@@ -394,7 +394,7 @@ version line, which reloads into an update.
     max-width: 310px;
     margin: 0.5rem auto 0;
     color: var(--orange);
-    font-size: 14px;
+    font-size: var(--text-sm);
     text-align: center;
   }
   #storage[data-saved] {
@@ -407,12 +407,6 @@ version line, which reloads into an update.
     .brand {
       width: 60px;
       margin-bottom: 12px;
-    }
-    h1 {
-      font-size: 26px;
-    }
-    h1 span {
-      font-size: 16px;
     }
     #open {
       margin-top: 22px;
@@ -436,7 +430,7 @@ version line, which reloads into an update.
     align-items: center;
     gap: 0.625rem;
     margin: 0 3px clamp(26px, 4.5svh, 42px);
-    font-size: 21px;
+    font-size: var(--text-xl);
     font-weight: 740;
     letter-spacing: -0.048em;
   }
@@ -445,7 +439,7 @@ version line, which reloads into an update.
     box-shadow: 0 2px 6px #14334b21;
   }
   .home-header span {
-    font-size: 19px;
+    font-size: var(--text-lg);
     font-weight: 490;
     letter-spacing: -0.038em;
     color: var(--muted);
@@ -505,7 +499,7 @@ version line, which reloads into an update.
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     line-clamp: 2;
-    font-size: clamp(28px, 8.2vw, 34px);
+    font-size: var(--text-3xl);
     line-height: 1.09;
     letter-spacing: -0.045em;
     font-weight: 735;
@@ -516,7 +510,7 @@ version line, which reloads into an update.
     gap: 7px;
     margin-top: 0.5rem;
     color: var(--muted);
-    font-size: 15px;
+    font-size: var(--text-sm);
     font-weight: 465;
   }
   .ride-stats {
@@ -526,7 +520,7 @@ version line, which reloads into an update.
     padding-top: 19px;
     border-top: 1px solid var(--line);
     color: var(--muted);
-    font-size: 14px;
+    font-size: var(--text-xs);
     font-weight: 455;
   }
   .ride-stats > * + * {
@@ -538,16 +532,17 @@ version line, which reloads into an update.
     line-height: 1.16;
     font-weight: 680;
     letter-spacing: -0.04em;
-    font-size: clamp(22px, 6.45vw, 28px);
+    font-size: var(--text-2xl);
     margin-bottom: 3px;
     color: var(--ink);
   }
   .ride-stats small {
-    font-size: 16px;
+    font-size: var(--text-sm);
     font-weight: 550;
     letter-spacing: -0.03em;
   }
   #ride-points {
+    flex-shrink: 0;
     font-weight: inherit;
     text-align: left;
   }
@@ -568,7 +563,6 @@ version line, which reloads into an update.
     margin-top: 22px;
     min-height: 53px;
     border-radius: 17px;
-    font-size: 17px;
     box-shadow: 0 4px 8px #0467de12;
   }
   #release {
@@ -580,7 +574,7 @@ version line, which reloads into an update.
     min-height: 2.75rem;
     margin-bottom: max(0px, 8px - env(safe-area-inset-bottom));
     color: var(--muted);
-    font-size: 14px;
+    font-size: var(--text-xs);
   }
   #reload {
     display: flex;
@@ -603,10 +597,9 @@ version line, which reloads into an update.
     color: var(--orange);
   }
   #release.demo {
-    font-size: 1.0625rem;
+    font-size: var(--text-base);
   }
   #revision {
-    font-size: 12px;
     letter-spacing: 0;
   }
   @container phone (max-height: 780px) {
@@ -642,7 +635,6 @@ version line, which reloads into an update.
       padding-block: 13px;
     }
     #ride-title {
-      font-size: clamp(26px, 7.6vw, 30px);
       text-wrap: balance;
     }
     .ride-stats {
@@ -657,16 +649,11 @@ version line, which reloads into an update.
   @container phone (max-height: 595px) {
     .home-header {
       margin-bottom: 18px;
-      font-size: 18px;
-    }
-    .home-header span {
-      font-size: 16px;
     }
     .ride-info {
       padding: 13px 16px;
     }
     #ride-date {
-      font-size: 14px;
       margin-top: 5px;
     }
     #timeline {
@@ -674,20 +661,24 @@ version line, which reloads into an update.
       margin-top: 16px;
     }
   }
-  @media (max-width: 359px) {
-    .ride-stats {
-      font-size: 12px;
-    }
-    .ride-stats small {
-      font-size: 14px;
+  @container (max-width: 20rem) {
+    .ride-info {
+      padding-inline: 10px;
     }
     .ride-stats > * + * {
-      padding-left: 10px;
+      border-left: 0;
+      padding-left: 6px;
     }
   }
   @container phone (max-height: 540px) {
+    .home {
+      padding-block: 4px;
+    }
+    .home-header {
+      margin-bottom: 14px;
+    }
     .ride-card #map-slot {
-      min-height: 82px;
+      min-height: 68px;
     }
     .ride-info {
       padding-block: 9px;
@@ -716,7 +707,7 @@ version line, which reloads into an update.
     top: 12px;
     left: 17px;
     color: white;
-    font-size: 16px;
+    font-size: var(--text-sm);
     font-weight: 650;
     text-shadow: 0 1px 3px #0006;
     pointer-events: none;
@@ -731,7 +722,6 @@ version line, which reloads into an update.
     #map-heading {
       top: 9px;
       left: 14px;
-      font-size: 15px;
     }
   }
   #replace {
@@ -741,7 +731,6 @@ version line, which reloads into an update.
     gap: 0.5rem;
     margin: clamp(16px, 3cqh, 26px) auto 0;
     color: var(--blue);
-    font-size: 16px;
     font-weight: 520;
   }
 </style>
