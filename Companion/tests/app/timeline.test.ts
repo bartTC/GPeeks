@@ -1113,6 +1113,17 @@ test('active leg keeps the three times and the compact ride data in their own ro
     'font-size',
     '14px'
   );
+  await page.setViewportSize({ width: 890, height: 740 });
+  const columns = (row: Locator) =>
+    row
+      .locator('dd')
+      .evaluateAll((cells) =>
+        cells.map((cell) => cell.getBoundingClientRect().left)
+      );
+  const checkpoint = page
+    .locator('#upcoming .waypoint')
+    .filter({ hasText: 'CP2 tight' });
+  expect(await columns(target)).toEqual(await columns(checkpoint));
   for (const width of [430, 393, 375, 370, 320]) {
     await page.setViewportSize({ width, height: 740 });
     const expected = ['14px', '20px', '14px', '18px', '14px', '16px'];

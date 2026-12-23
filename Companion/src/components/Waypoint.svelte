@@ -279,14 +279,13 @@ and margin, with its planned break on the right.
     letter-spacing: -0.035em;
   }
   .times {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1.48fr;
+    display: flex;
+    flex-wrap: wrap;
+    row-gap: 6px;
     margin: 12px 0 0;
   }
-  .times.two {
-    grid-template-columns: 1fr 1fr;
-  }
   .times > div + div {
+    margin-left: 6px;
     border-left: 1px solid color-mix(in srgb, var(--blue) 22%, var(--tint));
     padding-left: 6px;
   }
@@ -387,9 +386,6 @@ and margin, with its planned break on the right.
     font-weight: 670;
   }
   .upcoming .times {
-    display: flex;
-    flex-wrap: wrap;
-    row-gap: 6px;
     margin-top: 9px;
   }
   .upcoming .times.single {
@@ -397,7 +393,6 @@ and margin, with its planned break on the right.
   }
   .upcoming .times > div + div {
     border-color: color-mix(in srgb, var(--muted) 32%, transparent);
-    margin-left: 6px;
   }
   .upcoming dd {
     white-space: nowrap;
