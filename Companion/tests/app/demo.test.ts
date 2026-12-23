@@ -63,6 +63,24 @@ test('demo uses no device location or saved ride', async () => {
   await expect(page.locator('#replace')).toBeVisible();
 });
 
+test('after reload the alarm shows focus only on keyboard navigation', async () => {
+  await t.publish('sim');
+  const page = t.page;
+  await page.goto(t.origin + '/demo/');
+  await page.reload();
+  await page.locator('#timeline').tap();
+  const timeline = page.locator('#ride-timeline');
+  const alarm = timeline.getByRole('button', { name: 'Alarm', exact: true });
+  await expect(timeline).toBeFocused();
+  await expect(alarm).toHaveCSS('outline-style', 'none');
+  // WebKit on macOS includes buttons in the tab order with Option held.
+  await page.keyboard.press(process.platform === 'darwin' ? 'Alt+Tab' : 'Tab');
+  await expect(alarm).toBeFocused();
+  await expect(alarm).toHaveCSS('outline-style', 'solid');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#alarm-sheet')).toBeVisible();
+});
+
 test('simulator controls drive the timeline', async () => {
   await t.publish('sim');
   const page = t.page;

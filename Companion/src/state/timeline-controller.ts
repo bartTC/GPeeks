@@ -695,6 +695,7 @@ export function openTimeline(
     frame = requestAnimationFrame(render);
   }
   view.showModal();
+  view.focus({ preventScroll: true });
   render();
   const resize = new ResizeObserver(schedule);
   resize.observe(track);
