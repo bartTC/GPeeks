@@ -36,9 +36,27 @@ export const listColors = {
   other: '#727780'
 };
 
-/** Space around the route on the dashboard card, growing with the card from 20 to 32 px. */
-function dashboardPadding(size: number) {
-  return Math.min(32, Math.max(20, Math.round(size * 0.215)));
+/** Keep the track centred unless its bounds would intersect the GPX badge. */
+function dashboardInsets(w: number, h: number, aspect: number) {
+  const pad = Math.min(32, Math.max(21, Math.round(h / 4)));
+  const badge = find('#map-heading');
+  const beside = badge.offsetLeft + badge.offsetWidth + 6;
+  const below = badge.offsetTop + badge.offsetHeight + 6;
+  const width = Math.min(w - 2 * pad, (h - 2 * pad) * aspect);
+  const height = Math.min(h - 2 * pad, (w - 2 * pad) / aspect);
+  if ((w - width) / 2 >= beside || (h - height) / 2 >= below) {
+    return { top: pad, right: pad, bottom: pad, left: pad };
+  }
+  // Use the space beside the badge on short cards and below it on wide tracks.
+  if (width <= w - beside - 12 || (h < below + 32 && w > beside + 32)) {
+    return { top: pad, right: 12, bottom: pad, left: beside };
+  }
+  return {
+    top: Math.min(below, h - 24),
+    right: pad,
+    bottom: Math.max(12, 2 * pad - below),
+    left: pad
+  };
 }
 
 /** A button with the kind's symbol that opens a waypoint's details. */
@@ -100,6 +118,7 @@ function drawPreview(
     return { node, ...project(p) };
   });
   const trackBounds = { minX, minY, maxX, maxY };
+  const aspect = Math.max(1e-8, maxX - minX) / Math.max(1e-8, maxY - minY);
   const pins = points.map((p) => {
     const node = marker(p, select);
     node.className = 'map-pin';
@@ -133,14 +152,17 @@ function drawPreview(
       minY = Math.min(minY, y);
       maxY = Math.max(maxY, y);
     }
-    const width = w - (view.open ? 72 : 2 * dashboardPadding(w));
-    const height = h - (view.open ? 96 : 2 * dashboardPadding(h));
+    const inset = view.open
+      ? { top: 48, right: 36, bottom: 48, left: 36 }
+      : dashboardInsets(w, h, aspect);
+    const width = w - inset.left - inset.right;
+    const height = h - inset.top - inset.bottom;
     const k = Math.min(
       width / Math.max(1e-8, maxX - minX),
       height / Math.max(1e-8, maxY - minY)
     );
-    const left = (w - (maxX + minX) * k) / 2;
-    const top = (h - (maxY + minY) * k) / 2;
+    const left = inset.left + (width - (maxX + minX) * k) / 2;
+    const top = inset.top + (height - (maxY + minY) * k) / 2;
     svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
     for (const { path, locations } of lines) {
       path.setAttribute(
@@ -179,7 +201,7 @@ function drawPreview(
   fit();
   const observer = new ResizeObserver(() => fit());
   observer.observe(preview);
-  return { fit, updateLocation, destroy: () => observer.disconnect() };
+  return { fit, updateLocation, aspect, destroy: () => observer.disconnect() };
 }
 
 let loading: Promise<MapKit> | null;
@@ -212,6 +234,7 @@ function loadApple(token: string) {
 function drawApple(
   kit: MapKit,
   ride: Ride,
+  aspect: number,
   points: Waypoint[],
   select: Select,
   mapLocation: Location
@@ -283,10 +306,12 @@ function drawApple(
     const visible = view.open ? [...lines, ...pins] : lines;
     if (includeRider && rider) visible.push(rider);
     // A single MapKit padding argument sets only the top edge.
-    const inset = view.open ? 36 : dashboardPadding(apple.clientHeight);
+    const { top, right, bottom, left } = view.open
+      ? { top: 36, right: 36, bottom: 36, left: 36 }
+      : dashboardInsets(apple.clientWidth, apple.clientHeight, aspect);
     map.showItems(visible, {
       animate: false,
-      padding: new kit.Padding(inset, inset, inset, inset)
+      padding: new kit.Padding(top, right, bottom, left)
     });
   }
   const observer = new ResizeObserver(() => fit());
@@ -353,6 +378,7 @@ export function setRideMap(
   view.ontoggle = syncMapView;
 
   localMap = drawPreview(ride, points, select, mapLocation);
+  const aspect = localMap.aspect;
   let disposed = false;
   function removeApple() {
     window.mapkit?.removeEventListener('error', fallback);
@@ -373,7 +399,7 @@ export function setRideMap(
     try {
       const kit = await loadApple(__MAPKIT_TOKEN__);
       if (disposed || !navigator.onLine || onlineMap) return;
-      onlineMap = drawApple(kit, ride, points, select, mapLocation);
+      onlineMap = drawApple(kit, ride, aspect, points, select, mapLocation);
       kit.addEventListener('error', fallback);
       localMap?.destroy();
       localMap = null;

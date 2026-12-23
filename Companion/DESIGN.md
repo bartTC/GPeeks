@@ -104,10 +104,15 @@ discards the preview. Only **Apply from here** saves the speed.
 
 ## Dashboard
 
-Leave space between the logo and the shallow map preview. Centre the route with
-equal space above and below it. Fit only the track and omit all markers.
-**Loaded GPX** is a plain heading in the upper left. Keep the whole preview
-available for scrolling and leave Apple's attribution links accessible.
+Inset the loaded ride card by 40 px on each side and leave 32 px below the
+header. Reduce the insets on narrow phones to keep the three stats readable. On
+short screens reduce the gap above the card.
+
+Show **GPX Loaded** with a green check and green text on a white pill in both
+themes. A 16 px inset and a 13 px pill radius follow the 29 px map corner.
+Centre the track without markers. If the badge would cover it, fit the track
+beside or below the badge. Keep the preview available for scrolling and leave
+Apple's attribution links accessible.
 
 The waypoint count and chevron open the list. Distance, ascent and the elevation
 chart are read-only. Centre **Open timeline** within the card and **Replace

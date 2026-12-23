@@ -47,6 +47,28 @@ test('map dashboard fits only the track with distant pins', async () => {
   await checkCard();
 });
 
+test('the loaded GPX badge leaves the whole track visible', async () => {
+  const page = t.page;
+  await page.goto(t.url);
+  await page.setViewportSize({ width: 402, height: 660 });
+  await page.setInputFiles('#file', {
+    name: 'loop.gpx',
+    mimeType: 'application/gpx+xml',
+    buffer: Buffer.from(`<gpx><trk><trkseg>
+      <trkpt lat="1" lon="1"/><trkpt lat="1" lon="4"/>
+      <trkpt lat="0" lon="4"/><trkpt lat="0" lon="1"/>
+      <trkpt lat="1" lon="1"/>
+    </trkseg></trk></gpx>`)
+  });
+  const line = page.locator('#map-slot polyline');
+  await expect(line).toBeVisible();
+  const badge = await boxOf(page.locator('#map-heading'));
+  const track = await boxOf(line);
+  const map = await boxOf(page.locator('#map-slot'));
+  expect(track.y).toBeGreaterThan(badge.y + badge.height);
+  expect(track.y + track.height).toBeLessThan(map.y + map.height);
+});
+
 test('map loads apple on demand and falls back offline', async () => {
   await t.publish('apple');
   // Exercise the real loader and UI without an Apple account or remote requests.

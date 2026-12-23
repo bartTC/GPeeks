@@ -295,7 +295,7 @@ the wheels nor requesting an alarm changes the saved ride.
 
 ## Ride map
 
-The dashboard shows a read-only route preview under **Loaded GPX**. Tap
+The dashboard shows a read-only route preview marked **GPX Loaded**. Tap
 **Waypoints** to list all visible points, including overlapping ones and those
 off the track. The waypoint heading gives the distance along the route from the
 current position, or from the start before the first fix. The details show the

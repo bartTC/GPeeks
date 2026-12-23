@@ -153,7 +153,25 @@ version line, which reloads into an update.
       <section id="dashboard" aria-labelledby="ride-title" hidden={!data}>
         <article class="ride-card">
           <div id="map-slot">
-            <h2 id="map-heading">Loaded GPX</h2>
+            <h2 id="map-heading">
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="9" fill="currentColor" />
+                <path
+                  d="m8 12 2.7 2.8 5.5-6"
+                  fill="none"
+                  stroke="white"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              GPX Loaded
+            </h2>
           </div>
           <div class="ride-info">
             <h1 id="ride-title">{data?.name || data?.filename}</h1>
@@ -419,17 +437,18 @@ version line, which reloads into an update.
     overflow: auto;
   }
   .home {
+    --gutter: clamp(14px, 4.7vw, 22px);
     width: 100%;
     max-width: 464px;
     margin: auto;
-    padding: 18px clamp(14px, 4.7vw, 22px);
+    padding: 18px var(--gutter);
   }
   .home-header {
     display: flex;
     flex: none;
     align-items: center;
     gap: 0.625rem;
-    margin: 0 3px clamp(26px, 4.5svh, 42px);
+    margin: 0 3px 32px;
     font-size: var(--text-xl);
     font-weight: 740;
     letter-spacing: -0.048em;
@@ -469,10 +488,16 @@ version line, which reloads into an update.
   /* Keep the map, details and buttons in one column. Only the map can
      shrink. If even the minimum sizes do not fit, the page still scrolls. */
   .home:has(#dashboard:not([hidden])) {
+    /* Reduce the inset on narrow phones to leave 292px for the three stats. */
+    --card-gutter: clamp(var(--gutter), 50vw - 146px, 40px);
+    padding-inline: var(--card-gutter);
     display: flex;
     flex-direction: column;
     min-height: 0;
     container-type: inline-size;
+  }
+  .home:has(#dashboard:not([hidden])) .home-header {
+    margin-inline: calc(3px + var(--gutter) - var(--card-gutter));
   }
   #dashboard,
   .ride-card {
@@ -480,7 +505,7 @@ version line, which reloads into an update.
   }
   .ride-card #map-slot {
     flex: 0 1 42cqw;
-    min-height: min(106px, 18cqh);
+    min-height: 68px;
   }
   .ride-info {
     flex: none;
@@ -524,7 +549,7 @@ version line, which reloads into an update.
     font-weight: 455;
   }
   .ride-stats > * + * {
-    padding-left: clamp(10px, 4vw, 22px);
+    padding-left: 10px;
     border-left: 1px solid var(--line);
   }
   .ride-stats b {
@@ -606,9 +631,6 @@ version line, which reloads into an update.
     .home {
       padding-block: 12px;
     }
-    .home-header {
-      margin-bottom: 26px;
-    }
     .home-header img {
       width: 36px;
       height: 36px;
@@ -628,9 +650,6 @@ version line, which reloads into an update.
     .home {
       padding-block: 9px;
     }
-    .home-header {
-      margin-bottom: 22px;
-    }
     .ride-info {
       padding-block: 13px;
     }
@@ -648,7 +667,7 @@ version line, which reloads into an update.
   }
   @container phone (max-height: 595px) {
     .home-header {
-      margin-bottom: 18px;
+      margin-bottom: 28px;
     }
     .ride-info {
       padding: 13px 16px;
@@ -663,10 +682,9 @@ version line, which reloads into an update.
   }
   @container (max-width: 20rem) {
     .ride-info {
-      padding-inline: 10px;
+      padding-inline: clamp(10px, 50cqw - 139px, 18px);
     }
     .ride-stats > * + * {
-      border-left: 0;
       padding-left: 6px;
     }
   }
@@ -676,9 +694,6 @@ version line, which reloads into an update.
     }
     .home-header {
       margin-bottom: 14px;
-    }
-    .ride-card #map-slot {
-      min-height: 68px;
     }
     .ride-info {
       padding-block: 9px;
@@ -704,25 +719,20 @@ version line, which reloads into an update.
   }
   #map-heading {
     position: absolute;
-    top: 12px;
-    left: 17px;
-    color: white;
-    font-size: var(--text-sm);
+    top: 16px;
+    left: 16px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 26px;
+    padding: 0 10px 0 5px;
+    border-radius: 999px;
+    background: white;
+    color: #0a7649;
+    font-size: var(--text-xs);
     font-weight: 650;
-    text-shadow: 0 1px 3px #0006;
+    letter-spacing: -0.01em;
     pointer-events: none;
-  }
-  #map-slot:has(:global(#apple-map:not([hidden]))) #map-heading {
-    color: var(--ink);
-    text-shadow:
-      0 0 3px var(--paper),
-      0 0 6px var(--paper);
-  }
-  @media (max-width: 359px) {
-    #map-heading {
-      top: 9px;
-      left: 14px;
-    }
   }
   #replace {
     display: flex;

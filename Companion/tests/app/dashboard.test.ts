@@ -28,7 +28,7 @@ test('dashboard focuses on the active ride', async () => {
   await expect(page.locator('#ascent')).toHaveText('700 m');
   await expect(page.locator('#profile')).toBeVisible();
   await expect(page.locator('#map-slot .map-pin:visible')).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Loaded GPX' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'GPX Loaded' })).toBeVisible();
   await expect(page.locator('#map-slot :is(button, a):visible')).toHaveCount(0);
   await page.getByRole('button', { name: '6 Waypoints' }).click();
   await expect(page.locator('#map-list button')).toHaveCount(6);
@@ -65,7 +65,7 @@ test('compact touch targets leave room to scroll', async () => {
   await t.openRide('waypoints/side-panel.gpx');
   await page.locator('#map-slot').tap();
   await expect(page.locator('#map-view')).toBeHidden();
-  const label = await boxOf(page.getByRole('heading', { name: 'Loaded GPX' }));
+  const label = await boxOf(page.getByRole('heading', { name: 'GPX Loaded' }));
   await page.touchscreen.tap(
     label.x + label.width / 2,
     label.y + label.height / 2
@@ -176,11 +176,9 @@ test('dashboard status stays at bottom with and without a ride', async () => {
   for (const loaded of [false, true]) {
     if (loaded) {
       await t.openRide('waypoints/side-panel.gpx');
-      const label = page.getByRole('heading', { name: 'Loaded GPX' });
-      await expect(label).toHaveText('Loaded GPX');
-      const box = await boxOf(page.locator('#map-slot'));
-      expect((await boxOf(label)).x - box.x).toBeLessThan(20);
-      expect((await boxOf(label)).y - box.y).toBeLessThan(15);
+      const label = page.getByRole('heading', { name: 'GPX Loaded' });
+      await expect(label).toHaveText('GPX Loaded');
+      await expect(label.locator('svg')).toBeVisible();
     }
     for (const [width, height] of [
       [390, 844],
@@ -198,6 +196,24 @@ test('dashboard status stays at bottom with and without a ride', async () => {
       expect(last.y + last.height).toBeLessThanOrEqual(release.y + 1);
     }
   }
+});
+
+test('dashboard insets the loaded ride and aligns its badge with the map corner', async () => {
+  const page = t.page;
+  await page.setViewportSize({ width: 402, height: 660 });
+  await t.openRide('waypoints/evening-ride.gpx');
+  const header = await boxOf(page.locator('.home-header'));
+  const map = await boxOf(page.locator('#map-slot'));
+  const card = await boxOf(page.locator('.ride-info'));
+  const label = page.getByRole('heading', { name: 'GPX Loaded' });
+  const badge = await boxOf(label);
+  expectClose(map.x, 40, { delta: 1 });
+  expectClose(map.width, 322, { delta: 1 });
+  expectClose(map.y - header.y - header.height, 32, { delta: 1 });
+  expect(card.x).toBe(map.x);
+  expect(card.width).toBe(map.width);
+  expectClose(badge.x - map.x + badge.height / 2, 29, { delta: 1 });
+  expectClose(badge.y - map.y + badge.height / 2, 29, { delta: 1 });
 });
 
 test('dashboard fits with browser bars and a two line title', async () => {
