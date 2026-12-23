@@ -21,12 +21,15 @@ variables are unset.
 
 ## Source layout
 
-| Path in `Website/` | Responsibility |
-| -- | -- |
-| `src/pages/` | Routes, page copy and section order |
+| Path in `Website/`       | Responsibility                           |
+| ------------------------ | ---------------------------------------- |
+| `src/pages/`             | Routes, page copy and section order      |
 | `src/layouts/Base.astro` | Shared page structure and Alpine startup |
-| `src/components/` | Reusable Astro components |
-| `src/styles/global.css` | Tailwind theme and shared styles |
+| `src/components/`        | Reusable Astro components                |
+| `src/styles/global.css`  | Tailwind theme and shared styles         |
+
+Run `just format-website` for Astro, TypeScript, JavaScript, CSS and JSON. Run
+`just format-docs` for Markdown. Both use the shared Oxfmt configuration.
 
 Check the [local style guide](http://localhost:4321/styleguide/) before adding a
 component. Its catalogue pairs the [design rules](DESIGN.md#components) with

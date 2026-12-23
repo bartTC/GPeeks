@@ -6,12 +6,12 @@ application. Neither includes Apple's background map.
 
 ## Data on the device
 
-| Storage | Contents | Lifetime |
-| -- | -- | -- |
-| IndexedDB, the browser's local database | GPX bytes, filename, ride identifier and session state | One ride per site and application path |
-| Browser local storage | Display units, GPS limits, default alarm duration and shortcut test confirmation | Shared across rides on the same origin |
-| Service worker cache | Versioned application files | Replaced when a complete update becomes active |
-| Session memory | Parsed track, calculated times and distance samples used for daylight | Rebuilt when the application restarts |
+| Storage                                 | Contents                                                                         | Lifetime                                       |
+| --------------------------------------- | -------------------------------------------------------------------------------- | ---------------------------------------------- |
+| IndexedDB, the browser's local database | GPX bytes, filename, ride identifier and session state                           | One ride per site and application path         |
+| Browser local storage                   | Display units, GPS limits, default alarm duration and shortcut test confirmation | Shared across rides on the same origin         |
+| Service worker cache                    | Versioned application files                                                      | Replaced when a complete update becomes active |
+| Session memory                          | Parsed track, calculated times and distance samples used for daylight            | Rebuilt when the application restarts          |
 
 The saved session contains the last confirmed speed change, break edits by
 waypoint, the position along the route, its time, the target and the state of
@@ -58,14 +58,14 @@ Reading a GPX file, matching [positions](companion-gps.md), estimating
 [cycling times](companion-speed.md) and calculating daylight run on the device.
 Companion has no server endpoint for uploading a ride or GPS history.
 
-| Service | When used | Data involved |
-| -- | -- | -- |
-| Companion host | Initial load and update checks | Application files and version information |
-| Browser Geolocation API | Live location while the page is visible | The device supplies coordinates, accuracy and time, and may supply heading and speed. |
-| Apple MapKit JS | Online map with a configured token, including the dashboard preview | The page loads Apple's script from `cdn.apple-mapkit.com`. The library receives the route geometry and, on the full map, waypoint and rider positions. Apple supplies the background map for the visible area. |
-| Google Maps | Following a waypoint link to `www.google.com/maps/search/` | Latitude and longitude |
-| Apple Maps | Following a waypoint link to `maps.apple.com` on Apple devices | Waypoint name, latitude and longitude |
-| Apple Shortcuts | An [alarm request](companion-alarms.md) on iPhone | Shortcut name and local time |
+| Service                 | When used                                                           | Data involved                                                                                                                                                                                                  |
+| ----------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Companion host          | Initial load and update checks                                      | Application files and version information                                                                                                                                                                      |
+| Browser Geolocation API | Live location while the page is visible                             | The device supplies coordinates, accuracy and time, and may supply heading and speed.                                                                                                                          |
+| Apple MapKit JS         | Online map with a configured token, including the dashboard preview | The page loads Apple's script from `cdn.apple-mapkit.com`. The library receives the route geometry and, on the full map, waypoint and rider positions. Apple supplies the background map for the visible area. |
+| Google Maps             | Following a waypoint link to `www.google.com/maps/search/`          | Latitude and longitude                                                                                                                                                                                         |
+| Apple Maps              | Following a waypoint link to `maps.apple.com` on Apple devices      | Waypoint name, latitude and longitude                                                                                                                                                                          |
+| Apple Shortcuts         | An [alarm request](companion-alarms.md) on iPhone                   | Shortcut name and local time                                                                                                                                                                                   |
 
 The online map and the external waypoint links are independent. The map can load
 without following a link. Offline or without a token, Companion draws the GPX

@@ -39,13 +39,13 @@ surface without being asked wherever the map data is on the Mac already, see
 What a route on foot starts from until the user sets something, and then from
 what was last set for that sport in any file:
 
-| Setting | Hiking | Running |
-| -- | -- | -- |
-| Speed on the flat | 4.5 km/h | 10 km/h, a pace of 6:00 min/km |
-| Maximum ascent per hour | 300 m | 600 m |
-| Breaks per hour | 0 min | 0 min |
-| Speed lost per hour (fatigue) | 1 % | 1 % |
-| Offset | 0 km/h, and never taken over from another file | the same |
+| Setting                       | Hiking                                         | Running                        |
+| ----------------------------- | ---------------------------------------------- | ------------------------------ |
+| Speed on the flat             | 4.5 km/h                                       | 10 km/h, a pace of 6:00 min/km |
+| Maximum ascent per hour       | 300 m                                          | 600 m                          |
+| Breaks per hour               | 0 min                                          | 0 min                          |
+| Speed lost per hour (fatigue) | 1 %                                            | 1 %                            |
+| Offset                        | 0 km/h, and never taken over from another file | the same                       |
 
 ## From movement time to arrival time
 
@@ -112,17 +112,17 @@ calculates a speed from the gradient, then applies the ascent limit.
 The gradient rule alone, at 5 km/h on the flat, before the ascent limit,
 fatigue, surface and offset:
 
-| Gradient | Factor | Speed |
-| -- | -- | -- |
-| +30 % | 0.35 | 1.8 km/h |
-| +20 % | 0.50 | 2.5 km/h |
-| +10 % | 0.70 | 3.5 km/h |
-| +5 % | 0.84 | 4.2 km/h |
-| 0 % | 1.00 | 5.0 km/h |
-| −5 % | 1.19 | 6.0 km/h |
-| −10 % | 1.00 | 5.0 km/h |
-| −20 % | 0.70 | 3.5 km/h |
-| −30 % | 0.50 | 2.5 km/h |
+| Gradient | Factor | Speed    |
+| -------- | ------ | -------- |
+| +30 %    | 0.35   | 1.8 km/h |
+| +20 %    | 0.50   | 2.5 km/h |
+| +10 %    | 0.70   | 3.5 km/h |
+| +5 %     | 0.84   | 4.2 km/h |
+| 0 %      | 1.00   | 5.0 km/h |
+| −5 %     | 1.19   | 6.0 km/h |
+| −10 %    | 1.00   | 5.0 km/h |
+| −20 %    | 0.70   | 3.5 km/h |
+| −30 %    | 0.50   | 2.5 km/h |
 
 ```text
 v = speed on the flat · fatigue · e^(−3.5 · |slope + 0.05|) / e^(−3.5 · 0.05) · surface factor
@@ -173,10 +173,10 @@ Reintal (21.9 km, 2427 m up, routed with BRouter on 9 December 2026; 4 km/h on
 the flat, 1 % fatigue, without the surface):
 
 | Maximum ascent per hour | Walking time |
-| -- | -- |
-| no limit | 8:59 h |
-| 400 m | 9:05 h |
-| 300 m | 10:05 h |
+| ----------------------- | ------------ |
+| no limit                | 8:59 h       |
+| 400 m                   | 9:05 h       |
+| 300 m                   | 10:05 h      |
 
 Over the whole way that is 2427 m in 10:05 h, about 240 m an hour: the average
 stays below the limit.
@@ -190,35 +190,35 @@ the times usually given for them are nearer 250 to 300.
 
 ### Hiking and running constants
 
-| Constant | Value | What it is |
-| -- | -- | -- |
-| `steepness` | 3.5 | how fast the speed falls with the gradient: Tobler's own figure |
-| `easiest` | −0.05 | the slope walked fastest, 5 % downhill: Tobler's own figure |
-| `fatigueFloor` | 0.6 | the speed does not fade below this share of the start |
-| `slowest` | 0.25 m/s | 0.9 km/h |
+| Constant       | Value    | What it is                                                      |
+| -------------- | -------- | --------------------------------------------------------------- |
+| `steepness`    | 3.5      | how fast the speed falls with the gradient: Tobler's own figure |
+| `easiest`      | −0.05    | the slope walked fastest, 5 % downhill: Tobler's own figure     |
+| `fatigueFloor` | 0.6      | the speed does not fade below this share of the start           |
+| `slowest`      | 0.25 m/s | 0.9 km/h                                                        |
 
 ### Bike constants and types
 
 None of these is a measured or an official value. They are common figures for a
 rider on that kind of bike; for the surfaces they are estimates of this app.
 
-| Constant | Value | What it is |
-| -- | -- | -- |
-| `gravity` | 9.81 m/s² |  |
-| `airDensity` | 1.2 kg/m³ | air at about 20 °C near sea level |
-| `drivetrain` | 0.97 | share of the power that reaches the wheel |
-| `fatigueFloor` | 0.6 | power does not fade below this share of the start |
-| `steepDescent` | −8 % | beyond this gradient the rider brakes harder |
-| `steepDescentSpeed` | 0.7 | share of the fastest speed that is left there |
-| `slowest` | 1 m/s | 3.6 km/h, pushing the bike |
-| `fastest` | 40 m/s | upper end of where the speed is looked for |
+| Constant            | Value     | What it is                                        |
+| ------------------- | --------- | ------------------------------------------------- |
+| `gravity`           | 9.81 m/s² |                                                   |
+| `airDensity`        | 1.2 kg/m³ | air at about 20 °C near sea level                 |
+| `drivetrain`        | 0.97      | share of the power that reaches the wheel         |
+| `fatigueFloor`      | 0.6       | power does not fade below this share of the start |
+| `steepDescent`      | −8 %      | beyond this gradient the rider brakes harder      |
+| `steepDescentSpeed` | 0.7       | share of the fastest speed that is left there     |
+| `slowest`           | 1 m/s     | 3.6 km/h, pushing the bike                        |
+| `fastest`           | 40 m/s    | upper end of where the speed is looked for        |
 
-| Bike | Drag area (m²) | Rolling resistance on asphalt |
-| -- | -- | -- |
-| Road bike | 0.32 | 0.005 |
-| Gravel bike | 0.38 | 0.007 |
-| Touring bike / bikepacking | 0.50 | 0.008 |
-| Mountain bike | 0.48 | 0.012 |
+| Bike                       | Drag area (m²) | Rolling resistance on asphalt |
+| -------------------------- | -------------- | ----------------------------- |
+| Road bike                  | 0.32           | 0.005                         |
+| Gravel bike                | 0.38           | 0.007                         |
+| Touring bike / bikepacking | 0.50           | 0.008                         |
+| Mountain bike              | 0.48           | 0.012                         |
 
 ### Surface factors for cycling
 
@@ -226,14 +226,14 @@ Where GPeeks knows the surface of a stretch (from OpenStreetMap, see
 [Surface](surface.md)), the rolling resistance of the bike is multiplied by a
 factor:
 
-| Surface | Factor |
-| -- | -- |
-| Asphalt | 1.0 |
-| Compacted | 1.3 |
-| Gravel | 1.7 |
-| Cobbles & paving | 1.8 |
-| Dirt | 2.5 |
-| Unknown | 1.0 |
+| Surface          | Factor |
+| ---------------- | ------ |
+| Asphalt          | 1.0    |
+| Compacted        | 1.3    |
+| Gravel           | 1.7    |
+| Cobbles & paving | 1.8    |
+| Dirt             | 2.5    |
+| Unknown          | 1.0    |
 
 - There are no official values for this, and no standard. Published figures are
   single field tests and tyre tests on drums, and they vary widely with tyre,
@@ -254,23 +254,23 @@ factor:
 What the factors do to the moving time, with each file's own settings
 (`GPeeks --stats file.gpx`, 8 December 2026):
 
-| Track | Surface | Without | With |
-| -- | -- | -- | -- |
-| Unbound Gravel XL 2026 | 81 % gravel, 17 % asphalt | 50:54 h | 58:14 h |
-| Unbound Gravel 200 2026 | 81 % gravel, 15 % asphalt | 16:59 h | 18:46 h |
-| Mountain Quest 2026 | 41 % gravel, 41 % asphalt, 14 % dirt | 15:32 h | 16:12 h |
-| MSR | 99 % asphalt | 15:06 h | 15:08 h |
+| Track                   | Surface                              | Without | With    |
+| ----------------------- | ------------------------------------ | ------- | ------- |
+| Unbound Gravel XL 2026  | 81 % gravel, 17 % asphalt            | 50:54 h | 58:14 h |
+| Unbound Gravel 200 2026 | 81 % gravel, 15 % asphalt            | 16:59 h | 18:46 h |
+| Mountain Quest 2026     | 41 % gravel, 41 % asphalt, 14 % dirt | 15:32 h | 16:12 h |
+| MSR                     | 99 % asphalt                         | 15:06 h | 15:08 h |
 
 ### Surface factors on foot and their assumptions
 
 The surface, where it is known, takes a share of the speed:
 
-| Surface | Factor |
-| -- | -- |
-| Asphalt, compacted, cobbles & paving | 1.0 |
-| Gravel | 0.95 |
-| Dirt | 0.9 |
-| Unknown | 1.0 |
+| Surface                              | Factor |
+| ------------------------------------ | ------ |
+| Asphalt, compacted, cobbles & paving | 1.0    |
+| Gravel                               | 0.95   |
+| Dirt                                 | 0.9    |
+| Unknown                              | 1.0    |
 
 - Tobler's function is fitted to walking, from figures for marches on paths. For
   running it is used here for want of a better rule of the same simplicity: a

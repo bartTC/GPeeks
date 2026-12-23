@@ -87,10 +87,10 @@ according to the share of moving time. During a break the time changes at a
 fixed position. The sun's elevation at each time and place determines the light
 on the route.
 
-| Solar elevation | Rising | Falling |
-| -- | -- | -- |
-| −6° | Dawn | Nightfall |
-| −0.833° | Sunrise | Sunset |
+| Solar elevation | Rising  | Falling   |
+| --------------- | ------- | --------- |
+| −6°             | Dawn    | Nightfall |
+| −0.833°         | Sunrise | Sunset    |
 
 These are the [same thresholds as on the Mac](times-and-daylight.md). Civil
 twilight runs from −6° up to but excluding −0.833°. Its length on the timeline
@@ -108,13 +108,13 @@ The sun can cross the same threshold twice without reaching the other one. The
 date, time and position along the track determine the crossings. There is no
 fixed latitude at which Companion switches to a polar calculation.
 
-| Light over 24 hours | Crossings in time order | Result on the timeline |
-| -- | -- | -- |
-| Midnight sun | None | Day throughout |
-| White night | Sunset, sunrise | Twilight around midnight, with daylight on either side |
-| Polar night with civil twilight | Dawn, nightfall | Twilight around midday, with night on either side |
-| Polar night below −6° | None | Night throughout |
-| Sun between the thresholds all day | None | Twilight throughout |
+| Light over 24 hours                | Crossings in time order | Result on the timeline                                 |
+| ---------------------------------- | ----------------------- | ------------------------------------------------------ |
+| Midnight sun                       | None                    | Day throughout                                         |
+| White night                        | Sunset, sunrise         | Twilight around midnight, with daylight on either side |
+| Polar night with civil twilight    | Dawn, nightfall         | Twilight around midday, with night on either side      |
+| Polar night below −6°              | None                    | Night throughout                                       |
+| Sun between the thresholds all day | None                    | Twilight throughout                                    |
 
 For example, at 69.65° N, 18.96° E near Tromsø on 21 December 2027 the model
 gives dawn at about 08:31 UTC and nightfall at 12:53 UTC. The sun remains below

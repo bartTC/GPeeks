@@ -5,11 +5,11 @@ be recovered after a gap and the integrations available on each platform.
 
 ## Differences from the Mac
 
-| Input | Effect in Companion |
-| -- | -- |
-| Surface data on the Mac | Surface matches stay on the Mac. Companion assumes asphalt. A manual average can reflect slower conditions across the ride, but cannot localise them to individual roads. |
-| Hiking or running settings | Companion uses a single moving average. The Mac's model for climbing on foot does not run on the phone. |
-| GPX without a usable cycling profile | Distance remains available. A time estimate requires a manual speed even when the file contains timestamps. |
+| Input                                | Effect in Companion                                                                                                                                                       |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Surface data on the Mac              | Surface matches stay on the Mac. Companion assumes asphalt. A manual average can reflect slower conditions across the ride, but cannot localise them to individual roads. |
+| Hiking or running settings           | Companion uses a single moving average. The Mac's model for climbing on foot does not run on the phone.                                                                   |
+| GPX without a usable cycling profile | Distance remains available. A time estimate requires a manual speed even when the file contains timestamps.                                                               |
 
 The [speed calculation](companion-speed.md) describes the assumptions behind
 each estimate.

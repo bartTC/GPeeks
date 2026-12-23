@@ -54,11 +54,11 @@ half hour; at a waypoint off the track an hour after the start, and without a
 start time a day and an hour from now. The reserve is the cut-off less the
 estimated arrival.
 
-| Reserve | Read as |
-| -- | -- |
-| negative | **late**: the estimate misses the cut-off |
+| Reserve                                                                       | Read as                                                    |
+| ----------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| negative                                                                      | **late**: the estimate misses the cut-off                  |
 | less than a tenth of the time since the start, and never less than 15 minutes | **tight**: being a tenth slower than planned would miss it |
-| more | **ok** |
+| more                                                                          | **ok**                                                     |
 
 Without a start time there is no arrival to compare with, and the cut-off itself
 is shown.
@@ -139,11 +139,11 @@ included, so a valley can lose direct sunlight earlier.
 For the middle of every stretch of the track (about 100 m), GPeeks takes the
 time the athlete is there and the height of the sun there and then:
 
-| Sun | The stretch is |
-| -- | -- |
-| above −0.833° | in daylight |
+| Sun                     | The stretch is      |
+| ----------------------- | ------------------- |
+| above −0.833°           | in daylight         |
 | between −0.833° and −6° | at **dusk or dawn** |
-| below −6° | at **night** |
+| below −6°               | at **night**        |
 
 −0.833° is where the upper edge of the sun is on the horizon, with the bending
 of its light by the air. −6° is the end of civil twilight, about when a light is

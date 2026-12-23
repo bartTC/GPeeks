@@ -37,16 +37,16 @@ calls a delegate for every start tag, every run of text and every end tag, and
 builds no tree. The delegate, `ParserDelegate` in the same file, keeps only what
 GPeeks uses:
 
-| Element | What is kept |
-| -- | -- |
-| `<trkseg>`, `<rte>` | a new segment; a `<rte>` only in a file without track points (below) |
-| `<trkpt>`, `<rtept>` | `lat`, `lon` and `<ele>` |
-| `<wpt>` | `lat`, `lon`, `<ele>`, `<name>`, `<cmt>`, `<desc>`, `<sym>`, `<type>`, and its place among the file's `<wpt>` elements, counted from 0 |
-| `gpeeks:waypoint` in a `<wpt>` | all its attributes |
-| `gpeeks:settings` in `<metadata>` | all its attributes, which become `FileSettings` |
-| `gpeeks:hidden` in `<metadata>` | a waypoint that is no `<wpt>` |
-| `gpeeks:notes` in `<metadata>` | its text, the notes on the route; of several the first |
-| `<name>` of `<trk>`, `<rte>` or `<metadata>` | the name of the track |
+| Element                                      | What is kept                                                                                                                           |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `<trkseg>`, `<rte>`                          | a new segment; a `<rte>` only in a file without track points (below)                                                                   |
+| `<trkpt>`, `<rtept>`                         | `lat`, `lon` and `<ele>`                                                                                                               |
+| `<wpt>`                                      | `lat`, `lon`, `<ele>`, `<name>`, `<cmt>`, `<desc>`, `<sym>`, `<type>`, and its place among the file's `<wpt>` elements, counted from 0 |
+| `gpeeks:waypoint` in a `<wpt>`               | all its attributes                                                                                                                     |
+| `gpeeks:settings` in `<metadata>`            | all its attributes, which become `FileSettings`                                                                                        |
+| `gpeeks:hidden` in `<metadata>`              | a waypoint that is no `<wpt>`                                                                                                          |
+| `gpeeks:notes` in `<metadata>`               | its text, the notes on the route; of several the first                                                                                 |
+| `<name>` of `<trk>`, `<rte>` or `<metadata>` | the name of the track                                                                                                                  |
 
 A `<rte>` in a file that also has track points is left out: it is the plan the
 track was made from, the points a device is to route through, and the track is

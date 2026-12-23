@@ -1,6 +1,13 @@
 ---
 name: screenshots
-description: Takes the pictures of GPeeks for the website and the README - retakes the ones there are, adds a new scene, or brings in a new route for a new kind of picture - with `just screenshots`, `Screenshots/scenes.txt` and GPeeksTest.app, and says how the work is shared with the user, who arranges the app by hand. Use when asked for screenshots or pictures of the app ("Screenshots", "Bilder", "neue Szene", "take the pictures again"), or to add a GPX file to the routes the pictures are taken of.
+description:
+  Takes the pictures of GPeeks for the website and the README - retakes the ones
+  there are, adds a new scene, or brings in a new route for a new kind of
+  picture - with `just screenshots`, `Screenshots/scenes.txt` and
+  GPeeksTest.app, and says how the work is shared with the user, who arranges
+  the app by hand. Use when asked for screenshots or pictures of the app
+  ("Screenshots", "Bilder", "neue Szene", "take the pictures again"), or to add
+  a GPX file to the routes the pictures are taken of.
 ---
 
 # Pictures of GPeeks

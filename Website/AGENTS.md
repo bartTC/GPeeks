@@ -16,6 +16,9 @@ Use `just site-logs` for logs from a background instance. Leave
 
 ## Building and testing
 
+- Use `just format-website` for website code and `just format-docs` for
+  Markdown. Run `just site-test` to check a static build independently of the
+  development server.
 - Run `just site-build` before committing website changes. It builds
   `Website/dist/` without starting a server.
 - Run `just site-icons` to export the iOS home screen icon after the app icon

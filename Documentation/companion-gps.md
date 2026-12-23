@@ -13,12 +13,12 @@ between readings. Hiding the page stops the watch. On return a fresh reading can
 place the rider several waypoints ahead. The gap supplies no evidence of when
 the rider passed any of them.
 
-| Quantity | Default limit | Result beyond the limit |
-| -- | -- | -- |
-| Age of the reading | 30 s | Retain the last usable position. |
-| Time ahead of the device clock | 1 s | Treat the reading as stale. |
-| Reported accuracy radius | 50 m | Retain the last usable position. |
-| Distance to the nearest track segment | 100 m | Report an off-track position. |
+| Quantity                              | Default limit | Result beyond the limit          |
+| ------------------------------------- | ------------- | -------------------------------- |
+| Age of the reading                    | 30 s          | Retain the last usable position. |
+| Time ahead of the device clock        | 1 s           | Treat the reading as stale.      |
+| Reported accuracy radius              | 50 m          | Retain the last usable position. |
+| Distance to the nearest track segment | 100 m         | Report an off-track position.    |
 
 Equality is within each limit. Coordinates must be valid and the accuracy radius
 must be positive and finite. The accuracy limit, track distance limit and
@@ -81,13 +81,13 @@ outer radius = waypoint radius + buffer
 ```
 
 | Waypoint radius | Buffer | Outer radius |
-| -- | -- | -- |
-| 50 m | 25 m | 75 m |
-| 100 m (default) | 50 m | 150 m |
-| 250 m | 50 m | 300 m |
-| 500 m | 50 m | 550 m |
+| --------------- | ------ | ------------ |
+| 50 m            | 25 m   | 75 m         |
+| 100 m (default) | 50 m   | 150 m        |
+| 250 m           | 50 m   | 300 m        |
+| 500 m           | 50 m   | 550 m        |
 
-Keeping the previous state between the two radii is called *hysteresis*. It
+Keeping the previous state between the two radii is called _hysteresis_. It
 keeps small changes in the GPS position from repeatedly registering an arrival
 and a departure. The 50 m limit bounds the extra distance on a large radius. The
 accuracy reported by the phone determines whether a reading is usable and plays
@@ -136,17 +136,17 @@ decides what happens next.
 
 The same straight road gives the following sequence of readings.
 
-| Progress | State | Distance left to this waypoint |
-| -- | -- | -- |
-| −120 m | Approaching | 120 m |
-| −98 m | Reached | 0 m |
-| −120 m | Reached | 0 m |
-| −150 m | Reached | 0 m |
-| −160 m | Approaching again | 160 m |
-| −120 m | Approaching | 120 m |
-| −100 m | Reached | 0 m |
-| +150 m | Reached | 0 m |
-| +151 m | Passed | — |
+| Progress | State             | Distance left to this waypoint |
+| -------- | ----------------- | ------------------------------ |
+| −120 m   | Approaching       | 120 m                          |
+| −98 m    | Reached           | 0 m                            |
+| −120 m   | Reached           | 0 m                            |
+| −150 m   | Reached           | 0 m                            |
+| −160 m   | Approaching again | 160 m                          |
+| −120 m   | Approaching       | 120 m                          |
+| −100 m   | Reached           | 0 m                            |
+| +150 m   | Reached           | 0 m                            |
+| +151 m   | Passed            | —                              |
 
 Passage is final. Riding back after +151 m in this example leaves the next
 waypoint as the target. A gap in GPS readings can take the rider past several

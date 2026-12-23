@@ -84,16 +84,16 @@ rider can edit a break in the same way from each one.
 
 ### What goes where
 
-| Place | Rider's question | What to show |
-| -- | -- | -- |
-| [Dashboard](#dashboard) | Is this the ride I meant to open? | The route outline, title, totals and access to the timeline. |
-| [Timeline](#timeline) | What comes next and how much time do I have? | The active leg, the next waypoint and its forecast. |
-| [Map](#map) | Where is this point on the route? | The route, pins, the rider's position when available and room to pan. |
-| [Waypoint list](#waypoint-list) | Where are the stops in my plan? | Every visible waypoint, distance from the start, cut-offs and planned breaks. |
-| [Waypoint details](#waypoint-details) | What do I need to know about this stop? | The full note, times, map links and available break actions. |
-| [Speed](#speed-editor) and [break](#break-editor) editors | What would this change cost me? | A preview of the affected arrivals before applying the change. |
-| [Alarm](#alarm) | When should Clock alert me? | The selected time on the device clock and the interval until it. |
-| [Settings](#settings) | What should the phone remember across rides? | Appearance, units, location preferences and alarm defaults. |
+| Place                                                     | Rider's question                             | What to show                                                                  |
+| --------------------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------- |
+| [Dashboard](#dashboard)                                   | Is this the ride I meant to open?            | The route outline, title, totals and access to the timeline.                  |
+| [Timeline](#timeline)                                     | What comes next and how much time do I have? | The active leg, the next waypoint and its forecast.                           |
+| [Map](#map)                                               | Where is this point on the route?            | The route, pins, the rider's position when available and room to pan.         |
+| [Waypoint list](#waypoint-list)                           | Where are the stops in my plan?              | Every visible waypoint, distance from the start, cut-offs and planned breaks. |
+| [Waypoint details](#waypoint-details)                     | What do I need to know about this stop?      | The full note, times, map links and available break actions.                  |
+| [Speed](#speed-editor) and [break](#break-editor) editors | What would this change cost me?              | A preview of the affected arrivals before applying the change.                |
+| [Alarm](#alarm)                                           | When should Clock alert me?                  | The selected time on the device clock and the interval until it.              |
+| [Settings](#settings)                                     | What should the phone remember across rides? | Appearance, units, location preferences and alarm defaults.                   |
 
 ## Foundations
 
@@ -103,17 +103,17 @@ Use the following pairs from `src/app.css`. **Auto** follows the system.
 **Light** and **Dark** let the rider override it. The time of day along the
 route has its own [daylight layer](#daylight).
 
-| Variable | Light | Dark | Role |
-| -- | -- | -- | -- |
-| `--paper` | `#fff` | `#161719` | Page and sheet background |
-| `--ink` | `#121419` | `#fafafa` | Primary text and numbers |
-| `--muted` | `#606873` | `#b6bec7` | Secondary labels and passed waypoints |
-| `--line` | `#dce1e6` | `#454950` | Separators and connections between stops |
-| `--wash` | `#f2f4f7` | `#25262b` | Quiet backgrounds such as the close button in a sheet |
-| `--blue` | `#0067db` | `#61afff` | Active leg, selections and actions |
-| `--green` | `#13734a` | `#70dfa9` | Confirmation and spare time |
-| `--orange` | `#aa4605` | `#ffaf68` | Off track, uncertain GPS and tight margins |
-| `--destructive` | `#c52a36` | `#ff818b` | Removal and missed cut-offs |
+| Variable        | Light     | Dark      | Role                                                  |
+| --------------- | --------- | --------- | ----------------------------------------------------- |
+| `--paper`       | `#fff`    | `#161719` | Page and sheet background                             |
+| `--ink`         | `#121419` | `#fafafa` | Primary text and numbers                              |
+| `--muted`       | `#606873` | `#b6bec7` | Secondary labels and passed waypoints                 |
+| `--line`        | `#dce1e6` | `#454950` | Separators and connections between stops              |
+| `--wash`        | `#f2f4f7` | `#25262b` | Quiet backgrounds such as the close button in a sheet |
+| `--blue`        | `#0067db` | `#61afff` | Active leg, selections and actions                    |
+| `--green`       | `#13734a` | `#70dfa9` | Confirmation and spare time                           |
+| `--orange`      | `#aa4605` | `#ffaf68` | Off track, uncertain GPS and tight margins            |
+| `--destructive` | `#c52a36` | `#ff818b` | Removal and missed cut-offs                           |
 
 Reserve the gold gradient for
 [approaching a waypoint](#rider-position-and-movement). At full strength it runs
@@ -132,15 +132,15 @@ dashboard, timeline, sheets and simulator share the scale in `src/app.css`.
 Inherit the surrounding size where possible. When a role needs a different size,
 use one of these variables. The pixel equivalents assume a 16 px root.
 
-| Variable | Size | At default | Examples |
-| -- | -- | -- | -- |
-| `--text-xs` | 0.875rem | 14 px | Time labels, day offsets, leg lengths and the start time |
-| `--text-sm` | 1rem | 16 px | Margins, ride estimates, compact break durations and units |
-| `--text-base` | 1.125rem | 18 px | Body text, actions, ordinary waypoint names, Start and cut-off times |
-| `--text-lg` | 1.25rem | 20 px | Arrival times on the timeline and speed forecast, break input |
-| `--text-xl` | 1.5rem | 24 px | Active waypoint name and note, sheet titles and waypoint detail clocks |
-| `--text-2xl` | 1.75rem | 28 px | Dashboard distance, ascent and waypoint count |
-| `--text-3xl` | 2.375rem | 38 px | Ride title, remaining distance and picker digits |
+| Variable      | Size     | At default | Examples                                                               |
+| ------------- | -------- | ---------- | ---------------------------------------------------------------------- |
+| `--text-xs`   | 0.875rem | 14 px      | Time labels, day offsets, leg lengths and the start time               |
+| `--text-sm`   | 1rem     | 16 px      | Margins, ride estimates, compact break durations and units             |
+| `--text-base` | 1.125rem | 18 px      | Body text, actions, ordinary waypoint names, Start and cut-off times   |
+| `--text-lg`   | 1.25rem  | 20 px      | Arrival times on the timeline and speed forecast, break input          |
+| `--text-xl`   | 1.5rem   | 24 px      | Active waypoint name and note, sheet titles and waypoint detail clocks |
+| `--text-2xl`  | 1.75rem  | 28 px      | Dashboard distance, ascent and waypoint count                          |
+| `--text-3xl`  | 2.375rem | 38 px      | Ride title, remaining distance and picker digits                       |
 
 - Use size, weight and spacing to show what matters. Reserve smaller type for
   secondary markers such as the vertical distance labels. Keep essential
@@ -164,13 +164,13 @@ scroll limits. When height runs short, reduce unused space first, then let
 content scroll. When width runs short, wrap a label or move a value onto a
 second line before reducing the type size.
 
-| Element | Starting size | What to preserve |
-| -- | -- | -- |
-| Single icon | 44 × 44 CSS px | The whole tap area, including space around the glyph |
-| Floating action | 48 × 48 CSS px | One target per action on the timeline and map |
-| Main dashboard action | 54 px minimum height | A readable verb and space to either side |
-| Sheet body | 1.25 rem side padding | Alignment with the title |
-| Bottom sheet | Up to 520 px wide | A visible backdrop and a reachable close button |
+| Element               | Starting size         | What to preserve                                     |
+| --------------------- | --------------------- | ---------------------------------------------------- |
+| Single icon           | 44 × 44 CSS px        | The whole tap area, including space around the glyph |
+| Floating action       | 48 × 48 CSS px        | One target per action on the timeline and map        |
+| Main dashboard action | 54 px minimum height  | A readable verb and space to either side             |
+| Sheet body            | 1.25 rem side padding | Alignment with the title                             |
+| Bottom sheet          | Up to 520 px wide     | A visible backdrop and a reachable close button      |
 
 ### Shapes
 
@@ -211,12 +211,12 @@ Movement helps the rider keep track of the same point through a change. Use a
 transition for a change of position or state. Let a routine update to a number
 leave the rest of the screen still.
 
-| Change | Timing | With Reduce Motion |
-| -- | -- | -- |
-| [Sheet](#bottom-sheets) opening or closing | 120 ms for a full sheet height, adjusted on release | Follow the finger and settle immediately |
-| [Change of leg](#rider-position-and-movement) | 420 ms | Move rows and rider together immediately |
-| [Approach colour](#rider-position-and-movement) | 600 ms | Apply the current colour immediately |
-| [More stops](#break-editor) | 620 ms | Show the additional stops in place immediately |
+| Change                                          | Timing                                              | With Reduce Motion                             |
+| ----------------------------------------------- | --------------------------------------------------- | ---------------------------------------------- |
+| [Sheet](#bottom-sheets) opening or closing      | 120 ms for a full sheet height, adjusted on release | Follow the finger and settle immediately       |
+| [Change of leg](#rider-position-and-movement)   | 420 ms                                              | Move rows and rider together immediately       |
+| [Approach colour](#rider-position-and-movement) | 600 ms                                              | Apply the current colour immediately           |
+| [More stops](#break-editor)                     | 620 ms                                              | Show the additional stops in place immediately |
 
 ### Accessibility
 
@@ -317,12 +317,12 @@ Let the rider explore a change while the original plan stays visible. Keep the
 proposed values in the sheet until the rider confirms. Dismissing a preview
 leaves the previous choice intact.
 
-| Task | While adjusting | What commits the choice |
-| -- | -- | -- |
-| [Speed](#speed-editor) | Compare the next arrival and finish with the current forecast. | **Apply from here** |
-| [Break](#break-editor) | Compare later arrivals and margins for the proposed total stay. | **Apply break**, **Update break** or **Remove break** |
-| [Alarm](#alarm) | Check the selected time and how far away it is. | **Set alarm** requests an alarm independently of the plan. |
-| [Appearance or units](#settings) | See the selected option and its effect immediately. | Selecting the option saves it. |
+| Task                             | While adjusting                                                 | What commits the choice                                    |
+| -------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------- |
+| [Speed](#speed-editor)           | Compare the next arrival and finish with the current forecast.  | **Apply from here**                                        |
+| [Break](#break-editor)           | Compare later arrivals and margins for the proposed total stay. | **Apply break**, **Update break** or **Remove break**      |
+| [Alarm](#alarm)                  | Check the selected time and how far away it is.                 | **Set alarm** requests an alarm independently of the plan. |
+| [Appearance or units](#settings) | See the selected option and its effect immediately.             | Selecting the option saves it.                             |
 
 ### Status messages and warnings
 
@@ -438,10 +438,10 @@ round those over 10 km or 10 mi to whole units. Hide a leg label if less than
 
 Keep the three distance readings distinct.
 
-| Where | What the rider reads |
-| -- | -- |
-| Left of the line | The full length of that leg. It stays fixed as the rider moves. |
-| Large number in the active leg | The remaining distance to the next waypoint. |
+| Where                              | What the rider reads                                                                                    |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Left of the line                   | The full length of that leg. It stays fixed as the rider moves.                                         |
+| Large number in the active leg     | The remaining distance to the next waypoint.                                                            |
 | Above the name in waypoint details | The waypoint type and its position relative to the rider. Before the first fix, measure from the start. |
 
 For example, with 5.7 km left on a 26.2 km leg, the left label still reads
@@ -729,15 +729,15 @@ controls separate from the actions that edit a ride. See the
 Paths start in `Companion/`. Use the [source layout](README.md#source-layout) to
 find the code behind a screen. Start with the decision that is changing.
 
-| Change | Where to look |
-| -- | -- |
-| Shared colours, type and controls | `src/app.css` |
-| Screen structure and local layout | `src/components/` and the screen's scoped styles |
-| Presentation of the active leg, daylight and scrolling | `src/state/timeline-controller.ts` and `src/state/timeline.svelte.ts` |
-| Shared interaction with a sheet or menu | `src/components/bottomSheet.ts`, `dismissOutside.ts` and `openMenu.ts` |
-| Units, durations and clock labels | `src/lib/numbers.ts` and `src/lib/time.ts` |
-| Simulated positions and playback controls | `src/simulator/` |
-| Checks on a built phone view | `tests/app/` |
+| Change                                                 | Where to look                                                          |
+| ------------------------------------------------------ | ---------------------------------------------------------------------- |
+| Shared colours, type and controls                      | `src/app.css`                                                          |
+| Screen structure and local layout                      | `src/components/` and the screen's scoped styles                       |
+| Presentation of the active leg, daylight and scrolling | `src/state/timeline-controller.ts` and `src/state/timeline.svelte.ts`  |
+| Shared interaction with a sheet or menu                | `src/components/bottomSheet.ts`, `dismissOutside.ts` and `openMenu.ts` |
+| Units, durations and clock labels                      | `src/lib/numbers.ts` and `src/lib/time.ts`                             |
+| Simulated positions and playback controls              | `src/simulator/`                                                       |
+| Checks on a built phone view                           | `tests/app/`                                                           |
 
 ### Styling conventions
 
@@ -837,12 +837,12 @@ focus stays visible and returns to a useful place.
 
 ### Ride scenarios
 
-| Try | What to look for |
-| -- | -- |
-| Open a ride with location blocked. | The plan remains readable and the message offers a way to check access. |
-| Move off track, then return. | The **direct** distance and the offset are distinct. The cut-off stays fixed as the arrival changes. |
-| Approach a planned stop, then ride through it. | The pins turn gold together. The passed stop keeps its muted plan and the forecast drops the unused wait. |
-| Preview a longer lunch break near a cut-off. | The later arrival and signed margin change together. Closing without applying restores the original forecast. |
-| Set a speed on the last leg. | The preview shows the finish once. The wheels stay still as the comparison changes. |
-| Stay through twilight or cross midnight. | A whole twilight at one stop has a stripe. Day offsets remain legible beside the clocks. |
-| Finish the ride. | **Finished!** and the total distance replace the remaining distance. Live location stops. |
+| Try                                            | What to look for                                                                                              |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Open a ride with location blocked.             | The plan remains readable and the message offers a way to check access.                                       |
+| Move off track, then return.                   | The **direct** distance and the offset are distinct. The cut-off stays fixed as the arrival changes.          |
+| Approach a planned stop, then ride through it. | The pins turn gold together. The passed stop keeps its muted plan and the forecast drops the unused wait.     |
+| Preview a longer lunch break near a cut-off.   | The later arrival and signed margin change together. Closing without applying restores the original forecast. |
+| Set a speed on the last leg.                   | The preview shows the finish once. The wheels stay still as the comparison changes.                           |
+| Stay through twilight or cross midnight.       | A whole twilight at one stop has a stripe. Day offsets remain legible beside the clocks.                      |
+| Finish the ride.                               | **Finished!** and the total distance replace the remaining distance. Live location stops.                     |

@@ -12,18 +12,18 @@ For what leaves the Mac and how to clear downloaded data, see
 
 ## Services at a glance
 
-| Service | Used for | Address | Cost and access | Licence of the data |
-| -- | -- | -- | -- | -- |
-| OpenStreetMap standard tiles | Map style "OpenStreetMap" | `https://tile.openstreetmap.org/{z}/{x}/{y}.png` | Free, no key, best effort, bound to a usage policy | ODbL 1.0, © OpenStreetMap contributors |
-| CyclOSM tiles | Map style "CyclOSM" | `https://{a,b,c}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png` | Free, no key, fair use | Data ODbL 1.0; map style BSD-3-Clause |
-| Geofabrik download server | OpenStreetMap extracts for surface and supply | `https://download.geofabrik.de/index-v1.json` and the `.osm.pbf` files it lists | Free, no key | ODbL 1.0 |
-| Terrain Tiles (Mapzen, on AWS) | Heights for a track | `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/12/{x}/{y}.png` | Free, no key, public S3 bucket | Mixed: public domain and open government licences, attribution required |
-| Apple MapKit | Map styles "Map", "Satellite", "Hybrid", and the map view itself | Apple's servers, through the system | Free with macOS, no key | Proprietary, Apple's terms |
-| Apple geocoder (`CLGeocoder`) | Time zone at the start of a track | Apple's servers, through the system | Free with macOS, no key, rate limited | Proprietary, Apple's terms |
-| Google Maps | "Open in Google Maps" for a waypoint or a place of supply | `https://www.google.com/maps/search/…` | A link opened in the browser | Not used as data |
-| GPeeks skill | "Get the skill" in Settings › AI Integration | [Use the GPeeks skill](../Contrib/Skills) | A link opened in the browser | Not used as data |
-| GNU licence text | The licence in About GPeeks | `https://www.gnu.org/licenses/gpl-3.0.html` | A link opened in the browser | Not used as data |
-| Legal notice | The legal notice in About GPeeks | `https://gpeeks.app/legal-notice/` | A link opened in the browser | Not used as data |
+| Service                        | Used for                                                         | Address                                                                         | Cost and access                                    | Licence of the data                                                     |
+| ------------------------------ | ---------------------------------------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------- | ----------------------------------------------------------------------- |
+| OpenStreetMap standard tiles   | Map style "OpenStreetMap"                                        | `https://tile.openstreetmap.org/{z}/{x}/{y}.png`                                | Free, no key, best effort, bound to a usage policy | ODbL 1.0, © OpenStreetMap contributors                                  |
+| CyclOSM tiles                  | Map style "CyclOSM"                                              | `https://{a,b,c}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png`         | Free, no key, fair use                             | Data ODbL 1.0; map style BSD-3-Clause                                   |
+| Geofabrik download server      | OpenStreetMap extracts for surface and supply                    | `https://download.geofabrik.de/index-v1.json` and the `.osm.pbf` files it lists | Free, no key                                       | ODbL 1.0                                                                |
+| Terrain Tiles (Mapzen, on AWS) | Heights for a track                                              | `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/12/{x}/{y}.png`        | Free, no key, public S3 bucket                     | Mixed: public domain and open government licences, attribution required |
+| Apple MapKit                   | Map styles "Map", "Satellite", "Hybrid", and the map view itself | Apple's servers, through the system                                             | Free with macOS, no key                            | Proprietary, Apple's terms                                              |
+| Apple geocoder (`CLGeocoder`)  | Time zone at the start of a track                                | Apple's servers, through the system                                             | Free with macOS, no key, rate limited              | Proprietary, Apple's terms                                              |
+| Google Maps                    | "Open in Google Maps" for a waypoint or a place of supply        | `https://www.google.com/maps/search/…`                                          | A link opened in the browser                       | Not used as data                                                        |
+| GPeeks skill                   | "Get the skill" in Settings › AI Integration                     | [Use the GPeeks skill](../Contrib/Skills)                                       | A link opened in the browser                       | Not used as data                                                        |
+| GNU licence text               | The licence in About GPeeks                                      | `https://www.gnu.org/licenses/gpl-3.0.html`                                     | A link opened in the browser                       | Not used as data                                                        |
+| Legal notice                   | The legal notice in About GPeeks                                 | `https://gpeeks.app/legal-notice/`                                              | A link opened in the browser                       | Not used as data                                                        |
 
 ## OpenStreetMap standard tiles
 

@@ -14,15 +14,15 @@ between tools.
 
 ## In short
 
-| What | Where in the file |
-| -- | -- |
-| A waypoint | `<wpt>`, with `gpeeks:waypoint` in its `<extensions>` |
-| A hidden waypoint | `gpeeks:hidden` in the `<extensions>` of `<metadata>` |
-| The settings of the route | `gpeeks:settings` in the `<extensions>` of `<metadata>` |
-| The notes on the route | `gpeeks:notes` in the `<extensions>` of `<metadata>` |
-| Heights of the track | `<ele>` of each `<trkpt>`, or of each `<rtept>` in a file without a track, only after Replace Elevation Data or for a file that had none |
-| Direction of the track | the order of the `<trkpt>`, or of the `<rtept>` in a file without a track, turned round after Reverse Track |
-| What GPeeks works out, and the suggested places of supply | in no file: see [What is not in the file](#what-is-not-in-the-file) |
+| What                                                      | Where in the file                                                                                                                        |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| A waypoint                                                | `<wpt>`, with `gpeeks:waypoint` in its `<extensions>`                                                                                    |
+| A hidden waypoint                                         | `gpeeks:hidden` in the `<extensions>` of `<metadata>`                                                                                    |
+| The settings of the route                                 | `gpeeks:settings` in the `<extensions>` of `<metadata>`                                                                                  |
+| The notes on the route                                    | `gpeeks:notes` in the `<extensions>` of `<metadata>`                                                                                     |
+| Heights of the track                                      | `<ele>` of each `<trkpt>`, or of each `<rtept>` in a file without a track, only after Replace Elevation Data or for a file that had none |
+| Direction of the track                                    | the order of the `<trkpt>`, or of the `<rtept>` in a file without a track, turned round after Reverse Track                              |
+| What GPeeks works out, and the suggested places of supply | in no file: see [What is not in the file](#what-is-not-in-the-file)                                                                      |
 
 ## What is not in the file
 
@@ -79,14 +79,14 @@ GPeeks, and on reading the third wins.
 
 ### The standard elements
 
-| Element | What GPeeks writes | What GPeeks reads |
-| -- | -- | -- |
-| `lat`, `lon` | the place, six decimals | the place; a waypoint at no place on Earth is left out |
-| `<ele>` | the height of the track there, one decimal; none for a waypoint off the track | the height, if between −500 and 9000 m |
-| `<name>` | the name, and for the Karoo the cut-off and the stop behind it | the name, without what `label` says was added |
-| `<cmt>` | `Cut-off <ISO 8601>; Stop <n> min`, the parts that the waypoint has | cut-off and stop, each only where `gpeeks:waypoint` does not give it |
-| `<desc>` | the note | the note |
-| `<sym>`, `<type>` | both the same text: the device's name for the kind | the kind, where there is no `gpeeks:waypoint` |
+| Element           | What GPeeks writes                                                            | What GPeeks reads                                                    |
+| ----------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `lat`, `lon`      | the place, six decimals                                                       | the place; a waypoint at no place on Earth is left out               |
+| `<ele>`           | the height of the track there, one decimal; none for a waypoint off the track | the height, if between −500 and 9000 m                               |
+| `<name>`          | the name, and for the Karoo the cut-off and the stop behind it                | the name, without what `label` says was added                        |
+| `<cmt>`           | `Cut-off <ISO 8601>; Stop <n> min`, the parts that the waypoint has           | cut-off and stop, each only where `gpeeks:waypoint` does not give it |
+| `<desc>`          | the note                                                                      | the note                                                             |
+| `<sym>`, `<type>` | both the same text: the device's name for the kind                            | the kind, where there is no `gpeeks:waypoint`                        |
 
 - The name suffix exists because the Karoo shows nothing of an imported waypoint
   but its name. Cut-off first ("by Sat 12:00"), then the stop ("Stop 4:00 h",
@@ -99,15 +99,15 @@ GPeeks, and on reading the third wins.
 
 ### `gpeeks:waypoint`
 
-| Attribute | Value | Meaning |
-| -- | -- | -- |
-| `kind` | one of the kinds below | what the waypoint is; always written |
-| `cutoff` | ISO 8601 with offset, no fractions of a second | the latest time to be through |
-| `stop` | whole minutes, above 0 | the planned stay |
-| `stage` | `true` or `false` | whether a stage ends here; left out where the kind decides (`checkpoint`, `food`, `lodging`, `camping`, `ferry` and `transport` end one) |
-| `sym` | text | the symbol the waypoint came with from another program |
-| `label` | text | exactly what was added to `<name>`, with the leading " · "; taken off the name on reading |
-| `hidden` | `true` | the waypoint is hidden; only with "All, the hidden ones too", see below |
+| Attribute | Value                                          | Meaning                                                                                                                                  |
+| --------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `kind`    | one of the kinds below                         | what the waypoint is; always written                                                                                                     |
+| `cutoff`  | ISO 8601 with offset, no fractions of a second | the latest time to be through                                                                                                            |
+| `stop`    | whole minutes, above 0                         | the planned stay                                                                                                                         |
+| `stage`   | `true` or `false`                              | whether a stage ends here; left out where the kind decides (`checkpoint`, `food`, `lodging`, `camping`, `ferry` and `transport` end one) |
+| `sym`     | text                                           | the symbol the waypoint came with from another program                                                                                   |
+| `label`   | text                                           | exactly what was added to `<name>`, with the leading " · "; taken off the name on reading                                                |
+| `hidden`  | `true`                                         | the waypoint is hidden; only with "All, the hidden ones too", see below                                                                  |
 
 Only `kind` is always there; each of the others is left out when it has nothing
 to say. A cut-off is written with the offset of the time zone the track is in.
@@ -119,22 +119,22 @@ not there. A `label` the name does not end with is ignored.
 
 ### The kinds
 
-| `kind` | Karoo `<sym>`/`<type>` | plain `<sym>`/`<type>` |
-| -- | -- | -- |
-| `food` | Food | Food |
-| `water` | Water | Water |
-| `shop` | Food | Convenience Store |
-| `toilet` | Generic | Restroom |
-| `lodging` | Lodging | Lodging |
-| `camping` | Camping | Campground |
-| `checkpoint` | Generic | Control |
-| `summit` | Summit | Summit |
-| `danger` | Danger | Danger |
-| `parking` | Parking | Parking |
-| `ferry` | Generic | Ferry |
-| `transport` | Generic | Ground Transportation |
-| `fuel` | Food | Gas Station |
-| `other` | Generic | Generic |
+| `kind`       | Karoo `<sym>`/`<type>` | plain `<sym>`/`<type>` |
+| ------------ | ---------------------- | ---------------------- |
+| `food`       | Food                   | Food                   |
+| `water`      | Water                  | Water                  |
+| `shop`       | Food                   | Convenience Store      |
+| `toilet`     | Generic                | Restroom               |
+| `lodging`    | Lodging                | Lodging                |
+| `camping`    | Camping                | Campground             |
+| `checkpoint` | Generic                | Control                |
+| `summit`     | Summit                 | Summit                 |
+| `danger`     | Danger                 | Danger                 |
+| `parking`    | Parking                | Parking                |
+| `ferry`      | Generic                | Ferry                  |
+| `transport`  | Generic                | Ground Transportation  |
+| `fuel`       | Food                   | Gas Station            |
+| `other`      | Generic                | Generic                |
 
 Which of the two columns is written is a setting of the app ("Waypoints for the
 device"), not of the file. Why the Karoo gets these and no others is in
@@ -190,21 +190,21 @@ A route on foot has the speed on the flat in place of what is about the bike:
     daynight="true" sport="hiking" flatspeed="4.5" climbrate="300" pause="10" fatigue="1"/>
 ```
 
-| Attribute | Value | Meaning |
-| -- | -- | -- |
-| `start` | ISO 8601 with offset | the planned start; left out when there is none |
-| `daynight` | `true` or `false` | whether day and night are shaded in the profile; `true` only with a start |
-| `cutoff` | ISO 8601 with offset | when the finish closes; left out when there is none. It needs no start; moving the start in GPeeks to another day moves it by as many days, a time on the same day not at all. No device sees it: it is not a waypoint |
-| `sport` | `cycling`, `hiking`, `running` | what the route is for: it says which model the time estimate uses and which of the attributes below the element has |
-| `power` | watts, at least 1 | cycling: average power while riding, at the start of the ride |
-| `mass` | kg, at least 1 | cycling: rider, bike and luggage together |
-| `bike` | `road`, `gravel`, `loaded`, `mountain` | cycling: sets air drag and rolling resistance |
-| `maxspeed` | km/h, at least 1 | cycling: the fastest the rider lets the bike run downhill |
-| `flatspeed` | km/h, at least 0.1 | hiking and running: the speed on flat, firm ground, at the start. In km/h for running too, where GPeeks shows and takes it as a pace: 5:30 min/km is `10.909` |
-| `climbrate` | metres, at least 1 | hiking and running: the most height gained in an hour, at the start; a limit for steep stretches, not an average |
-| `pause` | minutes, 0 or more | stopped per hour in motion |
-| `fatigue` | per cent, 0 or more | lost per hour in motion: of the starting power on a bike, of the starting speed on foot |
-| `offset` | km/h, may be negative | added to the speed on every stretch; left out when 0 |
+| Attribute   | Value                                  | Meaning                                                                                                                                                                                                                |
+| ----------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `start`     | ISO 8601 with offset                   | the planned start; left out when there is none                                                                                                                                                                         |
+| `daynight`  | `true` or `false`                      | whether day and night are shaded in the profile; `true` only with a start                                                                                                                                              |
+| `cutoff`    | ISO 8601 with offset                   | when the finish closes; left out when there is none. It needs no start; moving the start in GPeeks to another day moves it by as many days, a time on the same day not at all. No device sees it: it is not a waypoint |
+| `sport`     | `cycling`, `hiking`, `running`         | what the route is for: it says which model the time estimate uses and which of the attributes below the element has                                                                                                    |
+| `power`     | watts, at least 1                      | cycling: average power while riding, at the start of the ride                                                                                                                                                          |
+| `mass`      | kg, at least 1                         | cycling: rider, bike and luggage together                                                                                                                                                                              |
+| `bike`      | `road`, `gravel`, `loaded`, `mountain` | cycling: sets air drag and rolling resistance                                                                                                                                                                          |
+| `maxspeed`  | km/h, at least 1                       | cycling: the fastest the rider lets the bike run downhill                                                                                                                                                              |
+| `flatspeed` | km/h, at least 0.1                     | hiking and running: the speed on flat, firm ground, at the start. In km/h for running too, where GPeeks shows and takes it as a pace: 5:30 min/km is `10.909`                                                          |
+| `climbrate` | metres, at least 1                     | hiking and running: the most height gained in an hour, at the start; a limit for steep stretches, not an average                                                                                                       |
+| `pause`     | minutes, 0 or more                     | stopped per hour in motion                                                                                                                                                                                             |
+| `fatigue`   | per cent, 0 or more                    | lost per hour in motion: of the starting power on a bike, of the starting speed on foot                                                                                                                                |
+| `offset`    | km/h, may be negative                  | added to the speed on every stretch; left out when 0                                                                                                                                                                   |
 
 - One element for each file. `sport`, `daynight` and the attributes of the sport
   are always written, but for `start`, `cutoff` and `offset`; a number without a

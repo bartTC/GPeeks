@@ -13,15 +13,15 @@ usable reading as it arrives. The timeline collects pending changes for the next
 frame, so two readings before that frame can advance the ride twice and produce
 a single redraw.
 
-| Trigger | Work on the visible timeline |
-| -- | -- |
-| Opening the timeline or returning from the map | Lay out the forecast from the current position, or the plan if there is no position yet. |
-| New position | Match the rider to the track, update the active leg and forecast the remaining ride. |
-| GPS error or 30 seconds without a fresh reading | Update the location status. |
-| Clock tick | Every 15 seconds, refresh the forecast from the last known position while the ride is unfinished. |
-| Change of speed or planned break | Preview the revised times. Applying the change updates the timeline. |
-| Change of window or header size | Measure the new layout and reposition the rider and daylight bands. |
-| Scrolling | Check whether the timeline still follows the rider. Scrolling alone leaves the forecast unchanged. |
+| Trigger                                         | Work on the visible timeline                                                                       |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Opening the timeline or returning from the map  | Lay out the forecast from the current position, or the plan if there is no position yet.           |
+| New position                                    | Match the rider to the track, update the active leg and forecast the remaining ride.               |
+| GPS error or 30 seconds without a fresh reading | Update the location status.                                                                        |
+| Clock tick                                      | Every 15 seconds, refresh the forecast from the last known position while the ride is unfinished.  |
+| Change of speed or planned break                | Preview the revised times. Applying the change updates the timeline.                               |
+| Change of window or header size                 | Measure the new layout and reposition the rider and daylight bands.                                |
+| Scrolling                                       | Check whether the timeline still follows the rider. Scrolling alone leaves the forecast unchanged. |
 
 For a planned departure at 15:05, each tick during the stop reduces the
 remaining wait. The predicted finish stays the same until 15:05. At 15:10, if
@@ -90,13 +90,13 @@ Times are in milliseconds per GPS reading. The four stages and the total are
 means over 280 readings. The total includes other work such as updating the ride
 state. P95 is the time within which 95% of the updates finished.
 
-| Route and position | Match | Forecast | Daylight | Layout | Total | P95 |
-| -- | -: | -: | -: | -: | -: | -: |
-| 140 km, at km 66 | 0.07 | 0.04 | 0.80 | 2.95 | 4.29 | 7 |
-| 140 km, 50,000 track points | 0.98 | 0.02 | 1.25 | 3.38 | 6.09 | 9 |
-| 140 km, 50 waypoints | 0.04 | 0.05 | 0.55 | 4.58 | 5.51 | 9 |
-| 200 km, at km 57 before a stop | 0.07 | 0.14 | 0.98 | 3.38 | 4.94 | 8 |
-| 600 km, at km 284 | 0.24 | 0.03 | 2.70 | 3.55 | 7.32 | 11 |
+| Route and position             | Match | Forecast | Daylight | Layout | Total | P95 |
+| ------------------------------ | ----: | -------: | -------: | -----: | ----: | --: |
+| 140 km, at km 66               |  0.07 |     0.04 |     0.80 |   2.95 |  4.29 |   7 |
+| 140 km, 50,000 track points    |  0.98 |     0.02 |     1.25 |   3.38 |  6.09 |   9 |
+| 140 km, 50 waypoints           |  0.04 |     0.05 |     0.55 |   4.58 |  5.51 |   9 |
+| 200 km, at km 57 before a stop |  0.07 |     0.14 |     0.98 |   3.38 |  4.94 |   8 |
+| 600 km, at km 284              |  0.24 |     0.03 |     2.70 |   3.55 |  7.32 |  11 |
 
 All three 140 km runs started near km 66. On the 200 km route, the 0.14 ms
 covers both forecasts on approach to the stop. On the 600 km ride the daylight

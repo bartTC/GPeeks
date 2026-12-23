@@ -8,7 +8,7 @@
 >
 > What do you think? Can you plan the route for me?
 
-*Checking the GPX route on the device.*
+_Checking the GPX route on the device._
 
 I'll check your route app for the GPX your friend sent.
 
@@ -19,7 +19,7 @@ Alpine Club calls it the easiest but longest way up the Zugspitze, with about 21
 km and 2,300 m of climbing. "Fairly easy" undersells it.
 
 For average-fit hikers, doing it in one day with a fixed last-gondola time is a
-stretch. *alpenverein*
+stretch. _alpenverein_
 
 #### What your GPX shows
 
@@ -29,7 +29,7 @@ stretch. *alpenverein*
 - Your route app estimates 10 h 20 min of walking plus about 1 h 45 min of
   breaks, so **about 12 hours in total**. Its pace assumptions are reasonable
   for average hikers. Guidebooks say 7–9 hours of pure walking time for strong
-  hikers. *bergwelten*
+  hikers. _bergwelten_
 
 If you start at **5:00 on Saturday 3 July 2027**, the rough timeline is:
 
@@ -46,17 +46,17 @@ day, and you'd be using it on the hardest part.
 The final climb from the plateau needs stamina, plus a head for heights and sure
 footing near the top. Many beginners reach their mental and physical limit
 there. July afternoons also bring thunderstorms, which you don't want to meet on
-the summit ridge. *zugspitze · phototravellers*
+the summit ridge. _zugspitze · phototravellers_
 
 #### Two other things for early July
 
 - **Snow:** Old snowfields often stay on the Zugspitzplatt (the plateau below
   the summit) into July. Hikers have found them starting below the Knorrhütte,
   and crampons are strongly recommended for old snowfields. Pack microspikes
-  (Grödel) and ask the Knorrhütte about conditions in late June. *alltrails*
+  (Grödel) and ask the Knorrhütte about conditions in late June. _alltrails_
 - **The gorge at 5 am:** The Partnach gorge opens at 8:00 in most listings. If
   it's closed, you can reach the Reintal via the Hoher Weg, the Partnachalm and
-  the Bockhütte. That detour adds some distance and climbing. *partnachklamm*
+  the Bockhütte. That detour adds some distance and climbing. _partnachklamm_
 
 #### What I'd suggest
 
@@ -75,7 +75,7 @@ Book the hut early, because July weekends fill up.
 - If you're tired at SonnAlpin, take the glacier cable car (Gletscherbahn) up.
   The Alpine Club advises exactly this: if you're exhausted at SonnAlpin, take
   the cable car to the summit. The ticket down also includes one ride on the
-  glacier cable car, so this costs nothing extra. *alpenverein · zugspitze*
+  glacier cable car, so this costs nothing extra. _alpenverein · zugspitze_
 
 In both options, remember the Seilbahn takes you down to Eibsee, not Garmisch.
 You'll need the cog railway or a bus back to your car at the ski stadium.
@@ -97,13 +97,13 @@ so press save in the app if you want to keep them.
   below the summit
 - **Münchner Haus**, the hut right at the summit
 
-| Stage | Day 1 | Day 2 |
-| -- | -- | -- |
-| Route | Ski stadium → Reintal­angerhütte | Reintal­angerhütte → Summit |
-| Distance | 14.5 km | 7.3 km |
-| Up | 820 m | 1,605 m |
-| Moving time | ~4 h 55 | ~5 h 25 |
-| With breaks | ~5 h 45 | ~6 h 20 |
+| Stage       | Day 1                           | Day 2                      |
+| ----------- | ------------------------------- | -------------------------- |
+| Route       | Ski stadium → Reintal­angerhütte | Reintal­angerhütte → Summit |
+| Distance    | 14.5 km                         | 7.3 km                     |
+| Up          | 820 m                           | 1,605 m                    |
+| Moving time | ~4 h 55                         | ~5 h 25                    |
+| With breaks | ~5 h 45                         | ~6 h 20                    |
 
 Day 1 is relaxed, so you don't need a crack-of-dawn start. Most of the work is
 on day 2: you climb two thirds of the total height on a third of the distance.

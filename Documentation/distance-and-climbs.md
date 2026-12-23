@@ -60,13 +60,13 @@ average gradient in per cent. Only climbs with an average of 3 % or more have
 one. It is a thing of road racing: on a route on foot no climb has a category.
 
 | Length × gradient | Category |
-| -- | -- |
-| 80 000 and more | HC |
-| 64 000 | 1 |
-| 32 000 | 2 |
-| 16 000 | 3 |
-| 8 000 | 4 |
-| less | none |
+| ----------------- | -------- |
+| 80 000 and more   | HC       |
+| 64 000            | 1        |
+| 32 000            | 2        |
+| 16 000            | 3        |
+| 8 000             | 4        |
+| less              | none     |
 
 A climb of 8 km at 8 % has 64 000 and is of the first category.
 
@@ -89,19 +89,19 @@ A gradient falls into a band that begins at its threshold
 (`GradePalette.swift`). There are two scales of the same eleven colours, and the
 sport of the route says which one it is:
 
-| Colour | On a bike, from | On foot, from |
-| -- | -- | -- |
-| navy | below −10 % | below −30 % |
-| blue | −10 % | −30 % |
-| azure | −6 % | −20 % |
-| light blue | −2 % | −10 % |
-| dark green | 0 % | 0 % |
-| mint green | 2 % | 5 % |
-| yellow | 5 % | 10 % |
-| salmon | 8 % | 15 % |
-| orange | 11 % | 20 % |
-| red | 14 % | 30 % |
-| purple | 20 % | 40 % |
+| Colour     | On a bike, from | On foot, from |
+| ---------- | --------------- | ------------- |
+| navy       | below −10 %     | below −30 %   |
+| blue       | −10 %           | −30 %         |
+| azure      | −6 %            | −20 %         |
+| light blue | −2 %            | −10 %         |
+| dark green | 0 %             | 0 %           |
+| mint green | 2 %             | 5 %           |
+| yellow     | 5 %             | 10 %          |
+| salmon     | 8 %             | 15 %          |
+| orange     | 11 %            | 20 %          |
+| red        | 14 %            | 30 %          |
+| purple     | 20 %            | 40 %          |
 
 - The scale of a bike is fine between 2 and 14 %, where roads are and where
   every per cent costs much speed; steeper down than 10 % is all one blue, since

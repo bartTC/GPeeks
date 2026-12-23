@@ -23,33 +23,33 @@ There is nothing else to install: the package has no dependencies.
 
 ## What is where
 
-| Folder | What is in it |
-| -- | -- |
-| `Sources/GPeeks` | All the code, in one flat folder. |
-| `Tests/GPeeksTests` | The tests. |
-| `Fixtures` | Made-up GPX files of every kind GPeeks has met or may meet, and `make.py`, which writes them. |
-| `Resources` | The translations (`de.lproj`, `en.lproj`). |
-| `Documentation` | What the code cannot say for itself. In English. |
-| `Tools` | `build.sh`, `uitest`, `screenshots` and, for a release, `release.py`, `dmg.sh`, `dmg-window.sh` and `notarize.sh`: the scripts behind the recipes. |
-| `Screenshots` | `scenes.txt`, which says what the pictures of GPeeks show, the route they are taken of, and the pictures themselves, in `en`: they are taken in English only. |
-| `Website` | The website, an Astro site; everything of Node is in this folder. |
-| `Contrib/Skills` | `gpeeks`, a skill for an assistant, with two Python scripts that write the file format. |
-| `Design` | The app icon, and in `dmg` the window of the disk image of a release: its picture and what the Finder wrote down about it. |
+| Folder              | What is in it                                                                                                                                                 |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Sources/GPeeks`    | All the code, in one flat folder.                                                                                                                             |
+| `Tests/GPeeksTests` | The tests.                                                                                                                                                    |
+| `Fixtures`          | Made-up GPX files of every kind GPeeks has met or may meet, and `make.py`, which writes them.                                                                 |
+| `Resources`         | The translations (`de.lproj`, `en.lproj`).                                                                                                                    |
+| `Documentation`     | What the code cannot say for itself. In English.                                                                                                              |
+| `Tools`             | `build.sh`, `uitest`, `screenshots` and, for a release, `release.py`, `dmg.sh`, `dmg-window.sh` and `notarize.sh`: the scripts behind the recipes.            |
+| `Screenshots`       | `scenes.txt`, which says what the pictures of GPeeks show, the route they are taken of, and the pictures themselves, in `en`: they are taken in English only. |
+| `Website`           | The website, an Astro site; everything of Node is in this folder.                                                                                             |
+| `Contrib/Skills`    | `gpeeks`, a skill for an assistant, with two Python scripts that write the file format.                                                                       |
+| `Design`            | The app icon, and in `dmg` the window of the disk image of a release: its picture and what the Finder wrote down about it.                                    |
 
 ## What a change brings with it
 
-| A change to | also changes |
-| -- | -- |
-| the file format | `Documentation/file-format.md` and `Contrib/Skills/gpeeks` (the skill's text and its two scripts) |
-| a number of the time estimate (`RideModel.swift`: `RideModel`, `FootModel`) | `Documentation/time-estimate.md` and `Contrib/Skills/gpeeks/set_settings.py` |
-| how a number is worked out (climbs, heights, surface, supply, opening hours, daylight) | its document under `Documentation/` |
-| a server GPeeks talks to | `Services.swift`, `Credits` in the same file, and `Documentation/external-services.md` |
-| what is kept on disk | `Documentation/data-on-disk.md` |
-| a tool for an assistant, or one of its arguments (`MCPTools.swift`) | its description in `MCPTools.definitions`, its row in `Documentation/mcp-server.md`, and `Contrib/Skills/gpeeks/SKILL.md` where it names the tool |
-| a prompt for an assistant (`MCPPrompts.swift`), or a tool a prompt names | the text in `MCPPrompts`, its row in `Documentation/mcp-server.md`, and `MCPPromptsTests` |
-| a text in the interface | its line in every translation, `Resources/<language>.lproj/Localizable.strings` |
-| something GPeeks is known to get wrong | `Documentation/known-issues.md` and `KnownIssuesTests.swift` |
-| a word for a thing | `Documentation/glossary.md` |
+| A change to                                                                            | also changes                                                                                                                                      |
+| -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| the file format                                                                        | `Documentation/file-format.md` and `Contrib/Skills/gpeeks` (the skill's text and its two scripts)                                                 |
+| a number of the time estimate (`RideModel.swift`: `RideModel`, `FootModel`)            | `Documentation/time-estimate.md` and `Contrib/Skills/gpeeks/set_settings.py`                                                                      |
+| how a number is worked out (climbs, heights, surface, supply, opening hours, daylight) | its document under `Documentation/`                                                                                                               |
+| a server GPeeks talks to                                                               | `Services.swift`, `Credits` in the same file, and `Documentation/external-services.md`                                                            |
+| what is kept on disk                                                                   | `Documentation/data-on-disk.md`                                                                                                                   |
+| a tool for an assistant, or one of its arguments (`MCPTools.swift`)                    | its description in `MCPTools.definitions`, its row in `Documentation/mcp-server.md`, and `Contrib/Skills/gpeeks/SKILL.md` where it names the tool |
+| a prompt for an assistant (`MCPPrompts.swift`), or a tool a prompt names               | the text in `MCPPrompts`, its row in `Documentation/mcp-server.md`, and `MCPPromptsTests`                                                         |
+| a text in the interface                                                                | its line in every translation, `Resources/<language>.lproj/Localizable.strings`                                                                   |
+| something GPeeks is known to get wrong                                                 | `Documentation/known-issues.md` and `KnownIssuesTests.swift`                                                                                      |
+| a word for a thing                                                                     | `Documentation/glossary.md`                                                                                                                       |
 
 GPeeks is published, from version 1.0 on: the file format and the settings are
 fixed. A change to either has to keep reading what a released version wrote, and
@@ -231,14 +231,14 @@ of the run, without publishing anything. So is a run by hand of a branch
 
 The workflow needs these secrets of the repository:
 
-| Secret | What it is |
-| -- | -- |
-| `APPLE_CERTIFICATE_BASE64` | The certificate *Developer ID Application* with its private key, exported from Keychain Access as `.p12` and encoded with `base64 -i file.p12`. Certificate and key must be in the same keychain, or the `.p12` format cannot be chosen. |
-| `APPLE_CERTIFICATE_PASSWORD` | The password given to the `.p12` at its export. |
-| `APPLE_ID` | The Apple Account of the developer team. |
-| `APPLE_TEAM_ID` | The ID of the team, ten characters, as in the name of the certificate. |
-| `APPLE_APP_SPECIFIC_PASSWORD` | An app-specific password of that Apple Account, for the notary service. |
-| `CLOUDFLARE_DEPLOY_HOOK` | The address of a deploy hook of the Worker `gpeeks-website` for the branch `main`: in the Cloudflare dashboard under Workers & Pages › gpeeks-website › Settings › Builds › Deploy Hooks. The address is the password; a hook that leaked is deleted there and made anew. |
+| Secret                        | What it is                                                                                                                                                                                                                                                                |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `APPLE_CERTIFICATE_BASE64`    | The certificate _Developer ID Application_ with its private key, exported from Keychain Access as `.p12` and encoded with `base64 -i file.p12`. Certificate and key must be in the same keychain, or the `.p12` format cannot be chosen.                                  |
+| `APPLE_CERTIFICATE_PASSWORD`  | The password given to the `.p12` at its export.                                                                                                                                                                                                                           |
+| `APPLE_ID`                    | The Apple Account of the developer team.                                                                                                                                                                                                                                  |
+| `APPLE_TEAM_ID`               | The ID of the team, ten characters, as in the name of the certificate.                                                                                                                                                                                                    |
+| `APPLE_APP_SPECIFIC_PASSWORD` | An app-specific password of that Apple Account, for the notary service.                                                                                                                                                                                                   |
+| `CLOUDFLARE_DEPLOY_HOOK`      | The address of a deploy hook of the Worker `gpeeks-website` for the branch `main`: in the Cloudflare dashboard under Workers & Pages › gpeeks-website › Settings › Builds › Deploy Hooks. The address is the password; a hook that leaked is deleted there and made anew. |
 
 `just release-build` and `just dmg` work on a Mac whose keychain holds the
 Developer ID too; `just notarize` there needs `APPLE_ID`, `APPLE_TEAM_ID` and
@@ -251,37 +251,38 @@ the tests.
 Everything is run with `just`; `just` alone lists the recipes of the `Justfile`.
 A helper that is needed again and again becomes a recipe there.
 
-| Recipe | What it does |
-| -- | -- |
-| `just run [file.gpx]` | Builds and signs `GPeeks.app` in the root of the repository, quits the running one and opens the new one, with the file given or the one opened last. |
-| `just run-language en` | The same, with the app in that language, for this start only. |
-| `just translation-check` | Shows every text of the source beside its translations, a column for each language: all of them, or those named (`just translation-check de fr`). Marks with ✗ what is missing, left over or has other placeholders than the English text, and says last of each language whether it is complete. The texts are in the order of the source; `--asc` or `--desc` sorts them by the English text. |
-| `just translation-new fr` | Starts a language: `Resources/fr.lproj` with every text of the source, in English, to be translated. |
-| `just build` | Only builds `GPeeks.app` (`Tools/build.sh`). |
-| `just fixture <name>` | Opens a copy of a fixture by a part of its name; without a name, lists them. |
-| `just benchmark-calculations` | Measures climbs and daylight on the UI actor in the isolated release test app, using a temporary generated plan; stops the app afterwards. |
-| `just benchmark-file file.gpx` | Measures GPX reading, writing and height replacement in a release build, without changing the input. |
-| `just stats file.gpx` | What the parser makes of a file, without a window. |
-| `just test [args]` | The tests; arguments go to `swift test`, as in `just test --filter MapUpdate`. |
-| `just coverage [html]` | Runs the tests and prints how much of each source file they ran; with `html`, writes a page with every line marked and opens it. |
-| `just test-app` | Builds `GPeeksTest.app`, the build a test can drive. |
-| `just ui <command>` | Drives `GPeeksTest.app` (`Tools/uitest`). |
-| `just screenshot-window [scene]` | Opens the English test app for a manual screenshot. The default `map` scene shows Iceland at 1160 × 770 points. Use `just screenshot-window climbs` for another scene. Close it with `just ui stop`. |
-| `just screenshots [scene …]` | Takes the pictures of GPeeks that `Screenshots/scenes.txt` describes, in English and with numbers and dates as its region writes them, into `Screenshots/en` (`Tools/screenshots`). Each is taken in `GPeeksTest.app`, started anew, and from the screen; `just ui scene` prints a scene for what was set up by hand in the app: the app comes to the front and takes the keyboard meanwhile. |
-| `just site-start`, `just site-build`, `just site-preview` | Serves the website in `Website` for working on it; builds it into `Website/dist`; builds it and serves what was built. |
-| `just smoke` | Opens every fixture in `GPeeksTest.app`: it must still answer after each. |
-| `just format`, `just lint` | `swift format` by the rules in `.swift-format`, and what the formatter cannot fix. |
-| `just hooks` | Every pre-commit hook, over all files. |
-| `just check` | Format, lint, tests and smoke: before a commit that is more than a line. |
-| `just fixtures`, `just fixtures-reset` | Writes the fixtures anew from `Fixtures/make.py`; brings them back as they are in git. |
-| `just fixture-large` | Writes `Fixtures/large/monster.gpx`, a route of 3,262 km for trying a large file by hand; not in git, not tested. |
-| `just clean` | Removes what the builds made. |
-| `just release 1.0` | Turns `[Unreleased]` in the changelog into `[1.0]`, sets the version in `Info.plist`, commits and tags `v1.0`, and asks whether to push; the pushed tag publishes the release. See [Releasing](#releasing). |
-| `just release-notes 1.0` | Prints the page of the release 1.0: how to install GPeeks and the section `[1.0]` of the changelog, after checking that `Info.plist` has that version. |
-| `just release-build` | Builds `GPeeks.app` as it is published: both architectures, the number of commits as build number, the Developer ID and the hardened runtime. |
-| `just dmg` | Packs that build into `GPeeks.dmg`, beside a link to the Applications folder, with the window of `Design/dmg`, and signs the disk image. |
-| `just dmg-window` | Makes `Design/dmg` anew, after the picture or the layout of that window changed: draws the picture and has the Finder arrange the window of a throwaway image, which shows on the screen for a moment. |
-| `just notarize GPeeks.app` | Has Apple notarize the app or `GPeeks.dmg` and staples the ticket to it. |
+| Recipe                                                             | What it does                                                                                                                                                                                                                                                                                                                                                                                    |
+| ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `just run [file.gpx]`                                              | Builds and signs `GPeeks.app` in the root of the repository, quits the running one and opens the new one, with the file given or the one opened last.                                                                                                                                                                                                                                           |
+| `just run-language en`                                             | The same, with the app in that language, for this start only.                                                                                                                                                                                                                                                                                                                                   |
+| `just translation-check`                                           | Shows every text of the source beside its translations, a column for each language: all of them, or those named (`just translation-check de fr`). Marks with ✗ what is missing, left over or has other placeholders than the English text, and says last of each language whether it is complete. The texts are in the order of the source; `--asc` or `--desc` sorts them by the English text. |
+| `just translation-new fr`                                          | Starts a language: `Resources/fr.lproj` with every text of the source, in English, to be translated.                                                                                                                                                                                                                                                                                            |
+| `just build`                                                       | Only builds `GPeeks.app` (`Tools/build.sh`).                                                                                                                                                                                                                                                                                                                                                    |
+| `just fixture <name>`                                              | Opens a copy of a fixture by a part of its name; without a name, lists them.                                                                                                                                                                                                                                                                                                                    |
+| `just benchmark-calculations`                                      | Measures climbs and daylight on the UI actor in the isolated release test app, using a temporary generated plan; stops the app afterwards.                                                                                                                                                                                                                                                      |
+| `just benchmark-file file.gpx`                                     | Measures GPX reading, writing and height replacement in a release build, without changing the input.                                                                                                                                                                                                                                                                                            |
+| `just stats file.gpx`                                              | What the parser makes of a file, without a window.                                                                                                                                                                                                                                                                                                                                              |
+| `just test [args]`                                                 | The tests; arguments go to `swift test`, as in `just test --filter MapUpdate`.                                                                                                                                                                                                                                                                                                                  |
+| `just coverage [html]`                                             | Runs the tests and prints how much of each source file they ran; with `html`, writes a page with every line marked and opens it.                                                                                                                                                                                                                                                                |
+| `just test-app`                                                    | Builds `GPeeksTest.app`, the build a test can drive.                                                                                                                                                                                                                                                                                                                                            |
+| `just ui <command>`                                                | Drives `GPeeksTest.app` (`Tools/uitest`).                                                                                                                                                                                                                                                                                                                                                       |
+| `just screenshot-window [scene]`                                   | Opens the English test app for a manual screenshot. The default `map` scene shows Iceland at 1160 × 770 points. Use `just screenshot-window climbs` for another scene. Close it with `just ui stop`.                                                                                                                                                                                            |
+| `just screenshots [scene …]`                                       | Takes the pictures of GPeeks that `Screenshots/scenes.txt` describes, in English and with numbers and dates as its region writes them, into `Screenshots/en` (`Tools/screenshots`). Each is taken in `GPeeksTest.app`, started anew, and from the screen; `just ui scene` prints a scene for what was set up by hand in the app: the app comes to the front and takes the keyboard meanwhile.   |
+| `just site-start`, `just site-build`, `just site-preview`          | Serves the website in `Website` for working on it; builds it into `Website/dist`; builds it and serves what was built.                                                                                                                                                                                                                                                                          |
+| `just smoke`                                                       | Opens every fixture in `GPeeksTest.app`: it must still answer after each.                                                                                                                                                                                                                                                                                                                       |
+| `just format`, `just lint`                                         | `swift format` by the rules in `.swift-format`, and what the formatter cannot fix.                                                                                                                                                                                                                                                                                                              |
+| `just format-docs`, `just format-companion`, `just format-website` | Run Oxfmt on Markdown, Companion code or website code. The hooks use the same settings.                                                                                                                                                                                                                                                                                                         |
+| `just hooks`                                                       | Every pre-commit hook, over all files.                                                                                                                                                                                                                                                                                                                                                          |
+| `just check`                                                       | Format, lint, tests and smoke: before a commit that is more than a line.                                                                                                                                                                                                                                                                                                                        |
+| `just fixtures`, `just fixtures-reset`                             | Writes the fixtures anew from `Fixtures/make.py`; brings them back as they are in git.                                                                                                                                                                                                                                                                                                          |
+| `just fixture-large`                                               | Writes `Fixtures/large/monster.gpx`, a route of 3,262 km for trying a large file by hand; not in git, not tested.                                                                                                                                                                                                                                                                               |
+| `just clean`                                                       | Removes what the builds made.                                                                                                                                                                                                                                                                                                                                                                   |
+| `just release 1.0`                                                 | Turns `[Unreleased]` in the changelog into `[1.0]`, sets the version in `Info.plist`, commits and tags `v1.0`, and asks whether to push; the pushed tag publishes the release. See [Releasing](#releasing).                                                                                                                                                                                     |
+| `just release-notes 1.0`                                           | Prints the page of the release 1.0: how to install GPeeks and the section `[1.0]` of the changelog, after checking that `Info.plist` has that version.                                                                                                                                                                                                                                          |
+| `just release-build`                                               | Builds `GPeeks.app` as it is published: both architectures, the number of commits as build number, the Developer ID and the hardened runtime.                                                                                                                                                                                                                                                   |
+| `just dmg`                                                         | Packs that build into `GPeeks.dmg`, beside a link to the Applications folder, with the window of `Design/dmg`, and signs the disk image.                                                                                                                                                                                                                                                        |
+| `just dmg-window`                                                  | Makes `Design/dmg` anew, after the picture or the layout of that window changed: draws the picture and has the Finder arrange the window of a throwaway image, which shows on the screen for a moment.                                                                                                                                                                                          |
+| `just notarize GPeeks.app`                                         | Has Apple notarize the app or `GPeeks.dmg` and staples the ticket to it.                                                                                                                                                                                                                                                                                                                        |
 
 The build should not print concurrency warnings from `ViewerModel.swift`.
 
@@ -292,16 +293,16 @@ window. They are for trying a real file, and for what needs the network or the
 map data on disk, which the tests do not use. They are at the end of
 `Sources/GPeeks/main.swift`, each with a comment.
 
-| Mode | What it prints |
-| -- | -- |
-| `--stats file.gpx` | Length, ascent, climbs, descents, waypoints, moving time; with the surface, where it was found before. |
-| `--surface file.gpx` | Downloads the map data if it is missing, reads the surface and prints the share of each kind. |
-| `--supply file.gpx` | The places of supply found in the map data on disk, and the opening hours that could not be read. |
-| `--hours "Mo-Fr 08:00-18:00"` | How GPeeks reads opening hours: a week, half hour by half hour. |
-| `--poi-test in.gpx out.gpx` | Adds one waypoint of every kind: a file for trying what a GPS device makes of them. |
-| `--edit-test in.gpx out.gpx` | Changes the first waypoint as the editor would, writes, reads back and compares. |
-| `--settings-test in.gpx out.gpx` | Writes fixed settings into the file, reads back and compares. |
-| `--elevation-test in.gpx out.gpx` | Fetches heights for the file and writes them into a copy. |
+| Mode                              | What it prints                                                                                         |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `--stats file.gpx`                | Length, ascent, climbs, descents, waypoints, moving time; with the surface, where it was found before. |
+| `--surface file.gpx`              | Downloads the map data if it is missing, reads the surface and prints the share of each kind.          |
+| `--supply file.gpx`               | The places of supply found in the map data on disk, and the opening hours that could not be read.      |
+| `--hours "Mo-Fr 08:00-18:00"`     | How GPeeks reads opening hours: a week, half hour by half hour.                                        |
+| `--poi-test in.gpx out.gpx`       | Adds one waypoint of every kind: a file for trying what a GPS device makes of them.                    |
+| `--edit-test in.gpx out.gpx`      | Changes the first waypoint as the editor would, writes, reads back and compares.                       |
+| `--settings-test in.gpx out.gpx`  | Writes fixed settings into the file, reads back and compares.                                          |
+| `--elevation-test in.gpx out.gpx` | Fetches heights for the file and writes them into a copy.                                              |
 
 They are called as `GPeeks.app/Contents/MacOS/GPeeks --stats file.gpx`.
 

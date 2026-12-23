@@ -47,26 +47,26 @@ tags, in this order:
 
 **1. `surface`**, if the way has one:
 
-| Kind | Values of `surface` |
-| -- | -- |
-| Asphalt | `asphalt`, `concrete`, `paved`, `chipseal`, `metal`, `wood` |
+| Kind             | Values of `surface`                                                                                                                 |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Asphalt          | `asphalt`, `concrete`, `paved`, `chipseal`, `metal`, `wood`                                                                         |
 | Cobbles & paving | `sett`, `cobblestone`, `unhewn_cobblestone`, `paving_stones`, `bricks`, `brick`, `concrete:plates`, `concrete:lanes`, `grass_paver` |
-| Compacted | `compacted`, `fine_gravel` |
-| Gravel | `gravel`, `pebblestone`, `unpaved`, `rock`, `shells` |
-| Dirt | `ground`, `dirt`, `earth`, `grass`, `sand`, `mud`, `woodchips`, `snow`, `ice` |
-| Unknown | any other value |
+| Compacted        | `compacted`, `fine_gravel`                                                                                                          |
+| Gravel           | `gravel`, `pebblestone`, `unpaved`, `rock`, `shells`                                                                                |
+| Dirt             | `ground`, `dirt`, `earth`, `grass`, `sand`, `mud`, `woodchips`, `snow`, `ice`                                                       |
+| Unknown          | any other value                                                                                                                     |
 
 **2. `tracktype`**, else: `grade1` is asphalt, `grade2` compacted, `grade3`
 gravel, `grade4` and `grade5` dirt.
 
 **3. `highway`**, else, as a guess from the kind of road:
 
-| Kind | Values of `highway` |
-| -- | -- |
+| Kind    | Values of `highway`                                                                                                                                    |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Asphalt | `motorway`, `trunk`, `primary`, `secondary`, `tertiary` and their links, `unclassified`, `residential`, `living_street`, `service`, `cycleway`, `road` |
-| Gravel | `track` |
-| Dirt | `path`, `bridleway` |
-| Unknown | anything else, such as `footway` |
+| Gravel  | `track`                                                                                                                                                |
+| Dirt    | `path`, `bridleway`                                                                                                                                    |
+| Unknown | anything else, such as `footway`                                                                                                                       |
 
 ## Matching the track to the ways
 

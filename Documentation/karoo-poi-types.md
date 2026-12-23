@@ -23,21 +23,21 @@ written beside it in `gpeeks:waypoint`, so GPeeks gets it back when it reads the
 file again.
 
 | GPeeks kind | Written and shown on the Karoo as |
-| -- | -- |
-| Food | Food |
-| Shop | Food |
-| Gas Station | Food |
-| Water | Water |
-| Lodging | Lodging |
-| Camping | Camping |
-| Summit | Summit |
-| Danger | Danger |
-| Parking | Parking |
-| Ferry | Generic |
-| Transport | Generic |
-| Checkpoint | Generic |
-| Toilet | Generic |
-| Other | Generic |
+| ----------- | --------------------------------- |
+| Food        | Food                              |
+| Shop        | Food                              |
+| Gas Station | Food                              |
+| Water       | Water                             |
+| Lodging     | Lodging                           |
+| Camping     | Camping                           |
+| Summit      | Summit                            |
+| Danger      | Danger                            |
+| Parking     | Parking                           |
+| Ferry       | Generic                           |
+| Transport   | Generic                           |
+| Checkpoint  | Generic                           |
+| Toilet      | Generic                           |
+| Other       | Generic                           |
 
 Control would suit a checkpoint better, Restroom a toilet, Convenience Store a
 shop, Gas Station a petrol station, Ferry a ferry and Transit Center a train or
@@ -77,43 +77,43 @@ The 35 types the Hammerhead dashboard offers for a waypoint (POI) when editing a
 route: the entries of its "Type" menu, taken from the page's HTML, in the menu's
 order.
 
-| Value | Shown as | A GPX waypoint with this name arrives as | GPeeks reads it as |
-| -- | -- | -- | -- |
-| `aid_station` | Aid Station | dropped | Checkpoint |
-| `atm` | ATM | dropped | Other |
-| `auto_lap` | Auto Lap | dropped | Other |
-| `bar` | Bar | dropped | Food |
-| `bike_parking` | Bike Parking | dropped | Parking |
-| `bike_share` | Bike Share | dropped | Other |
-| `bike_shop` | Bike Shop | dropped | Shop |
-| `camping` | Camping | Camping (tent) | Camping |
-| `caution` | Caution | dropped | Danger |
-| `coffee` | Coffee | dropped | Food |
-| `control` | Control | dropped | Checkpoint |
-| `convenience_store` | Convenience Store | dropped | Shop |
-| `ferry` | Ferry | dropped | Ferry |
-| `first_aid` | First Aid | dropped | Checkpoint |
-| `food` | Food | Food (knife and fork) | Food |
-| `gas_station` | Gas Station | dropped | Gas Station |
-| `generic` | Generic | Generic (dot) | Other |
-| `geocache` | Geocache | Geocache (box) | Other |
-| `hospital` | Hospital | dropped | Other |
-| `library` | Library | dropped | Other |
-| `lodging` | Lodging | Lodging (bed) | Lodging |
-| `monument` | Monument | dropped | Other |
-| `park` | Park | dropped | Other |
-| `parking` | Parking | Parking (car) | Parking |
-| `rest_stop` | Rest Stop | dropped | Food |
-| `restroom` | Restroom | dropped | Toilet |
-| `shopping` | Shopping | dropped | Shop |
-| `shower` | Shower | dropped | Other |
-| `summit` | Summit | Summit (peak with flag) | Summit |
-| `swimming` | Swimming | dropped | Other |
-| `trailhead` | Trailhead | dropped | Other |
-| `transit_center` | Transit Center | dropped | Transport |
-| `viewpoint` | Viewpoint | dropped | Other |
-| `water` | Water | Water (bottle) | Water |
-| `winery` | Winery | dropped | Food |
+| Value               | Shown as          | A GPX waypoint with this name arrives as | GPeeks reads it as |
+| ------------------- | ----------------- | ---------------------------------------- | ------------------ |
+| `aid_station`       | Aid Station       | dropped                                  | Checkpoint         |
+| `atm`               | ATM               | dropped                                  | Other              |
+| `auto_lap`          | Auto Lap          | dropped                                  | Other              |
+| `bar`               | Bar               | dropped                                  | Food               |
+| `bike_parking`      | Bike Parking      | dropped                                  | Parking            |
+| `bike_share`        | Bike Share        | dropped                                  | Other              |
+| `bike_shop`         | Bike Shop         | dropped                                  | Shop               |
+| `camping`           | Camping           | Camping (tent)                           | Camping            |
+| `caution`           | Caution           | dropped                                  | Danger             |
+| `coffee`            | Coffee            | dropped                                  | Food               |
+| `control`           | Control           | dropped                                  | Checkpoint         |
+| `convenience_store` | Convenience Store | dropped                                  | Shop               |
+| `ferry`             | Ferry             | dropped                                  | Ferry              |
+| `first_aid`         | First Aid         | dropped                                  | Checkpoint         |
+| `food`              | Food              | Food (knife and fork)                    | Food               |
+| `gas_station`       | Gas Station       | dropped                                  | Gas Station        |
+| `generic`           | Generic           | Generic (dot)                            | Other              |
+| `geocache`          | Geocache          | Geocache (box)                           | Other              |
+| `hospital`          | Hospital          | dropped                                  | Other              |
+| `library`           | Library           | dropped                                  | Other              |
+| `lodging`           | Lodging           | Lodging (bed)                            | Lodging            |
+| `monument`          | Monument          | dropped                                  | Other              |
+| `park`              | Park              | dropped                                  | Other              |
+| `parking`           | Parking           | Parking (car)                            | Parking            |
+| `rest_stop`         | Rest Stop         | dropped                                  | Food               |
+| `restroom`          | Restroom          | dropped                                  | Toilet             |
+| `shopping`          | Shopping          | dropped                                  | Shop               |
+| `shower`            | Shower            | dropped                                  | Other              |
+| `summit`            | Summit            | Summit (peak with flag)                  | Summit             |
+| `swimming`          | Swimming          | dropped                                  | Other              |
+| `trailhead`         | Trailhead         | dropped                                  | Other              |
+| `transit_center`    | Transit Center    | dropped                                  | Transport          |
+| `viewpoint`         | Viewpoint         | dropped                                  | Other              |
+| `water`             | Water             | Water (bottle)                           | Water              |
+| `winery`            | Winery            | dropped                                  | Food               |
 
 - **Value** is the entry's `data-value`, the name the dashboard uses internally.
   **Shown as** is the text in the menu.

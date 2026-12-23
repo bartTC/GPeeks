@@ -15,14 +15,14 @@ newer data next time it is needed.
 GPeeks has no server of its own, no account, and collects nothing. The GPX file
 is never sent anywhere.
 
-| For | What is sent | To |
-| -- | -- | -- |
-| The maps "OpenStreetMap" and "CyclOSM" | the numbers of the map tiles in view | the tile servers of OpenStreetMap and of OpenStreetMap France |
-| The maps "Map", "Satellite" and "Hybrid" | what MapKit sends for the part in view | Apple |
-| Surface and supply | which regions the track runs through, by downloading their extracts | Geofabrik |
-| Heights | the numbers of the terrain tiles the track runs through, each about 6 km wide | Amazon S3 |
-| The time zone | the first point of the track, once for each area of half a degree | Apple's geocoder |
-| "Open in Google Maps" | the place and name of that one waypoint, when the user chooses it | Google, in the browser |
+| For                                      | What is sent                                                                  | To                                                            |
+| ---------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| The maps "OpenStreetMap" and "CyclOSM"   | the numbers of the map tiles in view                                          | the tile servers of OpenStreetMap and of OpenStreetMap France |
+| The maps "Map", "Satellite" and "Hybrid" | what MapKit sends for the part in view                                        | Apple                                                         |
+| Surface and supply                       | which regions the track runs through, by downloading their extracts           | Geofabrik                                                     |
+| Heights                                  | the numbers of the terrain tiles the track runs through, each about 6 km wide | Amazon S3                                                     |
+| The time zone                            | the first point of the track, once for each area of half a degree             | Apple's geocoder                                              |
+| "Open in Google Maps"                    | the place and name of that one waypoint, when the user chooses it             | Google, in the browser                                        |
 
 Nothing is fetched for the surface, the supply and the heights until the user
 asks for it. The surface of a route is worked out without being asked for, but
@@ -43,14 +43,14 @@ that runs at a provider sends it there. See
 Everything here can be deleted at any time. It is fetched or worked out again
 when needed.
 
-| Folder | What | Size | Removed |
-| -- | -- | -- | -- |
-| `tiles/osm`, `tiles/cyclosm` | Map tiles, as `z/x/y.png` | Up to the limit in Settings > Storage: 1 GB unless changed (250 MB to 5 GB) | By itself, see below; "Clear Cache" in the settings |
-| `osm/*.osm.pbf` | The OpenStreetMap extract of each region a track ran through | As large as the region, from some ten megabytes to more than a gigabyte. GPeeks says how much before it downloads | Only by "Delete" in the settings |
-| `osm/*.osm.pbf.part`, `osm/*.osm.pbf.part.json` | What has arrived of a download that broke off, and the dated file and its `ETag` it was of | Up to the size of the region | Taken up by the next download of the region, which goes on from there; "Delete" in the settings |
-| `osm/index-v1.json` | Geofabrik's list of regions | Small | Fetched anew after 30 days |
-| `surface/*.json` | The surface found for a track, one file for each track | Small | With the map data, by "Delete" |
-| `supply/*.json` | The places found along a track | Small | With the map data, by "Delete" |
+| Folder                                          | What                                                                                       | Size                                                                                                              | Removed                                                                                         |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `tiles/osm`, `tiles/cyclosm`                    | Map tiles, as `z/x/y.png`                                                                  | Up to the limit in Settings > Storage: 1 GB unless changed (250 MB to 5 GB)                                       | By itself, see below; "Clear Cache" in the settings                                             |
+| `osm/*.osm.pbf`                                 | The OpenStreetMap extract of each region a track ran through                               | As large as the region, from some ten megabytes to more than a gigabyte. GPeeks says how much before it downloads | Only by "Delete" in the settings                                                                |
+| `osm/*.osm.pbf.part`, `osm/*.osm.pbf.part.json` | What has arrived of a download that broke off, and the dated file and its `ETag` it was of | Up to the size of the region                                                                                      | Taken up by the next download of the region, which goes on from there; "Delete" in the settings |
+| `osm/index-v1.json`                             | Geofabrik's list of regions                                                                | Small                                                                                                             | Fetched anew after 30 days                                                                      |
+| `surface/*.json`                                | The surface found for a track, one file for each track                                     | Small                                                                                                             | With the map data, by "Delete"                                                                  |
+| `supply/*.json`                                 | The places found along a track                                                             | Small                                                                                                             | With the map data, by "Delete"                                                                  |
 
 **Map tiles.** A tile is used from disk for 30 days and then fetched anew; if
 that fails, the old one is shown. When the folder is over its limit, the tiles

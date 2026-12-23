@@ -79,15 +79,15 @@ the middle of the way's nodes.
 A place whose `access` is `private` or `no` is left out. Else the first row that
 fits decides:
 
-| Kind | Tags |
-| -- | -- |
-| Water | `amenity=drinking_water` or `water_point`; `amenity=fountain` with `drinking_water=yes` |
-| Gas station | `amenity=fuel` |
-| Toilet | `amenity=toilets` |
-| Food | `amenity=` `restaurant`, `cafe`, `fast_food`, `pub`, `biergarten`, `ice_cream`, `food_court` |
-| Shop | `shop=` `supermarket`, `convenience`, `general`, `bakery`, `kiosk`, `greengrocer`, `farm`, `deli` |
-| Lodging | `tourism=` `hotel`, `motel`, `guest_house`, `hostel`, `alpine_hut`, `wilderness_hut` |
-| Water | `man_made=water_tap` unless `drinking_water=no`; `natural=spring` or `man_made=water_well` with `drinking_water=yes` |
+| Kind        | Tags                                                                                                                 |
+| ----------- | -------------------------------------------------------------------------------------------------------------------- |
+| Water       | `amenity=drinking_water` or `water_point`; `amenity=fountain` with `drinking_water=yes`                              |
+| Gas station | `amenity=fuel`                                                                                                       |
+| Toilet      | `amenity=toilets`                                                                                                    |
+| Food        | `amenity=` `restaurant`, `cafe`, `fast_food`, `pub`, `biergarten`, `ice_cream`, `food_court`                         |
+| Shop        | `shop=` `supermarket`, `convenience`, `general`, `bakery`, `kiosk`, `greengrocer`, `farm`, `deli`                    |
+| Lodging     | `tourism=` `hotel`, `motel`, `guest_house`, `hostel`, `alpine_hut`, `wilderness_hut`                                 |
+| Water       | `man_made=water_tap` unless `drinking_water=no`; `natural=spring` or `man_made=water_well` with `drinking_water=yes` |
 
 The panel offers these six kinds; water, shops and gas stations are switched on
 at first.
@@ -114,17 +114,17 @@ wrong.
 
 What is read:
 
-| Written | Means |
-| -- | -- |
-| `24/7` | always open |
-| `08:00-18:00` | every day |
-| `Mo-Fr 08:00-18:00` | a range of days; `Sa-Mo` runs over the end of the week |
-| `Mo,We,Fr 08:00-12:00` | single days |
-| `Mo-Fr 08:00-12:00,14:00-18:00` | several times on a day |
-| `Fr 18:00-02:00` | past midnight: until 2 o'clock on Saturday |
-| `Su off`, `Su closed` | closed on that day |
+| Written                             | Means                                                                |
+| ----------------------------------- | -------------------------------------------------------------------- |
+| `24/7`                              | always open                                                          |
+| `08:00-18:00`                       | every day                                                            |
+| `Mo-Fr 08:00-18:00`                 | a range of days; `Sa-Mo` runs over the end of the week               |
+| `Mo,We,Fr 08:00-12:00`              | single days                                                          |
+| `Mo-Fr 08:00-12:00,14:00-18:00`     | several times on a day                                               |
+| `Fr 18:00-02:00`                    | past midnight: until 2 o'clock on Saturday                           |
+| `Su off`, `Su closed`               | closed on that day                                                   |
 | `Mo-Sa 08:00-20:00; Su 10:00-16:00` | rules after a `;`: a later rule replaces an earlier one for its days |
-| `Mo-Fr 08:00-12:00, Sa 09:00-13:00` | a comma before a day: the rule adds to those before it |
+| `Mo-Fr 08:00-12:00, Sa 09:00-13:00` | a comma before a day: the rule adds to those before it               |
 
 - A rule for public holidays alone (`PH off`) is left out, since GPeeks does not
   know which days are holidays. On a holiday the place is taken to be open as on

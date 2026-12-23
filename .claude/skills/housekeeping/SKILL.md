@@ -1,6 +1,11 @@
 ---
 name: housekeeping
-description: Housekeeping pass over the GPeeks code - formatting, naming, file structure, dead code and comments brought in line with the conventions the code already follows, with no change in behaviour and no new features. Use when asked to clean up, tidy or do housekeeping on the codebase ("aufräumen", "cleanup pass", "housekeeping").
+description:
+  Housekeeping pass over the GPeeks code - formatting, naming, file structure,
+  dead code and comments brought in line with the conventions the code already
+  follows, with no change in behaviour and no new features. Use when asked to
+  clean up, tidy or do housekeeping on the codebase ("aufräumen", "cleanup
+  pass", "housekeeping").
 ---
 
 # Housekeeping pass

@@ -50,13 +50,13 @@ Companion reads settings, notes and waypoint details in the
 stop or cut-off in the extension, it also recognises the corresponding
 `Stop … min` and `Cut-off …` entries in the GPX comment.
 
-| Available data | Result |
-| -- | -- |
-| Track or route alone | Distances and waypoint order. A moving average is needed for a time estimate. |
-| Track with heights but no rider or bike settings | Ascent and descent are available. The heights alone cannot determine a cycling speed. |
-| Positive distance, at least two heights, cycling power, system weight and bike type | A moving time for each stretch and a moving average for the ride. |
-| Moving time without a planned start | Elapsed times from the start. A live position and the device clock provide a basis for arrival times. |
-| Moving time and a planned start | Planned arrival times and margins at valid cut-offs before the first position fix. |
+| Available data                                                                      | Result                                                                                                |
+| ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Track or route alone                                                                | Distances and waypoint order. A moving average is needed for a time estimate.                         |
+| Track with heights but no rider or bike settings                                    | Ascent and descent are available. The heights alone cannot determine a cycling speed.                 |
+| Positive distance, at least two heights, cycling power, system weight and bike type | A moving time for each stretch and a moving average for the ride.                                     |
+| Moving time without a planned start                                                 | Elapsed times from the start. A live position and the device clock provide a basis for arrival times. |
+| Moving time and a planned start                                                     | Planned arrival times and margins at valid cut-offs before the first position fix.                    |
 
 Companion does not derive a moving average from recorded track point timestamps.
 The start of the plan and the time of a live position serve different purposes

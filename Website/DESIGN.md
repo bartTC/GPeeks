@@ -70,13 +70,13 @@ Start with the example and look for the closest match in the
 [component catalogue](#components). Keep the position, labels and behaviour of a
 familiar control consistent wherever it appears.
 
-| What the reader needs to do | Start with | What changes between examples |
-| -- | -- | -- |
-| See what one change does to a plan | [PictureSteps](#picturesteps) | Frames, labels and captions |
-| Look at two views of a plan together | [Pair](#pair) | The two pictures and what connects them |
-| Explore independent tools in any order | [Gallery](#gallery) | The items and their destinations |
-| Switch topics in one picture area | [FeatureShowcase](#featureshowcase) | The topics and optional views |
-| Find a technical explanation | [TextLink](#textlink) | The question answered by the linked article |
+| What the reader needs to do            | Start with                          | What changes between examples               |
+| -------------------------------------- | ----------------------------------- | ------------------------------------------- |
+| See what one change does to a plan     | [PictureSteps](#picturesteps)       | Frames, labels and captions                 |
+| Look at two views of a plan together   | [Pair](#pair)                       | The two pictures and what connects them     |
+| Explore independent tools in any order | [Gallery](#gallery)                 | The items and their destinations            |
+| Switch topics in one picture area      | [FeatureShowcase](#featureshowcase) | The topics and optional views               |
+| Find a technical explanation           | [TextLink](#textlink)               | The question answered by the linked article |
 
 For example, to show how a lunch stop affects a cut-off, keep the same window,
 crop and controls in both steps. Change the stop and call out the new margin in
@@ -90,13 +90,13 @@ and give it a live example.
 
 ### What goes where
 
-| Page | Question it answers | What to show |
-| -- | -- | -- |
-| [Home](#the-home-page) · `/` | What can I do with the GPX I already have? | Introduce the planner, follow waypoints from the Mac to a bike computer and invite readers to explore Features. |
-| [Features](#features) · `/features/` | How would I plan this ride, hike or run? | Explore the terrain and estimate travel time. Add stops, check daylight and deadlines, then show assistant planning and GPX files. |
-| [MCP](#the-mcp-server) · `/mcp/` | How do I connect an assistant and what can it change? | Show the built-in server and an example with an open route before setup. Offer the optional skill at the end. |
-| [Download](#download) · `/download/` | Which version can I install? | Offer the latest DMG and its changes, followed by earlier versions. |
-| [Documentation](#documentation) · `/docs/` | Where do the figures come from and what are their limits? | Explain the purpose of the technical reference and lead into the articles maintained with the code. |
+| Page                                       | Question it answers                                       | What to show                                                                                                                       |
+| ------------------------------------------ | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| [Home](#the-home-page) · `/`               | What can I do with the GPX I already have?                | Introduce the planner, follow waypoints from the Mac to a bike computer and invite readers to explore Features.                    |
+| [Features](#features) · `/features/`       | How would I plan this ride, hike or run?                  | Explore the terrain and estimate travel time. Add stops, check daylight and deadlines, then show assistant planning and GPX files. |
+| [MCP](#the-mcp-server) · `/mcp/`           | How do I connect an assistant and what can it change?     | Show the built-in server and an example with an open route before setup. Offer the optional skill at the end.                      |
+| [Download](#download) · `/download/`       | Which version can I install?                              | Offer the latest DMG and its changes, followed by earlier versions.                                                                |
+| [Documentation](#documentation) · `/docs/` | Where do the figures come from and what are their limits? | Explain the purpose of the technical reference and lead into the articles maintained with the code.                                |
 
 Give each detailed example one home. Link directly to it from the other pages.
 The concepts behind GPeeks belong beside the features they explain. The optional
@@ -110,21 +110,21 @@ The names below are the suffixes of the Tailwind theme variables in
 `global.css`. For example, `ink` is `--color-ink`, used through `text-ink` and
 `bg-ink`.
 
-| Name | Value | Used for |
-| -- | -- | -- |
-| `black` | `#000000` | Secondary button fill over contour lines |
-| `ink` | `#151314` | Headings, buttons, dark bands |
-| `ink-soft` | `#2b2528` | Hover on a dark button |
-| `text` | `#4d464a` | Running text |
-| `muted` | `#766c72` | Secondary labels, contents and credits |
-| `line` | `#dbd3d3` | Hairlines, borders and resting text-link underlines |
-| `panel` | `#f5f6f8` | Grey panels, code and table heads |
-| `paper` | `#ffffff` | Page, titles on dark bands and selected pills |
-| `on-dark` | `#dbd3d3` | Running text on dark bands |
-| `line-on-dark` | `rgb(255 255 255 / 0.2)` | Hairlines on dark bands |
-| `track` | `#ff3b30` | Trail, device arrow, MCP setup line, current page and device view |
-| `action` | `#f26500` | Hover and focus underlines, active Features chapter |
-| `marker` | `#ffe45c` | Highlighter behind a word |
+| Name           | Value                    | Used for                                                          |
+| -------------- | ------------------------ | ----------------------------------------------------------------- |
+| `black`        | `#000000`                | Secondary button fill over contour lines                          |
+| `ink`          | `#151314`                | Headings, buttons, dark bands                                     |
+| `ink-soft`     | `#2b2528`                | Hover on a dark button                                            |
+| `text`         | `#4d464a`                | Running text                                                      |
+| `muted`        | `#766c72`                | Secondary labels, contents and credits                            |
+| `line`         | `#dbd3d3`                | Hairlines, borders and resting text-link underlines               |
+| `panel`        | `#f5f6f8`                | Grey panels, code and table heads                                 |
+| `paper`        | `#ffffff`                | Page, titles on dark bands and selected pills                     |
+| `on-dark`      | `#dbd3d3`                | Running text on dark bands                                        |
+| `line-on-dark` | `rgb(255 255 255 / 0.2)` | Hairlines on dark bands                                           |
+| `track`        | `#ff3b30`                | Trail, device arrow, MCP setup line, current page and device view |
+| `action`       | `#f26500`                | Hover and focus underlines, active Features chapter               |
+| `marker`       | `#ffe45c`                | Highlighter behind a word                                         |
 
 Keep the warm greys and the slightly cool panel in both system appearances. Use
 red and orange for marks and lines. Keep their labels in ink or white for
@@ -141,18 +141,18 @@ in sentence case.
 The examples below are rounded pixel sizes at three viewport widths. The theme
 uses `rem` and `clamp()` to scale continuously between 390 and 1200 px.
 
-| Style | 390 px | 810 px | 1200 px | Line height | Weight | Colour |
-| -- | -- | -- | -- | -- | -- | -- |
-| Display | 48 | 70 | 90 | 1.04 | 500 | ink |
-| Title | 40 | 57 | 72 | 1.08 | 500 | ink |
-| Heading 1 | 34 | 44 | 54 | 1.22 | 500 | ink |
-| Heading 2 | 28 | 31 | 34 | 1.29 | 500 | ink |
-| Heading 3 | 20 | 24 | 28 | 1.42 | 500 | ink |
-| Heading 4 | 18 | 21 | 24 | 1.1 | 500 | ink |
-| Text large | 16 | 17 | 18 | 1.66 | 400 | text |
-| Text | 16 | 16 | 16 | 1.66 | 400 | text |
-| Small | 14 | 14 | 14 | 1.71 | 400 | muted |
-| Label | 16 | 17 | 18 | 1.1 | 500 | ink |
+| Style      | 390 px | 810 px | 1200 px | Line height | Weight | Colour |
+| ---------- | ------ | ------ | ------- | ----------- | ------ | ------ |
+| Display    | 48     | 70     | 90      | 1.04        | 500    | ink    |
+| Title      | 40     | 57     | 72      | 1.08        | 500    | ink    |
+| Heading 1  | 34     | 44     | 54      | 1.22        | 500    | ink    |
+| Heading 2  | 28     | 31     | 34      | 1.29        | 500    | ink    |
+| Heading 3  | 20     | 24     | 28      | 1.42        | 500    | ink    |
+| Heading 4  | 18     | 21     | 24      | 1.1         | 500    | ink    |
+| Text large | 16     | 17     | 18      | 1.66        | 400    | text   |
+| Text       | 16     | 16     | 16      | 1.66        | 400    | text   |
+| Small      | 14     | 14     | 14      | 1.71        | 400    | muted  |
+| Label      | 16     | 17     | 18      | 1.1         | 500    | ink    |
 
 - Match **GPeeks**, **Features**, **MCP Server** and **Documentation** at every
   width with `text-display desktop:text-title`. This gives all four a 72 px
@@ -178,14 +178,14 @@ uses `rem` and `clamp()` to scale continuously between 390 and 1200 px.
   section. The title bands and compact home page sections use less vertical
   space.
 
-| Where | Phone | Tablet | Desktop |
-| -- | -- | -- | -- |
-| Above and below a section | 64 | 100 | 124 |
-| Heading of a section to its content | 40 | 48 | 64 |
-| Between cards and columns | 24 | 24 | 24 |
-| Heading to its text | 16 | 16 | 16 |
-| Text to its buttons | 24 | 32 | 32 |
-| Between two buttons | 12 | 16 | 16 |
+| Where                               | Phone | Tablet | Desktop |
+| ----------------------------------- | ----- | ------ | ------- |
+| Above and below a section           | 64    | 100    | 124     |
+| Heading of a section to its content | 40    | 48     | 64      |
+| Between cards and columns           | 24    | 24     | 24      |
+| Heading to its text                 | 16    | 16     | 16      |
+| Text to its buttons                 | 24    | 32     | 32      |
+| Between two buttons                 | 12    | 16     | 16      |
 
 ### Shapes
 
@@ -225,11 +225,11 @@ text and repeats on each line. Keep the SVG fill and `--color-marker` in sync.
 
 Use these three link styles consistently.
 
-| Context | Class or selector | At rest |
-| -- | -- | -- |
-| A next step such as “Connect your assistant →” | `.action-link` | No underline |
-| A reference such as “How the estimate works” | `.text-link` | 1 px hairline |
-| An inline link in a documentation article | `.prose a` | 1 px in the text colour |
+| Context                                        | Class or selector | At rest                 |
+| ---------------------------------------------- | ----------------- | ----------------------- |
+| A next step such as “Connect your assistant →” | `.action-link`    | No underline            |
+| A reference such as “How the estimate works”   | `.text-link`      | 1 px hairline           |
+| An inline link in a documentation article      | `.prose a`        | 1 px in the text colour |
 
 On hover or keyboard focus a 2 px orange line grows from the left across the
 full link in 250 ms. Each line of a wrapping link gets its own underline.
@@ -254,12 +254,12 @@ Navigation and whole-row links have their own selection and hover treatments.
 
 ### Motion
 
-| Interaction | Timing | Behaviour |
-| -- | -- | -- |
-| Buttons and navigation links | 200 ms | Change colour or move the arrow. |
-| Text and action links | 250 ms | Grow the orange underline from the left. |
-| Pills, underlines and chapter jumps | 300 ms | Move and resize the selection as the view changes. |
-| Lightbox | 150 ms | Fade in the decoded picture and background together. Close immediately. |
+| Interaction                         | Timing | Behaviour                                                               |
+| ----------------------------------- | ------ | ----------------------------------------------------------------------- |
+| Buttons and navigation links        | 200 ms | Change colour or move the arrow.                                        |
+| Text and action links               | 250 ms | Grow the orange underline from the left.                                |
+| Pills, underlines and chapter jumps | 300 ms | Move and resize the selection as the view changes.                      |
+| Lightbox                            | 150 ms | Fade in the decoded picture and background together. Close immediately. |
 
 Keep sections visible on load. Play the [agent window](#agent) and the
 [waypoint menu](#waypointmenu) only in view. With reduced motion, show the
@@ -587,9 +587,9 @@ navigation, footer lists and links within the documentation unmarked.
 
 Offer a main action and at most one secondary action.
 
-| Kind | On white | On a dark band |
-| -- | -- | -- |
-| Primary | Ink, white text | White, ink text |
+| Kind      | On white                   | On a dark band                                    |
+| --------- | -------------------------- | ------------------------------------------------- |
+| Primary   | Ink, white text            | White, ink text                                   |
 | Secondary | White, 1 px line, ink text | Solid black, 1 px white border at 40%, white text |
 
 Both variants use Label type, a pill shape and 20 px of side padding, increasing
@@ -638,13 +638,13 @@ Choose the controls for a comparison by asking **what changes the result?**
   Start with a view that explains the comparison on its own. Add the dots only
   when there is another useful view.
 
-| Control | Selection | Visible indicator |
-| -- | -- | -- |
-| Picture steps | `aria-pressed` | White pill on ink |
-| Gallery steps and optional picture views | `aria-pressed` | Short white bar sliding between dots |
-| Bike computer | `aria-selected` | White pill on ink |
-| Waypoints / Map | `aria-pressed` | 2 px track-red underline |
-| Chapter links | `aria-current="location"` | 2 px orange underline |
+| Control                                  | Selection                 | Visible indicator                    |
+| ---------------------------------------- | ------------------------- | ------------------------------------ |
+| Picture steps                            | `aria-pressed`            | White pill on ink                    |
+| Gallery steps and optional picture views | `aria-pressed`            | Short white bar sliding between dots |
+| Bike computer                            | `aria-selected`           | White pill on ink                    |
+| Waypoints / Map                          | `aria-pressed`            | 2 px track-red underline             |
+| Chapter links                            | `aria-current="location"` | 2 px orange underline                |
 
 The pill has 4 px of padding around 40 px buttons. The underlined buttons are 44
 px high. With three or four options, reduce the type and padding on smaller
@@ -865,14 +865,14 @@ Keep the full timing comparisons and the assistant conversation on Features.
 Place the chapter bar directly after the title band. Keep the anchors below for
 chapter navigation and links shared directly to an example.
 
-| Chapter | Target | What the reader can try or see |
-| -- | -- | -- |
-| The Basics | `#analysis` | Browse the map, profile, climbs, surface, gradient and section measurements. |
-| Time estimates | `#time-estimate` | Switch between cycling, hiking and running. Show the inputs and resulting time with each picture. |
-| Waypoints | `#waypoints` | Add a stop at `#waypoint-editor`, find water in Iceland at `#supply` and preview names and types at `#device`. |
-| Time management | `#day-and-night` | Compare three starts on a hike. Follow with the stop in Röbel and the first missed checkpoint at `#cut-offs`. |
-| MCP | `#mcp` | Watch an assistant add feed stations and a break to an open plan. |
-| GPX files | `#files` | See what stays in the file and how to replace, reverse, correct or share the track and plan. |
+| Chapter         | Target           | What the reader can try or see                                                                                 |
+| --------------- | ---------------- | -------------------------------------------------------------------------------------------------------------- |
+| The Basics      | `#analysis`      | Browse the map, profile, climbs, surface, gradient and section measurements.                                   |
+| Time estimates  | `#time-estimate` | Switch between cycling, hiking and running. Show the inputs and resulting time with each picture.              |
+| Waypoints       | `#waypoints`     | Add a stop at `#waypoint-editor`, find water in Iceland at `#supply` and preview names and types at `#device`. |
+| Time management | `#day-and-night` | Compare three starts on a hike. Follow with the stop in Röbel and the first missed checkpoint at `#cut-offs`.  |
+| MCP             | `#mcp`           | Watch an assistant add feed stations and a break to an open plan.                                              |
+| GPX files       | `#files`         | See what stays in the file and how to replace, reverse, correct or share the track and plan.                   |
 
 Keep chapter names in the navigation. Start each chapter with its heading and
 yellow highlight. Use [FeatureChapter](#featurechapter) from The Basics through
@@ -1044,22 +1044,22 @@ below start in `Website/`.
 App screenshots, skills and Markdown sources live in the repository alongside
 the app.
 
-| File | Responsibility |
-| -- | -- |
-| `src/layouts/Base.astro` | Shared header, footer, lightbox, font, stylesheet and Alpine startup |
-| `../Product.json` | Project name, description, website, repository, category and free access |
-| `src/data/metadata.json` | Main navigation order, page titles and summaries for Features, MCP and Documentation |
-| `src/site.ts` | Product validation, links and minimum macOS version from `../Info.plist` |
-| `src/metadata.ts` | Search descriptions, social previews and Schema.org JSON-LD |
-| `src/social.ts`, `src/pages/social/` | The picture a shared link shows, one for each section, made at build time |
-| `src/styles/global.css` | Tailwind 4 theme, type, spacing, links, focus, motion, screenshots and article styles |
-| `src/components/` | Shared layouts, controls and interaction behaviour |
-| `src/styleguide/Styleguide.astro` | Live examples for the development server |
-| `src/styleguide/design.ts`, `src/styleguide/Catalogue.astro` | Component documentation, relationships and filters |
-| `src/styleguide/Foundations.astro` | Theme colours, type samples, spacing and the responsive grid |
-| `src/pages/` | Page order, copy, destinations and examples |
-| `src/features.ts` | Comparison frames, captions, alt text and topics for The Basics |
-| `src/content.config.ts`, `src/markdown.mjs`, `src/docs.ts` | Article sources, titles, tables, contents, groups and links |
+| File                                                         | Responsibility                                                                        |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| `src/layouts/Base.astro`                                     | Shared header, footer, lightbox, font, stylesheet and Alpine startup                  |
+| `../Product.json`                                            | Project name, description, website, repository, category and free access              |
+| `src/data/metadata.json`                                     | Main navigation order, page titles and summaries for Features, MCP and Documentation  |
+| `src/site.ts`                                                | Product validation, links and minimum macOS version from `../Info.plist`              |
+| `src/metadata.ts`                                            | Search descriptions, social previews and Schema.org JSON-LD                           |
+| `src/social.ts`, `src/pages/social/`                         | The picture a shared link shows, one for each section, made at build time             |
+| `src/styles/global.css`                                      | Tailwind 4 theme, type, spacing, links, focus, motion, screenshots and article styles |
+| `src/components/`                                            | Shared layouts, controls and interaction behaviour                                    |
+| `src/styleguide/Styleguide.astro`                            | Live examples for the development server                                              |
+| `src/styleguide/design.ts`, `src/styleguide/Catalogue.astro` | Component documentation, relationships and filters                                    |
+| `src/styleguide/Foundations.astro`                           | Theme colours, type samples, spacing and the responsive grid                          |
+| `src/pages/`                                                 | Page order, copy, destinations and examples                                           |
+| `src/features.ts`                                            | Comparison frames, captions, alt text and topics for The Basics                       |
+| `src/content.config.ts`, `src/markdown.mjs`, `src/docs.ts`   | Article sources, titles, tables, contents, groups and links                           |
 
 Use the product description for the home page. Each article takes its title from
 the first Markdown heading and its summary from the README entry when available.
