@@ -569,7 +569,7 @@ test('timeline rider fades to gold and back to blue', async () => {
   expect(await colour(mid)).toBe(blue);
 });
 
-test('timeline extends to the bottom of the screen and leaves space above finish', async () => {
+test('timeline fills the screen behind the floating actions', async () => {
   const page = t.page;
   await t.mockRideLocation();
   await t.openRide('tracks/line-10km.gpx');
@@ -580,13 +580,18 @@ test('timeline extends to the bottom of the screen and leaves space above finish
     [320, 568]
   ]) {
     await page.setViewportSize({ width, height });
-    const bar = page.locator('.ride-bar');
-    const box = (await bar.boundingBox())!;
-    expect(box.x).toBe(0);
-    expect(box.width).toBe(width);
-    await expect(bar).not.toHaveCSS('box-shadow', 'none');
+    const actions = page.getByRole('navigation', { name: 'Timeline actions' });
+    const box = (await actions.boundingBox())!;
+    expectClose(box.x + box.width, width - 14, { delta: 1 });
+    expect(box.width).toBeLessThan(110);
+    for (const button of await actions.getByRole('button').all()) {
+      const area = (await button.boundingBox())!;
+      expect(area.width).toBeGreaterThanOrEqual(44);
+      expect(area.height).toBeGreaterThanOrEqual(44);
+    }
     const track = (await page.locator('#timeline-track').boundingBox())!;
-    expectClose(track.y + track.height, height, { delta: 1 });
+    expect(track.y).toBe(0);
+    expectClose(track.height, height, { delta: 1 });
     const finish = page.locator('.finish');
     const top = (await finish.boundingBox())!.y;
     expect(
@@ -596,6 +601,46 @@ test('timeline extends to the bottom of the screen and leaves space above finish
       (await finish.locator('.eyebrow').boundingBox())!.y - top
     ).toBeGreaterThanOrEqual(20);
   }
+});
+
+test('the timeline scrolls behind the safe area while actions stay in reach', async () => {
+  const page = t.page;
+  await t.mockRideLocation();
+  await t.openRide('waypoints/evening-ride.gpx');
+  await page.evaluate('sendFix(53.0555, 13.09)');
+  await page.setViewportSize({ width: 375, height: 655 });
+  await page.locator('#ride-timeline').evaluate((el) => {
+    el.style.setProperty('--timeline-top', '59px');
+    el.style.setProperty('--timeline-bottom', '34px');
+  });
+  await page.locator('#timeline').tap();
+  const track = page.locator('#timeline-track');
+  const more = page.getByRole('button', { name: 'More', exact: true });
+  const menu = page.getByRole('dialog', { name: 'More' });
+  const initial = (await more.boundingBox())!;
+  expect(initial.y).toBeGreaterThanOrEqual(59);
+  expect((await track.boundingBox())!.y).toBe(0);
+  const start = (await track.locator('.start .timing').boundingBox())!;
+  expect(start.y + start.height).toBeLessThanOrEqual(655 - 34);
+  await track.evaluate((el) => (el.scrollTop = 0));
+  const title = (await track.locator('.finish strong').boundingBox())!;
+  expect(title.y).toBeGreaterThanOrEqual(59);
+  expect((await more.boundingBox())!.y).toBe(initial.y);
+  await more.tap();
+  await expect(menu.getByRole('button')).toHaveText([
+    'Alarm',
+    'Back to dashboard'
+  ]);
+  expect((await menu.boundingBox())!.y).toBeGreaterThanOrEqual(
+    initial.y + initial.height
+  );
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await more.tap();
+  await page.touchscreen.tap(22, 400);
+  await expect(menu).toBeHidden();
+  await expect(track).toBeVisible();
+  expect(await track.evaluate((el) => el.scrollTop)).toBe(0);
 });
 
 test('upcoming waypoints keep signed times below a duration-only break', async () => {
@@ -971,17 +1016,18 @@ test('timeline and details follow ride replacement without reload', async () => 
   await target.tap();
   await expect(page.locator('#point-title')).toHaveText('Well');
   await page.getByRole('button', { name: 'Close details' }).tap();
+  await page.getByRole('button', { name: 'More', exact: true }).tap();
   await page.getByRole('button', { name: 'Back to dashboard' }).tap();
 
   await t.openRide('tracks/two-points.gpx');
   await expect(page.locator('#ride-points')).toBeDisabled();
   await page.locator('#timeline').tap();
-  await expect(page.locator('#ride-name')).toHaveText('two-points.gpx');
   await expect(page.locator('#timeline-track .waypoint')).toHaveCount(2);
   await target.tap();
   await expect(page.locator('#point-title')).toHaveText('Finish');
   await page.getByRole('button', { name: 'Close details' }).tap();
-  await page.locator('#ride-name').tap();
+  await page.getByRole('button', { name: 'Ride notes' }).tap();
+  await expect(page.locator('#ride-notes strong')).toHaveText('two-points.gpx');
   await expect(page.locator('#ride-notes p')).toHaveText('No ride notes.');
 });
 
@@ -990,11 +1036,12 @@ test('timeline notes plan and manual speed', async () => {
   await t.openRide('waypoints/route-notes.gpx');
   await page.locator('#timeline').tap();
   const view = page.getByRole('dialog', { name: 'Timeline' });
-  await expect(view.locator('#ride-name')).toHaveText('route-notes.gpx', {
-    timeout: 1500
-  });
+  await expect(view.getByText('route-notes.gpx')).toBeHidden();
   await expect(view.locator('#here')).toContainText('Route plan');
-  await view.locator('#ride-name').tap();
+  await page.getByRole('button', { name: 'Ride notes' }).tap();
+  await expect(page.locator('#ride-notes strong')).toHaveText(
+    'route-notes.gpx'
+  );
   await expect(page.locator('#ride-notes')).toContainText(
     '2.5 bar & <no> mudguards'
   );
@@ -1037,8 +1084,7 @@ test('active leg keeps the three times and the compact ride data in their own ro
     '+1 h 45 min'
   ]);
   await expect(estimate.locator('.gain')).toHaveText('297 m');
-  await expect(page.locator('.ride-bar')).not.toContainText('@');
-  await expect(page.locator('.ride-bar #pace')).toHaveCount(0);
+  await expect(page.getByRole('navigation').locator('#pace')).toHaveCount(0);
   await expect(estimate.locator('.speed')).toHaveText('Ø 22.9 km/h');
   const sizes = (row: Locator) =>
     row

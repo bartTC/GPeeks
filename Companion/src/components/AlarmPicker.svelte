@@ -2,7 +2,7 @@
 @component
 The alarm sheet compares the current forecast and leaving at the selected
 time. The preview never changes the ride. A waypoint opens at its departure.
-The header recalls the last request for two minutes. The simulator sends nothing.
+The timeline menu recalls the last request for two minutes. The simulator sends nothing.
 -->
 <script lang="ts">
   import type { PointID, Waypoint } from '../lib/types.ts';

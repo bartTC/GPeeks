@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect } from '@playwright/test';
 import { test } from 'vitest';
-import { useCompanion } from '../support/companion.ts';
+import { openTimelineAlarm, useCompanion } from '../support/companion.ts';
 import { FIXTURES } from '../support/paths.ts';
 
 const t = useCompanion();
@@ -77,7 +77,7 @@ test('alarm preferences and shortcut guide', async () => {
   await expect(page.locator('#alarm-help')).toContainText('Set up');
   await page.keyboard.press('Escape');
   await page.locator('#timeline').tap();
-  await page.locator('#alarm-open').tap();
+  await openTimelineAlarm(page);
   await expect(page.locator('#alarm-interval')).toHaveText('5 min');
   await expect(page.locator('#alarm-options button')).toHaveText([
     '10 min',
@@ -158,7 +158,7 @@ test('alarm two requests across midnight', async () => {
   await t.openRide('waypoints/cutoffs-and-stops.gpx');
   await page.evaluate('sendFix(53.0555, 13.09)');
   await page.locator('#timeline').tap();
-  await page.locator('#alarm-open').tap();
+  await openTimelineAlarm(page);
   await expect(page.locator('#alarm-sheet .capsule')).toHaveText(['Set alarm']);
   const buttons = page.locator('#alarm-options button');
   await expect(buttons).toHaveText(['10 min', '20 min', '30 min']);
@@ -181,7 +181,7 @@ test('alarm two requests across midnight', async () => {
   await page.locator('#set-alarm').tap();
   await expect(page.locator('#alarm-sheet')).toBeHidden();
   expect(await page.evaluate('requested')).toBe(prefix + '00%3A20');
-  await page.locator('#alarm-open').tap();
+  await openTimelineAlarm(page);
   await expect(page.locator('#alarm-minute .chosen')).toHaveText('20');
   await page.locator('#alarm-minute').press('ArrowUp');
   await page.locator('#set-alarm').tap();
@@ -195,7 +195,7 @@ test('alarm finish deadline and ride without cutoffs', async () => {
   await t.openRide('tracks/line-10km.gpx');
   await page.evaluate('sendFix(54.2255, 13.09)');
   await page.locator('#timeline').tap();
-  await page.locator('#alarm-open').tap();
+  await openTimelineAlarm(page);
   const list = page.locator('#cutoff-list');
   await expect(list.locator('.name')).toHaveText(['Finish']);
   await expect(page.locator('#alarm-options .risky')).toHaveCount(0);
@@ -223,7 +223,7 @@ test('alarm finish deadline and ride without cutoffs', async () => {
   await page.locator('#speed-whole').pressSequentially('30');
   await page.locator('#speed-tenths').press('Home');
   await page.getByRole('button', { name: 'Apply from here' }).tap();
-  await page.locator('#alarm-open').tap();
+  await openTimelineAlarm(page);
   await expect(page.locator('#alarm-options .risky')).toHaveText('30 min');
   await expect(list).toContainText('Finish');
   await expect(list.locator('.tight')).toHaveText('3 min');
@@ -242,7 +242,7 @@ test('the alarm action stays visible with Safari controls and an expanded list',
   await page.clock.setFixedTime('2027-07-23T15:00:00Z');
   await t.openRide('waypoints/evening-ride.gpx');
   await page.locator('#timeline').tap();
-  await page.locator('#alarm-open').tap();
+  await openTimelineAlarm(page);
   const action = page.locator('#set-alarm');
   const more = page.locator('.alarm-more');
   await expect(action).toBeInViewport({ ratio: 1 });
@@ -255,7 +255,7 @@ test('the alarm action stays visible with Safari controls and an expanded list',
   await expect(page.locator('#alarm-heading')).toBeInViewport({ ratio: 1 });
   await expect(action).toBeInViewport({ ratio: 1 });
   await page.keyboard.press('Escape');
-  await page.locator('#alarm-open').tap();
+  await openTimelineAlarm(page);
   await expect(page.locator('#alarm-hour')).toBeInViewport({ ratio: 1 });
   await expect(more).toBeInViewport({ ratio: 1 });
   await expect(action).toBeInViewport({ ratio: 1 });
@@ -266,7 +266,7 @@ test('the alarm shows the next two deadlines first and expands in route order', 
   await page.setViewportSize({ width: 320, height: 568 });
   await t.openRide('waypoints/evening-ride.gpx');
   await page.locator('#timeline').tap();
-  await page.locator('#alarm-open').tap();
+  await openTimelineAlarm(page);
   const sheet = page.locator('#alarm-sheet');
   const stops = sheet.locator('li:not([inert]) .name');
   const more = sheet.locator('.alarm-more');
@@ -305,7 +305,7 @@ test('the alarm shows the next two deadlines first and expands in route order', 
   expect(await sheet.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
   await page.touchscreen.tap(160, 30);
   await expect(sheet).toBeHidden();
-  await page.locator('#alarm-open').tap();
+  await openTimelineAlarm(page);
   await expect(more).toBeVisible();
   expect(await connector()).toContain('radial-gradient');
 });
@@ -324,7 +324,7 @@ test('each gap opens only the stops at that point in the route', async () => {
   });
   await t.expectRide(page, 'gaps.gpx');
   await page.locator('#timeline').tap();
-  await page.locator('#alarm-open').tap();
+  await openTimelineAlarm(page);
   const list = page.locator('#cutoff-list');
   const rows = list.locator('li:not([inert]) .name, .alarm-more');
   await expect(rows).toHaveText([
@@ -366,7 +366,7 @@ test('without deadlines the first two stage ends take the available places', asy
   });
   await t.expectRide(page, 'stages.gpx');
   await page.locator('#timeline').tap();
-  await page.locator('#alarm-open').tap();
+  await openTimelineAlarm(page);
   const list = page.locator('#cutoff-list');
   await expect(list.locator('li:not([inert]) .name')).toHaveText([
     'Finish',
@@ -390,7 +390,7 @@ test('alarm break replaces wait and preserves live eta', async () => {
   await page.keyboard.press('Escape');
   await page.evaluate('sendFix(53.1455, 13.09)');
   await expect(page.locator('.target')).toContainText('You are here');
-  await page.locator('#alarm-open').tap();
+  await openTimelineAlarm(page);
   await expect(page.locator('#alarm-interval')).toHaveText('45 min');
   await expect(page.locator('#alarm-options button')).toHaveText([
     '10 min',

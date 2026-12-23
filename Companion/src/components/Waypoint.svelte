@@ -177,6 +177,14 @@ and margin, with its planned break on the right.
   .waypoint.finish {
     padding-top: calc(15px + var(--finish-inset));
   }
+  /* The first title can share the top edge with the floating actions. */
+  .waypoint.finish > div:first-of-type:not(.split) strong {
+    display: block;
+    padding-right: calc(2 * var(--action-size) + 14px - var(--gutter));
+  }
+  .waypoint.finish:has(.split) {
+    --finish-inset: calc(var(--timeline-top) + var(--action-size) + 8px);
+  }
   .waypoint.finish .waypoint-pin {
     top: calc(4px + var(--finish-inset));
   }
@@ -450,6 +458,9 @@ and margin, with its planned break on the right.
   }
   :global(#passed) > .waypoint.start:first-child:before {
     bottom: calc(100% - 62px);
+  }
+  :global(#ride-timeline) .waypoint.start {
+    padding-bottom: calc(8px + var(--timeline-bottom));
   }
   :global(#leg-focus.off) .waypoint-pin span {
     background: var(--muted);

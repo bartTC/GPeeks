@@ -3,7 +3,7 @@
 import path from 'node:path';
 import { expect } from '@playwright/test';
 import { test } from 'vitest';
-import { useCompanion } from '../support/companion.ts';
+import { openTimelineAlarm, useCompanion } from '../support/companion.ts';
 import { FIXTURES } from '../support/paths.ts';
 
 const t = useCompanion();
@@ -46,8 +46,8 @@ test('demo uses no device location or saved ride', async () => {
   await demo.getByLabel('Track distance limit').selectOption('500');
   await demo.keyboard.press('Escape');
   await demo.locator('#timeline').tap();
-  await expect(demo.locator('.ride-bar #gps-accuracy')).toHaveCount(0);
-  await demo.locator('#alarm-open').tap();
+  await expect(demo.locator('#gps-accuracy')).toHaveCount(0);
+  await openTimelineAlarm(demo);
   await expect(demo.locator('#set-alarm')).toHaveText('Preview only');
   await expect(demo.locator('#alarm-sheet a[href]')).toHaveCount(0);
   await expect(demo.locator('#set-alarm')).toHaveAttribute(
@@ -298,7 +298,7 @@ test('setting Current Time keeps the start and position and advances from the ne
   await expect(now).toHaveAccessibleName('Current Time');
   await expect(now).toHaveValue('00:10');
   await page.locator('#sim-close').tap();
-  await page.locator('#alarm-open').tap();
+  await openTimelineAlarm(page);
   await expect(page.locator('#alarm-hour .chosen')).toHaveText('00');
   await expect(page.locator('#alarm-minute .chosen')).toHaveText('30');
   await expect(page.locator('#alarm-interval')).toHaveText('20 min');
@@ -408,7 +408,7 @@ test('the alarm at Water uses the simulated time for the wait, presets and cut-o
   await expect(cp3.locator('.late')).toHaveText('28 min late');
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
-  await page.locator('#alarm-open').tap();
+  await openTimelineAlarm(page);
   await expect(page.locator('#alarm-hour .chosen')).toHaveText('19');
   await expect(minutes).toHaveText('39');
   await expect(interval).toHaveText('20 min');
@@ -865,6 +865,16 @@ test('a planned night at the hotel is inline and riding through removes its dela
   const past = page.locator('.previous .break-plan');
   await expect(past).toContainText('8 h break');
   await expect(past).not.toContainText('Leave');
+  await page.setViewportSize({ width: 375, height: 660 });
+  const dock = page.locator('#sim-dock');
+  await expect
+    .poll(async () => {
+      const pause = (await past.boundingBox())!;
+      return pause.y + pause.height <= (await dock.boundingBox())!.y;
+    })
+    .toBe(true);
+  await past.tap();
+  await expect(page.locator('#point-title')).toHaveText('Hotel');
 });
 
 test('simulator reset at night shades the start before moving without an ETA', async () => {

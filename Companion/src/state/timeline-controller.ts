@@ -487,7 +487,12 @@ export function openTimeline(
     // Stay on the same pair of waypoints until the departure threshold is
     // crossed. Reserve spare height for upcoming points above the active leg.
     const bottom = top(active) + active.offsetHeight;
-    const ideal = Math.min(top(active) - 12, bottom - track.clientHeight + 10);
+    // Keep the active waypoint clear of the floating actions on short screens.
+    const inset = getComputedStyle(track);
+    const ideal = Math.min(
+      top(active) - parseFloat(inset.scrollPaddingTop),
+      bottom - track.clientHeight + parseFloat(inset.scrollPaddingBottom)
+    );
     home = Math.max(
       0,
       Math.min(track.scrollHeight - track.clientHeight, Math.round(ideal))

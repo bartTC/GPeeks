@@ -11,14 +11,13 @@ top, with the rider between two waypoints and daylight behind the route.
   import { km, integer } from '../lib/numbers.ts';
   import SpeedPicker from './SpeedPicker.svelte';
   import LocationBanner from './LocationBanner.svelte';
-  import AlarmIcon from './AlarmIcon.svelte';
+  import TimelineActions from './TimelineActions.svelte';
   import type AlarmPicker from './AlarmPicker.svelte';
   import { openTimeline } from '../state/timeline-controller.ts';
 
   const target = $derived(trip.rows[trip.index]);
   const previous = $derived(trip.rows[trip.index - 1]);
   let view: HTMLDialogElement;
-  let notes: HTMLDialogElement;
   let controls: ReturnType<typeof openTimeline> | undefined;
   let speedPicker: SpeedPicker;
   let { openAlarm }: { openAlarm: AlarmPicker['open'] } = $props();
@@ -53,49 +52,11 @@ top, with the rider between two waypoints and daylight behind the route.
   onclose={close}
   aria-label="Timeline"
 >
-  <header class="ride-bar">
-    <button
-      class="round"
-      type="button"
-      aria-label="Back to dashboard"
-      onclick={(event) => event.currentTarget.closest('dialog')?.close()}
-    >
-      <svg
-        width="22"
-        height="22"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2.5"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-      >
-        <path d="m15 4-8 8 8 8" />
-      </svg>
-    </button>
-    <button
-      id="ride-name"
-      onclick={() => {
-        notes.showModal();
-        notes.scrollTop = 0;
-      }}
-      type="button"
-      aria-haspopup="dialog"
-      >{ride.currentRide?.filename}</button
-    >
-    <button
-      class="round"
-      id="alarm-open"
-      onclick={() => controls?.alarm()}
-      type="button"
-      aria-label="Alarm"
-      aria-haspopup="dialog"
-    >
-      <AlarmIcon />
-    </button>
-  </header>
   <LocationBanner />
+  <TimelineActions
+    onalarm={() => controls?.alarm()}
+    onback={() => view.close()}
+  />
   <!-- Keyboard riders need to scroll this region independently of its buttons. -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <div
@@ -262,27 +223,6 @@ top, with the rider between two waypoints and daylight behind the route.
   </div>
 </dialog>
 
-<dialog
-  id="ride-notes"
-  bind:this={notes}
-  class="map-sheet"
-  aria-labelledby="notes-heading"
->
-  <header>
-    <h2 id="notes-heading">Ride notes</h2>
-    <button
-      class="round"
-      aria-label="Close notes"
-      onclick={(event) => event.currentTarget.closest('dialog')?.close()}
-      >✕</button
-    >
-  </header>
-  <div class="sheet">
-    <strong>{ride.currentRide?.filename}</strong>
-    <p>{ride.currentRide?.notes || 'No ride notes.'}</p>
-  </div>
-</dialog>
-
 <SpeedPicker bind:this={speedPicker} />
 
 <style>
@@ -292,10 +232,11 @@ top, with the rider between two waypoints and daylight behind the route.
     --axis: 43px;
     --text-start: 77px;
     --gutter: 27px;
-    --bar-shadow: light-dark(#10203714, #0004);
-    --finish-inset: 12px;
-    padding: env(safe-area-inset-top) env(safe-area-inset-right)
-      env(safe-area-inset-bottom) env(safe-area-inset-left);
+    --action-size: 48px;
+    --timeline-top: env(safe-area-inset-top);
+    --timeline-bottom: env(safe-area-inset-bottom);
+    --finish-inset: calc(var(--timeline-top) + 14px);
+    padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
     letter-spacing: -0.02em;
     width: 100%;
     max-width: none;
@@ -309,30 +250,10 @@ top, with the rider between two waypoints and daylight behind the route.
     display: flex;
     flex-direction: column;
   }
-  #ride-timeline .ride-bar {
-    z-index: 1;
-    flex: none;
-    justify-content: flex-start;
-    gap: 0.375rem;
-    padding: 0.5rem 0.75rem;
-    background-color: var(--paper);
-    color: var(--muted);
-    box-shadow: 0 5px 12px -5px var(--bar-shadow);
-    border-bottom: 1px solid var(--line);
-  }
-  .ride-bar .round {
-    color: var(--blue);
-    background: transparent;
-  }
-  #ride-name {
-    min-width: 0;
-    overflow: hidden;
-    color: var(--ink);
-    font-weight: 680;
-    letter-spacing: -0.03em;
-    text-align: left;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  /* A visible location banner already clears the top safe area. */
+  #ride-timeline:has(:global(#gps-notice:not([hidden]))) {
+    --timeline-top: 0px;
+    padding-top: env(safe-area-inset-top);
   }
   #timeline-track {
     position: relative;
@@ -344,6 +265,8 @@ top, with the rider between two waypoints and daylight behind the route.
     overflow-x: hidden;
     overflow-y: auto;
     overscroll-behavior: contain;
+    scroll-padding-top: calc(var(--timeline-top) + var(--action-size) + 16px);
+    scroll-padding-bottom: calc(var(--timeline-bottom) + 10px);
     overflow-anchor: none;
     scrollbar-width: none;
   }
@@ -714,24 +637,10 @@ top, with the rider between two waypoints and daylight behind the route.
     background: radial-gradient(circle, var(--muted) 0.6px, transparent 1px)
       center / 3px 6px no-repeat round;
   }
-  #ride-notes .sheet {
-    padding-top: 18px;
-    overflow-wrap: anywhere;
-  }
-  #ride-notes p {
-    margin-top: 12px;
-    color: var(--ink);
-    font-size: var(--text-lg);
-    line-height: 1.48;
-    white-space: pre-wrap;
-  }
   @media (max-width: 370px) {
     #ride-timeline {
       --text-start: 70px;
       --gutter: 23px;
-    }
-    #ride-timeline .ride-bar {
-      padding-inline: 6px;
     }
   }
   @media (max-height: 740px) {
@@ -758,14 +667,6 @@ top, with the rider between two waypoints and daylight behind the route.
   }
   #here .visit {
     margin-block: 4px;
-  }
-  #ride-timeline .ride-bar .round:focus-visible {
-    outline-offset: -3px;
-  }
-  #alarm-open {
-    margin-left: auto;
-    color: var(--blue);
-    background: transparent;
   }
   #alarm-request {
     z-index: 4;

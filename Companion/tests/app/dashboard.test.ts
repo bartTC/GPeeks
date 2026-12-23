@@ -81,6 +81,8 @@ test('compact touch targets leave room to scroll', async () => {
     await listing.getByRole('button', { name: 'Spring', exact: true }).tap();
     await expect(page.locator('#point-title')).toHaveText('Spring');
     await page.getByRole('button', { name: 'Close details' }).tap();
+    if (selector === '#timeline')
+      await page.getByRole('button', { name: 'More', exact: true }).tap();
     const close =
       selector === '#ride-points' ? 'Close list' : 'Back to dashboard';
     await page.getByRole('button', { name: close }).tap();
@@ -121,17 +123,22 @@ test('timeline location banner tracks permission and accuracy', async () => {
   await expect(banner).toContainText('Finding location');
   await page.evaluate('fix(120)');
   await expect(banner).toContainText('±120 m');
-  await expect(page.locator('.ride-bar')).not.toContainText('120 m');
+  await expect(
+    page.getByRole('navigation', { name: 'Timeline actions' })
+  ).not.toContainText('120 m');
   await page.evaluate('fix(5.8)');
   await expect(banner).toBeHidden();
-  await expect(page.locator('.ride-bar')).not.toContainText('6 m');
+  await expect(
+    page.getByRole('navigation', { name: 'Timeline actions' })
+  ).not.toContainText('6 m');
   await page.setViewportSize({ width: 320, height: 568 });
-  const name = await boxOf(page.locator('#ride-name'));
-  const alarm = await boxOf(page.locator('#alarm-open'));
-  expect(name.x + name.width).toBeLessThan(alarm.x);
-  expectClose(alarm.x + alarm.width, 320, { delta: 16 });
   await page.evaluate('fail(2)');
   await expect(banner).toContainText('GPS unavailable');
+  const more = await boxOf(
+    page.getByRole('button', { name: 'More', exact: true })
+  );
+  const notice = await boxOf(banner);
+  expect(more.y).toBeGreaterThanOrEqual(notice.y + notice.height);
   await page.evaluate('fail(3)');
   await expect(banner).toContainText('No GPS signal');
   await page.evaluate('fail(1)');

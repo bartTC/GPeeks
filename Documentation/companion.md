@@ -20,6 +20,10 @@ highlighted section shows your next waypoint and the distance left to it. The
 numbers on the left show the full distance between waypoints. Scroll ahead and
 tap **Find me** to return to your position.
 
+The notes button at the top right opens **Ride notes** with the full filename
+and notes for the whole ride. Tap **…** beside it to choose **Alarm** or **Back
+to dashboard**.
+
 The line below the distance shows the time left to the next waypoint (clock),
 the ride average in blue and the remaining ascent (mountain). **Ø 22.9 km/h** is
 the average for the whole ride, excluding breaks. It stays fixed until you
@@ -52,7 +56,7 @@ a start time, **From start** gives the elapsed time instead.
   waypoint list. The symbol stays tappable even when the rider covers it. On
   arrival you can also tap the waypoint name. A chevron beside a two-line
   preview means the note continues. Tap the text or the chevron to read the full
-  note. Tap the filename for notes about the whole ride.
+  note.
 - Tap the blue speed setting in the highlighted section to enter the moving
   average from your bike computer, even while stopped at a waypoint. **Apply
   from here** updates the forecast for the remaining distance. Planned stops
@@ -370,11 +374,11 @@ the sample ride, a 17:00 start puts you there at 19:19. A 20-minute break sets
 the planned departure to 19:39. After 15 simulated minutes the waypoint alarm
 still shows 19:39 with five minutes remaining.
 
-The alarm icon in the timeline header opens the same sheet. At a stop, the
-wheels start at the current time plus the planned break if it is under 24 hours.
-The same rule applies in waypoint details without a departure time. Otherwise
-the wheels use **Default alarm duration** from Settings. The three buttons
-always select 10, 20 or 30 minutes from now.
+On the timeline, **…** → **Alarm** opens the same sheet. At a stop, the wheels
+start at the current time plus the planned break if it is under 24 hours. The
+same rule applies in waypoint details without a departure time. Otherwise the
+wheels use **Default alarm duration** from Settings. The three buttons always
+select 10, 20 or 30 minutes from now.
 
 The finish sits above the next two cut-offs. If fewer than two remain, the next
 stage ends fill the free places. The number beside each dotted line counts the

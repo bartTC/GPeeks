@@ -76,11 +76,11 @@ restarts. The original GPX stays in the rider's file storage.
 | -- | -- |
 | Launch without an active ride | Show Open GPX, location status and the gear. |
 | Choose a GPX file | Read and validate the GPX, then open the timeline without waiting for location access. |
-| Switch routes or refresh a file | Put a folder icon beside the alarm at the top right. It opens the file picker again. Allow the same file to be selected again. |
+| Switch routes or refresh a file | Use **Back to dashboard** in the timeline menu, then **Replace GPX**. Allow the same file to be selected again. |
 | Cancel or select an unreadable file | Keep the previous route. Explain any error. Replace the active route only after successful validation. |
 
-The filename still opens the ride note. The speed after the @ opens the speed
-editor. Remove “Close route” from the note when implementing this flow.
+The notes button opens the ride note and filename. The speed in the active leg
+opens the speed editor.
 
 ### What should work offline
 
@@ -299,12 +299,12 @@ distance to it and how much time you have before the cut-off.
 
 ### What stays in view
 
-1. **At the top**, tap the filename for ride notes. The alarm stays on the
-   right. The system supplies the time, signal and battery indicators.
-2. **Below the header**, the timeline scrolls down to the bottom safe area.
-   Upcoming waypoints sit above the active leg and past waypoints below it. The
-   next waypoint shows its name, arrival time and, where available, a cut-off,
-   time margin and note preview.
+1. **At the top right**, a floating capsule opens ride notes on the left. The
+   ellipsis on the right opens **Alarm** and **Back to dashboard**.
+2. **Behind the capsule**, the timeline scrolls from edge to edge. Upcoming
+   waypoints sit above the active leg and past waypoints below it. The next
+   waypoint shows its name, arrival time and, where available, a cut-off, time
+   margin and note preview.
 3. **In the blue section**, the distance to the next waypoint appears in large
    type. Below it are the travel time at the current average speed and the
    remaining climb. The previous waypoint at the bottom shows the distance
@@ -326,7 +326,7 @@ waypoint only.
 
 ### Tap targets and reading notes
 
-**Filename**
+**Ride notes button**
 
 Opens the ride note with the full filename “Alpenbrevet.gpx”. Reuse the waypoint
 reading view and omit the waypoint data.
@@ -383,10 +383,10 @@ and difference from the previous estimate. “Apply from here” sets the speed 
 the current position. Reopening the panel shows the last confirmed value.
 Closing discards only the pending edit.
 
-The timeline header and the waypoint share an alarm picker. The header suggests
-the planned duration from now at a break. The waypoint uses the planned
-departure when available. The wheels and three quick choices only change the
-selection. “Set alarm” inside the panel confirms it and closes the panel.
+The timeline menu and the waypoint share an alarm picker. The menu suggests the
+planned duration from now at a break. The waypoint uses the planned departure
+when available. The wheels and three quick choices only change the selection.
+“Set alarm” inside the panel confirms it and closes the panel.
 
 *In the mockup* · Break at CP 3 · Tight cut-off · 15 min late
 
@@ -442,7 +442,7 @@ measure the layout again.
 | Role | Size and weight |
 | -- | -- |
 | Distance left | Up to 36 pt, bold 700, line height 1.2 and tracking −0.05 em. In the browser use 8.35% of the viewport width, clamped to 23–36. On narrow devices use 21–26. |
-| Active waypoint | 21 pt, weight 650, tracking −0.035 em. Filename 17 pt bold. Speed 17 pt semibold in blue. Reduce both to 15 pt at widths up to 370 pt. Other waypoints use 15 pt bold. |
+| Active waypoint | 21 pt, weight 650, tracking −0.035 em. Speed 17 pt semibold in blue. Other waypoints use 15 pt bold. |
 | Section labels | 12 pt, weight 650, capitals, tracking +0.055 em. Use blue for “Up next”, “To waypoint” and “You are here”. |
 | Time and note | Active metadata 15 pt, otherwise 13. Estimates and previews 14. Limit the preview to two lines at line height 1.4. Use a 2 pt left border, inset 9 and top gap 10. Add a subtle chevron on the right. |
 | Edge columns | 11 pt, weight 600, compact 10.5. Daylight times use weight 650. Rotate each complete line of text by −90°. |
@@ -667,9 +667,9 @@ allowance for breaks.
 
 ### Speed changes that preserve elapsed time
 
-The header displays the chosen speed. Until the rider sets one, show the planned
-average for the rest of the leg, or the next leg during a stop. Open the picker
-with the displayed value rounded to the nearest 0.5 km/h. The “Fuel stop”
+The active leg displays the chosen speed. Until the rider sets one, show the
+planned average for the rest of the leg, or the next leg during a stop. Open the
+picker with the displayed value rounded to the nearest 0.5 km/h. The “Fuel stop”
 example starts with 28 km/h set at km 48.5.
 
 Use two wheels like the alarm picker. The left wheel sets whole km/h and the
@@ -822,7 +822,7 @@ measurements, the duration of individual past stops is unknown.
 
 ```text
 RideView
-  Filename · alarm
+  Floating capsule · Ride notes and More
   ScrollView
     Daylight and active background
     Timeline with waypoints and stops
@@ -831,10 +831,9 @@ RideView
   Sheet for details, speed or alarm
 ```
 
-Use an `HStack` for the header. Only the filename can shrink. Truncate it with
-“…” using `lineLimit(1)` and `truncationMode(.tail)`. Keep the back and alarm
-buttons at their intrinsic widths. Give each button a 44 pt tap target.
-VoiceOver reads the full name.
+Overlay the two buttons at the top right. Keep them inside the safe area while
+the timeline scrolls underneath. Give each button a 48 pt tap target. Show the
+full filename in **Ride notes**.
 
 A custom
 [SwiftUI Layout](https://developer.apple.com/documentation/SwiftUI/Layout) can
@@ -895,9 +894,9 @@ Changing this value never inserts a stop into the plan.
 default duration set the wheels when the picker opens. The three choices stay
 fixed.
 
-At a stop, the header suggests the full planned duration from the time the
-picker opens. The waypoint always opens at the latest planned departure, even
-after an edit. A time already reached means the next day. On iOS check the
+At a stop, the timeline menu suggests the full planned duration from the time
+the picker opens. The waypoint always opens at the latest planned departure,
+even after an edit. A time already reached means the next day. On iOS check the
 device date, time zone and next actual occurrence before confirming.
 
 **Time source** · Use the phone clock for real alarms. In the simulator, show
@@ -905,9 +904,9 @@ device date, time zone and next actual occurrence before confirming.
 minute and the planned start offset for the wheels, quick choices and interval.
 Without a planned start, use the device time zone. Keep the chosen time fixed as
 the minute changes and refresh the interval. Each quick choice starts from the
-current minute. Reopening from the header within two minutes at the same point
-restores the last requested time to simplify setting a second alarm. Keep the
-remaining duration in the header and the arrival comparison below the quick
+current minute. Reopening from the timeline menu within two minutes at the same
+point restores the last requested time to simplify setting a second alarm. Keep
+the remaining duration in the header and the arrival comparison below the quick
 choices. Clock manages all real alarms.
 
 **Cut-off preview** · Both entry points use the timeline's plan before the first
@@ -1010,14 +1009,14 @@ preserve the expected outcomes for future testing.
 | Load case | Expected result |
 | -- | -- |
 | Before the inn | The striped area beside the inn shows a 30 minute stop and departure at 20:19. The 33.5 label sits above the stop towards the petrol station. |
-| Arrive at the inn | At 19:49 show 30 minutes planned. The header and waypoint alarms both suggest 20:19. |
-| At the inn | At 19:53 show the same 30 minutes. The header suggests 20:23. The waypoint keeps 20:19. |
+| Arrive at the inn | At 19:49 show 30 minutes planned. The menu and waypoint alarms both suggest 20:19. |
+| At the inn | At 19:53 show the same 30 minutes. The menu suggests 20:23. The waypoint keeps 20:19. |
 | Inn · 10 min later | At 19:59 show 30 minutes planned. The wheels suggest 30 minutes from now. Tap 20 min to shorten the interval. Cancelling or confirming must preserve the plan and ETA. |
 | Back on the bike | The petrol station is 15.6 km ahead. The inn is 17.9 km behind. The planned duration is grey beside the inn. |
 | Ride through | Skip the 15 minute stop at CP 3. Arrival at the pass is 04:00 with a 40 minute margin. Finish at 08:40. |
 | Short stop | Five minutes at CP 3 give a 35 minute margin at the pass. Finish at 08:45. |
 | Break at CP 3 | At 02:10 show 15 minutes planned. The alarm suggests 02:25. The rider continues automatically after the simulated stay. The pass has a 25 minute margin. Finish at 08:55. |
-| 30 → 28 → 30 km/h | At km 189.6 tap the speed at the top and apply 30. Move the time slider to Mountain Pass and apply 28, then set 30 again at Old Bridge. Finish at 06:35. Each edit preserves the current time, position and previous passages. |
+| 30 → 28 → 30 km/h | At km 189.6 tap the speed in the active leg and apply 30. Move the time slider to Mountain Pass and apply 28, then set 30 again at Old Bridge. Finish at 06:35. Each edit preserves the current time, position and previous passages. |
 | Two alarms | Tap the clock, choose 20 min and confirm. Reopen, move the wheels five minutes forward and confirm again. Check both GPeeks alarms in Clock. |
 
 **Alarm preview checks**

@@ -26,7 +26,7 @@ ride, reserve “Location disabled” for a deliberate stop. Show “Enable loca
 when the rider needs to grant access and “Location blocked” after a denial.
 Leave location off after the finish.
 
-Use one persistent orange striped banner below the timeline header for GPS
+Use one persistent orange striped banner above the scrolling track for GPS
 issues. Keep it visible during scrolling and use one compact action when the
 rider can fix the problem. Distinguish a disabled feature, blocked permission,
 an unsuitable preview address and a weak or missing signal. Clear the banner
@@ -141,6 +141,14 @@ for scrolling.
 
 ## Timeline
 
+Let the timeline scroll behind the top safe area. Float one split capsule at the
+top right, below the safe area and any GPS banner. The left button opens **Ride
+notes**, including the full filename. The ellipsis opens **Alarm** and **Back to
+dashboard** in that order. Keep **Settings** on the dashboard. Give each half a
+48 px target and leave the rest of the width free to scroll. Keep the finish
+title clear of the capsule and the active waypoint visible when returning to the
+rider.
+
 If the ride fits on screen, share the spare height evenly between legs. Keep the
 finish at the top and the start just above the bottom safe area. Centre the
 estimate in the active leg. Preserve the size of the pins, text and break
@@ -195,9 +203,9 @@ links behind one button beside Close. In the waypoint details, split the blue
 capsule only when a break is planned. Separate the duration and alarm icon with
 a thin vertical line. Give the icon at least 44 × 44 px. Centre **Planned
 Departure** and its time beneath the striped row. Keep the general alarm in the
-timeline header. Keep notes below both columns. Use the same 130° stripes for a
-12 px band above the row when dusk or dawn passes entirely during the stop. In
-that case omit both twilight labels.
+timeline menu. Keep notes below both columns. Use the same 130° stripes for a 12
+px band above the row when dusk or dawn passes entirely during the stop. In that
+case omit both twilight labels.
 
 Use the speed picker's bottom sheet for alarms. Place the clock icon and
 remaining duration before Close. Keep the 10, 20 and 30 minute choices in a row
@@ -247,9 +255,8 @@ ridden say, so that it moves at the pace of the ride and never jumps:
   between fixes; with reduced motion, without one.
 
 Follow the active leg until the rider scrolls away. Keep **Find me** available
-during manual exploration. Use the filename for ride notes and the speed for
-pace changes. Clamp note previews to two lines and keep the full note scrollable
-in details.
+during manual exploration. Tap the speed to change the pace. Clamp note previews
+to two lines and keep the full note scrollable in details.
 
 ## Checks
 

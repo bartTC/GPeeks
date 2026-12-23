@@ -5,6 +5,7 @@ taps and Escape local to the open menu, including when the timeline is modal.
 -->
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
+  import { openMenu } from './openMenu.ts';
   import { dismissOutside } from './dismissOutside.ts';
   import AlarmIcon from './AlarmIcon.svelte';
   import type AlarmPicker from './AlarmPicker.svelte';
@@ -63,36 +64,6 @@ taps and Escape local to the open menu, including when the timeline is modal.
       positionEvents.removeEventListener('change', refresh);
     };
   });
-
-  /** Fit the menu above or below the button and keep it above the phone keyboard. */
-  function openMenu(menu: HTMLDialogElement, button: HTMLElement) {
-    const viewport = window.visualViewport;
-    function place() {
-      const r = button.getBoundingClientRect();
-      const top = (viewport?.offsetTop ?? 0) + 10;
-      const bottom = top + (viewport?.height ?? innerHeight) - 20;
-      menu.style.maxHeight = bottom - top + 'px';
-      const h = menu.offsetHeight;
-      const y = r.top - h - 5 >= top ? r.top - h - 5 : r.bottom + 5;
-      menu.style.top = Math.max(top, Math.min(y, bottom - h)) + 'px';
-      menu.style.left =
-        Math.max(10, Math.min(innerWidth - 10, r.right) - menu.offsetWidth) +
-        'px';
-    }
-    menu.showModal();
-    menu.scrollTop = 0;
-    place();
-    viewport?.addEventListener('resize', place);
-    viewport?.addEventListener('scroll', place);
-    menu.addEventListener(
-      'close',
-      () => {
-        viewport?.removeEventListener('resize', place);
-        viewport?.removeEventListener('scroll', place);
-      },
-      { once: true }
-    );
-  }
 
   function edit() {
     if (!breakRow) return;
@@ -642,23 +613,6 @@ taps and Escape local to the open menu, including when the timeline is modal.
   .undo button,
   .choice[aria-pressed='true'] {
     color: var(--blue);
-  }
-  .menu {
-    position: fixed;
-    inset: auto;
-    margin: 0;
-    width: min(245px, 100vw - 28px);
-    padding: 6px;
-    border-radius: 17px;
-    outline: 1px solid light-dark(rgb(22 33 51 / 34%), rgb(255 255 255 / 32%));
-    outline-offset: -1px;
-    box-shadow:
-      0 12px 50px #0f172a35,
-      0 1px 8px #10172218;
-  }
-  .menu::backdrop {
-    background: #0d172854;
-    backdrop-filter: none;
   }
   .choice,
   .map-link {

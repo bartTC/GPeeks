@@ -39,8 +39,9 @@ Ctrl+C stops the preview, watcher and any tunnel.
 
 ## Simulator
 
-Tap **Open timeline**. The purple pill holds play and pause, the simulated time
-and the sliders button that opens the settings; drag it anywhere. The sample,
+Tap **Open timeline**. The purple pill starts at the bottom right and can be
+dragged anywhere. It holds play and pause, the simulated time and the sliders
+button that opens the settings. The sample,
 `Fixtures/waypoints/evening-ride.gpx`, starts paused at its planned start: 140
 km from 17:00 into the night, with no planned stops.
 
@@ -117,7 +118,7 @@ framework would only add a second way to say the same thing.
   the component, and `npm run check` fails on a selector that matches nothing.
 - Keep what several components share in `src/app.css`: the colour tokens, the
   touch targets, the defaults for buttons, dialogs and headings, and the shared
-  classes `.round`, `.capsule`, `.primary`, `.sheet`, `.map-sheet` and
+  classes `.round`, `.capsule`, `.primary`, `.sheet`, `.menu`, `.map-sheet` and
   `.speed-picker`. A rule needed by a second component moves there instead of
   being copied, such as the late pill, the break stripes and the eyebrow label.
 - Take colours from the tokens. Define each with `light-dark()` so it serves
@@ -212,11 +213,14 @@ of the ride and tap **Find me** to return. The rider pin is a passive marker.
 Adjust distance limits in **Settings** on the dashboard. Off track, the orange
 pin shows the direct distance to the target. Approximate times carry an ≈.
 
-Tap the filename for ride notes. Tap the estimate in the active leg to preview a
-new moving average in 0.1 km/h steps. **Apply from here** changes the remaining
-ride from the current position, or from the start before the first fix. The
-finish waypoint shows the expected arrival. Without a start time or a fix, only
-durations are available.
+The timeline scrolls behind the top safe area. The notes button at the top right
+opens **Ride notes** and the full filename. The adjacent **More** button opens
+**Alarm** and **Back to dashboard**.
+
+Tap the estimate in the active leg to preview a new moving average in 0.1 km/h
+steps. **Apply from here** changes the remaining ride from the current position,
+or from the start before the first fix. The finish waypoint shows the expected
+arrival. Without a start time or a fix, only durations are available.
 
 A striped area beside the waypoint shows the planned break and expected
 departure. Tap it to open the waypoint details. The rider follows the same pins
@@ -273,13 +277,13 @@ missing, the guide offers a prompt, manual creation or a check of the existing
 actions. See
 [Check your iPhone shortcut](../Documentation/companion.md#check-your-iphone-shortcut).
 
-The timeline header and waypoint details open the same bottom sheet. The
-waypoint sets the wheels to the planned departure in device time. Both entry
-points compare arrivals using the ride plan before the first GPS fix and the
-live forecast afterwards. Without a departure time, both use the planned break
-if it is under 24 hours, then **Default alarm duration** (initially 20 minutes).
-Reopening from the header at the same stop within two minutes recalls the last
-requested alarm if it is still ahead.
+The timeline menu and waypoint details open the same bottom sheet. The waypoint
+sets the wheels to the planned departure in device time. Both entry points
+compare arrivals using the ride plan before the first GPS fix and the live
+forecast afterwards. Without a departure time, both use the planned break if it
+is under 24 hours, then **Default alarm duration** (initially 20 minutes).
+Reopening from the timeline menu at the same stop within two minutes recalls the
+last requested alarm if it is still ahead.
 
 The 10, 20 and 30 minute buttons always count from now. The interval in the
 header counts down to the selected time. Only **Set alarm** sends the selected

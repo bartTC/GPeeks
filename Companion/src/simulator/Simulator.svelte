@@ -635,7 +635,7 @@ Each change sends a simulated fix through `demoRide`.
   #sim-dock {
     /* The layer already leaves 8px of the daylight gutter free. */
     right: calc(var(--gutter) - 8px);
-    top: 68px;
+    bottom: 0;
     display: flex;
     align-items: center;
     height: 46px;
@@ -647,6 +647,14 @@ Each change sends a simulated fix through `demoRide`.
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
+  }
+  /* The dock can share the Start row. Keep the previous waypoint's break
+     and the return button clear of it when following the rider. */
+  :global(#timeline-track:has(.previous:not(.start))) {
+    scroll-padding-bottom: calc(var(--timeline-bottom) + 64px);
+  }
+  :global(#ride-timeline #find-me) {
+    bottom: calc(64px + env(safe-area-inset-bottom));
   }
   #sim-dock button {
     width: 40px;

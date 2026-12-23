@@ -350,10 +350,11 @@ test('long filename is plain text and stays on screen', async () => {
   );
   await expect(page.locator('#ride-points b')).toHaveText('0');
   await page.locator('#timeline').tap();
-  await expect(page.locator('#ride-name')).toHaveText(name);
+  await page.getByRole('button', { name: 'Ride notes' }).tap();
+  await expect(page.locator('#ride-notes strong')).toHaveText(name);
   expect(
     await page
-      .locator('main')
+      .locator('#ride-notes')
       .evaluate((el: Element) => el.scrollWidth <= el.clientWidth)
   ).toBeTruthy();
 });

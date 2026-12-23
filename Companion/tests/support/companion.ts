@@ -46,6 +46,12 @@ export async function waitUntil(
   }
 }
 
+/** Open the general alarm through the timeline menu. */
+export async function openTimelineAlarm(page: Page) {
+  await page.getByRole('button', { name: 'More', exact: true }).tap();
+  await page.getByRole('button', { name: 'Alarm', exact: true }).tap();
+}
+
 export interface Companion {
   browser: Browser;
   context: BrowserContext;
