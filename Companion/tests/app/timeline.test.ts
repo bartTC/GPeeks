@@ -738,6 +738,29 @@ test('waypoints keep the same minimum gap after notes and cut-offs', async () =>
   }
 });
 
+test('Find me stays hidden while the full active leg is visible', async () => {
+  const page = t.page;
+  await page.setViewportSize({ width: 402, height: 660 });
+  await t.mockRideLocation();
+  await t.openRide('waypoints/evening-ride.gpx');
+  await page.evaluate('sendFix(53.69, 13.09)');
+  await page.locator('#timeline').tap();
+  const focus = page.locator('#leg-focus');
+  await expect(focus.locator('.target')).toContainText('CP2 tight');
+  const track = page.locator('#timeline-track');
+  const jump = page.locator('#find-me');
+  const home = await track.evaluate((el) => el.scrollTop);
+  await track.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await expect(focus).toBeInViewport({ ratio: 1 });
+  expect(await track.evaluate((el) => el.scrollTop)).toBeGreaterThan(home + 40);
+  await expect(jump).toBeHidden();
+  await page.setViewportSize({ width: 402, height: 480 });
+  await track.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await expect(jump).toHaveText('↑ Find me');
+  await page.setViewportSize({ width: 402, height: 660 });
+  await expect(jump).toBeHidden();
+});
+
 test('timeline fills available height on short rides', async () => {
   const page = t.page;
   await t.mockRideLocation();
@@ -1303,6 +1326,8 @@ test('timeline live daylight without a planned start', async () => {
 
 test('timeline live leg break off track and finish', async () => {
   const page = t.page;
+  // Scrolling back to the start must take part of the active leg out of view.
+  await page.setViewportSize({ width: 390, height: 480 });
   await page.clock.setFixedTime('2027-07-23T12:00:00Z');
   await t.mockRideLocation();
   await t.openRide('waypoints/cutoffs-and-stops.gpx');
@@ -1363,6 +1388,7 @@ test('timeline live leg break off track and finish', async () => {
   await view
     .locator('#timeline-track')
     .evaluate((el: Element) => (el.scrollTop = el.scrollHeight));
+  await expect(focus).not.toBeInViewport({ ratio: 1 });
   await expect(view.locator('#find-me')).toBeVisible();
   await page.evaluate('sendFix(53.149, 13.09)');
   await expect(focus.locator('#here')).toContainText('29.6 km left');

@@ -51,6 +51,9 @@ Each change sends a simulated fix through `demoRide`.
     toggle: HTMLButtonElement,
     panel: HTMLElement
   ) {
+    const findMe = layer
+      .closest('dialog')!
+      .querySelector<HTMLElement>('#find-me')!;
     let drag: {
         id: number;
         x: number;
@@ -69,6 +72,12 @@ Each change sends a simulated fix through `demoRide`.
     function layout() {
       if (!layer.clientWidth) return;
       if (dock.style.left) place(dock, dock.offsetLeft, dock.offsetTop);
+      // Leave room for the 44 px return button below the dock when possible.
+      const aboveDock = layer.clientHeight - dock.offsetTop + 8;
+      findMe.style.bottom =
+        aboveDock - dock.offsetHeight < 12 + 44 + 10
+          ? `calc(var(--timeline-bottom) + ${aboveDock + 10}px)`
+          : '';
       if (panel.hidden) return;
       const y =
         dock.offsetTop < layer.clientHeight / 2
@@ -147,7 +156,13 @@ Each change sends a simulated fix through `demoRide`.
     const resize = new ResizeObserver(layout);
     resize.observe(layer);
     resize.observe(panel);
-    return { show, destroy: () => resize.disconnect() };
+    return {
+      show,
+      destroy() {
+        resize.disconnect();
+        findMe.style.bottom = '';
+      }
+    };
   }
 
   let {
@@ -655,12 +670,9 @@ Each change sends a simulated fix through `demoRide`.
     -webkit-user-select: none;
   }
   /* The dock can share the Start row. Keep the previous waypoint's break
-     and the return button clear of it when following the rider. */
+     clear of it when following the rider. */
   :global(#timeline-track:has(.previous:not(.start))) {
     scroll-padding-bottom: calc(var(--timeline-bottom) + 64px);
-  }
-  :global(#ride-timeline #find-me) {
-    bottom: calc(64px + env(safe-area-inset-bottom));
   }
   #sim-dock button {
     width: 40px;

@@ -320,9 +320,11 @@ ridden say, so that it moves at the pace of the ride and never jumps:
 - Let the colour follow the glow with a 0.6 s fade, so that it changes gently
   between fixes; with reduced motion, without one.
 
-Follow the active leg until the rider scrolls away. Keep **Find me** available
-during manual exploration. Tap the speed to change the pace. Clamp note previews
-to two lines and keep the full note scrollable in details.
+Follow the active leg until the rider scrolls away. Hide **Find me** while the
+whole active leg stays in view, even during manual scrolling. Place the button
+12 px above the bottom safe area. Raise it only when the simulator dock needs
+the space. Tap the speed to change the pace. Clamp note previews to two lines
+and keep the full note scrollable in details.
 
 ## Checks
 

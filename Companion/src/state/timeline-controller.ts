@@ -75,6 +75,9 @@ export function openTimeline(
   let plan = timingById(original);
   let home = 0,
     following = true;
+  // Scroll positions that keep the whole active leg inside the safe area.
+  let visibleFrom = 0,
+    visibleUntil = 0;
   let previousIndex: number | undefined;
   /** Where layout() places the rider, kept to glide there after a relayout. */
   let riderShift = '0px';
@@ -433,11 +436,18 @@ export function openTimeline(
 
     // Stay on the same pair of waypoints until the departure threshold is
     // crossed. Reserve spare height for upcoming points above the active leg.
-    const bottom = top(active) + active.offsetHeight;
+    const activeTop = top(active);
+    const bottom = activeTop + active.offsetHeight;
     // Keep the active waypoint clear of the floating actions on short screens.
     const inset = getComputedStyle(track);
+    visibleFrom =
+      bottom -
+      track.clientHeight +
+      parseFloat(inset.getPropertyValue('--timeline-bottom'));
+    visibleUntil =
+      activeTop - parseFloat(inset.getPropertyValue('--timeline-top'));
     const ideal = Math.min(
-      top(active) - parseFloat(inset.scrollPaddingTop),
+      activeTop - parseFloat(inset.scrollPaddingTop),
       bottom - track.clientHeight + parseFloat(inset.scrollPaddingBottom)
     );
     home = Math.max(
@@ -451,12 +461,17 @@ export function openTimeline(
 
   /** Whether the view follows the rider, and the label of the button that brings it back. */
   function scrollStatus() {
-    const delta = home - track.scrollTop;
+    const scroll = track.scrollTop;
+    const delta = home - scroll;
     following = Math.abs(delta) < 40;
-    trip.jump = following
-      ? ''
-      : (delta > 0 ? '↓ ' : '↑ ') +
-        (currentPosition!.state.distance == null ? 'Back to start' : 'Find me');
+    const inView = scroll >= visibleFrom && scroll <= visibleUntil;
+    trip.jump =
+      following || inView
+        ? ''
+        : (delta > 0 ? '↓ ' : '↑ ') +
+          (currentPosition!.state.distance == null
+            ? 'Back to start'
+            : 'Find me');
   }
 
   /**

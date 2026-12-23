@@ -81,6 +81,28 @@ test('after reload the alarm shows focus only on keyboard navigation', async () 
   await expect(page.locator('#alarm-sheet')).toBeVisible();
 });
 
+test('Find me stays near the bottom when the simulator moves away', async () => {
+  await t.publish('sim');
+  const page = t.page;
+  await page.setViewportSize({ width: 402, height: 660 });
+  await page.goto(t.origin + '/demo/');
+  await page.locator('#timeline').tap();
+  await page.locator('#timeline-track').evaluate((el) => (el.scrollTop = 0));
+  const jump = page.locator('#find-me');
+  await expect(jump).toHaveText('↓ Find me');
+  const dock = page.locator('#sim-dock');
+  const box = (await dock.boundingBox())!;
+  const button = (await jump.boundingBox())!;
+  expect(button.y + button.height).toBeLessThan(box.y);
+  await page.mouse.move(box.x + 30, box.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 30, 30, { steps: 6 });
+  await page.mouse.up();
+  await expect(jump).toHaveCSS('bottom', '12px');
+  await jump.tap();
+  await expect(jump).toBeHidden();
+});
+
 test('simulator controls drive the timeline', async () => {
   await t.publish('sim');
   const page = t.page;
