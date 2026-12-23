@@ -211,6 +211,34 @@ test('adding a break on arrival keeps the elapsed time after returning and reloa
   });
 });
 
+test('the break wheels use the available height above three cut-offs', async () => {
+  const page = t.page;
+  await page.setViewportSize({ width: 402, height: 660 });
+  await t.openRide('waypoints/evening-ride.gpx');
+  await page.locator('#timeline').tap();
+  await page.locator('.target .waypoint-pin').tap();
+  await page.locator('.break-field').tap();
+  const editor = page.locator('#break-editor');
+  await expect(editor).toBeInViewport({ ratio: 1 });
+  const hours = editor.locator('#break-hour');
+  const minutes = editor.locator('#break-minute');
+  for (const [height, minimum] of [
+    [660, 144],
+    [710, 176]
+  ]) {
+    await page.setViewportSize({ width: 402, height });
+    const size = (await hours.boundingBox())!.height;
+    expect(size).toBeGreaterThanOrEqual(minimum);
+    expect((await minutes.boundingBox())!.height).toBe(size);
+    expect((await editor.boundingBox())!.y).toBeGreaterThanOrEqual(44);
+    await expect(editor.locator('.deadline')).toHaveCount(3);
+    await expect(editor.locator('.deadline').last()).toBeInViewport({
+      ratio: 1
+    });
+    await expect(editor.locator('.action button')).toBeInViewport({ ratio: 1 });
+  }
+});
+
 test('the break wheels preview later arrivals without committing the duration', async () => {
   const page = t.page;
   await page.clock.setFixedTime('2027-07-23T15:00:00Z');

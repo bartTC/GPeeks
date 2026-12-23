@@ -266,6 +266,22 @@ Remove write to the ride. Dismissing the sheet discards the selection.
   .capsule:disabled {
     opacity: 0.42;
   }
+  /* Let the wheels give up space before the forecast needs to scroll. */
+  .sheet {
+    display: flex;
+    flex-direction: column;
+  }
+  .sheet > :not(.speed-picker) {
+    flex: none;
+  }
+  .speed-picker {
+    height: 176px;
+    min-height: 144px;
+  }
+  .speed-picker :global(.wheel) {
+    height: auto;
+    align-self: stretch;
+  }
   .speed-picker :global(#break-hour) {
     text-align: right;
   }
@@ -398,19 +414,8 @@ Remove write to the ride. Dismissing the sheet discards the selection.
     #cutoff-list {
       margin-top: 9px;
     }
-    .speed-picker :global(.wheel) {
-      height: 148px;
-    }
-  }
-  @media (max-height: 753px) {
-    .speed-picker :global(.wheel) {
-      height: 127px;
-    }
   }
   @media (max-height: 710px) {
-    .speed-picker :global(.wheel) {
-      height: 110px;
-    }
     .break-total {
       padding-block: 7px;
     }

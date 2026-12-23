@@ -458,7 +458,7 @@
     }
   }
   @media (max-height: 640px) {
-    .time-sheet .speed-picker .wheel {
+    #alarm-sheet .speed-picker .wheel {
       max-height: 112px;
     }
   }

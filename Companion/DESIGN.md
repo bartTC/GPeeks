@@ -270,14 +270,16 @@ single primary capsule visible above the safe areas as Safari's controls change
 height. Leave at least 44 px of backdrop above the sheet. Scroll the content
 between the header and action when space runs out.
 
-**Planned break** uses hours and minutes with unit labels. Put the waypoint name
-and arrival above the heading and the remove button beside Close. Below the four
-presets, stripe the proposed departure and show elapsed and remaining time at a
-reached waypoint. Show the finish first in blue. Pair the muted current arrival
-with the proposed arrival and put its signed margin below. Place **More stops**
-beside the dotted line in each gap, aligned with the waypoint names. Expand the
-stops in place over 620 ms and remove the button as the gap opens. Reset on the
-next visit. Respect Reduce Motion.
+**Planned break** uses hours and minutes with unit labels. Give the wheels 176
+px when the forecast fits. Let them shrink to 144 px before scrolling the
+content between the header and action. Put the waypoint name and arrival above
+the heading and the remove button beside Close. Below the four presets, stripe
+the proposed departure and show elapsed and remaining time at a reached
+waypoint. Show the finish first in blue. Pair the muted current arrival with the
+proposed arrival and put its signed margin below. Place **More stops** beside
+the dotted line in each gap, aligned with the waypoint names. Expand the stops
+in place over 620 ms and remove the button as the gap opens. Reset on the next
+visit. Respect Reduce Motion.
 
 **Alarm** uses a colon between the wheels. Place the clock icon and remaining
 duration before Close, with **Tomorrow** below when needed. Keep the 10, 20 and
