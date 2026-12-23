@@ -134,8 +134,10 @@ test('timeline location banner tracks permission and accuracy', async () => {
   await expect(accuracy).toHaveText('8 m');
   const box = await boxOf(accuracy);
   expectClose(box.x + box.width, 320, { delta: 16 });
-  const pace = await boxOf(page.locator('#pace'));
-  expect(pace.x + pace.width).toBeLessThan(box.x);
+  const name = await boxOf(page.locator('#ride-name'));
+  const alarm = await boxOf(page.locator('#alarm-open'));
+  expect(name.x + name.width).toBeLessThan(alarm.x);
+  expect(alarm.x + alarm.width).toBeLessThan(box.x);
   await page.evaluate('fail(2)');
   await expect(accuracy).toBeHidden();
   await expect(banner).toContainText('GPS unavailable');

@@ -13,6 +13,73 @@ function fixture(name: string) {
   return path.join(FIXTURES, name);
 }
 
+test('one ride average preserves the climb and descent in the forecast', async () => {
+  await t.openRide('waypoints/evening-ride.gpx');
+  const result = await t.page.evaluate(() => {
+    const s = rideTest.app.currentSession;
+    const start = { distance: 0, now: 0 };
+    const plan = s.forecast(start);
+    const preview = s.forecast({ ...start, speed: 21 });
+    const before = s.forecast(start);
+    const applied = s.applySpeed(21, start);
+    const summit = s.forecast({ distance: 15000, now: 4000 });
+    return { plan, preview, before, applied, summit };
+  });
+  const { plan, preview, before, applied, summit } = result;
+  expect(plan.speed).toBeCloseTo(22.9, 1);
+  expect(before).toEqual(plan);
+  expect(preview).toEqual(applied);
+  expect(applied.speed).toBe(21);
+  expect(summit.speed).toBe(21);
+  expect(applied.finish.moving).toBeCloseTo(
+    (applied.finish.distance * 3.6) / 21,
+    5
+  );
+  const uphill = applied.next.moving - summit.next.moving;
+  expect(uphill).toBeGreaterThan((15000 * 3.6) / 21);
+  expect(summit.next.moving).toBeLessThan(
+    ((summit.next.distance - 15000) * 3.6) / 21
+  );
+  expect(summit.finish.arrival).toBeCloseTo(
+    4000 + applied.finish.moving - uphill,
+    5
+  );
+});
+
+test('a new file never inherits speed or invents missing rider settings', async () => {
+  await t.openRide('waypoints/evening-ride.gpx');
+  await t.page.evaluate(() =>
+    rideTest.app.currentSession.applySpeed(30, { distance: 0, now: 0 })
+  );
+  for (const file of [
+    'tracks/line-10km.gpx',
+    'files/settings-odd.gpx',
+    'tracks/no-elevation.gpx'
+  ]) {
+    await t.openRide(file);
+    const page = t.page;
+    await page.locator('#timeline').tap();
+    await expect(page.locator('#pace')).toHaveText(
+      'Set average speed for an estimate'
+    );
+    await expect(page.locator('#trip-time')).toHaveText('ETA —');
+    await page.locator('#pace').tap();
+    await expect(page.locator('#speed-whole')).toHaveAttribute(
+      'aria-valuenow',
+      '25'
+    );
+    await expect(
+      page.getByRole('button', { name: 'Apply from here' })
+    ).toBeEnabled();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#trip-time')).toHaveText('ETA —');
+    await expect(page.locator('#pace')).toHaveText(
+      'Set average speed for an estimate'
+    );
+    await page.keyboard.press('Escape');
+  }
+});
+
 test('speed changes apply from here', async () => {
   await t.openRide('tracks/no-elevation.gpx');
   const result = nulls(

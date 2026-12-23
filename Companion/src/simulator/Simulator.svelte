@@ -153,7 +153,7 @@ Each change sends a simulated fix through `demoRide`.
   let { source }: { source: typeof demoRide } = $props();
   let session: RideSession, restart: () => void;
   let distance = $state(0),
-    pace = $state(25),
+    pace = $state<number | null>(null),
     total = $state(0);
   let signal = $state('track'),
     accuracy = $state('6'),
@@ -186,7 +186,7 @@ Each change sends a simulated fix through `demoRide`.
   const finished = $derived(distance >= total);
 
   function updatePace() {
-    pace = session.forecast({ distance, now: source.now() })?.speed ?? 25;
+    pace = session.speed;
   }
   /**
    * Minutes of a Unix time in the offset of the planned start, as the
@@ -221,7 +221,7 @@ Each change sends a simulated fix through `demoRide`.
       source.fix({
         ...coordinates(session.ride.points, distance, signal === 'off'),
         accuracy: Number(accuracy),
-        speed: pace / 3.6
+        speed: pace == null ? null : pace / 3.6
       });
     if (finished) pause();
   }
@@ -290,19 +290,18 @@ Each change sends a simulated fix through `demoRide`.
   }
   /**
    * The moving time from the start to a distance, in seconds: in each
-   * stretch at its speed, else by the cycling estimate, else at 25 km/h.
+   * stretch use the same terrain profile and average as the forecast.
    * Planned stops add nothing: they are a note of the plan, not a halt.
    */
   function movingAt(metres: number) {
     const stretch = stretches.findLast((s) => s.from <= metres) ?? stretches[0];
-    const estimate = (at: number) =>
-      session.estimate?.movingAt(at) ?? (at * 3.6) / 25;
-    return (
-      stretch.moving +
-      (stretch.speed
-        ? ((metres - stretch.from) * 3.6) / stretch.speed
-        : estimate(metres) - estimate(stretch.from))
-    );
+    const { from, moving, speed } = stretch;
+    const profile = session.estimate;
+    if (profile)
+      return (
+        moving + profile.movingAt(metres, speed) - profile.movingAt(from, speed)
+      );
+    return speed ? moving + ((metres - from) * 3.6) / speed : moving;
   }
   /** Moving time and the breaks taken up to this distance. */
   function elapsedAt(metres: number) {
@@ -456,7 +455,7 @@ Each change sends a simulated fix through `demoRide`.
     <button
       id="sim-play"
       onclick={play}
-      disabled={finished}
+      disabled={finished || !pace}
       type="button"
       aria-label={timer === null ? 'Play' : 'Pause'}
     >
@@ -506,7 +505,9 @@ Each change sends a simulated fix through `demoRide`.
     </div>
     <div class="sim-metrics">
       <span id="sim-km">{km(distance)} / {km(total)} km</span
-      ><span id="sim-speed">{speedText(pace)} km/h</span>
+      ><span id="sim-speed">{
+        pace ? speedText(pace) + ' km/h' : 'Set average speed'
+      }</span>
     </div>
     <!-- Made anew for each length of route: a range whose value was never
     written takes the middle of its new maximum, and 0 km is never written
@@ -514,6 +515,7 @@ Each change sends a simulated fix through `demoRide`.
     {#key total}
       <input
         id="sim-distance"
+        disabled={!pace}
         max={total}
         aria-valuetext={km(distance) + ' km'}
         bind:value={() => distance, (n: number) => jump(n)}
@@ -529,7 +531,7 @@ Each change sends a simulated fix through `demoRide`.
         <button
           id="sim-next"
           onclick={next}
-          disabled={finished}
+          disabled={finished || !pace}
           type="button"
           aria-label="Next waypoint"
           >Next ▸</button

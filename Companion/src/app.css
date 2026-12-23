@@ -132,12 +132,20 @@
 
 @layer components {
   .break-plan,
+  .break-total,
   .night-edge {
     --hatching: repeating-linear-gradient(
       130deg,
       transparent 0 6px,
       var(--stripe) 6px 8px
     );
+  }
+  .break-plan,
+  .break-total {
+    --stripe: color-mix(in srgb, var(--blue) 9%, transparent);
+    background:
+      var(--hatching), color-mix(in srgb, var(--blue) 5%, var(--tint));
+    color: color-mix(in srgb, var(--blue) 45%, var(--ink));
   }
   .round {
     display: grid;
@@ -213,6 +221,25 @@
     gap: 0.75rem;
     border-bottom: 1px solid var(--line);
     background-color: var(--paper);
+  }
+  .detail-sheet {
+    padding-bottom: 0;
+    box-shadow: 0 -6px 26px #16284610;
+  }
+  .detail-sheet header {
+    padding: 15px 14px 14px 20px;
+    gap: 7px;
+  }
+  .detail-sheet .sheet {
+    padding-bottom: max(1.8125rem, env(safe-area-inset-bottom));
+  }
+  @media (max-width: 335px) {
+    .detail-sheet header {
+      padding-left: 15px;
+    }
+    .detail-sheet .sheet {
+      padding-inline: 15px;
+    }
   }
   .speed-picker {
     position: relative;

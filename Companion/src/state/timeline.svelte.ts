@@ -48,7 +48,6 @@ export const timeline = $state({
   atStart: false,
   speed: '',
   hiddenPin: true,
-  editable: false,
   label: '',
   remaining: '',
   estimate: '',

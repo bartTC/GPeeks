@@ -137,9 +137,8 @@ test('simulator controls drive the timeline', async () => {
 // The clock is the start time and the moving time to the place of the
 // slider, at the speed set or by the estimate, so the same place has the
 // same time however one drags. The sample starts at 17:00 at +02:00.
-// With 20 km/h set, the 30 km to CP1 take 5400 s (a few more, as the track
-// measures CP1 at 30.02 km) and 5 km take 900 s; at 5 km/h, 100 km take
-// 20 h, from 18:00 to 14:00 the next day.
+// The first 30 km include a climb and a descent. At a 20 km/h ride
+// average, the last downhill 5 km take less than 15 minutes.
 test('simulator jumps move the clock at the forecast speed', async () => {
   await t.publish('sim');
   const page = t.page;
@@ -177,26 +176,28 @@ test('simulator jumps move the clock at the forecast speed', async () => {
     'rideTest.app.currentSession.ride.waypoints[0].distance'
   )) as number;
   expect(cp1).toBeCloseTo(30_000, -2);
-  const atCp1 = start + (cp1 * 3.6) / 20;
+  const atCp1 = (await page.evaluate(
+    'rideTest.app.currentSession.forecast({distance: 0, now: rideTest.clock.now()}).next.arrival'
+  )) as number;
   await page.locator('#sim-next').tap();
   await expect(here).toContainText('Reached');
   expect(await clock()).toBeCloseTo(atCp1, 3);
-  await expect(shown).toHaveText('18:30');
+  await expect(shown).toHaveText('18:26');
   await move(5000);
-  expect(await clock()).toBeCloseTo(atCp1 + 900, 3);
+  expect(await clock()).toBeCloseTo(start + 5635.872, 2);
   // Back and forth, as a finger drags, ends where it began.
   for (const metres of [-5000, 3000, -3000, 5000, -5000]) await move(metres);
   expect(await clock()).toBeCloseTo(atCp1, 3);
-  await expect(shown).toHaveText('18:30');
+  await expect(shown).toHaveText('18:26');
   await move(-10_000);
-  expect(await clock()).toBeCloseTo(atCp1 - 1800, 3);
-  await expect(shown).toHaveText('18:00');
+  expect(await clock()).toBeCloseTo(start + 4182.77, 2);
+  await expect(shown).toHaveText('18:10');
   await setSpeed(5);
   await move(100_000);
-  await expect(shown).toHaveText('14:00 +1');
-  await expect(page.locator('#sim-now')).toHaveValue('14:00');
+  await expect(shown).toHaveText('14:15 +1');
+  await expect(page.locator('#sim-now')).toHaveValue('14:15');
   await move(-100_000);
-  await expect(shown).toHaveText('18:00');
+  await expect(shown).toHaveText('18:10');
   await page.locator('#sim-reset').tap();
   await expect(shown).toHaveText('17:00');
   // Riding by the estimate with no speed set reaches CP1 at its planned
@@ -879,6 +880,11 @@ test('simulator custom file rewind and drag', async () => {
   await chooser.setFiles(fixture('tracks/no-elevation.gpx'));
   await t.expectRide(page, 'no-elevation.gpx');
   await page.locator('#timeline').tap();
+  await expect(page.locator('#sim-play')).toBeDisabled();
+  await page.locator('#pace').tap();
+  await page.locator('#speed-whole').pressSequentially('21');
+  await page.getByRole('button', { name: 'Apply from here' }).tap();
+  await expect(page.locator('#sim-play')).toBeEnabled();
   const toggle = page.locator('#sim-toggle');
   const panel = page.locator('#sim-panel');
   const box = (await toggle.boundingBox())!;

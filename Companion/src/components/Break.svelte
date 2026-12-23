@@ -37,10 +37,6 @@ A waypoint's planned break. Tap the striped area to open the waypoint details.
 
 <style>
   .break-plan {
-    --stripe: color-mix(in srgb, var(--blue) 9%, transparent);
-    background:
-      var(--hatching), color-mix(in srgb, var(--blue) 5%, var(--tint));
-    color: color-mix(in srgb, var(--blue) 45%, var(--ink));
     display: grid;
     justify-items: end;
     gap: 2px;

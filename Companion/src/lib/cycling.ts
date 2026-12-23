@@ -25,17 +25,15 @@ const bikes = {
  * 60 %, and loses 3 % in the drivetrain. Descents are capped at the maximum
  * speed, 30 % lower on slopes steeper than 8 %, before the rider's offset is
  * added. Never less than 1 m/s, so a wall in the data cannot stall the
- * estimate. Missing settings mean a gravel bike, 90 kg, 150 W, 1 % fatigue
- * per hour and 45 km/h.
+ * estimate. The caller checks the rider and bike inputs once per file.
  */
 function speedOnSlope(slope: number, hours: number, settings: RideSettings) {
-  const [area, rolling] = bikes[settings.bike ?? 'gravel'];
+  const [area, rolling] = bikes[settings.bike!];
   const drag = 0.5 * 1.2 * area;
   const resistance =
-    ((settings.mass ?? 90) * 9.81 * (slope + rolling)) /
-    Math.sqrt(1 + slope * slope);
+    (settings.mass! * 9.81 * (slope + rolling)) / Math.sqrt(1 + slope * slope);
   const remaining = Math.max(0.6, 1 - ((settings.fatigue ?? 1) / 100) * hours);
-  const power = (settings.power ?? 150) * remaining * 0.97;
+  const power = settings.power! * remaining * 0.97;
 
   // Solve the power balance in m/s. Cap descents before applying the rider's offset.
   let lo = 0;
@@ -62,12 +60,12 @@ function speedOnSlope(slope: number, hours: number, settings: RideSettings) {
  * `movingAt` interpolates within it, so every later forecast is a lookup
  * instead of a new simulation. Fatigue grows with the moving time so far.
  *
- * Returns null for hiking and running, and for a track without length or
- * with fewer than two elevations. `pauseFactor` adds the planned pause per
- * hour of moving time.
+ * Requires the rider's cycling settings and at least two elevations.
+ * `pauseFactor` adds the planned pause per hour of moving time.
  */
 export function cyclingEstimate(ride: Ride) {
-  const settings = ride.settings ?? {};
+  const settings = ride.settings;
+  if (!settings?.power || !settings.mass || !settings.bike) return null;
   if (settings.sport && settings.sport !== 'cycling') return null;
   const profile = ride.points.filter(
     (point): point is TrackPoint & { elevation: number } =>
@@ -106,12 +104,20 @@ export function cyclingEstimate(ride: Ride) {
     previous = height;
   }
 
+  const mean = (ride.totalDistance * 3.6) / seconds[count];
+  const average = Math.round(mean * 10) / 10;
+  // An extreme GPX correction can put the result outside the picker range.
+  if (!Number.isFinite(average) || average < 0.1 || average > 99.9) return null;
   return {
+    average,
     pauseFactor: 1 + (settings.pauseMinutes ?? 0) / 60,
-    movingAt(distance: number) {
+    movingAt(distance: number, speed?: number | null) {
       const position = Math.max(0, Math.min(count, distance / step));
       const i = Math.min(count - 1, Math.floor(position));
-      return seconds[i] + (seconds[i + 1] - seconds[i]) * (position - i);
+      const time = seconds[i] + (seconds[i + 1] - seconds[i]) * (position - i);
+      // Use the same factor on every stretch. Confirming the displayed
+      // tenth keeps the original unrounded plan.
+      return speed == null || speed === average ? time : time * (mean / speed);
     }
   };
 }

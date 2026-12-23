@@ -56,7 +56,19 @@ test('gpx parity with mac', async () => {
       for (const file of input.files!) {
         // The Swift fixture suite pins the same waypoint limit.
         const t = await readGPX(file, { waypointLimit: 250 });
-        const plan = t && new RideSession(t).plan;
+        // The Mac parity harness explicitly supplies these factory values
+        // for missing fields. Only use them here to compare the two models.
+        const plan =
+          t &&
+          new RideSession({
+            ...t,
+            settings: {
+              ...t.settings,
+              power: t.settings?.power ?? 150,
+              mass: t.settings?.mass ?? 90,
+              bike: t.settings?.bike ?? 'gravel'
+            }
+          }).plan;
         rows.push([
           file.name,
           t && {
@@ -369,12 +381,12 @@ test('gpx parity planned times', async () => {
   );
   expectClose(deadline.margin, 36000 - deadline.elapsed, { places: 5 });
   expect(deadline.margin).toBeGreaterThan(0);
-  await t.openRide('tracks/line-10km.gpx');
+  await t.openRide('waypoints/cutoffs-without-start.gpx');
   const [planned, climb, manual] = nulls(
     await t.page.evaluate(async () => {
       const { currentSession: session } = (window as any).rideTest.app;
       const climb = session.forecast({ distance: 2000, now: 100 });
-      const manual = session.forecast({ distance: 2000, now: 100, speed: 20 });
+      const manual = session.forecast({ distance: 2000, now: 100, speed: 35 });
       return [session.plan.finish, climb.finish, manual.finish];
     })
   );

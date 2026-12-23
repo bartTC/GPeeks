@@ -46,9 +46,9 @@ km from 17:00 into the night, with no planned stops.
 
 - **Start** defaults to the planned start in the file or the time of opening.
   Until you edit **Current Time**, changing **Start** shifts the entire ride.
-  Moving time uses the selected speed or the cycling estimate (25 km/h when
-  there is none). A speed change applies from that position. Only breaks taken
-  add time.
+  Moving time follows the forecast. Without a cycling estimate, set the average
+  in the active leg before playing or scrubbing. A speed change applies from
+  that position. Only breaks taken add time.
 - **Current Time** pauses playback and sets the clock at the current position.
   Once set, it stays fixed when you edit **Start**. Both fields keep their
   calendar day. They can be equal. An edit that puts **Current Time** before
@@ -212,11 +212,11 @@ of the ride and tap **Find me** to return. The rider pin is a passive marker.
 Adjust distance limits in **Settings** on the dashboard. Off track, the orange
 pin shows the direct distance to the target. Approximate times carry an ≈.
 
-Tap the filename for ride notes. Tap the speed or the estimate to preview a new
-moving average in 0.5 km/h steps. **Apply from here** changes the remaining ride
-from the current position, or from the start before the first fix. The footer
-switches between progress and distance left, and between finish time and time
-left. Without a start time or a fix, only durations are available.
+Tap the filename for ride notes. Tap the estimate in the active leg to preview a
+new moving average in 0.1 km/h steps. **Apply from here** changes the remaining
+ride from the current position, or from the start before the first fix. The
+footer switches between progress and distance left, and between finish time and
+time left. Without a start time or a fix, only durations are available.
 
 A striped area beside the waypoint shows the planned break and expected
 departure. Tap it to open the waypoint details. The rider follows the same pins
@@ -232,8 +232,8 @@ known colour extends to the bottom. Dawn, sunrise, sunset and nightfall keep
 their time labels as the rider passes them. When a whole twilight falls during a
 stop, a narrow striped line marks the change at that location.
 
-The cycling estimate distributes travel time kilometre by kilometre. A set speed
-gives an even pace. The app checks the same solar elevation thresholds as the
+The cycling estimate distributes travel time kilometre by kilometre, including
+after a speed change. The app checks the same solar elevation thresholds as the
 Mac at intervals of up to five minutes. Times are approximate. Before the first
 fix, the preview uses the planned start and the file's daylight setting.
 
@@ -403,7 +403,7 @@ plan, points, waypoints and legs are available without reopening the file.
   `sectionStats(points, from, to)` uses the nearest samples for elevation.
   Planned waypoint stops are seconds. Start and cut-off strings retain their
   time zone offsets. Unreadable dates are kept separately. Missing equipment and
-  speed settings stay unset until a forecast supplies defaults.
+  speed settings stay unset.
 
 ## Cycling times
 
@@ -411,11 +411,11 @@ Opening a valid ride starts a new in-memory `RideSession`. The app exports it as
 `currentSession`. All calculations use metres, km/h for entered speeds, Unix
 seconds for clocks and seconds for durations. Round only for display.
 
-- `session.plan` uses the GPX settings and the Mac factory defaults for missing
-  values. As in the Mac [cycling model](../Documentation/time-estimate.md), the
-  estimate accounts for slope, power, fatigue, downhill limits and regular
-  pauses. Surface is unknown in the Companion. Without a start, elapsed times
-  are available but clock times and margins are null. Without a usable height
+- `session.plan` requires power, mass, bike type and at least two elevations. As
+  in the Mac [cycling model](../Documentation/time-estimate.md), the estimate
+  accounts for slope, power, fatigue, downhill limits and regular pauses.
+  Surface is unknown in the Companion. Without a start, elapsed times are
+  available but clock times and margins are null. Without a usable height
   profile or for a non-cycling plan, enter a moving average to get an ETA.
 - `session.forecast({distance, now})` predicts the remaining ride from a fix. An
   hour spent standing still costs an hour of margin. For a stop already reached,
@@ -423,10 +423,13 @@ seconds for clocks and seconds for durations. Round only for display.
   Without a departure, the estimate starts now and is marked approximate. The
   caller can also set `approximate` for an off-track fix.
 - `session.applySpeed(28.5, {distance, now})` records a change from here. Pass
-  `speed` or a proposed `departure` to `forecast` for a temporary preview.
-  Manual speeds replace the profile and regular pause allowance. Both modes
-  include planned stops strictly before each destination, including hidden
-  stops. Waypoints at the same distance share an arrival time.
+  `speed` or a proposed `departure` to `forecast` for a temporary preview. The
+  ride average is route length divided by moving time, excluding pauses. A
+  change multiplies each remaining stretch's moving time by the original
+  whole-route average divided by the selected average. This preserves the
+  profile and the regular pause allowance. Without a profile the rider's speed
+  applies uniformly. Include stops strictly before each destination, including
+  hidden stops. Waypoints at the same distance share an arrival time.
 - Each result includes the next visible destination, waypoint times, finish and
   the smallest upcoming margin among visible checkpoints and the finish.
   Negative margins are late. The Companion marks a margin below 20 minutes as

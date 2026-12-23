@@ -25,7 +25,7 @@ export interface Sample {
  * waypoints would, and it stays at its place on the road as the rider comes
  * up to it. Each pair keeps its own times, so the forecast's pause and breaks
  * still count; the height is even in distance, as the timeline draws a leg.
- * Without moving times, as at a set speed, the pace is even and nothing is
+ * Without a cycling profile the pace is even and nothing is
  * added.
  */
 export function along(

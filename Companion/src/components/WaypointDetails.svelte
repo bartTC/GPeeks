@@ -5,6 +5,7 @@ taps and Escape local to the open menu, including when the timeline is modal.
 -->
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
+  import { dismissOutside } from './dismissOutside.ts';
   import AlarmIcon from './AlarmIcon.svelte';
   import type AlarmPicker from './AlarmPicker.svelte';
   import { clock, selected, pointDetails } from '../state/map.svelte.ts';
@@ -62,33 +63,6 @@ taps and Escape local to the open menu, including when the timeline is modal.
       positionEvents.removeEventListener('change', refresh);
     };
   });
-
-  /** Only dismiss a tap that begins and ends outside the sheet. */
-  function dismissOutside(dialog: HTMLDialogElement) {
-    function outside(e: MouseEvent) {
-      if (e.target !== dialog) return false;
-      const r = dialog.getBoundingClientRect();
-      return (
-        e.clientX < r.left ||
-        e.clientX > r.right ||
-        e.clientY < r.top ||
-        e.clientY > r.bottom
-      );
-    }
-    let startedOutside = false;
-    const start = (e: PointerEvent) => {
-      startedOutside = outside(e);
-    };
-    const end = (e: MouseEvent) => {
-      if (startedOutside && outside(e)) dialog.close();
-    };
-    dialog.addEventListener('pointerdown', start);
-    dialog.addEventListener('click', end);
-    return () => {
-      dialog.removeEventListener('pointerdown', start);
-      dialog.removeEventListener('click', end);
-    };
-  }
 
   /** Fit the menu above or below the button and keep it above the phone keyboard. */
   function openMenu(menu: HTMLDialogElement, button: HTMLElement) {
@@ -177,7 +151,7 @@ taps and Escape local to the open menu, including when the timeline is modal.
   bind:this={detail}
   {@attach dismissOutside}
   onclose={() => (selected.current = null)}
-  class="map-sheet"
+  class="map-sheet detail-sheet"
   aria-labelledby="point-title"
 >
   <header>
@@ -366,12 +340,9 @@ taps and Escape local to the open menu, including when the timeline is modal.
     font-size: 1.0625rem;
     line-height: 1.35;
     font-variant-numeric: tabular-nums;
-    padding-bottom: 0;
-    box-shadow: 0 -6px 26px #16284610;
   }
   #map-detail .sheet {
     font-size: inherit;
-    padding-bottom: max(1.8125rem, env(safe-area-inset-bottom));
   }
   #point-kind {
     margin-bottom: 3px;
@@ -440,10 +411,6 @@ taps and Escape local to the open menu, including when the timeline is modal.
   header > div {
     min-width: 0;
     margin-right: auto;
-  }
-  #map-detail header {
-    padding: 15px 14px 14px 20px;
-    gap: 7px;
   }
   header svg {
     width: 20px;
@@ -661,9 +628,6 @@ taps and Escape local to the open menu, including when the timeline is modal.
     #map-detail {
       font-size: 16px;
     }
-    #map-detail .sheet {
-      padding-inline: 15px;
-    }
     #point-title {
       font-size: 22px;
     }
@@ -680,9 +644,6 @@ taps and Escape local to the open menu, including when the timeline is modal.
       min-width: 90px;
       padding-inline: 9px;
       gap: 4px;
-    }
-    #map-detail header {
-      padding-left: 15px;
     }
   }
 </style>

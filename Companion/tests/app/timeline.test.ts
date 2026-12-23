@@ -53,10 +53,10 @@ test('numbers follow the device region', async () => {
     await page
       .getByRole('spinbutton', { name: 'Whole km/h' })
       .pressSequentially('28');
-    await page.getByRole('spinbutton', { name: 'Tenths' }).press('End');
+    await page.getByRole('spinbutton', { name: 'Tenths' }).press('5');
     await page.getByRole('button', { name: 'Apply from here' }).click();
-    await expect(page.locator('#pace'), locale).toHaveText(
-      `28${decimal}5 km/h`
+    await expect(page.locator('#pace .speed'), locale).toHaveText(
+      `Ø 28${decimal}5 km/h`
     );
     await page.evaluate('sendFix()');
     await expect(page.locator('#here'), locale).toContainText(
@@ -644,12 +644,117 @@ test('timeline shortens only long inactive leg labels', async () => {
   await expect(labels.nth(4)).toHaveText('0.2');
 });
 
+test('the speed sheet opens at the bottom and tapping outside discards the preview', async () => {
+  const page = t.page;
+  await t.openRide('waypoints/evening-ride.gpx');
+  await page.locator('#timeline').tap();
+  const sheet = page.locator('#speed-sheet');
+  const eta = page.locator('#trip-time');
+  const initial = await eta.innerText();
+  await page.locator('#pace').tap();
+  await expect(sheet.getByRole('heading')).toHaveText('Set average speed');
+  await expect(sheet).not.toContainText('bike computer');
+  await expect(sheet).toBeInViewport({ ratio: 1 });
+  const box = (await sheet.boundingBox())!;
+  expect(box.y + box.height).toBeCloseTo(page.viewportSize()!.height, 0);
+  expect(box.width).toBe(page.viewportSize()!.width);
+  const preview = sheet.locator('#speed-finish');
+  await expect(preview).toHaveText('23:07');
+  await expect(sheet.locator('.cutoff')).toHaveText([
+    'Cut-off 00:30 +1',
+    'Cut-off 20:00'
+  ]);
+  await expect(sheet.locator('.margin')).toHaveText([
+    '1 h 23 min margin',
+    '1 h 45 min margin'
+  ]);
+  await expect(sheet.locator('#speed-stops')).toHaveCount(0);
+  await page.locator('#speed-whole').press('ArrowDown');
+  await expect(preview).not.toHaveText('23:07');
+  await expect(sheet.locator('.margin').first()).not.toHaveText(
+    '1 h 23 min margin'
+  );
+  await expect(sheet.locator('.margin').last()).not.toHaveText(
+    '1 h 45 min margin'
+  );
+  await expect(sheet.locator('#speed-delta')).toHaveCount(0);
+  await page.touchscreen.tap(90, box.y / 2);
+  await expect(sheet).toBeHidden();
+  await expect(page.locator('#ride-timeline')).toBeVisible();
+  await expect(page.locator('#pace .speed')).toHaveText('Ø 22.9 km/h');
+  await expect(eta).toHaveText(initial);
+});
+
+test('the speed preview totals breaks between the finish and the next waypoint', async () => {
+  const page = t.page;
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto(t.url);
+  const ride = midway(true).replace(
+    '<trk>',
+    `<wpt lat="${54.2255 + 7500 / 111195}" lon="13.09"><name>Water</name>
+      <extensions><gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" stop="15"/></extensions>
+    </wpt><trk>`
+  );
+  await page.setInputFiles('#file', {
+    name: 'breaks.gpx',
+    mimeType: 'application/gpx+xml',
+    buffer: Buffer.from(ride)
+  });
+  await page.locator('#timeline').tap();
+  await setSpeed(page, 20);
+  await page.locator('#pace').tap();
+  const preview = page.locator('#speed-forecast');
+  await expect(preview).toHaveText(
+    /Finish\s*1 h 30 min\s*Total planned breaks\s*1 h\s*Mid\s*15 min/
+  );
+  const wheel = page.locator('#speed-whole');
+  const top = (await wheel.boundingBox())!.y;
+  await wheel.pressSequentially('30');
+  await expect(preview.locator('#speed-delta')).toHaveText('10 min earlier');
+  await expect(preview.locator('#speed-next')).toHaveText('10 min');
+  await expect(preview.locator('#speed-stops')).toHaveText('1 h');
+  expectClose((await wheel.boundingBox())!.y, top, { delta: 1 });
+  await wheel.pressSequentially('10');
+  await expect(preview.locator('#speed-delta')).toHaveText('30 min later');
+  await expect(preview.locator('#speed-finish')).toHaveText('2 h');
+});
+
+test('the speed preview includes only the breaks left and shows the finish once on the final leg', async () => {
+  const page = t.page;
+  await t.mockRideLocation();
+  await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
+  await t.openRide('waypoints/cutoffs-and-stops.gpx');
+  await page.locator('#timeline').tap();
+  await page.locator('#pace').tap();
+  const sheet = page.locator('#speed-sheet');
+  await expect(sheet.locator('#speed-stops')).toHaveText('8 h 45 min');
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect(sheet.locator('.primary')).toBeInViewport({ ratio: 1 });
+  const wheel = sheet.locator('#speed-whole');
+  const top = (await wheel.boundingBox())!.y;
+  await wheel.press('5');
+  await expect(sheet.locator('.margin.late').first()).toContainText('late');
+  expectClose((await wheel.boundingBox())!.y, top, { delta: 1 });
+  await page.keyboard.press('Escape');
+  await page.evaluate('sendFix(54.15, 13.09)');
+  await expect(page.locator('.target .waypoint-pin')).toHaveAccessibleName(
+    'Finish'
+  );
+  await page.locator('#pace').tap();
+  await expect(sheet.locator('.stop')).toHaveCount(1);
+  await expect(sheet.locator('#speed-finish')).toBeVisible();
+  await expect(sheet.locator('.cutoff')).toBeVisible();
+});
+
 test('speed wheels cover the picker and keep text readable', async () => {
   const page = t.page;
   await t.openRide('tracks/no-elevation.gpx');
   await page.locator('#timeline').tap();
   await page.locator('#pace').tap();
   const sheet = page.locator('#speed-sheet');
+  await expect(sheet).toBeInViewport({ ratio: 1 });
+  await expect(sheet.locator('#speed-next')).toHaveCount(0);
   const picker = sheet.locator('.speed-picker');
   const wheels = await sheet.getByRole('spinbutton').all();
   expect(wheels.length).toBe(2);
@@ -682,7 +787,7 @@ test('speed wheels cover the picker and keep text readable', async () => {
     await page.touchscreen.tap(box.x + 4, y - 44);
     await expect(whole).toHaveAttribute('aria-valuenow', '24');
     await page.touchscreen.tap(box.x + box.width - 4, y + 44);
-    await expect(tenths).toHaveAttribute('aria-valuenow', '5');
+    await expect(tenths).toHaveAttribute('aria-valuenow', '1');
     await whole.press('ArrowUp');
     await tenths.press('Home');
     const unit = (await picker.locator('.speed-unit').boundingBox())!;
@@ -690,9 +795,9 @@ test('speed wheels cover the picker and keep text readable', async () => {
     await page.mouse.down();
     await page.mouse.move(unit.x + 4, y - 44, { steps: 4 });
     await page.mouse.up();
-    await expect(tenths).toHaveAttribute('aria-valuenow', '5');
+    await expect(tenths).toHaveAttribute('aria-valuenow', '1');
     await tenths.press('Home');
-    for (const selector of ['form p', 'output', 'button.primary']) {
+    for (const selector of ['h2', 'output', 'button.primary']) {
       expect(
         await sheet
           .locator(selector)
@@ -716,6 +821,7 @@ test('speed wheels drag preview and cancel', async () => {
   await expect(whole).toHaveAttribute('aria-valuenow', '25', { timeout: 1200 });
   await expect(fraction).toHaveAttribute('aria-valuenow', '0');
   const before = await page.locator('#speed-sheet output').innerText();
+  await expect(page.locator('#speed-sheet')).toBeInViewport({ ratio: 1 });
   const box = (await whole.boundingBox())!;
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
@@ -727,13 +833,15 @@ test('speed wheels drag preview and cancel', async () => {
   await expect(page.locator('#speed-sheet output')).not.toHaveText(before);
   expectClose((await whole.boundingBox())!.y, box.y, { delta: 1 });
   await fraction.press('ArrowUp');
-  await expect(fraction).toHaveAttribute('aria-valuenow', '5');
+  await expect(fraction).toHaveAttribute('aria-valuenow', '1');
   await expect(whole).toHaveAttribute('aria-valuenow', '27');
   await expect(
     page.getByRole('button', { name: 'Apply from here' })
   ).toBeInViewport();
   await page.getByRole('button', { name: 'Close speed' }).tap();
-  await expect(page.locator('#pace')).toHaveText('Set speed');
+  await expect(page.locator('#pace')).toHaveText(
+    'Set average speed for an estimate'
+  );
   await page.locator('#pace').tap();
   await expect(whole).toHaveAttribute('aria-valuenow', '25');
   await expect(fraction).toHaveAttribute('aria-valuenow', '0');
@@ -780,16 +888,16 @@ test('timeline notes plan and manual speed', async () => {
     .getByRole('spinbutton', { name: 'Whole km/h' })
     .pressSequentially('28');
   const fraction = page.getByRole('spinbutton', { name: 'Tenths' });
-  await fraction.press('Home');
+  await fraction.press('4');
   const fractionBox = (await fraction.boundingBox())!;
   await fraction.tap({ position: { x: 25, y: fractionBox.height / 2 + 44 } });
   await expect(fraction).toHaveAttribute('aria-valuenow', '5');
   await page.getByRole('button', { name: 'Apply from here' }).tap();
-  await expect(view.locator('#pace')).toHaveText('28.5 km/h');
+  await expect(view.locator('#pace .speed')).toHaveText('Ø 28.5 km/h');
   await page.reload();
   await expect(page.locator('#ride-title')).toHaveText('Route notes');
   await page.locator('#timeline').tap();
-  await expect(view.locator('#pace')).toHaveText('28.5 km/h');
+  await expect(view.locator('#pace .speed')).toHaveText('Ø 28.5 km/h');
   await expect(view.locator('#trip-time')).toContainText('ETA');
   await view.locator('#trip-time').tap();
   await expect(view.locator('#trip-time')).toContainText('left');
@@ -815,7 +923,9 @@ test('active leg keeps the three times and the compact ride data in their own ro
     '1 h 45 min'
   ]);
   await expect(estimate.locator('.gain')).toHaveText('297 m');
-  await expect(estimate).toContainText('Ø 24 km/h');
+  await expect(page.locator('.ride-bar')).not.toContainText('@');
+  await expect(page.locator('.ride-bar #pace')).toHaveCount(0);
+  await expect(estimate.locator('.speed')).toHaveText('Ø 22.9 km/h');
   for (const width of [430, 375, 320]) {
     await page.setViewportSize({ width, height: 740 });
     for (const cells of [
@@ -829,8 +939,24 @@ test('active leg keeps the three times and the compact ride data in their own ro
       expect(new Set(tops).size).toBe(1);
     }
   }
-  await estimate.tap();
+  await estimate.locator('.speed').tap();
   await expect(page.locator('#speed-sheet')).toBeVisible();
+  await expect(page.locator('#speed-whole')).toHaveAttribute(
+    'aria-valuenow',
+    '22'
+  );
+  await expect(page.locator('#speed-tenths')).toHaveAttribute(
+    'aria-valuenow',
+    '9'
+  );
+  await expect(page.locator('#speed-delta')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.evaluate('sendFix(53.1455, 13.09)');
+  await expect(estimate.locator('.speed')).toHaveText('Ø 22.9 km/h');
+  await setSpeed(page, 30);
+  await expect(estimate.locator('.speed')).toHaveText('Ø 30 km/h');
+  await page.evaluate('sendFix(53.2355, 13.09)');
+  await expect(estimate.locator('.speed')).toHaveText('Ø 30 km/h');
 });
 
 test('a break and an invalid cut-off leave room for the note without empty columns', async () => {
@@ -850,7 +976,7 @@ test('a break and an invalid cut-off leave room for the note without empty colum
   });
   await page.locator('#timeline').tap();
   const target = page.locator('#leg-focus .target');
-  await expect(target.locator('dt')).toHaveText(['From start']);
+  await expect(target.locator('dt')).toHaveCount(0);
   await expect(target.locator('.invalid')).toHaveText('Invalid cut-off');
   await expect(target.locator('.break-plan')).toContainText('45 min');
   await expect(target.locator('.note')).toContainText('Follow the gravel path');
@@ -951,22 +1077,26 @@ test('timeline live leg break off track and finish', async () => {
   await page.getByRole('spinbutton', { name: 'Tenths' }).press('Home');
   await page.getByRole('button', { name: 'Apply from here' }).tap();
   await expect(focus.locator('.target .break-plan')).toContainText(
-    'Leave 15:05'
+    'Leave 15:13'
   );
   const eta = await view.locator('#trip-time').innerText();
   await page.evaluate('sendFix(53.1455, 13.09)');
   await expect(focus.locator('#here')).toContainText('Reached');
+  await expect(focus.locator('#pace .speed')).toHaveText('Ø 30 km/h');
   await expect(focus.locator('.target .break-plan')).toContainText('45 min');
   await expect(focus.locator('.target .break-plan')).toContainText(
-    'Leave 15:05'
+    'Leave 15:13'
   );
   await expect(view.locator('#rider')).toBeVisible();
   await view.locator('#rider').tap();
   await expect(page.locator('#preferences')).toBeHidden();
   await expect(page.locator('#map-detail')).toBeHidden();
   await expect(view.locator('#trip-time')).toHaveText(eta, { timeout: 1000 });
+  await setSpeed(page, 21);
+  await expect(focus.locator('#pace .speed')).toHaveText('Ø 21 km/h');
   await page.evaluate('sendFix(53.148, 13.09)');
   await expect(focus.locator('.target')).toContainText('CP2 tight');
+  await expect(focus.locator('#pace .speed')).toHaveText('Ø 21 km/h');
   await expect(focus.locator('.previous .break-plan')).toContainText('45 min');
   await view
     .locator('#timeline-track')

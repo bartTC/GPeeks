@@ -85,6 +85,13 @@ colon. Each wheel owns its half from top to bottom, including the faded rows and
 the edges of the selection bar. Let touches pass through the separator and
 units. Keep the text above and below available for scrolling.
 
+Open **Set average speed** in the same bottom sheet as waypoint details. Read
+the preview upwards like the timeline. Put the finish at the top and the next
+waypoint at the bottom. Show **Total planned breaks** on a striped row between
+them only while break time remains. On the final leg show the finish once. Keep
+the wheels steady as the values change. Tapping outside or closing the sheet
+discards the preview. Only **Apply from here** saves the speed.
+
 ## Dashboard
 
 Leave space between the logo and the shallow map preview. Centre the route with
@@ -130,8 +137,12 @@ the active leg. Preserve the size of the pins, text and break stripes. Allow
 longer rides to scroll without compressing the rows.
 
 Give the remaining distance the largest type in the active leg. Group the
-duration, average speed and ascent beneath it in one tap target. Separate the
-values with dots and keep each value with its icon if the line wraps.
+duration, speed setting and ascent beneath it in one tap target. Separate the
+values with dots and keep each value with its icon if the line wraps. Show the
+ride average with **Ø** in blue. Keep it steady as the terrain changes. When the
+file lacks the inputs for an estimate, use the same blue tap target to ask for
+the average. Keep this control in the active leg, including at a stop, and leave
+the header free for the filename, alarm and GPS accuracy.
 
 At the next waypoint, show a single time beside its label under the name. For
 two or three values, use the full width below the name and break. Put each label

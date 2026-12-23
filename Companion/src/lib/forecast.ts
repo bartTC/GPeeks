@@ -60,8 +60,8 @@ export interface Timing {
  * A whole forecast: every remaining waypoint, the next visible one, the
  * finish, and the visible point with the smallest cut-off margin.
  *
- * `wait` is what is left of the current break and `speed` the average to
- * the next waypoint in km/h. `approximate` says the times rest on an
+ * `wait` is what is left of the current break and `speed` the fixed ride
+ * average in km/h. `approximate` says the times rest on an
  * uncertain position, or on an unknown time already spent at a stop.
  */
 export interface Forecast {
@@ -95,10 +95,9 @@ function timestamp(iso?: string | null) {
 /**
  * Runs a forecast from a position and a clock to the finish.
  *
- * Without a speed, moving times come from the cycling estimate and the
- * planned pause is added on top. With a speed, the rest of the distance is
- * covered at that moving average with no pause added; planned stops still
- * count either way. Without a
+ * The cycling profile distributes moving time along the route at the chosen
+ * ride average. Without a profile the rider supplies a constant speed.
+ * Pauses and planned stops are separate from moving time. Without a
  * clock, as for a plan with no start time, the rows still have elapsed times
  * but no arrivals or margins.
  *
@@ -126,8 +125,7 @@ function projection(
     finished || departure == null || now == null
       ? 0
       : Math.max(0, departure - now);
-  const planned = speed == null ? estimate : null;
-  const origin = planned ? planned.movingAt(distance) : 0;
+  const origin = estimate?.movingAt(distance, speed) ?? 0;
   const waypoints = [];
   let critical: Forecast['critical'] = null;
   let stops = 0,
@@ -140,12 +138,12 @@ function projection(
     }
   ): Timing {
     const remaining = target.distance! - distance;
-    const moving = planned
-      ? planned.movingAt(target.distance!) - origin
+    const moving = estimate
+      ? estimate.movingAt(target.distance!, speed) - origin
       : remaining > 0
         ? (remaining * 3.6) / speed!
         : 0;
-    const elapsed = moving * (planned ? planned.pauseFactor : 1) + wait + stops;
+    const elapsed = moving * (estimate?.pauseFactor ?? 1) + wait + stops;
     const arrival = now === null ? null : now + elapsed;
     // On a second approach, only the wait left after getting back counts.
     let stop = target.stop ?? 0;
@@ -228,9 +226,6 @@ function projection(
       (row) =>
         !row.hidden && (row.distance > distance || row.id === pendingTarget)
     ) ?? finish;
-  const average =
-    speed ??
-    (next.moving > 0 ? ((next.distance - distance) * 3.6) / next.moving : null);
   return {
     waypoints,
     next,
@@ -238,7 +233,7 @@ function projection(
     critical,
     wait,
     approximate,
-    speed: average
+    speed: speed ?? estimate?.average ?? null
   };
 }
 
@@ -248,7 +243,7 @@ function projection(
  * The estimate is worked out once. Editing a break updates the plan from
  * the planned start. `plan` is null without an estimate. `forecast` is then
  * called for every fix and clock tick and is cheap. The latest speed in
- * `speedChanges` replaces the estimate in every later forecast, and
+ * `speedChanges` sets the ride average for later forecasts, and
  * `onSpeedChange` lets the location state save it. `trail` is when the
  * rider was where, for the colours of the road ridden.
  */
@@ -263,6 +258,9 @@ export class RideSession {
    */
   readonly trail: { distance: number; time: number }[] = [];
   readonly estimate: ReturnType<typeof cyclingEstimate>;
+  get speed() {
+    return this.speedChanges.at(-1)?.speed ?? this.estimate?.average ?? null;
+  }
   plan: Forecast | null;
   /** Only the edits to this copy, keyed by waypoint id. Zero removes a GPX stop. */
   readonly breaks: Record<number, number> = {};

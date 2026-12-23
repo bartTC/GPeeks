@@ -1,17 +1,22 @@
 <!--
 @component
-The sheet for setting the moving average. It shows what the speed means for
-the next waypoint and the finish, and how much earlier or later that is, and
-applies it from the rider's position on.
+Preview the finish, remaining breaks and next waypoint at a new moving
+average. Only applying the speed changes the ride.
 -->
 <script lang="ts">
   import { integer, speedText } from '../lib/numbers.ts';
   import { duration } from '../lib/time.ts';
   import NumberWheel from './NumberWheel.svelte';
+  import { dismissOutside } from './dismissOutside.ts';
 
-  import type { Timing, Forecast } from '../lib/forecast.ts';
+  import type { Timing } from '../lib/forecast.ts';
+  type Preview = {
+    finish: Timing;
+    breaks: number;
+    next: { name: string; timing: Timing } | null;
+  };
   type Context = {
-    project: (speed?: number) => Forecast | null;
+    project: (speed?: number) => Preview | null;
     time: (seconds: number) => string;
     apply: (speed: number) => void;
   };
@@ -30,23 +35,22 @@ applies it from the rider's position on.
   );
 
   /**
-   * Opens the sheet at the current speed, rounded to half a km/h. `project`
-   * gives the forecast at a speed, and `apply` sets the chosen one.
+   * Start the wheels at the ride average, or preview 25 km/h when none is
+   * available. Only `apply` sets the chosen speed on the ride.
    */
-  export function open(current: number, options: Context) {
-    const initial = Math.min(
-      99.5,
-      Math.max(0.5, Math.round((current || 25) * 2) / 2)
-    );
-    whole = Math.floor(initial);
-    tenths = (initial % 1) * 10;
+  export function open(current: number | null, options: Context) {
+    const initial = Math.round((current ?? 25) * 10);
+    whole = Math.floor(initial / 10);
+    tenths = initial % 10;
     context = options;
     sheet.showModal();
   }
 
+  const short = (seconds: number) => duration(seconds).replace(/ 0 min$/, '');
+
   function show(row: Timing) {
     return row.arrival == null
-      ? duration(row.elapsed)
+      ? short(row.elapsed)
       : context?.time(row.arrival);
   }
   function submit(event: SubmitEvent) {
@@ -57,20 +61,74 @@ applies it from the rider's position on.
   }
 </script>
 
+{#snippet point(name: string, row: Timing, finish: boolean)}
+  <span class="stop">
+    <span class="pin" aria-hidden="true">
+      <svg viewBox="0 0 24 24">
+        <path
+          d={
+            finish
+              ? 'M5 21V4c5-4 9 4 15 0v10c-6 4-10-4-15 0'
+              : 'm3 10 18-7-7 18-2-9z'
+          }
+        />
+      </svg>
+    </span>
+    <span class="times">
+      <span class="arrival">
+        <span class="name" title={name}>{name}</span>
+        <b id={finish ? 'speed-finish' : 'speed-next'}>{show(row)}</b>
+      </span>
+      {#if row.cutoff != null && row.margin != null}
+        <span class="deadline">
+          <span class="cutoff">Cut-off {context?.time(row.cutoff)}</span>
+          <span class={['margin', row.state]}>
+            {short(Math.abs(row.margin))} {row.margin < 0 ? 'late' : 'margin'}
+          </span>
+        </span>
+      {:else if finish && before}
+        <span id="speed-delta">{
+          delta
+            ? integer(Math.abs(delta)) +
+              ' min ' +
+              (delta > 0 ? 'later' : 'earlier')
+            : ''
+        }</span>
+      {/if}
+    </span>
+  </span>
+{/snippet}
+
 <dialog
   id="speed-sheet"
+  class="map-sheet detail-sheet"
+  {@attach dismissOutside}
   aria-labelledby="speed-heading"
   bind:this={sheet}
   onclose={() => (context = undefined)}
 >
   <header>
-    <h2 id="speed-heading">Average speed</h2>
-    <button class="round" aria-label="Close speed" onclick={() => sheet.close()}
-      >✕</button
+    <h2 id="speed-heading">Set average speed</h2>
+    <button
+      class="round"
+      aria-label="Close speed"
+      onclick={() => sheet.close()}
     >
+      <svg
+        viewBox="0 0 24 24"
+        width="20"
+        height="20"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <path d="M6 6l12 12M6 18 18 6" />
+      </svg>
+    </button>
   </header>
   <form class="sheet" onsubmit={submit}>
-    <p>Use the moving average from your bike computer.</p>
     <div class="speed-picker">
       <NumberWheel
         id="speed-whole"
@@ -84,51 +142,58 @@ applies it from the rider's position on.
       <NumberWheel
         id="speed-tenths"
         label="Tenths"
-        max={5}
-        step={5}
+        max={9}
         bind:value={tenths}
       />
       <span class="speed-unit" aria-hidden="true">km/h</span>
     </div>
-    <output aria-atomic="true">
+    <output id="speed-forecast" aria-atomic="true">
       {#if result}
-        <span id="speed-forecast">
-          <span>Next waypoint <b id="speed-next">{show(result.next)}</b></span>
-          <span
-            >Planned stops
-            <b id="speed-stops">{
-              duration(result.finish.stops + result.wait)
-            }</b></span
-          >
-          <span>Finish <b id="speed-finish">{show(result.finish)}</b></span>
-          <span id="speed-delta">{
-            delta
-              ? integer(Math.abs(delta)) +
-                ' min ' +
-                (delta > 0 ? 'later' : 'earlier')
-              : ''
-          }</span>
-        </span>
+        {@render point('Finish', result.finish, true)}
+        {#if result.breaks > 0}
+          <span class="stop">
+            <span class="pin clock" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7v5l3 2" />
+              </svg>
+            </span>
+            <span class="break-total">
+              Total planned breaks
+              <b id="speed-stops">{short(result.breaks)}</b>
+            </span>
+          </span>
+        {/if}
+        {#if result.next}
+          {@render point(result.next.name, result.next.timing, false)}
+        {/if}
       {:else}
-        <span id="speed-error">Choose at least {speedText(0.5)} km/h.</span>
+        Choose your average speed.
       {/if}
     </output>
-    <button type="submit" class="primary" disabled={!result}
+    <button type="submit" class="primary capsule" disabled={!result}
       >Apply from here</button
     >
   </form>
 </dialog>
 
 <style>
+  @media (prefers-reduced-motion: no-preference) {
+    #speed-sheet[open] {
+      animation: slide-up 190ms ease-out;
+    }
+    @keyframes slide-up {
+      from {
+        transform: translateY(100%);
+      }
+    }
+  }
   .speed-picker {
     margin-block: 0.75rem;
   }
   .primary {
     display: block;
-  }
-  #speed-sheet p {
-    font-size: 1.125rem;
-    text-wrap: balance;
+    border-radius: 999px;
   }
   #speed-decimal {
     position: absolute;
@@ -141,31 +206,142 @@ applies it from the rider's position on.
     font-size: 1.125rem;
     pointer-events: none;
   }
-  #speed-sheet output {
+  #speed-forecast {
+    --tint: light-dark(#edf6ff, #132a41);
     display: block;
     font-size: 1.125rem;
     font-variant-numeric: tabular-nums;
-    /* Reserve the time difference row so dragging never moves the wheels. */
     line-height: 1.35;
-    min-height: 7.2em;
   }
-  #speed-forecast > span:not(#speed-delta) {
+  .stop {
+    display: grid;
+    grid-template-columns: 26px minmax(0, 1fr);
+    gap: 10px;
+    position: relative;
+  }
+  .stop:not(:last-child) {
+    padding-bottom: 15px;
+  }
+  .stop:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    top: 13px;
+    bottom: -13px;
+    left: 12px;
+    width: 2px;
+    background: var(--line);
+  }
+  .pin {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    color: var(--paper);
+    background: var(--blue);
+  }
+  .pin svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .clock {
+    align-self: center;
+    background: var(--tint);
+    color: color-mix(in srgb, var(--blue) 45%, var(--ink));
+  }
+  .arrival,
+  .deadline,
+  .break-total {
     display: flex;
-    flex-wrap: wrap;
     align-items: baseline;
     justify-content: space-between;
-    column-gap: 8px;
-    padding-block: 4px;
+    gap: 4px 8px;
   }
-  #speed-forecast b {
-    margin-left: auto;
+  .arrival {
+    font-weight: 600;
+  }
+  .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .arrival b {
     font-size: 1.25rem;
+    font-weight: 620;
+    white-space: nowrap;
+  }
+  .deadline,
+  #speed-delta {
+    color: var(--muted);
+    font-size: 0.9375rem;
+    margin-top: 3px;
+  }
+  .deadline {
+    flex-wrap: wrap;
+  }
+  .margin {
+    margin-left: auto;
+    font-weight: 620;
+  }
+  .ok {
+    color: var(--green);
+  }
+  .tight {
+    color: var(--orange);
+  }
+  .late {
+    background: light-dark(#ffae54, #ffaf68);
+    color: #381b00;
+    border-radius: 14px;
+    padding-inline: 8px;
+  }
+  .break-total {
+    align-items: center;
+    font-size: 0.9375rem;
+    font-weight: 560;
+    padding: 10px 12px;
+    border-radius: 12px;
+  }
+  .break-total b {
+    white-space: nowrap;
     font-weight: 620;
   }
   #speed-delta {
     display: block;
+    /* Keep the wheels still when the time difference appears. */
+    min-height: 1.35em;
     text-align: right;
-    color: var(--muted);
-    font-size: 1.0625rem;
+  }
+  @media (max-width: 360px) {
+    .deadline,
+    .break-total {
+      font-size: 0.875rem;
+    }
+    .break-total {
+      padding-inline: 8px;
+    }
+  }
+  @media (max-height: 720px) {
+    #speed-sheet {
+      max-height: calc(100dvh - 48px);
+    }
+    .speed-picker {
+      margin-block: 4px;
+    }
+    .stop:not(:last-child) {
+      padding-bottom: 10px;
+    }
+    .primary {
+      margin-top: 10px;
+    }
+    .sheet {
+      padding-bottom: max(16px, env(safe-area-inset-bottom));
+    }
   }
 </style>

@@ -21,8 +21,27 @@ numbers on the left show the full distance between waypoints. Scroll ahead and
 tap **Find me** to return to your position.
 
 The line below the distance shows the time left to the next waypoint (clock),
-average speed (**Ø**) and remaining ascent (mountain). Tap this line to set the
-average speed. The mountain appears only when the track has elevation data.
+the ride average in blue and the remaining ascent (mountain). **Ø 22.9 km/h** is
+the average for the whole ride, excluding breaks. It stays fixed until you
+change it. GPS updates your position and the arrival times.
+
+With power, mass, bike type and an elevation profile, Companion divides the
+route length by the moving time from the [cycling estimate](time-estimate.md).
+Changing the average scales the time for each stretch by the same factor. Climbs
+still take longer than descents of the same length.
+
+If Companion cannot calculate an average, **Set average speed for an estimate**
+appears in its place. The wheels open at 25 km/h for the preview. Only **Apply
+from here** sets the speed for the ride. With no cycling profile, the forecast
+uses a steady pace. Companion remembers your choice when you resume this ride.
+Opening another GPX starts a new ride with its own settings.
+
+**Set average speed** previews the finish and the next waypoint as the wheels
+turn. Each arrival with a cut-off shows the margin or how late it would be.
+Without a finish cut-off, the preview compares the finish time with the current
+forecast, rounded to the nearest minute. **Total planned breaks** adds the time
+left in the current break to the waypoint breaks still ahead. The finish time
+already includes that total.
 
 At the next waypoint, **Margin** is the time between your expected arrival and
 the cut-off. If you expect to arrive after the cut-off, **Late** shows by how
@@ -32,9 +51,10 @@ a start time, **From start** gives the elapsed time instead.
 - The waypoint symbol and the striped break open the same details as the
   waypoint list. At a reached waypoint the rider covers the symbol and the name
   opens the details. Tap the filename for notes about the whole ride.
-- Tap the speed beside the filename to enter the moving average from your bike
-  computer. **Apply from here** updates the remaining ride. Planned stops ahead
-  count towards your arrival time.
+- Tap the blue speed setting in the highlighted section to enter the moving
+  average from your bike computer, even while stopped at a waypoint. **Apply
+  from here** updates the forecast for the remaining distance. Planned stops
+  ahead still count towards your arrival time.
 - Tap the distance at the bottom to see how far you have left. Tap **ETA** to
   switch between your finish time and the time remaining.
 
@@ -230,10 +250,9 @@ The arrow that marks you on the timeline is blue. As the next waypoint comes
 near, the arrow and the waypoint's symbol turn gold together, little by little:
 
 - The glow begins about **five minutes** before your expected arrival there.
-  Companion takes the time from your moving average when you have entered one,
-  and from the estimate of the ride otherwise. Going by time means the glow
-  starts later when you walk and earlier when you speed downhill, and the same
-  on a 10 km leg as on a 200 km one.
+  Companion uses the predicted moving time to the waypoint. Going by time means
+  the glow starts later when you walk and earlier when you speed downhill, and
+  the same on a 10 km leg as on a 200 km one.
 - It is full once you are within the **Waypoint radius**, including at a
   waypoint with a planned break.
 - It stays gold while the waypoint shows **Reached**. When the next leg starts,

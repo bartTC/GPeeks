@@ -313,9 +313,7 @@ export function openTimeline(
     const { point, metres, timing } = rows[index];
     const planned = state.distance == null;
     const remaining = state.remaining ?? metres;
-    const speed = session.speedChanges.at(-1)?.speed ?? forecast?.speed;
-    trip.speed = speed ? speedText(speed) + ' km/h' : '';
-    trip.editable = !off && !state.at && !done;
+    trip.speed = session.speed ? speedText(session.speed) + ' km/h' : '';
     let message = '';
     if (
       !off &&
@@ -509,12 +507,8 @@ export function openTimeline(
       }
     }
     const height = top(rows[0].row) + rows[0].row.offsetHeight;
-    // At a set speed the pace is even; otherwise the estimate times the road.
-    const estimate = session.speedChanges.length ? null : session.estimate;
-    const timed = along(
-      samples,
-      estimate ? (distance) => estimate.movingAt(distance) : undefined
-    );
+    // Scaling every moving time equally preserves the profile's time shares.
+    const timed = along(samples, session.estimate?.movingAt);
     // A gap between fixes can span several legs of different heights. Map
     // the distances *after* adding intermediate samples, in one pass from
     // start to rider. Forecast samples already have their pin height.
@@ -772,10 +766,31 @@ export function openTimeline(
         time
       ),
     speed() {
-      const current =
-        session.speedChanges.at(-1)?.speed ?? projection(session)?.speed;
-      speedPicker.open(current ?? 25, {
-        project: (value) => projection(session, value),
+      const last = rows.at(-1)!;
+      speedPicker.open(session.speed, {
+        project(value) {
+          const forecast = projection(session, value);
+          if (!forecast) return null;
+          // A GPX waypoint at the end supplies the finish cut-off when
+          // the route has none. It never gets a second row in the preview.
+          const destination = last.timingId;
+          const finish =
+            destination != null && !ride.settings?.cutoff
+              ? forecast.waypoints.find((row) => row.id === destination)
+              : null;
+          const { next } = forecast;
+          return {
+            finish: finish ?? forecast.finish,
+            breaks: forecast.finish.stops + forecast.wait,
+            next:
+              next.id === 'finish' || next.id === destination
+                ? null
+                : {
+                    name: rows.find((row) => row.id === next.id)!.point.name,
+                    timing: next
+                  }
+          };
+        },
         time,
         apply(value) {
           const distance = currentPosition!.state.distance ?? 0;

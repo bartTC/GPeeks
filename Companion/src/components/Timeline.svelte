@@ -86,17 +86,6 @@ what it shows.
       aria-haspopup="dialog"
       >{ride.currentRide?.filename}</button
     >
-    <span aria-hidden="true" hidden={trip.done}>@</span>
-    <button
-      id="pace"
-      onclick={() => controls?.speed()}
-      type="button"
-      aria-haspopup="dialog"
-      title="Set average speed"
-      disabled={trip.done || !ride.currentRide?.totalDistance}
-      hidden={trip.done}
-      >{trip.speed || 'Set speed'}</button
-    >
     <button
       class="round"
       id="alarm-open"
@@ -210,15 +199,18 @@ what it shows.
           <div class="remaining">
             {trip.remaining}{#if trip.off}<span>{' direct'}</span>{/if}
           </div>
+          {#if trip.visit}<div class="visit">{trip.visit}</div>{/if}
+          {#if trip.off}<small>Times are approximate</small>{/if}
           <button
+            id="pace"
             type="button"
             class="estimate"
             onclick={() => controls?.speed()}
             aria-label={
-              trip.estimate
+              trip.speed
                 ? [
-                    'About ' + trip.estimate,
-                    trip.speed && 'Average speed ' + trip.speed,
+                    trip.estimate && 'About ' + trip.estimate,
+                    'Average speed ' + trip.speed,
                     trip.gain && trip.gain + ' gain',
                     'Set average speed'
                   ]
@@ -227,7 +219,8 @@ what it shows.
                 : undefined
             }
             aria-haspopup="dialog"
-            hidden={!trip.editable}
+            disabled={trip.done || !ride.currentRide?.totalDistance}
+            hidden={trip.done}
           >
             {#if trip.estimate}
               <span class="duration">
@@ -237,21 +230,23 @@ what it shows.
                 </svg>
                 {trip.estimate}
               </span>
-              {#if trip.speed}<span class="speed">Ø {trip.speed}</span>{/if}
-              {#if trip.gain}
-                <span class="gain">
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M2 19 10 5l5 8 3-5 5 11H2Zm5-8 3 2 3-2" />
-                  </svg>
-                  {trip.gain}
-                </span>
-              {/if}
-            {:else if trip.editable}
+            {:else if trip.speed}
+              <span class="pace-label">Average speed</span>
+            {/if}
+            {#if trip.speed}
+              <span class="speed">Ø {trip.speed}</span>
+            {:else}
               Set average speed for an estimate
             {/if}
+            {#if trip.estimate && trip.gain}
+              <span class="gain">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M2 19 10 5l5 8 3-5 5 11H2Zm5-8 3 2 3-2" />
+                </svg>
+                {trip.gain}
+              </span>
+            {/if}
           </button>
-          <div class="visit" hidden={trip.editable}>{trip.visit}</div>
-          {#if trip.off}<small>Times are approximate</small>{/if}
           <small class="warning">{trip.warning}</small>
         </div>
       </div>
@@ -383,11 +378,6 @@ what it shows.
     text-align: left;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-  #pace {
-    flex: none;
-    color: var(--blue);
-    font-weight: 600;
   }
   #gps-accuracy {
     display: flex;
@@ -665,6 +655,13 @@ what it shows.
   }
   .duration {
     color: var(--ink);
+  }
+  .pace-label {
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .speed {
+    font-weight: 680;
   }
   .gain {
     color: color-mix(in srgb, var(--blue) 45%, var(--ink));
