@@ -129,7 +129,7 @@ margin and note, with its planned break on the right.
   .waypoint.start {
     min-height: 66px;
   }
-  /* Keep the start pin as a layout anchor. Only the rider is tappable here. */
+  /* Keep the start pin as a layout anchor while the rider marks the start. */
   :global(#leg-focus.at-start) .start .waypoint-pin {
     visibility: hidden;
   }

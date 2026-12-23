@@ -166,10 +166,10 @@ header. Keep notes below both columns. Use the same 130° stripes for a 12 px
 band above the row when dusk or dawn passes entirely during the stop. In that
 case omit both twilight labels.
 
-Keep the rider pin passive. Allow scrolling from the pin and ignore taps on it
-even when it covers a waypoint. Move the rider pin along the line while the
-estimate stays in place. Place it as far between the two pins of its leg as the
-metres ridden say, so that it moves at the pace of the ride and never jumps:
+Keep the rider pin passive. Allow scrolling from the pin and pass taps through
+to any waypoint underneath. Move the rider pin along the line while the estimate
+stays in place. Place it as far between the two pins of its leg as the metres
+ridden say, so that it moves at the pace of the ride and never jumps:
 
 - At the start it sits on the start pin until the footer shows 0.1 km, then
   moves off at that pace.
@@ -200,8 +200,6 @@ metres ridden say, so that it moves at the pace of the ride and never jumps:
   blue as the rows move.
 - Let the colour follow the glow with a 0.6 s fade, so that it changes gently
   between fixes; with reduced motion, without one.
-- Where the rider covers a pin, the rider takes the tap. The waypoint still
-  opens from the list.
 
 Follow the active leg until the rider scrolls away. Keep **Find me** available
 during manual exploration. Use the filename for ride notes and the speed for

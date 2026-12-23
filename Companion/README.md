@@ -305,9 +305,9 @@ following day show “Today” or “Tomorrow” in that same offset.
 The map, list and timeline share `WaypointDetails.svelte`. The duration field
 edits the
 [planned break](../Documentation/companion.md#changing-a-planned-break). An edit
-refreshes the session plan and the forecast from the current position. The rider
-covers the pin on arrival, so the reached waypoint name opens the same sheet. A
-tap outside dismisses one layer at a time.
+refreshes the session plan and the forecast from the current position. Taps pass
+through the rider marker to the waypoint pin underneath. On arrival the waypoint
+name also opens the sheet. A tap outside dismisses one layer at a time.
 
 The full-screen map is currently unlinked. Both renderers use the same local SVG
 symbols and light and dark colours for all 14 waypoint kinds. The numbered list

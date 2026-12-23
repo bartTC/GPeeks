@@ -71,6 +71,12 @@ test('numbers follow the device region', async () => {
   }
 });
 
+// Tap the screen at the arrow, letting the browser choose the element beneath.
+async function tapRider(page: Page) {
+  const box = (await page.locator('#rider').boundingBox())!;
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+}
+
 test('timeline rider stays on start while progress rounds to zero', async () => {
   const page = t.page;
   await t.mockRideLocation();
@@ -110,7 +116,8 @@ test('timeline rider stays on start while progress rounds to zero', async () => 
   await footer.tap();
   await expect(footer).toContainText('km left');
   expect(await centre(rider)).toEqual(await centre(start));
-  await rider.tap();
+  await tapRider(page);
+  await expect(page.locator('#map-detail')).toBeHidden();
   await expect(page.locator('#preferences')).toBeHidden();
   await expect(page.locator('#ride-timeline button#rider')).toHaveCount(0);
   await footer.tap();
@@ -192,6 +199,25 @@ async function rideMidway(
   };
   return { page, ride, measure, rider, expectBetween };
 }
+
+test('taps pass through the rider to a partly or fully covered waypoint', async () => {
+  const { page, ride, measure } = await rideMidway();
+  for (const metres of [4850, 5000]) {
+    await ride(metres);
+    const offset =
+      (await measure('#rider')) - (await measure('.target .waypoint-pin'));
+    if (metres < 5000) {
+      expect(offset).toBeGreaterThan(1);
+      expect(offset).toBeLessThan(22);
+    } else {
+      expectClose(offset, 0, { delta: 1 });
+    }
+    await tapRider(page);
+    await expect(page.locator('#map-detail')).toBeVisible({ timeout: 1200 });
+    await expect(page.locator('#point-title')).toHaveText('Mid');
+    await page.getByRole('button', { name: 'Close details' }).tap();
+  }
+});
 
 // The distances Settings offers, from the smallest to the largest.
 const waypointLimits = [
@@ -347,7 +373,9 @@ test.each([
         await new Promise(requestAnimationFrame);
         // While the rows glide, the rider stays in front of the pins and the
         // line: what is drawn at its middle and near its edges is the rider.
-        const rider = document.querySelector('#rider')!;
+        // Include the passive arrow in hit testing just to check paint order.
+        const rider = document.querySelector<HTMLElement>('#rider')!;
+        rider.style.pointerEvents = 'auto';
         const r = rider.getBoundingClientRect();
         const x = r.x + r.width / 2;
         const hidden = [-16, 0, 16].filter(
@@ -356,6 +384,7 @@ test.each([
               document.elementFromPoint(x, r.y + r.height / 2 + dy)
             )
         );
+        rider.style.removeProperty('pointer-events');
         return { frames: [first, snapshot()], hidden };
       },
       54.2255 + after / 111195
@@ -1066,8 +1095,9 @@ test('timeline live leg break off track and finish', async () => {
   await expect(focus).toContainText('Off track');
   await expect(focus).toContainText('Times are approximate');
   await expect(focus).toContainText('direct');
-  await view.locator('#rider').tap();
+  await tapRider(page);
   await expect(page.locator('#preferences')).toBeHidden();
+  await expect(page.locator('#map-detail')).toBeHidden();
   await page.evaluate('sendFix(53.0555, 13.09)');
   await expect(focus).not.toContainText('Off track');
   await view.locator('#pace').tap();
@@ -1088,9 +1118,10 @@ test('timeline live leg break off track and finish', async () => {
     'Leave 15:13'
   );
   await expect(view.locator('#rider')).toBeVisible();
-  await view.locator('#rider').tap();
+  await focus.locator('.target .waypoint-pin').tap();
   await expect(page.locator('#preferences')).toBeHidden();
-  await expect(page.locator('#map-detail')).toBeHidden();
+  await expect(page.locator('#point-title')).toHaveText('Lunch');
+  await page.getByRole('button', { name: 'Close details' }).tap();
   await expect(view.locator('#trip-time')).toHaveText(eta, { timeout: 1000 });
   await setSpeed(page, 21);
   await expect(focus.locator('#pace .speed')).toHaveText('Ø 21 km/h');

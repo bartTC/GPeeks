@@ -509,8 +509,9 @@ what it shows.
   #leg-focus > :global(*) {
     --rail: var(--blue);
   }
-  /* Keep the arrow above the pins so a tap cannot open a covered waypoint. */
+  /* Draw the arrow above the pins but let taps reach the waypoint beneath. */
   #rider {
+    pointer-events: none;
     position: absolute;
     left: calc(var(--axis) - 22px);
     top: 0;
