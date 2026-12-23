@@ -26,6 +26,10 @@ import { along, daylight, type Sample } from '../lib/daylight.ts';
 
 const margin = (s: number) =>
   duration(Math.abs(s)) + (s < 0 ? ' late' : ' margin');
+function signedMargin(seconds: number) {
+  const sign = seconds < 0 ? '−' : seconds > 0 ? '+' : '';
+  return sign + duration(Math.abs(seconds)).replace(/ 0 min$/, '');
+}
 const now = clock.now;
 
 /**
@@ -253,7 +257,7 @@ export function openTimeline(
           ? Date.parse(point.cutoff) / 1000 - state.timestamp!
           : timing?.margin;
       row.buffer =
-        !passed && buffer != null ? approx + duration(Math.abs(buffer)) : '';
+        !passed && buffer != null ? approx + signedMargin(buffer) : '';
       row.urgency =
         buffer == null
           ? ''
@@ -271,7 +275,7 @@ export function openTimeline(
             : null
           : timing?.departure;
       row.departure =
-        !passed && departure != null ? 'Leave ' + approx + time(departure) : '';
+        target && departure != null ? 'Leave ' + approx + time(departure) : '';
     }
   }
 

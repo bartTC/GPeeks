@@ -11,7 +11,8 @@ and margin, with its planned break on the right.
   let { row }: { row: WaypointRow } = $props();
   const target = $derived(row.index === timeline.index);
   const previous = $derived(row.index === timeline.index - 1);
-  const late = $derived(row.urgency === 'late');
+  const upcoming = $derived(row.index > timeline.index);
+  const passed = $derived(row.index < timeline.index);
   let clipped = $state(false);
 
   /** Wrapping depends on the available width, not the length of the note. */
@@ -26,10 +27,12 @@ and margin, with its planned break on the right.
     [
       { label: row.arrivalLabel, value: row.arrival, kind: 'timing' },
       { label: 'Cut-off', value: row.deadline, kind: 'deadline' },
-      { label: late ? 'Late' : 'Margin', value: row.buffer, kind: 'margin' }
+      { label: 'Margin', value: row.buffer, kind: 'margin' }
     ].filter((field) => field.value)
   );
-  const inlineTimes = $derived(!row.note && (!target || times.length === 1));
+  const inlineTimes = $derived(
+    !row.note && (passed || (target && times.length === 1))
+  );
   const arrivalText = $derived(
     row.arrivalLabel === 'From start'
       ? row.arrival + ' from start'
@@ -38,16 +41,13 @@ and margin, with its planned break on the right.
 </script>
 
 {#snippet waypointTimes()}
-  {#if !target}
+  {#if passed}
     <small class="timing">{
       [row.ago, arrivalText].filter(Boolean).join(' · ')
     }</small>
     {#if row.deadline}<small class="deadline">Cut-off {row.deadline}</small>
     {:else if row.invalidCutoff}<small class="deadline"
         >Invalid cut-off</small
-      >{/if}
-    {#if row.buffer}<small class={['margin', row.urgency]}
-        >{row.buffer} {late ? 'late' : 'margin'}</small
       >{/if}
   {:else if times.length}
     <dl
@@ -56,9 +56,11 @@ and margin, with its planned break on the right.
       {#each times as field}
         <div>
           <dt>{field.label}</dt>
-          <dd class={[field.kind, field.kind === 'margin' && row.urgency]}>{
-            field.value
-          }</dd>
+          <dd class={[field.kind, field.kind === 'margin' && row.urgency]}>
+            {#each field.value.split(/(?= [+-]\d+$)/) as part, index}
+              {#if index}<sup>{part}</sup>{:else}{part}{/if}
+            {/each}
+          </dd>
         </div>
       {/each}
     </dl>
@@ -72,6 +74,7 @@ and margin, with its planned break on the right.
     {
       endpoint: row.endpoint,
       target,
+      upcoming,
       previous
     }
   ]}
@@ -117,7 +120,7 @@ and margin, with its planned break on the right.
       {/if}
       {#if inlineTimes}{@render waypointTimes()}{/if}
     </div>
-    {#if row.stop}<Break {row} />{/if}
+    {#if row.stop}<Break {row} {passed} compact={upcoming} />{/if}
   </div>
   {#if row.note}
     <div class="note-preview">
@@ -148,7 +151,7 @@ and margin, with its planned break on the right.
     </div>
   {/if}
   {#if !inlineTimes}{@render waypointTimes()}{/if}
-  {#if target && row.invalidCutoff}<small class="invalid"
+  {#if !passed && row.invalidCutoff}<small class="invalid"
       >Invalid cut-off</small
     >{/if}
 </div>
@@ -269,7 +272,7 @@ and margin, with its planned break on the right.
   }
   .times {
     display: grid;
-    grid-template-columns: 1fr 1.1fr 1.1fr;
+    grid-template-columns: 1fr 1fr 1.5fr;
     margin: 12px 0 0;
   }
   .times.two {
@@ -280,16 +283,16 @@ and margin, with its planned break on the right.
     padding-left: clamp(5px, 2.8vw, 15px);
   }
   dt {
-    font-size: 13px;
-    font-weight: 500;
-    line-height: 1.2;
+    font-size: 0.875rem;
+    font-weight: 520;
+    line-height: 1.3;
     color: var(--muted);
   }
   dd {
     margin: 3px 0 0;
-    font-size: 15px;
-    font-weight: 630;
-    line-height: 1.35;
+    font-size: 1.1875rem;
+    font-weight: 650;
+    line-height: 1.4375rem;
     letter-spacing: -0.025em;
     text-wrap: balance;
   }
@@ -303,9 +306,6 @@ and margin, with its planned break on the right.
     flex-wrap: wrap;
     gap: 3px 6px;
   }
-  .single dt {
-    font-size: 14px;
-  }
   .single dd {
     margin: 0;
   }
@@ -317,26 +317,25 @@ and margin, with its planned break on the right.
   .invalid::before {
     content: '⚠︎ ';
   }
-  small.margin {
-    font-weight: 580;
+  dd.deadline {
+    font-size: 1.0625rem;
+    font-weight: 590;
   }
-  :global(#timeline-track) .margin {
+  .margin {
+    font-size: 1rem;
+    font-weight: 660;
+    font-variant-numeric: tabular-nums;
     color: var(--green);
   }
-  :global(#timeline-track) .tight {
+  .tight {
     color: var(--orange);
   }
-  :global(#timeline-track) .late {
-    width: fit-content;
-    margin-top: 3px;
-    padding: 1px 7px;
-    border-radius: 14px;
-    background: light-dark(#ffae54, #ffaf68);
-    color: #381b00;
+  .late {
+    color: var(--destructive);
   }
-  :global(#timeline-track) .times .late {
-    padding: 0 5px;
-    margin-left: -3px;
+  sup {
+    font-size: 0.64em;
+    line-height: 0;
   }
   .note-preview {
     position: relative;
@@ -376,28 +375,60 @@ and margin, with its planned break on the right.
     touch-action: pan-y pinch-zoom;
   }
   @media (max-width: 405px) {
-    dt {
-      font-size: 12px;
-    }
-    dd {
-      font-size: 14px;
-    }
     .times > div + div {
       padding-left: 7px;
     }
   }
   @media (max-width: 360px) {
-    .times {
-      grid-template-columns: 1fr 1fr 1.2fr;
-    }
     .times > div + div {
       padding-left: 5px;
     }
-    dd {
-      font-size: 13px;
+  }
+  .upcoming strong {
+    font-size: 1rem;
+    line-height: 1.375;
+    font-weight: 670;
+  }
+  .upcoming .times {
+    --column-gap: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    row-gap: 6px;
+    margin-top: 9px;
+  }
+  .upcoming .times.single {
+    margin-top: 6px;
+  }
+  .upcoming .times > div + div {
+    border-color: color-mix(in srgb, var(--muted) 32%, transparent);
+    margin-left: var(--column-gap);
+    padding-left: var(--column-gap);
+  }
+  .upcoming dd {
+    white-space: nowrap;
+  }
+  .upcoming .split {
+    align-items: center;
+    padding-bottom: 7px;
+  }
+  @media (max-width: 374px) {
+    .upcoming .times {
+      --column-gap: 8px;
     }
-    :global(#timeline-track) .times .late {
-      padding-inline: 3px;
+    dt {
+      font-size: 0.8125rem;
+    }
+    dd,
+    dd.deadline {
+      font-size: 1rem;
+    }
+    .margin {
+      font-size: 0.875rem;
+    }
+  }
+  @media (max-width: 342px) {
+    .upcoming .times {
+      --column-gap: 6px;
     }
   }
   @media (max-height: 740px) {

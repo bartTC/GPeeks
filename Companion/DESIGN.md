@@ -158,10 +158,13 @@ colour. Show up to two lines. When the text is cut off, put a chevron on the
 right and let a tap anywhere on the preview open the waypoint details. Keep
 vertical swipes available for scrolling.
 
-At the next waypoint, show a single time beside its label. For two or three
-values, use the full width. Put each label above its value and separate the
-columns with thin vertical rules. Omit missing columns and the entire row when
-no times are available.
+At the active and upcoming waypoints, show a single time beside its label. When
+several values are available, put the labels above the times and separate the
+columns with thin vertical rules. Raise the day offset beside the clock. Give
+arrival the largest type in both tables. Omit missing columns. Keep **Margin**
+as the heading on either side of the cut-off. Show spare time with a plus sign
+in green, turning orange below 20 minutes. Show a missed cut-off with a minus
+sign in red, as in **−18 min**.
 
 In waypoint details, place the arrival on the left and the cut-off on the right.
 Put the day beneath each clock. Centre the margin or lateness between the times,
@@ -172,16 +175,18 @@ Keep the active leg flush left. Put leg lengths vertically between pins on the
 left, 16 px from the edge. Show one decimal and the unit on the active leg. Omit
 the unit on other legs and round those over 10 km to whole kilometres. Reserve
 the right edge for daylight icons and times. The night gradient sits behind the
-full width of the track. A break shares its waypoint row. Put the duration and
-forecast departure on the right in a striped area that opens waypoint details.
-Repeat the stripes on the editable duration. Keep the available map links behind
-one button beside Close. In the waypoint details, split the blue capsule only
-when a break is planned. Separate the duration and alarm icon with a thin
-vertical line. Give the icon at least 44 × 44 px. Centre **Planned Departure**
-and its time beneath the striped row. Keep the general alarm in the timeline
-header. Keep notes below both columns. Use the same 130° stripes for a 12 px
-band above the row when dusk or dawn passes entirely during the stop. In that
-case omit both twilight labels.
+full width of the track. A break shares its waypoint row. For upcoming waypoints
+centre a striped duration beside the name, leaving the full width below for the
+note and times. Keep the 36 px stripe tappable over 44 px. In the active row,
+include **Planned** and the forecast departure. Both versions open waypoint
+details. Repeat the stripes on the editable duration. Keep the available map
+links behind one button beside Close. In the waypoint details, split the blue
+capsule only when a break is planned. Separate the duration and alarm icon with
+a thin vertical line. Give the icon at least 44 × 44 px. Centre **Planned
+Departure** and its time beneath the striped row. Keep the general alarm in the
+timeline header. Keep notes below both columns. Use the same 130° stripes for a
+12 px band above the row when dusk or dawn passes entirely during the stop. In
+that case omit both twilight labels.
 
 Use the speed picker's bottom sheet for alarms. Place the clock icon and
 remaining duration before Close. Keep the 10, 20 and 30 minute choices in a row

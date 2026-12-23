@@ -598,6 +598,60 @@ test('timeline extends to the bottom of the screen and leaves space above finish
   }
 });
 
+test('upcoming waypoints keep signed times below a duration-only break', async () => {
+  const page = t.page;
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await page.clock.setFixedTime('2027-07-23T15:00:00Z');
+  await t.mockRideLocation();
+  await t.openRide('waypoints/evening-ride.gpx');
+  await page.evaluate('sendFix(53.0555, 13.09)');
+  await page.locator('#timeline').tap();
+  const upcoming = page.locator('#upcoming');
+  const checkpoint = upcoming
+    .locator('.waypoint')
+    .filter({ hasText: 'CP3 missed' });
+  await expect(upcoming.locator('.single dd')).toHaveText('19:19');
+  await expect(upcoming.locator('.tight')).toHaveText('+10 min');
+  await expect(checkpoint.locator('.late')).toHaveCSS(
+    'color',
+    'rgb(255, 129, 139)'
+  );
+  await checkpoint.locator('.waypoint-pin').tap();
+  await page.locator('#map-detail .break-field').tap();
+  await page.getByRole('button', { name: '30 min', exact: true }).tap();
+  await page.keyboard.press('Escape');
+  const pause = checkpoint.locator('.break-plan');
+  await expect(pause).toHaveText('30 min break');
+  await expect(checkpoint.locator('dt')).toHaveText([
+    'Arrival',
+    'Cut-off',
+    'Margin'
+  ]);
+  await expect(checkpoint.locator('dd')).toHaveText([
+    '22:03',
+    '21:45',
+    '−18 min'
+  ]);
+  await expect(upcoming.locator('.finish .timing')).toHaveText('23:37');
+  for (const width of [393, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    const name = (await checkpoint.locator('strong').boundingBox())!;
+    const stripe = (await pause.boundingBox())!;
+    expectClose(stripe.y + stripe.height / 2, name.y + name.height / 2, {
+      delta: 1
+    });
+    const values = await checkpoint
+      .locator('dd')
+      .evaluateAll((nodes) =>
+        nodes.map((node) => node.getBoundingClientRect().top)
+      );
+    expect(new Set(values).size).toBe(1);
+    expect(values[0]).toBeGreaterThan(stripe.y + stripe.height);
+  }
+  await pause.tap();
+  await expect(page.locator('#map-detail .leave')).toBeVisible();
+});
+
 test('waypoints keep the same minimum gap after notes and cut-offs', async () => {
   const page = t.page;
   await page.goto(t.url);
@@ -978,14 +1032,34 @@ test('active leg keeps the three times and the compact ride data in their own ro
   await expect(target.locator('dd')).toHaveText([
     '18:15',
     '20:00',
-    '1 h 45 min'
+    '+1 h 45 min'
   ]);
   await expect(estimate.locator('.gain')).toHaveText('297 m');
   await expect(page.locator('.ride-bar')).not.toContainText('@');
   await expect(page.locator('.ride-bar #pace')).toHaveCount(0);
   await expect(estimate.locator('.speed')).toHaveText('Ø 22.9 km/h');
-  for (const width of [430, 375, 320]) {
+  const sizes = (row: Locator) =>
+    row
+      .locator('dt, dd')
+      .evaluateAll((cells) =>
+        cells.map((cell) => getComputedStyle(cell).fontSize)
+      );
+  for (const width of [430, 393, 375, 320]) {
     await page.setViewportSize({ width, height: 740 });
+    expect(await sizes(target)).toEqual(
+      await sizes(page.locator('#upcoming .finish'))
+    );
+    const values = target.locator('dd');
+    expect(
+      await values.evaluateAll((cells) =>
+        cells.every(
+          (cell) =>
+            cell.clientHeight <=
+              parseFloat(getComputedStyle(cell).lineHeight) &&
+            cell.scrollWidth <= cell.clientWidth
+        )
+      )
+    ).toBe(true);
     for (const cells of [
       target.locator('dd'),
       estimate.locator(':scope > span')
@@ -1125,7 +1199,7 @@ test('timeline live daylight without a planned start', async () => {
   await expect(page.locator('.target dt')).toHaveText([
     'Arrival',
     'Cut-off',
-    'Late'
+    'Margin'
   ]);
   await expect(layer.locator('.solar[aria-label^="Sunset"]')).toBeVisible({
     timeout: 1500
