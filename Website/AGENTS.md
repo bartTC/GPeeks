@@ -1,14 +1,44 @@
-## Development
+# GPeeks website
 
-The dev server is the user's, started with `just site-start`. Do not start, stop
-or restart it, and start no server in the background; see `CLAUDE.md` in the
-root of the repository.
+Follow the [repository instructions](../AGENTS.md) as well. Run commands from
+the repository root.
 
-## Documentation
+## Development server
 
-Full documentation: https://docs.astro.build
+The user starts the website with `just site-start` in their own terminal. Do not
+start, stop or restart it, or start an Astro server in the background
+(`astro dev --background`, `astro preview`). Check whether it is running with
+`just site-status`. Ask the user for logs from their terminal if needed. To view
+a page, use the running server. If it is stopped, ask the user to start it.
 
-Consult these guides before working on related tasks:
+Use `just site-logs` for logs from a background instance. Leave
+`just site-start`, `just site-stop` and `just site-preview` to the user.
+
+## Building and testing
+
+- Run `just site-build` before committing website changes. It builds
+  `Website/dist/` without starting a server.
+- Run `just site-icons` to export the iOS home screen icon after the app icon
+  changes.
+- Check the relevant tests in `Website/tests/`. For a new component, follow
+  [Adding a component](DESIGN.md#adding-a-component) and check the catalogue and
+  interactions with the user's running server.
+
+## Pages and components
+
+Keep the site's Node dependencies and `package.json` in `Website/`.
+`Website/src/content.config.ts` reads articles directly from `Documentation/`.
+The first heading supplies the title. Follow the
+[writing guidelines](../AGENTS.md#writing-documentation) for article changes.
+
+Use [DESIGN.md](DESIGN.md) for pages, components and screenshots. Record new
+design decisions there and keep shared values in
+`Website/src/styles/global.css`.
+
+## Astro documentation
+
+Consult the [Astro documentation](https://docs.astro.build) before working on
+the following topics in `Website/`:
 
 - [Adding pages, dynamic routes, or middleware](https://docs.astro.build/en/guides/routing/)
 - [Working with Astro components](https://docs.astro.build/en/basics/astro-components/)

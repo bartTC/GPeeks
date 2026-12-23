@@ -1,4 +1,170 @@
-## Public documentation
+# GPeeks
+
+GPeeks is a macOS app (macOS 14 and later) for looking at GPX routes of
+long-distance and multi-day adventures, by bike or on foot: map, elevation
+profile, climbs, waypoints, a time estimate, the surface and places of supply
+from OpenStreetMap. It is published, from version 1.0 on: the file format and
+the settings are fixed. A change to either has to keep reading what a released
+version wrote, and needs a release, whose changelog names it.
+
+## Before you start
+
+Follow these shared rules and read the instructions for each area your change
+affects, even when working from the repository root or in a shared directory.
+
+- [Mac app](Sources/GPeeks/AGENTS.md) covers Swift, the app interface, maps,
+  localisation, screenshots and packaging. It also applies to `Package.swift`,
+  `Tests/GPeeksTests/`, `Resources/` and Mac tools in `Tools/`.
+- [Companion](Companion/AGENTS.md) covers the phone app, simulator, preview
+  tools in `Tools/` and their tests in `Tests/`.
+- [Website](Website/AGENTS.md) covers Astro pages, the style guide, site tests,
+  documentation rendering and the development server.
+
+For shared GPX changes, read both app guides. For work in `Documentation/`, read
+the guide for the product being documented. Paths in commands are relative to
+the repository root.
 
 Before drafting or revising public documentation for GPeeks or Companion, read
-and follow [Writing documentation](CLAUDE.md#writing-documentation).
+and follow [Writing documentation](#writing-documentation).
+
+## Language
+
+Write everything in this repository in English, regardless of the language of
+the conversation. This includes source code, comments, filenames, app text, the
+website and its local style guide, documentation, tools, downloads, tests,
+fixtures, example routes and text in screenshots. Use English for commit
+messages and GitHub content too. Preserve proper names, original source credits
+and verbatim transcripts such as the Zugspitze demo.
+
+Write design notes, mockup text and concept documents such as `CONCEPT.md` in
+English too. Translate German drafts before adding them to the repository.
+
+Only the Mac app is localised. Its guide covers translation files.
+
+## Commands
+
+Run commands through `just`. Run it without arguments to list the recipes. Add a
+recipe for any helper used repeatedly and invoke it through that recipe.
+
+```sh
+just hooks              # every pre-commit hook; they also run at each commit
+just skill-zip          # packs Contrib/Skills/gpeeks.zip anew, after every change to the skill
+just release 1.0        # Unreleased in CHANGELOG.md becomes 1.0, Info.plist gets 1.0, committed and
+                        # tagged v1.0; asks, then pushes, and GitHub builds, notarizes and publishes it
+```
+
+Run `just format-docs` for Markdown. Each project guide lists its build and test
+commands.
+
+## Tests
+
+- **Every bug gets a test.** Before fixing a bug, write a test that fails
+  because of it, see it fail, then fix the bug; the test stays. A fix without a
+  test is not done. Where a bug cannot be reached by a test yet, say so plainly
+  instead of leaving the test out silently, and say what would have to change
+  for it to be reachable.
+- A new piece of logic (reading, writing, working something out) gets its tests
+  with it.
+- **Say which tests.** The report of a fix or a change names the tests written
+  for it, says whether they were seen to fail first, and says what was only
+  tried by hand and has no test. The user is not to have to ask.
+- A test says what must be so, worked out by hand; it does not copy what the
+  code gives today.
+
+### Shared GPX fixtures
+
+`Fixtures/README.md` describes each sample and what to check by hand.
+`FixtureFilesTests` opens them in the Mac app through to the map.
+`Companion/tests/app/gpx.test.ts` reads them in WebKit.
+
+For each new case, edit `Fixtures/make.py`, run `just fixtures` to regenerate
+the files and index, then record the expected import result by hand in
+`Tests/GPXFixtures.json`. Run `just companion-test parity` to compare both
+suites. Keep the optional large examples separate.
+
+## Writing documentation
+
+The public articles in `Documentation/` are a technical reference for GPeeks and
+Companion. Write in plain English. A reader who knows the route should be able
+to work out how the app arrived at a result without reading the source. Use
+[Surface](Documentation/surface.md),
+[Time estimate](Documentation/time-estimate.md) and
+[Speed and moving time](Documentation/companion-speed.md) as models.
+
+- Name articles and sections after the data, calculation or behaviour they
+  explain. “How Companion handles GPX files” covers which points count, which
+  settings the file supplies and what can be calculated when data is missing.
+  Avoid task headings such as “Open a ride” and first-person FAQ questions.
+- Omit onboarding, step-by-step instructions, support FAQs and troubleshooting
+  checklists. Describe a setting by its effect on the result. For a known
+  limitation, give the conditions that trigger it and the observable
+  consequence.
+- Start with what the result means and what it affects. Then follow the data
+  from its source through the calculation to the result. Give the reason for a
+  rule where it helps explain the outcome.
+- For an external service or device integration, state what triggers a request,
+  what data crosses the boundary, what the app can verify and what happens when
+  the service is unavailable.
+- Use the words in the [glossary](Documentation/glossary.md) and the labels in
+  the app. Explain a technical term when it first occurs.
+- Give the units, defaults and exact thresholds. Say what happens at the
+  boundary. For example, with a waypoint radius of 100 m, a rider who has
+  reached the waypoint is still there at 150 m. On a straight road the next leg
+  has begun at 151 m past it.
+- Use a worked example with numbers the reader can check. A short formula, table
+  or diagram can make a rule easier to follow. Explain what each quantity or
+  mark means.
+- Distinguish measurements, estimates and assumptions. Say where the result can
+  be wrong and what the app does with missing or ambiguous data. Check the rules
+  and examples against the implementation. Keep source names in a short code
+  reference where useful.
+
+### Keeping documentation current
+
+`README.md` lists the documents. `CONTRIBUTING.md` lists the related changes to
+make. Use `Documentation/glossary.md` for terminology. Update the relevant
+article whenever a threshold, a list of tags or a calculation changes.
+
+Record known limitations in [Mac known issues](Documentation/known-issues.md) or
+[Companion known issues](Documentation/companion-known-issues.md) and remove
+them when fixed. Track open work in GitHub issues. There is no `TODO.md`.
+
+## Git
+
+Commit each requested change separately as soon as the relevant checks in the
+project guides pass, unless the user asks to leave it uncommitted. This also
+applies to website changes. Do not collect changes or wait to be asked.
+
+If a change turns out wrong or the user does not want it, either amend the
+commit (a correction to what was just committed) or revert it (the change is to
+go).
+
+**A commit message is a title and a description.** The title is one short line,
+70 characters at most, that says what is so now, in the words of somebody who
+uses the app. After an empty line comes the description, which may be as long as
+it takes:
+
+- what changed, and above all why it was done;
+- what was thought about on the way: the other ways that were looked at, and
+  what was decided not to do and for what reason, so that nobody has to guess
+  later or tries it again;
+- the tests, and what was only tried by hand.
+
+The log has commits that are one line of many hundreds of characters. They are
+no model: do not take the shape of a message from the commits before it.
+
+**Issues, pull requests and comments on GitHub are shown first.** Write out the
+title and the whole text in the conversation and create nothing until the user
+has read it and said yes, even when they asked for it. A change they ask for is
+shown again before it goes up.
+
+## GitHub Actions
+
+The user starts every run. Do not start or rerun one (`gh run rerun`,
+`gh workflow run`), and do not wait for one to end: no `gh run watch`, no
+`gh pr checks --watch`, no script that asks again and again. While a script
+waits, the user cannot talk to the session.
+
+When a run has failed, read its log once, say what failed and give the exact
+step to take. After a push, say what was pushed and end the turn; look at the
+result of its runs only when asked.

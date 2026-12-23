@@ -36,8 +36,8 @@ A housekeeping pass over this macOS app. No behaviour changes, no new features.
 - Leave generated and vendored code alone.
 - Bigger changes (splitting types, architecture) are listed as suggestions, not
   done.
-- The map rule in `CLAUDE.md` holds here too: a tidy-up of `updateNSView` must
-  not turn a diff of annotations or overlays into remove-all and add-all.
+- Follow the map rule in `Sources/GPeeks/AGENTS.md`. When tidying up
+  `updateNSView`, preserve unchanged annotations and overlays.
 
 ## Done when
 
