@@ -45,6 +45,7 @@
     --green: light-dark(#13734a, #70dfa9);
     --orange: light-dark(#aa4605, #ffaf68);
     --destructive: light-dark(#c52a36, #ff818b);
+    --waypoint-title-size: 21px;
     font:
       100%/1.4 -apple-system,
       BlinkMacSystemFont,
@@ -53,6 +54,11 @@
     letter-spacing: -0.015em;
     color: var(--ink);
     background: var(--paper);
+  }
+  @media (max-width: 360px) {
+    :root {
+      --waypoint-title-size: 19px;
+    }
   }
   :root[data-theme='light'] {
     color-scheme: light;

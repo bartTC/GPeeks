@@ -261,12 +261,9 @@ and margin, with its planned break on the right.
     letter-spacing: 0.055em;
     font-size: 12px;
   }
-  .target {
-    --title-size: 21px;
-  }
   .target strong {
     display: block;
-    font-size: var(--title-size);
+    font-size: var(--waypoint-title-size);
     line-height: 1.25;
     letter-spacing: -0.035em;
   }
@@ -364,7 +361,7 @@ and margin, with its planned break on the right.
     white-space: pre-line;
   }
   .target .note {
-    font-size: var(--title-size);
+    font-size: var(--waypoint-title-size);
     color: light-dark(#144b83, #b5d7f8);
   }
   .read-note {
@@ -390,9 +387,6 @@ and margin, with its planned break on the right.
     }
   }
   @media (max-width: 360px) {
-    .target {
-      --title-size: 19px;
-    }
     .times {
       grid-template-columns: 1fr 1fr 1.2fr;
     }

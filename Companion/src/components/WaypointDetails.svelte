@@ -378,7 +378,7 @@ taps and Escape local to the open menu, including when the timeline is modal.
   #point-note {
     margin: 16px 0 11px;
     color: var(--ink);
-    font-size: inherit;
+    font-size: var(--waypoint-title-size);
     line-height: 1.4;
     text-wrap: pretty;
     white-space: pre-wrap;

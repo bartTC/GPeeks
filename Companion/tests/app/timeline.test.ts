@@ -1018,6 +1018,7 @@ test('a break and an invalid cut-off leave room for the note without empty colum
   await expect(page.locator('#point-note')).toHaveText(
     'Follow the gravel path behind the kiosk. Water is available next to the gate at the far end of the field.'
   );
+  await expect(page.locator('#point-note')).toHaveCSS('font-size', '19px');
   await page.keyboard.press('Escape');
   await page.setViewportSize({ width: 900, height: 640 });
   await expect(more).toHaveCount(0);
@@ -1042,6 +1043,8 @@ test('a short note sits flush under the active waypoint title before the time', 
   expect(text.x).toBe(title.x);
   expect(text.y).toBeGreaterThan(title.y + title.height);
   expect(timing.y).toBeGreaterThan(text.y + text.height);
+  await target.locator('.waypoint-pin').tap();
+  await expect(page.locator('#point-note')).toHaveCSS('font-size', '21px');
 });
 
 test('timeline without elevation or start uses elapsed time', async () => {

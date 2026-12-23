@@ -305,7 +305,7 @@ test('map waypoint metadata and hidden points', async () => {
   // The striped field shares the text column and sits just below the timing rows.
   const note = detail.locator('#point-note');
   const field = detail.locator('.break-row');
-  await expect(note).toHaveCSS('font-size', '17px');
+  await expect(note).toHaveCSS('font-size', '21px');
   await expect(field).toHaveCSS(
     'background-image',
     /repeating-linear-gradient/

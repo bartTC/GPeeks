@@ -148,9 +148,11 @@ location banner.
 Place the note directly below the waypoint name and any break, before the times.
 Align it with the name and leave the timeline as the only vertical line. At the
 active waypoint use the same size as the name in a lighter weight and a soft
-blue. Elsewhere use 17 px in the muted text colour. Show up to two lines. When
-the text is cut off, put a chevron on the right and let a tap anywhere on the
-preview open the waypoint details. Keep vertical swipes available for scrolling.
+blue. Use the same size for the full note in waypoint details, 21 px or 19 px on
+screens up to 360 px wide. Other timeline previews use 17 px in the muted text
+colour. Show up to two lines. When the text is cut off, put a chevron on the
+right and let a tap anywhere on the preview open the waypoint details. Keep
+vertical swipes available for scrolling.
 
 At the next waypoint, show a single time beside its label. For two or three
 values, use the full width. Put each label above its value and separate the
