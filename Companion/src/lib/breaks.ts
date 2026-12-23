@@ -1,5 +1,6 @@
 import type { Ride, Waypoint } from './types.ts';
 import type { Forecast, Timing } from './forecast.ts';
+import { timingById } from './route-rows.ts';
 import { duration, signedMargin } from './time.ts';
 
 type CutoffPoint = Pick<Waypoint, 'id' | 'name' | 'cutoff' | 'distance'>;
@@ -35,13 +36,8 @@ export function breakRows(
   proposed: Forecast | null,
   time: (seconds: number) => string
 ) {
-  function rows(result: Forecast | null) {
-    const map = new Map(result?.waypoints.map((row) => [row.id, row]));
-    if (result) map.set('finish', result.finish);
-    return map;
-  }
-  const before = rows(current);
-  const after = rows(proposed);
+  const before = timingById(current);
+  const after = timingById(proposed);
   const stops = points.slice(0, -1);
   const visible = new Set(stops.filter((p) => p.cutoff).slice(0, 2));
   for (const point of stops) {

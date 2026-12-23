@@ -18,24 +18,6 @@ let view: HTMLDialogElement,
   preview: HTMLElement,
   apple: HTMLElement,
   locate: HTMLButtonElement;
-/** The colour of each waypoint kind in the waypoint list. */
-export const listColors = {
-  food: '#bd6400',
-  water: '#007aff',
-  shop: '#168348',
-  toilet: '#997153',
-  lodging: '#9741bb',
-  camping: '#008280',
-  checkpoint: '#df3737',
-  summit: '#5856d6',
-  danger: '#b46b00',
-  parking: '#2666bf',
-  ferry: '#1088ad',
-  transport: '#d52a65',
-  fuel: '#008677',
-  other: '#727780'
-};
-
 /** Keep the track centred unless its bounds would intersect the GPX badge. */
 function dashboardInsets(w: number, h: number, aspect: number) {
   const pad = Math.min(32, Math.max(21, Math.round(h / 4)));

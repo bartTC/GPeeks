@@ -296,13 +296,19 @@ the wheels nor requesting an alarm changes the saved ride.
 ## Ride map
 
 The dashboard shows a read-only route preview marked **GPX Loaded**. Tap
-**Waypoints** to list all visible points, including overlapping ones and those
-off the track. The waypoint heading gives the distance along the route from the
-current position, or from the start before the first fix. The details show the
-note, planned break and timing. Opening details uses the latest forecast for
-upcoming points and the original plan otherwise. Approximate times carry an ≈.
-The clock uses the ride's start offset when available. Times on the current or
-following day show “Today” or “Tomorrow” in that same offset.
+**Waypoints** to list all visible points from finish to start. Each row shows
+the distance from the start and any cut-off. A striped band above the waypoint
+name shows its planned break duration. Editing a break updates that row. The
+distance stays fixed as the rider moves. Points at the same distance keep
+separate rows. Points without a track position appear under **Off track**. Tap
+the dot to open details.
+
+The waypoint heading gives the distance along the route from the current
+position, or from the start before the first fix. The details show the note,
+planned break and timing. Opening details uses the latest forecast for upcoming
+points and the original plan otherwise. Approximate times carry an ≈. The clock
+uses the ride's start offset when available. Times on the current or following
+day show “Today” or “Tomorrow” in that same offset.
 
 The map, list and timeline share `WaypointDetails.svelte`. The duration field
 edits the
@@ -312,11 +318,10 @@ through the rider marker to the waypoint pin underneath. On arrival the waypoint
 name also opens the sheet. A tap outside dismisses one layer at a time.
 
 The full-screen map is currently unlinked. Both renderers use the same local SVG
-symbols and light and dark colours for all 14 waypoint kinds. The numbered list
-remains available. A blue dot shows a fresh GPS fix from the existing ride
-watch. Use the location arrow to fit the route and your position together. New
-fixes move the dot without changing the map view. The dashboard fits only the
-route and shows no markers.
+symbols and light and dark colours for all 14 waypoint kinds. A blue dot shows a
+fresh GPS fix from the existing ride watch. Use the location arrow to fit the
+route and your position together. New fixes move the dot without changing the
+map view. The dashboard fits only the route and shows no markers.
 
 The route preview works offline and without a Maps token. It draws each GPX
 segment separately. Drag to pan, use + and − to zoom and tap the top-right

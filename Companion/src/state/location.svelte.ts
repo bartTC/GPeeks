@@ -206,6 +206,7 @@ export function applyLimits(next: Limits) {
 export function editBreak(point: Waypoint, seconds: number) {
   const gps = currentPosition;
   if (!gps?.editBreak(point, seconds)) return false;
+  positionEvents.dispatchEvent(new Event('breakchange'));
   saveProgress?.({
     breaks: { ...gps.session.breaks },
     progress: gps.snapshot()

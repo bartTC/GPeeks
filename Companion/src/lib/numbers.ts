@@ -17,6 +17,9 @@ export const speedText = format(0, 1);
 const tenth = format(1);
 /** Metres as kilometres with one decimal, without the unit. */
 export const km = (metres: number) => tenth(metres / 1000);
+/** Dashboard kilometres, rounded to whole kilometres on longer rides. */
+export const dashboardKm = (metres: number) =>
+  metres >= 100_000 ? integer(metres / 1000) : km(metres);
 /** A distance with its unit: metres below 1 km, kilometres with one decimal from there. */
 export const distanceText = (metres: number) =>
   metres < 1000 ? integer(metres) + ' m' : km(metres) + ' km';

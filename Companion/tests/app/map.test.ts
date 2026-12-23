@@ -255,7 +255,9 @@ test('map all kinds and live dot only on expanded map', async () => {
   await page.getByRole('button', { name: 'Back to ride' }).tap();
   await expect(dot).toHaveCount(0);
   await page.locator('#ride-points').tap();
-  await expect(page.locator('#map-list .pin-dot').first()).toHaveText('1');
+  await expect(page.locator('#map-list .pin').first()).toHaveAccessibleName(
+    'Finish'
+  );
   await expect(page.locator('#map-list .map-symbol')).toHaveCount(0);
 });
 
@@ -487,8 +489,19 @@ test('map offline segments zoom and overlaps', async () => {
   await t.showMapDialog(page);
   await view.getByRole('button', { name: 'Waypoints', exact: true }).click();
   const listing = page.getByRole('dialog', { name: 'Waypoints' });
-  await expect(listing.locator('#map-list button')).toHaveCount(12);
-  await listing.locator('#map-list button').last().click();
+  await expect(listing.locator('#map-list button')).toHaveCount(14);
+  await expect(listing.locator('#map-list .pair').first()).toHaveText(
+    '10.0 km'
+  );
+  await page.setViewportSize({ width: 320, height: 540 });
+  await expect(
+    listing.getByRole('button', { name: 'Start', exact: true })
+  ).not.toBeInViewport();
+  await listing
+    .getByRole('button', { name: 'Same spot 1', exact: true })
+    .click();
+  await expect(page.locator('#point-title')).toHaveText('Same spot 1');
+  expect(await listing.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   await expect(page.locator('#map-detail')).toBeVisible();
 });
 
@@ -498,12 +511,18 @@ test('map names render as text', async () => {
   await page.setViewportSize({ width: 320, height: 568 });
   await t.showMapDialog(page);
   await page.getByRole('button', { name: 'Waypoints', exact: true }).click();
-  await page.locator('#map-list button').nth(4).click();
+  await page
+    .locator('#map-list')
+    .getByRole('button', { name: /Bakery/ })
+    .click();
   await expect(page.locator('#map-detail')).toContainText(
     'Bakery <Müller> & Sons "on the corner"'
   );
   await page.keyboard.press('Escape');
-  await page.locator('#map-list button').nth(10).click();
+  await page
+    .locator('#map-list')
+    .getByRole('button', { name: 'x'.repeat(300) })
+    .click();
   await expect(page.locator('#map-detail')).toContainText('x'.repeat(300));
   expect(
     await page

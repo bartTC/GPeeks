@@ -135,6 +135,20 @@ activation native.
 
 ## Maps, lists and settings
 
+Use the break preview's connected dots for the waypoint list. Put the finish at
+the top and the start at the bottom. Show every visible point without an
+expansion step. The right column gives distance from the start. Only cut-offs
+appear as times. Keep the header in view while scrolling and place off-track
+points in a separate section below the route.
+
+Keep a planned break and its waypoint in one list item with one dot. Where the
+timeline places the break beside the name, the dashboard uses the top of the
+same card. Reading upwards, riders see the waypoint, its striped **Planned
+break** band with the duration, then the next leg. The tinted background joins
+the band to the waypoint below it. Extend the background into the side margins
+so names and distances keep their column edges with or without a break. Align
+durations to the same right edge as distances.
+
 On the full map, let riders pan and zoom. A coloured symbol opens waypoint
 details. Match the Mac waypoint motifs on both the online and offline maps. The
 live position dot is passive. Only an explicit tap should reframe the map. The

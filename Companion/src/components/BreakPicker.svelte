@@ -10,6 +10,7 @@ Remove write to the ride. Dismissing the sheet discards the selection.
   import { breakRows, upcomingPoints } from '../lib/breaks.ts';
   import { duration, timelineClock } from '../lib/time.ts';
   import type { PointID, Waypoint } from '../lib/types.ts';
+  import StopRow, { stampText } from './StopRow.svelte';
   import NumberWheel from './NumberWheel.svelte';
   import { dismissOutside } from './dismissOutside.ts';
 
@@ -94,12 +95,6 @@ Remove write to the ride. Dismissing the sheet discards the selection.
     onapply(value);
   }
 </script>
-
-{#snippet stampText(text: string)}
-  {#each text.split(/ (?=[+-]\d+$)/) as part, index}
-    {#if index}<sup>{part}</sup>{:else}{part}{/if}
-  {/each}
-{/snippet}
 
 <dialog
   id="break-editor"
@@ -188,6 +183,7 @@ Remove write to the ride. Dismissing the sheet discards the selection.
     {#if preview?.groups.length}
       <ol
         id="cutoff-list"
+        class="stop-list"
         aria-label="Arrivals with current and proposed break"
       >
         {#each preview.groups as group, index (group.items[0].id)}
@@ -200,37 +196,15 @@ Remove write to the ride. Dismissing the sheet discards the selection.
             <div class="clip">
               <div class="stops">
                 {#each group.items as item (item.id)}
-                  <div class="stop">
-                    <div class="arrival">
-                      <b class="name" title={item.name}>{item.name}</b>
-                      {#if item.proposed}
-                        <span class="pair">
-                          {#if item.current}<span class="current">{@render
-                              stampText(item.current)
-                            }</span>
-                            <svg
-                              width="18"
-                              height="18"
-                              viewBox="0 0 24 24"
-                              aria-hidden="true"
-                            >
-                              <path d="M3 12h17m-6-6 6 6-6 6" />
-                            </svg>{/if}
-                          <b class="proposed">{@render
-                            stampText(item.proposed)
-                          }</b>
-                        </span>
-                      {/if}
-                    </div>
-                    {#if item.cutoff}
-                      <div class="deadline">
-                        <span>Cut-off {@render stampText(item.cutoff)}</span>
-                        {#if item.margin}<strong class={item.urgency}>{
-                            item.margin
-                          }</strong>{/if}
-                      </div>
-                    {/if}
-                  </div>
+                  <StopRow
+                    first={index === 0}
+                    name={item.name}
+                    value={item.proposed}
+                    current={item.current}
+                    cutoff={item.cutoff}
+                    margin={item.margin}
+                    urgency={item.urgency}
+                  />
                 {/each}
               </div>
             </div>
@@ -347,49 +321,12 @@ Remove write to the ride. Dismissing the sheet discards the selection.
   }
   #cutoff-list {
     margin: 14px 0 0;
-    padding: 0;
-    list-style: none;
-    font-size: var(--text-base);
-    line-height: 1.28;
-    font-variant-numeric: tabular-nums;
-  }
-  li {
-    position: relative;
-  }
-  .stop {
-    padding: 9px 0 8px 22px;
-    position: relative;
-  }
-  .stop::after {
-    content: '';
-    position: absolute;
-    top: 13px;
-    left: 0;
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    border: 2px solid var(--blue);
-    background: var(--paper);
-  }
-  li:first-child .stop::after {
-    background: var(--blue);
-  }
-  li::before {
-    content: '';
-    position: absolute;
-    left: 5px;
-    top: 19px;
-    height: 100%;
-    border-left: 2px solid var(--line);
-  }
-  li:last-child::before {
-    display: none;
   }
   /* A stage before both selected deadlines unfolds below the last pin. */
   li:has(+ .extra:last-child)::before {
     height: calc(100% - 19px);
   }
-  .extra:last-child .stop::before {
+  .extra:last-child :global(.stop)::before {
     content: '';
     position: absolute;
     left: 5px;
@@ -397,7 +334,7 @@ Remove write to the ride. Dismissing the sheet discards the selection.
     bottom: 0;
     border-left: 2px solid var(--line);
   }
-  .extra:last-child .stop:last-child::before {
+  .extra:last-child :global(.stop:last-child)::before {
     bottom: calc(100% - 19px);
   }
   li:has(+ .extra[inert])::before {
@@ -406,61 +343,9 @@ Remove write to the ride. Dismissing the sheet discards the selection.
     background: radial-gradient(circle, var(--muted) 1px, transparent 1.4px)
       center top / 2px 6px repeat-y;
   }
-  .arrival,
-  .deadline {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-  .name {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .pair {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex: none;
-    white-space: nowrap;
-    color: var(--muted);
-    font-weight: 500;
-  }
   b {
     font-weight: 655;
     letter-spacing: -0.024em;
-  }
-  .proposed {
-    color: var(--ink);
-  }
-  li:first-child .arrival {
-    font-size: var(--text-lg);
-  }
-  li:first-child .proposed {
-    color: var(--blue);
-  }
-  sup {
-    font-size: var(--text-xs);
-    line-height: 0;
-    margin-left: 1px;
-  }
-  .deadline {
-    margin-top: 3px;
-    color: var(--muted);
-    font-weight: 500;
-    font-size: var(--text-xs);
-  }
-  .deadline strong {
-    color: var(--green);
-    font-weight: 640;
-    font-size: var(--text-sm);
-  }
-  .deadline .tight {
-    color: var(--orange);
-  }
-  .deadline .late {
-    color: var(--destructive);
   }
   .break-more {
     display: flex;
@@ -513,18 +398,9 @@ Remove write to the ride. Dismissing the sheet discards the selection.
       transition: none;
     }
   }
-  @media (max-width: 368px) {
-    .pair {
-      gap: 4px;
-    }
-  }
-
   @media (max-height: 793px) {
     #cutoff-list {
       margin-top: 9px;
-    }
-    .stop {
-      padding-bottom: 4px;
     }
     .speed-picker :global(.wheel) {
       height: 148px;

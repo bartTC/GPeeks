@@ -5,17 +5,16 @@ The map itself is made by `lib/map.ts` and lives on the dashboard
 card while this dialog is closed.
 -->
 <script lang="ts">
+  import WaypointList from './WaypointList.svelte';
   import { untrack } from 'svelte';
   import { ride } from '../state/ride.svelte.ts';
   import { mapLocation, positionEvents } from '../state/location.svelte.ts';
   import { showDetails } from '../state/map.svelte.ts';
-  import { setRideMap, listColors } from '../lib/map.ts';
+  import { setRideMap } from '../lib/map.ts';
   import { distanceText, integer } from '../lib/numbers.ts';
 
   const data = $derived(ride.currentRide);
   const points = $derived(ride.visibleWaypoints);
-  const colors: Record<string, string> = listColors;
-  let list: HTMLDialogElement;
 
   let listing = $state(false);
 
@@ -37,8 +36,6 @@ card while this dialog is closed.
   /** Opens the waypoint list; its rows are made only once it is opened. */
   export function openWaypoints() {
     listing = true;
-    list.showModal();
-    list.scrollTop = 0;
   }
 </script>
 
@@ -136,46 +133,12 @@ card while this dialog is closed.
   </button>
 </dialog>
 
-<dialog
-  id="map-points"
-  bind:this={list}
-  onclose={() => (listing = false)}
-  class="map-sheet"
-  aria-labelledby="list-title"
->
-  <header>
-    <h2 id="list-title">Waypoints</h2>
-    <button
-      class="round"
-      aria-label="Close list"
-      onclick={(event) => event.currentTarget.closest('dialog')?.close()}
-      >✕</button
-    >
-  </header>
-  <div id="map-list">
-    {#if listing}
-      {#each points as point, index}
-        <div class="waypoint-row">
-          <button
-            type="button"
-            aria-label={point.name}
-            onclick={() =>
-              ride.currentSession && showDetails(ride.currentSession, point)
-            }
-          >
-            <span class="pin-dot" style:--pin={colors[point.kind]}>{
-              integer(index + 1)
-            }</span>
-          </button>
-          <span>{point.name}</span>
-          <small>{
-            point.distance === null ? 'Off track' : distanceText(point.distance)
-          }</small>
-        </div>
-      {/each}
-    {/if}
-  </div>
-</dialog>
+{#if listing && ride.currentSession}
+  <WaypointList
+    session={ride.currentSession}
+    onclose={() => (listing = false)}
+  />
+{/if}
 
 <style>
   #map-view {
@@ -263,27 +226,6 @@ card while this dialog is closed.
   }
   #zoom-out {
     margin-top: 8px;
-  }
-  .waypoint-row button {
-    display: grid;
-    place-items: center;
-    flex: none;
-    border-radius: 50%;
-  }
-  .waypoint-row {
-    display: flex;
-    align-items: center;
-    gap: 0.375rem;
-    padding: 0.375rem 1.25rem 0.375rem 0.875rem;
-    font-weight: 550;
-  }
-  .waypoint-row + .waypoint-row {
-    border-top: 1px solid var(--line);
-  }
-  #map-list small {
-    flex: none;
-    margin-left: auto;
-    color: var(--muted);
   }
   /* The map renderer moves the stage between hosts and creates its own pins. */
   :global {

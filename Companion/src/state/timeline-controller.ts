@@ -8,7 +8,7 @@
  * place the rider on the leg by the share of it ridden, and keeps the active
  * leg in view unless the rider has scrolled away.
  */
-import type { Ride, PointID, Target } from '../lib/types.ts';
+import { routeRows, timingById } from '../lib/route-rows.ts';
 import type { RideSession, Forecast, Timing } from '../lib/forecast.ts';
 import type { PositionState } from '../lib/position.ts';
 import type SpeedPicker from '../components/SpeedPicker.svelte';
@@ -28,52 +28,6 @@ const margin = (s: number) =>
   duration(Math.abs(s)) + (s < 0 ? ' late' : ' margin');
 const now = clock.now;
 
-/**
- * The rows of the timeline: the start, each visible waypoint on the track,
- * and the finish.
- *
- * Off-route waypoints have no place on a distance axis. They remain in the
- * map list. Preserve distinct GPX waypoints at the same track position. A
- * waypoint at the very end of the track becomes the finish row, with its
- * name and details but the route's cut-off first; `timingId` then names its
- * forecast row.
- */
-function makeRows(ride: Ride) {
-  const points = ride.waypoints.filter(
-    (p): p is Target => !p.hidden && p.distance !== null
-  );
-  const start: Target = {
-    ...ride.points[0],
-    hidden: false,
-    offset: 0,
-    id: 'start',
-    name: 'Start',
-    kind: 'start'
-  };
-  const last = points.at(-1);
-  const destination =
-    last?.distance === ride.totalDistance ? points.pop() : null;
-  const finish: Target = {
-    ...ride.points.at(-1)!,
-    hidden: false,
-    offset: 0,
-    name: 'Finish',
-    kind: 'finish',
-    ...destination,
-    cutoff: ride.settings?.cutoff ?? destination?.cutoff,
-    id: 'finish'
-  };
-  return [start, ...points, finish].map((point, index, list) => {
-    const metres = index ? point.distance - list[index - 1].distance : 0;
-    return {
-      point,
-      metres,
-      id: point.id,
-      timingId: point === finish ? destination?.id : null
-    };
-  });
-}
-
 /** The rendered elements of a row, found again after each change of layout, and the timing it shows. */
 class LayoutRow {
   row!: HTMLElement;
@@ -81,7 +35,7 @@ class LayoutRow {
   leg?: HTMLElement;
   timing?: Timing;
 }
-type MeasuredRow = LayoutRow & ReturnType<typeof makeRows>[number];
+type MeasuredRow = LayoutRow & ReturnType<typeof routeRows>[number];
 
 /**
  * How long before the forecast arrival at the next waypoint the rider and its
@@ -89,14 +43,6 @@ type MeasuredRow = LayoutRow & ReturnType<typeof makeRows>[number];
  * with. Documentation/companion.md and DESIGN.md give it in words.
  */
 export const glowLeadSeconds = 5 * 60;
-
-/** The forecast rows by waypoint id, the finish included. */
-function times(result: Forecast | null): Map<PointID, Timing> {
-  if (!result) return new Map();
-  const map = new Map(result.waypoints.map((row) => [row.id, row]));
-  map.set('finish', result.finish);
-  return map;
-}
 
 /**
  * Opens the timeline dialog for a ride and keeps it up to date until it is
@@ -120,14 +66,14 @@ export function openTimeline(
   const here = find('#here');
   const rider = find('#rider');
   const { ride } = session;
-  const rows = makeRows(ride).map((item) =>
+  const rows = routeRows(ride).map((item) =>
     Object.assign(new LayoutRow(), item)
   );
   const start = ride.settings?.start;
   let formatTime: ReturnType<typeof timelineClock>;
   const time = (seconds: number) => formatTime(seconds);
   let original = session.plan;
-  let plan = times(original);
+  let plan = timingById(original);
   let home = 0,
     following = true;
   let previousIndex: number | undefined;
@@ -204,15 +150,15 @@ export function openTimeline(
   ) {
     if (original !== session.plan) {
       original = session.plan;
-      plan = times(original);
+      plan = timingById(original);
     }
-    const future = times(forecast);
+    const future = timingById(forecast);
     for (const [i, item] of rows.entries()) {
-      const { point, id, timingId } = item;
+      const { point, id, destination } = item;
       const row = trip.rows[i];
       const passed = i < index && !atStart;
       const target = i === index;
-      const key = timingId && !ride.settings?.cutoff ? timingId : id;
+      const key = destination && !ride.settings?.cutoff ? destination.id : id;
       const predicted = future.get(key);
       const timing = (item.timing = predicted ?? plan.get(key));
       const label = target
@@ -299,7 +245,7 @@ export function openTimeline(
       const critical = rows.find(
         (item) =>
           item.id === forecast.critical!.id ||
-          item.timingId === forecast.critical!.id
+          item.destination?.id === forecast.critical!.id
       );
       if (critical)
         message =
@@ -718,7 +664,7 @@ export function openTimeline(
           if (!forecast) return null;
           // A GPX waypoint at the end supplies the finish cut-off when
           // the route has none. It never gets a second row in the preview.
-          const destination = last.timingId;
+          const destination = last.destination?.id;
           const finish =
             destination != null && !ride.settings?.cutoff
               ? forecast.waypoints.find((row) => row.id === destination)

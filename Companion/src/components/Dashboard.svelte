@@ -6,7 +6,7 @@ elevation profile and the way into the timeline. At the bottom is the
 version line, which reloads into an update.
 -->
 <script lang="ts">
-  import { integer, km } from '../lib/numbers.ts';
+  import { dashboardKm, integer } from '../lib/numbers.ts';
   import { settings } from '../state/settings.svelte.ts';
   import { ride, canReload } from '../state/ride.svelte.ts';
   import {
@@ -34,10 +34,7 @@ version line, which reloads into an update.
   let updating = $state(false);
   let picker: HTMLInputElement;
   const data = $derived(ride.currentRide);
-  const metres = $derived(data?.totalDistance ?? 0);
-  const distance = $derived(
-    metres >= 100_000 ? integer(metres / 1000) : km(metres)
-  );
+  const distance = $derived(dashboardKm(data?.totalDistance ?? 0));
   const start = $derived(data?.settings?.start);
   // Use the date and clock in the plan's own offset, even when travelling.
   const date = $derived(

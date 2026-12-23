@@ -31,7 +31,19 @@ test('dashboard focuses on the active ride', async () => {
   await expect(page.getByRole('heading', { name: 'GPX Loaded' })).toBeVisible();
   await expect(page.locator('#map-slot :is(button, a):visible')).toHaveCount(0);
   await page.getByRole('button', { name: '6 Waypoints' }).click();
-  await expect(page.locator('#map-list button')).toHaveCount(6);
+  await expect(page.locator('#map-list ol .name')).toHaveText([
+    'Finish',
+    'Top',
+    'Pass',
+    'Old oak',
+    'Bench',
+    'Spring',
+    'Start'
+  ]);
+  await expect(page.locator('#map-list ul .name')).toHaveText(['Farm shop']);
+  await expect(page.locator('#map-list .planned .name')).toHaveText('Spring');
+  await expect(page.locator('#map-list .break-total b')).toHaveText('10 min');
+  await expect(page.locator('#map-list button')).toHaveCount(8);
   await page.getByRole('button', { name: 'Spring', exact: true }).click();
   await expect(page.locator('#point-note')).toHaveText('Tap behind the chapel');
   await page.keyboard.press('Escape');
@@ -58,6 +70,63 @@ test('dashboard focuses on the active ride', async () => {
   await page.reload();
   await expect(page.locator('#dashboard')).toBeVisible();
   await t.expectRide(page, 'no-elevation.gpx');
+});
+
+test('waypoint list keeps distances from the start independent of break edits', async () => {
+  const page = t.page;
+  await t.openRide('waypoints/evening-ride.gpx');
+  await page.locator('#ride-points').tap();
+  const list = page.locator('#map-list');
+  await expect(list.locator('.name')).toHaveText([
+    'Finish',
+    'CP3 missed',
+    'CP2 tight',
+    'Water',
+    'CP1 easy',
+    'Start'
+  ]);
+  await expect(list.locator('.arrival .pair')).toHaveText([
+    '140 km',
+    '115 km',
+    '85.1 km',
+    '55.0 km',
+    '30.0 km',
+    '0 km'
+  ]);
+  await expect(list.locator('.deadline')).toHaveText([
+    'Cut-off 00:30+1',
+    'Cut-off 21:45',
+    'Cut-off 20:50',
+    'Cut-off 20:00'
+  ]);
+  await expect(list.locator('sup')).toHaveText('+1');
+  await expect(
+    list.locator('.break-more, .current, .deadline strong, .break-total')
+  ).toHaveCount(0);
+  await list.getByRole('button', { name: 'CP1 easy' }).tap();
+  await page.locator('#map-detail .break-field').tap();
+  await page.locator('#break-editor .action button').tap();
+  await page.keyboard.press('Escape');
+  await expect(list.locator('ol > li')).toHaveCount(6);
+  await expect(list.locator('.planned .name')).toHaveText('CP1 easy');
+  await expect(list.locator('.break-total b')).toHaveText('30 min');
+  for (const width of [402, 320, 1024]) {
+    await page.setViewportSize({ width, height: Math.max(740, width + 40) });
+    const edges = await list
+      .locator('.proposed, .break-total b')
+      .evaluateAll((elements) =>
+        elements.map((el) => el.getBoundingClientRect().right)
+      );
+    expect(Math.max(...edges) - Math.min(...edges)).toBeLessThan(1);
+  }
+  await expect(list.locator('.arrival .pair')).toHaveText([
+    '140 km',
+    '115 km',
+    '85.1 km',
+    '55.0 km',
+    '30.0 km',
+    '0 km'
+  ]);
 });
 
 test('compact touch targets leave room to scroll', async () => {
@@ -351,7 +420,7 @@ test('dashboard keeps units together on narrow screens and scales with the root 
     expectClose(lines, 1, { delta: 0.05 });
   }
   await page.locator('#ride-points').click();
-  const label = page.locator('#map-list small').first();
+  const label = page.locator('#map-list .deadline').first();
   await expect(label).toHaveCSS('font-size', '14px');
   await page.evaluate(() => {
     document.documentElement.style.fontSize = '20px';

@@ -233,6 +233,28 @@
     background: #0d172854;
     backdrop-filter: none;
   }
+  .stop-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--text-base);
+    line-height: 1.28;
+    font-variant-numeric: tabular-nums;
+  }
+  .stop-list > li {
+    position: relative;
+  }
+  .stop-list > li::before {
+    content: '';
+    position: absolute;
+    left: 5px;
+    top: 19px;
+    height: 100%;
+    border-left: 2px solid var(--line);
+  }
+  .stop-list > li:last-child::before {
+    display: none;
+  }
   .map-sheet {
     width: min(100%, 520px);
     max-width: none;
