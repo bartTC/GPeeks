@@ -199,7 +199,7 @@ test('alarm finish deadline and ride without cutoffs', async () => {
   const list = page.locator('#cutoff-list');
   await expect(list.locator('.name')).toHaveText(['Finish']);
   await expect(page.locator('#alarm-options .risky')).toHaveCount(0);
-  await expect(page.locator('#alarm-more')).toHaveCount(0);
+  await expect(page.locator('.alarm-more')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   // A 20-minute ride with 43 minutes until the finish closes.
@@ -244,7 +244,7 @@ test('the alarm action stays visible with Safari controls and an expanded list',
   await page.locator('#timeline').tap();
   await page.locator('#alarm-open').tap();
   const action = page.locator('#set-alarm');
-  const more = page.locator('#alarm-more');
+  const more = page.locator('.alarm-more');
   await expect(action).toBeInViewport({ ratio: 1 });
   await expect(more).toBeInViewport({ ratio: 1 });
   await more.tap();
@@ -269,7 +269,7 @@ test('the alarm shows the next two deadlines first and expands in route order', 
   await page.locator('#alarm-open').tap();
   const sheet = page.locator('#alarm-sheet');
   const stops = sheet.locator('li:not([inert]) .name');
-  const more = sheet.locator('#alarm-more');
+  const more = sheet.locator('.alarm-more');
   const gap = sheet.locator('li:first-child');
   const connector = () =>
     gap.evaluate((el) => getComputedStyle(el, '::before').backgroundImage);
@@ -278,6 +278,12 @@ test('the alarm shows the next two deadlines first and expands in route order', 
     0
   );
   await expect(more).toHaveText('1 more stop');
+  await expect(sheet.locator('li:not([inert]) .name, .alarm-more')).toHaveText([
+    'Finish',
+    '1 more stop',
+    'CP2 tight',
+    'CP1 easy'
+  ]);
   await expect(sheet.locator('.deadline sup')).toHaveText('+1');
   expect(await connector()).toContain('radial-gradient');
   await expect(sheet.locator('#alarm-options .risky')).toHaveCount(3);
@@ -302,6 +308,48 @@ test('the alarm shows the next two deadlines first and expands in route order', 
   await page.locator('#alarm-open').tap();
   await expect(more).toBeVisible();
   expect(await connector()).toContain('radial-gradient');
+});
+
+test('each gap opens only the stops at that point in the route', async () => {
+  const page = t.page;
+  await page.goto(t.url);
+  const source = readFileSync(
+    path.join(FIXTURES, 'waypoints/evening-ride.gpx'),
+    'utf8'
+  ).replace('kind="water"', 'kind="water" stage="true"');
+  await page.setInputFiles('#file', {
+    name: 'gaps.gpx',
+    mimeType: 'application/gpx+xml',
+    buffer: Buffer.from(source)
+  });
+  await t.expectRide(page, 'gaps.gpx');
+  await page.locator('#timeline').tap();
+  await page.locator('#alarm-open').tap();
+  const list = page.locator('#cutoff-list');
+  const rows = list.locator('li:not([inert]) .name, .alarm-more');
+  await expect(rows).toHaveText([
+    'Finish',
+    '1 more stop',
+    'CP2 tight',
+    '1 more stop',
+    'CP1 easy'
+  ]);
+  await list.locator('.alarm-more').last().tap();
+  await expect(rows).toHaveText([
+    'Finish',
+    '1 more stop',
+    'CP2 tight',
+    'Water',
+    'CP1 easy'
+  ]);
+  await list.locator('.alarm-more').tap();
+  await expect(rows).toHaveText([
+    'Finish',
+    'CP3 missed',
+    'CP2 tight',
+    'Water',
+    'CP1 easy'
+  ]);
 });
 
 test('without deadlines the first two stage ends take the available places', async () => {
@@ -354,8 +402,13 @@ test('alarm break replaces wait and preserves live eta', async () => {
   const list = page.locator('#cutoff-list');
   const visible = list.locator('li:not([inert]) .name');
   await expect(visible).toHaveText(['Finish', 'CP3 missed', 'CP2 tight']);
-  const more = page.locator('#alarm-more');
-  await expect(more).toHaveText('1 more stop');
+  const more = page.locator('.alarm-more');
+  await expect(list.locator('li:not([inert]) .name, .alarm-more')).toHaveText([
+    'Finish',
+    'CP3 missed',
+    '1 more stop',
+    'CP2 tight'
+  ]);
   await more.tap();
   await expect(visible).toHaveText([
     'Finish',

@@ -929,9 +929,10 @@ proposed arrival an orange margin below 20 minutes and an orange pill for
 lateness. Keep day offsets and mark approximate estimates. Mark a quick choice
 orange if any cut-off would have zero or negative margin. Keep it selectable.
 
-A dotted line to the finish indicates intervening stops. Expand remaining stage
-ends and cut-offs in place on request. Hide the expansion button until the next
-visit. Hide the comparison after finishing the ride.
+Group consecutive hidden stage ends and cut-offs in route order. Each group has
+a dotted line and a button showing its stop count. Tapping the button replaces
+it with that group's stops until the sheet closes. Hide the comparison after
+finishing the ride.
 
 **Preferred handoff** · The current design can call an installed shortcut. A
 [Shortcuts URL](https://support.apple.com/guide/shortcuts/apd624386f42/ios)

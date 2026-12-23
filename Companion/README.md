@@ -286,14 +286,14 @@ header counts down to the selected time. Only **Set alarm** sends the selected
 time to Shortcuts. The simulator uses **Current Time** and disables the handoff.
 
 The preview shows the finish above the next two cut-offs. Stage ends fill any
-unused places. **More stops** reveals the remaining stage ends and cut-offs in
-route order for the rest of the session in the sheet. Each row compares the
-current arrival on the left with departure at the alarm on the right. The margin
-uses the right-hand arrival. At the current stop the alarm replaces the
-remaining wait in the preview. At a future stop only arrivals beyond that stop
-shift by the difference between the alarm and the planned departure. An alarm
-before arrival leaves the break in place. An orange button means at least one
-cut-off would have no margin left, even if its row is folded.
+unused places. **More stops** reveals the stage ends and cut-offs in that gap
+until the sheet closes. Each row compares the current arrival on the left with
+departure at the alarm on the right. The margin uses the right-hand arrival. At
+the current stop the alarm replaces the remaining wait in the preview. At a
+future stop only arrivals beyond that stop shift by the difference between the
+alarm and the planned departure. An alarm before arrival leaves the break in
+place. An orange button means at least one cut-off would have no margin left,
+even if its row is folded.
 
 ## Ride map
 

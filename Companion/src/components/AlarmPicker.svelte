@@ -39,7 +39,7 @@ The header recalls the last request for two minutes. The simulator sends nothing
   let hour = $state(0);
   let minute = $state(0);
   let now = $state(new Date());
-  let expanded = $state(false);
+  let expanded = $state<PointID[]>([]);
   let { onrequest }: { onrequest: (stamp: string) => void } = $props();
 
   function selectTime(time: Date) {
@@ -66,7 +66,7 @@ The header recalls the last request for two minutes. The simulator sends nothing
       stop,
       waypoint
     };
-    expanded = false;
+    expanded = [];
     (waypoint?.onrequest ?? onrequest)('');
     const last = requests.get(session);
     now = alarmClock.now();
@@ -269,12 +269,13 @@ The header recalls the last request for two minutes. The simulator sends nothing
       <ol
         id="cutoff-list"
         aria-label="Current ETA compared with leaving at the alarm"
-        class={{ expanded }}
       >
         {#each preview.groups as group, index (group.items[0].id)}
+          {const next = $derived(preview.groups[index + 1])}
           <li
-            class={{ extra: group.extra, gap: index === 0 && preview.gap }}
-            inert={group.extra && !expanded}
+            id={group.extra ? 'alarm-stops-' + index : undefined}
+            class={{ extra: group.extra }}
+            inert={group.extra && !expanded.includes(group.items[0].id)}
           >
             <div class="clip">
               <div class="stops">
@@ -313,22 +314,27 @@ The header recalls the last request for two minutes. The simulator sends nothing
                 {/each}
               </div>
             </div>
+            {#if next?.extra && !expanded.includes(next.items[0].id)}
+              <button
+                class="alarm-more"
+                aria-controls={'alarm-stops-' + (index + 1)}
+                onclick={() => expanded.push(next.items[0].id)}
+              >
+                {next.items.length +
+                  (next.items.length === 1 ? ' more stop' : ' more stops')}
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </button>
+            {/if}
           </li>
         {/each}
       </ol>
-      {#if preview.folded && !expanded}
-        <button
-          id="alarm-more"
-          aria-controls="cutoff-list"
-          onclick={() => (expanded = true)}
-        >
-          {preview.folded +
-            (preview.folded === 1 ? ' more stop' : ' more stops')}
-          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="m6 9 6 6 6-6" />
-          </svg>
-        </button>
-      {/if}
     {/if}
   </div>
   <div class="action">
@@ -463,10 +469,6 @@ The header recalls the last request for two minutes. The simulator sends nothing
   /* A stage before both selected deadlines unfolds below the last pin. */
   li:has(+ .extra:last-child)::before {
     height: calc(100% - 19px);
-    opacity: 0;
-  }
-  .expanded li:has(+ .extra:last-child)::before {
-    opacity: 1;
   }
   .extra:last-child .stop::before {
     content: '';
@@ -479,7 +481,7 @@ The header recalls the last request for two minutes. The simulator sends nothing
   .extra:last-child .stop:last-child::before {
     bottom: calc(100% - 19px);
   }
-  #cutoff-list:not(.expanded) .gap::before {
+  li:has(+ .extra[inert])::before {
     border: 0;
     width: 2px;
     background: radial-gradient(circle, var(--muted) 1px, transparent 1.4px)
@@ -545,11 +547,11 @@ The header recalls the last request for two minutes. The simulator sends nothing
     padding: 1px 6px;
     font-size: 0.8125rem;
   }
-  #alarm-more {
+  .alarm-more {
     display: flex;
     width: 100%;
     align-items: center;
-    justify-content: center;
+    padding-left: 22px;
     gap: 7px;
     color: var(--blue);
     font-size: 0.9375rem;
@@ -557,7 +559,7 @@ The header recalls the last request for two minutes. The simulator sends nothing
   }
   /* Release the space occupied by the button as the extra stops unfold. */
   @media (prefers-reduced-motion: no-preference) {
-    #cutoff-list.expanded {
+    li:has(+ .extra:not([inert])) {
       animation: release-space 620ms cubic-bezier(0.35, 0, 0.2, 1);
     }
     @keyframes release-space {
@@ -582,10 +584,10 @@ The header recalls the last request for two minutes. The simulator sends nothing
       opacity 340ms ease,
       transform 530ms ease;
   }
-  .expanded .extra {
+  .extra:not([inert]) {
     grid-template-rows: 1fr;
   }
-  .expanded .extra .stops {
+  .extra:not([inert]) .stops {
     opacity: 1;
     transform: none;
     transition-delay: 85ms;

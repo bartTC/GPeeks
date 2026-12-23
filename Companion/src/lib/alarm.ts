@@ -185,8 +185,6 @@ export function previewCutoffs(
     groups,
     pastDeparture,
     beforeArrival: beforeArrival(delay),
-    risky,
-    folded: stops.length - visible.size,
-    gap: !!items[1]?.extra
+    risky
   };
 }

@@ -377,9 +377,9 @@ the wheels use **Default alarm duration** from Settings. The three buttons
 always select 10, 20 or 30 minutes from now.
 
 The finish sits above the next two cut-offs. If fewer than two remain, the next
-stage ends fill the free places. A dotted line to the finish marks intervening
-stops. Tap **More stops** to reveal the remaining stage ends and cut-offs. The
-list stays open until the sheet closes.
+stage ends fill the free places. The number beside each dotted line counts the
+stops hidden there. Tap **More stops** to reveal the stage ends and cut-offs in
+that gap. They stay visible until the sheet closes.
 
 Read the two arrival times from left to right. The first is the current
 forecast. The second assumes departure at the alarm. With 10 minutes left in the
