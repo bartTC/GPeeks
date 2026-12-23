@@ -3,8 +3,11 @@
 # dependencies = ["playwright"]
 # ///
 
+import os
+
 from playwright.sync_api import expect, sync_playwright
 
+base = os.environ.get("SITE_URL", "http://localhost:4321")
 
 with sync_playwright() as playwright:
     browser = playwright.webkit.launch()
@@ -14,7 +17,7 @@ with sync_playwright() as playwright:
     header = page.locator("header#top")
 
     for path, target in [("features", "waypoints"), ("mcp", "connect")]:
-        url = f"http://localhost:4321/{path}/"
+        url = f"{base}/{path}/"
         for width in (1920, 1440, 1280, 810, 390):
             page.set_viewport_size({"width": width, "height": 750})
             page.goto(url)
@@ -52,7 +55,7 @@ with sync_playwright() as playwright:
         back.click()
         expect(header).to_be_in_viewport()
     # Each chapter starts with its explanation on the left. The grey panel follows it.
-    page.goto("http://localhost:4321/features/")
+    page.goto(f"{base}/features/")
     panels = page.locator(".feature-chapter > .feature-panel")
     expect(panels).to_have_count(8)
     expect(page.locator("#mcp .on-dark")).to_be_visible()

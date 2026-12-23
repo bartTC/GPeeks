@@ -1,0 +1,61 @@
+name: Test Website
+
+on:
+  push:
+    branches: [main]
+    paths: &inputs
+      - .github/workflows/test-website.yml
+      - Website/**
+      - Documentation/**
+      - CONTRIBUTING.md
+      - README.md
+      - Product.json
+      - Info.plist
+      - Resources/**
+      - Screenshots/**
+      - Contrib/Skills/gpeeks.zip
+      - Contrib/Skills/gpeeks/manifest.json
+  pull_request:
+    paths: *inputs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  website:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Website/package-lock.json
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+
+      - name: Install website dependencies
+        run: npm ci --prefix Website
+
+      - name: Check release history
+        run: node --test Website/tests/*.test.mjs
+
+      - name: Build the site and check metadata
+        run: |
+          npm run build --prefix Website
+          python3 Website/tests/metadata.py
+
+      - name: Install Playwright and WebKit
+        run: |
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps webkit
+
+      - name: Check pages, interactions and accessibility in WebKit
+        run: python3 Website/tests/browser.py

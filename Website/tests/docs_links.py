@@ -3,13 +3,15 @@
 # dependencies = ["playwright"]
 # ///
 
+import os
+
 from playwright.sync_api import expect, sync_playwright
 
+base = os.environ.get("SITE_URL", "http://localhost:4321")
 
 with sync_playwright() as playwright:
     browser = playwright.webkit.launch()
     page = browser.new_page()
-    base = "http://localhost:4321"
 
     # Product links share one decorative mark. Navigation stays plain.
     for path in ("/", "/mcp/", "/features/"):

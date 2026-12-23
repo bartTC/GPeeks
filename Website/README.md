@@ -74,25 +74,23 @@ downloadable skill, run `just skill-zip` before building.
 
 ## Tests
 
-Run the release tests with Node.js. The Python metadata check reads the latest
-build and needs no server.
-
-```sh
-node --test Website/tests/releases.test.mjs
-just site-build
-python3 Website/tests/metadata.py
-```
-
-For browser checks, leave `just site-start` running on port 4321. Run the
-relevant [Playwright scripts](tests/) with uv from a second terminal. The
-accessibility check also reads the built pages in `Website/dist/`.
+[The website workflow](../.github/workflows/test-website.yml) checks the release
+list, builds the site, validates metadata and runs the WebKit tests. To run the
+same checks locally, install [uv](https://docs.astral.sh/uv/) and run the
+following from the repository root.
 
 ```sh
 uv run --with playwright playwright install webkit  # once per Playwright version
-uv run Website/tests/docs_links.py
-uv run Website/tests/styleguide.py
-uv run Website/tests/accessibility.py
+just site-test
 ```
+
+The [browser tests](tests/browser.py) serve `Website/dist/` on a temporary
+loopback port. They leave the Astro development server alone.
+
+To run one [browser check](tests/) against a running `just site-start`, use
+`uv run Website/tests/styleguide.py` or substitute the relevant script. Set
+`SITE_URL` if the server uses a different address. The accessibility check also
+requires a current build.
 
 See [Design checks](DESIGN.md#checks) for responsive layouts, keyboard access
 and screenshots.

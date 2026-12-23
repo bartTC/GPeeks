@@ -3,29 +3,31 @@
 # dependencies = ["playwright"]
 # ///
 
+import os
 import re
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
-
 
 website = Path(__file__).resolve().parents[1]
 components = website / "src" / "components"
 names = sorted(file.stem for file in components.glob("*.astro"))
 design = (website / "DESIGN.md").read_text()
 catalogue = design.split("\n## Components\n")[1].split("\n## ")[0]
-groups = re.findall(r"^### (.+)$", catalogue, re.M)
-entries = re.findall(r"^#### (.+)$", catalogue, re.M)
+groups = re.findall(r"^### (.+)$", catalogue, re.MULTILINE)
+entries = re.findall(r"^#### (.+)$", catalogue, re.MULTILINE)
 assert sorted(entries) == names
 assert len(groups) == len(set(groups))
 theme = (website / "src/styles/global.css").read_text()
+
+base = os.environ.get("SITE_URL", "http://localhost:4321")
 
 with sync_playwright() as playwright:
     browser = playwright.webkit.launch()
     page = browser.new_page(reduced_motion="reduce")
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
-    response = page.goto("http://localhost:4321/styleguide/")
+    response = page.goto(f"{base}/styleguide/")
     assert response.ok
     expect(page.locator("html")).to_have_attribute("lang", "en")
     examples = page.locator("[data-example]")

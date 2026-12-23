@@ -214,6 +214,12 @@ site-stop:
 site-build: _site-install
     cd Website && npm run build
 
+# Test the static site in WebKit without using the development server.
+site-test: site-build
+    node --test Website/tests/*.test.mjs
+    python3 Website/tests/metadata.py
+    uv run Website/tests/browser.py
+
 # Builds the website and serves it as published, at http://localhost:4321.
 site-preview: site-build
     cd Website && npm run preview

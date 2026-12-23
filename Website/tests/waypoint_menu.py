@@ -3,13 +3,16 @@
 # dependencies = ["playwright"]
 # ///
 
+import os
+
 from playwright.sync_api import expect, sync_playwright
 
+base = os.environ.get("SITE_URL", "http://localhost:4321")
 
 with sync_playwright() as playwright:
     browser = playwright.webkit.launch()
     page = browser.new_page()
-    page.goto("http://localhost:4321/features/")
+    page.goto(f"{base}/features/")
     feature = page.locator("#waypoint-editor")
     picture = feature.locator("[data-zoom]")
     menu = feature.locator("[data-zoom-overlay]")
