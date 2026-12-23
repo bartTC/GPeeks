@@ -149,11 +149,20 @@ the band to the waypoint below it. Extend the background into the side margins
 so names and distances keep their column edges with or without a break. Align
 durations to the same right edge as distances.
 
-On the full map, let riders pan and zoom. A coloured symbol opens waypoint
-details. Match the Mac waypoint motifs on both the online and offline maps. The
-live position dot is passive. Only an explicit tap should reframe the map. The
-list also gives access to points that overlap on the map. In the waypoint list
-and timeline, only the waypoint pin opens details. Keep the name, notes,
+Keep the timeline as the main view. Open the full-screen map over it. Float one
+48 px timeline button at the top right in the same style and position as the
+timeline actions. Keep the waypoint list on the dashboard. Leave out the
+ellipsis and keep the route clear of the floating controls when fitting the map.
+
+Show the whole route on first open. On return, keep the zoom and centre on the
+rider once. Let riders pan and zoom freely after that. A coloured symbol opens
+waypoint details. Match the Mac waypoint motifs on both the online and offline
+maps. Mark the start with a green play symbol. Keep the waypoint symbol at the
+left of the white pill, the cut-off flag and time in the middle and the stage
+number in a dark circle at the right. Omit missing fields. A fine line joins the
+label to its position on the route. The live position dot is passive. The
+dashboard list gives access to points that overlap on the map. In the waypoint
+list and timeline, only the waypoint pin opens details. Keep the name, notes,
 distance and timing free for scrolling.
 
 In Settings, align **Dark**, **Light** and **Auto** to the right of
@@ -170,12 +179,12 @@ boundary. Keep the text free for scrolling.
 Let the timeline scroll behind the top safe area. Float one split capsule at the
 top right, below the safe area and any GPS banner. When the ride has notes, the
 left button opens **Ride notes** with the full filename. The ellipsis opens
-**Alarm** and **Back to dashboard** in that order. For missing, empty or
-whitespace-only notes, move **Alarm** to the left button and keep only **Back to
-dashboard** under the ellipsis. Keep **Settings** on the dashboard. Give each
-half a 48 px target and leave the rest of the width free to scroll. Keep the
-finish title clear of the capsule and the active waypoint visible when returning
-to the rider.
+**Alarm**, **Map** and **Back to dashboard** in that order. For missing, empty
+or whitespace-only notes, move **Alarm** to the left button and keep **Map** and
+**Back to dashboard** under the ellipsis. Keep **Settings** on the dashboard.
+Give each half a 48 px target and leave the rest of the width free to scroll.
+Keep the finish title clear of the capsule and the active waypoint visible when
+returning to the rider.
 
 If the ride fits on screen, share the spare height evenly between legs. Keep the
 finish at the top and the start just above the bottom safe area. Centre the

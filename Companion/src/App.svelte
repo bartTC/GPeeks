@@ -71,7 +71,7 @@ to turn upright.
   {load}
 />
 <Settings bind:this={settings} />
-<Timeline bind:this={timeline} {openAlarm} />
+<Timeline bind:this={timeline} {openAlarm} openMap={() => map.open()} />
 <RouteMap bind:this={map} />
 {#if selected.current}
   <WaypointDetails {...selected.current} {openAlarm} />

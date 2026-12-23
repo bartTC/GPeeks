@@ -42,7 +42,7 @@ test('map dashboard fits only the track with distant pins', async () => {
   await checkCard();
   await t.showMapDialog(page);
   await expect(far).toBeInViewport();
-  await page.getByRole('button', { name: 'Back to ride' }).tap();
+  await page.getByRole('button', { name: 'Back to timeline' }).tap();
   await expect(preview).toBeVisible();
   await checkCard();
 });
@@ -69,6 +69,103 @@ test('the loaded GPX badge leaves the whole track visible', async () => {
   expect(track.y + track.height).toBeLessThan(map.y + map.height);
 });
 
+test('the timeline map shares break edits and reopens at the rider at the last zoom', async () => {
+  const page = t.page;
+  await page.clock.setFixedTime('2027-07-23T15:00:00Z');
+  await t.mockRideLocation();
+  await t.openRide('waypoints/evening-ride.gpx');
+  await page.evaluate('sendFix(53.0555, 13.09)');
+  await page.locator('#timeline').tap();
+  const map = page.locator('#map-view');
+  const preview = map.locator('#route-preview');
+  const line = preview.locator('polyline');
+  const back = map.getByRole('button', { name: 'Back to timeline' });
+  const open = async () => {
+    await page.getByRole('button', { name: 'More', exact: true }).tap();
+    await page.getByRole('button', { name: 'Map', exact: true }).tap();
+    await expect(preview).toBeVisible();
+  };
+  await open();
+  const viewport = await boxOf(preview);
+  // Measure the path itself. WebKit includes the stroke in Playwright's
+  // bounding box for a vertical line, scaled differently after scrolling.
+  const pathBox = () =>
+    line.evaluate((el) => {
+      const { y, height } = el.getBoundingClientRect();
+      return { y, height };
+    });
+  const overview = await pathBox();
+  expect(viewport.height).toBe(page.viewportSize()!.height);
+  expect(overview.y).toBeGreaterThan((await boxOf(back)).height);
+  await expect(map.getByRole('button', { name: 'Waypoints' })).toHaveCount(0);
+  expect(overview.y + overview.height + 22).toBeLessThan(
+    (await boxOf(map.locator('#zoom-in'))).y
+  );
+  await expect(map.getByRole('button', { name: 'More' })).toHaveCount(0);
+  await expect(preview.locator('.map-stage-number')).toHaveText([
+    '1',
+    '2',
+    '3',
+    '4'
+  ]);
+  await expect(preview.locator('.map-cutoff')).toHaveText([
+    'Fri 20:00',
+    'Fri 20:50',
+    'Fri 21:45',
+    'Sat 00:30'
+  ]);
+  await preview.getByRole('button', { name: 'Start', exact: true }).tap();
+  await expect(page.locator('#point-title')).toHaveText('Start');
+  await page.keyboard.press('Escape');
+  await preview.getByRole('button', { name: 'CP1 easy' }).tap();
+  const detail = page.locator('#map-detail');
+  await expect(detail).toContainText('Cut-off');
+  await detail.locator('.break-action').tap();
+  await page
+    .locator('#break-editor')
+    .getByRole('button', { name: '20 min', exact: true })
+    .tap();
+  await page.locator('#break-editor .action button').tap();
+  await expect(detail.locator('.break-field')).toContainText('20 min');
+  await detail.getByRole('button', { name: 'Close details' }).tap();
+  await map.locator('#zoom-in').tap();
+  await map.locator('#zoom-in').tap();
+  const zoomed = await pathBox();
+  expectClose(zoomed.height, overview.height * 4, { delta: 2 });
+  await back.tap();
+  await expect(page.locator('#ride-timeline .target')).toContainText('20 min');
+  await page.evaluate('sendFix(53.0655, 13.09)');
+  await open();
+  const dot = await boxOf(preview.locator('.map-rider'));
+  expectClose(dot.x + dot.width / 2, viewport.width / 2, { delta: 1 });
+  expectClose(dot.y + dot.height / 2, viewport.height / 2, { delta: 1 });
+  expectClose((await pathBox()).height, zoomed.height, { delta: 1 });
+  await map.locator('#fit-route').tap();
+  expectClose((await pathBox()).height, overview.height, { delta: 1 });
+  await back.tap();
+  await page.evaluate('sendFix(53.0555, 13.09)');
+  await open();
+  const start = await boxOf(preview.locator('.map-rider'));
+  expectClose(start.y + start.height / 2, viewport.height / 2, { delta: 1 });
+  expectClose((await pathBox()).height, overview.height, { delta: 1 });
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#ride-timeline')).toBeVisible();
+});
+
+test('stage badges respect GPX overrides and do not require a deadline', async () => {
+  const page = t.page;
+  await t.openRide('waypoints/stages.gpx');
+  await t.showMapDialog(page);
+  const pin = (name: string) =>
+    page.locator('#route-preview').getByRole('button', { name, exact: true });
+  await expect(pin('Water, ends a stage')).toHaveText('1');
+  await expect(pin('Checkpoint')).toHaveText('2');
+  await expect(pin('Checkpoint, ends none')).toHaveText('');
+  await expect(pin('Water')).toHaveText('');
+  await expect(pin('Hotel')).toHaveText('3');
+  await expect(page.locator('.map-cutoff')).toHaveCount(0);
+});
+
 test('map loads apple on demand and falls back offline', async () => {
   await t.publish('apple');
   // Exercise the real loader and UI without an Apple account or remote requests.
@@ -93,13 +190,32 @@ test('map loads apple on demand and falls back offline', async () => {
                 }
               },
               Map: class {
-                constructor() { window.testMap = this; }
+                constructor(element) {
+                  window.testMap = this;
+                  // MapKit adjusts the camera when it sees the new width.
+                  // Its observer can run after the app's resize observer.
+                  queueMicrotask(() => {
+                    let width = element.clientWidth;
+                    this.observer = new ResizeObserver(() => {
+                      if (element.clientWidth > width && width > 0) {
+                        this.cameraDistance *= element.clientWidth / width;
+                      }
+                      width = element.clientWidth;
+                    });
+                    this.observer.observe(element);
+                  });
+                }
                 addOverlays(lines) { this.lines = lines; }
                 pins = [];
                 addAnnotations(pins) { this.pins.push(...pins); }
                 removeAnnotations(pins) { this.pins = this.pins.filter(p => !pins.includes(p)); }
-                showItems(items, { padding }) { this.count = items.length; this.padding = padding; }
-                destroy() { this.destroyed = true; }
+                showItems(items, { padding }) {
+                  this.count = items.length;
+                  this.padding = padding;
+                  this.center = {lat: 54.2, lon: 13.09};
+                  this.cameraDistance = 25000;
+                }
+                destroy() { this.observer.disconnect(); this.destroyed = true; }
               }
             });
             window[script.dataset.callback]();
@@ -108,13 +224,18 @@ test('map loads apple on demand and falls back offline', async () => {
     route.fulfill({ contentType: 'text/javascript', body: sdk })
   );
 
-  const checkRoute = async (inset: number, colour: string) => {
+  const checkRoute = async (
+    colour: string,
+    top = 32,
+    side = 32,
+    bottom = 32
+  ) => {
     const padding = await page.evaluate('testMap.padding');
     expect(padding).toEqual({
-      top: inset,
-      right: inset,
-      bottom: inset,
-      left: inset
+      top,
+      right: side,
+      bottom,
+      left: side
     });
     expect(await page.evaluate('testMap.lines[0].style.strokeColor')).toBe(
       colour
@@ -128,7 +249,7 @@ test('map loads apple on demand and falls back offline', async () => {
   await t.openRide('waypoints/side-panel.gpx');
   await expect(page.locator('#map-slot #apple-map')).toBeVisible();
   expect(await page.evaluate('testMap.count')).toBe(1);
-  await checkRoute(32, '#f23340');
+  await checkRoute('#f23340');
   expect(await page.evaluate('testMap.pins.length')).toBe(0);
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('radio', { name: 'Dark' }).check();
@@ -143,23 +264,35 @@ test('map loads apple on demand and falls back offline', async () => {
   await expect(page.locator('#apple-map')).toBeVisible();
   await expect(page.locator('#route-preview')).toBeHidden();
   expect(await page.evaluate('mapkit.token')).toBe('test-token');
-  expect(await page.evaluate('testMap.count')).toBe(7);
-  await checkRoute(36, '#0678f9');
-  expect(await page.evaluate('testMap.pins.length')).toBe(6);
-  await page.getByRole('button', { name: 'Back to ride' }).tap();
+  expect(await page.evaluate('testMap.count')).toBe(8);
+  await checkRoute('#0678f9', 118, 86, 36);
+  expect(await page.evaluate('testMap.pins.length')).toBe(7);
+  expect(
+    await page.evaluate(
+      "testMap.pins.find(p=>p.title === 'Start').node.textContent"
+    )
+  ).toBe('Start');
+  expect(
+    await page.evaluate(
+      "testMap.pins.find(p=>p.title === 'Top').node.querySelector('.map-stage-number').textContent"
+    )
+  ).toBe('2');
+  await page.evaluate('testMap.cameraDistance = 1200');
+  await page.getByRole('button', { name: 'Back to timeline' }).tap();
   await expect(page.locator('#map-slot #apple-map')).toBeVisible();
   expect(await page.evaluate('testMap.pins.length')).toBe(0);
   expect(await page.evaluate('testMap.count')).toBe(1);
-  await checkRoute(32, '#f23340');
+  await checkRoute('#f23340');
   await t.showMapDialog(page);
-  expect(await page.evaluate('testMap.pins.length')).toBe(6);
+  expect(await page.evaluate('testMap.pins.length')).toBe(7);
+  await expect.poll(() => page.evaluate('testMap.cameraDistance')).toBe(1200);
   expect(await page.evaluate('testMap.lines[0].path.length')).toBe(151);
   expect(await page.evaluate('testMap.pins[0].title')).toBe('Spring');
   expect(
     await page.evaluate("testMap.pins[0].node.matches('.map-symbol')")
   ).toBeTruthy();
   await page.evaluate('sendFix(54.29, 13.09)');
-  expect(await page.evaluate('testMap.pins.length')).toBe(7);
+  expect(await page.evaluate('testMap.pins.length')).toBe(8);
   expect(await page.evaluate('testMap.pins.at(-1).node.className')).toBe(
     'map-rider'
   );
@@ -167,10 +300,24 @@ test('map loads apple on demand and falls back offline', async () => {
   expect(await page.evaluate('testMap.pins.at(-1).coordinate.lat')).toBe(
     54.292
   );
-  expect(await page.evaluate('testMap.count')).toBe(7);
+  // Wait for the first good fix on return, then let the rider pan freely.
+  expect(await page.evaluate('testMap.center.lat')).toBe(54.29);
+  await expect.poll(() => page.evaluate('testMap.cameraDistance')).toBe(1200);
   await page.locator('#map-locate').tap();
-  expect(await page.evaluate('testMap.count')).toBe(8);
-  await page.evaluate("testMap.pins[0].dispatchEvent(new Event('select'))");
+  expect(await page.evaluate('testMap.count')).toBe(9);
+  await page.evaluate('testMap.cameraDistance = 650');
+  await page.getByRole('button', { name: 'Back to timeline' }).tap();
+  await expect(page.locator('#map-slot #apple-map')).toBeVisible();
+  await page.evaluate('sendFix(54.295, 13.09)');
+  await t.showMapDialog(page);
+  expect(await page.evaluate('testMap.center')).toEqual({
+    lat: 54.295,
+    lon: 13.09
+  });
+  await expect.poll(() => page.evaluate('testMap.cameraDistance')).toBe(650);
+  await page.evaluate(
+    "testMap.pins.find(pin => pin.title === 'Spring').dispatchEvent(new Event('select'))"
+  );
   await expect(page.locator('#point-title')).toHaveText('Spring');
   await page.getByRole('button', { name: 'Close details' }).click();
   await t.context.setOffline(true);
@@ -195,9 +342,11 @@ test('timeline uses map motifs and keeps ride colours', async () => {
         el.querySelector('path')!.getAttribute('d')
       ])
     );
-  const expected = await page.locator('.map-pin').evaluateAll(shapes);
+  const expected = await page
+    .locator('.map-pin:not(.start-pin)')
+    .evaluateAll(shapes);
   expect(Object.keys(expected).length).toBe(14);
-  await page.getByRole('button', { name: 'Back to ride' }).tap();
+  await page.getByRole('button', { name: 'Back to timeline' }).tap();
   await page.locator('#timeline').tap();
   const pins = page.locator('.waypoint:not(.endpoint) .waypoint-pin');
   expect(await pins.evaluateAll(shapes)).toEqual(expected);
@@ -230,7 +379,7 @@ test('map all kinds and live dot only on expanded map', async () => {
   await page.evaluate('sendFix(54.235, 13.09)');
   await expect(page.locator('#map-slot .map-rider')).toHaveCount(0);
   await t.showMapDialog(page);
-  const icons = page.locator('.map-pin .map-symbol path');
+  const icons = page.locator('.map-pin:not(.start-pin) .map-symbol path');
   await expect(icons).toHaveCount(14);
   expect(
     await icons.evaluateAll(
@@ -252,7 +401,7 @@ test('map all kinds and live dot only on expanded map', async () => {
   await page.evaluate('sendFix(54.25, 13.5)');
   await page.locator('#map-locate').tap();
   await expect(dot).toBeInViewport();
-  await page.getByRole('button', { name: 'Back to ride' }).tap();
+  await page.getByRole('button', { name: 'Back to timeline' }).tap();
   await expect(dot).toHaveCount(0);
   await page.locator('#ride-points').tap();
   await expect(page.locator('#map-list .pin').first()).toHaveAccessibleName(
@@ -309,7 +458,7 @@ test('map waypoint metadata and hidden points', async () => {
   await t.showMapDialog(page);
   const view = page.getByRole('dialog', { name: 'Route map' });
   await expect(view).toBeVisible();
-  await expect(view.locator('.map-pin')).toHaveCount(6);
+  await expect(view.locator('.map-pin')).toHaveCount(7);
   await expect(view.getByRole('button', { name: 'Hidden spring' })).toHaveCount(
     0
   );
@@ -350,9 +499,7 @@ test('map waypoint metadata and hidden points', async () => {
   await expect(detail).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(view).toBeVisible();
-  await view.getByRole('button', { name: 'Waypoints', exact: true }).click();
-  const listing = page.getByRole('dialog', { name: 'Waypoints' });
-  await listing.getByRole('button', { name: 'Top', exact: true }).click();
+  await view.getByRole('button', { name: 'Top', exact: true }).click();
   const top = page.getByRole('dialog', { name: 'Top', exact: true });
   for (const text of [
     'Checkpoint',
@@ -364,13 +511,12 @@ test('map waypoint metadata and hidden points', async () => {
     await expect(top).toContainText(text);
   }
   await page.keyboard.press('Escape');
-  await listing.getByRole('button', { name: 'Farm shop', exact: true }).click();
+  await view.getByRole('button', { name: 'Farm shop', exact: true }).click();
   const shop = page.getByRole('dialog', { name: 'Farm shop', exact: true });
   await expect(shop).toContainText('Off track');
   await expect(shop).not.toContainText('Planned arrival');
   await page.keyboard.press('Escape');
-  await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Back to ride' }).click();
+  await page.getByRole('button', { name: 'Back to timeline' }).click();
   await expect(view).toBeHidden();
   await t.expectRide(page, 'side-panel.gpx');
 });
@@ -469,9 +615,8 @@ test('map offline segments zoom and overlaps', async () => {
   await t.showMapDialog(page);
   const view = page.getByRole('dialog', { name: 'Route map' });
   await expect(view.locator('polyline')).toHaveCount(2);
-  await expect(
-    view.getByRole('button', { name: 'Waypoints', exact: true })
-  ).toBeDisabled();
+  await expect(view.locator('.map-pin')).toHaveCount(1);
+  await expect(view.locator('.start-pin')).toHaveText('Start');
   await page.getByRole('button', { name: 'Zoom in' }).click();
   expect(
     await page
@@ -486,8 +631,7 @@ test('map offline segments zoom and overlaps', async () => {
   ).toBeTruthy();
   await page.keyboard.press('Escape');
   await t.openRide('waypoints/overlapping.gpx');
-  await t.showMapDialog(page);
-  await view.getByRole('button', { name: 'Waypoints', exact: true }).click();
+  await page.locator('#ride-points').click();
   const listing = page.getByRole('dialog', { name: 'Waypoints' });
   await expect(listing.locator('#map-list button')).toHaveCount(14);
   await expect(listing.locator('#map-list .pair').first()).toHaveText(
@@ -509,8 +653,7 @@ test('map names render as text', async () => {
   await t.openRide('waypoints/names.gpx');
   const page = t.page;
   await page.setViewportSize({ width: 320, height: 568 });
-  await t.showMapDialog(page);
-  await page.getByRole('button', { name: 'Waypoints', exact: true }).click();
+  await page.locator('#ride-points').click();
   await page
     .locator('#map-list')
     .getByRole('button', { name: /Bakery/ })

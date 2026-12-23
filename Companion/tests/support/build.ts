@@ -14,13 +14,15 @@ export interface BuildOptions {
   source?: string;
   /** The MapKit token baked into the bundle; empty by default, as in CI. */
   mapToken?: string;
+  /** Override local simulator credentials even when testing the token-free build. */
+  simMapToken?: string;
   /** Builds the simulator, as `just companion-build sim` does. */
   demo?: boolean;
 }
 
 export async function build(
   output: string,
-  { source, mapToken = '', demo = false }: BuildOptions = {}
+  { source, mapToken = '', simMapToken = '', demo = false }: BuildOptions = {}
 ) {
   const args = ['build'];
   if (demo) args.push('--mode', 'demo');
@@ -30,7 +32,8 @@ export async function build(
   // import.meta.env.PROD: no service worker. Build as a release would.
   const env: Record<string, string | undefined> = {
     ...process.env,
-    GPEEKS_MAPKIT_TOKEN: mapToken
+    GPEEKS_MAPKIT_TOKEN: mapToken,
+    GPEEKS_SIM_MAPKIT_TOKEN: simMapToken
   };
   for (const name of Object.keys(env))
     if (name === 'NODE_ENV' || name.startsWith('VITEST')) delete env[name];

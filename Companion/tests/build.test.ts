@@ -124,6 +124,22 @@ test('demo build keeps the device and test route separate', async () => {
   }
 });
 
+test('the simulator only loads its own MapKit token', async () => {
+  const demo = path.join(folder, 'demo');
+  await build(demo, {
+    demo: true,
+    mapToken: 'device-token-marker',
+    simMapToken: 'simulator-token-marker'
+  });
+  const script = (
+    await Promise.all(
+      (await scripts(demo)).map((file) => readFile(file, 'utf8'))
+    )
+  ).join('');
+  expect(script).toContain('simulator-token-marker');
+  expect(script).not.toContain('device-token-marker');
+});
+
 test('offline list covers all app files', async () => {
   const worker = await read('sw.js');
   const assets: Record<string, string> = JSON.parse(

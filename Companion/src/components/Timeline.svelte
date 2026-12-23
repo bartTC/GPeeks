@@ -20,7 +20,10 @@ top, with the rider between two waypoints and daylight behind the route.
   let view: HTMLDialogElement;
   let controls: ReturnType<typeof openTimeline> | undefined;
   let speedPicker: SpeedPicker;
-  let { openAlarm }: { openAlarm: AlarmPicker['open'] } = $props();
+  let {
+    openAlarm,
+    openMap
+  }: { openAlarm: AlarmPicker['open']; openMap: () => void } = $props();
   let request = $state('');
   let timeout: number;
   /** Confirms an alarm request for four seconds. */
@@ -55,6 +58,7 @@ top, with the rider between two waypoints and daylight behind the route.
   <LocationBanner />
   <TimelineActions
     onalarm={() => controls?.alarm()}
+    onmap={openMap}
     onback={() => view.close()}
   />
   <!-- Keyboard riders need to scroll this region independently of its buttons. -->
@@ -228,7 +232,6 @@ top, with the rider between two waypoints and daylight behind the route.
     --axis: 43px;
     --text-start: 77px;
     --gutter: 27px;
-    --action-size: 48px;
     --timeline-top: env(safe-area-inset-top);
     --timeline-bottom: env(safe-area-inset-bottom);
     --finish-inset: calc(var(--timeline-top) + 14px);

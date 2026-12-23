@@ -628,7 +628,10 @@ test('the timeline scrolls behind the safe area while actions stay in reach', as
   expect(title.y).toBeGreaterThanOrEqual(59);
   expect((await more.boundingBox())!.y).toBe(initial.y);
   await more.tap();
-  await expect(menu.getByRole('button')).toHaveText(['Back to dashboard']);
+  await expect(menu.getByRole('button')).toHaveText([
+    'Map',
+    'Back to dashboard'
+  ]);
   expect((await menu.boundingBox())!.y).toBeGreaterThanOrEqual(
     initial.y + initial.height
   );
@@ -1058,6 +1061,7 @@ test('timeline notes plan and manual speed', async () => {
   const menu = page.getByRole('dialog', { name: 'More' });
   await expect(menu.getByRole('button')).toHaveText([
     'Alarm',
+    'Map',
     'Back to dashboard'
   ]);
   await menu.getByRole('button', { name: 'Alarm' }).tap();

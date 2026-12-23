@@ -14,6 +14,7 @@ version line, which reloads into an update.
     shouldReload,
     reloadLatest
   } from '../state/release.svelte.ts';
+  import TimelineIcon from './TimelineIcon.svelte';
   import LocationButton from './LocationButton.svelte';
   import ElevationProfile from './ElevationProfile.svelte';
 
@@ -273,20 +274,7 @@ version line, which reloads into an update.
               class="primary"
               aria-haspopup="dialog"
             >
-              <svg
-                width="19"
-                height="23"
-                viewBox="0 0 20 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                aria-hidden="true"
-              >
-                <circle cx="4" cy="4" r="2.3" />
-                <circle cx="4" cy="20" r="2.3" />
-                <path d="M4 6.4v11.2M10 4h8m-8 16h8M10 12h5" />
-              </svg>
+              <TimelineIcon />
               Open timeline
             </button>
           </div>

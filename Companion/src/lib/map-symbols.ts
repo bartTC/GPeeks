@@ -2,7 +2,12 @@
 // the map uses the light and dark AppKit colours. The timeline inherits the
 // current ride state. Each entry is the light colour, the dark colour and an
 // SVG path in a 24-unit square.
+import type { Ride, Waypoint } from './types.ts';
+import { routeStart } from './route-rows.ts';
+import { offsetMinutes } from './time.ts';
+
 const symbols: Record<string, [string, string, string]> = {
+  start: ['198c3b', '198c3b', 'M6 3l15 9-15 9z'],
   food: [
     'ff8d28',
     'ff9230',
@@ -92,14 +97,66 @@ export function waypointGlyph(kind: string) {
   return svg;
 }
 
-/** A kind's symbol on a round pin in its light or dark colour, for the map. */
-export function mapSymbol(kind: string) {
-  const [light, dark] = symbols[kind] ?? symbols.other;
+/** Build both maps' labels in riding order, keeping the original editable waypoints. */
+export function mapPins(ride: Ride, points: Waypoint[]) {
+  let number = 0,
+    from = 0;
+  return [...points, routeStart(ride)].map((point) => {
+    // Match Stages.swift. A checkpoint beside the start or the last stage
+    // boundary does not create another stage. Off-track points never count.
+    let stage: number | undefined;
+    if (
+      point.endsStage &&
+      point.distance !== null &&
+      point.distance - from >= 50
+    ) {
+      stage = ++number;
+      from = point.distance;
+    }
+    let deadline = '';
+    if (point.cutoff) {
+      const offset = offsetMinutes(ride.settings?.start || point.cutoff);
+      const local = new Date(Date.parse(point.cutoff) + offset * 60000);
+      const day = local.toLocaleDateString('en-GB', {
+        weekday: 'short',
+        timeZone: 'UTC'
+      });
+      deadline = day + ' ' + local.toISOString().slice(11, 16);
+    }
+    return { point, stage, deadline };
+  });
+}
+
+/** An annotation shared by the Apple map and the offline GPX drawing. */
+export type MapPin = ReturnType<typeof mapPins>[number];
+
+/** The Mac map's waypoint pill, with a flag for the cut-off and a dark stage badge. */
+export function mapSymbol({ point, stage, deadline }: MapPin) {
+  const [light, dark] = symbols[point.kind] ?? symbols.other;
+  const pill = document.createElement('span');
+  pill.className = 'map-symbol';
+  pill.style.setProperty('--pin', 'light-dark(#' + light + ', #' + dark + ')');
   const dot = document.createElement('span');
-  dot.className = 'pin-dot map-symbol';
-  dot.style.setProperty('--pin', 'light-dark(#' + light + ', #' + dark + ')');
-  dot.append(waypointGlyph(kind));
-  return dot;
+  dot.className = 'pin-dot';
+  dot.append(waypointGlyph(point.kind));
+  pill.append(dot);
+  if (point.id === 'start') {
+    pill.classList.add('map-start');
+    pill.append(point.name);
+  }
+  if (deadline) {
+    const time = document.createElement('span');
+    time.className = 'map-cutoff';
+    time.textContent = deadline;
+    pill.append(time);
+  }
+  if (stage) {
+    const badge = document.createElement('span');
+    badge.className = 'map-stage-number';
+    badge.textContent = String(stage);
+    pill.append(badge);
+  }
+  return pill;
 }
 
 /** The dot that marks the rider on either map. */

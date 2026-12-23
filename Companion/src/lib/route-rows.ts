@@ -1,6 +1,18 @@
 import type { Ride, PointID, Target } from './types.ts';
 import type { Forecast, Timing } from './forecast.ts';
 
+/** The shared start pin, even for GPX tracks without waypoints. */
+export function routeStart(ride: Ride): Target {
+  return {
+    ...ride.points[0],
+    hidden: false,
+    offset: 0,
+    id: 'start',
+    name: 'Start',
+    kind: 'start'
+  };
+}
+
 /**
  * The timeline and waypoint list share the start, visible points and finish.
  *
@@ -14,14 +26,7 @@ export function routeRows(ride: Ride) {
   const points = ride.waypoints.filter(
     (p): p is Target => !p.hidden && p.distance !== null
   );
-  const start: Target = {
-    ...ride.points[0],
-    hidden: false,
-    offset: 0,
-    id: 'start',
-    name: 'Start',
-    kind: 'start'
-  };
+  const start = routeStart(ride);
   const last = points.at(-1);
   const destination =
     last?.distance === ride.totalDistance ? points.pop() : null;

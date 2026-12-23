@@ -175,6 +175,36 @@
     font-weight: 655;
     text-align: center;
   }
+  #ride-timeline,
+  #map-view {
+    --action-size: 48px;
+  }
+  .floating-actions {
+    display: flex;
+    align-items: center;
+    background: light-dark(#ffffffeb, #292c32e6);
+    backdrop-filter: blur(18px) saturate(155%);
+    color: var(--blue);
+    box-shadow:
+      0 2px 6px #0001,
+      0 6px 21px #0002,
+      inset 0 0 0 1px light-dark(#24293625, #ffffff25);
+  }
+  .floating-actions button {
+    display: grid;
+    place-items: center;
+    min-width: var(--action-size);
+    min-height: var(--action-size);
+    border-radius: 50%;
+  }
+  .floating-actions:has(button + button:not([hidden]))::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    height: 24px;
+    width: 1px;
+    background: light-dark(#24293625, #ffffff25);
+  }
   .primary {
     gap: 0.625rem;
     width: fit-content;

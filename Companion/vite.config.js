@@ -109,11 +109,12 @@ function offlineWorker() {
 /**
  * The ordinary build is the installable app. The "demo" mode builds the
  * simulator: `#ride-runtime` is the simulator's, with no manifest, no service
- * worker and no Maps token.
+ * worker and a separate, optional Maps token.
  */
 export default defineConfig(({ mode }) => {
   const demo = mode === 'demo';
-  const env = demo ? {} : loadEnv(mode, here, 'GPEEKS_MAPKIT_TOKEN');
+  const mapKey = demo ? 'GPEEKS_SIM_MAPKIT_TOKEN' : 'GPEEKS_MAPKIT_TOKEN';
+  const env = loadEnv(mode, here, mapKey);
   return {
     root: resolve(here, 'src'),
     base: './',
@@ -141,7 +142,7 @@ export default defineConfig(({ mode }) => {
     define: {
       __DEMO__: demo,
       __REVISION__: JSON.stringify(revision()),
-      __MAPKIT_TOKEN__: JSON.stringify(env.GPEEKS_MAPKIT_TOKEN?.trim() || '')
+      __MAPKIT_TOKEN__: JSON.stringify(env[mapKey]?.trim() || '')
     },
     server: {
       port: 8767,

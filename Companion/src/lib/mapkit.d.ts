@@ -37,6 +37,8 @@ interface MapKit extends EventTarget {
     options: { showsUserLocation: boolean; colorScheme?: string }
   ) => {
     colorScheme: string;
+    center: object;
+    cameraDistance: number;
     addAnnotations(items: Annotation[]): void;
     removeAnnotations(items: Annotation[]): void;
     addOverlays(lines: Overlay[]): void;
@@ -51,5 +53,5 @@ interface Window {
   mapkit: MapKit;
   gpeeksMapReady: () => void;
 }
-/** The Apple Maps token from GPEEKS_MAPKIT_TOKEN, set by Vite; empty when the build has none. */
+/** The Apple Maps token for the selected build, or an empty string. */
 declare const __MAPKIT_TOKEN__: string;

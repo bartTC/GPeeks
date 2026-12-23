@@ -27,9 +27,9 @@ network, scan the LAN QR code. Plain HTTP on a phone supports the simulator and
 layout checks. For live GPS, installation and offline updates on a phone, use
 the HTTPS link. Install and configure the ngrok CLI first. Scan the new QR code
 each time, continue through the ngrok welcome page if shown, and keep the link
-private. Anyone with it can load this build, including the browser Maps token
-for a device build. The tunnel forwards only to the loopback preview. The LAN
-and tunnel addresses have separate saved rides.
+private. Anyone with it can load this build, including any browser Maps token
+configured for that build. The tunnel forwards only to the loopback preview. The
+LAN and tunnel addresses have separate saved rides.
 
 All four commands build before serving. Changes to source, public assets,
 environment files or Vite configuration trigger a rebuild. A failed build leaves
@@ -79,9 +79,9 @@ Companion Wrangler configuration serves only `dist/`.
 Vite selects `#ride-runtime` at build time. The ordinary build uses
 `src/lib/device.ts` and the simulator uses `src/simulator/demo.ts`. URL
 parameters do not switch modes. The simulator skips device location, permission
-checks, saved rides, stored preferences, updates and the Apple Maps token.
-Alarms are preview only. Its controller and sample GPX stay out of the device
-build.
+checks, saved rides, stored preferences and updates. It uses its own optional
+Apple Maps token. Alarms are preview only. Its controller and sample GPX stay
+out of the device build.
 
 ## Source layout
 
@@ -215,8 +215,8 @@ pin shows the direct distance to the target. Approximate times carry an ≈.
 
 The timeline scrolls behind the top safe area. The top-right capsule opens
 **Ride notes** with the full filename when the ride has notes. Otherwise it
-opens **Alarm** directly. **More** always offers **Back to dashboard** and
-includes **Alarm** only when notes occupy the left button.
+opens **Alarm** directly. **More** always offers **Map** and **Back to
+dashboard** and includes **Alarm** only when notes occupy the left button.
 
 Tap the estimate in the active leg to preview a new moving average in steps of
 0.1 km/h or 0.1 mph. **Apply from here** changes the remaining ride from the
@@ -318,26 +318,46 @@ refreshes the session plan and the forecast from the current position. Taps pass
 through the rider marker to the waypoint pin underneath. On arrival the waypoint
 name also opens the sheet. A tap outside dismisses one layer at a time.
 
-The full-screen map is currently unlinked. Both renderers use the same local SVG
-symbols and light and dark colours for all 14 waypoint kinds. A blue dot shows a
-fresh GPS fix from the existing ride watch. Use the location arrow to fit the
-route and your position together. New fixes move the dot without changing the
-map view. The dashboard fits only the route and shows no markers.
+Open **More → Map** from the timeline. The timeline stays open underneath. The
+button at the top right returns to it. Tap a waypoint symbol to open the same
+details and break controls as on the timeline. The dashboard lists waypoints
+that share a position separately.
 
-The route preview works offline and without a Maps token. It draws each GPX
-segment separately. Drag to pan, use + and − to zoom and tap the top-right
-button to fit the route again. The waypoint menu offers Google Maps
-(coordinates) on every device. On iOS, iPadOS and macOS it also offers Apple
-Maps (name and coordinates). Only following a link sends those details.
+The first view fits the track, visible waypoints and any current GPS fix.
+Reopening the map during the ride keeps its zoom and centres it on the latest
+reliable fix. Without a fix the previous view stays in place until one arrives
+or the rider interacts with the map. Further fixes move only the blue dot. **Fit
+route** frames the track and waypoints. **Show my location** includes the rider
+as well. The dashboard always fits the track alone and shows no markers.
 
-To add Apple's online basemap, set `GPEEKS_MAPKIT_TOKEN` to a
+The green **Start** marker uses the first track coordinate. A flag gives a
+waypoint's cut-off weekday and time in the planned start's UTC offset, or the
+cut-off's own offset when the ride has no start time. A dark badge gives the
+number of the stage that ends there. As in the Mac app, the first stage starts
+at distance zero. Count visible on-track stage ends in order, skipping any less
+than 50 metres beyond the last boundary. The cut-off and stage number are
+independent.
+
+Both renderers use the same local SVG symbols for all 14 waypoint kinds. Offline
+or without a Maps token, the map draws each GPX segment separately without a
+basemap. Drag to pan and use + and − to zoom. The waypoint menu offers Google
+Maps (coordinates) on every device. On iOS, iPadOS and macOS it also offers
+Apple Maps (name and coordinates). Only following a link sends those details.
+
+To add Apple's online basemap, set a
 [MapKit JS token](https://developer.apple.com/documentation/mapkitjs/creating-a-maps-token)
 in the environment or in `Companion/.env.local` before starting Vite or
-building. See `.env.example`. Restrict the production token to
-`compagnion.gpeeks.app`. The JavaScript bundle exposes this public token to
-browsers. Keep signing keys out of the build. An online dashboard with a loaded
-ride and a token loads MapKit JS. Expanding the card reuses that map. The
-offline package excludes Apple's scripts and imagery.
+building. See `.env.example` for the two settings.
+
+- `GPEEKS_MAPKIT_TOKEN` applies to the installable app. Restrict the production
+  token to `compagnion.gpeeks.app`.
+- `GPEEKS_SIM_MAPKIT_TOKEN` applies to the simulator. Leaving it empty keeps the
+  GPX drawing even when the device build has a token.
+
+Each JavaScript bundle exposes its configured browser token. Keep signing keys
+out of the build. With a loaded ride, a token and a network connection, the
+dashboard loads MapKit JS. Opening the map from the timeline reuses that
+instance. The offline package excludes Apple's scripts and imagery.
 
 ## Tests
 

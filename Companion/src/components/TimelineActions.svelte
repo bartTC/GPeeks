@@ -9,14 +9,17 @@ filename. The menu closes before the next dialog takes focus.
   import { openMenu } from './openMenu.ts';
   import AlarmIcon from './AlarmIcon.svelte';
 
-  let { onalarm, onback }: { onalarm: () => void; onback: () => void } =
-    $props();
+  let {
+    onalarm,
+    onmap,
+    onback
+  }: { onalarm: () => void; onmap: () => void; onback: () => void } = $props();
   const hasNotes = $derived(!!ride.currentRide?.notes.trim());
   let notes = $state<HTMLDialogElement>();
   let menu: HTMLDialogElement;
 </script>
 
-<nav class="capsule" aria-label="Timeline actions">
+<nav class="capsule floating-actions" aria-label="Timeline actions">
   {#if hasNotes}
     <button
       type="button"
@@ -96,6 +99,29 @@ filename. The menu closes before the next dialog takes focus.
   {/if}
   <button
     type="button"
+    aria-haspopup="dialog"
+    onclick={() => {
+      menu.close();
+      onmap();
+    }}
+  >
+    <svg
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16" />
+    </svg>
+    Map
+  </button>
+  <button
+    type="button"
     onclick={() => {
       menu.close();
       onback();
@@ -152,30 +178,6 @@ filename. The menu closes before the next dialog takes focus.
     align-self: flex-end;
     top: calc(var(--timeline-top) + 8px);
     margin-right: 14px;
-    display: flex;
-    align-items: center;
-    background: light-dark(#ffffffeb, #292c32e6);
-    backdrop-filter: blur(18px) saturate(155%);
-    color: var(--blue);
-    box-shadow:
-      0 2px 6px #0001,
-      0 6px 21px #0002,
-      inset 0 0 0 1px light-dark(#24293625, #ffffff25);
-  }
-  .capsule button {
-    display: grid;
-    place-items: center;
-    min-width: var(--action-size);
-    min-height: var(--action-size);
-    border-radius: 50%;
-  }
-  .capsule::before {
-    content: '';
-    position: absolute;
-    left: 50%;
-    height: 24px;
-    width: 1px;
-    background: light-dark(#24293625, #ffffff25);
   }
   .menu button {
     display: flex;

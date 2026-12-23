@@ -8,8 +8,10 @@
  * the card and the dialog instead of being built again each time.
  */
 import type { Ride, Waypoint, Coordinates } from './types.ts';
-import { mapSymbol, riderDot } from './map-symbols.ts';
+import { mapPins, mapSymbol, riderDot, type MapPin } from './map-symbols.ts';
 
+/** How to frame a map when fitting the route, returning to it or resizing it. */
+type Frame = 'route' | 'location' | 'resume' | 'resize';
 type Select = (point: Waypoint) => void;
 type Location = () => Coordinates | null;
 const find = <T extends HTMLElement = HTMLElement>(selector: string) =>
@@ -18,6 +20,19 @@ let view: HTMLDialogElement,
   preview: HTMLElement,
   apple: HTMLElement,
   locate: HTMLButtonElement;
+
+/** Leave the pins clear of the floating actions and offline zoom controls. */
+function mapInsets(points: MapPin[]) {
+  const top = find('#fit-route').getBoundingClientRect().bottom + 62;
+  const side = points.some((p) => p.deadline) ? 86 : 48;
+  const bottom = apple.hidden
+    ? view.clientHeight -
+      find('#preview-tools').getBoundingClientRect().top +
+      24
+    : 36;
+  return { top, right: side, bottom, left: side };
+}
+
 /** Keep the track centred unless its bounds would intersect the GPX badge. */
 function dashboardInsets(w: number, h: number, aspect: number) {
   const pad = Math.min(32, Math.max(21, Math.round(h / 4)));
@@ -42,10 +57,20 @@ function dashboardInsets(w: number, h: number, aspect: number) {
 }
 
 /** A button with the kind's symbol that opens a waypoint's details. */
-function marker(point: Waypoint, select: Select) {
+function marker(pin: MapPin, select: Select) {
+  const { point } = pin;
   const button = document.createElement('button');
   button.setAttribute('aria-label', point.name);
-  button.append(mapSymbol(point.kind));
+  button.setAttribute('aria-haspopup', 'dialog');
+  if (point.id === 'start') button.classList.add('start-pin');
+  const description = [
+    pin.deadline && 'Cut-off ' + pin.deadline,
+    pin.stage && 'Stage ' + pin.stage
+  ]
+    .filter(Boolean)
+    .join(', ');
+  if (description) button.setAttribute('aria-description', description);
+  button.append(mapSymbol(pin));
   button.onclick = () => select(point);
   return button;
 }
@@ -61,7 +86,7 @@ function marker(point: Waypoint, select: Select) {
  */
 function drawPreview(
   ride: Ride,
-  points: Waypoint[],
+  points: MapPin[],
   select: Select,
   mapLocation: Location
 ) {
@@ -89,25 +114,32 @@ function drawPreview(
     maxY = Math.max(maxY, y);
     return { x, y };
   }
-  const lines = ride.segments.map((segment) => {
+  for (const segment of ride.segments) {
     const path = document.createElementNS(svg.namespaceURI, 'polyline');
     svg.append(path);
-    return { path, locations: segment.map(project) };
-  });
-  const ends = [origin, ride.points.at(-1)!].map((p) => {
-    const node = document.createElement('i');
-    node.className = 'route-end';
-    return { node, ...project(p) };
-  });
+    path.setAttribute(
+      'points',
+      segment
+        .map(project)
+        .map(({ x, y }) => x + ',' + y)
+        .join(' ')
+    );
+  }
+  svg.setAttribute('preserveAspectRatio', 'none');
+  const finish = document.createElement('i');
+  finish.className = 'route-end';
   const trackBounds = { minX, minY, maxX, maxY };
   const aspect = Math.max(1e-8, maxX - minX) / Math.max(1e-8, maxY - minY);
   const pins = points.map((p) => {
     const node = marker(p, select);
-    node.className = 'map-pin';
-    return { node, ...project(p) };
+    node.classList.add('map-pin');
+    return { node, ...project(p.point) };
   });
   const allBounds = { minX, minY, maxX, maxY };
-  const markers = [...ends, ...pins];
+  const markers = [
+    { node: finish, ...coordinates(ride.points.at(-1)!) },
+    ...pins
+  ];
   preview.replaceChildren(drawing);
 
   const dot = riderDot();
@@ -121,42 +153,59 @@ function drawPreview(
     place(dot, coordinates(fix));
     if (!dot.isConnected) drawing.append(dot);
   }
-  function fit(includeRider = false) {
+  // Keep the full-screen camera in projected coordinates. The dashboard
+  // has its own bounds and must never overwrite the rider's zoom or pan.
+  let bounds = allBounds;
+  let level = 1;
+  let centre: { x: number; y: number } | undefined;
+  function fit(frame: Frame = 'route') {
     const w = preview.clientWidth,
       h = preview.clientHeight;
     if (!w || !h) return;
-    let { minX, minY, maxX, maxY } = view.open ? allBounds : trackBounds;
-    const fix = includeRider && mapLocation();
-    if (fix) {
-      const { x, y } = coordinates(fix);
-      minX = Math.min(minX, x);
-      maxX = Math.max(maxX, x);
-      minY = Math.min(minY, y);
-      maxY = Math.max(maxY, y);
+    if (view.open && (frame === 'route' || frame === 'location')) {
+      level = 1;
+      centre = undefined;
+      bounds = { ...allBounds };
+      const fix = frame === 'location' && mapLocation();
+      if (fix) {
+        const { x, y } = coordinates(fix);
+        bounds.minX = Math.min(bounds.minX, x);
+        bounds.maxX = Math.max(bounds.maxX, x);
+        bounds.minY = Math.min(bounds.minY, y);
+        bounds.maxY = Math.max(bounds.maxY, y);
+      }
     }
-    const inset = view.open
-      ? { top: 48, right: 36, bottom: 48, left: 36 }
-      : dashboardInsets(w, h, aspect);
-    const width = w - inset.left - inset.right;
-    const height = h - inset.top - inset.bottom;
+    const { minX, minY, maxX, maxY } = view.open ? bounds : trackBounds;
+    const inset = view.open ? mapInsets(points) : dashboardInsets(w, h, aspect);
+    const width = Math.max(1, w - inset.left - inset.right);
+    const height = Math.max(1, h - inset.top - inset.bottom);
     const k = Math.min(
       width / Math.max(1e-8, maxX - minX),
       height / Math.max(1e-8, maxY - minY)
     );
-    const left = inset.left + (width - (maxX + minX) * k) / 2;
-    const top = inset.top + (height - (maxY + minY) * k) / 2;
-    svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
-    for (const { path, locations } of lines) {
-      path.setAttribute(
-        'points',
-        locations
-          .map((p) => [left + p.x * k, top + p.y * k].join(','))
-          .join(' ')
-      );
-    }
-    place = (node, { x, y }) => {
-      node.style.left = ((left + x * k) / w) * 100 + '%';
-      node.style.top = ((top + y * k) / h) * 100 + '%';
+    const left = (maxX + minX) / 2 - (inset.left + width / 2) / k;
+    const top = (maxY + minY) / 2 - (inset.top + height / 2) / k;
+    const fix = frame === 'resume' && mapLocation();
+    if (fix) centre = coordinates(fix);
+    const focus =
+      view.open && centre
+        ? centre
+        : { x: left + w / (2 * k), y: top + h / (2 * k) };
+    const pixels = k * (view.open ? level : 1);
+    // Extend the scrollable drawing past the ends when necessary. Otherwise
+    // the browser clamps the scroll position near the start and finish.
+    const x = Math.min(left, focus.x - w / (2 * pixels));
+    const y = Math.min(top, focus.y - h / (2 * pixels));
+    const right = Math.max(left + w / k, focus.x + w / (2 * pixels));
+    const bottom = Math.max(top + h / k, focus.y + h / (2 * pixels));
+    const dx = right - x,
+      dy = bottom - y;
+    svg.setAttribute('viewBox', [x, y, dx, dy].join(' '));
+    drawing.style.width = Math.round(dx * pixels) + 'px';
+    drawing.style.height = Math.round(dy * pixels) + 'px';
+    place = (node, p) => {
+      node.style.left = ((p.x - x) / dx) * 100 + '%';
+      node.style.top = ((p.y - y) / dy) * 100 + '%';
     };
     for (const marker of markers) {
       if (!view.open) marker.node.remove();
@@ -166,24 +215,41 @@ function drawPreview(
       }
     }
     updateLocation();
-    zoom(1);
-  }
-  let level = 1;
-  function zoom(next: number) {
-    const x = ((preview.scrollLeft + preview.clientWidth / 2) * next) / level;
-    const y = ((preview.scrollTop + preview.clientHeight / 2) * next) / level;
-    level = next;
-    drawing.style.width = drawing.style.height = level * 100 + '%';
-    preview.scrollTo(x - preview.clientWidth / 2, y - preview.clientHeight / 2);
+    preview.onscroll = view.open
+      ? () => {
+          if (!view.open) return;
+          centre = {
+            x: x + (preview.scrollLeft + w / 2) / pixels,
+            y: y + (preview.scrollTop + h / 2) / pixels
+          };
+        }
+      : null;
+    preview.scrollTo(
+      (focus.x - x) * pixels - w / 2,
+      (focus.y - y) * pixels - h / 2
+    );
     find<HTMLButtonElement>('#zoom-in').disabled = level >= 16;
     find<HTMLButtonElement>('#zoom-out').disabled = level <= 1;
   }
+  function zoom(next: number) {
+    level = next;
+    fit('resize');
+  }
   find<HTMLButtonElement>('#zoom-in').onclick = () => zoom(level * 2);
   find<HTMLButtonElement>('#zoom-out').onclick = () => zoom(level / 2);
-  fit();
-  const observer = new ResizeObserver(() => fit());
+  fit(view.open ? 'location' : 'route');
+  const observer = new ResizeObserver(() => fit('resize'));
   observer.observe(preview);
-  return { fit, updateLocation, aspect, destroy: () => observer.disconnect() };
+  return {
+    fit,
+    updateLocation,
+    aspect,
+    destroy() {
+      observer.disconnect();
+      preview.onscroll = null;
+      find('#zoom-in').onclick = find('#zoom-out').onclick = null;
+    }
+  };
 }
 
 let loading: Promise<MapKit> | null;
@@ -217,7 +283,7 @@ function drawApple(
   kit: MapKit,
   ride: Ride,
   aspect: number,
-  points: Waypoint[],
+  points: MapPin[],
   select: Select,
   mapLocation: Location
 ) {
@@ -236,10 +302,13 @@ function drawApple(
     .map(
       (segment) => new kit.PolylineOverlay(segment.map(coordinate), { style })
     );
-  const pins = points.map((p) => {
-    const pin = new kit.Annotation(coordinate(p), () => mapSymbol(p.kind), {
+  const pins = points.map((label) => {
+    const p = label.point;
+    const pin = new kit.Annotation(coordinate(p), () => mapSymbol(label), {
       title: p.name,
-      anchorOffset: new DOMPoint(0, -16),
+      // MapKit anchors the bottom of the pill. Its stem ends on the coordinate.
+      anchorOffset: new DOMPoint(0, 22),
+      displayPriority: 1000,
       calloutEnabled: false
     });
     pin.addEventListener('select', () => {
@@ -274,7 +343,11 @@ function drawApple(
       map.addAnnotations([rider]);
     }
   }
-  function fit(includeRider = false) {
+  let camera: { centre: object; distance: number } | undefined;
+  let restoreDistance: number | undefined;
+  let resizeFrame: number;
+  function fit(frame: Frame = 'route') {
+    const opening = view.open && !fullScreen;
     updateLocation();
     if (view.open !== fullScreen) {
       fullScreen = view.open;
@@ -285,25 +358,47 @@ function drawApple(
         else map.removeAnnotations(pins);
       }
     }
+    if (view.open && frame === 'resume' && camera) {
+      map.center = rider?.coordinate ?? camera.centre;
+      // MapKit still uses the card width until its first resize. Setting the
+      // distance here would zoom out a little more on every return.
+      if (opening) restoreDistance = camera.distance;
+      return;
+    }
+    cancelAnimationFrame(resizeFrame);
+    restoreDistance = undefined;
     const visible = view.open ? [...lines, ...pins] : lines;
-    if (includeRider && rider) visible.push(rider);
+    if (frame === 'location' && rider) visible.push(rider);
     // A single MapKit padding argument sets only the top edge.
     const { top, right, bottom, left } = view.open
-      ? { top: 36, right: 36, bottom: 36, left: 36 }
+      ? mapInsets(points)
       : dashboardInsets(apple.clientWidth, apple.clientHeight, aspect);
     map.showItems(visible, {
       animate: false,
       padding: new kit.Padding(top, right, bottom, left)
     });
   }
-  const observer = new ResizeObserver(() => fit());
+  const observer = new ResizeObserver(() => {
+    if (view.open && fullScreen && restoreDistance !== undefined) {
+      const distance = restoreDistance;
+      restoreDistance = undefined;
+      // MapKit's own resize observer can run after ours in the same frame.
+      resizeFrame = requestAnimationFrame(() => {
+        if (view.open) map.cameraDistance = distance;
+      });
+    } else if (!view.open && !fullScreen) fit();
+  });
   observer.observe(apple);
-  fit();
+  fit(view.open ? 'location' : 'route');
   return {
     map,
+    saveCamera() {
+      camera = { centre: map.center, distance: map.cameraDistance };
+    },
     fit,
     updateLocation,
     destroy() {
+      cancelAnimationFrame(resizeFrame);
       observer.disconnect();
       map.destroy();
     }
@@ -328,11 +423,12 @@ export function setMapTheme(theme: string) {
  */
 export function setRideMap(
   ride: Ride,
-  points: Waypoint[],
+  visible: Waypoint[],
   select: Select,
   mapLocation: Location,
   positionEvents: EventTarget
 ) {
+  const points = mapPins(ride, visible);
   view = find('#map-view');
   preview = find('#route-preview');
   apple = find('#apple-map');
@@ -340,21 +436,37 @@ export function setRideMap(
   const stage = find('#map-stage');
   const slot = find('#map-slot');
   let localMap: ReturnType<typeof drawPreview> | null;
-  const fit = () => (onlineMap ?? localMap)?.fit();
-  find('#fit-route').onclick = fit;
-  locate.onclick = () => (onlineMap ?? localMap)?.fit(true);
-  const refresh = () => (onlineMap ?? localMap)?.updateLocation();
+  const renderer = () => onlineMap ?? localMap;
+  let opened = false;
+  let awaitingFix = false;
+  const stopWaiting = () => {
+    awaitingFix = false;
+  };
+  const gestures = ['pointerdown', 'wheel', 'keydown'];
+  for (const event of gestures) view.addEventListener(event, stopWaiting, true);
+  find('#fit-route').onclick = () => renderer()?.fit();
+  locate.onclick = () => renderer()?.fit('location');
+  function refresh() {
+    if (view.open && awaitingFix && mapLocation()) {
+      awaitingFix = false;
+      renderer()?.fit('resume');
+    } else renderer()?.updateLocation();
+  }
   positionEvents.addEventListener('change', refresh);
   function syncMapView() {
     preview.inert = !view.open;
     if (view.open) {
       preview.removeAttribute('aria-hidden');
-      find('#waypoints').before(stage);
+      view.append(stage);
+      awaitingFix = opened && !mapLocation();
+      renderer()?.fit(opened ? 'resume' : 'location');
+      opened = true;
     } else {
       preview.setAttribute('aria-hidden', 'true');
+      onlineMap?.saveCamera();
       slot.prepend(stage);
+      renderer()?.fit();
     }
-    fit();
   }
   syncMapView();
   view.ontoggle = syncMapView;
@@ -363,7 +475,7 @@ export function setRideMap(
   const aspect = localMap.aspect;
   let disposed = false;
   function removeApple() {
-    window.mapkit?.removeEventListener('error', fallback);
+    window.mapkit?.removeEventListener('error', onMapError);
     onlineMap?.destroy();
     onlineMap = null;
     apple.replaceChildren();
@@ -376,19 +488,36 @@ export function setRideMap(
     localMap?.destroy();
     localMap = drawPreview(ride, points, select, mapLocation);
   }
+  function onMapError() {
+    console.warn(
+      'MapKit reported an error. Showing the GPX route without a basemap.'
+    );
+    fallback();
+  }
   async function connect() {
-    if (!__MAPKIT_TOKEN__ || !navigator.onLine || onlineMap) return;
+    if (!__MAPKIT_TOKEN__) {
+      if (__DEMO__)
+        console.info(
+          'MapKit disabled. Set GPEEKS_SIM_MAPKIT_TOKEN in Companion/.env.local to enable it.'
+        );
+      return;
+    }
+    if (!navigator.onLine || onlineMap) return;
     try {
       const kit = await loadApple(__MAPKIT_TOKEN__);
       if (disposed || !navigator.onLine || onlineMap) return;
       onlineMap = drawApple(kit, ride, aspect, points, select, mapLocation);
-      kit.addEventListener('error', fallback);
+      kit.addEventListener('error', onMapError);
       localMap?.destroy();
       localMap = null;
       preview.replaceChildren();
       find('#preview-tools').hidden = preview.hidden = true;
     } catch {
-      if (!disposed) fallback();
+      if (disposed) return;
+      console.warn(
+        'MapKit could not start. Showing the GPX route without a basemap.'
+      );
+      fallback();
     }
   }
   connect();
@@ -396,6 +525,8 @@ export function setRideMap(
   window.addEventListener('offline', fallback);
   return () => {
     view.ontoggle = null;
+    for (const event of gestures)
+      view.removeEventListener(event, stopWaiting, true);
     disposed = true;
     window.removeEventListener('online', connect);
     window.removeEventListener('offline', fallback);

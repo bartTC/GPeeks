@@ -1,10 +1,11 @@
 <!--
 @component
-The full-screen map of the ride and the waypoint list.
+The full-screen map of the ride and the dashboard’s waypoint list.
 The map itself is made by `lib/map.ts` and lives on the dashboard
 card while this dialog is closed.
 -->
 <script lang="ts">
+  import TimelineIcon from './TimelineIcon.svelte';
   import WaypointList from './WaypointList.svelte';
   import { untrack } from 'svelte';
   import { ride } from '../state/ride.svelte.ts';
@@ -12,11 +13,11 @@ card while this dialog is closed.
   import { showDetails } from '../state/map.svelte.ts';
   import { setRideMap } from '../lib/map.ts';
   import { settings } from '../state/settings.svelte.ts';
-  import { integer } from '../lib/numbers.ts';
 
   const data = $derived(ride.currentRide);
   const points = $derived(ride.visibleWaypoints);
 
+  let view: HTMLDialogElement;
   let listing = $state(false);
 
   $effect(() => {
@@ -34,44 +35,56 @@ card while this dialog is closed.
       );
   });
 
+  /** Keep the timeline open under the map, including its current scroll position. */
+  export function open() {
+    view.showModal();
+    view.focus({ preventScroll: true });
+  }
+
   /** Opens the waypoint list; its rows are made only once it is opened. */
   export function openWaypoints() {
     listing = true;
   }
 </script>
 
-<dialog id="map-view" aria-label="Route map">
-  <header>
+<dialog
+  id="map-view"
+  bind:this={view}
+  aria-label="Route map"
+  aria-describedby="map-stats"
+>
+  <p id="map-stats" hidden>
+    {#if data}{data.name} ·
+      {settings.units.distanceText(data.totalDistance)}{data.hasElevation
+        ? ' · ↑ ' + settings.units.short(data.ascent)
+        : ''}{/if}
+  </p>
+  <div class="capsule floating-actions return">
     <button
-      class="round"
       type="button"
-      aria-label="Back to ride"
-      onclick={(event) => event.currentTarget.closest('dialog')?.close()}
+      aria-label="Back to timeline"
+      title="Back to timeline"
+      onclick={() => view.close()}
     >
+      <TimelineIcon size={24} />
+    </button>
+  </div>
+  <div class="capsule floating-actions controls">
+    <button id="fit-route" class="round" type="button" aria-label="Fit route">
       <svg
-        width="22"
-        height="22"
+        width="21"
+        height="21"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"
-        stroke-width="2.5"
+        stroke-width="2.1"
         stroke-linecap="round"
         stroke-linejoin="round"
         aria-hidden="true"
       >
-        <path d="m15 4-8 8 8 8" />
+        <path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" />
       </svg>
     </button>
-    <div>
-      <h2 id="map-title">{data?.name}</h2>
-      <p id="map-stats">
-        {#if data}{settings.units.distanceText(
-            data.totalDistance
-          )}{data.hasElevation
-            ? ' · ↑ ' + settings.units.short(data.ascent)
-            : ''}{/if}
-      </p>
-    </div>
     <button
       id="map-locate"
       class="round"
@@ -89,22 +102,7 @@ card while this dialog is closed.
         <path d="M2 11 22 2 13 22l-2-9z" />
       </svg>
     </button>
-    <button id="fit-route" class="round" type="button" aria-label="Fit route">
-      <svg
-        width="21"
-        height="21"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2.1"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" />
-      </svg>
-    </button>
-  </header>
+  </div>
   <div id="map-stage">
     <div id="route-preview"></div>
     <div id="preview-tools">
@@ -113,27 +111,6 @@ card while this dialog is closed.
     </div>
     <div id="apple-map" hidden></div>
   </div>
-  <button
-    id="waypoints"
-    disabled={!points.length}
-    onclick={openWaypoints}
-    type="button"
-    aria-label="Waypoints"
-  >
-    <svg
-      viewBox="0 0 24 24"
-      width="21"
-      height="21"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2.1"
-      stroke-linecap="round"
-      aria-hidden="true"
-    >
-      <path d="M3 6h.1M3 12h.1M3 18h.1M8 6h13M8 12h13M8 18h13" />
-    </svg>
-    Waypoints <span>{integer(points.length)}</span>
-  </button>
 </dialog>
 
 {#if listing && ride.currentSession}
@@ -150,63 +127,33 @@ card while this dialog is closed.
     height: 100dvh;
     max-height: none;
     border-radius: 0;
-    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
-  }
-  #map-view[open] {
-    display: flex;
-    flex-direction: column;
-  }
-  #map-title {
     overflow: hidden;
-    font-size: var(--text-base);
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
-  #map-stats {
-    color: var(--muted);
-    font-size: var(--text-xs);
-    font-variant-numeric: tabular-nums;
+  .floating-actions {
+    position: absolute;
+    z-index: 1;
+    top: calc(env(safe-area-inset-top) + 8px);
+  }
+  .return {
+    right: calc(env(safe-area-inset-right) + 14px);
+  }
+  .controls {
+    left: calc(env(safe-area-inset-left) + 14px);
+  }
+  .floating-actions button:focus-visible {
+    outline-offset: -3px;
   }
   #map-stage {
     position: relative;
     isolation: isolate;
-    flex: 1;
-    min-height: 0;
+    height: 100%;
     overflow: hidden;
   }
   #preview-tools {
     position: absolute;
-    right: 0.75rem;
-    bottom: 0.75rem;
+    right: calc(env(safe-area-inset-right) + 14px);
+    bottom: calc(env(safe-area-inset-bottom) + 14px);
     pointer-events: none;
-  }
-  #map-view header {
-    padding: 9px 14px;
-    gap: 10px;
-    text-align: center;
-  }
-  #map-view header div {
-    min-width: 0;
-  }
-  #map-view .round {
-    color: var(--blue);
-  }
-  #waypoints {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    width: fit-content;
-    margin-inline: auto;
-    color: var(--blue);
-    font-weight: 600;
-  }
-  #waypoints {
-    min-height: 54px;
-  }
-  #waypoints span {
-    color: var(--muted);
-    font-weight: 500;
   }
   #apple-map,
   #route-preview {
@@ -260,34 +207,90 @@ card while this dialog is closed.
     .route-end {
       width: 15px;
       height: 15px;
-      border: 3px solid var(--blue);
-      background: var(--paper);
+      border: 3px solid var(--paper);
+      background: var(--blue);
       border-radius: 50%;
     }
-    .route-end:last-of-type {
-      background: var(--blue);
-      border-color: var(--paper);
-    }
     .map-pin {
-      width: 44px;
+      width: max-content;
       height: 44px;
       display: grid;
       place-items: center;
+      transform: translate(-50%, calc(-50% - 38px));
     }
-    .pin-dot {
+    .map-symbol {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      width: max-content;
+      height: 32px;
+      padding: 2px;
+      border: 2px solid var(--pin);
+      border-radius: 999px;
+      background: white;
+      color: #141414;
+      font-size: var(--text-xs);
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      box-shadow: 0 1px 5px #0003;
+    }
+    .map-symbol::before,
+    .map-symbol::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+    .map-symbol::before {
+      top: calc(100% + 2px);
+      width: 2px;
+      height: 22px;
+      background: #222;
+      box-shadow: 0 0 0 1px white;
+    }
+    .map-symbol::after {
+      top: calc(100% + 21px);
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      border: 1px solid #222;
+      background: white;
+      box-sizing: border-box;
+    }
+    .pin-dot,
+    .map-stage-number {
       display: grid;
       place-items: center;
-      flex: none;
-      border-radius: 50%;
+      min-width: 24px;
+      height: 24px;
+      border-radius: 999px;
       background: var(--pin);
       color: white;
-      font-size: var(--text-xs);
+    }
+    .pin-dot svg {
+      width: 17px;
+      height: 17px;
+    }
+    .map-stage-number {
+      background: #262626;
+      padding: 0 4px;
       font-weight: 700;
-      letter-spacing: -0.025em;
-      width: 32px;
-      height: 32px;
-      border: 2px solid white;
-      box-shadow: 0 1px 5px #0003;
+    }
+    .map-start,
+    .map-cutoff:last-child {
+      padding-right: 8px;
+    }
+    .map-start,
+    .map-start .pin-dot {
+      border-radius: 7px;
+    }
+    .map-cutoff::before {
+      content: '⚑';
+      color: #555;
+      margin-right: 3px;
     }
     #map-slot #map-stage {
       position: absolute;
