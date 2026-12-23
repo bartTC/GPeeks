@@ -3,6 +3,7 @@
 import hashlib
 import json
 import re
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -15,6 +16,7 @@ from zipfile import ZipFile
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / "Contrib/Skills/gpeeks"
 PACK = ROOT / "Tools/skill-zip.py"
+package_markdown = runpy.run_path(str(PACK))["package_markdown"]
 
 
 def run_script(script, *args, check=True):
@@ -23,7 +25,8 @@ def run_script(script, *args, check=True):
 
 class PackageTests(unittest.TestCase):
     def field(self, key):
-        header = (SKILL / "SKILL.md").read_text().split("---\n", 2)[1]
+        with ZipFile(SKILL.with_suffix(".zip")) as archive:
+            header = archive.read("gpeeks/SKILL.md").decode().split("---\n", 2)[1]
         match = re.search(rf"^{key}: (.+)$", header, re.MULTILINE)
         self.assertIsNotNone(match, key)
         return match[1]
@@ -49,6 +52,7 @@ class PackageTests(unittest.TestCase):
                 part.startswith(".") or part == "__pycache__" for part in file.relative_to(SKILL).parts
             )
         }
+        files["SKILL.md"] = package_markdown(files["SKILL.md"])
         with ZipFile(SKILL.with_suffix(".zip")) as archive:
             self.assertCountEqual(archive.namelist(), [f"gpeeks/{name}" for name in files])
             for name, data in files.items():
@@ -58,31 +62,76 @@ class PackageTests(unittest.TestCase):
             manifest["files"], {name: hashlib.sha256(data).hexdigest() for name, data in files.items()}
         )
 
+
+class GeneratorTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.work = Path(temp.name)
+        folder = self.work / "gpeeks"
+        folder.mkdir()
+        self.source = folder / "SKILL.md"
+        self.manifest = folder / "manifest.json"
+        self.archive = folder.with_suffix(".zip")
+
+    def pack(self, text):
+        original = text.encode("utf-8")
+        self.source.write_bytes(original)
+        run_script(PACK, self.work)
+        self.assertEqual(self.source.read_bytes(), original)
+        data = self.manifest.read_bytes()
+        with ZipFile(self.archive) as package:
+            self.assertEqual(package.read("gpeeks/manifest.json"), data)
+            markdown = package.read("gpeeks/SKILL.md")
+        manifest = json.loads(data)
+        self.assertEqual(manifest["files"]["SKILL.md"], hashlib.sha256(markdown).hexdigest())
+        return markdown.decode("utf-8"), manifest
+
+    def test_wrapped_description_is_one_line_in_the_download(self):
+        template = "---\nname: gpeeks\ndescription:{}\nlicense: MIT\n---\n\nBody\ndescription: example\n"
+        expected = template.format(" Plan a ride with café stops.")
+        for value in (
+            "\n  Plan a ride\n  with café stops.",
+            " Plan a ride\n  with café stops.",
+            " >-\n  Plan a ride\n  with café stops.",
+            " Plan a ride with café stops.",
+        ):
+            with self.subTest(value=value):
+                markdown, manifest = self.pack(template.format(value))
+                self.assertEqual(markdown, expected)
+                self.assertEqual(manifest["version"], 1)
+
+    def test_limit_applies_to_the_complete_description_before_writing(self):
+        first, last = "a" * 512, "b" * 511
+        text = f"---\nname: gpeeks\ndescription: {first}\n  {last}\n---\n"
+        markdown, _ = self.pack(text)
+        self.assertIn(f"description: {first} {last}\n", markdown)
+        outputs = [self.archive, self.manifest]
+        before = [file.read_bytes() for file in outputs]
+        for invalid in (
+            text.replace(last, last + "x"),
+            "---\nname: gpeeks\ndescription:   \n---\n",
+            "---\nname: gpeeks\n---\ndescription: only in the body\n",
+        ):
+            with self.subTest(invalid=invalid[:45]):
+                self.source.write_text(invalid)
+                result = run_script(PACK, self.work, check=False)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("1 to 1024", result.stderr)
+                self.assertEqual([file.read_bytes() for file in outputs], before)
+
     def test_only_changed_files_advance_the_version(self):
-        with tempfile.TemporaryDirectory() as work:
-            folder = Path(work) / "gpeeks"
-            folder.mkdir()
-            source = folder / "SKILL.md"
-            archive = folder.with_suffix(".zip")
-
-            def pack():
-                run_script(PACK, work)
-                data = (folder / "manifest.json").read_bytes()
-                with ZipFile(archive) as package:
-                    self.assertEqual(package.read("gpeeks/manifest.json"), data)
-                return json.loads(data)
-
-            text = "---\nname: gpeeks\ndescription: A test skill\n---\n"
-            source.write_text(text)
-            first = pack()
-            self.assertEqual(first["version"], 1)
-            date.fromisoformat(first["updated"])
-            original = archive.read_bytes()
-            self.assertEqual(pack(), first)
-            self.assertEqual(archive.read_bytes(), original)
-            source.write_text(text + "Updated instructions.\n")
-            self.assertEqual(pack()["version"], 2)
-            self.assertNotEqual(archive.read_bytes(), original)
+        text = "---\nname: gpeeks\ndescription: A test skill\n---\n"
+        _, first = self.pack(text)
+        self.assertEqual(first["version"], 1)
+        date.fromisoformat(first["updated"])
+        original = self.archive.read_bytes()
+        _, repeated = self.pack(text)
+        self.assertEqual(repeated, first)
+        self.assertEqual(self.archive.read_bytes(), original)
+        _, changed = self.pack(text + "Updated instructions.\n")
+        self.assertEqual(changed["version"], 2)
+        self.assertNotEqual(self.archive.read_bytes(), original)
 
 
 # Each hundredth of a degree along the equator is about 1.112 km.
