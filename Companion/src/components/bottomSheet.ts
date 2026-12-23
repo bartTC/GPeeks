@@ -1,33 +1,15 @@
+/** Drag, dismiss and spring back the topmost dialog from its header. */
 import { dismissOutside } from './dismissOutside.ts';
 
 // Distances in CSS pixels, release speeds in px/ms. Higher damping reduces bounce.
-const profiles = {
-  light: {
-    fraction: 0.21,
-    min: 48,
-    max: 105,
-    flick: 0.58,
-    spring: 19,
-    damping: 0.66
-  },
-  balanced: {
-    fraction: 0.29,
-    min: 64,
-    max: 138,
-    flick: 0.85,
-    spring: 23,
-    damping: 0.73
-  },
-  firm: {
-    fraction: 0.39,
-    min: 92,
-    max: 180,
-    flick: 1.15,
-    spring: 28,
-    damping: 0.85
-  }
+const feel = {
+  fraction: 0.29,
+  min: 64,
+  max: 138,
+  flick: 0.85,
+  spring: 23,
+  damping: 0.73
 };
-const feel = profiles.balanced;
 const sheetDuration = 120; // ms to travel one sheet height on open or close.
 const closeExponent = 3; // Cubic ease-in increases acceleration toward the edge.
 const minimumFlick = 23; // Ignore fast, tiny movements during a tap.
@@ -35,6 +17,7 @@ const reverseSpeed = 0.36;
 const sampleWindow = 95; // ms
 const overshoot = 9;
 
+/** Pointer start, sheet offset when grabbed and recent samples for release speed. */
 type Drag = {
   id: number;
   x: number;
@@ -44,7 +27,7 @@ type Drag = {
   samples: { y: number; time: number }[];
 };
 
-/** Attach to the dialog so only its own header can dismiss it. */
+/** Handle header drags, the close button and backdrop taps for this dialog. */
 export function bottomSheet(dialog: HTMLDialogElement) {
   dialog.style.setProperty('--sheet-duration', sheetDuration + 'ms');
   const header = dialog.querySelector('header')!;

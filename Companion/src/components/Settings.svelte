@@ -1,7 +1,7 @@
 <!--
 @component
-Settings: the alarm shortcut and default alarm duration, appearance, live
-location, and the GPS distances with what each means for the rider.
+Settings for alarms, appearance, units and live location. Resetting the
+ride requires confirmation in a separate dialog.
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
@@ -49,6 +49,7 @@ location, and the GPS distances with what each means for the rider.
     }
   }
 
+  /** Open at the first setting even if the previous visit ended farther down. */
   export function open() {
     panel.showModal();
     panel.scrollTop = 0;

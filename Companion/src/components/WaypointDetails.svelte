@@ -18,7 +18,7 @@ taps and Escape local to the open menu, including when the timeline is modal.
     positionEvents,
     showAppleMaps
   } from '../state/location.svelte.ts';
-  import { duration } from '../lib/time.ts';
+  import { shortDuration } from '../lib/time.ts';
   import type { RideSession, Timing } from '../lib/forecast.ts';
   import type { Waypoint } from '../lib/types.ts';
 
@@ -53,7 +53,6 @@ taps and Escape local to the open menu, including when the timeline is modal.
   let timer: number | undefined;
   let request = $state('');
   let requestTimer: number | undefined;
-  const short = (seconds: number) => duration(seconds).replace(/ 0 min$/, '');
 
   onMount(() => {
     detail.showModal();
@@ -185,7 +184,7 @@ taps and Escape local to the open menu, including when the timeline is modal.
             Planned break
           </span>
           <span class="break-action capsule">
-            {data.stop ? short(data.stop) : 'Add break'}
+            {data.stop ? shortDuration(data.stop) : 'Add break'}
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d={data.stop ? 'm5 9 7 7 7-7' : 'M5 12h14M12 5v14'} />
             </svg>

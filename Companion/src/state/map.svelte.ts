@@ -2,10 +2,11 @@
 import type { RideSession, Timing } from '../lib/forecast.ts';
 import type { Waypoint } from '../lib/types.ts';
 import { currentPosition } from './location.svelte.ts';
-import { duration, offsetMinutes } from '../lib/time.ts';
+import { duration, offsetMinutes, shortDuration } from '../lib/time.ts';
 import { settings } from './settings.svelte.ts';
 import { clock as rideClock } from '#ride-runtime';
 
+/** A labelled detail with an optional day such as Today or Tomorrow. */
 interface DetailField {
   key: string;
   value: string;
@@ -125,7 +126,7 @@ export function pointDetails(
           arrival,
           deadline,
           state: time.state,
-          margin: rough + duration(Math.abs(time.margin)).replace(/ 0 min$/, '')
+          margin: rough + shortDuration(Math.abs(time.margin))
         }
       : null;
   if (!interval) {

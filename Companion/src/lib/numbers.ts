@@ -15,6 +15,7 @@ export const integer = format(0);
 
 const decimal = format(0, 1);
 const tenth = format(1);
+/** The separator between the whole and fractional speed wheels in this locale. */
 export const decimalSeparator = decimal(1.5).slice(1, -1);
 
 /** Inputs are always metres and km/h. Only the speed wheels accept display units. */
@@ -61,6 +62,9 @@ function displayUnits(imperial: boolean) {
   };
 }
 
+/** Display distances in kilometres and metres, speeds in km/h. */
 export const metric = displayUnits(false);
+/** Display distances in miles and feet, speeds in mph. */
 export const imperial = displayUnits(true);
+/** Unit labels, formatters and speed conversions shared by both display systems. */
 export type DisplayUnits = typeof metric;

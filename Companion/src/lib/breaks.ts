@@ -1,8 +1,10 @@
+/** Compare the current and proposed arrivals beyond a break being edited. */
 import type { Ride, Waypoint } from './types.ts';
 import type { Forecast, Timing } from './forecast.ts';
 import { timingById } from './route-rows.ts';
 import { duration, signedMargin } from './time.ts';
 
+/** A stage end, deadline or finish shown in the break preview. */
 type CutoffPoint = Pick<Waypoint, 'id' | 'name' | 'cutoff' | 'distance'>;
 
 /** Stage ends and deadlines, plus the destination even without a deadline. */

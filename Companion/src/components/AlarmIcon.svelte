@@ -1,3 +1,4 @@
+<!-- @component The decorative alarm symbol. The surrounding button supplies its accessible name. -->
 <script lang="ts">
   let { size = 24 }: { size?: number } = $props();
 </script>

@@ -58,6 +58,7 @@ const ios =
   /iPhone|iPad|iPod/.test(navigator.userAgent) ||
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const mac = navigator.platform.startsWith('Mac');
+/** Offer the Apple Maps link on iPhone, iPad and Mac. */
 export const showAppleMaps = ios || mac;
 
 const safari =
@@ -95,7 +96,10 @@ const states = {
   retry: ['Location not found', 'Move into the open and try again.']
 };
 
-/** Fires `change` whenever the route position or the banner changes. */
+/**
+ * Fires `change` for position and banner updates. The waypoint list also
+ * listens for `breakchange` because editing a stop mutates the ride in place.
+ */
 export const positionEvents = new EventTarget();
 function notify() {
   updateNotice();

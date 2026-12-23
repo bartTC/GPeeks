@@ -1,4 +1,4 @@
-// The website as a Cloudflare Worker that serves only the files of dist/, with no code of its own.
+// The Companion Worker serves only dist/. The simulator build stays in dist-demo/.
 // Workers Builds runs `npm run build` in this folder, then `npx wrangler deploy` for production
 // and `npx wrangler preview` for any other branch.
 {

@@ -1,4 +1,6 @@
-/** Only dismiss a tap that begins and ends outside the sheet. */
+// Handle backdrop taps without treating a drag out of a dialog as a tap.
+
+/** Dismiss only if the tap starts and ends outside. Return the listener cleanup. */
 export function dismissOutside(
   dialog: HTMLDialogElement,
   dismiss = () => dialog.close()

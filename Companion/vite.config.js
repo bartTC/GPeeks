@@ -1,3 +1,4 @@
+/** Build the installable app or the standalone simulator and serve local previews. */
 import { execFile, execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';

@@ -1,11 +1,15 @@
 // Surface used by the optional MapKit JS script loaded from Apple's CDN.
+
+/** A selectable waypoint pin or the moving rider dot. */
 interface Annotation extends EventTarget {
   selected: boolean;
   coordinate: object;
 }
+/** A track segment whose stroke changes when the map goes full screen. */
 interface Overlay {
   style: { strokeColor: string };
 }
+/** The constructors and events used by the online map renderer. */
 interface MapKit extends EventTarget {
   Coordinate: new (latitude: number, longitude: number) => object;
   Style: new (style: {
@@ -59,6 +63,7 @@ interface MapKit extends EventTarget {
     destroy(): void;
   };
 }
+/** The script installs mapkit and calls the loader's readiness callback. */
 interface Window {
   mapkit: MapKit;
   gpeeksMapReady: () => void;

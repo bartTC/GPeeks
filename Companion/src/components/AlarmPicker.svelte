@@ -7,11 +7,12 @@ alarm never edits a break or forecasts a departure.
   import type { RideSession } from '../lib/forecast.ts';
   import { alarmClock } from '#ride-runtime';
   import { settings } from '../state/settings.svelte.ts';
-  import { duration } from '../lib/time.ts';
+  import { shortDuration } from '../lib/time.ts';
   import { shortcutURL } from '../lib/alarm.ts';
   import { bottomSheet } from './bottomSheet.ts';
   import NumberWheel from './NumberWheel.svelte';
 
+  /** The ride, optional waypoint time and caller to notify about the alarm request. */
   type Context = {
     session: RideSession;
     initial?: Date;
@@ -98,9 +99,7 @@ alarm never edits a break or forecasts a departure.
   const delay = $derived(
     target ? (target.getTime() - now.getTime()) / 1000 : 0
   );
-  const interval = $derived(
-    duration(Math.ceil(delay / 60) * 60).replace(/ 0 min$/, '')
-  );
+  const interval = $derived(shortDuration(Math.ceil(delay / 60) * 60));
 
   function send(event: MouseEvent) {
     const requested = alarmClock.now();

@@ -8,7 +8,7 @@ Remove write to the ride. Dismissing the sheet discards the selection.
   import { clock } from '#ride-runtime';
   import { currentPosition, positionEvents } from '../state/location.svelte.ts';
   import { breakRows, upcomingPoints } from '../lib/breaks.ts';
-  import { duration, timelineClock } from '../lib/time.ts';
+  import { shortDuration, timelineClock } from '../lib/time.ts';
   import type { PointID, Waypoint } from '../lib/types.ts';
   import StopRow, { stampText } from './StopRow.svelte';
   import NumberWheel from './NumberWheel.svelte';
@@ -35,7 +35,6 @@ Remove write to the ride. Dismissing the sheet discards the selection.
   const label = $derived(
     !saved ? 'Apply break' : seconds ? 'Update break' : 'Remove break'
   );
-  const short = (s: number) => duration(s).replace(/ 0 min$/, '');
 
   onMount(() => {
     sheet.showModal();
@@ -157,7 +156,7 @@ Remove write to the ride. Dismissing the sheet discards the selection.
             hour = Math.floor(value / 60);
             minute = value % 60;
           }}
-          >{short(value * 60)}</button
+          >{shortDuration(value * 60)}</button
         >
       {/each}
     </div>
@@ -171,8 +170,8 @@ Remove write to the ride. Dismissing the sheet discards the selection.
       </div>
       {#if preview.elapsed != null}
         <div class="spent"
-          >{short(preview.elapsed)} elapsed ·
-          {short(Math.max(0, seconds - preview.elapsed))} left</div
+          >{shortDuration(preview.elapsed)} elapsed ·
+          {shortDuration(Math.max(0, seconds - preview.elapsed))} left</div
         >
       {/if}
     {/if}

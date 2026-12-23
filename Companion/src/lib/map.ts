@@ -12,7 +12,9 @@ import { mapPins, mapSymbol, riderDot, type MapPin } from './map-symbols.ts';
 
 /** How to frame a map when fitting the route, returning to it or resizing it. */
 type Frame = 'route' | 'location' | 'resume' | 'resize';
+/** Open details for the original waypoint behind a map pin. */
 type Select = (point: Waypoint) => void;
+/** Read the latest usable GPS coordinates, or null when the rider dot must disappear. */
 type Location = () => Coordinates | null;
 const find = <T extends HTMLElement = HTMLElement>(selector: string) =>
   document.querySelector<T>(selector)!;

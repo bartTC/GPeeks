@@ -6,16 +6,18 @@ average. Only applying the speed changes the ride.
 <script lang="ts">
   import { settings } from '../state/settings.svelte.ts';
   import { integer, decimalSeparator } from '../lib/numbers.ts';
-  import { duration } from '../lib/time.ts';
+  import { shortDuration } from '../lib/time.ts';
   import NumberWheel from './NumberWheel.svelte';
   import { bottomSheet } from './bottomSheet.ts';
 
   import type { Timing } from '../lib/forecast.ts';
+  /** Remaining break time in seconds and the arrivals affected by a speed change. */
   type Preview = {
     finish: Timing;
     breaks: number;
     next: { name: string; timing: Timing } | null;
   };
+  /** Preview speeds in km/h against the current ride and commit only on Apply. */
   type Context = {
     project: (speed?: number) => Preview | null;
     time: (seconds: number) => string;
@@ -58,11 +60,9 @@ average. Only applying the speed changes the ride.
     sheet.showModal();
   }
 
-  const short = (seconds: number) => duration(seconds).replace(/ 0 min$/, '');
-
   function show(row: Timing) {
     return row.arrival == null
-      ? short(row.elapsed)
+      ? shortDuration(row.elapsed)
       : context?.time(row.arrival);
   }
   function submit(event: SubmitEvent) {
@@ -95,7 +95,8 @@ average. Only applying the speed changes the ride.
         <span class="deadline">
           <span class="cutoff">Cut-off {context?.time(row.cutoff)}</span>
           <span class={['margin', row.state]}>
-            {short(Math.abs(row.margin))} {row.margin < 0 ? 'late' : 'margin'}
+            {shortDuration(Math.abs(row.margin))}
+            {row.margin < 0 ? 'late' : 'margin'}
           </span>
         </span>
       {:else if finish && before}
@@ -166,7 +167,7 @@ average. Only applying the speed changes the ride.
             </span>
             <span class="break-total">
               Total planned breaks
-              <b id="speed-stops">{short(result.breaks)}</b>
+              <b id="speed-stops">{shortDuration(result.breaks)}</b>
             </span>
           </span>
         {/if}

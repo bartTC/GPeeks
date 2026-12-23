@@ -107,7 +107,7 @@ The close button, a tap on the backdrop and a downward swipe all slide just the
 top sheet away. Carry the downward speed into the exit and accelerate until the
 sheet clears the screen. A short pull springs back. With reduced motion enabled,
 the sheet follows the finger and settles immediately on release. Keep the shared
-thresholds and spring profiles in `src/components/bottomSheet.ts`.
+thresholds and spring settings in `src/components/bottomSheet.ts`.
 
 Open **Set average speed** in the same bottom sheet as waypoint details. Read
 the preview upwards like the timeline. Put the finish at the top and the next

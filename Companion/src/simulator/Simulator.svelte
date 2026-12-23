@@ -8,7 +8,7 @@ Each change sends a simulated fix through `demoRide`.
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
-  import type { RideSession } from '../lib/forecast.ts';
+  import type { RideSession, SpeedChange } from '../lib/forecast.ts';
   import type { TrackPoint } from '../lib/types.ts';
   import type { demoRide } from './demo.ts';
   import { lowerBound } from '../lib/track.ts';
@@ -159,6 +159,7 @@ Each change sends a simulated fix through `demoRide`.
     return {
       show,
       destroy() {
+        end();
         resize.disconnect();
         findMe.style.bottom = '';
       }
@@ -187,7 +188,6 @@ Each change sends a simulated fix through `demoRide`.
   let timeError = $state('');
   // A manual time at a particular point in the simulated ride.
   let manual: { elapsed: number; time: number } | undefined;
-  type SpeedChange = RideSession['speedChanges'][number];
   /**
    * The stretches of moving time from the start: each from a distance on, at
    * the speed set there or by the estimate (null), with the moving time up
@@ -227,6 +227,7 @@ Each change sends a simulated fix through `demoRide`.
     dayText = days ? (days > 0 ? ' +' : ' ') + days : '';
     startText = hhmm(startTime);
   }
+  /** Only automatic playback lets the timeline finish a glide before redrawing. */
   export function isPlaying(): boolean {
     return timer !== null;
   }

@@ -89,7 +89,7 @@ export const defaultLimits = {
 };
 
 /** Leave in either direction beyond the waypoint radius plus half of it, capped at 50 m extra. */
-export function departureRadius(radius: number) {
+function departureRadius(radius: number) {
   return radius + Math.min(radius / 2, 50);
 }
 
@@ -101,9 +101,10 @@ const epsilon = 1e-6; // absorb floating point error at inclusive metre boundari
 /**
  * Why a fix cannot be used, or null.
  *
- * A fix is stale when it is older than `maxAge` or more than a second in the
- * future, unavailable when its coordinates or accuracy are not real numbers,
- * and inaccurate when its uncertainty is more than `maxAccuracy` metres.
+ * A missing or invalid timestamp, a fix older than `maxAge` or a clock more
+ * than a second ahead counts as stale. Coordinates must be finite and in
+ * range. Accuracy must be finite and positive. A valid reading above
+ * `maxAccuracy` metres counts as inaccurate.
  */
 export function qualityIssue(
   position: Reading,

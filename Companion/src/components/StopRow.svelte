@@ -1,5 +1,10 @@
-<!-- One stop on the dashboard or in the break forecast. -->
+<!--
+@component
+One stop in the waypoint list or break preview. Show the previous arrival
+alongside the proposed one when a break changes it.
+-->
 <script module lang="ts">
+  /** Render the day offset as a superscript in both the row and the break editor. */
   export { stampText };
 </script>
 

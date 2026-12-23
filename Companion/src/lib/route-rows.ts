@@ -1,3 +1,4 @@
+/** Match route points to forecast times for the timeline, waypoint list and break editor. */
 import type { Ride, PointID, Target } from './types.ts';
 import type { Forecast, Timing } from './forecast.ts';
 

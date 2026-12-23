@@ -1,11 +1,15 @@
-<!-- All visible stops in timeline order, with off-track points outside the route. -->
+<!--
+@component
+List visible stops from finish to start, with off-track points outside the
+route. The list stays open underneath the editable waypoint details.
+-->
 <script lang="ts">
   import { onMount } from 'svelte';
   import { createSubscriber } from 'svelte/reactivity';
   import type { RideSession } from '../lib/forecast.ts';
   import { settings } from '../state/settings.svelte.ts';
   import { routeRows } from '../lib/route-rows.ts';
-  import { duration, timelineClock } from '../lib/time.ts';
+  import { shortDuration, timelineClock } from '../lib/time.ts';
   import type { Target } from '../lib/types.ts';
   import { positionEvents } from '../state/location.svelte.ts';
   import { showDetails } from '../state/map.svelte.ts';
@@ -92,7 +96,7 @@
                 <circle cx="12" cy="12" r="9" />
                 <path d="M12 7v5l3.5 2" />
               </svg>
-              Planned break <b>{duration(stop).replace(/ 0 min$/, '')}</b>
+              Planned break <b>{shortDuration(stop)}</b>
             </div>
           {/if}
           <StopRow

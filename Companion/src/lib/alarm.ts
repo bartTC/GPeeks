@@ -1,3 +1,5 @@
+// The phone's Clock app takes a local time even for a ride planned in another zone.
+
 /** The `shortcuts://` link that runs the GPeeks Alarm shortcut with an HH:mm time. */
 export function shortcutURL(time: string) {
   return (

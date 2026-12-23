@@ -1113,15 +1113,15 @@ test('demo clock positions and signal loss', async () => {
   await expect(page.locator('#gps-notice')).toBeHidden();
   expect(await page.evaluate('rideTest.clock.now()')).toBe(start);
   expect(await page.locator('.finish .timing').innerText()).toBe(eta);
-  await page.evaluate('rideTest.demoRide.advance(31)');
+  await page.evaluate((time) => rideTest.demoRide.setTime(time), start + 31);
   await expect(page.locator('#gps-notice')).toContainText('out of date');
   await page.evaluate(
-    ([latitude, longitude]) => {
+    ([latitude, longitude, time]) => {
       const { demoRide } = rideTest;
-      demoRide.advance(569);
+      demoRide.setTime(time);
       demoRide.fix({ latitude, longitude });
     },
-    [lat, lon]
+    [lat, lon, start + 600]
   );
   await expect(page.locator('#gps-notice')).toBeHidden();
   await expect(page.locator('.finish .timing')).not.toHaveText(eta);

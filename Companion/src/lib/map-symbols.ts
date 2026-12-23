@@ -82,7 +82,7 @@ export function waypointPath(kind: string) {
 }
 
 /** A kind's symbol as a 20 px SVG in the current text colour. */
-export function waypointGlyph(kind: string) {
+function waypointGlyph(kind: string) {
   const path = waypointPath(kind);
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');

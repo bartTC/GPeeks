@@ -3,10 +3,10 @@
  * waypoints, the daylight, and the scroll position.
  *
  * The timeline runs upwards, from the start at the bottom to the finish at
- * the top. Svelte renders the rows from `timeline`. This controller fills
- * that state on every fix and clock tick, then measures the rendered rows to
- * place the rider on the leg by the share of it ridden, and keeps the active
- * leg in view unless the rider has scrolled away.
+ * the top. Svelte renders the rows from `timeline`. This controller combines
+ * pending fixes and clock ticks into one redraw, then measures the rows to
+ * place the rider by distance along the leg. The view follows the rider
+ * unless they have scrolled away.
  */
 import { routeRows, timingById } from '../lib/route-rows.ts';
 import type { RideSession, Forecast, Timing } from '../lib/forecast.ts';
@@ -15,7 +15,12 @@ import type SpeedPicker from '../components/SpeedPicker.svelte';
 import type AlarmPicker from '../components/AlarmPicker.svelte';
 import { clock, demoRide } from '#ride-runtime';
 import { currentPosition, positionEvents } from './location.svelte.ts';
-import { timelineClock, duration, signedMargin } from '../lib/time.ts';
+import {
+  timelineClock,
+  duration,
+  shortDuration,
+  signedMargin
+} from '../lib/time.ts';
 import { showDetails } from './map.svelte.ts';
 import { flushSync } from 'svelte';
 import { timeline as trip } from './timeline.svelte.ts';
@@ -34,14 +39,15 @@ class LayoutRow {
   leg?: HTMLElement;
   timing?: Timing;
 }
+/** A route row with its current DOM elements and forecast timing. */
 type MeasuredRow = LayoutRow & ReturnType<typeof routeRows>[number];
 
 /**
  * How long before the forecast arrival at the next waypoint the rider and its
- * pin begin to turn gold, in seconds. Not a setting: a value to try others
- * with. Documentation/companion.md and DESIGN.md give it in words.
+ * pin begin to turn gold, in seconds. Documentation/companion.md and
+ * DESIGN.md describe the same lead time.
  */
-export const glowLeadSeconds = 5 * 60;
+const glowLeadSeconds = 5 * 60;
 
 /**
  * Opens the timeline dialog for a ride and keeps it up to date until it is
@@ -89,7 +95,7 @@ export function openTimeline(
   const viewportHeight = () => window.innerHeight - header.offsetHeight;
   const viewportSize = () => track.clientWidth + 'x' + viewportHeight();
   let size = '';
-  let glides: Animation[] = [];
+  const glides: Animation[] = [];
   const clip = new IntersectionObserver(
     (entries) => {
       for (const entry of entries)
@@ -176,10 +182,7 @@ export function openTimeline(
             ? 'You are here'
             : 'Up next'
         : '';
-      row.stop =
-        point.stop && id !== 'finish'
-          ? duration(point.stop).replace(/ 0 min$/, '')
-          : '';
+      row.stop = point.stop && id !== 'finish' ? shortDuration(point.stop) : '';
       row.label = label;
       row.reached =
         (passed && state.distance != null) || (target && stationary);
@@ -531,7 +534,8 @@ export function openTimeline(
    * translate from their old place, the highlight of the active leg reaches
    * back to its old edges, and the rider starts where it was and moves at the
    * same pace, so that it stays with the pin it waited on. A render during a
-   * glide starts a new one from where things are at that moment.
+   * glide starts a new one from the current positions. During demo playback
+   * schedulePosition() holds routine redraws until the glide finishes.
    */
   function glide(before: ReturnType<typeof capture>) {
     const after = capture();
@@ -576,6 +580,8 @@ export function openTimeline(
         node.animate([{ translate: `0 ${y}px` }, { translate: '0 0' }], timing)
       );
     }
+    // Keep the highlight last in the list. Playback uses its finish event
+    // to draw the latest position, even when only a row moved.
     glides.push(
       active.animate(
         [

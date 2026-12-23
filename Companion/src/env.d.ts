@@ -1,4 +1,6 @@
-/** True in the simulator build; set by Vite. */
+// Build constants supplied by vite.config.js for both Companion bundles.
+
+/** True in the simulator build. */
 declare const __DEMO__: boolean;
-/** The short commit of the build, shown on the dashboard; set by Vite. */
+/** The short commit shown on the dashboard. */
 declare const __REVISION__: string;

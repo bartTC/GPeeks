@@ -1,17 +1,16 @@
 /**
  * Day, twilight and night along the timeline.
  *
- * The timeline's vertical axis is time. These functions find where on it the
- * sun crosses the civil thresholds, sunrise and sunset at −0.833° and dawn
- * and nightfall at −6°, and turn that into a background and labels. The
- * solar elevation and the thresholds are the same as in Sun.swift and
- * DaylightPlan.swift.
+ * The timeline lays out each leg by distance. Use recorded and forecast
+ * times to place sunrise and sunset (−0.833°), dawn and nightfall (−6°)
+ * on that layout. The solar elevation and thresholds match Sun.swift and
+ * DaylightPlan.swift on the Mac.
  */
 import type { TrackPoint, Coordinates } from './types.ts';
 
 /**
- * A point of the timeline where time and place are known (a fix, an arrival
- * or a departure) at its height `y` in pixels.
+ * A fix, arrival or departure in Unix seconds and metres from the start.
+ * The vertical position `y` is in CSS pixels from the top of the track.
  */
 export interface Sample {
   distance: number;
@@ -19,14 +18,12 @@ export interface Sample {
   y: number;
 }
 /**
- * The samples with one more a kilometre between each pair that moves, timed
- * by the moving times of the estimate: an event then lands where the
- * forecast has the rider at its time, not where an even pace between two
- * waypoints would, and it stays at its place on the road as the rider comes
- * up to it. Each pair keeps its own times, so the forecast's pause and breaks
- * still count; the height is even in distance, as the timeline draws a leg.
- * Without a cycling profile the pace is even and nothing is
- * added.
+ * Add a sample at each whole kilometre between known positions when a
+ * cycling estimate is available.
+ *
+ * Interpolate time by the share of moving time and height by the share of
+ * distance. This keeps sunset at the forecast place on a climb as the
+ * rider approaches. Keeping both endpoints preserves pauses and breaks.
  */
 export function along(
   samples: Sample[],
@@ -115,10 +112,9 @@ const paths = {
  * The sun's elevation at the first and last sample, and every crossing of a
  * threshold between them.
  *
- * Time and place are interpolated between the samples, with a stationary
- * interval at each stop, and the sun is checked every five minutes. Each
- * crossing gets its clock and its `y`; the time axis runs upwards from
- * start to finish. The events come sorted from top to bottom.
+ * Interpolate time and place between samples, keeping the rider stationary
+ * during a stop. Check the sun at intervals of at most five minutes, capped
+ * at 2,880 steps per pair of samples. Return events from top to bottom.
  */
 export function sunlight(points: TrackPoint[], samples: Sample[]) {
   const events: {

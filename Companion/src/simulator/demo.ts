@@ -67,6 +67,7 @@ export const alarmClock = {
   }
 };
 
+/** The callbacks registered by one simulated geolocation request. */
 interface Watch {
   success: (fix: Reading) => void;
   failure: (error: { code: number }) => void;
@@ -131,13 +132,6 @@ export const demoRide = {
   },
   now: clock.now,
   file: new File([example], 'evening-ride.gpx'),
-  /** Moves the clock on and runs every timer. */
-  advance(seconds: number) {
-    if (!Number.isFinite(seconds) || seconds < 0)
-      throw new RangeError('Expected elapsed seconds.');
-    time += seconds;
-    for (const tick of ticks) tick();
-  },
   /** Sets the clock to a Unix time, also an earlier one, and runs every timer. */
   setTime(seconds: number) {
     if (!Number.isFinite(seconds)) throw new RangeError('Expected a time.');

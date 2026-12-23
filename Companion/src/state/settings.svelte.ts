@@ -18,6 +18,7 @@ function readUnits() {
   return metric;
 }
 
+/** Apply the display units immediately and remember them when storage is available. */
 export function storeUnits(units: DisplayUnits) {
   settings.units = units;
   try {
