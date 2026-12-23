@@ -237,7 +237,7 @@ function drawPreview(
   }
   find<HTMLButtonElement>('#zoom-in').onclick = () => zoom(level * 2);
   find<HTMLButtonElement>('#zoom-out').onclick = () => zoom(level / 2);
-  fit(view.open ? 'location' : 'route');
+  fit();
   const observer = new ResizeObserver(() => fit('resize'));
   observer.observe(preview);
   return {
@@ -344,10 +344,16 @@ function drawApple(
     }
   }
   let camera: { centre: object; distance: number } | undefined;
-  let restoreDistance: number | undefined;
+  let afterResize: 'route' | number | undefined;
   let resizeFrame: number;
   function fit(frame: Frame = 'route') {
     const opening = view.open && !fullScreen;
+    if (opening) {
+      // A quick reopen can skip the card's resize entirely. Observe afresh
+      // so we still receive the full-screen size before restoring the zoom.
+      observer.unobserve(apple);
+      observer.observe(apple);
+    }
     updateLocation();
     if (view.open !== fullScreen) {
       fullScreen = view.open;
@@ -360,13 +366,13 @@ function drawApple(
     }
     if (view.open && frame === 'resume' && camera) {
       map.center = rider?.coordinate ?? camera.centre;
-      // MapKit still uses the card width until its first resize. Setting the
-      // distance here would zoom out a little more on every return.
-      if (opening) restoreDistance = camera.distance;
+      if (opening) afterResize = camera.distance;
       return;
     }
     cancelAnimationFrame(resizeFrame);
-    restoreDistance = undefined;
+    // MapKit still uses the card width until its first resize. Fit again at
+    // full size on first open, or restore the saved distance on return.
+    afterResize = opening ? 'route' : undefined;
     const visible = view.open ? [...lines, ...pins] : lines;
     if (frame === 'location' && rider) visible.push(rider);
     // A single MapKit padding argument sets only the top edge.
@@ -379,17 +385,19 @@ function drawApple(
     });
   }
   const observer = new ResizeObserver(() => {
-    if (view.open && fullScreen && restoreDistance !== undefined) {
-      const distance = restoreDistance;
-      restoreDistance = undefined;
+    if (view.open && fullScreen && afterResize !== undefined) {
+      const target = afterResize;
+      afterResize = undefined;
       // MapKit's own resize observer can run after ours in the same frame.
       resizeFrame = requestAnimationFrame(() => {
-        if (view.open) map.cameraDistance = distance;
+        if (!view.open) return;
+        if (target === 'route') fit();
+        else map.cameraDistance = target;
       });
     } else if (!view.open && !fullScreen) fit();
   });
   observer.observe(apple);
-  fit(view.open ? 'location' : 'route');
+  fit();
   return {
     map,
     saveCamera() {
@@ -459,7 +467,7 @@ export function setRideMap(
       preview.removeAttribute('aria-hidden');
       view.append(stage);
       awaitingFix = opened && !mapLocation();
-      renderer()?.fit(opened ? 'resume' : 'location');
+      renderer()?.fit(opened ? 'resume' : 'route');
       opened = true;
     } else {
       preview.setAttribute('aria-hidden', 'true');

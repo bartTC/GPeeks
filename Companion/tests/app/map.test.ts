@@ -266,6 +266,16 @@ test('map loads apple on demand and falls back offline', async () => {
   expect(await page.evaluate('mapkit.token')).toBe('test-token');
   expect(await page.evaluate('testMap.count')).toBe(8);
   await checkRoute('#0678f9', 118, 86, 36);
+  // Let both resize observers and the follow-up frame finish before comparing.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
+      )
+  );
+  const firstZoom = await page.evaluate('testMap.cameraDistance');
+  await page.locator('#fit-route').tap();
+  expect(firstZoom).toBe(await page.evaluate('testMap.cameraDistance'));
   expect(await page.evaluate('testMap.pins.length')).toBe(7);
   expect(
     await page.evaluate(
@@ -370,6 +380,21 @@ test('timeline uses map motifs and keeps ride colours', async () => {
   );
   await page.evaluate('sendFix(54.2804, 13.09)');
   await expect(warning).toHaveText('✓');
+});
+
+test('the first offline map view fits the route even when the rider is far away', async () => {
+  const page = t.page;
+  await t.mockRideLocation();
+  await t.openRide('waypoints/evening-ride.gpx');
+  await page.evaluate('sendFix(53.0555, 9.5)');
+  await t.showMapDialog(page);
+  const line = page.locator('#route-preview polyline');
+  const first = await boxOf(line);
+  await page.locator('#fit-route').tap();
+  expect(first).toEqual(await boxOf(line));
+  await page.locator('#map-locate').tap();
+  await expect(page.locator('.map-rider')).toBeInViewport();
+  expect((await boxOf(line)).height).toBeLessThan(first.height);
 });
 
 test('map all kinds and live dot only on expanded map', async () => {
