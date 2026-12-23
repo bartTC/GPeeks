@@ -1,9 +1,8 @@
 <!--
 @component
 The timeline of the ride, from the start at the bottom to the finish at the
-top, with the rider between two waypoints, the daylight behind, and the
-distance and arrival at the foot. `state/timeline-controller.ts` works out
-what it shows.
+top, with the rider between two waypoints and daylight behind the route.
+`state/timeline-controller.ts` works out what it shows.
 -->
 <script lang="ts">
   import Waypoint from './Waypoint.svelte';
@@ -261,22 +260,6 @@ what it shows.
   <div id="alarm-request" role="status" hidden={!request}>
     Alarm requested · {request}
   </div>
-  <footer class="trip" aria-label="Whole ride">
-    <button
-      type="button"
-      id="trip-distance"
-      onclick={() => controls?.toggleDistance()}
-      disabled={!trip.hasDistance}
-      >{trip.distance}{#if trip.total}<span>{trip.total}</span>{/if}</button>
-    <button
-      type="button"
-      id="trip-time"
-      onclick={() => controls?.toggleTime()}
-      title="Includes planned breaks"
-      disabled={!trip.hasTime}
-      >{trip.time}</button
-    >
-  </footer>
 </dialog>
 
 <dialog
@@ -355,35 +338,6 @@ what it shows.
     text-align: left;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-  #ride-timeline .trip {
-    z-index: 1;
-    display: flex;
-    flex: none;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0.25rem 0.75rem 0.375rem;
-    background-color: var(--paper);
-    box-shadow: 0 -5px 12px -5px var(--bar-shadow);
-    border-top: 1px solid var(--line);
-  }
-  .trip button {
-    color: var(--blue);
-    padding: 0 4px;
-    font-size: clamp(13px, 3.6vw, 15px);
-    font-weight: 600;
-  }
-  .trip button:enabled::after {
-    content: '⇄';
-    margin-left: 6px;
-  }
-  .trip button:disabled {
-    color: var(--muted);
-    opacity: 1;
-  }
-  .trip button span {
-    color: var(--muted);
-    font-weight: 400;
   }
   #timeline-track {
     position: relative;
@@ -657,9 +611,12 @@ what it shows.
   #timeline-track .warning {
     margin-top: 6px;
   }
-  #find-me {
+  #find-me,
+  #alarm-request {
     position: absolute;
-    bottom: calc(68px + env(safe-area-inset-bottom));
+    bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+  #find-me {
     left: 50%;
     transform: translateX(-50%);
     z-index: 3;
@@ -780,9 +737,6 @@ what it shows.
       font-size: 15px;
       padding-inline: 6px;
     }
-    .trip button:enabled::after {
-      display: none;
-    }
     .remaining {
       font-size: 7.5vw;
     }
@@ -821,8 +775,6 @@ what it shows.
     background: transparent;
   }
   #alarm-request {
-    position: absolute;
-    bottom: calc(64px + env(safe-area-inset-bottom));
     z-index: 4;
     align-self: center;
     padding: 0.625rem 1rem;

@@ -324,7 +324,7 @@ test('alarm break replaces wait and preserves live eta', async () => {
     '20 min',
     '30 min'
   ]);
-  const eta = (await page.locator('#trip-time').textContent())!;
+  const eta = (await page.locator('.finish .timing').textContent())!;
   await expect(page.locator('#alarm-options .risky')).toHaveCount(3);
   const list = page.locator('#cutoff-list');
   const visible = list.locator('li:not([inert]) .name');
@@ -365,7 +365,7 @@ test('alarm break replaces wait and preserves live eta', async () => {
   await expect(cp2.locator('.current')).toContainText(expected.current);
   await expect(page.locator('#alarm-interval')).toHaveText('10 min');
   await page.keyboard.press('Escape');
-  await expect(page.locator('#trip-time')).toHaveText(eta);
+  await expect(page.locator('.finish .timing')).toHaveText(eta);
 });
 
 test('the split break button opens the departure alarm without editing the plan', async () => {
@@ -457,7 +457,7 @@ test('a future break uses the ride plan before the first fix and shifts only lat
   await page.keyboard.press('Escape');
   await expect(page.locator('.leave')).toContainText('18:35');
   await page.keyboard.press('Escape');
-  await expect(page.locator('#trip-time')).toHaveText('ETA 23:27');
+  await expect(page.locator('.finish .timing')).toContainText('23:27');
 });
 
 test.each(['2027-07-20', '2027-08-20'])(

@@ -118,7 +118,7 @@ test('simulator controls drive the timeline', async () => {
     (el as HTMLInputElement).value = 30000 as any;
     el.dispatchEvent(new Event('input'));
   });
-  await expect(page.locator('#trip-distance')).toContainText('30.0');
+  await expect(km).toContainText('30.0 /');
   const signal = page.locator('#sim-signal');
   const accuracy = page.locator('#sim-accuracy');
   await signal.selectOption('off');
@@ -279,7 +279,7 @@ test('setting Current Time keeps the start and position and advances from the ne
   await expect(start).toHaveValue('17:00');
   await expect(shown).toHaveText('22:00');
   await expect(distance).toHaveValue(cp1);
-  await expect(page.locator('#trip-time')).toHaveText('ETA 02:52 +1');
+  await expect(page.locator('.finish .timing')).toContainText('02:52 +1');
   await start.fill('16:00');
   await expect(now).toHaveValue('22:00');
   await page.locator('#sim-next').tap();
@@ -309,7 +309,7 @@ test('setting Current Time keeps the start and position and advances from the ne
   await expect(now).toHaveValue('17:00');
   await page.locator('#sim-next').tap();
   await now.fill('18:00');
-  await expect(page.locator('#trip-time')).toHaveText('ETA 22:52');
+  await expect(page.locator('.finish .timing')).toContainText('22:52');
   await page.locator('#sim-next').tap();
   await expect(shown).toHaveText('19:04');
   await page.locator('#sim-reset').tap();
@@ -336,20 +336,20 @@ test('simulator break moves the clock and not the rider', async () => {
   await page.locator('#sim-toggle').tap();
   const shown = page.locator('#sim-clock');
   const km = page.locator('#sim-km');
-  const eta = page.locator('#trip-time');
+  const eta = page.locator('.finish .timing');
   await expect(shown).toHaveText('17:00');
-  await expect(eta).toHaveText('ETA 23:07');
+  await expect(eta).toContainText('23:07');
   await page.locator('#sim-take-break').tap();
   await expect(shown).toHaveText('17:30');
   await expect(km).toContainText('0.0 /');
-  await expect(eta).toHaveText('ETA 23:37');
+  await expect(eta).toContainText('23:37');
   await page.locator('#sim-next').tap();
   await expect(shown).toHaveText('18:45');
   await page.locator('#sim-break').selectOption('3600');
   await page.locator('#sim-take-break').tap();
   await expect(shown).toHaveText('19:45');
   await expect(km).toContainText('30.0 /');
-  await expect(eta).toHaveText('ETA 00:37 +1');
+  await expect(eta).toContainText('00:37 +1');
   const move = (metres: number) =>
     page.locator('#sim-distance').evaluate((el, metres) => {
       const input = el as HTMLInputElement;
@@ -808,7 +808,7 @@ test('a planned night at the hotel is inline and riding through removes its dela
   const stripe = page.locator('#daylight .night-edge');
   await expect(plan).toContainText('8 h break');
   await expect(plan).toContainText('Leave 01:07 +1');
-  await expect(page.locator('#trip-time')).toHaveText('ETA 03:57 +1');
+  await expect(page.locator('.finish .timing')).toContainText('03:57 +1');
   await expect(stripe).toHaveCount(1);
   await expect(page.locator('#daylight .solar')).toHaveCount(0);
   for (const width of [410, 320]) {
@@ -853,15 +853,15 @@ test('a planned night at the hotel is inline and riding through removes its dela
   await page.locator('.break-field').tap();
   await page.getByText('Remove break').tap();
   await expect(stripe).toHaveCount(0);
-  await expect(page.locator('#trip-time')).toHaveText('ETA 19:57');
+  await expect(page.locator('.finish .timing')).toContainText('19:57');
   await page.getByText('Undo').tap();
   await expect(stripe).toHaveCount(1);
-  await expect(page.locator('#trip-time')).toHaveText('ETA 03:57 +1');
+  await expect(page.locator('.finish .timing')).toContainText('03:57 +1');
   await page.keyboard.press('Escape');
   await move(141000);
   await expect(target).toContainText('CP3 missed');
   await expect(stripe).toHaveCount(0);
-  await expect(page.locator('#trip-time')).toHaveText('ETA 19:57');
+  await expect(page.locator('.finish .timing')).toContainText('19:57');
   const past = page.locator('.previous .break-plan');
   await expect(past).toContainText('8 h break');
   await expect(past).not.toContainText('Leave');
@@ -888,7 +888,7 @@ test('simulator reset at night shades the start before moving without an ETA', a
   await expect(layer).toHaveAttribute('style', /var\(--paper\)/);
   await page.locator('#sim-reset').tap();
   await expect(page.locator('#sim-distance')).toHaveValue('0');
-  await expect(page.locator('#trip-time')).toHaveText('ETA —');
+  await expect(page.locator('.finish .timing:not(:empty)')).toHaveCount(0);
   await expect(layer).toHaveAttribute('style', /var\(--night\)/);
   await expect(layer).toBeEmpty();
 });
@@ -962,12 +962,12 @@ test('demo clock positions and signal loss', async () => {
     const p = rideTest.app.currentSession.ride.waypoints[0];
     return [p.lat, p.lon];
   })) as [number, number];
-  const eta = await page.locator('#trip-time').innerText();
+  const eta = await page.locator('.finish .timing').innerText();
   // The sample is paused. Device time must not age its fix or advance its ETA.
   await page.clock.fastForward(120_000);
   await expect(page.locator('#gps-notice')).toBeHidden();
   expect(await page.evaluate('rideTest.clock.now()')).toBe(start);
-  expect(await page.locator('#trip-time').innerText()).toBe(eta);
+  expect(await page.locator('.finish .timing').innerText()).toBe(eta);
   await page.evaluate('rideTest.demoRide.advance(31)');
   await expect(page.locator('#gps-notice')).toContainText('out of date');
   await page.evaluate(
@@ -979,7 +979,7 @@ test('demo clock positions and signal loss', async () => {
     [lat, lon]
   );
   await expect(page.locator('#gps-notice')).toBeHidden();
-  await expect(page.locator('#trip-time')).not.toHaveText(eta);
+  await expect(page.locator('.finish .timing')).not.toHaveText(eta);
   expect(
     await page.evaluate('rideTest.location.currentPosition.state.timestamp')
   ).toBe(start + 600);

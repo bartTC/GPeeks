@@ -215,8 +215,8 @@ pin shows the direct distance to the target. Approximate times carry an ≈.
 Tap the filename for ride notes. Tap the estimate in the active leg to preview a
 new moving average in 0.1 km/h steps. **Apply from here** changes the remaining
 ride from the current position, or from the start before the first fix. The
-footer switches between progress and distance left, and between finish time and
-time left. Without a start time or a fix, only durations are available.
+finish waypoint shows the expected arrival. Without a start time or a fix, only
+durations are available.
 
 A striped area beside the waypoint shows the planned break and expected
 departure. Tap it to open the waypoint details. The rider follows the same pins

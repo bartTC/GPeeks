@@ -62,7 +62,7 @@ test('a new file never inherits speed or invents missing rider settings', async 
     await expect(page.locator('#pace')).toHaveText(
       'Set average speed for an estimate'
     );
-    await expect(page.locator('#trip-time')).toHaveText('ETA —');
+    await expect(page.locator('.finish .timing:not(:empty)')).toHaveCount(0);
     await page.locator('#pace').tap();
     await expect(page.locator('#speed-whole')).toHaveAttribute(
       'aria-valuenow',
@@ -72,7 +72,7 @@ test('a new file never inherits speed or invents missing rider settings', async 
       page.getByRole('button', { name: 'Apply from here' })
     ).toBeEnabled();
     await page.keyboard.press('Escape');
-    await expect(page.locator('#trip-time')).toHaveText('ETA —');
+    await expect(page.locator('.finish .timing:not(:empty)')).toHaveCount(0);
     await expect(page.locator('#pace')).toHaveText(
       'Set average speed for an estimate'
     );

@@ -16,7 +16,7 @@ test('a break changes later times and survives a reload until the file is replac
     });
   const [arrival, lunch, finish] = await plan();
   await page.locator('#timeline').tap();
-  const eta = page.locator('#trip-time');
+  const eta = page.locator('.finish .timing');
   const before = await eta.innerText();
   const sheet = page.locator('#map-detail');
   const field = sheet.locator('.break-field');

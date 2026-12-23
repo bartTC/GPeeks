@@ -53,10 +53,5 @@ export const timeline = $state({
   estimate: '',
   gain: '',
   visit: '',
-  warning: '',
-  distance: '',
-  total: '',
-  time: '',
-  hasDistance: false,
-  hasTime: false
+  warning: ''
 });

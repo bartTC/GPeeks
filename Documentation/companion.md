@@ -57,8 +57,6 @@ a start time, **From start** gives the elapsed time instead.
   average from your bike computer, even while stopped at a waypoint. **Apply
   from here** updates the forecast for the remaining distance. Planned stops
   ahead still count towards your arrival time.
-- Tap the distance at the bottom to see how far you have left. Tap **ETA** to
-  switch between your finish time and the time remaining.
 
 ### What do the sun and moon symbols mean?
 

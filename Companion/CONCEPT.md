@@ -299,20 +299,17 @@ distance to it and how much time you have before the cut-off.
 
 ### What stays in view
 
-1. **At the top**, the system status bar sits above a single line,
-   “Alpenbrevet.gpx @ 28km/h”. Tap the filename for the ride note or the blue
-   speed to change it. The alarm stays on the right. Omit the date. On iPhone
-   the system supplies the time, signal and battery indicators.
-2. **In the middle**, only the timeline scrolls. Upcoming waypoints sit above
-   the active leg and past waypoints below it. The next waypoint shows its name,
-   arrival time and, where available, a cut-off, time margin and note preview.
+1. **At the top**, tap the filename for ride notes. The alarm stays on the
+   right. The system supplies the time, signal and battery indicators.
+2. **Below the header**, the timeline scrolls down to the bottom safe area.
+   Upcoming waypoints sit above the active leg and past waypoints below it. The
+   next waypoint shows its name, arrival time and, where available, a cut-off,
+   time margin and note preview.
 3. **In the blue section**, the distance to the next waypoint appears in large
    type. Below it are the travel time at the current average speed and the
    remaining climb. The previous waypoint at the bottom shows the distance
-   travelled since passing it and the time of passage.
-4. **At the bottom**, the status bar stays above the safe area. Tap the left
-   side to switch between “48.5 of 312 km” and “263.5 km left”. Tap the right
-   side to switch between ETA and time left. The two settings are independent.
+   travelled since passing it and the time of passage. Tap the speed to preview
+   a different average.
 
 *In the mockup* · Fuel stop · On track
 
@@ -324,8 +321,8 @@ distance to it and how much time you have before the cut-off.
 | Large number | There are 5.7 km left to Forest Spring. The arrow moves closer as the value counts down. The text stays in place. |
 | Waypoint details | The petrol station is 70 km away. That includes 5.7 km to Forest Spring, 30.8 km to the inn and another 33.5 km to the petrol station. Keeping the total in the details saves space in the list. |
 
-Switch to metres below one kilometre. The bottom bar covers the entire ride. The
-large number refers to the next waypoint only.
+Switch to metres below one kilometre. The large number refers to the next
+waypoint only.
 
 ### Tap targets and reading notes
 
@@ -558,9 +555,9 @@ nearby twilight band can use the spare space. Keep the previous passage and the
 large value legible.
 
 Switch to free scrolling at 45 pt from the target position. Show “Find me” with
-a direction and the current kilometre 68 pt above the bottom of the phone.
-Preserve the top visible row ID and its offset when the leg changes. Tap “Find
-me” to resume following. Touching the timeline interrupts any animation.
+a direction arrow 12 pt above the bottom safe area. Preserve the top visible row
+ID and its offset when the leg changes. Tap “Find me” to resume following.
+Touching the timeline interrupts any animation.
 
 ### Night behind the timeline
 
@@ -626,9 +623,8 @@ along the route and shortest distance from the track separately.
 to the waypoint coordinates and label this distance “direct” in the details too.
 Base time estimates on a plausible position along the planned leg, moving speed
 and remaining stops. The straight line may be impossible to ride. Keep planned
-leg lengths in the margin. Mark estimated distance in the bottom bar, ETA, time
-left, future arrivals, departures and time margins with “≈”. The clock,
-confirmed passages and fixed cut-offs remain exact.
+leg lengths in the margin. Mark estimated arrivals, departures and time margins
+with “≈”. The clock, confirmed passages and fixed cut-offs remain exact.
 
 **Simulation** · Each example leg follows a semicircle with radius equal to its
 length divided by π. The slider moves the rider inwards. Play advances the rider
@@ -826,20 +822,19 @@ measurements, the duration of individual past stops is unknown.
 
 ```text
 RideView
-  Filename @ speed · alarm
+  Filename · alarm
   ScrollView
     Daylight and active background
     Timeline with waypoints and stops
     Location arrow and edge labels
-  “Find me” above the status bar
-  Distance and time
+  “Find me” above the bottom safe area
   Sheet for details, speed or alarm
 ```
 
 Use an `HStack` for the header. Only the filename can shrink. Truncate it with
-“…” using `lineLimit(1)` and `truncationMode(.tail)`. Keep @, speed and alarm at
-their intrinsic widths. Filename and speed are separate buttons, each 44 pt
-high. VoiceOver reads the full name.
+“…” using `lineLimit(1)` and `truncationMode(.tail)`. Keep the back and alarm
+buttons at their intrinsic widths. Give each button a 44 pt tap target.
+VoiceOver reads the full name.
 
 A custom
 [SwiftUI Layout](https://developer.apple.com/documentation/SwiftUI/Layout) can
@@ -849,9 +844,8 @@ position, numbers and opacity. Animate the entire layout only on a change of
 leg.
 
 Draw the daylight bands together behind the rows. Reuse views for the previous
-and next waypoint IDs through the transition. Place the bottom bar outside the
-scrolling region. Derive time from timestamps so a suspended timer cannot lose
-elapsed time.
+and next waypoint IDs through the transition. Derive time from timestamps so a
+suspended timer cannot lose elapsed time.
 
 For VoiceOver announce each distance with the unit and reference waypoint, such
 as “33.5 kilometres from the inn”. Avoid reading the vertical labels twice or
@@ -1003,7 +997,7 @@ preserve the expected outcomes for future testing.
 
 | Load case | Expected result |
 | -- | -- |
-| Fuel stop | The rider has covered 48.5 of 312 km. Tap the bottom left for 263.5 km left. Switch the right side independently between ETA and time left. Tap the petrol station icon for a distance of 70 km. |
+| Fuel stop | The active leg shows 5.7 km to Forest Spring. Tap the petrol station icon for a distance of 70 km. |
 | Long note | Tap the two lines at Forest Spring. Scroll through several screens of text. The name stays fixed. Closing restores the same viewport. A swipe opens no panel. |
 | Start | The start is at the bottom. The active section has a square bottom edge. The line ends inside the start icon. |
 | 40% left | About two fifths of the line lie above the arrow. Press Play. The number stays in place as the marker moves towards the hut. |

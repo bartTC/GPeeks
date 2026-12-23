@@ -132,9 +132,9 @@ for scrolling.
 ## Timeline
 
 If the ride fits on screen, share the spare height evenly between legs. Keep the
-finish at the top and the start just above the footer. Centre the estimate in
-the active leg. Preserve the size of the pins, text and break stripes. Allow
-longer rides to scroll without compressing the rows.
+finish at the top and the start just above the bottom safe area. Centre the
+estimate in the active leg. Preserve the size of the pins, text and break
+stripes. Allow longer rides to scroll without compressing the rows.
 
 Give the remaining distance the largest type in the active leg. Group the
 duration, speed setting and ascent beneath it in one tap target. Separate the
@@ -191,8 +191,8 @@ to any waypoint underneath. Move the rider pin along the line while the estimate
 stays in place. Place it as far between the two pins of its leg as the metres
 ridden say, so that it moves at the pace of the ride and never jumps:
 
-- At the start it sits on the start pin until the footer shows 0.1 km, then
-  moves off at that pace.
+- Keep it on the start pin for the first 50 metres, then show its position along
+  the leg.
 - It does not stop short of the next waypoint. It reaches the pin at the
   waypoint itself and covers it, and stays in sight there.
 - Past the pin it waits on it until the departure buffer is ridden, even while

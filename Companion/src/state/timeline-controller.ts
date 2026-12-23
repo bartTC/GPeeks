@@ -128,8 +128,6 @@ export function openTimeline(
   const time = (seconds: number) => formatTime(seconds);
   let original = session.plan;
   let plan = times(original);
-  let distanceLeft = false,
-    timeLeft = false;
   let home = 0,
     following = true;
   let previousIndex: number | undefined;
@@ -343,34 +341,6 @@ export function openTimeline(
     trip.estimate = estimate;
     trip.gain = gain;
     trip.hiddenPin = planned || done;
-  }
-
-  /** The footer: distance ridden or left, and the arrival at the finish or the time left. */
-  function updateTrip(
-    result: Forecast | null,
-    state: PositionState,
-    rough: string
-  ) {
-    const total = ride.totalDistance;
-    const ridden = state.distance;
-    trip.hasDistance = ridden != null;
-    trip.distance =
-      ridden == null
-        ? km(total) + ' km'
-        : distanceLeft
-          ? km(total - ridden) + ' km left'
-          : km(ridden);
-    trip.total =
-      ridden != null && !distanceLeft ? ' of ' + km(total) + ' km' : '';
-    const finish = result?.finish;
-    trip.hasTime = finish?.arrival != null;
-    trip.time = !finish
-      ? 'ETA —'
-      : timeLeft || finish.arrival == null
-        ? rough +
-          duration(finish.elapsed) +
-          (finish.arrival == null && ridden == null ? ' total' : ' left')
-        : 'ETA ' + rough + time(finish.arrival);
   }
 
   /**
@@ -671,7 +641,7 @@ export function openTimeline(
         anchor = { node, offset: node.row.getBoundingClientRect().top - edge };
     }
 
-    // Match the footer precision without rounding the GPS position used for ETAs.
+    // Keep the rider on the start pin while progress rounds to 0.0 km.
     const atStart =
       index === 1 &&
       state.distance != null &&
@@ -690,7 +660,6 @@ export function openTimeline(
       atStart
     );
     updateHere(index, result, state, off, done);
-    updateTrip(result, state, rough);
     // Geometry must reflect this fix, including text wrapping, before scrolling.
     flushSync();
     if (relaid) measureRows();
@@ -769,14 +738,6 @@ export function openTimeline(
           render();
         }
       });
-    },
-    toggleDistance() {
-      distanceLeft = !distanceLeft;
-      render();
-    },
-    toggleTime() {
-      timeLeft = !timeLeft;
-      render();
     },
     jump() {
       track.scrollTop = home;
