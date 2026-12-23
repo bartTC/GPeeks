@@ -55,6 +55,31 @@ GPeeks is published, from version 1.0 on: the file format and the settings are
 fixed. A change to either has to keep reading what a released version wrote, and
 needs a release, whose changelog names it.
 
+## Changelog
+
+Record changes people will notice in `CHANGELOG.md`. Describe the effect in one
+short English sentence per change, even if it took several commits. Leave out
+website changes and internal maintenance. For a shared feature, describe what
+changes in each app separately.
+
+- **Mac app.** Add a bullet under `## [Unreleased]` in the appropriate
+  [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) category, such as
+  `### Added`, `### Changed` or `### Fixed`.
+- **GPeeks skill.** Use `### Skill` under the same `## [Unreleased]` heading.
+  Explain what someone who already has the skill gains by installing the new
+  download. The skill's ZIP version stays in its manifest.
+- **Companion.** Keep `## Companion` as the last section, above the link
+  definitions. Insert the newest entry directly below the heading. Use the date
+  the change went live and repeat it for each change that day. Start with a verb
+  such as Added, Fixed, Improved, Changed or Removed. Keep a single list without
+  version numbers or subheadings.
+
+For example, the first public release could be recorded as follows.
+
+```markdown
+- [2026-12-23] Released GPeeks Companion with offline GPX tracking.
+```
+
 ## Tests
 
 The tests are written with Swift Testing (`import Testing`), not XCTest, which
@@ -191,13 +216,15 @@ The name and the icon are no part of this: see
 
 ## Releasing
 
-A release is one command: `just release 1.0`, on `main` with nothing
-uncommitted. It turns what is under `[Unreleased]` in `CHANGELOG.md` into the
-section `[1.0]` of today, sets the version 1.0 in `Info.plist`, commits both as
-“GPeeks 1.0” and tags that commit `v1.0`. It then shows the page of the release
-and what GitHub will do, and asks whether to push `main` and the tag. Not
-pushed, the commit and the tag stay here, and the recipe says how to push them
-later or take them back.
+The Mac release includes the skill entries in the GitHub release notes. The
+separate Companion log stays in place and never appears in those notes.
+
+Run `just release 1.0` on `main` with nothing uncommitted. It turns what is
+under `[Unreleased]` in `CHANGELOG.md` into the section `[1.0]` of today, sets
+the version 1.0 in `Info.plist`, commits both as “GPeeks 1.0” and tags that
+commit `v1.0`. It then shows the page of the release and what GitHub will do,
+and asks whether to push `main` and the tag. If you decline, the commit and tag
+stay local. The recipe prints the commands to push or undo them later.
 
 So one commit holds the version in all its places, and nothing is committed
 after it.

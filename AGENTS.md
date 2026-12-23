@@ -129,6 +129,21 @@ Record known limitations in [Mac known issues](Documentation/known-issues.md) or
 [Companion known issues](Documentation/companion-known-issues.md) and remove
 them when fixed. Track open work in GitHub issues. There is no `TODO.md`.
 
+## Changelog
+
+Update [CHANGELOG.md](CHANGELOG.md) using the
+[changelog rules](CONTRIBUTING.md#changelog). Write one short English sentence
+per user-visible change. Skip website changes and internal maintenance. Record
+shared features in both apps' sections on their respective release schedules.
+
+- **Mac app.** Use the appropriate category under `## [Unreleased]`.
+- **Downloadable skill.** Use `### Skill` under `## [Unreleased]`. Explain why
+  someone would update the skill. These entries ship with the Mac release notes.
+- **Companion.** Add the newest change directly below the final `## Companion`
+  heading. Start each bullet with the public release date in `[YYYY-MM-DD]` and
+  an action verb such as Added or Fixed. Keep this list outside the Mac
+  releases, with no subheadings or versions.
+
 ## Git
 
 Commit each requested change separately as soon as the relevant checks in the
