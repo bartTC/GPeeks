@@ -1,7 +1,7 @@
 # Changelog
 
-All notable changes to GPeeks are listed here. The format follows
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+Mac releases follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+[Companion changes](#companion) are listed by date.
 
 ## [Unreleased]
 
@@ -51,6 +51,13 @@ All notable changes to GPeeks are listed here. The format follows
   prompt for a report on the route.
 - A skill for assistants with two scripts that write the GPeeks file format.
 - English and German.
+
+## Companion
+
+- [2026-12-23] The first public release of
+  [GPeeks Companion](https://companion.gpeeks.app/) lets you follow a GPX route
+  on your phone and see updated arrival times for upcoming waypoints, even
+  offline.
 
 [1.0]: https://github.com/bartTC/GPeeks/releases/tag/v1.0
 [unreleased]: https://github.com/bartTC/GPeeks/compare/v1.0...HEAD
