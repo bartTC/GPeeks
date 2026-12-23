@@ -13,7 +13,7 @@ import type { RideSession, Forecast, Timing } from '../lib/forecast.ts';
 import type { PositionState } from '../lib/position.ts';
 import type SpeedPicker from '../components/SpeedPicker.svelte';
 import type AlarmPicker from '../components/AlarmPicker.svelte';
-import { clock } from '#ride-runtime';
+import { clock, demoRide } from '#ride-runtime';
 import { currentPosition, positionEvents } from './location.svelte.ts';
 import { timelineClock, duration, signedMargin } from '../lib/time.ts';
 import { showDetails } from './map.svelte.ts';
@@ -76,6 +76,8 @@ export function openTimeline(
   let plan = timingById(original);
   let home = 0,
     following = true;
+  const nearHome = (scroll: number) => Math.abs(home - scroll) < 40;
+  const playing = () => __DEMO__ && demoRide!.playing;
   let mapOpen = false;
   // Scroll positions that keep the whole active leg inside the safe area.
   let visibleFrom = 0,
@@ -451,16 +453,25 @@ export function openTimeline(
       parseFloat(inset.getPropertyValue('--timeline-bottom'));
     visibleUntil =
       activeTop - parseFloat(inset.getPropertyValue('--timeline-top'));
-    const ideal = Math.min(
-      activeTop - parseFloat(inset.scrollPaddingTop),
-      bottom - available + parseFloat(inset.scrollPaddingBottom)
-    );
+    const topLimit = activeTop - parseFloat(inset.scrollPaddingTop);
+    const bottomLimit =
+      bottom - available + parseFloat(inset.scrollPaddingBottom);
+    const ideal = Math.min(topLimit, bottomLimit);
     home = Math.max(
       0,
       Math.min(track.clientHeight - available, Math.round(ideal))
     );
-    if (follow) window.scrollTo(0, home);
-    else if (anchor) window.scrollTo(0, top(anchor.node.row) - anchor.offset);
+    if (follow) {
+      // Safari can adjust the scroll position as the track changes height.
+      // Avoid a second glide if the leg still clears both toolbars.
+      const scroll = window.scrollY;
+      const stay =
+        playing() &&
+        nearHome(scroll) &&
+        scroll >= bottomLimit &&
+        scroll <= topLimit;
+      if (!stay) window.scrollTo(0, home);
+    } else if (anchor) window.scrollTo(0, top(anchor.node.row) - anchor.offset);
     scrollStatus();
   }
 
@@ -469,7 +480,7 @@ export function openTimeline(
     if (mapOpen) return;
     const scroll = window.scrollY;
     const delta = home - scroll;
-    following = Math.abs(delta) < 40;
+    following = nearHome(scroll);
     const inView = scroll >= visibleFrom && scroll <= visibleUntil;
     trip.jump =
       following || inView
@@ -666,6 +677,18 @@ export function openTimeline(
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(render);
   }
+  // Playback sends a fix every 120 ms. Let the 420 ms glide finish once,
+  // then draw the latest position. Scrubbing and live GPS stay immediate.
+  function schedulePosition() {
+    if (playing()) {
+      const highlight = glides.at(-1);
+      if (highlight?.playState === 'running') {
+        highlight.onfinish = schedule;
+        return;
+      }
+    }
+    schedule();
+  }
   view.showModal();
   view.focus({ preventScroll: true });
   render();
@@ -678,10 +701,10 @@ export function openTimeline(
       currentPosition!.state.distance != null &&
       currentPosition!.state.status !== 'finished'
     )
-      schedule();
+      schedulePosition();
   });
   document.addEventListener('visibilitychange', schedule);
-  positionEvents.addEventListener('change', schedule);
+  positionEvents.addEventListener('change', schedulePosition);
   return {
     // The full-screen map uses the same document scroll position to reach
     // behind Safari's bars. Resume following or browsing where we left off.
@@ -740,13 +763,16 @@ export function openTimeline(
     },
     close() {
       stopTick();
+      if (__DEMO__) {
+        for (const animation of glides) animation.cancel();
+      }
       resize.disconnect();
       window.removeEventListener('resize', schedule);
       window.removeEventListener('scroll', scrollStatus);
       clip.disconnect();
       cancelAnimationFrame(frame);
       document.removeEventListener('visibilitychange', schedule);
-      positionEvents.removeEventListener('change', schedule);
+      positionEvents.removeEventListener('change', schedulePosition);
       trip.daylight = null;
       trip.rows = [];
     }

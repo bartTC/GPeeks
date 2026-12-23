@@ -134,6 +134,68 @@ test('Find me stays near the bottom when the simulator moves away', async () => 
   await expect(jump).toBeHidden();
 });
 
+test('60× playback lets the active box finish moving while fixes keep coming', async () => {
+  await t.publish('sim');
+  const page = t.page;
+  await page.goto(t.origin + '/demo/');
+  await page.locator('#timeline').tap();
+  await expect(page.locator('#sim-rate')).toHaveValue('60');
+  const result = await page.evaluate(async () => {
+    const distance = document.querySelector<HTMLInputElement>('#sim-distance')!;
+    const play = document.querySelector<HTMLButtonElement>('#sim-play')!;
+    const box = document.querySelector('#leg-focus')!;
+    // Start at CP1, then play through the departure towards Water.
+    distance.value = '30000';
+    distance.dispatchEvent(new Event('input'));
+    await new Promise(requestAnimationFrame);
+    await Promise.all(box.getAnimations().map((a) => a.finished));
+    play.click();
+    const deadline = performance.now() + 3000;
+    while (!box.querySelector('.target')?.textContent?.includes('Water')) {
+      if (performance.now() > deadline) throw new Error('Did not leave CP1');
+      await new Promise(requestAnimationFrame);
+    }
+    const [glide] = box.getAnimations();
+    const remaining = box.querySelector('.remaining')!.textContent!;
+    const start = Number(distance.value);
+    const completed = await glide.finished.then(
+      () => true,
+      () => false
+    );
+    play.click();
+    return { completed, travelled: Number(distance.value) - start, remaining };
+  });
+  expect(result.completed).toBe(true);
+  expect(result.travelled).toBeGreaterThan(0);
+  await expect(page.locator('#here .remaining')).not.toHaveText(
+    result.remaining
+  );
+});
+
+test('playback leaves a fully visible leg in place after a small scroll', async () => {
+  await t.publish('sim');
+  const page = t.page;
+  await page.setViewportSize({ width: 402, height: 714 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(t.origin + '/demo/');
+  await page.locator('#timeline').tap();
+  await page.locator('#sim-distance').evaluate((el) => {
+    (el as HTMLInputElement).value = '86100';
+    el.dispatchEvent(new Event('input'));
+  });
+  const box = page.locator('#leg-focus');
+  await expect(box.locator('.target')).toContainText('CP3 missed');
+  // Safari can leave the short page scrolled by 30 px after CP2.
+  await page.evaluate(() => window.scrollTo(0, 30));
+  expect(await page.evaluate(() => window.scrollY)).toBe(30);
+  await expect(box).toBeInViewport({ ratio: 1 });
+  const remaining = page.locator('#here .remaining');
+  const before = await remaining.innerText();
+  await page.locator('#sim-play').tap();
+  await expect(remaining).not.toHaveText(before);
+  expect(await page.evaluate(() => window.scrollY)).toBe(30);
+});
+
 test('simulator controls drive the timeline', async () => {
   await t.publish('sim');
   const page = t.page;

@@ -244,29 +244,9 @@ after a speed change. The app checks the same solar elevation thresholds as the
 Mac at intervals of up to five minutes. Times are approximate. Before the first
 fix, the preview uses the planned start and the file's daylight setting.
 
-### Smoothness in Safari
-
-As of December 2026 the glide to the next leg is smooth in Chrome but can
-stutter in Safari, more on some routes than on others. The time goes into
-Safari's compositing, not into the page.
-
-- **Restart Safari before judging.** A Safari session that has run for long,
-  with many reloads from `just companion sim`, stutters by itself and looks like
-  a regression.
-- **The tests cannot show it.** Headless WebKit has no GPU compositing. There
-  the glide runs at 60 frames a second, and the work per fix, the number of
-  elements and the number of animations stay flat over 30 waypoints and after
-  eight loaded files. Numbers from the tests are no proof of smoothness in
-  Safari.
-- **Measure in the Web Inspector.** In Timelines, the Composite row is what
-  stutters, with steps of 100 ms and more. Switch off the Screenshots timeline
-  first, as it costs time itself.
-- **The simulator exaggerates.** It sends a fix every 120 ms, about eight times
-  as often as the GPS of a phone, so any cost per fix shows more.
-- **Tried and dropped.** Filling the gap in the line while rows glide, keeping a
-  glide running through fixes that move no row, sliding the rider by additive
-  animations, and gliding only the rows in sight. Chrome stayed smooth, Safari
-  did not get smoother.
+See [Companion performance](PERFORMANCE.md) for what triggers a recalculation,
+how much time each stage takes per GPS fix and how to investigate stutter in
+Safari.
 
 ## Alarms and cut-offs
 

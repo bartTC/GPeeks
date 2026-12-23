@@ -227,6 +227,9 @@ Each change sends a simulated fix through `demoRide`.
     dayText = days ? (days > 0 ? ' +' : ' ') + days : '';
     startText = hhmm(startTime);
   }
+  export function isPlaying(): boolean {
+    return timer !== null;
+  }
   function pause() {
     if (timer !== null) clearInterval(timer);
     timer = null;

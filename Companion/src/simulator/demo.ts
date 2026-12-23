@@ -105,6 +105,9 @@ export const preferences = null;
 let controls: ReturnType<typeof Simulator> | undefined;
 /** The simulator's control over the clock and the fixes, for its controls and for `ride.svelte.ts`. */
 export const demoRide = {
+  get playing(): boolean {
+    return controls?.isPlaying() ?? false;
+  },
   load(
     session: RideSession,
     restart: () => void,
