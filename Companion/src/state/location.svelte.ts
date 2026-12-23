@@ -179,6 +179,8 @@ let generation = 0;
 let saveProgress: ((data: SavedRide) => void) | undefined;
 const stoppedKey = 'gpeeks-companion:location-off';
 let stopped = false;
+// A reset at the finish must not finish the new ride on the next fix.
+let awaitingStart = false;
 try {
   stopped = preferences?.getItem(stoppedKey) === '1';
 } catch {
@@ -245,7 +247,8 @@ function save(force = false) {
   savedFix = fix;
   saveProgress?.({
     progress: currentPosition.snapshot(),
-    liveLocation: previouslyLive
+    liveLocation: previouslyLive,
+    awaitingStart
   });
 }
 
@@ -274,11 +277,13 @@ function updateNotice() {
     ? status
     : problem
       ? access
-      : stopped
-        ? 'disabled'
-        : querying
-          ? 'waiting'
-          : 'prompt';
+      : awaitingStart
+        ? 'ready'
+        : stopped
+          ? 'disabled'
+          : querying
+            ? 'waiting'
+            : 'prompt';
   if (status === 'finished' || state === 'on-track' || state === 'off-track') {
     gpsUI.notice = null;
     return;
@@ -293,6 +298,11 @@ function updateNotice() {
         }) +
         '.';
   const hints: Record<string, string[]> = {
+    ready: [
+      'Ride reset',
+      'Enable live location when you’re ready to ride.',
+      'Enable'
+    ],
     disabled: [
       'Location disabled',
       last || 'Tap Enable to resume live location.',
@@ -395,6 +405,7 @@ export function setActiveRide(
 ) {
   suspend();
   enabled = false;
+  awaitingStart = saved?.awaitingStart === true;
   const gps = new RidePosition(session, settings.limits);
   currentPosition = gps;
   gps.restore(saved?.progress);
@@ -529,6 +540,7 @@ function permissionChanged(state: keyof typeof states, opening = false) {
     !blocked &&
     !enabled &&
     !stopped &&
+    !awaitingStart &&
     currentPosition &&
     currentPosition.state.status !== 'finished' &&
     (state === 'granted' || opening || resumeRide);
@@ -577,6 +589,7 @@ export function requestLocation() {
   if (currentPosition?.state.status === 'finished') return;
   if (currentPosition && locationSource.source?.watchPosition) {
     enabled = !enabled;
+    awaitingStart = false;
     stopped = !enabled;
     if (stopped) previouslyLive = false;
     try {

@@ -20,6 +20,8 @@ export interface SavedRide {
   breaks?: Record<number, number>;
   progress?: Snapshot | null;
   liveLocation?: boolean;
+  /** After Reset ride, wait for the rider to enable location on this ride. */
+  awaitingStart?: boolean;
 }
 const database = 'gpeeks-companion:' + new URL('.', document.baseURI).pathname;
 let connection: Promise<IDBDatabase> | null;
@@ -99,10 +101,27 @@ export function loadRide(): Promise<{
  * transaction, and resolves with the id.
  */
 export function replaceRide(name: string, bytes: ArrayBuffer) {
-  const id = crypto.getRandomValues(new Uint32Array(4)).join('-');
+  const id = newId();
   return transaction('readwrite', (store) => {
     store.put({ id, name, bytes }, 'file');
     store.put({ id }, 'session');
+    return () => id;
+  });
+}
+
+const newId = () => crypto.getRandomValues(new Uint32Array(4)).join('-');
+
+/** Give the same GPX a new id so old tabs cannot write back the previous finish. */
+export function restartRide(previousId: string, saved: SavedRide) {
+  return transaction('readwrite', (store) => {
+    const file = store.get('file');
+    let id: string | null = null;
+    file.onsuccess = () => {
+      if (file.result?.id !== previousId) return;
+      id = newId();
+      store.put({ ...file.result, id }, 'file');
+      store.put({ ...saved, id }, 'session');
+    };
     return () => id;
   });
 }

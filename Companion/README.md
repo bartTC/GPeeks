@@ -468,6 +468,15 @@ The Companion keeps one local copy in IndexedDB for this site and app path. On
 launch it reads the saved GPX again without waiting for a network connection or
 location permission. There is no list of previous files.
 
+- **Settings → Reset ride** starts a new session on the loaded GPX after
+  confirmation. It clears the finish, position, visits and recorded times.
+  Planned breaks and their edits stay in place. A manual average applies from
+  distance zero. The GPX start time and cut-offs keep their original dates.
+- Reset assigns the file and session a new shared id in one transaction so
+  earlier tabs cannot restore the old progress. The new session waits for
+  **Enable** in the timeline or **Use live location** in Settings, even after a
+  reload. This prevents a fix at the finish from ending the new ride. The
+  simulator can place the rider at the start immediately.
 - Opening any valid file, even one with the same name, replaces the GPX bytes,
   filename and ride state in a single transaction. Cancelling, choosing an
   invalid file or running out of space during replacement leaves the previous
@@ -484,9 +493,10 @@ location permission. There is no list of previous files.
   permissions, retry only when this ride already received location data. The
   browser may ask again if the grant expired. A blocked request clears the retry
   flag. An explicit stop or a finished ride prevents automatic requests.
-- Store only a `liveLocation` flag for this decision. Even a low-accuracy
-  reading can confirm access without changing progress. For older rides, use a
-  valid saved position as evidence of previous access.
+- Store a `liveLocation` flag for this decision. A reset sets `awaitingStart`
+  until the rider enables live location. Even a low-accuracy reading can confirm
+  access without changing progress. For older rides, use a valid saved position
+  as evidence of previous access.
 - If storage is unavailable, the first ride can still open for this window only.
   If the saved file disappears or is damaged, use Open GPX again. Keep the
   original downloaded in Files. The local copy never changes the original and

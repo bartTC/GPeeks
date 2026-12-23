@@ -6,8 +6,13 @@
  * saving and says so. The simulator build opens its sample and saves nothing.
  */
 import type { SavedRide } from '../lib/storage.ts';
-import { demoRide } from '#ride-runtime';
-import { loadRide, replaceRide, updateRide } from '../lib/storage.ts';
+import { clock, demoRide } from '#ride-runtime';
+import {
+  loadRide,
+  replaceRide,
+  restartRide,
+  updateRide
+} from '../lib/storage.ts';
 import { readGPX } from '../lib/gpx.ts';
 import { RideSession } from '../lib/forecast.ts';
 import { setActiveRide } from './location.svelte.ts';
@@ -110,6 +115,33 @@ function activate(session: RideSession, id: string | null, saved?: SavedRide) {
       () => settings.units
     );
   else setActiveRide(session, saved, save);
+}
+
+/** Start the same plan again. Keep edits, but discard all previous visits and times. */
+export async function resetRide() {
+  const current = ride.currentSession;
+  if (!current) return 'No ride is open.';
+  const next = new RideSession(current.ride, current.breaks);
+  const manual = current.speedChanges.at(-1);
+  if (manual) next.applySpeed(manual.speed, { distance: 0, now: clock.now() });
+  const saved: SavedRide = {
+    breaks: next.breaks,
+    speed: next.speedChanges.at(-1),
+    awaitingStart: true
+  };
+  let id = activeId;
+  if (!__DEMO__ && id) {
+    try {
+      id = await restartRide(id, saved);
+    } catch {
+      return 'Could not reset the ride. Check device storage and try again.';
+    }
+    if (!id || current !== ride.currentSession)
+      return 'The saved ride changed. Reload before resetting it.';
+  }
+  activate(next, id, saved);
+  ride.notice('Ride reset', true);
+  return '';
 }
 
 /**

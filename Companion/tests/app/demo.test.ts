@@ -1066,3 +1066,30 @@ test('simulator uses the selected units while sending metric fixes', async () =>
   await page.reload();
   await expect(page.locator('#distance')).toHaveText('140 km');
 });
+
+test('Reset ride returns the simulator to the start with its chosen speed', async () => {
+  await t.publish('sim');
+  const page = t.page;
+  await page.goto(t.origin + '/demo/');
+  await page.locator('#timeline').tap();
+  await page.locator('#sim-toggle').tap();
+  await page.locator('#sim-next').tap();
+  await expect(page.locator('#sim-km')).toContainText('30.0 /');
+  await page.evaluate(() =>
+    rideTest.app.currentSession.applySpeed(24, {
+      distance: 30000,
+      now: rideTest.clock.now()
+    })
+  );
+  await page.locator('#sim-close').tap();
+  await page.keyboard.press('Escape');
+  await page.locator('#settings').tap();
+  await page.locator('#reset-ride').tap();
+  await page.locator('#ride-reset .capsule').tap();
+  await page.locator('#timeline').tap();
+  await page.locator('#sim-toggle').tap();
+  await expect(page.locator('#sim-km')).toContainText('0.0 /');
+  await expect(page.locator('#sim-clock')).toHaveText('17:00');
+  await expect(page.locator('#sim-speed')).toHaveText('24 km/h');
+  await expect(page.locator('#here')).toContainText('30.0 km left');
+});

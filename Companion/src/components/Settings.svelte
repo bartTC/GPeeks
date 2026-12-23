@@ -6,7 +6,7 @@ location, and the GPS distances with what each means for the rider.
 <script lang="ts">
   import { onMount } from 'svelte';
   import { preferences } from '#ride-runtime';
-  import { ride } from '../state/ride.svelte.ts';
+  import { ride, resetRide } from '../state/ride.svelte.ts';
   import {
     key,
     choices,
@@ -25,11 +25,29 @@ location, and the GPS distances with what each means for the rider.
   import { setMapTheme } from '../lib/map.ts';
   import AlarmSetup from './AlarmSetup.svelte';
   import LocationButton from './LocationButton.svelte';
+  import { dismissOutside } from './dismissOutside.ts';
 
   const demo = __DEMO__;
   let guide = $state<AlarmSetup>();
   let setupButton = $state<HTMLButtonElement>();
   let panel: HTMLDialogElement;
+  let confirmation: HTMLDialogElement;
+  let resetting = $state(false);
+  let resetError = $state('');
+
+  async function confirmReset() {
+    if (resetting) return;
+    resetting = true;
+    try {
+      resetError = await resetRide();
+      if (!resetError) {
+        confirmation.close();
+        panel.close();
+      }
+    } finally {
+      resetting = false;
+    }
+  }
 
   export function open() {
     panel.showModal();
@@ -256,6 +274,60 @@ location, and the GPS distances with what each means for the rider.
         >Reset distances</button
       >
     </section>
+    {#if ride.currentSession}
+      <button
+        id="reset-ride"
+        type="button"
+        aria-haspopup="dialog"
+        onclick={() => {
+          resetError = '';
+          confirmation.showModal();
+          confirmation.focus({ preventScroll: true });
+        }}
+        >Reset ride</button
+      >
+    {/if}
+  </div>
+</dialog>
+
+<dialog
+  id="ride-reset"
+  class="map-sheet slide-up"
+  bind:this={confirmation}
+  aria-labelledby="reset-heading"
+  aria-describedby="reset-explanation"
+  {@attach resetting ? undefined : dismissOutside}
+  oncancel={(event) => {
+    if (resetting) event.preventDefault();
+  }}
+>
+  <header>
+    <h2 id="reset-heading">Reset ride?</h2>
+    <button
+      class="round"
+      aria-label="Cancel"
+      disabled={resetting}
+      onclick={() => confirmation.close()}
+      >✕</button
+    >
+  </header>
+  <div class="sheet">
+    <p id="reset-explanation">
+      Clear your progress and return to the start. Your GPX, planned breaks and
+      average speed stay the same.
+    </p>
+    {#if !demo}
+      <p>Enable live location in the timeline when you’re ready to ride.</p>
+    {/if}
+    {#if resetError}<p role="alert">{resetError}</p>{/if}
+    <button
+      class="capsule"
+      type="button"
+      disabled={resetting}
+      onclick={confirmReset}
+    >
+      {resetting ? 'Resetting…' : 'Reset ride'}
+    </button>
   </div>
 </dialog>
 
@@ -389,6 +461,24 @@ location, and the GPS distances with what each means for the rider.
   }
   #reset-distances {
     color: var(--blue);
+  }
+  #reset-ride,
+  #ride-reset [role='alert'] {
+    color: var(--destructive);
+  }
+  #reset-ride {
+    margin-top: 12px;
+  }
+  #ride-reset .sheet {
+    padding-top: 16px;
+  }
+  #ride-reset .capsule {
+    display: block;
+    margin: 20px auto 0;
+    padding-inline: 24px;
+    min-height: 48px;
+    background: var(--destructive);
+    color: var(--paper);
   }
   #alarm-settings {
     border-bottom: 1px solid var(--line);

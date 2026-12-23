@@ -240,17 +240,17 @@ Each change sends a simulated fix through `demoRide`.
     emit();
   }
   /** Returns to the start of the loaded ride, at its planned start. */
-  function reset() {
+  function reset(clearSpeed = true) {
     pause();
     const ride = session.ride;
     source.resetClock(ride.settings?.start);
     startTime = source.now();
     manual = undefined;
     startDay = Math.floor(minutes(startTime) / 1440);
-    session.speedChanges.length = 0;
+    if (clearSpeed) session.speedChanges.length = 0;
     session.trail.length = 0;
-    stretches = [{ from: 0, moving: 0, speed: null }];
-    lastChange = undefined;
+    lastChange = session.speedChanges.at(-1);
+    stretches = [{ from: 0, moving: 0, speed: lastChange?.speed ?? null }];
     breaks = [];
     distance = 0;
     total = ride.totalDistance;
@@ -264,7 +264,7 @@ Each change sends a simulated fix through `demoRide`.
   export function load(rideSession: RideSession, restartPosition: () => void) {
     session = rideSession;
     restart = restartPosition;
-    reset();
+    reset(false);
   }
   /**
    * Plays or pauses: the clock moves at the chosen rate, and the rider to
@@ -502,7 +502,9 @@ Each change sends a simulated fix through `demoRide`.
   <section id="sim-panel" bind:this={panel} hidden aria-label="Ride simulator">
     <div class="sim-bar">
       <strong>Simulator</strong>
-      <button id="sim-reset" onclick={reset} type="button">Reset</button>
+      <button id="sim-reset" onclick={() => reset()} type="button"
+        >Reset</button
+      >
       <button id="sim-close" type="button" aria-label="Close simulator"
         >✕</button
       >
