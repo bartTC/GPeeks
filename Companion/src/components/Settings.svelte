@@ -15,7 +15,7 @@ location, and the GPS distances with what each means for the rider.
     storeLimits,
     storeUnits
   } from '../state/settings.svelte.ts';
-  import { defaultLimits, departureRadius } from '../lib/position.ts';
+  import { defaultLimits } from '../lib/position.ts';
   import { metric, imperial } from '../lib/numbers.ts';
   import {
     gpsUI,
@@ -124,12 +124,11 @@ location, and the GPS distances with what each means for the rider.
       arrivalRadiusMeters: radius,
       maxAccuracy
     } = limits;
-    const leave = departureRadius(radius);
     const { short } = settings.units;
     return {
-      track: `More than ${short(trackLimitMeters)} from the route? You’ll see “Off track” and only the straight-line distance to your next waypoint.`,
-      arrival: `Within ${short(radius)}, the waypoint shows “Reached”. Beyond ${short(leave)}, riding ahead starts the next leg. Riding back shows the distance to this waypoint again.`,
-      accuracy: `If GPS could be off by more than ${short(maxAccuracy)}, you’ll see your last reliable position.`
+      track: `Marks positions more than ${short(trackLimitMeters)} from the route as “Off track”.`,
+      arrival: `Marks the next waypoint as “Reached” when you come within ${short(radius)}.`,
+      accuracy: `Ignores GPS readings with an estimated error greater than ${short(maxAccuracy)} and keeps the last reliable position.`
     };
   });
 

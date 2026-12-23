@@ -179,9 +179,15 @@ In Settings, align **Dark**, **Light** and **Auto** to the right of
 for **Units** with two equal segments, **Metric** and **Imperial**. Mark the
 selection with the same blue capsule used for waypoint breaks. Keep native radio
 controls for keyboard and screen reader access. Use a native dropdown on the
-right for each distance setting. Explain its effect below the row, using the
-selected distance. Show both the waypoint radius and its automatic outer
-boundary. Keep the text free for scrolling.
+right for each distance setting. Keep the text below it free for scrolling.
+
+Write setting descriptions as direct statements. Explain what the selected value
+controls and include only details that help the rider choose a value. Avoid
+rhetorical questions and promotional language. For **Track distance limit**,
+state when a position counts as **Off track**. Omit how the timeline displays
+distances afterwards. For **Waypoint radius**, state only when the next waypoint
+counts as **Reached**. For **GPS accuracy**, explain which readings the app
+ignores and that it keeps the last reliable position.
 
 ## Timeline
 

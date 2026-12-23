@@ -569,7 +569,7 @@ test('units persist across reloads while distances and GPS limits stay metric in
   await imperial.check();
   const radius = page.getByLabel('Waypoint radius');
   await expect(radius).toHaveValue('100');
-  await expect(radius).toHaveAccessibleDescription(/328 ft.*492 ft/);
+  await expect(radius).toHaveAccessibleDescription(/within 328 ft\.$/);
   await expect(page.locator('#position')).toContainText('±16 ft');
   await expect(page.locator('#distance')).toHaveText('87.1 mi');
   await expect(page.locator('#ascent')).toHaveText('4,891 ft');
@@ -591,7 +591,7 @@ test('units persist across reloads while distances and GPS limits stay metric in
   await page.locator('#settings').tap();
   await expect(imperial).toBeChecked();
   await units.getByRole('radio', { name: 'Metric' }).check();
-  await expect(radius).toHaveAccessibleDescription(/100 m.*150 m/);
+  await expect(radius).toHaveAccessibleDescription(/within 100 m\.$/);
   await expect(page.locator('#distance')).toHaveText('140 km');
   await expect(page.locator('#ascent')).toHaveText('1,491 m');
 });

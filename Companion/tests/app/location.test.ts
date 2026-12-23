@@ -75,7 +75,7 @@ test('old distance preferences keep the radius and ignore the saved buffer', asy
   await expect(panel.getByLabel('Departure buffer')).toHaveCount(0);
   const radius = panel.getByLabel('Waypoint radius');
   await expect(radius).toHaveValue('250');
-  await expect(radius).toHaveAccessibleDescription(/250 m.*300 m/);
+  await expect(radius).toHaveAccessibleDescription(/within 250 m\.$/);
   await radius.selectOption('100');
   const saved = await page.evaluate(() =>
     JSON.parse(localStorage.getItem('gpeeks-companion:distances')!)
@@ -99,7 +99,7 @@ test('distance settings apply immediately persist and reset', async () => {
   await expect(track.locator('option')).toHaveText(['100 m', '250 m', '500 m']);
   for (const [name, value] of [
     ['Track distance limit', '100 m'],
-    ['Waypoint radius', '100 m.*150 m'],
+    ['Waypoint radius', '100 m'],
     ['GPS accuracy', '50 m']
   ]) {
     const control = panel.getByRole('combobox', { name });
@@ -108,21 +108,20 @@ test('distance settings apply immediately persist and reset', async () => {
   }
   await track.selectOption('250');
   await expect(track).toHaveAccessibleDescription(
-    new RegExp('250 m.*Off track.*straight-line')
+    'Marks positions more than 250 m from the route as “Off track”.'
   );
   await expect(page.locator('#position')).toContainText('On track');
   const radius = panel.getByLabel('Waypoint radius');
-  for (const [inner, outer] of [
-    [250, 300],
-    [500, 550],
-    [50, 75]
-  ]) {
-    await radius.selectOption(String(inner));
+  for (const metres of [250, 500, 50]) {
+    await radius.selectOption(String(metres));
     await expect(radius).toHaveAccessibleDescription(
-      new RegExp(inner + ' m.*' + outer + ' m')
+      `Marks the next waypoint as “Reached” when you come within ${metres} m.`
     );
   }
   await panel.getByLabel('GPS accuracy').selectOption('25');
+  await expect(panel.getByLabel('GPS accuracy')).toHaveAccessibleDescription(
+    'Ignores GPS readings with an estimated error greater than 25 m and keeps the last reliable position.'
+  );
   await page.evaluate('sendFix(53.1455, 13.09, 35)');
   await expect(page.locator('#position')).toContainText('Low accuracy');
   await page.evaluate('sendFix(53.1455, 13.09)');
@@ -134,7 +133,7 @@ test('distance settings apply immediately persist and reset', async () => {
   await expect(track).toHaveValue('250');
   await expect(panel.getByLabel('Waypoint radius')).toHaveValue('50');
   await panel.getByRole('button', { name: 'Reset distances' }).tap();
-  await expect(radius).toHaveAccessibleDescription(/100 m.*150 m/);
+  await expect(radius).toHaveAccessibleDescription(/within 100 m\.$/);
   await expect(panel.getByLabel('GPS accuracy')).toHaveValue('50');
   await expect(track).toHaveValue('100');
   await expect(track).toHaveAccessibleDescription(
