@@ -499,6 +499,35 @@ test('settings slide up as the backdrop dims and respect reduced motion', async 
   expect(await sheet.evaluate((el) => el.getAnimations().length)).toBe(0);
 });
 
+test('every sheet reserves the same space for the grip on short and tall screens', async () => {
+  const page = t.page;
+  await t.openRide('waypoints/route-notes.gpx');
+  await page.locator('#ride-points').tap();
+  await page.locator('#map-list').getByRole('button', { name: 'Well' }).tap();
+  await page.locator('#map-detail .break-field').tap();
+  await expect(page.locator('#break-editor')).toBeVisible();
+
+  const headers = page.locator('.map-sheet > header');
+  await expect(headers).toHaveCount(8);
+  for (const height of [660, 850]) {
+    await page.setViewportSize({ width: 402, height });
+    const grips = await headers.evaluateAll((elements) =>
+      elements.map((header) => {
+        const grip = getComputedStyle(header, '::before');
+        return {
+          id: header.parentElement!.id,
+          top: grip.top,
+          height: grip.height,
+          padding: getComputedStyle(header).paddingTop
+        };
+      })
+    );
+    for (const { id, ...grip } of grips) {
+      expect(grip, id).toEqual({ top: '8px', height: '5px', padding: '23px' });
+    }
+  }
+});
+
 test('the close button and backdrop both slide the sheet down before closing', async () => {
   const page = t.page;
   await page.clock.install({ time: new Date('2027-07-23T12:00:00Z') });

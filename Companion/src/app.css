@@ -445,7 +445,7 @@
 
   @media (max-height: 793px) {
     .time-sheet header {
-      padding-block: 10px 9px;
+      padding-bottom: 9px;
     }
     .time-sheet .speed-picker {
       margin-top: 4px;
