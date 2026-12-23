@@ -297,7 +297,9 @@ distance to it and how much time you have before the cut-off.
 ### What stays in view
 
 1. **At the top right**, a floating capsule opens ride notes on the left. The
-   ellipsis on the right opens **Alarm** and **Back to dashboard**.
+   ellipsis on the right opens **Alarm** and **Back to dashboard**. Without ride
+   notes, **Alarm** moves to the left button and the ellipsis keeps **Back to
+   dashboard**.
 2. **Behind the capsule**, the timeline scrolls from edge to edge. Upcoming
    waypoints sit above the active leg and past waypoints below it. The next
    waypoint shows its name, arrival time and, where available, a cut-off, time
@@ -381,7 +383,7 @@ and difference from the previous estimate. “Apply from here” sets the speed 
 the current position. Reopening the panel shows the last confirmed value.
 Closing discards only the pending edit.
 
-The timeline menu and the waypoint share an alarm picker. The menu suggests the
+The timeline and the waypoint share an alarm picker. The timeline suggests the
 default alarm duration from now. The waypoint uses the planned departure when
 available. The wheels and three quick choices only change the selection. “Set
 alarm” inside the panel confirms it and closes the panel.
@@ -820,7 +822,7 @@ measurements, the duration of individual past stops is unknown.
 
 ```text
 RideView
-  Floating capsule · Ride notes and More
+  Floating capsule · Ride notes or Alarm, and More
   ScrollView
     Daylight and active background
     Timeline with waypoints and stops
@@ -885,7 +887,7 @@ second alarm a few minutes later if needed.
 
 **Default alarm duration** · In Settings, choose 5 to 120 minutes in five-minute
 steps. Start at 20 minutes and store the preference locally. Use it throughout
-the ride when opening the alarm from the timeline menu.
+the ride when opening the alarm from the timeline.
 
 **Quick choices** · Offer 10, 20 and 30 minutes from now. The waypoint shortcut
 opens at the planned departure. Show it only when the next occurrence of the
@@ -896,9 +898,9 @@ local time matches the departure. Recheck before handing off to Clock.
 minute and the planned start offset for the wheels, quick choices and interval.
 Without a planned start, use the device time zone. Keep the chosen time fixed as
 the minute changes and refresh the interval. Each quick choice starts from the
-current minute. Reopening from the timeline menu within two minutes restores the
-last time requested there if it is still ahead. Keep the remaining duration in
-the header. Clock manages all real alarms.
+current minute. Reopening from the timeline within two minutes restores the last
+time requested there if it is still ahead. Keep the remaining duration in the
+header. Clock manages all real alarms.
 
 **Cut-off preview** · Compare arrivals in the
 [break editor](../Documentation/companion.md#changing-a-planned-break). Use the

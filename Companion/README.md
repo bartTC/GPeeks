@@ -213,9 +213,10 @@ of the ride and tap **Find me** to return. The rider pin is a passive marker.
 Adjust distance limits in **Settings** on the dashboard. Off track, the orange
 pin shows the direct distance to the target. Approximate times carry an ≈.
 
-The timeline scrolls behind the top safe area. The notes button at the top right
-opens **Ride notes** and the full filename. The adjacent **More** button opens
-**Alarm** and **Back to dashboard**.
+The timeline scrolls behind the top safe area. The top-right capsule opens
+**Ride notes** with the full filename when the ride has notes. Otherwise it
+opens **Alarm** directly. **More** always offers **Back to dashboard** and
+includes **Alarm** only when notes occupy the left button.
 
 Tap the estimate in the active leg to preview a new moving average in 0.1 km/h
 steps. **Apply from here** changes the remaining ride from the current position,
@@ -277,9 +278,9 @@ missing, the guide offers a prompt, manual creation or a check of the existing
 actions. See
 [Check your iPhone shortcut](../Documentation/companion.md#check-your-iphone-shortcut).
 
-The timeline menu opens the alarm sheet at the current time plus **Default alarm
-duration** (initially 20 minutes). Reopening it within two minutes recalls the
-last menu request if it is still ahead. The waypoint shortcut opens the same
+The timeline alarm opens at the current time plus **Default alarm duration**
+(initially 20 minutes). Reopening it within two minutes recalls the last
+timeline request if it is still ahead. The waypoint shortcut opens the same
 sheet at the saved departure, converted to device time. It appears only when the
 next occurrence of that local minute matches the departure.
 

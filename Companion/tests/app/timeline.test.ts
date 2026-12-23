@@ -627,10 +627,7 @@ test('the timeline scrolls behind the safe area while actions stay in reach', as
   expect(title.y).toBeGreaterThanOrEqual(59);
   expect((await more.boundingBox())!.y).toBe(initial.y);
   await more.tap();
-  await expect(menu.getByRole('button')).toHaveText([
-    'Alarm',
-    'Back to dashboard'
-  ]);
+  await expect(menu.getByRole('button')).toHaveText(['Back to dashboard']);
   expect((await menu.boundingBox())!.y).toBeGreaterThanOrEqual(
     initial.y + initial.height
   );
@@ -1028,9 +1025,14 @@ test('timeline and details follow ride replacement without reload', async () => 
   await target.tap();
   await expect(page.locator('#point-title')).toHaveText('Finish');
   await page.getByRole('button', { name: 'Close details' }).tap();
-  await page.getByRole('button', { name: 'Ride notes' }).tap();
-  await expect(page.locator('#ride-notes strong')).toHaveText('two-points.gpx');
-  await expect(page.locator('#ride-notes p')).toHaveText('No ride notes.');
+  const actions = page.getByRole('navigation', { name: 'Timeline actions' });
+  await expect(actions.getByRole('button', { name: 'Ride notes' })).toHaveCount(
+    0
+  );
+  await actions.getByRole('button', { name: 'Alarm' }).tap();
+  await expect(page.locator('#alarm-sheet')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#ride-timeline')).toBeVisible();
 });
 
 test('timeline notes plan and manual speed', async () => {
@@ -1047,6 +1049,18 @@ test('timeline notes plan and manual speed', async () => {
   await expect(page.locator('#ride-notes')).toContainText(
     '2.5 bar & <no> mudguards'
   );
+  await page.keyboard.press('Escape');
+  await expect(
+    view.getByRole('button', { name: 'Alarm', exact: true })
+  ).toHaveCount(0);
+  await view.getByRole('button', { name: 'More', exact: true }).tap();
+  const menu = page.getByRole('dialog', { name: 'More' });
+  await expect(menu.getByRole('button')).toHaveText([
+    'Alarm',
+    'Back to dashboard'
+  ]);
+  await menu.getByRole('button', { name: 'Alarm' }).tap();
+  await expect(page.locator('#alarm-sheet')).toBeVisible();
   await page.keyboard.press('Escape');
   await view.locator('#pace').tap();
   await page

@@ -11,35 +11,49 @@ filename. The menu closes before the next dialog takes focus.
 
   let { onalarm, onback }: { onalarm: () => void; onback: () => void } =
     $props();
-  let notes: HTMLDialogElement;
+  const hasNotes = $derived(!!ride.currentRide?.notes.trim());
+  let notes = $state<HTMLDialogElement>();
   let menu: HTMLDialogElement;
 </script>
 
 <nav class="capsule" aria-label="Timeline actions">
-  <button
-    type="button"
-    aria-label="Ride notes"
-    title="Ride notes"
-    aria-haspopup="dialog"
-    onclick={() => {
-      notes.showModal();
-      notes.scrollTop = 0;
-    }}
-  >
-    <svg
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      stroke-linecap="round"
-      aria-hidden="true"
+  {#if hasNotes}
+    <button
+      type="button"
+      aria-label="Ride notes"
+      title="Ride notes"
+      aria-haspopup="dialog"
+      onclick={() => {
+        if (!notes) return;
+        notes.showModal();
+        notes.scrollTop = 0;
+      }}
     >
-      <rect x="4" y="3" rx="3" width="16" height="18" />
-      <path d="M8 8h8M8 12h8m-8 4h4" />
-    </svg>
-  </button>
+      <svg
+        width="24"
+        height="24"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <rect x="4" y="3" rx="3" width="16" height="18" />
+        <path d="M8 8h8M8 12h8m-8 4h4" />
+      </svg>
+    </button>
+  {:else}
+    <button
+      type="button"
+      aria-label="Alarm"
+      title="Alarm"
+      aria-haspopup="dialog"
+      onclick={onalarm}
+    >
+      <AlarmIcon />
+    </button>
+  {/if}
   <button
     type="button"
     aria-label="More"
@@ -67,17 +81,19 @@ filename. The menu closes before the next dialog takes focus.
   aria-label="More"
   {@attach dismissOutside}
 >
-  <button
-    type="button"
-    aria-haspopup="dialog"
-    onclick={() => {
-      menu.close();
-      onalarm();
-    }}
-  >
-    <AlarmIcon size={22} />
-    Alarm
-  </button>
+  {#if hasNotes}
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      onclick={() => {
+        menu.close();
+        onalarm();
+      }}
+    >
+      <AlarmIcon size={22} />
+      Alarm
+    </button>
+  {/if}
   <button
     type="button"
     onclick={() => {
@@ -102,27 +118,29 @@ filename. The menu closes before the next dialog takes focus.
   </button>
 </dialog>
 
-<dialog
-  id="ride-notes"
-  bind:this={notes}
-  {@attach dismissOutside}
-  class="map-sheet"
-  aria-labelledby="notes-heading"
->
-  <header>
-    <h2 id="notes-heading">Ride notes</h2>
-    <button
-      class="round"
-      aria-label="Close notes"
-      onclick={(event) => event.currentTarget.closest('dialog')?.close()}
-      >✕</button
-    >
-  </header>
-  <div class="sheet">
-    <strong>{ride.currentRide?.filename}</strong>
-    <p>{ride.currentRide?.notes || 'No ride notes.'}</p>
-  </div>
-</dialog>
+{#if hasNotes}
+  <dialog
+    id="ride-notes"
+    bind:this={notes}
+    {@attach dismissOutside}
+    class="map-sheet"
+    aria-labelledby="notes-heading"
+  >
+    <header>
+      <h2 id="notes-heading">Ride notes</h2>
+      <button
+        class="round"
+        aria-label="Close notes"
+        onclick={(event) => event.currentTarget.closest('dialog')?.close()}
+        >✕</button
+      >
+    </header>
+    <div class="sheet">
+      <strong>{ride.currentRide?.filename}</strong>
+      <p>{ride.currentRide?.notes}</p>
+    </div>
+  </dialog>
+{/if}
 
 <style>
   nav.capsule {

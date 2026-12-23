@@ -46,9 +46,10 @@ export async function waitUntil(
   }
 }
 
-/** Open the general alarm through the timeline menu. */
+/** Open the general alarm from the capsule or its menu. */
 export async function openTimelineAlarm(page: Page) {
-  await page.getByRole('button', { name: 'More', exact: true }).tap();
+  if (await page.getByRole('button', { name: 'Ride notes' }).isVisible())
+    await page.getByRole('button', { name: 'More', exact: true }).tap();
   await page.getByRole('button', { name: 'Alarm', exact: true }).tap();
 }
 

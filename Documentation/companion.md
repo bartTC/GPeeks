@@ -20,9 +20,9 @@ highlighted section shows your next waypoint and the distance left to it. The
 numbers on the left show the full distance between waypoints. Scroll ahead and
 tap **Find me** to return to your position.
 
-The notes button at the top right opens **Ride notes** with the full filename
-and notes for the whole ride. Tap **…** beside it to choose **Alarm** or **Back
-to dashboard**.
+At the top right, **Ride notes** opens the full filename and notes for the whole
+ride. With notes, **Alarm** is under **…**. Without notes, the alarm icon opens
+**Alarm** directly. **Back to dashboard** is always under **…**.
 
 The line below the distance shows the time left to the next waypoint (clock),
 the ride average in blue and the remaining ascent (mountain). **Ø 22.9 km/h** is
@@ -375,10 +375,10 @@ the sample ride, a 17:00 start puts you there at 19:19. A 20-minute break sets
 the planned departure to 19:39. After 15 simulated minutes the waypoint alarm
 still shows 19:39 with five minutes remaining.
 
-On the timeline, **…** → **Alarm** opens the same sheet at the current time plus
+On the timeline, **Alarm** opens the same sheet at the current time plus
 **Default alarm duration** from Settings, initially 20 minutes. This also
-applies while stopped. Reopening the menu alarm within two minutes recalls the
-last time requested from that menu if it is still ahead. The three buttons
-always select 10, 20 or 30 minutes from now.
+applies while stopped. Reopening the timeline alarm within two minutes recalls
+the last time requested from the timeline if it is still ahead. The three
+buttons always select 10, 20 or 30 minutes from now.
 
 After tapping **Set alarm**, check the time and switch in Clock.

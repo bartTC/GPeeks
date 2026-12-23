@@ -342,7 +342,12 @@ test('long filename is plain text and stays on screen', async () => {
   await page.setInputFiles('#file', {
     name,
     mimeType: 'application/gpx+xml',
-    buffer: readFileSync(fixture('tracks/long-600km.gpx'))
+    buffer: Buffer.from(
+      readFileSync(fixture('tracks/long-600km.gpx'), 'utf8').replace(
+        '</metadata>',
+        '<extensions><gpeeks:notes xmlns:gpeeks="urn:gpeeks:gpx:1">Long ride</gpeeks:notes></extensions></metadata>'
+      )
+    )
   });
   await t.expectRide(page, name);
   expect(await page.evaluate('rideTest.app.currentRide.points.length')).toBe(

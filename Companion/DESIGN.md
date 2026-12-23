@@ -142,12 +142,14 @@ for scrolling.
 ## Timeline
 
 Let the timeline scroll behind the top safe area. Float one split capsule at the
-top right, below the safe area and any GPS banner. The left button opens **Ride
-notes**, including the full filename. The ellipsis opens **Alarm** and **Back to
-dashboard** in that order. Keep **Settings** on the dashboard. Give each half a
-48 px target and leave the rest of the width free to scroll. Keep the finish
-title clear of the capsule and the active waypoint visible when returning to the
-rider.
+top right, below the safe area and any GPS banner. When the ride has notes, the
+left button opens **Ride notes** with the full filename. The ellipsis opens
+**Alarm** and **Back to dashboard** in that order. For missing, empty or
+whitespace-only notes, move **Alarm** to the left button and keep only **Back to
+dashboard** under the ellipsis. Keep **Settings** on the dashboard. Give each
+half a 48 px target and leave the rest of the width free to scroll. Keep the
+finish title clear of the capsule and the active waypoint visible when returning
+to the rider.
 
 If the ride fits on screen, share the spare height evenly between legs. Keep the
 finish at the top and the start just above the bottom safe area. Centre the
@@ -202,10 +204,10 @@ details. Repeat the stripes on the editable duration. Keep the available map
 links behind one button beside Close. In the waypoint details, split the blue
 capsule when the planned departure can be set in Clock. Separate the duration
 and alarm icon with a thin vertical line. Give the icon at least 44 × 44 px.
-Centre **Planned Departure** and its time beneath the striped row. Keep the
-general alarm in the timeline menu. Keep notes below both columns. Use the same
-130° stripes for a 12 px band above the row when dusk or dawn passes entirely
-during the stop. In that case omit both twilight labels.
+Centre **Planned Departure** and its time beneath the striped row. Keep notes
+below both columns. Use the same 130° stripes for a 12 px band above the row
+when dusk or dawn passes entirely during the stop. In that case omit both
+twilight labels.
 
 Use the same bottom sheet and wheels for breaks and alarms. Keep the header and
 single primary capsule visible above the safe areas as Safari's controls change
