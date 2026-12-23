@@ -161,12 +161,7 @@ location, and the GPS distances with what each means for the rider.
 >
   <header>
     <h2 id="settings-title">Settings</h2>
-    <button
-      class="round"
-      aria-label="Close settings"
-      onclick={() => panel.close()}
-      >✕</button
-    >
+    <button class="round" aria-label="Close settings" data-dismiss>✕</button>
   </header>
   <div class="sheet">
     <section id="alarm-settings">
@@ -304,11 +299,7 @@ location, and the GPS distances with what each means for the rider.
 >
   <header>
     <h2 id="reset-heading">Reset ride?</h2>
-    <button
-      class="round"
-      aria-label="Cancel"
-      disabled={resetting}
-      onclick={() => confirmation.close()}
+    <button class="round" aria-label="Cancel" disabled={resetting} data-dismiss
       >✕</button
     >
   </header>

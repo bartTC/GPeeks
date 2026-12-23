@@ -155,12 +155,7 @@ filename. The menu closes before the next dialog takes focus.
   >
     <header>
       <h2 id="notes-heading">Ride notes</h2>
-      <button
-        class="round"
-        aria-label="Close notes"
-        onclick={(event) => event.currentTarget.closest('dialog')?.close()}
-        >✕</button
-      >
+      <button class="round" aria-label="Close notes" data-dismiss>✕</button>
     </header>
     <div class="sheet">
       <strong>{ride.currentRide?.filename}</strong>

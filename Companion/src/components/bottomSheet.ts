@@ -47,13 +47,14 @@ type Drag = {
 /** Attach to the dialog so only its own header can dismiss it. */
 export function bottomSheet(dialog: HTMLDialogElement) {
   const header = dialog.querySelector('header')!;
-  const outside = dismissOutside(dialog);
+  const outside = dismissOutside(dialog, dismiss);
   const controller = new AbortController();
   const options = { signal: controller.signal };
   let drag: Drag | undefined;
   let frame = 0;
   let offset = 0;
   let height = 0;
+  let closing = false;
 
   function move(y: number) {
     offset = y;
@@ -67,6 +68,7 @@ export function bottomSheet(dialog: HTMLDialogElement) {
   function reset() {
     cancelAnimationFrame(frame);
     drag = undefined;
+    closing = false;
     offset = 0;
     dialog.style.removeProperty('transform');
     dialog.style.removeProperty('--sheet-shade');
@@ -85,6 +87,7 @@ export function bottomSheet(dialog: HTMLDialogElement) {
 
     const start = performance.now();
     if (close) {
+      closing = true;
       // Carry the flick through the bottom edge and accelerate all the way.
       const from = offset;
       const velocity = Math.max(0, Math.min(1.9, speed));
@@ -123,8 +126,32 @@ export function bottomSheet(dialog: HTMLDialogElement) {
     frame = requestAnimationFrame(step);
   }
 
+  function interruptMotion() {
+    cancelAnimationFrame(frame);
+    height = dialog.offsetHeight;
+    for (const animation of dialog.getAnimations()) {
+      if (
+        animation instanceof CSSAnimation &&
+        animation.animationName === 'slide-up'
+      ) {
+        const transform = getComputedStyle(dialog).transform;
+        offset =
+          transform === 'none' ? 0 : new DOMMatrixReadOnly(transform).m42;
+        animation.finish();
+        move(offset);
+      }
+    }
+  }
+
+  function dismiss() {
+    if (closing || !dialog.open) return;
+    drag = undefined;
+    interruptMotion();
+    settle(true);
+  }
+
   function start(e: PointerEvent) {
-    if (!e.isPrimary || e.button !== 0 || drag) return;
+    if (!e.isPrimary || e.button !== 0 || drag || closing) return;
     if (
       (e.target as Element).closest(
         'button, a, input, select, textarea, label, [role="button"]'
@@ -132,15 +159,7 @@ export function bottomSheet(dialog: HTMLDialogElement) {
     )
       return;
     header.setPointerCapture(e.pointerId);
-    cancelAnimationFrame(frame);
-    for (const animation of dialog.getAnimations()) {
-      if (
-        animation instanceof CSSAnimation &&
-        animation.animationName === 'slide-up'
-      )
-        animation.finish();
-    }
-    height = dialog.offsetHeight;
+    interruptMotion();
     drag = {
       id: e.pointerId,
       x: e.clientX,
@@ -190,6 +209,9 @@ export function bottomSheet(dialog: HTMLDialogElement) {
     settle(close, speed);
   }
 
+  header
+    .querySelector('[data-dismiss]')!
+    .addEventListener('click', dismiss, options);
   header.addEventListener('pointerdown', start, options);
   header.addEventListener('pointermove', track, options);
   header.addEventListener('pointerup', release, options);

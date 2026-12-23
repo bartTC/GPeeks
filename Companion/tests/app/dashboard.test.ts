@@ -468,6 +468,28 @@ test('dashboard small screen and filename fallback', async () => {
   await expect(page.locator('#ride-title')).toHaveText('Ride <test> & friends');
 });
 
+test('the close button and backdrop both slide the sheet down before closing', async () => {
+  const page = t.page;
+  await page.clock.install({ time: new Date('2027-07-23T12:00:00Z') });
+  await page.goto(t.url);
+  await page.clock.pauseAt(new Date('2027-07-23T12:01:00Z'));
+  const sheet = page.locator('#preferences');
+  for (const target of ['button', 'backdrop']) {
+    await page.locator('#settings').tap();
+    const start = await boxOf(sheet);
+    if (target === 'button')
+      await sheet.getByRole('button', { name: 'Close settings' }).tap();
+    else await page.touchscreen.tap(10, start.y / 2);
+    await page.clock.runFor(64);
+    await expect(sheet).toBeVisible();
+    const midway = await boxOf(sheet);
+    expect(midway.y).toBeGreaterThan(start.y);
+    expect(midway.y).toBeLessThan(start.y + start.height);
+    await page.clock.runFor(160);
+    await expect(sheet).toBeHidden();
+  }
+});
+
 test('dashboard appearance survives reload and follows system', async () => {
   const page = await t.openControlledPage();
   await page.emulateMedia({ colorScheme: 'light' });

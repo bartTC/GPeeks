@@ -121,11 +121,7 @@ average. Only applying the speed changes the ride.
 >
   <header>
     <h2 id="speed-heading">Set average speed</h2>
-    <button
-      class="round"
-      aria-label="Close speed"
-      onclick={() => sheet.close()}
-    >
+    <button class="round" aria-label="Close speed" data-dismiss>
       <svg
         viewBox="0 0 24 24"
         width="20"

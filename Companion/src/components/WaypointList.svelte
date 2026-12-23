@@ -57,7 +57,7 @@
 >
   <header>
     <h2 id="list-title">Waypoints</h2>
-    <button class="round" aria-label="Close list" onclick={() => list.close()}>
+    <button class="round" aria-label="Close list" data-dismiss>
       <svg
         viewBox="0 0 24 24"
         width="20"
