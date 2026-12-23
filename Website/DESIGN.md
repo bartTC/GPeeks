@@ -7,7 +7,37 @@ screenshot. Record new design decisions here and keep the shared values in
 Open the [local style guide](http://localhost:4321/styleguide/) to see the
 theme, live examples, design rules and source code together.
 
+**Contents**
+
+1. [Principles](#principles) · [Design goals](#design-goals),
+   [reuse](#consistency-and-reuse) and [what goes where](#what-goes-where)
+2. [Foundations](#foundations) · [Colour](#colour), [type](#typography),
+   [grid](#spacing-and-grid), [pictures](#pictures) and [motion](#motion)
+3. [Components](#components) · [Page layout](#page-layout),
+   [content blocks](#content-blocks), [controls](#controls) and
+   [images and demos](#images-and-demos)
+4. [Pages](#pages) · [Home](#the-home-page), [Features](#features),
+   [MCP](#the-mcp-server), [Download](#download) and
+   [Documentation](#documentation)
+5. [Implementation](#implementation) · [Files](#file-structure),
+   [styling](#styling-conventions) and [adding a component](#adding-a-component)
+6. [Checks](#checks) · [Responsive layout](#responsive-layout),
+   [accessibility](#accessibility-checks), [content](#content-and-pictures) and
+   [catalogue](#component-catalogue)
+
 ## Principles
+
+### Design goals
+
+Help a reader decide whether GPeeks can answer a question about their route.
+Show the answer in the app window. A heading names the decision, the picture
+shows the result and the caption explains what changed. Give the reader a clear
+next step once the example has made its point.
+
+Keep the site quiet around the pictures. Let a mountain profile, a waypoint list
+and a conversation each bring their own detail to the same familiar page layout.
+A reader who has compared two departure times should already know how to compare
+two break durations.
 
 ### Content and language
 
@@ -33,6 +63,30 @@ Preserve proper names, credits and verbatim transcripts.
    the explanation.
 3. **Keep the first view useful.** A reader can follow the page and its links
    without JavaScript. Controls add comparisons, zoom and playback.
+
+### Consistency and reuse
+
+Start with the example and look for the closest match in the
+[component catalogue](#components). Keep the position, labels and behaviour of a
+familiar control consistent wherever it appears.
+
+| What the reader needs to do | Start with | What changes between examples |
+| -- | -- | -- |
+| See what one change does to a plan | [PictureSteps](#picturesteps) | Frames, labels and captions |
+| Look at two views of a plan together | [Pair](#pair) | The two pictures and what connects them |
+| Explore independent tools in any order | [Gallery](#gallery) | The items and their destinations |
+| Switch topics in one picture area | [FeatureShowcase](#featureshowcase) | The topics and optional views |
+| Find a technical explanation | [TextLink](#textlink) | The question answered by the linked article |
+
+For example, to show how a lunch stop affects a cut-off, keep the same window,
+crop and controls in both steps. Change the stop and call out the new margin in
+the caption. The reader can then see what the stop cost at a glance.
+
+Use existing options and slots before adding a variant. A variant should solve a
+recurring layout or interaction problem, such as comparing dialogs over a fixed
+window. Keep a change of wording, route or picture on the page. When a new
+pattern is warranted, describe when to choose it over its nearest alternative
+and give it a live example.
 
 ### What goes where
 
@@ -142,6 +196,20 @@ uses `rem` and `clamp()` to scale continuously between 390 and 1200 px.
   cards open.
 - Use simple arrows for links and the custom SVG trail for the brand. Hide
   decorative marks from screen readers.
+
+### Icons and illustrations
+
+Use the same arrow for the same destination throughout a section. In a
+[documentation list](#documentation), → leads to an article on the site and ↗ to
+a repository file. In product copy, let [TextLink](#textlink) add the
+information icon for a documentation link. Keep the whole phrase clickable and
+let the words carry the meaning without the icon.
+
+Use [Trail](#trail) and [TrailMarker](#trailmarker) to lead the eye through an
+illustration. Keep the red line clear of captions and controls. When a reader
+needs to recognise a particular button or menu, show it in the actual app
+window. A decorative trail can move to fit the page. A waypoint on a screenshot
+must stay on the route as the picture resizes.
 
 ### Marker
 
@@ -771,6 +839,11 @@ coloured circles. Keep the decorative controls out of the accessibility tree.
 
 ## Pages
 
+Choose the page from [What goes where](#what-goes-where). The sections below
+describe the order of the examples and where each one leads. Use the
+[component catalogue](#components) for the appearance and behaviour of the parts
+they share.
+
 ### The home page
 
 1. **Hero.** Show GPeeks, the trail, two sentences about planning long rides,
@@ -963,10 +1036,13 @@ start.
 
 ## Implementation
 
+Review the example in the style guide alongside the pages that use it. Paths
+below start in `Website/`.
+
 ### File structure
 
-Paths below start in `Website/`. App screenshots, skills and Markdown sources
-live in the repository alongside the app.
+App screenshots, skills and Markdown sources live in the repository alongside
+the app.
 
 | File | Responsibility |
 | -- | -- |
@@ -1004,6 +1080,8 @@ Each section has its own, and every article shows the one of the documentation.
 Draw no text on it: the place that shows it puts the title of the page beside
 it, and the build server has no Mona Sans to draw with.
 
+### Styling conventions
+
 Use the theme and the shared `page` and `section` utilities first. Keep
 measurements specific to an asset or demonstration in its component. Update this
 guide alongside changes to shared design values.
@@ -1011,6 +1089,12 @@ guide alongside changes to shared design values.
 Alpine manages local selections, the MCP example and chat playback. Use
 `x-cloak` for controls that require JavaScript. Small component scripts handle
 the selection marker, chapter navigation, article contents and lightbox.
+
+Keep a page's sequence of examples readable in `src/pages/`. Define stacking,
+control spacing and keyboard behaviour in the shared component. Test changes to
+a shared component on the other pages listed in the style guide's page filter. A
+change to a theme value also needs a check in [Foundations](#foundations) and
+the live style guide.
 
 ### Adding a component
 
@@ -1030,3 +1114,49 @@ the selection marker, chapter navigation, article contents and lightbox.
 
 A separate dark appearance remains open. The site currently uses one light
 appearance with dark contour bands.
+
+## Checks
+
+Choose checks for the layout or interaction that changed. Run `just site-build`
+from the repository root. The browser checks below use the development server
+the user runs with `just site-start`.
+
+### Responsive layout
+
+- Check a narrow phone, the 810 px tablet layout and the 1200 px desktop layout.
+  Resize across each breakpoint. The first example should still make sense in
+  reading order when the columns stack.
+- Follow a chapter link and a direct link to an example. Check that the heading
+  clears the sticky navigation and the selected chapter stays visible.
+- Try the longest heading, label and caption. Switch pictures and check that the
+  controls stay under the pointer and the next section stays in place.
+
+### Accessibility checks
+
+- Start at the skip link and use the keyboard through the page. Check the focus
+  ring on white, grey and dark bands, including the edges of clipped controls.
+  Close an enlarged picture and check where focus returns.
+- Check the first view without JavaScript. Follow the links and read the initial
+  caption. With reduced motion enabled, check the still versions of the waypoint
+  menu and assistant conversation.
+- Run `uv run Website/tests/accessibility.py` after the build. Check the
+  [accessibility rules](#accessibility) in the affected examples by hand too.
+
+### Content and pictures
+
+- Read the question, caption and alt text against the screenshot. Verify the
+  route, units, times and selected setting. In a comparison, keep unrelated
+  settings fixed so the cause of the difference stays clear.
+- Open the lightbox. Check the same step, crop, annotations, last row and axes
+  as in the page. Switch steps quickly and verify that the final picture and
+  caption belong together.
+- Follow each reference to its intended section. For changes to documentation
+  links, run `uv run Website/tests/docs_links.py`.
+
+### Component catalogue
+
+Open the [local style guide](http://localhost:4321/styleguide/). Find the
+component by group and by page. Check the summary, expanded rules and live
+example against the place where it is used. Run
+`uv run Website/tests/styleguide.py` after changing the catalogue or a shared
+component.
