@@ -84,17 +84,6 @@ class LayoutRow {
 type MeasuredRow = LayoutRow & ReturnType<typeof makeRows>[number];
 
 /**
- * The forecast the timeline shows, at the rider's speed when one is set.
- * Until the first fix we show the plan, never a made-up rider location.
- */
-function projection(session: RideSession, speed?: number) {
-  if (currentPosition!.state.distance != null)
-    return currentPosition!.forecast(now(), speed);
-  const manual = speed ?? session.speedChanges.at(-1)?.speed;
-  return manual ? session.planAtSpeed(manual) : session.plan;
-}
-
-/**
  * How long before the forecast arrival at the next waypoint the rider and its
  * pin begin to turn gold, in seconds. Not a setting: a value to try others
  * with. Documentation/companion.md and DESIGN.md give it in words.
@@ -663,7 +652,7 @@ export function openTimeline(
       start,
       start && state.distance == null ? Date.parse(start) / 1000 : now()
     );
-    const result = projection(session);
+    const result = currentPosition!.forecastOrPlan();
     const off = state.status === 'off-track',
       done = state.status === 'finished';
     const index = Math.max(
@@ -745,15 +734,12 @@ export function openTimeline(
   document.addEventListener('visibilitychange', schedule);
   positionEvents.addEventListener('change', schedule);
   return {
-    alarm: () =>
-      openAlarm(session, currentPosition!.state.at ?? null, () =>
-        projection(session)
-      ),
+    alarm: () => openAlarm(session, currentPosition!.state.at ?? null),
     speed() {
       const last = rows.at(-1)!;
       speedPicker.open(session.speed, {
         project(value) {
-          const forecast = projection(session, value);
+          const forecast = currentPosition!.forecastOrPlan(value);
           if (!forecast) return null;
           // A GPX waypoint at the end supplies the finish cut-off when
           // the route has none. It never gets a second row in the preview.

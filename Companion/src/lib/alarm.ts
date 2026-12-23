@@ -70,14 +70,23 @@ export function upcomingPoints(ride: Ride) {
 }
 
 /**
- * The alarm replaces only the wait left at the current stop. Later breaks
- * are already in both arrivals. Keep the finish and the next two deadlines
- * visible, filling unused places with stage ends in route order.
+ * An alarm here replaces the remaining wait. At a future stop, compare the
+ * alarm with the departure there, preserving the approach and other stops.
+ * Show the finish and next two deadlines, filling unused places with stage
+ * ends in route order.
  */
 export function previewCutoffs(
   points: CutoffPoint[],
   result: Forecast | null,
-  delay: number,
+  {
+    delay,
+    now,
+    future
+  }: {
+    delay: number;
+    now: number;
+    future: Pick<Waypoint, 'id' | 'stop'> | null;
+  },
   time: (seconds: number) => string,
   state: PositionState
 ) {
@@ -99,7 +108,35 @@ export function previewCutoffs(
     if (visible.size === 2) break;
     visible.add(point);
   }
-  const shift = delay - (result?.wait ?? 0);
+  const stop = future && rows.get(future.id);
+  // Match the resolution of the wheels, so opening at the displayed departure
+  // never introduces a rounding difference at a later checkpoint.
+  const minute = (seconds: number) => Math.round(seconds / 60) * 60;
+  // An old GPX plan can predate today's alarm by days or months.
+  const pastDeparture =
+    state.distance == null && stop?.departure != null && stop.departure <= now;
+  const beforeArrival = (interval: number) =>
+    stop?.arrival != null && now + interval < minute(stop.arrival);
+  function shiftFor(interval: number) {
+    if (!future) return interval - (result?.wait ?? 0);
+    if (!stop || pastDeparture || beforeArrival(interval)) return 0;
+    // Without a dated start the plan only has durations.
+    if (stop.arrival == null) return interval - (future.stop ?? 0);
+    return stop.departure == null ? 0 : now + interval - minute(stop.departure);
+  }
+  // Waypoints at the same distance share an arrival, before any break there.
+  const adjustment = (distance: number, shift: number) =>
+    stop && distance <= stop.distance ? 0 : shift;
+  const shift = shiftFor(delay);
+  function risky(interval: number) {
+    const change = shiftFor(interval);
+    return ahead.some((point) => {
+      const row = rows.get(point.id);
+      return (
+        row?.margin != null && row.margin <= adjustment(row.distance, change)
+      );
+    });
+  }
   const rough = result?.approximate ? '≈ ' : '';
   const items = ahead.reverse().map((point, index) => {
     const row = rows.get(point.id);
@@ -112,13 +149,14 @@ export function previewCutoffs(
           : time(row.arrival + delta))
       );
     };
-    const remaining = row?.margin == null ? null : row.margin - shift;
+    const change = row ? adjustment(row.distance, shift) : 0;
+    const remaining = row?.margin == null ? null : row.margin - change;
     return {
       id: point.id,
       name: point.name,
       extra: index > 0 && !visible.has(point),
       current: arrival(0),
-      proposed: arrival(shift),
+      proposed: arrival(change),
       cutoff: point.cutoff ? time(Date.parse(point.cutoff) / 1000) : '',
       margin:
         remaining == null
@@ -145,6 +183,9 @@ export function previewCutoffs(
   }
   return {
     groups,
+    pastDeparture,
+    beforeArrival: beforeArrival(delay),
+    risky,
     folded: stops.length - visible.size,
     gap: !!items[1]?.extra
   };

@@ -425,16 +425,61 @@ test('the split break button opens the departure alarm without editing the plan'
   await expect(page.locator('#alarm-interval')).toHaveText('23 min');
 });
 
-test('a later waypoint warns if Clock would ring on another day', async () => {
+test('a future break uses the ride plan before the first fix and shifts only later arrivals', async () => {
   const page = t.page;
-  await page.clock.setFixedTime('2027-07-20T12:00:00Z');
-  await t.openRide('waypoints/cutoffs-and-stops.gpx');
-  await page.locator('#ride-points').tap();
-  await page.locator('#map-list').getByRole('button', { name: 'Hotel' }).tap();
+  await page.clock.setFixedTime('2027-07-23T15:00:00Z');
+  await t.openRide('waypoints/evening-ride.gpx');
+  await page.locator('#timeline').tap();
+  await page.locator('.target .waypoint-pin').tap();
+  await page.locator('.break-field').tap();
+  await page.locator('#break-editor').getByText('20 min').tap();
+  await expect(page.locator('.leave')).toContainText('18:35');
   await page.locator('.waypoint-alarm').tap();
-  await expect(page.locator('#alarm-sheet')).toContainText('different day');
-  await expect(page.locator('#cutoff-list')).toBeHidden();
-  await page.touchscreen.tap(170, 45);
-  await expect(page.locator('#alarm-sheet')).toBeHidden();
-  await expect(page.locator('#map-detail')).toBeVisible();
+
+  const list = page.locator('#cutoff-list');
+  const current = list.locator('li:not([inert]) .current');
+  const proposed = list.locator('li:not([inert]) .proposed');
+  const planned = ['23:27', '21:00', '18:15'];
+  await expect(current).toHaveText(planned);
+  await expect(proposed).toHaveText(planned);
+  await expect(page.locator('#alarm-interval')).toHaveText('1 h 35 min');
+  await page.locator('#alarm-minute').pressSequentially('50');
+  await expect(proposed).toHaveText(['23:42', '21:15', '18:15']);
+  await expect(current).toHaveText(planned);
+  await expect(list.locator('li:not([inert]) .late')).toHaveText('25 min late');
+  await page.locator('#alarm-minute').pressSequentially('25');
+  await expect(proposed).toHaveText(['23:17', '20:50', '18:15']);
+  await page.locator('#alarm-options button').first().tap();
+  await expect(page.locator('#alarm-sheet .date-warning')).toContainText(
+    'before arrival'
+  );
+  await expect(proposed).toHaveText(planned);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.leave')).toContainText('18:35');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#trip-time')).toHaveText('ETA 23:27');
 });
+
+test.each(['2027-07-20', '2027-08-20'])(
+  'a waypoint on a different day warns and preserves the plan on %s',
+  async (date) => {
+    const page = t.page;
+    await page.clock.setFixedTime(date + 'T12:00:00Z');
+    await t.openRide('waypoints/cutoffs-and-stops.gpx');
+    await page.locator('#ride-points').tap();
+    await page
+      .locator('#map-list')
+      .getByRole('button', { name: 'Hotel' })
+      .tap();
+    await page.locator('.waypoint-alarm').tap();
+    await expect(page.locator('#alarm-sheet')).toContainText('different day');
+    const list = page.locator('#cutoff-list');
+    await expect(list).toBeVisible();
+    await expect(list.locator('.proposed')).toHaveText(
+      await list.locator('.current').allTextContents()
+    );
+    await page.touchscreen.tap(170, 45);
+    await expect(page.locator('#alarm-sheet')).toBeHidden();
+    await expect(page.locator('#map-detail')).toBeVisible();
+  }
+);

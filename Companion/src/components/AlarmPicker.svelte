@@ -5,7 +5,7 @@ time. The preview never changes the ride. A waypoint opens at its departure.
 The header recalls the last request for two minutes. The simulator sends nothing.
 -->
 <script lang="ts">
-  import type { PointID } from '../lib/types.ts';
+  import type { PointID, Waypoint } from '../lib/types.ts';
   import type { RideSession } from '../lib/forecast.ts';
   import { alarmClock } from '#ride-runtime';
   import { positionEvents, currentPosition } from '../state/location.svelte.ts';
@@ -15,6 +15,7 @@ The header recalls the last request for two minutes. The simulator sends nothing
   import { dismissOutside } from './dismissOutside.ts';
   import NumberWheel from './NumberWheel.svelte';
 
+  type AlarmStop = Pick<Waypoint, 'id' | 'stop'>;
   type BreakAlarm = {
     departure: number | null;
     onrequest: (stamp: string) => void;
@@ -23,7 +24,7 @@ The header recalls the last request for two minutes. The simulator sends nothing
     session: RideSession;
     key: PointID | 'global';
     points: ReturnType<typeof upcomingPoints>;
-    forecast: () => ReturnType<RideSession['forecast']>;
+    stop: AlarmStop | null;
     waypoint?: BreakAlarm;
   };
 
@@ -52,8 +53,7 @@ The header recalls the last request for two minutes. The simulator sends nothing
   /** Opens the sheet for a stop with a planned break, else for the whole ride. */
   export function open(
     session: RideSession,
-    stop: { id: PointID; stop?: number | null } | null,
-    forecast: Context['forecast'],
+    stop: AlarmStop | null,
     waypoint?: BreakAlarm
   ) {
     const key = stop?.stop ? stop.id : 'global';
@@ -62,7 +62,7 @@ The header recalls the last request for two minutes. The simulator sends nothing
       session,
       key,
       points: upcomingPoints(session.ride),
-      forecast,
+      stop,
       waypoint
     };
     expanded = false;
@@ -131,43 +131,39 @@ The header recalls the last request for two minutes. The simulator sends nothing
       !context ||
       !target ||
       !currentPosition ||
-      // Until arrival, the time until departure includes the ride there.
-      // Counting it as a wait at the current position would double it.
-      (context.waypoint && currentPosition.state.at?.id !== context.key) ||
       currentPosition.state.status === 'finished'
     )
       return null;
-    const result = context.forecast();
+    const result = currentPosition.forecastOrPlan();
     const start = context.session.ride.settings?.start;
     const state = currentPosition.state;
     const base =
       start && state.distance == null
         ? Date.parse(start) / 1000
         : now.getTime() / 1000;
-    return {
+    const future =
+      context.waypoint && state.at?.id !== context.key ? context.stop : null;
+    return previewCutoffs(
+      context.points,
       result,
-      ...previewCutoffs(
-        context.points,
-        result,
+      {
         delay,
-        timelineClock(start, base),
-        state
-      )
-    };
+        now: now.getTime() / 1000,
+        future
+      },
+      timelineClock(start, base),
+      state
+    );
   });
 
-  /** Whether an alarm this many minutes away would miss the tightest cut-off. */
-  function risky(minutes: number) {
-    const result = preview?.result;
-    const proposed =
-      minutes * 60 - now.getSeconds() - now.getMilliseconds() / 1000;
-    return (
-      !!result?.critical && result.critical.margin + result.wait <= proposed
-    );
-  }
-
   const presets = $derived(
-    [10, 20, 30].map((minutes) => ({ minutes, risk: risky(minutes) }))
+    [10, 20, 30].map((minutes) => ({
+      minutes,
+      risk:
+        preview?.risky(
+          minutes * 60 - now.getSeconds() - now.getMilliseconds() / 1000
+        ) ?? false
+    }))
   );
 
   /** Records the request and closes the sheet; the link itself opens Shortcuts. */
@@ -245,6 +241,14 @@ The header recalls the last request for two minutes. The simulator sends nothing
     {#if otherDay}
       <p class="date-warning"
         >This alarm will ring on a different day from the planned departure.</p
+      >
+    {:else if preview?.pastDeparture}
+      <p class="date-warning"
+        >Planned departure has passed. The preview keeps the original plan.</p
+      >
+    {:else if preview?.beforeArrival}
+      <p class="date-warning"
+        >Alarm before arrival. The planned break stays in the forecast.</p
       >
     {/if}
     <div id="alarm-options">

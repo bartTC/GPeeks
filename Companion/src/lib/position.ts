@@ -545,6 +545,13 @@ export class RidePosition {
     }
   }
 
+  /** Before the first fix, the timeline and both alarm entry points use the ride plan. */
+  forecastOrPlan(speed?: number) {
+    if (this.state.distance != null) return this.forecast(clock.now(), speed);
+    const manual = speed ?? this.session.speedChanges.at(-1)?.speed;
+    return manual ? this.session.planAtSpeed(manual) : this.session.plan;
+  }
+
   /**
    * The forecast from the current state, or null before a usable position.
    * Once finished, it is the forecast at the time of the last fix; while

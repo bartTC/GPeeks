@@ -88,13 +88,7 @@ export function pointDetails(
   const { ride, plan } = session;
   const { distance, name, kind, cutoff, stop } = point;
   const state = currentPosition?.state;
-  const live = currentPosition?.forecast();
-  const speed = session.speedChanges.at(-1)?.speed;
-  const preview =
-    !live && state?.distance == null && speed
-      ? session.planAtSpeed(speed)
-      : null;
-  const forecast = live ?? preview;
+  const forecast = currentPosition?.forecastOrPlan();
   const predicted =
     point.id === 'finish'
       ? forecast?.finish
@@ -105,9 +99,9 @@ export function pointDetails(
     (point.id === 'finish'
       ? plan?.finish
       : plan?.waypoints.find((row) => row.id === point.id));
-  const actual = !!(live && predicted);
+  const actual = state?.distance != null && !!predicted;
   const zone = ride.settings?.start || cutoff;
-  const rough = predicted && live?.approximate ? '≈ ' : '';
+  const rough = actual && forecast?.approximate ? '≈ ' : '';
   const label =
     kind === 'other' ? 'Waypoint' : kind[0].toUpperCase() + kind.slice(1);
   const fields: DetailField[] = [];

@@ -824,6 +824,19 @@ test('a planned night at the hotel is inline and riding through removes its dela
     expect(side.y).toBeLessThan(name.y);
     expect(side.y + side.height).toBeGreaterThan(name.y + name.height);
   }
+  // Just before arrival, the approach is already part of both forecasts.
+  await plan.tap();
+  await page.locator('.waypoint-alarm').tap();
+  const finish = page
+    .locator('#cutoff-list .stop')
+    .filter({ hasText: 'Finish' });
+  await expect(finish.locator('.current')).toHaveText('03:57+1');
+  await expect(finish.locator('.proposed')).toHaveText('03:57+1');
+  await page.locator('#alarm-minute').press('ArrowUp');
+  await expect(finish.locator('.proposed')).toHaveText('03:58+1');
+  await expect(finish.locator('.current')).toHaveText('03:57+1');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
   await move(140100);
   await expect(target).toContainText('You are here');
   await expect(plan).toContainText('Leave 01:07 +1');

@@ -10,7 +10,6 @@ taps and Escape local to the open menu, including when the timeline is modal.
   import type AlarmPicker from './AlarmPicker.svelte';
   import { selected, pointDetails } from '../state/map.svelte.ts';
   import {
-    currentPosition,
     editBreak,
     positionEvents,
     showAppleMaps
@@ -104,7 +103,7 @@ taps and Escape local to the open menu, including when the timeline is modal.
   }
 
   function openBreakAlarm() {
-    openAlarm(session, point, () => currentPosition?.forecast() ?? null, {
+    openAlarm(session, point, {
       departure: data.departure,
       onrequest(stamp) {
         clearTimeout(requestTimer);

@@ -916,12 +916,18 @@ restores the last requested time to simplify setting a second alarm. Keep the
 remaining duration in the header and the arrival comparison below the quick
 choices. Clock manages all real alarms.
 
-**Cut-off preview** · Treat the selected interval as the time until departure
-from the current position. Shift future arrivals by that interval minus any
-remaining wait already included for the current planned stop. Between stops, add
-the entire interval. Keep all later planned breaks and speed changes. Use the
-ride clock for ETAs and deadlines. This preview never changes the ride or its
-ETA.
+**Cut-off preview** · Both entry points use the timeline's plan before the first
+GPS fix and its forecast afterwards. For an alarm at the current position,
+subtract the remaining wait from the selected interval. Between stops, add the
+entire interval.
+
+For an alarm at an upcoming waypoint, subtract its planned departure rounded to
+the displayed minute from the alarm time. Apply the difference only to points
+farther along the route. An alarm before arrival or a departure already past in
+a plan without a GPS fix leaves the comparison unchanged and shows a warning.
+With durations alone, compare the selected duration with the planned break. Use
+the same rule for quick choices and folded deadlines. Keep all other breaks and
+speed changes. The preview never changes the ride or its ETA.
 
 Show the finish above the next two cut-offs, filling unused places with the
 nearest stage ends. Compare current and proposed arrivals side by side. Give the

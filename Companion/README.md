@@ -274,10 +274,10 @@ actions. See
 [Check your iPhone shortcut](../Documentation/companion.md#check-your-iphone-shortcut).
 
 The timeline header and waypoint details open the same bottom sheet. The
-waypoint sets the wheels to the planned departure in device time. Until the
-rider arrives, the interval includes travel time, so that entry point omits the
-comparison. Without a departure time, both entry points use the planned break if
-it is under 24 hours, then **Default alarm duration** (initially 20 minutes).
+waypoint sets the wheels to the planned departure in device time. Both entry
+points compare arrivals using the ride plan before the first GPS fix and the
+live forecast afterwards. Without a departure time, both use the planned break
+if it is under 24 hours, then **Default alarm duration** (initially 20 minutes).
 Reopening from the header at the same stop within two minutes recalls the last
 requested alarm if it is still ahead.
 
@@ -289,8 +289,10 @@ The preview shows the finish above the next two cut-offs. Stage ends fill any
 unused places. **More stops** reveals the remaining stage ends and cut-offs in
 route order for the rest of the session in the sheet. Each row compares the
 current arrival on the left with departure at the alarm on the right. The margin
-uses the right-hand arrival. The preview replaces the remaining wait at the
-current stop and preserves later breaks. An orange button means at least one
+uses the right-hand arrival. At the current stop the alarm replaces the
+remaining wait in the preview. At a future stop only arrivals beyond that stop
+shift by the difference between the alarm and the planned departure. An alarm
+before arrival leaves the break in place. An orange button means at least one
 cut-off would have no margin left, even if its row is folded.
 
 ## Ride map

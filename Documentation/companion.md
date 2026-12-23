@@ -357,9 +357,14 @@ opening the picker at 22:10 leaves 13 minutes. The header shows the remaining
 time. Changing the alarm leaves the planned break and ride forecast unchanged.
 
 The phone converts departure to local time. Clock uses the next occurrence of
-that time. The picker warns if the day differs from the planned departure. For a
-waypoint still ahead, the interval includes the ride there, so the cut-off
-comparison becomes available on arrival.
+that time. The picker warns if the day differs from the planned departure.
+
+For a waypoint still ahead, the countdown includes the ride there. The arrival
+comparison only changes times after that waypoint. For example, arriving at
+18:15 with a 20-minute break gives a departure of 18:35. Setting the alarm for
+18:50 moves later arrivals back 15 minutes. Arrival at the waypoint stays at
+18:15. An alarm before 18:15 leaves the planned break in the preview and shows a
+warning.
 
 In the simulator panel, **Current Time** sets the clock without moving the rider
 or changing **Start**. The alarm preview uses this simulated time. At Water on
