@@ -274,6 +274,10 @@ fixtures:
 fixture-large:
     python3 Fixtures/large.py
 
+# Test the skill package and both GPX scripts without changing the download.
+skill-test:
+    @python3 -I Tests/test_skill.py
+
 # Packs the skill and its version manifest for the website, after a change.
 skill-zip:
     @python3 -I Tools/skill-zip.py Contrib/Skills

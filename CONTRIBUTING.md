@@ -159,6 +159,9 @@ just ui stop
 - [Test Companion](.github/workflows/test-companion.yml) runs the
   [Companion tests](Companion/README.md#tests) and compares GPX results with the
   Mac app. The app release calls only Test App.
+- [Test Skill](.github/workflows/test-skill.yml) checks the ZIP, versioning and
+  both GPX scripts with Python. Run `just skill-zip` after editing the skill,
+  then `just skill-test` to check the download.
 - A comment says why something is so, or what cannot be seen from the code.
   `/housekeeping` (`.claude/skills/housekeeping`) is the clean-up pass that
   keeps naming, structure and comments alike.

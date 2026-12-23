@@ -1,0 +1,33 @@
+name: Test Skill
+
+on:
+  push:
+    branches: [main]
+    paths: &inputs
+      - .github/workflows/test-skill.yml
+      - Contrib/Skills/**
+      - Tests/test_skill.py
+      - Tools/skill-zip.py
+  pull_request:
+    paths: *inputs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  skill:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+
+      - name: Check the downloadable skill and its GPX scripts
+        run: python3 -I Tests/test_skill.py
