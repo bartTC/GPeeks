@@ -21,15 +21,12 @@ let view: HTMLDialogElement,
   apple: HTMLElement,
   locate: HTMLButtonElement;
 
-/** Leave the pins clear of the floating actions and offline zoom controls. */
+/** Leave the pins clear of the floating actions and lower map controls. */
 function mapInsets(points: MapPin[]) {
   const top = find('#fit-route').getBoundingClientRect().bottom + 62;
   const side = points.some((p) => p.deadline) ? 86 : 48;
-  const bottom = apple.hidden
-    ? view.clientHeight -
-      find('#preview-tools').getBoundingClientRect().top +
-      24
-    : 36;
+  const tools = find(apple.hidden ? '#preview-tools' : '#map-type');
+  const bottom = view.clientHeight - tools.getBoundingClientRect().top + 24;
   return { top, right: side, bottom, left: side };
 }
 
@@ -320,8 +317,20 @@ function drawApple(
   apple.hidden = false;
   const map = new kit.Map(apple, {
     showsUserLocation: false,
+    showsUserLocationControl: false,
+    showsMapTypeControl: false,
+    showsZoomControl: false,
+    showsCompass: 'hidden',
+    showsScale: 'hidden',
     colorScheme: document.documentElement.dataset.theme
   });
+  const typeControl = find('#map-type');
+  const typeSelect = typeControl.querySelector('select')!;
+  typeControl.hidden = false;
+  typeSelect.value = map.mapType;
+  typeSelect.onchange = () => {
+    map.mapType = typeSelect.value;
+  };
   map.addOverlays(lines);
   let fullScreen = false;
   let rider: Annotation | null;
@@ -406,6 +415,7 @@ function drawApple(
     fit,
     updateLocation,
     destroy() {
+      typeSelect.onchange = null;
       cancelAnimationFrame(resizeFrame);
       observer.disconnect();
       map.destroy();
@@ -487,7 +497,7 @@ export function setRideMap(
     onlineMap?.destroy();
     onlineMap = null;
     apple.replaceChildren();
-    apple.hidden = true;
+    find('#map-type').hidden = apple.hidden = true;
     find('#preview-tools').hidden = preview.hidden = false;
   }
   function fallback() {

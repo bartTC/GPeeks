@@ -34,9 +34,18 @@ interface MapKit extends EventTarget {
   ) => object;
   Map: new (
     element: HTMLElement,
-    options: { showsUserLocation: boolean; colorScheme?: string }
+    options: {
+      showsUserLocation: boolean;
+      showsUserLocationControl: boolean;
+      showsMapTypeControl: boolean;
+      showsZoomControl: boolean;
+      showsCompass: 'hidden' | 'visible' | 'adaptive';
+      showsScale: 'hidden' | 'visible' | 'adaptive';
+      colorScheme?: string;
+    }
   ) => {
     colorScheme: string;
+    mapType: string;
     center: object;
     cameraDistance: number;
     addAnnotations(items: Annotation[]): void;

@@ -190,8 +190,10 @@ test('map loads apple on demand and falls back offline', async () => {
                 }
               },
               Map: class {
-                constructor(element) {
+                constructor(element, options) {
                   window.testMap = this;
+                  this.options = options;
+                  this.mapType = 'standard';
                   // MapKit adjusts the camera when it sees the new width.
                   // Its observer can run after the app's resize observer.
                   queueMicrotask(() => {
@@ -265,7 +267,7 @@ test('map loads apple on demand and falls back offline', async () => {
   await expect(page.locator('#route-preview')).toBeHidden();
   expect(await page.evaluate('mapkit.token')).toBe('test-token');
   expect(await page.evaluate('testMap.count')).toBe(8);
-  await checkRoute('#0678f9', 118, 86, 36);
+  await checkRoute('#0678f9', 118, 86, 86);
   // Let both resize observers and the follow-up frame finish before comparing.
   await page.evaluate(
     () =>
@@ -276,6 +278,28 @@ test('map loads apple on demand and falls back offline', async () => {
   const firstZoom = await page.evaluate('testMap.cameraDistance');
   await page.locator('#fit-route').tap();
   expect(firstZoom).toBe(await page.evaluate('testMap.cameraDistance'));
+  expect(await page.evaluate('testMap.options')).toMatchObject({
+    showsMapTypeControl: false,
+    showsZoomControl: false,
+    showsUserLocationControl: false,
+    showsCompass: 'hidden',
+    showsScale: 'hidden'
+  });
+  const type = page.getByRole('combobox', { name: 'Map type' });
+  const button = await boxOf(type);
+  const back = await boxOf(
+    page.getByRole('button', { name: 'Back to timeline' })
+  );
+  expect(button.x + button.width).toBe(back.x + back.width);
+  expect(button.y + button.height).toBe(page.viewportSize()!.height - 14);
+  expect(button.width).toBeGreaterThanOrEqual(44);
+  expect(button.height).toBeGreaterThanOrEqual(44);
+  await expect(type).toHaveValue('standard');
+  for (const value of ['satellite', 'hybrid']) {
+    await type.selectOption(value);
+    expect(await page.evaluate('testMap.mapType')).toBe(value);
+    expect(await page.evaluate('testMap.cameraDistance')).toBe(firstZoom);
+  }
   expect(await page.evaluate('testMap.pins.length')).toBe(7);
   expect(
     await page.evaluate(
@@ -294,6 +318,7 @@ test('map loads apple on demand and falls back offline', async () => {
   expect(await page.evaluate('testMap.count')).toBe(1);
   await checkRoute('#f23340');
   await t.showMapDialog(page);
+  await expect(type).toHaveValue('hybrid');
   expect(await page.evaluate('testMap.pins.length')).toBe(7);
   await expect.poll(() => page.evaluate('testMap.cameraDistance')).toBe(1200);
   expect(await page.evaluate('testMap.lines[0].path.length')).toBe(151);
@@ -332,6 +357,8 @@ test('map loads apple on demand and falls back offline', async () => {
   await page.getByRole('button', { name: 'Close details' }).click();
   await t.context.setOffline(true);
   await expect(page.locator('#apple-map')).toBeHidden();
+  await expect(type).toBeHidden();
+  await expect(page.locator('#zoom-in')).toBeVisible();
   expect(await page.evaluate('testMap.destroyed')).toBeTruthy();
   await expect(page.locator('#route-preview .map-rider')).toBeVisible();
   await page.getByRole('button', { name: 'Spring', exact: true }).click();

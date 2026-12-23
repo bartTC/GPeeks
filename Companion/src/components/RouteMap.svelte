@@ -103,6 +103,26 @@ card while this dialog is closed.
       </svg>
     </button>
   </div>
+  <label id="map-type" class="capsule floating-actions" title="Map type" hidden>
+    <svg
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.8"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5" />
+    </svg>
+    <select aria-label="Map type">
+      <option value="standard">Standard</option>
+      <option value="satellite">Satellite</option>
+      <option value="hybrid">Hybrid</option>
+    </select>
+  </label>
   <div id="map-stage">
     <div id="route-preview"></div>
     <div id="preview-tools">
@@ -134,8 +154,29 @@ card while this dialog is closed.
     z-index: 1;
     top: calc(env(safe-area-inset-top) + 8px);
   }
-  .return {
+  .return,
+  #map-type {
     right: calc(env(safe-area-inset-right) + 14px);
+  }
+  #map-type {
+    top: auto;
+    bottom: calc(env(safe-area-inset-bottom) + 14px);
+    width: var(--action-size);
+    height: var(--action-size);
+    justify-content: center;
+  }
+  #map-type select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+    font: inherit;
+  }
+  #map-type:has(select:focus-visible) {
+    outline: 3px solid var(--blue);
+    outline-offset: -3px;
   }
   .controls {
     left: calc(env(safe-area-inset-left) + 14px);
