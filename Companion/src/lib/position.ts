@@ -7,7 +7,7 @@
  * finished. Positions are metres along the track, times Unix seconds. Only
  * the route position is ever saved, never coordinates.
  */
-import type { RideSession } from './forecast.ts';
+import type { BreakEdit, RideSession } from './forecast.ts';
 import type {
   Coordinates,
   Target,
@@ -545,11 +545,33 @@ export class RidePosition {
     }
   }
 
-  /** Before the first fix, the timeline and both alarm entry points use the ride plan. */
-  forecastOrPlan(speed?: number) {
-    if (this.state.distance != null) return this.forecast(clock.now(), speed);
+  /** Before the first fix the timeline and both editors use the ride plan. */
+  forecastOrPlan(speed?: number, edit?: BreakEdit, now = clock.now()) {
+    if (this.state.distance != null) return this.forecast(now, speed, edit);
     const manual = speed ?? this.session.speedChanges.at(-1)?.speed;
-    return manual ? this.session.planAtSpeed(manual) : this.session.plan;
+    if (!manual && !edit) return this.session.plan;
+    return this.session.previewPlan(manual, edit);
+  }
+
+  /** Compare at one instant without changing the saved stop or the arrival on approach. */
+  previewBreak(point: Waypoint, seconds: number, now: number) {
+    const current = this.forecastOrPlan(undefined, undefined, now);
+    const proposed = this.forecastOrPlan(
+      undefined,
+      { id: point.id, seconds },
+      now
+    );
+    const row = proposed?.waypoints.find((row) => row.id === point.id);
+    const reached = this.state.at?.id === point.id;
+    const arrival =
+      reached && this.visit?.id === point.id
+        ? this.visit.arrival
+        : row?.arrival;
+    const departure =
+      reached && arrival != null
+        ? Math.max(now, arrival + seconds)
+        : row?.departure;
+    return { current, proposed, arrival, departure, reached };
   }
 
   /**
@@ -557,23 +579,25 @@ export class RidePosition {
    * Once finished, it is the forecast at the time of the last fix; while
    * not on the track, it is approximate.
    */
-  forecast(now = clock.now(), speed?: number) {
+  forecast(now = clock.now(), speed?: number, edit?: BreakEdit) {
     const { distance, status, timestamp, at, target } = this.state;
     if (distance === null || !target || timestamp === null) return null;
     const finished = status === 'finished';
-    const departure =
+    const visit = this.visit?.id === target.id ? this.visit : null;
+    const editing = edit?.id === target.id;
+    const stop = editing ? edit.seconds : target.stop;
+    let departure =
       this.expectedStop === target.id ? (this.expectedDeparture ?? null) : null;
+    if (visit && editing) departure = stop ? visit.arrival + stop : null;
     return this.session.forecast({
+      edit,
       distance,
       speed,
       now: finished ? timestamp : now,
       approximate: !finished && status !== 'on-track',
       pendingTarget: at || finished ? null : target.id,
       departure: at ? departure : null,
-      returnDeparture:
-        !at && target.stop && this.visit?.id === target.id
-          ? departure
-          : undefined
+      returnDeparture: !at && stop && visit ? departure : undefined
     });
   }
 }

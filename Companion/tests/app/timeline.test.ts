@@ -664,6 +664,7 @@ test('upcoming waypoints keep signed times below a duration-only break', async (
   await checkpoint.locator('.waypoint-pin').tap();
   await page.locator('#map-detail .break-field').tap();
   await page.getByRole('button', { name: '30 min', exact: true }).tap();
+  await page.locator('#break-editor .action button').tap();
   await page.keyboard.press('Escape');
   const pause = checkpoint.locator('.break-plan');
   await expect(pause).toHaveText('30 min break');
@@ -680,16 +681,17 @@ test('upcoming waypoints keep signed times below a duration-only break', async (
   await expect(upcoming.locator('.finish .timing')).toHaveText('23:37');
   for (const width of [393, 320]) {
     await page.setViewportSize({ width, height: 844 });
-    const name = (await checkpoint.locator('strong').boundingBox())!;
-    const stripe = (await pause.boundingBox())!;
+    // Measure in one frame as the timeline recentres after the resize.
+    const { name, stripe, values } = await checkpoint.evaluate((el) => ({
+      name: el.querySelector('strong')!.getBoundingClientRect().toJSON(),
+      stripe: el.querySelector('.break-plan')!.getBoundingClientRect().toJSON(),
+      values: [...el.querySelectorAll('dd')].map(
+        (node) => node.getBoundingClientRect().top
+      )
+    }));
     expectClose(stripe.y + stripe.height / 2, name.y + name.height / 2, {
       delta: 1
     });
-    const values = await checkpoint
-      .locator('dd')
-      .evaluateAll((nodes) =>
-        nodes.map((node) => node.getBoundingClientRect().top)
-      );
     expect(values[1]).toBe(values[0]);
     if (width <= 370) expect(values[2]).toBeGreaterThan(values[0]);
     else expect(values[2]).toBe(values[0]);

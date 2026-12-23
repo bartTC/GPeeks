@@ -89,8 +89,8 @@ Vite builds a static Svelte 5 app. Keep the application code in strict
 TypeScript. The service worker runs directly in the browser.
 
 - **src/components/** holds the Svelte screens and controls. The timeline
-  composes Waypoint, Break and LocationBanner. The speed and alarm pickers share
-  NumberWheel.
+  composes Waypoint, Break and LocationBanner. The speed, break and alarm
+  pickers share NumberWheel.
 - **src/state/** owns the active ride, location access, settings, release checks
   and displayed values. The timeline controller measures the rendered rows to
   position the rider and keep the scroll anchor stable. Keep the full GPX
@@ -277,27 +277,20 @@ missing, the guide offers a prompt, manual creation or a check of the existing
 actions. See
 [Check your iPhone shortcut](../Documentation/companion.md#check-your-iphone-shortcut).
 
-The timeline menu and waypoint details open the same bottom sheet. The waypoint
-sets the wheels to the planned departure in device time. Both entry points
-compare arrivals using the ride plan before the first GPS fix and the live
-forecast afterwards. Without a departure time, both use the planned break if it
-is under 24 hours, then **Default alarm duration** (initially 20 minutes).
-Reopening from the timeline menu at the same stop within two minutes recalls the
-last requested alarm if it is still ahead.
+The timeline menu opens the alarm sheet at the current time plus **Default alarm
+duration** (initially 20 minutes). Reopening it within two minutes recalls the
+last menu request if it is still ahead. The waypoint shortcut opens the same
+sheet at the saved departure, converted to device time. It appears only when the
+next occurrence of that local minute matches the departure.
 
 The 10, 20 and 30 minute buttons always count from now. The interval in the
 header counts down to the selected time. Only **Set alarm** sends the selected
 time to Shortcuts. The simulator uses **Current Time** and disables the handoff.
 
-The preview shows the finish above the next two cut-offs. Stage ends fill any
-unused places. **More stops** reveals the stage ends and cut-offs in that gap
-until the sheet closes. Each row compares the current arrival on the left with
-departure at the alarm on the right. The margin uses the right-hand arrival. At
-the current stop the alarm replaces the remaining wait in the preview. At a
-future stop only arrivals beyond that stop shift by the difference between the
-alarm and the planned departure. An alarm before arrival leaves the break in
-place. An orange button means at least one cut-off would have no margin left,
-even if its row is folded.
+The cut-off comparison belongs to **Planned break**. Both forecasts start at the
+same position and time. The second uses the selected total duration in place of
+the saved one. At a reached stop only the remaining wait counts. Neither turning
+the wheels nor requesting an alarm changes the saved ride.
 
 ## Ride map
 

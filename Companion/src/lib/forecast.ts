@@ -10,6 +10,12 @@
 import type { Ride, PointID, Waypoint } from './types.ts';
 import { cyclingEstimate } from './cycling.ts';
 
+/** Total break duration being tried on the wheels, in seconds. */
+export interface BreakEdit {
+  id: PointID;
+  seconds: number;
+}
+
 /** A moving average in km/h the rider set, with where and when; the latest is saved with the ride. */
 export interface SpeedChange {
   speed: number;
@@ -25,6 +31,7 @@ export interface SpeedChange {
  * not arrived. `approximate` marks times that rest on an uncertain position.
  */
 interface ProjectionInput {
+  edit?: BreakEdit;
   distance: number;
   now: number | null;
   speed?: number;
@@ -110,6 +117,7 @@ function projection(
   ride: Ride,
   estimate: ReturnType<typeof cyclingEstimate>,
   {
+    edit,
     distance,
     now,
     speed,
@@ -146,7 +154,7 @@ function projection(
     const elapsed = moving * (estimate?.pauseFactor ?? 1) + wait + stops;
     const arrival = now === null ? null : now + elapsed;
     // On a second approach, only the wait left after getting back counts.
-    let stop = target.stop ?? 0;
+    let stop = target.id === edit?.id ? edit.seconds : (target.stop ?? 0);
     let leave = arrival === null ? null : arrival + stop;
     if (
       target.id === pendingTarget &&
@@ -202,7 +210,8 @@ function projection(
       point.id !== pendingTarget
     ) {
       // The fix tells us where the rider is, never how long they have been here.
-      if (!finished && point.stop && departure == null) approximate = true;
+      const stop = point.id === edit?.id ? edit.seconds : point.stop;
+      if (!finished && stop && departure == null) approximate = true;
       continue;
     }
     if (at !== point.distance) {
@@ -288,19 +297,7 @@ export class RideSession {
       }
     }
     this.estimate = cyclingEstimate(ride);
-    this.plan = this.makePlan();
-  }
-
-  private makePlan() {
-    return (
-      this.estimate &&
-      projection(
-        this.ride,
-        this.estimate,
-        { distance: 0, now: timestamp(this.ride.settings?.start) },
-        true
-      )
-    );
+    this.plan = this.previewPlan();
   }
 
   /** Change a stop on the shared waypoint so every view sees the same plan. */
@@ -314,7 +311,7 @@ export class RideSession {
       throw new RangeError('Invalid break');
     this.breaks[point.id] = seconds;
     point.stop = seconds || null;
-    this.plan = this.makePlan();
+    this.plan = this.previewPlan();
   }
 
   /**
@@ -348,18 +345,20 @@ export class RideSession {
   }
 
   /**
-   * The plan from the start at a speed, before the first GPS fix.
+   * The plan from the start with a proposed speed or break, before the first GPS fix.
    *
    * An undated file still gets elapsed times; no departure time is made up.
    */
-  planAtSpeed(speed: number) {
+  previewPlan(speed?: number, edit?: BreakEdit) {
+    if (!this.estimate && speed == null) return null;
     return projection(
       this.ride,
       this.estimate,
       {
         distance: 0,
         now: timestamp(this.ride.settings?.start),
-        speed: speedKmh(speed)
+        edit,
+        speed: speed == null ? undefined : speedKmh(speed)
       },
       true
     );
@@ -376,6 +375,7 @@ export class RideSession {
    * number.
    */
   forecast({
+    edit,
     distance,
     now,
     speed,
@@ -404,6 +404,7 @@ export class RideSession {
       this.ride,
       this.estimate,
       {
+        edit,
         distance,
         now,
         speed: kmh,

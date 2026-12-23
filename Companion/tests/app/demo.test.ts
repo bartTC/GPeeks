@@ -364,7 +364,7 @@ test('simulator break moves the clock and not the rider', async () => {
   await expect(shown).toHaveText('18:15');
 });
 
-test('the alarm at Water uses the simulated time for the wait, presets and cut-offs', async () => {
+test('the break at Water previews cut-offs and the alarm uses simulated time', async () => {
   await t.publish('sim');
   const page = t.page;
   await page.clock.setFixedTime(
@@ -382,7 +382,18 @@ test('the alarm at Water uses the simulated time for the wait, presets and cut-o
   await expect(page.locator('#sim-clock')).toHaveText('19:19');
   await page.locator('.target .reached-name').tap();
   await page.locator('.break-action').tap();
-  await page.locator('#break-editor').getByText('20 min').tap();
+  await page
+    .locator('#break-editor')
+    .getByRole('button', { name: '20 min', exact: true })
+    .tap();
+
+  const cp3 = page
+    .locator('#cutoff-list .stop')
+    .filter({ hasText: 'CP3 missed' });
+  await expect(cp3.locator('.current')).toHaveText('22:03');
+  await expect(cp3.locator('.proposed')).toHaveText('22:23');
+  await expect(cp3.locator('.late')).toHaveText('−38 min');
+  await page.locator('#break-editor .action button').tap();
   await expect(page.locator('.leave')).toContainText('Today at 19:39');
   await page.locator('.waypoint-alarm').tap();
   const interval = page.locator('#alarm-interval');
@@ -393,19 +404,10 @@ test('the alarm at Water uses the simulated time for the wait, presets and cut-o
   await expect(page.locator('#alarm-options [aria-pressed=true]')).toHaveText(
     '20 min'
   );
-  // The forecast already includes the 20-minute break. The alarm replaces it.
-  const cp3 = page
-    .locator('#cutoff-list .stop')
-    .filter({ hasText: 'CP3 missed' });
-  await expect(cp3.locator('.current')).toHaveText('22:23');
-  await expect(cp3.locator('.proposed')).toHaveText('22:23');
-  await expect(cp3.locator('.late')).toHaveText('38 min late');
   await page.locator('#alarm-options button').first().tap();
   await expect(minutes).toHaveText('29');
   await expect(interval).toHaveText('10 min');
-  await expect(cp3.locator('.current')).toHaveText('22:23');
-  await expect(cp3.locator('.proposed')).toHaveText('22:13');
-  await expect(cp3.locator('.late')).toHaveText('28 min late');
+  await expect(page.locator('#cutoff-list')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   await openTimelineAlarm(page);
@@ -826,13 +828,13 @@ test('a planned night at the hotel is inline and riding through removes its dela
   }
   // Just before arrival, the approach is already part of both forecasts.
   await plan.tap();
-  await page.locator('.waypoint-alarm').tap();
+  await page.locator('.break-field').tap();
   const finish = page
     .locator('#cutoff-list .stop')
     .filter({ hasText: 'Finish' });
-  await expect(finish.locator('.current')).toHaveText('03:57+1');
+  await expect(finish.locator('.current')).toHaveCount(0);
   await expect(finish.locator('.proposed')).toHaveText('03:57+1');
-  await page.locator('#alarm-minute').press('ArrowUp');
+  await page.locator('#break-minute').press('ArrowUp');
   await expect(finish.locator('.proposed')).toHaveText('03:58+1');
   await expect(finish.locator('.current')).toHaveText('03:57+1');
   await page.keyboard.press('Escape');
@@ -851,7 +853,7 @@ test('a planned night at the hotel is inline and riding through removes its dela
   await expect(page.locator('#set-alarm')).not.toHaveAttribute('href');
   await page.keyboard.press('Escape');
   await page.locator('.break-field').tap();
-  await page.getByText('Remove break').tap();
+  await page.getByRole('button', { name: 'Remove break' }).tap();
   await expect(stripe).toHaveCount(0);
   await expect(page.locator('.finish .timing')).toContainText('19:57');
   await page.getByText('Undo').tap();

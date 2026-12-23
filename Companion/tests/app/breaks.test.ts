@@ -1,4 +1,7 @@
 // The same break editor from the list, the timeline and a reached waypoint.
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { FIXTURES } from '../support/paths.ts';
 import { expect } from '@playwright/test';
 import { test } from 'vitest';
 import { useCompanion } from '../support/companion.ts';
@@ -8,6 +11,7 @@ const fixture = 'waypoints/cutoffs-and-stops.gpx';
 
 test('a break changes later times and survives a reload until the file is replaced', async () => {
   const page = t.page;
+  await page.clock.setFixedTime('2027-07-23T04:00:00Z');
   await t.openRide(fixture);
   const plan = () =>
     page.evaluate(() => {
@@ -21,7 +25,7 @@ test('a break changes later times and survives a reload until the file is replac
   const sheet = page.locator('#map-detail');
   const field = sheet.locator('.break-field');
   const editor = page.locator('#break-editor');
-  const input = editor.getByRole('textbox');
+  const apply = editor.locator('.action button');
   await page.locator('.target .waypoint-pin').tap();
   const checkCapsule = async (label: string, inset: number) => {
     await expect(field).toHaveAccessibleName('Planned break ' + label);
@@ -44,38 +48,30 @@ test('a break changes later times and survives a reload until the file is replac
   };
   await checkCapsule('Add break', 0);
   await field.tap();
-  await expect(input).toHaveValue('');
-  await expect(input).toHaveAttribute('placeholder', '120 or 8:00');
-  await expect(editor.getByRole('status')).toBeHidden();
-  await expect(editor.locator('.choice')).toHaveText([
+  await expect(editor.locator('.presets button')).toHaveText([
     '10 min',
     '20 min',
     '30 min',
     '1 h'
   ]);
-  await editor.getByRole('button', { name: '20 min' }).tap();
+  await editor.getByRole('button', { name: '20 min', exact: true }).tap();
+  await apply.tap();
   await checkCapsule('20 min', 5);
   await expect(sheet.locator('.leave')).toBeVisible();
   await expect(eta).not.toHaveText(before);
   expect(await plan()).toEqual([arrival, lunch + 1200, finish + 1200]);
   await field.tap();
-  await expect(input).toHaveValue('');
-  await expect(editor.getByRole('button', { name: '20 min' })).toHaveAttribute(
-    'aria-pressed',
-    'true'
+  await expect(editor.locator('.presets [aria-pressed=true]')).toHaveText(
+    '20 min'
   );
-  await input.fill('1:90');
-  await input.press('Enter');
-  await expect(input).toHaveAttribute('aria-invalid', 'true');
-  await expect(editor.getByRole('status')).toBeVisible();
+  await editor.locator('#break-hour').press('2');
+  await editor.locator('#break-minute').press('Home');
   expect(await plan()).toEqual([arrival, lunch + 1200, finish + 1200]);
-  await input.fill('120');
-  await editor.getByRole('button', { name: 'Save break' }).tap();
+  await apply.tap();
   await expect(field).toContainText('2 h');
   await field.tap();
-  await expect(input).toHaveValue('');
-  await input.fill('8:00');
-  await input.press('Enter');
+  await editor.locator('#break-hour').press('8');
+  await apply.tap();
   await expect(page.locator('.target .break-plan')).toContainText('8 h break');
   expect(await plan()).toEqual([arrival, lunch + 28800, finish + 28800]);
   await page.reload();
@@ -87,7 +83,7 @@ test('a break changes later times and survives a reload until the file is replac
     .getByRole('button', { name: 'CP1 easy' })
     .tap();
   await field.tap();
-  await editor.getByText('Remove break').tap();
+  await editor.getByRole('button', { name: 'Remove break' }).tap();
   await checkCapsule('Add break', 0);
   await expect(sheet.locator('.leave')).toHaveCount(0);
   expect(await plan()).toEqual([arrival, lunch, finish]);
@@ -117,12 +113,15 @@ test('outside taps dismiss one layer and a removed GPX break stays removed', asy
   await expect(page.locator('#map-options')).toBeHidden();
   await expect(sheet).toBeVisible();
   await field.tap();
-  await editor.getByRole('textbox').fill('120');
+  await expect(editor).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(editor).toBeVisible();
+  await editor.locator('#break-hour').press('2');
   await page.touchscreen.tap(6, 5);
   await expect(editor).toBeHidden();
   await expect(field).toContainText('45 min');
   await field.tap();
-  await editor.getByText('Remove break').tap();
+  await editor.getByRole('button', { name: 'Remove break' }).tap();
   await expect(lunch.locator('.break-plan')).toHaveCount(0);
   await page.touchscreen.tap(6, 5);
   await expect(sheet).toBeHidden();
@@ -150,10 +149,22 @@ test('editing a reached break counts only the remaining wait, passage locks it',
   await page.locator('.target .reached-name').tap();
   const field = page.locator('.break-field');
   await field.tap();
-  await page.locator('#break-editor').getByText('30 min').tap();
+  await page
+    .locator('#break-editor')
+    .getByRole('button', { name: '30 min', exact: true })
+    .tap();
+  await expect(page.locator('.spent')).toContainText('elapsed');
+  const eta = await page
+    .locator('#cutoff-list .proposed')
+    .first()
+    .textContent();
+  await page.locator('#break-editor .action button').tap();
+  await expect(page.locator('.finish .timing')).toContainText(
+    eta!.replace('+', ' +')
+  );
   expect(await wait()).toBeCloseTo(initial - 25 * 60);
   await field.tap();
-  await page.getByText('Remove break').tap();
+  await page.getByRole('button', { name: 'Remove break' }).tap();
   expect(await wait()).toBe(0);
   await page.getByText('Undo').tap();
   expect(await wait()).toBeCloseTo(initial - 25 * 60);
@@ -175,6 +186,8 @@ test('adding a break on arrival keeps the elapsed time after returning and reloa
  gps.editBreak(cp,600,220);
  const onArrival=gps.forecast(220).wait;
  move(cp,-180,230);
+ const preview=gps.previewBreak(cp,1200,230);
+ const unchanged=cp.stop;
  gps.editBreak(cp,1200,230);
  const back=gps.forecast(230).next.departure;
  const resumed=new RidePosition(session);
@@ -184,14 +197,199 @@ test('adding a break on arrival keeps the elapsed time after returning and reloa
  resumed.editBreak(cp,0,340);
  const removed=resumed.forecast(340).wait;
  resumed.update(fix(cp.lat+north(200),cp.lon,360),360);
- return {onArrival,back,after,removed,canEdit:resumed.editBreak(cp,600,360)};
+ return {preview:preview.proposed.next.departure,unchanged,onArrival,back,after,removed,canEdit:resumed.editBreak(cp,600,360)};
  `
   );
   expect(result).toEqual({
+    preview: 1300,
+    unchanged: 600,
     onArrival: 480,
     back: 1300,
     after: 960,
     removed: 0,
     canEdit: false
   });
+});
+
+test('the break wheels preview later arrivals without committing the duration', async () => {
+  const page = t.page;
+  await page.clock.setFixedTime('2027-07-23T15:00:00Z');
+  await t.openRide('waypoints/evening-ride.gpx');
+  await page.locator('#timeline').tap();
+  await page.locator('.target .waypoint-pin').tap();
+  await page.locator('.break-field').tap();
+  const editor = page.locator('#break-editor');
+  await expect(editor.locator('#break-minute .chosen')).toHaveText('30');
+  await expect(editor.locator('.break-total')).toContainText('18:45');
+  await expect(editor.locator('.break-total')).toHaveCSS(
+    'background-image',
+    /repeating-linear-gradient/
+  );
+  const list = editor.locator('#cutoff-list');
+  await expect(list.locator('li:not([inert]) .name')).toHaveText([
+    'Finish',
+    'CP3 missed',
+    'CP2 tight'
+  ]);
+  await expect(list.locator('.current')).toHaveText([
+    '23:07',
+    '22:03',
+    '20:40'
+  ]);
+  await expect(list.locator('.proposed')).toHaveText([
+    '23:37',
+    '22:33',
+    '21:10'
+  ]);
+  await expect(list.locator('.late')).toHaveText(['−48 min', '−20 min']);
+  await editor.getByText('20 min', { exact: true }).tap();
+  await expect(list.locator('.proposed')).toHaveText([
+    '23:27',
+    '22:23',
+    '21:00'
+  ]);
+  await expect(page.locator('.finish .timing')).toContainText('23:07');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.break-action')).toContainText('Add break');
+});
+
+// A first stop before all three deadlines leaves two visible and a gap.
+async function openBeforeCP1(transform = (source: string) => source) {
+  const page = t.page;
+  await page.goto(t.url);
+  const source = readFileSync(
+    path.join(FIXTURES, 'waypoints/evening-ride.gpx'),
+    'utf8'
+  ).replace(
+    '<wpt ',
+    '<wpt lat="53.100500" lon="13.090000"><name>Inn</name></wpt><wpt '
+  );
+  await page.setInputFiles('#file', {
+    name: 'stages.gpx',
+    mimeType: 'application/gpx+xml',
+    buffer: Buffer.from(transform(source))
+  });
+  await t.expectRide(page, 'stages.gpx');
+  await page.locator('#timeline').tap();
+  await page.locator('.target .waypoint-pin').tap();
+}
+
+test('the break action stays visible with Safari controls and an expanded list', async () => {
+  const page = t.page;
+  await page.setViewportSize({ width: 402, height: 660 });
+  await page.clock.setFixedTime('2027-07-23T15:00:00Z');
+  await openBeforeCP1();
+  await page.locator('.break-field').tap();
+  const action = page.locator('#break-editor .action button');
+  const more = page.locator('.break-more');
+  await expect(action).toBeInViewport({ ratio: 1 });
+  await expect(more).toBeInViewport({ ratio: 1 });
+  await more.tap();
+  await page.locator('#cutoff-list .extra .name').scrollIntoViewIfNeeded();
+  await expect(page.locator('#cutoff-list .extra .name')).toBeInViewport();
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect(action).toBeInViewport({ ratio: 1 });
+  await page.locator('#cutoff-list .stop').last().scrollIntoViewIfNeeded();
+  await expect(page.locator('#break-heading')).toBeInViewport({ ratio: 1 });
+  await expect(action).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('Escape');
+  await page.locator('.break-field').tap();
+  await expect(page.locator('#break-hour')).toBeInViewport({ ratio: 1 });
+  await expect(more).toBeVisible();
+  await expect(action).toBeInViewport({ ratio: 1 });
+});
+
+test('the break editor shows the next two deadlines first and expands in route order', async () => {
+  const page = t.page;
+  await page.setViewportSize({ width: 320, height: 568 });
+  await openBeforeCP1();
+  await page.locator('.break-field').tap();
+  const sheet = page.locator('#break-editor');
+  const stops = sheet.locator('li:not([inert]) .name');
+  const more = sheet.locator('.break-more');
+  const gap = sheet.locator('li:first-child');
+  const connector = () =>
+    gap.evaluate((el) => getComputedStyle(el, '::before').backgroundImage);
+  await expect(stops).toHaveText(['Finish', 'CP2 tight', 'CP1 easy']);
+  await expect(sheet.locator('.name').filter({ hasText: 'Water' })).toHaveCount(
+    0
+  );
+  await expect(more).toHaveText('1 more stop');
+  await expect(sheet.locator('li:not([inert]) .name, .break-more')).toHaveText([
+    'Finish',
+    '1 more stop',
+    'CP2 tight',
+    'CP1 easy'
+  ]);
+  await expect(sheet.locator('.deadline sup')).toHaveText('+1');
+  expect(await connector()).toContain('radial-gradient');
+
+  await more.tap();
+  await expect(stops).toHaveText([
+    'Finish',
+    'CP3 missed',
+    'CP2 tight',
+    'CP1 easy'
+  ]);
+  await sheet.locator('.extra .name').scrollIntoViewIfNeeded();
+  await expect(sheet.locator('.extra .name')).toBeInViewport();
+  expect(await connector()).toBe('none');
+  await expect(more).toHaveCount(0);
+  await expect
+    .poll(() =>
+      sheet.evaluate((el) => Math.round(el.getBoundingClientRect().bottom))
+    )
+    .toBe(568);
+  expect(await sheet.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  await page.touchscreen.tap(160, 30);
+  await expect(sheet).toBeHidden();
+  await page.locator('.break-field').tap();
+  await expect(more).toBeVisible();
+  expect(await connector()).toContain('radial-gradient');
+});
+
+test('each gap opens only the stops at that point in the route', async () => {
+  const page = t.page;
+  await openBeforeCP1((source) =>
+    source.replace('kind="water"', 'kind="water" stage="true"')
+  );
+  await page.locator('.break-field').tap();
+  const list = page.locator('#cutoff-list');
+  const rows = list.locator('li:not([inert]) .name, .break-more');
+  await expect(rows).toHaveText([
+    'Finish',
+    '1 more stop',
+    'CP2 tight',
+    '1 more stop',
+    'CP1 easy'
+  ]);
+  await list.locator('.break-more').last().tap();
+  await expect(rows).toHaveText([
+    'Finish',
+    '1 more stop',
+    'CP2 tight',
+    'Water',
+    'CP1 easy'
+  ]);
+  await list.locator('.break-more').tap();
+  await expect(rows).toHaveText([
+    'Finish',
+    'CP3 missed',
+    'CP2 tight',
+    'Water',
+    'CP1 easy'
+  ]);
+});
+
+test('without deadlines the first two stage ends take the available places', async () => {
+  const page = t.page;
+  await openBeforeCP1((source) => source.replace(/ cutoff="[^"]+"/g, ''));
+  await page.locator('.break-field').tap();
+  const list = page.locator('#cutoff-list');
+  await expect(list.locator('li:not([inert]) .name')).toHaveText([
+    'Finish',
+    'CP2 tight',
+    'CP1 easy'
+  ]);
+  await expect(list.locator('.deadline')).toHaveCount(0);
 });

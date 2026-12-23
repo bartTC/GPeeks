@@ -16,7 +16,7 @@ import type AlarmPicker from '../components/AlarmPicker.svelte';
 import { clock } from '#ride-runtime';
 import { distanceText, integer, km, speedText } from '../lib/numbers.ts';
 import { currentPosition, positionEvents } from './location.svelte.ts';
-import { timelineClock, duration } from '../lib/time.ts';
+import { timelineClock, duration, signedMargin } from '../lib/time.ts';
 import { showDetails } from './map.svelte.ts';
 import { flushSync } from 'svelte';
 import { timeline as trip } from './timeline.svelte.ts';
@@ -26,10 +26,6 @@ import { along, daylight, type Sample } from '../lib/daylight.ts';
 
 const margin = (s: number) =>
   duration(Math.abs(s)) + (s < 0 ? ' late' : ' margin');
-function signedMargin(seconds: number) {
-  const sign = seconds < 0 ? '−' : seconds > 0 ? '+' : '';
-  return sign + duration(Math.abs(seconds)).replace(/ 0 min$/, '');
-}
 const now = clock.now;
 
 /**
@@ -712,7 +708,7 @@ export function openTimeline(
   document.addEventListener('visibilitychange', schedule);
   positionEvents.addEventListener('change', schedule);
   return {
-    alarm: () => openAlarm(session, currentPosition!.state.at ?? null),
+    alarm: () => openAlarm(session),
     speed() {
       const last = rows.at(-1)!;
       speedPicker.open(session.speed, {

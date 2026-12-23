@@ -200,24 +200,30 @@ note and times. Keep the 36 px stripe tappable over 44 px. In the active row,
 include **Planned** and the forecast departure. Both versions open waypoint
 details. Repeat the stripes on the editable duration. Keep the available map
 links behind one button beside Close. In the waypoint details, split the blue
-capsule only when a break is planned. Separate the duration and alarm icon with
-a thin vertical line. Give the icon at least 44 × 44 px. Centre **Planned
-Departure** and its time beneath the striped row. Keep the general alarm in the
-timeline menu. Keep notes below both columns. Use the same 130° stripes for a 12
-px band above the row when dusk or dawn passes entirely during the stop. In that
-case omit both twilight labels.
+capsule when the planned departure can be set in Clock. Separate the duration
+and alarm icon with a thin vertical line. Give the icon at least 44 × 44 px.
+Centre **Planned Departure** and its time beneath the striped row. Keep the
+general alarm in the timeline menu. Keep notes below both columns. Use the same
+130° stripes for a 12 px band above the row when dusk or dawn passes entirely
+during the stop. In that case omit both twilight labels.
 
-Use the speed picker's bottom sheet for alarms. Place the clock icon and
-remaining duration before Close. Keep the 10, 20 and 30 minute choices in a row
-under the wheels. Show the finish first in blue. Pair the muted current arrival
-with the proposed arrival and put its margin below. Place **More stops** beside
-the dotted line in each gap, aligned with the waypoint names. Show the number of
-stops in that gap. Expand them in place over 620 ms and remove that button as
-the gap opens. Reset on the next visit. Respect Reduce Motion for both
-animations. Centre a single **Set alarm** capsule below the list. Keep the
-header and action visible above the safe areas as Safari's controls change
-height. Leave at least 44 px of backdrop above the sheet. When space runs out,
-scroll the wheels and comparison together between the header and action.
+Use the same bottom sheet and wheels for breaks and alarms. Keep the header and
+single primary capsule visible above the safe areas as Safari's controls change
+height. Leave at least 44 px of backdrop above the sheet. Scroll the content
+between the header and action when space runs out.
+
+**Planned break** uses hours and minutes with unit labels. Put the waypoint name
+and arrival above the heading and the remove button beside Close. Below the four
+presets, stripe the proposed departure and show elapsed and remaining time at a
+reached waypoint. Show the finish first in blue. Pair the muted current arrival
+with the proposed arrival and put its signed margin below. Place **More stops**
+beside the dotted line in each gap, aligned with the waypoint names. Expand the
+stops in place over 620 ms and remove the button as the gap opens. Reset on the
+next visit. Respect Reduce Motion.
+
+**Alarm** uses a colon between the wheels. Place the clock icon and remaining
+duration before Close, with **Tomorrow** below when needed. Keep the 10, 20 and
+30 minute choices in a row under the wheels. Centre **Set alarm** below.
 
 Keep the rider pin passive. Allow scrolling from the pin and pass taps through
 to any waypoint underneath. Move the rider pin along the line while the estimate

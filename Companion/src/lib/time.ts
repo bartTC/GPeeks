@@ -21,7 +21,13 @@ export function offsetMinutes(reference?: string | null) {
     : 0;
 }
 
-/** The timeline and alarm use the same ride clock, including day offsets. */
+/** Signed time remaining before a cut-off, rounded to the minute. */
+export function signedMargin(seconds: number) {
+  const sign = seconds < 0 ? '−' : seconds > 0 ? '+' : '';
+  return sign + duration(Math.abs(seconds)).replace(/ 0 min$/, '');
+}
+
+/** The timeline and break editor use the same ride clock, including day offsets. */
 export function timelineClock(start: string | null | undefined, base: number) {
   const shift = offsetMinutes(start);
   const minutes = (t: number) =>

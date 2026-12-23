@@ -64,7 +64,7 @@ PWA.
 | -- | -- |
 | “Open GPX” replaces the active route. | The ride note still offers “Close route”. |
 | Use live positions while the ride is visible and get a fresh fix on return. | Play simulates a continuous ride with known passages and stops. |
-| Show the planned duration at a break waypoint. Offer a Clock alarm from now. | Set alarm requests a real alarm through the installed GPeeks Alarm shortcut. |
+| Show the planned duration at a break waypoint. Offer a Clock alarm for departure. | Set alarm requests a real alarm through the installed GPeeks Alarm shortcut. |
 | Start with an offline web app. | Keep the SwiftUI details as a reference for a possible native app. |
 
 ### One active route and one file action
@@ -261,17 +261,14 @@ ride at the inner boundary.
 | -- | -- |
 | Approaching | The striped area on the right of the waypoint shows the planned duration and forecast departure. Tap it to open the waypoint details. |
 | Near a planned break | Keep the arrow at the waypoint and the planned duration beside it. Keep the name tappable and show any tight cut-off warning. Omit a countdown and an assumed arrival time. |
-| Set alarm | Open the existing wheels at the current time plus the full planned duration. Let the rider choose a shorter or longer interval. Only confirmation sets an alarm. Cancelling leaves the ride untouched. |
+| Set alarm | Open the waypoint alarm at the planned departure. Let the rider choose a shorter or longer interval. Only confirmation sets an alarm. Cancelling leaves the ride untouched. |
 | Riding past or leaving | Automatically switch to the next waypoint once there is reliable forward progress beyond the stop. Drop any unused planned delay from the forecast. This works live and after a gap. |
 | Still there | Keep the break visible while the rider remains at the waypoint, even if the scheduled departure or an alarm has passed. |
 
-**Example** · The plan allows 30 minutes at the inn. The rider gets there at
-19:49 and first checks the phone at 19:59. The app only needs to know that it is
-19:59 and that the rider is at the inn. Offer 20:29. Tapping **20 min** moves
-the wheels to 20:19. The timeline still shows 30 minutes planned. The alarm
-controls neither the forecast nor the transition to the next leg. A confirmed
-alarm in Apple Clock belongs to the rider and stays independent of the Companion
-when the rider moves on.
+**Example** · The plan allows 30 minutes at the inn. With an arrival of 19:49,
+the waypoint alarm suggests 20:19. At 19:59 the header shows 20 minutes left.
+Tapping **10 min** changes the alarm to 20:09. The plan still allows 30 minutes.
+A confirmed alarm in Apple Clock stays independent of later edits to the ride.
 
 The striped area with the clock icon is at least 44 pt high. Keep the text
 beside it free for scrolling. There is no automatic timer or Web Push schedule.
@@ -355,11 +352,12 @@ at 23:26” or “Tomorrow at 23:26” and use the date and time for other days.
 The map button beside Close offers Google Maps on every device and Apple Maps on
 iOS, iPadOS and macOS. Below the times, show a clock and **Planned break** on
 the left and a solid blue **Add break** capsule with a plus on the right. When a
-break is set, stripe the row and split the capsule. The duration and chevron on
-the left open the duration menu. The alarm icon on the right opens the picker at
-the planned departure. Centre **Planned Departure** and the date and time on one
-line below. Keep removal inside the duration menu and offer Undo in the details.
-A tap outside closes only the topmost layer. See
+break is set, stripe the row and split the capsule if Clock can use the
+departure. The duration and chevron on the left open the break sheet. The alarm
+icon on the right opens the picker at the planned departure. Centre **Planned
+Departure** and the date and time on one line below. Keep removal inside the
+break sheet and offer Undo in the details. A tap outside closes only the topmost
+layer. See
 [Changing a planned break](../Documentation/companion.md#changing-a-planned-break).
 
 **Close route**
@@ -384,9 +382,9 @@ the current position. Reopening the panel shows the last confirmed value.
 Closing discards only the pending edit.
 
 The timeline menu and the waypoint share an alarm picker. The menu suggests the
-planned duration from now at a break. The waypoint uses the planned departure
-when available. The wheels and three quick choices only change the selection.
-“Set alarm” inside the panel confirms it and closes the panel.
+default alarm duration from now. The waypoint uses the planned departure when
+available. The wheels and three quick choices only change the selection. “Set
+alarm” inside the panel confirms it and closes the panel.
 
 *In the mockup* · Break at CP 3 · Tight cut-off · 15 min late
 
@@ -741,7 +739,7 @@ Read cut-offs with their date and time zone offset. Compare absolute timestamps
 across midnight. Display route times in the time zone of the start, as on the
 Mac. Add “tomorrow” or a day offset. Real alarms use local device time.
 
-The alarm preview compares all upcoming cut-offs with the proposed departure.
+The break editor compares later arrivals and cut-offs for the proposed duration.
 Show the margin for each visible deadline. Recalculate after a speed change or
 early departure.
 
@@ -828,7 +826,7 @@ RideView
     Timeline with waypoints and stops
     Location arrow and edge labels
   “Find me” above the bottom safe area
-  Sheet for details, speed or alarm
+  Sheet for details, speed, break or alarm
 ```
 
 Overlay the two buttons at the top right. Keep them inside the safe area while
@@ -886,52 +884,27 @@ separately. Tapping “20 min” selects the current time plus 20 minutes. Set a
 second alarm a few minutes later if needed.
 
 **Default alarm duration** · In Settings, choose 5 to 120 minutes in five-minute
-steps. Start at 20 minutes and store the preference locally. Use it when the
-current waypoint has no planned break or the rider is between waypoints.
-Changing this value never inserts a stop into the plan.
+steps. Start at 20 minutes and store the preference locally. Use it throughout
+the ride when opening the alarm from the timeline menu.
 
-**Quick choices** · Offer 10, 20 and 30 minutes from now. The planned break and
-default duration set the wheels when the picker opens. The three choices stay
-fixed.
-
-At a stop, the timeline menu suggests the full planned duration from the time
-the picker opens. The waypoint always opens at the latest planned departure,
-even after an edit. A time already reached means the next day. On iOS check the
-device date, time zone and next actual occurrence before confirming.
+**Quick choices** · Offer 10, 20 and 30 minutes from now. The waypoint shortcut
+opens at the planned departure. Show it only when the next occurrence of the
+local time matches the departure. Recheck before handing off to Clock.
 
 **Time source** · Use the phone clock for real alarms. In the simulator, show
 **Current Time** beside **Start** in the control panel. Use that same simulated
 minute and the planned start offset for the wheels, quick choices and interval.
 Without a planned start, use the device time zone. Keep the chosen time fixed as
 the minute changes and refresh the interval. Each quick choice starts from the
-current minute. Reopening from the timeline menu within two minutes at the same
-point restores the last requested time to simplify setting a second alarm. Keep
-the remaining duration in the header and the arrival comparison below the quick
-choices. Clock manages all real alarms.
+current minute. Reopening from the timeline menu within two minutes restores the
+last time requested there if it is still ahead. Keep the remaining duration in
+the header. Clock manages all real alarms.
 
-**Cut-off preview** · Both entry points use the timeline's plan before the first
-GPS fix and its forecast afterwards. For an alarm at the current position,
-subtract the remaining wait from the selected interval. Between stops, add the
-entire interval.
-
-For an alarm at an upcoming waypoint, subtract its planned departure rounded to
-the displayed minute from the alarm time. Apply the difference only to points
-farther along the route. An alarm before arrival or a departure already past in
-a plan without a GPS fix leaves the comparison unchanged and shows a warning.
-With durations alone, compare the selected duration with the planned break. Use
-the same rule for quick choices and folded deadlines. Keep all other breaks and
-speed changes. The preview never changes the ride or its ETA.
-
-Show the finish above the next two cut-offs, filling unused places with the
-nearest stage ends. Compare current and proposed arrivals side by side. Give the
-proposed arrival an orange margin below 20 minutes and an orange pill for
-lateness. Keep day offsets and mark approximate estimates. Mark a quick choice
-orange if any cut-off would have zero or negative margin. Keep it selectable.
-
-Group consecutive hidden stage ends and cut-offs in route order. Each group has
-a dotted line and a button showing its stop count. Tapping the button replaces
-it with that group's stops until the sheet closes. Hide the comparison after
-finishing the ride.
+**Cut-off preview** · Compare arrivals in the
+[break editor](../Documentation/companion.md#changing-a-planned-break). Use the
+plan before the first GPS fix and the live forecast afterwards. Preview the
+selected total duration, keeping all other stops and the rider's chosen speed.
+An alarm has no effect on either forecast.
 
 **Preferred handoff** · The current design can call an installed shortcut. A
 [Shortcuts URL](https://support.apple.com/guide/shortcuts/apd624386f42/ios)
@@ -1009,9 +982,9 @@ preserve the expected outcomes for future testing.
 | Load case | Expected result |
 | -- | -- |
 | Before the inn | The striped area beside the inn shows a 30 minute stop and departure at 20:19. The 33.5 label sits above the stop towards the petrol station. |
-| Arrive at the inn | At 19:49 show 30 minutes planned. The menu and waypoint alarms both suggest 20:19. |
-| At the inn | At 19:53 show the same 30 minutes. The menu suggests 20:23. The waypoint keeps 20:19. |
-| Inn · 10 min later | At 19:59 show 30 minutes planned. The wheels suggest 30 minutes from now. Tap 20 min to shorten the interval. Cancelling or confirming must preserve the plan and ETA. |
+| Arrive at the inn | At 19:49 show 30 minutes planned. The menu suggests 20:09 by default. The waypoint suggests 20:19. |
+| At the inn | At 19:53 show the same 30 minutes. The menu suggests 20:13 by default. The waypoint keeps 20:19. |
+| Inn · 10 min later | At 19:59 show 30 minutes planned. The waypoint alarm suggests 20:19. Tap 10 min to shorten the interval. Cancelling or confirming must preserve the plan and ETA. |
 | Back on the bike | The petrol station is 15.6 km ahead. The inn is 17.9 km behind. The planned duration is grey beside the inn. |
 | Ride through | Skip the 15 minute stop at CP 3. Arrival at the pass is 04:00 with a 40 minute margin. Finish at 08:40. |
 | Short stop | Five minutes at CP 3 give a 35 minute margin at the pass. Finish at 08:45. |
@@ -1019,18 +992,14 @@ preserve the expected outcomes for future testing.
 | 30 → 28 → 30 km/h | At km 189.6 tap the speed in the active leg and apply 30. Move the time slider to Mountain Pass and apply 28, then set 30 again at Old Bridge. Finish at 06:35. Each edit preserves the current time, position and previous passages. |
 | Two alarms | Tap the clock, choose 20 min and confirm. Reopen, move the wheels five minutes forward and confirm again. Check both GPeeks alarms in Clock. |
 
-**Alarm preview checks**
+**Break and alarm checks**
 
-- In “On track” at the default speed, a 20 minute break now leaves 30 minutes at
-  Mountain Hut and only 5 at Mountain Pass. The 30 minute choice is orange.
-  Selecting it shows 5 minutes late. Close the alarm and verify the ride ETA is
-  unchanged.
-- In “Inn · 10 min later”, the forecast includes 20 minutes of waiting.
-  Selecting 20 minutes preserves the 25 minute margin at the pass. Selecting 30
-  minutes reduces it to 15. The remaining wait is known only in the demo.
-- Choose 5 minutes in Settings. Check the wheels start 5 minutes ahead between
-  stops and 30 minutes ahead at the inn. Both show the same 10, 20 and 30 minute
-  choices. Resetting distances must preserve the preferred duration.
+- At the inn after ten minutes, a 30-minute break leaves 20 minutes of waiting.
+  Selecting 20 minutes in the break editor reduces the wait to 10 minutes.
+  Closing without saving preserves the original ETA.
+- Choose five minutes in Settings. The menu alarm should open five minutes ahead
+  both between stops and at the inn. The three quick choices stay at 10, 20 and
+  30 minutes. Resetting distances must preserve the preferred duration.
 
 ### Track distance and daylight
 

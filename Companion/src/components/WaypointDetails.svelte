@@ -7,6 +7,8 @@ taps and Escape local to the open menu, including when the timeline is modal.
   import { onMount, untrack } from 'svelte';
   import { openMenu } from './openMenu.ts';
   import { dismissOutside } from './dismissOutside.ts';
+  import BreakPicker from './BreakPicker.svelte';
+  import { alarmClock } from '#ride-runtime';
   import AlarmIcon from './AlarmIcon.svelte';
   import type AlarmPicker from './AlarmPicker.svelte';
   import { selected, pointDetails } from '../state/map.svelte.ts';
@@ -36,76 +38,61 @@ taps and Escape local to the open menu, including when the timeline is modal.
   const interval = $derived(data.interval);
   let detail: HTMLDialogElement;
   let maps: HTMLDialogElement;
-  let editor: HTMLDialogElement;
-  let field: HTMLInputElement;
-  let invalid = $state(false);
+  let editing = $state(false);
+  let now = $state(alarmClock.now());
+  // Clock takes only HH:mm. Never offer an alarm on a different day.
+  const alarmTime = $derived.by(() => {
+    if (!data.stop || data.departure == null) return null;
+    const planned = new Date(Math.round(data.departure / 60) * 60000);
+    const { hour, minute } = alarmClock.parts(planned);
+    const next = alarmClock.next(now, hour, minute);
+    return next?.getTime() === planned.getTime() ? planned : null;
+  });
   let removed = $state(0);
   let timer: number | undefined;
   let request = $state('');
   let requestTimer: number | undefined;
-  let breakRow = $state<HTMLDivElement>();
-  const presets = [10, 20, 30, 60];
   const short = (seconds: number) => duration(seconds).replace(/ 0 min$/, '');
 
   onMount(() => {
     detail.showModal();
     detail.focus({ preventScroll: true });
     function refresh() {
+      now = alarmClock.now();
       data = pointDetails(session, point);
       if (!data.editable) {
-        editor.close();
+        editing = false;
         removed = 0;
       }
     }
+    const cancel = alarmClock.onTick(refresh);
+    document.addEventListener('visibilitychange', refresh);
     positionEvents.addEventListener('change', refresh);
     return () => {
+      cancel();
+      document.removeEventListener('visibilitychange', refresh);
       clearTimeout(timer);
       clearTimeout(requestTimer);
       positionEvents.removeEventListener('change', refresh);
     };
   });
 
-  function edit() {
-    if (!breakRow) return;
-    field.value = '';
-    invalid = false;
-    openMenu(editor, breakRow);
-    field.focus({ preventScroll: true });
-  }
-
   function openBreakAlarm() {
-    openAlarm(session, point, {
-      departure: data.departure,
-      onrequest(stamp) {
-        clearTimeout(requestTimer);
-        request = stamp;
-        if (stamp) requestTimer = window.setTimeout(() => (request = ''), 4000);
-      }
+    now = alarmClock.now();
+    if (!alarmTime) return;
+    openAlarm(session, alarmTime, (stamp) => {
+      clearTimeout(requestTimer);
+      request = stamp;
+      if (stamp) requestTimer = window.setTimeout(() => (request = ''), 4000);
     });
   }
 
   function apply(seconds: number) {
     const prior = data.stop;
-    editor.close();
     if (!editBreak(point, seconds)) return;
     clearTimeout(timer);
     removed = seconds ? 0 : prior;
     if (removed) timer = window.setTimeout(() => (removed = 0), 6500);
-  }
-
-  function submit(e: SubmitEvent) {
-    e.preventDefault();
-    const parts = /^(\d{1,5})(?::([0-5]\d))?$/.exec(field.value.trim());
-    const minutes = !parts
-      ? 0
-      : parts[2]
-        ? Number(parts[1]) * 60 + Number(parts[2])
-        : Number(parts[1]);
-    if (minutes > 0) apply(minutes * 60);
-    else {
-      invalid = true;
-      field.focus();
-    }
   }
 </script>
 
@@ -186,12 +173,12 @@ taps and Escape local to the open menu, including when the timeline is modal.
       {/if}
     </div>
     {#if data.editable}
-      <div bind:this={breakRow} class={['break-row', { planned: !!data.stop }]}>
+      <div class={['break-row', { planned: !!data.stop, split: !!alarmTime }]}>
         <button
           class="break-field"
           type="button"
           aria-haspopup="dialog"
-          onclick={edit}
+          onclick={() => (editing = true)}
         >
           <span>
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -207,13 +194,11 @@ taps and Escape local to the open menu, including when the timeline is modal.
             </svg>
           </span>
         </button>
-        {#if data.stop}
+        {#if alarmTime}
           <button
             class="waypoint-alarm capsule"
             type="button"
-            aria-label={
-              'Set alarm for break · ' + (data.leave || short(data.stop))
-            }
+            aria-label={'Set alarm for break · ' + data.leave}
             aria-haspopup="dialog"
             onclick={openBreakAlarm}
           >
@@ -223,6 +208,13 @@ taps and Escape local to the open menu, including when the timeline is modal.
       </div>
       {#if data.leave}
         <div class="leave">Planned Departure: <b>{data.leave}</b></div>
+      {/if}
+      {#if data.stop && data.departure != null && !alarmTime}
+        <div class="alarm-request">{
+          Math.round(data.departure / 60) * 60000 <= now.getTime()
+            ? 'Departure time has passed'
+            : 'Alarm available within 24 hours of departure'
+        }</div>
       {/if}
       {#if request}
         <div class="alarm-request" role="status"
@@ -277,58 +269,9 @@ taps and Escape local to the open menu, including when the timeline is modal.
   )}
 </dialog>
 
-<dialog
-  class="menu"
-  id="break-editor"
-  bind:this={editor}
-  aria-label="Planned break"
-  {@attach dismissOutside}
->
-  <form onsubmit={submit}>
-    <input
-      bind:this={field}
-      aria-label="Break duration"
-      aria-describedby={invalid ? 'break-error' : undefined}
-      aria-invalid={invalid}
-      oninput={() => (invalid = false)}
-      enterkeyhint="done"
-      autocomplete="off"
-      placeholder="120 or 8:00"
-    />
-    <button type="submit" aria-label="Save break"
-      ><svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="m4 12 5 5L20 6" /></svg
-    ></button>
-  </form>
-  <div id="break-error" role="status" hidden={!invalid}>
-    Enter minutes or H:MM, e.g. 120 or 8:00.
-  </div>
-  {#each presets as minutes}
-    <button
-      class="choice"
-      type="button"
-      aria-pressed={data.stop === minutes * 60}
-      onclick={() => apply(minutes * 60)}
-    >
-      {short(minutes * 60)}
-      {#if data.stop === minutes * 60}<svg
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-        >
-          <path d="m4 12 5 5L20 6" />
-        </svg>{/if}
-    </button>
-  {/each}
-  {#if data.stop}
-    <button type="button" class="choice remove" onclick={() => apply(0)}>
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path
-          d="M3 6h18M6 6l1 14a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-14M9 6V3h6v3m-5 4v7m4-7v7"
-        /></svg
-      >Remove break
-    </button>
-  {/if}
-</dialog>
+{#if editing}
+  <BreakPicker {point} onapply={apply} onclose={() => (editing = false)} />
+{/if}
 
 <style>
   #map-detail {
@@ -508,16 +451,13 @@ taps and Escape local to the open menu, including when the timeline is modal.
   .break-field,
   .break-field span,
   .undo,
-  .choice,
-  .map-link,
-  form {
+  .map-link {
     display: flex;
     align-items: center;
     gap: 8px;
   }
   .break-field,
   .undo,
-  .choice,
   .map-link {
     justify-content: space-between;
   }
@@ -560,8 +500,10 @@ taps and Escape local to the open menu, including when the timeline is modal.
     padding-inline: 15px;
     gap: 7px;
   }
-  .planned .break-action {
+  .split .break-action {
     border-radius: 999px 0 0 999px;
+  }
+  .planned .break-action {
     min-width: 0;
     padding-inline: 14px 10px;
     gap: 5px;
@@ -610,11 +552,9 @@ taps and Escape local to the open menu, including when the timeline is modal.
     border-radius: 12px;
     margin-top: 8px;
   }
-  .undo button,
-  .choice[aria-pressed='true'] {
+  .undo button {
     color: var(--blue);
   }
-  .choice,
   .map-link {
     width: 100%;
     min-height: 44px;
@@ -640,46 +580,6 @@ taps and Escape local to the open menu, including when the timeline is modal.
   }
   .map-link svg:last-child {
     margin-left: auto;
-  }
-  form {
-    padding: 5px;
-  }
-  form input {
-    min-width: 0;
-    flex: 1;
-    height: 44px;
-    background: var(--wash);
-    color: var(--ink);
-    font: inherit;
-    font-size: var(--text-lg);
-    font-weight: 580;
-    border-radius: 12px;
-    border: 1.5px solid var(--blue);
-    padding: 0 10px;
-  }
-  form button {
-    display: grid;
-    place-items: center;
-    border-radius: 12px;
-    color: white;
-    background: #066be0;
-  }
-  form input::placeholder {
-    color: var(--muted);
-  }
-  #break-error {
-    font-size: var(--text-sm);
-    margin: 4px 6px 10px;
-  }
-  .choice.remove {
-    border-top: 4px solid var(--wash);
-    justify-content: flex-start;
-    margin-top: 5px;
-    min-height: 48px;
-  }
-  .choice.remove,
-  #break-error {
-    color: var(--destructive);
   }
   @media (max-width: 369px) {
     .planned .break-field > span:first-child svg {
