@@ -378,3 +378,43 @@ test('rotation preserves the open dialog', async () => {
   await page.getByRole('button', { name: 'Close location' }).click();
   await expect(page.getByRole('button', { name: 'Open GPX' })).toBeInViewport();
 });
+
+test('the mph wheels preserve the ride plan and convert a changed speed once', async () => {
+  const page = t.page;
+  await t.openRide('waypoints/evening-ride.gpx');
+  await page.locator('#settings').tap();
+  await page.getByRole('radio', { name: 'Imperial' }).check();
+  await page.keyboard.press('Escape');
+  await page.locator('#timeline').tap();
+  await expect(page.locator('.leg.current')).toHaveText('18.7 mi');
+  await expect(page.locator('#pace .speed')).toHaveText('Ø 14.2 mph');
+  await expect(page.locator('#pace .gain')).toHaveText('975 ft');
+  await page.locator('#pace').tap();
+  const whole = page.getByRole('spinbutton', { name: 'Whole mph' });
+  const fraction = page.getByRole('spinbutton', { name: 'Tenths' });
+  const submit = page.getByRole('button', { name: 'Apply from here' });
+  await expect(whole).toHaveAttribute('aria-valuenow', '14');
+  await expect(fraction).toHaveAttribute('aria-valuenow', '2');
+  await expect(page.locator('#speed-finish')).toHaveText('23:07');
+  await submit.tap();
+  expect(await page.evaluate(() => rideTest.app.currentSession.speed)).toBe(
+    22.9
+  );
+  await page.locator('#pace').tap();
+  await whole.press('End');
+  await fraction.press('End');
+  await expect(whole).toHaveAttribute('aria-valuenow', '62');
+  await expect(fraction).toHaveAttribute('aria-valuenow', '1');
+  await whole.pressSequentially('18');
+  await fraction.press('Home');
+  await expect(page.locator('#speed-finish')).not.toHaveText('23:07');
+  await submit.tap();
+  await expect(page.locator('#pace .speed')).toHaveText('Ø 18 mph');
+  expect(await page.evaluate(() => rideTest.app.currentSession.speed)).toBe(29);
+  await page.reload();
+  await page.locator('#settings').tap();
+  await page.getByRole('radio', { name: 'Metric' }).check();
+  await page.keyboard.press('Escape');
+  await page.locator('#timeline').tap();
+  await expect(page.locator('#pace .speed')).toHaveText('Ø 29 km/h');
+});

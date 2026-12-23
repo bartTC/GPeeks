@@ -1,10 +1,31 @@
 /**
- * The settings more than one view needs: the GPS distances, the default alarm
+ * Settings shared across views: display units, GPS distances, the default alarm
  * duration and the state of the alarm shortcut guide. The distances are saved
  * in local storage and also work in memory.
  */
 import { preferences } from '#ride-runtime';
+import { metric, imperial, type DisplayUnits } from '../lib/numbers.ts';
 import { defaultLimits } from '../lib/position.ts';
+
+const unitKey = 'gpeeks-companion:units';
+
+function readUnits() {
+  try {
+    if (preferences?.getItem(unitKey) === 'imperial') return imperial;
+  } catch {
+    /* Use the metric default. */
+  }
+  return metric;
+}
+
+export function storeUnits(units: DisplayUnits) {
+  settings.units = units;
+  try {
+    preferences?.setItem(unitKey, units.imperial ? 'imperial' : 'metric');
+  } catch {
+    /* Memory only. */
+  }
+}
 
 /** The storage key of the distances; Settings follows changes to it made in another window. */
 export const key = 'gpeeks-companion:distances';
@@ -39,6 +60,7 @@ export function readLimits() {
 export const settings = $state({
   guide: false,
   shortcutReady: false,
+  units: readUnits(),
   limits: readLimits(),
   alarmMinutes: 20
 });

@@ -157,12 +157,13 @@ and timeline, only the waypoint pin opens details. Keep the name, notes,
 distance and timing free for scrolling.
 
 In Settings, align **Dark**, **Light** and **Auto** to the right of
-**Appearance** in three equal segments. Mark the selection with the same blue
-capsule used for waypoint breaks. Keep native radio controls for keyboard and
-screen reader access. Use a native dropdown on the right for each distance
-setting. Explain its effect below the row, using the selected distance. Show
-both the waypoint radius and its automatic outer boundary. Keep the text free
-for scrolling.
+**Appearance** in three equal segments. Directly below it, use the same width
+for **Units** with two equal segments, **Metric** and **Imperial**. Mark the
+selection with the same blue capsule used for waypoint breaks. Keep native radio
+controls for keyboard and screen reader access. Use a native dropdown on the
+right for each distance setting. Explain its effect below the row, using the
+selected distance. Show both the waypoint radius and its automatic outer
+boundary. Keep the text free for scrolling.
 
 ## Timeline
 

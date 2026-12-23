@@ -12,10 +12,16 @@ location, and the GPS distances with what each means for the rider.
     choices,
     settings,
     readLimits,
-    storeLimits
+    storeLimits,
+    storeUnits
   } from '../state/settings.svelte.ts';
   import { defaultLimits, departureRadius } from '../lib/position.ts';
-  import { gpsUI, applyLimits } from '../state/location.svelte.ts';
+  import { metric, imperial } from '../lib/numbers.ts';
+  import {
+    gpsUI,
+    applyLimits,
+    refreshLocationUnits
+  } from '../state/location.svelte.ts';
   import { setMapTheme } from '../lib/map.ts';
   import AlarmSetup from './AlarmSetup.svelte';
   import LocationButton from './LocationButton.svelte';
@@ -83,6 +89,11 @@ location, and the GPS distances with what each means for the rider.
     }
   }
 
+  const systems = [
+    { value: 'metric', label: 'Metric', units: metric },
+    { value: 'imperial', label: 'Imperial', units: imperial }
+  ];
+
   const fields = [
     { id: 'track', name: 'trackLimitMeters', label: 'Track distance limit' },
     { id: 'arrival', name: 'arrivalRadiusMeters', label: 'Waypoint radius' },
@@ -96,10 +107,11 @@ location, and the GPS distances with what each means for the rider.
       maxAccuracy
     } = limits;
     const leave = departureRadius(radius);
+    const { short } = settings.units;
     return {
-      track: `More than ${trackLimitMeters} m from the route? You’ll see “Off track” and only the straight-line distance to your next waypoint.`,
-      arrival: `Within ${radius} m, the waypoint shows “Reached”. Beyond ${leave} m, riding ahead starts the next leg. Riding back shows the distance to this waypoint again.`,
-      accuracy: `If GPS could be off by more than ${maxAccuracy} m, you’ll see your last reliable position.`
+      track: `More than ${short(trackLimitMeters)} from the route? You’ll see “Off track” and only the straight-line distance to your next waypoint.`,
+      arrival: `Within ${short(radius)}, the waypoint shows “Reached”. Beyond ${short(leave)}, riding ahead starts the next leg. Riding back shows the distance to this waypoint again.`,
+      accuracy: `If GPS could be off by more than ${short(maxAccuracy)}, you’ll see your last reliable position.`
     };
   });
 
@@ -163,7 +175,12 @@ location, and the GPS distances with what each means for the rider.
         </select>
       </div>
     </section>
-    <div id="appearance" role="group" aria-labelledby="appearance-label">
+    <div
+      id="appearance"
+      class="segments"
+      role="group"
+      aria-labelledby="appearance-label"
+    >
       <span id="appearance-label">Appearance</span>
       <div>
         {#each themes as { value, label }}
@@ -176,6 +193,27 @@ location, and the GPS distances with what each means for the rider.
               onchange={changeTheme}
             />
             <span class={{ capsule: choice === value }}>{label}</span>
+          </label>
+        {/each}
+      </div>
+    </div>
+    <div id="units" class="segments" role="group" aria-labelledby="units-label">
+      <span id="units-label">Units</span>
+      <div>
+        {#each systems as { value, label, units }}
+          {const active = $derived(settings.units.imperial === units.imperial)}
+          <label>
+            <input
+              type="radio"
+              name="units"
+              {value}
+              checked={active}
+              onchange={() => {
+                storeUnits(units);
+                refreshLocationUnits();
+              }}
+            />
+            <span class={{ capsule: active }}>{label}</span>
           </label>
         {/each}
       </div>
@@ -205,7 +243,7 @@ location, and the GPS distances with what each means for the rider.
             }
           >
             {#each choices[name] as value}
-              <option {value}>{value} m</option>
+              <option {value}>{settings.units.short(value)}</option>
             {/each}
           </select>
           <p id={id + '-help'}>{help[id]}</p>
@@ -247,7 +285,7 @@ location, and the GPS distances with what each means for the rider.
   #position[data-state='waiting'] {
     color: var(--muted);
   }
-  #appearance {
+  .segments {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -256,35 +294,36 @@ location, and the GPS distances with what each means for the rider.
     font-weight: 560;
     overflow-wrap: normal;
   }
-  #appearance > div {
+  .segments > div {
     position: relative;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
     width: 12.25rem;
     padding-inline: 2px;
     font-size: var(--text-sm);
   }
   /* The visible track is 36 px tall within the 44 px tap targets. */
-  #appearance > div::before {
+  .segments > div::before {
     content: '';
     position: absolute;
     inset: 4px 0;
     border-radius: 999px;
     background: var(--wash);
   }
-  #appearance label {
+  .segments label {
     position: relative;
     display: grid;
     align-items: center;
     text-align: center;
   }
-  #appearance label span {
+  .segments label span {
     display: grid;
     align-items: center;
     min-height: 32px;
     border-radius: 999px;
   }
-  #appearance input {
+  .segments input {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -293,7 +332,7 @@ location, and the GPS distances with what each means for the rider.
     opacity: 0;
     cursor: pointer;
   }
-  #appearance input:focus-visible + span {
+  .segments input:focus-visible + span {
     outline: 3px solid var(--blue);
     outline-offset: 2px;
   }

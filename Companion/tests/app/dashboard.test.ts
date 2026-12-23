@@ -532,3 +532,44 @@ test('appearance fits three equal touch targets in one row on a narrow phone', a
   await expect(group.getByRole('radio', { name: 'Light' })).toBeChecked();
   await expect(group.locator('.capsule')).toHaveText('Light');
 });
+
+test('units persist across reloads while distances and GPS limits stay metric internally', async () => {
+  const page = t.page;
+  await page.setViewportSize({ width: 320, height: 680 });
+  await t.mockRideLocation();
+  await t.openRide('waypoints/evening-ride.gpx');
+  await page.evaluate('sendFix(53.0555, 13.09)');
+  await page.locator('#settings').tap();
+  const units = page.getByRole('group', { name: 'Units' });
+  await expect(units.getByRole('radio', { name: 'Metric' })).toBeChecked();
+  const imperial = units.getByRole('radio', { name: 'Imperial' });
+  expect((await boxOf(imperial)).height).toBeGreaterThanOrEqual(44);
+  await imperial.check();
+  const radius = page.getByLabel('Waypoint radius');
+  await expect(radius).toHaveValue('100');
+  await expect(radius).toHaveAccessibleDescription(/328 ft.*492 ft/);
+  await expect(page.locator('#position')).toContainText('±16 ft');
+  await expect(page.locator('#distance')).toHaveText('87.1 mi');
+  await expect(page.locator('#ascent')).toHaveText('4,891 ft');
+  await page.reload();
+  await expect(page.locator('#distance')).toHaveText('87.1 mi');
+  await page.locator('#ride-points').tap();
+  await expect(page.locator('#map-list .pair')).toHaveText([
+    '87.1 mi',
+    '71.5 mi',
+    '52.9 mi',
+    '34.2 mi',
+    '18.7 mi',
+    '0 mi'
+  ]);
+  await page.getByRole('button', { name: 'CP1 easy' }).tap();
+  await expect(page.locator('#point-kind')).toContainText('18.7 mi');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await page.locator('#settings').tap();
+  await expect(imperial).toBeChecked();
+  await units.getByRole('radio', { name: 'Metric' }).check();
+  await expect(radius).toHaveAccessibleDescription(/100 m.*150 m/);
+  await expect(page.locator('#distance')).toHaveText('140 km');
+  await expect(page.locator('#ascent')).toHaveText('1,491 m');
+});

@@ -3,7 +3,7 @@ import type { RideSession, Timing } from '../lib/forecast.ts';
 import type { Waypoint } from '../lib/types.ts';
 import { currentPosition } from './location.svelte.ts';
 import { duration, offsetMinutes } from '../lib/time.ts';
-import { distanceText } from '../lib/numbers.ts';
+import { settings } from './settings.svelte.ts';
 import { clock as rideClock } from '#ride-runtime';
 
 interface DetailField {
@@ -159,10 +159,10 @@ export function pointDetails(
     )
       position = 'Reached';
     else if (here == null || distance === here)
-      position = distanceText(distance) + ' from start';
+      position = settings.units.distanceText(distance) + ' from start';
     else if (distance > here)
-      position = 'in ' + rough + distanceText(distance - here);
-    else position = distanceText(here - distance) + ' ago';
+      position = 'in ' + rough + settings.units.distanceText(distance - here);
+    else position = settings.units.distanceText(here - distance) + ' ago';
   }
   return {
     kind: label + ' · ' + position,

@@ -11,6 +11,7 @@ import { loadRide, replaceRide, updateRide } from '../lib/storage.ts';
 import { readGPX } from '../lib/gpx.ts';
 import { RideSession } from '../lib/forecast.ts';
 import { setActiveRide } from './location.svelte.ts';
+import { settings } from './settings.svelte.ts';
 
 /** The reactive state of the open ride, and the notice shown on the dashboard. */
 class ActiveRide {
@@ -103,7 +104,11 @@ function activate(session: RideSession, id: string | null, saved?: SavedRide) {
     }
   }
   if (__DEMO__)
-    demoRide!.load(session, () => setActiveRide(session, undefined, save));
+    demoRide!.load(
+      session,
+      () => setActiveRide(session, undefined, save),
+      () => settings.units
+    );
   else setActiveRide(session, saved, save);
 }
 

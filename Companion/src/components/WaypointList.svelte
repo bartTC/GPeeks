@@ -3,7 +3,7 @@
   import { onMount } from 'svelte';
   import { createSubscriber } from 'svelte/reactivity';
   import type { RideSession } from '../lib/forecast.ts';
-  import { dashboardKm, distanceText } from '../lib/numbers.ts';
+  import { settings } from '../state/settings.svelte.ts';
   import { routeRows } from '../lib/route-rows.ts';
   import { duration, timelineClock } from '../lib/time.ts';
   import type { Target } from '../lib/types.ts';
@@ -39,11 +39,6 @@
     if (!cutoff) return '';
     const seconds = Date.parse(cutoff) / 1000;
     return (rideClock || timelineClock(cutoff, seconds))(seconds);
-  }
-
-  function fromStart(metres: number) {
-    if (!metres) return '0 km';
-    return metres < 1000 ? distanceText(metres) : dashboardKm(metres) + ' km';
   }
 
   onMount(() => {
@@ -103,7 +98,7 @@
           <StopRow
             name={point.name}
             first={index === 0}
-            value={fromStart(point.distance)}
+            value={settings.units.fromStart(point.distance)}
             cutoff={deadline(point.cutoff)}
             onselect={() => showDetails(session, destination ?? point)}
           />

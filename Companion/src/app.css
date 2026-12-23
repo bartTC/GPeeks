@@ -83,7 +83,7 @@
     margin: 0;
   }
   button,
-  #appearance label {
+  .segments label {
     min-height: 2.75rem;
     min-width: 2.75rem;
     cursor: pointer;

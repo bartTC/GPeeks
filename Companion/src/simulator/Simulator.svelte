@@ -12,7 +12,7 @@ Each change sends a simulated fix through `demoRide`.
   import type { TrackPoint } from '../lib/types.ts';
   import type { demoRide } from './demo.ts';
   import { lowerBound } from '../lib/track.ts';
-  import { km, speedText } from '../lib/numbers.ts';
+  import type { DisplayUnits } from '../lib/numbers.ts';
 
   /**
    * The simulated position and heading at a distance along the track, or a
@@ -150,7 +150,11 @@ Each change sends a simulated fix through `demoRide`.
     return { show, destroy: () => resize.disconnect() };
   }
 
-  let { source }: { source: typeof demoRide } = $props();
+  let {
+    source,
+    getUnits
+  }: { source: typeof demoRide; getUnits: () => DisplayUnits } = $props();
+  const units = $derived(getUnits());
   let session: RideSession, restart: () => void;
   let distance = $state(0),
     pace = $state<number | null>(null),
@@ -504,9 +508,11 @@ Each change sends a simulated fix through `demoRide`.
       >
     </div>
     <div class="sim-metrics">
-      <span id="sim-km">{km(distance)} / {km(total)} km</span
+      <span id="sim-km"
+        >{units.distance(distance)} / {units.distance(total)}
+        {units.distanceUnit}</span
       ><span id="sim-speed">{
-        pace ? speedText(pace) + ' km/h' : 'Set average speed'
+        pace ? units.speedText(pace) : 'Set average speed'
       }</span>
     </div>
     <!-- Made anew for each length of route: a range whose value was never
@@ -517,7 +523,7 @@ Each change sends a simulated fix through `demoRide`.
         id="sim-distance"
         disabled={!pace}
         max={total}
-        aria-valuetext={km(distance) + ' km'}
+        aria-valuetext={units.distance(distance) + ' ' + units.distanceUnit}
         bind:value={() => distance, (n: number) => jump(n)}
         aria-label="Simulated distance"
         type="range"
@@ -602,11 +608,9 @@ Each change sends a simulated fix through `demoRide`.
           }}
           aria-label="Simulated accuracy"
         >
-          <option value="6">±6 m</option
-          ><option value="25">±25 m</option>
-          <option value="50">±50 m</option
-          ><option value="75">±75 m</option>
-          <option value="120">±120 m</option>
+          {#each [6, 25, 50, 75, 120] as metres}
+            <option value={String(metres)}>±{units.short(metres)}</option>
+          {/each}
         </select>
       </div>
     </div>

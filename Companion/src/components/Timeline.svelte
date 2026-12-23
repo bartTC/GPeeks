@@ -8,7 +8,7 @@ top, with the rider between two waypoints and daylight behind the route.
   import Waypoint from './Waypoint.svelte';
   import { timeline as trip } from '../state/timeline.svelte.ts';
   import { ride } from '../state/ride.svelte.ts';
-  import { km, integer } from '../lib/numbers.ts';
+  import { settings } from '../state/settings.svelte.ts';
   import SpeedPicker from './SpeedPicker.svelte';
   import LocationBanner from './LocationBanner.svelte';
   import TimelineActions from './TimelineActions.svelte';
@@ -201,11 +201,7 @@ top, with the rider between two waypoints and daylight behind the route.
             class={['leg', { current: row.index === trip.index }]}
             data-index={row.index}
           >
-            {row.index === trip.index
-              ? km(row.metres) + ' km'
-              : row.metres > 10000
-                ? integer(row.metres / 1000)
-                : km(row.metres)}
+            {settings.units.leg(row.metres, row.index === trip.index)}
           </span>
         {/if}
       {/each}

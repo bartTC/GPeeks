@@ -19,7 +19,7 @@ import type {
   Limits
 } from '../lib/position.ts';
 import { clock, locationSource, preferences } from '#ride-runtime';
-import { distanceText, integer, km } from '../lib/numbers.ts';
+import { integer } from '../lib/numbers.ts';
 import { settings } from './settings.svelte.ts';
 import { RidePosition, maxAge, qualityIssue } from '../lib/position.ts';
 
@@ -120,14 +120,13 @@ function display(position: PositionState) {
   const { status, offset, target, at, remaining, timestamp, accuracy } =
     position;
   const precision =
-    accuracy == null ? '' : ' · ±' + integer(Math.ceil(accuracy)) + ' m';
-  const distance = distanceText(remaining ?? 0);
+    accuracy == null ? '' : ' · ±' + settings.units.short(Math.ceil(accuracy));
+  const distance = settings.units.distanceText(remaining ?? 0);
   let text = messages[status] + precision;
   if (status === 'off-track') {
     text =
       'Off track by ' +
-      integer(offset!) +
-      ' m' +
+      settings.units.short(offset!) +
       precision +
       '\n' +
       distance +
@@ -149,10 +148,22 @@ function display(position: PositionState) {
       hour: '2-digit',
       minute: '2-digit'
     });
-    text += '\nLast fix ' + lastTime + ' · km ' + km(position.distance!);
+    text +=
+      '\nLast fix ' +
+      lastTime +
+      ' · ' +
+      settings.units.distanceUnit +
+      ' ' +
+      settings.units.distance(position.distance!);
   }
   gpsUI.position = { status, text };
   notify();
+}
+
+/** Reformat the last fix without feeding it back into the tracker. */
+export function refreshLocationUnits() {
+  if (currentPosition && gpsUI.position) display(currentPosition.state);
+  else updateNotice();
 }
 
 /** The tracker of the open ride, or null before a ride is open. */
@@ -297,7 +308,9 @@ function updateNotice() {
     waiting: ['Finding location…', last],
     inaccurate: [
       'Low GPS accuracy' +
-        (accuracy == null ? '' : ' · ±' + integer(Math.ceil(accuracy)) + ' m'),
+        (accuracy == null
+          ? ''
+          : ' · ±' + settings.units.short(Math.ceil(accuracy))),
       last || 'Move into the open.'
     ],
     ambiguous: [
@@ -597,8 +610,8 @@ export function requestLocation() {
         if (!issue || issue === 'inaccurate') {
           gpsUI.info +=
             ' Accuracy ±' +
-            integer(Math.ceil(position.coords.accuracy)) +
-            ' m.';
+            settings.units.short(Math.ceil(position.coords.accuracy)) +
+            '.';
         }
       },
       (error) => showState(error.code === 1 ? 'denied' : 'retry'),

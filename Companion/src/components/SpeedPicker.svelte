@@ -4,7 +4,8 @@ Preview the finish, remaining breaks and next waypoint at a new moving
 average. Only applying the speed changes the ride.
 -->
 <script lang="ts">
-  import { integer, speedText } from '../lib/numbers.ts';
+  import { settings } from '../state/settings.svelte.ts';
+  import { integer, decimalSeparator } from '../lib/numbers.ts';
   import { duration } from '../lib/time.ts';
   import NumberWheel from './NumberWheel.svelte';
   import { dismissOutside } from './dismissOutside.ts';
@@ -25,7 +26,17 @@ average. Only applying the speed changes the ride.
   let context = $state.raw<Context>();
   let whole = $state(0);
   let tenths = $state(0);
-  const speed = $derived(whole + tenths / 10);
+  const units = $derived(settings.units);
+  let original = $state<number | null>(null);
+  const max = $derived(units.speedTenths(99.9));
+  const maxWhole = $derived(Math.floor(max / 10));
+  const maxTenths = $derived(whole === maxWhole ? max % 10 : 9);
+  const speed = $derived(units.speedKmh(whole * 10 + tenths, original));
+
+  function setWhole(value: number) {
+    whole = value;
+    tenths = Math.min(tenths, maxTenths);
+  }
   const result = $derived(speed ? context?.project(speed) : null);
   const before = $derived(context?.project());
   const delta = $derived(
@@ -39,7 +50,8 @@ average. Only applying the speed changes the ride.
    * available. Only `apply` sets the chosen speed on the ride.
    */
   export function open(current: number | null, options: Context) {
-    const initial = Math.round((current ?? 25) * 10);
+    original = current;
+    const initial = units.speedTenths(current ?? 25);
     whole = Math.floor(initial / 10);
     tenths = initial % 10;
     context = options;
@@ -132,20 +144,18 @@ average. Only applying the speed changes the ride.
     <div class="speed-picker">
       <NumberWheel
         id="speed-whole"
-        label="Whole km/h"
-        max={99}
-        bind:value={whole}
+        label={'Whole ' + units.speedUnit}
+        max={maxWhole}
+        bind:value={() => whole, setWhole}
       />
-      <span id="speed-decimal" aria-hidden="true">{
-        speedText(1.5).slice(1, -1)
-      }</span>
+      <span id="speed-decimal" aria-hidden="true">{decimalSeparator}</span>
       <NumberWheel
         id="speed-tenths"
         label="Tenths"
-        max={9}
+        max={maxTenths}
         bind:value={tenths}
       />
-      <span class="speed-unit" aria-hidden="true">km/h</span>
+      <span class="speed-unit" aria-hidden="true">{units.speedUnit}</span>
     </div>
     <output id="speed-forecast" aria-atomic="true">
       {#if result}

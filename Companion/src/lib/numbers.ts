@@ -12,14 +12,55 @@ const format = (min: number, max = min) =>
 
 /** A whole number, such as "1,234". */
 export const integer = format(0);
-/** A speed in km/h with at most one decimal, without the unit. */
-export const speedText = format(0, 1);
+
+const decimal = format(0, 1);
 const tenth = format(1);
-/** Metres as kilometres with one decimal, without the unit. */
-export const km = (metres: number) => tenth(metres / 1000);
-/** Dashboard kilometres, rounded to whole kilometres on longer rides. */
-export const dashboardKm = (metres: number) =>
-  metres >= 100_000 ? integer(metres / 1000) : km(metres);
-/** A distance with its unit: metres below 1 km, kilometres with one decimal from there. */
-export const distanceText = (metres: number) =>
-  metres < 1000 ? integer(metres) + ' m' : km(metres) + ' km';
+export const decimalSeparator = decimal(1.5).slice(1, -1);
+
+/** Inputs are always metres and km/h. Only the speed wheels accept display units. */
+function displayUnits(imperial: boolean) {
+  const distanceUnit = imperial ? 'mi' : 'km';
+  const shortUnit = imperial ? 'ft' : 'm';
+  const speedUnit = imperial ? 'mph' : 'km/h';
+  const metresPerUnit = imperial ? 1609.344 : 1000;
+  const speedFactor = metresPerUnit / 1000;
+  const distance = (m: number) => tenth(m / metresPerUnit);
+  const height = (m: number) => integer(imperial ? m / 0.3048 : m);
+  const short = (m: number) => height(m) + ' ' + shortUnit;
+  const dashboard = (m: number) =>
+    m >= 100 * metresPerUnit ? integer(m / metresPerUnit) : distance(m);
+  const speedTenths = (kmh: number) => Math.round((kmh * 10) / speedFactor);
+
+  return {
+    imperial,
+    distanceUnit,
+    shortUnit,
+    speedUnit,
+    distance,
+    height,
+    short,
+    dashboard,
+    distanceText: (m: number) =>
+      m < metresPerUnit ? short(m) : distance(m) + ' ' + distanceUnit,
+    fromStart: (m: number) => {
+      if (!m) return '0 ' + distanceUnit;
+      return m < metresPerUnit ? short(m) : dashboard(m) + ' ' + distanceUnit;
+    },
+    leg: (m: number, active: boolean) => {
+      if (active) return distance(m) + ' ' + distanceUnit;
+      return m > 10 * metresPerUnit ? integer(m / metresPerUnit) : distance(m);
+    },
+    speedTenths,
+    speedText: (kmh: number) =>
+      decimal(speedTenths(kmh) / 10) + ' ' + speedUnit,
+    // Preserve the saved tenth of a km/h when the rounded mph value is unchanged.
+    speedKmh: (tenths: number, current: number | null) =>
+      current != null && tenths === speedTenths(current)
+        ? current
+        : Math.round(tenths * speedFactor) / 10
+  };
+}
+
+export const metric = displayUnits(false);
+export const imperial = displayUnits(true);
+export type DisplayUnits = typeof metric;

@@ -12,6 +12,7 @@ import { localTime, nextAlarm } from '../lib/alarm.ts';
 import { offsetMinutes } from '../lib/time.ts';
 import type { RideSession } from '../lib/forecast.ts';
 import type { Reading } from '../lib/position.ts';
+import type { DisplayUnits } from '../lib/numbers.ts';
 import Simulator from './Simulator.svelte';
 import example from '../../../Fixtures/waypoints/evening-ride.gpx?raw';
 
@@ -104,11 +105,15 @@ export const preferences = null;
 let controls: ReturnType<typeof Simulator> | undefined;
 /** The simulator's control over the clock and the fixes, for its controls and for `ride.svelte.ts`. */
 export const demoRide = {
-  load(session: RideSession, restart: () => void) {
+  load(
+    session: RideSession,
+    restart: () => void,
+    getUnits: () => DisplayUnits
+  ) {
     // Only the simulator build mounts controls inside the timeline dialog.
     controls ??= mount(Simulator, {
       target: document.querySelector('#ride-timeline')!,
-      props: { source: demoRide }
+      props: { source: demoRide, getUnits }
     });
     controls.load(session, restart);
   },

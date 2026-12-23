@@ -218,10 +218,11 @@ The timeline scrolls behind the top safe area. The top-right capsule opens
 opens **Alarm** directly. **More** always offers **Back to dashboard** and
 includes **Alarm** only when notes occupy the left button.
 
-Tap the estimate in the active leg to preview a new moving average in 0.1 km/h
-steps. **Apply from here** changes the remaining ride from the current position,
-or from the start before the first fix. The finish waypoint shows the expected
-arrival. Without a start time or a fix, only durations are available.
+Tap the estimate in the active leg to preview a new moving average in steps of
+0.1 km/h or 0.1 mph. **Apply from here** changes the remaining ride from the
+current position, or from the start before the first fix. The finish waypoint
+shows the expected arrival. Without a start time or a fix, only durations are
+available.
 
 A striped area beside the waypoint shows the planned break and expected
 departure. Tap it to open the waypoint details. The rider follows the same pins
@@ -411,6 +412,21 @@ plan, points, waypoints and legs are available without reopening the file.
   Planned waypoint stops are seconds. Start and cut-off strings retain their
   time zone offsets. Unreadable dates are kept separately. Missing equipment and
   speed settings stay unset.
+
+## Display units
+
+**Settings → Units** defaults to **Metric** (km, m, km/h). **Imperial** uses
+miles, feet and mph. The dashboard rounds distances from 100 km or 100 mi to
+whole units. Short distances below one kilometre or mile use metres or feet.
+Elevation, GPS accuracy and waypoint radii use metres or feet at all distances.
+The device locale controls decimal and grouping separators independently. The
+app saves the choice locally. The simulator keeps it for the page session.
+
+The GPX, saved speeds, GPS thresholds and forecast stay metric. One mile is
+1,609.344 m and one foot is 0.3048 m. A changed speed on the mph wheels converts
+to the nearest 0.1 km/h for both preview and storage. Confirming the current
+speed preserves its original value, since two different metric speeds can round
+to the same tenth of a mile per hour.
 
 ## Cycling times
 

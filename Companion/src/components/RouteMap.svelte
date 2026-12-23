@@ -11,7 +11,8 @@ card while this dialog is closed.
   import { mapLocation, positionEvents } from '../state/location.svelte.ts';
   import { showDetails } from '../state/map.svelte.ts';
   import { setRideMap } from '../lib/map.ts';
-  import { distanceText, integer } from '../lib/numbers.ts';
+  import { settings } from '../state/settings.svelte.ts';
+  import { integer } from '../lib/numbers.ts';
 
   const data = $derived(ride.currentRide);
   const points = $derived(ride.visibleWaypoints);
@@ -64,8 +65,10 @@ card while this dialog is closed.
     <div>
       <h2 id="map-title">{data?.name}</h2>
       <p id="map-stats">
-        {#if data}{distanceText(data.totalDistance)}{data.hasElevation
-            ? ' · ↑ ' + integer(data.ascent) + ' m'
+        {#if data}{settings.units.distanceText(
+            data.totalDistance
+          )}{data.hasElevation
+            ? ' · ↑ ' + settings.units.short(data.ascent)
             : ''}{/if}
       </p>
     </div>

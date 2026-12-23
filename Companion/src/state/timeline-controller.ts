@@ -14,7 +14,6 @@ import type { PositionState } from '../lib/position.ts';
 import type SpeedPicker from '../components/SpeedPicker.svelte';
 import type AlarmPicker from '../components/AlarmPicker.svelte';
 import { clock } from '#ride-runtime';
-import { distanceText, integer, km, speedText } from '../lib/numbers.ts';
 import { currentPosition, positionEvents } from './location.svelte.ts';
 import { timelineClock, duration, signedMargin } from '../lib/time.ts';
 import { showDetails } from './map.svelte.ts';
@@ -178,7 +177,8 @@ export function openTimeline(
       const approx = predicted ? rough : '';
       row.ago =
         passed && state.distance != null
-          ? distanceText(state.distance - point.distance) + ' ago'
+          ? settings.units.distanceText(state.distance - point.distance) +
+            ' ago'
           : '';
       let arrival = '';
       let arrivalLabel = '';
@@ -234,7 +234,7 @@ export function openTimeline(
     const { point, metres, timing } = rows[index];
     const planned = state.distance == null;
     const remaining = state.remaining ?? metres;
-    trip.speed = session.speed ? speedText(session.speed) + ' km/h' : '';
+    trip.speed = session.speed ? settings.units.speedText(session.speed) : '';
     let message = '';
     if (
       !off &&
@@ -265,13 +265,18 @@ export function openTimeline(
       ? 'Finished!'
       : !off && state.at
         ? 'Reached'
-        : distanceText(remaining) + (off || planned ? '' : ' left');
+        : settings.units.distanceText(remaining) +
+          (off || planned ? '' : ' left');
     let gain = '';
     let estimate = '';
     trip.visit = '';
     if (off) {
-      trip.visit = integer(state.offset!) + ' m from track';
-    } else if (done) trip.visit = km(ride.totalDistance) + ' km';
+      trip.visit = settings.units.short(state.offset!) + ' from track';
+    } else if (done)
+      trip.visit =
+        settings.units.distance(ride.totalDistance) +
+        ' ' +
+        settings.units.distanceUnit;
     else if (state.at)
       trip.visit = 'Next · ' + (rows[index + 1]?.point.name ?? 'Finish');
     else {
@@ -282,7 +287,7 @@ export function openTimeline(
         state.distance ?? 0,
         point.distance
       );
-      if (stats.hasElevation) gain = integer(stats.ascent) + ' m';
+      if (stats.hasElevation) gain = settings.units.short(stats.ascent);
     }
     trip.estimate = estimate;
     trip.gain = gain;
@@ -592,14 +597,14 @@ export function openTimeline(
         anchor = { node, offset: node.row.getBoundingClientRect().top - edge };
     }
 
-    // Keep the rider on the start pin while progress rounds to 0.0 km.
+    // Keep the rider on the start pin for the first 50 metres in either unit system.
     const atStart =
       index === 1 &&
       state.distance != null &&
       !state.at &&
       !off &&
       !done &&
-      km(state.distance) === km(0);
+      state.distance < 50;
     Object.assign(trip, { index, done, atStart, off });
     const rough = result?.approximate ? '≈ ' : '';
     updateRows(

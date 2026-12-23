@@ -6,7 +6,7 @@ elevation profile and the way into the timeline. At the bottom is the
 version line, which reloads into an update.
 -->
 <script lang="ts">
-  import { dashboardKm, integer } from '../lib/numbers.ts';
+  import { integer } from '../lib/numbers.ts';
   import { settings } from '../state/settings.svelte.ts';
   import { ride, canReload } from '../state/ride.svelte.ts';
   import {
@@ -34,7 +34,7 @@ version line, which reloads into an update.
   let updating = $state(false);
   let picker: HTMLInputElement;
   const data = $derived(ride.currentRide);
-  const distance = $derived(dashboardKm(data?.totalDistance ?? 0));
+  const distance = $derived(settings.units.dashboard(data?.totalDistance ?? 0));
   const start = $derived(data?.settings?.start);
   // Use the date and clock in the plan's own offset, even when travelling.
   const date = $derived(
@@ -228,13 +228,18 @@ version line, which reloads into an update.
             </div>
             <div class="ride-stats" {@attach fitStats}>
               <div
-                ><b id="distance">{distance}<small>{' km'}</small></b
+                ><b id="distance"
+                  >{distance}<small>{
+                    ' ' + settings.units.distanceUnit
+                  }</small></b
                 >Distance</div
               >
               <div>
-                <b id="ascent">{#if data?.hasElevation}{integer(
+                <b id="ascent">{#if data?.hasElevation}{settings.units.height(
                       data.ascent
-                    )}<small>{' m'}</small>{:else}—{/if}</b
+                    )}<small>{
+                      ' ' + settings.units.shortUnit
+                    }</small>{:else}—{/if}</b
                 >Ascent
               </div>
               <button

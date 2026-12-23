@@ -1043,3 +1043,26 @@ test('demo clock positions and signal loss', async () => {
     await page.evaluate('rideTest.app.currentSession.speedChanges.length')
   ).toBe(0);
 });
+
+test('simulator uses the selected units while sending metric fixes', async () => {
+  await t.publish('sim');
+  const page = t.page;
+  await page.goto(t.origin + '/demo/');
+  await page.locator('#settings').tap();
+  await page.getByRole('radio', { name: 'Imperial' }).check();
+  await page.keyboard.press('Escape');
+  await page.locator('#timeline').tap();
+  await page.getByRole('button', { name: 'Simulator settings' }).tap();
+  await expect(page.locator('#sim-speed')).toHaveText('14.2 mph');
+  await expect(page.locator('#sim-km')).toHaveText('0.0 / 87.1 mi');
+  await expect(page.locator('#sim-distance')).toHaveAttribute(
+    'aria-valuetext',
+    '0.0 mi'
+  );
+  const accuracy = page.locator('#sim-accuracy');
+  await expect(accuracy.locator('option:checked')).toHaveText('±20 ft');
+  await accuracy.selectOption('120');
+  await expect(page.locator('#gps-notice')).toContainText('±394 ft');
+  await page.reload();
+  await expect(page.locator('#distance')).toHaveText('140 km');
+});
