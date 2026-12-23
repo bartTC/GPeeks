@@ -142,7 +142,8 @@ values with dots and keep each value with its icon if the line wraps. Show the
 ride average with **Ø** in blue. Keep it steady as the terrain changes. When the
 file lacks the inputs for an estimate, use the same blue tap target to ask for
 the average. Keep this control in the active leg, including at a stop, and leave
-the header free for the filename, alarm and GPS accuracy.
+the header free for the filename and alarm. Show low GPS accuracy in the
+location banner.
 
 At the next waypoint, show a single time beside its label under the name. For
 two or three values, use the full width below the name and break. Put each label

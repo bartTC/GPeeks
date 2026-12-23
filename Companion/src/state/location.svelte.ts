@@ -35,7 +35,6 @@ export const gpsUI = $state({
   showHelp: false,
   hideRequest: false,
   request: 'Allow location',
-  accuracy: '',
   position: null as { status: string; text: string } | null,
   notice: null as {
     state: string;
@@ -258,8 +257,6 @@ export function retryLocation() {
 function updateNotice() {
   if (!currentPosition) return;
   const { status, accuracy, timestamp } = currentPosition.state;
-  gpsUI.accuracy =
-    enabled && accuracy != null ? integer(Math.ceil(accuracy)) + ' m' : '';
   const problem = ['insecure', 'denied', 'unavailable'].includes(access);
   const state = enabled
     ? status

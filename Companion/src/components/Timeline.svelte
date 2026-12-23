@@ -15,7 +15,6 @@ what it shows.
   import AlarmIcon from './AlarmIcon.svelte';
   import type AlarmPicker from './AlarmPicker.svelte';
   import { openTimeline } from '../state/timeline-controller.ts';
-  import { gpsUI } from '../state/location.svelte.ts';
 
   const target = $derived(trip.rows[trip.index]);
   const previous = $derived(trip.rows[trip.index - 1]);
@@ -96,28 +95,6 @@ what it shows.
     >
       <AlarmIcon />
     </button>
-    <span
-      id="gps-accuracy"
-      role="img"
-      hidden={!gpsUI.accuracy}
-      aria-label={'GPS accuracy ' + gpsUI.accuracy}
-    >
-      <svg
-        aria-hidden="true"
-        width="16"
-        height="16"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-      >
-        <circle cx="12" cy="12" r="8" />
-        <circle cx="12" cy="12" r="3" fill="currentColor" stroke="none" />
-        <path d="M12 1v3m0 16v3M1 12h3m16 0h3" />
-      </svg>
-      <span>{gpsUI.accuracy}</span>
-    </span>
   </header>
   <LocationBanner />
   <!-- Keyboard riders need to scroll this region independently of its buttons. -->
@@ -377,15 +354,6 @@ what it shows.
     letter-spacing: -0.03em;
     text-align: left;
     text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  #gps-accuracy {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: 0.25rem;
-    font-size: 13px;
-    font-weight: 500;
     white-space: nowrap;
   }
   #ride-timeline .trip {

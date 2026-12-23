@@ -46,7 +46,7 @@ test('demo uses no device location or saved ride', async () => {
   await demo.getByLabel('Track distance limit').selectOption('500');
   await demo.keyboard.press('Escape');
   await demo.locator('#timeline').tap();
-  await expect(demo.locator('#gps-accuracy')).toHaveText('6 m');
+  await expect(demo.locator('.ride-bar #gps-accuracy')).toHaveCount(0);
   await demo.locator('#alarm-open').tap();
   await expect(demo.locator('#set-alarm')).toHaveText('Preview only');
   await expect(demo.locator('#alarm-sheet a[href]')).toHaveCount(0);
