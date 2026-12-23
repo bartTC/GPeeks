@@ -244,9 +244,9 @@ after a speed change. The app checks the same solar elevation thresholds as the
 Mac at intervals of up to five minutes. Times are approximate. Before the first
 fix, the preview uses the planned start and the file's daylight setting.
 
-See [Companion performance](PERFORMANCE.md) for what triggers a recalculation,
-how much time each stage takes per GPS fix and how to investigate stutter in
-Safari.
+See [Rendering and performance](../Documentation/companion-performance.md) for
+the work triggered by a position fix, how the timeline animates a change of leg
+and the measured time per update.
 
 ## Alarms and cut-offs
 

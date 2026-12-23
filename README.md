@@ -108,6 +108,7 @@ GPeeks Companion:
 - [Speed and moving time](Documentation/companion-speed.md)
 - [GPS positions and waypoint detection](Documentation/companion-gps.md)
 - [Arrival times, breaks and daylight](Documentation/companion-timing.md)
+- [Rendering and performance](Documentation/companion-performance.md)
 - [Alarm requests and iPhone shortcuts](Documentation/companion-alarms.md)
 - [Local storage, offline use and external services](Documentation/companion-data.md)
 - [Known limitations of Companion](Documentation/companion-known-issues.md)

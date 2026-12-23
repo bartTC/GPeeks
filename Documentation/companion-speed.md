@@ -113,8 +113,9 @@ count separately. The hourly pause allowance belongs to the cycling model.
 For a ride with a cycling estimate, Companion builds a table of cumulative
 moving times once per session. For two positions it interpolates the time at
 each distance and subtracts the earlier value. Position changes, clock ticks and
-adjustments to the forecast reuse that table. Animation frames do not repeat the
-cycling calculation.
+adjustments to the forecast reuse that table. The browser
+[animates the timeline](companion-performance.md#waypoint-transitions) between
+updates without repeating the cycling calculation.
 
 ## Code reference
 
