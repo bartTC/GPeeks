@@ -1,6 +1,6 @@
 // The sun along the timeline, in Node: when dawn, sunrise, sunset and
-// nightfall come, where they are drawn, and the labels for them. Every time
-// expected here was worked out with the formulas of NOAA's Solar Calculator
+// nightfall come, where they are drawn, and the labels for them. The reference
+// times for Berlin and March use the formulas of NOAA's Solar Calculator
 // (https://gml.noaa.gov/grad/solcalc/calcdetails.html, after Meeus), not with
 // the code under test, whose simpler model may differ by some seconds.
 import { describe, expect, test } from 'vitest';
@@ -169,6 +169,228 @@ describe('sunlight', () => {
     expect(december.start).toBeLessThan(-6);
     expect(december.end).toBeLessThan(-6);
   });
+});
+
+describe('polar daylight', () => {
+  const night = 'var(--night)';
+  const day = 'var(--paper)';
+  const twilight = 'light-dark(#ffe3bf,#4c3021)';
+  const whiteNight = ['Sunset', 'Sunrise'];
+  const polarWinter = ['Dawn', 'Nightfall'];
+  const summer = ['Sunset', 'Nightfall', 'Dawn', 'Sunrise'];
+  const winter = ['Dawn', 'Sunrise', 'Sunset', 'Nightfall'];
+
+  // At the solstices the lowest summer elevation is about |latitude| − 66.56°,
+  // the highest winter elevation 66.56° − |latitude|. Straddle both the
+  // −6° and −0.833° thresholds. Start summer rides at noon, winter at midnight.
+  for (const hemisphere of ['north', 'south']) {
+    const north = hemisphere === 'north';
+    test.each([
+      { latitude: 52.52, summer, winter },
+      { latitude: 60.3, summer, winter },
+      { latitude: 60.9, summer: whiteNight, winter },
+      { latitude: 62, summer: whiteNight, winter },
+      { latitude: 65.5, summer: whiteNight, winter },
+      { latitude: 66, summer: [], winter },
+      { latitude: 66.56, summer: [], winter },
+      { latitude: 67.2, summer: [], winter },
+      { latitude: 67.6, summer: [], winter: polarWinter },
+      { latitude: 69.65, summer: [], winter: polarWinter },
+      { latitude: 72.3, summer: [], winter: polarWinter },
+      { latitude: 72.9, summer: [], winter: [] },
+      { latitude: 78.2, summer: [], winter: [] },
+      { latitude: 90, summer: [], winter: [] }
+    ])(`at $latitude° ${hemisphere} in both seasons`, (row) => {
+      const lat = north ? row.latitude : -row.latitude;
+      const route = track([lat, 0], [lat, 0]);
+      for (const season of ['summer', 'winter'] as const) {
+        const warm = season === 'summer';
+        const month = warm === north ? '06' : '12';
+        const start = seconds(`2027-${month}-21T${warm ? '12' : '00'}:00:00Z`);
+        // Leave enough room even for two labels an hour apart.
+        const ride = [
+          { time: start, distance: 0, y: 4420 },
+          { time: start + 86400, distance: 100_000, y: 100 }
+        ];
+        const expected = row[season];
+        const view = daylight(route, ride, 4520, utc);
+        expect(view.labels.map((l) => l.name).reverse(), season).toEqual(
+          expected
+        );
+        expect(view.topColour).toBe(warm ? day : night);
+        expect(view.background.includes(day)).toBe(
+          warm || expected.includes('Sunrise')
+        );
+        expect(view.background.includes(night)).toBe(
+          !warm || expected.includes('Nightfall')
+        );
+        expect(view.background.includes(twilight)).toBe(expected.length > 0);
+        expect(view.edges).toEqual([]);
+      }
+    });
+  }
+
+  const tromso = track([69.65, 18.96], [69.65, 18.96]);
+  test.each([
+    ['05-17', '05-17'],
+    ['07-24', '07-26']
+  ])(
+    'three days across the midnight sun boundary from %s',
+    (date, crossingDate) => {
+      const start = seconds('2027-' + date + 'T12:00:00Z');
+      const ride = [
+        { time: start, distance: 0, y: 4400 },
+        { time: start + 3 * 86400, distance: 100_000, y: 80 }
+      ];
+      const { events } = sunlight(tromso, ride);
+      expect(events.map((e) => e.name).reverse()).toEqual(whiteNight);
+      for (const event of events)
+        expect(new Date(event.time * 1000).toISOString().slice(5, 10)).toBe(
+          crossingDate
+        );
+      expect(daylight(tromso, ride, 4500, utc).background).not.toContain(night);
+    }
+  );
+
+  test('each winter day in Tromsø has twilight at midday without sunrise', () => {
+    const ride = samples(
+      [
+        ['2027-12-21T00:00:00Z', 0],
+        ['2027-12-24T00:00:00Z', 100_000]
+      ],
+      4420
+    );
+    const view = daylight(tromso, ride, 4520, utc);
+    expect(view.labels.map((l) => l.name).reverse()).toEqual([
+      ...polarWinter,
+      ...polarWinter,
+      ...polarWinter
+    ]);
+    expect(view.background).not.toContain(day);
+    const bands = view.background.split(twilight);
+    expect(bands).toHaveLength(4);
+    for (const band of bands) expect(band).toContain(night);
+  });
+
+  test('a whole day near the pole can stay in twilight', () => {
+    const pole = track([89, 0], [89, 0]);
+    const ride = samples(
+      [
+        ['2027-03-12T00:00:00Z', 0],
+        ['2027-03-13T00:00:00Z', 100_000]
+      ],
+      1440
+    );
+    const view = daylight(pole, ride, 1440, utc);
+    expect(view.labels).toEqual([]);
+    expect(view.background).toBe(
+      `linear-gradient(${twilight} 0px,${twilight} 1440px)`
+    );
+  });
+
+  test.each([
+    [65, 67],
+    [67, 65]
+  ])('crossing from %i° to %i° under the midnight sun', (from, to) => {
+    const ride = samples(
+      [
+        ['2027-06-21T18:00:00Z', 0],
+        ['2027-06-22T06:00:00Z', 100_000]
+      ],
+      720
+    );
+    const view = daylight(track([from, 0], [to, 0]), ride, 720, utc);
+    expect(view.background).toBe(`linear-gradient(${day} 0px,${day} 720px)`);
+  });
+
+  test.each([
+    [66, 69.65],
+    [69.65, 66]
+  ])('crossing from %s° to %s° in winter', (from, to) => {
+    const ride = samples(
+      [
+        ['2027-12-21T06:00:00Z', 0],
+        ['2027-12-21T18:00:00Z', 100_000]
+      ],
+      820
+    );
+    const view = daylight(track([from, 0], [to, 0]), ride, 920, utc);
+    expect(view.labels.map((l) => l.name).reverse()).toEqual(polarWinter);
+    expect(view.background).toContain(twilight);
+    expect(view.background).not.toContain(day);
+  });
+
+  test.each([
+    ['05', '11', 'Dawn', twilight],
+    ['11', '17', 'Nightfall', night]
+  ])(
+    'a partial winter ride in Tromsø from %s to %s has only %s',
+    (from, to, event, finish) => {
+      const ride = samples(
+        [
+          [`2027-12-21T${from}:00:00Z`, 0],
+          [`2027-12-21T${to}:00:00Z`, 100_000]
+        ],
+        460
+      );
+      const view = daylight(tromso, ride, 560, utc);
+      expect(view.labels.map((l) => l.name)).toEqual([event]);
+      expect(view.topColour).toBe(finish);
+      expect(view.background).toContain(twilight);
+      expect(view.background).toContain(night);
+      expect(view.background).not.toContain(day);
+    }
+  );
+
+  test.each([
+    [62, '2027-06-21T18:00:00Z', day],
+    [69.65, '2027-12-21T06:00:00Z', night]
+  ] as const)(
+    'a stop spanning all of twilight at %s° leaves the road unchanged',
+    (lat, iso, colour) => {
+      const ride = [0, 1, 11, 12].map((hours, i) => ({
+        time: seconds(iso) + hours * 3600,
+        distance: [0, 1000, 1000, 2000][i],
+        y: [500, 300, 300, 100][i]
+      }));
+      const view = daylight(track([lat, 0], [lat, 0]), ride, 600, utc);
+      expect(view.labels).toEqual([]);
+      expect(view.edges).toEqual([]);
+      expect(view.background).not.toContain(twilight);
+      expect(view.topColour).toBe(colour);
+    }
+  );
+
+  // Both ends of the five-minute interval have the same light. Check against
+  // the same model sampled every ten seconds: an interpolation test, not a
+  // claim that the sun's position is accurate to a thousandth of a degree.
+  test.each([
+    ['2027-12-21T11:55:00Z', 67.399, 67.4, ['Sunset', 'Sunrise']],
+    ['2027-06-22T00:00:00Z', 60.565, 60.566, ['Dawn', 'Nightfall']]
+  ] as const)(
+    'two crossings between five-minute samples at %s',
+    (iso, lat, beyond, expected) => {
+      const start = seconds(iso);
+      const ride = Array.from({ length: 31 }, (_, i) => ({
+        time: start + i * 10,
+        distance: 0,
+        y: 300 - i * 10
+      }));
+      const route = track([lat, 0], [lat, 0]);
+      const reference = sunlight(route, ride);
+      expect(reference.events.map((e) => e.name)).toEqual(expected);
+      const sparse = [ride[0], ride[30]];
+      const { events } = sunlight(route, sparse);
+      expect(events.map((e) => e.name)).toEqual(expected);
+      for (const [i, event] of events.entries())
+        expect(Math.abs(event.time - reference.events[i].time)).toBeLessThan(
+          minute
+        );
+      expect(sunlight(track([beyond, 0], [beyond, 0]), sparse).events).toEqual(
+        []
+      );
+    }
+  );
 });
 
 describe('daylight', () => {

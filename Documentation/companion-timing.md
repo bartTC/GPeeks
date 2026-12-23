@@ -84,23 +84,53 @@ earliest known colour.
 
 With a cycling estimate, Companion interpolates time at whole kilometres
 according to the share of moving time. During a break the time changes at a
-fixed position. The calculation samples the sun's elevation at intervals of up
-to five minutes, subject to a limit of 2,880 steps per pair of samples.
+fixed position. The sun's elevation at each time and place determines the light
+on the route.
 
 | Solar elevation | Rising | Falling |
 | -- | -- | -- |
 | −6° | Dawn | Nightfall |
 | −0.833° | Sunrise | Sunset |
 
-These are the [same thresholds as on the Mac](times-and-daylight.md). The
-interval between crossings is civil twilight. Its length on the timeline depends
-on the distance covered. A whole twilight at one stop appears as a narrow
-stripe.
+These are the [same thresholds as on the Mac](times-and-daylight.md). Civil
+twilight runs from −6° up to but excluding −0.833°. Its length on the timeline
+depends on the distance covered. A change from day to night or night to day
+during a stop appears as a narrow stripe.
 
 ![Evening twilight from sunset at 21:21 to nightfall at 22:09. Morning twilight from dawn at 04:22 to sunrise at 05:08.](companion-twilight.svg)
 
 The evening interval in the diagram lasts 48 minutes and the morning interval 46
 minutes. The dots between the two marks have no fixed time value.
+
+### Polar day, polar night and twilight
+
+The sun can cross the same threshold twice without reaching the other one. The
+date, time and position along the track determine the crossings. There is no
+fixed latitude at which Companion switches to a polar calculation.
+
+| Light over 24 hours | Crossings in time order | Result on the timeline |
+| -- | -- | -- |
+| Midnight sun | None | Day throughout |
+| White night | Sunset, sunrise | Twilight around midnight, with daylight on either side |
+| Polar night with civil twilight | Dawn, nightfall | Twilight around midday, with night on either side |
+| Polar night below −6° | None | Night throughout |
+| Sun between the thresholds all day | None | Twilight throughout |
+
+For example, at 69.65° N, 18.96° E near Tromsø on 21 December 2027 the model
+gives dawn at about 08:31 UTC and nightfall at 12:53 UTC. The sun remains below
+the sunrise threshold. Those 4 hours and 22 minutes appear as a band of
+twilight. If a single stop covers the entire interval, the ride resumes in the
+same light. There is no band, stripe or pair of labels at that position.
+
+### Sampling near a threshold
+
+Companion normally checks the sun at intervals of up to five minutes. Near a
+daily maximum or minimum a short period of daylight or night can fall between
+two checks. When an interval starts less than 0.02° from either threshold,
+Companion subdivides it into steps of at most one minute, subject to a total
+limit of 2,880 steps between each pair of route samples. It interpolates the
+crossing time between successive checks. A shorter excursion that falls entirely
+between checks can still go undetected.
 
 ## Code reference
 

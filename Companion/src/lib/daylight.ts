@@ -8,6 +8,11 @@
  */
 import type { TrackPoint, Coordinates } from './types.ts';
 
+const horizon = -0.833;
+const civilTwilight = -6;
+const refineWithin = 0.02; // degrees from a threshold
+const maxSteps = 2880;
+
 /**
  * A fix, arrival or departure in Unix seconds and metres from the start.
  * The vertical position `y` is in CSS pixels from the top of the track.
@@ -113,8 +118,9 @@ const paths = {
  * threshold between them.
  *
  * Interpolate time and place between samples, keeping the rider stationary
- * during a stop. Check the sun at intervals of at most five minutes, capped
- * at 2,880 steps per pair of samples. Return events from top to bottom.
+ * during a stop. Check the sun every five minutes or less, more often near
+ * the thresholds, capped at 2,880 steps per pair of samples. Return events
+ * from top to bottom.
  */
 export function sunlight(points: TrackPoint[], samples: Sample[]) {
   const events: {
@@ -129,11 +135,11 @@ export function sunlight(points: TrackPoint[], samples: Sample[]) {
     const height = elevation(time, at(points, distance));
     start ??= height;
     if (previous) {
-      for (const limit of [-0.833, -6]) {
+      for (const limit of [horizon, civilTwilight]) {
         if (height < limit === previous.height < limit) continue;
         const f = (limit - previous.height) / (height - previous.height);
         const rising = height > previous.height;
-        const soft = limit === -6;
+        const soft = limit === civilTwilight;
         events.push({
           name: soft
             ? rising
@@ -156,12 +162,30 @@ export function sunlight(points: TrackPoint[], samples: Sample[]) {
     // Bound the cost of malformed files with extremely long stops.
     const steps = Math.max(
       1,
-      Math.min(2880, Math.ceil((end.time - from.time) / 300))
+      Math.min(maxSteps, Math.ceil((end.time - from.time) / 300))
     );
-    for (let j = 1; j <= steps; j++) {
-      const lerp = (key: keyof Sample) =>
-        from[key] + ((end[key] - from[key]) * j) / steps;
-      sample(lerp('time'), lerp('distance'), lerp('y'));
+    const interval = (end.time - from.time) / steps;
+    let spare = maxSteps - steps;
+    for (let j = 0; j < steps; j++) {
+      // Near a daily maximum or minimum the sun can cross the same threshold
+      // twice in five minutes. Only refine the small band around each limit.
+      let parts = 1;
+      if (
+        previous &&
+        interval > 60 &&
+        spare > 0 &&
+        (Math.abs(previous.height - horizon) < refineWithin ||
+          Math.abs(previous.height - civilTwilight) < refineWithin)
+      ) {
+        parts = Math.min(Math.ceil(interval / 60), spare + 1);
+        spare -= parts - 1;
+      }
+      for (let part = 1; part <= parts; part++) {
+        const fraction = (j + part / parts) / steps;
+        const lerp = (key: keyof Sample) =>
+          from[key] + (end[key] - from[key]) * fraction;
+        sample(lerp('time'), lerp('distance'), lerp('y'));
+      }
     }
   }
   return {
@@ -208,7 +232,11 @@ export function daylight(
   const { start, end, events } = sunlight(points, samples);
   const amber = 'light-dark(#ffe3bf,#4c3021)';
   const colour = (angle: number) =>
-    angle < -6 ? 'var(--night)' : angle < -0.833 ? amber : 'var(--paper)';
+    angle < civilTwilight
+      ? 'var(--night)'
+      : angle < horizon
+        ? amber
+        : 'var(--paper)';
   const topColour = colour(end);
   if (samples.length === 1)
     return { height, background: topColour, topColour, labels, edges: [] };
@@ -256,9 +284,18 @@ export function daylight(
       const rose = 'light-dark(#f3d9db,#40283b) ' + px((prev.y + y) / 2);
       if (dusk) stops.push(rose, warm);
       else stops.push(warm, rose);
-    } else if (prev?.name === 'Sunrise' && name === 'Sunset') {
-      // At high latitudes the whole night can be twilight.
-      stops.push(amber + ' ' + px((prev.y + y) / 2));
+    } else if (
+      (prev?.name === 'Sunrise' && name === 'Sunset') ||
+      (prev?.name === 'Nightfall' && name === 'Dawn')
+    ) {
+      // Twilight can last all night in summer or be the only light in
+      // winter. A stop spanning it returns to the same light on both sides.
+      if (prev.y === y) {
+        hidden.add(i - 1);
+        hidden.add(i);
+      } else {
+        stops.push(amber + ' ' + px((prev.y + y) / 2));
+      }
     }
     const boundary = soft ? 'var(--night)' : 'var(--paper)';
     stops.push(boundary + ' ' + px(y));

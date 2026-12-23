@@ -1337,6 +1337,66 @@ test('timeline without elevation or start uses elapsed time', async () => {
   await expect(page.locator('#daylight')).toBeEmpty();
 });
 
+// The same 111 km near Tromsø as in DaylightPlanTests on the Mac. From 04:00 UTC
+// the faster ride ends before dawn. The slower ride includes both crossings
+// of −6° but the sun never reaches the horizon.
+test('a slower forecast brings polar twilight into the timeline in both themes', async () => {
+  const { page } = t;
+  await page.addInitScript(
+    "localStorage.setItem('gpeeks-companion:location-off', '1')"
+  );
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(t.url);
+  const points = Array.from(
+    { length: 101 },
+    (_, i) =>
+      `<trkpt lat="${i % 2 ? 69.66 : 69.65}" lon="18.96"><ele>0</ele></trkpt>`
+  ).join('');
+  await page.setInputFiles('#file', {
+    name: 'polar.gpx',
+    mimeType: 'application/gpx+xml',
+    buffer: Buffer.from(`<gpx version="1.1"><metadata><extensions>
+      <g:settings xmlns:g="urn:gpeeks:gpx:1" start="2027-12-21T04:00:00Z" daynight="true"/>
+      </extensions></metadata><trk><trkseg>${points}</trkseg></trk></gpx>`)
+  });
+  await page.locator('#timeline').tap();
+  const layer = page.locator('#daylight');
+  const labels = layer.locator('.solar');
+  await setSpeed(page, 30);
+  await expect(layer).toHaveCSS('background-image', /linear-gradient/);
+  await expect(labels).toHaveCount(0);
+  await setSpeed(page, 10);
+  await expect(labels).toHaveCount(2);
+  for (const [label, event, minutes] of [
+    [labels.first(), 'Nightfall', 12 * 60 + 53],
+    [labels.last(), 'Dawn', 8 * 60 + 31]
+  ] as const) {
+    const [name, time] = (await label.getAttribute('aria-label'))!.split(' ');
+    expect(name).toBe(event);
+    const [hour, minute] = time.split(':').map(Number);
+    expectClose(hour * 60 + minute, minutes, { delta: 2 });
+  }
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await expect(page.locator('html')).toHaveCSS('color-scheme', colorScheme);
+    const night = await page
+      .locator('.finish-light')
+      .evaluate((el) => getComputedStyle(el).backgroundColor);
+    const amber =
+      colorScheme === 'light' ? 'rgb(255, 227, 191)' : 'rgb(76, 48, 33)';
+    const gradient = await layer.evaluate(
+      (el) => getComputedStyle(el).backgroundImage
+    );
+    expect(gradient).toContain(amber);
+    expect(new Set(gradient.match(/rgb\([^)]+\)/g))).toEqual(
+      new Set([night, amber])
+    );
+  }
+  await setSpeed(page, 30);
+  await expect(labels).toHaveCount(0);
+  await expect(layer).not.toHaveCSS('background-image', /rgb\(76, 48, 33\)/);
+});
+
 test('timeline live daylight without a planned start', async () => {
   const page = t.page;
   await page.clock.setFixedTime('2027-07-23T19:10:00Z');
