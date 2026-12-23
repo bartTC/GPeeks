@@ -10,25 +10,7 @@ import type { Forecast } from './forecast.ts';
 import type { PositionState } from './position.ts';
 import { duration } from './time.ts';
 
-type CutoffPoint = Pick<Waypoint, 'id' | 'name' | 'cutoff' | 'stop'> & {
-  distance?: number | null;
-};
-
-/**
- * Three preset alarm durations in minutes around a break: two minutes either
- * side of a short break, otherwise steps of about a fifth of it, rounded to
- * five minutes. A 0 for a one-minute break is shown as unavailable.
- */
-export function choices(minutes: number) {
-  if (minutes <= 5)
-    return [minutes === 1 ? 0 : Math.max(1, minutes - 2), minutes, minutes + 2];
-  const step = Math.ceil(minutes / 25) * 5;
-  return [
-    Math.ceil((minutes - step) / 5) * 5,
-    minutes,
-    Math.floor((minutes + step) / 5) * 5
-  ];
-}
+type CutoffPoint = Pick<Waypoint, 'id' | 'name' | 'cutoff' | 'distance'>;
 
 /** The `shortcuts://` link that runs the GPeeks Alarm shortcut with an HH:mm time. */
 export function shortcutURL(time: string) {
@@ -63,97 +45,87 @@ export function nextAlarm(now: Date, hour: number, minute: number) {
     : null;
 }
 
-/** A margin as "25 min margin" or "10 min late". */
-function marginText(seconds: number) {
-  return duration(Math.abs(seconds)) + (seconds < 0 ? ' late' : ' margin');
-}
-
-/**
- * The visible waypoints on the track and the finish, for the cut-off list.
- *
- * The finish is left out only when the last waypoint lies at the finish and
- * the route has no other cut-off.
- */
+/** Stage ends and deadlines, plus the destination even without a deadline. */
 export function upcomingPoints(ride: Ride) {
-  const points: CutoffPoint[] = ride.waypoints.filter(
+  const visible = ride.waypoints.filter(
     (p) => !p.hidden && p.distance !== null
   );
-  const finish: CutoffPoint = {
-    id: 'finish',
-    name: 'Finish',
-    cutoff: ride.settings?.cutoff
-  };
-  const last = points.at(-1);
-  // A named destination and the route can have different deadlines.
-  if (
-    last?.distance !== ride.totalDistance ||
-    (finish.cutoff && last.cutoff !== finish.cutoff)
-  )
-    points.push(finish);
+  const last = visible.at(-1);
+  const cutoff = ride.settings?.cutoff;
+  // Preserve a separate destination deadline if it differs from the route's.
+  const destination =
+    last?.distance === ride.totalDistance &&
+    (!cutoff || last.cutoff === cutoff);
+  const points: CutoffPoint[] = visible.filter(
+    (p) => p.endsStage || p.cutoff || (destination && p === last)
+  );
+  if (!destination)
+    points.push({
+      id: 'finish',
+      name: 'Finish',
+      cutoff,
+      distance: ride.totalDistance
+    });
   return points;
 }
 
 /**
- * What an alarm `delay` seconds from now would do to the cut-offs.
- *
- * A proposed break replaces only the wait already included at this
- * position: at a stop with ten minutes of break left, a 25-minute alarm
- * moves everything by fifteen. All future stops, even hidden ones, are
- * already in the ride forecast. The summary names the tightest cut-off. The
- * list, worked out only when `expanded`, gives the arrival, break and margin
- * of each point ahead, moved by the break only `withAlarm`. Without a
- * forecast it still lists the points ahead of the rider.
+ * The alarm replaces only the wait left at the current stop. Later breaks
+ * are already in both arrivals. Keep the finish and the next two deadlines
+ * visible, filling unused places with stage ends in route order.
  */
 export function previewCutoffs(
   points: CutoffPoint[],
   result: Forecast | null,
   delay: number,
   time: (seconds: number) => string,
-  withAlarm: boolean,
-  expanded: boolean,
   state: PositionState
 ) {
-  const shift = delay - (result?.wait ?? 0);
-  const critical = result?.critical;
-  const rough = result?.approximate ? '≈ ' : '';
-  const margin = critical ? critical.margin - shift : null;
-  const name = points.find((p) => p.id === critical?.id)?.name;
-  const summary = {
-    heading: critical ? 'Tightest cut-off · ' + name : 'Upcoming waypoints',
-    margin: critical ? rough + marginText(margin!) : '',
-    tight: margin !== null && margin < 1200,
-    late: margin !== null && margin < 0
-  };
-  if (!expanded) return { summary, items: [] };
-  const adjustment = withAlarm ? shift : 0;
   const rows = new Map(result?.waypoints.map((row) => [row.id, row]));
   if (result) rows.set('finish', result.finish);
-  const items = [];
-  for (const point of points) {
+  const ahead = points.filter((point) => {
+    if (result) return rows.has(point.id);
+    if (point.id === 'finish' || state.distance == null) return true;
+    return (
+      point.distance! > state.distance ||
+      (point.distance === state.distance &&
+        !state.at &&
+        point.id === state.target?.id)
+    );
+  });
+  const stops = ahead.slice(0, -1);
+  const visible = new Set(stops.filter((p) => p.cutoff).slice(0, 2));
+  for (const point of stops) {
+    if (visible.size === 2) break;
+    visible.add(point);
+  }
+  const shift = delay - (result?.wait ?? 0);
+  const rough = result?.approximate ? '≈ ' : '';
+  const items = ahead.reverse().map((point, index) => {
     const row = rows.get(point.id);
-    if (result && !row) continue;
-    if (!result && point.id !== 'finish' && state.distance != null) {
-      if (point.distance! < state.distance) continue;
-      if (
-        point.distance === state.distance &&
-        (state.at || point.id !== state.target?.id)
-      )
-        continue;
-    }
-    const info = [];
-    if (row?.arrival != null)
-      info.push('ETA ' + rough + time(row.arrival + adjustment));
-    else if (row) info.push('In ' + duration(row.elapsed + adjustment));
-    if (point.stop) info.push('Break ' + duration(point.stop));
-    const remaining = row?.margin == null ? null : row.margin - adjustment;
-    items.push({
+    const arrival = (delta: number) => {
+      if (!row) return '';
+      return (
+        rough +
+        (row.arrival == null
+          ? duration(row.elapsed + delta)
+          : time(row.arrival + delta))
+      );
+    };
+    const remaining = row?.margin == null ? null : row.margin - shift;
+    return {
+      id: point.id,
       name: point.name,
-      critical: critical?.id === point.id,
-      info: info.join(' · '),
-      cutoff: point.cutoff
-        ? 'Cut-off ' + time(Date.parse(point.cutoff) / 1000)
-        : '',
-      margin: remaining == null ? '' : rough + marginText(remaining),
+      extra: index > 0 && !visible.has(point),
+      current: arrival(0),
+      proposed: arrival(shift),
+      cutoff: point.cutoff ? time(Date.parse(point.cutoff) / 1000) : '',
+      margin:
+        remaining == null
+          ? ''
+          : rough +
+            duration(Math.abs(remaining)).replace(/ 0 min$/, '') +
+            (remaining < 0 ? ' late' : ''),
       urgency:
         remaining == null
           ? ''
@@ -162,7 +134,18 @@ export function previewCutoffs(
             : remaining < 1200
               ? 'tight'
               : ''
-    });
+    };
+  });
+  // Adjacent hidden stops unfold together at their place on the timeline.
+  const groups: { extra: boolean; items: typeof items }[] = [];
+  for (const item of items) {
+    const previous = groups.at(-1);
+    if (item.extra && previous?.extra) previous.items.push(item);
+    else groups.push({ extra: item.extra, items: [item] });
   }
-  return { summary, items };
+  return {
+    groups,
+    folded: stops.length - visible.size,
+    gap: !!items[1]?.extra
+  };
 }

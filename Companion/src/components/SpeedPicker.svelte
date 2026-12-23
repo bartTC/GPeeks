@@ -101,7 +101,7 @@ average. Only applying the speed changes the ride.
 
 <dialog
   id="speed-sheet"
-  class="map-sheet detail-sheet"
+  class="map-sheet detail-sheet slide-up"
   {@attach dismissOutside}
   aria-labelledby="speed-heading"
   bind:this={sheet}
@@ -178,16 +178,6 @@ average. Only applying the speed changes the ride.
 </dialog>
 
 <style>
-  @media (prefers-reduced-motion: no-preference) {
-    #speed-sheet[open] {
-      animation: slide-up 190ms ease-out;
-    }
-    @keyframes slide-up {
-      from {
-        transform: translateY(100%);
-      }
-    }
-  }
   .speed-picker {
     margin-block: 0.75rem;
   }

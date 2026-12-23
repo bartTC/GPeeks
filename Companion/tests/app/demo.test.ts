@@ -50,6 +50,10 @@ test('demo uses no device location or saved ride', async () => {
   await demo.locator('#alarm-open').tap();
   await expect(demo.locator('#set-alarm')).toHaveText('Preview only');
   await expect(demo.locator('#alarm-sheet a[href]')).toHaveCount(0);
+  await expect(demo.locator('#set-alarm')).toHaveAttribute(
+    'aria-disabled',
+    'true'
+  );
   expect(await demo.evaluate('touched')).toEqual([]);
   expect(
     await page.evaluate("localStorage.getItem('gpeeks-companion:appearance')")
@@ -297,7 +301,7 @@ test('setting Current Time keeps the start and position and advances from the ne
   await page.locator('#alarm-open').tap();
   await expect(page.locator('#alarm-hour .chosen')).toHaveText('00');
   await expect(page.locator('#alarm-minute .chosen')).toHaveText('30');
-  await expect(page.locator('#alarm-interval')).toHaveText('In 20 min');
+  await expect(page.locator('#alarm-interval')).toHaveText('20 min');
   await page.keyboard.press('Escape');
   await page.locator('#sim-toggle').tap();
   await page.locator('#sim-reset').tap();
@@ -385,28 +389,35 @@ test('the alarm at Water uses the simulated time for the wait, presets and cut-o
   const minutes = page.locator('#alarm-minute .chosen');
   await expect(page.locator('#alarm-hour .chosen')).toHaveText('19');
   await expect(minutes).toHaveText('39');
-  await expect(interval).toHaveText('In 20 min');
+  await expect(interval).toHaveText('20 min');
   await expect(page.locator('#alarm-options [aria-pressed=true]')).toHaveText(
     '20 min'
   );
-  // CP3 at 22:03 without a break, against a 21:45 cut-off.
-  await expect(page.locator('#alarm-summary')).toContainText('38 min late');
+  // The forecast already includes the 20-minute break. The alarm replaces it.
+  const cp3 = page
+    .locator('#cutoff-list .stop')
+    .filter({ hasText: 'CP3 missed' });
+  await expect(cp3.locator('.current')).toHaveText('22:23');
+  await expect(cp3.locator('.proposed')).toHaveText('22:23');
+  await expect(cp3.locator('.late')).toHaveText('38 min late');
   await page.locator('#alarm-options button').first().tap();
-  await expect(minutes).toHaveText('34');
-  await expect(interval).toHaveText('In 15 min');
-  await expect(page.locator('#alarm-summary')).toContainText('33 min late');
+  await expect(minutes).toHaveText('29');
+  await expect(interval).toHaveText('10 min');
+  await expect(cp3.locator('.current')).toHaveText('22:23');
+  await expect(cp3.locator('.proposed')).toHaveText('22:13');
+  await expect(cp3.locator('.late')).toHaveText('28 min late');
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   await page.locator('#alarm-open').tap();
   await expect(page.locator('#alarm-hour .chosen')).toHaveText('19');
   await expect(minutes).toHaveText('39');
-  await expect(interval).toHaveText('In 20 min');
+  await expect(interval).toHaveText('20 min');
   await page
     .locator('#sim-take-break')
     .evaluate((el) => (el as HTMLElement).click());
   await expect(page.locator('#sim-now')).toHaveValue('19:34');
   await expect(minutes).toHaveText('39');
-  await expect(interval).toHaveText('In 5 min');
+  await expect(interval).toHaveText('5 min');
 });
 
 /** What the timeline shows, in px from the top of the shading. */
@@ -822,7 +833,7 @@ test('a planned night at the hotel is inline and riding through removes its dela
   await page.locator('.waypoint-alarm').tap();
   await expect(page.locator('#alarm-hour .chosen')).toHaveText('01');
   await expect(page.locator('#alarm-minute .chosen')).toHaveText('07');
-  await expect(page.locator('#alarm-interval')).toHaveText(/^Tomorrow · in /);
+  await expect(page.locator('#alarm-sheet .tomorrow')).toHaveText('Tomorrow');
   await expect(page.locator('#set-alarm')).toHaveText('Preview only');
   await expect(page.locator('#set-alarm')).not.toHaveAttribute('href');
   await page.keyboard.press('Escape');

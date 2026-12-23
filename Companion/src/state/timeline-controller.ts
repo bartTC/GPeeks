@@ -16,7 +16,7 @@ import type AlarmPicker from '../components/AlarmPicker.svelte';
 import { clock } from '#ride-runtime';
 import { distanceText, integer, km, speedText } from '../lib/numbers.ts';
 import { currentPosition, positionEvents } from './location.svelte.ts';
-import { offsetMinutes, duration } from '../lib/time.ts';
+import { timelineClock, duration } from '../lib/time.ts';
 import { showDetails } from './map.svelte.ts';
 import { flushSync } from 'svelte';
 import { timeline as trip } from './timeline.svelte.ts';
@@ -135,20 +135,8 @@ export function openTimeline(
     Object.assign(new LayoutRow(), item)
   );
   const start = ride.settings?.start;
-  const shift = offsetMinutes(start);
-  const minutes = (t: number) =>
-    Math.round(t / 60) +
-    (start ? shift : -new Date(t * 1000).getTimezoneOffset());
-  let day: number;
-  const time = (seconds: number) => {
-    const m = minutes(seconds);
-    const days = Math.floor(m / 1440) - day;
-    const stamp = new Date(m * 60000).toISOString().slice(11, 16);
-    return (
-      stamp +
-      (days && Math.abs(days) < 100 ? (days > 0 ? ' +' : ' ') + days : '')
-    );
-  };
+  let formatTime: ReturnType<typeof timelineClock>;
+  const time = (seconds: number) => formatTime(seconds);
   let original = session.plan;
   let plan = times(original);
   let distanceLeft = false,
@@ -671,10 +659,9 @@ export function openTimeline(
         : null;
     for (const animation of glides.splice(0)) animation.cancel();
     const state = currentPosition!.state;
-    day = Math.floor(
-      minutes(
-        start && state.distance == null ? Date.parse(start) / 1000 : now()
-      ) / 1440
+    formatTime = timelineClock(
+      start,
+      start && state.distance == null ? Date.parse(start) / 1000 : now()
     );
     const result = projection(session);
     const off = state.status === 'off-track',
@@ -759,11 +746,8 @@ export function openTimeline(
   positionEvents.addEventListener('change', schedule);
   return {
     alarm: () =>
-      openAlarm(
-        session,
-        currentPosition!.state.at ?? null,
-        () => projection(session),
-        time
+      openAlarm(session, currentPosition!.state.at ?? null, () =>
+        projection(session)
       ),
     speed() {
       const last = rows.at(-1)!;

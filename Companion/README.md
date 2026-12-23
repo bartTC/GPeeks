@@ -273,23 +273,25 @@ missing, the guide offers a prompt, manual creation or a check of the existing
 actions. See
 [Check your iPhone shortcut](../Documentation/companion.md#check-your-iphone-shortcut).
 
-The timeline header and the waypoint details share one alarm picker. The
-waypoint alarm opens at the planned departure in device time. Without a
-departure time it uses the middle preset. Before reaching the waypoint, the
-picker omits the cut-off preview because the interval includes travel time. The
-middle preset uses the planned break or the default from Settings (initially 20
-minutes). The two other choices scale with that duration. Set the time using the
-wheels or a preset, then tap **Set alarm** to hand off to Shortcuts. Reopen from
-the header within two minutes to adjust the last requested time for a second
-alarm. The simulator previews the selection using **Current Time** for the
-presets, remaining time and cut-off comparison. It never sends a request to
-Shortcuts.
+The timeline header and waypoint details open the same bottom sheet. The
+waypoint sets the wheels to the planned departure in device time. Until the
+rider arrives, the interval includes travel time, so that entry point omits the
+comparison. Without a departure time, both entry points use the planned break if
+it is under 24 hours, then **Default alarm duration** (initially 20 minutes).
+Reopening from the header at the same stop within two minutes recalls the last
+requested alarm if it is still ahead.
 
-The summary shows the tightest upcoming cut-off, including the finish. Tap it to
-compare **Current ETA** and **With alarm** for all upcoming waypoints. The
-preview replaces any remaining wait at the current stop with the time until the
-alarm. It leaves later stops and the ride forecast unchanged. Orange choices
-leave no margin or miss a deadline.
+The 10, 20 and 30 minute buttons always count from now. The interval in the
+header counts down to the selected time. Only **Set alarm** sends the selected
+time to Shortcuts. The simulator uses **Current Time** and disables the handoff.
+
+The preview shows the finish above the next two cut-offs. Stage ends fill any
+unused places. **More stops** reveals the remaining stage ends and cut-offs in
+route order for the rest of the session in the sheet. Each row compares the
+current arrival on the left with departure at the alarm on the right. The margin
+uses the right-hand arrival. The preview replaces the remaining wait at the
+current stop and preserves later breaks. An orange button means at least one
+cut-off would have no margin left, even if its row is folded.
 
 ## Ride map
 

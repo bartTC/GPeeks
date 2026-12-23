@@ -1,11 +1,8 @@
 <!--
 @component
-The alarm sheet: pick a time, see what a break that long does to the
-cut-offs, and hand the time to the GPeeks Alarm shortcut. For a stop with a
-planned break the presets are around that break, otherwise around the
-default duration. Reopening from the header within two minutes recalls the
-last request. The waypoint button always starts with its departure instead.
-The simulator sends nothing.
+The alarm sheet compares the current forecast and leaving at the selected
+time. The preview never changes the ride. A waypoint opens at its departure.
+The header recalls the last request for two minutes. The simulator sends nothing.
 -->
 <script lang="ts">
   import type { PointID } from '../lib/types.ts';
@@ -13,13 +10,9 @@ The simulator sends nothing.
   import { alarmClock } from '#ride-runtime';
   import { positionEvents, currentPosition } from '../state/location.svelte.ts';
   import { settings } from '../state/settings.svelte.ts';
-  import { duration } from '../lib/time.ts';
-  import {
-    choices,
-    previewCutoffs,
-    shortcutURL,
-    upcomingPoints
-  } from '../lib/alarm.ts';
+  import { duration, timelineClock } from '../lib/time.ts';
+  import { previewCutoffs, shortcutURL, upcomingPoints } from '../lib/alarm.ts';
+  import { dismissOutside } from './dismissOutside.ts';
   import NumberWheel from './NumberWheel.svelte';
 
   type BreakAlarm = {
@@ -29,24 +22,21 @@ The simulator sends nothing.
   type Context = {
     session: RideSession;
     key: PointID | 'global';
-    presets: number[];
     points: ReturnType<typeof upcomingPoints>;
     forecast: () => ReturnType<RideSession['forecast']>;
-    time: (seconds: number) => string;
     waypoint?: BreakAlarm;
   };
+
   const demo = __DEMO__;
   const requests = new WeakMap<
     RideSession,
     { key: PointID | 'global'; sent: number; target: Date }
   >();
   let sheet: HTMLDialogElement;
-  let details: HTMLDialogElement;
   let context = $state.raw<Context>();
   let hour = $state(0);
   let minute = $state(0);
   let now = $state(new Date());
-  let withAlarm = $state(true);
   let expanded = $state(false);
   let { onrequest }: { onrequest: (stamp: string) => void } = $props();
 
@@ -64,25 +54,18 @@ The simulator sends nothing.
     session: RideSession,
     stop: { id: PointID; stop?: number | null } | null,
     forecast: Context['forecast'],
-    time: Context['time'],
     waypoint?: BreakAlarm
   ) {
     const key = stop?.stop ? stop.id : 'global';
     const planned = Math.round((stop?.stop ?? 0) / 60);
-    const presets = choices(
-      planned > 0 && planned < 1440 ? planned : settings.alarmMinutes
-    );
     context = {
       session,
       key,
-      presets,
       points: upcomingPoints(session.ride),
       forecast,
-      time,
       waypoint
     };
     expanded = false;
-    withAlarm = true;
     (waypoint?.onrequest ?? onrequest)('');
     const last = requests.get(session);
     now = alarmClock.now();
@@ -95,7 +78,10 @@ The simulator sends nothing.
     if (waypoint?.departure != null)
       selectTime(new Date(Math.round(waypoint.departure / 60) * 60000));
     else if (!waypoint && repeat) selectTime(last.target);
-    else selectPreset(presets[1]);
+    else
+      selectPreset(
+        planned > 0 && planned < 1440 ? planned : settings.alarmMinutes
+      );
     sheet.showModal();
     sheet.scrollTop = 0;
   }
@@ -137,7 +123,9 @@ The simulator sends nothing.
   const delay = $derived(
     target ? (target.getTime() - now.getTime()) / 1000 : 0
   );
-  const interval = $derived(duration(Math.ceil(delay / 60) * 60));
+  const interval = $derived(
+    duration(Math.ceil(delay / 60) * 60).replace(/ 0 min$/, '')
+  );
   const preview = $derived.by(() => {
     if (
       !context ||
@@ -150,21 +138,22 @@ The simulator sends nothing.
     )
       return null;
     const result = context.forecast();
+    const start = context.session.ride.settings?.start;
+    const state = currentPosition.state;
+    const base =
+      start && state.distance == null
+        ? Date.parse(start) / 1000
+        : now.getTime() / 1000;
     return {
       result,
       ...previewCutoffs(
         context.points,
         result,
         delay,
-        context.time,
-        withAlarm,
-        expanded,
-        currentPosition.state
+        timelineClock(start, base),
+        state
       )
     };
-  });
-  $effect(() => {
-    if (!preview && expanded) details.close();
   });
 
   /** Whether an alarm this many minutes away would miss the tightest cut-off. */
@@ -177,16 +166,8 @@ The simulator sends nothing.
     );
   }
 
-  const options = $derived(
-    (context?.presets ?? []).map((minutes) => {
-      const disabled = !minutes || minutes >= 1440;
-      return {
-        minutes,
-        disabled,
-        risk: !disabled && risky(minutes),
-        label: disabled ? '—' : minutes + ' min'
-      };
-    })
+  const presets = $derived(
+    [10, 20, 30].map((minutes) => ({ minutes, risk: risky(minutes) }))
   );
 
   /** Records the request and closes the sheet; the link itself opens Shortcuts. */
@@ -199,25 +180,42 @@ The simulator sends nothing.
     sheet.close();
     (context.waypoint?.onrequest ?? onrequest)(stamp);
   }
-
-  function showCutoffs() {
-    expanded = true;
-    details.showModal();
-    details.scrollTop = 0;
-  }
 </script>
+
+{#snippet stampText(text: string)}
+  {#each text.split(/ (?=[+-]\d+$)/) as part, index}
+    {#if index}<sup>{part}</sup>{:else}{part}{/if}
+  {/each}
+{/snippet}
 
 <dialog
   id="alarm-sheet"
+  class="map-sheet detail-sheet slide-up"
+  {@attach dismissOutside}
   aria-labelledby="alarm-heading"
   bind:this={sheet}
   onclose={() => (context = undefined)}
 >
   <header>
     <h2 id="alarm-heading">Alarm</h2>
-    <button class="round" aria-label="Close alarm" onclick={() => sheet.close()}
-      >✕</button
+    <output id="alarm-interval" aria-live="polite">
+      {#if target}
+        <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 7v5l3.5 2" />
+        </svg>
+        {interval}
+      {/if}
+    </output>
+    <button
+      class="round"
+      aria-label="Close alarm"
+      onclick={() => sheet.close()}
     >
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+        <path d="M6 6l12 12M6 18 18 6" />
+      </svg>
+    </button>
   </header>
   <div class="sheet">
     <div class="speed-picker">
@@ -237,40 +235,98 @@ The simulator sends nothing.
         bind:value={minute}
       />
     </div>
-    <output id="alarm-interval" aria-live="polite">
-      {target
-        ? (tomorrow ? 'Tomorrow · in ' : 'In ') + interval
-        : 'This time is unavailable. Choose another time.'}
-    </output>
+    {#if !target}
+      <p class="date-warning" role="alert"
+        >This time is unavailable. Choose another time.</p
+      >
+    {:else if tomorrow}
+      <p class="tomorrow">Tomorrow</p>
+    {/if}
     {#if otherDay}
       <p class="date-warning"
         >This alarm will ring on a different day from the planned departure.</p
       >
     {/if}
     <div id="alarm-options">
-      {#each options as { minutes, disabled, risk, label }}
+      {#each presets as { minutes, risk }}
         <button
-          {disabled}
           class={{ risky: risk }}
           aria-pressed={!!target && Math.ceil(delay / 60) === minutes}
-          aria-label={label + (risk ? ', at risk of missing a cut-off' : '')}
+          aria-label={
+            minutes + ' min' + (risk ? ', at risk of missing a cut-off' : '')
+          }
           onclick={() => selectPreset(minutes)}
-          >{label}</button
+          >{minutes} min</button
         >
       {/each}
     </div>
-    <button
-      id="alarm-summary"
-      aria-haspopup="dialog"
-      onclick={showCutoffs}
-      hidden={!preview}
-      class={{ tight: preview?.summary.tight, late: preview?.summary.late }}
-    >
-      <span>{preview?.summary.heading}</span
-      ><strong>{preview?.summary.margin}</strong>
-    </button>
+    {#if preview?.groups.length}
+      <ol
+        id="cutoff-list"
+        aria-label="Current ETA compared with leaving at the alarm"
+        class={{ expanded }}
+      >
+        {#each preview.groups as group, index (group.items[0].id)}
+          <li
+            class={{ extra: group.extra, gap: index === 0 && preview.gap }}
+            inert={group.extra && !expanded}
+          >
+            <div class="clip">
+              <div class="stops">
+                {#each group.items as item (item.id)}
+                  <div class="stop">
+                    <div class="arrival">
+                      <b class="name" title={item.name}>{item.name}</b>
+                      {#if item.current}
+                        <span class="pair">
+                          <span class="current">{@render
+                            stampText(item.current)
+                          }</span>
+                          <svg
+                            width="18"
+                            height="18"
+                            viewBox="0 0 24 24"
+                            aria-hidden="true"
+                          >
+                            <path d="M3 12h17m-6-6 6 6-6 6" />
+                          </svg>
+                          <b class="proposed">{@render
+                            stampText(item.proposed)
+                          }</b>
+                        </span>
+                      {/if}
+                    </div>
+                    {#if item.cutoff}
+                      <div class="deadline">
+                        <span>Cut-off {@render stampText(item.cutoff)}</span>
+                        {#if item.margin}<strong class={item.urgency}>{
+                            item.margin
+                          }</strong>{/if}
+                      </div>
+                    {/if}
+                  </div>
+                {/each}
+              </div>
+            </div>
+          </li>
+        {/each}
+      </ol>
+      {#if preview.folded && !expanded}
+        <button
+          id="alarm-more"
+          aria-controls="cutoff-list"
+          onclick={() => (expanded = true)}
+        >
+          {preview.folded +
+            (preview.folded === 1 ? ' more stop' : ' more stops')}
+          <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </button>
+      {/if}
+    {/if}
     <a
-      class="primary"
+      class="capsule"
       id="set-alarm"
       href={target && !demo ? shortcutURL(stamp) : undefined}
       aria-disabled={!target || demo || undefined}
@@ -279,80 +335,43 @@ The simulator sends nothing.
     >
   </div>
 </dialog>
-<dialog
-  id="cutoffs"
-  class="map-sheet"
-  aria-labelledby="cutoff-heading"
-  bind:this={details}
-  onclose={() => (expanded = false)}
->
-  <header>
-    <div>
-      <h2 id="cutoff-heading">Upcoming waypoints</h2>
-      <p id="cutoff-context">
-        {!preview?.result
-          ? 'No arrival estimate'
-          : withAlarm
-            ? 'Leaving in ' + interval
-            : 'Current forecast'}
-      </p>
-    </div>
-    <button
-      class="round"
-      aria-label="Close waypoints"
-      onclick={() => details.close()}
-      >✕</button
-    >
-  </header>
-  <div
-    id="cutoff-mode"
-    role="group"
-    aria-label="Departure time"
-    hidden={!preview?.result}
-  >
-    <button
-      type="button"
-      aria-pressed={!withAlarm}
-      onclick={() => (withAlarm = false)}
-      >Current ETA</button
-    >
-    <button
-      type="button"
-      aria-pressed={withAlarm}
-      onclick={() => (withAlarm = true)}
-      >With alarm</button
-    >
-  </div>
-  <ol id="cutoff-list" class="sheet">
-    {#each preview?.items ?? [] as item}
-      <li class={{ critical: item.critical }}>
-        {#if item.critical}<small>Tightest cut-off</small>{/if}
-        <b>{item.name}</b>
-        {#if item.info}<span>{item.info}</span>{/if}
-        {#if item.cutoff}<span>{item.cutoff}</span>{/if}
-        {#if item.margin}<strong class={item.urgency}>{
-            item.margin
-          }</strong>{/if}
-      </li>
-    {/each}
-  </ol>
-</dialog>
 
 <style>
   #alarm-sheet .speed-picker > span {
     position: absolute;
     pointer-events: none;
   }
+  #alarm-sheet .speed-picker {
+    margin-top: 0.75rem;
+  }
+  #alarm-sheet svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
   #alarm-interval {
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
     color: var(--muted);
+    font-size: 0.875rem;
+    line-height: 1.15;
+    font-weight: 550;
     font-variant-numeric: tabular-nums;
+  }
+  .tomorrow,
+  .date-warning {
     text-align: center;
+  }
+  #alarm-sheet .tomorrow {
+    font-size: 0.9375rem;
   }
   #alarm-sheet .date-warning {
     margin-top: 6px;
     color: var(--orange);
-    text-align: center;
   }
   #alarm-options {
     display: grid;
@@ -376,99 +395,212 @@ The simulator sends nothing.
     background: color-mix(in srgb, var(--orange) 12%, var(--paper));
     color: var(--orange);
   }
-  #alarm-summary {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    width: 100%;
-    text-align: left;
-    border-top: 1px solid var(--line);
-    padding-top: 10px;
+  #cutoff-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 1rem;
+    line-height: 1.28;
+    font-variant-numeric: tabular-nums;
+  }
+  li {
+    position: relative;
+  }
+  .stop {
+    padding: 9px 0 8px 22px;
+    position: relative;
+  }
+  .stop::after {
+    content: '';
+    position: absolute;
+    top: 13px;
+    left: 0;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: 2px solid var(--blue);
+    background: var(--paper);
+  }
+  li:first-child .stop::after {
+    background: var(--blue);
+  }
+  li::before {
+    content: '';
+    position: absolute;
+    left: 5px;
+    top: 19px;
+    height: 100%;
+    border-left: 2px solid var(--line);
+  }
+  li:last-child::before {
+    display: none;
+  }
+  /* A stage before both selected deadlines unfolds below the last pin. */
+  li:has(+ .extra:last-child)::before {
+    height: calc(100% - 19px);
+    opacity: 0;
+  }
+  .expanded li:has(+ .extra:last-child)::before {
+    opacity: 1;
+  }
+  .extra:last-child .stop::before {
+    content: '';
+    position: absolute;
+    left: 5px;
+    top: 0;
+    bottom: 0;
+    border-left: 2px solid var(--line);
+  }
+  .extra:last-child .stop:last-child::before {
+    bottom: calc(100% - 19px);
+  }
+  #cutoff-list:not(.expanded) .gap::before {
+    border: 0;
+    width: 2px;
+    background: radial-gradient(circle, var(--muted) 1px, transparent 1.4px)
+      center top / 2px 6px repeat-y;
+  }
+  .arrival,
+  .deadline {
+    display: flex;
     align-items: center;
-    gap: 3px 8px;
+    justify-content: space-between;
+    gap: 8px;
   }
-  #alarm-summary::after {
-    content: '›';
-    color: var(--muted);
-    grid-area: 1 / 2 / 3;
-    font-size: 24px;
-  }
-  #alarm-summary span {
+  .name {
     overflow: hidden;
-    white-space: nowrap;
     text-overflow: ellipsis;
-    font-weight: 510;
+    white-space: nowrap;
   }
-  #alarm-summary strong,
-  #cutoff-list strong {
+  .pair {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+    white-space: nowrap;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  b {
+    font-weight: 655;
+    letter-spacing: -0.024em;
+  }
+  .proposed {
+    color: var(--ink);
+  }
+  li:first-child .arrival {
+    font-size: 1.1875rem;
+  }
+  li:first-child .proposed {
+    color: var(--blue);
+  }
+  sup {
+    font-size: 0.62em;
+    line-height: 0;
+    margin-left: 1px;
+  }
+  .deadline {
+    margin-top: 3px;
+    color: var(--muted);
+    font-weight: 500;
+    font-size: 0.8125rem;
+  }
+  .deadline strong {
     color: var(--green);
-    width: fit-content;
+    font-weight: 640;
+    font-size: 0.875rem;
   }
-  #alarm-summary.tight strong,
-  #cutoff-list .tight {
+  .deadline .tight {
     color: var(--orange);
   }
-  #alarm-summary.late strong,
-  #cutoff-list .late {
+  .deadline .late {
     color: #381b00;
     background: #ffaf68;
-    padding: 1px 9px;
     border-radius: 18px;
+    padding: 1px 6px;
+    font-size: 0.8125rem;
+  }
+  #alarm-more {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    color: var(--blue);
+    font-size: 0.9375rem;
+    margin: 2px auto -8px;
+  }
+  /* Release the space occupied by the button as the extra stops unfold. */
+  @media (prefers-reduced-motion: no-preference) {
+    #cutoff-list.expanded {
+      animation: release-space 620ms cubic-bezier(0.35, 0, 0.2, 1);
+    }
+    @keyframes release-space {
+      from {
+        padding-bottom: calc(2.75rem - 6px);
+      }
+    }
+  }
+  .extra {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 620ms cubic-bezier(0.35, 0, 0.2, 1);
+  }
+  .extra .clip {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .extra .stops {
+    opacity: 0;
+    transform: translateY(10px);
+    transition:
+      opacity 340ms ease,
+      transform 530ms ease;
+  }
+  .expanded .extra {
+    grid-template-rows: 1fr;
+  }
+  .expanded .extra .stops {
+    opacity: 1;
+    transform: none;
+    transition-delay: 85ms;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .extra,
+    .extra .stops {
+      transition: none;
+    }
+  }
+  @media (max-width: 368px) {
+    #cutoff-list {
+      font-size: 0.9375rem;
+    }
+    .pair {
+      gap: 4px;
+    }
+    li:first-child .arrival {
+      font-size: 1.0625rem;
+    }
+    .deadline {
+      font-size: 0.75rem;
+    }
   }
   #set-alarm {
     display: grid;
     place-items: center;
-    width: 100%;
-    text-align: center;
-    text-decoration-line: none;
+    width: fit-content;
+    max-width: 100%;
+    min-height: 3rem;
+    margin: 1.25rem auto 0;
+    padding-inline: 1.5rem;
+    font-size: 1.125rem;
+    text-decoration: none;
+  }
+  #set-alarm:focus-visible {
+    outline: 3px solid var(--blue);
+    outline-offset: 3px;
   }
   #set-alarm[aria-disabled] {
     opacity: 0.5;
-  }
-  #cutoff-context {
-    margin-top: 0.25rem;
-    color: var(--muted);
-    font-size: 1rem;
-  }
-  #cutoff-mode {
-    display: flex;
-    margin: 0.875rem 1.25rem 0.25rem;
-    padding: 0.25rem;
-    border-radius: 14px;
-    background-color: var(--wash);
-  }
-  #cutoff-mode button {
-    flex: 1;
-    border-radius: 11px;
-    font-size: 1rem;
-  }
-  #cutoff-list {
-    margin: 0;
-    list-style-type: none;
-    font-variant-numeric: tabular-nums;
-  }
-  #cutoff-list li {
-    display: grid;
-    gap: 3px;
-    padding-block: 0.875rem;
-  }
-  #cutoff-list li + li {
-    border-top: 1px solid var(--line);
-  }
-  #cutoff-list span {
-    color: var(--muted);
-  }
-  #cutoff-list small {
-    font-size: 1rem;
-    color: var(--blue);
-    font-weight: 640;
-  }
-  #cutoff-list .critical {
-    border-left: 3px solid var(--blue);
-    padding-left: 12px;
-  }
-  #cutoff-mode [aria-pressed='true'] {
-    background: var(--paper);
-    color: var(--blue);
-    box-shadow: 0 1px 5px #0001;
   }
 </style>

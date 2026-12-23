@@ -8,7 +8,7 @@ taps and Escape local to the open menu, including when the timeline is modal.
   import { dismissOutside } from './dismissOutside.ts';
   import AlarmIcon from './AlarmIcon.svelte';
   import type AlarmPicker from './AlarmPicker.svelte';
-  import { clock, selected, pointDetails } from '../state/map.svelte.ts';
+  import { selected, pointDetails } from '../state/map.svelte.ts';
   import {
     currentPosition,
     editBreak,
@@ -104,22 +104,14 @@ taps and Escape local to the open menu, including when the timeline is modal.
   }
 
   function openBreakAlarm() {
-    const zone = session.ride.settings?.start || point.cutoff;
-    openAlarm(
-      session,
-      point,
-      () => currentPosition?.forecast() ?? null,
-      (seconds) => clock(seconds, zone),
-      {
-        departure: data.departure,
-        onrequest(stamp) {
-          clearTimeout(requestTimer);
-          request = stamp;
-          if (stamp)
-            requestTimer = window.setTimeout(() => (request = ''), 4000);
-        }
+    openAlarm(session, point, () => currentPosition?.forecast() ?? null, {
+      departure: data.departure,
+      onrequest(stamp) {
+        clearTimeout(requestTimer);
+        request = stamp;
+        if (stamp) requestTimer = window.setTimeout(() => (request = ''), 4000);
       }
-    );
+    });
   }
 
   function apply(seconds: number) {

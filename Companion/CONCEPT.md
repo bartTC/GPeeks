@@ -746,8 +746,8 @@ across midnight. Display route times in the time zone of the start, as on the
 Mac. Add “tomorrow” or a day offset. Real alarms use local device time.
 
 The alarm preview compares all upcoming cut-offs with the proposed departure.
-Show the checkpoint and smallest margin if under 20 minutes. Recalculate after a
-speed change or early departure.
+Show the margin for each visible deadline. Recalculate after a speed change or
+early departure.
 
 ## iOS
 
@@ -897,12 +897,9 @@ steps. Start at 20 minutes and store the preference locally. Use it when the
 current waypoint has no planned break or the rider is between waypoints.
 Changing this value never inserts a stop into the plan.
 
-**Quick choices** · Centre the current planned duration or the default. Round
-20% of that time up to a five-minute step. Subtract and add that step, rounding
-the outer values towards the centre to multiples of five. A 20 minute break
-gives 15 / 20 / 25, a 30 minute break gives 20 / 30 / 40 and 27 gives 20 / 27 /
-35\. For breaks of at most five minutes use up to two minutes either side. Five
-gives 3 / 5 / 7. Disable the shorter choice if the plan allows just one minute.
+**Quick choices** · Offer 10, 20 and 30 minutes from now. The planned break and
+default duration set the wheels when the picker opens. The three choices stay
+fixed.
 
 At a stop, the header suggests the full planned duration from the time the
 picker opens. The waypoint always opens at the latest planned departure, even
@@ -916,8 +913,8 @@ Without a planned start, use the device time zone. Keep the chosen time fixed as
 the minute changes and refresh the interval. Each quick choice starts from the
 current minute. Reopening from the header within two minutes at the same point
 restores the last requested time to simplify setting a second alarm. Keep the
-panel focused on the wheels, interval, quick choices, one cut-off summary and
-the confirmation button. Clock manages all real alarms.
+remaining duration in the header and the arrival comparison below the quick
+choices. Clock manages all real alarms.
 
 **Cut-off preview** · Treat the selected interval as the time until departure
 from the current position. Shift future arrivals by that interval minus any
@@ -926,14 +923,15 @@ the entire interval. Keep all later planned breaks and speed changes. Use the
 ride clock for ETAs and deadlines. This preview never changes the ride or its
 ETA.
 
-Show the smallest margin across all upcoming cut-offs including the finish. Use
-orange below 20 minutes and an orange pill for lateness. A quick choice turns
-orange if it would leave zero margin or miss any cut-off. Keep it selectable.
-Tapping the summary opens a scrollable list in route order with each remaining
-waypoint, ETA, planned break, cut-off and margin where available. Highlight the
-critical row. Include day offsets and mark off-track estimates as approximate.
-With no cut-offs show the waypoint list without a warning. Hide the row at the
-finish. Closing the list preserves the chosen alarm time.
+Show the finish above the next two cut-offs, filling unused places with the
+nearest stage ends. Compare current and proposed arrivals side by side. Give the
+proposed arrival an orange margin below 20 minutes and an orange pill for
+lateness. Keep day offsets and mark approximate estimates. Mark a quick choice
+orange if any cut-off would have zero or negative margin. Keep it selectable.
+
+A dotted line to the finish indicates intervening stops. Expand remaining stage
+ends and cut-offs in place on request. Hide the expansion button until the next
+visit. Hide the comparison after finishing the ride.
 
 **Preferred handoff** · The current design can call an installed shortcut. A
 [Shortcuts URL](https://support.apple.com/guide/shortcuts/apd624386f42/ios)
@@ -1024,14 +1022,15 @@ preserve the expected outcomes for future testing.
 **Alarm preview checks**
 
 - In “On track” at the default speed, a 20 minute break now leaves 30 minutes at
-  Mountain Hut and only 5 at Mountain Pass. The pass is highlighted. The 25
-  minute choice is orange. Turning the wheels to 30 minutes shows 5 minutes
-  late. Close the alarm and verify the ride ETA is unchanged.
+  Mountain Hut and only 5 at Mountain Pass. The 30 minute choice is orange.
+  Selecting it shows 5 minutes late. Close the alarm and verify the ride ETA is
+  unchanged.
 - In “Inn · 10 min later”, the forecast includes 20 minutes of waiting.
   Selecting 20 minutes preserves the 25 minute margin at the pass. Selecting 30
   minutes reduces it to 15. The remaining wait is known only in the demo.
-- Choose 5 minutes in Settings. Check 3 / 5 / 7 between stops and 20 / 30 / 40
-  at the inn. Resetting distances must preserve the preferred duration.
+- Choose 5 minutes in Settings. Check the wheels start 5 minutes ahead between
+  stops and 30 minutes ahead at the inn. Both show the same 10, 20 and 30 minute
+  choices. Resetting distances must preserve the preferred duration.
 
 ### Track distance and daylight
 

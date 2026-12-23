@@ -171,6 +171,15 @@ header. Keep notes below both columns. Use the same 130° stripes for a 12 px
 band above the row when dusk or dawn passes entirely during the stop. In that
 case omit both twilight labels.
 
+Use the speed picker's bottom sheet for alarms. Place the clock icon and
+remaining duration before Close. Keep the 10, 20 and 30 minute choices in a row
+under the wheels. Show the finish first in blue. Pair the muted current arrival
+with the proposed arrival and put its margin below. A dotted line between the
+finish and the second visible stop indicates omitted stops. Expand them in place
+over 620 ms and remove the expansion button as the list opens. Reset on the next
+visit. Respect Reduce Motion for both animations. Centre a single **Set alarm**
+capsule below the list.
+
 Keep the rider pin passive. Allow scrolling from the pin and pass taps through
 to any waypoint underneath. Move the rider pin along the line while the estimate
 stays in place. Place it as far between the two pins of its leg as the metres

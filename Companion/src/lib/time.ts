@@ -20,3 +20,21 @@ export function offsetMinutes(reference?: string | null) {
     ? (zone[1] === '-' ? -1 : 1) * (Number(zone[2]) * 60 + Number(zone[3]))
     : 0;
 }
+
+/** The timeline and alarm use the same ride clock, including day offsets. */
+export function timelineClock(start: string | null | undefined, base: number) {
+  const shift = offsetMinutes(start);
+  const minutes = (t: number) =>
+    Math.round(t / 60) +
+    (start ? shift : -new Date(t * 1000).getTimezoneOffset());
+  const day = Math.floor(minutes(base) / 1440);
+  return (seconds: number) => {
+    const m = minutes(seconds);
+    const days = Math.floor(m / 1440) - day;
+    const stamp = new Date(m * 60000).toISOString().slice(11, 16);
+    return (
+      stamp +
+      (days && Math.abs(days) < 100 ? (days > 0 ? ' +' : ' ') + days : '')
+    );
+  };
+}

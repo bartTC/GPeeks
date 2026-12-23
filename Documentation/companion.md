@@ -352,9 +352,8 @@ After creating or repairing the shortcut, tap **Back to test** to check it.
 
 In waypoint details, tap the duration to edit a planned break or the alarm icon
 beside it to open the picker at **Planned Departure**. For a departure at 22:23,
-opening the picker at 22:10 leaves 13 minutes. Without a departure time the
-picker uses the middle preset. Changing the alarm leaves the break and the ride
-forecast unchanged.
+opening the picker at 22:10 leaves 13 minutes. The header shows the remaining
+time. Changing the alarm leaves the planned break and ride forecast unchanged.
 
 The phone converts departure to local time. Clock uses the next occurrence of
 that time. The picker warns if the day differs from the planned departure. For a
@@ -367,13 +366,21 @@ the sample ride, a 17:00 start puts you there at 19:19. A 20-minute break sets
 the planned departure to 19:39. After 15 simulated minutes the waypoint alarm
 still shows 19:39 with five minutes remaining.
 
-The alarm icon at the top right of the timeline opens the alarm picker. At a
-planned stop the middle button uses the full planned duration if it is under 24
-hours. Elsewhere it uses **Default alarm duration** from Settings. Each button
-sets a time relative to now. If you have already spent 10 minutes of a 30-minute
-break at the café, choose 20 minutes.
+The alarm icon in the timeline header opens the same sheet. At a stop, the
+wheels start at the current time plus the planned break if it is under 24 hours.
+The same rule applies in waypoint details without a departure time. Otherwise
+the wheels use **Default alarm duration** from Settings. The three buttons
+always select 10, 20 or 30 minutes from now.
 
-Before you tap **Set alarm**, check the tightest upcoming cut-off. Tap the
-summary to compare **Current ETA** and **With alarm**. A later checkpoint may
-leave you less time than the next one. After setting the alarm, check the time
-and switch in Clock.
+The finish sits above the next two cut-offs. If fewer than two remain, the next
+stage ends fill the free places. A dotted line to the finish marks intervening
+stops. Tap **More stops** to reveal the remaining stage ends and cut-offs. The
+list stays open until the sheet closes.
+
+Read the two arrival times from left to right. The first is the current
+forecast. The second assumes departure at the alarm. With 10 minutes left in the
+current break, selecting 30 minutes moves each arrival 20 minutes later. Both
+estimates include all planned breaks further along the route. The margin below
+the second arrival turns orange under 20 minutes. An orange time button means at
+least one deadline would have no time to spare, even among the folded stops.
+After tapping **Set alarm**, check the time and switch in Clock.

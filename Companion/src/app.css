@@ -222,6 +222,16 @@
     border-bottom: 1px solid var(--line);
     background-color: var(--paper);
   }
+  @media (prefers-reduced-motion: no-preference) {
+    .slide-up[open] {
+      animation: slide-up 190ms ease-out;
+    }
+    @keyframes slide-up {
+      from {
+        transform: translateY(100%);
+      }
+    }
+  }
   .detail-sheet {
     padding-bottom: 0;
     box-shadow: 0 -6px 26px #16284610;
