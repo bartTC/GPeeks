@@ -1,7 +1,10 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { test } from 'vitest';
 import { expectClose } from '../support/assert.ts';
 import { useCompanion } from '../support/companion.ts';
+import { FIXTURES } from '../support/paths.ts';
 
 const t = useCompanion();
 
@@ -592,6 +595,42 @@ test('timeline extends to the bottom of the screen and leaves space above finish
     expect(
       (await finish.locator('.eyebrow').boundingBox())!.y - top
     ).toBeGreaterThanOrEqual(20);
+  }
+});
+
+test('waypoints keep the same minimum gap after notes and cut-offs', async () => {
+  const page = t.page;
+  await page.goto(t.url);
+  const source = readFileSync(
+    path.join(FIXTURES, 'waypoints/evening-ride.gpx'),
+    'utf8'
+  )
+    .replace(
+      '<name>Water</name>',
+      '<name>Water</name><desc>Follow the gravel path behind the kiosk to the tap beside the gate.</desc>'
+    )
+    .replace('kind="water"', 'kind="water" cutoff="2027-07-23T20:00:00+02:00"');
+  await page.setInputFiles('#file', {
+    name: 'spacing.gpx',
+    mimeType: 'application/gpx+xml',
+    buffer: Buffer.from(source)
+  });
+  await t.expectRide(page, 'spacing.gpx');
+  await page.locator('#timeline').tap();
+  const water = page
+    .locator('#upcoming .waypoint')
+    .filter({ hasText: 'Water' });
+  const cp2 = page
+    .locator('#upcoming .waypoint')
+    .filter({ hasText: 'CP2 tight' });
+  for (const height of [660, 844]) {
+    await page.setViewportSize({ width: 402, height });
+    const gap = async (above: Locator, below: Locator) => {
+      const last = (await above.locator('.margin').boundingBox())!;
+      return (await below.boundingBox())!.y - last.y - last.height;
+    };
+    expectClose(await gap(cp2, water.locator('strong')), 32, { delta: 1 });
+    expectClose(await gap(water, page.locator('#leg-focus')), 32, { delta: 1 });
   }
 });
 

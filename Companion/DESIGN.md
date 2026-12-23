@@ -136,6 +136,10 @@ finish at the top and the start just above the bottom safe area. Centre the
 estimate in the active leg. Preserve the size of the pins, text and break
 stripes. Allow longer rides to scroll without compressing the rows.
 
+Outside the active leg, leave at least 32 px between the last line of one
+waypoint and the next heading or the top of the active section. Count the next
+heading's top padding towards that gap. Keep the route line continuous.
+
 Give the remaining distance the largest type in the active leg. Group the
 duration, speed setting and ascent beneath it in one tap target. Separate the
 values with dots and keep each value with its icon if the line wraps. Show the
