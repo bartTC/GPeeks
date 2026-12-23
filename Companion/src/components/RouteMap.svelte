@@ -39,6 +39,7 @@ card while this dialog is closed.
   export function open() {
     view.showModal();
     view.focus({ preventScroll: true });
+    return view;
   }
 
   /** Opens the waypoint list; its rows are made only once it is opened. */
@@ -142,17 +143,21 @@ card while this dialog is closed.
 
 <style>
   #map-view {
+    position: absolute;
+    inset: 0 0 auto;
+    margin: 0;
     width: 100%;
     max-width: none;
-    height: 100dvh;
+    height: calc(100dvh + 2 * var(--browser-space));
     max-height: none;
+    box-shadow: none;
     border-radius: 0;
     overflow: hidden;
   }
   .floating-actions {
     position: absolute;
     z-index: 1;
-    top: calc(env(safe-area-inset-top) + 8px);
+    top: calc(var(--browser-space) + env(safe-area-inset-top) + 8px);
   }
   .return,
   #map-type {
@@ -160,7 +165,7 @@ card while this dialog is closed.
   }
   #map-type {
     top: auto;
-    bottom: calc(env(safe-area-inset-bottom) + 14px);
+    bottom: calc(var(--browser-space) + env(safe-area-inset-bottom) + 14px);
     width: var(--action-size);
     height: var(--action-size);
     justify-content: center;
@@ -193,7 +198,7 @@ card while this dialog is closed.
   #preview-tools {
     position: absolute;
     right: calc(env(safe-area-inset-right) + 14px);
-    bottom: calc(env(safe-area-inset-bottom) + 14px);
+    bottom: calc(var(--browser-space) + env(safe-area-inset-bottom) + 14px);
     pointer-events: none;
   }
   #apple-map,

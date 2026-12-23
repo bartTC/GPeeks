@@ -213,9 +213,10 @@ of the ride and tap **Find me** to return. The rider pin is a passive marker.
 Adjust distance limits in **Settings** on the dashboard. Off track, the orange
 pin shows the direct distance to the target. Approximate times carry an ≈.
 
-The timeline scrolls behind the top safe area. The top-right capsule opens
-**Ride notes** with the full filename when the ride has notes. Otherwise it
-opens **Alarm** directly. **More** always offers **Map** and **Back to
+The timeline scrolls with the page behind Safari's toolbars. At each end, the
+finish and start stay clear of the phone's safe areas. The top-right capsule
+opens **Ride notes** with the full filename when the ride has notes. Otherwise
+it opens **Alarm** directly. **More** always offers **Map** and **Back to
 dashboard** and includes **Alarm** only when notes occupy the left button.
 
 Tap the estimate in the active leg to preview a new moving average in steps of
@@ -266,9 +267,6 @@ Safari's compositing, not into the page.
   glide running through fixes that move no row, sliding the rider by additive
   animations, and gliding only the rows in sight. Chrome stayed smooth, Safari
   did not get smoother.
-- **Known cost left.** The full-screen timeline inherits the blurred
-  `dialog::backdrop` from `src/app.css`, so Safari blurs the live dashboard
-  under it at every fix.
 
 ## Alarms and cut-offs
 

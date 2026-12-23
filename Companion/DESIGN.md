@@ -118,6 +118,9 @@ discards the preview. Only **Apply from here** saves the speed.
 
 ## Dashboard
 
+Extend the dashboard background behind both Safari bars. Keep the header, ride
+card and version status in the visible area.
+
 Inset the loaded ride card by 40 px on each side and leave 32 px below the
 header. Reduce the insets on narrow phones to keep the three stats readable. On
 short screens reduce the gap above the card.
@@ -166,7 +169,8 @@ durations to the same right edge as distances.
 Keep the timeline as the main view. Open the full-screen map over it. Float one
 48 px timeline button at the top right in the same style and position as the
 timeline actions. Keep the waypoint list on the dashboard. Leave out the
-ellipsis and keep the route clear of the floating controls when fitting the map.
+ellipsis. Extend the map behind both Safari bars. Keep the controls and
+attribution in reach and fit the route and pins between the controls.
 
 Show the whole route on first open. On return, keep the zoom and centre on the
 rider once. Let riders pan and zoom freely after that. A coloured symbol opens
@@ -196,9 +200,10 @@ ignores and that it keeps the last reliable position.
 
 ## Timeline
 
-Let the timeline scroll behind the top safe area. Float one split capsule at the
-top right, below the safe area and any GPS banner. When the ride has notes, the
-left button opens **Ride notes** with the full filename. The ellipsis opens
+Let the timeline scroll behind both Safari toolbars. Keep the finish and start
+clear of the bars at their respective scroll limits. Float one split capsule at
+the top right, below the safe area and any GPS banner. When the ride has notes,
+the left button opens **Ride notes** with the full filename. The ellipsis opens
 **Alarm**, **Map** and **Back to dashboard** in that order. For missing, empty
 or whitespace-only notes, move **Alarm** to the left button and keep **Map** and
 **Back to dashboard** under the ellipsis. Keep **Settings** on the dashboard.
@@ -248,22 +253,23 @@ Put the day beneath each clock. Centre the margin or lateness between the times,
 with a dotted line and a short vertical mark at each end. If only one time is
 known, show it beside its label and omit the line.
 
-Keep the active leg flush left. Put leg lengths vertically between pins on the
-left, 16 px from the edge. Show one decimal and the unit on the active leg. Omit
-the unit on other legs and round those over 10 km to whole kilometres. Reserve
-the right edge for daylight icons and times. The night gradient sits behind the
-full width of the track. A break shares its waypoint row. For upcoming waypoints
-centre a striped duration beside the name, leaving the full width below for the
-note and times. Keep the 36 px stripe tappable over 44 px. In the active row,
-include **Planned** and the forecast departure. Both versions open waypoint
-details. Repeat the stripes on the editable duration. Keep the available map
-links behind one button beside Close. In the waypoint details, split the blue
-capsule when the planned departure can be set in Clock. Separate the duration
-and alarm icon with a thin vertical line. Give the icon at least 44 × 44 px.
-Centre **Planned Departure** and its time beneath the striped row. Keep notes
-below both columns. Use the same 130° stripes for a 12 px band above the row
-when dusk or dawn passes entirely during the stop. In that case omit both
-twilight labels.
+Keep the active leg flush left and round its lower right corner even at the
+start. Put leg lengths vertically between pins on the left, 16 px from the edge.
+Show one decimal and the unit on the active leg. Omit the unit on other legs and
+round those over 10 km to whole kilometres. Reserve the right edge for daylight
+icons and times. The night gradient sits behind the full width of the track.
+Continue the finish colour behind Safari's status bar at the top of the
+timeline. A break shares its waypoint row. For upcoming waypoints centre a
+striped duration beside the name, leaving the full width below for the note and
+times. Keep the 36 px stripe tappable over 44 px. In the active row, include
+**Planned** and the forecast departure. Both versions open waypoint details.
+Repeat the stripes on the editable duration. Keep the available map links behind
+one button beside Close. In the waypoint details, split the blue capsule when
+the planned departure can be set in Clock. Separate the duration and alarm icon
+with a thin vertical line. Give the icon at least 44 × 44 px. Centre **Planned
+Departure** and its time beneath the striped row. Keep notes below both columns.
+Use the same 130° stripes for a 12 px band above the row when dusk or dawn
+passes entirely during the stop. In that case omit both twilight labels.
 
 Use the same bottom sheet and wheels for breaks and alarms. Keep the header and
 single primary capsule visible above the safe areas as Safari's controls change

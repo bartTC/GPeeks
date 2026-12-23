@@ -638,7 +638,7 @@ Each change sends a simulated fix through `demoRide`.
   /* This layer lives inside the timeline so native sheets stay above it. */
   #sim-layer {
     --sim: light-dark(#6741c8, #bba8ff);
-    position: absolute;
+    position: fixed;
     z-index: 8;
     pointer-events: none;
     inset: calc(8px + env(safe-area-inset-top)) 8px

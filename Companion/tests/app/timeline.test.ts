@@ -604,28 +604,58 @@ test('timeline fills the screen behind the floating actions', async () => {
   }
 });
 
-test('the timeline scrolls behind the safe area while actions stay in reach', async () => {
-  const page = t.page;
-  await t.mockRideLocation();
-  await t.openRide('waypoints/evening-ride.gpx');
-  await page.evaluate('sendFix(53.0555, 13.09)');
+// WebKit's phone viewport has no native bars. Reserve their space explicitly.
+async function openInsetTimeline(page: Page) {
   await page.setViewportSize({ width: 375, height: 655 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.locator('#ride-timeline').evaluate((el) => {
     el.style.setProperty('--timeline-top', '59px');
     el.style.setProperty('--timeline-bottom', '34px');
   });
   await page.locator('#timeline').tap();
+}
+
+test('a short ride without a start time keeps both ends inside the safe area', async () => {
+  const page = t.page;
+  await t.mockRideLocation();
+  await t.openRide('tracks/two-points.gpx');
+  await page.evaluate('sendFix(54.1805, 13.09)');
+  await openInsetTimeline(page);
+  const finish = (await page.locator('.finish .waypoint-pin').boundingBox())!;
+  const start = (await page.locator('#rider').boundingBox())!;
+  expect(finish.y).toBeGreaterThanOrEqual(59);
+  expect(start.y + start.height).toBeLessThanOrEqual(655 - 34);
+});
+
+test('the page scrolls behind the bars and clears Start, Finish and the actions', async () => {
+  const page = t.page;
+  await t.mockRideLocation();
+  await t.openRide('waypoints/evening-ride.gpx');
+  await page.evaluate('sendFix(53.0555, 13.09)');
+  await openInsetTimeline(page);
   const track = page.locator('#timeline-track');
   const more = page.getByRole('button', { name: 'More', exact: true });
   const menu = page.getByRole('dialog', { name: 'More' });
   const initial = (await more.boundingBox())!;
   expect(initial.y).toBeGreaterThanOrEqual(59);
-  expect((await track.boundingBox())!.y).toBe(0);
-  const start = (await track.locator('.start .timing').boundingBox())!;
-  expect(start.y + start.height).toBeLessThanOrEqual(655 - 34);
-  await track.evaluate((el) => (el.scrollTop = 0));
-  const title = (await track.locator('.finish strong').boundingBox())!;
-  expect(title.y).toBeGreaterThanOrEqual(59);
+
+  async function checkVisible(selector: string) {
+    for (const element of await page.locator(selector).all()) {
+      const box = (await element.boundingBox())!;
+      expect(box.y, selector).toBeGreaterThanOrEqual(59);
+      expect(box.y + box.height, selector).toBeLessThanOrEqual(655 - 34);
+    }
+  }
+
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await expect(track.locator('.start .timing')).toBeVisible();
+  await checkVisible('#rider, .start strong, .start .timing');
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(page.locator('#find-me')).toBeVisible();
+  await expect(track.locator('.finish .times')).toBeVisible();
+  await checkVisible(
+    '.finish .waypoint-pin, .finish strong, .finish .times, #find-me'
+  );
   expect((await more.boundingBox())!.y).toBe(initial.y);
   await more.tap();
   await expect(menu.getByRole('button')).toHaveText([
@@ -641,7 +671,7 @@ test('the timeline scrolls behind the safe area while actions stay in reach', as
   await page.touchscreen.tap(22, 400);
   await expect(menu).toBeHidden();
   await expect(track).toBeVisible();
-  expect(await track.evaluate((el) => el.scrollTop)).toBe(0);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
 });
 
 test('upcoming waypoints keep signed times below a duration-only break', async () => {
@@ -747,15 +777,18 @@ test('Find me stays hidden while the full active leg is visible', async () => {
   await page.locator('#timeline').tap();
   const focus = page.locator('#leg-focus');
   await expect(focus.locator('.target')).toContainText('CP2 tight');
-  const track = page.locator('#timeline-track');
   const jump = page.locator('#find-me');
-  const home = await track.evaluate((el) => el.scrollTop);
-  await track.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  const home = await page.evaluate(() => window.scrollY);
+  await page.evaluate(() =>
+    window.scrollTo(0, document.documentElement.scrollHeight)
+  );
   await expect(focus).toBeInViewport({ ratio: 1 });
-  expect(await track.evaluate((el) => el.scrollTop)).toBeGreaterThan(home + 40);
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(home + 40);
   await expect(jump).toBeHidden();
   await page.setViewportSize({ width: 402, height: 480 });
-  await track.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await page.evaluate(() =>
+    window.scrollTo(0, document.documentElement.scrollHeight)
+  );
   await expect(jump).toHaveText('↑ Find me');
   await page.setViewportSize({ width: 402, height: 660 });
   await expect(jump).toBeHidden();
@@ -774,7 +807,9 @@ test('timeline fills available height on short rides', async () => {
     expectClose(finish.y, area.y, { delta: 1 });
     expectClose(start.y + start.height, area.y + area.height, { delta: 1 });
     expect(
-      await track.evaluate((el: Element) => el.scrollHeight === el.clientHeight)
+      await page.evaluate(
+        () => document.documentElement.scrollHeight === innerHeight
+      )
     ).toBeTruthy();
     await expect(page.locator('#find-me')).toBeHidden();
   };
@@ -810,7 +845,9 @@ test('timeline fills available height on short rides', async () => {
   await checkFit();
   await page.setViewportSize({ width: 320, height: 480 });
   expect(
-    await track.evaluate((el: Element) => el.scrollHeight > el.clientHeight)
+    await page.evaluate(
+      () => document.documentElement.scrollHeight > innerHeight
+    )
   ).toBeTruthy();
   await page.setViewportSize({ width: 390, height: 844 });
   await checkFit();
@@ -1385,9 +1422,9 @@ test('timeline live leg break off track and finish', async () => {
   await expect(focus.locator('.target')).toContainText('CP2 tight');
   await expect(focus.locator('#pace .speed')).toHaveText('Ø 21 km/h');
   await expect(focus.locator('.previous .break-plan')).toContainText('45 min');
-  await view
-    .locator('#timeline-track')
-    .evaluate((el: Element) => (el.scrollTop = el.scrollHeight));
+  await page.evaluate(() =>
+    window.scrollTo(0, document.documentElement.scrollHeight)
+  );
   await expect(focus).not.toBeInViewport({ ratio: 1 });
   await expect(view.locator('#find-me')).toBeVisible();
   await page.evaluate('sendFix(53.149, 13.09)');

@@ -182,8 +182,9 @@ export function sunlight(points: TrackPoint[], samples: Sample[]) {
  * The background is a CSS gradient from the top, where the last sample is,
  * down to the first: paper by day, amber in twilight, the night colour at
  * night, with a tint between two events of a twilight pair. The colour of
- * the first departure continues to the bottom. Each label's `y` is the
- * boundary of the twilight band. The text sits outside the band and
+ * the first departure continues to the bottom. `topColour` gives the
+ * browser the same solid colour as the top of the gradient. Each label's
+ * `y` is the boundary of the twilight band. The text sits outside the band and
  * `link` joins its two boundaries. If both events fall at one position,
  * `edgeAt` places a hatched edge there instead of a gradient and labels.
  * A single sample gives the local colour without any transitions.
@@ -206,13 +207,15 @@ export function daylight(
     compact: boolean;
     link: number | null;
   }[] = [];
-  if (!samples.length) return { height, background: '', labels, edges: [] };
+  if (!samples.length)
+    return { height, background: '', topColour: '', labels, edges: [] };
   const { start, end, events } = sunlight(points, samples);
   const amber = 'light-dark(#ffe3bf,#4c3021)';
   const colour = (angle: number) =>
     angle < -6 ? 'var(--night)' : angle < -0.833 ? amber : 'var(--paper)';
+  const topColour = colour(end);
   if (samples.length === 1)
-    return { height, background: colour(start), labels, edges: [] };
+    return { height, background: topColour, topColour, labels, edges: [] };
 
   // There is no road behind the first fix. While waiting there, use the
   // latest known light at that spot, even if the wait spans a whole night.
@@ -225,7 +228,7 @@ export function daylight(
     : start;
   const first = samples[0].y;
   const px = (y: number) => Math.min(y, first) + 'px';
-  const stops = [colour(end) + ' 0px'];
+  const stops = [topColour + ' 0px'];
   const paired = (a: string | undefined, b: string | undefined) =>
     (a === 'Sunrise' && b === 'Dawn') || (a === 'Nightfall' && b === 'Sunset');
   // At a standstill the whole twilight can pass at one place. Move both
@@ -302,6 +305,7 @@ export function daylight(
   }
   return {
     height,
+    topColour,
     edges: [...edges],
     labels,
     background: 'linear-gradient(' + stops.join(',') + ')'

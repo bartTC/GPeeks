@@ -184,9 +184,7 @@ test('timeline location banner tracks permission and accuracy', async () => {
   const action = banner.locator('button');
   expect((await boxOf(action)).height).toBeGreaterThanOrEqual(44);
   const y = (await boxOf(banner)).y;
-  await page
-    .locator('#timeline-track')
-    .evaluate((el: HTMLElement) => (el.scrollTop = 0));
+  await page.evaluate(() => window.scrollTo(0, 0));
   expect((await boxOf(banner)).y).toBe(y);
   await action.tap();
   await expect(banner).toContainText('Finding location');
@@ -237,6 +235,29 @@ test('insecure preview avoids misleading permission prompt', async () => {
   await expect(banner).toContainText('HTTPS', { timeout: 1200 });
   await expect(banner).not.toContainText('blocked');
   await expect(banner.locator('button')).toBeHidden();
+});
+
+test('only the dashboard background extends behind the browser bars', async () => {
+  const page = t.page;
+  await page.addInitScript(() => {
+    Object.defineProperty(screen, 'height', { get: () => innerHeight + 160 });
+  });
+  await page.goto(t.url);
+  for (const loaded of [false, true]) {
+    if (loaded) await t.openRide('waypoints/evening-ride.gpx');
+    const main = await boxOf(page.locator('main'));
+    expect(main.y).toBeLessThanOrEqual(-62);
+    expect(main.y + main.height).toBeGreaterThanOrEqual(844 + 98);
+    for (const selector of [
+      '#settings',
+      loaded ? '#timeline' : '#open',
+      '#release'
+    ]) {
+      const box = await boxOf(page.locator(selector));
+      expect(box.y, selector).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height, selector).toBeLessThanOrEqual(844);
+    }
+  }
 });
 
 test('dashboard status stays at bottom with and without a ride', async () => {

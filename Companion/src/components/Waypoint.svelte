@@ -445,6 +445,10 @@ and margin, with its planned break on the right.
     min-height: 64px;
     padding-bottom: 8px;
   }
+  /* Without a start time the text alone is shorter than the rider pin. */
+  :global(#leg-focus) .previous.start {
+    min-height: calc(64px + var(--timeline-bottom));
+  }
   :global(#passed) > .waypoint:first-child {
     padding-top: 50px;
   }

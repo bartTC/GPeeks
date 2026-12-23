@@ -61,6 +61,7 @@ export function openTimeline(
 ) {
   const find = (selector: string) => view.querySelector<HTMLElement>(selector)!;
   const track = find('#timeline-track');
+  const header = find('.timeline-header');
   const active = find('#leg-focus');
   const here = find('#here');
   const rider = find('#rider');
@@ -75,13 +76,16 @@ export function openTimeline(
   let plan = timingById(original);
   let home = 0,
     following = true;
+  let mapOpen = false;
   // Scroll positions that keep the whole active leg inside the safe area.
   let visibleFrom = 0,
     visibleUntil = 0;
   let previousIndex: number | undefined;
   /** Where layout() places the rider, kept to glide there after a relayout. */
   let riderShift = '0px';
-  /** The size of the track at the last render, and the glides under way. */
+  /** The visible size of the track at the last render, and the glides under way. */
+  const viewportHeight = () => window.innerHeight - header.offsetHeight;
+  const viewportSize = () => track.clientWidth + 'x' + viewportHeight();
   let size = '';
   let glides: Animation[] = [];
   const clip = new IntersectionObserver(
@@ -90,7 +94,7 @@ export function openTimeline(
         (entry.target as HTMLElement).style.opacity =
           entry.intersectionRatio >= 0.98 ? '1' : '0';
     },
-    { root: track, threshold: 0.98 }
+    { threshold: 0.98 }
   );
   let frame = 0;
   trip.rows = rows.map((item, index) => {
@@ -334,7 +338,7 @@ export function openTimeline(
     follow: boolean,
     anchor: { node: MeasuredRow; offset: number } | undefined
   ) {
-    const origin = track.getBoundingClientRect().top - track.scrollTop;
+    const origin = track.getBoundingClientRect().top;
     const top = (node: Element) => node.getBoundingClientRect().top - origin;
     const pins = rows.map(({ pin }) => top(pin) + pin.offsetHeight / 2);
     // Use the same interpolation for the trail and the live position so a
@@ -440,28 +444,30 @@ export function openTimeline(
     const bottom = activeTop + active.offsetHeight;
     // Keep the active waypoint clear of the floating actions on short screens.
     const inset = getComputedStyle(track);
+    const available = viewportHeight();
     visibleFrom =
       bottom -
-      track.clientHeight +
+      available +
       parseFloat(inset.getPropertyValue('--timeline-bottom'));
     visibleUntil =
       activeTop - parseFloat(inset.getPropertyValue('--timeline-top'));
     const ideal = Math.min(
       activeTop - parseFloat(inset.scrollPaddingTop),
-      bottom - track.clientHeight + parseFloat(inset.scrollPaddingBottom)
+      bottom - available + parseFloat(inset.scrollPaddingBottom)
     );
     home = Math.max(
       0,
-      Math.min(track.scrollHeight - track.clientHeight, Math.round(ideal))
+      Math.min(track.clientHeight - available, Math.round(ideal))
     );
-    if (follow) track.scrollTop = home;
-    else if (anchor) track.scrollTop = top(anchor.node.row) - anchor.offset;
+    if (follow) window.scrollTo(0, home);
+    else if (anchor) window.scrollTo(0, top(anchor.node.row) - anchor.offset);
     scrollStatus();
   }
 
   /** Whether the view follows the rider, and the label of the button that brings it back. */
   function scrollStatus() {
-    const scroll = track.scrollTop;
+    if (mapOpen) return;
+    const scroll = window.scrollY;
     const delta = home - scroll;
     following = Math.abs(delta) < 40;
     const inView = scroll >= visibleFrom && scroll <= visibleUntil;
@@ -579,11 +585,11 @@ export function openTimeline(
    * the row at the top of the view stays where it was.
    */
   function render() {
-    if (!view.open || document.hidden) return;
+    if (!view.open || document.hidden || mapOpen) return;
     // Where everything is on screen now, to glide from if the rows move. Not
     // after a resize, nor with reduced motion.
     const before =
-      size === track.clientWidth + 'x' + track.clientHeight &&
+      size === viewportSize() &&
       !matchMedia('(prefers-reduced-motion: reduce)').matches
         ? capture()
         : null;
@@ -604,7 +610,7 @@ export function openTimeline(
     const follow = following;
     let anchor;
     if (!follow && relaid) {
-      const edge = track.getBoundingClientRect().top;
+      const edge = header.getBoundingClientRect().bottom;
       const node = rows.findLast(
         (item) => item.row.getBoundingClientRect().bottom > edge
       );
@@ -652,7 +658,7 @@ export function openTimeline(
       trip.passedGlow = 0;
     }
     if (before) glide(before);
-    size = track.clientWidth + 'x' + track.clientHeight;
+    size = viewportSize();
     previousIndex = index;
   }
 
@@ -664,7 +670,9 @@ export function openTimeline(
   view.focus({ preventScroll: true });
   render();
   const resize = new ResizeObserver(schedule);
-  resize.observe(track);
+  resize.observe(header);
+  window.addEventListener('resize', schedule);
+  window.addEventListener('scroll', scrollStatus);
   const stopTick = clock.onTick(() => {
     if (
       currentPosition!.state.distance != null &&
@@ -675,6 +683,21 @@ export function openTimeline(
   document.addEventListener('visibilitychange', schedule);
   positionEvents.addEventListener('change', schedule);
   return {
+    // The full-screen map uses the same document scroll position to reach
+    // behind Safari's bars. Resume following or browsing where we left off.
+    map(open: () => HTMLDialogElement) {
+      const offset = window.scrollY;
+      mapOpen = true;
+      open().addEventListener(
+        'close',
+        () => {
+          window.scrollTo(0, offset);
+          mapOpen = false;
+          render();
+        },
+        { once: true }
+      );
+    },
     alarm: () => openAlarm(session),
     speed() {
       const last = rows.at(-1)!;
@@ -712,13 +735,14 @@ export function openTimeline(
       });
     },
     jump() {
-      track.scrollTop = home;
+      window.scrollTo(0, home);
       scrollStatus();
     },
-    scrollStatus,
     close() {
       stopTick();
       resize.disconnect();
+      window.removeEventListener('resize', schedule);
+      window.removeEventListener('scroll', scrollStatus);
       clip.disconnect();
       cancelAnimationFrame(frame);
       document.removeEventListener('visibilitychange', schedule);

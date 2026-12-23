@@ -345,6 +345,7 @@ version line, which reloads into an update.
 
 <style>
   .phone {
+    --edge: var(--browser-space);
     position: relative;
     isolation: isolate;
     display: flex;
@@ -352,10 +353,14 @@ version line, which reloads into an update.
     width: 100%;
     overflow: hidden;
     container: phone / size;
-    height: 100vh;
-    height: 100dvh;
-    padding: env(safe-area-inset-top) env(safe-area-inset-right)
-      env(safe-area-inset-bottom) env(safe-area-inset-left);
+    height: calc(100dvh + 2 * var(--edge));
+    padding: calc(var(--edge) + env(safe-area-inset-top))
+      env(safe-area-inset-right) calc(var(--edge) + env(safe-area-inset-bottom))
+      env(safe-area-inset-left);
+  }
+  /* Keep the dashboard out of the timeline's scroll range. */
+  :global(html:has(#ride-timeline[open])) .phone {
+    --edge: 0px;
   }
   .phone::before,
   .phone::after {
@@ -499,7 +504,7 @@ version line, which reloads into an update.
   }
   .home:has(#dashboard[hidden]) .home-header {
     position: absolute;
-    top: calc(env(safe-area-inset-top) + 16px);
+    top: calc(var(--edge) + env(safe-area-inset-top) + 16px);
     right: 16px;
   }
   .home:has(#dashboard[hidden]) .home-header :is(img, div) {

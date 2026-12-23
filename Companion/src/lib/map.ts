@@ -23,10 +23,12 @@ let view: HTMLDialogElement,
 
 /** Leave the pins clear of the floating actions and lower map controls. */
 function mapInsets(points: MapPin[]) {
-  const top = find('#fit-route').getBoundingClientRect().bottom + 62;
+  const frame = view.getBoundingClientRect();
+  const top =
+    find('#fit-route').getBoundingClientRect().bottom - frame.top + 62;
   const side = points.some((p) => p.deadline) ? 86 : 48;
   const tools = find(apple.hidden ? '#preview-tools' : '#map-type');
-  const bottom = view.clientHeight - tools.getBoundingClientRect().top + 24;
+  const bottom = frame.bottom - tools.getBoundingClientRect().top + 24;
   return { top, right: side, bottom, left: side };
 }
 
@@ -355,6 +357,14 @@ function drawApple(
   let camera: { centre: object; distance: number } | undefined;
   let afterResize: 'route' | number | undefined;
   let resizeFrame: number;
+  let edge = 0;
+  function insetControls() {
+    // Keep Apple's attribution in the visible part of the full-screen map.
+    const next = view.open ? (view.clientHeight - innerHeight) / 2 : 0;
+    if (next === edge) return;
+    edge = next;
+    map.padding = new kit.Padding(edge, 0, edge, 0);
+  }
   function fit(frame: Frame = 'route') {
     const opening = view.open && !fullScreen;
     if (opening) {
@@ -363,6 +373,7 @@ function drawApple(
       observer.unobserve(apple);
       observer.observe(apple);
     }
+    insetControls();
     updateLocation();
     if (view.open !== fullScreen) {
       fullScreen = view.open;
@@ -390,10 +401,11 @@ function drawApple(
       : dashboardInsets(apple.clientWidth, apple.clientHeight, aspect);
     map.showItems(visible, {
       animate: false,
-      padding: new kit.Padding(top, right, bottom, left)
+      padding: new kit.Padding(top - edge, right, bottom - edge, left)
     });
   }
   const observer = new ResizeObserver(() => {
+    insetControls();
     if (view.open && fullScreen && afterResize !== undefined) {
       const target = afterResize;
       afterResize = undefined;
@@ -403,7 +415,12 @@ function drawApple(
         if (target === 'route') fit();
         else map.cameraDistance = target;
       });
-    } else if (!view.open && !fullScreen) fit();
+    } else if (!view.open && !fullScreen) {
+      cancelAnimationFrame(resizeFrame);
+      resizeFrame = requestAnimationFrame(() => {
+        if (!view.open) fit();
+      });
+    }
   });
   observer.observe(apple);
   fit();

@@ -69,6 +69,39 @@ test('the loaded GPX badge leaves the whole track visible', async () => {
   expect(track.y + track.height).toBeLessThan(map.y + map.height);
 });
 
+test('the map extends under both bars while the route and controls stay clear', async () => {
+  const page = t.page;
+  await page.addInitScript(() => {
+    Object.defineProperty(screen, 'height', { get: () => innerHeight + 160 });
+  });
+  await page.setViewportSize({ width: 402, height: 714 });
+  await t.mockRideLocation();
+  await t.openRide('waypoints/cutoffs-and-stops.gpx');
+  await page.evaluate('sendFix(52.5155, 13.09)');
+  await page.locator('#timeline').tap();
+  await page.evaluate(() => window.scrollTo(0, 30));
+  await page.getByRole('button', { name: 'More', exact: true }).tap();
+  await page.getByRole('button', { name: 'Map', exact: true }).tap();
+  const map = page.locator('#map-view');
+  const canvas = await boxOf(map.locator('#route-preview'));
+  expect(canvas.y).toBeLessThanOrEqual(-62);
+  expect(canvas.y + canvas.height).toBeGreaterThanOrEqual(714 + 98);
+  const fit = await boxOf(map.locator('#fit-route'));
+  const zoom = await boxOf(map.locator('#preview-tools'));
+  expect(fit.y).toBe(8);
+  expect(zoom.y + zoom.height).toBe(714 - 14);
+  const line = await boxOf(map.locator('polyline'));
+  expect(line.y).toBeGreaterThan(fit.y + fit.height + 50);
+  expect(line.y + line.height).toBeLessThan(zoom.y);
+  await map.getByRole('button', { name: 'Back to timeline' }).tap();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(30);
+  await page.keyboard.press('Escape');
+  await expect
+    .poll(async () => (await boxOf(page.locator('main'))).y)
+    .toBeLessThanOrEqual(-62);
+  await expect(page.locator('#release')).toBeInViewport({ ratio: 1 });
+});
+
 test('the timeline map shares break edits and reopens at the rider at the last zoom', async () => {
   const page = t.page;
   await page.clock.setFixedTime('2027-07-23T15:00:00Z');
@@ -168,6 +201,9 @@ test('stage badges respect GPX overrides and do not require a deadline', async (
 
 test('map loads apple on demand and falls back offline', async () => {
   await t.publish('apple');
+  await t.page.addInitScript(() => {
+    Object.defineProperty(screen, 'height', { get: () => innerHeight + 160 });
+  });
   // Exercise the real loader and UI without an Apple account or remote requests.
   const sdk = `
             const script = document.currentScript;
@@ -213,7 +249,7 @@ test('map loads apple on demand and falls back offline', async () => {
                 removeAnnotations(pins) { this.pins = this.pins.filter(p => !pins.includes(p)); }
                 showItems(items, { padding }) {
                   this.count = items.length;
-                  this.padding = padding;
+                  this.routePadding = padding;
                   this.center = {lat: 54.2, lon: 13.09};
                   this.cameraDistance = 25000;
                 }
@@ -232,7 +268,7 @@ test('map loads apple on demand and falls back offline', async () => {
     side = 32,
     bottom = 32
   ) => {
-    const padding = await page.evaluate('testMap.padding');
+    const padding = await page.evaluate('testMap.routePadding');
     expect(padding).toEqual({
       top,
       right: side,
@@ -268,6 +304,12 @@ test('map loads apple on demand and falls back offline', async () => {
   expect(await page.evaluate('mapkit.token')).toBe('test-token');
   expect(await page.evaluate('testMap.count')).toBe(8);
   await checkRoute('#0678f9', 118, 86, 86);
+  expect(await page.evaluate('testMap.padding')).toEqual({
+    top: 160,
+    right: 0,
+    bottom: 160,
+    left: 0
+  });
   // Let both resize observers and the follow-up frame finish before comparing.
   await page.evaluate(
     () =>
@@ -315,6 +357,12 @@ test('map loads apple on demand and falls back offline', async () => {
   await page.getByRole('button', { name: 'Back to timeline' }).tap();
   await expect(page.locator('#map-slot #apple-map')).toBeVisible();
   expect(await page.evaluate('testMap.pins.length')).toBe(0);
+  expect(await page.evaluate('testMap.padding')).toEqual({
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0
+  });
   expect(await page.evaluate('testMap.count')).toBe(1);
   await checkRoute('#f23340');
   await t.showMapDialog(page);

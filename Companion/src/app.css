@@ -41,6 +41,7 @@
 
 @layer base {
   :root {
+    --browser-space: 0px;
     color-scheme: light dark;
     --paper: light-dark(#fff, #161719);
     --ink: light-dark(#121419, #fafafa);
@@ -66,6 +67,11 @@
     letter-spacing: -0.015em;
     color: var(--ink);
     background: var(--paper);
+  }
+  /* Only the timeline scrolls the document. Lock it again under sheets. */
+  :root:not(:has(#ride-timeline[open])),
+  :root:has(dialog[open]:not(#ride-timeline)) {
+    overflow: hidden;
   }
   :root[data-theme='light'] {
     color-scheme: light;
@@ -139,6 +145,13 @@
   dialog::backdrop {
     background: #10182755;
     backdrop-filter: blur(3px);
+  }
+  /* Safari can tint the bars with the backdrop even when it is hidden. */
+  #ride-timeline::backdrop,
+  #map-view::backdrop {
+    display: none;
+    background: transparent;
+    backdrop-filter: none;
   }
   h2 {
     font-size: var(--text-xl);

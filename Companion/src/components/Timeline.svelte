@@ -23,7 +23,8 @@ top, with the rider between two waypoints and daylight behind the route.
   let {
     openAlarm,
     openMap
-  }: { openAlarm: AlarmPicker['open']; openMap: () => void } = $props();
+  }: { openAlarm: AlarmPicker['open']; openMap: () => HTMLDialogElement } =
+    $props();
   let request = $state('');
   let timeout: number;
   /** Confirms an alarm request for four seconds. */
@@ -55,20 +56,18 @@ top, with the rider between two waypoints and daylight behind the route.
   onclose={close}
   aria-label="Timeline"
 >
-  <LocationBanner />
-  <TimelineActions
-    onalarm={() => controls?.alarm()}
-    onmap={openMap}
-    onback={() => view.close()}
-  />
-  <!-- Keyboard riders need to scroll this region independently of its buttons. -->
-  <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+  <div class="timeline-header">
+    <LocationBanner />
+    <TimelineActions
+      onalarm={() => controls?.alarm()}
+      onmap={() => controls?.map(openMap)}
+      onback={() => view.close()}
+    />
+  </div>
   <div
     id="timeline-track"
-    onscroll={() => controls?.scrollStatus()}
     role="region"
     aria-label="Waypoints from finish to start"
-    tabindex="0"
   >
     <div
       id="daylight"
@@ -116,6 +115,14 @@ top, with the rider between two waypoints and daylight behind the route.
         </span>
       {/each}
     </div>
+    {#if trip.daylight?.topColour}
+      <div class="finish-edge" aria-hidden="true">
+        <div
+          class="finish-light"
+          style:background-color={trip.daylight.topColour}
+        ></div>
+      </div>
+    {/if}
     <div id="upcoming">
       {#each trip.rows.slice(trip.index + 1).reverse() as row (row.index)}
         <Waypoint {row} />
@@ -226,6 +233,12 @@ top, with the rider between two waypoints and daylight behind the route.
 <SpeedPicker bind:this={speedPicker} />
 
 <style>
+  /* Safari draws the scrolling document behind its bars. A fixed dialog
+     with an inner scroller stops at the edges of the visible viewport. */
+  :global(html:has(#ride-timeline[open])) {
+    overflow-anchor: none;
+    scrollbar-width: none;
+  }
   #ride-timeline {
     --tint: light-dark(#edf6ff, #132a41);
     --night: light-dark(#ebe9f5, #241d30);
@@ -239,9 +252,13 @@ top, with the rider between two waypoints and daylight behind the route.
     letter-spacing: -0.02em;
     width: 100%;
     max-width: none;
-    height: 100dvh;
+    position: absolute;
+    inset: 0 0 auto;
+    margin: 0;
+    min-height: 100dvh;
     max-height: none;
-    overflow: hidden;
+    overflow: visible;
+    box-shadow: none;
     border-radius: 0;
     font-variant-numeric: tabular-nums;
   }
@@ -249,25 +266,30 @@ top, with the rider between two waypoints and daylight behind the route.
     display: flex;
     flex-direction: column;
   }
+  .timeline-header {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+  }
   /* A visible location banner already clears the top safe area. */
   #ride-timeline:has(:global(#gps-notice:not([hidden]))) {
     --timeline-top: 0px;
+  }
+  .timeline-header:has(:global(#gps-notice:not([hidden]))) {
     padding-top: env(safe-area-inset-top);
+    background: var(--paper);
   }
   #timeline-track {
     position: relative;
     isolation: isolate;
     display: flex;
-    flex: 1;
+    flex: 1 0 auto;
     flex-direction: column;
-    min-height: 0;
-    overflow-x: hidden;
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    overflow: clip;
     scroll-padding-top: calc(var(--timeline-top) + var(--action-size) + 16px);
     scroll-padding-bottom: calc(var(--timeline-bottom) + 10px);
-    overflow-anchor: none;
-    scrollbar-width: none;
   }
   .night-edge {
     position: absolute;
@@ -278,9 +300,6 @@ top, with the rider between two waypoints and daylight behind the route.
     background:
       var(--hatching), color-mix(in srgb, var(--night) 60%, var(--paper));
   }
-  #timeline-track::-webkit-scrollbar {
-    display: none;
-  }
   #daylight,
   #leg-labels {
     position: absolute;
@@ -290,6 +309,19 @@ top, with the rider between two waypoints and daylight behind the route.
   #daylight {
     z-index: -1;
     --solar-axis: calc(var(--gutter) / 2);
+  }
+  /* Safari samples a solid sticky header for the status bar. Confine it
+     to the finish padding so it scrolls away with the first row. */
+  .finish-edge {
+    position: absolute;
+    inset: 0 0 auto;
+    pointer-events: none;
+    z-index: -1;
+  }
+  .finish-light {
+    position: sticky;
+    top: 0;
+    height: 14px;
   }
   #upcoming {
     display: contents;
@@ -362,9 +394,6 @@ top, with the rider between two waypoints and daylight behind the route.
   }
   #leg-focus:has(:global(.finish)) {
     border-top-right-radius: 0;
-  }
-  #leg-focus:has(:global(.start)) {
-    border-bottom-right-radius: 0;
   }
   /* Above every pin, like the rider in it: while the row glides it is a
      stacking context of its own, and the rider can only be as high as it. */
@@ -536,8 +565,8 @@ top, with the rider between two waypoints and daylight behind the route.
   }
   #find-me,
   #alarm-request {
-    position: absolute;
-    bottom: calc(12px + env(safe-area-inset-bottom));
+    position: fixed;
+    bottom: calc(12px + var(--timeline-bottom));
   }
   #find-me {
     left: 50%;

@@ -81,13 +81,43 @@ test('after reload the alarm shows focus only on keyboard navigation', async () 
   await expect(page.locator('#alarm-sheet')).toBeVisible();
 });
 
+test('the first leg has a rounded lower corner and the night colour reaches the top', async () => {
+  await t.publish('sim');
+  const page = t.page;
+  await page.setViewportSize({ width: 402, height: 714 });
+  await page.goto(t.origin + '/demo/');
+  await page.locator('#timeline').tap();
+  const focus = page.locator('#leg-focus');
+  await expect(focus.locator('.start')).toBeVisible();
+  const corners = await focus.evaluate((el) => {
+    const style = getComputedStyle(el, '::before');
+    return [style.borderTopRightRadius, style.borderBottomRightRadius];
+  });
+  expect(corners).toEqual(['24px', '24px']);
+  const light = page.locator('.finish-light');
+  await expect(light).not.toBeInViewport();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(light).toBeInViewport({ ratio: 1 });
+  await expect(light).toHaveCSS('position', 'sticky');
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    const colour = await light.evaluate(
+      (el) => getComputedStyle(el).backgroundColor
+    );
+    const gradient = await page
+      .locator('#daylight')
+      .evaluate((el) => getComputedStyle(el).backgroundImage);
+    expect(gradient).toContain('linear-gradient(' + colour);
+  }
+});
+
 test('Find me stays near the bottom when the simulator moves away', async () => {
   await t.publish('sim');
   const page = t.page;
   await page.setViewportSize({ width: 402, height: 660 });
   await page.goto(t.origin + '/demo/');
   await page.locator('#timeline').tap();
-  await page.locator('#timeline-track').evaluate((el) => (el.scrollTop = 0));
+  await page.evaluate(() => window.scrollTo(0, 0));
   const jump = page.locator('#find-me');
   await expect(jump).toHaveText('↓ Find me');
   const dock = page.locator('#sim-dock');

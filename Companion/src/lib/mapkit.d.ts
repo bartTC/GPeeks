@@ -48,6 +48,7 @@ interface MapKit extends EventTarget {
     mapType: string;
     center: object;
     cameraDistance: number;
+    padding: object;
     addAnnotations(items: Annotation[]): void;
     removeAnnotations(items: Annotation[]): void;
     addOverlays(lines: Overlay[]): void;

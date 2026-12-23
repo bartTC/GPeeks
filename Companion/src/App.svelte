@@ -38,13 +38,38 @@ to turn upright.
     else portrait.close();
   }
 
+  // Safari doesn't report the individual bar heights. Extend both ends by
+  // their combined height and centre the visible part between them.
+  function framePage() {
+    const root = document.documentElement;
+    const space = matchMedia('(display-mode: browser) and (pointer: coarse)')
+      .matches
+      ? Math.max(0, screen.height - innerHeight)
+      : 0;
+    root.style.setProperty('--browser-space', space + 'px');
+    if (
+      !document.querySelector('#ride-timeline[open]') ||
+      document.querySelector('#map-view[open]')
+    )
+      window.scrollTo(0, space);
+  }
+
   onMount(() => {
+    framePage();
+    window.addEventListener('resize', framePage);
+    const screens = new MutationObserver(framePage);
+    for (const screen of document.querySelectorAll(
+      '#ride-timeline, #map-view, main.phone'
+    ))
+      screens.observe(screen, { attributeFilter: ['open', 'hidden'] });
     landscape.addEventListener('change', checkOrientation);
     checkOrientation();
     const stop = watchLocation();
     ready = startup();
     if (!__DEMO__) setupUpdates();
     return () => {
+      screens.disconnect();
+      window.removeEventListener('resize', framePage);
       landscape.removeEventListener('change', checkOrientation);
       stop();
     };

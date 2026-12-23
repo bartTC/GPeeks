@@ -185,6 +185,7 @@ describe('daylight', () => {
     expect(daylight(berlin, [], 500, utc)).toEqual({
       height: 500,
       background: '',
+      topColour: '',
       edges: [],
       labels: []
     });
@@ -205,6 +206,7 @@ describe('daylight', () => {
       expect(daylight(berlin, [fix], 500, utc)).toEqual({
         height: 500,
         background,
+        topColour: background,
         edges: [],
         labels: []
       });
