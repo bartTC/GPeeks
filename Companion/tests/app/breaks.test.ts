@@ -393,3 +393,58 @@ test('without deadlines the first two stage ends take the available places', asy
   ]);
   await expect(list.locator('.deadline')).toHaveCount(0);
 });
+
+test('dragging a sheet header dismisses only that sheet and discards edits', async () => {
+  const page = t.page;
+  await t.openRide(fixture);
+  await page.locator('#timeline').tap();
+  await page
+    .locator('.waypoint')
+    .filter({ hasText: 'Lunch' })
+    .locator('.break-plan')
+    .tap();
+  const detail = page.locator('#map-detail');
+  const field = detail.locator('.break-field');
+  await field.tap();
+  const editor = page.locator('#break-editor');
+  await editor.locator('#break-hour').press('2');
+  await expect(editor).toBeInViewport({ ratio: 1 });
+  const header = editor.locator('header');
+  await expect(header).toHaveCSS('touch-action', 'none');
+  const box = (await header.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + 10;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 18, { steps: 3 });
+  expect((await header.boundingBox())!.y).toBeCloseTo(box.y + 18, 0);
+  await page.mouse.up();
+  await expect(editor).toHaveCSS('transform', 'none');
+  await expect(editor).toBeVisible();
+
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y + 160, { steps: 6 });
+  await page.mouse.up();
+  await expect(editor).toBeHidden();
+  await expect(field).toContainText('45 min');
+  await expect(detail).toBeVisible();
+
+  // Starting on a control must never drag the sheet, even after leaving it.
+  const maps = (await detail.locator('.maps').boundingBox())!;
+  await page.mouse.move(maps.x + 20, maps.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(maps.x + 20, maps.y + 150, { steps: 5 });
+  await expect(detail).toHaveCSS('transform', 'none');
+  await page.mouse.up();
+  await expect(page.locator('#map-options')).toBeHidden();
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const title = (await detail.locator('h2').boundingBox())!;
+  await page.mouse.move(title.x + 10, title.y + 5);
+  await page.mouse.down();
+  await page.mouse.move(title.x + 10, title.y + 160, { steps: 5 });
+  await page.mouse.up();
+  await expect(detail).toBeHidden();
+  await expect(page.locator('#ride-timeline')).toBeVisible();
+});

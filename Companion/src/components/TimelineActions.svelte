@@ -5,6 +5,7 @@ filename. The menu closes before the next dialog takes focus.
 -->
 <script lang="ts">
   import { ride } from '../state/ride.svelte.ts';
+  import { bottomSheet } from './bottomSheet.ts';
   import { dismissOutside } from './dismissOutside.ts';
   import { openMenu } from './openMenu.ts';
   import AlarmIcon from './AlarmIcon.svelte';
@@ -148,7 +149,7 @@ filename. The menu closes before the next dialog takes focus.
   <dialog
     id="ride-notes"
     bind:this={notes}
-    {@attach dismissOutside}
+    {@attach bottomSheet}
     class="map-sheet"
     aria-labelledby="notes-heading"
   >

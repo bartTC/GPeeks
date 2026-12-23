@@ -9,7 +9,7 @@ alarm never edits a break or forecasts a departure.
   import { settings } from '../state/settings.svelte.ts';
   import { duration } from '../lib/time.ts';
   import { shortcutURL } from '../lib/alarm.ts';
-  import { dismissOutside } from './dismissOutside.ts';
+  import { bottomSheet } from './bottomSheet.ts';
   import NumberWheel from './NumberWheel.svelte';
 
   type Context = {
@@ -119,7 +119,7 @@ alarm never edits a break or forecasts a departure.
 <dialog
   id="alarm-sheet"
   class="map-sheet detail-sheet slide-up time-sheet"
-  {@attach dismissOutside}
+  {@attach bottomSheet}
   aria-labelledby="alarm-heading"
   bind:this={sheet}
   onclose={() => (context = undefined)}

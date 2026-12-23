@@ -95,6 +95,16 @@ colon. Each wheel owns its half from top to bottom, including the faded rows and
 the edges of the selection bar. Let touches pass through the separator and
 units. Keep the text above and below available for scrolling.
 
+Give every bottom sheet a centred grip above the title. The whole header,
+including the title, accepts a downward drag except where a control takes the
+tap. Leave the body available for scrolling and the wheels for picking values.
+Releasing after a long pull or a quick flick closes only the top sheet, just
+like its close button. Carry the downward speed into the exit and accelerate
+until the sheet clears the screen. A short pull springs back. With reduced
+motion enabled, the sheet follows the finger and settles immediately on release.
+Keep the shared thresholds and spring profiles in
+`src/components/bottomSheet.ts`.
+
 Open **Set average speed** in the same bottom sheet as waypoint details. Read
 the preview upwards like the timeline. Put the finish at the top and the next
 waypoint at the bottom. Show **Total planned breaks** on a striped row between

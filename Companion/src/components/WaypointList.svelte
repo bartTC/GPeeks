@@ -9,7 +9,7 @@
   import type { Target } from '../lib/types.ts';
   import { positionEvents } from '../state/location.svelte.ts';
   import { showDetails } from '../state/map.svelte.ts';
-  import { dismissOutside } from './dismissOutside.ts';
+  import { bottomSheet } from './bottomSheet.ts';
   import StopRow from './StopRow.svelte';
 
   let { session, onclose }: { session: RideSession; onclose: () => void } =
@@ -52,7 +52,7 @@
   class="map-sheet slide-up"
   aria-labelledby="list-title"
   bind:this={list}
-  {@attach dismissOutside}
+  {@attach bottomSheet}
   {onclose}
 >
   <header>

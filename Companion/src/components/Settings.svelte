@@ -25,7 +25,7 @@ location, and the GPS distances with what each means for the rider.
   import { setMapTheme } from '../lib/map.ts';
   import AlarmSetup from './AlarmSetup.svelte';
   import LocationButton from './LocationButton.svelte';
-  import { dismissOutside } from './dismissOutside.ts';
+  import { bottomSheet } from './bottomSheet.ts';
 
   const demo = __DEMO__;
   let guide = $state<AlarmSetup>();
@@ -157,6 +157,7 @@ location, and the GPS distances with what each means for the rider.
   class="map-sheet"
   aria-labelledby="settings-title"
   bind:this={panel}
+  {@attach bottomSheet}
 >
   <header>
     <h2 id="settings-title">Settings</h2>
@@ -296,7 +297,7 @@ location, and the GPS distances with what each means for the rider.
   bind:this={confirmation}
   aria-labelledby="reset-heading"
   aria-describedby="reset-explanation"
-  {@attach resetting ? undefined : dismissOutside}
+  {@attach resetting ? undefined : bottomSheet}
   oncancel={(event) => {
     if (resetting) event.preventDefault();
   }}

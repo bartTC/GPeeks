@@ -6,6 +6,7 @@ taps and Escape local to the open menu, including when the timeline is modal.
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
   import { openMenu } from './openMenu.ts';
+  import { bottomSheet } from './bottomSheet.ts';
   import { dismissOutside } from './dismissOutside.ts';
   import BreakPicker from './BreakPicker.svelte';
   import { alarmClock } from '#ride-runtime';
@@ -99,7 +100,7 @@ taps and Escape local to the open menu, including when the timeline is modal.
 <dialog
   id="map-detail"
   bind:this={detail}
-  {@attach dismissOutside}
+  {@attach bottomSheet}
   onclose={() => (selected.current = null)}
   class="map-sheet detail-sheet"
   aria-labelledby="point-title"
@@ -426,7 +427,8 @@ taps and Escape local to the open menu, including when the timeline is modal.
     line-height: 1.15;
   }
   #map-detail header:has(.long-name) {
-    position: static;
+    position: relative;
+    top: auto;
   }
   svg {
     width: 21px;

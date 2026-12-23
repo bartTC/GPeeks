@@ -8,7 +8,7 @@ average. Only applying the speed changes the ride.
   import { integer, decimalSeparator } from '../lib/numbers.ts';
   import { duration } from '../lib/time.ts';
   import NumberWheel from './NumberWheel.svelte';
-  import { dismissOutside } from './dismissOutside.ts';
+  import { bottomSheet } from './bottomSheet.ts';
 
   import type { Timing } from '../lib/forecast.ts';
   type Preview = {
@@ -114,7 +114,7 @@ average. Only applying the speed changes the ride.
 <dialog
   id="speed-sheet"
   class="map-sheet detail-sheet slide-up"
-  {@attach dismissOutside}
+  {@attach bottomSheet}
   aria-labelledby="speed-heading"
   bind:this={sheet}
   onclose={() => (context = undefined)}

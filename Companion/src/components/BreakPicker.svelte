@@ -12,7 +12,7 @@ Remove write to the ride. Dismissing the sheet discards the selection.
   import type { PointID, Waypoint } from '../lib/types.ts';
   import StopRow, { stampText } from './StopRow.svelte';
   import NumberWheel from './NumberWheel.svelte';
-  import { dismissOutside } from './dismissOutside.ts';
+  import { bottomSheet } from './bottomSheet.ts';
 
   let {
     point,
@@ -99,7 +99,7 @@ Remove write to the ride. Dismissing the sheet discards the selection.
 <dialog
   id="break-editor"
   class="map-sheet detail-sheet slide-up time-sheet"
-  {@attach dismissOutside}
+  {@attach bottomSheet}
   aria-labelledby="break-heading"
   bind:this={sheet}
   {onclose}
