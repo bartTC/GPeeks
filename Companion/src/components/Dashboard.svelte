@@ -34,6 +34,10 @@ version line, which reloads into an update.
   let updating = $state(false);
   let picker: HTMLInputElement;
   const data = $derived(ride.currentRide);
+  const metres = $derived(data?.totalDistance ?? 0);
+  const distance = $derived(
+    metres >= 100_000 ? integer(metres / 1000) : km(metres)
+  );
   const start = $derived(data?.settings?.start);
   // Use the date and clock in the plan's own offset, even when travelling.
   const date = $derived(
@@ -49,6 +53,39 @@ version line, which reloads into an update.
           start.slice(11, 16)
       : ''
   );
+
+  /** Choose one size for all three values using their actual localised widths. */
+  function fitStats(row: HTMLElement) {
+    if (!data) return;
+    function fit() {
+      if (!row.clientWidth) return;
+      // Below 16rem, preserve enlarged type by moving Waypoints down first.
+      const rem = parseFloat(
+        getComputedStyle(document.documentElement).fontSize
+      );
+      for (const stacked of [false, true]) {
+        if (!stacked && row.clientWidth < 16 * rem) continue;
+        row.classList.toggle('stacked', stacked);
+        for (const size of ['2xl', 'xl', 'lg', 'base']) {
+          row.style.setProperty('--stat-size', `var(--text-${size})`);
+          if (row.scrollWidth <= row.clientWidth) return;
+        }
+      }
+    }
+
+    fit();
+    let frame: number;
+    const resize = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(fit);
+    });
+    resize.observe(row);
+    for (const cell of row.children) resize.observe(cell);
+    return () => {
+      cancelAnimationFrame(frame);
+      resize.disconnect();
+    };
+  }
 
   /** Opens the file picker, also from the error dialog. */
   export function chooseFile() {
@@ -192,10 +229,9 @@ version line, which reloads into an update.
               </svg>
               <time datetime={start}>{date}</time>
             </div>
-            <div class="ride-stats">
+            <div class="ride-stats" {@attach fitStats}>
               <div
-                ><b id="distance"
-                  >{km(data?.totalDistance ?? 0)}<small>{' km'}</small></b
+                ><b id="distance">{distance}<small>{' km'}</small></b
                 >Distance</div
               >
               <div>
@@ -541,12 +577,17 @@ version line, which reloads into an update.
   .ride-stats {
     display: flex;
     justify-content: space-between;
+    column-gap: 6px;
     margin-top: 21px;
     padding-top: 19px;
     border-top: 1px solid var(--line);
     color: var(--muted);
     font-size: var(--text-xs);
     font-weight: 455;
+  }
+  .ride-stats > * {
+    flex: none;
+    white-space: nowrap;
   }
   .ride-stats > * + * {
     padding-left: 10px;
@@ -557,7 +598,7 @@ version line, which reloads into an update.
     line-height: 1.16;
     font-weight: 680;
     letter-spacing: -0.04em;
-    font-size: var(--text-2xl);
+    font-size: var(--stat-size, var(--text-2xl));
     margin-bottom: 3px;
     color: var(--ink);
   }
@@ -567,7 +608,6 @@ version line, which reloads into an update.
     letter-spacing: -0.03em;
   }
   #ride-points {
-    flex-shrink: 0;
     font-weight: inherit;
     text-align: left;
   }
@@ -580,6 +620,20 @@ version line, which reloads into an update.
   }
   #ride-points:disabled svg {
     display: none;
+  }
+  .ride-stats:global(.stacked) {
+    display: grid;
+    grid-template-columns: max-content max-content;
+    row-gap: 8px;
+  }
+  .ride-stats:global(.stacked) #ride-points {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding-left: 0;
+    border-left: none;
+    border-top: 1px solid var(--line);
   }
   #timeline {
     display: flex;
@@ -680,7 +734,7 @@ version line, which reloads into an update.
       margin-top: 16px;
     }
   }
-  @container (max-width: 20rem) {
+  @container (max-width: 21rem) {
     .ride-info {
       padding-inline: clamp(10px, 50cqw - 139px, 18px);
     }

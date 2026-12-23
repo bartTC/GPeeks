@@ -291,6 +291,51 @@ test('dashboard fits with browser bars and a two line title', async () => {
   }
 });
 
+test('dashboard fits long rides without wrapping units and restores the larger type', async () => {
+  const page = t.page;
+  await page.setViewportSize({ width: 402, height: 874 });
+  await page.goto(t.url);
+  for (const [km, climbs, text] of [
+    [99.9, 1, '99.9 km'],
+    [100.1, 1, '100 km'],
+    [1000, 5, '1,000 km'],
+    [12888, 55, '12,888 km'],
+    [140.1, 1, '140 km']
+  ] as const) {
+    const points = Array.from({ length: 2 * climbs + 1 }, (_, i) => {
+      const lon = ((km * i) / (2 * climbs * 6371)) * (180 / Math.PI);
+      return `<trkpt lat="0" lon="${lon}"><ele>${i % 2 ? 2500 : 0}</ele></trkpt>`;
+    });
+    await page.setInputFiles('#file', {
+      name: 'long.gpx',
+      mimeType: 'application/gpx+xml',
+      buffer: Buffer.from(
+        `<gpx><wpt lat="0" lon="0"><name>Start</name></wpt><trk><trkseg>${points.join('')}</trkseg></trk></gpx>`
+      )
+    });
+    await expect(page.locator('#distance')).toHaveText(text);
+    await expect(page.locator('#ascent')).toHaveText(
+      (climbs * 2500).toLocaleString('en-US') + ' m'
+    );
+    await expect
+      .poll(() =>
+        page.locator('.ride-stats').evaluate((row) => {
+          const cells = Array.from(row.children, (cell) =>
+            cell.getBoundingClientRect()
+          );
+          return cells.every(
+            (cell, i) =>
+              cell.top === cells[0].top &&
+              (!i || cell.left >= cells[i - 1].right + 6) &&
+              cell.right <= row.getBoundingClientRect().right + 1
+          );
+        })
+      )
+      .toBe(true);
+  }
+  await expect(page.locator('#distance')).toHaveCSS('font-size', '28px');
+});
+
 test('dashboard keeps units together on narrow screens and scales with the root font', async () => {
   const page = t.page;
   await page.setViewportSize({ width: 320, height: 568 });
@@ -313,6 +358,17 @@ test('dashboard keeps units together on narrow screens and scales with the root 
   });
   await expect(label).toHaveCSS('font-size', '17.5px');
   await expect(page.locator('#distance')).toHaveCSS('font-size', '35px');
+  await expect
+    .poll(async () => {
+      const stats = page.locator('.ride-stats');
+      const waypoints = await boxOf(page.locator('#ride-points'));
+      const distance = await boxOf(page.locator('#distance'));
+      return (
+        waypoints.y > distance.y + distance.height &&
+        (await stats.evaluate((row) => row.scrollWidth <= row.clientWidth))
+      );
+    })
+    .toBe(true);
 });
 
 test('dashboard small screen and filename fallback', async () => {

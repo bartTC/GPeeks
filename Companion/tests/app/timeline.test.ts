@@ -40,9 +40,10 @@ test('numbers follow the device region', async () => {
     });
     const length = `1${group}111${decimal}9 km`;
     const ascent = `2${group}345 m`;
-    await expect(page.locator('#distance'), locale).toHaveText(length, {
-      timeout: 1500
-    });
+    await expect(page.locator('#distance'), locale).toHaveText(
+      `1${group}112 km`,
+      { timeout: 1500 }
+    );
     await expect(page.locator('#ascent'), locale).toHaveText(ascent);
     await t.showMapDialog(page);
     await expect(page.locator('#map-stats'), locale).toContainText(length);

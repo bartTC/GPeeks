@@ -108,6 +108,12 @@ Inset the loaded ride card by 40 px on each side and leave 32 px below the
 header. Reduce the insets on narrow phones to keep the three stats readable. On
 short screens reduce the gap above the card.
 
+Show one decimal place below 100 km and whole kilometres from 100 km on the
+dashboard. Keep the map and timeline at their usual precision. Use the largest
+shared size from `--text-2xl` through `--text-base` that fits all three values
+with their units and at least 6 px before each divider. Give **Waypoints** its
+own row if they still do not fit or the available width falls below 16 rem.
+
 Show **GPX Loaded** with a green check and green text on a white pill in both
 themes. A 16 px inset and a 13 px pill radius follow the 29 px map corner.
 Centre the track without markers. If the badge would cover it, fit the track
