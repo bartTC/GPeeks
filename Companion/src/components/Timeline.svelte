@@ -472,6 +472,10 @@ top, with the rider between two waypoints and daylight behind the route.
     font-weight: 610;
     color: var(--blue);
   }
+  /* Keep the 44px tap target and leave its spare space below the values. */
+  .remaining + .estimate {
+    align-content: flex-start;
+  }
   .estimate span {
     display: inline-flex;
     align-items: center;
