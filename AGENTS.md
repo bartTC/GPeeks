@@ -16,7 +16,7 @@ affects, even when working from the repository root or in a shared directory.
   localisation, screenshots and packaging. It also applies to `Package.swift`,
   `Tests/GPeeksTests/`, `Resources/` and Mac tools in `Tools/`.
 - [Companion](Companion/AGENTS.md) covers the phone app, simulator, preview
-  tools in `Tools/` and their tests in `Tests/`.
+  server in `Companion/tools/`, QR generator in `Tools/` and Companion tests.
 - [Website](Website/AGENTS.md) covers Astro pages, the style guide, site tests,
   documentation rendering and the development server.
 

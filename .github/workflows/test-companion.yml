@@ -7,8 +7,7 @@ on:
       - .github/workflows/test-companion.yml
       - Companion/**
       - Justfile
-      - Tools/companion-*
-      - Tests/*companion*.py
+      - Tools/companion-qr.swift
       - Tests/GPXFixtures.json
       - Fixtures/**
       # The Mac implementation and its fixture tests are the reference for parity.
@@ -45,9 +44,6 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: Companion/package-lock.json
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.14"
 
       - name: Install tools and WebKit
         run: |

@@ -1,5 +1,5 @@
 /**
- * The Companion tests. `build` checks what `vite build` writes, in Node.
+ * The Companion tests. `build` checks the Vite builds and phone preview.
  * `unit` runs pure functions of `src/lib` in Node. `app` drives the built
  * app in WebKit through Playwright, one server and one browser per file,
  * against releases built once per run.
@@ -23,7 +23,7 @@ export default defineConfig({
       {
         test: {
           name: 'build',
-          include: ['tests/build.test.ts'],
+          include: ['tests/build.test.ts', 'tests/preview.test.ts'],
           environment: 'node',
           testTimeout: 60_000
         }

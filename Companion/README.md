@@ -31,6 +31,10 @@ private. Anyone with it can load this build, including any browser Maps token
 configured for that build. The tunnel forwards only to the loopback preview. The
 LAN and tunnel addresses have separate saved rides.
 
+Node runs `tools/preview.ts` directly. The preview and WebKit tests share the
+static file handler in `tools/server.ts`. On macOS, `Tools/companion-qr.swift`
+in the repository root draws the QR code.
+
 All four commands build before serving. Changes to source, public assets,
 environment files or Vite configuration trigger a rebuild. A failed build leaves
 the previous preview available. Reload the simulator or tap **Update available**
@@ -342,11 +346,12 @@ instance. The offline package excludes Apple's scripts and imagery.
 
 The tests are written with [Vitest](https://vitest.dev) in `tests/`. Run
 `just companion-test setup` once to install the WebKit build that Playwright
-drives. Python remains only for the tests of the preview server in
-`Tools/companion-preview.py`.
+drives.
 
 - `tests/build.test.ts` checks what `vite build` writes: the package, the cache
   version, the icons and the simulator's separation from the app.
+- `tests/preview.test.ts` checks the preview server, rebuilds, QR codes and
+  tunnel access on loopback. It uses no public tunnel.
 - `tests/unit/` runs pure functions of `src/lib` in Node, without a build or a
   browser: so far the sun along the timeline, against times from NOAA's Solar
   Calculator.

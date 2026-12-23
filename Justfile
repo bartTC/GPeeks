@@ -144,7 +144,7 @@ screenshot-window scene="map": test-app
 # Run Companion with automatic builds. Options: ngrok and sim, in either order.
 [positional-arguments]
 companion *options:
-    @python3 Tools/companion-preview.py "$@"
+    @node Companion/tools/preview.ts "$@"
 
 # Build the installable app or the isolated simulator (sim).
 [positional-arguments]
@@ -180,7 +180,6 @@ companion-test *args: _companion-install
     esac
     if [[ "$suite" == all || "$suite" == fast ]]; then
       (cd Companion && npm run check)
-      python3 -B -m unittest discover -s Tests -p 'test_companion*.py'
     fi
     case "$suite" in
       all) cd Companion && node_modules/.bin/vitest run ;;
