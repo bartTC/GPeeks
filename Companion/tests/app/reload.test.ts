@@ -9,20 +9,33 @@ import { FIXTURES } from '../support/paths.ts';
 const t = useCompanion();
 
 test('reload current release requires a double tap', async () => {
+  await t.page.clock.install({ time: new Date('2027-07-23T12:00:00Z') });
   const page = await t.openControlledPage();
   await t.openRide('waypoints/side-panel.gpx');
   const button = page.locator('#reload');
-  await expect(button).toHaveText('You are on the latest version');
-  await button.tap();
-  expect(await button.isEnabled()).toBeTruthy();
-  expect((await button.innerText()).trim()).toBe(
-    'You are on the latest version'
-  );
-  const navigated = page.waitForNavigation({ timeout: 4000 });
-  await button.tap();
-  await navigated;
-  await expect(button).toHaveText('You are on the latest version');
-  await expect(page.locator('#ride-title')).toHaveText('Side panel');
+  const current = 'You are on the latest version';
+  await expect(button).toBeVisible();
+  await expect(button).toHaveText(current);
+
+  const tapWithoutReload = async () => {
+    await button.tap();
+    expect(await button.isEnabled()).toBe(true);
+    expect((await button.innerText()).trim()).toBe(current);
+  };
+
+  // Keep the gap between taps independent of how fast WebKit runs on CI.
+  await page.clock.pauseAt(new Date('2027-07-23T12:01:00Z'));
+  await tapWithoutReload();
+  // At 451 ms the tap starts a new pair. Exactly 450 ms still counts.
+  await page.clock.runFor(451);
+  await tapWithoutReload();
+  await page.clock.runFor(450);
+  await Promise.all([page.waitForEvent('load'), button.tap()]);
+  await expect(button).toBeVisible();
+  await expect(button).toHaveText(current);
+  const title = page.locator('#ride-title');
+  await expect(title).toBeVisible();
+  await expect(title).toHaveText('Side panel');
 });
 
 test('reload page fetches the latest preview and restores the ride', async () => {
