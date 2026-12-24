@@ -140,7 +140,7 @@ const limits = [
 				</p>
 				<fieldset
 					id="playback"
-					class="flex min-w-0 items-center gap-1 rounded-full bg-paper p-1 font-medium text-ink min-[375px]:gap-2 min-[375px]:p-2 desktop:gap-4"
+					class="flex min-w-0 items-center gap-1 rounded-full bg-paper p-1 font-medium text-ink min-[440px]:gap-2 min-[440px]:p-2 desktop:gap-4"
 					aria-label="Ride playback"
 					disabled
 				>
@@ -172,7 +172,7 @@ const limits = [
 						class="flex shrink-0"
 					>
 						{speeds.map(({ rate, path }) => (
-							<label class="relative grid size-8 place-items-center rounded-full has-checked:bg-ink has-checked:text-paper min-[375px]:size-10 desktop:size-11">
+							<label class="relative grid size-8 place-items-center rounded-full has-checked:bg-ink has-checked:text-paper min-[440px]:size-10 desktop:size-11">
 								<input
 									type="radio"
 									name="speed"
@@ -182,7 +182,7 @@ const limits = [
 									class="absolute inset-0 size-full opacity-0"
 								/>
 								<svg
-									class="w-6 min-[375px]:w-7"
+									class="w-6 min-[440px]:w-7"
 									viewBox="0 0 40 30"
 									aria-hidden="true"
 								>
@@ -197,6 +197,30 @@ const limits = [
 							</label>
 						))}
 					</div>
+					<button
+						type="button"
+						value="break"
+						class="relative"
+						aria-label="Take a 30-minute break"
+					>
+						<svg
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+							aria-hidden="true"
+						>
+							<path d="M3 9h14v6a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6zM17 9h2a3 3 0 0 1 0 6h-2M6 3v2m4-2v2m4-2v2" />
+						</svg>
+						<span
+							aria-hidden="true"
+							class="pointer-events-none absolute bottom-full mb-3 rounded-full bg-ink px-3 py-1 text-small whitespace-nowrap text-paper"
+						>
+							30 min
+						</span>
+					</button>
 					<button type="button" value="reset" title="Reset" aria-label="Reset">
 						<svg
 							viewBox="0 0 24 24"
@@ -316,6 +340,7 @@ const limits = [
 	const speeds = panel.querySelectorAll<HTMLInputElement>('[name="speed"]');
 	const defaultRate = panel.querySelector<HTMLInputElement>('[checked]')!;
 	const play = panel.querySelector<HTMLButtonElement>('[value="play"]')!;
+	const takeBreak = panel.querySelector<HTMLButtonElement>('[value="break"]')!;
 
 	function send(action: string, value?: number | string) {
 		frame.contentWindow?.postMessage(
@@ -357,7 +382,7 @@ const limits = [
 		play.title = data.playing ? 'Pause' : 'Play';
 		play.setAttribute('aria-label', play.title);
 		position.disabled = !data.canMove;
-		play.disabled = !data.canMove || data.progress >= 1;
+		play.disabled = takeBreak.disabled = !data.canMove || data.progress >= 1;
 	});
 	// Cover a cached frame that finished loading before this script ran.
 	send('sync');
@@ -406,9 +431,16 @@ const limits = [
 		height: 2.75rem;
 		border-radius: 50%;
 	}
+	@media (width < 375px) {
+		#playback button {
+			width: 2rem;
+			height: 2rem;
+		}
+	}
 	#playback :enabled {
 		cursor: pointer;
 	}
+	#playback button:not(:focus-visible, :enabled:hover, :active) span,
 	#playback label:not(:has(:focus-visible, :enabled:hover, :active)) span {
 		display: none;
 	}

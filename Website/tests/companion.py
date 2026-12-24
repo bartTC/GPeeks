@@ -58,7 +58,8 @@ with sync_playwright() as playwright:
     expect(fastest).to_be_checked()
     expect(frame.locator("#sim-rate")).to_have_value("1000")
     assert frame.locator("body").evaluate("() => rates.at(-1)") == "1000"
-    expect(controls.get_by_role("button")).to_have_count(2)
+    take_break = controls.get_by_role("button", name="Take a 30-minute break")
+    expect(controls.get_by_role("button")).to_have_count(3)
     expect(clock).to_be_visible()
     for width in (320, 390, 810, 1200, 1440):
         page.set_viewport_size({"width": width, "height": 850})
@@ -69,7 +70,7 @@ with sync_playwright() as playwright:
         ), width
         assert frame.locator("body").evaluate("el => el.scrollWidth <= innerWidth"), width
         panel = controls.bounding_box()
-        row = [controls.get_by_role("button", name="Play", exact=True), slider, speeds,
+        row = [controls.get_by_role("button", name="Play", exact=True), slider, speeds, take_break,
                controls.get_by_role("button", name="Reset")]
         boxes = [item.bounding_box() for item in row]
         assert all(abs(box["y"] + box["height"]/2 - panel["y"] - panel["height"]/2) < 1
@@ -115,6 +116,15 @@ with sync_playwright() as playwright:
     # The first and last roads overlap. The initial heading must identify the outward leg.
     expect(frame.locator("#gps-notice")).to_be_hidden()
     expect(frame.locator("#sim-dock")).to_be_hidden()
+    take_break.click()
+    expect(clock).to_have_text("03:30")
+    expect(slider).to_have_value("0")
+    expect(play).to_be_enabled()
+    take_break.click()
+    expect(clock).to_have_text("04:00")
+    expect(slider).to_have_value("0")
+    controls.get_by_role("button", name="Reset").click()
+    expect(clock).to_have_text("03:00")
 
     def drag_position(start, end):
         slider.scroll_into_view_if_needed()
@@ -137,6 +147,7 @@ with sync_playwright() as playwright:
     expect(clock).to_have_text(frame.locator("#sim-clock").text_content())
     slider.press("End")
     expect(play).to_be_disabled()
+    expect(take_break).to_be_disabled()
     expect(frame.locator("#leg-focus")).to_contain_text("Finished!")
     slider.press("Home")
     expect(clock).to_have_text("03:00")
@@ -149,6 +160,7 @@ with sync_playwright() as playwright:
         expect(frame.locator("#sim-rate")).to_have_value(speed)
     play.click()
     expect(clock).not_to_have_text("03:00")
+    take_break.click()
     controls.get_by_role("button", name="Pause", exact=True).click()
     controls.get_by_role("button", name="Reset").click()
     expect(fastest).to_be_checked()

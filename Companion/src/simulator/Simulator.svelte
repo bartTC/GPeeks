@@ -481,6 +481,7 @@ Each change sends a simulated fix through `demoRide`.
     if (!pace) return;
     if (action === 'play' && !finished) play();
     else if (action === 'seek' && Number.isFinite(value)) jump(value * total);
+    else if (action === 'break' && !finished) takeBreak();
     else return;
     // Open the timeline from the dashboard, leaving any open sheet in place.
     if (!document.querySelector('dialog[open]'))
