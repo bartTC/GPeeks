@@ -29,28 +29,33 @@ theme, live examples, design rules and source code together.
 
 ### Design goals
 
-Help a reader decide whether GPeeks can answer a question about their route.
-Show the answer in the app window. A heading names the decision, the picture
-shows the result and the caption explains what changed. Give the reader a clear
-next step once the example has made its point.
+Show what GPeeks does with route data. Name the feature in the heading, show the
+result in the app window and explain it in the caption. In a comparison,
+identify the setting that changed and its effect on the result.
 
-Keep the site quiet around the pictures. Let a mountain profile, a waypoint list
-and a conversation each bring their own detail to the same familiar page layout.
-A reader who has compared two departure times should already know how to compare
-two break durations.
+Keep the site quiet around the pictures. Use the same layout and controls for
+similar comparisons, such as departure times and break durations.
 
 ### Content and language
 
-Write in English, including example routes, controls and image descriptions.
-Preserve proper names, credits and verbatim transcripts.
+Write factual descriptions in plain English. Explain what the app does, what it
+displays, how it works and where its limits are.
 
-1. **Start with a decision.** A rider wants to know whether there is time for
-   lunch. Show the same route with and without the stop. Use the actual times in
-   the pictures and say which assumptions changed. Keep the copy direct and
-   specific.
-2. **Give the pictures room.** Show the window, device or panel that explains
-   the decision. Put the main choice and its caption below the picture. Use
-   small dots on the picture for optional views of the same result.
+- Lead with the subject or feature. Use descriptive headings and declarative
+  sentences. Keep rhetorical questions, conversational openings, sales pitches
+  and promotional claims out of the copy.
+- Avoid addressing the reader personally. Do not invent a situation or assume
+  what someone wants, thinks or feels. Cut sentences that serve only to build
+  rapport.
+- Use examples to explain behaviour. Base them on the data in the screenshot or
+  demo. For a stop, give the duration and the resulting change in arrival time
+  or margin at the next cut-off.
+- Name the action in a control or setup instruction. For example, “Open
+  Companion” describes what the button does.
+
+Use English for example routes, controls and image descriptions too. Preserve
+proper names, credits and verbatim transcripts, including questions in a
+conversation.
 
 ### Choosing a layout
 
@@ -61,7 +66,10 @@ Preserve proper names, credits and verbatim transcripts.
    two views of one plan, a gallery for independent tools and rows for a quick
    reference. Reserve the slanted grey panels for features with a picture beside
    the explanation.
-3. **Keep the first view useful.** A reader can follow the page and its links
+3. **Give the pictures room.** Show the window, device or panel that displays
+   the result. Put the main choice and its caption below the picture. Use small
+   dots on the picture for optional views of the same result.
+4. **Keep the first view useful.** A reader can follow the page and its links
    without JavaScript. Controls add comparisons, zoom and playback.
 
 ### Consistency and reuse
@@ -70,17 +78,17 @@ Start with the example and look for the closest match in the
 [component catalogue](#components). Keep the position, labels and behaviour of a
 familiar control consistent wherever it appears.
 
-| What the reader needs to do            | Start with                          | What changes between examples               |
-| -------------------------------------- | ----------------------------------- | ------------------------------------------- |
-| See what one change does to a plan     | [PictureSteps](#picturesteps)       | Frames, labels and captions                 |
-| Look at two views of a plan together   | [Pair](#pair)                       | The two pictures and what connects them     |
-| Explore independent tools in any order | [Gallery](#gallery)                 | The items and their destinations            |
-| Switch topics in one picture area      | [FeatureShowcase](#featureshowcase) | The topics and optional views               |
-| Find a technical explanation           | [TextLink](#textlink)               | The question answered by the linked article |
+| What the reader needs to do            | Start with                          | What changes between examples           |
+| -------------------------------------- | ----------------------------------- | --------------------------------------- |
+| See what one change does to a plan     | [PictureSteps](#picturesteps)       | Frames, labels and captions             |
+| Look at two views of a plan together   | [Pair](#pair)                       | The two pictures and what connects them |
+| Explore independent tools in any order | [Gallery](#gallery)                 | The items and their destinations        |
+| Switch topics in one picture area      | [FeatureShowcase](#featureshowcase) | The topics and optional views           |
+| Find a technical explanation           | [TextLink](#textlink)               | The subject of the linked article       |
 
-For example, to show how a lunch stop affects a cut-off, keep the same window,
-crop and controls in both steps. Change the stop and call out the new margin in
-the caption. The reader can then see what the stop cost at a glance.
+To compare arrival times with and without a stop, keep the same window, crop and
+controls in both steps. Change the stop and give the new margin at the cut-off
+in the caption.
 
 Use existing options and slots before adding a variant. A variant should solve a
 recurring layout or interaction problem, such as comparing dialogs over a fixed
@@ -90,14 +98,14 @@ and give it a live example.
 
 ### What goes where
 
-| Page                                       | Question it answers                                       | What to show                                                                                                                       |
-| ------------------------------------------ | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| [Home](#the-home-page) · `/`               | What can I do with the GPX I already have?                | Introduce the planner, follow waypoints from the Mac to a bike computer and invite readers to explore Features.                    |
-| [Features](#features) · `/features/`       | How would I plan this ride, hike or run?                  | Explore the terrain and estimate travel time. Add stops, check daylight and deadlines, then show assistant planning and GPX files. |
-| [Companion](#companion) · `/companion/`    | What can I look up on my phone during a ride?             | Show the original waypoints and notes in a simulated ride. Give the limits as much space as the features.                          |
-| [MCP](#the-mcp-server) · `/mcp/`           | How do I connect an assistant and what can it change?     | Show the built-in server and an example with an open route before setup. Offer the optional skill at the end.                      |
-| [Download](#download) · `/download/`       | Which version can I install?                              | Offer the latest DMG and its changes, followed by earlier versions.                                                                |
-| [Documentation](#documentation) · `/docs/` | Where do the figures come from and what are their limits? | Explain the purpose of the technical reference and lead into the articles maintained with the code.                                |
+| Page                                       | What to show                                                                                                     |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| [Home](#the-home-page) · `/`               | Introduce the planner, follow waypoints from the Mac to a bike computer and link to Features.                    |
+| [Features](#features) · `/features/`       | Show terrain, time estimates, stops, daylight, cut-offs, assistant planning and GPX files.                       |
+| [Companion](#companion) · `/companion/`    | Show the original waypoints and notes in a simulated ride. Give the limits as much space as the features.        |
+| [MCP](#the-mcp-server) · `/mcp/`           | Show the built-in server and an example with an open route before setup. Describe the optional skill at the end. |
+| [Download](#download) · `/download/`       | List the latest DMG and its changes, followed by earlier versions.                                               |
+| [Documentation](#documentation) · `/docs/` | Introduce the technical reference and link to the articles maintained with the code.                             |
 
 Give each detailed example one home. Link directly to it from the other pages.
 The concepts behind GPeeks belong beside the features they explain. The optional
@@ -386,7 +394,7 @@ Start an overview or documentation article with its title on a dark band.
 
 #### Opening
 
-Introduce Home, Companion or MCP with a short argument beside a highlighted
+Introduce Home, Companion or MCP with a short description beside a highlighted
 title.
 
 Home, Companion and MCP share `Opening.astro`. Pair a left-aligned Title with
@@ -439,7 +447,7 @@ background behind the explanation.
 
 #### Feature
 
-Answer one question with a screenshot or a comparison beside the explanation.
+Explain one feature beside a screenshot or a comparison.
 
 On desktop give the picture seven columns. Centre the five-column explanation
 vertically beside it. Use an `h3` in Heading 2, then 20 px of space before the
@@ -463,7 +471,7 @@ the image.
 Put a five-column explanation beside a seven-column visual.
 
 Use a slanted panel inside [FeatureChapter](#featurechapter). Pass a title when
-the panel needs its own question. For time estimates, use the chapter heading
+the panel needs its own heading. For time estimates, use the chapter heading
 alone. Centre the explanation vertically beside the picture and stack it first
 on smaller screens.
 
@@ -629,11 +637,11 @@ Reuse `Pagination.astro` for picture steps, bike computer tabs and their screen
 choices. The labels stay still while a single `SelectionMarker.astro` moves
 behind or below them.
 
-Choose the controls for a comparison by asking **what changes the result?**
+Choose the controls according to what changes the result.
 
 - **Main choice.** Give the options that change the outcome visible labels in
   the large pill below the picture. In Time management, changing the start time
-  changes when you reach the campground.
+  changes the arrival time at the campground.
 - **Optional view.** Use small dots inside the picture for another way to
   inspect the same result. Profile and Stages show the same hike at the selected
   start time. Keep the dots clear of the data and reveal the view name on hover
@@ -941,10 +949,11 @@ content. Keep the closing action focused on GPeeks.
 
 ### Companion
 
-Use the same title band, chapter bar and opening as MCP. In two paragraphs,
-explain what bike computers may omit and what Companion reads from the original
-GPX file. Highlight “Waypoints” in the heading and “Companion” in the second
-paragraph. Keep the link to the app in the closing band.
+Use the same title band, chapter bar and opening as MCP. Describe the waypoint
+data Companion reads from the original GPX file, how the timeline compares
+estimated arrivals with cut-offs and the limits on navigation, recording and
+background tracking. Highlight “Waypoints” in the heading and “Companion” in the
+first paragraph. Keep the link to the app in the closing band.
 
 At `#example`, place the heading in the text column and highlight “Simulation”.
 Introduce the sample GPX file and explain what affects arrival times in two
@@ -1212,7 +1221,10 @@ the user runs with `just site-start`.
 
 ### Content and pictures
 
-- Read the question, caption and alt text against the screenshot. Verify the
+- Review the rendered copy against
+  [Content and language](#content-and-language). Remove rhetorical questions,
+  personal appeals and unsupported claims.
+- Check the heading, caption and alt text against the screenshot. Verify the
   route, units, times and selected setting. In a comparison, keep unrelated
   settings fixed so the cause of the difference stays clear.
 - Open the lightbox. Check the same step, crop, annotations, last row and axes
