@@ -25,6 +25,10 @@ with sync_playwright() as playwright:
     page.on("request", check_origin)
     page.add_init_script("""if (window !== top) {
         window.accesses = [];
+        window.rates = [];
+        addEventListener('message', ({data}) => {
+            if (data?.type === 'ride-control' && data.action === 'rate') rates.push(data.value);
+        });
         for (const key of ['localStorage', 'sessionStorage', 'indexedDB']) {
             Object.defineProperty(window, key, {get() { accesses.push(key); }});
         }
@@ -47,6 +51,11 @@ with sync_playwright() as playwright:
     slider = controls.get_by_role("slider", name="Simulated position")
     expect(clock).to_have_text("03:00")
     expect(slider).to_be_enabled()
+    rate = controls.get_by_role("combobox", name="Playback speed")
+    expect(rate).to_have_value("500")
+    expect(frame.locator("#sim-rate")).to_have_value("500")
+    assert frame.locator("body").evaluate("() => rates.at(-1)") == "500"
+    expect(rate.locator("option")).to_have_text(["1×", "10×", "60×", "300×", "500×", "1000×"])
     expect(clock).to_be_visible()
     for width in (320, 390, 810, 1200, 1440):
         page.set_viewport_size({"width": width, "height": 850})
@@ -96,13 +105,15 @@ with sync_playwright() as playwright:
     expect(frame.locator("#leg-focus")).to_contain_text("Finished!")
     slider.press("Home")
     expect(clock).to_have_text("03:00")
-    rate = controls.get_by_role("combobox", name="Playback speed")
-    rate.select_option("300")
+    rate.select_option("1000")
+    expect(frame.locator("#sim-rate")).to_have_value("1000")
     controls.get_by_role("button", name="Play", exact=True).click()
     expect(clock).not_to_have_text("03:00")
     controls.get_by_role("button", name="Pause", exact=True).click()
     controls.get_by_role("button", name="Reset").click()
-    expect(rate).to_have_value("60")
+    expect(rate).to_have_value("500")
+    expect(frame.locator("#sim-rate")).to_have_value("500")
+    assert frame.locator("body").evaluate("() => rates.slice(-2)") == ["1000", "500"]
     expect(clock).to_have_text("03:00")
     expect(slider).to_have_value("0")
     page.set_viewport_size({"width": 390, "height": 844})

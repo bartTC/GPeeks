@@ -952,8 +952,10 @@ simulated clock and location explicit in the caption.
 Keep playback controls outside the phone so they leave the waypoints clear. Use
 one panel on the left from tablet width and above the phone on smaller screens.
 Play, the position slider and waypoint jumps open the timeline from the
-dashboard. Use the simulator's distance, units, playback rate and state. The
-standalone simulator keeps its floating controls.
+dashboard. Use the simulator's distance, units and playback state. The website
+sends the selected default speed to the simulator at startup and after reset. At
+500× one second of playback covers 8 minutes and 20 seconds of riding time. The
+standalone simulator keeps its floating controls and starts at 60×.
 
 Show the simulated local time at the top left of the phone. Use the same clock
 when paused, seeking or playing. Signal, Wi-Fi and battery icons are decorative

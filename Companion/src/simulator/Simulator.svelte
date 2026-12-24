@@ -439,7 +439,7 @@ Each change sends a simulated fix through `demoRide`.
 
   // Only the website's same-origin frame has a separate playback panel.
   const embedded = window.frameElement?.hasAttribute('data-ride-demo');
-  const rates = ['1', '10', '60', '300'];
+  const rates = ['1', '10', '60', '300', '500', '1000'];
   function report() {
     if (!embedded) return;
     window.parent.postMessage(

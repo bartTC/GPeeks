@@ -178,8 +178,8 @@ const limits = [
 							class="h-11 cursor-pointer rounded-full border border-line bg-paper px-2 text-small"
 							aria-label="Playback speed"
 						>
-							{[1, 10, 60, 300].map((rate) => (
-								<option value={rate} selected={rate === 60}>
+							{[1, 10, 60, 300, 500, 1000].map((rate) => (
+								<option value={rate} selected={rate === 500}>
 									{rate}×
 								</option>
 							))}
@@ -305,6 +305,7 @@ const limits = [
 	const panel = document.querySelector<HTMLFieldSetElement>('#playback')!;
 	const position = panel.querySelector('input')!;
 	const rate = panel.querySelector('select')!;
+	const defaultRate = rate.value;
 	const distance = panel.querySelector<HTMLElement>('[data-distance]')!;
 	const play = panel.querySelector<HTMLButtonElement>('[value="play"]')!;
 	const previous =
@@ -318,7 +319,10 @@ const limits = [
 		);
 	}
 	for (const button of panel.querySelectorAll('button'))
-		button.addEventListener('click', () => send(button.value));
+		button.addEventListener('click', () => {
+			send(button.value);
+			if (button.value === 'reset') send('rate', defaultRate);
+		});
 	position.addEventListener('input', () =>
 		send('seek', position.valueAsNumber),
 	);
@@ -332,6 +336,7 @@ const limits = [
 			data?.type !== 'ride-state'
 		)
 			return;
+		if (panel.disabled) send('rate', defaultRate);
 		panel.disabled = false;
 		time.textContent = data.time;
 		distance.textContent = data.position;
