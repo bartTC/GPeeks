@@ -223,3 +223,21 @@ test.each(pages)(
 		);
 	},
 );
+
+test('the download page links to a Mac installer or the repository release list', () => {
+	const $ = load(read('dist/download/index.html'));
+	const releases = product.repository + '/releases';
+	// GitHub can be unavailable during a build. A link to an older
+	// version in the history cannot replace the main download.
+	const links = $('main a[href]')
+		.not('#previous a')
+		.map((_, a) => $(a).attr('href'))
+		.get();
+	const downloads = links.filter(
+		(link) =>
+			link === releases ||
+			(link.startsWith(releases + '/download/') &&
+				link.endsWith('/GPeeks.dmg')),
+	);
+	expect(downloads).toHaveLength(1);
+});

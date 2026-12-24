@@ -508,27 +508,47 @@ breakdown(
 	},
 );
 
+breakdown('physics applies the descent limit', async ({ sheet }) => {
+	const { demo, view, analysis, change } = sheet;
+	await demo();
+	await change('fatigue', '2');
+	await change('offset', '0');
+	await view('Physics');
+	const descent = analysis.getByLabel('Descent · km/h');
+	await descent.fill('45');
+	await descent.press('Tab');
+	const slider = analysis.getByRole('slider');
+	await slider.fill('120');
+	await expect(analysis.locator('.facts')).toContainText('45.00 km/h');
+	await slider.press('ArrowLeft');
+	await expect(analysis.locator('.facts')).toContainText('31.50 km/h');
+});
+
 breakdown(
-	'physics applies the descent limit and constraints solve for a break',
+	'the maximum break in Röbel uses the route time zone and rejects an impossible finish',
 	async ({ sheet }) => {
 		const { demo, view, analysis, change } = sheet;
 		await demo();
-		await change('fatigue', '2');
-		await change('offset', '0');
-		await view('Physics');
-		const descent = analysis.getByLabel('Descent · km/h');
-		await descent.fill('45');
-		await descent.press('Tab');
-		const slider = analysis.getByRole('slider');
-		await slider.fill('120');
-		await expect(analysis.locator('.facts')).toContainText('45.00 km/h');
-		await slider.press('ArrowLeft');
-		await expect(analysis.locator('.facts')).toContainText('31.50 km/h');
+		await change('speed', '25');
 		await view('Constraints');
+		const target = analysis.getByLabel('Finish in start time zone');
 		await analysis.getByLabel('Solve for').selectOption('stop');
-		await analysis.getByLabel('Break at').selectOption({ index: 3 });
-		await analysis.getByRole('button', { name: 'Solve', exact: true }).click();
-		await expect(analysis.getByRole('status').first()).toContainText('min');
+		await analysis
+			.getByLabel('Break at')
+			.selectOption({ label: 'Rest Stop Röbel' });
+		const solve = analysis.getByRole('button', { name: 'Solve', exact: true });
+		const answer = analysis.getByRole('status');
+		// 306.14 km at 25 km/h takes 12:14:44. Starting at 03:00 leaves
+		// 15 whole minutes for the break before 15:30 in the route's time zone.
+		await target.fill('2027-05-29T15:30');
+		await solve.click();
+		await expect(answer.locator('dd').nth(0)).toHaveText('15 min');
+		await expect(answer.locator('dd').nth(1)).toHaveText('Finish target');
+		await target.fill('2027-05-29T15:14');
+		await expect(answer).toBeEmpty();
+		await solve.click();
+		await expect(answer).toContainText('No feasible value');
+		await expect(answer.locator('dd')).toHaveCount(0);
 	},
 );
 

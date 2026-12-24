@@ -123,3 +123,122 @@ test('a kilometre in two minutes needs at least 153 W before the drivetrain', ()
 	assert.equal(solve(flat, undefined, 120, 'power').value, 153);
 	assert.equal(solve(flat, undefined, 1000, 'fatigue').bound, true);
 });
+
+test.each([
+	{
+		reason: '120 seconds still count',
+		gap: 120,
+		part: 0,
+		moving: 170,
+		excluded: 0,
+		planned: 75,
+	},
+	{
+		reason: '121 seconds break the recording',
+		gap: 121,
+		part: 0,
+		moving: 50,
+		excluded: 121,
+		planned: 50,
+	},
+	{
+		reason: 'a new GPX segment starts a new match',
+		gap: 25,
+		part: 1,
+		moving: 50,
+		excluded: 25,
+		planned: 50,
+	},
+	{
+		reason: '250 metres in six seconds exceed 40 m/s',
+		gap: 6,
+		part: 0,
+		moving: 50,
+		excluded: 6,
+		planned: 50,
+	},
+])(
+	'recording intervals: $reason',
+	({ gap, part, moving, excluded, planned }) => {
+		// Two 25 s stretches surround the interval in question. Each covers
+		// 250 m and takes 25 s in the plan at 36 km/h.
+		const result = compareRecording(ride, profile(ride, 36), [
+			{ lat: 0, lon: 0, time: 0, part: 0 },
+			{ lat: 0, lon: 0.00225, time: 25, part: 0 },
+			{ lat: 0, lon: 0.0045, time: 25 + gap, part },
+			{ lat: 0, lon: 0.00675, time: 50 + gap, part },
+		]);
+		assert.equal(result.moving, moving);
+		assert.equal(result.excluded, excluded);
+		assert.equal(result.stopped, 0);
+		assert.ok(Math.abs(result.planned - planned) < 1e-6);
+	},
+);
+
+test('duplicate timestamps are skipped, but an invalid position breaks the match', () => {
+	const result = compareRecording(ride, profile(ride, 36), [
+		{ lat: 0, lon: 0, time: 0 },
+		{ lat: 0, lon: 0.00225, time: 25 },
+		{ lat: 0, lon: 0.0045, time: 25 },
+		{ lat: 0, lon: 0.0045, time: 50 },
+		{ lat: NaN, lon: 0.005, time: 60 },
+		{ lat: 0, lon: 0.00675, time: 75 },
+		{ lat: 0, lon: 0.009, time: 100 },
+	]);
+	assert.equal(result.skipped, 2);
+	assert.equal(result.moving, 75);
+	assert.equal(result.excluded, 25);
+	assert.equal(result.stopped, 0);
+	assert.ok(Math.abs(result.planned - 75) < 1e-6);
+});
+
+test.each([
+	{ source: 'the final waypoint', cutoff: undefined, minutes: 4 },
+	{
+		source: 'the route in preference to the final waypoint',
+		cutoff: '2025-01-01T10:12:00Z',
+		minutes: 6,
+	},
+])(
+	'the maximum lunch break respects the cut-off from $source',
+	({ cutoff, minutes }) => {
+		// Six minutes of riding from 10:00. The target allows 20 minutes,
+		// but the GPX closes the finish at 10:10 or 10:12.
+		const destination = {
+			...ride.waypoints[0],
+			...points[1],
+			id: 2,
+			name: 'Station',
+			stop: 0,
+			cutoff: '2025-01-01T10:10:00Z',
+		};
+		const route = {
+			...ride,
+			settings: { ...ride.settings, cutoff },
+			waypoints: [ride.waypoints[0], destination],
+		};
+		const answer = solve(route, 10, 1200, 'stop', 1);
+		assert.equal(answer.name, 'Station');
+		assert.equal(answer.value, minutes);
+		assert.equal(answer.margin, 0);
+	},
+);
+
+test('a hidden stop costs time but its cut-off does not constrain the rider', () => {
+	// Ten minutes available, six riding, one at the hidden stop, three at lunch.
+	const hidden = {
+		...ride.waypoints[0],
+		id: 2,
+		name: 'Water',
+		distance: 750,
+		lon: 0.00675,
+		hidden: true,
+		stop: 60,
+		cutoff: '2025-01-01T10:02:00Z',
+	};
+	const route = { ...ride, waypoints: [ride.waypoints[0], hidden] };
+	const answer = solve(route, 10, 600, 'stop', 1);
+	assert.equal(answer.value, 3);
+	assert.equal(answer.name, 'Finish target');
+	assert.equal(answer.margin, 0);
+});
