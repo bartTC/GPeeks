@@ -115,6 +115,12 @@ test('timeline rider stays on start while progress rounds to zero', async () => 
   }
 
   await tapRider(page);
+  const menu = page.getByRole('dialog', { name: 'Position options' });
+  await expect(menu).toBeVisible();
+  await expect(menu.getByRole('button').first()).toHaveAccessibleName(
+    'Start Waypoint details'
+  );
+  await menu.getByRole('button', { name: 'Ride overview ETA and stops' }).tap();
   await expect(page.locator('#map-detail')).toBeHidden();
   await expect(page.locator('#preferences')).toBeHidden();
   await expect(
@@ -200,6 +206,7 @@ async function rideMidway(
 }
 
 test.each([
+  { metres: 0, pin: 'previous', name: 'Start' },
   { metres: 4850, pin: 'target', name: 'Mid' },
   { metres: 5000, pin: 'target', name: 'Mid' },
   { metres: 5200, pin: 'previous', name: 'Mid' },
@@ -212,7 +219,7 @@ test.each([
     const offset = Math.abs(
       (await measure('#rider')) - (await measure('.' + pin + ' .waypoint-pin'))
     );
-    if (metres === 5000) expectClose(offset, 0, { delta: 1 });
+    if (metres === 0 || metres === 5000) expectClose(offset, 0, { delta: 1 });
     else {
       expect(offset).toBeGreaterThan(1);
       expect(offset).toBeLessThan(32);
@@ -248,6 +255,21 @@ test.each([
     await expect(page.locator('#point-title')).toHaveText(name);
   }
 );
+
+test('after arrival the finish pin opens details directly', async () => {
+  const { page, ride, rider } = await rideMidway();
+  await ride(9840);
+  await expect(rider).toBeVisible();
+  await ride(10000);
+  await expect(page.locator('#here')).toContainText('Finished!');
+  await expect(rider).toBeHidden();
+  await page.locator('.finish .waypoint-pin').tap();
+  await expect(
+    page.getByRole('dialog', { name: 'Position options' })
+  ).toBeHidden();
+  await expect(page.locator('#point-title')).toBeVisible();
+  await expect(page.locator('#point-title')).toHaveText('Finish');
+});
 
 test('arrow choice keeps the waypoint tapped as the next leg begins', async () => {
   const { page, ride } = await rideMidway({ stop: true });
