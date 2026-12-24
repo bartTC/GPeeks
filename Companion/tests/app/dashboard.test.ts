@@ -638,6 +638,27 @@ test('appearance fits three equal touch targets in one row on a narrow phone', a
   await expect(group.locator('.capsule')).toHaveText('Light');
 });
 
+test('unit and distance controls have at least 44 × 44 CSS pixels to tap', async () => {
+  const page = t.page;
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.goto(t.url);
+  await page.locator('#settings').tap();
+  const panel = page.locator('#preferences');
+  // WebKit can report a fractional height while the sheet slides into view.
+  await expect(panel).toHaveCSS('transform', 'none');
+  for (const [role, name] of [
+    ['radio', 'Metric'],
+    ['radio', 'Imperial'],
+    ['combobox', 'Track distance limit'],
+    ['combobox', 'Waypoint radius'],
+    ['combobox', 'GPS accuracy']
+  ] as const) {
+    const target = panel.getByRole(role, { name, exact: true });
+    const { width, height } = await boxOf(target);
+    expect(Math.min(width, height), name).toBeGreaterThanOrEqual(44);
+  }
+});
+
 test('units persist across reloads while distances and GPS limits stay metric internally', async () => {
   const page = t.page;
   await page.setViewportSize({ width: 320, height: 680 });
@@ -648,7 +669,6 @@ test('units persist across reloads while distances and GPS limits stay metric in
   const units = page.getByRole('group', { name: 'Units' });
   await expect(units.getByRole('radio', { name: 'Metric' })).toBeChecked();
   const imperial = units.getByRole('radio', { name: 'Imperial' });
-  expect((await boxOf(imperial)).height).toBeGreaterThanOrEqual(44);
   await imperial.check();
   const radius = page.getByLabel('Waypoint radius');
   await expect(radius).toHaveValue('100');
