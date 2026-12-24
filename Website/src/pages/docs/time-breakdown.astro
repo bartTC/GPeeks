@@ -48,7 +48,7 @@ const power = [
 
 <Base page={page} dark>
 	<TitleBand title={page.title} />
-	<div id="breakdown" class="page py-10 tablet:py-16" data-sample={sample}>
+	<div id="breakdown" class="page min-w-320 py-16" data-sample={sample}>
 		<div class="max-w-doc text-large">
 			<p>
 				The duration of a route is made up of riding, fatigue, stopped time per
@@ -56,14 +56,14 @@ const power = [
 				as in GPeeks Companion.
 			</p>
 		</div>
-		<div class="mt-8 flex flex-wrap items-end gap-x-8 gap-y-6">
-			<label class="flex max-w-full min-w-0 flex-col gap-2 font-medium text-ink">
+		<div class="mt-8 flex items-end gap-8">
+			<label class="flex flex-col gap-2 font-medium text-ink">
 				GPX file
 				<input
 					id="file"
 					type="file"
 					accept=".gpx,application/gpx+xml,application/xml,text/xml"
-					class="max-w-full text-base font-normal text-text file:mr-4 file:h-12 file:rounded-full file:border-0 file:bg-ink file:px-6 file:font-medium file:text-paper"
+					class="text-base font-normal text-text file:mr-4 file:h-12 file:rounded-full file:border-0 file:bg-ink file:px-6 file:font-medium file:text-paper"
 				/>
 			</label>
 			<button
@@ -143,7 +143,7 @@ const power = [
 					class="mt-2 text-small empty:hidden"
 					role="status"
 				></p>
-				<div class="mt-6 flex flex-wrap gap-4">
+				<div class="mt-6 flex gap-4">
 					<button
 						id="calculate"
 						type="button"
@@ -202,7 +202,7 @@ const power = [
 					arrival at the next. Riding is the time without fatigue. A break
 					counts towards the leg that follows it.
 				</p>
-				<fieldset class="mt-6 flex flex-wrap gap-6 text-ink">
+				<fieldset class="mt-6 flex gap-6 text-ink">
 					<legend class="sr-only">Count the parts</legend>
 					<label class="flex items-center gap-2">
 						<input type="radio" name="count" value="total" checked /> From the
@@ -212,31 +212,24 @@ const power = [
 						<input type="radio" name="count" value="leg" /> For each leg
 					</label>
 				</fieldset>
-				<div
-					class="scroll mt-6"
-					role="region"
-					aria-label="Waypoints"
-					tabindex="0"
-				>
-					<table id="waypoints">
-						<thead>
-							<tr>
-								<th scope="col">Point</th>
-								<th scope="col">km</th>
-								<th scope="col">Riding</th>
-								<th scope="col">Fatigue</th>
-								<th scope="col">Stopped time</th>
-								<th scope="col">Breaks before</th>
-								<th scope="col">Duration</th>
-								<th scope="col">Break here</th>
-								<th scope="col">Arrival</th>
-								<th scope="col">Cut-off</th>
-								<th scope="col">Margin</th>
-							</tr>
-						</thead>
-						<tbody></tbody>
-					</table>
-				</div>
+				<table id="waypoints" class="mt-6" aria-label="Waypoints">
+					<thead>
+						<tr>
+							<th scope="col">Point</th>
+							<th scope="col">km</th>
+							<th scope="col">Riding</th>
+							<th scope="col">Fatigue</th>
+							<th scope="col">Stopped time</th>
+							<th scope="col">Breaks before</th>
+							<th scope="col">Duration</th>
+							<th scope="col">Break here</th>
+							<th scope="col">Arrival</th>
+							<th scope="col">Cut-off</th>
+							<th scope="col">Margin</th>
+						</tr>
+					</thead>
+					<tbody></tbody>
+				</table>
 
 				<h2 class="mt-16">During the ride</h2>
 				<p class="mt-4 max-w-doc">
@@ -245,7 +238,7 @@ const power = [
 					time so far is shorter than planned. The duration shrinks and the
 					margin to a cut-off grows. The Companion demo leaves out both.
 				</p>
-				<div class="mt-6 flex flex-wrap items-center gap-x-8 gap-y-4 text-ink">
+				<div class="mt-6 flex items-center gap-8 text-ink">
 					<label class="flex items-center gap-3">
 						Duration to
 						<select
@@ -260,8 +253,8 @@ const power = [
 						<input id="takes-breaks" type="checkbox" /> Takes the breaks
 					</label>
 				</div>
-				<div class="mt-8 grid gap-x-16 gap-y-8 desktop:grid-cols-12">
-					<div class="desktop:col-span-7">
+				<div class="mt-8 grid grid-cols-12 gap-x-16">
+					<div class="col-span-7">
 						<div id="chart" class="relative ml-18 h-64" aria-hidden="true">
 							<div id="grid"></div>
 							<svg
@@ -299,7 +292,7 @@ const power = [
 							</p>
 						</div>
 					</div>
-					<div class="desktop:col-span-5">
+					<div class="col-span-5">
 						<table id="now" aria-label="Calculation at this position">
 							<tbody></tbody>
 						</table>
@@ -961,9 +954,6 @@ const power = [
 		& #summary dd {
 			@apply text-h2;
 		}
-		& .scroll {
-			@apply overflow-x-auto;
-		}
 		& table {
 			@apply w-full border-collapse text-right tabular-nums;
 		}
@@ -978,9 +968,6 @@ const power = [
 		}
 		& thead th:first-child {
 			@apply pl-3;
-		}
-		& #fatigue :is(th, td) {
-			@apply whitespace-normal;
 		}
 		& #fatigue tbody th {
 			@apply pl-3;

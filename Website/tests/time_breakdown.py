@@ -283,9 +283,6 @@ with sync_playwright() as playwright:
 
     file.set_input_files(fixtures / "waypoints/cutoffs-and-stops.gpx")
     expect(message).to_be_empty()
-    for width in (320, 390, 810, 1200):
-        page.set_viewport_size({"width": width, "height": 850})
-        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
     page.add_script_tag(path=Path(__file__).resolve().parents[1] / "node_modules/axe-core/axe.min.js")
     page.locator("#value-power").click()
     violations = page.evaluate("""async () => (await axe.run(document, {
