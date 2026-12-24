@@ -472,7 +472,8 @@ on smaller screens.
 Give one demonstration a full-width background and its own heading.
 
 Use a grey panel for a demonstration with an optional short, centred caption.
-For a pair of views on a dark band, let the pair handle the width and captions.
+When the example already has a heading, omit the separate title above it. For a
+pair of views on a dark band, let the pair handle the width and captions.
 Highlight a phrase in the heading on Features.
 
 #### FeatureShowcase

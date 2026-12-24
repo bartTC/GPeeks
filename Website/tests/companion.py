@@ -40,6 +40,8 @@ with sync_playwright() as playwright:
     expect(page.locator('header nav [aria-current="page"]')).to_have_text("Companion")
     expect(page.locator('footer a[href="/companion/"]')).to_have_count(1)
     expect(page.locator(f'main a[href="{app}"]')).to_have_count(2)
+    expect(page.locator('.chapter-nav a[href="#example"]')).to_have_text("Demo")
+    expect(page.locator("#example h2")).to_have_text(["MSR 2027"])
     expect(page.locator("#limits")).to_contain_text("No navigation")
     expect(page.locator("#limits")).to_contain_text("No background tracking")
     expect(page.locator("#limits")).to_contain_text("No activity recording")
