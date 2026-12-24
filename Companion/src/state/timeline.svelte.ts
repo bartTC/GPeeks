@@ -1,5 +1,6 @@
 // The reactive state of the open timeline, filled by the timeline controller and
 // rendered by the Timeline component.
+import type { remainingMinutes } from '../lib/forecast.ts';
 
 /**
  * The texts of one timeline row, worked out by the timeline controller.
@@ -48,6 +49,9 @@ export const timeline = $state({
   atStart: false,
   speed: '',
   hiddenPin: true,
+  covered: 0,
+  eta: '',
+  minutes: null as ReturnType<typeof remainingMinutes> | null,
   label: '',
   remaining: '',
   estimate: '',
