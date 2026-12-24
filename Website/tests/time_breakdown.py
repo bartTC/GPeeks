@@ -64,6 +64,9 @@ with sync_playwright() as playwright:
     # The arrivals of the Mac's own plan, in Fixtures/route-plans/cutoffs-and-stops.md.
     file.set_input_files(fixtures / "waypoints/cutoffs-and-stops.gpx")
     expect(page.locator("#name")).to_have_text("Cutoffs and stops")
+    expect(page.get_by_label("From the start")).to_be_checked()
+    expect(rows.last.locator("td").nth(5)).to_have_text("18:12:14")
+    page.get_by_label("For each leg").check()
     table = [cells(row) for row in rows.all()]
     assert [(row[0], row[8][:5]) for row in table] == [
         ("Start", "06:00"),
