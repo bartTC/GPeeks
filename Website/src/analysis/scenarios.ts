@@ -77,7 +77,9 @@ export function comparison(
 		],
 	);
 	gb.forEach((v, i) => {
-		if (v !== ga[i]) settings.rows[2].cells[i + 1].className = 'changed';
+		if (v !== ga[i])
+			settings.querySelector('table')!.rows[2].cells[i + 1].className =
+				'changed';
 	});
 	const records = b.data.map((s, i) => {
 		const ref = a.data[i];
@@ -323,7 +325,7 @@ export function sensitivity(host: HTMLElement, { ride, average }: Scenario) {
 		);
 		grid.forEach((r, i) =>
 			r.forEach((v, j) => {
-				const cell = t.rows[i + 1].cells[j + 1];
+				const cell = t.querySelector('table')!.rows[i + 1].cells[j + 1];
 				if (Number.isFinite(v))
 					cell.style.backgroundColor =
 						'color-mix(in srgb, var(--color-action) ' +

@@ -10,12 +10,21 @@ export interface Entry {
 
 interface Props {
 	id?: string;
-	items: Entry[];
+	// Supply the entries slot for articles with formulas, tables or other markup.
+	items?: Entry[];
 	layout?: 'rows' | 'side-headings' | 'columns';
 	subsection?: boolean;
+	// Keep side headings beside the entries even in a narrow desktop window.
+	stack?: boolean;
 }
 
-const { id, items, layout = 'rows', subsection = false } = Astro.props;
+const {
+	id,
+	items = [],
+	layout = 'rows',
+	subsection = false,
+	stack = true,
+} = Astro.props;
 const columns = layout === 'columns';
 const sideHeadings = layout === 'side-headings';
 const Container = columns ? 'div' : 'section';
@@ -29,8 +38,11 @@ const styles = {
 	},
 	'side-headings': {
 		wrapper:
-			'page gap-y-7 py-9 min-[671px]:py-[clamp(2.75rem,4.4vw,4.25rem)] tablet:grid-cols-12 tablet:gap-x-6',
-		intro: 'tablet:sticky tablet:top-24 tablet:col-span-4',
+			'page gap-y-7 py-9 min-[671px]:py-[clamp(2.75rem,4.4vw,4.25rem)] ' +
+			(stack ? 'tablet:grid-cols-12 tablet:gap-x-6' : 'grid-cols-12 gap-x-6'),
+		intro: stack
+			? 'tablet:sticky tablet:top-24 tablet:col-span-4'
+			: 'sticky top-24 col-span-4',
 		heading: 'text-h1 max-desktop:text-[clamp(2.125rem,3.8vw,2.875rem)]',
 	},
 	columns: {
@@ -68,31 +80,35 @@ const styles = {
 			class:list={[
 				'divide-y divide-line border-y border-line',
 				sideHeadings
-					? 'tablet:col-span-8'
+					? stack
+						? 'tablet:col-span-8'
+						: 'col-span-8'
 					: 'desktop:col-span-7 desktop:col-start-6',
 			]}
 		>
-			{items.map(({ id, label, text, link }) => (
-				<article
-					id={id}
-					class:list={[
-						'grid scroll-mt-4 tablet:scroll-mt-20',
-						sideHeadings
-							? 'gap-y-2 py-5.25'
-							: 'items-baseline gap-x-6 gap-y-3 py-6 tablet:grid-cols-[2fr_3fr]',
-					]}
-				>
-					<ItemHeading class="text-h4">{label}</ItemHeading>
-					<p class:list={[sideHeadings && 'max-w-[47.5rem]']}>
-						{text}
-						{link && (
-							<TextLink class="mt-2 block" href={link.href}>
-								{link.label}
-							</TextLink>
-						)}
-					</p>
-				</article>
-			))}
+			<slot name="entries">
+				{items.map(({ id, label, text, link }) => (
+					<article
+						id={id}
+						class:list={[
+							'grid scroll-mt-4 tablet:scroll-mt-20',
+							sideHeadings
+								? 'gap-y-2 py-5.25'
+								: 'items-baseline gap-x-6 gap-y-3 py-6 tablet:grid-cols-[2fr_3fr]',
+						]}
+					>
+						<ItemHeading class="text-h4">{label}</ItemHeading>
+						<p class:list={[sideHeadings && 'max-w-[47.5rem]']}>
+							{text}
+							{link && (
+								<TextLink class="mt-2 block" href={link.href}>
+									{link.label}
+								</TextLink>
+							)}
+						</p>
+					</article>
+				))}
+			</slot>
 		</div>
 	)}
 </Container>

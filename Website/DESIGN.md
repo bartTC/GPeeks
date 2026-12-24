@@ -1131,8 +1131,9 @@ start.
 
 `/docs/time-breakdown/` splits the duration of a GPX route into riding, fatigue,
 stopped time per hour and planned breaks. It is an internal page for now. It is
-in the sitemap, but no page links to it. It is made for a desktop window and has
-a minimum width of 1280 px. Do not adapt it to phones.
+in the sitemap, but no page links to it. It uses the available window width.
+Keep the desktop columns in narrower windows and let wide data tables scroll
+horizontally within the page. There is no separate phone layout.
 
 The settings have the names and the order of the Mac app. Each value is text
 with a dotted underline and turns into a field on a click. Return and leaving
@@ -1163,6 +1164,11 @@ selected group in yellow and the cursor in red. Pair colour with readouts and
 line patterns. Give every time comparison a reference, a sign convention and
 units. The CSV keeps the original precision. The validation view compares
 matched distances only and reports gaps separately from stopped time.
+
+Group the calculation notes below the tool in the same side-heading reference
+lists as Companion. Use the entries slot for articles with worked examples,
+tables or formulas. Keep the topic on the left and its calculations on the
+right.
 
 ## Implementation
 

@@ -89,8 +89,12 @@
 		}
 		& .split {
 			display: grid;
-			grid-template-columns: minmax(0, 1fr) 23rem;
-			gap: 3rem;
+			grid-template-columns: minmax(0, 1fr) clamp(17rem, 32vw, 23rem);
+			gap: clamp(1rem, 2.5vw, 3rem);
+		}
+		& .table-scroll {
+			overflow-x: auto;
+			max-width: 100%;
 		}
 		& .inspector table {
 			margin-block: 1rem;
@@ -143,7 +147,8 @@
 	& .plots {
 		min-width: 0;
 		font-size: var(--text-small);
-		--gutter: 11rem;
+		--gutter: clamp(9.5rem, 15vw, 11rem);
+		container-type: inline-size;
 	}
 	& .plot-controls {
 		display: flex;
@@ -153,9 +158,10 @@
 	}
 	& .plot-controls input {
 		flex: 1;
+		min-width: 0;
 		accent-color: var(--color-ink);
 	}
-	& .plot-controls output {
+	& .plot-controls span {
 		min-width: 8rem;
 		text-align: right;
 		font-size: 1.125rem;
@@ -263,6 +269,14 @@
 		position: absolute;
 		inset-block: 0;
 		border-left: 2px solid var(--color-track);
+	}
+	@container (width < 33rem) {
+		& .axis span:nth-child(even) {
+			display: none;
+		}
+		& .plot-controls {
+			gap: 0.5rem;
+		}
 	}
 	& .axis {
 		margin-left: var(--gutter);

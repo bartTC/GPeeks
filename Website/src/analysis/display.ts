@@ -61,7 +61,9 @@ export function table(head: string[], rows: (string | HTMLElement)[][]) {
 			cell.append(v);
 		});
 	}
-	return t;
+	const wrapper = el('div', '', 'table-scroll');
+	wrapper.append(t);
+	return wrapper;
 }
 export function facts(values: Record<string, string>) {
 	const list = el('dl', '', 'facts');

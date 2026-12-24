@@ -257,6 +257,21 @@ with sync_playwright() as playwright:
     page.get_by_label("For each leg").check()
     assert all(cells(row)[8:] == ["", "", ""] for row in rows.all())
 
+    # The technical notes share the desktop columns of the Companion reference lists.
+    notes = page.locator("#fatigue")
+    expect(notes.locator("article").first).to_be_visible()
+    # No minimum page width. Only the data table may scroll horizontally.
+    for width in (768, 809, 810, 1024, 1280):
+        page.set_viewport_size({"width": width, "height": 800})
+        sheet = page.locator("#breakdown").bounding_box()
+        assert sheet["width"] <= width, (width, sheet)
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+        for section in notes.locator("section").all():
+            title = section.get_by_role("heading", level=3).bounding_box()
+            content = section.locator("article").first.bounding_box()
+            assert title["x"] + title["width"] < content["x"], (width, title, content)
+            assert content["x"] + content["width"] <= sheet["x"] + sheet["width"]
+
     # The notes on fatigue give the losses of the demo route with other settings.
     page.get_by_role("button", name="Use the Companion demo route").click()
     expect(page.locator("#name")).to_have_text("MSR 2027")
@@ -271,6 +286,9 @@ with sync_playwright() as playwright:
     def view(name):
         page.get_by_role("button", name=name, exact=True).click()
         expect(page.locator("#analysis")).to_be_visible()
+        page.set_viewport_size({"width": 768, "height": 800})
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), name
+        page.set_viewport_size({"width": 1280, "height": 800})
 
     analysis = page.locator("#analysis")
     view("Profile")

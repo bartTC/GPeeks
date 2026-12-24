@@ -1,6 +1,7 @@
 ---
 import '../../analysis/style.css';
 import sample from '../../assets/msr.gpx?url';
+import ReferenceList from '../../components/ReferenceList.astro';
 import TitleBand from '../../components/TitleBand.astro';
 import Base from '../../layouts/Base.astro';
 
@@ -59,416 +60,475 @@ const power = [
 
 <Base page={page} dark>
 	<TitleBand title={page.title} />
-	<div id="breakdown" class="page min-w-320 py-16" data-sample={sample}>
-		<div class="max-w-doc text-large">
-			<p>
-				The duration of a route is made up of riding, fatigue, stopped time per
-				hour and planned breaks. The times on this page come from the same code
-				as in GPeeks Companion.
-			</p>
-		</div>
-		<div class="mt-8 flex items-end gap-8">
-			<label class="flex flex-col gap-2 font-medium text-ink">
-				GPX file
-				<input
-					id="file"
-					type="file"
-					accept=".gpx,application/gpx+xml,application/xml,text/xml"
-					class="text-base font-normal text-text file:mr-4 file:h-12 file:rounded-full file:border-0 file:bg-ink file:px-6 file:font-medium file:text-paper"
-				/>
-			</label>
-			<button
-				id="sample"
-				type="button"
-				class="h-12 cursor-pointer rounded-full border border-line px-6 font-medium text-ink hover:border-ink"
-			>
-				Use the Companion demo route
-			</button>
-			<button id="physics-only" class="command" type="button">
-				Explore the speed model
-			</button>
-		</div>
-		<p
-			id="message"
-			class="mt-4 font-medium text-ink empty:hidden"
-			role="status"
-		></p>
-		<noscript>This page requires JavaScript.</noscript>
-
-		<div id="opened" hidden>
-			<h2 id="name" class="mt-12 text-h1 wrap-anywhere"></h2>
-			<p id="distance" class="mt-2 tabular-nums"></p>
-			<ul id="notes" class="mt-6 list-disc pl-6 empty:hidden"></ul>
-			<fieldset id="settings" class="mt-8">
-				<legend class="text-h3 text-ink">Settings</legend>
-				<p class="mt-2 max-w-doc">
-					Click a value to change it. The file stays as it is.
+	<div id="breakdown" data-sample={sample}>
+		<div class="page py-16">
+			<div class="max-w-doc text-large">
+				<p>
+					The duration of a route is made up of riding, fatigue, stopped time
+					per hour and planned breaks. The times on this page come from the same
+					code as in GPeeks Companion.
 				</p>
-				<div class="mt-6 flex flex-wrap gap-x-10 gap-y-4 tabular-nums">
-					{settings.map(({ key, label, unit, min }) => (
-						<div data-setting={key}>
-							<span id={`label-${key}`} class="block text-small text-muted">
-								{label}
-							</span>
-							<button
-								id={`value-${key}`}
-								type="button"
-								aria-labelledby={`label-${key} value-${key}`}
-								class="h-9 cursor-pointer font-medium text-ink underline decoration-muted decoration-dotted underline-offset-4 hover:decoration-ink hover:decoration-solid"
-							/>
-							<span class="flex items-center gap-2" hidden>
-								{key === 'bike' ? (
-									<select name={key} aria-labelledby="label-bike" class={field}>
-										<option value="">Not set</option>
-										{Object.entries(bikes).map(([value, title]) => (
-											<option value={value}>{title}</option>
-										))}
-									</select>
-								) : key === 'speed' ? (
-									<input
-										id="speed"
-										name={key}
-										type="text"
-										inputmode="decimal"
-										autocomplete="off"
-										aria-labelledby="label-speed unit-speed"
-										aria-describedby="speed-note"
-										class:list={[field, 'w-20']}
-									/>
-								) : (
-									<input
-										name={key}
-										type="number"
-										step="any"
-										min={min}
-										autocomplete="off"
-										aria-labelledby={`label-${key} unit-${key}`}
-										class:list={[field, 'w-24']}
-									/>
-								)}
-								<span id={`unit-${key}`}>{unit}</span>
-							</span>
-						</div>
-					))}
-				</div>
-				<p id="speed-note" class="mt-4 max-w-doc text-small"></p>
-				<p
-					id="settings-note"
-					class="mt-2 text-small empty:hidden"
-					role="status"
-				></p>
-				<div class="mt-6 flex gap-4">
-					<button
-						id="calculate"
-						type="button"
-						hidden
-						class="h-12 cursor-pointer rounded-full border border-line px-6 font-medium text-ink hover:border-ink"
-					>
-						Calculate the average
-					</button>
-					<button
-						id="reset"
-						type="button"
-						hidden
-						class="h-12 cursor-pointer rounded-full border border-line px-6 font-medium text-ink hover:border-ink"
-					>
-						Reset to the file
-					</button>
-				</div>
-			</fieldset>
-
-			<div
-				id="views"
-				class="mt-10 flex items-center gap-6 border-b border-line"
-				role="group"
-				aria-label="Time analysis"
-				hidden
-			>
-				{views.map((view) => (
-					<button
-						type="button"
-						data-view={view}
-						aria-pressed={view === 'Breakdown'}
-					>
-						{view}
-					</button>
-				))}
-				<button id="export" class="command ml-auto" type="button">
-					Export stretches
+			</div>
+			<div class="mt-8 flex flex-wrap items-end gap-8">
+				<label class="flex flex-col gap-2 font-medium text-ink">
+					GPX file
+					<input
+						id="file"
+						type="file"
+						accept=".gpx,application/gpx+xml,application/xml,text/xml"
+						class="text-base font-normal text-text file:mr-4 file:h-12 file:rounded-full file:border-0 file:bg-ink file:px-6 file:font-medium file:text-paper"
+					/>
+				</label>
+				<button
+					id="sample"
+					type="button"
+					class="h-12 cursor-pointer rounded-full border border-line px-6 font-medium text-ink hover:border-ink"
+				>
+					Use the Companion demo route
+				</button>
+				<button id="physics-only" class="command" type="button">
+					Explore the speed model
 				</button>
 			</div>
-			<div id="result" hidden>
-				<section id="overview">
-					<h2 class="mt-16">Duration</h2>
-					<dl id="summary" class="facts mt-6"></dl>
-					<p id="clock" class="mt-4 text-small tabular-nums empty:hidden"></p>
-					<div id="bar" class="mt-8 flex h-6 gap-0.5" aria-hidden="true">
-						{parts.map(({ key, colour }) => (
-							<span data-part={key} class={colour} />
+			<p
+				id="message"
+				class="mt-4 font-medium text-ink empty:hidden"
+				role="status"
+			></p>
+			<noscript>This page requires JavaScript.</noscript>
+
+			<div id="opened" hidden>
+				<h2 id="name" class="mt-12 text-h1 wrap-anywhere"></h2>
+				<p id="distance" class="mt-2 tabular-nums"></p>
+				<ul id="notes" class="mt-6 list-disc pl-6 empty:hidden"></ul>
+				<fieldset id="settings" class="mt-8">
+					<legend class="text-h3 text-ink">Settings</legend>
+					<p class="mt-2 max-w-doc">
+						Click a value to change it. The file stays as it is.
+					</p>
+					<div class="mt-6 flex flex-wrap gap-x-10 gap-y-4 tabular-nums">
+						{settings.map(({ key, label, unit, min }) => (
+							<div data-setting={key}>
+								<span id={`label-${key}`} class="block text-small text-muted">
+									{label}
+								</span>
+								<button
+									id={`value-${key}`}
+									type="button"
+									aria-labelledby={`label-${key} value-${key}`}
+									class="h-9 cursor-pointer font-medium text-ink underline decoration-muted decoration-dotted underline-offset-4 hover:decoration-ink hover:decoration-solid"
+								/>
+								<span class="flex items-center gap-2" hidden>
+									{key === 'bike' ? (
+										<select
+											name={key}
+											aria-labelledby="label-bike"
+											class={field}
+										>
+											<option value="">Not set</option>
+											{Object.entries(bikes).map(([value, title]) => (
+												<option value={value}>{title}</option>
+											))}
+										</select>
+									) : key === 'speed' ? (
+										<input
+											id="speed"
+											name={key}
+											type="text"
+											inputmode="decimal"
+											autocomplete="off"
+											aria-labelledby="label-speed unit-speed"
+											aria-describedby="speed-note"
+											class:list={[field, 'w-20']}
+										/>
+									) : (
+										<input
+											name={key}
+											type="number"
+											step="any"
+											min={min}
+											autocomplete="off"
+											aria-labelledby={`label-${key} unit-${key}`}
+											class:list={[field, 'w-24']}
+										/>
+									)}
+									<span id={`unit-${key}`}>{unit}</span>
+								</span>
+							</div>
 						))}
 					</div>
-					<ul class="mt-4 grid gap-2">
-						{parts.map(({ key, label, colour }) => (
-							<li class="flex items-center gap-3">
-								<i class:list={['size-3', colour]} />
-								{label}
-								<strong
-									data-total={key}
-									class="ml-auto text-ink tabular-nums"
-								/>
-							</li>
-						))}
-						<li class="flex border-t border-line pt-2 font-medium text-ink">
-							Total
-							<strong data-total="all" class="ml-auto tabular-nums" />
-						</li>
-					</ul>
-
-					<div id="lost">
-						<h2 class="mt-16">Lost to fatigue and stopped time</h2>
-						<p class="mt-4 max-w-doc">
-							Fatigue is the extra riding time compared with the same route at 0
-							% fatigue. Stopped time per hour counts for all riding, including
-							that added time.
-						</p>
-						<dl id="losses" class="facts mt-6"></dl>
+					<p id="speed-note" class="mt-4 max-w-doc text-small"></p>
+					<p
+						id="settings-note"
+						class="mt-2 text-small empty:hidden"
+						role="status"
+					></p>
+					<div class="mt-6 flex gap-4">
+						<button
+							id="calculate"
+							type="button"
+							hidden
+							class="h-12 cursor-pointer rounded-full border border-line px-6 font-medium text-ink hover:border-ink"
+						>
+							Calculate the average
+						</button>
+						<button
+							id="reset"
+							type="button"
+							hidden
+							class="h-12 cursor-pointer rounded-full border border-line px-6 font-medium text-ink hover:border-ink"
+						>
+							Reset to the file
+						</button>
 					</div>
+				</fieldset>
 
-					<h2 class="mt-16">From waypoint to waypoint</h2>
-					<p class="mt-4 max-w-doc">
-						The duration of a leg runs from the arrival at one point to the
-						arrival at the next. Riding is the time without fatigue. A break
-						counts towards the leg that follows it.
-					</p>
-					<fieldset class="mt-6 flex gap-6 text-ink">
-						<legend class="sr-only">Count the parts</legend>
-						<label class="flex items-center gap-2">
-							<input type="radio" name="count" value="total" checked /> From the
-							start
-						</label>
-						<label class="flex items-center gap-2">
-							<input type="radio" name="count" value="leg" /> For each leg
-						</label>
-					</fieldset>
-					<table id="waypoints" class="mt-6" aria-label="Waypoints">
-						<thead>
-							<tr>
-								<th scope="col">Point</th>
-								<th scope="col">km</th>
-								<th scope="col">Riding</th>
-								<th scope="col">Fatigue</th>
-								<th scope="col">Stopped time</th>
-								<th scope="col">Breaks before</th>
-								<th scope="col">Duration</th>
-								<th scope="col">Break here</th>
-								<th scope="col">Arrival</th>
-								<th scope="col">Cut-off</th>
-								<th scope="col">Margin</th>
-							</tr>
-						</thead>
-						<tbody></tbody>
-					</table>
-				</section>
-				<section id="forecast" hidden>
-					<h2 class="mt-16">During the ride</h2>
-					<p class="mt-4 max-w-doc">
-						At each position Companion adds the parts still ahead to the time
-						ridden so far. If the rider leaves out stopped time or a break, the
-						time so far is shorter than planned. The duration shrinks and the
-						margin to a cut-off grows. The Companion demo leaves out both.
-					</p>
-					<div class="mt-6 flex items-center gap-8 text-ink">
-						<label class="flex items-center gap-3">
-							Duration to
-							<select
-								id="target"
-								class="h-12 max-w-64 border border-line bg-paper px-3"
-							></select>
-						</label>
-						<label class="flex items-center gap-2">
-							<input id="takes-stopped" type="checkbox" /> Takes the stopped
-							time
-						</label>
-						<label class="flex items-center gap-2">
-							<input id="takes-breaks" type="checkbox" /> Takes the breaks
-						</label>
-					</div>
-					<div class="mt-8 grid grid-cols-12 gap-x-16">
-						<div class="col-span-7">
-							<div id="chart" class="relative ml-18 h-64" aria-hidden="true">
-								<div id="grid"></div>
-								<svg
-									class="absolute inset-0 size-full overflow-visible"
-									viewBox="0 0 100 100"
-									preserveAspectRatio="none"
-									fill="none"
-									stroke-width="2"
-								>
-									<path
-										id="planned"
-										class="stroke-muted"
-										stroke-dasharray="6 4"
-									/>
-									<path id="line" class="stroke-ink" stroke-linejoin="round" />
-								</svg>
-								<i
-									id="dot"
-									class="absolute -mt-1.5 -ml-1.5 size-3 rounded-full bg-track"
-								></i>
-							</div>
-							<div class="mt-6 ml-18">
-								<input
-									id="position"
-									type="range"
-									min="0"
-									max="1000"
-									value="0"
-									aria-label="Position on the route"
-									class="block h-11 w-full accent-ink"
-								/>
-								<p class="mt-2 text-small">
-									Dashed: duration in the plan. Line: duration shown at each
-									position.
-								</p>
-							</div>
+				<div
+					id="views"
+					class="mt-10 flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-line"
+					role="group"
+					aria-label="Time analysis"
+					hidden
+				>
+					{views.map((view) => (
+						<button
+							type="button"
+							data-view={view}
+							aria-pressed={view === 'Breakdown'}
+						>
+							{view}
+						</button>
+					))}
+					<button id="export" class="command ml-auto" type="button">
+						Export stretches
+					</button>
+				</div>
+				<div id="result" hidden>
+					<section id="overview">
+						<h2 class="mt-16">Duration</h2>
+						<dl id="summary" class="facts mt-6"></dl>
+						<p id="clock" class="mt-4 text-small tabular-nums empty:hidden"></p>
+						<div id="bar" class="mt-8 flex h-6 gap-0.5" aria-hidden="true">
+							{parts.map(({ key, colour }) => (
+								<span data-part={key} class={colour} />
+							))}
 						</div>
-						<div class="col-span-5">
-							<table id="now" aria-label="Calculation at this position">
+						<ul class="mt-4 grid gap-2">
+							{parts.map(({ key, label, colour }) => (
+								<li class="flex items-center gap-3">
+									<i class:list={['size-3', colour]} />
+									{label}
+									<strong
+										data-total={key}
+										class="ml-auto text-ink tabular-nums"
+									/>
+								</li>
+							))}
+							<li class="flex border-t border-line pt-2 font-medium text-ink">
+								Total
+								<strong data-total="all" class="ml-auto tabular-nums" />
+							</li>
+						</ul>
+
+						<div id="lost">
+							<h2 class="mt-16">Lost to fatigue and stopped time</h2>
+							<p class="mt-4 max-w-doc">
+								Fatigue is the extra riding time compared with the same route at
+								0 % fatigue. Stopped time per hour counts for all riding,
+								including that added time.
+							</p>
+							<dl id="losses" class="facts mt-6"></dl>
+						</div>
+
+						<h2 class="mt-16">From waypoint to waypoint</h2>
+						<p class="mt-4 max-w-doc">
+							The duration of a leg runs from the arrival at one point to the
+							arrival at the next. Riding is the time without fatigue. A break
+							counts towards the leg that follows it.
+						</p>
+						<fieldset class="mt-6 flex gap-6 text-ink">
+							<legend class="sr-only">Count the parts</legend>
+							<label class="flex items-center gap-2">
+								<input type="radio" name="count" value="total" checked /> From
+								the start
+							</label>
+							<label class="flex items-center gap-2">
+								<input type="radio" name="count" value="leg" /> For each leg
+							</label>
+						</fieldset>
+						<div
+							class="mt-6 overflow-x-auto"
+							tabindex="0"
+							role="region"
+							aria-label="Waypoint times"
+						>
+							<table id="waypoints" aria-label="Waypoints">
+								<thead>
+									<tr>
+										<th scope="col">Point</th>
+										<th scope="col">km</th>
+										<th scope="col">Riding</th>
+										<th scope="col">Fatigue</th>
+										<th scope="col">Stopped time</th>
+										<th scope="col">Breaks before</th>
+										<th scope="col">Duration</th>
+										<th scope="col">Break here</th>
+										<th scope="col">Arrival</th>
+										<th scope="col">Cut-off</th>
+										<th scope="col">Margin</th>
+									</tr>
+								</thead>
 								<tbody></tbody>
 							</table>
 						</div>
-					</div>
-					<div class="mt-10 max-w-doc">
-						<h3>What changes at a waypoint</h3>
-						<p class="mt-4">
-							The clock counts time already spent. The forecast adds riding,
-							stopped time and breaks still ahead. A planned break stays in the
-							forecast up to arrival. Passing the waypoint without stopping
-							removes that break in one step. If two waypoints share a distance,
-							both arrivals precede both breaks.
+					</section>
+					<section id="forecast" hidden>
+						<h2 class="mt-16">During the ride</h2>
+						<p class="mt-4 max-w-doc">
+							At each position Companion adds the parts still ahead to the time
+							ridden so far. If the rider leaves out stopped time or a break,
+							the time so far is shorter than planned. The duration shrinks and
+							the margin to a cut-off grows. The Companion demo leaves out both.
 						</p>
-						<p class="mt-4">
-							On the demo route the planned hour in Röbel is the only pause.
-							With both boxes clear the graph falls by exactly one hour as the
-							rider passes Röbel. Taking the break keeps the duration level.
-						</p>
-					</div>
-				</section>
+						<div class="mt-6 flex flex-wrap items-center gap-8 text-ink">
+							<label class="flex items-center gap-3">
+								Duration to
+								<select
+									id="target"
+									class="h-12 max-w-64 border border-line bg-paper px-3"
+								></select>
+							</label>
+							<label class="flex items-center gap-2">
+								<input id="takes-stopped" type="checkbox" /> Takes the stopped
+								time
+							</label>
+							<label class="flex items-center gap-2">
+								<input id="takes-breaks" type="checkbox" /> Takes the breaks
+							</label>
+						</div>
+						<div class="mt-8 grid grid-cols-12 gap-x-6 desktop:gap-x-16">
+							<div class="col-span-7">
+								<div id="chart" class="relative ml-18 h-64" aria-hidden="true">
+									<div id="grid"></div>
+									<svg
+										class="absolute inset-0 size-full overflow-visible"
+										viewBox="0 0 100 100"
+										preserveAspectRatio="none"
+										fill="none"
+										stroke-width="2"
+									>
+										<path
+											id="planned"
+											class="stroke-muted"
+											stroke-dasharray="6 4"
+										/>
+										<path
+											id="line"
+											class="stroke-ink"
+											stroke-linejoin="round"
+										/>
+									</svg>
+									<i
+										id="dot"
+										class="absolute -mt-1.5 -ml-1.5 size-3 rounded-full bg-track"
+									></i>
+								</div>
+								<div class="mt-6 ml-18">
+									<input
+										id="position"
+										type="range"
+										min="0"
+										max="1000"
+										value="0"
+										aria-label="Position on the route"
+										class="block h-11 w-full accent-ink"
+									/>
+									<p class="mt-2 text-small">
+										Dashed: duration in the plan. Line: duration shown at each
+										position.
+									</p>
+								</div>
+							</div>
+							<div class="col-span-5">
+								<div class="overflow-x-auto">
+									<table id="now" aria-label="Calculation at this position">
+										<tbody></tbody>
+									</table>
+								</div>
+							</div>
+						</div>
+						<div class="mt-10 max-w-doc">
+							<h3>What changes at a waypoint</h3>
+							<p class="mt-4">
+								The clock counts time already spent. The forecast adds riding,
+								stopped time and breaks still ahead. A planned break stays in
+								the forecast up to arrival. Passing the waypoint without
+								stopping removes that break in one step. If two waypoints share
+								a distance, both arrivals precede both breaks.
+							</p>
+							<p class="mt-4">
+								On the demo route the planned hour in Röbel is the only pause.
+								With both boxes clear the graph falls by exactly one hour as the
+								rider passes Röbel. Taking the break keeps the duration level.
+							</p>
+						</div>
+					</section>
+				</div>
 			</div>
+			<section id="analysis" class="analysis mt-12" hidden></section>
 		</div>
-		<section id="analysis" class="analysis mt-12" hidden></section>
-		<section id="fatigue" class="mt-16 max-w-doc border-t border-line pt-10">
-			<h2>How fatigue adds up</h2>
-			<p class="mt-4">
-				Fatigue is the power loss per hour in the settings. It takes a fixed
-				share of the starting power for each hour of riding. At 150&nbsp;W and
-				2&nbsp;% per hour, that is 3&nbsp;W every hour. With compound interest,
-				each hour would take 2&nbsp;% of the power that is left.
-			</p>
-			<table class="mt-6">
-				<thead>
-					<tr>
-						<th scope="col">Riding time</th>
-						<th scope="col">Power</th>
-						<th scope="col">Share of the start</th>
-					</tr>
-				</thead>
-				<tbody>
-					{power.map(([hours, watts, share]) => (
-						<tr>
-							<th scope="row">{hours} h</th>
-							<td>{watts} W</td>
-							<td>{share} %</td>
-						</tr>
-					))}
-				</tbody>
-			</table>
-			<p class="mt-6">
-				The power stops falling at 60&nbsp;% of the start. At 2&nbsp;% per hour,
-				that is after 20 hours of riding, at 1&nbsp;% after 40 hours. Only
-				riding counts. Breaks and stopped time add no fatigue, but they take
-				none away either. The estimate does not restore power after a night’s
-				sleep.
-			</p>
-			<p class="formula mt-6">P(t) = P₀ × max(0.60, 1 − f × t / 100)</p>
-			<p class="mt-4">
-				Here t is riding time in hours at the start of a stretch and f is the
-				percentage lost per hour. With f greater than zero, the floor is reached
-				after 40 / f hours. A stretch that crosses this point keeps its entry
-				power to the end.
-			</p>
-			<h3 class="mt-10">Why the lost time grows faster</h3>
-			<p class="mt-4">
-				On the same gradient, each hour is slower than the one before, and the
-				delays add up. A slower rider also rides for longer, which brings more
-				fatigue. Twice the fatigue can therefore cost more than twice the time.
-				At 60&nbsp;% the rider gets no slower, but every further hour still
-				loses time.
-			</p>
-			<h3 class="mt-10">What a speed offset does</h3>
-			<p class="mt-4">
-				The speed offset is added after the power has given a speed. A negative
-				offset is taken off in full even when fatigue has already slowed the
-				rider, so it makes the loss larger. If the offset was chosen to match
-				long rides, it may already contain fatigue, which then counts twice.
-			</p>
-			<p class="mt-4">
-				Time lost to fatigue on the Companion demo route, in hours and minutes:
-			</p>
-			<table id="example" class="mt-6">
-				<thead>
-					<tr>
-						<th scope="col">Fatigue</th>
-						<th scope="col">Offset −8&nbsp;km/h</th>
-						<th scope="col">No offset</th>
-					</tr>
-				</thead>
-				<tbody>
-					<tr>
-						<th scope="row">1&nbsp;% per hour</th>
-						<td>0:56</td>
-						<td>0:16</td>
-					</tr>
-					<tr>
-						<th scope="row">2&nbsp;% per hour</th>
-						<td>2:22</td>
-						<td>0:36</td>
-					</tr>
-				</tbody>
-			</table>
-			<h3 class="mt-10">Why a correction costs more uphill</h3>
-			<p class="mt-4">
-				A kilometre at 30 km/h takes 120 seconds. At 28 km/h it takes 128.6
-				seconds. On a climb the same correction from 10 to 8 km/h changes 360
-				seconds to 450. Once the corrected speed reaches 3.6 km/h, the model
-				allows no further reduction.
-			</p>
-			<h3 class="mt-10">How stopped time interacts with fatigue</h3>
-			<p class="formula mt-4">Duration = (R + F) × (1 + p / 60) + B</p>
-			<p class="mt-4">
-				R is riding time without fatigue, F the additional riding time, p the
-				minutes stopped per riding hour and B the sum of earlier breaks. With 4
-				hours of fresh riding, 30 minutes added by fatigue and 6 minutes stopped
-				per hour, stopped time is 27 minutes. Three of those minutes come from
-				fatigue. One planned hour brings the total to 5 hours 57 minutes.
-			</p>
-			<h3 class="mt-10">A chosen average</h3>
-			<p class="mt-4">
-				If the model gives exactly 30 km/h and the entered average is 25 km/h,
-				every riding time is multiplied by 30 / 25 = 1.2. A ten-minute climb
-				takes twelve minutes. A five-minute descent takes six. The split between
-				fresh riding and fatigue scales with them. A planned break keeps its
-				original length. Without a cycling estimate, Companion instead uses the
-				entered speed on every stretch and adds only planned breaks.
-			</p>
-			<p class="mt-6">
-				<a class="underline" href="/docs/time-estimate/">
-					Time estimate
-				</a>{' '}
-				gives the bike coefficients and the surface factors used on the Mac.
-				Companion has no surface map. All cycling calculations here assume
-				asphalt.
-			</p>
+		<section id="fatigue" class="pb-12">
+			<h2 class="page text-h1">Calculation in detail</h2>
+			<ReferenceList layout="side-headings" subsection stack={false}>
+				<Fragment slot="title">Fatigue</Fragment>
+				<Fragment slot="entries">
+					<article>
+						<h4 class="text-h4">Power lost per riding hour</h4>
+						<p>
+							Fatigue is the power loss per hour in the settings. It takes a
+							fixed share of the starting power for each hour of riding. At
+							150&nbsp;W and 2&nbsp;% per hour, that is 3&nbsp;W every hour.
+							With compound interest, each hour would take 2&nbsp;% of the power
+							that is left.
+						</p>
+						<table>
+							<thead>
+								<tr>
+									<th scope="col">Riding time</th>
+									<th scope="col">Power</th>
+									<th scope="col">Share of the start</th>
+								</tr>
+							</thead>
+							<tbody>
+								{power.map(([hours, watts, share]) => (
+									<tr>
+										<th scope="row">{hours} h</th>
+										<td>{watts} W</td>
+										<td>{share} %</td>
+									</tr>
+								))}
+							</tbody>
+						</table>
+					</article>
+					<article>
+						<h4 class="text-h4">The 60% floor</h4>
+						<p>
+							The power stops falling at 60&nbsp;% of the start. At 2&nbsp;% per
+							hour, that is after 20 hours of riding, at 1&nbsp;% after 40
+							hours. Only riding counts. Breaks and stopped time add no fatigue,
+							but they take none away either. The estimate does not restore
+							power after a night’s sleep.
+						</p>
+						<p class="formula">P(t) = P₀ × max(0.60, 1 − f × t / 100)</p>
+						<p>
+							Here t is riding time in hours at the start of a stretch and f is
+							the percentage lost per hour. With f greater than zero, the floor
+							is reached after 40 / f hours. A stretch that crosses this point
+							keeps its entry power to the end.
+						</p>
+					</article>
+					<article>
+						<h4 class="text-h4">Why the lost time grows faster</h4>
+						<p>
+							On the same gradient, each hour is slower than the one before, and
+							the delays add up. A slower rider also rides for longer, which
+							brings more fatigue. Twice the fatigue can therefore cost more
+							than twice the time. At 60&nbsp;% the rider gets no slower, but
+							every further hour still loses time.
+						</p>
+					</article>
+				</Fragment>
+			</ReferenceList>
+			<div class="bg-panel">
+				<ReferenceList layout="side-headings" subsection stack={false}>
+					<Fragment slot="title">Speed offset</Fragment>
+					<Fragment slot="entries">
+						<article>
+							<h4 class="text-h4">
+								The correction after the speed calculation
+							</h4>
+							<p>
+								The speed offset is added after the power has given a speed. A
+								negative offset is taken off in full even when fatigue has
+								already slowed the rider, so it makes the loss larger. If the
+								offset was chosen to match long rides, it may already contain
+								fatigue, which then counts twice.
+							</p>
+							<p>
+								Time lost to fatigue on the Companion demo route is shown in
+								hours and minutes.
+							</p>
+							<table id="example">
+								<thead>
+									<tr>
+										<th scope="col">Fatigue</th>
+										<th scope="col">Offset −8&nbsp;km/h</th>
+										<th scope="col">No offset</th>
+									</tr>
+								</thead>
+								<tbody>
+									<tr>
+										<th scope="row">1&nbsp;% per hour</th>
+										<td>0:56</td>
+										<td>0:16</td>
+									</tr>
+									<tr>
+										<th scope="row">2&nbsp;% per hour</th>
+										<td>2:22</td>
+										<td>0:36</td>
+									</tr>
+								</tbody>
+							</table>
+						</article>
+						<article>
+							<h4 class="text-h4">Why a correction costs more uphill</h4>
+							<p>
+								A kilometre at 30 km/h takes 120 seconds. At 28 km/h it takes
+								128.6 seconds. On a climb the same correction from 10 to 8 km/h
+								changes 360 seconds to 450. Once the corrected speed reaches 3.6
+								km/h, the model allows no further reduction.
+							</p>
+						</article>
+					</Fragment>
+				</ReferenceList>
+			</div>
+			<ReferenceList layout="side-headings" subsection stack={false}>
+				<Fragment slot="title">Duration</Fragment>
+				<Fragment slot="entries">
+					<article>
+						<h4 class="text-h4">Stopped time and planned breaks</h4>
+						<p class="formula">Duration = (R + F) × (1 + p / 60) + B</p>
+						<p>
+							R is riding time without fatigue, F the additional riding time, p
+							the minutes stopped per riding hour and B the sum of earlier
+							breaks. With 4 hours of fresh riding, 30 minutes added by fatigue
+							and 6 minutes stopped per hour, stopped time is 27 minutes. Three
+							of those minutes come from fatigue. One planned hour brings the
+							total to 5 hours 57 minutes.
+						</p>
+					</article>
+					<article>
+						<h4 class="text-h4">A chosen moving average</h4>
+						<p>
+							If the model gives exactly 30 km/h and the entered average is 25
+							km/h, every riding time is multiplied by 30 / 25 = 1.2. A
+							ten-minute climb takes twelve minutes. A five-minute descent takes
+							six. The split between fresh riding and fatigue scales with them.
+							A planned break keeps its original length. Without a cycling
+							estimate, Companion instead uses the entered speed on every
+							stretch and adds only planned breaks.
+						</p>
+						<p>
+							<a class="underline" href="/docs/time-estimate/">
+								Time estimate
+							</a>{' '}
+							gives the bike coefficients and the surface factors used on the
+							Mac. Companion has no surface map. All cycling calculations here
+							assume asphalt.
+						</p>
+					</article>
+				</Fragment>
+			</ReferenceList>
 		</section>
 	</div>
 	<Fragment slot="closing" />
@@ -1077,6 +1137,21 @@ const power = [
 		}
 		& thead th:first-child {
 			@apply pl-3;
+		}
+		& #fatigue article {
+			@apply grid grid-cols-1 gap-y-2 py-5.25;
+		}
+		& #fatigue article p {
+			@apply max-w-[47.5rem];
+		}
+		& #fatigue article :is(table, .formula) {
+			@apply my-3;
+		}
+		& #fatigue .bg-panel table {
+			@apply bg-paper;
+		}
+		& #fatigue :is(td, th) {
+			@apply whitespace-normal;
 		}
 		& #fatigue tbody th {
 			@apply pl-3;
