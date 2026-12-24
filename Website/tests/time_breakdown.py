@@ -149,6 +149,21 @@ with sync_playwright() as playwright:
     page.get_by_label("For each leg").check()
     assert all(cells(row)[8:] == ["", ""] for row in rows.all())
 
+    # The losses in the notes on fatigue are those of the demo route with other settings.
+    demo = (Path(__file__).resolve().parents[1] / "src/assets/msr.gpx").read_text()
+    assert demo.count(' fatigue="2"') == 1 and demo.count(' offset="-8"') == 1
+    for row, fatigue in zip(page.locator("#example tbody tr").all(), (1, 2), strict=True):
+        for noted, offset in zip(cells(row)[1:], (-8, 0), strict=True):
+            name = f"Fatigue {fatigue}, offset {offset}"
+            gpx = demo.replace(' fatigue="2"', f' fatigue="{fatigue}"')
+            gpx = gpx.replace(' offset="-8"', f' offset="{offset}"')
+            file.set_input_files(
+                {"name": f"{name}.gpx", "mimeType": "application/gpx+xml", "buffer": gpx.encode()}
+            )
+            expect(page.locator("#settings")).to_contain_text(f"{fatigue} % per hour")
+            expect(page.locator("#settings")).to_contain_text(f"{offset} km/h")
+            assert abs(seconds(losses()["Fatigue"]) - seconds(noted + ":00")) <= 30, name
+
     # At a constant 20 km/h, 10 km take half an hour.
     file.set_input_files(fixtures / "tracks/no-elevation.gpx")
     expect(speed).to_have_value("")

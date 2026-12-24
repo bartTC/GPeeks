@@ -16,6 +16,14 @@ const parts = [
 	{ key: 'stopped', label: 'Stopped time per hour', colour: 'bg-action' },
 	{ key: 'breaks', label: 'Planned breaks', colour: 'bg-marker' },
 ];
+// Hours, watts and per cent at 150 W and 2 % per hour, down to the limit of 60 %.
+const power = [
+	[0, 150, 100],
+	[5, 135, 90],
+	[10, 120, 80],
+	[20, 90, 60],
+	[30, 90, 60],
+];
 ---
 
 <Base page={page} dark>
@@ -211,6 +219,81 @@ const parts = [
 				</div>
 			</div>
 		</div>
+
+		<section id="fatigue" class="mt-16 max-w-doc border-t border-line pt-10">
+			<h2>How fatigue adds up</h2>
+			<p class="mt-4">
+				Fatigue takes a fixed share of the starting power for each hour of
+				riding. At 150&nbsp;W and 2&nbsp;% per hour, that is 3&nbsp;W every
+				hour. With compound interest, each hour would take 2&nbsp;% of the power
+				that is left.
+			</p>
+			<table class="mt-6">
+				<thead>
+					<tr>
+						<th scope="col">Riding time</th>
+						<th scope="col">Power</th>
+						<th scope="col">Share of the start</th>
+					</tr>
+				</thead>
+				<tbody>
+					{power.map(([hours, watts, share]) => (
+						<tr>
+							<th scope="row">{hours} h</th>
+							<td>{watts} W</td>
+							<td>{share} %</td>
+						</tr>
+					))}
+				</tbody>
+			</table>
+			<p class="mt-6">
+				The power stops falling at 60&nbsp;% of the start. At 2&nbsp;% per hour,
+				that is after 20 hours of riding, at 1&nbsp;% after 40 hours. Only
+				riding counts. Breaks and stopped time add no fatigue, but they take
+				none away either. The estimate does not restore power after a night’s
+				sleep.
+			</p>
+			<h3 class="mt-10">Why the lost time grows faster</h3>
+			<p class="mt-4">
+				On the same gradient, each hour is slower than the one before, and the
+				delays add up. A slower rider also rides for longer, which brings more
+				fatigue. Twice the fatigue can therefore cost more than twice the time.
+				At 60&nbsp;% the rider gets no slower, but every further hour still
+				loses time.
+			</p>
+			<h3 class="mt-10">What a speed correction does</h3>
+			<p class="mt-4">
+				The speed correction is added after the power has given a speed. A
+				negative correction is taken off in full even when fatigue has already
+				slowed the rider, so it makes the loss larger. If the correction was
+				chosen to match long rides, it may already contain fatigue, which then
+				counts twice.
+			</p>
+			<p class="mt-4">
+				Time lost to fatigue on the Companion demo route, in hours and minutes:
+			</p>
+			<table id="example" class="mt-6">
+				<thead>
+					<tr>
+						<th scope="col">Fatigue</th>
+						<th scope="col">Correction −8&nbsp;km/h</th>
+						<th scope="col">No correction</th>
+					</tr>
+				</thead>
+				<tbody>
+					<tr>
+						<th scope="row">1&nbsp;% per hour</th>
+						<td>0:56</td>
+						<td>0:16</td>
+					</tr>
+					<tr>
+						<th scope="row">2&nbsp;% per hour</th>
+						<td>2:22</td>
+						<td>0:36</td>
+					</tr>
+				</tbody>
+			</table>
+		</section>
 	</div>
 	<Fragment slot="closing" />
 </Base>
@@ -660,6 +743,12 @@ const parts = [
 			@apply bg-panel align-bottom text-small font-medium text-ink;
 		}
 		& thead th:first-child {
+			@apply pl-3;
+		}
+		& #fatigue :is(th, td) {
+			@apply whitespace-normal;
+		}
+		& #fatigue tbody th {
 			@apply pl-3;
 		}
 		& #waypoints tbody th {
