@@ -70,7 +70,7 @@ with sync_playwright() as playwright:
     page.locator("#show-Grid").click()
 
     showcase = page.locator("#FeatureShowcase .preview")
-    showcase.get_by_role("button", name="Pick out the climbs").click()
+    showcase.locator("#sample-climbs h3 button").click()
     expect(showcase.locator("#sample-climbs-picture img")).to_be_visible()
     expect(showcase.locator("img:visible")).to_have_count(1)
 
@@ -87,10 +87,12 @@ with sync_playwright() as playwright:
     active.click()
     expect(page.get_by_role("dialog")).to_be_visible()
     page.keyboard.press("Escape")
-    steps.get_by_text("Design rules", exact=True).click()
-    expect(steps.locator(".rules")).to_contain_text("alternate")
-    steps.get_by_text("Source code · PictureSteps.astro").click()
-    expect(steps.locator("pre")).to_contain_text("import Pagination")
+    for content in (".rules", "pre"):
+        section = steps.locator(content)
+        expect(section).to_be_hidden()
+        steps.locator(f"details:has({content}) > summary").click()
+        expect(section).to_be_visible()
+        expect(section).not_to_be_empty()
     steps.get_by_role("link", name="Pagination", exact=True).click()
     expect(page.locator("#Pagination")).to_be_in_viewport()
     expect(search).to_have_value("")

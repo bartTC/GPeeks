@@ -108,8 +108,8 @@ else:
 for path in [*dist.rglob("index.html"), dist / "404.html"]:
     if path not in (guide, demo):
         footer = path.read_text().split("<footer", 1)[1].split("</footer>")[0]
-        assert 'href="/legal-notice/">Legal notice (Impressum)</a>' in footer, path
-        assert 'href="/legal-notice/#privacy">Privacy policy</a>' in footer, path
+        assert 'href="/legal-notice/"' in footer, path
+        assert 'href="/legal-notice/#privacy"' in footer, path
 pages = {urljoin(site, path.relative_to(dist).as_posix().removesuffix("index.html")): path
          for path in dist.rglob("index.html") if path not in (guide, notice, demo)}
 assert sorted(urls) == sorted(pages)

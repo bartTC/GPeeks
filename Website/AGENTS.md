@@ -35,6 +35,24 @@ Use `just site-logs` for logs from a background instance. Leave
   [Adding a component](DESIGN.md#adding-a-component) and check the catalogue and
   interactions with the user's running server.
 
+### Testing website pages and components
+
+- Review static website copy on the rendered page. Do not write automated tests
+  just to repeat static headings, paragraphs, captions, link labels or their
+  absence. Avoid locking in paragraph counts, emphasis or line breaks.
+- Test shared website components once in a representative example. Add
+  page-specific checks for distinct interactions, integration or layout risks.
+  Prefer roles, link destinations and stable identifiers over sentences or long
+  alt text.
+- Check text when it conveys a result or a state change, such as a calculated
+  arrival, a disabled control’s explanation or a screen reader announcement.
+  Exercise the transition that makes the text appear. Keep checks for accessible
+  names, working links, downloads and generated metadata focused on the
+  behaviour they protect.
+- In the embedded ride demo, test how the page controls the simulator and shows
+  its state. For example, check that Reset restores the start time and Play
+  hint. Review the introductory paragraphs by eye.
+
 ## Pages and components
 
 Keep the site's Node dependencies and `package.json` in `Website/`.

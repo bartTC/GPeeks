@@ -22,9 +22,6 @@ with sync_playwright() as playwright:
             page.set_viewport_size({"width": width, "height": 750})
             page.goto(url)
             page.evaluate("document.fonts.ready")
-            expect(header.locator("nav a")).to_have_text(
-                ["Features", "MCP", "Companion", "Documentation"]
-            )
             expect(back).to_be_hidden()
             link = nav.locator(f'a[href="#{target}"]')
             x = link.bounding_box()["x"]

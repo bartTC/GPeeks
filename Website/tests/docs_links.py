@@ -14,20 +14,18 @@ with sync_playwright() as playwright:
     page = browser.new_page()
 
     # Product links share one decorative mark. Navigation stays plain.
-    for path in ("/", "/mcp/", "/companion/", "/features/"):
-        page.goto(base + path)
-        links = page.locator('main a[href^="/docs/"]')
-        assert links.count() > 0
-        for link in links.all():
-            expect(link.locator('svg[aria-hidden="true"]')).to_have_count(1)
-        expect(page.locator('main a.text-link:not([href^="/docs/"]) svg')).to_have_count(0)
-        expect(page.locator('header a[href^="/docs/"] svg, footer a[href^="/docs/"] svg')).to_have_count(0)
-        # A link in the credits keeps the space before it.
-        expect(page.locator("footer")).to_contain_text("© OpenStreetMap contributors, under")
-        expect(page.locator("footer")).to_contain_text("Mapzen. All services and their terms")
+    page.goto(f"{base}/features/")
+    link = page.locator("#heights a")
+    expect(link.locator('svg[aria-hidden="true"]')).to_have_count(1)
+    expect(link).to_have_accessible_name(link.inner_text().strip())
+    expect(page.locator('main a.text-link:not([href^="/docs/"]) svg')).to_have_count(0)
+    expect(page.locator('header a[href^="/docs/"] svg, footer a[href^="/docs/"] svg')).to_have_count(0)
+    # Inline credit links need a space after the preceding word.
+    credits = page.locator("footer p a")
+    assert credits.count() > 0
+    for credit in credits.all():
+        assert credit.evaluate("a => a.previousSibling.textContent.endsWith(' ')")
 
-    expect(page.locator('#heights a')).to_have_accessible_name("How elevation data works")
-    expect(page.locator('#gpx a')).to_have_accessible_name("How saving a GPX file works")
     page.locator("#heights a svg").click()
     expect(page).to_have_url(f"{base}/docs/elevation-data/")
     expect(page.locator("article a svg")).to_have_count(0)
@@ -36,7 +34,7 @@ with sync_playwright() as playwright:
     cards = page.locator("#control")
     expect(cards.locator("a h3, a p, h3 a")).to_have_count(0)
     links = cards.get_by_role("link")
-    expect(links).to_have_text(["How Undo works", "How saving works", "How data access works"])
+    expect(links.first).to_be_visible()
     for width in (1280, 390):
         page.set_viewport_size({"width": width, "height": 800})
         positions = []
@@ -50,7 +48,7 @@ with sync_playwright() as playwright:
 
     page.goto(f"{base}/docs/")
     expect(page.locator('main a[href^="/docs/"] svg')).to_have_count(0)
-    intro = page.get_by_text("GPeeks is open source, and so is the reasoning")
+    intro = page.locator("main .max-w-doc").first
     expect(page.locator("main .page > svg")).to_have_count(0)
     for width in (320, 810, 1280):
         page.set_viewport_size({"width": width, "height": 800})
@@ -58,31 +56,32 @@ with sync_playwright() as playwright:
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
     first = page.locator("main section").first
-    expect(first.locator("h2")).to_have_text("Changelog")
-    # The titles say enough. Only the browser and search engines get a description.
-    expect(first.locator("li a > span:first-child")).to_have_text(["GPeeks for Mac", "GPeeks Companion", "GPeeks Skill"])
+    # The index shows only the titles. The descriptions belong in the page metadata.
+    expect(first.locator("li a > span:first-child > span + span")).to_have_count(0)
     expect(page.locator('main a[href="/features/"]')).to_have_count(0)
-    for index, app in enumerate(("mac", "companion", "skill")):
+    changelogs = [f"/docs/{app}-changelog/" for app in ("mac", "companion", "skill")]
+    for index, path in enumerate(changelogs):
         first.locator("a").nth(index).click()
-        expect(page).to_have_url(f"{base}/docs/{app}-changelog/")
+        expect(page).to_have_url(base + path)
         article = page.locator("article")
         expect(article.locator("time").first).to_be_visible()
         expect(article).not_to_contain_text("Unreleased")
-        title = f"{app.title()} Changelog"
-        expect(page.locator("main h1")).to_have_text(title)
-        expect(page).to_have_title(f"{title} · GPeeks")
-        assert page.locator('meta[name="description"]').get_attribute("content").startswith("What’s new in")
+        heading = page.locator("main h1").inner_text().strip()
+        expect(page).to_have_title(f"{heading} · GPeeks")
+        assert page.locator('meta[name="description"]').get_attribute("content").strip()
         # The left column leads to all three and marks the one that is open.
         logs = page.locator('[data-contents] li a[href$="-changelog/"]')
-        expect(logs).to_have_text(["Mac Changelog", "Companion Changelog", "Skill Changelog"])
-        expect(page.locator('[data-contents] a[aria-current="page"]')).to_have_text(title)
-        expect(page.locator('[data-contents] > a[href$="/docs/"]')).to_have_text("← Overview")
+        assert logs.evaluate_all("links => links.map(a => a.pathname)") == changelogs
+        current = page.locator('[data-contents] a[aria-current="page"]')
+        expect(current).to_have_attribute("href", path)
+        expect(current).to_have_text(heading)
+        expect(page.locator('[data-contents] > a[href="/docs/"]')).to_be_visible()
         # Following the headings of the article leaves that mark alone.
         page.mouse.wheel(0, 2000)
         page.wait_for_function("scrollY > 0")
         page.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
-        expect(page.locator('[data-contents] a[aria-current="page"]')).to_have_text(title)
-        if app != "mac":
+        expect(current).to_have_attribute("href", path)
+        if path != "/docs/mac-changelog/":
             expect(article.locator("h2 + ul")).to_have_count(article.locator("h2").count())
             expect(article.locator("li > time")).to_have_count(article.locator("li").count())
         if "SITE_URL" in os.environ:
@@ -95,11 +94,8 @@ with sync_playwright() as playwright:
 
     page.goto(f"{base}/docs/external-services/")
     article = page.locator("article")
-    expect(article.get_by_role("link", name="Data on the Mac and on the network")).to_have_attribute(
-        "href", "../data-on-disk/"
-    )
-    skill = article.get_by_role("link", name="Use the GPeeks skill")
-    expect(skill).to_have_count(1)
+    expect(article.locator('a[href="../data-on-disk/"]')).to_be_visible()
+    skill = article.locator('a[href$="/mcp/#skill"]')
     skill.click()
     expect(page).to_have_url(f"{base}/mcp/#skill")
     expect(page.locator('#skill a[download="gpeeks.zip"]')).to_be_visible()
@@ -111,7 +107,7 @@ with sync_playwright() as playwright:
         page.set_viewport_size({"width": width, "height": 800})
         comparison.locator("summary").press("Enter")
         expect(table).to_be_visible()
-        expect(table.get_by_role("columnheader")).to_have_text(["MCP", "GPeeks skill"])
+        expect(table.get_by_role("columnheader")).to_have_count(2)
         assert table.evaluate("el => el.scrollWidth <= el.parentElement.clientWidth")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         comparison.locator("summary").press("Space")

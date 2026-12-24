@@ -51,7 +51,7 @@ with sync_playwright() as playwright:
         expect(tabs.nth(index)).to_be_focused()
         expect(tabs.nth(index)).to_have_attribute("aria-selected", "true")
     page.keyboard.press("Tab")
-    zoom = page.get_by_role("tabpanel").get_by_role("button", name="Enlarge image: Garmin")
+    zoom = page.get_by_role("tabpanel", name="Garmin").get_by_role("button")
     expect(zoom).to_be_focused()
     expect(zoom).to_have_attribute("aria-haspopup", "dialog")
     for key in ["Enter", "Space"]:

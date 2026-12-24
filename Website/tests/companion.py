@@ -6,6 +6,7 @@
 import os
 from pathlib import Path
 from urllib.parse import urlsplit
+from xml.etree import ElementTree
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -37,22 +38,13 @@ with sync_playwright() as playwright:
     }""")
     response = page.goto(base + "/companion/")
     assert response.ok, response.status
-    expect(page.locator('header nav [aria-current="page"]')).to_have_text("Companion")
+    expect(page.locator('header nav a[href="/mcp/"] + a[href="/companion/"]')).to_have_attribute(
+        "aria-current", "page"
+    )
     expect(page.locator('footer a[href="/companion/"]')).to_have_count(1)
-    expect(page.locator("#overview a")).to_have_count(0)
-    expect(page.locator('.chapter-nav a[href="#example"]')).to_have_text("Demo")
-    expect(page.locator("#example h2")).to_have_count(0)
-    intro = page.locator("#example p:not(#play-note):not(:has(a))")
-    expect(intro).to_have_count(2)
-    expect(intro.first).to_contain_text("sample GPX file")
-    expect(intro.last).to_contain_text("elevation profile")
-    expect(page.locator("#limits")).to_contain_text("No navigation")
-    expect(page.locator("#limits")).to_contain_text("No background tracking")
-    expect(page.locator("#limits")).to_contain_text("No activity recording")
+    expect(page.locator('.chapter-nav a[href="#example"]')).to_be_visible()
     download_line = page.locator("#example p:has(a[download])")
-    expect(download_line).to_have_text("Download the MSR 2027.gpx used in this demo.")
-    download = download_line.get_by_role("link", name="MSR 2027.gpx", exact=True)
-    expect(download).to_be_visible()
+    download = download_line.get_by_role("link")
     with page.expect_download() as save:
         download.click()
     assert save.value.suggested_filename == "MSR 2027.gpx"
@@ -127,20 +119,17 @@ with sync_playwright() as playwright:
         assert abs(date_center - clock_center) < 1, width
         assert status["y"] + status["height"] <= phone["y"]
         assert phone["x"] <= status["x"] < phone["x"] + phone["width"] / 2
-        text = intro.last.bounding_box()
         link = download_line.bounding_box()
-        assert text["y"] + text["height"] <= link["y"], width
         gap = panel["y"] - link["y"] - link["height"]
         assert abs(gap - 40) < 1, (width, gap)
-        assert abs(link["x"] - text["x"]) < 1, width
+        assert abs(link["x"] - panel["x"]) < 1, width
         if width < 810:
             assert panel["y"] + panel["height"] <= status["y"], width
         else:
             assert panel["x"] + panel["width"] <= phone["x"], width
-            assert text["x"] + text["width"] <= phone["x"], width
     frame.locator("#ride-points").click()
     frame.locator("#map-list").get_by_role("button", name="Rest Stop Röbel", exact=True).click()
-    expect(frame.locator("#point-note")).to_contain_text("lunch")
+    expect(frame.locator("#point-note")).not_to_be_empty()
     expect(frame.locator("#point-title")).to_have_text("Rest Stop Röbel")
     assert frame.locator("body").evaluate("() => accesses") == []
     page.reload()
@@ -196,8 +185,10 @@ with sync_playwright() as playwright:
     expect(notes).to_be_visible()
     notes.click()
     ride_notes = frame.locator("#ride-notes")
-    expect(ride_notes).to_contain_text("Rice cakes and bananas until Röbel")
-    expect(ride_notes).to_contain_text("one gel every 20 minutes")
+    # The embedded ride must show the same notes as the downloadable GPX.
+    notes_text = ElementTree.parse(sample).findtext("./{*}metadata/{*}extensions/{*}notes")
+    assert notes_text
+    expect(ride_notes.locator("p")).to_have_text(notes_text)
     ride_notes.get_by_role("button", name="Close notes").click()
     # WebKit can scroll the outer page to reveal the first control of a sliding sheet.
     # Click in viewport coordinates so Playwright does not scroll the frame itself.
@@ -340,5 +331,4 @@ with sync_playwright() as playwright:
     expect(plain.locator(f'main a[href="{app}"]')).to_be_visible()
     expect(plain.locator('#example a[download="MSR 2027.gpx"]')).to_be_visible()
     expect(plain.locator("#example noscript")).to_be_visible()
-    expect(plain.locator("#limits h2")).to_be_visible()
     browser.close()
