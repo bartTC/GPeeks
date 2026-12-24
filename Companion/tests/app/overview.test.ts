@@ -1,8 +1,16 @@
-import { expect } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { test } from 'vitest';
 import { useCompanion } from '../support/companion.ts';
 
 const t = useCompanion();
+
+async function openOverviewAtStart(page: Page, activity: string) {
+  await page.getByRole('button', { name: activity + ' overview' }).tap();
+  await page
+    .getByRole('dialog', { name: 'Position options' })
+    .getByRole('button', { name: activity + ' overview ETA and stops' })
+    .tap();
+}
 
 test('the arrow shows a live sum of moving time, hourly allowance and remaining breaks', async () => {
   const page = t.page;
@@ -13,7 +21,7 @@ test('the arrow shows a live sum of moving time, hourly allowance and remaining 
   await t.openRide('timing/hiking-midnight.gpx');
   await page.locator('#timeline').tap();
   await page.evaluate('sendFix(54.28850,13.09)');
-  await page.locator('#rider').tap();
+  await openOverviewAtStart(page, 'Hike');
   const sheet = page.getByRole('dialog', { name: 'Hike overview' });
   await expect(sheet).toBeVisible();
   await expect(sheet).toContainText('Hiking midnight · Hiking');
@@ -186,7 +194,7 @@ test.each([
     await t.expectRide(page, 'Flat.gpx');
     await page.locator('#timeline').tap();
     await page.evaluate('sendFix(54,13)');
-    await page.getByRole('button', { name: 'Hike overview' }).tap();
+    await openOverviewAtStart(page, 'Hike');
     const table = page.getByRole('table', {
       name: 'Time remaining to the finish'
     });
@@ -283,7 +291,7 @@ test.each([
       await page.getByRole('spinbutton', { name: 'Tenths' }).press('Home');
       await page.getByRole('button', { name: 'Apply from here' }).tap();
     }
-    await page.getByRole('button', { name: activity + ' overview' }).tap();
+    await openOverviewAtStart(page, activity);
     const details = page
       .getByRole('dialog', { name: activity + ' overview' })
       .locator('details');

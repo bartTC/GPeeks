@@ -740,12 +740,11 @@ export function openTimeline(
         { once: true }
       );
     },
-    // Both pins and the arrow share one axis. Test the painted circles at
-    // tap time, even partway through a glide, rather than the larger buttons.
+    // Check the circles along the shared axis at tap time, even during a glide.
+    // The start pin keeps its bounds while the arrow hides it.
     coveredWaypoint() {
       const arrow = rider.firstElementChild!.getBoundingClientRect();
       for (const index of [trip.index, trip.index - 1]) {
-        if (index === 0 && trip.atStart) continue;
         const pin = rows[index].pin.firstElementChild!.getBoundingClientRect();
         if (arrow.top < pin.bottom && arrow.bottom > pin.top)
           return trip.rows[index];

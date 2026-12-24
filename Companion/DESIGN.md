@@ -537,10 +537,12 @@ and dawn and the light is the same on departure, omit the band too.
 #### Rider position and movement
 
 A tap on the arrow opens the [ride overview](#ride-overview) directly unless the
-arrow overlaps a visible waypoint pin. Even a partial overlap offers two choices
-in a menu beside the arrow. Put the waypoint name and **Waypoint details**
-first, then the overview. Keep the waypoint the rider tapped if a new fix
-changes the active leg. Leave the hidden start pin out of the choice.
+arrow overlaps a waypoint pin. Even a partial overlap offers two choices in a
+menu beside the arrow. Put the waypoint name and **Waypoint details** first,
+then the overview. Keep the waypoint the rider tapped if a new fix changes the
+active leg. Offer the same choice at **Start** while the arrow hides its pin and
+on approach to **Finish**. After arrival the arrow disappears and the finish pin
+opens details directly.
 
 Allow scrolling from the pin. Move the rider pin along the line while the
 estimate stays in place. Place it as far between the two pins of its leg as the
