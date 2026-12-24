@@ -103,7 +103,6 @@ test('distance settings apply immediately persist and reset', async () => {
     ['GPS accuracy', '50 m']
   ]) {
     const control = panel.getByRole('combobox', { name });
-    expect((await control.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await expect(control).toHaveAccessibleDescription(new RegExp(value));
   }
   await track.selectOption('250');

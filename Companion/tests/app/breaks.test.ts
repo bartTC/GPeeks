@@ -47,6 +47,7 @@ test('a break changes later times and survives a reload until the file is replac
   const editor = page.locator('#break-editor');
   const apply = editor.locator('.action button');
   await page.locator('.target .waypoint-pin').tap();
+  await expect(sheet).toHaveCSS('transform', 'none');
   const checkCapsule = async (label: string, inset: number) => {
     await expect(field).toHaveAccessibleName('Planned break ' + label);
     const action = field.getByText(label, { exact: true });
