@@ -955,6 +955,10 @@ Play, the position slider and waypoint jumps open the timeline from the
 dashboard. Use the simulator's distance, units, playback rate and state. The
 standalone simulator keeps its floating controls.
 
+Show the simulated local time at the top left of the phone. Use the same clock
+when paused, seeking or playing. Signal, Wi-Fi and battery icons are decorative
+and use no device information.
+
 Use a [ReferenceList](#referencelist) each for `#features` and `#limits`. Give
 the limits a grey background. Close with the web app and documentation links in
 a dark band. Show a QR code for the same app URL on desktop.

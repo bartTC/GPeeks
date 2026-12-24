@@ -207,6 +207,35 @@ const limits = [
 			</div>
 			<figure class="mx-auto w-full max-w-[25rem]">
 				<div class="phone">
+					<div class="relative flex h-10 items-center justify-between px-5">
+						<time class="pl-1 text-base font-bold tabular-nums"></time>
+						<span
+							aria-hidden="true"
+							class="absolute left-1/2 h-6 w-1/4 -translate-x-1/2 rounded-full bg-black"
+						></span>
+						<svg
+							viewBox="0 0 69 14"
+							width="69"
+							height="14"
+							fill="currentColor"
+							aria-hidden="true"
+						>
+							<path d="M0 9h3v4H0zm5-2h3v6H5zm5-3h3v9h-3zm5-3h3v12h-3z" />
+							<path d="M22 4q8-7 16 0l-2 2q-6-5-12 0zm3 3q5-4.5 10 0l-2 2q-3-2.5-6 0zm3 3.2q2-2 4 0L30 13z" />
+							<rect
+								x="43"
+								y="1.5"
+								width="22"
+								height="11"
+								rx="3"
+								stroke="currentColor"
+								fill="none"
+								opacity=".55"
+							/>
+							<rect x="45" y="3.5" width="16" height="7" rx="1.5" />
+							<path d="M67 5q3 2 0 4z" />
+						</svg>
+					</div>
 					<iframe
 						data-ride-demo
 						class="block w-full"
@@ -272,6 +301,7 @@ const limits = [
 
 <script>
 	const frame = document.querySelector<HTMLIFrameElement>('[data-ride-demo]')!;
+	const time = document.querySelector('.phone time')!;
 	const panel = document.querySelector<HTMLFieldSetElement>('#playback')!;
 	const position = panel.querySelector('input')!;
 	const rate = panel.querySelector('select')!;
@@ -303,6 +333,7 @@ const limits = [
 		)
 			return;
 		panel.disabled = false;
+		time.textContent = data.time;
 		distance.textContent = data.position;
 		// A range input rounds fractional metres. A 0–1 scale keeps the finish exact.
 		position.valueAsNumber = data.progress;

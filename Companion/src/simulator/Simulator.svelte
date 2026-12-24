@@ -445,6 +445,7 @@ Each change sends a simulated fix through `demoRide`.
     window.parent.postMessage(
       {
         type: 'ride-state',
+        time: nowText,
         playing: isPlaying(),
         progress: total ? distance / total : 0,
         position:

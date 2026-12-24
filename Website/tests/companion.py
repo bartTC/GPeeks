@@ -43,10 +43,11 @@ with sync_playwright() as playwright:
     expect(frame.locator("#ride-title")).to_have_text("MSR 2027")
     expect(frame.locator("#ride-points")).to_contain_text("7 Waypoints")
     controls = page.get_by_role("group", name="Ride playback")
-    clock = frame.locator("#sim-clock")
+    clock = page.locator(".phone time")
     slider = controls.get_by_role("slider", name="Simulated position")
     expect(clock).to_have_text("03:00")
     expect(slider).to_be_enabled()
+    expect(clock).to_be_visible()
     for width in (320, 390, 810, 1200, 1440):
         page.set_viewport_size({"width": width, "height": 850})
         page.evaluate("document.fonts.ready")
@@ -57,6 +58,9 @@ with sync_playwright() as playwright:
         assert frame.locator("body").evaluate("el => el.scrollWidth <= innerWidth"), width
         panel = controls.bounding_box()
         phone = page.locator("#example iframe").bounding_box()
+        status = clock.bounding_box()
+        assert status["y"] + status["height"] <= phone["y"]
+        assert phone["x"] <= status["x"] < phone["x"] + phone["width"] / 2
         if width < 810:
             assert panel["y"] + panel["height"] <= phone["y"], width
         else:
@@ -81,7 +85,8 @@ with sync_playwright() as playwright:
         next_stop.click()
     expect(frame.locator(".target .reached-name")).to_contain_text("Röbel")
     expect(clock).not_to_have_text("03:00")
-    at_roebel = clock.text_content()
+    at_roebel = frame.locator("#sim-clock").text_content()
+    expect(clock).to_have_text(at_roebel)
     expect(frame.locator("#sim-dock")).to_be_hidden()
     previous.click()
     expect(frame.locator(".target .reached-name")).to_contain_text("Schwarz")
