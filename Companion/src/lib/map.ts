@@ -313,7 +313,11 @@ function drawApple(
       calloutEnabled: false
     });
     pin.addEventListener('select', () => {
-      pin.selected = false;
+      // MapKit ignores selection changes during the select event.
+      // Clear it afterwards so the same pin can be tapped again.
+      queueMicrotask(() => {
+        pin.selected = false;
+      });
       if (view.open) select(p);
     });
     return pin;
