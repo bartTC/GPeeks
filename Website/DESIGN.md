@@ -943,8 +943,8 @@ content. Keep the closing action focused on GPeeks.
 
 Use the same title band, chapter bar and opening as MCP. In two paragraphs,
 explain what bike computers may omit and what Companion reads from the original
-GPX file. Highlight “Companion” in the second paragraph. Keep the link to the
-app in the closing band.
+GPX file. Highlight “Waypoints” in the heading and “Companion” in the second
+paragraph. Keep the link to the app in the closing band.
 
 At `#example`, place the heading in the text column and highlight “Simulation”.
 Introduce the sample GPX file and explain what affects arrival times in two
