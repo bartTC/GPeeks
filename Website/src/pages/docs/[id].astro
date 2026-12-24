@@ -92,28 +92,36 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 </Base>
 
 <script>
-	// Marks in the contents the heading that is being read: the last one that has passed the
-	// top of the window.
+	import { sectionNavigation } from '../../section-navigation';
+
 	const contents = document.querySelector('[data-contents]');
 	if (contents) {
-		const links = [...contents.querySelectorAll('li a')];
-		const headings = links.map((link) =>
-			document.getElementById(decodeURIComponent(link.hash.slice(1))),
+		const links = Array.from(
+			contents.querySelectorAll<HTMLAnchorElement>('li a'),
 		);
+		const navigation = sectionNavigation(links, select, mark);
 		let waiting = false;
-		const mark = () => {
-			waiting = false;
-			let current = 0;
-			headings.forEach((heading, index) => {
-				if (heading && heading.getBoundingClientRect().top < 120)
-					current = index;
-			});
+
+		function select(current: number) {
 			links.forEach((link, index) => {
 				link.toggleAttribute('data-current', index === current);
 				if (index === current) link.setAttribute('aria-current', 'location');
 				else link.removeAttribute('aria-current');
 			});
-		};
+		}
+
+		// Follow the last heading to cross the top of the window, except while
+		// scrolling to the heading the reader chose.
+		function mark() {
+			waiting = false;
+			if (navigation.scrolling) return;
+			let current = 0;
+			navigation.targets.forEach((heading, index) => {
+				if (heading && heading.getBoundingClientRect().top < 120)
+					current = index;
+			});
+			select(current);
+		}
 		addEventListener(
 			'scroll',
 			() => {

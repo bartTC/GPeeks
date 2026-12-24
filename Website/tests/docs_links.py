@@ -105,4 +105,28 @@ with sync_playwright() as playwright:
 
     page.goto(f"{base}/docs/contributing/")
     expect(page.locator('article a[href="../architecture/#the-map"]')).to_have_count(1)
+    # Freeze the animation clock so the check is independent of the frame rate.
+    page.clock.install(time="2026-01-01T12:00:00Z")
+    page.goto(f"{base}/docs/architecture/")
+    page.evaluate("document.fonts.ready")
+    page.clock.pause_at("2026-01-01T12:01:00Z")
+    contents = page.locator("[data-contents]")
+    link = contents.locator('a[href="#the-map"]')
+    target = page.locator("#the-map")
+    distance = target.bounding_box()["y"]
+    link.evaluate("a => a.click()")
+    page.clock.run_for(150)
+    # Halfway through a 300 ms cubic ease-out, about 7/8 of the distance is covered.
+    progress = page.evaluate("scrollY") / distance
+    assert 0.82 < progress < 0.90, progress
+    expect(link).to_have_attribute("aria-current", "location")
+    page.clock.run_for(170)
+    expect(page).to_have_url(f"{base}/docs/architecture/#the-map")
+    expect(target).to_be_focused()
+    assert abs(target.bounding_box()["y"]) < 1
+
+    # Reduced motion follows the native anchor without waiting for another frame.
+    page.emulate_media(reduced_motion="reduce")
+    contents.locator("li a").first.evaluate("a => a.click()")
+    expect(page.locator("article h2").first).to_be_in_viewport()
     browser.close()

@@ -984,8 +984,10 @@ with `.prose` in Text large at up to 800 px, starting in column five on desktop.
 - **Contents.** When there are at least two `##` or `###` headings, use the
   first three desktop columns for a sticky, independently scrollable list. Use
   Small muted text with 8 px gaps and indent `###` by 16 px. Mark the current
-  heading in medium-weight ink. End with a hairline and a link back to
-  Documentation.
+  heading in medium-weight ink. Use the same 300 ms scroll as
+  [ChapterNav](#chapternav). Keep the chosen heading marked during the scroll
+  and jump immediately with reduced motion. End with a hairline and a link back
+  to Documentation.
 - **Links.** Write Markdown links relative to the source file so they work on
   GitHub. Resolve them against the collection in `src/docs.ts`, preserving
   queries and section anchors. For example,

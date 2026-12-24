@@ -31,15 +31,14 @@ const { label, chapters } = Astro.props;
 </nav>
 
 <script>
+	import { sectionNavigation } from '../section-navigation';
+
 	const nav = document.querySelector<HTMLElement>('.chapter-nav')!;
 	const bar = nav.querySelector<HTMLElement>('[data-chapters]')!;
 	const links = Array.from(bar.querySelectorAll('a'));
-	const sections = links.map((link) =>
-		document.getElementById(link.hash.slice(1))!,
-	);
+	const navigation = sectionNavigation(links, select, markChapter);
 	const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 	let current = -1;
-	let frame = 0;
 
 	function select(index: number, animate = current !== -1 && !reduced.matches) {
 		const link = links[index];
@@ -63,9 +62,10 @@ const { label, chapters } = Astro.props;
 		const bounds = nav.getBoundingClientRect();
 		nav.toggleAttribute('data-stuck', bounds.top === 0);
 		// Keep the chosen chapter selected while passing other sections on the way.
-		if (frame) return;
+		if (navigation.scrolling) return;
 		let index = 0;
-		sections.forEach((section, i) => {
+		navigation.targets.forEach((section, i) => {
+			if (!section) return;
 			if (
 				section.getBoundingClientRect().top <=
 				Math.max(0, bounds.bottom) + 32
@@ -76,58 +76,9 @@ const { label, chapters } = Astro.props;
 		else if (current !== index) select(index);
 	}
 
-	function interrupt() {
-		if (!frame) return;
-		cancelAnimationFrame(frame);
-		frame = 0;
-		markChapter();
-	}
-
-	nav.querySelector('a[href="#top"]')!.addEventListener('click', interrupt);
-	links.forEach((link, index) => {
-		link.addEventListener('click', (event) => {
-			if (
-				reduced.matches ||
-				event.defaultPrevented ||
-				event.button !== 0 ||
-				event.metaKey ||
-				event.ctrlKey ||
-				event.shiftKey ||
-				event.altKey
-			)
-				return;
-			event.preventDefault();
-			// A second click redirects a jump in progress. Don't save the halfway point.
-			if (frame) {
-				cancelAnimationFrame(frame);
-				history.replaceState(null, '', link.hash);
-			} else if (location.hash !== link.hash) {
-				history.pushState(null, '', link.hash);
-			}
-			select(index);
-
-			// Match the marker's duration even for a jump across the whole page.
-			const start = scrollY;
-			const started = performance.now();
-			const target = sections[index];
-			const margin = parseFloat(getComputedStyle(target).scrollMarginTop);
-			function move(now: number) {
-				const t = Math.min(1, Math.max(0, (now - started) / 300));
-				const end = scrollY + target.getBoundingClientRect().top - margin;
-				scrollTo(0, end + (start - end) * (1 - t) ** 3);
-				frame = t < 1 ? requestAnimationFrame(move) : 0;
-				if (!frame && event.detail === 0) {
-					target.tabIndex = -1;
-					target.focus({ preventScroll: true });
-				}
-			}
-			frame = requestAnimationFrame(move);
-		});
-	});
-
-	for (const type of ['wheel', 'touchmove', 'keydown', 'popstate']) {
-		addEventListener(type, interrupt, { passive: true });
-	}
+	nav
+		.querySelector('a[href="#top"]')!
+		.addEventListener('click', navigation.interrupt);
 	addEventListener('scroll', () => markChapter(), { passive: true });
 	addEventListener('resize', () => markChapter(true));
 	markChapter();
