@@ -215,6 +215,7 @@ leave the rest of the screen still.
 | Change                                          | Timing                                              | With Reduce Motion                             |
 | ----------------------------------------------- | --------------------------------------------------- | ---------------------------------------------- |
 | [Sheet](#bottom-sheets) opening or closing      | 120 ms for a full sheet height, adjusted on release | Follow the finger and settle immediately       |
+| [Position menu](#rider-position-and-movement)   | 160 ms to open, 110 ms to close                     | Open and close immediately                     |
 | [Change of leg](#rider-position-and-movement)   | 420 ms                                              | Move rows and rider together immediately       |
 | [Approach colour](#rider-position-and-movement) | 600 ms                                              | Apply the current colour immediately           |
 | [More stops](#break-editor)                     | 620 ms                                              | Show the additional stops in place immediately |
@@ -542,6 +543,10 @@ menu beside the arrow. Put the waypoint name and **Waypoint details** first,
 then the overview. Keep the waypoint the rider tapped if a new fix changes the
 active leg. Offer the same choice at **Start** while the arrow hides its pin and
 at **Finish**, both on approach and after arrival.
+
+Keep the menu tip anchored beside the arrow. Fade the menu and backdrop in as
+the menu grows from its tip. Reverse the motion on dismissal and let it finish
+before opening the selected sheet.
 
 Allow scrolling from the pin. Move the rider pin along the line while the
 estimate stays in place. Place it as far between the two pins of its leg as the

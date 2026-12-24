@@ -60,6 +60,8 @@ plan is saved in the GPX file itself.
 
 ## Companion
 
+- [2026-12-24] Added a short animation when the position menu opens and closes.
+
 - [2026-12-24] Added the choice between waypoint details and the overview at
   Start and after reaching Finish.
 
