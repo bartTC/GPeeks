@@ -65,7 +65,7 @@ with sync_playwright() as playwright:
     file.set_input_files(fixtures / "waypoints/cutoffs-and-stops.gpx")
     expect(page.locator("#name")).to_have_text("Cutoffs and stops")
     table = [cells(row) for row in rows.all()]
-    assert [(row[0], row[6][:5]) for row in table] == [
+    assert [(row[0], row[8][:5]) for row in table] == [
         ("Start", "06:00"),
         ("CP1 easy", "07:37"),
         ("Lunch", "09:31"),
@@ -77,18 +77,24 @@ with sync_playwright() as playwright:
     # The parts of a leg lead from one arrival to the next. A break delays only what follows.
     for before, row in zip(table, table[1:]):
         riding, fatigue, stopped, breaks = map(seconds, row[2:6])
-        assert seconds(before[6]) + riding + fatigue + stopped + breaks == seconds(row[6]), row
+        assert riding + fatigue + stopped + breaks == seconds(row[6]), row
+        assert seconds(before[8]) + seconds(row[6]) == seconds(row[8]), row
         assert breaks == seconds(before[7] or "–"), row
         # Five minutes per hour are a twelfth of the riding.
         assert abs(stopped - (riding + fatigue) / 12) <= 1, row
     assert table[2][7] == "0:45:00" and table[4][7] == "8:00:00"
     # 11:25 is a quarter of an hour after CP2, and 10:00 long before CP3.
-    assert table[3][9].startswith("+0:14:") and table[5][9].startswith("−12:48:")
+    assert table[3][10].startswith("+0:14:") and table[5][10].startswith("−12:48:")
 
     # The finish cut-off is at 20:00 on the next day, 19 h 47 min after the arrival.
-    assert table[-1][8] == "20:00:00 +1" and table[-1][9].startswith("+19:47:")
-    expect(page.locator("#summary")).to_contain_text("20:00 +1")
-    assert now()["Margin in the plan"] == table[-1][9]
+    assert table[-1][9] == "20:00:00 +1" and table[-1][10].startswith("+19:47:")
+    expect(page.locator("#clock")).to_have_text(
+        "Start 06:00, arrival 00:12 +1, cut-off 20:00 +1, margin +19 h 48 min"
+    )
+    assert now()["Margin in the plan"] == table[-1][10]
+    # The Mac's plan has 18:12 h in total.
+    expect(page.locator("#summary dt")).to_have_text(["Total"])
+    expect(page.locator("#summary dd")).to_have_text(["18 h 12 min"])
 
     # A file edited in the meantime can be chosen again under the same name.
     with page.expect_file_chooser():
@@ -99,21 +105,22 @@ with sync_playwright() as playwright:
     page.get_by_label("From the start").check()
     finish = cells(rows.last)
     assert finish[5] == "8:45:00"
-    assert seconds("06:00:00") + sum(map(seconds, finish[2:6])) == seconds(finish[6])
+    assert sum(map(seconds, finish[2:6])) == seconds(finish[6])
+    assert seconds("06:00:00") + seconds(finish[6]) == seconds(finish[8])
 
     # Without stopped time and breaks the rider needs the riding alone, whatever the position.
     planned = seconds(finish[6])
     riding, fatigue, stopped, breaks = map(seconds, finish[2:6])
-    assert seconds(now()["= Arrival"]) == planned
+    assert seconds(now()["= Duration"]) == planned
     position.press("End")
-    assert seconds(now()["= Arrival"]) == seconds("06:00:00") + riding + fatigue
+    assert seconds(now()["= Duration"]) == riding + fatigue
     assert seconds(now()["Left out so far"]) == stopped + breaks
     page.get_by_label("Takes the breaks").check()
-    assert seconds(now()["= Arrival"]) == planned - stopped
+    assert seconds(now()["= Duration"]) == planned - stopped
     page.get_by_label("Takes the stopped time").check()
     for key in ("End", "Home", "PageUp"):
         position.press(key)
-        assert abs(seconds(now()["= Arrival"]) - planned) <= 1, key
+        assert abs(seconds(now()["= Duration"]) - planned) <= 1, key
 
     # At 10 km/h the 200.2 km take 20 h 1 min of riding, whatever part of it is fatigue.
     average = page.locator("#value-speed")
@@ -126,7 +133,7 @@ with sync_playwright() as playwright:
     expect(average).to_have_text("22.9 km/h")
     assert seconds(cells(rows.last)[6]) == planned
 
-    # The same file without fatigue and stopped time arrives earlier by what the page calls lost.
+    # The same file without fatigue and stopped time is shorter by what the page calls lost.
     def losses():
         terms = page.locator("#losses dt").all_inner_texts()
         return dict(zip(terms, page.locator("#losses dd").all_inner_texts()))
@@ -141,8 +148,7 @@ with sync_playwright() as playwright:
         {"name": "rested.gpx", "mimeType": "application/gpx+xml", "buffer": rested.encode()}
     )
     expect(page.locator("#losses dd").first).to_have_text("0:00:00")
-    assert cells(rows.last)[6] == lost["Arrival without both"]
-    assert cells(rows.last)[9] == lost["Margin without both"]
+    assert cells(rows.last)[6] == lost["Duration without both"]
     file.set_input_files(fixtures / "waypoints/cutoffs-and-stops.gpx")
     expect(page.locator("#losses dd").first).to_have_text(lost["Fatigue"])
 
@@ -159,8 +165,11 @@ with sync_playwright() as playwright:
     change("fatigue", "0")
     change("pauseMinutes", "0")
     expect(page.locator("#value-fatigue")).to_have_text("0 %")
-    assert cells(rows.last)[6] == lost["Arrival without both"]
-    expect(in_file.locator("xpath=following-sibling::dd")).to_have_text("00:12 +1")
+    assert cells(rows.last)[6] == lost["Duration without both"]
+    expect(in_file.locator("xpath=following-sibling::dd")).to_have_text("18 h 12 min")
+    difference = page.locator("#summary dt", has_text="Difference")
+    shorter = difference.locator("xpath=following-sibling::dd").inner_text()
+    assert shorter.startswith("−") and abs(seconds(shorter[1:]) - fatigue - stopped) <= 1
     reset.click()
     expect(texts).to_have_text(unchanged)
     expect(in_file).to_have_count(0)
@@ -192,25 +201,26 @@ with sync_playwright() as playwright:
     expect(page.locator("#value-maxSpeed")).to_have_text("45 km/h (default)")
     assert seconds(cells(rows.last)[6]) == planned
 
-    # The arrival at another point ends there and has the cut-off of that point.
-    page.get_by_label("Arrival at").select_option("CP2 tight")
+    # The duration to another point ends there and has the margin of that point.
+    page.get_by_label("Duration to").select_option("CP2 tight")
     position.press("End")
-    assert now()["Position"] == "100.1 km" and now()["Cut-off"] == "11:25:00"
+    assert now()["Position"] == "100.1 km" and now()["Margin in the plan"] == table[3][10]
 
     # The demo route has no stopped time. Only the hour in Röbel makes a difference.
     page.get_by_role("button", name="Use the Companion demo route").click()
     expect(page.locator("#name")).to_have_text("MSR 2027")
-    expect(page.locator("#summary")).to_contain_text("15:16")
+    expect(page.locator("#clock")).to_contain_text("arrival 15:16")
     page.get_by_label("Takes the breaks").uncheck()
     position.press("End")
-    assert now()["= Arrival"] == "14:15:58" and now()["Margin"] == "+9:44:02"
+    assert now()["= Duration"] == "11:15:58" and now()["Margin to the cut-off"] == "+9:44:02"
 
     # Without a start time there is nothing to compare a cut-off with.
     file.set_input_files(fixtures / "waypoints/cutoffs-without-start.gpx")
     expect(page.locator("#name")).not_to_have_text("MSR 2027")
-    expect(page.locator("#summary dt")).to_have_text(["Time from the start"])
+    expect(page.locator("#clock")).to_be_empty()
+    assert "Margin to the cut-off" not in now()
     page.get_by_label("For each leg").check()
-    assert all(cells(row)[8:] == ["", ""] for row in rows.all())
+    assert all(cells(row)[8:] == ["", "", ""] for row in rows.all())
 
     # The notes on fatigue give the losses of the demo route with other settings.
     page.get_by_role("button", name="Use the Companion demo route").click()

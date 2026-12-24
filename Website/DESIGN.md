@@ -1129,17 +1129,20 @@ start.
 
 ### Time breakdown
 
-`/docs/time-breakdown/` splits the arrival times of a GPX file into riding,
-fatigue, stopped time per hour and planned breaks. It is an internal page for
-now. It is in the sitemap, but no page links to it.
+`/docs/time-breakdown/` splits the duration of a GPX route into riding, fatigue,
+stopped time per hour and planned breaks. It is an internal page for now. It is
+in the sitemap, but no page links to it.
 
 The settings have the names and the order of the Mac app. Each value is text
 with a dotted underline and turns into a field on a click. Return and leaving
 the field keep the change, Escape takes it back. Once something was changed,
-show the arrival with the values in the file and a button to reset them.
+show the duration with the values in the file and a button to reset them.
 
 Take every time from `Companion/src/lib/`. `Website/src/time-breakdown.ts` only
 separates and arranges the results, so the page cannot disagree with Companion.
+Lead with durations, since the page is for understanding and not for planning.
+Clock times belong only where a cut-off needs them.
+
 Fatigue is the difference to Companion's estimate of the same ride at 0 %. Use
 ink for riding, the muted colour for fatigue, the action colour for stopped time
 and the marker colour for breaks. Show the parts in seconds so that a reader can

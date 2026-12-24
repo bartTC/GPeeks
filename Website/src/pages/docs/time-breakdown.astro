@@ -8,7 +8,7 @@ import Base from '../../layouts/Base.astro';
 const page = {
 	title: 'Time breakdown',
 	description:
-		'See how riding, fatigue, stopped time per hour and planned breaks add up to each arrival time and cut-off margin of a GPX route.',
+		'See how riding, fatigue, stopped time per hour and planned breaks add up to the duration of a GPX route and of each leg.',
 };
 const parts = [
 	{ key: 'riding', label: 'Riding without fatigue', colour: 'bg-ink' },
@@ -51,9 +51,9 @@ const power = [
 	<div id="breakdown" class="page py-10 tablet:py-16" data-sample={sample}>
 		<div class="max-w-doc text-large">
 			<p>
-				An arrival time is the start time plus riding, fatigue, stopped time per
-				hour and the breaks before that point. The times on this page come from
-				the same code as in GPeeks Companion.
+				The duration of a route is made up of riding, fatigue, stopped time per
+				hour and planned breaks. The times on this page come from the same code
+				as in GPeeks Companion.
 			</p>
 		</div>
 		<div class="mt-8 flex flex-wrap items-end gap-x-8 gap-y-6">
@@ -154,8 +154,9 @@ const power = [
 			</fieldset>
 
 			<div id="result" hidden>
-				<h2 class="mt-16">Arrival at the finish</h2>
+				<h2 class="mt-16">Duration</h2>
 				<dl id="summary" class="facts mt-6"></dl>
+				<p id="clock" class="mt-4 text-small tabular-nums empty:hidden"></p>
 				<div id="bar" class="mt-8 flex h-6 gap-0.5" aria-hidden="true">
 					{parts.map(({ key, colour }) => (
 						<span data-part={key} class={colour} />
@@ -187,7 +188,7 @@ const power = [
 
 				<h2 class="mt-16">From waypoint to waypoint</h2>
 				<p class="mt-4 max-w-doc">
-					The parts of each leg lead from the arrival at one point to the
+					The duration of a leg runs from the arrival at one point to the
 					arrival at the next. Riding is the time without fatigue. A break
 					counts towards the leg that follows it.
 				</p>
@@ -215,8 +216,9 @@ const power = [
 								<th scope="col">Fatigue</th>
 								<th scope="col">Stopped time</th>
 								<th scope="col">Breaks before</th>
-								<th scope="col">Arrival</th>
+								<th scope="col">Duration</th>
 								<th scope="col">Break here</th>
+								<th scope="col">Arrival</th>
 								<th scope="col">Cut-off</th>
 								<th scope="col">Margin</th>
 							</tr>
@@ -227,14 +229,14 @@ const power = [
 
 				<h2 class="mt-16">During the ride</h2>
 				<p class="mt-4 max-w-doc">
-					At each position Companion adds the parts still ahead to the current
-					time. It takes the parts behind the rider as already on the clock. If
-					the rider leaves out stopped time or a break, the arrival gets earlier
-					and the margin grows. The Companion demo leaves out both.
+					At each position Companion adds the parts still ahead to the time
+					ridden so far. If the rider leaves out stopped time or a break, the
+					time so far is shorter than planned. The duration shrinks and the
+					margin to a cut-off grows. The Companion demo leaves out both.
 				</p>
 				<div class="mt-6 flex flex-wrap items-center gap-x-8 gap-y-4 text-ink">
 					<label class="flex items-center gap-3">
-						Arrival at
+						Duration to
 						<select
 							id="target"
 							class="h-12 max-w-64 border border-line bg-paper px-3"
@@ -281,7 +283,7 @@ const power = [
 								class="block h-11 w-full accent-ink"
 							/>
 							<p class="mt-2 text-small">
-								Dashed: arrival in the plan. Line: arrival shown at each
+								Dashed: duration in the plan. Line: duration shown at each
 								position.
 							</p>
 						</div>
@@ -387,6 +389,7 @@ const power = [
 		metric,
 	} from '../../../../Companion/src/lib/numbers.ts';
 	import {
+		duration,
 		offsetMinutes,
 		signedMargin,
 		timelineClock,
@@ -436,13 +439,12 @@ const power = [
 		const two = (n: number) => String(n).padStart(2, '0');
 		return `${seconds < 0 ? '−' : ''}${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
 	}
-	/** The clock in the offset of the start, or the time since the start without one. */
+	/** The clock in the offset of the start. */
 	function clock(seconds: number) {
-		if (start == null) return span(seconds);
 		const shift = offsetMinutes(session.ride.settings?.start) * 60;
 		const local = Math.round(seconds) + shift;
 		const days =
-			Math.floor(local / 86400) - Math.floor((start + shift) / 86400);
+			Math.floor(local / 86400) - Math.floor((start! + shift) / 86400);
 		const time = new Date(local * 1000).toISOString().slice(11, 19);
 		return time + (days ? ` ${days > 0 ? '+' : '−'}${Math.abs(days)}` : '');
 	}
@@ -597,8 +599,8 @@ const power = [
 		if (!s?.start)
 			notes.push(
 				s?.unreadableStart
-					? `The start time “${s.unreadableStart}” cannot be read. Times count from the start.`
-					: 'The file has no start time. Times count from the start, without margins.',
+					? `The start time “${s.unreadableStart}” cannot be read. There are no arrivals and margins.`
+					: 'The file has no start time. There are no arrivals and margins.',
 			);
 		if (s?.unreadableCutoff)
 			notes.push(`The finish cut-off “${s.unreadableCutoff}” cannot be read.`);
@@ -614,9 +616,7 @@ const power = [
 			if (point.distance == null)
 				notes.push(`${point.name} is off the route and left out.`);
 			else if (point.stop && point.distance === ride.totalDistance)
-				notes.push(
-					`${point.name}: a break at the finish does not delay the arrival.`,
-				);
+				notes.push(`${point.name}: a break at the finish does not count.`);
 			else if (point.stop && point.hidden)
 				notes.push(`${point.name} is hidden, but its break counts.`);
 		}
@@ -631,33 +631,27 @@ const power = [
 
 	function showPlan() {
 		if (!plan) return;
-		const base = start ?? 0;
 		const { timing: finish, total } = rows.at(-1)!;
-		const before = opened.plan?.finish.elapsed;
-		// The first row shows the times as the app does, rounded to the minute.
-		const minutes = timelineClock(session.ride.settings?.start, base);
+		const inFile = opened.plan?.finish.elapsed;
+		const change = inFile == null ? 0 : finish.elapsed - inFile;
 		facts(find('#summary'), [
-			...(start == null
-				? ([['Time from the start', span(sum(total))]] as [string, string][])
-				: ([
-						['Start', minutes(start)],
-						['Arrival', minutes(finish.arrival!)],
-					] as [string, string][])),
-			...(start == null || finish.cutoff == null
-				? []
-				: ([['Cut-off', minutes(finish.cutoff)]] as [string, string][])),
-			...(finish.margin == null
-				? []
-				: ([['Margin', signedMargin(finish.margin)]] as [string, string][])),
-			...(before == null || Math.abs(before - finish.elapsed) < 1
+			['Total', duration(finish.elapsed)],
+			...(inFile == null || Math.abs(change) < 1
 				? []
 				: ([
-						[
-							'With the values in the file',
-							start == null ? span(before) : minutes(base + before),
-						],
+						['With the values in the file', duration(inFile)],
+						['Difference', signed(change)],
 					] as [string, string][])),
 		]);
+		// Clock times only matter for a cut-off. They are rounded to the minute, as in the app.
+		let clocks = '';
+		if (start != null) {
+			const minutes = timelineClock(session.ride.settings?.start, start);
+			clocks = `Start ${minutes(start)}, arrival ${minutes(finish.arrival!)}`;
+			if (finish.margin != null)
+				clocks += `, cut-off ${minutes(finish.cutoff!)}, margin ${signedMargin(finish.margin)}`;
+		}
+		find('#clock').textContent = clocks;
 		for (const key of ['riding', 'fatigue', 'stopped', 'breaks'] as const) {
 			const segment = find(`[data-part=${key}]`);
 			segment.style.flex = `${total[key]} 1 0`;
@@ -673,13 +667,7 @@ const power = [
 			['Fatigue', span(total.fatigue)],
 			['Stopped time per hour', span(total.stopped)],
 			['Together', span(lost)],
-			['Arrival without both', clock(base + sum(total) - lost)],
-			...(finish.margin == null
-				? []
-				: ([['Margin without both', signed(finish.margin + lost)]] as [
-						string,
-						string,
-					][])),
+			['Duration without both', span(sum(total) - lost)],
 		]);
 
 		const count = input('[name=count]:checked').value as 'leg' | 'total';
@@ -687,12 +675,8 @@ const power = [
 			line([
 				'Start',
 				metric.distance(0),
-				'',
-				'',
-				'',
-				'',
-				clock(base),
-				'',
+				...Array<string>(6).fill(''),
+				start == null ? '' : clock(start),
 				'',
 				'',
 			]),
@@ -704,8 +688,9 @@ const power = [
 					...[p.riding, p.fatigue, p.stopped, p.breaks].map((s) =>
 						s ? span(s) : '–',
 					),
-					clock(base + sum(row.total)),
+					span(sum(p)),
 					stop ? span(stop) : '',
+					start == null ? '' : clock(start + sum(row.total)),
 					start != null && timing.cutoff != null ? clock(timing.cutoff) : '',
 					timing.margin == null ? '' : signed(timing.margin),
 				]);
@@ -730,33 +715,31 @@ const power = [
 			during(session, plan!, rested, goal.id, distance, base, habits, average);
 		const here = (goal.distance * position.valueAsNumber) / 1000;
 		const now = at(here);
-		const planned = base + goal.elapsed;
+		const planned = goal.elapsed;
+		const length = now.arrival - base;
 		const skipped =
 			(habits.stopped ? 0 : now.behind.stopped) +
 			(habits.breaks ? 0 : now.behind.breaks);
 		position.setAttribute(
 			'aria-valuetext',
-			metric.distance(here) + ' km, arrival ' + clock(now.arrival),
+			metric.distance(here) + ' km, duration ' + span(length),
 		);
 		find('#now tbody').replaceChildren(
 			line(['Position', metric.distance(here) + ' km']),
-			line([start == null ? 'Time so far' : 'Current time', clock(now.now)]),
+			line(['Time so far', span(now.now - base)]),
 			line(['+ Riding ahead', span(now.ahead.riding)]),
 			line(['+ Fatigue ahead', span(now.ahead.fatigue)]),
 			line(['+ Stopped time ahead', span(now.ahead.stopped)]),
 			line(['+ Breaks ahead', span(now.ahead.breaks)]),
-			line(['= Arrival', clock(now.now + sum(now.ahead))], true),
+			line(['= Duration', span(now.now - base + sum(now.ahead))], true),
+			line(['Duration in the plan', span(planned)]),
+			line(['Left out so far', span(skipped)]),
 			...(start != null && goal.cutoff != null
 				? [
-						line(['Cut-off', clock(goal.cutoff)]),
-						line(['Margin', signed(goal.cutoff - now.arrival)], true),
+						line(['Margin to the cut-off', signed(goal.cutoff - now.arrival)]),
+						line(['Margin in the plan', signed(goal.margin!)]),
 					]
 				: []),
-			line(['Arrival in the plan', clock(planned)]),
-			...(goal.margin == null
-				? []
-				: [line(['Margin in the plan', signed(goal.margin)])]),
-			line(['Left out so far', span(skipped)]),
 		);
 
 		// Both sides of each break, so that leaving one out shows as a step.
@@ -768,14 +751,13 @@ const power = [
 			if (point.stop && point.distance && point.distance < goal.distance)
 				distances.push(point.distance - 0.01, point.distance);
 		distances.sort((a, b) => a - b);
-		const values = distances.map((distance) => at(distance).arrival);
+		const values = distances.map((distance) => at(distance).arrival - base);
 		let low = Math.min(planned, ...values),
 			high = Math.max(planned, ...values);
 		const step = steps.find((s) => (high - low) / s <= 4) ?? steps.at(-1)!;
-		// Whole steps of the local clock, with a line above and below the values.
-		const shift = offsetMinutes(session.ride.settings?.start) * 60;
-		low = Math.floor((low + shift) / step) * step - shift;
-		high = Math.ceil((high + shift + 1) / step) * step - shift;
+		// Whole steps, with a line above and below the values.
+		low = Math.floor(low / step) * step;
+		high = Math.ceil((high + 1) / step) * step;
 		const x = (distance: number) =>
 			goal.distance ? (distance / goal.distance) * 100 : 0;
 		const y = (value: number) => ((high - value) / (high - low)) * 100;
@@ -784,10 +766,7 @@ const power = [
 			const rule = document.createElement('div');
 			rule.style.top = y(value) + '%';
 			const label = document.createElement('span');
-			label.textContent =
-				start == null
-					? span(value).slice(0, -3)
-					: timelineClock(session.ride.settings?.start, base)(value);
+			label.textContent = span(value).slice(0, -3);
 			rule.append(label);
 			grid.push(rule);
 		}
@@ -799,7 +778,7 @@ const power = [
 		);
 		const dot = find('#dot');
 		dot.style.left = x(here) + '%';
-		dot.style.top = y(now.arrival) + '%';
+		dot.style.top = y(length) + '%';
 	}
 
 	/** Works out the plan again for the entered average. */
@@ -939,8 +918,11 @@ const power = [
 		& .facts dd {
 			@apply font-medium text-ink;
 		}
-		& :is(#summary, #losses) dd {
+		& #losses dd {
 			@apply text-h3;
+		}
+		& #summary dd {
+			@apply text-h2;
 		}
 		& .scroll {
 			@apply overflow-x-auto;
