@@ -941,9 +941,10 @@ content. Keep the closing action focused on GPeeks.
 
 ### Companion
 
-Use the same title band, chapter bar and opening as MCP. Highlight “waypoints”.
-Explain how reading the original GPX lets a rider look up notes that a bike
-computer may omit. Describe occasional use and when location updates stop.
+Use the same title band, chapter bar and opening as MCP. In two paragraphs,
+explain what bike computers may omit and what Companion reads from the original
+GPX file. Highlight “Companion” in the second paragraph. Keep the link to the
+app in the closing band.
 
 At `#example`, introduce the sample GPX file and explain what affects arrival
 times in two short paragraphs above the controls. Link to the simulator’s GPX

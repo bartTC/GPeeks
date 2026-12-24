@@ -39,7 +39,7 @@ with sync_playwright() as playwright:
     assert response.ok, response.status
     expect(page.locator('header nav [aria-current="page"]')).to_have_text("Companion")
     expect(page.locator('footer a[href="/companion/"]')).to_have_count(1)
-    expect(page.locator(f'main a[href="{app}"]')).to_have_count(2)
+    expect(page.locator("#overview a")).to_have_count(0)
     expect(page.locator('.chapter-nav a[href="#example"]')).to_have_text("Demo")
     expect(page.locator("#example h2")).to_have_count(0)
     intro = page.locator("#example p:not(#play-note):not(:has(a))")
@@ -337,7 +337,7 @@ with sync_playwright() as playwright:
     assert not external, external
     plain = browser.new_page(java_script_enabled=False)
     plain.goto(base + "/companion/")
-    expect(plain.locator("#overview a")).to_have_attribute("href", app)
+    expect(plain.locator(f'main a[href="{app}"]')).to_be_visible()
     expect(plain.locator('#example a[download="MSR 2027.gpx"]')).to_be_visible()
     expect(plain.locator("#example noscript")).to_be_visible()
     expect(plain.locator("#limits h2")).to_be_visible()
