@@ -2,56 +2,44 @@
 
 Fictional entries for the development server.
 
-## [1.3] - 2027-03-19
+## Mac
 
-### Added
+### [1.3] - 2027-03-19
 
-- Compare two start times to see how much of each stage falls after sunset.
-- Include the distance to the next water stop in the printed route plan.
+Compare two start times to see how much of each stage falls after sunset. The
+printed route plan now also says how far it is to the next water stop.
 
-### Fixed
+- [2027-03-17] Fixed the selected climb leaving the view when switching from
+  distance to elapsed time.
+- [2027-03-08] Added the distance to the next water stop to the printed route
+  plan.
+- [2027-03-02] Added a comparison of two start times.
 
-- Keep the selected climb in view when switching from distance to elapsed time.
+### [1.2.1] - 2027-02-26
 
-### Skill
+This version fixes the import of a revised track.
 
-- List stages that end after dark and suggest an earlier start for each one.
+- [2027-02-25] Fixed waypoint notes getting lost when importing a revised track
+  with the same name.
 
-## [1.2.1] - 2027-02-26
+### [1.2] - 2027-02-12
 
-### Fixed
+GPeeks marks the last open shop before a long gap in supplies, and a single
+stage can be shared without the rest of the route.
 
-- Keep waypoint notes when importing a revised track with the same name.
+- [2027-02-10] Changed the times of a stage that crosses a time zone boundary to
+  show both local times.
+- [2027-02-03] Added a command to copy a stage as Markdown with its waypoints
+  and planned stops.
+- [2027-01-28] Added a mark for the last open shop before a long gap.
 
-## [1.2] - 2027-02-12
+### [1.1] - 2027-01-08
 
-### Added
+Find a waypoint by typing part of its name or note, and keep the next cut-off in
+view while you look at the elevation profile.
 
-- Mark the last open shop before a long gap in supplies.
-- Copy a single stage as Markdown with its waypoints and planned stops.
-
-### Changed
-
-- Show both local times when a stage crosses a time zone boundary.
-
-## [1.1.1] - 2027-01-21
-
-### Fixed
-
-- Include stops at the finish in the total time shown in the route plan.
-- Restore the map scale after closing a print preview.
-
-## [1.1] - 2027-01-08
-
-### Added
-
-- Find a waypoint by typing part of its name or note.
-- Show the next cut-off above the elevation profile.
-
-### Skill
-
-- Include the planned stop and remaining time before each cut-off in a route
-  report.
+- [2027-01-05] Added a search for waypoints by name or note.
+- [2026-12-29] Added the next cut-off above the elevation profile.
 
 ## Companion
 
@@ -78,3 +66,11 @@ Fictional entries for the development server.
 - [2027-01-11] Fixed an empty timeline after reopening a saved route offline.
 - [2027-01-07] Added a shortcut to return to the current position.
 - [2027-01-03] Fixed the date shown for the first stage of a new year.
+
+## Skill
+
+- [2027-03-12] Added stages that end after dark to route reports, with a
+  suggestion for an earlier start.
+- [2027-02-18] Fixed the kind of place for mountain huts.
+- [2027-01-07] Added the planned stop and the time left before each cut-off to
+  route reports.

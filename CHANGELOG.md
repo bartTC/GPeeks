@@ -1,13 +1,15 @@
 # Changelog
 
-Mac releases follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
-[Companion changes](#companion) are listed by date.
+What is new in GPeeks, for each app: [Mac](#mac), [Companion](#companion) and
+the [skill](#skill) for assistants.
 
-## [Unreleased]
+## Mac
 
-## [1.0] - 2026-12-20
+### [Unreleased]
 
-### Added
+### [1.0] - 2026-12-20
+
+#### Added
 
 - Open GPX routes of long-distance and multi-day adventures, one route per
   window, on macOS 14 and later.
@@ -58,6 +60,12 @@ Mac releases follow [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   [GPeeks Companion](https://companion.gpeeks.app/) lets you follow a GPX route
   on your phone and see updated arrival times for upcoming waypoints, even
   offline.
+
+## Skill
+
+- [2026-12-20] The first public release of the GPeeks skill lets an assistant
+  such as ChatGPT or Claude add waypoints, cut-off times and settings to your
+  GPX files.
 
 [1.0]: https://github.com/bartTC/GPeeks/releases/tag/v1.0
 [unreleased]: https://github.com/bartTC/GPeeks/compare/v1.0...HEAD

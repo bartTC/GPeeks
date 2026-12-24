@@ -49,7 +49,7 @@ recipe for any helper used repeatedly and invoke it through that recipe.
 ```sh
 just hooks              # every pre-commit hook; they also run at each commit
 just skill-zip          # packs Contrib/Skills/gpeeks.zip anew, after every change to the skill
-just release 1.0        # Unreleased in CHANGELOG.md becomes 1.0, Info.plist gets 1.0, committed and
+just release 1.0        # [Unreleased] in CHANGELOG.md becomes 1.0, Info.plist gets 1.0, committed and
                         # tagged v1.0; asks, then pushes, and GitHub builds, notarizes and publishes it
 ```
 
@@ -133,16 +133,24 @@ them when fixed. Track open work in GitHub issues. There is no `TODO.md`.
 
 Update [CHANGELOG.md](CHANGELOG.md) using the
 [changelog rules](CONTRIBUTING.md#changelog). Write one short English sentence
-per user-visible change. Skip website changes and internal maintenance. Record
-shared features in both apps' sections on their respective release schedules.
+per user-visible change. Skip website changes and internal maintenance.
 
-- **Mac app.** Use the appropriate category under `## [Unreleased]`.
-- **Downloadable skill.** Use `### Skill` under `## [Unreleased]`. Explain why
-  someone would update the skill. These entries ship with the Mac release notes.
-- **Companion.** Add the newest change directly below the final `## Companion`
-  heading. Start each bullet with the public release date in `[YYYY-MM-DD]` and
-  an action verb such as Added or Fixed. Keep this list outside the Mac
-  releases, with no subheadings or versions.
+Not every commit needs an entry. Decide from the context, ideally at the end of
+a session, when it is clear what the work amounts to for the user. Write one
+entry for the specific problem that was solved or the feature that was added,
+however many commits it took. Leave out steps on the way and fixes to something
+that was not yet published.
+
+- **Mac app.** Add changes under `### [Unreleased]` in `## Mac`. Before a
+  release, write a summary above the list and show it to the user. Keep the list
+  and leave `just release` to them.
+- **Companion and the skill.** Add changes directly under `## Companion` or
+  `## Skill`. They have no versions and no `[Unreleased]` section, since each
+  change is live once it is pushed.
+
+Put the newest change at the top of its list. Start each bullet with the date in
+`[YYYY-MM-DD]` and an action verb such as Added or Fixed. Record a shared
+feature once for each app.
 
 ## Git
 

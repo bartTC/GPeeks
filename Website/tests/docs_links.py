@@ -60,15 +60,16 @@ with sync_playwright() as playwright:
     first = page.locator("main section").first
     expect(first.locator("h2")).to_have_text("Changelog")
     expect(page.locator('main a[href="/features/"]')).to_have_count(0)
-    for index, app in enumerate(("mac", "companion")):
+    for index, app in enumerate(("mac", "companion", "skill")):
         first.locator("a").nth(index).click()
         expect(page).to_have_url(f"{base}/docs/{app}-changelog/")
         article = page.locator("article")
         expect(article.locator("time").first).to_be_visible()
         expect(article).not_to_contain_text("Unreleased")
-        if app == "companion":
-            expect(page.locator("main h1")).to_have_text("Companion-Changelog")
-            expect(page).to_have_title("Companion-Changelog · GPeeks")
+        title = f"{app.title()} Changelog"
+        expect(page.locator("main h1")).to_have_text(title)
+        expect(page).to_have_title(f"{title} · GPeeks")
+        if app != "mac":
             expect(article.locator("h2 + ul")).to_have_count(article.locator("h2").count())
             expect(article.locator("li > time")).to_have_count(article.locator("li").count())
         if "SITE_URL" in os.environ:

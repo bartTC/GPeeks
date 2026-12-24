@@ -39,13 +39,14 @@ function resolveLinks(
 	);
 }
 
-// Both articles always include the published entries from CHANGELOG.md.
+// The articles always include the published entries from CHANGELOG.md.
 // In development, an article with a single version or month gets fictional
 // entries as well, so we can see how the table of contents works.
 async function changelogDocs() {
-	const { mac, companion } = parseChangelog(changelog);
+	const { mac, companion, skill } = parseChangelog(changelog);
 	const previewEntries =
-		import.meta.env.DEV && (mac.length === 1 || companion.length === 1)
+		import.meta.env.DEV &&
+		[mac, companion, skill].some((sections) => sections.length === 1)
 			? parseChangelog(
 					(await import('./data/changelog-preview.md?raw')).default,
 				)
@@ -61,16 +62,23 @@ async function changelogDocs() {
 		{
 			id: 'mac-changelog',
 			source: 'CHANGELOG.md',
-			title: 'Mac changelog',
+			title: 'Mac Changelog',
 			description: summaries.get('CHANGELOG.md')!,
 			contents: history(mac, previewEntries?.mac),
 		},
 		{
 			id: 'companion-changelog',
 			source: 'CHANGELOG.md#companion',
-			title: 'Companion-Changelog',
+			title: 'Companion Changelog',
 			description: summaries.get('CHANGELOG.md#companion')!,
 			contents: history(companion, previewEntries?.companion),
+		},
+		{
+			id: 'skill-changelog',
+			source: 'CHANGELOG.md#skill',
+			title: 'Skill Changelog',
+			description: summaries.get('CHANGELOG.md#skill')!,
+			contents: history(skill, previewEntries?.skill),
 		},
 	];
 }

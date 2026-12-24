@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """CHANGELOG.md and Info.plist at a release.
 
-release.py cut 1.0     what is under [Unreleased] becomes the section [1.0] of today, below a new, empty
-                       [Unreleased]; the links at the end compare each with the one before; Info.plist
-                       gets the version 1.0.
+release.py cut 1.0     what is under [Unreleased] of the Mac app, a summary and the list of changes, becomes
+                       the section [1.0] of today, below a new, empty [Unreleased]; the links at the end
+                       compare each with the one before; Info.plist gets the version 1.0. Companion and
+                       the skill have no releases: their lists stay as they are.
 release.py notes 1.0   prints the text of the page of the release: how to install GPeeks, then the
-                       section [1.0] under "Changelog". Refuses where the section is missing or has no
+                       section [1.0] under "Changelog", without the dates of the changes. Refuses where the section is missing or has no
                        entry, or Info.plist has another version: a release whose three places disagree
                        is not made.
 release.py version     prints the version in Info.plist.
@@ -23,8 +24,8 @@ import sys
 REPOSITORY = "https://github.com/bartTC/GPeeks"
 NUMBERS = r"\d+\.\d+(?:\.\d+)?"
 VERSION = re.compile(rf"^{NUMBERS}$")
-# A section runs to the next heading of its level, the links at the end, or the end of the file.
-END = r"(?=^## |^\[[^\]]+\]: |\Z)"
+# A section runs to the next heading of its level or above, the links at the end, or the end of the file.
+END = r"(?=^#{2,3} |^\[[^\]]+\]: |\Z)"
 # The lines of Info.plist, read and written by hand: plutil would write the whole file anew.
 PLIST_VERSION = re.compile(r"(<key>CFBundleShortVersionString</key><string>)([^<]*)(</string>)")
 PLIST_MINIMUM = re.compile(r"<key>LSMinimumSystemVersion</key><string>(\d+(?:\.\d+)*)</string>")
@@ -42,7 +43,7 @@ def fail(message: str) -> None:
 
 
 def section(text: str, name: str) -> re.Match | None:
-    return re.search(rf"^## \[{re.escape(name)}\][^\n]*\n(.*?){END}", text, re.M | re.S | re.I)
+    return re.search(rf"^### \[{re.escape(name)}\][^\n]*\n(.*?){END}", text, re.M | re.S | re.I)
 
 
 def plist_version(text: str) -> str:
@@ -91,7 +92,12 @@ def notes(changelog: str, plist: str, version: str) -> str:
         "Download **GPeeks.dmg** from “Assets” at the end of this page, open it and drag GPeeks into "
         f"your Applications folder. GPeeks runs on macOS {system} or later, on Apple silicon and Intel."
     )
-    return f"{install}\n\n## Changelog\n\n{unwrap(found.group(1).strip())}\n"
+    text = unwrap(found.group(1).strip())
+    # On the page the section is below "Changelog", one level higher than in the file. When a change was
+    # made says nothing to somebody who gets them all with this version.
+    text = re.sub(r"^#(?=### )", "", text, flags=re.M)
+    text = re.sub(r"^- \[\d{4}-\d{2}-\d{2}\] ", "- ", text, flags=re.M)
+    return f"{install}\n\n## Changelog\n\n{text}\n"
 
 
 def cut(text: str, version: str, today: str) -> str:
@@ -100,8 +106,10 @@ def cut(text: str, version: str, today: str) -> str:
     unreleased = section(text, "Unreleased")
     if not unreleased or not re.search(r"^- ", unreleased.group(1), re.M):
         fail("CHANGELOG.md has nothing under [Unreleased] to release")
-    before = re.search(rf"^## \[({NUMBERS})\]", text[unreleased.end() :], re.M)
-    head = f"## [Unreleased]\n\n## [{version}] - {today}\n\n{unreleased.group(1).strip()}\n\n"
+    if unreleased.group(1).lstrip().startswith(("- ", "#")):
+        fail("[Unreleased] in CHANGELOG.md has no summary above its list: write it and commit it first")
+    before = re.search(rf"^### \[({NUMBERS})\]", text[unreleased.end() :], re.M)
+    head = f"### [Unreleased]\n\n### [{version}] - {today}\n\n{unreleased.group(1).strip()}\n\n"
     text = text[: unreleased.start()] + head + text[unreleased.end() :]
 
     link = (

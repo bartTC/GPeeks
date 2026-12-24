@@ -7,61 +7,112 @@ const fullDate = format({ dateStyle: 'long' });
 const month = format({ month: 'long', year: 'numeric' });
 const day = format({ day: 'numeric', month: 'short' });
 
-type Change = { iso: string; date: string; html: string };
+interface Change {
+	iso: string;
+	date: string;
+	html: string;
+}
 
-// Two articles share CHANGELOG.md. Each published Mac version gets a section
-// with all its categories, including Skill. Skip [Unreleased] until it has a
-// version and date. Below “## Companion”, group the dated list by month and
-// year to keep the table of contents short. The file already lists the newest
-// changes first, so preserve their order even when several share a date.
-export function parseChangelog(source: string) {
-	const [releases, log] = source
-		.replaceAll('\r\n', '\n')
-		.split(/^## Companion *$/m);
-	if (log === undefined)
-		throw new Error('Missing ## Companion in CHANGELOG.md');
+// A Mac release has a date, a summary and its changes, a month only changes.
+interface Section {
+	depth: number;
+	slug: string;
+	text: string;
+	iso?: string;
+	date?: string;
+	html?: string;
+	changes: Change[];
+}
 
-	const mac = [];
-	for (const section of releases.split(/^## /m).slice(1)) {
+// Split the list at bullet markers so wrapped lines stay with their change.
+function parseChanges(list: string): Change[] {
+	return list
+		.split(/^- /m)
+		.filter((item) => item.trim())
+		.map((item) => {
+			const match = item.trim().match(/^\[(\d{4}-\d{2}-\d{2})\]\s+(.+)$/s);
+			if (!match) throw new Error(`Invalid change: ${item}`);
+			const [, iso, body] = match;
+			return {
+				iso,
+				date: day.format(new Date(iso)),
+				html: markdown.renderInline(body),
+			};
+		});
+}
+
+// Group by month and year to keep the table of contents short.
+function byMonth(list: string): Section[] {
+	const months = new Map<string, Change[]>();
+	for (const change of parseChanges(list)) {
+		const key = change.iso.slice(0, 7);
+		months.set(key, [...(months.get(key) ?? []), change]);
+	}
+	return Array.from(months, ([slug, changes]) => ({
+		depth: 2,
+		slug,
+		text: month.format(new Date(slug + '-01')),
+		changes,
+	}));
+}
+
+// The summary of a release ends where its list of dated changes begins. Version
+// 1.0 is from before the changes had dates and has categories instead.
+function parseReleases(text: string): Section[] {
+	const releases = [];
+	for (const section of text.split(/^### /m).slice(1)) {
 		const [heading, ...lines] = section.split('\n');
+		const body = lines.join('\n');
+		const start = /^#### /m.test(body) ? -1 : body.search(/^- /m);
+		const changes = start < 0 ? [] : parseChanges(body.slice(start));
+		// Read the drafts so that a mistake does not wait for the release.
 		if (heading === '[Unreleased]') continue;
 		const match = heading.match(
 			/^\[(\d+\.\d+(?:\.\d+)?)\] - (\d{4}-\d{2}-\d{2})$/,
 		);
 		if (!match) throw new Error(`Invalid Mac release: ${heading}`);
 		const [, version, iso] = match;
-		mac.push({
+		releases.push({
 			depth: 2,
 			slug: `v${version}`,
 			text: `Version ${version}`,
 			iso,
 			date: fullDate.format(new Date(iso)),
-			html: markdown.render(lines.join('\n')),
+			// One level up: the version is a heading of the article.
+			html: markdown.render(
+				(start < 0 ? body : body.slice(0, start)).replace(/^#(?=### )/gm, ''),
+			),
+			changes,
 		});
 	}
+	return releases;
+}
 
-	const months = new Map<string, Change[]>();
-	// The link definitions at the end of the file belong to the Mac headings.
-	// Split the list at bullet markers so wrapped lines stay with their change.
-	const entries = log.split(/^\[[^\]]+\]: /m)[0].trim();
-	for (const item of entries.split(/^- /m).filter(Boolean)) {
-		const match = item.trim().match(/^\[(\d{4}-\d{2}-\d{2})\]\s+(.+)$/s);
-		if (!match) throw new Error(`Invalid Companion change: ${item}`);
-		const [, iso, body] = match;
-		const key = iso.slice(0, 7);
-		const changes = months.get(key) ?? [];
-		changes.push({
-			iso,
-			date: day.format(new Date(iso)),
-			html: markdown.renderInline(body),
-		});
-		months.set(key, changes);
+// Three articles share CHANGELOG.md. Only the Mac app has versions; skip what is
+// [Unreleased], since nobody can download it yet. Companion and the skill are
+// live once a change is listed. The file already lists the newest changes first,
+// so preserve their order even when several share a date.
+export function parseChangelog(source: string) {
+	const parts = new Map<string, string>();
+	const text = source
+		.replaceAll('\r\n', '\n')
+		// The link definitions at the end belong to the headings of the releases.
+		.replace(/^\[[^\]]+\]: .*$/gm, '');
+	for (const part of text.split(/^## /m).slice(1)) {
+		const [heading, ...lines] = part.split('\n');
+		parts.set(heading.trim(), lines.join('\n'));
 	}
-	const companion = Array.from(months, ([slug, changes]) => ({
-		depth: 2,
-		slug,
-		text: month.format(new Date(slug + '-01')),
-		changes,
-	}));
-	return { mac, companion };
+	const apps = ['Mac', 'Companion', 'Skill'].map((app) => {
+		const part = parts.get(app);
+		if (part === undefined)
+			throw new Error(
+				`Missing ## ${app} in CHANGELOG.md, found ${[...parts.keys()].join(', ')}`,
+			);
+		return part;
+	});
+	return {
+		mac: parseReleases(apps[0]),
+		companion: byMonth(apps[1]),
+		skill: byMonth(apps[2]),
+	};
 }

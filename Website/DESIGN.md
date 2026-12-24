@@ -954,7 +954,7 @@ unavailable, offer a link to the releases page.
 Explain on white below the title band why these articles cover calculations,
 sources, limits and design decisions. Set the introduction in Text large and
 align it with the list. Start the list with Changelog. Link to separate articles
-for GPeeks for Mac and GPeeks Companion.
+for GPeeks for Mac, GPeeks Companion and the GPeeks skill.
 
 Use the Documentation section of `README.md` for groups, order and descriptions.
 `src/docs.ts` matches each source path to its article. Keep article links on the
@@ -975,11 +975,11 @@ latter appears at `/docs/contributing/` under its own heading, “Working on
 GPeeks”. Use the first heading once, as the title on the band. Set the article
 with `.prose` in Text large at up to 800 px, starting in column five on desktop.
 
-- **Changelog.** Split `CHANGELOG.md` at `## Companion`. Show published Mac
-  versions with their dates and categories, including Skill. Group Companion
-  changes by month and year. Use a standard bulleted list with a short date at
-  the start of each item. Use only versions or months in the contents. Mark
-  sample sections in development.
+- **Changelog.** Split `CHANGELOG.md` into an article each for Mac, Companion
+  and the skill. Show published Mac versions with their dates, the summary and
+  the list of changes. Group Companion and skill changes by month and year. Use
+  a standard bulleted list with a short date at the start of each item. Use only
+  versions or months in the contents. Mark sample sections in development.
 - **Headings.** Use Heading 2 for `##`, Heading 4 for `###` and Label for
   `####`. Leave 64, 40 and 32 px above them respectively.
 - **Contents.** When there are at least two `##` or `###` headings, use the

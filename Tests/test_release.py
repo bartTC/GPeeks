@@ -20,36 +20,53 @@ PLIST = """<plist version="1.0">
 </plist>
 """
 
-# Nothing released yet: two entries, the first wrapped over two lines.
+# Nothing released yet: a summary, then two entries, the first wrapped over two lines.
 FIRST = """# Changelog
 
-All notable changes are listed here.
+What is new in GPeeks.
 
-## [Unreleased]
+## Mac
 
-### Added
+### [Unreleased]
 
-- The route on a map, with kilometre or
+The first release.
+
+- [2026-12-20] Added the route on a map, with kilometre or
   mile markers.
-- English and German.
+- [2026-12-19] Added German.
+
+## Companion
+
+- [2026-12-18] Added the timeline.
+
+## Skill
+
+- [2026-12-17] Added the last shop to reports.
 
 [unreleased]: https://github.com/bartTC/GPeeks/commits/main
 """
 
-# 1.0 is out, and one fix waits under Unreleased.
+# 1.0 is out, from before the entries had dates, and one fix waits under Unreleased.
 SECOND = """# Changelog
 
-## [Unreleased]
+## Mac
 
-### Fixed
+### [Unreleased]
 
-- A track without heights opens.
+Tracks open in every
+case.
 
-## [1.0] - 2026-12-21
+- [2026-12-22] Fixed opening a track without heights.
 
-### Added
+### [1.0] - 2026-12-21
+
+#### Added
 
 - The route on a map.
+
+## Companion
+
+- [2026-12-18] Added the timeline.
 
 [1.0]: https://github.com/bartTC/GPeeks/releases/tag/v1.0
 [unreleased]: https://github.com/bartTC/GPeeks/compare/v1.0...HEAD
@@ -78,23 +95,11 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(self.run_script(root, "cut", "1.0").returncode, 0)
         self.assertEqual(
             (root / "CHANGELOG.md").read_text(),
-            f"""# Changelog
-
-All notable changes are listed here.
-
-## [Unreleased]
-
-## [1.0] - {TODAY}
-
-### Added
-
-- The route on a map, with kilometre or
-  mile markers.
-- English and German.
-
-[1.0]: https://github.com/bartTC/GPeeks/releases/tag/v1.0
-[unreleased]: https://github.com/bartTC/GPeeks/compare/v1.0...HEAD
-""",
+            FIRST.replace("### [Unreleased]\n", f"### [Unreleased]\n\n### [1.0] - {TODAY}\n").replace(
+                "[unreleased]: https://github.com/bartTC/GPeeks/commits/main\n",
+                "[1.0]: https://github.com/bartTC/GPeeks/releases/tag/v1.0\n"
+                "[unreleased]: https://github.com/bartTC/GPeeks/compare/v1.0...HEAD\n",
+            ),
         )
 
     def test_a_release_writes_its_version_into_info_plist_and_nothing_else(self):
@@ -108,32 +113,18 @@ All notable changes are listed here.
         self.assertEqual(self.run_script(root, "cut", "1.0.1").returncode, 0)
         self.assertEqual(
             (root / "CHANGELOG.md").read_text(),
-            f"""# Changelog
-
-## [Unreleased]
-
-## [1.0.1] - {TODAY}
-
-### Fixed
-
-- A track without heights opens.
-
-## [1.0] - 2026-12-21
-
-### Added
-
-- The route on a map.
-
-[1.0]: https://github.com/bartTC/GPeeks/releases/tag/v1.0
-[1.0.1]: https://github.com/bartTC/GPeeks/compare/v1.0...v1.0.1
-[unreleased]: https://github.com/bartTC/GPeeks/compare/v1.0.1...HEAD
-""",
+            SECOND.replace("### [Unreleased]\n", f"### [Unreleased]\n\n### [1.0.1] - {TODAY}\n").replace(
+                "[unreleased]: https://github.com/bartTC/GPeeks/compare/v1.0...HEAD\n",
+                "[1.0.1]: https://github.com/bartTC/GPeeks/compare/v1.0...v1.0.1\n"
+                "[unreleased]: https://github.com/bartTC/GPeeks/compare/v1.0.1...HEAD\n",
+            ),
         )
 
     def test_nothing_is_released_twice_or_empty_or_without_a_version(self):
         cases = [
             (SECOND, "1.0", "has a section [1.0] already"),
-            (SECOND.replace("- A track without heights opens.\n", ""), "1.1", "nothing under [Unreleased]"),
+            (SECOND.replace("- [2026-12-22] Fixed opening a track without heights.\n", ""), "1.1", "nothing under [Unreleased]"),
+            (SECOND.replace("Tracks open in every\ncase.\n\n", ""), "1.1", "no summary above its list"),
             (FIRST, "v1.0", "two or three numbers"),
             (FIRST, "1", "two or three numbers"),
         ]
@@ -158,10 +149,10 @@ your Applications folder. GPeeks runs on macOS 14 or later, on Apple silicon and
 
 ## Changelog
 
-### Added
+The first release.
 
-- The route on a map, with kilometre or mile markers.
-- English and German.
+- Added the route on a map, with kilometre or mile markers.
+- Added German.
 """,
         )
 
@@ -169,9 +160,15 @@ your Applications folder. GPeeks runs on macOS 14 or later, on Apple silicon and
         root = self.folder(SECOND, version="1.0")
         self.run_script(root, "cut", "1.0.1")
         text = self.run_script(root, "notes", "1.0.1").stdout
-        self.assertIn("- A track without heights opens.", text)
-        self.assertNotIn("The route on a map", text)
-        self.assertNotIn("[1.0]", text)
+        self.assertEqual(
+            text.split("## Changelog\n\n")[1],
+            "Tracks open in every case.\n\n- Fixed opening a track without heights.\n",
+        )
+
+    def test_the_page_of_a_release_from_before_the_entries_had_dates_stays_the_same(self):
+        result = self.run_script(self.folder(SECOND, version="1.0"), "notes", "1.0")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout.split("## Changelog\n\n")[1], "### Added\n\n- The route on a map.\n")
 
     def test_a_tag_without_its_changelog_or_its_version_makes_no_page(self):
         cut = self.folder(FIRST)
@@ -183,7 +180,7 @@ your Applications folder. GPeeks runs on macOS 14 or later, on Apple silicon and
             # The section is there, Info.plist still has the version before.
             (released, "0.1", "1.0", "Info.plist has the version 0.1, not 1.0"),
             # A heading with nothing below it.
-            (released.replace("- English and German.\n", "").replace("- The route on a map, with kilometre or\n  mile markers.\n", ""), "1.0", "1.0", "has no entry"),
+            (SECOND.replace("- The route on a map.\n", ""), "1.0", "1.0", "has no entry"),
             # What is unreleased is never the text of a release.
             (FIRST, "0.1", "Unreleased", "two or three numbers"),
         ]

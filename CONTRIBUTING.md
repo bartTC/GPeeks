@@ -59,26 +59,33 @@ needs a release, whose changelog names it.
 
 Record changes people will notice in `CHANGELOG.md`. Describe the effect in one
 short English sentence per change, even if it took several commits. Leave out
-website changes and internal maintenance. For a shared feature, describe what
-changes in each app separately.
+website changes and internal maintenance.
 
-- **Mac app.** Add a bullet under `## [Unreleased]` in the appropriate
-  [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) category, such as
-  `### Added`, `### Changed` or `### Fixed`.
-- **GPeeks skill.** Use `### Skill` under the same `## [Unreleased]` heading.
-  Explain what someone who already has the skill gains by installing the new
-  download. The skill's ZIP version stays in its manifest.
-- **Companion.** Keep `## Companion` as the last section, above the link
-  definitions. Insert the newest entry directly below the heading. Use the date
-  the change went live and repeat it for each change that day. Start with a verb
-  such as Added, Fixed, Improved, Changed or Removed. Keep a single list without
-  version numbers or subheadings.
+Not every commit needs an entry. Write it once the work on a problem or a
+feature is done, and name that problem or feature, not the steps on the way. A
+fix to something that was not yet published needs none.
 
-For example, the first public release could be recorded as follows.
+Each app has its own list, with the newest change at the top:
+
+- **Mac app.** `### [Unreleased]` under `## Mac`. The change reaches people with
+  the next release.
+- **Companion.** `## Companion`. The change is live once it is pushed.
+- **GPeeks skill.** `## Skill`. Explain what someone who already has the skill
+  gains by installing the new download. Leave out the version in its manifest,
+  which also goes up for changes nobody notices.
+
+Start with the date, for Companion and the skill the day the change went live,
+and repeat it for each change that day. Then use a verb such as Added, Fixed,
+Improved, Changed or Removed. Enter a shared feature once for each app and
+describe what changes there.
 
 ```markdown
-- [2026-12-23] Released GPeeks Companion with offline GPX tracking.
+- [2027-01-05] Added a search for waypoints by name or note.
 ```
+
+Only the Mac app has versions. Before a release, write a summary above the list
+under `### [Unreleased]`: a few sentences for somebody who has not followed the
+single changes. The list stays below it.
 
 ## Tests
 
@@ -216,8 +223,10 @@ The name and the icon are no part of this: see
 
 ## Releasing
 
-The Mac release includes the skill entries in the GitHub release notes. The
-separate Companion log stays in place and never appears in those notes.
+First write the [summary of the release](#changelog) and commit it. Without one,
+`just release` stops before it changes anything. The GitHub release notes have
+the summary and the list of the Mac app, without the dates. What is new in
+Companion and the skill never appears there.
 
 Run `just release 1.0` on `main` with nothing uncommitted. It turns what is
 under `[Unreleased]` in `CHANGELOG.md` into the section `[1.0]` of today, sets
