@@ -971,9 +971,10 @@ resets playback at 1000×. One second covers 16 minutes and 40 seconds of riding
 time. Keep the selected speed when replacing the GPX. The standalone simulator
 keeps its floating controls and starts at 60×.
 
-Show the simulated local time at the top left of the phone. Use the same clock
-when paused, seeking or playing. Signal, Wi-Fi and battery icons are decorative
-and use no device information.
+Show the simulated local time at the top left of the phone. Set the day and
+short month beside it at 12 px, vertically centred on the 16 px clock. Use the
+same local clock for both when paused, seeking or playing. Signal, Wi-Fi and
+battery icons are decorative and use no device information.
 
 Use a [ReferenceList](#referencelist) each for `#features` and `#limits`. Give
 the limits a grey background. Close with the web app and documentation links in

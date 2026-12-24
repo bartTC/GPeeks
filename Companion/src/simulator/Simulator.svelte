@@ -181,11 +181,12 @@ Each change sends a simulated fix through `demoRide`.
     accuracy = $state('6'),
     rate = $state('60');
   let timer = $state<number | null>(null);
-  let nowText = $state(''),
+  let localDateTime = $state(''),
     dayText = $state(''),
     startText = $state(''),
     startDay = 0,
     startTime = 0;
+  const nowText = $derived(localDateTime.slice(11, 16));
   const clockText = $derived(nowText + dayText);
   let timeError = $state('');
   // A manual time at a particular point in the simulated ride.
@@ -225,7 +226,7 @@ Each change sends a simulated fix through `demoRide`.
     timeError = '';
     const m = minutes(source.now());
     const days = Math.floor(m / 1440) - startDay;
-    nowText = hhmm(source.now());
+    localDateTime = new Date(m * 60000).toISOString();
     dayText = days ? (days > 0 ? ' +' : ' ') + days : '';
     startText = hhmm(startTime);
   }
@@ -446,6 +447,7 @@ Each change sends a simulated fix through `demoRide`.
       {
         type: 'ride-state',
         time: nowText,
+        date: localDateTime.slice(0, 10),
         playing: isPlaying(),
         progress: total ? distance / total : 0,
         position:

@@ -51,8 +51,12 @@ with sync_playwright() as playwright:
     expect(frame.locator("#ride-points")).to_contain_text("7 Waypoints")
     controls = page.get_by_role("group", name="Ride playback")
     clock = page.locator(".phone time")
+    date = page.locator(".phone [data-date]")
     slider = controls.get_by_role("slider", name="Simulated position")
     expect(clock).to_have_text("03:00")
+    expect(date).to_have_text("29 May")
+    expect(date).to_have_css("font-size", "12px")
+    expect(clock).to_have_css("font-size", "16px")
     expect(slider).to_be_enabled()
     speeds = controls.get_by_role("radiogroup", name="Playback speed")
     expect(speeds.get_by_role("radio")).to_have_count(3)
@@ -93,6 +97,13 @@ with sync_playwright() as playwright:
         expect(hints).to_have_count(0)
         phone = page.locator("#example iframe").bounding_box()
         status = clock.bounding_box()
+        stamp = date.bounding_box()
+        island = page.locator(".phone .bg-black").bounding_box()
+        assert status["x"] + status["width"] < stamp["x"], width
+        assert stamp["x"] + stamp["width"] + 4 <= island["x"], width
+        date_center = stamp["y"] + stamp["height"] / 2
+        clock_center = status["y"] + status["height"] / 2
+        assert abs(date_center - clock_center) < 1, width
         assert status["y"] + status["height"] <= phone["y"]
         assert phone["x"] <= status["x"] < phone["x"] + phone["width"] / 2
         if width < 810:
@@ -112,13 +123,24 @@ with sync_playwright() as playwright:
     page.on("request", lambda request: requests.append(request.url))
     with page.expect_file_chooser() as picker:
         frame.locator("#replace").click()
-    picker.value.set_files(
-        Path(__file__).resolve().parents[2] / "Fixtures/waypoints/cutoffs-and-stops.gpx"
-    )
+    # Start just before midnight in the route's time zone, two hours ahead of UTC.
+    route = Path(__file__).resolve().parents[2] / "Fixtures/waypoints/cutoffs-and-stops.gpx"
+    picker.value.set_files({
+        "name": route.name,
+        "mimeType": "application/gpx+xml",
+        "buffer": route.read_bytes().replace(b"2027-07-23T06:00:00+02:00", b"2027-07-22T23:45:00+02:00"),
+    })
     expect(frame.locator("#ride-title")).to_have_text("Cutoffs and stops")
     expect(frame.locator("#sim-rate")).to_have_value("1000")
     assert frame.locator("body").evaluate("() => accesses") == []
     assert not requests, requests
+    expect(clock).to_have_text("23:45")
+    expect(date).to_have_text("22 Jul")
+    take_break.click()
+    expect(clock).to_have_text("00:15")
+    expect(date).to_have_text("23 Jul")
+    reset.click()
+    expect(date).to_have_text("22 Jul")
     page.reload()
     page.locator("#example iframe").scroll_into_view_if_needed()
     expect(frame.locator("#ride-title")).to_have_text("MSR 2027")

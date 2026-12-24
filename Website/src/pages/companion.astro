@@ -228,11 +228,17 @@ const limits = [
 			</div>
 			<figure class="mx-auto w-full max-w-[25rem]">
 				<div class="phone">
-					<div class="relative flex h-10 items-center justify-between px-5">
-						<time class="pl-1 text-base font-bold tabular-nums"></time>
+					<div class="relative flex h-10 items-center justify-between px-4 max-[375px]:px-3">
+						<div class="flex items-center gap-1.5 whitespace-nowrap">
+							<time class="text-base font-bold tabular-nums"></time>
+							<span
+								data-date
+								class="text-[12px] leading-none font-medium"
+							></span>
+						</div>
 						<span
 							aria-hidden="true"
-							class="absolute left-1/2 h-6 w-1/4 -translate-x-1/2 rounded-full bg-black"
+							class="absolute left-1/2 h-6 w-1/4 max-w-[calc(100%_-_14.5rem)] -translate-x-1/2 rounded-full bg-black"
 						></span>
 						<svg
 							viewBox="0 0 69 14"
@@ -322,7 +328,13 @@ const limits = [
 
 <script>
 	const frame = document.querySelector<HTMLIFrameElement>('[data-ride-demo]')!;
-	const time = document.querySelector('.phone time')!;
+	const time = document.querySelector<HTMLTimeElement>('.phone time')!;
+	const date = document.querySelector('.phone [data-date]')!;
+	const day = new Intl.DateTimeFormat('en-GB', {
+		day: 'numeric',
+		month: 'short',
+		timeZone: 'UTC',
+	});
 	const panel = document.querySelector<HTMLFieldSetElement>('#playback')!;
 	const position = panel.querySelector<HTMLInputElement>('#position')!;
 	const speeds = panel.querySelectorAll<HTMLInputElement>('[name="speed"]');
@@ -406,6 +418,8 @@ const limits = [
 		if (data.rate !== speed.value) send('rate', speed.value);
 		panel.disabled = false;
 		time.textContent = data.time;
+		time.dateTime = `${data.date}T${data.time}`;
+		date.textContent = day.format(new Date(data.date));
 		// A range input rounds fractional metres. A 0–1 scale keeps the finish exact.
 		position.valueAsNumber = data.progress;
 		position.style.setProperty('--progress', data.progress * 100 + '%');
