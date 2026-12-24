@@ -1127,6 +1127,17 @@ Centre the track spelling 404, a short message and a single link home on the
 contour band. Use the `closing` slot so the footer follows the way back to the
 start.
 
+### Time breakdown
+
+`/docs/time-breakdown/` splits the arrival times of a GPX file into riding,
+stopped time per hour and planned breaks. It is an internal page for now. It is
+in the sitemap, but no page links to it.
+
+Take every time from `Companion/src/lib/`. `Website/src/time-breakdown.ts` only
+separates and arranges the results, so the page cannot disagree with Companion.
+Use ink for riding, the action colour for stopped time and the marker colour for
+breaks. Show the parts in seconds so that a reader can add them up.
+
 ## Implementation
 
 Review the example in the style guide alongside the pages that use it. Paths

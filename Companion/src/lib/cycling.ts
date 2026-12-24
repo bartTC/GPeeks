@@ -9,6 +9,14 @@
  */
 import type { Ride, RideSettings, TrackPoint } from './types.ts';
 
+/** What the estimate takes for a setting that is missing in the file. */
+export const defaults = {
+  fatigue: 1,
+  maxSpeed: 45,
+  offset: 0,
+  pauseMinutes: 0
+};
+
 // Each bike has a drag area (m²) and rolling resistance on asphalt.
 const bikes = {
   road: [0.32, 0.005],
@@ -32,7 +40,10 @@ function speedOnSlope(slope: number, hours: number, settings: RideSettings) {
   const drag = 0.5 * 1.2 * area;
   const resistance =
     (settings.mass! * 9.81 * (slope + rolling)) / Math.sqrt(1 + slope * slope);
-  const remaining = Math.max(0.6, 1 - ((settings.fatigue ?? 1) / 100) * hours);
+  const remaining = Math.max(
+    0.6,
+    1 - ((settings.fatigue ?? defaults.fatigue) / 100) * hours
+  );
   const power = settings.power! * remaining * 0.97;
 
   // Solve the power balance in m/s. Cap descents before applying the rider's offset.
@@ -44,10 +55,12 @@ function speedOnSlope(slope: number, hours: number, settings: RideSettings) {
     else hi = v;
   }
   if (slope < 0) {
-    const limit = ((settings.maxSpeed ?? 45) / 3.6) * (slope < -0.08 ? 0.7 : 1);
+    const limit =
+      ((settings.maxSpeed ?? defaults.maxSpeed) / 3.6) *
+      (slope < -0.08 ? 0.7 : 1);
     lo = Math.min(lo, limit);
   }
-  return Math.max(1, lo + (settings.offset ?? 0) / 3.6);
+  return Math.max(1, lo + (settings.offset ?? defaults.offset) / 3.6);
 }
 
 /**
@@ -110,7 +123,7 @@ export function cyclingEstimate(ride: Ride) {
   if (!Number.isFinite(average) || average < 0.1 || average > 99.9) return null;
   return {
     average,
-    pauseFactor: 1 + (settings.pauseMinutes ?? 0) / 60,
+    pauseFactor: 1 + (settings.pauseMinutes ?? defaults.pauseMinutes) / 60,
     movingAt(distance: number, speed?: number | null) {
       const position = Math.max(0, Math.min(count, distance / step));
       const i = Math.min(count - 1, Math.floor(position));

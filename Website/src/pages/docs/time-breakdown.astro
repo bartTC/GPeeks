@@ -1,0 +1,632 @@
+---
+import sample from '../../assets/msr.gpx?url';
+import TitleBand from '../../components/TitleBand.astro';
+import Base from '../../layouts/Base.astro';
+
+// Nothing links to this page yet. It has the metadata of an article, so it can join the
+// documentation later.
+const page = {
+	title: 'Time breakdown',
+	description:
+		'See how riding, stopped time per hour and planned breaks add up to each arrival time and cut-off margin of a GPX route.',
+};
+const parts = [
+	{ key: 'riding', label: 'Riding', colour: 'bg-ink' },
+	{ key: 'stopped', label: 'Stopped time per hour', colour: 'bg-action' },
+	{ key: 'breaks', label: 'Planned breaks', colour: 'bg-marker' },
+];
+---
+
+<Base page={page} dark>
+	<TitleBand title={page.title} />
+	<div id="breakdown" class="page py-10 tablet:py-16" data-sample={sample}>
+		<div class="max-w-doc text-large">
+			<p>
+				An arrival time is the start time plus riding, stopped time per hour and
+				the breaks before that point. The times on this page come from the same
+				code as in GPeeks Companion.
+			</p>
+		</div>
+		<div class="mt-8 flex flex-wrap items-end gap-x-8 gap-y-6">
+			<label class="flex max-w-full min-w-0 flex-col gap-2 font-medium text-ink">
+				GPX file
+				<input
+					id="file"
+					type="file"
+					accept=".gpx,application/gpx+xml,application/xml,text/xml"
+					class="max-w-full text-base font-normal text-text file:mr-4 file:h-12 file:rounded-full file:border-0 file:bg-ink file:px-6 file:font-medium file:text-paper"
+				/>
+			</label>
+			<button
+				id="sample"
+				type="button"
+				class="h-12 cursor-pointer rounded-full border border-line px-6 font-medium text-ink hover:border-ink"
+			>
+				Use the Companion demo route
+			</button>
+		</div>
+		<p
+			id="message"
+			class="mt-4 font-medium text-ink empty:hidden"
+			role="status"
+		></p>
+		<noscript>This page requires JavaScript.</noscript>
+
+		<div id="opened" hidden>
+			<h2 id="name" class="mt-12 text-h1 wrap-anywhere"></h2>
+			<dl id="settings" class="facts mt-6"></dl>
+			<ul id="notes" class="mt-6 list-disc pl-6 empty:hidden"></ul>
+			<label class="mt-8 flex w-fit flex-col gap-2 font-medium text-ink">
+				Moving average in km/h
+				<input
+					id="speed"
+					type="text"
+					inputmode="decimal"
+					autocomplete="off"
+					aria-describedby="speed-note"
+					class="h-12 w-32 border border-line px-4 text-base font-normal tabular-nums"
+				/>
+			</label>
+			<p id="speed-note" class="mt-2 max-w-doc text-small"></p>
+
+			<div id="result" hidden>
+				<h2 class="mt-16">Arrival at the finish</h2>
+				<dl id="summary" class="facts mt-6"></dl>
+				<div id="bar" class="mt-8 flex h-6 gap-0.5" aria-hidden="true">
+					{parts.map(({ key, colour }) => (
+						<span data-part={key} class={colour} />
+					))}
+				</div>
+				<ul class="mt-4 grid gap-2">
+					{parts.map(({ key, label, colour }) => (
+						<li class="flex items-center gap-3">
+							<i class:list={['size-3', colour]} />
+							{label}
+							<strong data-total={key} class="ml-auto text-ink tabular-nums" />
+						</li>
+					))}
+					<li class="flex border-t border-line pt-2 font-medium text-ink">
+						Total
+						<strong data-total="all" class="ml-auto tabular-nums" />
+					</li>
+				</ul>
+
+				<h2 class="mt-16">From waypoint to waypoint</h2>
+				<p class="mt-4 max-w-doc">
+					The parts of each leg lead from the arrival at one point to the
+					arrival at the next. A break counts towards the leg that follows it.
+				</p>
+				<fieldset class="mt-6 flex flex-wrap gap-6 text-ink">
+					<legend class="sr-only">Count the parts</legend>
+					<label class="flex items-center gap-2">
+						<input type="radio" name="count" value="leg" checked /> For each leg
+					</label>
+					<label class="flex items-center gap-2">
+						<input type="radio" name="count" value="total" /> From the start
+					</label>
+				</fieldset>
+				<div
+					class="scroll mt-6"
+					role="region"
+					aria-label="Waypoints"
+					tabindex="0"
+				>
+					<table id="waypoints">
+						<thead>
+							<tr>
+								<th scope="col">Point</th>
+								<th scope="col">km</th>
+								<th scope="col">Riding</th>
+								<th scope="col">Stopped time</th>
+								<th scope="col">Breaks before</th>
+								<th scope="col">Arrival</th>
+								<th scope="col">Break here</th>
+								<th scope="col">Cut-off</th>
+								<th scope="col">Margin</th>
+							</tr>
+						</thead>
+						<tbody></tbody>
+					</table>
+				</div>
+
+				<h2 class="mt-16">During the ride</h2>
+				<p class="mt-4 max-w-doc">
+					At each position Companion adds the parts still ahead to the current
+					time. It takes the parts behind the rider as already on the clock. If
+					the rider leaves out stopped time or a break, the arrival gets earlier
+					and the margin grows. The Companion demo leaves out both.
+				</p>
+				<div class="mt-6 flex flex-wrap items-center gap-x-8 gap-y-4 text-ink">
+					<label class="flex items-center gap-3">
+						Arrival at
+						<select
+							id="target"
+							class="h-12 max-w-64 border border-line bg-paper px-3"
+						></select>
+					</label>
+					<label class="flex items-center gap-2">
+						<input id="takes-stopped" type="checkbox" /> Takes the stopped time
+					</label>
+					<label class="flex items-center gap-2">
+						<input id="takes-breaks" type="checkbox" /> Takes the breaks
+					</label>
+				</div>
+				<div class="mt-8 grid gap-x-16 gap-y-8 desktop:grid-cols-12">
+					<div class="desktop:col-span-7">
+						<div id="chart" class="relative ml-16 h-64" aria-hidden="true">
+							<div id="grid"></div>
+							<svg
+								class="absolute inset-0 size-full overflow-visible"
+								viewBox="0 0 100 100"
+								preserveAspectRatio="none"
+								fill="none"
+								stroke-width="2"
+							>
+								<path
+									id="planned"
+									class="stroke-muted"
+									stroke-dasharray="6 4"
+								/>
+								<path id="line" class="stroke-ink" stroke-linejoin="round" />
+							</svg>
+							<i
+								id="dot"
+								class="absolute -mt-1.5 -ml-1.5 size-3 rounded-full bg-track"
+							></i>
+						</div>
+						<div class="mt-6 ml-16">
+							<input
+								id="position"
+								type="range"
+								min="0"
+								max="1000"
+								value="0"
+								aria-label="Position on the route"
+								class="block h-11 w-full accent-ink"
+							/>
+							<p class="mt-2 text-small">
+								Dashed: arrival in the plan. Line: arrival shown at each
+								position.
+							</p>
+						</div>
+					</div>
+					<div class="desktop:col-span-5">
+						<table id="now" aria-label="Calculation at this position">
+							<tbody></tbody>
+						</table>
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+	<Fragment slot="closing" />
+</Base>
+
+<script>
+	import { defaults } from '../../../../Companion/src/lib/cycling.ts';
+	import {
+		RideSession,
+		type Forecast,
+	} from '../../../../Companion/src/lib/forecast.ts';
+	import { readGPX } from '../../../../Companion/src/lib/gpx.ts';
+	import {
+		decimalSeparator,
+		metric,
+	} from '../../../../Companion/src/lib/numbers.ts';
+	import {
+		offsetMinutes,
+		signedMargin,
+		timelineClock,
+	} from '../../../../Companion/src/lib/time.ts';
+	import { during, parts, planRows, sum, type Row } from '../../time-breakdown';
+
+	const root = document.querySelector<HTMLElement>('#breakdown')!;
+	const find = <T extends Element = HTMLElement>(selector: string) =>
+		root.querySelector<T>(selector)!;
+	const input = (selector: string) => find<HTMLInputElement>(selector);
+	const file = input('#file');
+	const speed = input('#speed');
+	const position = input('#position');
+	const target = find<HTMLSelectElement>('#target');
+	let session: RideSession;
+	let plan: Forecast | null = null;
+	let rows: Row[] = [];
+	let average: number | undefined;
+	let start: number | null = null;
+	let latest = 0;
+
+	/** Hours, minutes and seconds, so that the parts can be added up by hand. */
+	function span(seconds: number) {
+		const s = Math.abs(Math.round(seconds));
+		const two = (n: number) => String(n).padStart(2, '0');
+		return `${seconds < 0 ? '−' : ''}${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
+	}
+	/** The clock in the offset of the start, or the time since the start without one. */
+	function clock(seconds: number) {
+		if (start == null) return span(seconds);
+		const shift = offsetMinutes(session.ride.settings?.start) * 60;
+		const local = Math.round(seconds) + shift;
+		const days =
+			Math.floor(local / 86400) - Math.floor((start + shift) / 86400);
+		const time = new Date(local * 1000).toISOString().slice(11, 19);
+		return time + (days ? ` ${days > 0 ? '+' : '−'}${Math.abs(days)}` : '');
+	}
+	const signed = (seconds: number) => (seconds > 0 ? '+' : '') + span(seconds);
+
+	function facts(list: HTMLElement, entries: [string, string][]) {
+		list.replaceChildren(
+			...entries.map(([term, value]) => {
+				const group = document.createElement('div');
+				const dt = document.createElement('dt');
+				const dd = document.createElement('dd');
+				dt.textContent = term;
+				dd.textContent = value;
+				group.append(dt, dd);
+				return group;
+			}),
+		);
+	}
+	function line(cells: string[], strong = false) {
+		const row = document.createElement('tr');
+		cells.forEach((text, index) => {
+			const cell = document.createElement(index ? 'td' : 'th');
+			if (!index) cell.setAttribute('scope', 'row');
+			cell.textContent = text;
+			row.append(cell);
+		});
+		row.classList.toggle('sum', strong);
+		return row;
+	}
+
+	function showSettings() {
+		const { ride, estimate } = session;
+		const s = ride.settings;
+		const value = (n: number, unit: string) =>
+			String(n).replace('.', decimalSeparator) + ' ' + unit;
+		const setting = (key: keyof typeof defaults, unit: string) =>
+			value(s![key] ?? defaults[key], unit) +
+			(s![key] == null ? ' (default)' : '');
+		facts(find('#settings'), [
+			['Distance', metric.distance(ride.totalDistance) + ' km'],
+			...(estimate
+				? ([
+						['Average power', value(s!.power!, 'W')],
+						['System weight', value(s!.mass!, 'kg')],
+						['Bike', s!.bike!],
+						['Downhill limit', setting('maxSpeed', 'km/h')],
+						['Fatigue', setting('fatigue', '% per hour')],
+						['Speed correction', setting('offset', 'km/h')],
+						['Stopped time per hour', setting('pauseMinutes', 'min')],
+					] as [string, string][])
+				: []),
+		]);
+
+		const notes: string[] = [];
+		if (!s?.start)
+			notes.push(
+				s?.unreadableStart
+					? `The start time “${s.unreadableStart}” cannot be read. Times count from the start.`
+					: 'The file has no start time. Times count from the start, without margins.',
+			);
+		if (s?.unreadableCutoff)
+			notes.push(`The finish cut-off “${s.unreadableCutoff}” cannot be read.`);
+		if (!estimate && s?.pauseMinutes)
+			notes.push(
+				'Stopped time per hour is left out. It belongs to the cycling estimate.',
+			);
+		for (const point of ride.waypoints) {
+			if (point.unreadableCutoff)
+				notes.push(
+					`${point.name}: the cut-off “${point.unreadableCutoff}” cannot be read.`,
+				);
+			if (point.distance == null)
+				notes.push(`${point.name} is off the route and left out.`);
+			else if (point.stop && point.distance === ride.totalDistance)
+				notes.push(
+					`${point.name}: a break at the finish does not delay the arrival.`,
+				);
+			else if (point.stop && point.hidden)
+				notes.push(`${point.name} is hidden, but its break counts.`);
+		}
+		find('#notes').replaceChildren(
+			...notes.map((note) => {
+				const item = document.createElement('li');
+				item.textContent = note;
+				return item;
+			}),
+		);
+	}
+
+	function showPlan() {
+		if (!plan) return;
+		const base = start ?? 0;
+		const finish = rows.at(-1)!.timing;
+		const total = parts(finish);
+		// The first row shows the times as the app does, rounded to the minute.
+		const minutes = timelineClock(session.ride.settings?.start, base);
+		facts(find('#summary'), [
+			...(start == null
+				? ([['Time from the start', span(sum(total))]] as [string, string][])
+				: ([
+						['Start', minutes(start)],
+						['Arrival', minutes(finish.arrival!)],
+					] as [string, string][])),
+			...(start == null || finish.cutoff == null
+				? []
+				: ([['Cut-off', minutes(finish.cutoff)]] as [string, string][])),
+			...(finish.margin == null
+				? []
+				: ([['Margin', signedMargin(finish.margin)]] as [string, string][])),
+		]);
+		for (const key of ['riding', 'stopped', 'breaks'] as const) {
+			const segment = find(`[data-part=${key}]`);
+			segment.style.flex = `${total[key]} 1 0`;
+			segment.hidden = !total[key];
+			find(`[data-total=${key}]`).textContent = span(total[key]);
+		}
+		find('[data-total=all]').textContent = span(sum(total));
+
+		const count = input('[name=count]:checked').value as 'leg' | 'total';
+		find('#waypoints tbody').replaceChildren(
+			line(['Start', metric.distance(0), '', '', '', clock(base), '', '', '']),
+			...rows.map(({ timing, name, stop, ...row }) => {
+				const p = row[count];
+				return line([
+					name + (timing.hidden ? ' (hidden)' : ''),
+					metric.distance(timing.distance),
+					...[p.riding, p.stopped, p.breaks].map((s) => (s ? span(s) : '–')),
+					clock(base + sum(row.total)),
+					stop ? span(stop) : '',
+					start != null && timing.cutoff != null ? clock(timing.cutoff) : '',
+					timing.margin == null ? '' : signed(timing.margin),
+				]);
+			}),
+		);
+	}
+
+	/** Round steps for at most five lines across the chart, in seconds. */
+	const steps = [5, 10, 15, 30, 60, 120, 240, 480, 1440, 2880, 7200].map(
+		(minutes) => minutes * 60,
+	);
+
+	function showRide() {
+		if (!plan) return;
+		const goal = rows[Number(target.value)].timing;
+		const base = start ?? 0;
+		const habits = {
+			stopped: input('#takes-stopped').checked,
+			breaks: input('#takes-breaks').checked,
+		};
+		const at = (distance: number) =>
+			during(session, plan!, goal.id, distance, base, habits, average);
+		const here = (goal.distance * position.valueAsNumber) / 1000;
+		const now = at(here);
+		const planned = base + goal.elapsed;
+		const skipped =
+			(habits.stopped ? 0 : now.behind.stopped) +
+			(habits.breaks ? 0 : now.behind.breaks);
+		position.setAttribute(
+			'aria-valuetext',
+			metric.distance(here) + ' km, arrival ' + clock(now.arrival),
+		);
+		find('#now tbody').replaceChildren(
+			line(['Position', metric.distance(here) + ' km']),
+			line([start == null ? 'Time so far' : 'Current time', clock(now.now)]),
+			line(['+ Riding ahead', span(now.ahead.riding)]),
+			line(['+ Stopped time ahead', span(now.ahead.stopped)]),
+			line(['+ Breaks ahead', span(now.ahead.breaks)]),
+			line(['= Arrival', clock(now.now + sum(now.ahead))], true),
+			...(start != null && goal.cutoff != null
+				? [
+						line(['Cut-off', clock(goal.cutoff)]),
+						line(['Margin', signed(goal.cutoff - now.arrival)], true),
+					]
+				: []),
+			line(['Arrival in the plan', clock(planned)]),
+			...(goal.margin == null
+				? []
+				: [line(['Margin in the plan', signed(goal.margin)])]),
+			line(['Left out so far', span(skipped)]),
+		);
+
+		// Both sides of each break, so that leaving one out shows as a step.
+		const distances = Array.from(
+			{ length: 101 },
+			(_, i) => (goal.distance * i) / 100,
+		);
+		for (const point of session.ride.waypoints)
+			if (point.stop && point.distance && point.distance < goal.distance)
+				distances.push(point.distance - 0.01, point.distance);
+		distances.sort((a, b) => a - b);
+		const values = distances.map((distance) => at(distance).arrival);
+		let low = Math.min(planned, ...values),
+			high = Math.max(planned, ...values);
+		const step = steps.find((s) => (high - low) / s <= 4) ?? steps.at(-1)!;
+		// Whole steps of the local clock, with a line above and below the values.
+		const shift = offsetMinutes(session.ride.settings?.start) * 60;
+		low = Math.floor((low + shift) / step) * step - shift;
+		high = Math.ceil((high + shift + 1) / step) * step - shift;
+		const x = (distance: number) =>
+			goal.distance ? (distance / goal.distance) * 100 : 0;
+		const y = (value: number) => ((high - value) / (high - low)) * 100;
+		const grid: HTMLElement[] = [];
+		for (let value = low; value <= high; value += step) {
+			const rule = document.createElement('div');
+			rule.style.top = y(value) + '%';
+			const label = document.createElement('span');
+			label.textContent =
+				start == null
+					? span(value).slice(0, -3)
+					: timelineClock(session.ride.settings?.start, base)(value);
+			rule.append(label);
+			grid.push(rule);
+		}
+		find('#grid').replaceChildren(...grid);
+		find('#planned').setAttribute('d', `M0 ${y(planned)}H100`);
+		find('#line').setAttribute(
+			'd',
+			'M' + distances.map((d, i) => `${x(d)} ${y(values[i])}`).join('L'),
+		);
+		const dot = find('#dot');
+		dot.style.left = x(here) + '%';
+		dot.style.top = y(now.arrival) + '%';
+	}
+
+	/** Works out the plan again for the entered average. */
+	function calculate() {
+		const { estimate } = session;
+		const note = find('#speed-note');
+		const text = speed.value.trim();
+		const cycling = (session.ride.settings?.sport ?? 'cycling') === 'cycling';
+		note.textContent = estimate
+			? `The cycling estimate gives ${metric.speedText(estimate.average)}. Another average scales every riding time by the same ratio.`
+			: (cycling
+					? 'The file has no cycling estimate. It needs power, weight, bike type and elevations.'
+					: 'Companion has an estimate for cycling only.') +
+				' Enter an average for a constant speed.';
+		plan = null;
+		try {
+			average = undefined;
+			if (text) {
+				plan = session.previewPlan(Number(text.replace(',', '.')));
+				average = plan!.speed!;
+			} else plan = session.previewPlan();
+			speed.removeAttribute('aria-invalid');
+		} catch (error) {
+			if (!(error instanceof RangeError)) throw error;
+			speed.setAttribute('aria-invalid', 'true');
+			note.textContent = error.message;
+		}
+		if (plan) {
+			rows = planRows(session, plan);
+			// The points stay the same for every average, so keep the chosen one.
+			if (!target.options.length) {
+				target.append(
+					...rows.map(({ name }, index) => new Option(name, String(index))),
+				);
+				target.selectedIndex = rows.length - 1;
+			}
+		}
+		find('#result').hidden = !plan;
+		showPlan();
+		showRide();
+	}
+
+	async function open(load: () => Promise<File>) {
+		const request = ++latest;
+		const message = find('#message');
+		message.textContent = '';
+		let ride;
+		try {
+			ride = await readGPX(await load());
+		} catch {
+			ride = undefined;
+		}
+		// A later choice replaces a file that is still loading.
+		if (request !== latest) return;
+		if (!ride?.hasLine) {
+			find('#opened').hidden = true;
+			message.textContent =
+				ride === undefined
+					? 'The file could not be read.'
+					: 'This is not a GPX file with a track or route.';
+			return;
+		}
+		session = new RideSession(ride);
+		start = ride.settings?.start
+			? Date.parse(ride.settings.start) / 1000
+			: null;
+		find('#name').textContent = ride.name;
+		speed.value = session.estimate
+			? String(session.estimate.average).replace('.', decimalSeparator)
+			: '';
+		position.value = '0';
+		target.replaceChildren();
+		find('#opened').hidden = false;
+		showSettings();
+		calculate();
+	}
+
+	// Without this, choosing the same file again after an edit would not count as a change.
+	file.addEventListener('click', () => {
+		file.value = '';
+	});
+	file.addEventListener('change', () => {
+		const chosen = file.files?.[0];
+		if (chosen) open(async () => chosen);
+	});
+	find('#sample').addEventListener('click', () => {
+		file.value = '';
+		open(async () => {
+			const response = await fetch(root.dataset.sample!);
+			if (!response.ok) throw new Error(response.statusText);
+			return new File([await response.blob()], 'MSR 2027.gpx');
+		});
+	});
+	speed.addEventListener('input', calculate);
+	for (const radio of root.querySelectorAll('[name=count]'))
+		radio.addEventListener('change', showPlan);
+	for (const control of [target, position])
+		control.addEventListener('input', showRide);
+	for (const box of root.querySelectorAll('[type=checkbox]'))
+		box.addEventListener('change', showRide);
+</script>
+
+<style is:global>
+	@reference '../../styles/global.css';
+
+	#breakdown {
+		& input:is([type='radio'], [type='checkbox']) {
+			@apply size-5 accent-ink;
+		}
+		& [aria-invalid] {
+			@apply border-track;
+		}
+		& .facts {
+			@apply flex flex-wrap gap-x-10 gap-y-4 tabular-nums;
+		}
+		& .facts dt {
+			@apply text-small text-muted;
+		}
+		& .facts dd {
+			@apply font-medium text-ink;
+		}
+		& #summary dd {
+			@apply text-h3;
+		}
+		& .scroll {
+			@apply overflow-x-auto;
+		}
+		& table {
+			@apply w-full border-collapse text-right tabular-nums;
+		}
+		& :is(th, td) {
+			@apply border-b border-line px-3 py-2 font-normal whitespace-nowrap;
+		}
+		& :is(th, td):first-child {
+			@apply pl-0 text-left text-ink;
+		}
+		& thead th {
+			@apply bg-panel align-bottom text-small font-medium text-ink;
+		}
+		& thead th:first-child {
+			@apply pl-3;
+		}
+		& #waypoints tbody th {
+			@apply max-w-72 min-w-40 pl-3 whitespace-normal;
+		}
+		& #waypoints td:nth-child(6),
+		& .sum :is(th, td) {
+			@apply font-medium text-ink;
+		}
+		& #grid div {
+			@apply absolute inset-x-0 border-t border-line;
+		}
+		& #grid span {
+			@apply absolute right-full mr-3 -translate-y-1/2 text-small whitespace-nowrap;
+		}
+		& svg path {
+			vector-effect: non-scaling-stroke;
+		}
+	}
+</style>
