@@ -2,7 +2,6 @@
 import TitleBand from '../../components/TitleBand.astro';
 import Base from '../../layouts/Base.astro';
 import { allDocs } from '../../docs';
-import { sections } from '../../site';
 
 export async function getStaticPaths() {
 	const docs = await allDocs();
@@ -15,11 +14,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 ---
 
 <Base page={doc} dark>
-	<TitleBand title={doc.title}>
-		<a class="transition-colors hover:text-on-dark" href={`${base}/docs/`}>
-			{sections.docs.title}
-		</a>
-	</TitleBand>
+	<TitleBand title={doc.title} />
 	<div class="page section grid gap-x-6 desktop:grid-cols-12">
 		{doc.contents.length > 1 && (
 			<nav
