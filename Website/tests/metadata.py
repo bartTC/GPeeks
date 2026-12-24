@@ -111,6 +111,12 @@ assert sorted(urls) == sorted(pages)
 error = Head(dist / "404.html")
 assert not error.graph and "canonical" not in error.links
 assert "robots" not in error.meta
+# The deployment must work without the source tree behind the public links.
+icons = root / "Shared/Icons"
+for name in ("apple-touch-icon.png", "favicon.svg", "favicon.ico"):
+    assert not (dist / name).is_symlink(), name
+    assert (dist / name).read_bytes() == (icons / name).read_bytes(), name
+
 # The icon of a home screen on iOS: square and opaque to its corners, which iOS rounds itself.
 width, height, kind, alpha = png_corner(dist / "apple-touch-icon.png")
 assert (width, height, alpha) == (180, 180, 255) and kind in ((8, 2), (8, 6))
@@ -139,6 +145,8 @@ for url, path in pages.items():
         website, app = head.graph
         assert website["@type"] == "WebSite" and app["@type"] == "SoftwareApplication"
         assert app["name"] == product["name"] and app["description"] == product["description"]
+        icon = dist / urlsplit(app["image"]).path.lstrip("/")
+        assert icon.read_bytes() == (icons / "app-icon.png").read_bytes()
         assert app["sameAs"] == product["repository"]
         assert app["isAccessibleForFree"] is product["isFree"]
         assert app["offers"] == {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}

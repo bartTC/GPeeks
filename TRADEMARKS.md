@@ -26,8 +26,8 @@ behalf of the project. If you paid for GPeeks, it was not to the project.
 - An entry in an app store, a product, a service, a domain or an account that is
   not the project's.
 
-The icon is in `Design/`. The icons of the website, in `Website/public` and
-`Website/src/assets/app-icon.png`, are made from it.
+The Mac app icon is in `Shared/Mac/AppIcon.icon`. Its source drawings are in
+`Shared/Artwork/`. The website and Companion use the icons in `Shared/Icons/`.
 
 Section 7 of the GNU General Public License provides for this: a licensor may
 decline to grant rights under trademark law for the use of names and marks.

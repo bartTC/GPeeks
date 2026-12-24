@@ -137,8 +137,8 @@ export default defineConfig(({ mode }) => {
       fs: {
         allow: [
           here,
-          resolve(here, '../Website/public'),
-          resolve(here, '../Design/AppIcon.icon/Assets')
+          resolve(here, '../Shared/Artwork'),
+          resolve(here, '../Shared/Icons')
         ]
       }
     },

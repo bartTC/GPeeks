@@ -1,5 +1,5 @@
 #!/bin/sh
-# Makes Design/dmg anew, the window of GPeeks.dmg: background.tiff, the picture behind the icons, and
+# Makes Shared/Mac/dmg anew, the window of GPeeks.dmg: background.tiff, the picture behind the icons, and
 # DS_Store, what the Finder writes down about a window (its size, the places of the icons, the picture).
 # Run after the picture or the layout changed, on a Mac with a display: the Finder arranges the window
 # of a throwaway disk image, which shows on the screen for a moment. Tools/dmg.sh only copies the two
@@ -22,13 +22,13 @@ python3 -I Tools/dmg-background.py 1 >"$TMP/background.svg"
 python3 -I Tools/dmg-background.py 2 >"$TMP/background@2x.svg"
 sips -s format png "$TMP/background.svg" --out "$TMP/background.png" >/dev/null
 sips -s format png "$TMP/background@2x.svg" --out "$TMP/background@2x.png" >/dev/null
-mkdir -p Design/dmg
-tiffutil -cathidpicheck "$TMP/background.png" "$TMP/background@2x.png" -out Design/dmg/background.tiff
+mkdir -p Shared/Mac/dmg
+tiffutil -cathidpicheck "$TMP/background.png" "$TMP/background@2x.png" -out Shared/Mac/dmg/background.tiff
 
 # A writable image with what a release image holds, by name: the Finder keeps a place by the name.
 mkdir -p "$TMP/stage/.background" "$TMP/stage/GPeeks.app"
 ln -s /Applications "$TMP/stage/Applications"
-cp Design/dmg/background.tiff "$TMP/stage/.background/background.tiff"
+cp Shared/Mac/dmg/background.tiff "$TMP/stage/.background/background.tiff"
 hdiutil create -volname GPeeks -srcfolder "$TMP/stage" -fs HFS+ -format UDRW -quiet "$TMP/window.dmg"
 hdiutil attach "$TMP/window.dmg" -noautoopen -quiet
 
@@ -66,6 +66,6 @@ sync
 hdiutil detach /Volumes/GPeeks -quiet
 mkdir "$TMP/volume"
 hdiutil attach "$TMP/window.dmg" -nobrowse -readonly -mountpoint "$TMP/volume" -quiet
-cp "$TMP/volume/.DS_Store" Design/dmg/DS_Store
+cp "$TMP/volume/.DS_Store" Shared/Mac/dmg/DS_Store
 hdiutil detach "$TMP/volume" -quiet
-echo "Wrote Design/dmg/background.tiff and Design/dmg/DS_Store"
+echo "Wrote Shared/Mac/dmg/background.tiff and Shared/Mac/dmg/DS_Store"

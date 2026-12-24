@@ -29,7 +29,7 @@ Use `just site-logs` for logs from a background instance. Leave
   development server.
 - Run `just site-build` before committing website changes. It builds
   `Website/dist/` without starting a server.
-- Run `just site-icons` to export the iOS home screen icon after the app icon
+- Run `just icons` to export the iOS home screen icon after the app icon
   changes.
 - Check the relevant tests in `Website/tests/`. For a new component, follow
   [Adding a component](DESIGN.md#adding-a-component) and check the catalogue and

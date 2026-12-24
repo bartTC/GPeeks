@@ -20,7 +20,7 @@ on:
   pull_request:
     paths:
       - .github/workflows/release.yml
-      - Design/dmg/**
+      - Shared/Mac/dmg/**
       - GPeeks.entitlements
       - Tools/build.sh
       - Tools/dmg.sh

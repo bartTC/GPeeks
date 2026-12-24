@@ -6,6 +6,8 @@ on:
     paths: &inputs
       - .github/workflows/test-website.yml
       - Website/**
+      - Shared/Artwork/**
+      - Shared/Icons/**
       - Documentation/**
       - CHANGELOG.md
       - CONTRIBUTING.md

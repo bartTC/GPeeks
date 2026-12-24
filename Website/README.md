@@ -72,14 +72,48 @@ just site-preview   # rebuild and serve the static output
 ```
 
 The download page fetches public GitHub releases at build time. If the request
-fails, the page links to GitHub. Cloudflare serves `Website/dist/` with the
+fails, the page links to GitHub. Serve `Website/dist/` with the
 [cache headers](public/_headers). Production builds require `IMPRINT_ADDRESS`
-and `IMPRINT_EMAIL`. Cloudflare branch previews link to the published legal
-notice.
+and `IMPRINT_EMAIL`. Branch previews link to the published legal notice.
 
-After an app icon change, run `just site-icons` on macOS with Icon Composer
-installed. Companion shares the generated Apple touch icon. After editing the
+The site links to the [shared icons](../Shared/README.md) from `public/` and
+`src/assets/`. After an app icon change, run `just icons` on macOS with Icon
+Composer installed to refresh the Apple touch icon. After editing the
 downloadable skill, run `just skill-zip` before building.
+
+### Build watch paths
+
+Use these paths to trigger a build when a file changes. Each path starts at the
+repository root. A trailing `/*` includes all subdirectories. No exclusions are
+needed. Changes confined to `Shared/Mac/` skip this build.
+
+```text
+Website/src/*
+Website/public/*
+Website/DESIGN.md
+Website/astro.config.mjs
+Website/package.json
+Website/package-lock.json
+Website/tsconfig.json
+Website/wrangler.jsonc
+Shared/Artwork/*
+Shared/Icons/*
+Documentation/*
+CHANGELOG.md
+CONTRIBUTING.md
+README.md
+Product.json
+Info.plist
+Resources/*
+Screenshots/*
+Contrib/Skills/gpeeks.zip
+Contrib/Skills/gpeeks/manifest.json
+```
+
+Astro reads `Website/DESIGN.md` for the style guide. The root README supplies
+the documentation index. A Companion release updates the website through
+`CHANGELOG.md`. A Mac release also triggers the website build through the
+release workflow's deploy hook.
 
 ## Tests
 

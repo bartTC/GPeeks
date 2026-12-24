@@ -6,7 +6,7 @@ The ink and the contour lines of the dark bands of the website and of the dashbo
 the same levels, the same two weights of line. Between the places of the two icons, the arrow that
 the home page of the website has between the app and the bike computer (Pair.astro).
 
-Tools/dmg-window.sh makes Design/dmg/background.tiff of it and has the Finder arrange the window; the
+Tools/dmg-window.sh makes Shared/Mac/dmg/background.tiff of it and has the Finder arrange the window; the
 places of the icons there and the places of the arrow and the boxes here belong together.
 """
 

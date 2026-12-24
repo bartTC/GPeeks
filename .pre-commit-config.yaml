@@ -11,7 +11,7 @@ repos:
         exclude: '^Fixtures/route-plans/'
       - id: end-of-file-fixer
         # Icon Composer writes icon.json without a newline at its end.
-        exclude: ^AppIcon\.icon/
+        exclude: ^Shared/Mac/AppIcon\.icon/
       - id: mixed-line-ending
       - id: check-merge-conflict
       - id: check-case-conflict

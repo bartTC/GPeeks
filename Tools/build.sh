@@ -1,6 +1,6 @@
 #!/bin/sh
 # Builds GPeeks.app in the root of the repository. Needs only the Xcode command line tools; the app icon
-# (Design/AppIcon.icon, made with Icon Composer) is compiled only where full Xcode is installed, since
+# (Shared/Mac/AppIcon.icon, made with Icon Composer) is compiled only where full Xcode is installed, since
 # actool comes with that. Without it the app is built with the generic icon.
 #
 # Tools/build.sh --test-hooks  builds GPeeksTest.app instead, with the code marked #if TESTHOOKS:
@@ -50,7 +50,7 @@ cp -R Resources/. "$APP/Contents/Resources/"
 # The icon: Assets.car for macOS 26 and later, AppIcon.icns for older systems. Info.plist names both.
 if xcrun --find actool >/dev/null 2>&1; then
     ICONS=$(mktemp -d)
-    xcrun actool Design/AppIcon.icon --compile "$ICONS" --app-icon AppIcon --platform macosx --target-device mac \
+    xcrun actool Shared/Mac/AppIcon.icon --compile "$ICONS" --app-icon AppIcon --platform macosx --target-device mac \
         --minimum-deployment-target 14.0 --output-partial-info-plist "$ICONS/partial.plist" >/dev/null
     # actool can end without an error and without a result.
     if [ -f "$ICONS/Assets.car" ] && [ -f "$ICONS/AppIcon.icns" ]; then

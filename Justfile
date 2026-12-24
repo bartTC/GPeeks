@@ -224,18 +224,18 @@ site-test: site-build
 site-preview: site-build
     cd Website && npm run preview
 
-# Exports the app icon as iOS puts gpeeks.app on a home screen: square, 180 px.
-site-icons:
+# Exports the shared 180 px Apple touch icon for the website and Companion.
+icons:
     #!/usr/bin/env bash
     set -euo pipefail
     tmp=$(mktemp -d)
     trap 'rm -rf "$tmp"' EXIT
     # iOS rounds the corners itself, so the icon goes in square and without its own
     # rounded edge: exported larger and cut to 180 px from the middle.
-    "/Applications/Icon Composer.app/Contents/Executables/ictool" Design/AppIcon.icon \
+    "/Applications/Icon Composer.app/Contents/Executables/ictool" Shared/Mac/AppIcon.icon \
         --export-image --output-file "$tmp/icon.png" --platform iOS --rendition Default \
         --width 216 --height 216 --scale 1 >/dev/null
-    sips -c 180 180 "$tmp/icon.png" --out Website/public/apple-touch-icon.png >/dev/null
+    sips -c 180 180 "$tmp/icon.png" --out Shared/Icons/apple-touch-icon.png >/dev/null
 
 # Installs what the website needs, where it is not there yet.
 [private]

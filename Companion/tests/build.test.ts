@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto';
 import {
   cp,
+  lstat,
   mkdtemp,
   readFile,
   readdir,
@@ -13,7 +14,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { build } from './support/build.ts';
-import { APP } from './support/paths.ts';
+import { APP, ROOT } from './support/paths.ts';
 
 let folder: string;
 let output: string;
@@ -85,11 +86,22 @@ test('bundles and home screen artwork', async () => {
   expect(await isFile(path.join(output, 'app.js'))).toBe(false);
   for (const name of ['apple-touch-icon.png', 'favicon.svg', 'favicon.ico']) {
     expect(html).toContain(`href="./${name}"`);
-    expect(
-      (await readFile(path.join(output, name))).equals(
-        await readFile(path.join(path.dirname(APP), 'Website/public', name))
-      )
-    ).toBe(true);
+  }
+  for (const name of [
+    'apple-touch-icon.png',
+    'favicon.svg',
+    'favicon.ico',
+    'icon-192.png',
+    'icon-512.png',
+    'contours.svg'
+  ]) {
+    const file = path.join(output, name);
+    const group = name === 'contours.svg' ? 'Artwork' : 'Icons';
+    const original = path.join(ROOT, 'Shared', group, name);
+    expect((await lstat(file)).isFile(), name).toBe(true);
+    expect((await readFile(file)).equals(await readFile(original)), name).toBe(
+      true
+    );
   }
   expect(
     pngSize(await readFile(path.join(output, 'apple-touch-icon.png')))

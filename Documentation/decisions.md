@@ -325,7 +325,7 @@ release: `releases/latest/download/GPeeks.dmg`.
 Its window has the ink and the contour lines of the dashboard, and between the
 two icons the arrow of the website. A window is a picture and a `.DS_Store`, in
 which the Finder writes down its size, the places of the icons and the picture.
-Both are in `Design/dmg` and are only copied into the image at a release:
+Both are in `Shared/Mac/dmg` and are only copied into the image at a release:
 `just dmg-window` makes them, on a Mac with a display, where the Finder arranges
 the window of a throwaway image once. So a release needs neither a tool that
 writes a `.DS_Store` nor the Finder on a Mac at GitHub, in the job that holds

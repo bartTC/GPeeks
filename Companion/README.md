@@ -86,8 +86,33 @@ See [Storage and recovery](../Documentation/companion-data.md).
 | `just companion-build`     | `src/lib/device.ts`                        | `Companion/dist/`      |
 | `just companion-build sim` | `src/simulator/demo.ts`                    | `Companion/dist-demo/` |
 
-[Wrangler](wrangler.jsonc) serves only the device build. Vite resolves
-`#ride-runtime` at build time and copies the linked icons from `public/`.
+The [deployment configuration](wrangler.jsonc) serves only the device build.
+Vite resolves `#ride-runtime` at build time and copies the
+[shared icons and contour lines](../Shared/README.md) linked from `public/` into
+the build.
+
+### Build watch paths
+
+Use these paths to trigger a build when a file changes. Each path starts at the
+repository root. A trailing `/*` includes all subdirectories. No exclusions are
+needed. Changes confined to `Shared/Mac/` skip this build.
+
+```text
+Companion/src/*
+Companion/public/*
+Companion/package.json
+Companion/package-lock.json
+Companion/vite.config.js
+Companion/tools/phone.ts
+Companion/tsconfig.json
+Companion/wrangler.jsonc
+Shared/Artwork/*
+Shared/Icons/*
+```
+
+Vite imports `tools/phone.ts` when it loads the build configuration. The demo
+route in `Fixtures/` is only used by the simulator. The device build reads all
+its artwork from `Shared/` through the links in `public/`.
 
 ### Offline and updates
 

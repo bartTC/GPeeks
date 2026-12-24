@@ -6,6 +6,8 @@ on:
     paths: &inputs
       - .github/workflows/test-companion.yml
       - Companion/**
+      - Shared/Artwork/**
+      - Shared/Icons/**
       - Justfile
       - Tools/companion-qr.swift
       - Tests/GPXFixtures.json
@@ -14,10 +16,6 @@ on:
       - Package.swift
       - Sources/**
       - Tests/GPeeksTests/**
-      # Companion links to the shared artwork in these directories.
-      - Design/AppIcon.icon/Assets/**
-      - Website/public/apple-touch-icon.png
-      - Website/public/favicon.*
   pull_request:
     paths: *inputs
   workflow_dispatch:

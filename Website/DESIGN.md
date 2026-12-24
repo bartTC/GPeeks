@@ -305,13 +305,14 @@ and the download stays beside the logo. Read the links and download target from
 
 In the browser tab, keep just the orange waypoint and its white ring on a
 rounded green-to-teal tile. Omit the route, contour lines and cutlery at this
-size. Use `public/favicon.svg` as the source for the 16, 32 and 48 px sizes in
-`favicon.ico`.
+size. Use `Shared/Icons/favicon.svg` as the source for the 16, 32 and 48 px
+sizes in `favicon.ico`.
 
-On an iOS home screen, show the whole app icon: `public/apple-touch-icon.png`,
-180 px, square and opaque to its corners, which iOS rounds itself. Export it
-from `Design/AppIcon.icon` with `just site-icons` after the icon changes. The
-theme colour is ink, since every page starts on a dark band.
+On an iOS home screen, show the whole app icon:
+`Shared/Icons/apple-touch-icon.png`, 180 px, square and opaque to its corners,
+which iOS rounds itself. Export it from `Shared/Mac/AppIcon.icon` with
+`just icons` after the icon changes. The theme colour is ink, since every page
+starts on a dark band.
 
 #### ChapterNav
 
