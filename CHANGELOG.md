@@ -63,6 +63,9 @@ plan is saved in the GPX file itself.
 - [2026-12-24] Added a ride overview with remaining time, stop allowance,
   upcoming planned breaks and ride settings when you tap the position arrow.
 
+- [2026-12-24] Added the activity type (Ride, Hike or Run) below the route name
+  on the dashboard.
+
 - [2026-12-24] Added arrival estimates for hiking and running routes with pace
   in minutes per kilometre or mile for runners.
 
