@@ -116,9 +116,22 @@ const care = [
 
 	<DemoSection id="example">
 		<div class="grid grid-cols-1 items-center gap-8 tablet:grid-cols-2 desktop:gap-16">
-			<div class="max-w-measure space-y-6 text-large">
+			<div class="w-full max-w-measure space-y-6 text-large max-tablet:mx-auto">
+				<div class="flex items-center justify-center gap-6 tablet:justify-between">
+					<Button href={app} large>Open Companion</Button>
+					<img
+						class="hidden desktop:block"
+						width="117"
+						height="117"
+						src={`${base}/companion-qr.svg`}
+						alt="Scan to open companion.gpeeks.app on your phone"
+					/>
+				</div>
+				<p class="flex items-center gap-4 px-7.5 py-2 text-base leading-none before:h-px before:flex-1 before:bg-line after:h-px after:flex-1 after:bg-line">
+					or
+				</p>
 				<h2>
-					Companion <mark>Simulation</mark>
+					Try the <mark>simulation</mark>
 				</h2>
 				<p>
 					This is the real Companion app, running with a sample GPX file. It

@@ -964,13 +964,16 @@ file and how it compares the ride with the plan. Highlight “Waypoints” in th
 heading and “Companion” in the second paragraph. Keep the link to the app in the
 closing band.
 
-At `#example`, place the heading in the text column and highlight “Simulation”.
-Introduce the sample GPX file and explain what affects arrival times in two
-short paragraphs above the controls. Link to the simulator’s GPX file directly
-below the text so readers can open the same ride on the Mac. Leave 40 px between
-the download sentence and the playback panel. The simulator starts paused. Keep
-the simulated clock and GPS position explicit in the caption. State that a
-visitor’s GPX file stays in the browser.
+At `#example`, place the Open Companion button above the simulation in the text
+column. Centre the button on phones. On desktop, align a 117 px QR code for the
+same URL to the right of the button. Centre “or” between two thin lines above
+“Try the simulation”. Inset the lines by 30 px at each end and leave 32 px above
+and below the divider. Highlight “simulation”. Introduce the sample GPX file and
+explain what affects arrival times in two short paragraphs above the controls.
+Link to the simulator’s GPX file directly below the text so readers can open the
+same ride on the Mac. Leave 40 px between the download sentence and the playback
+panel. The simulator starts paused. Keep the simulated clock and GPS position
+explicit in the caption. State that a visitor’s GPX file stays in the browser.
 
 Opening a panel inside the phone must leave the page at the same scroll
 position. Keep keyboard focus in the panel and allow normal scrolling on the

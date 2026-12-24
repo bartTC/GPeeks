@@ -332,7 +332,8 @@ with sync_playwright() as playwright:
     assert not external, external
     plain = browser.new_page(java_script_enabled=False)
     plain.goto(base + "/companion/")
-    expect(plain.locator(f'main a[href="{app}"]')).to_be_visible()
+    expect(plain.locator(f'#example a[href="{app}"]')).to_be_visible()
+    expect(plain.locator(f'main .on-dark a[href="{app}"]')).to_be_visible()
     expect(plain.locator('#example a[download="MSR 2027.gpx"]')).to_be_visible()
     expect(plain.locator("#example noscript")).to_be_visible()
     browser.close()
