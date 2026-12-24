@@ -1498,3 +1498,68 @@ test('timeline live leg break off track and finish', async () => {
   await expect(focus.locator('#here')).toContainText('Finished');
   await expect(view.locator('#pace')).toBeDisabled();
 });
+
+test.each([
+  ['hiking', '5 km/h', 'Whole km/h', 'Tenths', '5.1 km/h'],
+  ['running', '6:00 min/km', 'Minutes per km', 'Seconds', '6:01 min/km']
+])(
+  'a %s plan opens with its own average and accepts a correction',
+  async (sport, average, first, second, corrected) => {
+    const page = t.page;
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
+    await page.goto(t.url);
+    const settings = `<metadata><extensions><gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" sport="${sport}" flatspeed="${sport === 'running' ? 10 : 5}" fatigue="0"/></extensions></metadata>`;
+    await page.setInputFiles('#file', {
+      name: 'on-foot.gpx',
+      mimeType: 'application/gpx+xml',
+      buffer: Buffer.from(midway(false).replace('<wpt', settings + '<wpt'))
+    });
+    await page.locator('#timeline').tap();
+    const pace = page.locator('#pace .speed');
+    await expect(pace).toBeVisible();
+    await expect(pace).toHaveText('Ø ' + average);
+    await pace.tap();
+    await expect(page.getByRole('spinbutton', { name: first })).toBeVisible();
+    await page.getByRole('spinbutton', { name: second }).press('ArrowUp');
+    await page.getByRole('button', { name: 'Apply from here' }).tap();
+    await expect(pace).toBeVisible();
+    await expect(pace).toHaveText('Ø ' + corrected);
+  }
+);
+
+test('a run without heights previews pace in miles and restores a correction on reload', async () => {
+  const page = t.page;
+  await page.addInitScript(() =>
+    localStorage.setItem('gpeeks-companion:units', 'imperial')
+  );
+  await page.goto(t.url);
+  const xml = midway(false)
+    .replaceAll('<ele>100</ele>', '')
+    .replace(
+      '<wpt',
+      '<metadata><extensions><gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" sport="running"/></extensions></metadata><wpt'
+    );
+  await page.setInputFiles('#file', {
+    name: 'no-heights.gpx',
+    mimeType: 'application/gpx+xml',
+    buffer: Buffer.from(xml)
+  });
+  await page.locator('#timeline').tap();
+  const pace = page.locator('#pace');
+  await expect(pace).toBeVisible();
+  await expect(pace).toHaveText('Set average pace for an estimate');
+  await pace.tap();
+  await expect(
+    page.getByRole('spinbutton', { name: 'Minutes per mi' })
+  ).toHaveAttribute('aria-valuenow', '9');
+  const seconds = page.getByRole('spinbutton', { name: 'Seconds' });
+  await expect(seconds).toHaveAttribute('aria-valuenow', '39');
+  await seconds.press('ArrowUp');
+  await page.getByRole('button', { name: 'Apply from here' }).tap();
+  await expect(pace).toContainText('9:40 min/mi');
+  await page.reload();
+  await page.locator('#timeline').tap();
+  await expect(pace).toBeVisible();
+  await expect(pace).toContainText('9:40 min/mi');
+});

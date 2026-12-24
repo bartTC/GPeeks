@@ -1,4 +1,11 @@
 import {
+	footDefaults,
+	footSpeed,
+	onFoot,
+	type FootBalance,
+} from '../../../Companion/src/lib/foot.ts';
+import { metric } from '../../../Companion/src/lib/numbers.ts';
+import {
 	bikes,
 	speedOnSlope,
 	defaults,
@@ -8,6 +15,7 @@ import type { RideSettings } from '../../../Companion/src/lib/types.ts';
 import {
 	action,
 	charts,
+	speedPlot,
 	download,
 	el,
 	facts,
@@ -43,6 +51,10 @@ export function showProfile(
 	remember: (index: number) => void,
 ) {
 	const stats = summary(data);
+	const first = data[0];
+	const foot = 'sport' in first;
+	const running = foot && first.sport === 'running';
+
 	const percent = (n: number) => fmt((100 * n) / data.length, 1) + '%';
 	const jump = action('Largest loss', () =>
 		plot.move(
@@ -52,9 +64,9 @@ export function showProfile(
 	const summaryLine = facts({
 		Stretches: String(data.length),
 		'Share of loss on costliest 10%': fmt(100 * stats.share, 1) + '%',
-		'Downhill cap': percent(stats.capped),
+		[foot ? 'Ascent limit' : 'Downhill cap']: percent(stats.capped),
 		'Minimum speed': percent(stats.minimum),
-		'First at 60% power':
+		[foot ? 'First at 60% speed' : 'First at 60% power']:
 			stats.floor == null ? 'Never' : km(stats.floor) + ' km',
 	});
 	const inspector = el('div', '', 'inspector');
@@ -70,14 +82,19 @@ export function showProfile(
 			zero: true,
 			series: [series('', (s) => 100 * s.slope)],
 		},
-		{ title: 'Crank power · W', series: [series('', (s) => s.watts)] },
-		{
-			title: 'Speed · km/h',
-			series: [
-				series('Plan', (s) => s.kmh),
-				series('Fresh', (s) => s.rested_kmh),
-			],
-		},
+		foot
+			? {
+					title: 'Flat speed remaining · %',
+					series: [series('', (s) => ('share' in s ? 100 * s.share : 0))],
+				}
+			: {
+					title: 'Crank power · W',
+					series: [series('', (s) => ('watts' in s ? s.watts : 0))],
+				},
+		speedPlot(running, [
+			series('Plan', (s) => s.kmh),
+			series('Fresh', (s) => s.rested_kmh),
+		]),
 		{
 			title: 'Loss · s/km',
 			zero: true,
@@ -104,9 +121,18 @@ export function showProfile(
 					[
 						['Length', fmt(s.to - s.from, 3) + ' m'],
 						['Height change', fmt((s.to - s.from) * s.slope, 3) + ' m'],
-						['Model riding time', duration(s.start)],
-						['Equilibrium', fmt(s.equilibrium * 3.6) + ' km/h'],
-						['After descent cap', fmt(s.capped * 3.6) + ' km/h'],
+						[
+							foot ? 'Model moving time' : 'Model riding time',
+							duration(s.start),
+						],
+						[
+							foot ? 'After gradient' : 'Equilibrium',
+							fmt(s.equilibrium * 3.6) + ' km/h',
+						],
+						[
+							foot ? 'After ascent limit' : 'After descent cap',
+							fmt(s.capped * 3.6) + ' km/h',
+						],
 						['After offset and floor', fmt(s.speed * 3.6) + ' km/h'],
 						['Time multiplier', fmt(s.scale, 5)],
 						['Without fatigue', fmt(s.rested_s, 3) + ' s'],
@@ -114,7 +140,13 @@ export function showProfile(
 						['Added time', fmt(s.loss_s, 3) + ' s'],
 					],
 				),
-				balance(s),
+				'watts' in s
+					? balance(s)
+					: facts({
+							'Gradient factor': fmt(s.gradientFactor, 3),
+							'Ascent limit': s.capped < s.equilibrium ? 'Active' : 'Inactive',
+							'Planned average': metric.speedText(s.kmh, s.sport),
+						}),
 				el(
 					'p',
 					fmt(s.to - s.from, 3) +
@@ -133,7 +165,7 @@ export function showProfile(
 	grid.append(plot.root, inspector);
 	const group = picker('Group by', {
 		gradient: 'Gradient',
-		hour: 'Riding hour',
+		hour: foot ? 'Moving hour' : 'Riding hour',
 		quarter: 'Route quarter',
 		climb: 'Ten costliest climbs',
 		limit: 'Active limits',
@@ -154,7 +186,7 @@ export function showProfile(
 						[
 							'Highlight in profile',
 							'Distance · km',
-							'Riding',
+							foot ? 'Moving' : 'Riding',
 							'Added time · s',
 							'Loss · s/km',
 							'Share of loss',
@@ -197,12 +229,16 @@ export function showProfile(
 		),
 		el(
 			'p',
-			'The model uses the accumulated riding time at entry to calculate power. The second pass sets the loss of power to zero. Subtracting these times isolates fatigue. The last two plots include the selected stretch. A manually entered average scales both passes by the same time multiplier, so the power balance still describes the original model speed.',
+			foot
+				? 'Time in motion reduces both flat speed and maximum ascent per hour. The second pass sets fatigue to zero. A manual average scales both passes equally.'
+				: 'The model uses the accumulated riding time at entry to calculate power. The second pass sets the loss of power to zero. Subtracting these times isolates fatigue. The last two plots include the selected stretch. A manually entered average scales both passes by the same time multiplier, so the power balance still describes the original model speed.',
 		),
 	);
 }
 
 export function showPhysics(host: HTMLElement, settings?: RideSettings | null) {
+	if (settings && onFoot(settings.sport))
+		return showFootPhysics(host, settings);
 	const s = settings ?? {};
 	const [area, crr] = bikes[s.bike ?? 'road'];
 	const tools = el('div', '', 'tools');
@@ -314,6 +350,127 @@ export function showPhysics(host: HTMLElement, settings?: RideSettings | null) {
 		el(
 			'p',
 			'The solver bisects 0 to 40 m/s 40 times. Only downhill does the speed cap apply. At exactly −8% the full cap still applies. At −8.1% the standard cap drops from 45 to 31.5 km/h. Braking absorbs the surplus at the capped speed if the rider keeps pedalling. The model then adds the offset and applies the speed floor. These empirical corrections do not enter the power balance.',
+		),
+	);
+	render();
+}
+
+/** Inspect the same ascent limit and fatigue calculation used for the plan. */
+function showFootPhysics(host: HTMLElement, settings: RideSettings) {
+	const base = footDefaults(settings.sport);
+	const inputs = {
+		flatSpeed: numeric(
+			'Flat speed · km/h',
+			settings.flatSpeed ?? base.flatSpeed,
+			0.1,
+			100,
+			0.1,
+		),
+		climbRate: numeric(
+			'Maximum ascent · m/h',
+			settings.climbRate ?? base.climbRate,
+			1,
+			10000,
+		),
+		fatigue: numeric('Speed loss · %/h', settings.fatigue ?? 1, 0, 100, 0.1),
+		hours: numeric('Moving hours', 0, 0, 1000, 0.1),
+		offset: numeric('Offset · km/h', settings.offset ?? 0, -100, 100, 0.1),
+	};
+	const tools = el('div', '', 'tools'),
+		view = el('div', '', 'split');
+	const grades = Array.from({ length: 601 }, (_, i) => (i - 300) / 10);
+	let records: (FootBalance & {
+		gradient_percent: number;
+		speed_kmh: number;
+	})[] = [];
+	let index = 300;
+	function render() {
+		records = [];
+		if (Object.values(inputs).some((f) => !f.input.checkValidity())) {
+			view.replaceChildren(el('p', 'Check the input ranges.'));
+			return;
+		}
+		const values = Object.fromEntries(
+			Object.entries(inputs).map(([k, f]) => [k, f.input.valueAsNumber]),
+		);
+		const inspector = el('div', '', 'inspector');
+		for (const grade of grades) {
+			let row!: FootBalance;
+			const speed = footSpeed(
+				grade / 100,
+				values.hours,
+				{ ...settings, ...values },
+				(b) => (row = b),
+			);
+			records.push({ ...row, gradient_percent: grade, speed_kmh: speed * 3.6 });
+		}
+		const plot = charts(
+			grades,
+			'%',
+			[
+				{
+					title: 'Speed · km/h',
+					series: [
+						{
+							label: 'Gradient',
+							values: records.map((r) => r.equilibrium * 3.6),
+						},
+						{
+							label: 'With ascent limit',
+							values: records.map((r) => r.capped * 3.6),
+						},
+						{ label: 'Final', values: records.map((r) => r.speed_kmh) },
+					],
+				},
+			],
+			index,
+			(i) => {
+				index = i;
+				const r = records[i];
+				inspector.replaceChildren(
+					el('h3', fmt(grades[i], 1) + '% gradient'),
+					facts({
+						'Speed remaining': fmt(r.share * 100, 1) + '%',
+						'Gradient factor': fmt(r.gradientFactor, 3),
+						'Before limit': fmt(r.equilibrium * 3.6) + ' km/h',
+						'After limit': fmt(r.capped * 3.6) + ' km/h',
+						Final: metric.speedText(r.speed_kmh, r.sport),
+					}),
+				);
+			},
+		);
+		view.replaceChildren(plot.root, inspector);
+	}
+	for (const f of Object.values(inputs)) {
+		f.input.required = true;
+		f.input.step = 'any';
+		tools.append(f.field);
+		f.input.onchange = render;
+	}
+	tools.append(
+		action('Reset experiment', () => {
+			host.replaceChildren();
+			showFootPhysics(host, settings);
+		}),
+		action('Export curves', () => download('foot-curves', records)),
+	);
+	host.append(
+		el('h2', 'Speed on foot by gradient'),
+		el(
+			'p',
+			'These inputs affect only this experiment. Speed peaks at a 5% descent. On a climb, the maximum ascent per hour can lower the speed further. At 300 m/h, a 20% climb allows at most 1.5 km/h before fatigue and offset.',
+		),
+		tools,
+		view,
+		el('h3', 'Gradient and ascent'),
+		el(
+			'p',
+			'Gradient factor = exp(−3.5 × |slope + 0.05|) / exp(−3.5 × 0.05)',
+			'formula',
+		),
+		el(
+			'p',
+			'Slope is rise divided by horizontal distance. Fatigue reduces flat speed and the ascent limit to a minimum of 60% of their starting values. The model applies the offset last and keeps speed at or above 0.9 km/h.',
 		),
 	);
 	render();

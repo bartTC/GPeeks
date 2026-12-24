@@ -530,3 +530,25 @@ test('reset cannot replace a different ride saved in another tab', async () => {
   await page.reload();
   await t.expectRide(page, 'evening-ride.gpx');
 });
+
+test('a finished run keeps its sport when reset', async () => {
+  const page = t.page;
+  await t.mockRideLocation();
+  await t.openRide('files/settings-running.gpx');
+  await page.evaluate('sendFix(54.3155, 13.09)');
+  await page.locator('#settings').tap();
+  const status = page.locator('#location');
+  await expect(status).toBeVisible();
+  await expect(status).toHaveText('Run finished');
+  await page.locator('#reset-ride').tap();
+  const dialog = page.locator('#ride-reset');
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('average pace');
+  await dialog.getByRole('button', { name: 'Reset run' }).tap();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('#storage')).toBeVisible();
+  await expect(page.locator('#storage')).toHaveText('Run reset');
+  await page.locator('#settings').tap();
+  await expect(status).toBeVisible();
+  await expect(status).not.toHaveText('Run finished');
+});

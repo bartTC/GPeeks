@@ -92,6 +92,7 @@ The same route, a 10 km line with two waypoints, written in different ways.
 | `files/xml-height-boundaries.gpx` | Commented points, quoted attributes and foreign height/point data. | Replace elevation data and save. Only actual points and their direct heights change; comments, custom attributes and nested foreign data survive. |
 | `files/settings.gpx` | The settings GPeeks keeps in a file: start, day and night, the sport (cycling), rider and bike. | The panel shows them; another file opened after it does not take them over. |
 | `files/settings-hiking.gpx` | The settings of a route on foot: the sport is hiking, with a speed on the flat in place of rider and bike. | The tab Route of the side panel shows hiking and its five numbers; the times are walking times, about 2:40 h for the 10 km. |
+| `files/settings-running.gpx` | A run with a flat pace of 5 minutes per kilometre and a limit of 500 metres of ascent per hour. | The route shows running, 5:00 min/km on the flat and 500 m/h uphill. The climb takes at least 48 minutes before pauses. |
 | `files/settings-odd.gpx` | Settings that cannot be: no power, a bike that does not exist, a start that is no date. | Each falls back to its default; day and night are off without a start. |
 | `files/waypoints-after-track.gpx` | The &lt;wpt&gt; elements stand after the track, where GPX does not want them but some programs put them. | They are read; a save moves them before the track. |
 

@@ -640,9 +640,11 @@ duration and alarm icon with a thin vertical line. Give the icon at least 44 ×
 
 ### Speed editor
 
-Let the rider enter the moving average shown on their bike computer. Show how
-much earlier or later they would arrive. A speed change applies to the remaining
-ride.
+Show speed for cycling and hiking. For running, show pace in minutes and seconds
+per kilometre or mile. Use the same unit on the timeline, in the simulator and
+in **Set average pace**. Keep the saved speed unchanged when the wheels still
+show the original value. Show how much earlier or later they would arrive. A
+speed change applies to the remaining ride.
 
 Open **Set average speed** in the same bottom sheet as waypoint details. Read
 the preview upwards like the timeline. Put the finish at the top and the next

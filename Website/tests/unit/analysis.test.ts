@@ -93,6 +93,7 @@ test('a 100 s ride with a 10 s stop has zero moving residual at 36 km/h', () => 
 	assert.equal(result.stopped, 10);
 	assert.equal(result.moving, 100);
 	assert.ok(Math.abs(result.rows.at(-1)!.residual_s!) < 1e-6);
+	assert.ok('measured_w' in result.rows[0]);
 	assert.equal(result.rows[0].measured_w, 100);
 	assert.throws(() =>
 		compareRecording(
@@ -115,6 +116,7 @@ test('a recording gap adds neither stopped nor riding time and partial coverage 
 	assert.equal(result.moving, 50);
 	assert.equal(result.excluded, 175);
 	assert.ok(Math.abs(result.planned - 50) < 1e-6);
+	assert.ok('measured_w' in result.rows[0]);
 	assert.equal(result.rows[0].measured_w, null);
 });
 test('a kilometre in two minutes needs at least 153 W before the drivetrain', () => {
@@ -241,4 +243,53 @@ test('a hidden stop costs time but its cut-off does not constrain the rider', ()
 	assert.equal(answer.value, 3);
 	assert.equal(answer.name, 'Finish target');
 	assert.equal(answer.margin, 0);
+});
+
+test('slow hiking is movement, a pause stays separate, and cycling keeps its own threshold', () => {
+	const hike = { ...ride, settings: { sport: 'hiking', fatigue: 0 } };
+	// 50 m every 100 seconds with a ten-second stop.
+	const samples = [
+		[0, 0],
+		[100, 0.00045],
+		[110, 0.00045],
+		[210, 0.0009],
+	].map(([time, lon]) => ({ lat: 0, lon, time }));
+	const result = compareRecording(hike, profile(hike), samples);
+	assert.equal(result.moving, 200);
+	assert.equal(result.stopped, 10);
+	assert.ok(Math.abs(result.planned - 80) < 1e-6);
+	assert.throws(
+		() => compareRecording(ride, profile(ride), samples),
+		/No matching movement/,
+	);
+});
+
+test('a 200 m ascent in one kilometre requires 400 m/h for a half-hour finish', () => {
+	const hike = {
+		...ride,
+		waypoints: [],
+		settings: { sport: 'hiking', flatSpeed: 5, climbRate: 300, fatigue: 0 },
+		points: [points[0], { ...points[1], elevation: 200 }],
+	};
+	const rows = profile(hike);
+	assert.equal(rows.length, 10);
+	assert.equal(groups(rows, 'limit')[0].name, 'Ascent limit');
+	assert.equal(summary(rows).capped, 10);
+	assert.ok(Math.abs(rows.at(-1)!.moving_s - 2400) < 1e-6);
+	assert.equal(solve(hike, undefined, 1800, 'climbRate').value, 400);
+	assert.equal(solve(hike, 2, 1800, 'climbRate').value, null);
+	assert.ok(
+		Math.abs(experiment(hike, { climbRate: 400 }).duration - 1800) < 1e-6,
+	);
+});
+
+test('a kilometre in six minutes on level ground requires 10 km/h', () => {
+	const run = {
+		...ride,
+		waypoints: [],
+		settings: { sport: 'running', fatigue: 0 },
+	};
+	assert.equal(solve(run, undefined, 360, 'flatSpeed').value, 10);
+	assert.equal(solve(run, 10, 360, 'flatSpeed').value, null);
+	assert.ok(Math.abs(experiment(run, { flatSpeed: 12 }).duration - 300) < 1e-6);
 });

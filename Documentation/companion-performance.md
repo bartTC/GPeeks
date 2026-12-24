@@ -36,9 +36,9 @@ unfinished.
 
 ## From a position to a frame
 
-For a ride with a [cycling estimate](companion-speed.md), Companion calculates
-the moving time on each stretch once per session and stores the running total.
-If the total is 3 h 10 min at the rider's position and 4 h 25 min at the next
+For a ride with a [time estimate](companion-speed.md), Companion calculates the
+moving time on each stretch once per session and stores the running total. If
+the total is 3 h 10 min at the rider's position and 4 h 25 min at the next
 checkpoint, the remaining moving time is 1 h 15 min. Companion interpolates
 within a stretch. The same two lookups and subtraction give the moving time
 however many hills lie between the two positions.
@@ -136,7 +136,7 @@ and compositing. They cannot establish the frame rate on a phone.
 
 ## Code reference
 
-In `Companion/src/lib/`, `cycling.ts` builds the table of moving times,
+In `Companion/src/lib/`, `estimate.ts` builds the table of moving times,
 `position.ts` matches readings, `forecast.ts` calculates arrivals and
 `daylight.ts` produces the daylight gradient. In `Companion/src/state/`,
 `timeline-controller.ts` schedules redraws with `requestAnimationFrame`,

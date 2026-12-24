@@ -174,6 +174,7 @@ Each change sends a simulated fix through `demoRide`.
   }: { source: typeof demoRide; getUnits: () => DisplayUnits } = $props();
   const units = $derived(getUnits());
   let session: RideSession, restart: () => void;
+  let sport = $state<string>();
   let distance = $state(0),
     pace = $state<number | null>(null),
     total = $state(0);
@@ -208,6 +209,7 @@ Each change sends a simulated fix through `demoRide`.
   const finished = $derived(distance >= total);
 
   function updatePace() {
+    sport = session.ride.settings?.sport;
     pace = session.speed;
   }
   /**
@@ -596,7 +598,11 @@ Each change sends a simulated fix through `demoRide`.
         >{units.distance(distance)} / {units.distance(total)}
         {units.distanceUnit}</span
       ><span id="sim-speed">{
-        pace ? units.speedText(pace) : 'Set average speed'
+        pace
+          ? units.speedText(pace, sport)
+          : sport === 'running'
+            ? 'Set average pace'
+            : 'Set average speed'
       }</span>
     </div>
     <!-- Made anew for each length of route: a range whose value was never

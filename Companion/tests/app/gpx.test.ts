@@ -62,12 +62,15 @@ test('gpx parity with mac', async () => {
           t &&
           new RideSession({
             ...t,
-            settings: {
-              ...t.settings,
-              power: t.settings?.power ?? 150,
-              mass: t.settings?.mass ?? 90,
-              bike: t.settings?.bike ?? 'gravel'
-            }
+            settings:
+              t.settings?.sport && t.settings.sport !== 'cycling'
+                ? t.settings
+                : {
+                    ...t.settings,
+                    power: t.settings?.power ?? 150,
+                    mass: t.settings?.mass ?? 90,
+                    bike: t.settings?.bike ?? 'gravel'
+                  }
           }).plan;
         rows.push([
           file.name,
@@ -223,6 +226,16 @@ test('gpx parity plan', async () => {
     350
   ]);
   expect('power' in hiking).toBe(false);
+  const run = await t.openRide('files/settings-running.gpx');
+  expect(run.settings).toMatchObject({
+    sport: 'running',
+    flatSpeed: 12,
+    climbRate: 500,
+    pauseMinutes: 5,
+    fatigue: 2,
+    offset: -0.1
+  });
+  expect('power' in run.settings).toBe(false);
   const mixed = await t.openRide('waypoints/cutoffs-mixed-offsets.gpx');
   expect(mixed.settings.cutoff).toBe('2027-07-24T04:00:00Z');
   expect(mixed.waypoints[1].cutoff).toBe('2027-07-23T02:00:00-04:00');

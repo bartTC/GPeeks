@@ -1,6 +1,6 @@
 // Splits Companion's forecast into its parts for /docs/time-breakdown/. Every time comes from
 // Companion's own code. Nothing here knows how long a stretch takes or how much pause it adds.
-import { cyclingEstimate } from '../../Companion/src/lib/cycling.ts';
+import { timeEstimate } from '../../Companion/src/lib/estimate.ts';
 import type {
 	Forecast,
 	RideSession,
@@ -47,7 +47,7 @@ const minus = (a: Parts, b: Parts): Parts => ({
 
 /** Companion's estimate for the same ride if the rider did not tire. */
 export function restedEstimate({ ride }: RideSession) {
-	return cyclingEstimate({
+	return timeEstimate({
 		...ride,
 		settings: { ...ride.settings, fatigue: 0 },
 	});

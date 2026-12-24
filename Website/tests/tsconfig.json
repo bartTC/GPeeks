@@ -5,5 +5,5 @@
 		"noUnusedLocals": true,
 		"noUnusedParameters": true
 	},
-	"include": ["**/*.ts", "../vitest.config.ts"]
+	"include": ["**/*.ts", "../vitest.config.ts", "../src/analysis/*.ts"]
 }

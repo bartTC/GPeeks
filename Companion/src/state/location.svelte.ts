@@ -88,7 +88,7 @@ const states = {
   insecure: ['Location unavailable', 'Open the HTTPS link to use GPS.'],
   unavailable: [
     'Location unavailable',
-    'Turn on Location Services and open this ride in a browser with location access.'
+    'Turn on Location Services and open this route in a browser with location access.'
   ],
   inaccurate: ['Low accuracy', 'Move into the open and try again.'],
   stale: ['Outdated location', 'Wait a moment and try again.'],
@@ -301,10 +301,13 @@ function updateNotice() {
           minute: '2-digit'
         }) +
         '.';
+  const activity = currentPosition.session.activity;
   const hints: Record<string, string[]> = {
     ready: [
-      'Ride reset',
-      'Enable live location when you’re ready to ride.',
+      activity + ' reset',
+      'Enable live location when you’re ready to ' +
+        activity.toLowerCase() +
+        '.',
       'Enable'
     ],
     disabled: [
@@ -347,11 +350,15 @@ function updateNotice() {
 function showState(state: keyof typeof states) {
   access = state;
   const [label, info] = states[state];
-  const finished = currentPosition?.state.status === 'finished';
-  const live =
-    currentPosition && locationSource.source?.watchPosition && !finished;
+  const tracker = currentPosition;
+  const finished = tracker?.state.status === 'finished';
+  const live = tracker && locationSource.source?.watchPosition && !finished;
   gpsUI.state = state;
-  gpsUI.label = finished ? 'Ride finished' : enabled ? 'Live location' : label;
+  gpsUI.label = finished
+    ? tracker.session.activity + ' finished'
+    : enabled
+      ? 'Live location'
+      : label;
   gpsUI.title = state === 'denied' ? 'Location blocked' : 'Location access';
   gpsUI.showHelp = !finished && state === 'denied';
   gpsUI.info = finished
@@ -359,7 +366,7 @@ function showState(state: keyof typeof states) {
     : enabled
       ? 'Live location is on.'
       : live && ['granted', 'unknown'].includes(state)
-        ? 'Show your position on this ride.'
+        ? 'Show your position on this route.'
         : info;
   gpsUI.hideRequest =
     finished ||

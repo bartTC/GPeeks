@@ -1,15 +1,17 @@
+import { footDefaults, onFoot } from '../../../Companion/src/lib/foot.ts';
+import { metric } from '../../../Companion/src/lib/numbers.ts';
 import { bikes, defaults } from '../../../Companion/src/lib/cycling.ts';
 import type { Ride } from '../../../Companion/src/lib/types.ts';
 import type { Row } from '../time-breakdown.ts';
 import {
 	action,
 	charts,
+	speedPlot,
 	download,
 	el,
 	facts,
 	fmt,
 	km,
-	numeric,
 	picker,
 	table,
 	duration,
@@ -36,7 +38,7 @@ export function comparison(
 	save: () => void,
 ) {
 	host.append(
-		el('h2', 'Difference from a reference ride'),
+		el('h2', 'Difference from a reference plan'),
 		el(
 			'p',
 			'Keep the current plan as A, then edit the settings above for B. Both plans use the same route and breaks. Positive differences mean B takes longer.',
@@ -44,17 +46,24 @@ export function comparison(
 		action(a ? 'Replace A with B' : 'Keep as A', save),
 	);
 	if (!a) return;
+	const sport = b.ride.settings?.sport;
+	const foot = onFoot(sport);
+	const running = sport === 'running';
+	const base = footDefaults(sport);
 	const desc = (r: Scenario) => {
 		const s = r.ride.settings!;
 		return [
-			s.power + ' W',
-			s.mass + ' kg',
-			s.bike!,
+			...(foot
+				? [
+						metric.speedText(s.flatSpeed ?? base.flatSpeed, sport),
+						(s.climbRate ?? base.climbRate) + ' m/h',
+					]
+				: [s.power + ' W', s.mass + ' kg', s.bike!]),
 			(s.fatigue ?? defaults.fatigue) + '%/h',
-			(s.maxSpeed ?? defaults.maxSpeed) + ' km/h',
+			...(foot ? [] : [(s.maxSpeed ?? defaults.maxSpeed) + ' km/h']),
 			(s.offset ?? 0) + ' km/h',
 			(s.pauseMinutes ?? 0) + ' min/h',
-			r.average == null ? 'Calculated' : r.average + ' km/h',
+			r.average == null ? 'Calculated' : metric.speedText(r.average, sport),
 		];
 	};
 	const ga = desc(a),
@@ -62,11 +71,9 @@ export function comparison(
 	const settings = table(
 		[
 			'Plan',
-			'Power',
-			'Mass',
-			'Bike',
+			...(foot ? ['Flat', 'Ascent'] : ['Power', 'Mass', 'Bike']),
 			'Fatigue',
-			'Descent',
+			...(foot ? [] : ['Descent']),
 			'Offset',
 			'Stopped',
 			'Average',
@@ -91,8 +98,15 @@ export function comparison(
 			to_m: s.to,
 			a_kmh: ref.kmh,
 			b_kmh: s.kmh,
-			a_w: ref.watts,
-			b_w: s.watts,
+			...('watts' in ref && 'watts' in s
+				? { a_w: ref.watts, b_w: s.watts }
+				: {
+						a_ascent_m_h: Math.max(0, ref.slope) * ref.kmh * 1000,
+						b_ascent_m_h: Math.max(0, s.slope) * s.kmh * 1000,
+						...(running
+							? { a_s_per_km: 3600 / ref.kmh, b_s_per_km: 3600 / s.kmh }
+							: {}),
+					}),
 			a_moving_s: ref.moving_s,
 			b_moving_s: s.moving_s,
 			delta_s: elapsedB - elapsedA,
@@ -110,18 +124,18 @@ export function comparison(
 		records.map((r) => r.to_m / 1000),
 		'km',
 		[
-			{
-				title: 'Speed · km/h',
-				series: lines(
+			speedPlot(
+				running,
+				lines(
 					records.map((r) => r.a_kmh),
 					records.map((r) => r.b_kmh),
 				),
-			},
+			),
 			{
-				title: 'Power · W',
+				title: foot ? 'Ascent · m/h' : 'Power · W',
 				series: lines(
-					records.map((r) => r.a_w),
-					records.map((r) => r.b_w),
+					records.map((r) => ('a_w' in r ? r.a_w : r.a_ascent_m_h)),
+					records.map((r) => ('b_w' in r ? r.b_w : r.b_ascent_m_h)),
 				),
 			},
 			{
@@ -169,26 +183,50 @@ export function comparison(
 		el('h3', 'Why the curves can meet at the finish'),
 		el(
 			'p',
-			'The time multiplier is the unrounded model average divided by the entered average. Entering the displayed model average keeps the original unrounded plan. With a fixed average, higher fatigue shifts riding time towards later stretches. An early checkpoint can move forward even when the finish stays fixed. The difference includes stopped time per hour. Identical waypoint breaks cancel out.',
+			'The time multiplier is the unrounded model average divided by the entered average. Entering the displayed model average keeps the original unrounded plan. With a fixed average, higher fatigue shifts moving time towards later stretches. An early checkpoint can move forward even when the finish stays fixed. The difference includes stopped time per hour. Identical waypoint breaks cancel out.',
 		),
 	);
 }
 
 export function sensitivity(host: HTMLElement, { ride, average }: Scenario) {
 	const s = ride.settings!;
-	const [area, crr] = bikes[s.bike!];
+	const foot = onFoot(s.sport);
+	const baseSettings = footDefaults(s.sport);
+	const [area, crr] = bikes[s.bike ?? 'road'];
 	const vars = {
+		flatSpeed: [
+			'Flat speed · km/h',
+			s.flatSpeed ?? baseSettings.flatSpeed,
+			0.5,
+			0.1,
+		],
+		climbRate: [
+			'Maximum ascent · m/h',
+			s.climbRate ?? baseSettings.climbRate,
+			50,
+			1,
+		],
 		power: ['Power · W', s.power!, 10, 1],
 		mass: ['Mass · kg', s.mass!, 5, 1],
 		fatigue: ['Fatigue · %/h', s.fatigue ?? defaults.fatigue, 0.5, 0],
-		offset: ['Offset · km/h', s.offset ?? 0, 1, -100],
+		offset: ['Offset · km/h', s.offset ?? 0, foot ? 0.5 : 1, -100],
 		maxSpeed: ['Descent · km/h', s.maxSpeed ?? defaults.maxSpeed, 5, 1],
 		pauseMinutes: ['Stopped · min/h', s.pauseMinutes ?? 0, 1, 0],
 		area: ['CdA · m²', area, 0.05, 0.01],
 		crr: ['Crr', crr, 0.001, 0],
 	} as const;
 	type Key = keyof typeof vars;
-	const keys = Object.keys(vars) as Key[];
+	const keys = (Object.keys(vars) as Key[]).filter((k) =>
+		foot
+			? [
+					'flatSpeed',
+					'climbRate',
+					'fatigue',
+					'offset',
+					'pauseMinutes',
+				].includes(k)
+			: k !== 'flatSpeed' && k !== 'climbRate',
+	);
 	const names = Object.fromEntries(keys.map((k) => [k, vars[k][0]]));
 	const base = experiment(ride, {}, average);
 	const changes = keys.map((key) => {
@@ -231,7 +269,7 @@ export function sensitivity(host: HTMLElement, { ride, average }: Scenario) {
 				duration(base.duration) +
 				'. Earlier arrivals extend left. A dash marks an input outside the range.' +
 				(average != null
-					? ' The entered average holds total riding time fixed. Calculate the average to release it.'
+					? ' The entered average holds total moving time fixed. Calculate the average to release it.'
 					: ''),
 		),
 		table(
@@ -279,9 +317,9 @@ export function sensitivity(host: HTMLElement, { ride, average }: Scenario) {
 		const values = (key: Key) => {
 			const [, base, step, min] = vars[key];
 			const start =
-				key === 'offset' ? base - 8 : Math.max(min, base - 4 * step);
+				!foot && key === 'offset' ? base - 8 : Math.max(min, base - 4 * step);
 			return Array.from({ length: 9 }, (_, i) =>
-				Number((start + i * (key === 'offset' ? 2 : step)).toFixed(5)),
+				Number((start + i * (!foot && key === 'offset' ? 2 : step)).toFixed(5)),
 			);
 		};
 		const xs = values(col),
@@ -356,7 +394,7 @@ export function sensitivity(host: HTMLElement, { ride, average }: Scenario) {
 		matrix,
 		el(
 			'p',
-			'Darker cells take more time. Each cell runs the whole route again, including the feedback from slower riding to fatigue. The fatigue column in the export is the difference from a second run with zero fatigue and the same time multiplier. Stopped time applies to all riding, including this difference.',
+			'Darker cells take more time. Each cell runs the whole route again, including the feedback from slower movement to fatigue. The fatigue column in the export is the difference from a second run with zero fatigue and the same time multiplier. Stopped time applies to all moving time, including this difference.',
 			'note',
 		),
 	);
@@ -395,15 +433,18 @@ export function constraints(
 		field.step = '1';
 	}
 	target.append(field);
+	const foot = onFoot(ride.settings?.sport);
 	const which = picker(
 		'Solve for',
 		{
-			power: 'Minimum power',
+			...(foot
+				? { flatSpeed: 'Minimum flat speed', climbRate: 'Minimum ascent rate' }
+				: { power: 'Minimum power' }),
 			fatigue: 'Maximum fatigue',
 			pauseMinutes: 'Maximum stopped time',
 			...(stops.length ? { stop: 'Maximum break' } : {}),
 		},
-		average == null ? 'power' : 'pauseMinutes',
+		average == null ? (foot ? 'flatSpeed' : 'power') : 'pauseMinutes',
 	);
 	const point = picker(
 		'Break at',
@@ -439,7 +480,13 @@ export function constraints(
 			answer.value == null
 				? el('p', answer.name)
 				: facts({
-						'Feasible setting': answer.value + ' ' + unit,
+						'Feasible setting':
+							answer.value +
+							' ' +
+							unit +
+							(key === 'flatSpeed' && ride.settings?.sport === 'running'
+								? ' (' + metric.speedText(answer.value, 'running') + ')'
+								: ''),
 						'Smallest margin at': answer.name,
 						Margin: fmt(answer.margin, 2) + ' s',
 					}),
@@ -486,7 +533,7 @@ export function constraints(
 			: el('p', 'No dated cut-offs in this plan.'),
 		el(
 			'p',
-			'Each trial recomputes the plan. Binary search keeps the feasible side and stops at one input step. Break duration replaces the full stop at the selected point. It delays only points farther down the route. An entered average fixes total riding time, so power and fatigue require a calculated average.',
+			'Each trial recomputes the plan. Binary search keeps the feasible side and stops at one input step. Break duration replaces the full stop at the selected point. It delays only points farther down the route. An entered average fixes total moving time, so speed model inputs require a calculated average.',
 		),
 	);
 	run();

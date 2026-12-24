@@ -390,3 +390,23 @@ test('position track limit and uncertainty', async () => {
   ]);
   expect(results.at(-1).timestamp).toBe(120);
 });
+
+test('a slow hiker can advance on a known leg without trusting a heading at a crossing', async () => {
+  const [unknown, located, next] = await t.positionScenario(
+    'tracks/same-climb-twice.gpx',
+    `
+ const here=ride.points[10];
+ const slow=(time,lat)=>{
+ const update=fix(lat,here.lon,time,5,0);
+ update.coords.speed=0.5;
+ return gps.update(update,time);
+ };
+ const unknown=slow(100,here.lat);
+ const located=gps.update(fix(here.lat,here.lon,110,5,180),110);
+ return [unknown,located,slow(130,here.lat-north(10))];
+ `
+  );
+  expect(unknown.status).toBe('ambiguous');
+  expectClose(located.distance, 9000, { delta: 10 });
+  expectClose(next.distance - located.distance, 10, { delta: 1 });
+});

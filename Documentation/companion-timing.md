@@ -14,8 +14,8 @@ arrival      = reference time + elapsed time
 margin       = cut-off − arrival
 ```
 
-The cycling model allows for regular pauses per hour of moving time. The default
-is zero. At 6 minutes per hour, 90 minutes of riding add 9 minutes of pauses. A
+Each model allows for regular pauses per hour of moving time. The default is
+zero. At 6 minutes per hour, 90 minutes of riding add 9 minutes of pauses. A
 separate 15-minute stop before the destination brings the total to 114 minutes.
 
 A stop affects departure at its own waypoint and arrivals farther along the
@@ -82,10 +82,10 @@ and times behind the rider with forecast times ahead. Observations for this
 calculation last only for the current session. Earlier sections take the
 earliest known colour.
 
-With a cycling estimate, Companion interpolates time at whole kilometres
-according to the share of moving time. During a break the time changes at a
-fixed position. The sun's elevation at each time and place determines the light
-on the route.
+With a time estimate, Companion interpolates time at whole kilometres according
+to the share of moving time. During a break the time changes at a fixed
+position. The sun's elevation at each time and place determines the light on the
+route.
 
 | Solar elevation | Rising  | Falling   |
 | --------------- | ------- | --------- |

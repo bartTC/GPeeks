@@ -1,9 +1,11 @@
 /** The page keeps the file and settings. Only the visible analysis is built. */
+import { footDefaults, onFoot } from '../../../Companion/src/lib/foot.ts';
 import type { Ride } from '../../../Companion/src/lib/types.ts';
 import type { Row } from '../time-breakdown.ts';
 import {
 	action,
 	charts,
+	speedPlot,
 	download,
 	el,
 	facts,
@@ -13,7 +15,12 @@ import {
 	duration,
 } from './display.ts';
 import { grade, profile } from './model.ts';
-import { compareRecording, readActivity, type Sample } from './activity.ts';
+import {
+	movementThreshold,
+	compareRecording,
+	readActivity,
+	type Sample,
+} from './activity.ts';
 import { showPhysics, showProfile } from './profile.ts';
 import {
 	comparison,
@@ -29,6 +36,8 @@ function validation(
 	save: (a?: { name: string; samples: Sample[] }) => void,
 ) {
 	const { ride, data } = scenario;
+	const foot = onFoot(ride.settings?.sport);
+	const running = ride.settings?.sport === 'running';
 	const label = el('label', 'Recorded activity · GPX or FIT');
 	const input = el('input');
 	input.type = 'file';
@@ -53,11 +62,16 @@ function validation(
 		),
 		el(
 			'p',
-			'Intervals below 1 m/s count as stopped. Gaps over 120 s, segment breaks, unmatched intervals and speeds over 40 m/s are excluded. GPS drift can turn a stop into movement. A recording paused by the device can hide a stop. A time gap alone is insufficient to identify a break.',
+			'Intervals below ' +
+				movementThreshold(ride) +
+				' m/s count as stopped. Gaps over 120 s, segment breaks, unmatched intervals and speeds over 40 m/s are excluded. GPS drift can turn a stop into movement. A recording paused by the device can hide a stop. A time gap alone is insufficient to identify a break.',
 		),
 		el(
 			'p',
-			'Each moving interval is split in proportion to the distance covered on each stretch. Only that distance enters the comparison. Positive residuals mean the recording took longer. Power is the time-weighted mean of available readings at interval ends. The model uses crank power before any manual speed correction. No power is inferred from GPS.',
+			'Each moving interval is split in proportion to the distance covered on each stretch. Only that distance enters the comparison. Positive residuals mean the recording took longer.' +
+				(foot
+					? ''
+					: ' Power is the time-weighted mean of available readings at interval ends. The model uses crank power before any manual speed correction. No power is inferred from GPS.'),
 		),
 	);
 	function show(name: string, samples: Sample[]) {
@@ -66,15 +80,14 @@ function validation(
 		const byStart = new Map(rows.map((r) => [r.from, r]));
 		const series = (key: keyof (typeof rows)[number]) =>
 			data.map((s) => byStart.get(s.from)?.[key] ?? null);
-		const hasPower = rows.some((r) => r.measured_w != null);
+		const hasPower = rows.some(
+			(r) => 'measured_w' in r && r.measured_w != null,
+		);
 		const plots = [
-			{
-				title: 'Speed · km/h',
-				series: [
-					{ label: 'Plan', values: series('model_kmh') },
-					{ label: 'Ride', values: series('measured_kmh') },
-				],
-			},
+			speedPlot(running, [
+				{ label: 'Plan', values: series('model_kmh') },
+				{ label: foot ? 'Recorded' : 'Ride', values: series('measured_kmh') },
+			]),
 			{
 				title: 'Residual · s',
 				zero: true,
@@ -85,8 +98,20 @@ function validation(
 			plots.push({
 				title: 'Power · W',
 				series: [
-					{ label: 'Plan', values: series('model_w') },
-					{ label: 'Ride', values: series('measured_w') },
+					{
+						label: 'Plan',
+						values: data.map((s) => {
+							const row = byStart.get(s.from);
+							return row && 'model_w' in row ? row.model_w : null;
+						}),
+					},
+					{
+						label: foot ? 'Recorded' : 'Ride',
+						values: data.map((s) => {
+							const row = byStart.get(s.from);
+							return row && 'measured_w' in row ? row.measured_w : null;
+						}),
+					},
 				],
 			});
 		const plot = charts(
@@ -130,12 +155,12 @@ function validation(
 			' stretches with movement · ' +
 			skipped +
 			' skipped samples' +
-			(hasPower ? '' : ' · No power readings');
+			(foot || hasPower ? '' : ' · No power readings');
 		result.replaceChildren(
 			facts({
 				'Matched distance':
 					km(rows.reduce((n, r) => n + r.distance, 0)) + ' km',
-				'Model riding': duration(planned),
+				[foot ? 'Model moving' : 'Model riding']: duration(planned),
 				'Recorded moving': duration(moving),
 				Difference: duration(moving - planned, true),
 				'Stopped estimate': duration(stopped),
@@ -143,7 +168,10 @@ function validation(
 			}),
 			plot.root,
 			grouped((r) => grade(r.grade), 'Gradient'),
-			grouped((r) => String(r.model_hour), 'Model riding hour'),
+			grouped(
+				(r) => String(r.model_hour),
+				foot ? 'Model moving hour' : 'Model riding hour',
+			),
 			action('Export matched stretches', () => download('recording', rows)),
 		);
 	}
@@ -178,9 +206,10 @@ export function analysis(root: HTMLElement) {
 	const host = get('analysis');
 	let current = 'Breakdown',
 		index = 0;
-	let plan:
-		| { ride: Ride; average?: number; rows: Row[]; cycling: boolean }
-		| undefined;
+	// An imported route can have a sport even when it lacks a time estimate.
+	let route: Ride | undefined;
+	type Plan = { average?: number; rows: Row[]; estimated: boolean };
+	let plan: (Plan & { ride: Ride }) | undefined;
 	let data: Scenario | undefined,
 		a: Scenario | undefined,
 		activity: { name: string; samples: Sample[] } | undefined;
@@ -193,7 +222,7 @@ export function analysis(root: HTMLElement) {
 		get('physics-only').hidden = available;
 		for (const button of buttons) {
 			button.disabled =
-				!plan?.cycling &&
+				!plan?.estimated &&
 				!['Physics', 'Breakdown', 'Forecast'].includes(button.dataset.view!);
 			button.setAttribute(
 				'aria-pressed',
@@ -204,12 +233,12 @@ export function analysis(root: HTMLElement) {
 		get('forecast').hidden = current !== 'Forecast';
 		host.hidden = ['Breakdown', 'Forecast'].includes(current);
 		host.replaceChildren();
-		if (current === 'Physics') showPhysics(host, plan?.ride.settings);
+		if (current === 'Physics') showPhysics(host, route?.settings);
 		if (!available || host.hidden || current === 'Physics') return;
 		const b = scenario();
 		if (!b.data.length) {
 			host.textContent =
-				'This analysis needs a valid cycling estimate with and without fatigue.';
+				'This analysis needs a valid estimate with and without fatigue.';
 			return;
 		}
 		if (current === 'Profile')
@@ -235,7 +264,7 @@ export function analysis(root: HTMLElement) {
 	};
 	get('export').onclick = () => {
 		if (!plan) return;
-		if (plan.cycling) {
+		if (plan.estimated) {
 			const rows = scenario().data;
 			if (rows.length) {
 				const settings = plan.ride.settings!;
@@ -243,9 +272,22 @@ export function analysis(root: HTMLElement) {
 					'stretches',
 					rows.map((s) => ({
 						...s,
-						bike: settings.bike,
-						mass_kg: settings.mass,
-						power_w: settings.power,
+						...('sport' in s
+							? {
+									flat_speed_kmh:
+										settings.flatSpeed ?? footDefaults(s.sport).flatSpeed,
+									climb_rate_m_h:
+										settings.climbRate ?? footDefaults(s.sport).climbRate,
+									ascent_limited: s.capped < s.equilibrium,
+									...(s.sport === 'running'
+										? { pace_s_per_km: 3600 / s.kmh }
+										: {}),
+								}
+							: {
+									bike: settings.bike,
+									mass_kg: settings.mass,
+									power_w: settings.power,
+								}),
 						average_kmh: plan?.average ?? null,
 						stopped_s: (s.moving_s * (settings.pauseMinutes ?? 0)) / 60,
 					})),
@@ -258,22 +300,23 @@ export function analysis(root: HTMLElement) {
 			plan.rows.map((r) => ({ name: r.name, ...r.timing })),
 		);
 	};
-	function update(next: typeof plan, reset = false) {
-		if (reset) {
+	function update(ride?: Ride, next?: Plan) {
+		route = ride;
+		if (!ride) {
 			index = 0;
 			current = 'Breakdown';
 			a = undefined;
 			activity = undefined;
 		}
-		plan = next;
+		plan = ride && next ? { ride, ...next } : undefined;
 		data = undefined;
 		if (
-			!next?.cycling &&
+			!next?.estimated &&
 			!['Breakdown', 'Forecast', 'Physics'].includes(current)
 		)
 			current = 'Breakdown';
 		if (!next && current === 'Forecast') current = 'Breakdown';
-		get('export').textContent = next?.cycling
+		get('export').textContent = next?.estimated
 			? 'Export stretches'
 			: 'Export waypoints';
 		render();

@@ -15,6 +15,9 @@ filename. The menu closes before the next dialog takes focus.
     onmap,
     onback
   }: { onalarm: () => void; onmap: () => void; onback: () => void } = $props();
+  const notesTitle = $derived(
+    (ride.currentSession?.activity ?? 'Ride') + ' notes'
+  );
   const hasNotes = $derived(!!ride.currentRide?.notes.trim());
   let notes = $state<HTMLDialogElement>();
   let menu: HTMLDialogElement;
@@ -24,8 +27,8 @@ filename. The menu closes before the next dialog takes focus.
   {#if hasNotes}
     <button
       type="button"
-      aria-label="Ride notes"
-      title="Ride notes"
+      aria-label={notesTitle}
+      title={notesTitle}
       aria-haspopup="dialog"
       onclick={() => {
         if (!notes) return;
@@ -154,7 +157,7 @@ filename. The menu closes before the next dialog takes focus.
     aria-labelledby="notes-heading"
   >
     <header>
-      <h2 id="notes-heading">Ride notes</h2>
+      <h2 id="notes-heading">{notesTitle}</h2>
       <button class="round" aria-label="Close notes" data-dismiss>✕</button>
     </header>
     <div class="sheet">

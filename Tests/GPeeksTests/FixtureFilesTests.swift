@@ -185,12 +185,18 @@ extension AllTests {
             let defaults = UserDefaults.standard
             let original = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
             defer { defaults.setVolatileDomain(original, forName: UserDefaults.argumentDomain) }
-            let rideDefaults: [String: Any] = [
+            var rideDefaults: [String: Any] = [
                 RideSettings.powerKey: RideSettings.defaultPower, RideSettings.massKey: RideSettings.defaultMass,
                 RideSettings.bikeKey: RideSettings.defaultBike.rawValue,
                 RideSettings.maxSpeedKey: RideSettings.defaultMaxSpeed,
                 RideSettings.pauseKey: RideSettings.defaultPause, RideSettings.fatigueKey: RideSettings.defaultFatigue,
             ]
+            for sport in [Sport.hiking, .running] {
+                rideDefaults[FootSettings.paceKey(sport)] = FootSettings.defaultPace(sport)
+                rideDefaults[FootSettings.climbRateKey(sport)] = FootSettings.defaultClimbRate(sport)
+                rideDefaults[FootSettings.pauseKey(sport)] = FootSettings.defaultPause
+                rideDefaults[FootSettings.fatigueKey(sport)] = FootSettings.defaultFatigue
+            }
             defaults.setVolatileDomain(
                 original.merging(rideDefaults) { _, value in value }, forName: UserDefaults.argumentDomain)
 
@@ -200,8 +206,7 @@ extension AllTests {
                 let browser = try #require(plans[path], "Missing WebKit result for \(path)")
                 let track = try load(path)
                 let settings = track.settings ?? .defaults
-                guard settings.sport == .cycling, let estimate = TimeEstimate(track: track, settings: settings.pace)
-                else {
+                guard let estimate = TimeEstimate(track: track, settings: settings.pace) else {
                     #expect(browser == nil, "\(path)")
                     continue
                 }
@@ -230,7 +235,7 @@ extension AllTests {
                 }
             }
             #expect(compared > 0)
-            print("Compared \(compared) cycling plans with WebKit.")
+            print("Compared \(compared) route plans with WebKit.")
         }
 
         // MARK: What single files are there for
@@ -413,6 +418,10 @@ extension AllTests {
             #expect(
                 hiking.hiking == FootSettings(pace: 4.5, climbRate: 350, pauseMinutes: 10, fatigue: 1.5, offset: -0.2))
             #expect(hiking.start == GPXWriter.date(from: "2027-07-23T06:00:00+02:00"))
+            let running = try #require(try load("files/settings-running.gpx").settings)
+            #expect(running.sport == .running)
+            #expect(
+                running.running == FootSettings(pace: 12, climbRate: 500, pauseMinutes: 5, fatigue: 2, offset: -0.1))
             #expect(settings.sport == .cycling)
 
             // What cannot be falls back to what a file without settings starts from.

@@ -4,6 +4,7 @@ Preview the finish, remaining breaks and next waypoint at a new moving
 average. Only applying the speed changes the ride.
 -->
 <script lang="ts">
+  import { footDefaults, onFoot } from '../lib/foot.ts';
   import { settings } from '../state/settings.svelte.ts';
   import { integer, decimalSeparator } from '../lib/numbers.ts';
   import { shortDuration } from '../lib/time.ts';
@@ -19,6 +20,7 @@ average. Only applying the speed changes the ride.
   };
   /** Preview speeds in km/h against the current ride and commit only on Apply. */
   type Context = {
+    sport?: string;
     project: (speed?: number) => Preview | null;
     time: (seconds: number) => string;
     apply: (speed: number) => void;
@@ -27,17 +29,26 @@ average. Only applying the speed changes the ride.
   let sheet: HTMLDialogElement;
   let context = $state.raw<Context>();
   let whole = $state(0);
-  let tenths = $state(0);
+  let fraction = $state(0);
   const units = $derived(settings.units);
   let original = $state<number | null>(null);
+  const running = $derived(context?.sport === 'running');
   const max = $derived(units.speedTenths(99.9));
-  const maxWhole = $derived(Math.floor(max / 10));
-  const maxTenths = $derived(whole === maxWhole ? max % 10 : 9);
-  const speed = $derived(units.speedKmh(whole * 10 + tenths, original));
+  const maxWhole = $derived(
+    running ? Math.floor(units.paceSeconds(0.1) / 60) : Math.floor(max / 10)
+  );
+  const maxFraction = $derived(
+    running ? 59 : whole === maxWhole ? max % 10 : 9
+  );
+  const speed = $derived(
+    running
+      ? units.paceKmh(whole * 60 + fraction, original)
+      : units.speedKmh(whole * 10 + fraction, original)
+  );
 
   function setWhole(value: number) {
     whole = value;
-    tenths = Math.min(tenths, maxTenths);
+    fraction = Math.min(fraction, maxFraction);
   }
   const result = $derived(speed ? context?.project(speed) : null);
   const before = $derived(context?.project());
@@ -47,16 +58,17 @@ average. Only applying the speed changes the ride.
       : 0
   );
 
-  /**
-   * Start the wheels at the ride average, or preview 25 km/h when none is
-   * available. Only `apply` sets the chosen speed on the ride.
-   */
+  /** Preview a sport-specific default when no average is available. */
   export function open(current: number | null, options: Context) {
     original = current;
-    const initial = units.speedTenths(current ?? 25);
-    whole = Math.floor(initial / 10);
-    tenths = initial % 10;
     context = options;
+    const kmh =
+      current ??
+      (onFoot(options.sport) ? footDefaults(options.sport).flatSpeed : 25);
+    const initial = running ? units.paceSeconds(kmh) : units.speedTenths(kmh);
+    const base = running ? 60 : 10;
+    whole = Math.floor(initial / base);
+    fraction = initial % base;
     sheet.showModal();
   }
 
@@ -121,8 +133,14 @@ average. Only applying the speed changes the ride.
   onclose={() => (context = undefined)}
 >
   <header>
-    <h2 id="speed-heading">Set average speed</h2>
-    <button class="round" aria-label="Close speed" data-dismiss>
+    <h2 id="speed-heading">{
+      running ? 'Set average pace' : 'Set average speed'
+    }</h2>
+    <button
+      class="round"
+      aria-label={running ? 'Close pace' : 'Close speed'}
+      data-dismiss
+    >
       <svg
         viewBox="0 0 24 24"
         width="20"
@@ -141,18 +159,27 @@ average. Only applying the speed changes the ride.
     <div class="speed-picker">
       <NumberWheel
         id="speed-whole"
-        label={'Whole ' + units.speedUnit}
+        label={
+          running
+            ? 'Minutes per ' + units.distanceUnit
+            : 'Whole ' + units.speedUnit
+        }
         max={maxWhole}
         bind:value={() => whole, setWhole}
       />
-      <span id="speed-decimal" aria-hidden="true">{decimalSeparator}</span>
+      <span id="speed-decimal" aria-hidden="true">{
+        running ? ':' : decimalSeparator
+      }</span>
       <NumberWheel
         id="speed-tenths"
-        label="Tenths"
-        max={maxTenths}
-        bind:value={tenths}
+        label={running ? 'Seconds' : 'Tenths'}
+        clock={running}
+        max={maxFraction}
+        bind:value={fraction}
       />
-      <span class="speed-unit" aria-hidden="true">{units.speedUnit}</span>
+      <span class={['speed-unit', { running }]} aria-hidden="true">{
+        running ? units.paceUnit : units.speedUnit
+      }</span>
     </div>
     <output id="speed-forecast" aria-atomic="true">
       {#if result}
@@ -175,7 +202,9 @@ average. Only applying the speed changes the ride.
           {@render point(result.next.name, result.next.timing, false)}
         {/if}
       {:else}
-        Choose your average speed.
+        {running
+          ? 'Choose a valid average pace.'
+          : 'Choose your average speed.'}
       {/if}
     </output>
     <button type="submit" class="primary capsule" disabled={!result}
@@ -202,6 +231,9 @@ average. Only applying the speed changes the ride.
     color: var(--muted);
     font-size: var(--text-base);
     pointer-events: none;
+  }
+  .speed-unit.running {
+    left: calc(50% + 4.375rem);
   }
   #speed-forecast {
     --tint: light-dark(#edf6ff, #132a41);

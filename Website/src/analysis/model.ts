@@ -1,9 +1,9 @@
 /** Numerical views of Companion's unchanged plan. Distances are metres and times seconds. */
 import {
-	cyclingEstimate,
-	type Physics,
+	timeEstimate,
 	type Stretch,
-} from '../../../Companion/src/lib/cycling.ts';
+} from '../../../Companion/src/lib/estimate.ts';
+import type { Physics } from '../../../Companion/src/lib/cycling.ts';
 import { RideSession } from '../../../Companion/src/lib/forecast.ts';
 import type {
 	Ride,
@@ -14,8 +14,8 @@ import { planRows } from '../time-breakdown.ts';
 
 export function profile(ride: Ride, average?: number) {
 	const stretches: Stretch[] = [];
-	const estimate = cyclingEstimate(ride, { trace: (s) => stretches.push(s) });
-	const rested = cyclingEstimate({
+	const estimate = timeEstimate(ride, { trace: (s) => stretches.push(s) });
+	const rested = timeEstimate({
 		...ride,
 		settings: { ...ride.settings, fatigue: 0 },
 	});
@@ -114,9 +114,10 @@ export function groups(data: Segment[], mode: Grouping) {
 				else add('From ' + (data[start].from / 1000).toFixed(3) + ' km');
 				break;
 			case 'limit':
-				if (s.capped < s.equilibrium) add('Downhill cap');
+				if (s.capped < s.equilibrium)
+					add('sport' in s ? 'Ascent limit' : 'Downhill cap');
 				if (s.atMinimum) add('Minimum speed');
-				if (s.atFloor) add('Power floor');
+				if (s.atFloor) add('sport' in s ? 'Speed at 60%' : 'Power floor');
 		}
 	});
 	const all = [...buckets.values()];
@@ -132,8 +133,8 @@ export function experiment(ride: Ride, changes: Variation, average?: number) {
 		changes;
 	const physics = { area, crr, density, efficiency, steepLimit, minimum };
 	const settings = { ...ride.settings, ...input };
-	const estimate = cyclingEstimate({ ...ride, settings }, { physics });
-	const rested = cyclingEstimate(
+	const estimate = timeEstimate({ ...ride, settings }, { physics });
+	const rested = timeEstimate(
 		{ ...ride, settings: { ...settings, fatigue: 0 } },
 		{ physics },
 	);
@@ -158,6 +159,8 @@ export function experiment(ride: Ride, changes: Variation, average?: number) {
 }
 
 export const bounds = {
+	flatSpeed: { low: 0.1, high: 50, unit: 'km/h', step: 0.1 },
+	climbRate: { low: 1, high: 5000, unit: 'm/h', step: 1 },
 	power: { low: 1, high: 2000, unit: 'W', step: 1 },
 	fatigue: { low: 0, high: 100, unit: '%/h', step: 0.01 },
 	pauseMinutes: { low: 0, high: 600, unit: 'min/h', step: 0.1 },
@@ -181,7 +184,8 @@ export function solve(
 		margin: NaN,
 		bound: false,
 	});
-	if (average != null && (key === 'power' || key === 'fatigue'))
+	const up = key === 'power' || key === 'flatSpeed' || key === 'climbRate';
+	if (average != null && (up || key === 'fatigue'))
 		return failure('Calculate the moving average first.');
 	if (key === 'stop' && point == null)
 		return failure('Choose a waypoint before the finish.');
@@ -211,7 +215,7 @@ export function solve(
 		}
 		return { value, unit, margin, name, bound: false };
 	}
-	const up = key === 'power';
+
 	let good = Math.round((up ? high : low) / step),
 		bad = Math.round((up ? low : high) / step);
 	let result = trial(good);
