@@ -948,9 +948,8 @@ computer may omit. Describe occasional use and when location updates stop.
 At `#example`, place the MSR ride beside the simulator in a portrait frame. On
 phones the explanation comes first. The simulator starts paused. Use the note
 and planned break at Röbel to connect the example to the Mac plan. Keep the
-simulated clock and location explicit in the caption. State that the GPX file
-stays in the browser and the demo does not access the device’s location. Keep
-instructions beside the demo.
+simulated clock and GPS position explicit in the caption. State that a visitor’s
+GPX file stays in the browser. Keep instructions beside the demo.
 
 Opening a panel inside the phone must leave the page at the same scroll
 position. Keep keyboard focus in the panel and allow normal scrolling on the
