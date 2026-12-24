@@ -1,17 +1,18 @@
 <!--
 @component
-The elevation profile on the dashboard, one line for each track segment. It
-is left out when the file has no usable elevations.
+The dashboard and overview share one profile with a line for each track
+segment. Omit it when the file has no usable elevations.
 -->
 <script lang="ts">
   import type { Ride } from '../lib/types.ts';
-  let { ride }: { ride: Ride } = $props();
+  let { ride, covered }: { ride: Ride; covered?: number } = $props();
 
   // Sample by distance, keeping the drawing bounded even for large GPX files.
   const paths = $derived.by(() => {
     const range = (ride.maxElevation ?? 0) - (ride.minElevation ?? 0);
     const strokes = [],
       areas = [];
+    const samples: { x: number; y: number; first: boolean }[] = [];
     if (ride.hasElevation && ride.totalDistance > 0) {
       for (const segment of ride.segments) {
         let first, last;
@@ -23,6 +24,7 @@ is left out when the file has no usable elevations.
           const y = range
             ? 64 - (58 * (point.elevation - ride.minElevation!)) / range
             : 35;
+          samples.push({ x, y, first: first === undefined });
           first ??= x;
           last = x;
           path.push(x + ' ' + y.toFixed(1));
@@ -33,37 +35,91 @@ is left out when the file has no usable elevations.
         areas.push(stroke + 'V70H' + first + 'Z');
       }
     }
-    return { area: areas.join(''), line: strokes.join('') };
+    return { samples, area: areas.join(''), line: strokes.join('') };
+  });
+
+  // Follow the sampled line even on sparse tracks. Never bridge two segments.
+  const cursor = $derived.by(() => {
+    if (covered == null || !paths.line) return null;
+    const x = (320 * covered) / ride.totalDistance;
+    const i = paths.samples.findIndex((sample) => sample.x >= x);
+    const b = paths.samples[i];
+    if (!b || b.first) return { x, y: b?.x === x ? b.y : null };
+    const a = paths.samples[i - 1];
+    return { x, y: a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x) };
   });
 </script>
 
 {#if paths.line}
   <svg
-    id="profile"
+    id={covered == null ? 'profile' : 'overview-profile'}
     viewBox="0 0 320 70"
     preserveAspectRatio="none"
     aria-label="Elevation profile"
     role="img"
   >
-    <defs>
-      <linearGradient id="elevation-fill" x1="0" x2="0" y1="0" y2="1">
-        <stop stop-color="#148bff" stop-opacity=".29" />
-        <stop offset="1" stop-color="#148bff" stop-opacity=".02" />
-      </linearGradient>
-    </defs>
-    <path d={paths.area} fill="url(#elevation-fill)" />
-    <path
-      d={paths.line}
-      stroke="var(--blue)"
-      stroke-width="1.7"
-      fill="none"
-      stroke-linejoin="round"
-      stroke-linecap="round"
-    />
+    {#if cursor}
+      <path d={paths.area} fill="var(--wash)" />
+      <path
+        d={paths.line}
+        stroke="var(--muted)"
+        stroke-opacity=".72"
+        stroke-width="1.4"
+        fill="none"
+        stroke-linejoin="round"
+      />
+      <svg width={cursor.x} height="70" overflow="hidden">
+        <path d={paths.area} fill="var(--blue)" fill-opacity=".17" />
+        <path
+          d={paths.line}
+          stroke="var(--blue)"
+          stroke-width="1.7"
+          fill="none"
+          stroke-linejoin="round"
+        />
+      </svg>
+      <path
+        d={'M' + cursor.x + ' 0V70'}
+        stroke="var(--blue)"
+        stroke-width="1.3"
+      />
+      {#if cursor.y != null}
+        <circle
+          cx={cursor.x}
+          cy={cursor.y}
+          r="5"
+          stroke="var(--paper)"
+          stroke-width="2"
+          fill="var(--blue)"
+        />
+      {/if}
+    {:else}
+      <defs>
+        <linearGradient id="elevation-fill" x1="0" x2="0" y1="0" y2="1">
+          <stop stop-color="#148bff" stop-opacity=".29" />
+          <stop offset="1" stop-color="#148bff" stop-opacity=".02" />
+        </linearGradient>
+      </defs>
+      <path d={paths.area} fill="url(#elevation-fill)" />
+      <path
+        d={paths.line}
+        stroke="var(--blue)"
+        stroke-width="1.7"
+        fill="none"
+        stroke-linejoin="round"
+        stroke-linecap="round"
+      />
+    {/if}
   </svg>
 {/if}
 
 <style>
+  #overview-profile {
+    width: 100%;
+    aspect-ratio: 320 / 70;
+    overflow: visible;
+    margin-top: 12px;
+  }
   #profile {
     width: 100%;
     height: clamp(52px, 8.7svh, 85px);

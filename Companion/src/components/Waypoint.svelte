@@ -107,10 +107,11 @@ and margin, with its planned break on the right.
   <div class={{ split: !!row.stop }}>
     <div>
       <div class="eyebrow">{row.label}</div>
-      {#if target && row.reached && !row.endpoint}
+      {#if (target || previous) && !timeline.hiddenPin}
         <button
           type="button"
           class="reached-name"
+          aria-label={'Details for ' + row.name}
           aria-haspopup="dialog"
           onclick={row.inspect}
           ><strong>{row.name}</strong></button
@@ -253,9 +254,11 @@ and margin, with its planned break on the right.
     height: 37px;
     font-size: var(--text-xl);
   }
-  /* The rider covers the pin on arrival. Keep the name available for edits. */
+  /* The arrow can cover either pin on the active leg. */
   .reached-name {
-    display: block;
+    display: inline-block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
     text-align: left;
     min-height: 0;
     padding-block: 9px;

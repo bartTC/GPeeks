@@ -9,7 +9,12 @@
  * unless they have scrolled away.
  */
 import { routeRows, timingById } from '../lib/route-rows.ts';
-import type { RideSession, Forecast, Timing } from '../lib/forecast.ts';
+import {
+  remainingMinutes,
+  type RideSession,
+  type Forecast,
+  type Timing
+} from '../lib/forecast.ts';
 import type { PositionState } from '../lib/position.ts';
 import type SpeedPicker from '../components/SpeedPicker.svelte';
 import type AlarmPicker from '../components/AlarmPicker.svelte';
@@ -647,6 +652,12 @@ export function openTimeline(
       state.distance < 50;
     Object.assign(trip, { index, done, atStart, off });
     const rough = result?.approximate ? '≈ ' : '';
+    trip.covered = state.distance ?? 0;
+    trip.eta =
+      result?.finish.arrival != null ? rough + time(result.finish.arrival) : '';
+    trip.minutes = result
+      ? remainingMinutes(result.finish, session.estimate?.pauseFactor)
+      : null;
     updateRows(
       index,
       result,

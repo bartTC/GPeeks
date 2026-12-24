@@ -82,6 +82,25 @@ export interface Forecast {
 }
 
 /**
+ * Minutes in the finish breakdown. Round successive subtotals so the rows
+ * add up even when the current break has a fraction of a minute left.
+ */
+export function remainingMinutes(
+  finish: Pick<Timing, 'moving' | 'elapsed'>,
+  pauseFactor = 1
+) {
+  const moving = Math.round(finish.moving / 60);
+  const withAllowance = Math.round((finish.moving * pauseFactor) / 60);
+  const total = Math.round(finish.elapsed / 60);
+  return {
+    moving,
+    allowance: withAllowance - moving,
+    breaks: total - withAllowance,
+    total
+  };
+}
+
+/**
  * Accept a speed from 0.1 to 99.9 km/h. Speed input uses tenths with a decimal
  * point or comma. Numeric speeds from running pace keep full precision.
  */

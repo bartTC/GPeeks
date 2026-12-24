@@ -9,6 +9,7 @@ top, with the rider between two waypoints and daylight behind the route.
   import { timeline as trip } from '../state/timeline.svelte.ts';
   import { ride } from '../state/ride.svelte.ts';
   import { settings } from '../state/settings.svelte.ts';
+  import RideOverview from './RideOverview.svelte';
   import SpeedPicker from './SpeedPicker.svelte';
   import LocationBanner from './LocationBanner.svelte';
   import TimelineActions from './TimelineActions.svelte';
@@ -22,6 +23,7 @@ top, with the rider between two waypoints and daylight behind the route.
   const previous = $derived(trip.rows[trip.index - 1]);
   let view: HTMLDialogElement;
   let controls: ReturnType<typeof openTimeline> | undefined;
+  let showOverview = $state(false);
   let speedPicker: SpeedPicker;
   let {
     openAlarm,
@@ -134,7 +136,15 @@ top, with the rider between two waypoints and daylight behind the route.
     <div id="leg-focus" class={{ off: trip.off, 'at-start': trip.atStart }}>
       {#if target}<Waypoint row={target} />{/if}
       <div id="here" class="axis-row">
-        <span id="rider" style:--glow={trip.glow} hidden={trip.hiddenPin}>
+        <button
+          id="rider"
+          type="button"
+          aria-haspopup="dialog"
+          aria-label={(ride.currentSession?.activity ?? 'Ride') + ' overview'}
+          onclick={() => (showOverview = true)}
+          style:--glow={trip.glow}
+          hidden={trip.hiddenPin}
+        >
           <svg
             width="23"
             height="23"
@@ -144,7 +154,7 @@ top, with the rider between two waypoints and daylight behind the route.
           >
             <path d="M2 11 22 2 13 22l-2-9z" />
           </svg>
-        </span>
+        </button>
         <div class="here-text">
           <div class="eyebrow">{trip.label}</div>
           <div class="remaining">
@@ -234,6 +244,12 @@ top, with the rider between two waypoints and daylight behind the route.
 </dialog>
 
 <SpeedPicker bind:this={speedPicker} />
+{#if showOverview && ride.currentSession}
+  <RideOverview
+    session={ride.currentSession}
+    onclose={() => (showOverview = false)}
+  />
+{/if}
 
 <style>
   /* Safari draws the scrolling document behind its bars. A fixed dialog
@@ -412,9 +428,8 @@ top, with the rider between two waypoints and daylight behind the route.
   #leg-focus > :global(*) {
     --rail: var(--blue);
   }
-  /* Draw the arrow above the pins but let taps reach the waypoint beneath. */
   #rider {
-    pointer-events: none;
+    touch-action: pan-y pinch-zoom;
     position: absolute;
     left: calc(var(--axis) - 22px);
     top: 0;

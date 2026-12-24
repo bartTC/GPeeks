@@ -117,7 +117,10 @@ test('timeline rider stays on start while progress rounds to zero', async () => 
   await tapRider(page);
   await expect(page.locator('#map-detail')).toBeHidden();
   await expect(page.locator('#preferences')).toBeHidden();
-  await expect(page.locator('#ride-timeline button#rider')).toHaveCount(0);
+  await expect(
+    page.getByRole('dialog', { name: 'Ride overview' })
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Close overview' }).tap();
   await move(51);
   await expect(start).toBeVisible();
   await expect(start).toHaveText('✓');
@@ -196,7 +199,7 @@ async function rideMidway(
   return { page, ride, measure, rider, expectBetween };
 }
 
-test('taps pass through the rider to a partly or fully covered waypoint', async () => {
+test('the arrow opens the overview and the covered waypoint opens by name', async () => {
   const { page, ride, measure } = await rideMidway();
   for (const metres of [4850, 5000]) {
     await ride(metres);
@@ -209,6 +212,8 @@ test('taps pass through the rider to a partly or fully covered waypoint', async 
       expectClose(offset, 0, { delta: 1 });
     }
     await tapRider(page);
+    await page.getByRole('button', { name: 'Close overview' }).tap();
+    await page.locator('.target .reached-name').tap();
     await expect(page.locator('#map-detail')).toBeVisible({ timeout: 1200 });
     await expect(page.locator('#point-title')).toHaveText('Mid');
     await page.getByRole('button', { name: 'Close details' }).tap();
@@ -369,9 +374,7 @@ test.each([
         await new Promise(requestAnimationFrame);
         // While the rows glide, the rider stays in front of the pins and the
         // line: what is drawn at its middle and near its edges is the rider.
-        // Include the passive arrow in hit testing just to check paint order.
         const rider = document.querySelector<HTMLElement>('#rider')!;
-        rider.style.pointerEvents = 'auto';
         const r = rider.getBoundingClientRect();
         const x = r.x + r.width / 2;
         const hidden = [-16, 0, 16].filter(
@@ -380,7 +383,6 @@ test.each([
               document.elementFromPoint(x, r.y + r.height / 2 + dy)
             )
         );
-        rider.style.removeProperty('pointer-events');
         return { frames: [first, snapshot()], hidden };
       },
       54.2255 + after / 111195
@@ -596,7 +598,7 @@ test('timeline fills the screen behind the floating actions', async () => {
     const finish = page.locator('.finish');
     const top = (await finish.boundingBox())!.y;
     expect(
-      (await finish.locator('button').boundingBox())!.y - top
+      (await finish.locator('.waypoint-pin').boundingBox())!.y - top
     ).toBeGreaterThanOrEqual(14);
     expect(
       (await finish.locator('.eyebrow').boundingBox())!.y - top
@@ -829,7 +831,9 @@ test('timeline fills available height on short rides', async () => {
   };
 
   const midpoint =
-    ((await centre('.finish button')) + (await centre('.start button'))) / 2;
+    ((await centre('.finish .waypoint-pin')) +
+      (await centre('.start .waypoint-pin'))) /
+    2;
   expectClose(await centre('#rider'), midpoint, { delta: 1 });
   expectClose(await centre('.leg.current'), midpoint, { delta: 1 });
   await page.keyboard.press('Escape');
@@ -838,10 +842,10 @@ test('timeline fills available height on short rides', async () => {
   await page.evaluate('sendFix(54.230, 13.09)');
   await page.locator('#timeline').tap();
   await checkFit();
-  const before = await centre('.target button');
+  const before = await centre('.target .waypoint-pin');
   await page.setViewportSize({ width: 390, height: 944 });
   await checkFit();
-  expect(await centre('.target button')).toBeGreaterThan(before);
+  expect(await centre('.target .waypoint-pin')).toBeGreaterThan(before);
   await page.evaluate('sendFix(54.26, 13.09)');
   await expect(track.locator('.target')).toContainText('CP1');
   await checkFit();
@@ -1449,6 +1453,10 @@ test('timeline live leg break off track and finish', async () => {
   await expect(focus).toContainText('Times are approximate');
   await expect(focus).toContainText('direct');
   await tapRider(page);
+  await expect(
+    page.getByRole('dialog', { name: 'Ride overview' })
+  ).toContainText('≈');
+  await page.getByRole('button', { name: 'Close overview' }).tap();
   await expect(page.locator('#preferences')).toBeHidden();
   await expect(page.locator('#map-detail')).toBeHidden();
   await page.evaluate('sendFix(53.0555, 13.09)');
@@ -1471,7 +1479,7 @@ test('timeline live leg break off track and finish', async () => {
     'Leave 15:13'
   );
   await expect(view.locator('#rider')).toBeVisible();
-  await focus.locator('.target .waypoint-pin').tap();
+  await focus.locator('.target .reached-name').tap();
   await expect(page.locator('#preferences')).toBeHidden();
   await expect(page.locator('#point-title')).toHaveText('Lunch');
   await page.getByRole('button', { name: 'Close details' }).tap();

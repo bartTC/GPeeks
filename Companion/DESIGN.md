@@ -88,6 +88,7 @@ rider can edit a break in the same way from each one.
 | --------------------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------- |
 | [Dashboard](#dashboard)                                   | Is this the ride I meant to open?            | The route outline, title, totals and access to the timeline.                  |
 | [Timeline](#timeline)                                     | What comes next and how much time do I have? | The active leg, the next waypoint and its forecast.                           |
+| [Ride overview](#ride-overview)                           | How much time do I need to finish?           | Route progress, the finish forecast and the minutes each part adds.           |
 | [Map](#map)                                               | Where is this point on the route?            | The route, pins, the rider's position when available and room to pan.         |
 | [Waypoint list](#waypoint-list)                           | Where are the stops in my plan?              | Every visible waypoint, distance from the start, cut-offs and planned breaks. |
 | [Waypoint details](#waypoint-details)                     | What do I need to know about this stop?      | The full note, times, map links and available break actions.                  |
@@ -466,10 +467,10 @@ free for the filename and alarm. Show low GPS accuracy in the location banner.
 
 #### Waypoints and notes
 
-The waypoint pin opens details. When the rider reaches an intermediate waypoint,
-the rider pin can cover the waypoint pin. Let the name open details there too.
-Elsewhere leave names free for scrolling. Keep the full note scrollable beneath
-the heading in details.
+The waypoint pin opens details. The rider pin can cover either end of the active
+leg, so let both names open details while the rider pin is visible. Elsewhere
+leave names free for scrolling. Keep the full note scrollable beneath the
+heading in details.
 
 Place the note directly below the waypoint name and any break, before the times.
 Align it with the name and leave the timeline as the only vertical line. At the
@@ -531,10 +532,10 @@ and dawn and the light is the same on departure, omit the band too.
 
 #### Rider position and movement
 
-Keep the rider pin passive. Allow scrolling from the pin and pass taps through
-to any waypoint underneath. Move the rider pin along the line while the estimate
-stays in place. Place it as far between the two pins of its leg as the metres
-ridden say, so that it moves at the pace of the ride and never jumps:
+A tap on the arrow opens the [ride overview](#ride-overview). Allow scrolling
+from the pin. Move the rider pin along the line while the estimate stays in
+place. Place it as far between the two pins of its leg as the metres ridden say,
+so that it moves at the pace of the ride and never jumps:
 
 - Keep it on the start pin for the first 50 metres, then show its position along
   the leg.
@@ -576,6 +577,23 @@ stays in view. Otherwise point the arrow towards the leg and label it **Back to
 start** before the first fix or **Find me** during the ride. Place it 12 px
 above the bottom safe area. Raise it only when the simulator dock needs the
 space.
+
+### Ride overview
+
+Open the sheet from the position arrow once there is a fix and until the finish.
+Keep the forecast live. Close it with the close button, a downward drag or a tap
+outside to return to the same timeline. Opening or closing the sheet leaves the
+plan and the current average alone.
+
+Show distance covered and the share of the route above the profile. Mark the
+rider on the profile and colour the covered part blue. Without elevations, omit
+the profile and show a dash for ascent. Put ETA first, followed by distance and
+ascent left. Without a forecast, show where to set the average.
+
+Below the three figures, align hours and minutes in a sum ending with **Time
+remaining**. Leave out zero hours. Show the rate beside **Stop allowance** and
+combine the wait still to come with **Upcoming planned breaks**. Omit unused
+terms. Keep the read-only settings collapsed on each opening.
 
 ### Map
 
@@ -845,6 +863,7 @@ focus stays visible and returns to a useful place.
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | Open a ride with location blocked.             | The plan remains readable and the message offers a way to check access.                                       |
 | Move off track, then return.                   | The **direct** distance and the offset are distinct. The cut-off stays fixed as the arrival changes.          |
+| Open the overview and pass a planned stop.     | The sum drops the unused wait and keeps the hourly allowance for the moving time left.                        |
 | Approach a planned stop, then ride through it. | The pins turn gold together. The passed stop keeps its muted plan and the forecast drops the unused wait.     |
 | Preview a longer lunch break near a cut-off.   | The later arrival and signed margin change together. Closing without applying restores the original forecast. |
 | Set a speed on the last leg.                   | The preview shows the finish once. The wheels stay still as the comparison changes.                           |
