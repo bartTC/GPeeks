@@ -38,6 +38,8 @@ with sync_playwright() as playwright:
     }""")
     response = page.goto(base + "/companion/")
     assert response.ok, response.status
+    # The full product name in the heading already includes the site name.
+    expect(page).to_have_title(page.locator("main h1").inner_text())
     expect(page.locator('header nav a[href="/mcp/"] + a[href="/companion/"]')).to_have_attribute(
         "aria-current", "page"
     )

@@ -9,7 +9,8 @@
 		"description": "Connect Claude, ChatGPT or another AI assistant to GPeeks. Ask about your route, add waypoints and adjust your plan on the map."
 	},
 	"companion": {
-		"title": "Companion",
+		"title": "GPeeks Companion",
+		"navigation": "Companion",
 		"description": "Look up GPX waypoints, notes, planned stops and cut-offs on your phone. Companion checks your position while open and stops requesting it in the background."
 	},
 	"download": {

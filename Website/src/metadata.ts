@@ -39,7 +39,10 @@ export async function metadata(page: Page, canonical: URL) {
 	const previewImage = new URL(`social/${preview}.jpg`, home).href;
 	const details = article ? page : page === 'home' ? product : sections[page];
 	const name = 'title' in details ? details.title : product.name;
-	const title = page === 'home' ? name : `${name} · ${product.name}`;
+	const title =
+		page === 'home' || page === 'companion'
+			? name
+			: `${name} · ${product.name}`;
 	const { description } = details;
 	if (!name?.trim() || !description?.trim())
 		throw new Error(`Missing metadata for ${canonical}`);
