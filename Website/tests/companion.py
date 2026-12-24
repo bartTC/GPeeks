@@ -58,7 +58,7 @@ with sync_playwright() as playwright:
     expect(fastest).to_be_checked()
     expect(frame.locator("#sim-rate")).to_have_value("1000")
     assert frame.locator("body").evaluate("() => rates.at(-1)") == "1000"
-    take_break = controls.get_by_role("button", name="Take a 30-minute break")
+    take_break = controls.get_by_role("button", name="Simulate a 30-minute break")
     expect(controls.get_by_role("button")).to_have_count(3)
     expect(clock).to_be_visible()
     for width in (320, 390, 810, 1200, 1440):
@@ -151,13 +151,27 @@ with sync_playwright() as playwright:
     expect(frame.locator("#leg-focus")).to_contain_text("Finished!")
     slider.press("Home")
     expect(clock).to_have_text("03:00")
-    for speed in ("60", "300"):
+    # Keyboard focus must not leave a second tooltip when the pointer takes over.
+    hints = controls.locator("span:visible")
+    fastest.focus()
+    expect(hints).to_have_text(["Set playback speed to 1000×"])
+    fastest.press("Escape")
+    expect(hints).to_have_count(0)
+    slider.press("Home")
+    fastest.focus()
+    expect(hints).to_have_count(1)
+    for speed in ("60", "1000", "300"):
         choice = speeds.get_by_role("radio", name=speed + "×")
         choice.hover()
-        expect(speeds.get_by_text(speed + "×", exact=True)).to_be_visible()
+        expect(hints).to_have_count(1)
+        expect(hints).to_have_text(f"Set playback speed to {speed}×")
         choice.click()
         expect(choice).to_be_checked()
         expect(frame.locator("#sim-rate")).to_have_value(speed)
+    take_break.hover()
+    expect(hints).to_have_text(["Simulate a 30-minute break"])
+    page.mouse.move(0, 0)
+    expect(hints).to_have_count(0)
     play.click()
     expect(clock).not_to_have_text("03:00")
     take_break.click()

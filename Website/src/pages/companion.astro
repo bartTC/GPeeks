@@ -140,7 +140,7 @@ const limits = [
 				</p>
 				<fieldset
 					id="playback"
-					class="flex min-w-0 items-center gap-1 rounded-full bg-paper p-1 font-medium text-ink min-[440px]:gap-2 min-[440px]:p-2 desktop:gap-4"
+					class="relative flex min-w-0 items-center gap-1 rounded-full bg-paper p-1 font-medium text-ink min-[440px]:gap-2 min-[440px]:p-2 desktop:gap-4"
 					aria-label="Ride playback"
 					disabled
 				>
@@ -178,7 +178,7 @@ const limits = [
 									name="speed"
 									value={rate}
 									checked={rate === 1000}
-									aria-label={`${rate}×`}
+									aria-label={`Set playback speed to ${rate}×`}
 									class="absolute inset-0 size-full opacity-0"
 								/>
 								<svg
@@ -188,20 +188,13 @@ const limits = [
 								>
 									<path d={path} fill="currentColor" fill-rule="evenodd" />
 								</svg>
-								<span
-									aria-hidden="true"
-									class="pointer-events-none absolute bottom-full mb-3 rounded-full bg-ink px-3 py-1 text-small whitespace-nowrap text-paper"
-								>
-									{rate}×
-								</span>
 							</label>
 						))}
 					</div>
 					<button
 						type="button"
 						value="break"
-						class="relative"
-						aria-label="Take a 30-minute break"
+						aria-label="Simulate a 30-minute break"
 					>
 						<svg
 							viewBox="0 0 24 24"
@@ -214,12 +207,6 @@ const limits = [
 						>
 							<path d="M3 9h14v6a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6zM17 9h2a3 3 0 0 1 0 6h-2M6 3v2m4-2v2m4-2v2" />
 						</svg>
-						<span
-							aria-hidden="true"
-							class="pointer-events-none absolute bottom-full mb-3 rounded-full bg-ink px-3 py-1 text-small whitespace-nowrap text-paper"
-						>
-							30 min
-						</span>
 					</button>
 					<button type="button" value="reset" title="Reset" aria-label="Reset">
 						<svg
@@ -234,6 +221,10 @@ const limits = [
 							<path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" />
 						</svg>
 					</button>
+					<span
+						aria-hidden="true"
+						class="pointer-events-none absolute right-0 bottom-full mb-1 rounded-full bg-ink px-3 py-1 text-small text-paper empty:hidden"
+					></span>
 				</fieldset>
 			</div>
 			<figure class="mx-auto w-full max-w-[25rem]">
@@ -340,6 +331,27 @@ const limits = [
 	const play = panel.querySelector<HTMLButtonElement>('[value="play"]')!;
 	const takeBreak = panel.querySelector<HTMLButtonElement>('[value="break"]')!;
 
+	// One hint for both pointer and keyboard input. Its text is the accessible name.
+	const hint = panel.querySelector('span')!;
+	for (const control of [...speeds, takeBreak]) {
+		const show = () => {
+			if (control.matches(':enabled')) hint.textContent = control.ariaLabel;
+		};
+		const hide = () => {
+			if (hint.textContent === control.ariaLabel) hint.textContent = '';
+		};
+		control.addEventListener('pointerenter', show);
+		control.addEventListener('pointerleave', hide);
+		control.addEventListener('pointercancel', hide);
+		control.addEventListener('focus', () => {
+			if (control.matches(':focus-visible')) show();
+		});
+		control.addEventListener('blur', hide);
+	}
+	panel.addEventListener('keydown', (event) => {
+		if (event.key === 'Escape') hint.textContent = '';
+	});
+
 	function send(action: string, value?: number | string) {
 		frame.contentWindow?.postMessage(
 			{ type: 'ride-control', action, value },
@@ -437,10 +449,6 @@ const limits = [
 	}
 	#playback :enabled {
 		cursor: pointer;
-	}
-	#playback button:not(:focus-visible, :enabled:hover, :active) span,
-	#playback label:not(:has(:focus-visible, :enabled:hover, :active)) span {
-		display: none;
 	}
 	#playback label:has(:focus-visible),
 	#playback label:has(:enabled:hover),
