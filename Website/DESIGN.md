@@ -957,6 +957,7 @@ align it with the list. Start the list with Changelog. Link to separate articles
 for GPeeks for Mac, GPeeks Companion and the GPeeks skill.
 
 Use the Documentation section of `README.md` for groups, order and descriptions.
+The changelogs go without a description, since their titles say enough.
 `src/docs.ts` matches each source path to its article. Keep article links on the
 site, including Working on GPeeks. A link to a repository file outside the
 collection goes to GitHub. Missing articles or unlisted documents stop the
@@ -989,7 +990,9 @@ with `.prose` in Text large at up to 800 px, starting in column five on desktop.
   [ChapterNav](#chapternav). On desktop, align the target heading with the
   sticky contents, 24 px from the top of the window. Keep the chosen heading
   marked during the scroll and jump immediately with reduced motion. End with a
-  hairline and a link back to Documentation.
+  hairline and “← Overview”, which leads back to Documentation. A changelog
+  always has this list: the titles of all three changelogs, the open one in
+  medium-weight ink with its versions or months indented below it.
 - **Links.** Write Markdown links relative to the source file so they work on
   GitHub. Resolve them against the collection in `src/docs.ts`, preserving
   queries and section anchors. For example,

@@ -46,7 +46,8 @@ checks the links and uses the same groups and order on the site. The first
 heading supplies the article title. A summary after the link in the index
 overrides the opening sentence.
 
-The first three links point into [CHANGELOG.md](../CHANGELOG.md). In
+The first three links point into [CHANGELOG.md](../CHANGELOG.md). Their
+descriptions for search engines are in [src/docs.ts](src/docs.ts). In
 development, [src/data/changelog-preview.md](src/data/changelog-preview.md) adds
 sample entries while the Mac has only one release or Companion or the skill has
 only one month of history. Each preview ends independently. The static build

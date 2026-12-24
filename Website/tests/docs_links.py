@@ -59,6 +59,8 @@ with sync_playwright() as playwright:
 
     first = page.locator("main section").first
     expect(first.locator("h2")).to_have_text("Changelog")
+    # The titles say enough. Only the browser and search engines get a description.
+    expect(first.locator("li a > span:first-child")).to_have_text(["GPeeks for Mac", "GPeeks Companion", "GPeeks Skill"])
     expect(page.locator('main a[href="/features/"]')).to_have_count(0)
     for index, app in enumerate(("mac", "companion", "skill")):
         first.locator("a").nth(index).click()
@@ -69,6 +71,17 @@ with sync_playwright() as playwright:
         title = f"{app.title()} Changelog"
         expect(page.locator("main h1")).to_have_text(title)
         expect(page).to_have_title(f"{title} · GPeeks")
+        assert page.locator('meta[name="description"]').get_attribute("content").startswith("What’s new in")
+        # The left column leads to all three and marks the one that is open.
+        logs = page.locator('[data-contents] li a[href$="-changelog/"]')
+        expect(logs).to_have_text(["Mac Changelog", "Companion Changelog", "Skill Changelog"])
+        expect(page.locator('[data-contents] a[aria-current="page"]')).to_have_text(title)
+        expect(page.locator('[data-contents] > a[href$="/docs/"]')).to_have_text("← Overview")
+        # Following the headings of the article leaves that mark alone.
+        page.mouse.wheel(0, 2000)
+        page.wait_for_function("scrollY > 0")
+        page.evaluate("() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
+        expect(page.locator('[data-contents] a[aria-current="page"]')).to_have_text(title)
         if app != "mac":
             expect(article.locator("h2 + ul")).to_have_count(article.locator("h2").count())
             expect(article.locator("li > time")).to_have_count(article.locator("li").count())

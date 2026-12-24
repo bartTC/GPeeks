@@ -5,31 +5,63 @@ import { allDocs } from '../../docs';
 
 export async function getStaticPaths() {
 	const docs = await allDocs();
-	return docs.map((doc) => ({ params: { id: doc.id }, props: { doc } }));
+	const changelogs = docs.filter((doc) => !('Content' in doc));
+	return docs.map((doc) => ({
+		params: { id: doc.id },
+		props: { doc, changelogs },
+	}));
 }
 
-const { doc } = Astro.props;
+const { doc, changelogs } = Astro.props;
 
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+// A single heading needs no contents. A changelog lists all three, with its own
+// versions or months below its title.
+const headings =
+	doc.contents.length > 1
+		? doc.contents.map((heading) => ({
+				text: heading.text,
+				href: `#${heading.slug}`,
+				nested: heading.depth === 3 || !('Content' in doc),
+				current: false,
+			}))
+		: [];
+const contents =
+	'Content' in doc
+		? headings
+		: changelogs.flatMap(({ id, title }) => [
+				{
+					text: title,
+					href: `${base}/docs/${id}/`,
+					nested: false,
+					current: id === doc.id,
+				},
+				...(id === doc.id ? headings : []),
+			]);
 ---
 
 <Base page={doc} dark>
 	<TitleBand title={doc.title} />
 	<div class="page section grid gap-x-6 desktop:grid-cols-12">
-		{doc.contents.length > 1 && (
+		{contents.length > 0 && (
 			<nav
 				class="sticky top-6 hidden max-h-dvh pb-6 self-start overflow-y-auto pr-6 desktop:col-span-3 desktop:block"
 				aria-label="Contents"
 				data-contents
 			>
 				<ul class="flex flex-col gap-2 text-small text-muted">
-					{doc.contents.map((heading) => (
-						<li class:list={[heading.depth === 3 && 'pl-4']}>
+					{contents.map((entry) => (
+						<li class:list={[entry.nested && 'pl-4']}>
 							<a
-								class="relative block transition-colors hover:text-ink data-current:font-medium data-current:text-ink"
-								href={`#${heading.slug}`}
+								class:list={[
+									'relative block transition-colors hover:text-ink data-current:font-medium data-current:text-ink',
+									entry.current && 'font-medium text-ink',
+								]}
+								href={entry.href}
+								aria-current={entry.current ? 'page' : undefined}
 							>
-								{heading.text}
+								{entry.text}
 							</a>
 						</li>
 					))}
@@ -38,7 +70,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 					class="mt-6 block border-t border-line pt-6 text-small text-muted transition-colors hover:text-ink"
 					href={`${base}/docs/`}
 				>
-					← Back to the documentation
+					← Overview
 				</a>
 			</nav>
 		)}
@@ -91,7 +123,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 	const contents = document.querySelector('[data-contents]');
 	if (contents) {
 		const links = Array.from(
-			contents.querySelectorAll<HTMLAnchorElement>('li a'),
+			contents.querySelectorAll<HTMLAnchorElement>('li a[href^="#"]'),
 		);
 		const navigation = sectionNavigation(links, select, mark);
 		let waiting = false;

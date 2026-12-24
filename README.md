@@ -89,11 +89,9 @@ For the web projects, see the setup and test instructions for
 
 Changelog:
 
-- [GPeeks for Mac](CHANGELOG.md): what’s new in the Mac app, by version.
-- [GPeeks Companion](CHANGELOG.md#companion): what’s new in the phone app, by
-  month.
-- [GPeeks Skill](CHANGELOG.md#skill): what’s new in the skill for assistants, by
-  month.
+- [GPeeks for Mac](CHANGELOG.md)
+- [GPeeks Companion](CHANGELOG.md#companion)
+- [GPeeks Skill](CHANGELOG.md#skill)
 
 How the numbers come about:
 
