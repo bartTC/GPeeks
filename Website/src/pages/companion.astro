@@ -1,0 +1,200 @@
+---
+import Button from '../components/Button.astro';
+import ChapterNav from '../components/ChapterNav.astro';
+import DarkBand from '../components/DarkBand.astro';
+import DemoSection from '../components/DemoSection.astro';
+import Opening from '../components/Opening.astro';
+import ReferenceList from '../components/ReferenceList.astro';
+import TextLink from '../components/TextLink.astro';
+import TitleBand from '../components/TitleBand.astro';
+import Base from '../layouts/Base.astro';
+import { sections } from '../site';
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const app = 'https://companion.gpeeks.app/';
+
+const features = [
+	{
+		label: 'Waypoints and notes',
+		text: 'Open a waypoint to read its full name and note, check its type or see where it lies on the map.',
+	},
+	{
+		label: 'Current position',
+		text: 'With location access enabled, Companion matches your position to the route. The timeline shows the next waypoint, the distance left and the estimated riding time.',
+	},
+	{
+		label: 'Arrival times and cut-offs',
+		text: 'Companion estimates arrival times from your current position and the time on your phone. It includes planned stops and shows how much time you have left before each cut-off.',
+	},
+	{
+		label: 'Changes to your plan',
+		text: 'Preview how a different moving average or a longer break would affect later arrivals. Changes you apply stay on your phone. The original GPX file stays unchanged.',
+	},
+	{
+		label: 'Offline use',
+		text: 'Once Companion shows “Route available offline”, you can reopen the ride, read notes and check arrival times without a connection. The background map needs internet access.',
+	},
+	{
+		label: 'Location and battery use',
+		text: 'Companion stops requesting location updates when you lock your phone or switch apps. When you return, it uses a fresh reading to find your position on the route.',
+	},
+];
+
+const limits = [
+	{
+		label: 'No navigation',
+		text: 'The map shows the route, your position and the waypoints. Companion gives no turn-by-turn directions or voice instructions and won’t reroute you if you leave the track.',
+	},
+	{
+		label: 'No activity recording',
+		text: 'Companion remembers your last position along the route so you can resume the ride. It saves no GPS track or history of past rides.',
+	},
+	{
+		label: 'No background tracking',
+		text: 'If you pass a waypoint while your phone is locked, Companion can tell you’ve passed it once you reopen the app. It can’t tell when you arrived or how long you stopped.',
+	},
+	{
+		label: 'No replacement for a bike computer',
+		text: 'Companion is for occasional checks. It doesn’t display a continuous feed of training data from sensors such as a heart rate monitor or power meter.',
+	},
+	{
+		label: 'No Strava integration',
+		text: 'Companion doesn’t upload activities, collect training statistics or sync rides with Strava or other fitness platforms.',
+	},
+	{
+		label: 'No account or cloud storage',
+		text: 'Companion keeps one ride on your phone. Opening another GPX file replaces it. There’s no account and no automatic sync with your Mac or other devices.',
+	},
+];
+---
+
+<Base page="companion" dark>
+	<TitleBand title={sections.companion.title} overview />
+	<ChapterNav
+		label="Companion chapters"
+		chapters={[
+			['overview', 'Overview'],
+			['example', 'Demo'],
+			['features', 'What it does'],
+			['limits', 'What it doesn’t do'],
+		]}
+	/>
+
+	<Opening chapterId="overview">
+		<Fragment slot="title">Your GPX <mark>waypoints</mark>{' '}
+			<span class="inline-block">on your phone</span>
+		</Fragment>
+		<p>
+			Bike computers vary in how they handle GPX waypoints. Some omit waypoints,
+			shorten their names or leave out the notes you wrote while planning your
+			ride.
+		</p>
+		<p>
+			GPeeks Companion is a web app that reads the <em>original GPX file</em> on
+			your phone. It understands the waypoint types, notes, planned stops and
+			cut-off times you saved in GPeeks on your Mac.
+		</p>
+		<p>
+			Open Companion to check how far you are from the next stop or look up a
+			note. You can put your phone away again. Companion only requests your
+			location while the app is visible.
+		</p>
+		<Button class="self-start" href={app}>Open Companion</Button>
+	</Opening>
+
+	<DemoSection id="example">
+		<Fragment slot="title">Demo</Fragment>
+		<div class="grid items-center gap-8 tablet:grid-cols-2 desktop:gap-16">
+			<div class="max-w-measure space-y-6 text-large">
+				<h3 class="text-h2">MSR 2027</h3>
+				<p>
+					The 306 km ride has seven rest stops. Each has a cut-off time. The
+					plan includes an hour’s break in Röbel.
+				</p>
+				<p>
+					Open <strong>Waypoints</strong> and select{' '}
+					<strong>Rest Stop Röbel</strong> to read the note in the GPX file and
+					check the planned break.
+				</p>
+				<p>
+					Choose <strong>Open timeline</strong> and press <strong>Play</strong>{' '}
+					to move along the route. Select a stop to see how changing the length
+					of a break affects later arrivals.
+				</p>
+			</div>
+			<figure class="mx-auto w-full max-w-[25rem]">
+				<iframe
+					class="phone w-full bg-paper"
+					src={`${base}/ride-demo/index.html`}
+					loading="lazy"
+					title="GPeeks Companion simulator with the MSR 2027 ride"
+					allow="geolocation 'none'"
+				></iframe>
+				<noscript>The interactive demo requires JavaScript.</noscript>
+				<figcaption class="mt-4 text-center text-small">
+					The demo uses a simulated clock and GPS position. It doesn’t access
+					your location or save changes.
+				</figcaption>
+			</figure>
+		</div>
+	</DemoSection>
+
+	<ReferenceList id="features" items={features}>
+		<Fragment slot="title">What Companion does</Fragment>
+		Companion reads the GPX file directly. If it lacks the cycling settings or
+		elevation data needed for a time estimate, you can enter your moving
+		average.
+		<TextLink
+			slot="link"
+			class="mt-4 inline-block"
+			href={`${base}/docs/companion-speed/`}
+		>How Companion estimates moving time</TextLink>
+	</ReferenceList>
+
+	<section id="limits" class="bg-panel">
+		<ReferenceList items={limits}>
+			<Fragment slot="title">What Companion doesn’t do</Fragment>
+			Keep using your bike computer or your usual apps for navigation and ride
+			recording.
+			<TextLink
+				slot="link"
+				class="mt-4 inline-block"
+				href={`${base}/docs/companion-data/`}
+			>What Companion stores on your phone</TextLink>
+		</ReferenceList>
+	</section>
+
+	<DarkBand slot="closing">
+		<div class="page flex items-center justify-between gap-6 py-12 tablet:py-16">
+			<div class="flex flex-wrap items-center gap-6">
+				<Button href={app} dark large>Open Companion</Button>
+				<TextLink
+					class="text-paper [--rule:var(--color-line-on-dark)]"
+					href={`${base}/docs/companion/`}
+				>Read the documentation</TextLink>
+			</div>
+			<img
+				class="hidden desktop:block"
+				width="156"
+				height="156"
+				src={`${base}/companion-qr.svg`}
+				alt="Scan to open companion.gpeeks.app on your phone"
+			/>
+		</div>
+	</DarkBand>
+</Base>
+
+<style>
+	.phone {
+		display: block;
+		height: clamp(35rem, 80svh, 49rem);
+		border: 0.5rem solid var(--color-ink);
+		border-radius: 2rem;
+	}
+
+	@media (scripting: none) {
+		.phone {
+			display: none;
+		}
+	}
+</style>

@@ -16,7 +16,7 @@ with sync_playwright() as playwright:
     back = nav.locator('a[href="#top"]')
     header = page.locator("header#top")
 
-    for path, target in [("features", "waypoints"), ("mcp", "connect")]:
+    for path, target in [("features", "waypoints"), ("mcp", "connect"), ("companion", "limits")]:
         url = f"{base}/{path}/"
         for width in (1920, 1440, 1280, 810, 390):
             page.set_viewport_size({"width": width, "height": 750})

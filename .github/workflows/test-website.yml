@@ -6,6 +6,12 @@ on:
     paths: &inputs
       - .github/workflows/test-website.yml
       - Website/**
+      - Companion/src/**
+      - Companion/public/**
+      - Companion/tools/**
+      - Companion/package.json
+      - Companion/package-lock.json
+      - Companion/vite.config.js
       - Shared/Artwork/**
       - Shared/Icons/**
       - Documentation/**
@@ -39,7 +45,9 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: Website/package-lock.json
+          cache-dependency-path: |
+            Website/package-lock.json
+            Companion/package-lock.json
       - uses: actions/setup-python@v6
         with:
           python-version: "3.14"

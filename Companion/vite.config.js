@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { basename, resolve } from 'node:path';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { defineConfig, loadEnv } from 'vite';
 
@@ -97,10 +97,15 @@ function offlineWorker() {
 /**
  * The ordinary build is the installable app. The "demo" mode builds the
  * simulator: `#ride-runtime` is the simulator's, with no manifest, no service
- * worker and a separate, optional Maps token.
+ * worker and a separate, optional Maps token. The website embeds the same
+ * simulator with the MSR route and always draws the track locally.
  */
 export default defineConfig(({ mode }) => {
-  const demo = mode === 'demo';
+  const website = mode === 'website';
+  const demo = website || mode === 'demo';
+  const sample = website
+    ? '../Website/src/assets/msr.gpx'
+    : '../Fixtures/waypoints/evening-ride.gpx';
   const mapKey = demo ? 'GPEEKS_SIM_MAPKIT_TOKEN' : 'GPEEKS_MAPKIT_TOKEN';
   const env = loadEnv(mode, here, mapKey);
   return {
@@ -110,6 +115,7 @@ export default defineConfig(({ mode }) => {
     envDir: here,
     resolve: {
       alias: {
+        '#sample.gpx?raw': resolve(here, sample) + '?raw',
         '#ride-runtime': resolve(
           here,
           demo ? 'src/simulator/demo.ts' : 'src/lib/device.ts'
@@ -123,14 +129,18 @@ export default defineConfig(({ mode }) => {
         ? {
             name: 'companion-demo',
             transformIndexHtml: (html) =>
-              html.replace(/<link rel="manifest"[^>]*>/, '')
+              html.replace(
+                /<link rel="manifest"[^>]*>/,
+                website ? '<meta name="robots" content="noindex">' : ''
+              )
           }
         : offlineWorker()
     ],
     define: {
       __DEMO__: demo,
+      __SAMPLE_NAME__: JSON.stringify(basename(sample)),
       __REVISION__: JSON.stringify(revision()),
-      __MAPKIT_TOKEN__: JSON.stringify(env[mapKey]?.trim() || '')
+      __MAPKIT_TOKEN__: JSON.stringify(website ? '' : env[mapKey]?.trim() || '')
     },
     server: {
       port: 8767,
@@ -143,9 +153,22 @@ export default defineConfig(({ mode }) => {
       }
     },
     build: {
-      outDir: resolve(here, demo ? 'dist-demo' : 'dist'),
+      outDir: resolve(
+        here,
+        website ? '../Website/public/ride-demo' : demo ? 'dist-demo' : 'dist'
+      ),
       emptyOutDir: true,
-      assetsDir: ''
+      assetsDir: '',
+      // Keep the 390 kB route separate so changes to the app can reuse it.
+      rolldownOptions: website
+        ? {
+            output: {
+              codeSplitting: {
+                groups: [{ name: 'route', test: /\.gpx\?raw$/ }]
+              }
+            }
+          }
+        : undefined
     }
   };
 });

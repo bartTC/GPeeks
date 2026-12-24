@@ -14,7 +14,7 @@ with sync_playwright() as playwright:
     page = browser.new_page()
 
     # Product links share one decorative mark. Navigation stays plain.
-    for path in ("/", "/mcp/", "/features/"):
+    for path in ("/", "/mcp/", "/companion/", "/features/"):
         page.goto(base + path)
         links = page.locator('main a[href^="/docs/"]')
         assert links.count() > 0

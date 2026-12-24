@@ -20,6 +20,10 @@ export const cards = {
 		picture: 'Screenshots/en/day-and-night.png',
 		alt: 'A hike to the Zugspitze in GPeeks, with the time at each stop and the night on the elevation profile.',
 	},
+	companion: {
+		picture: 'Screenshots/en/cut-offs.png',
+		alt: 'The MSR route and the cut-offs at its seven rest stops in GPeeks on the Mac.',
+	},
 	mcp: {
 		picture: 'Screenshots/en/agent-after.png',
 		alt: 'Four supermarkets along the MSR route, added as waypoints in GPeeks by an AI assistant.',

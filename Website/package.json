@@ -6,6 +6,9 @@
 		"node": ">=22.23.4"
 	},
 	"scripts": {
+		"demo": "([ -x ../Companion/node_modules/.bin/vite ] || npm ci --prefix ../Companion) && npm run build --prefix ../Companion -- --mode website",
+		"predev": "npm run demo",
+		"prebuild": "npm run demo",
 		"dev": "astro dev",
 		"build": "astro build",
 		"preview": "astro preview",

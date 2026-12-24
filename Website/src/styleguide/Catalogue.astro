@@ -29,7 +29,7 @@ const sources = import.meta.glob<string>(
 	[
 		'../components/*.astro',
 		'../layouts/Base.astro',
-		'../pages/{index,features,mcp}.astro',
+		'../pages/{index,features,companion,mcp}.astro',
 	],
 	{ eager: true, import: 'default', query: '?raw' },
 );
@@ -39,7 +39,12 @@ const files = Object.fromEntries(
 		text,
 	]),
 );
-const pages = { index: 'Homepage', features: 'Features', mcp: 'MCP' };
+const pages = {
+	index: 'Homepage',
+	features: 'Features',
+	companion: 'Companion',
+	mcp: 'MCP',
+};
 const children = Object.fromEntries(
 	Object.entries(files).map(([name, text]) => [
 		name,
@@ -130,7 +135,7 @@ const examples = await Promise.all(
 						{Object.values(pages).map((page) => (
 							<option>{page}</option>
 						))}
-						<option value="unused">Unused on all three pages</option>
+						<option value="unused">Unused on these pages</option>
 					</select>
 					<output aria-live="polite">{entries.length} results</output>
 				</div>
@@ -165,7 +170,7 @@ const examples = await Promise.all(
 								</a>
 							</div>
 							<div class="relations">
-								<span>{used.join(' · ') || 'Unused on all three pages'}</span>
+								<span>{used.join(' · ') || 'Unused on these pages'}</span>
 								{Object.entries(relations).map(
 									([label, list]) =>
 										list.length > 0 && (

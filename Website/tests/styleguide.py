@@ -42,7 +42,8 @@ with sync_playwright() as playwright:
         "links => links.every(a => !a.hash || document.getElementById(a.hash.slice(1)))"
     )
     assert examples.evaluate_all("nodes => nodes.every(n => n.querySelector('.preview').childElementCount)")
-    ids = page.locator("[id]").evaluate_all("nodes => nodes.map(n => n.id)")
+    # IDs in the Astro dev toolbar's shadow roots belong to separate trees.
+    ids = page.evaluate("Array.from(document.querySelectorAll('[id]'), node => node.id)")
     assert len(set(ids)) == len(ids)
 
     page.get_by_role("button", name="Colour", exact=True).click()
@@ -98,6 +99,10 @@ with sync_playwright() as playwright:
     select.select_option("MCP")
     expect(page.locator("#MCPTools")).to_be_visible()
     expect(page.locator("#Gallery")).to_be_hidden()
+    select.select_option("Companion")
+    expect(page.locator("#ReferenceList")).to_be_visible()
+    expect(page.locator("#DemoSection")).to_be_visible()
+    expect(page.locator("#MCPTools")).to_be_hidden()
     select.select_option("unused")
     expect(page.locator("#DividerBand")).to_be_visible()
     expect(page.locator("#Header")).to_be_hidden()

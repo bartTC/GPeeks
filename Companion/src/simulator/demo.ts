@@ -14,7 +14,7 @@ import type { RideSession } from '../lib/forecast.ts';
 import type { Reading } from '../lib/position.ts';
 import type { DisplayUnits } from '../lib/numbers.ts';
 import Simulator from './Simulator.svelte';
-import example from '../../../Fixtures/waypoints/evening-ride.gpx?raw';
+import example from '#sample.gpx?raw';
 
 // One isolated ride per document. Only the simulator moves its clock.
 let time = Date.now() / 1000;
@@ -131,7 +131,7 @@ export const demoRide = {
     return offset ?? -new Date(seconds * 1000).getTimezoneOffset();
   },
   now: clock.now,
-  file: new File([example], 'evening-ride.gpx'),
+  file: new File([example], __SAMPLE_NAME__),
   /** Sets the clock to a Unix time, also an earlier one, and runs every timer. */
   setTime(seconds: number) {
     if (!Number.isFinite(seconds)) throw new RangeError('Expected a time.');

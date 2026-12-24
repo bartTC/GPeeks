@@ -17,7 +17,7 @@ theme, live examples, design rules and source code together.
    [content blocks](#content-blocks), [controls](#controls) and
    [images and demos](#images-and-demos)
 4. [Pages](#pages) · [Home](#the-home-page), [Features](#features),
-   [MCP](#the-mcp-server), [Download](#download) and
+   [Companion](#companion), [MCP](#the-mcp-server), [Download](#download) and
    [Documentation](#documentation)
 5. [Implementation](#implementation) · [Files](#file-structure),
    [styling](#styling-conventions) and [adding a component](#adding-a-component)
@@ -94,6 +94,7 @@ and give it a live example.
 | ------------------------------------------ | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | [Home](#the-home-page) · `/`               | What can I do with the GPX I already have?                | Introduce the planner, follow waypoints from the Mac to a bike computer and invite readers to explore Features.                    |
 | [Features](#features) · `/features/`       | How would I plan this ride, hike or run?                  | Explore the terrain and estimate travel time. Add stops, check daylight and deadlines, then show assistant planning and GPX files. |
+| [Companion](#companion) · `/companion/`    | What can I look up on my phone during a ride?             | Show the original waypoints and notes in a simulated ride. Give the limits as much space as the features.                          |
 | [MCP](#the-mcp-server) · `/mcp/`           | How do I connect an assistant and what can it change?     | Show the built-in server and an example with an open route before setup. Offer the optional skill at the end.                      |
 | [Download](#download) · `/download/`       | Which version can I install?                              | Offer the latest DMG and its changes, followed by earlier versions.                                                                |
 | [Documentation](#documentation) · `/docs/` | Where do the figures come from and what are their limits? | Explain the purpose of the technical reference and lead into the articles maintained with the code.                                |
@@ -154,10 +155,10 @@ uses `rem` and `clamp()` to scale continuously between 390 and 1200 px.
 | Small      | 14     | 14     | 14      | 1.71        | 400    | muted  |
 | Label      | 16     | 17     | 18      | 1.1         | 500    | ink    |
 
-- Match **GPeeks**, **Features**, **MCP Server** and **Documentation** at every
-  width with `text-display desktop:text-title`. This gives all four a 72 px
-  title on desktop. The introductions on Home and MCP use `text-title`
-  throughout.
+- Match **GPeeks**, **Features**, **Companion**, **MCP Server** and
+  **Documentation** at every width with `text-display desktop:text-title`. This
+  gives each page a 72 px title on desktop. The introductions on Home, Companion
+  and MCP use `text-title` throughout.
 - Choose the heading level for the document outline and the size for its role.
   Balance headings across lines. An `h2` starting a chapter can use `text-h1`.
 - Use `max-w-measure` (580 px) beside an image, `max-w-lead` (750 px) in the
@@ -294,13 +295,14 @@ leaves it out and it asks robots not to index it.
 
 Use the same header on every public page for navigation and the main download.
 
-Keep the 44 px app icon and name together on the left. Centre Features, MCP and
-Documentation and place Download on the right. Mark the current page with a 2 px
-track-red rule, including Documentation on an article. The header is plain ink
-above the contour band, with a hairline between them.
+Keep the 44 px app icon and name together on the left. Centre Features,
+Companion, MCP and Documentation and place Download on the right. Mark the
+current page with a 2 px track-red rule, including Documentation on an article.
+The header is plain ink above the contour band, with a hairline between them.
 
 From tablet width the row is 80 px high. On phones the links have a second row
-and the download stays beside the logo. Read the links and download target from
+and the download stays beside the logo. Below 352 px, narrow the navigation type
+to keep all four links on one line. Read the links and download target from
 `src/site.ts`.
 
 In the browser tab, keep just the orange waypoint and its white ring on a
@@ -318,18 +320,18 @@ starts on a dark band.
 
 Give long pages a row of links to their main chapters.
 
-Features and MCP share `ChapterNav.astro`. Each page supplies its own ordered
-list of section IDs and labels. The white bar uses the same marker with real
-anchor links. On phones the bar is 56 px high with at least 12 px between links
-and scrolls away with the page. From tablet width it sticks to the top, 64 px
-high with at least 24 px between links. Keep each chapter in a top-level
+Features, Companion and MCP share `ChapterNav.astro`. Each page supplies its own
+ordered list of section IDs and labels. The white bar uses the same marker with
+real anchor links. On phones the bar is 56 px high with at least 12 px between
+links and scrolls away with the page. From tablet width it sticks to the top, 64
+px high with at least 24 px between links. Keep each chapter in a top-level
 section.
 
-On Features and MCP, mark the selected chapter for the entire jump. Land at the
-top on phones and below the sticky bar on larger screens. Keep the active link
-in view by scrolling the bar horizontally when needed. Let wheel, touch,
-keyboard and history navigation interrupt the jump. When the reader scrolls
-normally, follow the chapter in view.
+On Features, Companion and MCP, mark the selected chapter for the entire jump.
+Land at the top on phones and below the sticky bar on larger screens. Keep the
+active link in view by scrolling the bar horizontally when needed. Let wheel,
+touch, keyboard and history navigation interrupt the jump. When the reader
+scrolls normally, follow the chapter in view.
 
 Show [BackToTop](#backtotop) only while the bar is sticky.
 
@@ -373,23 +375,24 @@ name. The download stays in the header.
 
 Start an overview or documentation article with its title on a dark band.
 
-- **Overview.** Features, MCP Server and Documentation use `TitleBand.astro`
-  with `overview`. Show only the white title, aligned with the logo. Leave 40 px
-  above and below it on phones and 64 px from tablet width. Narrow the letters
-  on small screens with the font's width axis so “Documentation” fits at the
-  shared size.
+- **Overview.** Features, Companion, MCP Server and Documentation use
+  `TitleBand.astro` with `overview`. Show only the white title, aligned with the
+  logo. Leave 40 px above and below it on phones and 64 px from tablet width.
+  Narrow the letters on small screens with the font's width axis so
+  “Documentation” fits at the shared size.
 - **Article.** Use Heading 1 with a link back to Documentation underneath in
   Label type. Leave 64 px above and below on phones and 100 px from tablet
   width.
 
 #### Opening
 
-Introduce Home or MCP with a short argument beside a highlighted title.
+Introduce Home, Companion or MCP with a short argument beside a highlighted
+title.
 
-Home and MCP share `Opening.astro`. Pair a left-aligned Title with three
-paragraphs on the right. Align both columns at the top on desktop and stack them
-on smaller screens. Highlight one phrase in yellow and use medium-weight ink for
-emphasis in the paragraphs.
+Home, Companion and MCP share `Opening.astro`. Pair a left-aligned Title with
+three paragraphs on the right. Align both columns at the top on desktop and
+stack them on smaller screens. Highlight one phrase in yellow and use
+medium-weight ink for emphasis in the paragraphs.
 
 On Home, allow room for the overlapping hero and highlight “planner”. On MCP,
 use `chapterId="overview"` directly below the chapter bar and highlight “AI
@@ -935,6 +938,21 @@ below the button in Small. Run `just skill-zip` after editing the skill. It
 updates the manifest and ZIP together, keeping the version for identical
 content. Keep the closing action focused on GPeeks.
 
+### Companion
+
+Use the same title band, chapter bar and opening as MCP. Highlight “waypoints”.
+Explain how reading the original GPX lets a rider look up notes that a bike
+computer may omit. Describe occasional use and when location updates stop.
+
+At `#example`, place the MSR ride beside the simulator in a portrait frame. On
+phones the explanation comes first. The simulator starts paused. Use the note
+and planned break at Röbel to connect the example to the Mac plan. Keep the
+simulated clock and location explicit in the caption.
+
+Use a [ReferenceList](#referencelist) each for `#features` and `#limits`. Give
+the limits a grey background. Close with the web app and documentation links in
+a dark band. Show a QR code for the same app URL on desktop.
+
 ### Download
 
 Keep Download in the header button and out of the centre navigation. On the
@@ -1061,7 +1079,7 @@ the app.
 | ------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
 | `src/layouts/Base.astro`                                     | Shared header, footer, lightbox, font, stylesheet and Alpine startup                  |
 | `../Product.json`                                            | Project name, description, website, repository, category and free access              |
-| `src/data/metadata.json`                                     | Main navigation order, page titles and summaries for Features, MCP and Documentation  |
+| `src/data/metadata.json`                                     | Navigation order, titles and descriptions of the main sections                        |
 | `src/site.ts`                                                | Product validation, links and minimum macOS version from `../Info.plist`              |
 | `src/metadata.ts`                                            | Search descriptions, social previews and Schema.org JSON-LD                           |
 | `src/social.ts`, `src/pages/social/`                         | The picture a shared link shows, one for each section, made at build time             |

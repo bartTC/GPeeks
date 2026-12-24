@@ -37,6 +37,19 @@ examples in `src/styleguide/Styleguide.astro`. When
 [adding a component](DESIGN.md#adding-a-component), use the filename without
 `.astro` for both the heading and the slot name.
 
+### Companion demo
+
+The website builds the Companion simulator before `npm run dev` and
+`npm run build`. The first run installs Companion’s locked dependencies if
+needed. After changing Companion’s lockfile, run `npm ci --prefix Companion`. To
+refresh the simulator while Astro is running, run
+`npm run demo --prefix Website`.
+
+The website build uses `src/assets/msr.gpx`, a copy of the MSR 2027 route from
+the home page with example waypoint notes. The public demo draws the route
+locally without a Maps token. Its generated files in `public/ride-demo/` stay
+out of Git.
+
 ### Documentation
 
 Astro reads [Documentation](../Documentation/) and
@@ -90,6 +103,12 @@ needed. Changes confined to `Shared/Mac/` skip this build.
 
 ```text
 Website/*
+Companion/src/*
+Companion/public/*
+Companion/tools/*
+Companion/package.json
+Companion/package-lock.json
+Companion/vite.config.js
 Shared/Artwork/*
 Shared/Icons/*
 Documentation/*

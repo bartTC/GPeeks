@@ -84,7 +84,12 @@ for sitemap in locations(dist / "sitemap-index.xml"):
     assert sitemap.startswith(site)
     urls.extend(locations(dist / sitemap.removeprefix(site)))
 
-# The site serves both pages, but neither belongs in search results.
+# The embedded simulator is a standalone app without the site layout.
+demo = dist / "ride-demo" / "index.html"
+assert demo.exists() and not (demo.parent / "sw.js").exists()
+assert Head(demo).meta["robots"] == "noindex"
+assert 'rel="manifest"' not in demo.read_text()
+# Keep the style guide and legal notice out of search results as well.
 guide = dist / "styleguide" / "index.html"
 assert guide.exists()
 notice = dist / "legal-notice" / "index.html"
@@ -101,12 +106,12 @@ if "<address" in notice_html:
 else:
     assert f'href="{site}legal-notice/"' in notice_html
 for path in [*dist.rglob("index.html"), dist / "404.html"]:
-    if path != guide:
+    if path not in (guide, demo):
         footer = path.read_text().split("<footer", 1)[1].split("</footer>")[0]
         assert 'href="/legal-notice/">Legal notice (Impressum)</a>' in footer, path
         assert 'href="/legal-notice/#privacy">Privacy policy</a>' in footer, path
 pages = {urljoin(site, path.relative_to(dist).as_posix().removesuffix("index.html")): path
-         for path in dist.rglob("index.html") if path not in (guide, notice)}
+         for path in dist.rglob("index.html") if path not in (guide, notice, demo)}
 assert sorted(urls) == sorted(pages)
 error = Head(dist / "404.html")
 assert not error.graph and "canonical" not in error.links
@@ -153,7 +158,7 @@ for url, path in pages.items():
         assert app["inLanguage"] == sorted(p.stem for p in (root / "Resources").glob("*.lproj"))
         assert app["featureList"] == site + "features/" and site + "features/" in pages
         # One screenshot for each shared picture, each a file of the site.
-        assert len(app["screenshot"]) == len(list((dist / "social").glob("*.jpg"))) == 5
+        assert len(app["screenshot"]) == len(list((dist / "social").glob("*.jpg"))) == 6
         for shot in app["screenshot"]:
             assert shot["@type"] == "ImageObject" and shot["caption"] and shot["width"] == 1600
             assert (dist / urlsplit(shot["contentUrl"]).path.lstrip("/")).is_file()
