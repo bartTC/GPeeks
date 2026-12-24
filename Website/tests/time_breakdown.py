@@ -137,10 +137,10 @@ with sync_playwright() as playwright:
     # The demo route has no stopped time. Only the hour in Röbel makes a difference.
     page.get_by_role("button", name="Use the Companion demo route").click()
     expect(page.locator("#name")).to_have_text("MSR 2027")
-    expect(page.locator("#summary")).to_contain_text("21:41")
+    expect(page.locator("#summary")).to_contain_text("15:16")
     page.get_by_label("Takes the breaks").uncheck()
     position.press("End")
-    assert now()["= Arrival"] == "20:41:19" and now()["Margin"] == "+3:18:41"
+    assert now()["= Arrival"] == "14:15:58" and now()["Margin"] == "+9:44:02"
 
     # Without a start time there is nothing to compare a cut-off with.
     file.set_input_files(fixtures / "waypoints/cutoffs-without-start.gpx")
@@ -151,12 +151,12 @@ with sync_playwright() as playwright:
 
     # The losses in the notes on fatigue are those of the demo route with other settings.
     demo = (Path(__file__).resolve().parents[1] / "src/assets/msr.gpx").read_text()
-    assert demo.count(' fatigue="2"') == 1 and demo.count(' offset="-8"') == 1
+    assert demo.count(' fatigue="2"') == 1 and demo.count(' offset="0"') == 1
     for row, fatigue in zip(page.locator("#example tbody tr").all(), (1, 2), strict=True):
         for noted, offset in zip(cells(row)[1:], (-8, 0), strict=True):
             name = f"Fatigue {fatigue}, offset {offset}"
             gpx = demo.replace(' fatigue="2"', f' fatigue="{fatigue}"')
-            gpx = gpx.replace(' offset="-8"', f' offset="{offset}"')
+            gpx = gpx.replace(' offset="0"', f' offset="{offset}"')
             file.set_input_files(
                 {"name": f"{name}.gpx", "mimeType": "application/gpx+xml", "buffer": gpx.encode()}
             )
