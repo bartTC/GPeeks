@@ -118,22 +118,28 @@ const limits = [
 	<DemoSection id="example">
 		<div class="grid grid-cols-1 items-center gap-8 tablet:grid-cols-2 desktop:gap-16">
 			<div class="max-w-measure space-y-6 text-large">
+				<h2>
+					Companion <mark>Simulation</mark>
+				</h2>
 				<p>
-					This is the Companion app with a sample GPX file. It shows all seven
-					waypoints, including the full notes and cut-off times some bike
-					computers leave out.
+					This is the real Companion app, running with a sample GPX file. It
+					shows what most bike computers leave out: waypoints, notes and cut-off
+					times.
 				</p>
 				<p>
-					As you ride, Companion updates your estimated arrival time at each
-					waypoint using your current position, moving average, planned breaks
-					and the route’s elevation profile.
+					As you ride, Companion keeps updating your estimated arrival time at
+					each waypoint, based on your current position, moving average, planned
+					breaks and the route's elevation profile.
 				</p>
 				<p class="mb-10">
-					Download the{' '}
-					<a class="text-link" href={sample} download="MSR 2027.gpx">
+					Download the GPX file used in this demo:{' '}
+					<a
+						class="text-link whitespace-nowrap"
+						href={sample}
+						download="MSR 2027.gpx"
+					>
 						MSR 2027.gpx
-					</a>{' '}
-					used in this demo.
+					</a>
 				</p>
 				<fieldset
 					id="playback"

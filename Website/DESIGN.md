@@ -946,12 +946,13 @@ explain what bike computers may omit and what Companion reads from the original
 GPX file. Highlight “Companion” in the second paragraph. Keep the link to the
 app in the closing band.
 
-At `#example`, introduce the sample GPX file and explain what affects arrival
-times in two short paragraphs above the controls. Link to the simulator’s GPX
-file directly below the text so readers can open the same ride on the Mac. Leave
-40 px between the download sentence and the playback panel. The simulator starts
-paused. Keep the simulated clock and GPS position explicit in the caption. State
-that a visitor’s GPX file stays in the browser.
+At `#example`, place the heading in the text column and highlight “Simulation”.
+Introduce the sample GPX file and explain what affects arrival times in two
+short paragraphs above the controls. Link to the simulator’s GPX file directly
+below the text so readers can open the same ride on the Mac. Leave 40 px between
+the download sentence and the playback panel. The simulator starts paused. Keep
+the simulated clock and GPS position explicit in the caption. State that a
+visitor’s GPX file stays in the browser.
 
 Opening a panel inside the phone must leave the page at the same scroll
 position. Keep keyboard focus in the panel and allow normal scrolling on the
