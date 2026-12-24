@@ -91,6 +91,10 @@ to work out how the app arrived at a result without reading the source. Use
 [Time estimate](Documentation/time-estimate.md) and
 [Speed and moving time](Documentation/companion-speed.md) as models.
 
+- Keep each article focused on the product it documents. Mention another product
+  only when its data or behaviour affects the result being explained. Keep
+  website demos and the settings of their sample GPX files on the website. Make
+  worked examples self-contained by stating the inputs in the article.
 - Name articles and sections after the data, calculation or behaviour they
   explain. “How Companion handles GPX files” covers which points count, which
   settings the file supplies and what can be calculated when data is missing.
