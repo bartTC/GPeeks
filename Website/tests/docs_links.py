@@ -57,6 +57,26 @@ with sync_playwright() as playwright:
         assert abs(intro.bounding_box()["x"] - page.locator("main section ul").first.bounding_box()["x"]) < 1
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
+    first = page.locator("main section").first
+    expect(first.locator("h2")).to_have_text("Changelog")
+    expect(page.locator('main a[href="/features/"]')).to_have_count(0)
+    for index, app in enumerate(("mac", "companion")):
+        first.locator("a").nth(index).click()
+        expect(page).to_have_url(f"{base}/docs/{app}-changelog/")
+        article = page.locator("article")
+        expect(article.locator("time").first).to_be_visible()
+        expect(article).not_to_contain_text("Unreleased")
+        if app == "companion":
+            expect(article.locator("h2 + ul")).to_have_count(article.locator("h2").count())
+            expect(article.locator("li > time")).to_have_count(article.locator("li").count())
+        if "SITE_URL" in os.environ:
+            # The static build must contain only real releases and months.
+            expect(article.locator("h2 span")).to_have_count(0)
+        for width in (320, 810, 1280):
+            page.set_viewport_size({"width": width, "height": 800})
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.goto(f"{base}/docs/")
+
     page.goto(f"{base}/docs/external-services/")
     article = page.locator("article")
     expect(article.get_by_role("link", name="Data on the Mac and on the network")).to_have_attribute(

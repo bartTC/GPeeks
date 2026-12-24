@@ -1,6 +1,8 @@
 import { posix } from 'node:path';
 import { getCollection, render } from 'astro:content';
+import changelog from '../../CHANGELOG.md?raw';
 import readme from '../../README.md?raw';
+import { parseChangelog } from './changelog';
 
 // Join wrapped list items once so the index and each article use the same summary.
 const section = readme.split(/^## Documentation$/m)[1]?.split(/^## /m)[0];
@@ -37,6 +39,42 @@ function resolveLinks(
 	);
 }
 
+// Both articles always include the published entries from CHANGELOG.md.
+// In development, an article with a single version or month gets fictional
+// entries as well, so we can see how the table of contents works.
+async function changelogDocs() {
+	const { mac, companion } = parseChangelog(changelog);
+	const previewEntries =
+		import.meta.env.DEV && (mac.length === 1 || companion.length === 1)
+			? parseChangelog(
+					(await import('./data/changelog-preview.md?raw')).default,
+				)
+			: undefined;
+	function history<T>(published: T[], extra?: T[]) {
+		const preview = published.length === 1 ? (extra ?? []) : [];
+		return [
+			...preview.map((section) => ({ ...section, sample: true })),
+			...published.map((section) => ({ ...section, sample: false })),
+		];
+	}
+	return [
+		{
+			id: 'mac-changelog',
+			source: 'CHANGELOG.md',
+			title: 'Mac changelog',
+			description: summaries.get('CHANGELOG.md')!,
+			contents: history(mac, previewEntries?.mac),
+		},
+		{
+			id: 'companion-changelog',
+			source: 'CHANGELOG.md#companion',
+			title: 'Companion changelog',
+			description: summaries.get('CHANGELOG.md#companion')!,
+			contents: history(companion, previewEntries?.companion),
+		},
+	];
+}
+
 // The first heading becomes the title. Keep the source path relative to the README
 // so its links can be matched to the collection even when a file lives at the root.
 export async function allDocs() {
@@ -71,7 +109,10 @@ export async function allDocs() {
 			return { id: entry.id, source, title, description, Content, contents };
 		}),
 	);
-	return docs.sort((a, b) => a.title.localeCompare(b.title));
+	return [
+		...(await changelogDocs()),
+		...docs.sort((a, b) => a.title.localeCompare(b.title)),
+	];
 }
 
 export interface DocLink {
@@ -128,7 +169,7 @@ export async function docGroups(
 			}
 			listed.add(doc.id);
 			group.links.push({
-				title: doc.title,
+				title: 'Content' in doc ? doc.title : text,
 				href: `${base}/docs/${doc.id}/`,
 				about,
 				external: false,

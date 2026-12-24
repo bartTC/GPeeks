@@ -87,6 +87,11 @@ For the web projects, see the setup and test instructions for
 
 ## Documentation
 
+Changelog:
+
+- [GPeeks for Mac](CHANGELOG.md): Mac releases and updates to the GPeeks skill.
+- [GPeeks Companion](CHANGELOG.md#companion): changes by month.
+
 How the numbers come about:
 
 - [Distance, ascent and climbs](Documentation/distance-and-climbs.md)
