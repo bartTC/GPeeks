@@ -217,6 +217,20 @@ async function mockAppleMaps() {
                 constructor(path, {style}) { Object.assign(this, {path, style}); }
               },
               Annotation: class extends EventTarget {
+                #selected = false;
+                #selecting = false;
+                get selected() { return this.#selected; }
+                set selected(value) {
+                  // MapKit ignores selection changes inside a select handler.
+                  if (!this.#selecting) this.#selected = value;
+                }
+                tap() {
+                  if (this.selected) return;
+                  this.selected = true;
+                  this.#selecting = true;
+                  this.dispatchEvent(new Event('select'));
+                  this.#selecting = false;
+                }
                 constructor(location, factory, options) {
                   super();
                   Object.assign(this, options, {coordinate: location, node: factory()});
@@ -259,6 +273,31 @@ async function mockAppleMaps() {
     route.fulfill({ contentType: 'text/javascript', body: sdk })
   );
 }
+
+test.each(['Apple Maps', 'the offline map'])(
+  'tapping the same pin after closing details reopens it on %s',
+  async (renderer) => {
+    const page = t.page;
+    const apple = renderer === 'Apple Maps';
+    if (apple) await mockAppleMaps();
+    await t.openRide('waypoints/side-panel.gpx');
+    if (apple) await expect(page.locator('#apple-map')).toBeVisible();
+    await t.showMapDialog(page);
+    const spring = "testMap.pins.find(pin => pin.title === 'Spring')";
+    if (apple) await expect.poll(() => page.evaluate(`!!${spring}`)).toBe(true);
+    const detail = page.locator('#map-detail');
+    for (const tap of [1, 2]) {
+      if (apple) await page.evaluate(`${spring}.tap()`);
+      else
+        await page.getByRole('button', { name: 'Spring', exact: true }).tap();
+      const title = detail.locator('#point-title');
+      await expect(title, `Spring details on tap ${tap}`).toBeVisible();
+      await expect(title).toHaveText('Spring');
+      await detail.getByRole('button', { name: 'Close details' }).tap();
+      await expect(detail).toHaveCount(0);
+    }
+  }
+);
 
 test('MapKit failures keep the route usable and a later connection restores Apple Maps', async () => {
   const page = t.page;
@@ -431,9 +470,7 @@ test('map loads apple on demand and falls back offline', async () => {
     lon: 13.09
   });
   await expect.poll(() => page.evaluate('testMap.cameraDistance')).toBe(650);
-  await page.evaluate(
-    "testMap.pins.find(pin => pin.title === 'Spring').dispatchEvent(new Event('select'))"
-  );
+  await page.evaluate("testMap.pins.find(pin => pin.title === 'Spring').tap()");
   await expect(page.locator('#point-title')).toHaveText('Spring');
   await page.getByRole('button', { name: 'Close details' }).click();
   await t.context.setOffline(true);
