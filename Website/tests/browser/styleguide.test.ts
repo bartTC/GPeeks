@@ -65,6 +65,23 @@ test('the catalogue covers every component with a live example and working refer
 	expect(new Set(ids).size).toBe(ids.length);
 });
 
+test('opening the grid reflows the measurements without a resize loop', async ({
+	page,
+}) => {
+	// At this width the label loses a line when the hidden grid becomes visible.
+	await page.setViewportSize({ width: 430, height: 800 });
+	await page.evaluate(async () => {
+		await document.fonts.ready;
+	});
+	await page.locator('#show-Grid').click();
+	const grid = page.locator('[data-grid]');
+	await expect(grid).toBeVisible();
+	const width = await grid.evaluate((node) => node.clientWidth);
+	await expect(page.locator('[data-grid-size]')).toContainText(
+		`1 column · ${width} px content`,
+	);
+});
+
 test('colours, typography, spacing and column counts match the theme', async ({
 	page,
 }) => {

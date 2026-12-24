@@ -178,8 +178,18 @@ const groups = ['Colour', 'Typography', 'Spacing', 'Grid'];
 		root.querySelector('[data-grid-size]')!.textContent =
 			`${columns} · ${px(grid.clientWidth)} content · ${px(parseFloat(getComputedStyle(root).paddingLeft))} page padding`;
 	}
-	new ResizeObserver(measure).observe(root);
-	window.addEventListener('resize', measure);
+	// A wrapping label changes the height of the observed section. Write
+	// measurements after the observer has finished delivering this frame.
+	let frame = 0;
+	function scheduleMeasure() {
+		if (frame) return;
+		frame = requestAnimationFrame(() => {
+			frame = 0;
+			measure();
+		});
+	}
+	new ResizeObserver(scheduleMeasure).observe(root);
+	window.addEventListener('resize', scheduleMeasure);
 </script>
 
 <style>
