@@ -4,7 +4,8 @@
 export function openMenu(
   menu: HTMLDialogElement,
   button: HTMLElement,
-  prefer: 'above' | 'below' = 'above'
+  prefer: 'above' | 'below' = 'above',
+  { pointer = false }: { pointer?: boolean } = {}
 ) {
   const viewport = window.visualViewport;
   function place() {
@@ -13,16 +14,27 @@ export function openMenu(
     const bottom = top + (viewport?.height ?? innerHeight) - 20;
     menu.style.maxHeight = bottom - top + 'px';
     const h = menu.offsetHeight;
-    const above = r.top - h - 5;
-    const below = r.bottom + 5;
+    // A pointed menu leaves room for the label beside the pin.
+    const gap = pointer ? 24 : 5;
+    const above = r.top - h - gap;
+    const below = r.bottom + gap;
     const y =
       above >= top && (prefer === 'above' || below + h > bottom)
         ? above
         : below;
     menu.style.top = Math.max(top, Math.min(y, bottom - h)) + 'px';
-    menu.style.left =
-      Math.max(10, Math.min(innerWidth - 10, r.right) - menu.offsetWidth) +
-      'px';
+    const left = Math.max(
+      10,
+      Math.min(innerWidth - 10, r.right) - menu.offsetWidth
+    );
+    menu.style.left = left + 'px';
+    if (pointer) {
+      const x = r.left + r.width / 2;
+      menu.classList.toggle('above', y === above);
+      menu.style.setProperty('--pointer-x', x - left + 'px');
+      menu.style.setProperty('--trigger-x', x + 'px');
+      menu.style.setProperty('--trigger-y', r.top + r.height / 2 + 'px');
+    }
   }
   menu.showModal();
   menu.scrollTop = 0;

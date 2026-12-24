@@ -532,10 +532,15 @@ and dawn and the light is the same on departure, omit the band too.
 
 #### Rider position and movement
 
-A tap on the arrow opens the [ride overview](#ride-overview). Allow scrolling
-from the pin. Move the rider pin along the line while the estimate stays in
-place. Place it as far between the two pins of its leg as the metres ridden say,
-so that it moves at the pace of the ride and never jumps:
+A tap on the arrow opens the [ride overview](#ride-overview) directly unless the
+arrow overlaps a visible waypoint pin. Even a partial overlap offers two choices
+in a menu beside the arrow. Put the waypoint name and **Waypoint details**
+first, then the overview. Keep the waypoint the rider tapped if a new fix
+changes the active leg. Leave the hidden start pin out of the choice.
+
+Allow scrolling from the pin. Move the rider pin along the line while the
+estimate stays in place. Place it as far between the two pins of its leg as the
+metres ridden say, so that it moves at the pace of the ride and never jumps:
 
 - Keep it on the start pin for the first 50 metres, then show its position along
   the leg.
@@ -863,6 +868,7 @@ focus stays visible and returns to a useful place.
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | Open a ride with location blocked.             | The plan remains readable and the message offers a way to check access.                                       |
 | Move off track, then return.                   | The **direct** distance and the offset are distinct. The cut-off stays fixed as the arrival changes.          |
+| Tap the arrow as it covers a waypoint.         | Both destinations open from the menu. The waypoint name still opens details directly.                         |
 | Open the overview and pass a planned stop.     | The sum drops the unused wait and keeps the hourly allowance for the moving time left.                        |
 | Approach a planned stop, then ride through it. | The pins turn gold together. The passed stop keeps its muted plan and the forecast drops the unused wait.     |
 | Preview a longer lunch break near a cut-off.   | The later arrival and signed margin change together. Closing without applying restores the original forecast. |
