@@ -347,22 +347,71 @@ test.each([
   }
 );
 
-test('arrow choice dismisses without opening either sheet', async () => {
-  const { page, ride, rider } = await rideMidway();
+test('the position menu grows from its tip and fades back before opening details', async () => {
+  const { page, ride, rider } = await rideMidway({
+    reducedMotion: 'no-preference'
+  });
   await ride(5000);
+  // Stretch the transitions so the test can sample them without racing the clock.
+  await page.addStyleTag({
+    content:
+      'dialog.menu, dialog.menu::backdrop { transition-duration: 60s !important }'
+  });
   const menu = page.getByRole('dialog', { name: 'Position options' });
+  const sample = () =>
+    menu.evaluate((el) => {
+      const animations = el.getAnimations({ subtree: true });
+      const frames = [0.25, 0.75].map((fraction) => {
+        for (const animation of animations) {
+          animation.pause();
+          animation.currentTime =
+            fraction * Number(animation.effect!.getTiming().duration);
+        }
+        return {
+          opacity: Number(getComputedStyle(el).opacity),
+          backdrop: Number(getComputedStyle(el, '::backdrop').opacity),
+          width: el.getBoundingClientRect().width
+        };
+      });
+      for (const animation of animations) animation.finish();
+      return frames;
+    });
   await rider.tap();
-  await expect(menu).toBeVisible();
-  await page.touchscreen.tap(315, 5);
-  await expect(menu).toBeHidden();
-  await rider.tap();
-  await expect(menu).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(menu).toBeHidden();
-  await expect(page.getByRole('dialog', { name: 'Timeline' })).toBeVisible();
+  const [early, late] = await sample();
+  expect(early.opacity).toBeLessThan(late.opacity);
+  expect(early.width).toBeLessThan(late.width);
+  expect(early.backdrop).toBeLessThan(late.backdrop);
+  await menu.getByRole('button', { name: 'Mid Waypoint details' }).tap();
   await expect(page.locator('#map-detail')).toBeHidden();
-  await expect(page.locator('#overview-title')).toBeHidden();
+  const [start, end] = await sample();
+  expect(start.opacity).toBeGreaterThan(end.opacity);
+  expect(start.width).toBeGreaterThan(end.width);
+  expect(start.backdrop).toBeGreaterThan(end.backdrop);
+  await expect(menu).toBeHidden();
+  await expect(page.locator('#point-title')).toHaveText('Mid');
 });
+
+test.each(['reduce', 'no-preference'] as const)(
+  'arrow choice dismisses without opening either sheet with motion set to %s',
+  async (reducedMotion) => {
+    const { page, ride, rider } = await rideMidway({ reducedMotion });
+    await ride(5000);
+    const menu = page.getByRole('dialog', { name: 'Position options' });
+    await rider.tap();
+    await expect(menu).toBeVisible();
+    if (reducedMotion === 'reduce')
+      expect(await menu.evaluate((el) => el.getAnimations().length)).toBe(0);
+    await page.touchscreen.tap(315, 5);
+    await expect(menu).toBeHidden();
+    await rider.tap();
+    await expect(menu).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await expect(page.getByRole('dialog', { name: 'Timeline' })).toBeVisible();
+    await expect(page.locator('#map-detail')).toBeHidden();
+    await expect(page.locator('#overview-title')).toBeHidden();
+  }
+);
 
 // The distances Settings offers, from the smallest to the largest.
 const waypointLimits = [
