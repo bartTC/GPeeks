@@ -3,6 +3,14 @@
 Follow the [repository instructions](../AGENTS.md) as well. Run commands from
 the repository root.
 
+## Privacy
+
+Follow the [privacy policy](src/pages/legal-notice.astro). Avoid setting
+cookies, storing data in visitors' browsers, counting or tracking visitors, or
+loading resources from other servers in the browser. Check new and updated
+dependencies for these behaviours. If a change could conflict with the policy,
+warn the user before proceeding and suggest a compliant alternative.
+
 ## Development server
 
 The user starts the website with `just site-start` in their own terminal. Do not
