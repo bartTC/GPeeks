@@ -403,4 +403,4 @@ notarize file:
 
 # Check the time model and the interactive analysis on the running website.
 time-analysis:
-    just site-test live analysis.test.ts time-breakdown.test.ts
+    just site-test live analysis.test.ts time-breakdown
