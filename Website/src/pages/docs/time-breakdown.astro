@@ -16,6 +16,26 @@ const parts = [
 	{ key: 'stopped', label: 'Stopped time per hour', colour: 'bg-action' },
 	{ key: 'breaks', label: 'Planned breaks', colour: 'bg-marker' },
 ];
+// The cycling settings of the Mac app, in the same order. The minimum is the one that
+// Companion accepts when it reads a file.
+const settings = [
+	{ key: 'power', label: 'Average power', unit: 'W', min: 1 },
+	{ key: 'mass', label: 'System weight', unit: 'kg', min: 1 },
+	{ key: 'bike', label: 'Bike' },
+	{ key: 'maxSpeed', label: 'Max speed downhill', unit: 'km/h', min: 1 },
+	{ key: 'pauseMinutes', label: 'Stopped time per hour', unit: 'min', min: 0 },
+	{ key: 'fatigue', label: 'Power loss per hour', unit: '%', min: 0 },
+	{ key: 'offset', label: 'Speed offset', unit: 'km/h' },
+	{ key: 'speed', label: 'Moving average', unit: 'km/h' },
+];
+const bikes = {
+	road: 'Road bike',
+	gravel: 'Gravel bike',
+	loaded: 'Touring bike / bikepacking',
+	mountain: 'Mountain bike',
+};
+const field =
+	'h-9 border border-line bg-paper px-2 text-base font-normal tabular-nums placeholder:text-muted';
 // Hours, watts and per cent at 150 W and 2 % per hour, down to the limit of 60 %.
 const power = [
 	[0, 150, 100],
@@ -63,20 +83,75 @@ const power = [
 
 		<div id="opened" hidden>
 			<h2 id="name" class="mt-12 text-h1 wrap-anywhere"></h2>
-			<dl id="settings" class="facts mt-6"></dl>
+			<p id="distance" class="mt-2 tabular-nums"></p>
 			<ul id="notes" class="mt-6 list-disc pl-6 empty:hidden"></ul>
-			<label class="mt-8 flex w-fit flex-col gap-2 font-medium text-ink">
-				Moving average in km/h
-				<input
-					id="speed"
-					type="text"
-					inputmode="decimal"
-					autocomplete="off"
-					aria-describedby="speed-note"
-					class="h-12 w-32 border border-line px-4 text-base font-normal tabular-nums"
-				/>
-			</label>
-			<p id="speed-note" class="mt-2 max-w-doc text-small"></p>
+			<fieldset id="settings" class="mt-8">
+				<legend class="text-h3 text-ink">Settings</legend>
+				<p class="mt-2 max-w-doc">
+					Click a value to change it. The file stays as it is.
+				</p>
+				<div class="mt-6 flex flex-wrap gap-x-10 gap-y-4 tabular-nums">
+					{settings.map(({ key, label, unit, min }) => (
+						<div data-setting={key}>
+							<span id={`label-${key}`} class="block text-small text-muted">
+								{label}
+							</span>
+							<button
+								id={`value-${key}`}
+								type="button"
+								aria-labelledby={`label-${key} value-${key}`}
+								class="h-9 cursor-pointer font-medium text-ink underline decoration-muted decoration-dotted underline-offset-4 hover:decoration-ink hover:decoration-solid"
+							/>
+							<span class="flex items-center gap-2" hidden>
+								{key === 'bike' ? (
+									<select name={key} aria-labelledby="label-bike" class={field}>
+										<option value="">Not set</option>
+										{Object.entries(bikes).map(([value, title]) => (
+											<option value={value}>{title}</option>
+										))}
+									</select>
+								) : key === 'speed' ? (
+									<input
+										id="speed"
+										name={key}
+										type="text"
+										inputmode="decimal"
+										autocomplete="off"
+										aria-labelledby="label-speed unit-speed"
+										aria-describedby="speed-note"
+										class:list={[field, 'w-20']}
+									/>
+								) : (
+									<input
+										name={key}
+										type="number"
+										step="any"
+										min={min}
+										autocomplete="off"
+										aria-labelledby={`label-${key} unit-${key}`}
+										class:list={[field, 'w-24']}
+									/>
+								)}
+								<span id={`unit-${key}`}>{unit}</span>
+							</span>
+						</div>
+					))}
+				</div>
+				<p id="speed-note" class="mt-4 max-w-doc text-small"></p>
+				<p
+					id="settings-note"
+					class="mt-2 text-small empty:hidden"
+					role="status"
+				></p>
+				<button
+					id="reset"
+					type="button"
+					hidden
+					class="mt-6 h-12 cursor-pointer rounded-full border border-line px-6 font-medium text-ink hover:border-ink"
+				>
+					Reset to the file
+				</button>
+			</fieldset>
 
 			<div id="result" hidden>
 				<h2 class="mt-16">Arrival at the finish</h2>
@@ -223,10 +298,10 @@ const power = [
 		<section id="fatigue" class="mt-16 max-w-doc border-t border-line pt-10">
 			<h2>How fatigue adds up</h2>
 			<p class="mt-4">
-				Fatigue takes a fixed share of the starting power for each hour of
-				riding. At 150&nbsp;W and 2&nbsp;% per hour, that is 3&nbsp;W every
-				hour. With compound interest, each hour would take 2&nbsp;% of the power
-				that is left.
+				Fatigue is the power loss per hour in the settings. It takes a fixed
+				share of the starting power for each hour of riding. At 150&nbsp;W and
+				2&nbsp;% per hour, that is 3&nbsp;W every hour. With compound interest,
+				each hour would take 2&nbsp;% of the power that is left.
 			</p>
 			<table class="mt-6">
 				<thead>
@@ -261,13 +336,12 @@ const power = [
 				At 60&nbsp;% the rider gets no slower, but every further hour still
 				loses time.
 			</p>
-			<h3 class="mt-10">What a speed correction does</h3>
+			<h3 class="mt-10">What a speed offset does</h3>
 			<p class="mt-4">
-				The speed correction is added after the power has given a speed. A
-				negative correction is taken off in full even when fatigue has already
-				slowed the rider, so it makes the loss larger. If the correction was
-				chosen to match long rides, it may already contain fatigue, which then
-				counts twice.
+				The speed offset is added after the power has given a speed. A negative
+				offset is taken off in full even when fatigue has already slowed the
+				rider, so it makes the loss larger. If the offset was chosen to match
+				long rides, it may already contain fatigue, which then counts twice.
 			</p>
 			<p class="mt-4">
 				Time lost to fatigue on the Companion demo route, in hours and minutes:
@@ -276,8 +350,8 @@ const power = [
 				<thead>
 					<tr>
 						<th scope="col">Fatigue</th>
-						<th scope="col">Correction −8&nbsp;km/h</th>
-						<th scope="col">No correction</th>
+						<th scope="col">Offset −8&nbsp;km/h</th>
+						<th scope="col">No offset</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -299,7 +373,10 @@ const power = [
 </Base>
 
 <script>
-	import { defaults } from '../../../../Companion/src/lib/cycling.ts';
+	import {
+		cyclingEstimate,
+		defaults,
+	} from '../../../../Companion/src/lib/cycling.ts';
 	import {
 		RideSession,
 		type Forecast,
@@ -314,6 +391,10 @@ const power = [
 		signedMargin,
 		timelineClock,
 	} from '../../../../Companion/src/lib/time.ts';
+	import type {
+		Ride,
+		RideSettings,
+	} from '../../../../Companion/src/lib/types.ts';
 	import {
 		during,
 		planRows,
@@ -330,7 +411,18 @@ const power = [
 	const speed = input('#speed');
 	const position = input('#position');
 	const target = find<HTMLSelectElement>('#target');
+	const settings = find('#settings');
+	const bike = find<HTMLSelectElement>('[name=bike]');
+	const numbers = [
+		...settings.querySelectorAll<HTMLInputElement>('input[type=number]'),
+	];
+	/** The ride as the file has it. `session` has the settings entered on the page. */
+	let opened: RideSession;
 	let session: RideSession;
+	/** All fields as the file fills them, to tell whether something was changed. */
+	let original = '';
+	/** Whether any settings could give an estimate. */
+	let possible = false;
 	let rested: ReturnType<typeof restedEstimate>;
 	let plan: Forecast | null = null;
 	let rows: Row[] = [];
@@ -381,29 +473,126 @@ const power = [
 		return row;
 	}
 
-	function showSettings() {
+	/** Puts the settings of the file into the fields. A missing one shows its default. */
+	function fillSettings() {
+		const s = opened.ride.settings;
+		bike.value = s?.bike ?? '';
+		for (const field of numbers) {
+			const key = field.name as 'power' | keyof typeof defaults;
+			field.value = String(s?.[key] ?? '');
+			field.placeholder =
+				key in defaults
+					? defaults[key as keyof typeof defaults] + ' (default)'
+					: 'Not set';
+		}
+	}
+
+	/** The entered settings. As in a file, a value out of range counts as missing. */
+	function entered() {
+		const values: Partial<Record<string, number>> = {};
+		let wrong = false;
+		for (const field of numbers) {
+			const { valid } = field.validity;
+			field.toggleAttribute('aria-invalid', false);
+			if (!valid) field.setAttribute('aria-invalid', 'true');
+			wrong ||= !valid;
+			values[field.name] =
+				valid && field.value ? field.valueAsNumber : undefined;
+		}
+		find('#settings-note').textContent = wrong
+			? 'A marked value is too low and counts as missing.'
+			: '';
+		return { ...values, bike: bike.value || null } as RideSettings;
+	}
+
+	const fields = [
+		...settings.querySelectorAll<HTMLInputElement | HTMLSelectElement>(
+			'[name]',
+		),
+	];
+	const state = () => fields.map((field) => field.value).join('|');
+
+	/** Writes every value as text, with its unit. The text turns into a field on a click. */
+	function showValues() {
+		for (const field of fields) {
+			const button = find('#value-' + field.name);
+			const unit = find('#unit-' + field.name).textContent;
+			if (field instanceof HTMLSelectElement)
+				button.textContent = field.selectedOptions[0].text;
+			else if (field.value)
+				button.textContent =
+					field.value.replace('.', decimalSeparator) + ' ' + unit;
+			else if (field.name in defaults)
+				button.textContent = `${defaults[field.name as keyof typeof defaults]} ${unit} (default)`;
+			else button.textContent = 'Not set';
+		}
+		find('#reset').hidden = state() === original;
+	}
+	for (const field of fields) {
+		const button = find('#value-' + field.name);
+		const editor = field.parentElement!;
+		let before = '';
+		const close = (keep: boolean) => {
+			if (editor.hidden) return;
+			// A value that cannot be used does not stay behind the text.
+			if (!keep || field.getAttribute('aria-invalid') === 'true') {
+				field.value = before;
+				field.dispatchEvent(new Event('input', { bubbles: true }));
+			}
+			editor.hidden = true;
+			button.hidden = false;
+			// Without an average of its own the ride takes the one of the settings.
+			if (field === speed && !speed.value) applySettings();
+		};
+		button.addEventListener('click', () => {
+			before = field.value;
+			button.hidden = true;
+			editor.hidden = false;
+			field.focus();
+			if (field instanceof HTMLInputElement) field.select();
+		});
+		field.addEventListener('blur', () => close(true));
+		(field as HTMLElement).addEventListener('keydown', (event) => {
+			if (event.key !== 'Enter' && event.key !== 'Escape') return;
+			event.preventDefault();
+			close(event.key === 'Enter');
+			button.focus();
+		});
+	}
+
+	/** Starts again with the entered settings and the average they give. */
+	function applySettings() {
+		const estimated = !session || session.estimate;
+		const { ride } = opened;
+		session = new RideSession({
+			...ride,
+			settings: { ...ride.settings, ...entered() },
+		});
+		rested = restedEstimate(session);
+		// An average entered for a constant speed stays until there is an estimate.
+		if (session.estimate || estimated)
+			speed.value = session.estimate
+				? String(session.estimate.average).replace('.', decimalSeparator)
+				: '';
+		calculate();
+	}
+
+	/** The sport and the elevations decide whether settings can give an estimate. */
+	function canEstimate(ride: Ride) {
+		return !!cyclingEstimate({
+			...ride,
+			settings: {
+				sport: ride.settings?.sport,
+				power: 150,
+				mass: 90,
+				bike: 'road',
+			},
+		});
+	}
+
+	function showNotes() {
 		const { ride, estimate } = session;
 		const s = ride.settings;
-		const value = (n: number, unit: string) =>
-			String(n).replace('.', decimalSeparator) + ' ' + unit;
-		const setting = (key: keyof typeof defaults, unit: string) =>
-			value(s![key] ?? defaults[key], unit) +
-			(s![key] == null ? ' (default)' : '');
-		facts(find('#settings'), [
-			['Distance', metric.distance(ride.totalDistance) + ' km'],
-			...(estimate
-				? ([
-						['Average power', value(s!.power!, 'W')],
-						['System weight', value(s!.mass!, 'kg')],
-						['Bike', s!.bike!],
-						['Downhill limit', setting('maxSpeed', 'km/h')],
-						['Fatigue', setting('fatigue', '% per hour')],
-						['Speed correction', setting('offset', 'km/h')],
-						['Stopped time per hour', setting('pauseMinutes', 'min')],
-					] as [string, string][])
-				: []),
-		]);
-
 		const notes: string[] = [];
 		if (!s?.start)
 			notes.push(
@@ -444,6 +633,7 @@ const power = [
 		if (!plan) return;
 		const base = start ?? 0;
 		const { timing: finish, total } = rows.at(-1)!;
+		const before = opened.plan?.finish.elapsed;
 		// The first row shows the times as the app does, rounded to the minute.
 		const minutes = timelineClock(session.ride.settings?.start, base);
 		facts(find('#summary'), [
@@ -459,6 +649,14 @@ const power = [
 			...(finish.margin == null
 				? []
 				: ([['Margin', signedMargin(finish.margin)]] as [string, string][])),
+			...(before == null || Math.abs(before - finish.elapsed) < 1
+				? []
+				: ([
+						[
+							'With the values in the file',
+							start == null ? span(before) : minutes(base + before),
+						],
+					] as [string, string][])),
 		]);
 		for (const key of ['riding', 'fatigue', 'stopped', 'breaks'] as const) {
 			const segment = find(`[data-part=${key}]`);
@@ -609,12 +807,17 @@ const power = [
 		const { estimate } = session;
 		const note = find('#speed-note');
 		const text = speed.value.trim();
-		const cycling = (session.ride.settings?.sport ?? 'cycling') === 'cycling';
+		const s = session.ride.settings;
+		const cycling = (s?.sport ?? 'cycling') === 'cycling';
 		note.textContent = estimate
-			? `The cycling estimate gives ${metric.speedText(estimate.average)}. Another average scales every riding time by the same ratio.`
-			: (cycling
-					? 'The file has no cycling estimate. It needs power, weight, bike type and elevations.'
-					: 'Companion has an estimate for cycling only.') +
+			? `The settings give ${metric.speedText(estimate.average)}. Another average scales every riding time by the same ratio.`
+			: (!cycling
+					? 'Companion has an estimate for cycling only.'
+					: !possible
+						? 'The file has no elevations for the cycling estimate.'
+						: s?.power && s.mass && s.bike
+							? 'These settings give no average from 0.1 to 99.9 km/h.'
+							: 'The cycling estimate needs power, weight and bike.') +
 				' Enter an average for a constant speed.';
 		plan = null;
 		try {
@@ -640,8 +843,10 @@ const power = [
 			}
 		}
 		find('#result').hidden = !plan;
+		showNotes();
 		showPlan();
 		showRide();
+		showValues();
 	}
 
 	async function open(load: () => Promise<File>) {
@@ -664,20 +869,23 @@ const power = [
 					: 'This is not a GPX file with a track or route.';
 			return;
 		}
-		session = new RideSession(ride);
-		rested = restedEstimate(session);
+		opened = session = new RideSession(ride);
 		start = ride.settings?.start
 			? Date.parse(ride.settings.start) / 1000
 			: null;
 		find('#name').textContent = ride.name;
-		speed.value = session.estimate
-			? String(session.estimate.average).replace('.', decimalSeparator)
-			: '';
+		find('#distance').textContent = metric.distance(ride.totalDistance) + ' km';
+		possible = canEstimate(ride);
+		for (const item of settings.querySelectorAll<HTMLElement>('[data-setting]'))
+			item.hidden = !possible && item.dataset.setting !== 'speed';
+		fillSettings();
+		speed.value = '';
 		position.value = '0';
 		target.replaceChildren();
 		find('#opened').hidden = false;
-		showSettings();
-		calculate();
+		applySettings();
+		original = state();
+		showValues();
 	}
 
 	// Without this, choosing the same file again after an edit would not count as a change.
@@ -696,7 +904,14 @@ const power = [
 			return new File([await response.blob()], 'MSR 2027.gpx');
 		});
 	});
-	speed.addEventListener('input', calculate);
+	settings.addEventListener('input', (event) => {
+		if (event.target === speed) calculate();
+		else applySettings();
+	});
+	find('#reset').addEventListener('click', () => {
+		fillSettings();
+		applySettings();
+	});
 	for (const radio of root.querySelectorAll('[name=count]'))
 		radio.addEventListener('change', showPlan);
 	for (const control of [target, position])

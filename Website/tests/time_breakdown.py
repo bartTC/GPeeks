@@ -41,6 +41,20 @@ with sync_playwright() as playwright:
     position = page.get_by_role("slider", name="Position on the route")
     expect(result).to_be_hidden()
 
+    def change(key, value, end="Enter"):
+        """Click the text of a setting, change it in the field that appears, and leave the field."""
+        page.locator(f"#value-{key}").click()
+        entry = page.locator(f'#settings [name="{key}"]')
+        expect(entry).to_be_focused()
+        if key == "bike":
+            entry.select_option(value)
+        else:
+            entry.fill(value)
+        if end:
+            entry.press(end)
+            expect(entry).to_be_hidden()
+            expect(page.locator(f"#value-{key}")).to_be_focused()
+
     def cells(row):
         return row.locator("th, td").all_inner_texts()
 
@@ -102,12 +116,15 @@ with sync_playwright() as playwright:
         assert abs(seconds(now()["= Arrival"]) - planned) <= 1, key
 
     # At 10 km/h the 200.2 km take 20 h 1 min of riding, whatever part of it is fatigue.
-    speed = page.get_by_label("Moving average in km/h")
-    speed.fill("10")
+    average = page.locator("#value-speed")
+    expect(average).to_have_text("22.9 km/h")
+    change("speed", "10")
     slow = cells(rows.last)
     assert abs(seconds(slow[2]) + seconds(slow[3]) - 72072) <= 60, slow
-    file.set_input_files(fixtures / "waypoints/cutoffs-and-stops.gpx")
-    expect(speed).to_have_value("22.9")
+    # Without an entry the average is that of the settings again.
+    change("speed", "")
+    expect(average).to_have_text("22.9 km/h")
+    assert seconds(cells(rows.last)[6]) == planned
 
     # The same file without fatigue and stopped time arrives earlier by what the page calls lost.
     def losses():
@@ -129,6 +146,52 @@ with sync_playwright() as playwright:
     file.set_input_files(fixtures / "waypoints/cutoffs-and-stops.gpx")
     expect(page.locator("#losses dd").first).to_have_text(lost["Fatigue"])
 
+    # The settings are text until they are clicked. Changing them does the same as another file.
+    texts = page.locator("#settings [data-setting] button")
+    unchanged = ["150 W", "90 kg", "Gravel bike", "45 km/h", "5 min", "1 %", "0 km/h", "22.9 km/h"]
+    expect(texts).to_have_text(unchanged)
+    expect(page.locator("#settings :is(input, select):visible")).to_have_count(0)
+    expect(page.get_by_role("button", name="Average power 150 W", exact=True)).to_be_visible()
+    in_file = page.locator("#summary dt", has_text="With the values in the file")
+    reset = page.get_by_role("button", name="Reset to the file")
+    expect(in_file).to_have_count(0)
+    expect(reset).to_be_hidden()
+    change("fatigue", "0")
+    change("pauseMinutes", "0")
+    expect(page.locator("#value-fatigue")).to_have_text("0 %")
+    assert cells(rows.last)[6] == lost["Arrival without both"]
+    expect(in_file.locator("xpath=following-sibling::dd")).to_have_text("00:12 +1")
+    reset.click()
+    expect(texts).to_have_text(unchanged)
+    expect(in_file).to_have_count(0)
+    # Each setting has an effect in the expected direction.
+    for key, value, later in [
+        ("power", "120", True),
+        ("mass", "80", False),
+        ("bike", "road", False),
+        ("maxSpeed", "20", True),
+        ("pauseMinutes", "10", True),
+        ("offset", "2", False),
+    ]:
+        change(key, value)
+        assert (seconds(cells(rows.last)[6]) > planned) == later, key
+        reset.click()
+        assert seconds(cells(rows.last)[6]) == planned, key
+    # Escape takes the change back, and so does a value that Companion would not read.
+    change("power", "300", "Escape")
+    expect(texts).to_have_text(unchanged)
+    change("power", "0", None)
+    expect(page.locator('[name="power"]')).to_have_attribute("aria-invalid", "true")
+    expect(result).to_be_hidden()
+    page.locator("#name").click()
+    expect(texts).to_have_text(unchanged)
+    expect(result).to_be_visible()
+    assert seconds(cells(rows.last)[6]) == planned
+    # An empty optional setting takes Companion's default.
+    change("maxSpeed", "")
+    expect(page.locator("#value-maxSpeed")).to_have_text("45 km/h (default)")
+    assert seconds(cells(rows.last)[6]) == planned
+
     # The arrival at another point ends there and has the cut-off of that point.
     page.get_by_label("Arrival at").select_option("CP2 tight")
     position.press("End")
@@ -149,32 +212,32 @@ with sync_playwright() as playwright:
     page.get_by_label("For each leg").check()
     assert all(cells(row)[8:] == ["", ""] for row in rows.all())
 
-    # The losses in the notes on fatigue are those of the demo route with other settings.
-    demo = (Path(__file__).resolve().parents[1] / "src/assets/msr.gpx").read_text()
-    assert demo.count(' fatigue="2"') == 1 and demo.count(' offset="0"') == 1
-    for row, fatigue in zip(page.locator("#example tbody tr").all(), (1, 2), strict=True):
-        for noted, offset in zip(cells(row)[1:], (-8, 0), strict=True):
-            name = f"Fatigue {fatigue}, offset {offset}"
-            gpx = demo.replace(' fatigue="2"', f' fatigue="{fatigue}"')
-            gpx = gpx.replace(' offset="0"', f' offset="{offset}"')
-            file.set_input_files(
-                {"name": f"{name}.gpx", "mimeType": "application/gpx+xml", "buffer": gpx.encode()}
-            )
-            expect(page.locator("#settings")).to_contain_text(f"{fatigue} % per hour")
-            expect(page.locator("#settings")).to_contain_text(f"{offset} km/h")
-            assert abs(seconds(losses()["Fatigue"]) - seconds(noted + ":00")) <= 30, name
+    # The notes on fatigue give the losses of the demo route with other settings.
+    page.get_by_role("button", name="Use the Companion demo route").click()
+    expect(page.locator("#name")).to_have_text("MSR 2027")
+    for row, percent in zip(page.locator("#example tbody tr").all(), ("1", "2"), strict=True):
+        for noted, speed_offset in zip(cells(row)[1:], ("-8", "0"), strict=True):
+            change("fatigue", percent)
+            change("offset", speed_offset)
+            lost = seconds(losses()["Fatigue"])
+            assert abs(lost - seconds(noted + ":00")) <= 30, (percent, speed_offset, lost)
 
     # At a constant 20 km/h, 10 km take half an hour.
     file.set_input_files(fixtures / "tracks/no-elevation.gpx")
-    expect(speed).to_have_value("")
+    # The estimate needs elevations, so the average is the only setting that helps here.
+    expect(page.locator("#settings [data-setting]:visible")).to_have_count(1)
+    expect(average).to_have_text("Not set")
     expect(result).to_be_hidden()
-    speed.fill("20")
+    change("speed", "20")
     expect(result).to_be_visible()
     assert abs(seconds(cells(rows.last)[6]) - 1800) <= 5
     expect(page.locator("#lost")).to_be_hidden()
-    speed.fill("200")
+    change("speed", "200", None)
     expect(page.locator("#speed-note")).to_have_text("Enter a moving average from 0.1 to 99.9 km/h.")
     expect(result).to_be_hidden()
+    page.locator("#speed").press("Enter")
+    expect(average).to_have_text("20 km/h")
+    expect(result).to_be_visible()
 
     file.set_input_files(fixtures / "broken/not-xml.gpx")
     expect(message).to_have_text("This is not a GPX file with a track or route.")
@@ -186,6 +249,7 @@ with sync_playwright() as playwright:
         page.set_viewport_size({"width": width, "height": 850})
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
     page.add_script_tag(path=Path(__file__).resolve().parents[1] / "node_modules/axe-core/axe.min.js")
+    page.locator("#value-power").click()
     violations = page.evaluate("""async () => (await axe.run(document, {
         runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
     })).violations.map(v => [v.id, v.nodes.map(n => n.target.join(' '))])""")
