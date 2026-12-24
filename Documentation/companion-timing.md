@@ -88,10 +88,6 @@ After five hours of uninterrupted riding at the expected pace, the clock reads
 13:00. Five hours of moving time and 10 minutes of allowance remain, so the ETA
 is now 18:10, ten minutes earlier.
 
-The website's MSR 2027 example has an hourly allowance of zero. The planned hour
-at Röbel is a separate waypoint break. Playback continues through the waypoint
-unless you take a break there.
-
 ## Cut-offs and time zones
 
 A negative margin is late. A margin from zero to less than 20 minutes is tight.
