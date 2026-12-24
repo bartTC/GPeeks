@@ -3,6 +3,17 @@
 Follow the [repository instructions](../AGENTS.md) as well. Run commands from
 the repository root.
 
+## Website copy
+
+Follow [Content and language](DESIGN.md#content-and-language) for all website
+copy, including headings, introductions, captions and page descriptions. State
+what the app does, what it shows and where its limits are. Use facts from the
+app or the example on the page.
+
+Do not open with a story, ask rhetorical questions, address the reader
+personally or use promotional language. Keep direct instructions for controls
+and setup. Preserve verbatim transcripts.
+
 ## Privacy
 
 Follow the [privacy policy](src/pages/legal-notice.astro). Avoid setting
