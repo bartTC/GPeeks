@@ -182,6 +182,10 @@ with sync_playwright() as playwright:
     frame.locator("#timeline").click()
     # The organiser lists 24:00 on Saturday, midnight at the start of Sunday.
     expect(frame.locator(".finish .deadline")).to_have_text("00:00 +1")
+    # 03:00 plus 17:41 h moving and the one-hour stop in Röbel. The simulator takes no
+    # hourly pauses, so any in the sample would make this arrival earlier during playback.
+    finish = frame.locator(".finish .timing")
+    expect(finish).to_have_text("21:41")
     # The first and last roads overlap. The initial heading must identify the outward leg.
     expect(frame.locator("#gps-notice")).to_be_hidden()
     expect(frame.locator("#sim-dock")).to_be_hidden()
@@ -256,6 +260,8 @@ with sync_playwright() as playwright:
     drag_position(0.75, 0.25)
     expect(clock).not_to_have_text(later)
     expect(clock).to_have_text(frame.locator("#sim-clock").text_content())
+    # A quarter of the way along, before the stop in Röbel, the arrival has not moved.
+    expect(finish).to_have_text("21:41")
     slider.press("End")
     expect(play).to_be_disabled()
     expect(take_break).to_be_disabled()
