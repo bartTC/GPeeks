@@ -558,7 +558,8 @@ data works”.
   keep the chapter heading in the first four columns and use the other eight for
   the list. Place each label 8 px above its description and limit the text to
   760 px. Use 21 px of padding above and below each entry and 36 to 68 px above
-  and below the chapter.
+  and below the chapter. Use `subsection` under a shared heading to give each
+  list an h3 and each entry an h4.
 - `layout="columns"` places terms and definitions in two columns inside a group
   such as MCP tools.
 
@@ -1006,11 +1007,13 @@ short month beside it at 12 px, vertically centred on the 16 px clock. Use the
 same local clock for both when paused, seeking or playing. Signal, Wi-Fi and
 battery icons are decorative and use no device information.
 
-Use a [ReferenceList](#referencelist) with `layout="side-headings"` for each of
-the three chapters after the demo. Keep only the chapter heading beside each
-list. Show the features in `#features`, offline use and battery usage on a grey
-background in `#care`, then the limits in `#limits`. Close with the Open
-Companion button in a dark band. Show a QR code for the same app URL on desktop.
+Introduce the three lists after the demo with “Companion in detail” on white.
+Keep this heading inside the first navigation target. Use a
+[ReferenceList](#referencelist) with `layout="side-headings"` and `subsection`
+for each list. Show the features in `#features`, offline use and battery usage
+on a grey background in `#care`, then the limits in `#limits`. Close with the
+Open Companion button in a dark band. Show a QR code for the same app URL on
+desktop.
 
 ### Download
 

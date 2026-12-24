@@ -320,17 +320,20 @@ const care = [
 		</div>
 	</DemoSection>
 
-	<ReferenceList id="features" items={features} layout="side-headings">
-		<Fragment slot="title">What it does</Fragment>
-	</ReferenceList>
+	<section id="features">
+		<h2 class="page pt-12 text-h1 tablet:pt-20">Companion in detail</h2>
+		<ReferenceList items={features} layout="side-headings" subsection>
+			<Fragment slot="title">What it does</Fragment>
+		</ReferenceList>
+	</section>
 
 	<section id="care" class="bg-panel">
-		<ReferenceList items={care} layout="side-headings">
+		<ReferenceList items={care} layout="side-headings" subsection>
 			<Fragment slot="title">Where it takes care</Fragment>
 		</ReferenceList>
 	</section>
 
-	<ReferenceList id="limits" items={limits} layout="side-headings">
+	<ReferenceList id="limits" items={limits} layout="side-headings" subsection>
 		<Fragment slot="title">What it doesn’t do</Fragment>
 	</ReferenceList>
 
