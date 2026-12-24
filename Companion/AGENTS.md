@@ -60,3 +60,21 @@ to install WebKit. Choose the suite that covers the change.
   [parity checks](README.md#gpx-parity).
 - For interface changes, use the [design checks](DESIGN.md#checks), including
   narrow screens, taps, scrolling and Home Screen safe areas.
+
+### Testing the Companion interface
+
+These rules cover the phone app and simulator, including the interface inside an
+embedded simulator frame.
+
+- In WebKit, check that riders can see the correct labels, values, warnings and
+  instructions in each relevant state. Pair `toHaveText` or `toContainText` with
+  `toBeVisible` for on-screen messages. Check accessible names and screen reader
+  announcements separately.
+- Trigger the action or event that changes the state. Check that the previous
+  message disappears or is replaced and that the related controls are available
+  or disabled as expected. For example, deny location access and check for
+  “Location blocked”. Grant access and check that “Location allowed” replaces
+  it.
+- Test shared Companion controls once in a representative example. Add cases
+  where the same component receives different data or responds to different
+  events that change what the rider sees or can do.
