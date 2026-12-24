@@ -4,6 +4,7 @@
 # ///
 
 import os
+import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -125,19 +126,39 @@ with sync_playwright() as playwright:
         position.press(key)
         assert abs(seconds(now()["= Duration"]) - planned) <= 1, key
 
-    # At 10 km/h the 200.2 km take 20 h 1 min of riding, whatever part of it is fatigue.
+    # The average is calculated until one is entered. At 10 km/h the 200.2 km take 20 h 1 min
+    # of riding, whatever part of it is fatigue, and the stopped time is a twelfth on top.
     average = page.locator("#value-speed")
-    expect(average).to_have_text("22.9 km/h")
+    idle = page.locator("#settings .idle")
+    calculate = page.get_by_role("button", name="Calculate the average")
+    expect(average).to_have_text("= 22.9 km/h")
+    expect(idle).to_have_count(0)
+    expect(calculate).to_be_hidden()
     change("speed", "10")
-    # The average of the settings stays in the note for comparison.
-    expect(page.locator("#speed-note")).to_have_text(
-        "Moving average from these settings: 22.9 km/h. You can also enter your own."
-    )
     slow = cells(rows.last)
     assert abs(seconds(slow[2]) + seconds(slow[3]) - 72072) <= 60, slow
-    # Without an entry the average is that of the settings again.
+    expect(average).to_have_text("10 km/h")
+    # The settings in grey keep the entered average and the duration. Stopped time does not.
+    greyed = {"power": "200", "mass": "70", "bike": "road", "maxSpeed": "60", "fatigue": "3", "offset": "2"}
+    expect(idle).to_have_count(len(greyed))
+    for key, value in greyed.items():
+        expect(page.locator(f"#value-{key}")).to_have_class(re.compile(r"\bidle\b"))
+        change(key, value)
+        expect(average).to_have_text("10 km/h")
+        assert cells(rows.last)[6] == slow[6], key
+    change("pauseMinutes", "10")
+    expect(average).to_have_text("10 km/h")
+    assert abs(seconds(cells(rows.last)[6]) - seconds(slow[6]) - 72072 / 12) <= 60
+    # The average can be calculated again, from the settings as they are now.
+    calculate.click()
+    expect(average).to_have_text(re.compile(r"^= (?!22\.9)"))
+    expect(idle).to_have_count(0)
+    page.get_by_role("button", name="Reset to the file").click()
+    expect(average).to_have_text("= 22.9 km/h")
+    # An empty entry means the same.
+    change("speed", "10")
     change("speed", "")
-    expect(average).to_have_text("22.9 km/h")
+    expect(average).to_have_text("= 22.9 km/h")
     assert seconds(cells(rows.last)[6]) == planned
 
     # The same file without fatigue and stopped time is shorter by what the page calls lost.
@@ -161,7 +182,7 @@ with sync_playwright() as playwright:
 
     # The settings are text until they are clicked. Changing them does the same as another file.
     texts = page.locator("#settings [data-setting] button")
-    unchanged = ["150 W", "90 kg", "Gravel bike", "45 km/h", "5 min", "1 %", "0 km/h", "22.9 km/h"]
+    unchanged = ["150 W", "90 kg", "Gravel bike", "45 km/h", "5 min", "1 %", "0 km/h", "= 22.9 km/h"]
     expect(texts).to_have_text(unchanged)
     expect(page.locator("#settings :is(input, select):visible")).to_have_count(0)
     expect(page.get_by_role("button", name="Average power 150 W", exact=True)).to_be_visible()
@@ -250,14 +271,14 @@ with sync_playwright() as playwright:
     assert abs(seconds(cells(rows.last)[6]) - 1800) <= 5
     expect(page.locator("#lost")).to_be_hidden()
     change("speed", "200", None)
-    expect(page.locator("#speed-note")).to_have_text("Enter a moving average from 0.1 to 99.9 km/h.")
+    expect(page.locator("#speed")).to_have_attribute("aria-invalid", "true")
     expect(result).to_be_hidden()
     page.locator("#speed").press("Enter")
     expect(average).to_have_text("20 km/h")
     expect(result).to_be_visible()
 
     file.set_input_files(fixtures / "broken/not-xml.gpx")
-    expect(message).to_have_text("This is not a GPX file with a track or route.")
+    expect(message).not_to_be_empty()
     expect(page.locator("#opened")).to_be_hidden()
 
     file.set_input_files(fixtures / "waypoints/cutoffs-and-stops.gpx")

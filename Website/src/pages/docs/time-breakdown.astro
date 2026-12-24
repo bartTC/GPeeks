@@ -143,14 +143,24 @@ const power = [
 					class="mt-2 text-small empty:hidden"
 					role="status"
 				></p>
-				<button
-					id="reset"
-					type="button"
-					hidden
-					class="mt-6 h-12 cursor-pointer rounded-full border border-line px-6 font-medium text-ink hover:border-ink"
-				>
-					Reset to the file
-				</button>
+				<div class="mt-6 flex flex-wrap gap-4">
+					<button
+						id="calculate"
+						type="button"
+						hidden
+						class="h-12 cursor-pointer rounded-full border border-line px-6 font-medium text-ink hover:border-ink"
+					>
+						Calculate the average
+					</button>
+					<button
+						id="reset"
+						type="button"
+						hidden
+						class="h-12 cursor-pointer rounded-full border border-line px-6 font-medium text-ink hover:border-ink"
+					>
+						Reset to the file
+					</button>
+				</div>
 			</fieldset>
 
 			<div id="result" hidden>
@@ -427,6 +437,8 @@ const power = [
 	let original = '';
 	/** Whether any settings could give an estimate. */
 	let possible = false;
+	/** Whether the moving average was entered instead of calculated from the settings. */
+	let own = false;
 	let rested: ReturnType<typeof restedEstimate>;
 	let plan: Forecast | null = null;
 	let rows: Row[] = [];
@@ -514,6 +526,11 @@ const power = [
 		),
 	];
 	const state = () => fields.map((field) => field.value).join('|');
+	/** The average of the settings as the field shows it, or nothing without an estimate. */
+	const calculated = () =>
+		session.estimate
+			? String(session.estimate.average).replace('.', decimalSeparator)
+			: '';
 
 	/** Writes every value as text, with its unit. The text turns into a field on a click. */
 	function showValues() {
@@ -528,7 +545,18 @@ const power = [
 			else if (field.name in defaults)
 				button.textContent = `${defaults[field.name as keyof typeof defaults]} ${unit} (default)`;
 			else button.textContent = 'Not set';
+			// An entered average fixes the riding time. Stopped time still comes on top.
+			const idle =
+				own &&
+				!!session.estimate &&
+				field !== speed &&
+				field.name !== 'pauseMinutes';
+			button.classList.toggle('idle', idle);
 		}
+		if (session.estimate && !own)
+			find('#value-speed').textContent =
+				'= ' + find('#value-speed').textContent;
+		find('#calculate').hidden = !own || !session.estimate;
 		find('#reset').hidden = state() === original;
 	}
 	for (const field of fields) {
@@ -563,20 +591,15 @@ const power = [
 		});
 	}
 
-	/** Starts again with the entered settings and the average they give. */
+	/** Starts again with the entered settings. An entered average stays. */
 	function applySettings() {
-		const estimated = !session || session.estimate;
 		const { ride } = opened;
 		session = new RideSession({
 			...ride,
 			settings: { ...ride.settings, ...entered() },
 		});
 		rested = restedEstimate(session);
-		// An average entered for a constant speed stays until there is an estimate.
-		if (session.estimate || estimated)
-			speed.value = session.estimate
-				? String(session.estimate.average).replace('.', decimalSeparator)
-				: '';
+		if (!own) speed.value = calculated();
 		calculate();
 	}
 
@@ -790,7 +813,9 @@ const power = [
 		const s = session.ride.settings;
 		const cycling = (s?.sport ?? 'cycling') === 'cycling';
 		note.textContent = estimate
-			? `Moving average from these settings: ${metric.speedText(estimate.average)}. You can also enter your own.`
+			? own
+				? `You entered this moving average. The settings in grey no longer change the duration, only how the riding time is divided between climbs, descents and fatigue. They would give ${metric.speedText(estimate.average)}.`
+				: 'The moving average is calculated from the other settings. You can also enter your own.'
 			: (!cycling
 					? 'Companion has an estimate for cycling only.'
 					: !possible
@@ -859,7 +884,7 @@ const power = [
 		for (const item of settings.querySelectorAll<HTMLElement>('[data-setting]'))
 			item.hidden = !possible && item.dataset.setting !== 'speed';
 		fillSettings();
-		speed.value = '';
+		own = false;
 		position.value = '0';
 		target.replaceChildren();
 		find('#opened').hidden = false;
@@ -885,10 +910,18 @@ const power = [
 		});
 	});
 	settings.addEventListener('input', (event) => {
-		if (event.target === speed) calculate();
-		else applySettings();
+		if (event.target === speed) {
+			own = !!speed.value.trim() && speed.value !== calculated();
+			calculate();
+		} else applySettings();
+	});
+	find('#calculate').addEventListener('click', () => {
+		own = false;
+		applySettings();
+		find('#value-speed').focus();
 	});
 	find('#reset').addEventListener('click', () => {
+		own = false;
 		fillSettings();
 		applySettings();
 	});
@@ -909,6 +942,9 @@ const power = [
 		}
 		& [aria-invalid] {
 			@apply border-track;
+		}
+		& .idle {
+			@apply font-normal text-muted;
 		}
 		& .facts {
 			@apply flex flex-wrap gap-x-10 gap-y-4 tabular-nums;

@@ -1138,6 +1138,10 @@ with a dotted underline and turns into a field on a click. Return and leaving
 the field keep the change, Escape takes it back. Once something was changed,
 show the duration with the values in the file and a button to reset them.
 
+An equals sign marks the moving average as long as it is calculated. Once it is
+entered, show the settings that no longer change the duration in grey and offer
+to calculate it again.
+
 Take every time from `Companion/src/lib/`. `Website/src/time-breakdown.ts` only
 separates and arranges the results, so the page cannot disagree with Companion.
 Lead with durations, since the page is for understanding and not for planning.
