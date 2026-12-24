@@ -172,6 +172,7 @@ extension AllTests {
         @Test(.enabled(if: ProcessInfo.processInfo.environment["GPEEKS_COMPANION_TIMES"] != nil))
         func companionTimes() throws {
             struct Plan: Decodable {
+                let movingEvery50m: [Double]
                 let moving: Double
                 let elapsed: Double
                 let arrivals: [Double]
@@ -200,7 +201,8 @@ extension AllTests {
             defaults.setVolatileDomain(
                 original.merging(rideDefaults) { _, value in value }, forName: UserDefaults.argumentDomain)
 
-            var compared = 0
+            var compared = [Sport: Int]()
+            var samples = 0
             for (path, expected) in Self.expected where !Self.knownIssues.contains(path) {
                 guard case .track = expected else { continue }
                 let browser = try #require(plans[path], "Missing WebKit result for \(path)")
@@ -210,8 +212,19 @@ extension AllTests {
                     #expect(browser == nil, "\(path)")
                     continue
                 }
-                compared += 1
+                compared[settings.sport, default: 0] += 1
                 let plan = try #require(browser, "\(path)")
+                #expect(plan.movingEvery50m.count == Int(track.totalDistance / 50), "\(path)")
+                for (index, seconds) in plan.movingEvery50m.enumerated() {
+                    let metres = 50 * (index + 1)
+                    let expected = estimate.movingTime(at: Double(metres))
+                    samples += 1
+                    // Report the first difference on each route, before it propagates down the track.
+                    if !(abs(seconds - expected) < 0.01) {
+                        Issue.record("\(path) at \(metres) m: WebKit \(seconds) s, Swift \(expected) s")
+                        break
+                    }
+                }
                 let times = RouteTimes(
                     estimate: estimate, start: settings.start, waypoints: track.waypoints, darkSpans: [], sunEvents: [])
                 #expect(abs(plan.moving - estimate.movingTime) < 0.01, "\(path)")
@@ -234,8 +247,10 @@ extension AllTests {
                     }
                 }
             }
-            #expect(compared > 0)
-            print("Compared \(compared) route plans with WebKit.")
+            for sport in Sport.allCases {
+                #expect(compared[sport, default: 0] > 0, "No \(sport.rawValue) plans compared")
+            }
+            print("Compared \(compared.values.reduce(0, +)) route plans and \(samples) moving times with WebKit.")
         }
 
         // MARK: What single files are there for

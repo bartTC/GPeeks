@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="GPeeks fixtures" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>Hiking fatigue</name>
+    <desc>Ten flat kilometres, a 1,000 m climb and a flat finish. Fatigue is 40% per moving hour.</desc>
+    <extensions>
+      <gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" sport="hiking" flatspeed="5" climbrate="300" pause="6" start="2027-07-23T06:00:00+02:00" fatigue="40"/>
+    </extensions>
+  </metadata>
+  <wpt lat="54.180500" lon="13.090000">
+    <name>Km 5</name>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" stop="10"/>
+    </extensions>
+  </wpt>
+  <wpt lat="54.225500" lon="13.090000">
+    <name>Km 10</name>
+  </wpt>
+  <wpt lat="54.270500" lon="13.090000">
+    <name>Km 15</name>
+  </wpt>
+  <trk>
+    <name>Hiking fatigue</name>
+    <trkseg>
+      <trkpt lat="54.13550" lon="13.09000"><ele>100</ele></trkpt>
+      <trkpt lat="54.18050" lon="13.09000"><ele>100</ele></trkpt>
+      <trkpt lat="54.22550" lon="13.09000"><ele>100</ele></trkpt>
+      <trkpt lat="54.27050" lon="13.09000"><ele>1100</ele></trkpt>
+      <trkpt lat="54.31550" lon="13.09000"><ele>1100</ele></trkpt>
+    </trkseg>
+  </trk>
+</gpx>

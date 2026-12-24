@@ -35,6 +35,23 @@ What the track itself can be like.
 | `tracks/long-600km.gpx` | 600 km with 6000 points and steady rolling hills. | Speed: opening, zooming and scrolling stay smooth; kilometre marks at every zoom. |
 | `tracks/recorded-ride.gpx` | A ride as a bike computer records it: a time, heart rate and temperature at every point. | What GPeeks does not read is left alone, and is still there after saving. |
 
+## Time estimates on foot
+
+Compare hiking and running on the same profiles. Distances are approximate.
+
+| File | What it is | What to look at |
+| --- | --- | --- |
+| `timing/hiking-grades.gpx` | Flat, then slopes near -5%, -10%, +20%, +5% and -20%. Flat speed and maximum ascent are omitted. | With the initial settings, the first descent is fastest. The 200 m ascent takes 40 minutes hiking or 20 running. |
+| `timing/hiking-positive-offset.gpx` | The same gradients with a speed correction of +0.5 km/h. | The correction applies after the ascent limit. The steep climb is faster than the limit alone would allow. |
+| `timing/hiking-negative-offset.gpx` | The same gradients with a speed correction of -1.5 km/h. | The steep climb reaches the minimum speed of 0.9 km/h. The flat leg stays above it. |
+| `timing/hiking-fatigue.gpx` | Ten flat kilometres, a 1,000 m climb and a flat finish. Fatigue is 40% per moving hour. | Both the ascent rate and flat speed stay at 60% throughout the last two legs. The stop at km 5 adds no fatigue. |
+| `timing/hiking-midnight.gpx` | Three flat kilometres starting at 23:40, with regular pauses, two stops and cut-offs in two time zones. | The second checkpoint closes 30 minutes after the start. Only the first stop counts there. Both count at the finish. |
+| `timing/running-grades.gpx` | Flat, then slopes near -5%, -10%, +20%, +5% and -20%. Flat speed and maximum ascent are omitted. | With the initial settings, the first descent is fastest. The 200 m ascent takes 40 minutes hiking or 20 running. |
+| `timing/running-positive-offset.gpx` | The same gradients with a speed correction of +0.5 km/h. | The correction applies after the ascent limit. The steep climb is faster than the limit alone would allow. |
+| `timing/running-negative-offset.gpx` | The same gradients with a speed correction of -1.5 km/h. | The steep climb reaches the minimum speed of 0.9 km/h. The flat leg stays above it. |
+| `timing/running-fatigue.gpx` | Ten flat kilometres, a 1,000 m climb and a flat finish. Fatigue is 40% per moving hour. | Both the ascent rate and flat speed stay at 60% throughout the last two legs. The stop at km 5 adds no fatigue. |
+| `timing/running-midnight.gpx` | Three flat kilometres starting at 23:40, with regular pauses, two stops and cut-offs in two time zones. | The second checkpoint closes 30 minutes after the start. Only the first stop counts there. Both count at the finish. |
+
 ## Waypoints
 
 What waypoints can be like, on the 10 km line unless it says otherwise.

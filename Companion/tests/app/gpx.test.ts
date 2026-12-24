@@ -49,7 +49,7 @@ test('gpx parity with mac', async () => {
   const files = t.page.locator('input[multiple]');
   await files.setInputFiles(paths.map((file) => path.join(FIXTURES, file)));
   const results = nulls(
-    await files.evaluate(async (input: HTMLInputElement) => {
+    await files.evaluate(async (input: HTMLInputElement, sampleTimes) => {
       const { readGPX } = (window as any).rideTest.gpx;
       const { RideSession } = (window as any).rideTest.forecast;
       const rows = [];
@@ -58,7 +58,7 @@ test('gpx parity with mac', async () => {
         const t = await readGPX(file, { waypointLimit: 250 });
         // The Mac parity harness explicitly supplies these factory values
         // for missing fields. Only use them here to compare the two models.
-        const plan =
+        const session =
           t &&
           new RideSession({
             ...t,
@@ -71,11 +71,20 @@ test('gpx parity with mac', async () => {
                     mass: t.settings?.mass ?? 90,
                     bike: t.settings?.bike ?? 'gravel'
                   }
-          }).plan;
+          });
+        const plan = session?.plan;
+        // The two models can agree at the finish even if earlier errors cancel.
+        // Sample at fixed distances, independent of either model's stretch boundaries.
+        const samples: number[] = [];
+        if (sampleTimes && plan) {
+          for (let metres = 50; metres <= t.totalDistance; metres += 50)
+            samples.push(session.estimate.movingAt(metres));
+        }
         rows.push([
           file.name,
           t && {
             plan: plan && {
+              movingEvery50m: samples,
               moving: plan.finish.moving,
               elapsed: plan.finish.elapsed,
               arrivals: plan.waypoints.map((w: any) => w.elapsed),
@@ -100,7 +109,7 @@ test('gpx parity with mac', async () => {
         ]);
       }
       return rows;
-    })
+    }, compareSwift)
   );
   expect(results.length).toBe(paths.length);
   const plans: Record<string, unknown> = {};
