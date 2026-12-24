@@ -128,7 +128,10 @@ with sync_playwright() as playwright:
     assert abs(target.bounding_box()["y"] - contents.bounding_box()["y"]) < 1
 
     # Reduced motion follows the native anchor without waiting for another frame.
+    # Load the page anew: an open one learns of the setting only with its next frame, and a
+    # click before that starts the animation, which the paused clock never finishes.
     page.emulate_media(reduced_motion="reduce")
+    page.goto(f"{base}/docs/architecture/")
     contents.locator("li a").first.evaluate("a => a.click()")
     assert abs(page.locator("article h2").first.bounding_box()["y"] - inset) < 1
 
