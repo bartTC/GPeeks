@@ -33,6 +33,36 @@ minutes and 10 km at 30 km/h take 20 minutes. The average over the 20 km is 20
 km/h. The arithmetic mean of the speeds, 22.5 km/h, gives too little weight to
 the slower stretch.
 
+## Hiking and running
+
+The GPX sport selects the
+[Mac model for hiking and running](time-estimate.md#hiking-and-running-gradient-and-ascent-limit).
+The route uses the same stretches as cycling. Companion assumes firm ground. It
+uses the following initial values for missing or invalid fields. The Mac can
+remember different personal settings.
+
+| Setting                      | Hiking             | Running               |
+| ---------------------------- | ------------------ | --------------------- |
+| Flat speed (`flatspeed`)     | 4.5 km/h           | 10 km/h (6:00 min/km) |
+| Maximum ascent (`climbrate`) | 300 m/h            | 600 m/h               |
+| Fatigue (`fatigue`)          | 1% per moving hour | 1% per moving hour    |
+| Speed correction (`offset`)  | 0 km/h             | 0 km/h                |
+| Regular pauses (`pause`)     | 0 min/h            | 0 min/h               |
+
+Speed peaks at a 5% descent. Steeper descents and climbs slow the pace. Uphill,
+the ascent limit can reduce speed further. A 100 m stretch at 20% gains 20 m. At
+300 m/h that takes at least four minutes before the speed correction. Fatigue
+reduces both the flat speed and the ascent limit by the same share, down to 60%
+of their starting values. The model then adds the correction and applies a
+minimum of 0.9 km/h. The gradient curve comes from walking and can overstate how
+much gentle slopes slow a runner.
+
+For running, **Ø** shows minutes and seconds per kilometre or mile for the whole
+route. A flat speed of 10 km/h gives 6:00 min/km on level ground without
+fatigue. A correction to 6:30 min/km corresponds to 390 seconds per kilometre.
+Companion keeps the full precision of the conversion. Confirming the displayed
+pace unchanged preserves the original estimate.
+
 ## Surface and the difference from the Mac
 
 The Mac can match the track to [surface data](surface.md) from OpenStreetMap.
@@ -40,7 +70,7 @@ Those matches are separate from the GPX file. Companion uses the selected bike's
 rolling resistance on asphalt for every stretch. Selecting a gravel bike changes
 the bike parameters. It says nothing about which parts of the route are gravel.
 
-With the same cycling settings and no surface data on the Mac, the two
+With the same sport and settings and no surface data on the Mac, the two
 calculations use the same assumptions. For the test routes, the difference
 between the two calculations must be less than 0.01 seconds for times and
 margins. This tolerance measures agreement between implementations. Wind, ground
@@ -89,37 +119,39 @@ GPX `offset` adds a fixed amount to each speed, whereas a manual average
 multiplies times. Confirming the original average rounded to 0.1 km/h preserves
 the unrounded plan. Other corrections use the unrounded average in the ratio.
 
-## Files without a cycling estimate
+## Files without an estimate
 
 A plain GPX track can have accurate heights and still give no indication of the
-rider's power, system weight or bike type. Companion requires all three, a
-positive route length and at least two valid elevations. It also checks that the
-calculated average rounded to tenths lies between 0.1 and 99.9 km/h.
+rider's power, system weight or bike type. Cycling requires all three. Without a
+recognised sport, Companion assumes cycling. All models require a positive route
+length, at least two valid elevations and an average between 0.1 and 99.9 km/h.
+Cycling and hiking round the average to tenths before this check.
 
 Without an estimate the distance remains available. A manual moving average
-supplies the missing relation between distance and time. The initial preview of
-25 km/h has no effect on the ride until confirmed. The same constant-speed
-calculation applies to hiking and running in Companion.
+supplies the missing relation between distance and time. The editor previews 25
+km/h for cycling, 4.5 km/h for hiking or 6:00 min/km for running. Only
+confirmation applies the constant speed.
 
 ```text
 moving time in hours = remaining distance in km / selected speed in km/h
 ```
 
 At 20 km/h, 15 km take 45 minutes regardless of gradient. Waypoint stops still
-count separately. The hourly pause allowance belongs to the cycling model.
+count separately. The hourly pause allowance applies only when a model supplies
+the moving time.
 
 ## Recalculation
 
-For a ride with a cycling estimate, Companion builds a table of cumulative
-moving times once per session. For two positions it interpolates the time at
-each distance and subtracts the earlier value. Position changes, clock ticks and
-adjustments to the forecast reuse that table. The browser
+For a ride with an estimate, Companion builds a table of cumulative moving times
+once per session. For two positions it interpolates the time at each distance
+and subtracts the earlier value. Position changes, clock ticks and adjustments
+to the forecast reuse that table. The browser
 [animates the timeline](companion-performance.md#waypoint-transitions) between
-updates without repeating the cycling calculation.
+updates without repeating the calculation.
 
 ## Code reference
 
-In `Companion/src/lib/`, `cycling.ts` calculates the original average and
-cumulative times. `forecast.ts` combines moving time, pauses and stops. The
-corresponding Mac calculations are in `RideModel.swift` and
-`TimeEstimate.swift`.
+In `Companion/src/lib/`, `cycling.ts` and `foot.ts` calculate speeds.
+`estimate.ts` builds the original average and cumulative times. `forecast.ts`
+combines moving time, pauses and stops. The corresponding Mac calculations are
+in `RideModel.swift` and `TimeEstimate.swift`.

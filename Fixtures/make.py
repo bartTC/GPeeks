@@ -428,6 +428,9 @@ written("settings.gpx", "The settings GPeeks keeps in a file: start, day and nig
 written("settings-hiking.gpx", "The settings of a route on foot: the sport is hiking, with a speed on the flat in place of rider and bike.",
         "The tab Route of the side panel shows hiking and its five numbers; the times are walking times, about 2:40 h for the 10 km.",
         BASE.replace("  </metadata>", f'    <extensions>\n      <gpeeks:settings {OWN} start="{START}" daynight="true" sport="hiking" flatspeed="4.5" climbrate="350" pause="10" fatigue="1.5" offset="-0.2"/>\n    </extensions>\n  </metadata>'))
+written("settings-running.gpx", "A run with a flat pace of 5 minutes per kilometre and a limit of 500 metres of ascent per hour.",
+        "The route shows running, 5:00 min/km on the flat and 500 m/h uphill. The climb takes at least 48 minutes before pauses.",
+        BASE.replace("  </metadata>", f'    <extensions>\n      <gpeeks:settings {OWN} start="{START}" daynight="true" sport="running" flatspeed="12" climbrate="500" pause="5" fatigue="2" offset="-0.1"/>\n    </extensions>\n  </metadata>'))
 written("settings-odd.gpx", "Settings that cannot be: no power, a bike that does not exist, a start that is no date.",
         "Each falls back to its default; day and night are off without a start.",
         BASE.replace("  </metadata>", f'    <extensions>\n      <gpeeks:settings {OWN} start="soon" daynight="true" power="0" mass="-80" bike="unicycle" maxspeed="fast" pause="-5" fatigue="x"/>\n    </extensions>\n  </metadata>'))

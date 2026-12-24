@@ -1,9 +1,6 @@
 import { expect, test } from 'vitest';
-import {
-  cyclingEstimate,
-  speedOnSlope,
-  type Stretch
-} from '../../src/lib/cycling.ts';
+import { speedOnSlope, type Balance } from '../../src/lib/cycling.ts';
+import { timeEstimate, type Stretch } from '../../src/lib/estimate.ts';
 import type { Ride, RideSettings } from '../../src/lib/types.ts';
 
 const settings: RideSettings = {
@@ -23,8 +20,12 @@ const ride = {
 } as Ride;
 
 test('a trace follows the same equal stretches and power balance as the estimate', () => {
-  const rows: Stretch[] = [];
-  const estimate = cyclingEstimate(ride, { trace: (s) => rows.push(s) })!;
+  const rows: (Stretch & Balance)[] = [];
+  const estimate = timeEstimate(ride, {
+    trace: (s) => {
+      if ('watts' in s) rows.push(s);
+    }
+  })!;
   expect(rows).toHaveLength(2);
   expect(rows[0]).toMatchObject({
     from: 0,
@@ -42,7 +43,7 @@ test('a trace follows the same equal stretches and power balance as the estimate
     rows[0].seconds + rows[1].seconds,
     9
   );
-  expect(estimate.movingAt(250)).toBe(cyclingEstimate(ride)!.movingAt(250));
+  expect(estimate.movingAt(250)).toBe(timeEstimate(ride)!.movingAt(250));
 });
 test('descent threshold, fatigue floor, offset and minimum speed are applied in order', () => {
   expect(speedOnSlope(-0.08, 21, { ...settings, offset: 2 }) * 3.6).toBeCloseTo(

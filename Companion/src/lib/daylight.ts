@@ -24,7 +24,7 @@ export interface Sample {
 }
 /**
  * Add a sample at each whole kilometre between known positions when a
- * cycling estimate is available.
+ * time estimate is available.
  *
  * Interpolate time by the share of moving time and height by the share of
  * distance. This keeps sunset at the forecast place on a climb as the

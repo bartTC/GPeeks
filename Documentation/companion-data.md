@@ -55,7 +55,7 @@ that application path. It leaves the ride database in place.
 ## External services
 
 Reading a GPX file, matching [positions](companion-gps.md), estimating
-[cycling times](companion-speed.md) and calculating daylight run on the device.
+[moving times](companion-speed.md) and calculating daylight run on the device.
 Companion has no server endpoint for uploading a ride or GPS history.
 
 | Service                 | When used                                                           | Data involved                                                                                                                                                                                                  |

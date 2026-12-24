@@ -1,4 +1,5 @@
 /** Small DOM helpers for the analysis tables and linked plots. GPX text stays text. */
+import { formatPace } from '../../../Companion/src/lib/numbers.ts';
 export function el<K extends keyof HTMLElementTagNameMap>(
 	tag: K,
 	text = '',
@@ -122,6 +123,19 @@ export interface Plot {
 	title: string;
 	series: Series[];
 	zero?: boolean;
+	format?: (value: number) => string;
+}
+/** Keep the scale and cursor in the same units as the moving average. */
+export function speedPlot(running: boolean, series: Series[]): Plot {
+	if (!running) return { title: 'Speed · km/h', series };
+	return {
+		title: 'Pace · min/km',
+		series: series.map(({ label, values }) => ({
+			label,
+			values: values.map((v) => (v == null ? null : 3600 / v)),
+		})),
+		format: formatPace,
+	};
 }
 const ns = 'http://www.w3.org/2000/svg';
 /** A single slider controls every plot. Missing samples interrupt a series. */
@@ -195,7 +209,8 @@ export function charts(
 			const read = el('span', '', 'series s' + j);
 			label.append(read);
 			draw.push((i) => {
-				read.textContent = s.label + ' ' + fmt(s.values[i] ?? NaN);
+				read.textContent =
+					s.label + ' ' + (plot.format ?? fmt)(s.values[i] ?? NaN);
 			});
 			let d = '',
 				pen = false;
@@ -221,8 +236,8 @@ export function charts(
 		box.append(
 			svg,
 			cursor,
-			el('small', fmt(max, 1), 'upper'),
-			el('small', fmt(min, 1), 'lower'),
+			el('small', plot.format?.(max) ?? fmt(max, 1), 'upper'),
+			el('small', plot.format?.(min) ?? fmt(min, 1), 'lower'),
 		);
 		const point = (e: PointerEvent) => {
 			const r = box.getBoundingClientRect();

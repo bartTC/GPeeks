@@ -18,6 +18,13 @@ const tenth = format(1);
 /** The separator between the whole and fractional speed wheels in this locale. */
 export const decimalSeparator = decimal(1.5).slice(1, -1);
 
+/** Minutes and two-digit seconds per kilometre or mile. */
+export function formatPace(value: number) {
+  if (!Number.isFinite(value)) return '–';
+  const seconds = Math.round(value);
+  return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+}
+
 /** Inputs are always metres and km/h. Only the speed wheels accept display units. */
 function displayUnits(imperial: boolean) {
   const distanceUnit = imperial ? 'mi' : 'km';
@@ -32,7 +39,19 @@ function displayUnits(imperial: boolean) {
     m >= 100 * metresPerUnit ? integer(m / metresPerUnit) : distance(m);
   const speedTenths = (kmh: number) => Math.round((kmh * 10) / speedFactor);
 
+  const paceSeconds = (kmh: number) => Math.round((3600 * speedFactor) / kmh);
+  const pace = (kmh: number) => formatPace(paceSeconds(kmh));
+  const paceUnit = 'min/' + distanceUnit;
   return {
+    paceSeconds,
+    pace,
+    paceUnit,
+    // Preserve the model or saved speed if the displayed second is unchanged.
+    paceKmh: (seconds: number, current: number | null) => {
+      if (current != null && seconds === paceSeconds(current)) return current;
+      const speed = (3600 * speedFactor) / seconds;
+      return speed >= 0.1 && speed <= 99.9 ? speed : 0;
+    },
     imperial,
     distanceUnit,
     shortUnit,
@@ -52,8 +71,10 @@ function displayUnits(imperial: boolean) {
       return m > 10 * metresPerUnit ? integer(m / metresPerUnit) : distance(m);
     },
     speedTenths,
-    speedText: (kmh: number) =>
-      decimal(speedTenths(kmh) / 10) + ' ' + speedUnit,
+    speedText: (kmh: number, sport?: string) =>
+      sport === 'running'
+        ? pace(kmh) + ' ' + paceUnit
+        : decimal(speedTenths(kmh) / 10) + ' ' + speedUnit,
     // Preserve the saved tenth of a km/h when the rounded mph value is unchanged.
     speedKmh: (tenths: number, current: number | null) =>
       current != null && tenths === speedTenths(current)

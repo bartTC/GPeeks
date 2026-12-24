@@ -24,3 +24,13 @@ test('every speed survives an unchanged picker and every mph setting round trips
     expect(imperial.speedTenths(speed)).toBe(tenths);
   }
 });
+
+test('running pace uses whole seconds and keeps the original unrounded average', () => {
+  expect(metric.speedText(10, 'running')).toBe('6:00 min/km');
+  expect(imperial.speedText(10, 'running')).toBe('9:39 min/mi');
+  expect(imperial.paceKmh(579, 10)).toBe(10);
+  expect(metric.paceKmh(361, 10)).toBe(3600 / 361);
+  expect(imperial.paceKmh(600, null)).toBeCloseTo(9.656064, 8);
+  expect(metric.paceKmh(0, null)).toBe(0);
+  expect(metric.paceKmh(36, null)).toBe(0);
+});

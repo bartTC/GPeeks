@@ -246,7 +246,9 @@ export function openTimeline(
     const { point, metres, timing } = rows[index];
     const planned = state.distance == null;
     const remaining = state.remaining ?? metres;
-    trip.speed = session.speed ? settings.units.speedText(session.speed) : '';
+    trip.speed = session.speed
+      ? settings.units.speedText(session.speed, session.ride.settings?.sport)
+      : '';
     let message = '';
     if (
       !off &&
@@ -731,6 +733,7 @@ export function openTimeline(
     speed() {
       const last = rows.at(-1)!;
       speedPicker.open(session.speed, {
+        sport: session.ride.settings?.sport,
         project(value) {
           const forecast = currentPosition!.forecastOrPlan(value);
           if (!forecast) return null;

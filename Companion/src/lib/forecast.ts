@@ -2,13 +2,13 @@
  * Arrival times, breaks and cut-off margins for the rest of a ride.
  *
  * A forecast starts at a position along the track and a clock, and walks the
- * remaining waypoints in order: moving time from the cycling estimate or a
+ * remaining waypoints in order: moving time from the time estimate or a
  * speed the rider set, the planned pause, the rest of a break in progress,
  * and every stop still ahead. Clocks are Unix seconds, durations seconds and
  * positions metres along the track.
  */
 import type { Ride, PointID, Waypoint } from './types.ts';
-import { cyclingEstimate } from './cycling.ts';
+import { timeEstimate } from './estimate.ts';
 
 /** Total break duration being tried on the wheels, in seconds. */
 export interface BreakEdit {
@@ -82,11 +82,18 @@ export interface Forecast {
 }
 
 /**
- * A moving average in km/h from 0.1 to 99.9 with at most one decimal; a
- * decimal comma is accepted. Anything else throws a RangeError whose message
- * is meant for the rider.
+ * Accept a speed from 0.1 to 99.9 km/h. Speed input uses tenths with a decimal
+ * point or comma. Numeric speeds from running pace keep full precision.
  */
-function speedKmh(input: number | string) {
+function speedKmh(input: number | string, sport?: string) {
+  // Pace wheels convert whole seconds per km or mile to an exact speed.
+  if (
+    sport === 'running' &&
+    typeof input === 'number' &&
+    input >= 0.1 &&
+    input <= 99.9
+  )
+    return input;
   const text = String(input).trim().replace(',', '.');
   if (!/^\d{1,2}(\.\d)?$/.test(text) || Number(text) < 0.1) {
     throw new RangeError('Enter a moving average from 0.1 to 99.9 km/h.');
@@ -102,7 +109,7 @@ function timestamp(iso?: string | null) {
 /**
  * Runs a forecast from a position and a clock to the finish.
  *
- * The cycling profile distributes moving time along the route at the chosen
+ * The profile distributes moving time along the route at the chosen
  * ride average. Without a profile the rider supplies a constant speed.
  * Pauses and planned stops are separate from moving time. Without a
  * clock, as for a plan with no start time, the rows still have elapsed times
@@ -115,7 +122,7 @@ function timestamp(iso?: string | null) {
  */
 function projection(
   ride: Ride,
-  estimate: ReturnType<typeof cyclingEstimate>,
+  estimate: ReturnType<typeof timeEstimate>,
   {
     edit,
     distance,
@@ -258,6 +265,11 @@ function projection(
  */
 export class RideSession {
   readonly ride: Ride;
+  /** Name used in the timeline, settings and GPS status messages. */
+  get activity() {
+    const sport = this.ride.settings?.sport;
+    return sport === 'running' ? 'Run' : sport === 'hiking' ? 'Hike' : 'Ride';
+  }
   readonly speedChanges: SpeedChange[] = [];
   /**
    * When the rider was where on this ride since it was opened, in metres and
@@ -266,7 +278,7 @@ export class RideSession {
    * It is kept in memory only, as no trail is saved.
    */
   readonly trail: { distance: number; time: number }[] = [];
-  readonly estimate: ReturnType<typeof cyclingEstimate>;
+  readonly estimate: ReturnType<typeof timeEstimate>;
   get speed() {
     return this.speedChanges.at(-1)?.speed ?? this.estimate?.average ?? null;
   }
@@ -296,7 +308,7 @@ export class RideSession {
         }
       }
     }
-    this.estimate = cyclingEstimate(ride);
+    this.estimate = timeEstimate(ride);
     this.plan = this.previewPlan();
   }
 
@@ -358,7 +370,8 @@ export class RideSession {
         distance: 0,
         now: timestamp(this.ride.settings?.start),
         edit,
-        speed: speed == null ? undefined : speedKmh(speed)
+        speed:
+          speed == null ? undefined : speedKmh(speed, this.ride.settings?.sport)
       },
       true
     );
@@ -397,7 +410,9 @@ export class RideSession {
       );
     }
     const kmh =
-      speed == null ? this.speedChanges.at(-1)?.speed : speedKmh(speed);
+      speed == null
+        ? this.speedChanges.at(-1)?.speed
+        : speedKmh(speed, this.ride.settings?.sport);
     if (!this.estimate && kmh == null && distance < this.ride.totalDistance)
       return null;
     return projection(
@@ -430,7 +445,7 @@ export class RideSession {
   ) {
     if (position.distance === this.ride.totalDistance)
       throw new RangeError('Already at the finish.');
-    const speed = speedKmh(input);
+    const speed = speedKmh(input, this.ride.settings?.sport);
     const result = this.forecast({ ...position, speed });
     const change = { now: position.now, distance: position.distance, speed };
     this.speedChanges.push(change);

@@ -65,9 +65,8 @@ export type Target = Waypoint & { distance: number };
  * cut-off keep the offset written in the file; values that could not be read
  * are kept as `unreadableStart` and `unreadableCutoff`. `offset` is the
  * rider's speed correction in km/h, `pauseMinutes` the pause per hour of
- * moving time, and `fatigue` the power lost per hour, in per cent. The
- * Companion models only cycling; for hiking and running it needs a speed
- * from the rider.
+ * moving time, and `fatigue` the percentage of power (cycling) or flat
+ * speed and ascent rate (on foot) lost per moving hour.
  */
 export interface RideSettings {
   start?: string | null;

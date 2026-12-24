@@ -15,6 +15,9 @@ top, with the rider between two waypoints and daylight behind the route.
   import type AlarmPicker from './AlarmPicker.svelte';
   import { openTimeline } from '../state/timeline-controller.ts';
 
+  const measure = $derived(
+    ride.currentRide?.settings?.sport === 'running' ? 'pace' : 'speed'
+  );
   const target = $derived(trip.rows[trip.index]);
   const previous = $derived(trip.rows[trip.index - 1]);
   let view: HTMLDialogElement;
@@ -158,9 +161,9 @@ top, with the rider between two waypoints and daylight behind the route.
               trip.speed
                 ? [
                     trip.estimate && 'About ' + trip.estimate,
-                    'Average speed ' + trip.speed,
+                    'Average ' + measure + ' ' + trip.speed,
                     trip.gain && trip.gain + ' gain',
-                    'Set average speed'
+                    'Set average ' + measure
                   ]
                     .filter(Boolean)
                     .join('. ')
@@ -179,12 +182,12 @@ top, with the rider between two waypoints and daylight behind the route.
                 {trip.estimate}
               </span>
             {:else if trip.speed}
-              <span class="pace-label">Average speed</span>
+              <span class="pace-label">Average {measure}</span>
             {/if}
             {#if trip.speed}
               <span class="speed">Ø {trip.speed}</span>
             {:else}
-              Set average speed for an estimate
+              Set average {measure} for an estimate
             {/if}
             {#if trip.estimate && trip.gain}
               <span class="gain">

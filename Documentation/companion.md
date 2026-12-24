@@ -1,9 +1,9 @@
 # How Companion handles GPX files
 
 A GPX file supplies the geometry of a ride. The GPeeks extensions can also
-supply a plan, including the rider and bike settings used to estimate moving
-time. Companion reads the file locally. Its copy of the plan and the progress of
-the ride stay separate from the original file.
+supply a plan, including the sport and settings used to estimate moving time.
+Companion reads the file locally. Its copy of the plan and the progress of the
+ride stay separate from the original file.
 
 ## Tracks and routes
 
@@ -29,7 +29,7 @@ km ferry crossing give a ride of 20 km.
 
 As on the Mac, [ascent and descent](distance-and-climbs.md) count changes of at
 least 3 m from the last accepted height. Missing heights are skipped. The
-[cycling estimate](companion-speed.md) interpolates the original valid heights
+[time estimate](companion-speed.md) interpolates the original valid heights
 separately. The 3 m rule applies only to the ascent and descent totals.
 
 ## Waypoints and legs
@@ -50,13 +50,14 @@ Companion reads settings, notes and waypoint details in the
 stop or cut-off in the extension, it also recognises the corresponding
 `Stop … min` and `Cut-off …` entries in the GPX comment.
 
-| Available data                                                                      | Result                                                                                                |
-| ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Track or route alone                                                                | Distances and waypoint order. A moving average is needed for a time estimate.                         |
-| Track with heights but no rider or bike settings                                    | Ascent and descent are available. The heights alone cannot determine a cycling speed.                 |
-| Positive distance, at least two heights, cycling power, system weight and bike type | A moving time for each stretch and a moving average for the ride.                                     |
-| Moving time without a planned start                                                 | Elapsed times from the start. A live position and the device clock provide a basis for arrival times. |
-| Moving time and a planned start                                                     | Planned arrival times and margins at valid cut-offs before the first position fix.                    |
+| Available data                                                                      | Result                                                                                                                 |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Track or route alone                                                                | Distances and waypoint order. A moving average is needed for a time estimate.                                          |
+| Cycling track with heights but no rider or bike settings                            | Ascent and descent are available. The heights alone cannot determine a cycling speed.                                  |
+| Positive distance, at least two heights, cycling power, system weight and bike type | A moving time for each stretch and a moving average for the ride.                                                      |
+| Positive distance, at least two heights and a sport of `hiking` or `running`        | Flat speed and maximum ascent determine the time on each stretch. Missing inputs use the initial values for the sport. |
+| Moving time without a planned start                                                 | Elapsed times from the start. A live position and the device clock provide a basis for arrival times.                  |
+| Moving time and a planned start                                                     | Planned arrival times and margins at valid cut-offs before the first position fix.                                     |
 
 Companion does not derive a moving average from recorded track point timestamps.
 The start of the plan and the time of a live position serve different purposes

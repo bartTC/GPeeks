@@ -1,4 +1,5 @@
 /** Local activity import and forward matching for the validation view. */
+import { minimumFootSpeed, onFoot } from '../../../Companion/src/lib/foot.ts';
 import type { Ride } from '../../../Companion/src/lib/types.ts';
 import { lowerBound } from '../../../Companion/src/lib/track.ts';
 import type { Segment } from './model.ts';
@@ -112,12 +113,17 @@ function match(
 	return distance;
 }
 
+// Count slow climbs down to the minimum speed in FootModel.
+export const movementThreshold = (ride: Ride) =>
+	onFoot(ride.settings?.sport) ? minimumFootSpeed : 1;
+
 export function compareRecording(
 	ride: Ride,
 	profile: Segment[],
 	samples: Sample[],
 ) {
 	const runs = blocks(ride);
+	const threshold = movementThreshold(ride);
 	const bins = profile.map(() => ({
 		distance: 0,
 		time: 0,
@@ -163,7 +169,7 @@ export function compareRecording(
 		const start = last.at;
 		const delta = at - start;
 		last = { at: Math.max(start, at), fix };
-		if (delta / dt < 1) {
+		if (delta / dt < threshold) {
 			stopped += dt;
 			continue;
 		}
@@ -205,8 +211,17 @@ export function compareRecording(
 				model_hour: Math.floor((s.start * s.scale) / 3600) + 1,
 				model_kmh: s.kmh,
 				measured_kmh: (3.6 * b.distance) / b.time,
-				model_w: s.watts,
-				measured_w: b.powered ? b.energy / b.powered : null,
+				...('watts' in s
+					? {
+							model_w: s.watts,
+							measured_w: b.powered ? b.energy / b.powered : null,
+						}
+					: s.sport === 'running'
+						? {
+								model_s_per_km: 3600 / s.kmh,
+								measured_s_per_km: (1000 * b.time) / b.distance,
+							}
+						: {}),
 				model_s: predicted,
 				measured_s: b.time,
 				error_s: b.time - predicted,

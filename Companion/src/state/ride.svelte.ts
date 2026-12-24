@@ -140,7 +140,7 @@ export async function resetRide() {
       return 'The saved ride changed. Reload before resetting it.';
   }
   activate(next, id, saved);
-  ride.notice('Ride reset', true);
+  ride.notice(next.activity + ' reset', true);
   return '';
 }
 
@@ -236,7 +236,9 @@ export async function openFile(
     activate(session, id);
     checkOffline(id).catch(() => {
       if (id === activeId)
-        ride.notice('Ride saved. Could not verify offline availability.');
+        ride.notice(
+          session.activity + ' saved. Could not verify offline availability.'
+        );
     });
   } catch {
     showError(

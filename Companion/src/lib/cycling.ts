@@ -4,10 +4,9 @@
  *
  * The model and its numbers match RideModel.swift and TimeEstimate.swift for
  * a track without a surface map. The Companion has no OpenStreetMap data, so
- * every stretch counts as asphalt. Hiking and running have no model here;
- * their forecast needs a speed from the rider.
+ * every stretch counts as asphalt.
  */
-import type { Ride, RideSettings, TrackPoint } from './types.ts';
+import type { RideSettings } from './types.ts';
 
 /** What the estimate takes for a setting that is missing in the file. */
 export const defaults = {
@@ -47,17 +46,6 @@ export interface Balance {
   capped: number;
   atMinimum: boolean;
   atFloor: boolean;
-}
-
-/** One integration step, in metres, seconds, m/s and watts. */
-export interface Stretch extends Balance {
-  from: number;
-  to: number;
-  height: number;
-  slope: number;
-  start: number;
-  seconds: number;
-  speed: number;
 }
 
 /**
@@ -125,99 +113,4 @@ export function speedOnSlope(
     });
   }
   return Math.max(minimum, corrected);
-}
-
-/**
- * Builds the cycling estimate of a ride, once per file.
- *
- * The track is cut into equal stretches of about 100 m (at most 20,000), at
- * the same boundaries as GPXLoader.gradeSegments. Elevations are
- * interpolated at the boundaries, so a file with sparse heights still gives
- * gradients. The moving time of each stretch adds up into a table, and
- * `movingAt` interpolates within it, so every later forecast is a lookup
- * instead of a new simulation. Fatigue grows with the moving time so far.
- *
- * Requires the rider's cycling settings and at least two elevations.
- * `pauseFactor` adds the planned pause per hour of moving time.
- */
-export function cyclingEstimate(
-  ride: Ride,
-  options?: { physics?: Physics; trace?: (stretch: Stretch) => void }
-) {
-  const settings = ride.settings;
-  if (!settings?.power || !settings.mass || !settings.bike) return null;
-  if (settings.sport && settings.sport !== 'cycling') return null;
-  const profile = ride.points.filter(
-    (point): point is TrackPoint & { elevation: number } =>
-      point.elevation !== null
-  );
-  if (profile.length < 2 || ride.totalDistance <= 0) return null;
-  const count = Math.max(
-    1,
-    Math.min(20000, Math.floor(ride.totalDistance / 100))
-  );
-  const step = ride.totalDistance / count;
-  let index = 0;
-  function elevation(distance: number) {
-    while (index < profile.length - 2 && profile[index + 1].distance < distance)
-      index++;
-    const a = profile[index];
-    const b = profile[index + 1];
-    if (b.distance <= a.distance) return a.elevation;
-    const t = Math.max(
-      0,
-      Math.min(1, (distance - a.distance) / (b.distance - a.distance))
-    );
-    return a.elevation + (b.elevation - a.elevation) * t;
-  }
-
-  const seconds = new Float64Array(count + 1);
-  let previous = elevation(0);
-  let balance!: Balance;
-  const inspect = options?.trace
-    ? (value: Balance) => {
-        balance = value;
-      }
-    : undefined;
-  for (let i = 0; i < count; i++) {
-    const height = elevation((i + 1) * step);
-    const slope = (height - previous) / step;
-    const speed = speedOnSlope(
-      slope,
-      seconds[i] / 3600,
-      settings,
-      options?.physics,
-      inspect
-    );
-    if (options?.trace)
-      options.trace({
-        ...balance,
-        from: i * step,
-        to: (i + 1) * step,
-        height: previous,
-        slope,
-        start: seconds[i],
-        seconds: step / speed,
-        speed
-      });
-    seconds[i + 1] = seconds[i] + step / speed;
-    previous = height;
-  }
-
-  const mean = (ride.totalDistance * 3.6) / seconds[count];
-  const average = Math.round(mean * 10) / 10;
-  // An extreme GPX correction can put the result outside the picker range.
-  if (!Number.isFinite(average) || average < 0.1 || average > 99.9) return null;
-  return {
-    average,
-    pauseFactor: 1 + (settings.pauseMinutes ?? defaults.pauseMinutes) / 60,
-    movingAt(distance: number, speed?: number | null) {
-      const position = Math.max(0, Math.min(count, distance / step));
-      const i = Math.min(count - 1, Math.floor(position));
-      const time = seconds[i] + (seconds[i + 1] - seconds[i]) * (position - i);
-      // Use the same factor on every stretch. Confirming the displayed
-      // tenth keeps the original unrounded plan.
-      return speed == null || speed === average ? time : time * (mean / speed);
-    }
-  };
 }

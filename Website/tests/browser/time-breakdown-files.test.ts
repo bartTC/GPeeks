@@ -303,3 +303,115 @@ breakdown(
 		expect(speed(-8.1)).toBeCloseTo(8.75, 5);
 	},
 );
+
+function onFootTrack(sport: string) {
+	return gpx(
+		sport + '.gpx',
+		track.replace(
+			'<trk>',
+			`<metadata><extensions><gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" sport="${sport}" fatigue="0"/></extensions></metadata><trk>`,
+		),
+	);
+}
+
+breakdown(
+	'running pace edits change the plan, profile, comparison and exported seconds per km',
+	async ({ page, sheet }) => {
+		const { file, average, change, duration, view, analysis } = sheet;
+		await file.setInputFiles(onFootTrack('running'));
+		await expect(average).toBeVisible();
+		await expect(average).toHaveText('= 6:00 min/km');
+		await expect(page.locator('#value-power')).toBeHidden();
+		expect(await duration()).toBe(360);
+		await change('flatSpeed', '5:00');
+		expect(await duration()).toBe(300);
+		await change('speed', '5:60', null);
+		await expect(page.locator('#speed')).toHaveAttribute(
+			'aria-invalid',
+			'true',
+		);
+		await page.keyboard.press('Escape');
+		await change('speed', '6:07');
+		expect(await duration()).toBe(367);
+		await view('Profile');
+		const pace = analysis.locator('.plot-label').filter({ hasText: 'Pace' });
+		await expect(pace).toBeVisible();
+		await expect(pace).toContainText('Plan 6:07');
+		const rows = await numbers(page, 'Export stretches', 'stretches');
+		expect(rows[0]).toMatchObject({
+			sport: 'running',
+			flat_speed_kmh: 12,
+			climb_rate_m_h: 600,
+		});
+		expect(rows[0].pace_s_per_km).toBeCloseTo(367, 6);
+		expect(rows[0]).not.toHaveProperty('power_w');
+		await view('Comparison');
+		await analysis.getByRole('button', { name: 'Keep as A' }).click();
+		await change('speed', '6:17');
+		await expect(analysis.locator('.facts')).toContainText('+0:00:10');
+		await view('Validation');
+		await analysis
+			.getByLabel('Recorded activity')
+			.setInputFiles(gpx('run.gpx', track));
+		await expect(analysis.locator('[role=status]')).toContainText('10 of 10');
+		await expect(analysis.locator('[role=status]')).not.toContainText('power');
+		const matched = await numbers(
+			page,
+			'Export matched stretches',
+			'recording',
+		);
+		expect(matched[0].model_s_per_km).toBeCloseTo(377, 6);
+		expect(matched[0]).not.toHaveProperty('model_w');
+		await sheet.demo();
+		await expect(page.locator('#value-power')).toBeVisible();
+		await expect(page.locator('#value-flatSpeed')).toBeHidden();
+	},
+);
+
+breakdown(
+	'hiking exposes the ascent limit in physics, sensitivity and deadline searches',
+	async ({ page, sheet }) => {
+		const { file, change, view, analysis } = sheet;
+		await file.setInputFiles(onFootTrack('hiking'));
+		await expect(sheet.average).toHaveText('= 4.5 km/h');
+		expect(await sheet.duration()).toBe(801);
+		await change('flatSpeed', '5');
+		await view('Physics');
+		await analysis.getByRole('slider').fill('500');
+		await expect(analysis.locator('.inspector')).toContainText('1.5 km/h');
+		await view('Sensitivity');
+		await analysis.getByLabel('Columns').selectOption('climbRate');
+		await expect(
+			analysis.locator('table').last().locator('tbody tr'),
+		).toHaveCount(9);
+		await view('Constraints');
+		await analysis.getByLabel('Solve for').selectOption('climbRate');
+		await analysis.getByRole('button', { name: 'Solve', exact: true }).click();
+		await expect(analysis.locator('[role=status]')).toContainText('1 m/h');
+		await sheet.forecast.click();
+		await expect(page.locator('#forecast')).toBeVisible();
+		await expect(page.locator('#now')).toContainText('0:12:01');
+	},
+);
+
+breakdown(
+	'a run without heights keeps the foot model and accepts a constant pace',
+	async ({ page, sheet }) => {
+		const file = onFootTrack('running');
+		await sheet.file.setInputFiles(
+			gpx(file.name, file.buffer.toString().replaceAll('<ele>0</ele>', '')),
+		);
+		await expect(sheet.average).toBeVisible();
+		await expect(sheet.result).toBeHidden();
+		await page.locator('#physics-only').click();
+		await expect(sheet.analysis.getByLabel('Maximum ascent · m/h')).toHaveValue(
+			'600',
+		);
+		await sheet.change('speed', '6:00');
+		await page.getByRole('button', { name: 'Breakdown', exact: true }).click();
+		expect(await sheet.duration()).toBe(360);
+		await expect(
+			page.getByRole('button', { name: 'Profile', exact: true }),
+		).toBeDisabled();
+	},
+);

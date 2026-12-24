@@ -194,7 +194,7 @@ plan(
 		const { duration, finish, losses, change, reset, result } = plan;
 		const planned = await duration();
 		const lost = await losses();
-		const texts = page.locator('#settings [data-setting] button');
+		const texts = page.locator('#settings [data-setting]:visible button');
 		const unchanged = [
 			'150 W',
 			'90 kg',

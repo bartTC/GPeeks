@@ -1208,3 +1208,28 @@ test('Reset ride returns the simulator to the start with its chosen speed', asyn
   await expect(page.locator('#sim-speed')).toHaveText('24 km/h');
   await expect(page.locator('#here')).toContainText('30.0 km left');
 });
+
+test('simulator follows a running plan without a manual speed', async () => {
+  await t.publish('sim');
+  const page = t.page;
+  await page.goto(t.origin + '/demo/');
+  const [chooser] = await Promise.all([
+    page.waitForEvent('filechooser'),
+    page.locator('#replace').tap()
+  ]);
+  await chooser.setFiles(fixture('files/settings-running.gpx'));
+  await t.expectRide(page, 'settings-running.gpx');
+  await page.locator('#timeline').tap();
+  await expect(page.locator('#sim-play')).toBeEnabled();
+  const pace = page.locator('#pace .speed');
+  await expect(pace).toBeVisible();
+  await expect(pace).toHaveText(/^Ø \d+:\d\d min\/km$/);
+  const shown = (await pace.innerText()).slice(2);
+  await page.locator('#sim-toggle').tap();
+  const speed = page.locator('#sim-speed');
+  await expect(speed).toBeVisible();
+  await expect(speed).toHaveText(shown);
+  await page.locator('#sim-next').tap();
+  // The first waypoint is 2 km away on the flat, just over ten minutes.
+  await expect(page.locator('#sim-clock')).toHaveText('06:10');
+});

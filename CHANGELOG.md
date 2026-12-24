@@ -60,6 +60,9 @@ plan is saved in the GPX file itself.
 
 ## Companion
 
+- [2026-12-24] Added arrival estimates for hiking and running routes with pace
+  in minutes per kilometre or mile for runners.
+
 - [2026-12-23] The first public release of
   [GPeeks Companion](https://companion.gpeeks.app/) lets you follow a GPX route
   on your phone and see updated arrival times for upcoming waypoints, even

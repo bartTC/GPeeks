@@ -28,6 +28,10 @@ ride requires confirmation in a separate dialog.
   import { bottomSheet } from './bottomSheet.ts';
 
   const demo = __DEMO__;
+  const sport = $derived(ride.currentRide?.settings?.sport);
+  const activity = $derived(
+    ride.currentSession?.activity.toLowerCase() ?? 'ride'
+  );
   let guide = $state<AlarmSetup>();
   let setupButton = $state<HTMLButtonElement>();
   let panel: HTMLDialogElement;
@@ -280,7 +284,7 @@ ride requires confirmation in a separate dialog.
           confirmation.showModal();
           confirmation.focus({ preventScroll: true });
         }}
-        >Reset ride</button
+        >Reset {activity}</button
       >
     {/if}
   </div>
@@ -298,7 +302,7 @@ ride requires confirmation in a separate dialog.
   }}
 >
   <header>
-    <h2 id="reset-heading">Reset ride?</h2>
+    <h2 id="reset-heading">Reset {activity}?</h2>
     <button class="round" aria-label="Cancel" disabled={resetting} data-dismiss
       >✕</button
     >
@@ -306,10 +310,13 @@ ride requires confirmation in a separate dialog.
   <div class="sheet">
     <p id="reset-explanation">
       Clear your progress and return to the start. Your GPX, planned breaks and
-      average speed stay the same.
+      average {sport === 'running' ? 'pace' : 'speed'} stay the same.
     </p>
     {#if !demo}
-      <p>Enable live location in the timeline when you’re ready to ride.</p>
+      <p
+        >Enable live location in the timeline when you’re ready to
+        {activity}.</p
+      >
     {/if}
     {#if resetError}<p role="alert">{resetError}</p>{/if}
     <button
@@ -318,7 +325,7 @@ ride requires confirmation in a separate dialog.
       disabled={resetting}
       onclick={confirmReset}
     >
-      {resetting ? 'Resetting…' : 'Reset ride'}
+      {resetting ? 'Resetting…' : 'Reset ' + activity}
     </button>
   </div>
 </dialog>
