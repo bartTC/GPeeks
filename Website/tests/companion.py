@@ -4,6 +4,7 @@
 # ///
 
 import os
+from pathlib import Path
 from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
@@ -90,6 +91,22 @@ with sync_playwright() as playwright:
     assert frame.locator("body").evaluate("() => accesses") == []
     page.reload()
     page.locator("#example iframe").scroll_into_view_if_needed()
+    expect(frame.locator("#ride-title")).to_have_text("MSR 2027")
+    # Replace the sample with a local file, without any upload or saved ride.
+    requests = []
+    page.on("request", lambda request: requests.append(request.url))
+    with page.expect_file_chooser() as picker:
+        frame.locator("#replace").click()
+    picker.value.set_files(
+        Path(__file__).resolve().parents[2] / "Fixtures/waypoints/cutoffs-and-stops.gpx"
+    )
+    expect(frame.locator("#ride-title")).to_have_text("Cutoffs and stops")
+    expect(frame.locator("#sim-rate")).to_have_value("1000")
+    assert frame.locator("body").evaluate("() => accesses") == []
+    assert not requests, requests
+    page.reload()
+    page.locator("#example iframe").scroll_into_view_if_needed()
+    expect(frame.locator("#ride-title")).to_have_text("MSR 2027")
     play = controls.get_by_role("button", name="Play", exact=True)
     # Playback should open the timeline directly from the dashboard.
     play.click()

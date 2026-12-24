@@ -961,6 +961,9 @@ second covers 16 minutes and 40 seconds of riding time. Keep the selected speed
 when replacing the GPX. The standalone simulator keeps its floating controls and
 starts at 60×.
 
+Name Replace GPX in the caption. Explain that the file stays in the browser and
+reloading the page restores the example ride.
+
 Show the simulated local time at the top left of the phone. Use the same clock
 when paused, seeking or playing. Signal, Wi-Fi and battery icons are decorative
 and use no device information.
