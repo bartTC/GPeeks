@@ -1,4 +1,4 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import {
 	profile,
@@ -6,18 +6,37 @@ import {
 	solve,
 	experiment,
 	summary,
-} from '../src/analysis/model.ts';
-import { compareRecording } from '../src/analysis/activity.ts';
+} from '../../src/analysis/model.ts';
+import { compareRecording } from '../../src/analysis/activity.ts';
 
-const ride = {
+import type { Ride } from '../../../Companion/src/lib/types.ts';
+const points = [
+	{ lat: 0, lon: 0, distance: 0, elevation: 0 },
+	{ lat: 0, lon: 0.009, distance: 1000, elevation: 0 },
+];
+const ride: Ride = {
+	points,
+	segments: [points],
 	totalDistance: 1000,
-	points: [
-		{ lat: 0, lon: 0, distance: 0, elevation: 0 },
-		{ lat: 0, lon: 0.009, distance: 1000, elevation: 0 },
-	],
+	filename: 'flat.gpx',
+	kind: 'track',
+	name: 'Flat',
+	notes: '',
+	hasElevation: true,
+	hasLine: true,
+	minElevation: 0,
+	maxElevation: 0,
+	ascent: 0,
+	descent: 0,
+	legs: [],
 	waypoints: [
 		{
 			id: 1,
+			lat: 0,
+			lon: 0.0045,
+			offset: 0,
+			elevation: 0,
+			kind: 'stop',
 			name: 'Lunch',
 			hidden: false,
 			distance: 500,
@@ -34,7 +53,7 @@ const ride = {
 		pauseMinutes: 0,
 	},
 };
-ride.segments = [ride.points];
+
 test('a fixed average distributes time and the profile totals agree with the plan', () => {
 	const rows = profile(ride, 10);
 	assert.equal(rows.length, 10);
@@ -73,7 +92,7 @@ test('a 100 s ride with a 10 s stop has zero moving residual at 36 km/h', () => 
 	const result = compareRecording(ride, profile(ride, 36), samples);
 	assert.equal(result.stopped, 10);
 	assert.equal(result.moving, 100);
-	assert.ok(Math.abs(result.rows.at(-1).residual_s) < 1e-6);
+	assert.ok(Math.abs(result.rows.at(-1)!.residual_s!) < 1e-6);
 	assert.equal(result.rows[0].measured_w, 100);
 	assert.throws(() =>
 		compareRecording(

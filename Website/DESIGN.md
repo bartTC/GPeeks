@@ -1243,7 +1243,7 @@ the live style guide.
    `src/styleguide/Styleguide.astro`. Use the component name as the fragment in
    a direct link, for example
    [PictureSteps](http://localhost:4321/styleguide/#PictureSteps).
-4. With the development server running, run `uv run Website/tests/styleguide.py`
+4. With the development server running, run `just site-test live styleguide`
    from the repository root to check the catalogue and interactions.
 
 ### Open decisions
@@ -1275,7 +1275,7 @@ the user runs with `just site-start`.
 - Check the first view without JavaScript. Follow the links and read the initial
   caption. With reduced motion enabled, check the still versions of the waypoint
   menu and assistant conversation.
-- Run `uv run Website/tests/accessibility.py` after the build. Check the
+- Run `just site-test browser accessibility`. Check the
   [accessibility rules](#accessibility) in the affected examples by hand too.
 
 ### Content and pictures
@@ -1290,12 +1290,11 @@ the user runs with `just site-start`.
   as in the page. Switch steps quickly and verify that the final picture and
   caption belong together.
 - Follow each reference to its intended section. For changes to documentation
-  links, run `uv run Website/tests/docs_links.py`.
+  links, run `just site-test live docs-links`.
 
 ### Component catalogue
 
 Open the [local style guide](http://localhost:4321/styleguide/). Find the
 component by group and by page. Check the summary, expanded rules and live
-example against the place where it is used. Run
-`uv run Website/tests/styleguide.py` after changing the catalogue or a shared
-component.
+example against the place where it is used. Run `just site-test live styleguide`
+after changing the catalogue or a shared component.

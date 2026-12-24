@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import test from 'node:test';
-import { parseChangelog } from '../src/changelog.ts';
+import { test } from 'vitest';
+import { parseChangelog } from '../../src/changelog.ts';
 
 const source = `# Changelog
 
@@ -40,7 +40,8 @@ The first release.
 [1.0]: https://example.com/release
 [unreleased]: https://example.com/draft
 `;
-const texts = (sections) => sections.map((section) => section.text);
+const texts = (sections: { text: string }[]) =>
+	sections.map((section) => section.text);
 
 test('the Mac article has a summary and the dated changes of each release, without drafts', () => {
 	const { mac } = parseChangelog(source);
@@ -85,13 +86,13 @@ test('Companion and the skill group changes by calendar month and keep their ord
 		},
 		{ iso: '2027-01-04', date: '4 Jan', html: 'Added a second change.' },
 	]);
-	assert.equal(companion.at(-1).changes[0].html, 'Added a map.');
+	assert.equal(companion.at(-1)!.changes[0].html, 'Added a map.');
 	assert.deepEqual(texts(skill), ['January 2027']);
 	assert.equal(skill[0].changes[0].html, 'Added the last shop to reports.');
 });
 
 test('what cannot be read stops the build', () => {
-	const cases = [
+	const cases: [string, string, RegExp][] = [
 		['## Companion', '## Other', /Other/],
 		['## Skill', '', /Skill/],
 		['[2026-12-31] ', '', /Fixed the clock/],
@@ -105,8 +106,8 @@ test('what cannot be read stops the build', () => {
 
 test('the changelog of the repository and the sample can be read', () => {
 	for (const path of [
-		'../../CHANGELOG.md',
-		'../src/data/changelog-preview.md',
+		'../../../CHANGELOG.md',
+		'../../src/data/changelog-preview.md',
 	]) {
 		const text = readFileSync(new URL(path, import.meta.url), 'utf8');
 		const { mac, companion, skill } = parseChangelog(text);

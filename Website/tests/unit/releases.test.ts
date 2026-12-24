@@ -1,12 +1,17 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
-import { releases } from '../src/releases.ts';
+import { test, vi } from 'vitest';
+import { releases } from '../../src/releases.ts';
 
-test('only published Mac releases, newest first, with their own assets and notes', async (t) => {
+test('only published Mac releases, newest first, with their own assets and notes', async ({
+	onTestFinished,
+}) => {
+	onTestFinished(() => {
+		vi.unstubAllGlobals();
+	});
 	const repository = 'https://github.com/bartTC/GPeeks';
-	const asset = (version) =>
+	const asset = (version: number) =>
 		`${repository}/releases/download/v${version}/GPeeks.dmg`;
-	const release = (version) => ({
+	const release = (version: number) => ({
 		tag_name: 'v' + version,
 		published_at: `2026-12-0${version}T23:59:00Z`,
 		assets: [
@@ -18,7 +23,7 @@ test('only published Mac releases, newest first, with their own assets and notes
 		],
 		body: 'See Assets.\r\n## Changelog\r\n### Added\r\n- A **route** <script>',
 	});
-	t.mock.method(globalThis, 'fetch', async () =>
+	vi.stubGlobal('fetch', async () =>
 		Response.json([
 			release(1),
 			{ ...release(3), draft: true },

@@ -214,11 +214,34 @@ site-stop:
 site-build: _site-install
     cd Website && npm run build
 
-# Test the static site in WebKit without using the development server.
-site-test: site-build
-    node --test Website/tests/*.test.mjs
-    python3 Website/tests/metadata.py
-    uv run Website/tests/browser.py
+# Run all website tests or choose unit, fast, browser, live, watch or setup.
+[positional-arguments]
+site-test *args: _site-install
+    #!/usr/bin/env bash
+    set -eu
+    suite="${1:-all}"
+    if (( $# )); then shift; fi
+    case "$suite" in
+      setup) exec Website/node_modules/.bin/playwright install webkit ;;
+      unit) set -- --project unit "$@" ;;
+      all|fast|browser)
+        just site-build
+        unset SITE_URL
+        case "$suite" in
+          all|fast) npm run check:tests --prefix Website ;;
+        esac
+        case "$suite" in
+          fast) set -- --project unit --project build "$@" ;;
+          browser) set -- --project browser "$@" ;;
+        esac ;;
+      live|watch)
+        export SITE_URL="${SITE_URL:-http://localhost:4321}"
+        set -- --project unit --project browser "$@" ;;
+      *) echo "Usage: just site-test [unit|fast|browser|live|watch|setup] [filters...]" >&2; exit 2 ;;
+    esac
+    cd Website
+    if [[ "$suite" == watch ]]; then exec node_modules/.bin/vitest --watch "$@"; fi
+    exec node_modules/.bin/vitest run "$@"
 
 # Builds the website and serves it as published, at http://localhost:4321.
 site-preview: site-build
@@ -240,7 +263,7 @@ icons:
 # Installs what the website needs, where it is not there yet.
 [private]
 _site-install:
-    cd Website && { [ -d node_modules ] || npm install; }
+    cd Website && { [ -x node_modules/.bin/astro ] && [ -x node_modules/.bin/vitest ] && [ -x node_modules/.bin/playwright ] || npm ci; }
 
 # --- Helpers
 
@@ -380,5 +403,4 @@ notarize file:
 
 # Check the time model and the interactive analysis on the running website.
 time-analysis:
-    node --test Website/tests/analysis.test.mjs
-    uv run Website/tests/time_breakdown.py
+    just site-test live analysis.test.ts time-breakdown.test.ts

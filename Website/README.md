@@ -15,9 +15,9 @@ just site-start    # http://localhost:4321/
 just site-status   # check the server from another terminal
 ```
 
-Astro watches for changes. Keep the server running for browser tests and stop it
-with Ctrl+C. Local builds use example contact details when both legal notice
-variables are unset.
+Astro watches for changes. Keep the server running for live tests and watch
+mode. Stop it with Ctrl+C. Local builds use example contact details when both
+legal notice variables are unset.
 
 ## Source layout
 
@@ -131,23 +131,37 @@ build through the release workflow's deploy hook.
 
 ## Tests
 
-[The website workflow](../.github/workflows/test-website.yml) checks the release
-list, builds the site, validates metadata and runs the WebKit tests. To run the
-same checks locally, install [uv](https://docs.astral.sh/uv/) and run the
-following from the repository root.
+[The website workflow](../.github/workflows/test-website.yml) runs three Vitest
+projects. [Unit tests](tests/unit/) exercise calculations, changelogs and
+release data. [Build tests](tests/build/) check the generated pages, sitemap and
+images. [Browser tests](tests/browser/) use Playwright to drive WebKit,
+including accessibility checks with axe. Run the same checks from the repository
+root.
 
 ```sh
-uv run --with playwright playwright install webkit  # once per Playwright version
-just site-test
+just site-test setup        # install WebKit once per Playwright version
+just site-test              # type-check tests, build and run all three projects
+just site-test unit         # unit tests without a build
+just site-test fast         # type-check tests, build and run unit and build tests
+just site-test browser      # build and run WebKit tests
+just site-test browser lightbox  # filter by test filename
 ```
 
-The [browser tests](tests/browser.py) serve `Website/dist/` on a temporary
-loopback port. They leave the Astro development server alone.
+The [test server](tests/support/server.ts) serves one build of `Website/dist/`
+on a temporary loopback port. Each test opens a fresh browser context. Changes
+to the shared GPX fixtures also trigger the website workflow.
 
-To run one [browser check](tests/) against a running `just site-start`, use
-`uv run Website/tests/styleguide.py` or substitute the relevant script. Set
-`SITE_URL` if the server uses a different address. The accessibility check also
-requires a current build.
+### Live tests
+
+With `just site-start` already running, use `just site-test live styleguide` for
+a single check or `just site-test watch picture-steps` to rerun tests on
+changes. Both commands accept Vitest filters. Without a filter they run the unit
+and browser projects. Set `SITE_URL` if the server uses a different address. The
+accessibility suite takes its list of pages from `Website/dist/`, so it needs a
+current `just site-build` even in live mode.
+
+`just time-analysis` runs the model tests and the interactive time breakdown
+against the running site.
 
 See [Design checks](DESIGN.md#checks) for responsive layouts, keyboard access
 and screenshots.

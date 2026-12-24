@@ -6,6 +6,7 @@ on:
     paths: &inputs
       - .github/workflows/test-website.yml
       - Website/**
+      - Fixtures/**
       - Companion/src/**
       - Companion/public/**
       - Companion/tools/**
@@ -39,6 +40,9 @@ jobs:
   website:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: Website
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v6
@@ -48,25 +52,22 @@ jobs:
           cache-dependency-path: |
             Website/package-lock.json
             Companion/package-lock.json
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.14"
 
       - name: Install website dependencies
-        run: npm ci --prefix Website
+        run: npm ci
 
-      - name: Check release history
-        run: node --test Website/tests/*.test.mjs
+      - name: Check test types and unit tests
+        run: |
+          npm run check:tests
+          npm test -- --project unit
 
       - name: Build the site and check metadata
         run: |
-          npm run build --prefix Website
-          python3 Website/tests/metadata.py
+          npm run build
+          npm test -- --project build
 
-      - name: Install Playwright and WebKit
-        run: |
-          python3 -m pip install playwright
-          python3 -m playwright install --with-deps webkit
+      - name: Install WebKit
+        run: node_modules/.bin/playwright install --with-deps webkit
 
       - name: Check pages, interactions and accessibility in WebKit
-        run: python3 Website/tests/browser.py
+        run: npm test -- --project browser

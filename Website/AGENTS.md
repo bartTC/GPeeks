@@ -42,6 +42,9 @@ Use `just site-logs` for logs from a background instance. Leave
   `Website/dist/` without starting a server.
 - Run `just icons` to export the iOS home screen icon after the app icon
   changes.
+- Use [Vitest and WebKit](README.md#tests). Put calculations in `tests/unit/`,
+  checks of generated files in `tests/build/` and interactions in
+  `tests/browser/`. Use `just site-test setup` to install WebKit.
 - Check the relevant tests in `Website/tests/`. For a new component, follow
   [Adding a component](DESIGN.md#adding-a-component) and check the catalogue and
   interactions with the user's running server.

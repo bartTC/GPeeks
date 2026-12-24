@@ -1,0 +1,225 @@
+import {
+	existsSync,
+	globSync,
+	lstatSync,
+	readFileSync,
+	statSync,
+} from 'node:fs';
+import { load } from 'cheerio';
+import sharp from 'sharp';
+import { test, expect } from 'vitest';
+import product from '../../../Product.json';
+
+const site = new URL('/', product.website).href;
+const read = (path: string) => readFileSync(path, 'utf8');
+const plist = load(read('../Info.plist'), { xml: true });
+const setting = (key: string) =>
+	plist('dict > key')
+		.filter((_, el) => plist(el).text() === key)
+		.next('string')
+		.text();
+const indices = globSync('**/index.html', { cwd: 'dist' }).sort();
+const pages = indices
+	.filter(
+		(path) =>
+			![
+				'styleguide/index.html',
+				'legal-notice/index.html',
+				'ride-demo/index.html',
+			].includes(path),
+	)
+	.map((path) => ({
+		path,
+		url: new URL(path.slice(0, -'index.html'.length), site).href,
+	}));
+
+function locations(path: string) {
+	const xml = load(read('dist/' + path), { xml: true });
+	return xml('loc')
+		.toArray()
+		.map((node) => xml(node).text());
+}
+
+test('robots and the sitemap include exactly the public pages', () => {
+	expect(setting('CFBundleDisplayName')).toBe(product.name);
+	expect(read('dist/robots.txt')).toContain(
+		'Sitemap: ' + site + 'sitemap-index.xml',
+	);
+	const urls = locations('sitemap-index.xml').flatMap((url) => {
+		expect(url.startsWith(site)).toBe(true);
+		return locations(url.slice(site.length));
+	});
+	expect(pages.map((page) => page.url)).toContain(site);
+	expect(urls.sort()).toEqual(pages.map((page) => page.url).sort());
+});
+
+test('the simulator cannot be installed and private pages stay out of search results', () => {
+	const demo = load(read('dist/ride-demo/index.html'));
+	expect(existsSync('dist/ride-demo/sw.js')).toBe(false);
+	expect(demo('meta[name=robots]').attr('content')).toBe('noindex');
+	expect(demo('link[rel=manifest]')).toHaveLength(0);
+	expect(indices).toContain('styleguide/index.html');
+	const error = load(read('dist/404.html'));
+	expect(
+		error(
+			'script[type="application/ld+json"], link[rel=canonical], meta[name=robots]',
+		),
+	).toHaveLength(0);
+	const html = read('dist/legal-notice/index.html');
+	const notice = load(html);
+	expect(notice('meta[name=robots]').attr('content')).toBe('noindex');
+	expect(
+		notice('script[type="application/ld+json"], meta[property^="og:"]'),
+	).toHaveLength(0);
+	expect(notice('section#privacy')).toHaveLength(1);
+	// Cloudflare leaves the address readable without a decoding script.
+	if (notice('address').length) {
+		const email = html.match(/<!--email_off-->([\s\S]*?)<!--\/email_off-->/);
+		expect(email?.[1]).toContain('href="mailto:');
+	} else
+		expect(
+			notice('a[href="' + site + 'legal-notice/"]').length,
+		).toBeGreaterThan(0);
+});
+
+test('all site footers link to the legal notice and its privacy section', () => {
+	for (const path of [...indices, '404.html']) {
+		if (['styleguide/index.html', 'ride-demo/index.html'].includes(path))
+			continue;
+		const $ = load(read('dist/' + path));
+		for (const href of ['/legal-notice/', '/legal-notice/#privacy']) {
+			expect($('footer a[href="' + href + '"]').length, path).toBeGreaterThan(
+				0,
+			);
+		}
+	}
+});
+
+test('the build copies the icons and the iOS icon has an opaque corner', async () => {
+	for (const name of ['apple-touch-icon.png', 'favicon.svg', 'favicon.ico']) {
+		expect(lstatSync('dist/' + name).isSymbolicLink()).toBe(false);
+		expect(readFileSync('dist/' + name)).toEqual(
+			readFileSync('../Shared/Icons/' + name),
+		);
+	}
+	const icon = sharp('dist/apple-touch-icon.png');
+	const meta = await icon.metadata();
+	expect(meta).toMatchObject({
+		width: 180,
+		height: 180,
+		format: 'png',
+		depth: 'uchar',
+		isPalette: false,
+	});
+	expect([3, 4]).toContain(meta.channels);
+	const pixel = await icon
+		.extract({ left: 0, top: 0, width: 1, height: 1 })
+		.ensureAlpha()
+		.raw()
+		.toBuffer();
+	expect(pixel[3]).toBe(255);
+});
+
+const previews = globSync('dist/social/*.jpg');
+for (const path of previews) {
+	test('the social preview fits the size limit for ' + path, async () => {
+		expect(await sharp(path).metadata()).toMatchObject({
+			format: 'jpeg',
+			width: 1200,
+			height: 630,
+		});
+		expect(statSync(path).size).toBeLessThan(300_000);
+	});
+}
+
+test.each(pages)(
+	'canonical links, social metadata and structured data for $url',
+	({ path, url }) => {
+		const $ = load(read('dist/' + path));
+		const meta = (key: string) =>
+			$('head meta[property="' + key + '"],head meta[name="' + key + '"]').attr(
+				'content',
+			);
+		const link = (key: string) =>
+			$('head link[rel="' + key + '"]').attr('href')!;
+		expect(link('canonical')).toBe(url);
+		expect(meta('og:url')).toBe(url);
+		expect(new URL(link('sitemap'), url).href).toBe(site + 'sitemap-index.xml');
+		expect(new URL(link('apple-touch-icon'), url).href).toBe(
+			site + 'apple-touch-icon.png',
+		);
+		expect(meta('theme-color')).toBe('#151314');
+		const docs = url.startsWith(site + 'docs/');
+		const section = docs ? 'docs' : url.slice(site.length, -1) || 'home';
+		expect(meta('og:image')).toBe(site + 'social/' + section + '.jpg');
+		expect(previews).toContain('dist/social/' + section + '.jpg');
+		expect(meta('og:image:width')).toBe('1200');
+		expect(meta('og:image:height')).toBe('630');
+		expect(meta('og:image:type')).toBe('image/jpeg');
+		expect(meta('og:image:alt')).toBeTruthy();
+		expect(meta('twitter:card')).toBe('summary_large_image');
+
+		const graph = $('head script[type="application/ld+json"]')
+			.toArray()
+			.flatMap((script) => JSON.parse($(script).text())['@graph']);
+		const [node, app] = graph;
+		expect(node.url).toBe(url);
+		expect(node.name).toBeTruthy();
+		expect(node.description).toBeTruthy();
+		expect(node.description).toBe(meta('description'));
+		expect(node.description).toBe(meta('og:description'));
+		if (url === site) {
+			expect(graph).toHaveLength(2);
+			expect(node['@type']).toBe('WebSite');
+			expect(app).toMatchObject({
+				'@type': 'SoftwareApplication',
+				name: product.name,
+				description: product.description,
+				sameAs: product.repository,
+				isAccessibleForFree: product.isFree,
+				inLanguage: globSync('*.lproj', { cwd: '../Resources' })
+					.map((folder) => folder.replace(/\.lproj$/, ''))
+					.sort(),
+				featureList: site + 'features/',
+				operatingSystem:
+					'macOS ' +
+					setting('LSMinimumSystemVersion').replace(/\.0$/, '') +
+					' or later',
+			});
+			expect(app.offers).toEqual({
+				'@type': 'Offer',
+				price: '0',
+				priceCurrency: 'EUR',
+			});
+			expect(pages.map((page) => page.url)).toContain(app.featureList);
+			expect(readFileSync('dist' + new URL(app.image).pathname)).toEqual(
+				readFileSync('../Shared/Icons/app-icon.png'),
+			);
+			expect(previews).toHaveLength(6);
+			expect(app.screenshot).toHaveLength(6);
+			for (const shot of app.screenshot) {
+				expect(shot).toMatchObject({ '@type': 'ImageObject', width: 1600 });
+				expect(shot.caption).toBeTruthy();
+				expect(
+					statSync('dist' + new URL(shot.contentUrl).pathname).isFile(),
+				).toBe(true);
+			}
+			return;
+		}
+		const above = [[product.name, site]];
+		if (url === site + 'docs/') expect(node['@type']).toBe('CollectionPage');
+		else if (docs) {
+			expect(node['@type']).toBe('TechArticle');
+			expect(node.headline).toBe(node.name);
+			above.push(['Documentation', site + 'docs/']);
+		} else expect(node['@type']).toBe('WebPage');
+		expect(node.breadcrumb['@type']).toBe('BreadcrumbList');
+		expect(node.breadcrumb.itemListElement).toMatchObject(
+			[...above, [node.name, url]].map(([name, item], i) => ({
+				position: i + 1,
+				name,
+				item,
+			})),
+		);
+	},
+);
