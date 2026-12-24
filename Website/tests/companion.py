@@ -127,6 +127,8 @@ with sync_playwright() as playwright:
     play.click()
     expect(frame.locator("#ride-timeline")).to_be_visible()
     reset.click()
+    # The organiser lists 24:00 on Saturday, midnight at the start of Sunday.
+    expect(frame.locator(".finish .deadline")).to_have_text("00:00 +1")
     # The first and last roads overlap. The initial heading must identify the outward leg.
     expect(frame.locator("#gps-notice")).to_be_hidden()
     expect(frame.locator("#sim-dock")).to_be_hidden()
