@@ -117,19 +117,105 @@ const limits = [
 					check the planned break.
 				</p>
 				<p>
-					Choose <strong>Open timeline</strong> and press <strong>Play</strong>{' '}
-					to move along the route. Select a stop to see how changing the length
-					of a break affects later arrivals.
+					Press <strong>Play</strong> to open the timeline and move along the
+					route. Jump between stops or drag the slider to check a position.
 				</p>
+				<fieldset
+					id="playback"
+					class="border-y border-line py-4 text-base font-medium text-ink"
+					aria-label="Ride playback"
+					disabled
+				>
+					<div class="flex items-center justify-between gap-2">
+						<label for="position">Simulated position</label>
+						<span class="tabular-nums text-small" data-distance></span>
+					</div>
+					<input
+						id="position"
+						type="range"
+						min="0"
+						max="1"
+						value="0"
+						step="any"
+						class="block h-11 w-full"
+					/>
+					<div class="flex flex-wrap items-center justify-between gap-1">
+						<div class="flex items-center gap-1">
+							<button
+								type="button"
+								value="previous"
+								title="Previous waypoint"
+								aria-label="Previous waypoint"
+							>
+								<svg viewBox="0 0 24 24" aria-hidden="true">
+									<path d="M5 4h3v16H5zM19 4 8 12l11 8z" />
+								</svg>
+							</button>
+							<button
+								type="button"
+								value="play"
+								class="bg-ink text-paper"
+								title="Play"
+								aria-label="Play"
+							>
+								<svg viewBox="0 0 24 24" aria-hidden="true">
+									<path d="M6 3v18l15-9z" />
+									<path d="M5 4h5v16H5zm9 0h5v16h-5z" />
+								</svg>
+							</button>
+							<button
+								type="button"
+								value="next"
+								title="Next waypoint"
+								aria-label="Next waypoint"
+							>
+								<svg viewBox="0 0 24 24" aria-hidden="true">
+									<path d="M16 4h3v16h-3zM5 4l11 8-11 8z" />
+								</svg>
+							</button>
+						</div>
+						<select
+							class="h-11 cursor-pointer rounded-full border border-line bg-paper px-2 text-small"
+							aria-label="Playback speed"
+						>
+							{[1, 10, 60, 300].map((rate) => (
+								<option value={rate} selected={rate === 60}>
+									{rate}×
+								</option>
+							))}
+						</select>
+						<button
+							type="button"
+							value="reset"
+							title="Reset"
+							aria-label="Reset"
+						>
+							<svg
+								viewBox="0 0 24 24"
+								aria-hidden="true"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+							>
+								<path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" />
+							</svg>
+						</button>
+					</div>
+				</fieldset>
 			</div>
 			<figure class="mx-auto w-full max-w-[25rem]">
-				<iframe
-					class="phone w-full bg-paper"
-					src={`${base}/ride-demo/index.html`}
-					loading="lazy"
-					title="GPeeks Companion simulator with the MSR 2027 ride"
-					allow="geolocation 'none'"
-				></iframe>
+				<div class="phone">
+					<iframe
+						data-ride-demo
+						class="block w-full"
+						src={`${base}/ride-demo/index.html`}
+						loading="lazy"
+						title="GPeeks Companion simulator with the MSR 2027 ride"
+						allow="geolocation 'none'"
+					></iframe>
+				</div>
 				<noscript>The interactive demo requires JavaScript.</noscript>
 				<figcaption class="mt-4 text-center text-small">
 					The demo uses a simulated clock and GPS position. It doesn’t access
@@ -184,16 +270,120 @@ const limits = [
 	</DarkBand>
 </Base>
 
+<script>
+	const frame = document.querySelector<HTMLIFrameElement>('[data-ride-demo]')!;
+	const panel = document.querySelector<HTMLFieldSetElement>('#playback')!;
+	const position = panel.querySelector('input')!;
+	const rate = panel.querySelector('select')!;
+	const distance = panel.querySelector<HTMLElement>('[data-distance]')!;
+	const play = panel.querySelector<HTMLButtonElement>('[value="play"]')!;
+	const previous =
+		panel.querySelector<HTMLButtonElement>('[value="previous"]')!;
+	const next = panel.querySelector<HTMLButtonElement>('[value="next"]')!;
+
+	function send(action: string, value?: number | string) {
+		frame.contentWindow?.postMessage(
+			{ type: 'ride-control', action, value },
+			location.origin,
+		);
+	}
+	for (const button of panel.querySelectorAll('button'))
+		button.addEventListener('click', () => send(button.value));
+	position.addEventListener('input', () =>
+		send('seek', position.valueAsNumber),
+	);
+	rate.addEventListener('change', () => send('rate', rate.value));
+
+	// The simulator owns the clock, position and playback state, even after a new GPX.
+	window.addEventListener('message', ({ origin, source, data }) => {
+		if (
+			source !== frame.contentWindow ||
+			origin !== location.origin ||
+			data?.type !== 'ride-state'
+		)
+			return;
+		panel.disabled = false;
+		distance.textContent = data.position;
+		// A range input rounds fractional metres. A 0–1 scale keeps the finish exact.
+		position.valueAsNumber = data.progress;
+		position.style.setProperty('--progress', data.progress * 100 + '%');
+		position.setAttribute('aria-valuetext', data.position);
+		rate.value = data.rate;
+		play.title = data.playing ? 'Pause' : 'Play';
+		play.setAttribute('aria-label', play.title);
+		position.disabled = !data.canMove;
+		previous.disabled = !data.canMove || data.progress <= 0;
+		play.disabled = next.disabled = !data.canMove || data.progress >= 1;
+	});
+	// Cover a cached frame that finished loading before this script ran.
+	send('sync');
+</script>
+
 <style>
 	.phone {
-		display: block;
-		height: clamp(35rem, 80svh, 49rem);
+		overflow: hidden;
 		border: 0.5rem solid var(--color-ink);
 		border-radius: 2rem;
+		color-scheme: light dark;
+		background: light-dark(white, #161719);
+		color: light-dark(black, white);
 	}
-
+	.phone iframe {
+		height: clamp(32rem, 76svh, 46rem);
+	}
+	#position {
+		appearance: none;
+		background: linear-gradient(
+				to right,
+				var(--color-ink) var(--progress, 0%),
+				var(--color-line) 0
+			)
+			center / 100% 4px no-repeat;
+	}
+	#position::-webkit-slider-thumb {
+		appearance: none;
+		width: 1.125rem;
+		height: 1.125rem;
+		border-radius: 50%;
+		background: var(--color-ink);
+	}
+	#position::-moz-range-thumb {
+		width: 1.125rem;
+		height: 1.125rem;
+		border-radius: 50%;
+		border: 0;
+		background: var(--color-ink);
+	}
+	#playback button {
+		display: grid;
+		place-items: center;
+		width: 2.75rem;
+		height: 2.75rem;
+		border-radius: 50%;
+	}
+	#playback :enabled {
+		cursor: pointer;
+	}
+	#playback button:enabled:hover {
+		box-shadow: 0 0 0 2px var(--color-action);
+	}
+	#playback button:disabled {
+		opacity: 0.35;
+	}
+	#playback button svg {
+		width: 1.25rem;
+		height: 1.25rem;
+	}
+	#playback svg:not([fill]) {
+		fill: currentColor;
+	}
+	[aria-label='Play'] path:last-child,
+	[aria-label='Pause'] path:first-child {
+		display: none;
+	}
 	@media (scripting: none) {
-		.phone {
+		.phone,
+		#playback {
 			display: none;
 		}
 	}

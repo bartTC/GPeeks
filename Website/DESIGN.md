@@ -949,6 +949,12 @@ phones the explanation comes first. The simulator starts paused. Use the note
 and planned break at Röbel to connect the example to the Mac plan. Keep the
 simulated clock and location explicit in the caption.
 
+Keep playback controls outside the phone so they leave the waypoints clear. Use
+one panel on the left from tablet width and above the phone on smaller screens.
+Play, the position slider and waypoint jumps open the timeline from the
+dashboard. Use the simulator's distance, units, playback rate and state. The
+standalone simulator keeps its floating controls.
+
 Use a [ReferenceList](#referencelist) each for `#features` and `#limits`. Give
 the limits a grey background. Close with the web app and documentation links in
 a dark band. Show a QR code for the same app URL on desktop.

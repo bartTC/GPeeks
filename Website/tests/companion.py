@@ -42,6 +42,11 @@ with sync_playwright() as playwright:
     page.locator("#example iframe").scroll_into_view_if_needed()
     expect(frame.locator("#ride-title")).to_have_text("MSR 2027")
     expect(frame.locator("#ride-points")).to_contain_text("7 Waypoints")
+    controls = page.get_by_role("group", name="Ride playback")
+    clock = frame.locator("#sim-clock")
+    slider = controls.get_by_role("slider", name="Simulated position")
+    expect(clock).to_have_text("03:00")
+    expect(slider).to_be_enabled()
     for width in (320, 390, 810, 1200, 1440):
         page.set_viewport_size({"width": width, "height": 850})
         page.evaluate("document.fonts.ready")
@@ -50,6 +55,12 @@ with sync_playwright() as playwright:
             "links => new Set(links.map(a => a.offsetTop)).size === 1"
         ), width
         assert frame.locator("body").evaluate("el => el.scrollWidth <= innerWidth"), width
+        panel = controls.bounding_box()
+        phone = page.locator("#example iframe").bounding_box()
+        if width < 810:
+            assert panel["y"] + panel["height"] <= phone["y"], width
+        else:
+            assert panel["x"] + panel["width"] <= phone["x"], width
     frame.locator("#ride-points").click()
     frame.locator("#map-list").get_by_role("button", name="Rest Stop Röbel", exact=True).click()
     expect(frame.locator("#point-note")).to_contain_text("lunch")
@@ -57,11 +68,42 @@ with sync_playwright() as playwright:
     assert frame.locator("body").evaluate("() => accesses") == []
     page.reload()
     page.locator("#example iframe").scroll_into_view_if_needed()
-    frame.locator("#timeline").click()
-    frame.locator("#sim-toggle").click()
-    frame.locator("#sim-next").click()
-    frame.locator("#sim-close").click()
+    next_stop = controls.get_by_role("button", name="Next waypoint")
+    previous = controls.get_by_role("button", name="Previous waypoint")
+    expect(previous).to_be_disabled()
+    # Playback should open the timeline directly from the dashboard.
+    controls.get_by_role("button", name="Play", exact=True).click()
+    expect(frame.locator("#ride-timeline")).to_be_visible()
+    controls.get_by_role("button", name="Reset").click()
+    # The first and last roads overlap. The initial heading must identify the outward leg.
+    expect(frame.locator("#gps-notice")).to_be_hidden()
+    for _ in range(4):
+        next_stop.click()
+    expect(frame.locator(".target .reached-name")).to_contain_text("Röbel")
+    expect(clock).not_to_have_text("03:00")
+    at_roebel = clock.text_content()
+    expect(frame.locator("#sim-dock")).to_be_hidden()
+    previous.click()
+    expect(frame.locator(".target .reached-name")).to_contain_text("Schwarz")
+    expect(clock).not_to_have_text(at_roebel)
+    slider.press("End")
+    expect(next_stop).to_be_disabled()
+    expect(frame.locator("#leg-focus")).to_contain_text("Finished!")
+    slider.press("Home")
+    expect(clock).to_have_text("03:00")
+    rate = controls.get_by_role("combobox", name="Playback speed")
+    rate.select_option("300")
+    controls.get_by_role("button", name="Play", exact=True).click()
+    expect(clock).not_to_have_text("03:00")
+    controls.get_by_role("button", name="Pause", exact=True).click()
+    controls.get_by_role("button", name="Reset").click()
+    expect(rate).to_have_value("60")
+    expect(clock).to_have_text("03:00")
+    expect(slider).to_have_value("0")
+    page.set_viewport_size({"width": 390, "height": 844})
+    next_stop.click()
     expect(frame.locator(".target .reached-name")).to_contain_text("Feldberg")
+    expect(clock).not_to_have_text("03:00")
     assert frame.locator("body").evaluate("() => accesses") == []
     assert not errors, errors
     assert not external, external

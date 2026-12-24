@@ -712,10 +712,12 @@ ignores and that it keeps the last reliable position.
 
 ### Simulator
 
-Keep the purple playback controls exclusive to the simulator. Let the rider drag
-the pill clear of the route without activating its buttons. Keep the settings
-panel beside the pill and within the safe area. Closing the panel preserves the
-scroll position and playback. Hiding the page pauses playback.
+Keep the purple playback controls exclusive to the standalone simulator. The
+website has a separate panel beside or above the embedded simulator. Both use
+the same playback timer and positions. Let the rider drag the pill clear of the
+route without activating its buttons. Keep the settings panel beside the pill
+and within the safe area. Closing the panel preserves the scroll position and
+playback. Hiding the page pauses playback.
 
 Use the real timeline for simulated positions. A rider testing an approach
 should see the same pin movement and warnings as on the phone. Keep simulation

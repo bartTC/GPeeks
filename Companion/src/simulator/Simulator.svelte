@@ -20,8 +20,10 @@ Each change sends a simulated fix through `demoRide`.
    * segment. Two ends of a gap share the same distance.
    */
   function coordinates(points: TrackPoint[], distance: number, off: boolean) {
-    const end = lowerBound(points, distance);
-    const a = points[Math.max(0, end - 1)],
+    // At the start the first edge supplies the heading. Using the first point
+    // twice would make every ride start due north, even on an out-and-back.
+    const end = Math.max(1, lowerBound(points, distance));
+    const a = points[end - 1],
       b = points[end];
     const fraction = (distance - a.distance) / (b.distance - a.distance || 1);
     const dLon = ((b.lon - a.lon + 540) % 360) - 180;
@@ -434,11 +436,67 @@ Each change sends a simulated fix through `demoRide`.
       session.ride.legs.find((leg) => leg.to > distance + 0.01)?.to ?? total
     );
   }
+
+  // Only the website's same-origin frame has a separate playback panel.
+  const embedded = window.frameElement?.hasAttribute('data-ride-demo');
+  const rates = ['1', '10', '60', '300'];
+  function report() {
+    if (!embedded) return;
+    window.parent.postMessage(
+      {
+        type: 'ride-state',
+        playing: isPlaying(),
+        progress: total ? distance / total : 0,
+        position:
+          units.distance(distance) +
+          ' / ' +
+          units.distance(total) +
+          ' ' +
+          units.distanceUnit,
+        rate,
+        canMove: !!pace
+      },
+      location.origin
+    );
+  }
+  $effect(report);
+
+  /** Use the same clock, route legs and playback timer as the floating controls. */
+  function playback(event: MessageEvent) {
+    if (
+      !embedded ||
+      event.origin !== location.origin ||
+      event.source !== window.parent ||
+      event.data?.type !== 'ride-control'
+    )
+      return;
+    const { action, value } = event.data;
+    if (action === 'sync') return report();
+    if (action === 'reset') return reset();
+    if (action === 'rate') {
+      if (rates.includes(value)) rate = value;
+      return;
+    }
+    if (!pace) return;
+    if (action === 'play' && !finished) play();
+    else if (action === 'seek' && Number.isFinite(value)) jump(value * total);
+    else if (action === 'next' && !finished) next();
+    else if (action === 'previous') {
+      jump(
+        session.ride.legs.findLast((leg) => leg.from < distance - 0.01)?.from ??
+          0
+      );
+    } else return;
+    // Open the timeline from the dashboard, leaving any open sheet in place.
+    if (!document.querySelector('dialog[open]'))
+      document.querySelector<HTMLButtonElement>('#timeline')?.click();
+  }
   onMount(() => {
     const view = layer.closest('dialog')!;
     const controls = floatingControls(layer, dock, toggle, panel);
     const events = new AbortController();
     const options = { signal: events.signal };
+    if (embedded) window.addEventListener('message', playback, options);
     view.addEventListener(
       'close',
       () => {
@@ -473,7 +531,7 @@ Each change sends a simulated fix through `demoRide`.
     if (document.hidden) pause();
   }}
 />
-<div id="sim-layer" bind:this={layer}>
+<div id="sim-layer" hidden={embedded} bind:this={layer}>
   <div id="sim-dock" bind:this={dock} role="toolbar" aria-label="Simulator">
     <button
       id="sim-play"
@@ -564,10 +622,9 @@ Each change sends a simulated fix through `demoRide`.
           >Next ▸</button
         >
         <select id="sim-rate" bind:value={rate} aria-label="Playback speed">
-          <option value="1">1×</option
-          ><option value="10">10×</option>
-          <option value="60">60×</option
-          ><option value="300">300×</option>
+          {#each rates as speed}
+            <option value={speed}>{speed}×</option>
+          {/each}
         </select>
       </div>
       <div class="sim-times">
@@ -675,7 +732,10 @@ Each change sends a simulated fix through `demoRide`.
   }
   /* The dock can share the Start row. Keep the previous waypoint's break
      clear of it when following the rider. */
-  :global(#timeline-track:has(.previous:not(.start))) {
+  :global(
+    #ride-timeline:has(#sim-layer:not([hidden]))
+      #timeline-track:has(.previous:not(.start))
+  ) {
     scroll-padding-bottom: calc(var(--timeline-bottom) + 64px);
   }
   #sim-dock button {
