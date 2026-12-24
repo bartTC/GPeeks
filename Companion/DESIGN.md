@@ -541,8 +541,7 @@ arrow overlaps a waypoint pin. Even a partial overlap offers two choices in a
 menu beside the arrow. Put the waypoint name and **Waypoint details** first,
 then the overview. Keep the waypoint the rider tapped if a new fix changes the
 active leg. Offer the same choice at **Start** while the arrow hides its pin and
-on approach to **Finish**. After arrival the arrow disappears and the finish pin
-opens details directly.
+at **Finish**, both on approach and after arrival.
 
 Allow scrolling from the pin. Move the rider pin along the line while the
 estimate stays in place. Place it as far between the two pins of its leg as the
@@ -591,15 +590,17 @@ space.
 
 ### Ride overview
 
-Open the sheet from the position arrow once there is a fix and until the finish.
-Keep the forecast live. Close it with the close button, a downward drag or a tap
+Open the sheet from the position arrow once there is a fix. Keep the forecast
+live until arrival. Close it with the close button, a downward drag or a tap
 outside to return to the same timeline. Opening or closing the sheet leaves the
 plan and the current average alone.
 
 Show distance covered and the share of the route above the profile. Mark the
 rider on the profile and colour the covered part blue. Without elevations, omit
 the profile and show a dash for ascent. Put ETA first, followed by distance and
-ascent left. Without a forecast, show where to set the average.
+ascent left. Without a forecast, show where to set the average. After arrival,
+replace ETA with **Arrival** from the final reading and omit the time remaining
+and the prompt to set an average.
 
 Below the three figures, align hours and minutes in a sum ending with **Time
 remaining**. Leave out zero hours. Show the rate beside **Stop allowance** and

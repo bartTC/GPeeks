@@ -34,7 +34,9 @@ reading fixes the result.
 
 The position arrow on the timeline opens the overview. Where the arrow overlaps
 a waypoint pin, a tap offers the waypoint details first and the overview second.
-The waypoint name still opens its details directly.
+This includes **Start** and **Finish**. The waypoint name still opens its
+details directly. After the ride ends, the overview shows **Arrival** from the
+final position reading in place of **ETA** and omits the time remaining.
 
 **ETA** is the forecast arrival at the finish. **Stop allowance** applies the
 GPX rate to the moving time left. **Upcoming planned breaks** includes the

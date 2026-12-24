@@ -82,7 +82,11 @@ The profile and remaining climb only need computing while the sheet is open.
     <ElevationProfile {ride} covered={timeline.covered} />
     <dl>
       <div>
-        <dt title="Estimated arrival at the finish">ETA</dt>
+        {#if timeline.done}
+          <dt>Arrival</dt>
+        {:else}
+          <dt title="Estimated arrival at the finish">ETA</dt>
+        {/if}
         <dd class={['eta', { extended: timeline.eta.length > 5 }]}>{
           timeline.eta || '–'
         }</dd>
@@ -118,7 +122,7 @@ The profile and remaining climb only need computing while the sheet is open.
         </tbody>
         <tfoot>{@render part('Time remaining', '=', minutes.total)}</tfoot>
       </table>
-    {:else}
+    {:else if !timeline.done}
       <p
         >Set average {sport === 'running' ? 'pace' : 'speed'} on the timeline to
         see the time remaining.</p
