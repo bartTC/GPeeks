@@ -157,7 +157,7 @@ rows.push({
 		your assistant can read, write and delete.
 	</p>
 	{rows.map(({ id, title, about, link, items }) => (
-		<ReferenceList id={id} items={items} columns>
+		<ReferenceList id={id} items={items} layout="columns">
 			<Fragment slot="title">{title}</Fragment>
 			{about}
 			<Fragment slot="link">

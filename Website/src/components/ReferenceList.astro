@@ -11,36 +11,45 @@ export interface Entry {
 interface Props {
 	id?: string;
 	items: Entry[];
-	// A chapter has a list of rows. A group within a chapter has two columns.
-	columns?: boolean;
+	layout?: 'rows' | 'side-headings' | 'columns';
 }
 
-const { id, items, columns = false } = Astro.props;
+const { id, items, layout = 'rows' } = Astro.props;
+const columns = layout === 'columns';
+const sideHeadings = layout === 'side-headings';
 const Container = columns ? 'div' : 'section';
 const Heading = columns ? 'h3' : 'h2';
+const styles = {
+	rows: {
+		wrapper: 'page section gap-y-10 desktop:grid-cols-12 desktop:gap-x-6',
+		intro: 'desktop:sticky desktop:top-25 desktop:col-span-4',
+		heading: 'text-h1',
+	},
+	'side-headings': {
+		wrapper:
+			'page gap-y-7 py-9 min-[671px]:py-[clamp(2.75rem,4.4vw,4.25rem)] tablet:grid-cols-12 tablet:gap-x-6',
+		intro: 'tablet:sticky tablet:top-24 tablet:col-span-4',
+		heading: 'text-h1 max-desktop:text-[clamp(2.125rem,3.8vw,2.875rem)]',
+	},
+	columns: {
+		wrapper:
+			'mt-10 scroll-mt-4 gap-y-6 border-t border-line pt-6 tablet:mt-16 tablet:scroll-mt-20 desktop:grid-cols-12 desktop:gap-x-6',
+		intro: 'desktop:sticky desktop:top-25 desktop:col-span-3',
+		heading: 'text-h2',
+	},
+}[layout];
 ---
 
-<Container
-	id={id}
-	class:list={[
-		'grid items-start desktop:grid-cols-12 desktop:gap-x-6',
-		columns
-			? 'mt-10 scroll-mt-4 gap-y-6 border-t border-line pt-6 tablet:mt-16 tablet:scroll-mt-20'
-			: 'page section gap-y-10',
-	]}
->
-	<div
-		class:list={[
-			'desktop:sticky desktop:top-25',
-			columns ? 'desktop:col-span-3' : 'desktop:col-span-4',
-		]}
-	>
-		<Heading class={columns ? 'text-h2' : 'text-h1'}>
+<Container id={id} class:list={['grid items-start', styles.wrapper]}>
+	<div class={styles.intro}>
+		<Heading class={styles.heading}>
 			<slot name="title" />
 		</Heading>
-		<p class:list={['max-w-measure', columns ? 'mt-3' : 'mt-5 text-large']}>
-			<slot />
-		</p>
+		{Astro.slots.has('default') && (
+			<p class:list={['max-w-measure', columns ? 'mt-3' : 'mt-5 text-large']}>
+				<slot />
+			</p>
+		)}
 		<slot name="link" />
 	</div>
 	{columns ? (
@@ -53,14 +62,26 @@ const Heading = columns ? 'h3' : 'h2';
 			))}
 		</dl>
 	) : (
-		<div class="divide-y divide-line border-y border-line desktop:col-span-7 desktop:col-start-6">
+		<div
+			class:list={[
+				'divide-y divide-line border-y border-line',
+				sideHeadings
+					? 'tablet:col-span-8'
+					: 'desktop:col-span-7 desktop:col-start-6',
+			]}
+		>
 			{items.map(({ id, label, text, link }) => (
 				<article
 					id={id}
-					class="grid scroll-mt-4 items-baseline gap-x-6 gap-y-3 py-6 tablet:grid-cols-[2fr_3fr] tablet:scroll-mt-20"
+					class:list={[
+						'grid scroll-mt-4 tablet:scroll-mt-20',
+						sideHeadings
+							? 'gap-y-2 py-5.25'
+							: 'items-baseline gap-x-6 gap-y-3 py-6 tablet:grid-cols-[2fr_3fr]',
+					]}
 				>
 					<h3 class="text-h4">{label}</h3>
-					<p>
+					<p class:list={[sideHeadings && 'max-w-[47.5rem]']}>
 						{text}
 						{link && (
 							<TextLink class="mt-2 block" href={link.href}>

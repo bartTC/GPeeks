@@ -110,6 +110,8 @@ with sync_playwright() as playwright:
             assert 0 <= hint["x"] and hint["x"] + hint["width"] <= width
         page.mouse.move(0, 0)
         expect(hints).to_have_count(0)
+        # Hovering can scroll the controls into view. Compare all positions after that scroll.
+        panel = controls.bounding_box()
         phone = page.locator("#example iframe").bounding_box()
         status = clock.bounding_box()
         stamp = date.bounding_box()

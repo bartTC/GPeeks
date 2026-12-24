@@ -545,13 +545,22 @@ row on phones, two on tablets and three on desktop.
 
 #### ReferenceList
 
-Keep a short introduction beside a list of operations or tools.
+Place a heading and an optional short introduction beside a list of operations
+or tools.
 
-For a chapter such as GPX files, give each row a heading, description and
-optional reference link. Supply a descriptive label such as “How elevation data
-works” with its destination. Use `columns` for two columns of terms and
-definitions inside a group such as MCP tools. Keep the introduction in view on
-desktop and stack the items in a single column on phones.
+Keep the introduction in view on desktop and stack the items in a single column
+on phones. Give each reference link a descriptive label such as “How elevation
+data works”.
+
+- `layout="rows"` is the default for chapters such as GPX files. Place each
+  label beside its description and optional reference link from tablet width.
+- `layout="side-headings"` gives longer descriptions more room. From 810 px,
+  keep the chapter heading in the first four columns and use the other eight for
+  the list. Place each label 8 px above its description and limit the text to
+  760 px. Use 21 px of padding above and below each entry and 36 to 68 px above
+  and below the chapter.
+- `layout="columns"` places terms and definitions in two columns inside a group
+  such as MCP tools.
 
 #### SetupSteps
 
@@ -949,11 +958,11 @@ content. Keep the closing action focused on GPeeks.
 
 ### Companion
 
-Use the same title band, chapter bar and opening as MCP. Describe the waypoint
-data Companion reads from the original GPX file, how the timeline compares
-estimated arrivals with cut-offs and the limits on navigation, recording and
-background tracking. Highlight “Waypoints” in the heading and “Companion” in the
-first paragraph. Keep the link to the app in the closing band.
+Use the same title band, chapter bar and opening as MCP. Explain what bike
+computers may omit, which waypoint details Companion reads from the original GPX
+file and how it compares the ride with the plan. Highlight “Waypoints” in the
+heading and “Companion” in the second paragraph. Keep the link to the app in the
+closing band.
 
 At `#example`, place the heading in the text column and highlight “Simulation”.
 Introduce the sample GPX file and explain what affects arrival times in two
@@ -995,9 +1004,11 @@ short month beside it at 12 px, vertically centred on the 16 px clock. Use the
 same local clock for both when paused, seeking or playing. Signal, Wi-Fi and
 battery icons are decorative and use no device information.
 
-Use a [ReferenceList](#referencelist) each for `#features` and `#limits`. Give
-the limits a grey background. Close with the web app and documentation links in
-a dark band. Show a QR code for the same app URL on desktop.
+Use a [ReferenceList](#referencelist) with `layout="side-headings"` for each of
+the three chapters after the demo. Keep only the chapter heading beside each
+list. Show the features in `#features`, offline use and battery usage on a grey
+background in `#care`, then the limits in `#limits`. Close with the Open
+Companion button in a dark band. Show a QR code for the same app URL on desktop.
 
 ### Download
 

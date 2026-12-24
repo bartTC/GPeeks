@@ -103,6 +103,21 @@ with sync_playwright() as playwright:
     expect(page.locator("#Gallery")).to_be_hidden()
     select.select_option("Companion")
     expect(page.locator("#ReferenceList")).to_be_visible()
+    # Side headings leave the full entry width for the description.
+    sample = page.locator("#sample-side-headings")
+    for width in (390, 810, 1200, 1440):
+        page.set_viewport_size({"width": width, "height": 800})
+        heading = sample.locator("h2").bounding_box()
+        entry = sample.locator("article").first
+        label = entry.locator("h3").bounding_box()
+        description = entry.locator("p").bounding_box()
+        assert description["y"] >= label["y"] + label["height"], width
+        assert abs(description["x"] - label["x"]) < 1, width
+        assert description["width"] >= 0.9 * entry.bounding_box()["width"], width
+        if width >= 810:
+            assert heading["x"] + heading["width"] <= label["x"], width
+        else:
+            assert heading["y"] + heading["height"] <= label["y"], width
     expect(page.locator("#DemoSection")).to_be_visible()
     expect(page.locator("#MCPTools")).to_be_hidden()
     select.select_option("unused")
