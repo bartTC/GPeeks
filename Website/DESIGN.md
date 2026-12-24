@@ -945,19 +945,23 @@ Use the same title band, chapter bar and opening as MCP. Highlight “waypoints�
 Explain how reading the original GPX lets a rider look up notes that a bike
 computer may omit. Describe occasional use and when location updates stop.
 
-At `#example`, place the MSR ride beside the simulator in a portrait frame. On
-phones the explanation comes first. The simulator starts paused. Use the note
-and planned break at Röbel to connect the example to the Mac plan. Keep the
-simulated clock and GPS position explicit in the caption. State that a visitor’s
-GPX file stays in the browser. Keep instructions beside the demo.
+At `#example`, introduce the sample GPX file and explain what affects arrival
+times in two short paragraphs above the controls. Link to the simulator’s GPX
+file directly below the text so readers can open the same ride on the Mac. Leave
+40 px between the download sentence and the playback panel. The simulator starts
+paused. Keep the simulated clock and GPS position explicit in the caption. State
+that a visitor’s GPX file stays in the browser.
 
 Opening a panel inside the phone must leave the page at the same scroll
 position. Keep keyboard focus in the panel and allow normal scrolling on the
 surrounding page.
 
 Round both ends of the 6 px playback track and keep the slider’s 44 px touch
-area. When the ride has no average speed, point from the explanation below the
-controls to Play. Hide it when a speed is available, including at the finish.
+area. Point to Play with “Press Play to start a simulated ride.” on first load
+and after Reset. Hide the hint when playback starts, the slider moves or a break
+is added. Reserve the line so the controls stay in place. If the ride has no
+average speed, use the same arrow to explain why Play is disabled until a speed
+is set.
 
 Keep playback controls outside the phone so they leave the waypoints clear. Use
 one panel on the left from tablet width and above the phone on smaller screens.
@@ -970,7 +974,8 @@ phones to keep it on screen. Name the action and its speed or duration on hover,
 keyboard focus or press. Clear it on pointer exit, blur or Escape. Play and
 dragging the slider open the timeline from the dashboard. Use the simulator's
 distance and units for the slider's accessible value. The website starts and
-resets playback at 1000×. One second covers 16 minutes and 40 seconds of riding
+resets playback at 1000×. Reset closes open panels and returns to the dashboard
+with the current GPX file. One second covers 16 minutes and 40 seconds of riding
 time. Keep the selected speed when replacing the GPX. The standalone simulator
 keeps its floating controls and starts at 60×.
 

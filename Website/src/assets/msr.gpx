@@ -10,6 +10,9 @@
     </author>
     <extensions>
       <gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" start="2027-05-29T03:00:00+02:00" cutoff="2027-05-30T00:00:00+02:00" daynight="true" power="150" mass="90" bike="road" maxspeed="100" pause="2" fatigue="2" offset="-8"/>
+      <gpeeks:notes xmlns:gpeeks="urn:gpeeks:gpx:1">Rice cakes and bananas until Röbel. Save the gels for after the long lunch break.
+
+From Röbel onwards, I’ll take one gel every 20 minutes with water (3 per hour), just like in training.</gpeeks:notes>
     </extensions>
   </metadata>
   <wpt lat="53.332119" lon="13.435388">

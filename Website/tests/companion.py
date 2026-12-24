@@ -41,10 +41,23 @@ with sync_playwright() as playwright:
     expect(page.locator('footer a[href="/companion/"]')).to_have_count(1)
     expect(page.locator(f'main a[href="{app}"]')).to_have_count(2)
     expect(page.locator('.chapter-nav a[href="#example"]')).to_have_text("Demo")
-    expect(page.locator("#example h2")).to_have_text(["MSR 2027"])
+    expect(page.locator("#example h2")).to_have_count(0)
+    intro = page.locator("#example p:not(#play-note):not(:has(a))")
+    expect(intro).to_have_count(2)
+    expect(intro.first).to_contain_text("sample GPX file")
+    expect(intro.last).to_contain_text("elevation profile")
     expect(page.locator("#limits")).to_contain_text("No navigation")
     expect(page.locator("#limits")).to_contain_text("No background tracking")
     expect(page.locator("#limits")).to_contain_text("No activity recording")
+    download_line = page.locator("#example p:has(a[download])")
+    expect(download_line).to_have_text("Download the MSR 2027.gpx used in this demo.")
+    download = download_line.get_by_role("link", name="MSR 2027.gpx", exact=True)
+    expect(download).to_be_visible()
+    with page.expect_download() as save:
+        download.click()
+    assert save.value.suggested_filename == "MSR 2027.gpx"
+    sample = Path(__file__).resolve().parents[1] / "src/assets/msr.gpx"
+    assert save.value.path().read_bytes() == sample.read_bytes()
     frame = page.frame_locator("#example iframe")
     page.locator("#example iframe").scroll_into_view_if_needed()
     expect(frame.locator("#ride-title")).to_have_text("MSR 2027")
@@ -57,9 +70,13 @@ with sync_playwright() as playwright:
     expect(date).to_have_text("29 May")
     expect(date).to_have_css("font-size", "12px")
     expect(clock).to_have_css("font-size", "16px")
-    speed_note = page.locator("#speed-required")
+    play = controls.get_by_role("button", name="Play", exact=True)
+    note = page.locator("#play-note")
+    start = "Press Play to start a simulated ride."
     expect(slider).to_be_enabled()
-    expect(speed_note).to_be_hidden()
+    expect(note).to_be_visible()
+    expect(note).to_have_text(start)
+    expect(play).to_have_accessible_description(start)
     speeds = controls.get_by_role("radiogroup", name="Playback speed")
     expect(speeds.get_by_role("radio")).to_have_count(3)
     fastest = speeds.get_by_role("radio", name="1000×")
@@ -86,6 +103,8 @@ with sync_playwright() as playwright:
                    for box in boxes), width
         assert all(a["x"] + a["width"] <= b["x"] for a, b in zip(boxes, boxes[1:])), width
         assert boxes[1]["width"] >= 64, width
+        arrow = note.locator("svg").bounding_box()
+        assert abs(arrow["x"] + 6 - boxes[0]["x"] - boxes[0]["width"] / 2) < 1, width
         for control in [*speeds.get_by_role("radio").all(), take_break, reset]:
             control.hover()
             expect(hints).to_have_text([control.get_attribute("aria-label")])
@@ -108,10 +127,17 @@ with sync_playwright() as playwright:
         assert abs(date_center - clock_center) < 1, width
         assert status["y"] + status["height"] <= phone["y"]
         assert phone["x"] <= status["x"] < phone["x"] + phone["width"] / 2
+        text = intro.last.bounding_box()
+        link = download_line.bounding_box()
+        assert text["y"] + text["height"] <= link["y"], width
+        gap = panel["y"] - link["y"] - link["height"]
+        assert abs(gap - 40) < 1, (width, gap)
+        assert abs(link["x"] - text["x"]) < 1, width
         if width < 810:
-            assert panel["y"] + panel["height"] <= phone["y"], width
+            assert panel["y"] + panel["height"] <= status["y"], width
         else:
             assert panel["x"] + panel["width"] <= phone["x"], width
+            assert text["x"] + text["width"] <= phone["x"], width
     frame.locator("#ride-points").click()
     frame.locator("#map-list").get_by_role("button", name="Rest Stop Röbel", exact=True).click()
     expect(frame.locator("#point-note")).to_contain_text("lunch")
@@ -143,22 +169,40 @@ with sync_playwright() as playwright:
     expect(date).to_have_text("23 Jul")
     reset.click()
     expect(date).to_have_text("22 Jul")
+    expect(frame.locator("#ride-timeline")).to_be_hidden()
+    expect(frame.locator("#ride-title")).to_have_text("Cutoffs and stops")
+    expect(frame.locator("#timeline")).to_be_enabled()
     page.reload()
     page.locator("#example iframe").scroll_into_view_if_needed()
     expect(frame.locator("#ride-title")).to_have_text("MSR 2027")
-    play = controls.get_by_role("button", name="Play", exact=True)
     # Playback should open the timeline directly from the dashboard.
+    before_play = controls.bounding_box()
     play.click()
     expect(frame.locator("#ride-timeline")).to_be_visible()
+    expect(note).to_be_hidden()
+    assert controls.bounding_box() == before_play
     reset.click()
+    expect(frame.locator("#ride-timeline")).to_be_hidden()
+    expect(play).to_be_enabled()
+    expect(note).to_be_visible()
+    expect(play).to_have_accessible_description(start)
+    frame.locator("#timeline").click()
     # The organiser lists 24:00 on Saturday, midnight at the start of Sunday.
     expect(frame.locator(".finish .deadline")).to_have_text("00:00 +1")
     # The first and last roads overlap. The initial heading must identify the outward leg.
     expect(frame.locator("#gps-notice")).to_be_hidden()
     expect(frame.locator("#sim-dock")).to_be_hidden()
+    notes = frame.get_by_role("button", name="Ride notes")
+    expect(notes).to_be_visible()
+    notes.click()
+    ride_notes = frame.locator("#ride-notes")
+    expect(ride_notes).to_contain_text("Rice cakes and bananas until Röbel")
+    expect(ride_notes).to_contain_text("one gel every 20 minutes")
+    ride_notes.get_by_role("button", name="Close notes").click()
     # WebKit can scroll the outer page to reveal the first control of a sliding sheet.
     # Click in viewport coordinates so Playwright does not scroll the frame itself.
     page.emulate_media(reduced_motion="no-preference")
+    more = frame.locator("#ride-timeline").get_by_role("button", name="More", exact=True)
     alarm = frame.get_by_role("button", name="Alarm", exact=True)
     sheet = frame.locator("#alarm-sheet")
     for width, top in [(1200, 160), (390, 300)]:
@@ -166,9 +210,11 @@ with sync_playwright() as playwright:
         page.locator("#example iframe").evaluate(
             "(el, top) => scrollBy(0, el.getBoundingClientRect().top - top)", top
         )
-        box = alarm.bounding_box()
         before = page.evaluate("scrollY")
-        page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+        for button in (more, alarm):
+            expect(button).to_be_visible()
+            box = button.bounding_box()
+            page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
         expect(sheet).to_be_visible()
         sheet.evaluate("el => Promise.all(el.getAnimations().map(a => a.finished))")
         assert page.evaluate("scrollY") == before, (width, before, page.evaluate("scrollY"))
@@ -180,12 +226,18 @@ with sync_playwright() as playwright:
 
     take_break.click()
     expect(clock).to_have_text("03:30")
+    expect(note).to_be_hidden()
     expect(slider).to_have_value("0")
     expect(play).to_be_enabled()
     take_break.click()
     expect(clock).to_have_text("04:00")
     expect(slider).to_have_value("0")
+    more.click()
+    alarm.click()
+    expect(sheet).to_be_visible()
     reset.click()
+    expect(sheet).to_be_hidden()
+    expect(frame.locator("#ride-timeline")).to_be_hidden()
     expect(clock).to_have_text("03:00")
 
     def drag_position(start, end):
@@ -200,7 +252,9 @@ with sync_playwright() as playwright:
             "end => Math.abs(document.querySelector('#position').valueAsNumber - end) < 0.06", arg=end
         )
 
+    expect(note).to_be_visible()
     drag_position(0.01, 0.75)
+    expect(note).to_be_hidden()
     expect(clock).not_to_have_text("03:00")
     expect(clock).to_have_text(frame.locator("#sim-clock").text_content())
     later = clock.text_content()
@@ -210,9 +264,10 @@ with sync_playwright() as playwright:
     slider.press("End")
     expect(play).to_be_disabled()
     expect(take_break).to_be_disabled()
-    expect(speed_note).to_be_hidden()
+    expect(note).to_be_hidden()
     expect(frame.locator("#leg-focus")).to_contain_text("Finished!")
     slider.press("Home")
+    expect(note).to_be_hidden()
     expect(clock).to_have_text("03:00")
     # Keyboard focus must not leave a second tooltip when the pointer takes over.
     fastest.focus()
@@ -258,14 +313,14 @@ with sync_playwright() as playwright:
     page.locator("#example iframe").scroll_into_view_if_needed()
     frame.locator("#file").set_input_files(route.parents[1] / "tracks/no-elevation.gpx")
     expect(play).to_be_disabled()
-    expect(speed_note).to_be_visible()
+    expect(note).to_be_visible()
     reason = "Disabled until you set the average speed in the Companion."
-    expect(speed_note).to_have_text(reason)
+    expect(note).to_have_text(reason)
     expect(play).to_have_accessible_description(reason)
     for width in (320, 390, 1200):
         page.set_viewport_size({"width": width, "height": 850})
         button = play.bounding_box()
-        arrow = speed_note.locator("svg").bounding_box()
+        arrow = note.locator("svg").bounding_box()
         assert arrow["y"] >= button["y"] + button["height"], width
         assert abs(arrow["x"] + 6 - button["x"] - button["width"] / 2) < 1, width
     frame.locator("#timeline").click()
@@ -273,15 +328,17 @@ with sync_playwright() as playwright:
     frame.locator("#speed-whole").press_sequentially("21")
     frame.get_by_role("button", name="Apply from here").click()
     expect(play).to_be_enabled()
-    expect(speed_note).to_be_hidden()
+    expect(note).to_be_hidden()
     reset.click()
     expect(play).to_be_disabled()
-    expect(speed_note).to_be_visible()
+    expect(note).to_be_visible()
+    expect(note).to_have_text(reason)
     assert not errors, errors
     assert not external, external
     plain = browser.new_page(java_script_enabled=False)
     plain.goto(base + "/companion/")
     expect(plain.locator("#overview a")).to_have_attribute("href", app)
+    expect(plain.locator('#example a[download="MSR 2027.gpx"]')).to_be_visible()
     expect(plain.locator("#example noscript")).to_be_visible()
     expect(plain.locator("#limits h2")).to_be_visible()
     browser.close()

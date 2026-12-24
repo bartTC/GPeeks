@@ -475,7 +475,14 @@ Each change sends a simulated fix through `demoRide`.
       return;
     const { action, value } = event.data;
     if (action === 'sync') return report();
-    if (action === 'reset') return reset();
+    if (action === 'reset') {
+      // Return to the dashboard without reloading the visitor's GPX file.
+      for (const dialog of document.querySelectorAll<HTMLDialogElement>(
+        'dialog[open]:not(#portrait)'
+      ))
+        dialog.close();
+      return reset();
+    }
     if (action === 'rate') {
       if (rates.includes(value)) rate = value;
       return;
