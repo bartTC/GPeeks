@@ -213,8 +213,7 @@ const cyclingFields = (cutoff: string) => [
   ['Speed correction', '0 km/h'],
   ['Stopped time per hour', '5 min/h'],
   ['Planned start', '06:00'],
-  ['Finish cut-off', cutoff],
-  ['Day and night', 'On']
+  ['Finish cut-off', cutoff]
 ];
 
 test.each([
@@ -242,8 +241,7 @@ test.each([
       ['Speed correction', '0 km/h'],
       ['Stopped time per hour', '6 min/h'],
       ['Planned start', '23:40'],
-      ['Finish cut-off', '01:10 +1'],
-      ['Day and night', 'Off']
+      ['Finish cut-off', '01:10 +1']
     ]
   },
   {
@@ -258,8 +256,7 @@ test.each([
       ['Speed correction', '0 km/h'],
       ['Stopped time per hour', '12 min/h'],
       ['Planned start', '23:40'],
-      ['Finish cut-off', '01:10 +1'],
-      ['Day and night', 'Off']
+      ['Finish cut-off', '01:10 +1']
     ]
   },
   {

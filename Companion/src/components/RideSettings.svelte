@@ -89,7 +89,6 @@ defaults applied to missing GPX values.
         'Finish cut-off',
         clock(plan.cutoff, plan.unreadableCutoff)
       )}
-      {@render field('Day and night', plan.dayNight ? 'On' : 'Off')}
     {/if}
   </dl>
 </details>
