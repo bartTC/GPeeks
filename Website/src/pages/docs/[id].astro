@@ -47,7 +47,7 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 				</a>
 			</nav>
 		)}
-		<article class="prose max-w-doc min-w-0 desktop:col-span-8 desktop:col-start-5">
+		<article class="prose max-w-doc min-w-0 desktop:col-span-8 desktop:col-start-5 desktop:[&_:is(h2,h3)]:scroll-mt-6">
 			{'Content' in doc ? (
 				<doc.Content />
 			) : (

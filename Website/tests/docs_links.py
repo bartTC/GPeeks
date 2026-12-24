@@ -113,7 +113,8 @@ with sync_playwright() as playwright:
     contents = page.locator("[data-contents]")
     link = contents.locator('a[href="#the-map"]')
     target = page.locator("#the-map")
-    distance = target.bounding_box()["y"]
+    inset = contents.evaluate("nav => parseFloat(getComputedStyle(nav).top)")
+    distance = target.bounding_box()["y"] - inset
     link.evaluate("a => a.click()")
     page.clock.run_for(150)
     # Halfway through a 300 ms cubic ease-out, about 7/8 of the distance is covered.
@@ -123,10 +124,14 @@ with sync_playwright() as playwright:
     page.clock.run_for(170)
     expect(page).to_have_url(f"{base}/docs/architecture/#the-map")
     expect(target).to_be_focused()
-    assert abs(target.bounding_box()["y"]) < 1
+    assert abs(target.bounding_box()["y"] - contents.bounding_box()["y"]) < 1
 
     # Reduced motion follows the native anchor without waiting for another frame.
     page.emulate_media(reduced_motion="reduce")
     contents.locator("li a").first.evaluate("a => a.click()")
-    expect(page.locator("article h2").first).to_be_in_viewport()
+    assert abs(page.locator("article h2").first.bounding_box()["y"] - inset) < 1
+
+    # A direct link should leave the same space above the heading.
+    page.goto(f"{base}/docs/architecture/#the-map")
+    assert abs(target.bounding_box()["y"] - inset) < 1
     browser.close()
