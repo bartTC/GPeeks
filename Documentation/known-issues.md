@@ -1,6 +1,6 @@
 # Known issues
 
-What GPeeks is known to get wrong or to leave out, as of 8 December 2026. An
+What GPeeks is known to get wrong or to leave out, as of 24 December 2026. An
 issue is taken off this list when it is fixed.
 
 **Check file compatibility before saving a plan through another tool.** Other
@@ -17,6 +17,13 @@ below, followed by surface and display problems.
 
 ## Surface
 
+- **The same GPX file can give different travel times on two Macs.** Even with
+  **Show surface** off, GPeeks uses [surface matches](surface.md) saved on the
+  Mac or works them out from previously downloaded map data. This background
+  lookup requires no network connection. GPeeks updates the time estimate as
+  soon as the matches are available. Where the surface is unknown, it assumes
+  asphalt for cycling and firm ground for hiking and running. The GPX file does
+  not include the matches.
 - **The surface of a stretch can be that of a neighbouring way.** A stretch gets
   the surface of the nearest way of OpenStreetMap that runs the same direction
   within 30 m. At crossings, and where a cycle path runs beside a road, that can
