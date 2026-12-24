@@ -51,11 +51,13 @@ with sync_playwright() as playwright:
     slider = controls.get_by_role("slider", name="Simulated position")
     expect(clock).to_have_text("03:00")
     expect(slider).to_be_enabled()
-    rate = controls.get_by_role("combobox", name="Playback speed")
-    expect(rate).to_have_value("500")
-    expect(frame.locator("#sim-rate")).to_have_value("500")
-    assert frame.locator("body").evaluate("() => rates.at(-1)") == "500"
-    expect(rate.locator("option")).to_have_text(["1×", "10×", "60×", "300×", "500×", "1000×"])
+    speeds = controls.get_by_role("radiogroup", name="Playback speed")
+    expect(speeds.get_by_role("radio")).to_have_count(3)
+    fastest = speeds.get_by_role("radio", name="1000×")
+    expect(fastest).to_be_checked()
+    expect(frame.locator("#sim-rate")).to_have_value("1000")
+    assert frame.locator("body").evaluate("() => rates.at(-1)") == "1000"
+    expect(controls.get_by_role("button")).to_have_count(2)
     expect(clock).to_be_visible()
     for width in (320, 390, 810, 1200, 1440):
         page.set_viewport_size({"width": width, "height": 850})
@@ -66,6 +68,13 @@ with sync_playwright() as playwright:
         ), width
         assert frame.locator("body").evaluate("el => el.scrollWidth <= innerWidth"), width
         panel = controls.bounding_box()
+        row = [controls.get_by_role("button", name="Play", exact=True), slider, speeds,
+               controls.get_by_role("button", name="Reset")]
+        boxes = [item.bounding_box() for item in row]
+        assert all(abs(box["y"] + box["height"]/2 - panel["y"] - panel["height"]/2) < 1
+                   for box in boxes), width
+        assert all(a["x"] + a["width"] <= b["x"] for a, b in zip(boxes, boxes[1:])), width
+        assert boxes[1]["width"] >= 64, width
         phone = page.locator("#example iframe").bounding_box()
         status = clock.bounding_box()
         assert status["y"] + status["height"] <= phone["y"]
@@ -81,44 +90,62 @@ with sync_playwright() as playwright:
     assert frame.locator("body").evaluate("() => accesses") == []
     page.reload()
     page.locator("#example iframe").scroll_into_view_if_needed()
-    next_stop = controls.get_by_role("button", name="Next waypoint")
-    previous = controls.get_by_role("button", name="Previous waypoint")
-    expect(previous).to_be_disabled()
+    play = controls.get_by_role("button", name="Play", exact=True)
     # Playback should open the timeline directly from the dashboard.
-    controls.get_by_role("button", name="Play", exact=True).click()
+    play.click()
     expect(frame.locator("#ride-timeline")).to_be_visible()
     controls.get_by_role("button", name="Reset").click()
     # The first and last roads overlap. The initial heading must identify the outward leg.
     expect(frame.locator("#gps-notice")).to_be_hidden()
-    for _ in range(4):
-        next_stop.click()
-    expect(frame.locator(".target .reached-name")).to_contain_text("Röbel")
-    expect(clock).not_to_have_text("03:00")
-    at_roebel = frame.locator("#sim-clock").text_content()
-    expect(clock).to_have_text(at_roebel)
     expect(frame.locator("#sim-dock")).to_be_hidden()
-    previous.click()
-    expect(frame.locator(".target .reached-name")).to_contain_text("Schwarz")
-    expect(clock).not_to_have_text(at_roebel)
+
+    def drag_position(start, end):
+        slider.scroll_into_view_if_needed()
+        box = slider.bounding_box()
+        y = box["y"] + box["height"] / 2
+        page.mouse.move(box["x"] + box["width"] * start, y)
+        page.mouse.down()
+        page.mouse.move(box["x"] + box["width"] * end, y, steps=8)
+        page.mouse.up()
+        page.wait_for_function(
+            "end => Math.abs(document.querySelector('#position').valueAsNumber - end) < 0.06", arg=end
+        )
+
+    drag_position(0.01, 0.75)
+    expect(clock).not_to_have_text("03:00")
+    expect(clock).to_have_text(frame.locator("#sim-clock").text_content())
+    later = clock.text_content()
+    drag_position(0.75, 0.25)
+    expect(clock).not_to_have_text(later)
+    expect(clock).to_have_text(frame.locator("#sim-clock").text_content())
     slider.press("End")
-    expect(next_stop).to_be_disabled()
+    expect(play).to_be_disabled()
     expect(frame.locator("#leg-focus")).to_contain_text("Finished!")
     slider.press("Home")
     expect(clock).to_have_text("03:00")
-    rate.select_option("1000")
-    expect(frame.locator("#sim-rate")).to_have_value("1000")
-    controls.get_by_role("button", name="Play", exact=True).click()
+    for speed in ("60", "300"):
+        choice = speeds.get_by_role("radio", name=speed + "×")
+        choice.hover()
+        expect(speeds.get_by_text(speed + "×", exact=True)).to_be_visible()
+        choice.click()
+        expect(choice).to_be_checked()
+        expect(frame.locator("#sim-rate")).to_have_value(speed)
+    play.click()
     expect(clock).not_to_have_text("03:00")
     controls.get_by_role("button", name="Pause", exact=True).click()
     controls.get_by_role("button", name="Reset").click()
-    expect(rate).to_have_value("500")
-    expect(frame.locator("#sim-rate")).to_have_value("500")
-    assert frame.locator("body").evaluate("() => rates.slice(-2)") == ["1000", "500"]
+    expect(fastest).to_be_checked()
+    expect(frame.locator("#sim-rate")).to_have_value("1000")
+    assert frame.locator("body").evaluate("() => rates.at(-1)") == "1000"
     expect(clock).to_have_text("03:00")
     expect(slider).to_have_value("0")
+    # Even at the start, Reset must restore the website speed from the simulator default.
+    speeds.get_by_role("radio", name="60×").click()
+    expect(frame.locator("#sim-rate")).to_have_value("60")
+    controls.get_by_role("button", name="Reset").click()
+    expect(frame.locator("#sim-rate")).to_have_value("1000")
     page.set_viewport_size({"width": 390, "height": 844})
-    next_stop.click()
-    expect(frame.locator(".target .reached-name")).to_contain_text("Feldberg")
+    drag_position(0.01, 0.5)
     expect(clock).not_to_have_text("03:00")
     assert frame.locator("body").evaluate("() => accesses") == []
     assert not errors, errors

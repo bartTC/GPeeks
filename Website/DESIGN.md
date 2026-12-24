@@ -951,11 +951,15 @@ simulated clock and location explicit in the caption.
 
 Keep playback controls outside the phone so they leave the waypoints clear. Use
 one panel on the left from tablet width and above the phone on smaller screens.
-Play, the position slider and waypoint jumps open the timeline from the
-dashboard. Use the simulator's distance, units and playback state. The website
-sends the selected default speed to the simulator at startup and after reset. At
-500× one second of playback covers 8 minutes and 20 seconds of riding time. The
-standalone simulator keeps its floating controls and starts at 60×.
+Keep Play/Pause, the slider, the three speed icons and Reset in one white pill.
+Use a sitting, hopping and running rabbit for 60×, 300× and 1000×. Show the
+selected rabbit in white on ink. Give each speed an accessible name and show the
+number on hover, keyboard focus or press. Play and dragging the slider open the
+timeline from the dashboard. Use the simulator's distance and units for the
+slider's accessible value. The website starts and resets playback at 1000×. One
+second covers 16 minutes and 40 seconds of riding time. Keep the selected speed
+when replacing the GPX. The standalone simulator keeps its floating controls and
+starts at 60×.
 
 Show the simulated local time at the top left of the phone. Use the same clock
 when paused, seeking or playing. Signal, Wi-Fi and battery icons are decorative

@@ -481,13 +481,7 @@ Each change sends a simulated fix through `demoRide`.
     if (!pace) return;
     if (action === 'play' && !finished) play();
     else if (action === 'seek' && Number.isFinite(value)) jump(value * total);
-    else if (action === 'next' && !finished) next();
-    else if (action === 'previous') {
-      jump(
-        session.ride.legs.findLast((leg) => leg.from < distance - 0.01)?.from ??
-          0
-      );
-    } else return;
+    else return;
     // Open the timeline from the dashboard, leaving any open sheet in place.
     if (!document.querySelector('dialog[open]'))
       document.querySelector<HTMLButtonElement>('#timeline')?.click();

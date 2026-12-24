@@ -13,6 +13,24 @@ import { sections } from '../site';
 const base = import.meta.env.BASE_URL.replace(/\/$/, '');
 const app = 'https://companion.gpeeks.app/';
 
+const speeds = [
+	{
+		rate: 60,
+		// Sitting with both ears upright.
+		path: 'M12 25a3 3 0 1 1-1-5q0-7 7-9l2-1c-4-4-4-9-2-9s5 5 5 8c0-5 2-9 4-8s0 6-1 8q5 1 6 6 0 2-6 2l-1 7h2q2 0 2 3H12q-2 0 0-2Zm15-13a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 1 0 0-2.4ZM17 16q6 1 2 8h4q-1-2-2-2 2-6-4-6Z',
+	},
+	{
+		rate: 300,
+		// Short hop.
+		path: 'M9 17a3 3 0 1 1 2-5q5-6 14-2c-4-4-5-8-3-8s5 4 6 7c-1-4 0-8 2-8s2 5 1 9q5 1 6 6 0 2-6 2l-3 3 5 3q2 2 0 3l-9-4-5-1-4 4H7q-2-2 1-3l4-1-1-3ZM32 13a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 1 0 0-2.4ZM14 14q7 0 4 7 6-7-4-7Z',
+	},
+	{
+		rate: 1000,
+		// Full stride.
+		path: 'M9 17a3 3 0 1 1 2-5q5-4 14 0C18 8 16 5 18 5l9 4c-4-4-5-7-3-7s6 4 8 8q5 1 7 5 0 2-7 2l-3 2 9 2q2 2 0 3l-14-2-6-2-6 2-10 4q-3-1-1-3l10-6ZM34 12.5a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 1 0 0-2.4ZM12 14q6-1 5 5 4-7-5-5Z',
+	},
+];
+
 const features = [
 	{
 		label: 'Waypoints and notes',
@@ -104,7 +122,7 @@ const limits = [
 
 	<DemoSection id="example">
 		<Fragment slot="title">Demo</Fragment>
-		<div class="grid items-center gap-8 tablet:grid-cols-2 desktop:gap-16">
+		<div class="grid grid-cols-1 items-center gap-8 tablet:grid-cols-2 desktop:gap-16">
 			<div class="max-w-measure space-y-6 text-large">
 				<h3 class="text-h2">MSR 2027</h3>
 				<p>
@@ -117,92 +135,81 @@ const limits = [
 					check the planned break.
 				</p>
 				<p>
-					Press <strong>Play</strong> to open the timeline and move along the
-					route. Jump between stops or drag the slider to check a position.
+					Press <strong>Play</strong> to open the timeline. Drag the slider to
+					move forward or back along the route.
 				</p>
 				<fieldset
 					id="playback"
-					class="border-y border-line py-4 text-base font-medium text-ink"
+					class="flex min-w-0 items-center gap-1 rounded-full bg-paper p-1 font-medium text-ink min-[375px]:gap-2 min-[375px]:p-2 desktop:gap-4"
 					aria-label="Ride playback"
 					disabled
 				>
-					<div class="flex items-center justify-between gap-2">
-						<label for="position">Simulated position</label>
-						<span class="tabular-nums text-small" data-distance></span>
-					</div>
+					<button
+						type="button"
+						value="play"
+						class="bg-ink text-paper"
+						title="Play"
+						aria-label="Play"
+					>
+						<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+							<path d="M6 3v18l15-9z" />
+							<path d="M5 4h5v16H5zm9 0h5v16h-5z" />
+						</svg>
+					</button>
 					<input
 						id="position"
 						type="range"
+						aria-label="Simulated position"
 						min="0"
 						max="1"
 						value="0"
 						step="any"
-						class="block h-11 w-full"
+						class="h-11 min-w-0 flex-1 touch-pan-y"
 					/>
-					<div class="flex flex-wrap items-center justify-between gap-1">
-						<div class="flex items-center gap-1">
-							<button
-								type="button"
-								value="previous"
-								title="Previous waypoint"
-								aria-label="Previous waypoint"
-							>
-								<svg viewBox="0 0 24 24" aria-hidden="true">
-									<path d="M5 4h3v16H5zM19 4 8 12l11 8z" />
+					<div
+						role="radiogroup"
+						aria-label="Playback speed"
+						class="flex shrink-0"
+					>
+						{speeds.map(({ rate, path }) => (
+							<label class="relative grid size-8 place-items-center rounded-full has-checked:bg-ink has-checked:text-paper min-[375px]:size-10 desktop:size-11">
+								<input
+									type="radio"
+									name="speed"
+									value={rate}
+									checked={rate === 1000}
+									aria-label={`${rate}×`}
+									class="absolute inset-0 size-full opacity-0"
+								/>
+								<svg
+									class="w-6 min-[375px]:w-7"
+									viewBox="0 0 40 30"
+									aria-hidden="true"
+								>
+									<path d={path} fill="currentColor" fill-rule="evenodd" />
 								</svg>
-							</button>
-							<button
-								type="button"
-								value="play"
-								class="bg-ink text-paper"
-								title="Play"
-								aria-label="Play"
-							>
-								<svg viewBox="0 0 24 24" aria-hidden="true">
-									<path d="M6 3v18l15-9z" />
-									<path d="M5 4h5v16H5zm9 0h5v16h-5z" />
-								</svg>
-							</button>
-							<button
-								type="button"
-								value="next"
-								title="Next waypoint"
-								aria-label="Next waypoint"
-							>
-								<svg viewBox="0 0 24 24" aria-hidden="true">
-									<path d="M16 4h3v16h-3zM5 4l11 8-11 8z" />
-								</svg>
-							</button>
-						</div>
-						<select
-							class="h-11 cursor-pointer rounded-full border border-line bg-paper px-2 text-small"
-							aria-label="Playback speed"
-						>
-							{[1, 10, 60, 300, 500, 1000].map((rate) => (
-								<option value={rate} selected={rate === 500}>
+								<span
+									aria-hidden="true"
+									class="pointer-events-none absolute bottom-full mb-3 rounded-full bg-ink px-3 py-1 text-small whitespace-nowrap text-paper"
+								>
 									{rate}×
-								</option>
-							))}
-						</select>
-						<button
-							type="button"
-							value="reset"
-							title="Reset"
-							aria-label="Reset"
-						>
-							<svg
-								viewBox="0 0 24 24"
-								aria-hidden="true"
-								fill="none"
-								stroke="currentColor"
-								stroke-width="2"
-								stroke-linecap="round"
-								stroke-linejoin="round"
-							>
-								<path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" />
-							</svg>
-						</button>
+								</span>
+							</label>
+						))}
 					</div>
+					<button type="button" value="reset" title="Reset" aria-label="Reset">
+						<svg
+							viewBox="0 0 24 24"
+							aria-hidden="true"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+						>
+							<path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" />
+						</svg>
+					</button>
 				</fieldset>
 			</div>
 			<figure class="mx-auto w-full max-w-[25rem]">
@@ -303,14 +310,10 @@ const limits = [
 	const frame = document.querySelector<HTMLIFrameElement>('[data-ride-demo]')!;
 	const time = document.querySelector('.phone time')!;
 	const panel = document.querySelector<HTMLFieldSetElement>('#playback')!;
-	const position = panel.querySelector('input')!;
-	const rate = panel.querySelector('select')!;
-	const defaultRate = rate.value;
-	const distance = panel.querySelector<HTMLElement>('[data-distance]')!;
+	const position = panel.querySelector<HTMLInputElement>('#position')!;
+	const speeds = panel.querySelectorAll<HTMLInputElement>('[name="speed"]');
+	const defaultRate = panel.querySelector<HTMLInputElement>('[checked]')!;
 	const play = panel.querySelector<HTMLButtonElement>('[value="play"]')!;
-	const previous =
-		panel.querySelector<HTMLButtonElement>('[value="previous"]')!;
-	const next = panel.querySelector<HTMLButtonElement>('[value="next"]')!;
 
 	function send(action: string, value?: number | string) {
 		frame.contentWindow?.postMessage(
@@ -321,12 +324,16 @@ const limits = [
 	for (const button of panel.querySelectorAll('button'))
 		button.addEventListener('click', () => {
 			send(button.value);
-			if (button.value === 'reset') send('rate', defaultRate);
+			if (button.value === 'reset') {
+				defaultRate.checked = true;
+				send('rate', defaultRate.value);
+			}
 		});
 	position.addEventListener('input', () =>
 		send('seek', position.valueAsNumber),
 	);
-	rate.addEventListener('change', () => send('rate', rate.value));
+	for (const speed of speeds)
+		speed.addEventListener('change', () => send('rate', speed.value));
 
 	// The simulator owns the clock, position and playback state, even after a new GPX.
 	window.addEventListener('message', ({ origin, source, data }) => {
@@ -336,20 +343,19 @@ const limits = [
 			data?.type !== 'ride-state'
 		)
 			return;
-		if (panel.disabled) send('rate', defaultRate);
+		// Loading a GPX resets the simulator's rate. Keep the website selection.
+		const speed = panel.querySelector<HTMLInputElement>(':checked')!;
+		if (data.rate !== speed.value) send('rate', speed.value);
 		panel.disabled = false;
 		time.textContent = data.time;
-		distance.textContent = data.position;
 		// A range input rounds fractional metres. A 0–1 scale keeps the finish exact.
 		position.valueAsNumber = data.progress;
 		position.style.setProperty('--progress', data.progress * 100 + '%');
 		position.setAttribute('aria-valuetext', data.position);
-		rate.value = data.rate;
 		play.title = data.playing ? 'Pause' : 'Play';
 		play.setAttribute('aria-label', play.title);
 		position.disabled = !data.canMove;
-		previous.disabled = !data.canMove || data.progress <= 0;
-		play.disabled = next.disabled = !data.canMove || data.progress >= 1;
+		play.disabled = !data.canMove || data.progress >= 1;
 	});
 	// Cover a cached frame that finished loading before this script ran.
 	send('sync');
@@ -371,10 +377,10 @@ const limits = [
 		appearance: none;
 		background: linear-gradient(
 				to right,
-				var(--color-ink) var(--progress, 0%),
+				var(--color-action) var(--progress, 0%),
 				var(--color-line) 0
 			)
-			center / 100% 4px no-repeat;
+			center / 100% 6px no-repeat;
 	}
 	#position::-webkit-slider-thumb {
 		appearance: none;
@@ -393,6 +399,7 @@ const limits = [
 	#playback button {
 		display: grid;
 		place-items: center;
+		flex-shrink: 0;
 		width: 2.75rem;
 		height: 2.75rem;
 		border-radius: 50%;
@@ -400,6 +407,11 @@ const limits = [
 	#playback :enabled {
 		cursor: pointer;
 	}
+	#playback label:not(:has(:focus-visible, :enabled:hover, :active)) span {
+		display: none;
+	}
+	#playback label:has(:focus-visible),
+	#playback label:has(:enabled:hover),
 	#playback button:enabled:hover {
 		box-shadow: 0 0 0 2px var(--color-action);
 	}
@@ -409,9 +421,6 @@ const limits = [
 	#playback button svg {
 		width: 1.25rem;
 		height: 1.25rem;
-	}
-	#playback svg:not([fill]) {
-		fill: currentColor;
 	}
 	[aria-label='Play'] path:last-child,
 	[aria-label='Pause'] path:first-child {
