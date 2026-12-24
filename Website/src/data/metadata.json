@@ -3,14 +3,14 @@
 		"title": "Features",
 		"description": "Compare start times, plan stops and check climbs, surfaces and daylight along your GPX route in GPeeks."
 	},
-	"companion": {
-		"title": "Companion",
-		"description": "Look up GPX waypoints, notes, planned stops and cut-offs on your phone. Companion checks your position while open and stops requesting it in the background."
-	},
 	"mcp": {
 		"title": "MCP Server",
 		"navigation": "MCP",
 		"description": "Connect Claude, ChatGPT or another AI assistant to GPeeks. Ask about your route, add waypoints and adjust your plan on the map."
+	},
+	"companion": {
+		"title": "Companion",
+		"description": "Look up GPX waypoints, notes, planned stops and cut-offs on your phone. Companion checks your position while open and stops requesting it in the background."
 	},
 	"download": {
 		"title": "Download",

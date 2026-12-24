@@ -295,10 +295,10 @@ leaves it out and it asks robots not to index it.
 
 Use the same header on every public page for navigation and the main download.
 
-Keep the 44 px app icon and name together on the left. Centre Features,
-Companion, MCP and Documentation and place Download on the right. Mark the
-current page with a 2 px track-red rule, including Documentation on an article.
-The header is plain ink above the contour band, with a hairline between them.
+Keep the 44 px app icon and name together on the left. Centre Features, MCP,
+Companion and Documentation and place Download on the right. Mark the current
+page with a 2 px track-red rule, including Documentation on an article. The
+header is plain ink above the contour band, with a hairline between them.
 
 From tablet width the row is 80 px high. On phones the links have a second row
 and the download stays beside the logo. Below 352 px, narrow the navigation type
