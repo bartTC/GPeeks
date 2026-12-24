@@ -129,6 +129,10 @@ with sync_playwright() as playwright:
     average = page.locator("#value-speed")
     expect(average).to_have_text("22.9 km/h")
     change("speed", "10")
+    # The average of the settings stays in the note for comparison.
+    expect(page.locator("#speed-note")).to_have_text(
+        "Moving average from these settings: 22.9 km/h. You can also enter your own."
+    )
     slow = cells(rows.last)
     assert abs(seconds(slow[2]) + seconds(slow[3]) - 72072) <= 60, slow
     # Without an entry the average is that of the settings again.

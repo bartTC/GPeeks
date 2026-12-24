@@ -790,7 +790,7 @@ const power = [
 		const s = session.ride.settings;
 		const cycling = (s?.sport ?? 'cycling') === 'cycling';
 		note.textContent = estimate
-			? `The settings give ${metric.speedText(estimate.average)}. Another average scales every riding time by the same ratio.`
+			? `Moving average from these settings: ${metric.speedText(estimate.average)}. You can also enter your own.`
 			: (!cycling
 					? 'Companion has an estimate for cycling only.'
 					: !possible
