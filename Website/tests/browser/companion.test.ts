@@ -96,10 +96,13 @@ ride(
 		).toHaveAttribute('aria-current', 'page');
 		await expect(page.locator('footer a[href="/companion/"]')).toHaveCount(1);
 		await expect(page.locator('.chapter-nav a[href="#example"]')).toBeVisible();
+		const link = downloadLine.getByRole('link');
+		await expect(link).toHaveAttribute('download', 'MSR 2027.gpx');
 		const saving = page.waitForEvent('download');
-		await downloadLine.getByRole('link').click();
+		await link.click();
 		const saved = await saving;
-		expect(saved.suggestedFilename()).toBe('MSR 2027.gpx');
+		// WebKit on Linux replaces the space with an underscore.
+		expect(saved.suggestedFilename()).toMatch(/^MSR[ _]2027\.gpx$/);
 		expect(readFileSync(await saved.path())).toEqual(sample);
 		await expect(frame.locator('#ride-points')).toContainText('7 Waypoints');
 		await frame.locator('#ride-points').click();
