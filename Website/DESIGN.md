@@ -951,6 +951,10 @@ simulated clock and location explicit in the caption. State that the GPX file
 stays in the browser and the demo does not access the device’s location. Keep
 instructions beside the demo.
 
+Opening a panel inside the phone must leave the page at the same scroll
+position. Keep keyboard focus in the panel and allow normal scrolling on the
+surrounding page.
+
 Keep playback controls outside the phone so they leave the waypoints clear. Use
 one panel on the left from tablet width and above the phone on smaller screens.
 Keep Play/Pause, the slider, the three speed icons, a coffee cup and Reset in

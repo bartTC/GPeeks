@@ -332,6 +332,25 @@ const limits = [
 	const takeBreak = panel.querySelector<HTMLButtonElement>('[value="break"]')!;
 	const reset = panel.querySelector<HTMLButtonElement>('[value="reset"]')!;
 
+	// WebKit scrolls the parent to the first focused control while a sheet slides in.
+	// Keep the outer page in place for that frame without changing focus in the demo.
+	function keepPagePosition(event: ToggleEvent) {
+		if (event.newState !== 'open') return;
+		const top = window.scrollY;
+		requestAnimationFrame(() => {
+			if (window.scrollY !== top) window.scrollTo({ top, behavior: 'instant' });
+		});
+	}
+	function watchDialogs() {
+		frame.contentDocument?.documentElement?.addEventListener(
+			'beforetoggle',
+			keepPagePosition,
+			true,
+		);
+	}
+	frame.addEventListener('load', watchDialogs);
+	watchDialogs();
+
 	// One hint for both pointer and keyboard input. Its text is the accessible name.
 	const hint = panel.querySelector('span')!;
 	for (const control of [...speeds, takeBreak, reset]) {

@@ -128,6 +128,28 @@ with sync_playwright() as playwright:
     # The first and last roads overlap. The initial heading must identify the outward leg.
     expect(frame.locator("#gps-notice")).to_be_hidden()
     expect(frame.locator("#sim-dock")).to_be_hidden()
+    # WebKit can scroll the outer page to reveal the first control of a sliding sheet.
+    # Click in viewport coordinates so Playwright does not scroll the frame itself.
+    page.emulate_media(reduced_motion="no-preference")
+    alarm = frame.get_by_role("button", name="Alarm", exact=True)
+    sheet = frame.locator("#alarm-sheet")
+    for width, top in [(1200, 160), (390, 300)]:
+        page.set_viewport_size({"width": width, "height": 750})
+        page.locator("#example iframe").evaluate(
+            "(el, top) => scrollBy(0, el.getBoundingClientRect().top - top)", top
+        )
+        box = alarm.bounding_box()
+        before = page.evaluate("scrollY")
+        page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+        expect(sheet).to_be_visible()
+        sheet.evaluate("el => Promise.all(el.getAnimations().map(a => a.finished))")
+        assert page.evaluate("scrollY") == before, (width, before, page.evaluate("scrollY"))
+        page.keyboard.press("Escape")
+        expect(sheet).to_be_hidden()
+        assert page.evaluate("scrollY") == before, width
+    page.emulate_media(reduced_motion="reduce")
+    page.set_viewport_size({"width": 1440, "height": 850})
+
     take_break.click()
     expect(clock).to_have_text("03:30")
     expect(slider).to_have_value("0")
