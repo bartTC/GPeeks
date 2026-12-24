@@ -75,6 +75,23 @@ forecast then adds only the wait between the estimated return and the saved
 departure. With a saved departure of 15:05, a return at 14:55 adds ten minutes.
 A return at 15:10 adds none.
 
+## Stop allowance during playback
+
+The simulator assumes continuous movement unless you take a break. Its clock
+counts moving time and the breaks you take. The forecast applies the hourly stop
+allowance to the moving time left. Adding that allowance to the clock would
+count stops the rider never took.
+
+For example, a ride starts at 08:00 with 10 hours of moving time, 2 minutes of
+stop allowance per moving hour and no planned breaks. The initial ETA is 18:20.
+After five hours of uninterrupted riding at the expected pace, the clock reads
+13:00. Five hours of moving time and 10 minutes of allowance remain, so the ETA
+is now 18:10, ten minutes earlier.
+
+The website's MSR 2027 example has an hourly allowance of zero. The planned hour
+at Röbel is a separate waypoint break. Playback continues through the waypoint
+unless you take a break there.
+
 ## Cut-offs and time zones
 
 A negative margin is late. A margin from zero to less than 20 minutes is tight.
