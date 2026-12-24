@@ -131,7 +131,18 @@ Filter browser or watch runs by file or name, e.g.
 
 ### GPX parity
 
-Run `just companion-test parity` on macOS to compare WebKit and Swift against
-[shared expectations](../Tests/GPXFixtures.json). For new
-[fixtures](../Fixtures/README.md), edit `Fixtures/make.py`, run `just fixtures`
-and calculate the expected values by hand.
+Run `just companion-test parity` on macOS to compare WebKit and Swift. Both read
+the same [fixtures](../Fixtures/README.md) and check the imports against
+[shared expectations](../Tests/GPXFixtures.json). The test pins the initial
+settings for missing fields and uses no surface data. WebKit passes a temporary
+report to Swift. Moving times every 50 m and at the finish, total elapsed time,
+waypoint arrivals and cut-off margins must agree within 0.01 seconds. The first
+differing sample identifies the file and distance.
+
+The [timing cases](../Fixtures/README.md#time-estimates-on-foot) pair hikes and
+runs on the same terrain. [The WebKit tests](tests/app/timing.test.ts) also
+check the times independently, including the 60% fatigue floor and cut-offs
+across midnight. These checks run in `just companion-test` too.
+
+For new fixtures, edit `Fixtures/make.py`, run `just fixtures` and calculate the
+expected values by hand.

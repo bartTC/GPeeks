@@ -511,10 +511,56 @@ replace("other-gpeeks-file.gpx", "The line as another file of GPeeks: a checkpoi
         + wpt(*along(8000), "Night", "Lodging", own='kind="lodging" stop="360"'),
         SETTINGS.replace('start="2027-07-23T06:00:00+02:00"', 'start="2027-08-01T05:00:00+02:00"').replace('power="150"', 'power="210"'))
 
+# ---------------------------------------------------------------- time estimates
+
+# One step of 0.009 degrees north is 1,000.754 m on the sphere. Keeping just the
+# corners of each profile also exercises interpolation between sparse heights.
+def timing(sport, case, heights, about, look, settings, stops=(), spacing=1):
+    points = north(len(heights), heights.__getitem__, lat=HOME - (len(heights) - 1) * spacing * 0.009,
+                   step=spacing * 0.009)
+    waypoints = "".join(wpt(*points[i][:2], f"Km {i * spacing}", own=attributes)
+                        for i, attributes in enumerate(stops, 1))
+    metadata = f'    <extensions>\n      <gpeeks:settings {OWN} sport="{sport}" {settings}/>\n    </extensions>\n'
+    simple("timing", f"{sport}-{case}.gpx", about, look, points, waypoints, metadata)
+
+
+for sport, speed, rate, pause in [("hiking", 5, 200, 6), ("running", 12, 400, 12)]:
+    profile = [300, 300, 250, 150, 350, 400, 200]
+    legs = [None] * 5
+    timing(sport, "grades", profile,
+           "Flat, then slopes near -5%, -10%, +20%, +5% and -20%. Flat speed and maximum ascent are omitted.",
+           "With the initial settings, the first descent is fastest. The 200 m ascent takes 40 minutes hiking or 20 running.",
+           'fatigue="0" pause="0"', legs)
+
+    fresh = f'flatspeed="{speed}" climbrate="{rate}" fatigue="0" pause="0"'
+    timing(sport, "positive-offset", profile,
+           "The same gradients with a speed correction of +0.5 km/h.",
+           "The correction applies after the ascent limit. The steep climb is faster than the limit alone would allow.",
+           fresh + ' offset="0.5"', legs)
+    timing(sport, "negative-offset", profile,
+           "The same gradients with a speed correction of -1.5 km/h.",
+           "The steep climb reaches the minimum speed of 0.9 km/h. The flat leg stays above it.",
+           fresh + ' offset="-1.5"', legs)
+
+    pace = 5 if sport == "hiking" else 10
+    ascent = 300 if sport == "hiking" else 600
+    settings = f'flatspeed="{pace}" climbrate="{ascent}" pause="{pause}"'
+    timing(sport, "fatigue", [100, 100, 100, 1100, 1100],
+           "Ten flat kilometres, a 1,000 m climb and a flat finish. Fatigue is 40% per moving hour.",
+           "Both the ascent rate and flat speed stay at 60% throughout the last two legs. The stop at km 5 adds no fatigue.",
+           settings + f' start="{START}" fatigue="40"', ['stop="10"', None, None], spacing=5)
+    timing(sport, "midnight", [100] * 4,
+           "Three flat kilometres starting at 23:40, with regular pauses, two stops and cut-offs in two time zones.",
+           "The second checkpoint closes 30 minutes after the start. Only the first stop counts there. Both count at the finish.",
+           settings + ' start="2027-07-23T23:40:00+02:00" cutoff="2027-07-24T01:10:00+02:00" fatigue="0"',
+           ['stop="15" cutoff="2027-07-23T21:55:00Z"', 'stop="5" cutoff="2027-07-24T00:10:00+02:00"'])
+
+
 # ---------------------------------------------------------------- write
 
 TITLES = {
     "tracks": ("Tracks", "What the track itself can be like."),
+    "timing": ("Time estimates on foot", "Compare hiking and running on the same profiles. Distances are approximate."),
     "waypoints": ("Waypoints", "What waypoints can be like, on the 10 km line unless it says otherwise."),
     "files": ("How the file is written", "The same route, a 10 km line with two waypoints, written in different ways."),
     "replace": ("Replace Track", "One file to open and others whose route takes the place of its own: what becomes of the waypoints and the settings."),
