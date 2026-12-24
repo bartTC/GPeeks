@@ -955,6 +955,9 @@ Opening a panel inside the phone must leave the page at the same scroll
 position. Keep keyboard focus in the panel and allow normal scrolling on the
 surrounding page.
 
+Round both ends of the 6 px playback track and keep the slider’s 44 px touch
+area.
+
 Keep playback controls outside the phone so they leave the waypoints clear. Use
 one panel on the left from tablet width and above the phone on smaller screens.
 Keep Play/Pause, the slider, the three speed icons, a coffee cup and Reset in
