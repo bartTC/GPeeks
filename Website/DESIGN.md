@@ -947,7 +947,9 @@ computer may omit. Describe occasional use and when location updates stop.
 At `#example`, place the MSR ride beside the simulator in a portrait frame. On
 phones the explanation comes first. The simulator starts paused. Use the note
 and planned break at Röbel to connect the example to the Mac plan. Keep the
-simulated clock and location explicit in the caption.
+simulated clock and location explicit in the caption. State that the GPX file
+stays in the browser and the demo does not access the device’s location. Keep
+instructions beside the demo.
 
 Keep playback controls outside the phone so they leave the waypoints clear. Use
 one panel on the left from tablet width and above the phone on smaller screens.
@@ -961,9 +963,6 @@ distance and units for the slider's accessible value. The website starts and
 resets playback at 1000×. One second covers 16 minutes and 40 seconds of riding
 time. Keep the selected speed when replacing the GPX. The standalone simulator
 keeps its floating controls and starts at 60×.
-
-Name Replace GPX in the caption. Explain that the file stays in the browser and
-reloading the page restores the example ride.
 
 Show the simulated local time at the top left of the phone. Use the same clock
 when paused, seeking or playing. Signal, Wi-Fi and battery icons are decorative
