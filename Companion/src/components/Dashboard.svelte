@@ -1,11 +1,12 @@
 <!--
 @component
 The home screen. Without a ride it offers Open GPX; with one it shows the
-ride's name, planned start, distance, ascent and waypoints, the map card, the
-elevation profile and the way into the timeline. At the bottom is the
-version line, which reloads into an update.
+ride's name, activity, planned start, distance, ascent and waypoints, the
+map card, the elevation profile and the way into the timeline. At the bottom
+is the version line, which reloads into an update.
 -->
 <script lang="ts">
+  import { MediaQuery } from 'svelte/reactivity';
   import { integer } from '../lib/numbers.ts';
   import { settings } from '../state/settings.svelte.ts';
   import { ride, canReload } from '../state/ride.svelte.ts';
@@ -36,14 +37,16 @@ version line, which reloads into an update.
   let picker: HTMLInputElement;
   const data = $derived(ride.currentRide);
   const distance = $derived(settings.units.dashboard(data?.totalDistance ?? 0));
+  const activity = $derived(ride.currentSession?.activity);
   const start = $derived(data?.settings?.start);
+  const compact = new MediaQuery('(max-width: 26.5rem)');
   // Use the date and clock in the plan's own offset, even when travelling.
   const date = $derived(
     start
       ? new Date(start.slice(0, 10)).toLocaleDateString('en-GB', {
           weekday: 'short',
           day: 'numeric',
-          month: 'long',
+          month: compact.current ? 'short' : 'long',
           year: 'numeric',
           timeZone: 'UTC'
         }) +
@@ -210,22 +213,56 @@ version line, which reloads into an update.
           </div>
           <div class="ride-info">
             <h1 id="ride-title">{data?.name || data?.filename}</h1>
-            <div id="ride-date" hidden={!start}>
-              <svg
-                width="17"
-                height="17"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                stroke-width="1.85"
-                fill="none"
-                aria-hidden="true"
-              >
-                <rect x="3" y="5" width="18" height="16" rx="3" />
-                <path d="M7 3v4m10-4v4M3 10h18" />
-              </svg>
-              <time datetime={start}>{date}</time>
+            <div class="ride-meta">
+              <span id="ride-activity">
+                <svg
+                  width="19"
+                  height="19"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="1.85"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  {#if activity === 'Hike'}
+                    <circle
+                      cx="14"
+                      cy="3.1"
+                      r="2"
+                      fill="currentColor"
+                      stroke="none"
+                    />
+                    <path
+                      stroke-width="2.15"
+                      d="M4.6 21.8 9 16.4l1.5-4.9 1.65-4.8 3.4 4.4 4.2-1.6M10.5 11.6l4.6 4.4.4 5.8M20.2 6.7l-2 15M8.5 5.65l-1.9 6.2-2-.7L6 6.35q.5-1.6 2.5-.7Z"
+                    />
+                  {:else if activity === 'Run'}
+                    <circle
+                      cx="16.3"
+                      cy="3.25"
+                      r="2.1"
+                      fill="currentColor"
+                      stroke="none"
+                    />
+                    <path
+                      stroke-width="2.35"
+                      d="m3.45 10.1 4.6-4.2 5.9 1.3 2.1 4 5.1-1.25M13.95 7.2l-4.6 6.85 5.9 2.2 1.6 5.45M9.35 14.05l-2.95 3.8-5.2-.75"
+                    />
+                  {:else}
+                    <circle cx="5.25" cy="17" r="4.25" />
+                    <circle cx="18.75" cy="17" r="4.25" />
+                    <path
+                      d="M5.25 17 10 8.7h5.65M8.2 5.2h3.5M9 5.2 12.35 17H5.25m7.1 0 3.9-7.5M18.75 17 14.3 4H18"
+                    />
+                  {/if}
+                </svg>
+                {activity}
+              </span>
+              {#if start}
+                <time id="ride-date" datetime={start}>{date}</time>
+              {/if}
             </div>
             <div class="ride-stats" {@attach fitStats}>
               <div
@@ -560,14 +597,39 @@ version line, which reloads into an update.
     letter-spacing: -0.045em;
     font-weight: 735;
   }
-  #ride-date {
+  .ride-meta {
     display: flex;
     align-items: center;
-    gap: 7px;
+    gap: 8px;
     margin-top: 0.5rem;
     color: var(--muted);
     font-size: var(--text-sm);
     font-weight: 465;
+  }
+  #ride-activity {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex: none;
+    font-weight: 600;
+  }
+  #ride-date {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  #ride-date::before {
+    content: '';
+    flex: none;
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  @container (max-width: 23rem) {
+    #ride-date {
+      font-size: var(--text-xs);
+    }
   }
   .ride-stats {
     display: flex;
@@ -721,7 +783,7 @@ version line, which reloads into an update.
     .ride-info {
       padding: 13px 16px;
     }
-    #ride-date {
+    .ride-meta {
       margin-top: 5px;
     }
     #timeline {

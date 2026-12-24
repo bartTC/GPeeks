@@ -16,14 +16,50 @@ async function boxOf(locator: Locator) {
   return (await locator.boundingBox())!;
 }
 
+test.each([
+  ['waypoints/side-panel.gpx', 'Ride'],
+  ['files/settings-hiking.gpx', 'Hike'],
+  ['files/settings-running.gpx', 'Run']
+])(
+  'dashboard activity for %s is %s beside the planned start',
+  async (file, activity) => {
+    const page = t.page;
+    await page.setViewportSize({ width: 430, height: 834 });
+    await t.openRide(file);
+    const label = page.locator('#ride-activity');
+    await expect(label).toBeVisible();
+    await expect(label).toHaveText(activity);
+    await expect(label.locator('svg[aria-hidden="true"]')).toBeVisible();
+    const start = page.locator('#ride-date');
+    await expect(start).toBeVisible();
+    await expect(start).toHaveText('Fri, 23 July 2027 · 06:00');
+    await page.setViewportSize({ width: 320, height: 640 });
+    await expect(start).toHaveText('Fri, 23 Jul 2027 · 06:00');
+    await expect(label).toBeInViewport({ ratio: 1 });
+    await expect(start).toBeInViewport({ ratio: 1 });
+  }
+);
+
+test('dashboard activity follows replacement files without a planned start', async () => {
+  const page = t.page;
+  const label = page.locator('#ride-activity');
+  for (const [file, activity] of [
+    ['timing/running-grades.gpx', 'Run'],
+    ['timing/hiking-grades.gpx', 'Hike'],
+    ['tracks/no-elevation.gpx', 'Ride']
+  ]) {
+    await t.openRide(file);
+    await expect(label).toBeVisible();
+    await expect(label).toHaveText(activity);
+    await expect(page.locator('#ride-date')).toBeHidden();
+  }
+});
+
 test('dashboard focuses on the active ride', async () => {
   const page = t.page;
   await t.openRide('waypoints/side-panel.gpx');
   await expect(page.getByRole('button', { name: 'Open GPX' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Side panel' })).toBeVisible();
-  await expect(page.locator('#ride-date')).toHaveText(
-    'Fri, 23 July 2027 · 06:00'
-  );
   await expect(page.locator('#distance')).toHaveText('15.0 km');
   await expect(page.locator('#ascent')).toHaveText('700 m');
   await expect(page.locator('#profile')).toBeVisible();

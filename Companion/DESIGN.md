@@ -366,6 +366,10 @@ Inset the loaded ride card by 40 px on each side and leave 32 px below the
 header. Reduce the insets on narrow phones to keep the three stats readable. On
 short screens reduce the gap above the card.
 
+Below the route name, show the activity icon and **Ride**, **Hike** or **Run**.
+Follow it with a dot and the planned start in the route's time zone. Abbreviate
+the month on narrow screens. Without a planned start, show the activity alone.
+
 Show one decimal place below 100 km and whole kilometres from 100 km on the
 dashboard. Keep the map and timeline at their usual precision. Use the largest
 shared size from `--text-2xl` through `--text-base` that fits all three values
