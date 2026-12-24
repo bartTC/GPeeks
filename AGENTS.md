@@ -125,6 +125,10 @@ to work out how the app arrived at a result without reading the source. Use
 make. Use `Documentation/glossary.md` for terminology. Update the relevant
 article whenever a threshold, a list of tags or a calculation changes.
 
+`Documentation/decisions.md` is for decisions about the apps: what they do, how
+they work and why. Reasons for the changelog, releases, the website, tooling or
+how we work belong in the commit message.
+
 Record known limitations in [Mac known issues](Documentation/known-issues.md) or
 [Companion known issues](Documentation/companion-known-issues.md) and remove
 them when fixed. Track open work in GitHub issues. There is no `TODO.md`.
