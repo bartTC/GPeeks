@@ -6,9 +6,13 @@ top, with the rider between two waypoints and daylight behind the route.
 -->
 <script lang="ts">
   import Waypoint from './Waypoint.svelte';
-  import { timeline as trip } from '../state/timeline.svelte.ts';
+  import {
+    timeline as trip,
+    type WaypointRow
+  } from '../state/timeline.svelte.ts';
   import { ride } from '../state/ride.svelte.ts';
   import { settings } from '../state/settings.svelte.ts';
+  import PositionMenu from './PositionMenu.svelte';
   import RideOverview from './RideOverview.svelte';
   import SpeedPicker from './SpeedPicker.svelte';
   import LocationBanner from './LocationBanner.svelte';
@@ -24,6 +28,16 @@ top, with the rider between two waypoints and daylight behind the route.
   let view: HTMLDialogElement;
   let controls: ReturnType<typeof openTimeline> | undefined;
   let showOverview = $state(false);
+  // Keep the waypoint the rider tapped, even if a fix advances the leg.
+  let choice = $state.raw<{
+    trigger: HTMLButtonElement;
+    waypoint: WaypointRow;
+  }>();
+  function openPosition(trigger: HTMLButtonElement) {
+    const waypoint = controls?.coveredWaypoint();
+    if (waypoint) choice = { trigger, waypoint };
+    else showOverview = true;
+  }
   let speedPicker: SpeedPicker;
   let {
     openAlarm,
@@ -141,7 +155,8 @@ top, with the rider between two waypoints and daylight behind the route.
           type="button"
           aria-haspopup="dialog"
           aria-label={(ride.currentSession?.activity ?? 'Ride') + ' overview'}
-          onclick={() => (showOverview = true)}
+          aria-describedby="rider-hint"
+          onclick={(event) => openPosition(event.currentTarget)}
           style:--glow={trip.glow}
           hidden={trip.hiddenPin}
         >
@@ -155,6 +170,10 @@ top, with the rider between two waypoints and daylight behind the route.
             <path d="M2 11 22 2 13 22l-2-9z" />
           </svg>
         </button>
+        <span id="rider-hint" hidden
+          >When the arrow covers a waypoint, choose between its details and the
+          overview.</span
+        >
         <div class="here-text">
           <div class="eyebrow">{trip.label}</div>
           <div class="remaining">
@@ -244,6 +263,15 @@ top, with the rider between two waypoints and daylight behind the route.
 </dialog>
 
 <SpeedPicker bind:this={speedPicker} />
+{#if choice && ride.currentSession}
+  <PositionMenu
+    trigger={choice.trigger}
+    waypoint={choice.waypoint}
+    activity={ride.currentSession.activity}
+    onoverview={() => (showOverview = true)}
+    onclose={() => (choice = undefined)}
+  />
+{/if}
 {#if showOverview && ride.currentSession}
   <RideOverview
     session={ride.currentSession}

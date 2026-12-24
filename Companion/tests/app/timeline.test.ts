@@ -199,25 +199,140 @@ async function rideMidway(
   return { page, ride, measure, rider, expectBetween };
 }
 
-test('the arrow opens the overview and the covered waypoint opens by name', async () => {
-  const { page, ride, measure } = await rideMidway();
-  for (const metres of [4850, 5000]) {
+test.each([
+  { metres: 4850, pin: 'target', name: 'Mid' },
+  { metres: 5000, pin: 'target', name: 'Mid' },
+  { metres: 5200, pin: 'previous', name: 'Mid' },
+  { metres: 9840, pin: 'target', name: 'Finish' }
+])(
+  'arrow choice at $metres m offers the $pin pin and the overview',
+  async ({ metres, pin, name }) => {
+    const { page, ride, measure } = await rideMidway();
     await ride(metres);
-    const offset =
-      (await measure('#rider')) - (await measure('.target .waypoint-pin'));
-    if (metres < 5000) {
+    const offset = Math.abs(
+      (await measure('#rider')) - (await measure('.' + pin + ' .waypoint-pin'))
+    );
+    if (metres === 5000) expectClose(offset, 0, { delta: 1 });
+    else {
       expect(offset).toBeGreaterThan(1);
-      expect(offset).toBeLessThan(22);
-    } else {
-      expectClose(offset, 0, { delta: 1 });
+      expect(offset).toBeLessThan(32);
     }
+
+    const menu = page.getByRole('dialog', { name: 'Position options' });
     await tapRider(page);
-    await page.getByRole('button', { name: 'Close overview' }).tap();
-    await page.locator('.target .reached-name').tap();
-    await expect(page.locator('#map-detail')).toBeVisible({ timeout: 1200 });
-    await expect(page.locator('#point-title')).toHaveText('Mid');
+    await expect(menu).toBeVisible({ timeout: 1200 });
+    const options = menu.getByRole('button');
+    await expect(options).toHaveCount(2);
+    await expect(options.first()).toHaveAccessibleName(
+      name + ' Waypoint details'
+    );
+    await expect(options.last()).toHaveAccessibleName(
+      'Ride overview ETA and stops'
+    );
+    await options.first().tap();
+    await expect(menu).toBeHidden();
+    await expect(page.locator('#point-title')).toBeVisible();
+    await expect(page.locator('#point-title')).toHaveText(name);
     await page.getByRole('button', { name: 'Close details' }).tap();
+
+    await tapRider(page);
+    await options.last().tap();
+    await expect(menu).toBeHidden();
+    await expect(
+      page.getByRole('dialog', { name: 'Ride overview' })
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Close overview' }).tap();
+
+    await page.locator('.' + pin + ' .reached-name').tap();
+    await expect(page.locator('#map-detail')).toBeVisible();
+    await expect(page.locator('#point-title')).toHaveText(name);
   }
+);
+
+test('arrow choice keeps the waypoint tapped as the next leg begins', async () => {
+  const { page, ride } = await rideMidway({ stop: true });
+  await ride(5000);
+  await tapRider(page);
+  const menu = page.getByRole('dialog', { name: 'Position options' });
+  await expect(menu).toBeVisible({ timeout: 1200 });
+  await ride(7600);
+  await expect(page.locator('.target .reached-name')).toHaveText('Finish');
+  await menu.getByRole('button', { name: 'Mid Waypoint details' }).tap();
+  await expect(page.locator('#point-title')).toHaveText('Mid');
+  await page.getByRole('button', { name: 'Close details' }).tap();
+  await page.locator('#rider').tap();
+  await expect(
+    page.getByRole('dialog', { name: 'Ride overview' })
+  ).toBeVisible();
+});
+
+test.each([
+  { edge: 'top', width: 320, height: 400, destination: 'details' },
+  { edge: 'bottom', width: 320, height: 400, destination: 'overview' },
+  { edge: 'top', width: 390, height: 568, destination: 'overview' },
+  { edge: 'bottom', width: 390, height: 568, destination: 'details' }
+])(
+  'arrow choice at the $edge of a $width × $height viewport opens $destination',
+  async ({ edge, width, height, destination }) => {
+    const page = t.page;
+    await page.setViewportSize({ width, height });
+    await t.mockRideLocation();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await t.openRide('waypoints/all-kinds.gpx');
+    await page.locator('#timeline').tap();
+    await page.evaluate('sendFix(54.2678,13.09)');
+    const rider = page.locator('#rider');
+    await expect(page.locator('.target .reached-name')).toHaveText(
+      'Checkpoint'
+    );
+    const menu = page.getByRole('dialog', { name: 'Position options' });
+    // Scroll to the edge ourselves. Locator.tap() can scroll the button back into view.
+    await rider.evaluate((el, edge) => {
+      const box = el.getBoundingClientRect();
+      window.scrollBy(0, edge === 'top' ? box.top : box.bottom - innerHeight);
+    }, edge);
+    const arrow = (await rider.boundingBox())!;
+    const end = arrow.y + arrow.height;
+    expectClose(edge === 'top' ? arrow.y : end, edge === 'top' ? 0 : height, {
+      delta: 1
+    });
+    await tapRider(page);
+    await expect(menu).toBeVisible();
+    const box = (await menu.boundingBox())!;
+    if (edge === 'top') expect(box.y).toBeGreaterThan(end);
+    else expect(box.y + box.height).toBeLessThan(arrow.y);
+    await expect(menu).toBeInViewport({ ratio: 1 });
+    const options = menu.getByRole('button');
+    await expect(options.first()).toBeInViewport({ ratio: 1 });
+    await expect(options.last()).toBeInViewport({ ratio: 1 });
+    if (destination === 'details') {
+      await options.first().tap();
+      await expect(page.locator('#point-title')).toBeVisible();
+      await expect(page.locator('#point-title')).toHaveText('Checkpoint');
+    } else {
+      await options.last().tap();
+      await expect(
+        page.getByRole('dialog', { name: 'Ride overview' })
+      ).toBeVisible();
+    }
+  }
+);
+
+test('arrow choice dismisses without opening either sheet', async () => {
+  const { page, ride, rider } = await rideMidway();
+  await ride(5000);
+  const menu = page.getByRole('dialog', { name: 'Position options' });
+  await rider.tap();
+  await expect(menu).toBeVisible();
+  await page.touchscreen.tap(315, 5);
+  await expect(menu).toBeHidden();
+  await rider.tap();
+  await expect(menu).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await expect(page.getByRole('dialog', { name: 'Timeline' })).toBeVisible();
+  await expect(page.locator('#map-detail')).toBeHidden();
+  await expect(page.locator('#overview-title')).toBeHidden();
 });
 
 // The distances Settings offers, from the smallest to the largest.

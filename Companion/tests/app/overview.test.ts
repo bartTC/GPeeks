@@ -96,6 +96,9 @@ test('a run shows remaining ascent in feet and pace per mile', async () => {
   await page.locator('#timeline').tap();
   await page.evaluate('sendFix(54.2255,13.09)');
   await page.locator('#rider').tap();
+  const menu = page.getByRole('dialog', { name: 'Position options' });
+  await expect(menu).toBeVisible();
+  await menu.getByRole('button', { name: 'Run overview ETA and stops' }).tap();
   const sheet = page.getByRole('dialog', { name: 'Run overview' });
   await expect(sheet).toBeVisible();
   await expect(sheet).toContainText('6.2 mi covered');

@@ -740,6 +740,17 @@ export function openTimeline(
         { once: true }
       );
     },
+    // Both pins and the arrow share one axis. Test the painted circles at
+    // tap time, even partway through a glide, rather than the larger buttons.
+    coveredWaypoint() {
+      const arrow = rider.firstElementChild!.getBoundingClientRect();
+      for (const index of [trip.index, trip.index - 1]) {
+        if (index === 0 && trip.atStart) continue;
+        const pin = rows[index].pin.firstElementChild!.getBoundingClientRect();
+        if (arrow.top < pin.bottom && arrow.bottom > pin.top)
+          return trip.rows[index];
+      }
+    },
     alarm: () => openAlarm(session),
     speed() {
       const last = rows.at(-1)!;

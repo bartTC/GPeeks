@@ -32,11 +32,14 @@ reading fixes the result.
 
 ## Time remaining
 
-The position arrow on the timeline opens the overview. **ETA** is the forecast
-arrival at the finish. **Stop allowance** applies the GPX rate to the moving
-time left. **Upcoming planned breaks** includes the remaining wait at the
-current waypoint and the planned stops still ahead. Once a waypoint is behind
-you, the time spent there has no separate entry.
+The position arrow on the timeline opens the overview. Where the arrow overlaps
+a waypoint pin, a tap offers the waypoint details first and the overview second.
+The waypoint name still opens its details directly.
+
+**ETA** is the forecast arrival at the finish. **Stop allowance** applies the
+GPX rate to the moving time left. **Upcoming planned breaks** includes the
+remaining wait at the current waypoint and the planned stops still ahead. Once a
+waypoint is behind you, the time spent there has no separate entry.
 
 The overview rounds each subtotal to the nearest minute and shows how much each
 step adds. For example, 8 h 01 min of moving time at 2 min per moving hour adds
