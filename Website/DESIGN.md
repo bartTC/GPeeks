@@ -956,14 +956,15 @@ one panel on the left from tablet width and above the phone on smaller screens.
 Keep Play/Pause, the slider, the three speed icons, a coffee cup and Reset in
 one white pill. The cup adds a 30-minute break at the current position without
 changing the playback state. Use a sitting, hopping and running rabbit for 60×,
-300× and 1000×. Show the selected rabbit in white on ink. Use a single tooltip
-for the speed icons and the cup. Name the action and its speed or duration on
-hover, keyboard focus or press. Clear it on pointer exit, blur or Escape. Play
-and dragging the slider open the timeline from the dashboard. Use the
-simulator's distance and units for the slider's accessible value. The website
-starts and resets playback at 1000×. One second covers 16 minutes and 40 seconds
-of riding time. Keep the selected speed when replacing the GPX. The standalone
-simulator keeps its floating controls and starts at 60×.
+300× and 1000×. Show the selected rabbit in white on ink. Centre one shared
+tooltip above the active speed icon, cup or Reset button. Wrap the text on
+phones to keep it on screen. Name the action and its speed or duration on hover,
+keyboard focus or press. Clear it on pointer exit, blur or Escape. Play and
+dragging the slider open the timeline from the dashboard. Use the simulator's
+distance and units for the slider's accessible value. The website starts and
+resets playback at 1000×. One second covers 16 minutes and 40 seconds of riding
+time. Keep the selected speed when replacing the GPX. The standalone simulator
+keeps its floating controls and starts at 60×.
 
 Show the simulated local time at the top left of the phone. Use the same clock
 when paused, seeking or playing. Signal, Wi-Fi and battery icons are decorative

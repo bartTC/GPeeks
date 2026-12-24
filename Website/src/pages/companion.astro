@@ -140,7 +140,7 @@ const limits = [
 				</p>
 				<fieldset
 					id="playback"
-					class="relative flex min-w-0 items-center gap-1 rounded-full bg-paper p-1 font-medium text-ink min-[440px]:gap-2 min-[440px]:p-2 desktop:gap-4"
+					class="flex min-w-0 items-center gap-1 rounded-full bg-paper p-1 font-medium text-ink min-[440px]:gap-2 min-[440px]:p-2 desktop:gap-4"
 					aria-label="Ride playback"
 					disabled
 				>
@@ -208,7 +208,7 @@ const limits = [
 							<path d="M3 9h14v6a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6zM17 9h2a3 3 0 0 1 0 6h-2M6 3v2m4-2v2m4-2v2" />
 						</svg>
 					</button>
-					<button type="button" value="reset" title="Reset" aria-label="Reset">
+					<button type="button" value="reset" aria-label="Reset">
 						<svg
 							viewBox="0 0 24 24"
 							aria-hidden="true"
@@ -223,7 +223,7 @@ const limits = [
 					</button>
 					<span
 						aria-hidden="true"
-						class="pointer-events-none absolute right-0 bottom-full mb-1 rounded-full bg-ink px-3 py-1 text-small text-paper empty:hidden"
+						class="pointer-events-none absolute bottom-full left-1/2 mb-3 w-max -translate-x-1/2 rounded-full bg-ink px-3 py-2 text-center text-small leading-tight text-balance text-paper empty:hidden max-tablet:max-w-36"
 					></span>
 				</fieldset>
 			</div>
@@ -330,12 +330,15 @@ const limits = [
 	const defaultRate = panel.querySelector<HTMLInputElement>('[checked]')!;
 	const play = panel.querySelector<HTMLButtonElement>('[value="play"]')!;
 	const takeBreak = panel.querySelector<HTMLButtonElement>('[value="break"]')!;
+	const reset = panel.querySelector<HTMLButtonElement>('[value="reset"]')!;
 
 	// One hint for both pointer and keyboard input. Its text is the accessible name.
 	const hint = panel.querySelector('span')!;
-	for (const control of [...speeds, takeBreak]) {
+	for (const control of [...speeds, takeBreak, reset]) {
 		const show = () => {
-			if (control.matches(':enabled')) hint.textContent = control.ariaLabel;
+			if (control.matches(':disabled')) return;
+			control.closest('label, button')!.append(hint);
+			hint.textContent = control.ariaLabel;
 		};
 		const hide = () => {
 			if (hint.textContent === control.ariaLabel) hint.textContent = '';
@@ -434,6 +437,7 @@ const limits = [
 		background: var(--color-ink);
 	}
 	#playback button {
+		position: relative;
 		display: grid;
 		place-items: center;
 		flex-shrink: 0;

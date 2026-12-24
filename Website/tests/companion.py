@@ -59,6 +59,8 @@ with sync_playwright() as playwright:
     expect(frame.locator("#sim-rate")).to_have_value("1000")
     assert frame.locator("body").evaluate("() => rates.at(-1)") == "1000"
     take_break = controls.get_by_role("button", name="Simulate a 30-minute break")
+    reset = controls.get_by_role("button", name="Reset")
+    hints = controls.locator("span:visible")
     expect(controls.get_by_role("button")).to_have_count(3)
     expect(clock).to_be_visible()
     for width in (320, 390, 810, 1200, 1440):
@@ -70,13 +72,23 @@ with sync_playwright() as playwright:
         ), width
         assert frame.locator("body").evaluate("el => el.scrollWidth <= innerWidth"), width
         panel = controls.bounding_box()
-        row = [controls.get_by_role("button", name="Play", exact=True), slider, speeds, take_break,
-               controls.get_by_role("button", name="Reset")]
+        row = [controls.get_by_role("button", name="Play", exact=True), slider, speeds, take_break, reset]
         boxes = [item.bounding_box() for item in row]
         assert all(abs(box["y"] + box["height"]/2 - panel["y"] - panel["height"]/2) < 1
                    for box in boxes), width
         assert all(a["x"] + a["width"] <= b["x"] for a, b in zip(boxes, boxes[1:])), width
         assert boxes[1]["width"] >= 64, width
+        for control in [*speeds.get_by_role("radio").all(), take_break, reset]:
+            control.hover()
+            expect(hints).to_have_text([control.get_attribute("aria-label")])
+            icon = control.bounding_box()
+            hint = hints.bounding_box()
+            offset = hint["x"] + hint["width"] / 2 - icon["x"] - icon["width"] / 2
+            assert abs(offset) < 1, (width, control.get_attribute("aria-label"), offset)
+            assert hint["y"] + hint["height"] <= icon["y"]
+            assert 0 <= hint["x"] and hint["x"] + hint["width"] <= width
+        page.mouse.move(0, 0)
+        expect(hints).to_have_count(0)
         phone = page.locator("#example iframe").bounding_box()
         status = clock.bounding_box()
         assert status["y"] + status["height"] <= phone["y"]
@@ -112,7 +124,7 @@ with sync_playwright() as playwright:
     # Playback should open the timeline directly from the dashboard.
     play.click()
     expect(frame.locator("#ride-timeline")).to_be_visible()
-    controls.get_by_role("button", name="Reset").click()
+    reset.click()
     # The first and last roads overlap. The initial heading must identify the outward leg.
     expect(frame.locator("#gps-notice")).to_be_hidden()
     expect(frame.locator("#sim-dock")).to_be_hidden()
@@ -123,7 +135,7 @@ with sync_playwright() as playwright:
     take_break.click()
     expect(clock).to_have_text("04:00")
     expect(slider).to_have_value("0")
-    controls.get_by_role("button", name="Reset").click()
+    reset.click()
     expect(clock).to_have_text("03:00")
 
     def drag_position(start, end):
@@ -152,7 +164,6 @@ with sync_playwright() as playwright:
     slider.press("Home")
     expect(clock).to_have_text("03:00")
     # Keyboard focus must not leave a second tooltip when the pointer takes over.
-    hints = controls.locator("span:visible")
     fastest.focus()
     expect(hints).to_have_text(["Set playback speed to 1000×"])
     fastest.press("Escape")
@@ -176,7 +187,7 @@ with sync_playwright() as playwright:
     expect(clock).not_to_have_text("03:00")
     take_break.click()
     controls.get_by_role("button", name="Pause", exact=True).click()
-    controls.get_by_role("button", name="Reset").click()
+    reset.click()
     expect(fastest).to_be_checked()
     expect(frame.locator("#sim-rate")).to_have_value("1000")
     assert frame.locator("body").evaluate("() => rates.at(-1)") == "1000"
@@ -185,7 +196,7 @@ with sync_playwright() as playwright:
     # Even at the start, Reset must restore the website speed from the simulator default.
     speeds.get_by_role("radio", name="60×").click()
     expect(frame.locator("#sim-rate")).to_have_value("60")
-    controls.get_by_role("button", name="Reset").click()
+    reset.click()
     expect(frame.locator("#sim-rate")).to_have_value("1000")
     page.set_viewport_size({"width": 390, "height": 844})
     drag_position(0.01, 0.5)
