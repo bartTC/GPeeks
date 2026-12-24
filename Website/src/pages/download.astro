@@ -142,6 +142,9 @@ const history = preview
 	.notes :global(h3:not(:first-child)) {
 		margin-top: 1.5rem;
 	}
+	.notes :global(p + :is(p, ul)) {
+		margin-top: 0.75rem;
+	}
 	.notes :global(ul) {
 		list-style: disc;
 		padding-left: 1.125rem;

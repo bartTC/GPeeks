@@ -9,7 +9,11 @@ the [skill](#skill) for assistants.
 
 ### [1.0] - 2026-12-20
 
-#### Added
+The first release of GPeeks. Open a GPX route and see it on a map together with
+its elevation profile, climbs and surface. Add waypoints, planned stops and
+cut-off times, and GPeeks estimates when you will reach each place, whether it
+will be light, and where you can find water, food or a bed along the way. The
+plan is saved in the GPX file itself.
 
 - Open GPX routes of long-distance and multi-day adventures, one route per
   window, on macOS 14 and later.

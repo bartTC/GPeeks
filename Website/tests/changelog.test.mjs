@@ -21,7 +21,7 @@ Reads **stages**.
 
 ### [1.0] - 2026-12-20
 
-#### Added
+The first release.
 
 - A Mac feature.
 
@@ -46,7 +46,10 @@ test('the Mac article has a summary and the dated changes of each release, witho
 	const { mac } = parseChangelog(source);
 	assert.deepEqual(texts(mac), ['Version 1.1', 'Version 1.0']);
 	assert.equal(mac[0].date, '3 January 2027');
-	assert.equal(mac[0].html, '<p>Reads <strong>stages</strong>.</p>\n');
+	assert.equal(
+		mac[0].html,
+		'<p>Reads <strong>stages</strong>.</p>\n<h3>All changes in detail</h3>\n',
+	);
 	assert.deepEqual(mac[0].changes, [
 		{ iso: '2027-01-02', date: '2 Jan', html: 'Fixed a\nwrapped climb.' },
 		{ iso: '2026-12-30', date: '30 Dec', html: 'Added stages.' },
@@ -54,11 +57,11 @@ test('the Mac article has a summary and the dated changes of each release, witho
 	assert.doesNotMatch(JSON.stringify(mac), /draft|link|shop/i);
 });
 
-test('version 1.0 from before the changes had dates keeps its categories', () => {
+test('version 1.0 from before the changes had dates shows them without', () => {
 	const { mac } = parseChangelog(source);
 	assert.equal(
 		mac[1].html,
-		'<h3>Added</h3>\n<ul>\n<li>A Mac feature.</li>\n</ul>\n',
+		'<p>The first release.</p>\n<h3>All changes in detail</h3>\n<ul>\n<li>A Mac feature.</li>\n</ul>\n',
 	);
 	assert.deepEqual(mac[1].changes, []);
 });

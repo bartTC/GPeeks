@@ -225,8 +225,9 @@ The name and the icon are no part of this: see
 
 First write the [summary of the release](#changelog) and commit it. Without one,
 `just release` stops before it changes anything. The GitHub release notes have
-the summary and the list of the Mac app, without the dates. What is new in
-Companion and the skill never appears there.
+the summary and the list of the Mac app, without the dates. The heading “All
+changes in detail” between the two is added on GitHub and on the website and is
+not in the file. What is new in Companion and the skill never appears there.
 
 Run `just release 1.0` on `main` with nothing uncommitted. It turns what is
 under `[Unreleased]` in `CHANGELOG.md` into the section `[1.0]` of today, sets

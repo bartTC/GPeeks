@@ -57,13 +57,16 @@ function byMonth(list: string): Section[] {
 }
 
 // The summary of a release ends where its list of dated changes begins. Version
-// 1.0 is from before the changes had dates and has categories instead.
+// 1.0 is from before the changes had dates, so its list stays with the text.
+// Tools/release.py puts the same heading above the list on GitHub.
+const listHeading = '### All changes in detail\n\n';
 function parseReleases(text: string): Section[] {
 	const releases = [];
 	for (const section of text.split(/^### /m).slice(1)) {
 		const [heading, ...lines] = section.split('\n');
 		const body = lines.join('\n');
-		const start = /^#### /m.test(body) ? -1 : body.search(/^- /m);
+		const dated = heading === '[Unreleased]' || /^- \[/m.test(body);
+		const start = dated ? body.search(/^- /m) : -1;
 		const changes = start < 0 ? [] : parseChanges(body.slice(start));
 		// Read the drafts so that a mistake does not wait for the release.
 		if (heading === '[Unreleased]') continue;
@@ -78,9 +81,10 @@ function parseReleases(text: string): Section[] {
 			text: `Version ${version}`,
 			iso,
 			date: fullDate.format(new Date(iso)),
-			// One level up: the version is a heading of the article.
 			html: markdown.render(
-				(start < 0 ? body : body.slice(0, start)).replace(/^#(?=### )/gm, ''),
+				start < 0
+					? body.replace(/^- /m, `${listHeading}- `)
+					: body.slice(0, start) + listHeading,
 			),
 			changes,
 		});

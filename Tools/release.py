@@ -93,10 +93,10 @@ def notes(changelog: str, plist: str, version: str) -> str:
         f"your Applications folder. GPeeks runs on macOS {system} or later, on Apple silicon and Intel."
     )
     text = unwrap(found.group(1).strip())
-    # On the page the section is below "Changelog", one level higher than in the file. When a change was
-    # made says nothing to somebody who gets them all with this version.
-    text = re.sub(r"^#(?=### )", "", text, flags=re.M)
+    # When a change was made says nothing to somebody who gets them all with this version.
     text = re.sub(r"^- \[\d{4}-\d{2}-\d{2}\] ", "- ", text, flags=re.M)
+    # The website has the same heading between the two (Website/src/changelog.ts).
+    text = re.sub(r"^- ", "### All changes in detail\n\n- ", text, count=1, flags=re.M)
     return f"{install}\n\n## Changelog\n\n{text}\n"
 
 

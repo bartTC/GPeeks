@@ -60,7 +60,7 @@ case.
 
 ### [1.0] - 2026-12-21
 
-#### Added
+The first release.
 
 - The route on a map.
 
@@ -151,6 +151,8 @@ your Applications folder. GPeeks runs on macOS 14 or later, on Apple silicon and
 
 The first release.
 
+### All changes in detail
+
 - Added the route on a map, with kilometre or mile markers.
 - Added German.
 """,
@@ -162,13 +164,13 @@ The first release.
         text = self.run_script(root, "notes", "1.0.1").stdout
         self.assertEqual(
             text.split("## Changelog\n\n")[1],
-            "Tracks open in every case.\n\n- Fixed opening a track without heights.\n",
+            "Tracks open in every case.\n\n### All changes in detail\n\n- Fixed opening a track without heights.\n",
         )
 
-    def test_the_page_of_a_release_from_before_the_entries_had_dates_stays_the_same(self):
+    def test_a_release_from_before_the_entries_had_dates_has_its_page(self):
         result = self.run_script(self.folder(SECOND, version="1.0"), "notes", "1.0")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(result.stdout.split("## Changelog\n\n")[1], "### Added\n\n- The route on a map.\n")
+        self.assertEqual(result.stdout.split("## Changelog\n\n")[1], "The first release.\n\n### All changes in detail\n\n- The route on a map.\n")
 
     def test_a_tag_without_its_changelog_or_its_version_makes_no_page(self):
         cut = self.folder(FIRST)

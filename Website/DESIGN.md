@@ -940,8 +940,8 @@ content. Keep the closing action focused on GPeeks.
 Keep Download in the header button and out of the centre navigation. On the
 download page, put the app icon, version, date, DMG size and Mac requirement
 beside the latest changes. Keep the download in view as the list grows. Stack
-the two columns on phones. Always show the complete changelog for the current
-release.
+the two columns on phones. Always show the summary and the complete list of
+changes for the current release, with “All changes in detail” above the list.
 
 Use one collapsed row per previous version with its date, complete changelog and
 version-specific DMG. Omit the archive for a single release and leave out the
@@ -978,9 +978,10 @@ with `.prose` in Text large at up to 800 px, starting in column five on desktop.
 
 - **Changelog.** Split `CHANGELOG.md` into an article each for Mac, Companion
   and the skill. Show published Mac versions with their dates, the summary and
-  the list of changes. Group Companion and skill changes by month and year. Use
-  a standard bulleted list with a short date at the start of each item. Use only
-  versions or months in the contents. Mark sample sections in development.
+  the list of changes under “All changes in detail”. Group Companion and skill
+  changes by month and year. Use a standard bulleted list with a short date at
+  the start of each item. Use only versions or months in the contents. Mark
+  sample sections in development.
 - **Headings.** Use Heading 2 for `##`, Heading 4 for `###` and Label for
   `####`. Leave 64, 40 and 32 px above them respectively.
 - **Contents.** When there are at least two `##` or `###` headings, use the
