@@ -1130,13 +1130,15 @@ start.
 ### Time breakdown
 
 `/docs/time-breakdown/` splits the arrival times of a GPX file into riding,
-stopped time per hour and planned breaks. It is an internal page for now. It is
-in the sitemap, but no page links to it.
+fatigue, stopped time per hour and planned breaks. It is an internal page for
+now. It is in the sitemap, but no page links to it.
 
 Take every time from `Companion/src/lib/`. `Website/src/time-breakdown.ts` only
 separates and arranges the results, so the page cannot disagree with Companion.
-Use ink for riding, the action colour for stopped time and the marker colour for
-breaks. Show the parts in seconds so that a reader can add them up.
+Fatigue is the difference to Companion's estimate of the same ride at 0 %. Use
+ink for riding, the muted colour for fatigue, the action colour for stopped time
+and the marker colour for breaks. Show the parts in seconds so that a reader can
+add them up.
 
 ## Implementation
 

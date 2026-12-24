@@ -8,10 +8,11 @@ import Base from '../../layouts/Base.astro';
 const page = {
 	title: 'Time breakdown',
 	description:
-		'See how riding, stopped time per hour and planned breaks add up to each arrival time and cut-off margin of a GPX route.',
+		'See how riding, fatigue, stopped time per hour and planned breaks add up to each arrival time and cut-off margin of a GPX route.',
 };
 const parts = [
-	{ key: 'riding', label: 'Riding', colour: 'bg-ink' },
+	{ key: 'riding', label: 'Riding without fatigue', colour: 'bg-ink' },
+	{ key: 'fatigue', label: 'Fatigue', colour: 'bg-muted' },
 	{ key: 'stopped', label: 'Stopped time per hour', colour: 'bg-action' },
 	{ key: 'breaks', label: 'Planned breaks', colour: 'bg-marker' },
 ];
@@ -22,9 +23,9 @@ const parts = [
 	<div id="breakdown" class="page py-10 tablet:py-16" data-sample={sample}>
 		<div class="max-w-doc text-large">
 			<p>
-				An arrival time is the start time plus riding, stopped time per hour and
-				the breaks before that point. The times on this page come from the same
-				code as in GPeeks Companion.
+				An arrival time is the start time plus riding, fatigue, stopped time per
+				hour and the breaks before that point. The times on this page come from
+				the same code as in GPeeks Companion.
 			</p>
 		</div>
 		<div class="mt-8 flex flex-wrap items-end gap-x-8 gap-y-6">
@@ -91,10 +92,21 @@ const parts = [
 					</li>
 				</ul>
 
+				<div id="lost">
+					<h2 class="mt-16">Lost to fatigue and stopped time</h2>
+					<p class="mt-4 max-w-doc">
+						Fatigue is the extra riding time compared with the same route at 0 %
+						fatigue. Stopped time per hour counts for all riding, including that
+						added time.
+					</p>
+					<dl id="losses" class="facts mt-6"></dl>
+				</div>
+
 				<h2 class="mt-16">From waypoint to waypoint</h2>
 				<p class="mt-4 max-w-doc">
 					The parts of each leg lead from the arrival at one point to the
-					arrival at the next. A break counts towards the leg that follows it.
+					arrival at the next. Riding is the time without fatigue. A break
+					counts towards the leg that follows it.
 				</p>
 				<fieldset class="mt-6 flex flex-wrap gap-6 text-ink">
 					<legend class="sr-only">Count the parts</legend>
@@ -117,6 +129,7 @@ const parts = [
 								<th scope="col">Point</th>
 								<th scope="col">km</th>
 								<th scope="col">Riding</th>
+								<th scope="col">Fatigue</th>
 								<th scope="col">Stopped time</th>
 								<th scope="col">Breaks before</th>
 								<th scope="col">Arrival</th>
@@ -153,7 +166,7 @@ const parts = [
 				</div>
 				<div class="mt-8 grid gap-x-16 gap-y-8 desktop:grid-cols-12">
 					<div class="desktop:col-span-7">
-						<div id="chart" class="relative ml-16 h-64" aria-hidden="true">
+						<div id="chart" class="relative ml-18 h-64" aria-hidden="true">
 							<div id="grid"></div>
 							<svg
 								class="absolute inset-0 size-full overflow-visible"
@@ -174,7 +187,7 @@ const parts = [
 								class="absolute -mt-1.5 -ml-1.5 size-3 rounded-full bg-track"
 							></i>
 						</div>
-						<div class="mt-6 ml-16">
+						<div class="mt-6 ml-18">
 							<input
 								id="position"
 								type="range"
@@ -218,7 +231,13 @@ const parts = [
 		signedMargin,
 		timelineClock,
 	} from '../../../../Companion/src/lib/time.ts';
-	import { during, parts, planRows, sum, type Row } from '../../time-breakdown';
+	import {
+		during,
+		planRows,
+		restedEstimate,
+		sum,
+		type Row,
+	} from '../../time-breakdown';
 
 	const root = document.querySelector<HTMLElement>('#breakdown')!;
 	const find = <T extends Element = HTMLElement>(selector: string) =>
@@ -229,6 +248,7 @@ const parts = [
 	const position = input('#position');
 	const target = find<HTMLSelectElement>('#target');
 	let session: RideSession;
+	let rested: ReturnType<typeof restedEstimate>;
 	let plan: Forecast | null = null;
 	let rows: Row[] = [];
 	let average: number | undefined;
@@ -340,8 +360,7 @@ const parts = [
 	function showPlan() {
 		if (!plan) return;
 		const base = start ?? 0;
-		const finish = rows.at(-1)!.timing;
-		const total = parts(finish);
+		const { timing: finish, total } = rows.at(-1)!;
 		// The first row shows the times as the app does, rounded to the minute.
 		const minutes = timelineClock(session.ride.settings?.start, base);
 		facts(find('#summary'), [
@@ -358,7 +377,7 @@ const parts = [
 				? []
 				: ([['Margin', signedMargin(finish.margin)]] as [string, string][])),
 		]);
-		for (const key of ['riding', 'stopped', 'breaks'] as const) {
+		for (const key of ['riding', 'fatigue', 'stopped', 'breaks'] as const) {
 			const segment = find(`[data-part=${key}]`);
 			segment.style.flex = `${total[key]} 1 0`;
 			segment.hidden = !total[key];
@@ -366,15 +385,44 @@ const parts = [
 		}
 		find('[data-total=all]').textContent = span(sum(total));
 
+		// A constant speed has neither fatigue nor stopped time.
+		find('#lost').hidden = !session.estimate;
+		const lost = total.fatigue + total.stopped;
+		facts(find('#losses'), [
+			['Fatigue', span(total.fatigue)],
+			['Stopped time per hour', span(total.stopped)],
+			['Together', span(lost)],
+			['Arrival without both', clock(base + sum(total) - lost)],
+			...(finish.margin == null
+				? []
+				: ([['Margin without both', signed(finish.margin + lost)]] as [
+						string,
+						string,
+					][])),
+		]);
+
 		const count = input('[name=count]:checked').value as 'leg' | 'total';
 		find('#waypoints tbody').replaceChildren(
-			line(['Start', metric.distance(0), '', '', '', clock(base), '', '', '']),
+			line([
+				'Start',
+				metric.distance(0),
+				'',
+				'',
+				'',
+				'',
+				clock(base),
+				'',
+				'',
+				'',
+			]),
 			...rows.map(({ timing, name, stop, ...row }) => {
 				const p = row[count];
 				return line([
 					name + (timing.hidden ? ' (hidden)' : ''),
 					metric.distance(timing.distance),
-					...[p.riding, p.stopped, p.breaks].map((s) => (s ? span(s) : '–')),
+					...[p.riding, p.fatigue, p.stopped, p.breaks].map((s) =>
+						s ? span(s) : '–',
+					),
 					clock(base + sum(row.total)),
 					stop ? span(stop) : '',
 					start != null && timing.cutoff != null ? clock(timing.cutoff) : '',
@@ -398,7 +446,7 @@ const parts = [
 			breaks: input('#takes-breaks').checked,
 		};
 		const at = (distance: number) =>
-			during(session, plan!, goal.id, distance, base, habits, average);
+			during(session, plan!, rested, goal.id, distance, base, habits, average);
 		const here = (goal.distance * position.valueAsNumber) / 1000;
 		const now = at(here);
 		const planned = base + goal.elapsed;
@@ -413,6 +461,7 @@ const parts = [
 			line(['Position', metric.distance(here) + ' km']),
 			line([start == null ? 'Time so far' : 'Current time', clock(now.now)]),
 			line(['+ Riding ahead', span(now.ahead.riding)]),
+			line(['+ Fatigue ahead', span(now.ahead.fatigue)]),
 			line(['+ Stopped time ahead', span(now.ahead.stopped)]),
 			line(['+ Breaks ahead', span(now.ahead.breaks)]),
 			line(['= Arrival', clock(now.now + sum(now.ahead))], true),
@@ -498,7 +547,7 @@ const parts = [
 			note.textContent = error.message;
 		}
 		if (plan) {
-			rows = planRows(session, plan);
+			rows = planRows(session, plan, rested);
 			// The points stay the same for every average, so keep the chosen one.
 			if (!target.options.length) {
 				target.append(
@@ -533,6 +582,7 @@ const parts = [
 			return;
 		}
 		session = new RideSession(ride);
+		rested = restedEstimate(session);
 		start = ride.settings?.start
 			? Date.parse(ride.settings.start) / 1000
 			: null;
@@ -591,7 +641,7 @@ const parts = [
 		& .facts dd {
 			@apply font-medium text-ink;
 		}
-		& #summary dd {
+		& :is(#summary, #losses) dd {
 			@apply text-h3;
 		}
 		& .scroll {
@@ -615,7 +665,7 @@ const parts = [
 		& #waypoints tbody th {
 			@apply max-w-72 min-w-40 pl-3 whitespace-normal;
 		}
-		& #waypoints td:nth-child(6),
+		& #waypoints td:nth-child(7),
 		& .sum :is(th, td) {
 			@apply font-medium text-ink;
 		}
