@@ -225,6 +225,29 @@ const limits = [
 						class="pointer-events-none absolute bottom-full left-1/2 mb-3 w-max -translate-x-1/2 rounded-full bg-ink px-3 py-2 text-center text-small leading-tight text-balance text-paper empty:hidden max-tablet:max-w-36"
 					></span>
 				</fieldset>
+				<p
+					id="speed-required"
+					class="mt-1 flex items-start gap-2 pl-3.5 text-small font-medium text-ink min-[375px]:pl-5 min-[440px]:pl-6"
+					hidden
+				>
+					<svg
+						class="shrink-0"
+						width="22"
+						height="24"
+						viewBox="0 0 22 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.75"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path d="M1 7l5-5 5 5M6 2v10a6 6 0 0 0 6 6h9" />
+					</svg>
+					<span class="mt-1.5">
+						Disabled until you set the average speed in the Companion.
+					</span>
+				</p>
 			</div>
 			<figure class="mx-auto w-full max-w-[25rem]">
 				<div class="phone">
@@ -340,6 +363,7 @@ const limits = [
 	const speeds = panel.querySelectorAll<HTMLInputElement>('[name="speed"]');
 	const defaultRate = panel.querySelector<HTMLInputElement>('[checked]')!;
 	const play = panel.querySelector<HTMLButtonElement>('[value="play"]')!;
+	const speedNote = document.querySelector<HTMLElement>('#speed-required')!;
 	const takeBreak = panel.querySelector<HTMLButtonElement>('[value="break"]')!;
 	const reset = panel.querySelector<HTMLButtonElement>('[value="reset"]')!;
 
@@ -427,6 +451,11 @@ const limits = [
 		play.title = data.playing ? 'Pause' : 'Play';
 		play.setAttribute('aria-label', play.title);
 		position.disabled = !data.canMove;
+		if (speedNote.hidden !== data.canMove) {
+			speedNote.hidden = data.canMove;
+			if (data.canMove) play.removeAttribute('aria-describedby');
+			else play.setAttribute('aria-describedby', speedNote.id);
+		}
 		play.disabled = takeBreak.disabled = !data.canMove || data.progress >= 1;
 	});
 	// Cover a cached frame that finished loading before this script ran.
@@ -480,6 +509,9 @@ const limits = [
 		border-radius: 50%;
 		border: 0;
 		background: var(--color-ink);
+	}
+	#playback {
+		margin-bottom: 0;
 	}
 	#playback button {
 		position: relative;

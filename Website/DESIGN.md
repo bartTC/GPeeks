@@ -956,7 +956,8 @@ position. Keep keyboard focus in the panel and allow normal scrolling on the
 surrounding page.
 
 Round both ends of the 6 px playback track and keep the slider’s 44 px touch
-area.
+area. When the ride has no average speed, point from the explanation below the
+controls to Play. Hide it when a speed is available, including at the finish.
 
 Keep playback controls outside the phone so they leave the waypoints clear. Use
 one panel on the left from tablet width and above the phone on smaller screens.

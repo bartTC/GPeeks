@@ -57,7 +57,9 @@ with sync_playwright() as playwright:
     expect(date).to_have_text("29 May")
     expect(date).to_have_css("font-size", "12px")
     expect(clock).to_have_css("font-size", "16px")
+    speed_note = page.locator("#speed-required")
     expect(slider).to_be_enabled()
+    expect(speed_note).to_be_hidden()
     speeds = controls.get_by_role("radiogroup", name="Playback speed")
     expect(speeds.get_by_role("radio")).to_have_count(3)
     fastest = speeds.get_by_role("radio", name="1000×")
@@ -208,6 +210,7 @@ with sync_playwright() as playwright:
     slider.press("End")
     expect(play).to_be_disabled()
     expect(take_break).to_be_disabled()
+    expect(speed_note).to_be_hidden()
     expect(frame.locator("#leg-focus")).to_contain_text("Finished!")
     slider.press("Home")
     expect(clock).to_have_text("03:00")
@@ -250,6 +253,30 @@ with sync_playwright() as playwright:
     drag_position(0.01, 0.5)
     expect(clock).not_to_have_text("03:00")
     assert frame.locator("body").evaluate("() => accesses") == []
+    # A ride without elevation needs an average before playback can start.
+    page.reload()
+    page.locator("#example iframe").scroll_into_view_if_needed()
+    frame.locator("#file").set_input_files(route.parents[1] / "tracks/no-elevation.gpx")
+    expect(play).to_be_disabled()
+    expect(speed_note).to_be_visible()
+    reason = "Disabled until you set the average speed in the Companion."
+    expect(speed_note).to_have_text(reason)
+    expect(play).to_have_accessible_description(reason)
+    for width in (320, 390, 1200):
+        page.set_viewport_size({"width": width, "height": 850})
+        button = play.bounding_box()
+        arrow = speed_note.locator("svg").bounding_box()
+        assert arrow["y"] >= button["y"] + button["height"], width
+        assert abs(arrow["x"] + 6 - button["x"] - button["width"] / 2) < 1, width
+    frame.locator("#timeline").click()
+    frame.locator("#pace").click()
+    frame.locator("#speed-whole").press_sequentially("21")
+    frame.get_by_role("button", name="Apply from here").click()
+    expect(play).to_be_enabled()
+    expect(speed_note).to_be_hidden()
+    reset.click()
+    expect(play).to_be_disabled()
+    expect(speed_note).to_be_visible()
     assert not errors, errors
     assert not external, external
     plain = browser.new_page(java_script_enabled=False)
