@@ -960,9 +960,8 @@ content. Keep the closing action focused on GPeeks.
 
 Use the same title band, chapter bar and opening as MCP. Explain what bike
 computers may omit, which waypoint details Companion reads from the original GPX
-file and how it compares the ride with the plan. Highlight “Waypoints” in the
-heading and “Companion” in the second paragraph. Keep the link to the app in the
-closing band.
+file and how it compares the ride with the plan. Highlight only “Waypoints” in
+the opening heading. Keep the link to the app in the closing band.
 
 At `#example`, place the Open Companion button above the simulation in the text
 column. Centre the button on phones. On desktop, align a 117 px QR code for the
