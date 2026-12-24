@@ -88,14 +88,7 @@ repository root. A trailing `/*` includes all subdirectories. No exclusions are
 needed. Changes confined to `Shared/Mac/` skip this build.
 
 ```text
-Website/src/*
-Website/public/*
-Website/DESIGN.md
-Website/astro.config.mjs
-Website/package.json
-Website/package-lock.json
-Website/tsconfig.json
-Website/wrangler.jsonc
+Website/*
 Shared/Artwork/*
 Shared/Icons/*
 Documentation/*
@@ -110,10 +103,11 @@ Contrib/Skills/gpeeks.zip
 Contrib/Skills/gpeeks/manifest.json
 ```
 
-Astro reads `Website/DESIGN.md` for the style guide. The root README supplies
-the documentation index. A Companion release updates the website through
-`CHANGELOG.md`. A Mac release also triggers the website build through the
-release workflow's deploy hook.
+The site reads the minimum macOS version from `Info.plist` and lists the
+languages from the `.lproj` directories in `Resources/` in its structured data.
+The root README supplies the documentation index. A Companion release updates
+the website through `CHANGELOG.md`. A Mac release also triggers the website
+build through the release workflow's deploy hook.
 
 ## Tests
 

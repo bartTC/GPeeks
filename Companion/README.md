@@ -98,21 +98,13 @@ repository root. A trailing `/*` includes all subdirectories. No exclusions are
 needed. Changes confined to `Shared/Mac/` skip this build.
 
 ```text
-Companion/src/*
-Companion/public/*
-Companion/package.json
-Companion/package-lock.json
-Companion/vite.config.js
-Companion/tools/phone.ts
-Companion/tsconfig.json
-Companion/wrangler.jsonc
+Companion/*
 Shared/Artwork/*
 Shared/Icons/*
 ```
 
-Vite imports `tools/phone.ts` when it loads the build configuration. The demo
-route in `Fixtures/` is only used by the simulator. The device build reads all
-its artwork from `Shared/` through the links in `public/`.
+Only the simulator uses the demo route in `Fixtures/`, so changing the route
+does not trigger a device build.
 
 ### Offline and updates
 
