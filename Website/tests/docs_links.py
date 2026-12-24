@@ -67,6 +67,8 @@ with sync_playwright() as playwright:
         expect(article.locator("time").first).to_be_visible()
         expect(article).not_to_contain_text("Unreleased")
         if app == "companion":
+            expect(page.locator("main h1")).to_have_text("Companion-Changelog")
+            expect(page).to_have_title("Companion-Changelog · GPeeks")
             expect(article.locator("h2 + ul")).to_have_count(article.locator("h2").count())
             expect(article.locator("li > time")).to_have_count(article.locator("li").count())
         if "SITE_URL" in os.environ:

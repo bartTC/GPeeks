@@ -68,7 +68,7 @@ async function changelogDocs() {
 		{
 			id: 'companion-changelog',
 			source: 'CHANGELOG.md#companion',
-			title: 'Companion changelog',
+			title: 'Companion-Changelog',
 			description: summaries.get('CHANGELOG.md#companion')!,
 			contents: history(companion, previewEntries?.companion),
 		},
