@@ -3,6 +3,7 @@
 # dependencies = ["playwright"]
 # ///
 
+import base64
 import os
 import re
 from pathlib import Path
@@ -41,6 +42,8 @@ with sync_playwright() as playwright:
     result, rows = page.locator("#result"), page.locator("#waypoints tbody tr")
     position = page.get_by_role("slider", name="Position on the route")
     expect(result).to_be_hidden()
+    page.locator("#physics-only").click()
+    expect(page.locator("#analysis .plot")).to_be_visible()
 
     def change(key, value, end="Enter"):
         """Click the text of a setting, change it in the field that appears, and leave the field."""
@@ -112,6 +115,7 @@ with sync_playwright() as playwright:
     assert sum(map(seconds, finish[2:6])) == seconds(finish[6])
     assert seconds("06:00:00") + seconds(finish[6]) == seconds(finish[8])
 
+    page.get_by_role("button", name="Forecast", exact=True).click()
     # Without stopped time and breaks the rider needs the riding alone, whatever the position.
     planned = seconds(finish[6])
     riding, fatigue, stopped, breaks = map(seconds, finish[2:6])
@@ -126,6 +130,7 @@ with sync_playwright() as playwright:
         position.press(key)
         assert abs(seconds(now()["= Duration"]) - planned) <= 1, key
 
+    page.get_by_role("button", name="Breakdown", exact=True).click()
     # The average is calculated until one is entered. At 10 km/h the 200.2 km take 20 h 1 min
     # of riding, whatever part of it is fatigue, and the stopped time is a twelfth on top.
     average = page.locator("#value-speed")
@@ -230,6 +235,7 @@ with sync_playwright() as playwright:
     assert seconds(cells(rows.last)[6]) == planned
 
     # The duration to another point ends there and has the margin of that point.
+    page.get_by_role("button", name="Forecast", exact=True).click()
     page.get_by_label("Duration to").select_option("CP2 tight")
     position.press("End")
     assert now()["Position"] == "100.1 km" and now()["Margin in the plan"] == table[3][10]
@@ -238,6 +244,7 @@ with sync_playwright() as playwright:
     page.get_by_role("button", name="Use the Companion demo route").click()
     expect(page.locator("#name")).to_have_text("MSR 2027")
     expect(page.locator("#clock")).to_contain_text("arrival 15:16")
+    page.get_by_role("button", name="Forecast", exact=True).click()
     page.get_by_label("Takes the breaks").uncheck()
     position.press("End")
     assert now()["= Duration"] == "11:15:58" and now()["Margin to the cut-off"] == "+9:44:02"
@@ -259,6 +266,87 @@ with sync_playwright() as playwright:
             change("offset", speed_offset)
             lost = seconds(losses()["Fatigue"])
             assert abs(lost - seconds(noted + ":00")) <= 30, (percent, speed_offset, lost)
+
+    # All analysis views use the same plan. An entered average redistributes time.
+    def view(name):
+        page.get_by_role("button", name=name, exact=True).click()
+        expect(page.locator("#analysis")).to_be_visible()
+
+    analysis = page.locator("#analysis")
+    view("Profile")
+    expect(analysis.locator(".plot")).to_have_count(6)
+    analysis.get_by_role("slider").press("End")
+    expect(analysis.locator(".inspector h3")).to_have_text("Stretch 3061 of 3061")
+    analysis.get_by_label("Group by").select_option("quarter")
+    analysis.get_by_role("button", name="Quarter 1").click()
+    expect(analysis.locator(".inspector h3")).to_have_text("Stretch 1 of 3061")
+    assert analysis.locator(".selection").first.get_attribute("d")
+    with page.expect_download() as downloaded:
+        page.locator("#export").click()
+    exported = downloaded.value.path().read_text().splitlines()
+    assert len(exported) == 3062 and "cumulative_s" in exported[0]
+    view("Comparison")
+    change("speed", "25")
+    change("fatigue", "0")
+    analysis.get_by_role("button", name="Keep as A").click()
+    change("fatigue", "2")
+    # 306.14 km at 25 km/h plus one hour in Röbel.
+    assert cells(analysis.locator("table").last.locator("tr").last)[2:5] == [
+        "13:14:44", "13:14:44", "0:00:00"
+    ]
+    assert "−" in cells(analysis.locator("tr", has_text="Röbel"))[4]
+    calculate.click()
+    view("Sensitivity")
+    grid = analysis.locator("table").nth(1)
+    expect(grid.locator("tbody tr")).to_have_count(9)
+    # Zero fatigue costs no time for any offset.
+    assert cells(grid.locator("tbody tr").first)[1:] == ["0:00:00"] * 9
+    analysis.get_by_label("Cell value").select_option("duration")
+    expect(grid.locator("tbody tr").first).not_to_contain_text("0:00:00")
+    view("Physics")
+    analysis.get_by_label("Descent · km/h").fill("45")
+    analysis.get_by_label("Descent · km/h").press("Tab")
+    slider = analysis.get_by_role("slider")
+    slider.fill("120")
+    expect(analysis.locator(".facts")).to_contain_text("45.00 km/h")
+    slider.press("ArrowLeft")
+    expect(analysis.locator(".facts")).to_contain_text("31.50 km/h")
+    view("Constraints")
+    analysis.get_by_label("Solve for").select_option("stop")
+    analysis.get_by_label("Break at").select_option(index=3)
+    analysis.get_by_role("button", name="Solve", exact=True).click()
+    expect(analysis.get_by_role("status").first).to_contain_text("min")
+    # Both recordings follow the same straight kilometre with a ten-second stop.
+    points = "".join(
+        f'<trkpt lat="0" lon="{lon}"><ele>0</ele><time>2026-01-01T10:{t}Z</time></trkpt>'
+        for lon, t in [(0, "00:00"), (0.0045, "00:50"), (0.0045, "01:00"), (0.009, "01:50")]
+    )
+    track = f'<gpx><trk><trkseg>{points}</trkseg></trk></gpx>'.encode()
+    file.set_input_files({"name":"flat.gpx","mimeType":"application/gpx+xml","buffer":track})
+    expect(page.locator("#name")).not_to_have_text("MSR 2027")
+    change("mass", "90")
+    change("power", "150")
+    change("bike", "road")
+    change("speed", "36")
+    view("Validation")
+    recording = analysis.locator("input[type=file]")
+    recording.set_input_files({"name":"ride.gpx","mimeType":"application/gpx+xml","buffer":track})
+    expect(analysis.locator(".facts")).to_contain_text("Recorded moving0:01:40")
+    expect(analysis.locator(".facts")).to_contain_text("Stopped estimate0:00:10")
+    fit = base64.b64decode(
+        "DiDEUk4AAAAuRklUuLNAAAAUAAT9BIYABIUBBIUHAoQAAMqaOwAAAAAAAAAAfQAAMsqaOwAAAAC30QAA"
+        "fQAAPMqaOwAAAAC30QAAfQAAbsqaOwAAAABuowEAfQB6TA=="
+    )
+    recording.set_input_files({"name":"ride.fit","mimeType":"application/octet-stream","buffer":fit})
+    expect(analysis.locator(".plot")).to_have_count(3)
+    expect(analysis.locator(".plot").last).to_contain_text("125.00")
+    recording.set_input_files({"name":"empty.fit","mimeType":"application/octet-stream","buffer":b"bad"})
+    expect(analysis.locator(".plot")).to_have_count(0)
+    expect(analysis.locator("p[role=status]")).to_contain_text("No matching movement")
+
+    view("Profile")
+    view("Validation")
+    expect(analysis.locator(".plot")).to_have_count(0)
 
     # At a constant 20 km/h, 10 km take half an hour.
     file.set_input_files(fixtures / "tracks/no-elevation.gpx")

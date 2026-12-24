@@ -377,3 +377,8 @@ dmg-window:
 # Has Apple notarize GPeeks.app or GPeeks.dmg.
 notarize file:
     Tools/notarize.sh "{{ file }}"
+
+# Check the time model and the interactive analysis on the running website.
+time-analysis:
+    node --test Website/tests/analysis.test.mjs
+    uv run Website/tests/time_breakdown.py

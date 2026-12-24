@@ -18,12 +18,47 @@ export const defaults = {
 };
 
 // Each bike has a drag area (m²) and rolling resistance on asphalt.
-const bikes = {
+export const bikes = {
   road: [0.32, 0.005],
   gravel: [0.38, 0.007],
   loaded: [0.5, 0.008],
   mountain: [0.48, 0.012]
 };
+
+// Only the website's experiments supply overrides. None are saved in a ride.
+export interface Physics {
+  area?: number;
+  crr?: number;
+  density?: number;
+  efficiency?: number;
+  steepLimit?: number;
+  minimum?: number;
+}
+
+/** Power balance at the capped speed, before the empirical offset and minimum. */
+export interface Balance {
+  watts: number;
+  wheel: number;
+  gravity: number;
+  rolling: number;
+  air: number;
+  braking: number;
+  equilibrium: number;
+  capped: number;
+  atMinimum: boolean;
+  atFloor: boolean;
+}
+
+/** One integration step, in metres, seconds, m/s and watts. */
+export interface Stretch extends Balance {
+  from: number;
+  to: number;
+  height: number;
+  slope: number;
+  start: number;
+  seconds: number;
+  speed: number;
+}
 
 /**
  * Steady speed in m/s on a slope after `hours` of riding.
@@ -35,16 +70,25 @@ const bikes = {
  * added. Never less than 1 m/s, so a wall in the data cannot stall the
  * estimate. The caller checks the rider and bike inputs once per file.
  */
-function speedOnSlope(slope: number, hours: number, settings: RideSettings) {
-  const [area, rolling] = bikes[settings.bike!];
-  const drag = 0.5 * 1.2 * area;
+export function speedOnSlope(
+  slope: number,
+  hours: number,
+  settings: RideSettings,
+  physics?: Physics,
+  inspect?: (balance: Balance) => void
+) {
+  const bike = bikes[settings.bike!];
+  const area = physics?.area ?? bike[0];
+  const rolling = physics?.crr ?? bike[1];
+  const drag = 0.5 * (physics?.density ?? 1.2) * area;
   const resistance =
     (settings.mass! * 9.81 * (slope + rolling)) / Math.sqrt(1 + slope * slope);
   const remaining = Math.max(
     0.6,
     1 - ((settings.fatigue ?? defaults.fatigue) / 100) * hours
   );
-  const power = settings.power! * remaining * 0.97;
+  const watts = settings.power! * remaining;
+  const power = watts * (physics?.efficiency ?? 0.97);
 
   // Solve the power balance in m/s. Cap descents before applying the rider's offset.
   let lo = 0;
@@ -54,13 +98,33 @@ function speedOnSlope(slope: number, hours: number, settings: RideSettings) {
     if (drag * v * v * v + resistance * v < power) lo = v;
     else hi = v;
   }
+  const equilibrium = lo;
   if (slope < 0) {
     const limit =
       ((settings.maxSpeed ?? defaults.maxSpeed) / 3.6) *
-      (slope < -0.08 ? 0.7 : 1);
+      (slope < -0.08 ? (physics?.steepLimit ?? 0.7) : 1);
     lo = Math.min(lo, limit);
   }
-  return Math.max(1, lo + (settings.offset ?? defaults.offset) / 3.6);
+  const corrected = lo + (settings.offset ?? defaults.offset) / 3.6;
+  const minimum = physics?.minimum ?? 1;
+  if (inspect) {
+    const factor = (settings.mass! * 9.81 * lo) / Math.sqrt(1 + slope * slope);
+    const air = drag * lo ** 3;
+    inspect({
+      watts,
+      wheel: power,
+      gravity: factor * slope,
+      rolling: factor * rolling,
+      air,
+      braking:
+        lo < equilibrium ? Math.max(0, power - air - resistance * lo) : 0,
+      equilibrium,
+      capped: lo,
+      atMinimum: corrected <= minimum,
+      atFloor: remaining === 0.6
+    });
+  }
+  return Math.max(minimum, corrected);
 }
 
 /**
@@ -76,7 +140,10 @@ function speedOnSlope(slope: number, hours: number, settings: RideSettings) {
  * Requires the rider's cycling settings and at least two elevations.
  * `pauseFactor` adds the planned pause per hour of moving time.
  */
-export function cyclingEstimate(ride: Ride) {
+export function cyclingEstimate(
+  ride: Ride,
+  options?: { physics?: Physics; trace?: (stretch: Stretch) => void }
+) {
   const settings = ride.settings;
   if (!settings?.power || !settings.mass || !settings.bike) return null;
   if (settings.sport && settings.sport !== 'cycling') return null;
@@ -106,13 +173,33 @@ export function cyclingEstimate(ride: Ride) {
 
   const seconds = new Float64Array(count + 1);
   let previous = elevation(0);
+  let balance!: Balance;
+  const inspect = options?.trace
+    ? (value: Balance) => {
+        balance = value;
+      }
+    : undefined;
   for (let i = 0; i < count; i++) {
     const height = elevation((i + 1) * step);
+    const slope = (height - previous) / step;
     const speed = speedOnSlope(
-      (height - previous) / step,
+      slope,
       seconds[i] / 3600,
-      settings
+      settings,
+      options?.physics,
+      inspect
     );
+    if (options?.trace)
+      options.trace({
+        ...balance,
+        from: i * step,
+        to: (i + 1) * step,
+        height: previous,
+        slope,
+        start: seconds[i],
+        seconds: step / speed,
+        speed
+      });
     seconds[i + 1] = seconds[i] + step / speed;
     previous = height;
   }

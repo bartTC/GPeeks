@@ -1153,6 +1153,17 @@ ink for riding, the muted colour for fatigue, the action colour for stopped time
 and the marker colour for breaks. Show the parts in seconds so that a reader can
 add them up.
 
+Keep the route and settings above the analysis views. Build the selected view on
+demand. A reference plan, the comparison recording and experimental inputs stay
+in memory only. Opening a route clears them. The speed model also works before a
+file is opened. Its overrides apply only to that experiment.
+
+Use a shared distance cursor and a keyboard slider for aligned profiles. Mark a
+selected group in yellow and the cursor in red. Pair colour with readouts and
+line patterns. Give every time comparison a reference, a sign convention and
+units. The CSV keeps the original precision. The validation view compares
+matched distances only and reports gaps separately from stopped time.
+
 ## Implementation
 
 Review the example in the style guide alongside the pages that use it. Paths
