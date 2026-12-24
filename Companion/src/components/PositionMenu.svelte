@@ -94,16 +94,21 @@ a pin. Close the menu before handing focus to either sheet.
     content: '';
     position: absolute;
     left: calc(var(--pointer-x) - 8px);
-    top: -6px;
+    top: -7px;
     width: 16px;
     height: 16px;
     background: var(--paper);
-    border-radius: 3px;
+    border-radius: 3px 0 0 0;
+    outline: inherit;
+    outline-offset: inherit;
+    /* Meet the inside edge of the menu outline along the square's diagonal. */
+    clip-path: polygon(0 0, 100% 0, 0 100%);
     transform: rotate(45deg);
   }
   .menu:global(.above)::before {
     top: auto;
-    bottom: -6px;
+    bottom: -7px;
+    transform: rotate(225deg);
   }
   div {
     position: relative;

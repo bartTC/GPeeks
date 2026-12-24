@@ -277,7 +277,10 @@ test.each([
     const page = t.page;
     await page.setViewportSize({ width, height });
     await t.mockRideLocation();
-    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.emulateMedia({
+      reducedMotion: 'reduce',
+      colorScheme: width === 320 ? 'dark' : 'light'
+    });
     await t.openRide('waypoints/all-kinds.gpx');
     await page.locator('#timeline').tap();
     await page.evaluate('sendFix(54.2678,13.09)');
@@ -302,6 +305,12 @@ test.each([
     if (edge === 'top') expect(box.y).toBeGreaterThan(end);
     else expect(box.y + box.height).toBeLessThan(arrow.y);
     await expect(menu).toBeInViewport({ ratio: 1 });
+    const { frame, pointer } = await menu.evaluate((el) => ({
+      frame: getComputedStyle(el).outline,
+      pointer: getComputedStyle(el, '::before').outline
+    }));
+    expect(frame).toContain('solid');
+    expect(pointer).toBe(frame);
     const options = menu.getByRole('button');
     await expect(options.first()).toBeInViewport({ ratio: 1 });
     await expect(options.last()).toBeInViewport({ ratio: 1 });
