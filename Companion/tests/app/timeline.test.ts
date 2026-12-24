@@ -210,16 +210,22 @@ test.each([
   { metres: 4850, pin: 'target', name: 'Mid' },
   { metres: 5000, pin: 'target', name: 'Mid' },
   { metres: 5200, pin: 'previous', name: 'Mid' },
-  { metres: 9840, pin: 'target', name: 'Finish' }
+  { metres: 9840, pin: 'target', name: 'Finish' },
+  { metres: 10000, pin: 'target', name: 'Finish' }
 ])(
   'arrow choice at $metres m offers the $pin pin and the overview',
   async ({ metres, pin, name }) => {
     const { page, ride, measure } = await rideMidway();
     await ride(metres);
+    const finished = metres === 10000;
+    if (finished)
+      await expect(page.locator('#here')).toContainText('Finished!');
+    await expect(page.locator('#rider')).toBeVisible();
     const offset = Math.abs(
       (await measure('#rider')) - (await measure('.' + pin + ' .waypoint-pin'))
     );
-    if (metres === 0 || metres === 5000) expectClose(offset, 0, { delta: 1 });
+    if (metres === 0 || metres === 5000 || finished)
+      expectClose(offset, 0, { delta: 1 });
     else {
       expect(offset).toBeGreaterThan(1);
       expect(offset).toBeLessThan(32);
@@ -234,7 +240,9 @@ test.each([
       name + ' Waypoint details'
     );
     await expect(options.last()).toHaveAccessibleName(
-      'Ride overview ETA and stops'
+      finished
+        ? 'Ride overview Arrival and settings'
+        : 'Ride overview ETA and stops'
     );
     await options.first().tap();
     await expect(menu).toBeHidden();
@@ -245,9 +253,14 @@ test.each([
     await tapRider(page);
     await options.last().tap();
     await expect(menu).toBeHidden();
-    await expect(
-      page.getByRole('dialog', { name: 'Ride overview' })
-    ).toBeVisible();
+    const sheet = page.getByRole('dialog', { name: 'Ride overview' });
+    await expect(sheet).toBeVisible();
+    if (finished) {
+      await expect(sheet).toContainText('100% of 10.0 km');
+      await expect(sheet).not.toContainText('Set average speed');
+      await expect(sheet.getByText('Arrival')).toBeVisible();
+      await expect(sheet.locator('summary')).toHaveText('Ride settings');
+    }
     await page.getByRole('button', { name: 'Close overview' }).tap();
 
     await page.locator('.' + pin + ' .reached-name').tap();
@@ -255,21 +268,6 @@ test.each([
     await expect(page.locator('#point-title')).toHaveText(name);
   }
 );
-
-test('after arrival the finish pin opens details directly', async () => {
-  const { page, ride, rider } = await rideMidway();
-  await ride(9840);
-  await expect(rider).toBeVisible();
-  await ride(10000);
-  await expect(page.locator('#here')).toContainText('Finished!');
-  await expect(rider).toBeHidden();
-  await page.locator('.finish .waypoint-pin').tap();
-  await expect(
-    page.getByRole('dialog', { name: 'Position options' })
-  ).toBeHidden();
-  await expect(page.locator('#point-title')).toBeVisible();
-  await expect(page.locator('#point-title')).toHaveText('Finish');
-});
 
 test('arrow choice keeps the waypoint tapped as the next leg begins', async () => {
   const { page, ride } = await rideMidway({ stop: true });

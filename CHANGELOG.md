@@ -60,7 +60,8 @@ plan is saved in the GPX file itself.
 
 ## Companion
 
-- [2026-12-24] Fixed the missing menu when tapping the position arrow at Start.
+- [2026-12-24] Added the choice between waypoint details and the overview at
+  Start and after reaching Finish.
 
 - [2026-12-24] Fixed the missing outline around the tip of the position menu.
 

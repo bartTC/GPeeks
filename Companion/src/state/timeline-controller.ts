@@ -310,7 +310,7 @@ export function openTimeline(
     }
     trip.estimate = estimate;
     trip.gain = gain;
-    trip.hiddenPin = planned || done;
+    trip.hiddenPin = planned;
   }
 
   /**
@@ -653,11 +653,12 @@ export function openTimeline(
     Object.assign(trip, { index, done, atStart, off });
     const rough = result?.approximate ? '≈ ' : '';
     trip.covered = state.distance ?? 0;
-    trip.eta =
-      result?.finish.arrival != null ? rough + time(result.finish.arrival) : '';
-    trip.minutes = result
-      ? remainingMinutes(result.finish, session.estimate?.pauseFactor)
-      : null;
+    const arrival = done ? state.timestamp : result?.finish.arrival;
+    trip.eta = arrival != null ? rough + time(arrival) : '';
+    trip.minutes =
+      !done && result
+        ? remainingMinutes(result.finish, session.estimate?.pauseFactor)
+        : null;
     updateRows(
       index,
       result,

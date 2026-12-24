@@ -7,7 +7,7 @@ a pin. Close the menu before handing focus to either sheet.
   import { onMount } from 'svelte';
   import { dismissOutside } from './dismissOutside.ts';
   import { openMenu } from './openMenu.ts';
-  import type { WaypointRow } from '../state/timeline.svelte.ts';
+  import { timeline, type WaypointRow } from '../state/timeline.svelte.ts';
 
   let {
     trigger,
@@ -70,7 +70,7 @@ a pin. Close the menu before handing focus to either sheet.
     )}
     {@render option(
       activity + ' overview',
-      'ETA and stops',
+      timeline.done ? 'Arrival and settings' : 'ETA and stops',
       'M2 19h20M2 15l6-9 4 6 4-9 6 12M10 16l2-4',
       onoverview
     )}

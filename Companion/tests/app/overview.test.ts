@@ -75,6 +75,16 @@ test('the arrow shows a live sum of moving time, hourly allowance and remaining 
   await sheet.getByRole('button', { name: 'Close overview' }).tap();
   await page.locator('#rider').tap();
   await expect(sheet.locator('details')).not.toHaveAttribute('open');
+
+  // Arrival replaces the forecast even when the sheet is already open.
+  await page.clock.setFixedTime(new Date('2027-07-24T00:22:00+02:00'));
+  await page.evaluate('sendFix(54.3155,13.09)');
+  await expect(sheet).toContainText('100% of 3.0 km');
+  await expect(sheet.getByText('Arrival')).toBeVisible();
+  await expect(sheet.getByText('00:22')).toBeVisible();
+  await expect(sheet.getByText('ETA')).toBeHidden();
+  await expect(sheet.getByRole('table')).toHaveCount(0);
+  await expect(sheet).not.toContainText('Set average speed');
 });
 
 test('a route without elevation or speed shows progress without inventing a forecast', async () => {
