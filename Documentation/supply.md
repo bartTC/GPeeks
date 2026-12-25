@@ -1,9 +1,9 @@
 # Places of supply and opening hours
 
 GPeeks finds water, shops, food and lodging along the route and says whether
-they are expected to be open on arrival. The supply panel sets the kinds of
-places and how far from the track to search; water, shops and gas stations are
-selected initially.
+they are expected to be open on arrival. The kinds of places and the distance
+from the track can be chosen; water, shops and gas stations are selected
+initially.
 
 Places are **suggestions**. They become part of the GPX file only when they are
 taken over as waypoints. Their distance from the track is a straight line, not a
@@ -23,20 +23,20 @@ assistant is given.
 - **Kilometre**: the distance of the track point nearest to the place.
 - **Distance from the track**: from that point to the place, as the crow flies.
   It is not the way there: a shop 200 m off can be across a river.
-- The panel offers 100 m, 300 m, 500 m and 1 km; 300 m unless changed.
+- The limit is 100 m, 300 m, 500 m or 1 km; 300 m unless changed.
 
 A place has one kilometre. On a track that passes it twice, it is listed at the
 nearer pass only.
 
-A suggestion within about 50 m of a waypoint of the file is not shown: it has
+A suggestion within about 50 m of a waypoint of the file is left out: it has
 been taken over, or the athlete knew of it already.
 
 ## The longest gap
 
-The panel says which part of the track is the longest without a place of the
-chosen kinds. The suggestions on show count, and so do the file's own waypoints
-of those kinds; the start and the finish are the ends. With a start time it also
-says when the athlete is in that gap.
+The longest gap is the longest part of the track without a place of the chosen
+kinds. The suggestions that match the choice count, and so do the file's own
+waypoints of those kinds; the start and the finish are the ends. With a start
+time GPeeks also works out when the athlete is in that gap.
 
 ## Open on arrival
 
@@ -68,8 +68,8 @@ From the same OpenStreetMap extracts on the Mac that the surface is read from
 never sent anywhere.
 
 All places within 1 km of the track are read, once, and kept
-(`~/Library/Caches/GPeeks/supply`). What the panel chooses, kinds and distance,
-only picks from them, so changing it reads nothing anew.
+(`~/Library/Caches/GPeeks/supply`). The chosen kinds and distance only pick from
+them, so changing the choice reads nothing anew.
 
 A place is a node, or a way such as the outline of a building: then it lies at
 the middle of the way's nodes.
@@ -116,8 +116,8 @@ Water
 : `man_made=water_tap` unless `drinking_water=no`; `natural=spring` or
 `man_made=water_well` with `drinking_water=yes`
 
-The panel offers these six kinds; water, shops and gas stations are switched on
-at first.
+These six kinds can be chosen; water, shops and gas stations are selected at
+first.
 
 A spring or a well counts only where OpenStreetMap says its water can be drunk.
 A fountain without that tag is an ornament.
@@ -197,7 +197,7 @@ a file, and the opening hours it could not read.
 
 An assistant connected to GPeeks asks for the places with the tool
 `find_supply`. It answers from everything GPeeks found for the track, up to the
-1000 m it looks, whatever kinds and distance the panel shows, and leaves out the
+1000 m it looks, whatever kinds and distance are chosen, and leaves out the
 places that are waypoints already. With a start it says when the athlete is at
 each place and whether it is open then. See
 [GPeeks and an AI assistant: the MCP server](mcp-server.md).

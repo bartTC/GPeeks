@@ -91,6 +91,15 @@ to work out how the app arrived at a result without reading the source. Use
 [Time estimate](Documentation/time-estimate.md) and
 [Speed and moving time](Documentation/companion-speed.md) as models.
 
+- Describe how the system works, not how the interface looks or is used. This
+  holds for the Mac app and Companion alike. The interface has to explain
+  itself. Leave out which view shows a value, what a click or tap opens, and
+  colours, symbols and animations. The label of a setting or value may be used
+  as its name. Rules for the interface of Companion belong in
+  [DESIGN.md](Companion/DESIGN.md). A change to the interface alone needs no
+  documentation. Only an article about rendering, such as
+  [Rendering and performance](Documentation/companion-performance.md), describes
+  how a view is drawn.
 - Keep each article focused on the product it documents. Mention another product
   only when its data or behaviour affects the result being explained. Keep
   website demos and the settings of their sample GPX files on the website. Make
@@ -121,7 +130,7 @@ to work out how the app arrived at a result without reading the source. Use
   has begun at 151 m past it.
 - Use a worked example with numbers the reader can check. A short formula, table
   or diagram can make a rule easier to follow. Explain what each quantity or
-  mark means.
+  mark means. Leave out diagrams of the interface.
 - Distinguish measurements, estimates and assumptions. Say where the result can
   be wrong and what the app does with missing or ambiguous data. Check the rules
   and examples against the implementation. Keep source names in a short code

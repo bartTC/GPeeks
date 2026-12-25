@@ -4,9 +4,9 @@ The time estimate is the time an athlete is expected to be **in motion** along a
 route: riding, walking or running. Breaks and planned stops are added separately
 to work out the arrival times.
 
-The sport of the route and its settings are on the **Route** tab of the side
-panel. Cycling uses power, weight and bike type; hiking and running use the
-speed on flat ground and the maximum ascent per hour.
+The sport of the route decides which settings count. Cycling uses power, weight
+and bike type; hiking and running use the speed on flat ground and the maximum
+ascent per hour.
 
 The result is a planning estimate. The models have not been checked against
 recorded rides, walks or runs. Wind, technical terrain and other conditions can
@@ -293,17 +293,16 @@ The surface, where it is known, takes a share of the speed:
 
 ### Input limits and storage
 
-What the panel takes:
+The settings have these limits:
 
 - The speed on the flat is at least 0.1 km/h in a file; a speed of 0 is read as
   the one the sport starts from.
 - A pace is typed as minutes and seconds ("5:30") or as minutes alone ("6",
-  "5,5"). It is at least 1:00, and the arrow keys change it by 5 seconds. It is
-  kept as km/h rounded to a thousandth (5:30 min/km is 10.909 km/h), which gives
-  the same pace back to the second.
+  "5,5"). It is at least 1:00. It is kept as km/h rounded to a thousandth (5:30
+  min/km is 10.909 km/h), which gives the same pace back to the second.
 - The maximum ascent per hour is at least 1 m in a file; 0 is read as the one
-  the sport starts from. The panel shows it to the ten, in metres or feet, and
-  the arrow keys change it by 50.
+  the sport starts from. It is rounded to the ten where it is shown, in metres
+  or feet.
 - Breaks and fatigue are 0 or more. The offset is −30 km/h or more.
 
 ### Code and maintenance

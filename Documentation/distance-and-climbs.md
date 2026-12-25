@@ -21,11 +21,7 @@ count: a kilometre is a kilometre on the map.
 A file can have several segments (`<trkseg>`, or several `<trk>` or `<rte>`; a
 `<rte>` beside a `<trk>` is the plan of the track and left out). They are one
 route, one after the other. The gap between the end of one and the start of the
-next is not counted. The map draws it as a dashed curve in the plain colour of
-the track, whatever the line is coloured by: a cubic Bézier curve that leaves in
-the direction the one segment ends in and arrives in the one the next begins in,
-each taken over its last or first 200 m, with arms a third of the gap long.
-Neither the colours of the line nor the profile take any part of it.
+next is not counted, and the profile leaves it out.
 
 A point whose `lat` and `lon` are no place on Earth is left out. A height below
 −500 m or above 9000 m is no height: the point is kept without one.
@@ -80,9 +76,6 @@ when two things hold:
 - five places along the shorter, at 10, 30, 50, 70 and 90 % of its length, each
   lie within 80 m of a point of the longer.
 
-The map then has one label for all of them, with all their numbers ("1·3"). The
-list has each.
-
 ## The colours of the gradient
 
 A gradient falls into a band that begins at its threshold
@@ -112,13 +105,6 @@ sport of the route says which one it is:
   10 % a descent is no slower than the flat: one light blue.
 - The thresholds on foot were chosen on 9 December 2026 from that model, not
   from a source.
-
-On the map, neighbouring points whose stretch falls into the same band are one
-line.
-
-Only climbs and descents that are coloured have these colours. The rest of the
-track is neutral or, where the surface is shown, in the colours of its
-[surface](surface.md): the gradient lies on the surface.
 
 ## Waypoints along the track
 

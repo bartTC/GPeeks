@@ -18,14 +18,13 @@ terrain data is read and smoothed. The service and its terms are in
 - **A file without heights**, as a route exported from a Karoo: GPeeks offers to
   load them. Without heights there is no profile, no climbs, no colours and no
   time estimate.
-- **A file whose heights are wrong**: Edit > Replace Elevation Data… replaces
-  them all. GPeeks asks first. Correct heights do not become more accurate by
-  this: a recording with a barometer knows the road better than a terrain model
-  does.
+- **A file whose heights are wrong**: GPeeks can replace them all. It asks
+  first. Correct heights do not become more accurate by this: a recording with a
+  barometer knows the road better than a terrain model does.
 
-The heights are in the window at once and in the file with the next save.
-Fetching them is no step to undo. Waypoints on the track that had no height get
-that of their place.
+The heights count at once and are in the file with the next save. Fetching them
+is no step to undo. Waypoints on the track that had no height get that of their
+place.
 
 ## What to expect
 

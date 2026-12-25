@@ -49,8 +49,7 @@ type MeasuredRow = LayoutRow & ReturnType<typeof routeRows>[number];
 
 /**
  * How long before the forecast arrival at the next waypoint the rider and its
- * pin begin to turn gold, in seconds. Documentation/companion-gps.md and
- * DESIGN.md describe the same lead time.
+ * pin begin to turn gold, in seconds. DESIGN.md describes the same lead time.
  */
 const glowLeadSeconds = 5 * 60;
 

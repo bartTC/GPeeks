@@ -117,9 +117,8 @@ cut-off
 finish time
 
 : When the finish closes: the cut-off of the finish, which the file and the code
-call so, under the name it has in the interface. A setting of the route, set in
-the finish's row of the list of waypoints, by a button as the start's time is.
-In the code: `FileSettings.cutoff`.
+call so, under the name it has in the interface. A setting of the route. In the
+code: `FileSettings.cutoff`.
 
 stop
 
@@ -229,10 +228,9 @@ estimate assumes for it (rider and bike, or a speed on foot). In the code:
 
 notes
 
-: What the athlete has written down about the route as a whole: plain text on
-the Route tab of the side panel and in the route plan, kept in the file
-(`gpeeks:notes`). No device shows them. Not a waypoint's note, which is its
-`<desc>`. In the code: `ViewerModel.notes`.
+: What the athlete has written down about the route as a whole: plain text, also
+in the route plan, kept in the file (`gpeeks:notes`). No device shows them. Not
+a waypoint's note, which is its `<desc>`. In the code: `ViewerModel.notes`.
 
 offset
 
@@ -294,21 +292,14 @@ start window
 
 display panel
 
-: The panel on the map, shown and hidden by its button in the toolbar. The one
-place that says how the route is drawn on the map and in the profile: what the
-colours show (the surface, and on it the gradient of the climbs and descents,
-each switched by itself) and which marks stand on it (kilometre markers,
-waypoints, climbs, descents). An assistant sets them with `set_display`. In the
-code: `ContentView.displayPanel`, `DisplaySetting`, `ViewerModel.fill`.
+: The switches for how the route is drawn on the map and in the profile. An
+assistant sets them with `set_display`. In the code: `ContentView.displayPanel`,
+`DisplaySetting`, `ViewerModel.fill`.
 
 side panel
 
-: The panel on the right, with three tabs: Route, for what belongs to the route
-as a whole (what the time estimate assumes, and the notes); Grades, the climbs
-in route order and below them the descents; and Waypoints, those on the track in
-route order and below them those off the track. The lower part of each list is
-folded away under its heading until the heading is clicked, or one of its
-entries on the map or above the profile. In the code: `SidePanel`.
+: The panel for the settings and notes of the route, its climbs and descents,
+and its waypoints. In the code: `SidePanel`.
 
 flag
 
@@ -348,5 +339,4 @@ another each time the file is read. In the code: `MCPTools.routeID`,
 
 marker
 
-: A waypoint on the map: its symbol in a pill on a line, followed by its cut-off
-and stop, and at the end the number of the stage it ends, white on dark.
+: A waypoint as it is drawn on the map.

@@ -155,17 +155,9 @@ same forward test to each in turn. Once the finish is the target, arrival ends
 the ride when both the straight-line distance and the remaining track distance
 are within the inner radius.
 
-## Approach indication
-
-The colour of the rider and the target depends on the estimated moving time left
-to the target. The change from blue to gold begins below five minutes and
-reaches gold within the waypoint radius. At 30 km/h on a straight road the
-transition spans 2.5 km to 100 m with the default radius. Without a time
-estimate only the radius applies. The colour has no part in the arrival test.
-
 While the waypoint counts as reached, the [forecast](companion-timing.md) uses
-the waypoint's distance. The rider marker follows the matched position, so it
-can move through the waypoint while the forecast still counts from it.
+the waypoint's distance. The matched position can move past the waypoint while
+the forecast still counts from it.
 
 ## Code reference
 

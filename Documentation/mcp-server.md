@@ -6,12 +6,10 @@ event in as waypoints, while the map follows. For that GPeeks is a server of the
 [Model Context Protocol](https://modelcontextprotocol.io) (MCP). It is off until
 the user turns it on.
 
-For ordinary use, **Enable MCP server** is turned on in Settings › AI
-Integration, GPeeks is added to the assistant with the button below it, and
-GPeeks stays open beside the conversation. What the assistant changes shows in
-the window at once, and each change is one step of Undo. The assistant never
-saves: GPeeks saves by itself where its setting says so, and otherwise the user
-does.
+GPeeks has to be open while the assistant works on a route. What the assistant
+changes takes effect at once, and each change is one step of Undo. The assistant
+never saves: GPeeks saves by itself where its setting says so, and otherwise the
+user does.
 
 GPeeks sends nothing anywhere for this. What the assistant reads goes where that
 assistant sends it: see
@@ -22,18 +20,17 @@ document describes the tools and the protocol for whoever works on them.
 
 ## Connecting an assistant
 
-Everything for it is in Settings › AI Integration.
+The setting **Enable MCP server** turns the server on. An assistant is connected
+in one of two ways.
 
-- **Enable MCP server** turns it on. It is off by default.
-
-- **Add to Claude Desktop…** makes an extension for Claude Desktop and opens it
-  there, where Claude Desktop asks whether to install it. The extension holds no
+- **As an extension of Claude Desktop.** GPeeks makes the extension and hands it
+  to Claude Desktop, which asks whether to install it. The extension holds no
   copy of GPeeks: it starts the app where it lies on the Mac. After GPeeks is
-  moved to another folder, add it again.
+  moved to another folder, the extension has to be added again.
 
-- **By hand**, for Claude Desktop or any other assistant that starts an MCP
-  server as a command: the tab shows the entry for the app as it lies on the
-  Mac, to copy. In Claude Desktop it goes into the `mcpServers` of
+- **As a command**, for Claude Desktop or any other assistant that starts an MCP
+  server this way. The entry names the app where it lies on the Mac. In Claude
+  Desktop it goes into the `mcpServers` of
   `~/Library/Application Support/Claude/claude_desktop_config.json` (Settings ›
   Developer › Edit Config there), which Claude Desktop reads when it starts:
 
@@ -51,9 +48,8 @@ Everything for it is in Settings › AI Integration.
 If a tool answers "GPeeks does not answer", GPeeks is not open or the server is
 off. Neither needs the assistant to be started again.
 
-The same tab links to the skill in `Contrib/Skills/gpeeks`, which tells an
-assistant how a route is kept in its GPX file, for changing it while GPeeks is
-closed.
+The skill in `Contrib/Skills/gpeeks` tells an assistant how a route is kept in
+its GPX file, for changing it while GPeeks is closed.
 
 ## What to ask for
 

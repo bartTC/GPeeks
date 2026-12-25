@@ -1,8 +1,8 @@
 # Speed and moving time
 
-The average marked **Ø** is the speed assumed for the whole ride while moving.
-It excludes breaks. A new GPS position changes the distance still to ride and
-the predicted arrival times. The average stays fixed until a manual correction
+The moving average is the speed assumed for the whole ride while moving. It
+excludes breaks. A new GPS position changes the distance still to ride and the
+predicted arrival times. The average stays fixed until a manual correction
 replaces it.
 
 ## Cycling model
@@ -83,11 +83,11 @@ of their starting values. The model then adds the correction and applies a
 minimum of 0.9 km/h. The gradient curve comes from walking and can overstate how
 much gentle slopes slow a runner.
 
-For running, **Ø** shows minutes and seconds per kilometre or mile for the whole
-route. A flat speed of 10 km/h gives 6:00 min/km on level ground without
-fatigue. A correction to 6:30 min/km corresponds to 390 seconds per kilometre.
-Companion keeps the full precision of the conversion. Confirming the displayed
-pace unchanged preserves the original estimate.
+For running, the moving average is a pace in minutes and seconds per kilometre
+or mile for the whole route. A flat speed of 10 km/h gives 6:00 min/km on level
+ground without fatigue. A correction to 6:30 min/km corresponds to 390 seconds
+per kilometre. Companion keeps the full precision of the conversion. Confirming
+the displayed pace unchanged preserves the original estimate.
 
 ## Surface and the difference from the Mac
 
@@ -154,9 +154,9 @@ length, at least two valid elevations and an average between 0.1 and 99.9 km/h.
 Cycling and hiking round the average to tenths before this check.
 
 Without an estimate the distance remains available. A manual moving average
-supplies the missing relation between distance and time. The editor previews 25
-km/h for cycling, 4.5 km/h for hiking or 6:00 min/km for running. Only
-confirmation applies the constant speed.
+supplies the missing relation between distance and time. The suggested values
+are 25 km/h for cycling, 4.5 km/h for hiking and 6:00 min/km for running. There
+is no forecast until the user confirms a value.
 
 ```text
 moving time in hours = remaining distance in km / selected speed in km/h
@@ -171,9 +171,7 @@ the moving time.
 For a ride with an estimate, Companion builds a table of cumulative moving times
 once per session. For two positions it interpolates the time at each distance
 and subtracts the earlier value. Position changes, clock ticks and adjustments
-to the forecast reuse that table. The browser
-[animates the timeline](companion-performance.md#waypoint-transitions) between
-updates without repeating the calculation.
+to the forecast reuse that table.
 
 ## Code reference
 

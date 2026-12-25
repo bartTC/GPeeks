@@ -8,21 +8,16 @@ The track stays on the Mac. GPeeks asks before downloading missing regional map
 data, showing the regions and their sizes. Once downloaded, this data can be
 used again without another download.
 
-GPeeks works out the surface of every route it opens, whether the surface is
-shown or not, but then only from what is already on the Mac: the surface found
-for the route before, or the map data downloaded before. It downloads nothing
-for that and asks nothing over the network, not even for the list of regions,
-which is taken from disk however old it is. Where that is not enough, the
-surface stays unknown until it is shown (Show surface in the Display panel on
-the map), and then GPeeks asks to download what is missing.
+GPeeks works out the surface of every route it opens, but at first only from
+what is already on the Mac: the surface found for the route before, or the map
+data downloaded before. It downloads nothing for that and asks nothing over the
+network, not even for the list of regions, which is taken from disk however old
+it is. Where that is not enough, the surface stays unknown until **Show
+surface** is switched on. GPeeks then asks to download what is missing.
 
-The colours of the gradient lie on those of the surface. With climbs or descents
-coloured as well, a climb or descent has the colours of its gradient and the
-rest of the track those of its surface: never two colours in one place.
-
-The colours describe an estimate, not a survey of the route. Nearby parallel
-roads and missing map tags can give the wrong surface. Unknown surface is
-treated as asphalt in the time estimate.
+The surface is an estimate, not a survey of the route. Nearby parallel roads and
+missing map tags can give the wrong surface. Unknown surface is treated as
+asphalt in the time estimate.
 
 The sections below explain the surface classes and matching rule, followed by
 download, processing and storage details.
@@ -144,12 +139,11 @@ Then:
    once the user has agreed; GPeeks says which regions and how large they are.
    An extract on disk is used as it is, however old. Up to three regions are
    downloaded at once: Geofabrik gives each connection only a few megabytes a
-   second. One bar shows them all, with the megabytes of all of them. A download
-   that breaks off, or is cancelled, keeps what has arrived (`.osm.pbf.part`)
-   with the address of the dated file the region's address led to and its
-   `ETag`. The next download asks that file for the rest, with `Range` and
-   `If-Range`; if the file has changed the server sends it whole, and if it is
-   gone the download starts again from the region's address.
+   second. A download that breaks off, or is cancelled, keeps what has arrived
+   (`.osm.pbf.part`) with the address of the dated file the region's address led
+   to and its `ETag`. The next download asks that file for the rest, with
+   `Range` and `If-Range`; if the file has changed the server sends it whole,
+   and if it is gone the download starts again from the region's address.
 
 3. **Reading.** The file is in PBF format. GPeeks reads it in two rounds, each
    over all parts of the file at once: first the nodes that lie in a corridor

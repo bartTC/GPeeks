@@ -70,24 +70,12 @@ more
 
 : **ok**
 
-Without a start time there is no arrival to compare with, and the cut-off itself
-is shown.
-
-The start and the finish are the first and the last row of the list of
-waypoints, whatever waypoints the route has; a click opens their editor, as a
-waypoint's. The start's row has its day, time and zone, the finish's the length
-of the track, the arrival and the finish's cut-off with its reserve.
+Without a start time there is no arrival to compare with, and so no reserve.
 
 The finish can have a cut-off too, which the interface calls the finish time:
-when the finish closes, as the event gives it. It is set in its row. Its reserve
-is read in the same way, and it is shown on the finish's label on the map, at
-the right end of the profile, in the last row of the table of stages and in the
-route plan. Set, it starts as a waypoint's does, from the estimated arrival at
-the finish.
-
-The three times are set in the same way: where there is none, the editor has a
-button (Set Start Time, Set Finish Time, and Set Cut-off Time for a waypoint),
-and where there is one, its date and time with a button that takes it away.
+when the finish closes, as the event gives it. Its reserve is read in the same
+way. Set, it starts as a waypoint's does, from the estimated arrival at the
+finish.
 
 ### Cut-offs and the start
 
@@ -99,9 +87,7 @@ from the event's rules alone. It is one step to undo. Setting a start where
 there was none moves nothing.
 
 With a start, no cut-off can be chosen before it. A cut-off that cannot be is
-left as it is, and GPeeks says so: in the row and the editor of the waypoint or
-the finish, and with ⚠ beside the buffer in the table of stages, whose tooltip
-says what is wrong. Such a cut-off is
+left as it is, and GPeeks says what is wrong with it. Such a cut-off is
 
 - a waypoint's before the start, after the finish closes, or earlier than the
   cut-off of a waypoint before it on the route (shown waypoints on the track
@@ -112,11 +98,10 @@ A file can bring such times, written by another program, an agent or by hand;
 GPeeks does not change them by itself.
 
 A start or cut-off in the file that cannot be read counts as none, and GPeeks
-says so with the text the file has: in the row of the start, the finish or the
-waypoint, in its editor and in the table of stages. A time of day without the
-offset of its zone (`2027-07-23T08:00:00`) is said as such: GPeeks does not
-guess the zone. Setting a time in its place ends the warning, and saving leaves
-the unreadable text out of the file.
+says so with the text the file has. A time of day without the offset of its zone
+(`2027-07-23T08:00:00`) is said as such: GPeeks does not guess the zone. Setting
+a time in its place ends the warning, and saving leaves the unreadable text out
+of the file.
 
 ## Stages
 
@@ -127,16 +112,11 @@ stage, or at the finish.
   campsite, at a ferry and at other transport (a train, a bus, a cable car):
   where the athlete has to be by some time, eats, sleeps or waits for a
   departure. Water, shops, summits and warnings are on the way.
-- **By hand**, any waypoint can be set to end a stage, or not to, in its editor.
+- **By hand**, any waypoint can be set to end a stage, or not to.
 - A hidden waypoint ends none, and neither does one off the track.
 - A stage is at least 50 m long: a checkpoint at the start, or two at the same
   place, end no stage of their own.
 - Without any such waypoint there are no stages.
-
-The table of stages has, in the order the athlete meets them: the start, with
-the start time; each stage at the time of arriving at its end, the last of them
-the finish; each planned stop below its waypoint; and with day and night
-switched on each sunset and sunrise.
 
 ## Day and night
 
@@ -172,9 +152,9 @@ needed to see the road.
 Neighbouring stretches of the same kind are one span. A stop moves everything
 after it: a night slept through at a waypoint is no night on the road.
 
-**Moving time at night** (riding, walking or running time at night in the table
-of stages) is the moving time within the spans of night. Dusk and dawn do not
-count, and neither do stops.
+**Moving time at night** (riding, walking or running time at night) is the
+moving time within the spans of night. Dusk and dawn do not count, and neither
+do stops.
 
 ### Sunset and sunrise
 

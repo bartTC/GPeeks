@@ -56,10 +56,11 @@ create a separate alarm.
 
 ## Confirmation and platform limits
 
-The URL provides no result to Companion. **Alarm requested** records the
-handoff. The shortcut test uses the same URL with a time ten minutes ahead and
-can create a real alarm. The saved readiness flag records the rider's
-confirmation of the test. It cannot detect later changes to the shortcut.
+The URL provides no result to Companion. Companion knows that the request was
+handed over, but not whether the alarm exists. The shortcut test uses the same
+URL with a time ten minutes ahead and can create a real alarm. The saved
+readiness flag records the rider's confirmation of the test. It cannot detect
+later changes to the shortcut.
 
 Changing or removing a break does not update or cancel an alarm. Conversely, an
 alarm request has no effect on a departure, cut-off or forecast. The simulator

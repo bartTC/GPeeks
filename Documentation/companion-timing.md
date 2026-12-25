@@ -32,21 +32,22 @@ reading fixes the result.
 
 ## Time remaining
 
-The position arrow on the timeline opens the overview. Where the arrow overlaps
-a waypoint pin, a tap offers the waypoint details first and the overview second.
-This includes **Start** and **Finish**. The waypoint name still opens its
-details directly. After the ride ends, the overview shows **Arrival** from the
-final position reading in place of **ETA** and omits the time remaining.
+The time remaining to the finish is the sum of three parts.
 
-**ETA** is the forecast arrival at the finish. **Stop allowance** applies the
-GPX rate to the moving time left. **Upcoming planned breaks** includes the
-remaining wait at the current waypoint and the planned stops still ahead. Once a
-waypoint is behind the rider, the time spent there has no separate entry.
+```text
+stop allowance = moving time left × pause minutes per hour / 60
+time remaining = moving time left + stop allowance + planned breaks ahead
+ETA            = current time + time remaining
+```
 
-The overview rounds each subtotal to the nearest minute and shows how much each
-step adds. For example, 8 h 01 min of moving time at 2 min per moving hour adds
-16 minutes of stop allowance. With an hour of planned breaks ahead, **Time
-remaining** is 9 h 17 min. At 07:10 that gives an ETA of 16:27.
+The planned breaks ahead include the remaining wait at the current waypoint.
+Once a waypoint is behind the rider, its break no longer counts.
+
+Companion rounds each running subtotal to the nearest minute. Each part is the
+difference between two subtotals, so the parts always add up to the total. For
+example, 8 h 01 min of moving time at 2 min per moving hour adds 16 minutes of
+stop allowance. With an hour of planned breaks ahead, the time remaining is 9 h
+17 min. At 07:10 that gives an ETA of 16:27.
 
 ## Changing a planned break
 
@@ -124,14 +125,9 @@ route.
 | −0.833°         | Sunrise | Sunset    |
 
 These are the [same thresholds as on the Mac](times-and-daylight.md). Civil
-twilight runs from −6° up to but excluding −0.833°. Its length on the timeline
-depends on the distance covered. A change from day to night or night to day
-during a stop appears as a narrow stripe.
-
-![Evening twilight from sunset at 21:21 to nightfall at 22:09. Morning twilight from dawn at 04:22 to sunrise at 05:08.](companion-twilight.svg)
-
-The evening interval in the diagram lasts 48 minutes and the morning interval 46
-minutes. The dots between the two marks have no fixed time value.
+twilight runs from −6° up to but excluding −0.833°. Its length along the route
+depends on the distance covered in that time. A change of light during a stop
+falls on a single point of the route.
 
 ### Polar day, polar night and twilight
 
@@ -139,7 +135,7 @@ The sun can cross the same threshold twice without reaching the other one. The
 date, time and position along the track determine the crossings. There is no
 fixed latitude at which Companion switches to a polar calculation.
 
-| Light over 24 hours                | Crossings in time order | Result on the timeline                                 |
+| Light over 24 hours                | Crossings in time order | Light along the route                                  |
 | ---------------------------------- | ----------------------- | ------------------------------------------------------ |
 | Midnight sun                       | None                    | Day throughout                                         |
 | White night                        | Sunset, sunrise         | Twilight around midnight, with daylight on either side |
@@ -149,9 +145,9 @@ fixed latitude at which Companion switches to a polar calculation.
 
 For example, at 69.65° N, 18.96° E near Tromsø on 21 December 2027 the model
 gives dawn at about 08:31 UTC and nightfall at 12:53 UTC. The sun remains below
-the sunrise threshold. Those 4 hours and 22 minutes appear as a band of
-twilight. If a single stop covers the entire interval, the ride resumes in the
-same light. There is no band, stripe or pair of labels at that position.
+the sunrise threshold. Those 4 hours and 22 minutes are twilight. If a single
+stop covers the entire interval, the ride resumes in the same light and no part
+of the route lies in twilight.
 
 ### Sampling near a threshold
 
