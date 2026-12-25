@@ -18,6 +18,8 @@ top, with the rider between two waypoints and daylight behind the route.
   import LocationBanner from './LocationBanner.svelte';
   import TimelineActions from './TimelineActions.svelte';
   import type AlarmPicker from './AlarmPicker.svelte';
+  import type RideReset from './RideReset.svelte';
+  import { demoRide } from '#ride-runtime';
   import { openTimeline } from '../state/timeline-controller.ts';
 
   const measure = $derived(
@@ -41,9 +43,13 @@ top, with the rider between two waypoints and daylight behind the route.
   let speedPicker: SpeedPicker;
   let {
     openAlarm,
+    openReset,
     openMap
-  }: { openAlarm: AlarmPicker['open']; openMap: () => HTMLDialogElement } =
-    $props();
+  }: {
+    openAlarm: AlarmPicker['open'];
+    openReset: RideReset['open'];
+    openMap: () => HTMLDialogElement;
+  } = $props();
   let request = $state('');
   let timeout: number;
   /** Confirms an alarm request for four seconds. */
@@ -57,6 +63,11 @@ top, with the rider between two waypoints and daylight behind the route.
     if (!ride.currentSession) return;
     controls = openTimeline(view, ride.currentSession, speedPicker, openAlarm);
     if (!trip.done && takeSpeedPrompt()) controls.speed('prompt');
+  }
+  /** Follows the new session after a reset, with the dialog still open. */
+  function restart() {
+    controls?.close();
+    open();
   }
   function close() {
     controls?.close();
@@ -176,6 +187,18 @@ top, with the rider between two waypoints and daylight behind the route.
             {trip.remaining}{#if trip.off}<span>{' direct'}</span>{/if}
           </div>
           {#if trip.visit}<div class="visit">{trip.visit}</div>{/if}
+          {#if trip.done && !demoRide?.replay}
+            <button
+              type="button"
+              class="estimate"
+              aria-haspopup="dialog"
+              onclick={() => openReset(restart)}
+            >
+              <span class="inline-action"
+                >Reset {ride.currentSession?.activity.toLowerCase()}</span
+              >
+            </button>
+          {/if}
           <button
             id="pace"
             type="button"

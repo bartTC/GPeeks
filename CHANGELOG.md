@@ -93,6 +93,9 @@ plan is saved in the GPX file itself.
 - [2026-12-25] Changed the average speed or pace on the timeline to look like a
   button.
 
+- [2026-12-25] Added Reset ride below “Finished!” on the timeline in place of
+  the total distance.
+
 - [2026-12-25] Fixed stops appearing on the first pass when the GPX specifies a
   later visit.
 

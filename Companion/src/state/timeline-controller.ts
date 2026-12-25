@@ -285,14 +285,9 @@ export function openTimeline(
     trip.visit = '';
     if (off) {
       trip.visit = settings.units.distanceText(state.offset!) + ' from track';
-    } else if (done)
-      trip.visit =
-        settings.units.distance(ride.totalDistance) +
-        ' ' +
-        settings.units.distanceUnit;
-    else if (state.at)
+    } else if (state.at)
       trip.visit = 'Next · ' + (rows[index + 1]?.point.name ?? 'Finish');
-    else {
+    else if (!done) {
       const seconds = timing?.elapsed;
       if (seconds != null) estimate = duration(Math.ceil(seconds / 60) * 60);
       const stats = sectionStats(

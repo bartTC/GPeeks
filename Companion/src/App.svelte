@@ -9,6 +9,7 @@ to turn upright.
   import { onMount } from 'svelte';
   import Dashboard from './components/Dashboard.svelte';
   import Settings from './components/Settings.svelte';
+  import RideReset from './components/RideReset.svelte';
   import Timeline from './components/Timeline.svelte';
   import AlarmPicker from './components/AlarmPicker.svelte';
   import WaypointDetails from './components/WaypointDetails.svelte';
@@ -23,6 +24,8 @@ to turn upright.
   let timeline: Timeline;
   let alarm: AlarmPicker;
   const openAlarm: AlarmPicker['open'] = (...args) => alarm.open(...args);
+  let reset: RideReset;
+  const openReset: RideReset['open'] = (onreset) => reset.open(onreset);
   let settings: Settings;
   let dashboard: Dashboard;
   let errorDialog: HTMLDialogElement;
@@ -95,8 +98,14 @@ to turn upright.
   openSettings={() => settings.open()}
   {load}
 />
-<Settings bind:this={settings} />
-<Timeline bind:this={timeline} {openAlarm} openMap={() => map.open()} />
+<Settings bind:this={settings} {openReset} />
+<Timeline
+  bind:this={timeline}
+  {openAlarm}
+  {openReset}
+  openMap={() => map.open()}
+/>
+<RideReset bind:this={reset} />
 <RouteMap bind:this={map} />
 {#if selected.current}
   <WaypointDetails {...selected.current} {openAlarm} />

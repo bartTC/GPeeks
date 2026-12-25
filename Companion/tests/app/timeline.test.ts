@@ -1971,3 +1971,45 @@ test('a run without heights asks for pace in miles and restores it on reload', a
   await expect(pace).toBeVisible();
   await expect(pace).toContainText('9:40 min/mi');
 });
+
+test('Reset below Finished! restarts the ride without leaving the timeline', async () => {
+  const page = t.page;
+  await t.mockRideLocation();
+  await t.openRide('waypoints/evening-ride.gpx');
+  await page.locator('#timeline').tap();
+  const timeline = page.locator('#ride-timeline');
+  const here = page.locator('#here');
+  const reset = here.getByRole('button', { name: 'Reset ride' });
+  await page.evaluate('sendFix(53.1455, 13.09)');
+  await expect(here).toContainText('20.0 km left');
+  await expect(reset).toBeHidden();
+
+  await page.evaluate('sendFix(54.3155, 13.09)');
+  await expect(here).toContainText('Finished!');
+  await expect(here.locator('.visit')).toHaveCount(0);
+  await expect(reset).toBeVisible();
+  expect((await reset.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+
+  // Cancelling keeps the finish.
+  const confirm = page.getByRole('dialog', { name: 'Reset ride?' });
+  await reset.tap();
+  await confirm.getByRole('button', { name: 'Cancel' }).tap();
+  await expect(confirm).toBeHidden();
+  await expect(here).toContainText('Finished!');
+
+  await reset.tap();
+  await confirm.getByRole('button', { name: 'Reset ride' }).tap();
+  await expect(confirm).toBeHidden();
+  await expect(timeline).toBeVisible();
+  await expect(here).toContainText('30.0 km');
+  await expect(here).not.toContainText('Finished!');
+  await expect(reset).toBeHidden();
+
+  // Live location resumes from the notice, and the same timeline follows it.
+  const notice = page.locator('#gps-notice');
+  await expect(notice).toContainText('Ride reset');
+  await notice.getByRole('button', { name: 'Enable' }).tap();
+  await page.evaluate('sendFix(53.1455, 13.09)');
+  await expect(here).toContainText('20.0 km left');
+  await expect(notice).toBeHidden();
+});

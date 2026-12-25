@@ -487,8 +487,11 @@ Off track, label the large value **direct** and show the distance **from track**
 separately. Both switch between metres and kilometres, or feet and miles, like
 the remaining distances. Mark approximate arrivals with **≈**. A fixed cut-off
 always keeps its exact time. At a waypoint, replace the remaining distance with
-**Reached** and name the next waypoint. At the finish, show **Finished!** and
-the total distance.
+**Reached** and name the next waypoint. At the finish, show **Finished!** alone.
+Below it, offer **Reset ride** in an [inline capsule](#buttons-and-controls), so
+that a rider whose ride ended too early can start again without leaving the
+timeline. It opens the same confirmation as Settings and returns to the start of
+the same timeline.
 
 Give the remaining distance the largest type in the active leg. Group the
 duration, speed setting and ascent beneath it in one tap target. On narrow
@@ -1019,5 +1022,5 @@ the clocks.
 
 Finish the ride.
 
-: **Finished!** and the total distance replace the remaining distance. Live
-location stops.
+: **Finished!** replaces the remaining distance, with **Reset ride** below it.
+Live location stops.

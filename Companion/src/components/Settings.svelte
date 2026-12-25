@@ -1,13 +1,13 @@
 <!--
 @component
 Settings for alarms, appearance, maps, units and live location. Resetting the
-ride requires confirmation in a separate dialog.
+ride asks for confirmation in `RideReset`.
 -->
 <script lang="ts">
   import { privacyURL } from '../lib/privacy.ts';
   import { onMount } from 'svelte';
   import { demoRide, preferences } from '#ride-runtime';
-  import { ride, resetRide } from '../state/ride.svelte.ts';
+  import { ride } from '../state/ride.svelte.ts';
   import {
     key,
     choices,
@@ -28,34 +28,18 @@ ride requires confirmation in a separate dialog.
   } from '../state/location.svelte.ts';
   import { setMapTheme, appleMapsToken } from '../lib/map.ts';
   import AlarmSetup from './AlarmSetup.svelte';
+  import type RideReset from './RideReset.svelte';
   import LocationButton from './LocationButton.svelte';
   import { bottomSheet } from './bottomSheet.ts';
 
   const demo = __DEMO__;
-  const sport = $derived(ride.currentRide?.settings?.sport);
   const activity = $derived(
     ride.currentSession?.activity.toLowerCase() ?? 'ride'
   );
   let guide = $state<AlarmSetup>();
   let setupButton = $state<HTMLButtonElement>();
   let panel: HTMLDialogElement;
-  let confirmation: HTMLDialogElement;
-  let resetting = $state(false);
-  let resetError = $state('');
-
-  async function confirmReset() {
-    if (resetting) return;
-    resetting = true;
-    try {
-      resetError = await resetRide();
-      if (!resetError) {
-        confirmation.close();
-        panel.close();
-      }
-    } finally {
-      resetting = false;
-    }
-  }
+  let { openReset }: { openReset: RideReset['open'] } = $props();
 
   /** Open at the first setting even if the previous visit ended farther down. */
   export function open() {
@@ -307,54 +291,10 @@ ride requires confirmation in a separate dialog.
         id="reset-ride"
         type="button"
         aria-haspopup="dialog"
-        onclick={() => {
-          resetError = '';
-          confirmation.showModal();
-          confirmation.focus({ preventScroll: true });
-        }}
+        onclick={() => openReset(() => panel.close())}
         >Reset {activity}</button
       >
     {/if}
-  </div>
-</dialog>
-
-<dialog
-  id="ride-reset"
-  class="map-sheet"
-  bind:this={confirmation}
-  aria-labelledby="reset-heading"
-  aria-describedby="reset-explanation"
-  {@attach resetting ? undefined : bottomSheet}
-  oncancel={(event) => {
-    if (resetting) event.preventDefault();
-  }}
->
-  <header>
-    <h2 id="reset-heading">Reset {activity}?</h2>
-    <button class="round" aria-label="Cancel" disabled={resetting} data-dismiss
-      >✕</button
-    >
-  </header>
-  <div class="sheet">
-    <p id="reset-explanation">
-      Clear your progress and return to the start. Your GPX, planned breaks and
-      average {sport === 'running' ? 'pace' : 'speed'} stay the same.
-    </p>
-    {#if !demo}
-      <p
-        >Enable live location in the timeline when you’re ready to
-        {activity}.</p
-      >
-    {/if}
-    {#if resetError}<p role="alert">{resetError}</p>{/if}
-    <button
-      class="capsule"
-      type="button"
-      disabled={resetting}
-      onclick={confirmReset}
-    >
-      {resetting ? 'Resetting…' : 'Reset ' + activity}
-    </button>
   </div>
 </dialog>
 
@@ -538,23 +478,9 @@ ride requires confirmation in a separate dialog.
   #reset-distances {
     color: var(--blue);
   }
-  #reset-ride,
-  #ride-reset [role='alert'] {
-    color: var(--destructive);
-  }
   #reset-ride {
+    color: var(--destructive);
     margin-top: 12px;
-  }
-  #ride-reset .sheet {
-    padding-top: 16px;
-  }
-  #ride-reset .capsule {
-    display: block;
-    margin: 20px auto 0;
-    padding-inline: 24px;
-    min-height: 48px;
-    background: var(--destructive);
-    color: var(--paper);
   }
   #alarm-settings {
     border-bottom: 1px solid var(--line);
