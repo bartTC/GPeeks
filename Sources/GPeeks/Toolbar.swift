@@ -266,7 +266,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSPopoverDelegate, NSSha
                 item.toolTip = open ? L("Close the file and go back to the list of files") : L("Open a GPX file")
             }
         case .name:
-            let name = open ? model.trackName : "GPeeks"
+            let name = model.documentTitle
             if let field = item.view as? NSTextField, field.stringValue != name { field.stringValue = name }
         case .map:
             let chosen = UserDefaults.standard.string(forKey: MapKind.key) ?? MapKind.standard.rawValue
@@ -277,7 +277,7 @@ final class WindowToolbar: NSObject, NSToolbarDelegate, NSPopoverDelegate, NSSha
                 entry.state = entry.representedObject as? String == chosen ? .on : .off
             }
         case .fit, .device: enabled = open
-        case .share: enabled = open && model.fileURL != nil
+        case .share: enabled = open && !model.readOnly && model.fileURL != nil
         case .supply: (enabled, lit) = (open, SupplySettings.shown)
         case .displayPanel: (enabled, lit) = (open, Self.on(ContentView.showDisplayKey))
         case .bottomPanel: lit = Self.on(ElevationPanel.showKey)

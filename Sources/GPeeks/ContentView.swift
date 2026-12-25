@@ -97,7 +97,7 @@ struct ContentView: View {
         }
         .frame(minWidth: 940, minHeight: 520)
         // The toolbar is not made here: it is AppKit's, see WindowToolbar.
-        .navigationTitle(model.track == nil ? "GPeeks" : model.trackName)
+        .navigationTitle(model.documentTitle)
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
             guard let provider = providers.first else { return false }
             _ = provider.loadObject(ofClass: URL.self) { url, _ in
@@ -112,6 +112,9 @@ struct ContentView: View {
                 set: { if !$0 { model.errorMessage = nil } }
             )
         ) {
+            if model.offersUpdate {
+                Button("Check for Updates…") { NSWorkspace.shared.open(Services.releases) }
+            }
             Button("OK", role: .cancel) {}
         } message: {
             Text(model.errorMessage ?? "")

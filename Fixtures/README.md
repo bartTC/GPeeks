@@ -8,6 +8,18 @@ GPeeks is to make of it.
 Open one with `open -a "$PWD/GPeeks.app" Fixtures/waypoints/overlapping.gpx`. With autosave
 on, GPeeks writes into the file: `git checkout Fixtures` brings it back.
 
+## GPeeks format compatibility
+
+The minimum reader and writer levels are independent of the app release.
+
+| File | What it is | What to look at |
+| --- | --- | --- |
+| `compatibility/compatible.gpx` | A later writer with minReader="1" minWriter="1". | Open and edit despite the newer writer. |
+| `compatibility/read-only.gpx` | A later writer with minReader="1" minWriter="2". | Open in Companion and read-only on the Mac. Both scripts refuse edits. |
+| `compatibility/future.gpx` | A later writer with minReader="2" minWriter="2". | Ask for an update. Keep the current ride and original file. |
+| `compatibility/invalid.gpx` | A later writer with minReader="1.5" minWriter="2". | Report invalid requirements separately from a future format. |
+| `compatibility/foreign.gpx` | A later writer with minReader="9" minWriter="9". | Ignore the foreign namespace and keep the extension on save. |
+
 ## Tracks
 
 What the track itself can be like.

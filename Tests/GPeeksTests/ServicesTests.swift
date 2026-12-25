@@ -6,6 +6,11 @@ import Testing
 extension AllTests {
     /// The addresses of the servers GPeeks fetches from (Services).
     @Suite struct ServicesTests {
+        @Test func skillAndUpdateLinksOpenTheGPeeksWebsite() {
+            #expect(Services.skillPage == "https://gpeeks.app/go/skill")
+            #expect(Services.releases.absoluteString == "https://gpeeks.app/go/download")
+        }
+
         @Test func aTileHasItsNumbersInItsAddress() {
             #expect(
                 Services.tile(Services.osmTiles, z: 12, x: 2200, y: 1310)?.absoluteString

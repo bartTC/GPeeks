@@ -32,9 +32,11 @@ enum Services {
     /// Google Maps' search, opened in the browser; what is searched for follows.
     static let googleMapsSearch = "https://www.google.com/maps/search/"
 
-    /// Where the skill for an assistant is to be had. A placeholder: the folder of the skill in
-    /// the repository, until the website has a page for it.
-    static let skillPage = "https://github.com/bartTC/GPeeks/tree/main/Contrib/Skills"
+    /// Website/public/_redirects keeps these links usable when the pages move.
+    static let skillPage = "https://gpeeks.app/go/skill"
+
+    /// Release notes and downloads, opened only on request.
+    static let releases = URL(string: "https://gpeeks.app/go/download")!
 
     /// The text of the licence GPeeks is under.
     static let licenceText = "https://www.gnu.org/licenses/gpl-3.0.html"

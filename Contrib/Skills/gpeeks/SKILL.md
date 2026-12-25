@@ -26,6 +26,24 @@ layers:
 3. `<extensions><gpeeks:waypoint …/></extensions>`: what the waypoint is to
    GPeeks. On opening a file this wins over the other two.
 
+## File compatibility
+
+Keep both scripts together with `compatibility.py` and `manifest.json`. Check
+the file with `set_settings.py route.gpx` before using its plan. With no changes
+requested this reads the file without saving it.
+
+Both scripts understand reader and writer level 1. They accept ordinary GPX and
+older plans without a declaration. Each edit writes one `gpeeks:compatibility`
+element in `metadata/extensions` with its own local namespace
+`urn:gpeeks:compatibility:1`, `minReader="1"`, `minWriter="1"` and the skill
+version in `createdWith`. Only the two minimum levels determine compatibility.
+
+If the reader level is too high, stop and explain that the skill needs an
+update. If only the writer level is too high, the plan can still be inspected.
+Leave it unchanged, including when asked to write a copy. Report invalid or
+duplicate declarations separately. Never remove the declaration, lower a
+requirement or edit the XML by hand to bypass a refusal.
+
 ## Use the script
 
 `add_waypoints.py` (next to this file) writes all of this correctly. Prefer it

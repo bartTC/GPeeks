@@ -7,6 +7,12 @@ the [skill](#skill) for assistants.
 
 ### [Unreleased]
 
+- [2026-12-25] Changed “Get the skill” to open the skill download and
+  installation instructions on gpeeks.app.
+
+- [2026-12-25] Added GPX compatibility checks so plans that need a newer writer
+  can open read-only and plans that need a newer reader prompt for an update.
+
 ### [1.0] - 2026-12-20
 
 The first release of GPeeks. Open a GPX route and see it on a map together with
@@ -60,6 +66,9 @@ plan is saved in the GPX file itself.
 
 ## Companion
 
+- [2026-12-25] Added an update notice when a GPX needs a newer reader, keeping
+  the saved ride intact.
+
 - [2026-12-25] Fixed waypoints appearing as passed when a ride first opens off
   track.
 
@@ -96,6 +105,9 @@ plan is saved in the GPX file itself.
   offline.
 
 ## Skill
+
+- [2026-12-25] Added GPX compatibility checks to both scripts to prevent edits
+  that could discard newer plan data.
 
 - [2026-12-20] The first public release of the GPeeks skill lets an assistant
   such as ChatGPT or Claude add waypoints, cut-off times and settings to your

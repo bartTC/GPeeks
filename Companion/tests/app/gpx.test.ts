@@ -55,7 +55,18 @@ test('gpx parity with mac', async () => {
       const rows = [];
       for (const file of input.files!) {
         // The Swift fixture suite pins the same waypoint limit.
-        const t = await readGPX(file, { waypointLimit: 250 });
+        let t;
+        try {
+          t = await readGPX(file, { waypointLimit: 250 });
+        } catch (error) {
+          if (!(error instanceof rideTest.gpx.GPXCompatibilityError))
+            throw error;
+          rows.push([
+            file.name,
+            { error: (error as { reason: string }).reason }
+          ]);
+          continue;
+        }
         // The Mac parity harness explicitly supplies these factory values
         // for missing fields. Only use them here to compare the two models.
         const session =
@@ -119,7 +130,9 @@ test('gpx parity with mac', async () => {
     expect(name, message).toBe(path.basename(file));
     const row = expected[file];
     if ('error' in row) {
-      expect(summary, message).toBeNull();
+      if (row.error === 'newerReader' || row.error === 'invalidCompatibility')
+        expect(summary, message).toEqual({ error: row.error });
+      else expect(summary, message).toBeNull();
       return;
     }
     expect(summary, message).not.toBeNull();

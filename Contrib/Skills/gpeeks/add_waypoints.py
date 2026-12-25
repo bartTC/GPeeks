@@ -27,7 +27,12 @@ inserted before the first <trk> or <rte>, the hidden waypoints into the <extensi
 """
 import argparse, json, math, re, sys
 from datetime import datetime
+from pathlib import Path
+from runpy import run_path
 from xml.sax.saxutils import escape
+
+# In isolated mode (-I) Python excludes the script directory from imports.
+Metadata = run_path(str(Path(__file__).with_name("compatibility.py")))["Metadata"]
 
 NAMESPACE = "urn:gpeeks:gpx:1"
 KINDS = ["food", "water", "shop", "toilet", "lodging", "camping", "checkpoint", "summit", "danger", "parking", "ferry", "transport", "fuel", "other"]
@@ -92,30 +97,6 @@ def hidden_element(wp, lat, lon):
     return own + "/>"
 
 
-def put(text, elements):
-    """The text of the file with the elements added to the <extensions> of its <metadata>."""
-    own = "".join("      " + element + "\n" for element in elements)
-    block = "    <extensions>\n" + own + "    </extensions>\n"
-    metadata = re.search(r"<metadata\b[^>/]*>.*?</metadata\s*>", text, re.S)
-    if metadata:
-        inner = text[metadata.start():metadata.end()]
-        opened = re.search(r"<extensions\b[^>/]*>[ \t]*\r?\n?", inner)
-        if opened:
-            at = metadata.start() + opened.end()
-            return text[:at] + own + text[at:]
-        close = re.search(r"[ \t]*</metadata", inner)
-        at = metadata.start() + close.start()
-        return text[:at] + ("" if at == 0 or text[at - 1] == "\n" else "\n") + block + text[at:]
-    empty = re.search(r"<metadata\s*/>", text)
-    if empty:
-        return text[:empty.start()] + "<metadata>\n" + block + "  </metadata>" + text[empty.end():]
-    root = re.search(r"<gpx\b[^>]*>[ \t]*\r?\n?", text)
-    if not root:
-        sys.exit("not a GPX document")
-    at = root.end()
-    return text[:at] + ("" if text[at - 1] == "\n" else "\n") + "  <metadata>\n" + block + "  </metadata>\n" + text[at:]
-
-
 def stop_text(minutes):
     return "%d min" % minutes if minutes < 60 else "%d:%02d h" % (minutes // 60, minutes % 60)
 
@@ -168,6 +149,7 @@ def main():
 
     with open(args.route, encoding="utf-8") as f:
         text = f.read()
+    metadata = Metadata(text)
     with open(args.waypoints, encoding="utf-8") as f:
         wanted = json.load(f)
     points = track_points(text)
@@ -212,15 +194,15 @@ def main():
             blocks.append("  " + element(wp, lat, lon, args.target) + "\n")
         print("%-34s km %7.1f%s" % (wp["name"][:34], along[index] / 1000, note))
 
+    text = metadata.for_edit()
     if hidden:
-        text = put(text, hidden)
+        text = Metadata(text).append(hidden)
     anchor = re.search(r"[ \t]*<(trk|rte)\b", text)
     at = anchor.start() if anchor else text.rfind("</gpx")
     if at < 0:
         sys.exit("not a GPX document")
     out = args.out or args.route
-    with open(out, "w", encoding="utf-8") as f:
-        f.write(text[:at] + "".join(blocks) + text[at:])
+    Metadata.save(out, text[:at] + "".join(blocks) + text[at:])
     print("wrote %d waypoints to %s" % (len(blocks) + len(hidden), out))
 
 

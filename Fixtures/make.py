@@ -363,6 +363,19 @@ simple("waypoints", "odd-values.gpx", "Waypoints whose own values make no sense:
        + wpt(*along(3000), "Stop is a word", "Food", own='kind="food" stop="long"') + wpt(*along(4000), "Cut-off is a word", "Generic", own='kind="checkpoint" cutoff="tomorrow"')
        + wpt(*along(5000), "Height is a word", "Water", inner="    <ele>high</ele>\n") + wpt(*along(6000), None, None))
 
+# The same one-kilometre line for all readers and both editing scripts.
+for name, attrs, look in [
+    ("compatible", 'minReader="1" minWriter="1"', "Open and edit despite the newer writer."),
+    ("read-only", 'minReader="1" minWriter="2"', "Open in Companion and read-only on the Mac. Both scripts refuse edits."),
+    ("future", 'minReader="2" minWriter="2"', "Ask for an update. Keep the current ride and original file."),
+    ("invalid", 'minReader="1.5" minWriter="2"', "Report invalid requirements separately from a future format."),
+    ("foreign", 'minReader="9" minWriter="9"', "Ignore the foreign namespace and keep the extension on save."),
+]:
+    namespace = "urn:other" if name == "foreign" else "urn:gpeeks:compatibility:1"
+    simple("compatibility", name + ".gpx", "A later writer with " + attrs + ".", look, north(11, hill),
+           metadata=f'    <extensions><c:compatibility xmlns:c="{namespace}" createdWith="9.0" {attrs}/></extensions>\n')
+
+
 # ---------------------------------------------------------------- how the file is written
 
 BASE = gpx("Umlauts äöü", "PLACEHOLDER", track(LINE, "Umlauts äöü"), wpt(*along(2000), "Café Müller", "Food") + wpt(*along(7000), "Mountain Pass", "Summit"))
@@ -559,6 +572,7 @@ for sport, speed, rate, pause in [("hiking", 5, 200, 6), ("running", 12, 400, 12
 # ---------------------------------------------------------------- write
 
 TITLES = {
+    "compatibility": ("GPeeks format compatibility", "The minimum reader and writer levels are independent of the app release."),
     "tracks": ("Tracks", "What the track itself can be like."),
     "timing": ("Time estimates on foot", "Compare hiking and running on the same profiles. Distances are approximate."),
     "waypoints": ("Waypoints", "What waypoints can be like, on the 10 km line unless it says otherwise."),

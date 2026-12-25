@@ -363,6 +363,10 @@ button. Opening a file must work even when location access is blocked. Show one
 ride at a time. Cancelling **Replace GPX** or choosing an invalid file leaves
 the current ride in place.
 
+Distinguish a file requiring a newer reader from invalid compatibility data.
+Only the former asks the rider to go online and update Companion. Keep the same
+distinction when reopening a saved ride offline.
+
 Inset the loaded ride card by 40 px on each side and leave 32 px below the
 header. Reduce the insets on narrow phones to keep the three stats readable. On
 short screens reduce the gap above the card.

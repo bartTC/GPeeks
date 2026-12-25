@@ -525,3 +525,45 @@ test('a finished run keeps its sport when reset', async () => {
   await expect(status).toBeVisible();
   await expect(status).not.toHaveText('Run finished');
 });
+
+test('GPX compatibility checks preserve the saved ride on a failed import', async () => {
+  const page = t.page;
+  await t.openRide('compatibility/read-only.gpx');
+  for (const [name, reason] of [
+    ['future', 'newer version of Companion'],
+    ['invalid', 'invalid GPeeks compatibility']
+  ]) {
+    await page.setInputFiles(
+      '#file',
+      path.join(FIXTURES, 'compatibility', name + '.gpx')
+    );
+    const error = page.getByRole('dialog', { name: 'Cannot open GPX' });
+    await expect(error).toBeVisible({ timeout: 1500 });
+    await expect(error).toContainText(reason);
+    await page.keyboard.press('Escape');
+    await t.expectRide(page, 'read-only.gpx');
+    await page.reload();
+    await t.expectRide(page, 'read-only.gpx');
+  }
+});
+
+test('offline GPX compatibility warning leaves the original bytes available after an update', async () => {
+  const page = await t.openControlledPage();
+  const bytes = readFileSync(path.join(FIXTURES, 'compatibility/future.gpx'));
+  await page.evaluate(
+    async (data) =>
+      rideTest.storage.replaceRide('future.gpx', new Uint8Array(data).buffer),
+    Array.from(bytes)
+  );
+  await t.context.setOffline(true);
+  await page.reload();
+  await expect(page.locator('#storage')).toContainText(
+    'newer version of Companion',
+    { timeout: 1500 }
+  );
+  await expect(page.locator('#dashboard')).toBeHidden();
+  const saved = await page.evaluate(async () =>
+    Array.from(new Uint8Array((await rideTest.storage.loadRide()).file.bytes))
+  );
+  expect(saved).toEqual(Array.from(bytes));
+});

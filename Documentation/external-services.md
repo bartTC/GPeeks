@@ -21,9 +21,21 @@ For what leaves the Mac and how to clear downloaded data, see
 | Apple MapKit                   | Map styles "Map", "Satellite", "Hybrid", and the map view itself | Apple's servers, through the system                                             | Free with macOS, no key                            | Proprietary, Apple's terms                                              |
 | Apple geocoder (`CLGeocoder`)  | Time zone at the start of a track                                | Apple's servers, through the system                                             | Free with macOS, no key, rate limited              | Proprietary, Apple's terms                                              |
 | Google Maps                    | "Open in Google Maps" for a waypoint or a place of supply        | `https://www.google.com/maps/search/…`                                          | A link opened in the browser                       | Not used as data                                                        |
-| GPeeks skill                   | "Get the skill" in Settings › AI Integration                     | [Use the GPeeks skill](../Contrib/Skills)                                       | A link opened in the browser                       | Not used as data                                                        |
+| GPeeks skill                   | "Get the skill" in Settings › AI Integration                     | [Use the GPeeks skill](https://gpeeks.app/go/skill)                             | A link opened in the browser                       | Not used as data                                                        |
+| GPeeks downloads               | "Check for Updates" when opening a newer plan                    | [Mac downloads](https://gpeeks.app/go/download)                                 | A link opened in the browser                       | Not used as data                                                        |
 | GNU licence text               | The licence in About GPeeks                                      | `https://www.gnu.org/licenses/gpl-3.0.html`                                     | A link opened in the browser                       | Not used as data                                                        |
 | Legal notice                   | The legal notice in About GPeeks                                 | `https://gpeeks.app/legal-notice/`                                              | A link opened in the browser                       | Not used as data                                                        |
+
+## Skill and Mac downloads
+
+The browser opens the skill instructions or the Mac download page only on
+request. The links go through gpeeks.app so they can follow a page to a new
+address. Neither link carries route data. The Mac disk image is hosted on
+GitHub.
+
+GPeeks checks file compatibility locally. It cannot verify that an update is
+available. If the download page is unreachable, the same file restrictions
+apply.
 
 ## OpenStreetMap standard tiles
 

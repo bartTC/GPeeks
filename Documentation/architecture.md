@@ -235,6 +235,11 @@ content during saves.
 
 : `GPXLoader` and what it returns: track, points, stretches, climbs, waypoints.
 
+`GPXCompatibility.swift`
+
+: Checks the minimum reader and writer levels and supplies the declaration on
+save.
+
 `Waypoints.swift`
 
 : `WaypointKind`, `FileSettings`, the devices, and `GPXWriter`.

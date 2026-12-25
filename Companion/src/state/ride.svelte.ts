@@ -13,7 +13,7 @@ import {
   restartRide,
   updateRide
 } from '../lib/storage.ts';
-import { readGPX } from '../lib/gpx.ts';
+import { GPXCompatibilityError, readGPX } from '../lib/gpx.ts';
 import { RideSession } from '../lib/forecast.ts';
 import { setActiveRide } from './location.svelte.ts';
 import { settings } from './settings.svelte.ts';
@@ -179,8 +179,12 @@ async function restore() {
       }
     }
     activate(restored, file.id, saved ?? {});
-  } catch {
-    ride.notice('Could not load a saved ride. Use Open GPX to choose a file.');
+  } catch (error) {
+    ride.notice(
+      error instanceof GPXCompatibilityError
+        ? error.message
+        : 'Could not load a saved ride. Use Open GPX to choose a file.'
+    );
   }
 }
 
@@ -253,9 +257,11 @@ export async function openFile(
           session.activity + ' saved. Could not verify offline availability.'
         );
     });
-  } catch {
+  } catch (error) {
     showError(
-      'Could not read the file. Check that it is downloaded to your device and try again.'
+      error instanceof GPXCompatibilityError
+        ? error.message
+        : 'Could not read the file. Check that it is downloaded to your device and try again.'
     );
   }
 }

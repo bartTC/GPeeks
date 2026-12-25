@@ -653,7 +653,7 @@ enum GPXWriter {
 
     /// GPeeks declares the namespace on its own element. A similarly named foreign element
     /// or text merely mentioning that namespace is not owned by this writer.
-    private static func isOwn(_ element: XMLText.Element, named name: String, in text: String) -> Bool {
+    static func isOwn(_ element: XMLText.Element, named name: String, in text: String) -> Bool {
         let qualified = element.path.last ?? ""
         let parts = qualified.split(separator: ":", maxSplits: 1)
         guard parts.count == 2 else { return false }
@@ -669,7 +669,8 @@ enum GPXWriter {
     static func isOwn(_ element: String, attributes: [String: String], named name: String) -> Bool {
         let qualified = element.split(separator: ":", maxSplits: 1)
         guard qualified.count == 2, qualified[1] == name else { return false }
-        return attributes["xmlns:" + qualified[0]] == namespace
+        let expected = name == "compatibility" ? GPXCompatibility.namespace : namespace
+        return attributes["xmlns:" + qualified[0]] == expected
     }
 
     /// Cut-off and stop as the text of a waypoint's <cmt>; nil when it has neither.
@@ -818,6 +819,7 @@ enum GPXWriter {
     ) throws {
         let data = try Data(contentsOf: source)
         var text = try documentText(data)
+        guard try !GPXCompatibility.isReadOnly(text) else { throw GPXError.newerWriter }
         if let declaration = declaration(in: text) {
             let utf8 = text[declaration].replacingOccurrences(
                 of: #"(?i)encoding\s*=\s*["'][^"']*["']"#, with: "encoding=\"UTF-8\"", options: .regularExpression)
@@ -839,6 +841,7 @@ enum GPXWriter {
         if let settings { text = Self.text(text, with: settings, in: zone) }
         if let notes { text = Self.text(text, withNotes: notes) }
         if let name { text = Self.text(text, withName: name) }
+        text = Self.text(text, own: "compatibility", elements: [GPXCompatibility.element])
         // Only actual top-level waypoints are replaced. Commented examples stay byte-for-byte.
         let existing = XMLText.elements(in: text, path: ["gpx", "wpt"])
         let originals = existing.map { String(text[$0.range]) }
@@ -879,6 +882,10 @@ enum GPXWriter {
             throw GPXError.unreadable(L("not a GPX document"))
         }
         text.insert(contentsOf: block, at: at)
+        if target != source, FileManager.default.fileExists(atPath: target.path) {
+            let existing = try documentText(Data(contentsOf: target))
+            guard try !GPXCompatibility.isReadOnly(existing) else { throw GPXError.newerWriter }
+        }
         try Data(text.utf8).write(to: target, options: .atomic)
     }
 

@@ -68,7 +68,7 @@ struct SidePanel: View {
     private var route: some View {
         VStack(alignment: .leading, spacing: 0) {
             if track.hasElevation {
-                SpeedPanel()
+                SpeedPanel().disabled(model.readOnly)
                     .font(.callout)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 10)
@@ -85,6 +85,7 @@ struct SidePanel: View {
                     .overlay(RoundedRectangle(cornerRadius: 7).stroke(Color.primary.opacity(0.15), lineWidth: 0.5))
                     .frame(maxHeight: .infinity)
                     .accessibilityLabel(Text("Notes"))
+                    .disabled(model.readOnly)
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
@@ -515,8 +516,8 @@ struct RouteEndEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             switch end {
-            case .start: start
-            case .finish: finish
+            case .start: start.disabled(model.readOnly)
+            case .finish: finish.disabled(model.readOnly)
             }
             if let warning = end == .start ? model.startWarning : model.finishCutoffWarning {
                 Label(warning, systemImage: "exclamationmark.triangle.fill")
@@ -746,8 +747,9 @@ struct WaypointEditor: View {
                         .padding(.leading, Self.labelWidth + 8)
                     }
                 }
+                .disabled(model.readOnly)
                 HStack {
-                    Button("Delete", role: .destructive) { model.deleteWaypoint(id) }
+                    Button("Delete", role: .destructive) { model.deleteWaypoint(id) }.disabled(model.readOnly)
                     Spacer()
                     Button("Done") { model.editingWaypoint = nil }
                         .keyboardShortcut(.defaultAction)

@@ -217,7 +217,40 @@ final class ViewerModel: ObservableObject {
     nonisolated private static let recentKey = "recentFiles"
 
     @Published var track: GPXTrack?
-    @Published var errorMessage: String?
+    var readOnly: Bool { track?.readOnly == true }
+    var documentTitle: String {
+        guard track != nil else { return "GPeeks" }
+        return readOnly ? trackName + " — " + L("Read Only") : trackName
+    }
+
+    /// The plan is readable, but writing any part of it could discard newer data.
+    var askReadOnly: () -> Bool = {
+        if UserDefaults.standard.bool(forKey: ViewerModel.unattendedKey) { return true }
+        let alert = NSAlert()
+        alert.messageText = L("Open this route as read-only?")
+        alert.informativeText = GPXError.newerWriter.localizedDescription
+        alert.addButton(withTitle: L("Open Read-Only"))
+        alert.addButton(withTitle: L("Cancel")).keyEquivalent = "\u{1b}"
+        alert.addButton(withTitle: L("Check for Updates…"))
+        let choice = alert.runModal()
+        if choice == .alertThirdButtonReturn { NSWorkspace.shared.open(Services.releases) }
+        return choice == .alertFirstButtonReturn
+    }
+
+    @Published private var failure: (message: String, offersUpdate: Bool)?
+    var errorMessage: String? {
+        get { failure?.message }
+        set { failure = newValue.map { ($0, false) } }
+    }
+    var offersUpdate: Bool { failure?.offersUpdate == true }
+
+    private func reportFileError(_ error: Error, saving: Bool = false) {
+        let issue = error as? GPXError
+        let message =
+            saving ? String(format: L("Saving failed: %@"), error.localizedDescription) : error.localizedDescription
+        failure = (message, issue == .newerReader || issue == .newerWriter)
+    }
+
     /// Something to tell that is no error, under a heading of its own. The window shows it;
     /// the model does not, so that it does not wait for an answer where there is no window.
     struct Notice: Equatable {
@@ -286,7 +319,7 @@ final class ViewerModel: ObservableObject {
 
     /// Opens the panel that asks for the track's name, with the name it has.
     func askForName() {
-        guard track != nil else { return }
+        guard !readOnly, track != nil else { return }
         nameDraft = trackName
         renaming = true
     }
@@ -299,6 +332,7 @@ final class ViewerModel: ObservableObject {
 
     /// Gives the track another name. One of nothing but spaces is no name: the track keeps its own.
     func rename(to text: String) {
+        guard !readOnly else { return }
         let name = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard track != nil, !name.isEmpty, name != trackName else { return }
         trackName = name
@@ -317,7 +351,7 @@ final class ViewerModel: ObservableObject {
 
     /// Takes the text of the notes, as it is typed or as an assistant gives it.
     func setNotes(_ text: String) {
-        guard track != nil, text != notes else { return }
+        guard !readOnly, track != nil, text != notes else { return }
         notes = text
         // The letters typed one after the other are one step to take back.
         record(L("Edit Notes"), key: "notes")
@@ -602,7 +636,13 @@ final class ViewerModel: ObservableObject {
     /// What belongs to the route and is kept in its file: the planned start, and what the time
     /// estimate assumes for the route's sport. Each open file has its own.
     @Published var fileSettings = FileSettings.defaults {
-        didSet { if fileSettings != oldValue { fileSettingsChanged(from: oldValue) } }
+        didSet {
+            if readOnly && fileSettings != savedSettings {
+                fileSettings = oldValue
+                return
+            }
+            if fileSettings != oldValue { fileSettingsChanged(from: oldValue) }
+        }
     }
     private var settings: PaceSettings { fileSettings.pace }
     /// The settings as the open file has them, or as they were when a file without any was
@@ -689,14 +729,23 @@ final class ViewerModel: ObservableObject {
         }
         // A save of our own is on its way and settles the matter.
         if autosave != nil { return }
-        // A file that cannot be read is most likely not finished; the next change tries again.
-        guard let loaded = try? GPXLoader.load(url: url) else {
-            knownStamp = stamp
-            pendingStamp = nil
-            return
-        }
+        acceptReload(Result { try GPXLoader.load(url: url) }, from: url, stamp: stamp)
+    }
+
+    private func acceptReload(_ result: Result<GPXTrack, Error>, from url: URL, stamp: Date) {
         knownStamp = stamp
         pendingStamp = nil
+        let loaded: GPXTrack
+        switch result {
+        case .failure(let error):
+            // Incomplete XML can still be in the middle of a write. Only report
+            // a complete document with unsupported or invalid requirements.
+            if let issue = error as? GPXError, issue == .newerReader || issue == .invalidCompatibility {
+                reportFileError(issue)
+            }
+            return
+        case .success(let track): loaded = track
+        }
         // The setting spares the question where reloading loses nothing.
         let unasked = UserDefaults.standard.bool(forKey: Self.autoreloadKey) && !hasUnsavedChanges
         guard unasked || askReload(hasUnsavedChanges) else {
@@ -733,7 +782,8 @@ final class ViewerModel: ObservableObject {
                 $0.coordinate.latitude == $1.coordinate.latitude && $0.coordinate.longitude == $1.coordinate.longitude
                     && $0.elevation == $1.elevation
             }
-        guard sameRoute else {
+        if loaded.readOnly && !readOnly && !askReadOnly() { return }
+        guard sameRoute && readOnly == loaded.readOnly else {
             show(loaded, waypoints: loaded.waypoints, from: url)
             return
         }
@@ -788,11 +838,12 @@ final class ViewerModel: ObservableObject {
                 }
                 // Edits made while the read was in flight still need a discard decision.
                 guard self.documentRevision == revision || self.confirmDiscard() else { return }
+                guard !loaded.readOnly || self.askReadOnly() else { return }
                 self.autosaveFailed = false
                 self.show(loaded, waypoints: loaded.waypoints, from: url)
             } catch {
                 guard let self, self.readGeneration == generation, !Task.isCancelled else { return }
-                self.errorMessage = error.localizedDescription
+                self.reportFileError(error)
             }
         }
         openTask = task
@@ -821,15 +872,7 @@ final class ViewerModel: ObservableObject {
             guard self.fileURL == url, self.documentRevision == revision,
                 Self.stamp(of: url) == stamp
             else { return }
-            self.knownStamp = stamp
-            self.pendingStamp = nil
-            guard case .success(let loaded) = result else { return }
-            let unasked = UserDefaults.standard.bool(forKey: Self.autoreloadKey) && !self.hasUnsavedChanges
-            guard unasked || self.askReload(self.hasUnsavedChanges) else {
-                if !self.hasUnsavedChanges { self.fileChanged() }
-                return
-            }
-            self.reload(loaded, from: url)
+            self.acceptReload(result, from: url, stamp: stamp)
         }
     }
 
@@ -842,9 +885,10 @@ final class ViewerModel: ObservableObject {
         autosaveFailed = false
         do {
             let loaded = try GPXLoader.load(url: url)
+            guard !loaded.readOnly || askReadOnly() else { return }
             show(loaded, waypoints: loaded.waypoints, from: url)
         } catch {
-            errorMessage = error.localizedDescription
+            reportFileError(error)
         }
     }
 
@@ -936,7 +980,7 @@ final class ViewerModel: ObservableObject {
     }
 
     func showReplacePanel() {
-        guard track != nil else { return }
+        guard !readOnly, track != nil else { return }
         let panel = NSOpenPanel()
         panel.title = L("Replace Track")
         panel.message = L(
@@ -954,7 +998,7 @@ final class ViewerModel: ObservableObject {
     /// a route that was changed in another program, which may have dropped them. The other file becomes the open one;
     /// waypoints it has itself are added unless they are among ours already.
     func replaceTrack(with url: URL) {
-        guard track != nil else { return }
+        guard !readOnly, track != nil else { return }
         // The other file becomes the open one here.
         if Self.holder(of: url, except: self) != nil {
             errorMessage = L("This file is open in another window.")
@@ -963,6 +1007,7 @@ final class ViewerModel: ObservableObject {
         if autosaveOn { saveNow() }
         do {
             let loaded = try GPXLoader.load(url: url)
+            guard !loaded.readOnly else { throw GPXError.newerWriter }
             var kept = waypoints
             var astray = 0
             for index in kept.indices {
@@ -1007,7 +1052,7 @@ final class ViewerModel: ObservableObject {
                         astray, carried))
             }
         } catch {
-            errorMessage = error.localizedDescription
+            reportFileError(error)
         }
     }
 
@@ -1245,7 +1290,7 @@ final class ViewerModel: ObservableObject {
 
     /// Makes a waypoint of a suggestion: with its name, its kind and its opening hours as the note.
     func adoptSupply(_ place: SupplyPlace) {
-        guard let track else { return }
+        guard !readOnly, let track else { return }
         let id = max(lastWaypointID, waypoints.map(\.id).max() ?? 0) + 1
         lastWaypointID = id
         var waypoint = Waypoint(
@@ -1465,7 +1510,7 @@ final class ViewerModel: ObservableObject {
     func addWaypoint(
         at coordinate: CLLocationCoordinate2D, kind: WaypointKind, distance known: Double? = nil, name: String? = nil
     ) {
-        guard let track else { return }
+        guard !readOnly, let track else { return }
         // Never an id that a deleted waypoint had: undoing brings that one back.
         let id = max(lastWaypointID, waypoints.map(\.id).max() ?? 0) + 1
         lastWaypointID = id
@@ -1489,7 +1534,7 @@ final class ViewerModel: ObservableObject {
 
     /// Puts a waypoint somewhere else and finds its new place along the track.
     func moveWaypoint(_ id: Int, to coordinate: CLLocationCoordinate2D) {
-        guard let track, let index = waypoints.firstIndex(where: { $0.id == id }) else { return }
+        guard !readOnly, let track, let index = waypoints.firstIndex(where: { $0.id == id }) else { return }
         waypoints[index].coordinate = coordinate
         waypoints[index].distance = GPXLoader.distance(of: coordinate, along: track.points)
         waypoints[index].elevation = waypoints[index].distance.flatMap {
@@ -1504,7 +1549,7 @@ final class ViewerModel: ObservableObject {
     /// The distance is kept as given: where the track passes a place twice, the nearest point
     /// could be on the other pass.
     func moveWaypoint(_ id: Int, toDistance metres: Double) {
-        guard let track, let index = waypoints.firstIndex(where: { $0.id == id }) else { return }
+        guard !readOnly, let track, let index = waypoints.firstIndex(where: { $0.id == id }) else { return }
         let distance = min(track.totalDistance, max(0, metres))
         waypoints[index].coordinate = track.coordinate(at: distance)
         waypoints[index].distance = distance
@@ -1515,6 +1560,7 @@ final class ViewerModel: ObservableObject {
     }
 
     func deleteWaypoint(_ id: Int) {
+        guard !readOnly else { return }
         waypoints.removeAll { $0.id == id }
         if editingWaypoint == id { editingWaypoint = nil }
         if markedWaypoint == id { markedWaypoint = nil }
@@ -1526,7 +1572,7 @@ final class ViewerModel: ObservableObject {
     /// with automatic saving the file has lost them a moment later. Without a waypoint there
     /// is nothing to ask.
     func askToDeleteAllWaypoints() {
-        guard !waypoints.isEmpty, askDeleteAll() else { return }
+        guard !readOnly, !waypoints.isEmpty, askDeleteAll() else { return }
         deleteAllWaypoints()
     }
 
@@ -1545,7 +1591,7 @@ final class ViewerModel: ObservableObject {
 
     /// Every waypoint of the file goes, the hidden ones too. One step to undo.
     func deleteAllWaypoints() {
-        guard !waypoints.isEmpty else { return }
+        guard !readOnly, !waypoints.isEmpty else { return }
         waypoints.removeAll()
         editingWaypoint = nil
         markedWaypoint = nil
@@ -1571,7 +1617,7 @@ final class ViewerModel: ObservableObject {
             set: { value in
                 // A field that only takes the focus writes its value back unchanged; that is no
                 // change, and must not redraw the map's markers or write the file.
-                guard let index = self.waypoints.firstIndex(where: { $0.id == id }),
+                guard !self.readOnly, let index = self.waypoints.firstIndex(where: { $0.id == id }),
                     self.waypoints[index][keyPath: keyPath] != value
                 else { return }
                 self.waypoints[index][keyPath: keyPath] = value
@@ -1592,6 +1638,7 @@ final class ViewerModel: ObservableObject {
 
     /// Hides or shows all the waypoints that match, in one step.
     func setHidden(_ hidden: Bool, where matches: (Waypoint) -> Bool) {
+        guard !readOnly else { return }
         var changed = false
         for index in waypoints.indices where matches(waypoints[index]) && waypoints[index].hidden != hidden {
             waypoints[index].hidden = hidden
@@ -1662,7 +1709,7 @@ final class ViewerModel: ObservableObject {
     /// a place is left out. A waypoint without a name has that of its kind. The editor stays
     /// closed: nobody at the window asked for them.
     @discardableResult func addWaypoints(_ edits: [WaypointEdit]) -> [Int] {
-        guard let track else { return [] }
+        guard !readOnly, let track else { return [] }
         var ids: [Int] = []
         for edit in edits where edit.coordinate != nil || edit.distance != nil {
             // Never an id that a deleted waypoint had: undoing brings that one back.
@@ -1685,7 +1732,7 @@ final class ViewerModel: ObservableObject {
     /// Changes waypoints in one step to undo; an id that no waypoint has is passed over, and
     /// where nothing comes out different there is no step.
     func changeWaypoints(_ edits: [(id: Int, edit: WaypointEdit)]) {
-        guard let track else { return }
+        guard !readOnly, let track else { return }
         var changed = waypoints
         var different = false
         for (id, edit) in edits {
@@ -1703,6 +1750,7 @@ final class ViewerModel: ObservableObject {
 
     /// Deletes waypoints in one step to undo.
     func deleteWaypoints(_ ids: Set<Int>) {
+        guard !readOnly else { return }
         let gone = waypoints.filter { ids.contains($0.id) }.count
         guard gone > 0 else { return }
         waypoints.removeAll { ids.contains($0.id) }
@@ -1737,7 +1785,7 @@ final class ViewerModel: ObservableObject {
 
     /// What the share button hands on: the file as saving would write it now.
     var shared: SharedGPX? {
-        guard track != nil, let source = fileURL else { return nil }
+        guard !readOnly, track != nil, let source = fileURL else { return nil }
         return SharedGPX(
             source: source, waypoints: waypoints, settings: fileSettings, notes: notes, elevations: loadedElevations,
             reversed: reversedSinceSave, zone: timeZone)
@@ -1760,7 +1808,7 @@ final class ViewerModel: ObservableObject {
     /// The menu's: asks first, since the heights of the file are gone once it is saved and
     /// this is no step to undo. A file without heights has none to lose.
     func askToReplaceElevation() {
-        guard let track else { return }
+        guard !readOnly, let track else { return }
         if case .loading = elevationState { return }
         if track.hasElevation {
             let alert = NSAlert()
@@ -1783,7 +1831,7 @@ final class ViewerModel: ObservableObject {
     }
 
     private func fetchElevation() {
-        guard let track else { return }
+        guard !readOnly, let track else { return }
         if case .loading = elevationState { return }
         let load = loadCount
         let source = heightSource
@@ -1840,7 +1888,7 @@ final class ViewerModel: ObservableObject {
     /// worked out anew; saving writes the track that way. No step to undo: doing it again
     /// turns it back.
     func reverseTrack() {
-        guard let old = track else { return }
+        guard !readOnly, let old = track else { return }
         // The heights on their way are for the points in the order they have now.
         if case .loading = elevationState { return }
         endEditing()
@@ -2064,6 +2112,7 @@ final class ViewerModel: ObservableObject {
 
     /// Something that is kept in the file has changed: waypoints, or the file's settings.
     private func fileChanged() {
+        guard !readOnly else { return }
         documentRevision += 1
         hasUnsavedChanges = true
         // Every change goes to the file by itself, once nothing has changed for a moment: the
@@ -2103,6 +2152,7 @@ final class ViewerModel: ObservableObject {
     /// The automatic save runs off the main actor. There is only one writer at a time;
     /// newer edits remain dirty and get their own save after the first result is applied.
     func saveInBackground() {
+        guard !readOnly else { return }
         autosave?.cancel()
         autosave = nil
         guard pendingSave == nil, hasUnsavedChanges, track != nil, let source = fileURL else { return }
@@ -2141,13 +2191,14 @@ final class ViewerModel: ObservableObject {
             noteStamp()
             if hasUnsavedChanges, autosaveOn { fileChanged() }
         case .failure(let error):
-            if !autosaveFailed { errorMessage = String(format: L("Saving failed: %@"), error.localizedDescription) }
+            if !autosaveFailed { reportFileError(error, saving: true) }
             autosaveFailed = true
         }
     }
 
     /// Writes pending changes to the file without asking.
     func saveNow() {
+        guard !readOnly else { return }
         finishBackgroundSave()
         autosave?.cancel()
         autosave = nil
@@ -2173,7 +2224,7 @@ final class ViewerModel: ObservableObject {
         } catch {
             // Tell once, not on every further change.
             if !autosaveFailed {
-                errorMessage = String(format: L("Saving failed: %@"), error.localizedDescription)
+                reportFileError(error, saving: true)
             }
             autosaveFailed = true
         }
@@ -2191,6 +2242,7 @@ final class ViewerModel: ObservableObject {
     /// Writes the track with the current waypoints to a GPX file. Asks where the first time,
     /// so the original is only overwritten if the user chooses it.
     func save(choosingFile: Bool = false) {
+        guard !readOnly else { return }
         finishBackgroundSave()
         guard track != nil, let source = fileURL else { return }
         autosave?.cancel()
@@ -2228,7 +2280,7 @@ final class ViewerModel: ObservableObject {
             noteStamp()
             noteRecent(target)
         } catch {
-            errorMessage = String(format: L("Saving failed: %@"), error.localizedDescription)
+            reportFileError(error, saving: true)
         }
     }
 

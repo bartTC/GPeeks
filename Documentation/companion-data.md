@@ -33,6 +33,10 @@ the filename is unchanged. An invalid file or a failed write leaves the previous
 ride intact. Without a previous ride, a storage failure permits a session in
 memory only. The original file stays unchanged in all cases.
 
+The [compatibility check](companion.md#file-compatibility) works offline. If the
+installed copy cannot read a saved plan, the GPX bytes and ride progress remain
+in the database for a later version to reopen.
+
 A reset keeps the file and break changes, applies the manual average from
 distance zero and clears progress. The dates of the planned start and cut-offs
 stay fixed. Both replacement and reset assign a new ride identifier. A page

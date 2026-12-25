@@ -20,7 +20,7 @@ const namespace = 'urn:gpeeks:gpx:1';
  * Only the first 512 bytes are searched for the XML declaration; FileReader
  * then decodes the whole file with that encoding, or by its byte order mark,
  * or as UTF-8. Resolves to null for anything that is not a usable GPX file
- * and rejects only when the file cannot be read.
+ * and rejects on file read errors or incompatible GPeeks requirements.
  */
 export async function readGPX(
   file: File,
@@ -65,15 +65,41 @@ function text(parent: Element, name: string) {
  * declares the GPeeks namespace itself counts, so a lookalike in a foreign
  * extension, a nested example or an inherited prefix is never read.
  */
-function own(parent: Element, name: string) {
+function own(parent: Element, name: string, uri = namespace) {
   return children(parent, 'extensions').flatMap((group) =>
     Array.from(group.children).filter(
       (child) =>
         child.localName === name &&
         child.prefix &&
-        child.getAttribute('xmlns:' + child.prefix) === namespace
+        child.getAttribute('xmlns:' + child.prefix) === uri
     )
   );
+}
+
+/** Distinguish an update from invalid data and ordinary file read errors. */
+export class GPXCompatibilityError extends Error {
+  constructor(readonly reason: 'newerReader' | 'invalidCompatibility') {
+    super(
+      reason === 'newerReader'
+        ? 'This file requires a newer version of Companion. Go online and update Companion to open it.'
+        : 'This file contains invalid GPeeks compatibility information.'
+    );
+  }
+}
+
+// Companion saves the original bytes and keeps ride edits separately. A
+// higher writer level therefore never prevents it from reading the route.
+function checkCompatibility(root: Element) {
+  const entries = children(root, 'metadata').flatMap((metadata) =>
+    own(metadata, 'compatibility', 'urn:gpeeks:compatibility:1')
+  );
+  if (!entries.length) return;
+  const reader = entries[0].getAttribute('minReader') ?? '';
+  const writer = entries[0].getAttribute('minWriter') ?? '';
+  const level = /^[1-9][0-9]{0,8}$/;
+  if (entries.length !== 1 || !level.test(reader) || !level.test(writer))
+    throw new GPXCompatibilityError('invalidCompatibility');
+  if (Number(reader) > 1) throw new GPXCompatibilityError('newerReader');
 }
 
 /**
@@ -284,6 +310,7 @@ export function parseGPX(
   const root = doc.documentElement;
   if (root.localName !== 'gpx' || doc.querySelector('parsererror')) return null;
 
+  checkCompatibility(root);
   const tracks = children(root, 'trk')
     .flatMap((track) => children(track, 'trkseg'))
     .map((segment) => points(segment, 'trkpt'))

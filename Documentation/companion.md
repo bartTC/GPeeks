@@ -5,6 +5,14 @@ supply a plan, including the sport and settings used to estimate moving time.
 Companion reads the file locally. Its copy of the plan and the progress of the
 ride stay separate from the original file.
 
+## File compatibility
+
+Companion checks the [minimum reader level](file-format.md#file-compatibility)
+on import and on reopening a saved ride. It accepts a file without a declaration
+or with reader level 1. A higher level requires an update. A malformed or
+repeated declaration prevents import. A valid writer level of 2 still allows a
+ride at reader level 1 because Companion never rewrites the GPX.
+
 ## Tracks and routes
 
 Companion reads the character encoding from the XML declaration, a byte order

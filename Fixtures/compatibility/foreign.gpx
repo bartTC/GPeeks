@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="GPeeks fixtures" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>Foreign</name>
+    <desc>A later writer with minReader="9" minWriter="9".</desc>
+    <extensions><c:compatibility xmlns:c="urn:other" createdWith="9.0" minReader="9" minWriter="9"/></extensions>
+  </metadata>
+  <trk>
+    <name>Foreign</name>
+    <trkseg>
+      <trkpt lat="54.30650" lon="13.09000"><ele>100</ele></trkpt>
+      <trkpt lat="54.30740" lon="13.09000"><ele>100</ele></trkpt>
+      <trkpt lat="54.30830" lon="13.09000"><ele>100</ele></trkpt>
+      <trkpt lat="54.30920" lon="13.09000"><ele>100</ele></trkpt>
+      <trkpt lat="54.31010" lon="13.09000"><ele>100</ele></trkpt>
+      <trkpt lat="54.31100" lon="13.09000"><ele>100</ele></trkpt>
+      <trkpt lat="54.31190" lon="13.09000"><ele>100</ele></trkpt>
+      <trkpt lat="54.31280" lon="13.09000"><ele>100</ele></trkpt>
+      <trkpt lat="54.31370" lon="13.09000"><ele>100</ele></trkpt>
+      <trkpt lat="54.31460" lon="13.09000"><ele>100</ele></trkpt>
+      <trkpt lat="54.31550" lon="13.09000"><ele>100</ele></trkpt>
+    </trkseg>
+  </trk>
+</gpx>

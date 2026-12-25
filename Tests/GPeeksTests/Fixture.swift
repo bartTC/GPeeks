@@ -44,6 +44,24 @@ enum TestDefaults {
 /// GPX files made up for the tests, so that every number a test expects can be worked out
 /// from what is written here.
 enum Fixture {
+    static var compatibility: String {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "development"
+        return
+            #"<gpeeks:compatibility xmlns:gpeeks="urn:gpeeks:compatibility:1" createdWith="\#(version)" minReader="1" minWriter="1"/>"#
+    }
+
+    /// The rest of a saved document must still match byte for byte.
+    static func withRequirements(_ document: String) -> String {
+        let metadata = """
+              <metadata>
+                <extensions>
+                  \(compatibility)
+                </extensions>
+              </metadata>
+            """
+        return document.replacingOccurrences(of: "GPX/1/1\">\n", with: "GPX/1/1\">\n" + metadata + "\n")
+    }
+
     /// Two waypoints as another program would write them: the first with all that GPeeks does
     /// not read (a time, a link, an extension of the other program), 2 km along the line; the
     /// second 7 km along it.

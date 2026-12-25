@@ -168,6 +168,7 @@ struct GPXTrack {
     /// The notes on the route as a whole, as the file carries them in an element of GPeeks' own
     /// (GPXWriter.notesElement); empty where it has none.
     var notes = ""
+    var readOnly = false
 
     var hasElevation: Bool { minElevation != nil }
     /// How many stretches of about 100 m the track has, whether or not it has heights: what
@@ -343,6 +344,7 @@ enum GPXError: LocalizedError, Equatable {
     /// Not XML, or XML that breaks off or contradicts itself, at that line of the file.
     case brokenXML(line: Int)
     case noPoints
+    case newerReader, newerWriter, invalidCompatibility
 
     var errorDescription: String? {
         switch self {
@@ -350,6 +352,9 @@ enum GPXError: LocalizedError, Equatable {
         case .empty: return L("The file is empty.")
         case .brokenXML(let line):
             return String(format: L("This is not a GPX file: its XML is broken in line %d."), line)
+        case .newerReader: return L("This file requires a newer version of GPeeks. Update GPeeks to open it.")
+        case .newerWriter: return L("This file requires a newer version of GPeeks to save changes.")
+        case .invalidCompatibility: return L("The file contains invalid GPeeks compatibility information.")
         case .noPoints: return L("The file has no track or route points.")
         }
     }
@@ -375,6 +380,7 @@ enum GPXLoader {
         // What the parser itself says of an error is a number and no help: the line is.
         guard parser.parse() else { throw GPXError.brokenXML(line: delegate.errorLine ?? parser.lineNumber) }
         let xml = try GPXWriter.documentText(data)
+        let readOnly = try GPXCompatibility.isReadOnly(xml)
         let originals = GPXWriter.waypointTexts(in: xml)
         for index in delegate.waypoints.indices {
             if let source = delegate.waypoints[index].index, originals.indices.contains(source) {
@@ -413,7 +419,7 @@ enum GPXLoader {
             runs: runs(points, segmentLengths: raw.map(\.count), grades: stretches, totalDistance: distance),
             waypoints: waypoints(delegate.waypoints, along: points),
             settings: delegate.settings.map(FileSettings.init(attributes:)),
-            notes: delegate.notes ?? ""
+            notes: delegate.notes ?? "", readOnly: readOnly
         )
     }
 
@@ -454,7 +460,7 @@ enum GPXLoader {
             ascent: ascent, descent: descent, minElevation: elevations.min(), maxElevation: elevations.max(),
             stretches: stretches,
             runs: runs(points, segmentLengths: segments.map(\.count), grades: stretches, totalDistance: distance),
-            waypoints: track.waypoints, settings: track.settings, notes: track.notes)
+            waypoints: track.waypoints, settings: track.settings, notes: track.notes, readOnly: track.readOnly)
     }
 
     /// The same track with a height for every point, once the heights were found elsewhere
@@ -473,7 +479,7 @@ enum GPXLoader {
             runs: runs(
                 points, segmentLengths: track.segments.map(\.count), grades: stretches,
                 totalDistance: track.totalDistance),
-            waypoints: track.waypoints, settings: track.settings, notes: track.notes)
+            waypoints: track.waypoints, settings: track.settings, notes: track.notes, readOnly: track.readOnly)
     }
 
     /// The track point nearest to a place, and how far away it is in metres.

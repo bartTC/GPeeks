@@ -79,7 +79,7 @@ extension AllTests {
             ).replacingOccurrences(
                 of: "#1",
                 with: Self.point(3, inner: "<ele>30</ele><extensions><x:hr xmlns:x=\"urn:x\">140</x:hr></extensions>"))
-            #expect(written == expected)
+            #expect(written == Fixture.withRequirements(expected))
         }
 
         /// Two segments of 2 and 3 points: the first takes the 3 of the second, backwards, the
@@ -113,7 +113,7 @@ extension AllTests {
             // Turned twice, it is the file it was.
             let back = written.deletingLastPathComponent().appendingPathComponent("back.gpx")
             try GPXWriter.write([], reversed: true, source: written, to: back)
-            #expect(try String(contentsOf: back, encoding: .utf8) == text)
+            #expect(try String(contentsOf: back, encoding: .utf8) == Fixture.withRequirements(text))
         }
 
         /// A route beside a track is the plan the track was made from (TomTom writes both): only
@@ -140,7 +140,7 @@ extension AllTests {
             let expected = text.replacingOccurrences(of: Self.point(5), with: "#5")
                 .replacingOccurrences(of: Self.point(6), with: Self.point(5))
                 .replacingOccurrences(of: "#5", with: Self.point(6))
-            #expect(written == expected)
+            #expect(written == Fixture.withRequirements(expected))
         }
 
         /// Heights that were fetched are for the points in their new order.

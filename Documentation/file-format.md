@@ -1,10 +1,8 @@
 # The GPeeks file format
 
-What GPeeks keeps in a GPX file, and what it does not. A GPeeks file is a plain
-GPX 1.1 file: there is no format of GPeeks' own, only four elements of its own
-in the places GPX has for such things, and a few rules for the standard elements
-of a waypoint. Any program that reads GPX reads the file; what it does not know,
-it skips.
+GPeeks stores a plan in a GPX 1.1 file. Four extensions describe the plan. A
+separate declaration records the minimum support needed to read or change that
+plan. Other GPX readers can ignore these extensions.
 
 For ordinary use, the GPX file itself is what to save and share: it carries the
 waypoints, route settings and notes. Hidden waypoints are stored in GPeeks
@@ -34,6 +32,10 @@ The notes on the route
 
 : `gpeeks:notes` in the `<extensions>` of `<metadata>`
 
+The minimum reader and writer levels
+
+: `gpeeks:compatibility` in the `<extensions>` of `<metadata>`
+
 Heights of the track
 
 : `<ele>` of each `<trkpt>`, or of each `<rtept>` in a file without a track,
@@ -62,11 +64,10 @@ What GPeeks works out, and the suggested places of supply
   closed.
 - **No OpenStreetMap data.** Surfaces and places of supply are read from the
   extracts on the Mac; only a suggestion taken over becomes a waypoint.
-- **No mark of GPeeks on the file.** `creator`, `<time>` and the rest of
-  `<metadata>` stay as the file came.
 
 ## What GPeeks leaves alone
 
+- The original `creator` and the time in `<metadata>`.
 - The track: points, segments, time stamps, and the extensions of other programs
   (heart rate, power, colours of the line). Only `<ele>` is written, and only in
   the case above.
@@ -279,11 +280,48 @@ GPeeks writes `<ele>` into the track only when heights were fetched: for a file
 that had none, or with Edit > Replace Elevation Data…. They are ordinary GPX;
 nothing in the file says where they came from.
 
+## File compatibility
+
+The Mac app and the skill record two minimum levels each time they save a GPX.
+The reader level covers understanding the plan. The writer level covers
+preserving it through an edit. Both products currently support level 1 for each.
+Companion supports reader level 1 and stores ride changes separately.
+
+```xml
+<gpeeks:compatibility xmlns:gpeeks="urn:gpeeks:compatibility:1"
+  createdWith="1.3" minReader="1" minWriter="1"/>
+```
+
+In this example, a reader at level 1 can open a plan saved by GPeeks 1.3.
+`createdWith` identifies the last GPeeks release or skill that wrote the file,
+for example `GPeeks skill 6`. It is informational and can be absent. The GPX
+version and the original `creator` stay unchanged.
+
+| minReader                        | minWriter      | Mac             | Companion       | Skill           |
+| -------------------------------- | -------------- | --------------- | --------------- | --------------- |
+| No declaration                   | No declaration | Read and edit   | Read            | Read and edit   |
+| 1                                | 1              | Read and edit   | Read            | Read and edit   |
+| 1                                | 2              | Read only       | Read            | Inspect only    |
+| 2                                | 2              | Update required | Update required | Update required |
+| Invalid or duplicate declaration | —              | Reject          | Reject          | Reject          |
+
+The file can contain one declaration directly under `gpx/metadata/extensions`.
+Its prefix must be declared on the element itself with the namespace shown
+above. A different prefix works. A different namespace or an element inside
+another extension has no effect. Both minima are required on a declaration. Each
+is a decimal integer from 1 to 999,999,999 with no sign, spaces or leading
+zeros. A file that requires a higher reader level cannot be edited even if the
+writer level is 1.
+
+The declaration has a stable namespace so it remains recognisable across changes
+to the plan elements. Releases that predate the check can ignore the
+declaration. Other programs may also discard it when saving a GPX.
+
 ## The namespace
 
-GPeeks' own elements are in the namespace `urn:gpeeks:gpx:1`. GPeeks writes them
-with the prefix `gpeeks` and declares the namespace on each element itself, not
-on `<gpx>`, so that an element can be copied or removed without touching the
+The four plan elements are in the namespace `urn:gpeeks:gpx:1`. GPeeks writes
+them with the prefix `gpeeks` and declares the namespace on each element itself,
+not on `<gpx>`, so that an element can be copied or removed without touching the
 rest of the file.
 
 - `waypoint`, `settings` and `hidden` are empty: everything is in attributes,
@@ -296,8 +334,9 @@ rest of the file.
   `settings`, `hidden` and `notes` must be direct children of
   `<metadata><extensions>`. Lookalikes nested inside a foreign element are not
   GPeeks data.
-- An attribute GPeeks does not know is skipped on reading and is gone after the
-  next save: the elements are written anew each time.
+- GPeeks rewrites its own elements on save. An unknown attribute can be lost. A
+  new attribute that must survive an edit requires a higher writer level unless
+  older writers already preserve it.
 - There is no schema (XSD) for the namespace and no `xsi:schemaLocation` for it.
   The `1` in the name is the version; it changes if an attribute ever changes
   its meaning.

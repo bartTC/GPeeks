@@ -9,6 +9,12 @@ the notes on the route while preserving the original track and unrelated data.
 Heights and the track name change only when requested. What it still gets wrong
 is in [Known issues](known-issues.md).
 
+The [file compatibility check](file-format.md#file-compatibility) runs before
+the route replaces the open one. A higher writer requirement still allows
+viewing. It rules out editing, automatic saves, Save As and generation of a copy
+for sharing. The writer checks the source on disk again at save time and checks
+an existing destination before replacing it.
+
 For developers, the sections below start with the save entry points, then trace
 reading and writing, their trade-offs and the checks required for changes. The
 reader uses an event parser; the writer patches the original file text rather
@@ -93,10 +99,12 @@ structure. The prefix need not be `gpeeks`. A namespace mentioned in an
 unrelated attribute or an element nested within foreign data does not claim
 ownership.
 
-After parsing, `GPXLoader` works out the distances, the stretches and the
-climbs, and places each waypoint along the track. A waypoint's `source` is the
-place of its `<wpt>` in the file; it is nil for a hidden waypoint and for one
-added in the app. The writer needs it to find the waypoint's text again.
+After XML parsing, `GPXCompatibility` checks the declaration in the original
+document. `GPXLoader` records whether the plan is read-only on the track. It
+then works out the distances, the stretches and the climbs, and places each
+waypoint along the track. A waypoint's `source` is the place of its `<wpt>` in
+the file; it is nil for a hidden waypoint and for one added in the app. The
+writer needs it to find the waypoint's text again.
 
 ## Writing
 
@@ -107,10 +115,10 @@ file. The source is the file on disk, the target is the same file or a copy.
 
 GPeeks keeps the parsed route and plan, plus original waypoint XML for
 transferring or hiding waypoints. So the writer does not build the document: it
-reads the source again as text and changes only what GPeeks owns. The track, the
-metadata, other programs' extensions, the indentation and the digits of the
-numbers stay as they were. Of the track only three things are ever changed, and
-only when asked for: its direction, the heights and the name.
+reads the source again as text and changes only what GPeeks owns. Unrelated
+metadata, foreign extensions and unchanged numbers retain their original text.
+Of the track only three things are ever changed, and only when asked for: its
+direction, the heights and the name.
 
 The steps, in this order:
 
@@ -146,14 +154,16 @@ The steps, in this order:
    the file has no such element afterwards.
 7. **The name of the track**, if it was changed (File > Rename…, or a double
    click on the name in the toolbar): see below.
-8. **Waypoints**: all `<wpt>` elements are cut out of the text and their texts
+8. **Compatibility** records the release and the minimum reader and writer
+   levels in a single declaration.
+9. **Waypoints**: all `<wpt>` elements are cut out of the text and their texts
    kept. Then one block of `<wpt>` elements is put before the first `<trk>` or
    `<rte>`, in the order of the waypoints in the app.
-9. **Write** the text as UTF-8 with `.atomic`: to a temporary file that then
-   takes the place of the target, so there is never half a file.
+10. **Write** the text as UTF-8 with `.atomic`: to a temporary file that then
+    takes the place of the target, so there is never half a file.
 
-For steps 4 to 6, `<metadata>` and its `<extensions>` are made where the file
-has none, and an `<extensions>` left empty is removed.
+For steps 4 to 6 and 8, `<metadata>` and its `<extensions>` are made where the
+file has none, and an `<extensions>` left empty is removed.
 
 ### The name of the track
 

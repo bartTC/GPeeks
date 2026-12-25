@@ -11,6 +11,10 @@ changes takes effect at once, and each change is one step of Undo. The assistant
 never saves: GPeeks saves by itself where its setting says so, and otherwise the
 user does.
 
+For a [read-only plan](file-format.md#file-compatibility), the assistant can
+inspect the route and change display settings. Calls that would change
+waypoints, notes or route settings fail before editing the plan.
+
 GPeeks sends nothing anywhere for this. What the assistant reads goes where that
 assistant sends it: see
 [Data on the Mac and on the network](data-on-disk.md#what-leaves-the-mac).

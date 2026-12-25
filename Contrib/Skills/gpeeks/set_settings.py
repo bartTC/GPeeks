@@ -37,7 +37,12 @@ Only the standard library is used.
 """
 import argparse, math, re, sys
 from datetime import datetime
+from pathlib import Path
+from runpy import run_path
 from html import unescape
+
+# In isolated mode (-I) Python excludes the script directory from imports.
+Metadata = run_path(str(Path(__file__).with_name("compatibility.py")))["Metadata"]
 
 NAMESPACE = "urn:gpeeks:gpx:1"
 # Drag area in m2 and rolling resistance, as in GPeeks (RideModel.swift). GPeeks also makes
@@ -191,31 +196,9 @@ def pace(kmh):
 
 
 def put(text, element, old=OWN):
-    """The text of the file with GPeeks' element in its <metadata>, in place of the one it had;
-    without an element, with the one it had taken out."""
+    """Replace the previous settings or notes, preserving unrelated XML."""
     text = old.sub("", text)
-    if element is None:
-        return text
-    own = "      " + element + "\n"
-    block = "    <extensions>\n" + own + "    </extensions>\n"
-    metadata = re.search(r"<metadata\b[^>/]*>.*?</metadata\s*>", text, re.S)
-    if metadata:
-        inner = text[metadata.start():metadata.end()]
-        opened = re.search(r"<extensions\b[^>/]*>[ \t]*\r?\n?", inner)
-        if opened:
-            at = metadata.start() + opened.end()
-            return text[:at] + own + text[at:]
-        close = re.search(r"[ \t]*</metadata", inner)
-        at = metadata.start() + close.start()
-        return text[:at] + ("" if at == 0 or text[at - 1] == "\n" else "\n") + block + text[at:]
-    empty = re.search(r"<metadata\s*/>", text)
-    if empty:
-        return text[:empty.start()] + "<metadata>\n" + block + "  </metadata>" + text[empty.end():]
-    root = re.search(r"<gpx\b[^>]*>[ \t]*\r?\n?", text)
-    if not root:
-        sys.exit("not a GPX document")
-    at = root.end()
-    return text[:at] + ("" if text[at - 1] == "\n" else "\n") + "  <metadata>\n" + block + "  </metadata>\n" + text[at:]
+    return Metadata(text).append([element]) if element else text
 
 
 def main():
@@ -259,6 +242,7 @@ def main():
 
     with open(args.route, encoding="utf-8") as f:
         text = f.read()
+    metadata = Metadata(text)
     points = profile(text)
     if len(points) < 2:
         sys.exit("no track in %s" % args.route)
@@ -385,6 +369,7 @@ def main():
     if new == stored and notes == before:
         print("nothing to write")
         return
+    text = metadata.for_edit()
     if new != stored:
         names = [n for n in ORDER if n in new] + [n for n in new if n not in ORDER]
         element = '<gpeeks:settings xmlns:gpeeks="%s" ' % NAMESPACE + " ".join('%s="%s"' % (n, new[n]) for n in names) + "/>"
@@ -393,8 +378,7 @@ def main():
         escaped = notes.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\r", "&#13;")
         text = put(text, '<gpeeks:notes xmlns:gpeeks="%s">%s</gpeeks:notes>' % (NAMESPACE, escaped) if notes else None, NOTES)
     out = args.out or args.route
-    with open(out, "w", encoding="utf-8") as f:
-        f.write(text)
+    Metadata.save(out, text)
     print("wrote the %s to %s" % (" and the ".join(w for w, changed in (("settings", new != stored), ("notes", notes != before)) if changed), out))
 
 

@@ -675,7 +675,8 @@ extension AllTests {
                       <trkpt lat="53.6027" lon="13.2"><ele>4.0</ele></trkpt>
                 """
             #expect(
-                try String(contentsOf: target, encoding: .utf8) == text.replacingOccurrences(of: points, with: expected)
+                try String(contentsOf: target, encoding: .utf8)
+                    == Fixture.withRequirements(text).replacingOccurrences(of: points, with: expected)
             )
         }
 
@@ -702,7 +703,7 @@ extension AllTests {
             try GPXWriter.write([], elevations: [1, 2], source: source, to: target)
             #expect(
                 try String(contentsOf: target, encoding: .utf8)
-                    == text.replacingOccurrences(of: "<ele>7</ele>", with: "<ele>1.0</ele>")
+                    == Fixture.withRequirements(text).replacingOccurrences(of: "<ele>7</ele>", with: "<ele>1.0</ele>")
                     .replacingOccurrences(of: "<ele>8</ele>", with: "<ele>2.0</ele>"))
         }
 
@@ -752,8 +753,7 @@ extension AllTests {
             #expect(try GPXLoader.load(url: target).notes == "Other")
         }
 
-        /// Notes of nothing but spaces are none: the element goes, and with it the <extensions>
-        /// that were made for it. The settings beside the notes stay.
+        /// Removing blank notes leaves the compatibility declaration and any settings intact.
         @Test func noNotesOnTheRoute() throws {
             let source = try source()
             let waypoints = try GPXLoader.load(url: source).waypoints
@@ -766,7 +766,13 @@ extension AllTests {
                 try #require(none.range(of: "<metadata>"))
                     .upperBound..<(try #require(none.range(of: "</metadata>")))
                     .lowerBound]
-            #expect(metadata.trimmingCharacters(in: .whitespacesAndNewlines) == "<name>Line</name>")
+            #expect(
+                metadata.trimmingCharacters(in: .whitespacesAndNewlines) == """
+                    <name>Line</name>
+                        <extensions>
+                          \(Fixture.compatibility)
+                        </extensions>
+                    """)
             #expect(try GPXLoader.load(url: target).notes == "")
             #expect(try GPXLoader.load(url: target).name == "Line")
 

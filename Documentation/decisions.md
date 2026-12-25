@@ -9,6 +9,20 @@ preserves, what hiding a waypoint means, and how map data and opening hours are
 handled. Build and testing choices follow. For the implementation layout, see
 [Architecture](architecture.md).
 
+## Compatibility depends on the plan in the file
+
+Two files from the same release can require different support. An older reader
+can still use an ordinary plan. A new field may be safe to ignore for
+calculations but disappear when an older writer rebuilds the settings. Separate
+[reader and writer levels](file-format.md#file-compatibility) allow that plan to
+open without risking the field on save. A reader that cannot interpret the plan
+stops before replacing the current route.
+
+Each writer records the lowest levels needed for the data it saves. This lets an
+installed reader recognise a future requirement without a list of future app
+versions or a network request. The declaration must reach readers before the
+first incompatible change.
+
 ## The settings of a route are in its file
 
 Start time, day and night, the sport, rider and bike are saved in the GPX file

@@ -400,3 +400,10 @@
 "No start time" = "Keine Startzeit";
 "Remove Start Time" = "Startzeit entfernen";
 "Remove Finish Time" = "Zielzeit entfernen";
+"This file requires a newer version of GPeeks. Update GPeeks to open it." = "Diese Datei benötigt eine neuere Version von GPeeks. Aktualisiere GPeeks, um sie zu öffnen.";
+"This file requires a newer version of GPeeks to save changes." = "Zum Speichern von Änderungen an dieser Datei wird eine neuere Version von GPeeks benötigt.";
+"The file contains invalid GPeeks compatibility information." = "Die Datei enthält ungültige Angaben zur GPeeks-Kompatibilität.";
+"Read Only" = "Schreibgeschützt";
+"Open this route as read-only?" = "Diese Strecke schreibgeschützt öffnen?";
+"Open Read-Only" = "Schreibgeschützt öffnen";
+"Check for Updates…" = "Nach Updates suchen …";

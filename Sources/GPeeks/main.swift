@@ -109,6 +109,8 @@ struct FileCommands: Commands {
                 .prefix(ViewerModel.recentMenuLimit))
     }
 
+    private var canEdit: Bool { focused?.track != nil && focused?.readOnly == false }
+
     var body: some Commands {
         CommandGroup(replacing: .appInfo) {
             Button("About GPeeks") { Credits.showAbout() }
@@ -132,7 +134,7 @@ struct FileCommands: Commands {
             Divider()
             Button("Replace Track…") { ViewerModel.front?.showReplacePanel() }
                 .keyboardShortcut("o", modifiers: [.command, .shift])
-                .disabled(focused?.track == nil)
+                .disabled(!canEdit)
         }
         CommandGroup(replacing: .undoRedo) {
             // Without a window of ours in front they go to the text being typed; see undoOrRedo.
@@ -150,13 +152,13 @@ struct FileCommands: Commands {
             Divider()
             // Asks first, though it is one step to undo: it takes them all at once.
             Button("Delete All Waypoints…") { ViewerModel.front?.askToDeleteAllWaypoints() }
-                .disabled(focused?.waypoints.isEmpty ?? true)
+                .disabled(!canEdit || focused?.waypoints.isEmpty != false)
             // Asks first: it is no step to undo.
             Button("Replace Elevation Data…") { ViewerModel.front?.askToReplaceElevation() }
-                .disabled(focused?.track == nil)
+                .disabled(!canEdit)
             // No question and no step to undo: doing it again turns the track back.
             Button("Reverse Track") { ViewerModel.front?.reverseTrack() }
-                .disabled(focused?.track == nil)
+                .disabled(!canEdit)
         }
         CommandGroup(before: .toolbar) {
             Button("Show Whole Track") { ViewerModel.front?.showWholeTrack() }
@@ -196,13 +198,13 @@ struct FileCommands: Commands {
             Divider()
             Button("Save") { ViewerModel.front?.save() }
                 .keyboardShortcut("s")
-                .disabled(focused?.track == nil || focused?.hasUnsavedChanges != true)
+                .disabled(!canEdit || focused?.hasUnsavedChanges != true)
             Button("Save As…") { ViewerModel.front?.save(choosingFile: true) }
                 .keyboardShortcut("s", modifiers: [.command, .shift])
-                .disabled(focused?.track == nil)
+                .disabled(!canEdit)
             // The name of the track, which the toolbar shows: not that of the file.
             Button("Rename…") { ViewerModel.front?.askForName() }
-                .disabled(focused?.track == nil)
+                .disabled(!canEdit)
             Divider()
             Button("Show in Finder") {
                 if let url = ViewerModel.front?.fileURL { NSWorkspace.shared.activateFileViewerSelecting([url]) }

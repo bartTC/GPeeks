@@ -168,6 +168,63 @@ class ScriptTests(unittest.TestCase):
         self.assertIn(TRACK, text)
         return ElementTree.fromstring(text)
 
+    def test_format_compatibility(self):
+        for name in ("future", "read-only", "invalid", "compatible", "foreign"):
+            source = (ROOT / "Fixtures/compatibility" / f"{name}.gpx").read_bytes()
+            for script in ("settings", "waypoints"):
+                with self.subTest(name=name, script=script):
+                    self.route.write_bytes(source)
+                    if script == "settings":
+                        result = self.settings("--power", "180", check=False)
+                    else:
+                        result = self.add([{"name": "Tea", "km": 0}], check=False)
+                    if name in ("future", "read-only", "invalid"):
+                        self.assertNotEqual(result.returncode, 0)
+                        self.assertIn("invalid" if name == "invalid" else "newer", result.stderr.lower())
+                        self.assertEqual(self.route.read_bytes(), source)
+                    else:
+                        self.assertEqual(result.returncode, 0, result.stderr)
+                        root = ElementTree.parse(self.route).getroot()
+                        (entry,) = root.findall(META + "{urn:gpeeks:compatibility:1}compatibility", NS)
+                        self.assertEqual(entry.get("minReader"), "1")
+                        self.assertEqual(entry.get("minWriter"), "1")
+                        self.assertTrue(entry.get("createdWith", "").startswith("GPeeks skill "))
+                        if name == "foreign":
+                            self.assertIsNotNone(root.find(META + "{urn:other}compatibility", NS))
+
+    def test_out_cannot_replace_a_protected_gpx(self):
+        for name in ("future", "read-only", "invalid"):
+            protected = (ROOT / "Fixtures/compatibility" / f"{name}.gpx").read_bytes()
+            for script in ("settings", "waypoints"):
+                with self.subTest(name=name, script=script):
+                    self.copy.write_bytes(protected)
+                    if script == "settings":
+                        result = self.settings("--power", "180", "--out", self.copy, check=False)
+                    else:
+                        result = self.add([{"name": "Tea", "km": 0}], "--out", self.copy, check=False)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertEqual(self.copy.read_bytes(), protected)
+                    self.assertEqual(self.route.read_text(), ROUTE)
+
+    def test_explicit_closing_tag_is_replaced_with_the_declaration(self):
+        text = (ROOT / "Fixtures/compatibility/compatible.gpx").read_text()
+        self.route.write_text(text.replace("/>", "></c:compatibility>", 1))
+        self.settings("--power", "150")
+        root = ElementTree.parse(self.route).getroot()
+        self.assertEqual(len(root.findall(META + "{urn:gpeeks:compatibility:1}compatibility", NS)), 1)
+
+    def test_read_only_estimate_and_repeated_edits(self):
+        data = (ROOT / "Fixtures/compatibility/read-only.gpx").read_bytes()
+        self.route.write_bytes(data)
+        self.settings()
+        self.assertEqual(self.route.read_bytes(), data)
+        self.route.write_text(ROUTE.replace(TRACK, '<metadata><name>Café</name><extensions/></metadata>' + TRACK))
+        self.settings("--power", "150")
+        self.add([{"name": "Water", "km": 1}])
+        root = self.read_route()
+        self.assertEqual(root.findtext("metadata/name", namespaces=NS), "Café")
+        self.assertEqual(len(root.findall(META + "{urn:gpeeks:compatibility:1}compatibility", NS)), 1)
+
     def test_karoo_waypoint_on_nearest_track_point(self):
         self.add(
             [
@@ -184,8 +241,8 @@ class ScriptTests(unittest.TestCase):
             self.copy,
         )
         root = self.read_route(copy=True)
-        self.assertEqual(root[0].tag, "{http://www.topografix.com/GPX/1/1}wpt")
-        point = root[0]
+        self.assertEqual(root[0].tag, "{http://www.topografix.com/GPX/1/1}metadata")
+        (point,) = root.findall("wpt", NS)
         self.assertEqual((float(point.get("lat")), float(point.get("lon"))), (0, 0.01))
         label = " · by Sat 12:00 · Stop 1:15 h"
         self.assertEqual(point.findtext("name", namespaces=NS), "Tea & cake" + label)

@@ -22,6 +22,8 @@ is never sent anywhere.
 | Surface and supply                       | which regions the track runs through, by downloading their extracts           | Geofabrik                                                     |
 | Heights                                  | the numbers of the terrain tiles the track runs through, each about 6 km wide | Amazon S3                                                     |
 | The time zone                            | the first point of the track, once for each area of half a degree             | Apple's geocoder                                              |
+| "Get the skill"                          | a request for the skill page, without route data                              | gpeeks.app, in the browser                                    |
+| "Check for Updates"                      | a request for the download page, without the file or its name                 | gpeeks.app, in the browser                                    |
 | "Open in Google Maps"                    | the place and name of that one waypoint, when the user chooses it             | Google, in the browser                                        |
 
 Nothing is fetched for the surface, the supply and the heights until the user
@@ -89,10 +91,10 @@ to.
 
 ### The GPX file
 
-Waypoints, the settings of the route and the notes on it are saved into the GPX
-file itself: by Save, or two seconds after each change where the setting says
-so. [The GPeeks file format](file-format.md) says what GPeeks writes and what it
-leaves alone. Nothing is written next to it.
+Waypoints, route settings, notes and compatibility requirements are saved into
+the GPX file itself: by Save, or two seconds after each change where the setting
+says so. [The GPeeks file format](file-format.md) says what GPeeks writes and
+what it leaves alone. Nothing is written next to it.
 
 ### The socket for assistants: `~/Library/Application Support/GPeeks`
 

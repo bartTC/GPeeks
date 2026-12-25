@@ -18,6 +18,7 @@ extension AllTests {
 
             struct Track: Decodable {
                 let points: Int
+                let readOnly: Bool?
                 let km: Double
                 let waypoints: Int?
                 let heights: Bool?
@@ -29,11 +30,15 @@ extension AllTests {
             }
 
             private enum Key: CodingKey { case error, line }
-            private enum Failure: String, Decodable { case empty, noPoints, brokenXML }
+            private enum Failure: String, Decodable {
+                case empty, noPoints, brokenXML, newerReader, invalidCompatibility
+            }
 
             init(from decoder: Decoder) throws {
                 let row = try decoder.container(keyedBy: Key.self)
                 switch try row.decodeIfPresent(Failure.self, forKey: .error) {
+                case .newerReader: self = .fails(.newerReader)
+                case .invalidCompatibility: self = .fails(.invalidCompatibility)
                 case .empty: self = .fails(.empty)
                 case .noPoints: self = .fails(.noPoints)
                 case .brokenXML: self = .fails(.brokenXML(line: try row.decode(Int.self, forKey: .line)))
@@ -85,6 +90,7 @@ extension AllTests {
                     #expect(throws: error) { try load(path) }
                 case .track(let row):
                     let track = try load(path)
+                    #expect(track.readOnly == (row.readOnly ?? false))
                     #expect(track.points.count == row.points)
                     #expect(abs(track.totalDistance / 1000 - row.km) <= max(0.02, row.km * 0.005))
                     #expect(track.waypoints.count == (row.waypoints ?? 0))
@@ -156,6 +162,11 @@ extension AllTests {
             ).update(container, state: state)
             #expect(container.map.overlays.count >= 2)
 
+            if track.readOnly {
+                #expect(model.shared == nil)
+                #expect(try Data(contentsOf: copy) == Data(contentsOf: Self.url(path)))
+                return
+            }
             // A change, saved: the file is read back as the window has it.
             model.addWaypoint(at: track.coordinate(at: track.totalDistance / 2), kind: .water)
             model.saveNow()
@@ -340,8 +351,10 @@ extension AllTests {
             var dayNight = true
         }
 
-        static let plausible = ["2027-07-23T07:00:00+02:00", "2027-07-23T08:00:00+02:00", "2027-07-23T09:00:00+02:00"]
-        static let times: [String: Times] = [
+        nonisolated static let plausible = [
+            "2027-07-23T07:00:00+02:00", "2027-07-23T08:00:00+02:00", "2027-07-23T09:00:00+02:00",
+        ]
+        nonisolated static let times: [String: Times] = [
             "waypoints/cutoffs-plausible.gpx": Times(
                 start: "2027-07-23T06:00:00+02:00", finish: "2027-07-24T06:00:00+02:00", waypoints: plausible),
             "waypoints/cutoffs-without-start.gpx": Times(

@@ -1,3 +1,10 @@
 /* English is the language of the source; only texts whose key is not the text itself are listed. */
 /* unit of metres climbed */
 "gain.unit" = "m";
+"This file requires a newer version of GPeeks. Update GPeeks to open it." = "This file requires a newer version of GPeeks. Update GPeeks to open it.";
+"This file requires a newer version of GPeeks to save changes." = "This file requires a newer version of GPeeks to save changes.";
+"The file contains invalid GPeeks compatibility information." = "The file contains invalid GPeeks compatibility information.";
+"Read Only" = "Read Only";
+"Open this route as read-only?" = "Open this route as read-only?";
+"Open Read-Only" = "Open Read-Only";
+"Check for Updates…" = "Check for Updates…";

@@ -599,6 +599,11 @@ enum MCPTools {
         }
         let model = try chosen(arguments, among: routes)
         guard let track = model.track else { return "{}" }
+        if model.readOnly
+            && ["add_waypoints", "update_waypoints", "delete_waypoints", "set_settings", "set_notes"].contains(name)
+        {
+            throw Problem(text: "This route is read-only. Update GPeeks to edit it.")
+        }
         switch name {
         case "get_overview": return overview(of: model, track)
         case "get_section": return section(of: model, track, in: try range(arguments, of: track, needed: true))
