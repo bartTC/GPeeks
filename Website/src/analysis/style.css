@@ -144,6 +144,40 @@
 		padding: 1rem;
 		color: var(--color-ink);
 	}
+	& #model-panel {
+		& h2 {
+			font-size: var(--text-h4);
+		}
+		& h3 {
+			font-size: var(--text-h4);
+		}
+		& .analysis > * + * {
+			margin-top: 1rem;
+		}
+		& .analysis > h3 {
+			margin-top: 2rem;
+		}
+		& .analysis > p {
+			font-size: 0.9375rem;
+		}
+		& .tools {
+			gap: 0.75rem;
+		}
+		& .plot-box {
+			min-height: 15rem;
+		}
+		& .split {
+			grid-template-columns: minmax(0, 1fr) clamp(17rem, 29vw, 23rem);
+		}
+		@media (width < 42rem) {
+			& .split {
+				grid-template-columns: minmax(0, 1fr);
+			}
+			& .plots {
+				--gutter: 8rem;
+			}
+		}
+	}
 	& .plots {
 		min-width: 0;
 		font-size: var(--text-small);

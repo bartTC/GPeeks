@@ -7,16 +7,17 @@ import DarkBand from './DarkBand.astro';
 interface Props {
 	title: string;
 	overview?: boolean;
+	compact?: boolean;
 }
 
-const { title, overview = false } = Astro.props;
+const { title, overview = false, compact = false } = Astro.props;
 ---
 
 <DarkBand>
 	<div
 		class:list={[
 			'page',
-			overview ? 'py-10 tablet:py-16' : 'py-16 tablet:py-25',
+			overview || compact ? 'py-10 tablet:py-16' : 'py-16 tablet:py-25',
 		]}
 	>
 		<h1

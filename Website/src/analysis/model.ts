@@ -49,7 +49,22 @@ export function profile(ride: Ride, average?: number) {
 	});
 }
 export type Segment = ReturnType<typeof profile>[number];
-export type Grouping = 'gradient' | 'hour' | 'quarter' | 'climb' | 'limit';
+export type Grouping =
+	| 'gradient'
+	| 'surface'
+	| 'hour'
+	| 'quarter'
+	| 'climb'
+	| 'limit';
+
+export const surfaceNames = {
+	asphalt: 'Asphalt',
+	compacted: 'Compacted',
+	gravel: 'Gravel',
+	dirt: 'Dirt',
+	cobbles: 'Cobbles and paving',
+	unknown: 'Unknown',
+};
 export function summary(data: Segment[]) {
 	const top = [...data]
 		.sort((a, b) => b.loss_s - a.loss_s)
@@ -100,6 +115,9 @@ export function groups(data: Segment[], mode: Grouping) {
 			buckets.set(name, b);
 		}
 		switch (mode) {
+			case 'surface':
+				add(surfaceNames[s.surface]);
+				break;
 			case 'gradient':
 				add(grade(s.slope));
 				break;

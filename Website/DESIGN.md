@@ -412,6 +412,9 @@ Start an overview or documentation article with its title on a dark band.
   logo. Leave 40 px above and below it on phones and 64 px from tablet width.
   Narrow the letters on small screens with the font's width axis so
   “Documentation” fits at the shared size.
+- **Interactive analysis.** Time breakdown uses `compact` for the same spacing
+  as an overview with a Heading 1 title. This leaves room to open the first
+  example on a laptop screen.
 - **Article.** Use Heading 1 with a link back to Documentation underneath in
   Label type. Leave 64 px above and below on phones and 100 px from tablet
   width.
@@ -1168,6 +1171,31 @@ under “How the numbers come about”. It uses the available window width. Keep
 desktop columns in narrower windows and let wide data tables scroll horizontally
 within the page. There is no separate phone layout.
 
+Example routes, Calculation guide and Speed model share a single panel beside
+Open GPX. The active button has a red underline. On narrow screens the three
+panel controls stay on one row below Open GPX. The speed model has an explicit
+sport selector for cycling, hiking and running. Start with cycling. Opening a
+GPX selects its sport and clears the experiments. Previewing a route keeps the
+active experiment. Identify the source of the starting values beside the
+selector. Only the matching sport starts from the loaded route settings. Keep
+each sport’s inputs while switching sports and leave the route calculation and
+its selected analysis untouched.
+
+The example browser pairs a searchable list with a single preview. Limit the
+height of the list and scroll it independently. Each example has an elevation
+profile, a description and a specific result to check. Selecting a row changes
+only the preview. Opening it loads the GPX, selects the relevant analysis and
+collapses the list. Keep the hint visible with the original settings. Build
+previews from the example files and load the selected GPX on demand. Use a solid
+Start analysis button in the preview and an outlined Open GPX button above it.
+
+Calculation guide uses the same space as Example routes. Open the topic for the
+preview or the loaded example. For a personal GPX, start with stops and breaks.
+Keep the topic list and the article independently scrollable. On narrow screens
+a select replaces the list. Selecting Calculation guide again or pressing Escape
+restores the previous panel. Keep the route search and the current analysis
+intact.
+
 The settings have the names and the order of the Mac app. Each value is text
 with a dotted underline and turns into a field on a click. Return and leaving
 the field keep the change, Escape takes it back. Once something was changed,
@@ -1186,6 +1214,13 @@ Fatigue is the difference to Companion's estimate of the same ride at 0 %. Use
 ink for riding, the muted colour for fatigue, the action colour for stopped time
 and the marker colour for breaks. Show the parts in seconds so that a reader can
 add them up.
+
+Surface compares the saved matches with asphalt on a bike or firm ground on
+foot. Keep this comparison separate from the duration breakdown, which already
+includes the surface. Compare both routes at zero fatigue for each surface
+class. Show the remaining effect of fatigue for the route as a whole. With an
+entered average, keep both finish times equal and compare intermediate arrivals.
+The mountain sample opens this view directly.
 
 Keep the route and settings above the analysis views. Build the selected view on
 demand. A reference plan, the comparison recording and experimental inputs stay

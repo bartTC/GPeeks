@@ -43,6 +43,7 @@ export const breakdown = test.extend('sheet', async ({ page }, {
 	const result = page.locator('#result');
 	const rows = page.locator('#waypoints tbody tr');
 	const analysis = page.locator('#analysis');
+	const experiment = page.locator('#model-panel');
 	const position = page.getByRole('slider', { name: 'Position on the route' });
 	const average = page.locator('#value-speed');
 	const calculate = page.getByRole('button', { name: 'Calculate the average' });
@@ -81,14 +82,19 @@ export const breakdown = test.extend('sheet', async ({ page }, {
 		return Object.fromEntries(terms.map((key, i) => [key, values[i]]));
 	}
 	async function demo() {
-		await page
-			.getByRole('button', { name: 'Use the Companion demo route' })
-			.click();
+		if (await page.locator('#examples').isHidden())
+			await page.locator('#browse').click();
+		await page.locator('[data-route]').filter({ hasText: 'MSR 2027' }).click();
+		await page.locator('#examples [data-open]:visible').click();
 		await expect(page.locator('#name')).toHaveText('MSR 2027');
+		await expect(page.locator('[data-view="Profile"]')).toHaveAttribute(
+			'aria-pressed',
+			'true',
+		);
 	}
 	async function view(name: string) {
 		await page.getByRole('button', { name, exact: true }).click();
-		await expect(analysis).toBeVisible();
+		await expect(name === 'Speed model' ? experiment : analysis).toBeVisible();
 		await page.setViewportSize({ width: 768, height: 800 });
 		expect(
 			await page.evaluate(
@@ -103,6 +109,7 @@ export const breakdown = test.extend('sheet', async ({ page }, {
 		result,
 		rows,
 		analysis,
+		experiment,
 		position,
 		average,
 		calculate,

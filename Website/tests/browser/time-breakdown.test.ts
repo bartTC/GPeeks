@@ -19,11 +19,189 @@ const plan = breakdown.extend('plan', async ({ page, sheet }) => {
 });
 
 breakdown(
+	'the example browser filters previews before opening a route',
+	async ({ page, sheet }) => {
+		const browser = page.locator('#examples');
+		const search = browser.getByRole('searchbox');
+		const preview = browser.locator('[data-preview]:visible');
+		const rows = browser.locator('[data-route]:visible');
+		await expect(browser).toBeVisible();
+		const files: string[] = [];
+		page.on('request', (request) => {
+			if (new URL(request.url()).pathname.endsWith('.gpx'))
+				files.push(request.url());
+		});
+		await page.addScriptTag({ path: 'node_modules/axe-core/axe.min.js' });
+		expect(await violations(page)).toEqual([]);
+		await page.setViewportSize({ width: 1280, height: 800 });
+		const action = await box(preview.locator('[data-open]'));
+		expect(action.y + action.height).toBeLessThanOrEqual(800);
+		for (const width of [1280, 768, 390]) {
+			await page.setViewportSize({ width, height: 820 });
+			expect(
+				await page.evaluate(() => document.documentElement.scrollWidth),
+			).toBeLessThanOrEqual(width);
+		}
+		await search.fill('  MIDNIGHT ');
+		await expect(rows).toHaveCount(2);
+		await rows.filter({ hasText: 'A late walk' }).click();
+		await expect(preview).toContainText('hiking-midnight.gpx');
+		await expect(sheet.result).toBeHidden();
+		await search.fill('nothing matches this');
+		await expect(preview).toHaveCount(0);
+		await browser.getByRole('button', { name: 'Clear search' }).click();
+		await expect(search).toHaveValue('');
+		await search.fill('hiking-grades.gpx');
+		expect(files).toHaveLength(0);
+		await preview.locator('[data-open]').click();
+		await expect(page.locator('#name')).toHaveText('Hiking grades');
+		await expect(browser).toBeHidden();
+		expect(files).toHaveLength(1);
+		await expect(page.locator('[data-view="Profile"]')).toHaveAttribute(
+			'aria-pressed',
+			'true',
+		);
+		const guide = page.locator('#example-guide');
+		await expect(guide).toBeVisible();
+		await sheet.change('climbRate', '450');
+		await expect(guide).toBeHidden();
+		await sheet.reset.click();
+		await expect(guide).toBeVisible();
+		const toggle = page.locator('#browse');
+		await toggle.click();
+		await expect(search).toHaveValue('');
+		await rows.filter({ hasText: 'MSR 2027' }).click();
+		await toggle.click();
+		await expect(page.locator('#name')).toHaveText('Hiking grades');
+		const chooser = page.waitForEvent('filechooser');
+		await page.getByRole('button', { name: 'Open GPX' }).click();
+		await (await chooser).setFiles(route);
+		await expect(page.locator('#name')).toHaveText('Cutoffs and stops');
+		await expect(guide).toBeHidden();
+	},
+);
+
+breakdown(
+	'each example opens its advertised analysis with a valid plan',
+	async ({ page, sheet }) => {
+		const browser = page.locator('#examples');
+		const open = browser.locator('[data-open]:visible');
+		for (const row of await browser.locator('[data-route]').all()) {
+			if (await browser.isHidden()) await page.locator('#browse').click();
+			await row.click();
+			const view = await open.getAttribute('data-target');
+			await open.click();
+			await expect(browser).toBeHidden();
+			await expect(
+				view === 'Breakdown' ? sheet.result : sheet.analysis,
+			).toBeVisible();
+			await expect(page.locator('#views [aria-pressed=true]')).toHaveAttribute(
+				'data-view',
+				view!,
+			);
+			await expect(page.locator('#message')).toBeEmpty();
+		}
+	},
+);
+
+breakdown(
+	'the speed model returns to the selected analysis and uses its sport',
+	async ({ page, sheet }) => {
+		const model = page.getByRole('button', {
+			name: 'Speed model',
+			exact: true,
+		});
+		await expect(model).toBeVisible();
+		await sheet.file.setInputFiles('../Fixtures/surface/hiking.gpx');
+		await sheet.view('Surface');
+		await model.click();
+		await expect(
+			sheet.experiment.getByLabel('Maximum ascent · m/h'),
+		).toHaveValue('300');
+		await expect(
+			sheet.experiment.getByRole('radio', { name: 'Hiking' }),
+		).toBeChecked();
+		const duration = await sheet.duration();
+		const ascent = sheet.experiment.getByLabel('Maximum ascent · m/h');
+		await ascent.fill('425');
+		await sheet.experiment.getByRole('radio', { name: 'Running' }).check();
+		await expect(ascent).toHaveValue('600');
+		await sheet.experiment.getByRole('radio', { name: 'Hiking' }).check();
+		await expect(ascent).toHaveValue('425');
+		await model.click();
+		await expect(sheet.experiment).toBeHidden();
+		await expect(page.locator('#value-climbRate')).toContainText('300');
+		expect(await sheet.duration()).toBe(duration);
+		await expect(page.locator('[data-view="Surface"]')).toHaveAttribute(
+			'aria-pressed',
+			'true',
+		);
+		await expect(sheet.analysis.locator('table').first()).toBeVisible();
+	},
+);
+
+breakdown(
+	'speed models switch sports without a file and follow the next opened route',
+	async ({ page, sheet }) => {
+		const model = page.locator('#speed-model');
+		const { experiment } = sheet;
+		const cycling = experiment.getByRole('radio', { name: 'Cycling' });
+		const running = experiment.getByRole('radio', { name: 'Running' });
+		const hiking = experiment.getByRole('radio', { name: 'Hiking' });
+		const flat = experiment.getByLabel('Flat speed · km/h');
+		await model.click();
+		await expect(cycling).toBeChecked();
+		for (const width of [1280, 768, 390, 360]) {
+			await page.setViewportSize({ width, height: 800 });
+			const buttons = await page.locator('#launcher [aria-expanded]').all();
+			const positions = await Promise.all(buttons.map(box));
+			expect(positions.every((b) => b.y === positions[0].y)).toBe(true);
+			expect(
+				await page.evaluate(() => document.documentElement.scrollWidth),
+			).toBeLessThanOrEqual(width);
+		}
+		await page.setViewportSize({ width: 1280, height: 800 });
+		await expect(page.locator('#examples')).toBeHidden();
+		await hiking.check();
+		await expect(flat).toHaveValue('4.5');
+		await running.check();
+		await expect(flat).toHaveValue('10');
+		await flat.fill('13');
+		await flat.press('Tab');
+		await page.locator('#guide-toggle').click();
+		await expect(experiment).toBeHidden();
+		await model.click();
+		await expect(running).toBeChecked();
+		await expect(flat).toHaveValue('13');
+		await experiment.getByRole('button', { name: 'Reset experiment' }).click();
+		await expect(flat).toHaveValue('10');
+		await page.locator('#browse').click();
+		await expect(experiment).toBeHidden();
+		await page
+			.locator('[data-route]')
+			.filter({ hasText: 'Steep climbs on foot' })
+			.click();
+		await page.getByRole('button', { name: 'Start analysis' }).click();
+		await expect(page.locator('#name')).toHaveText('Hiking grades');
+		await model.click();
+		await expect(hiking).toBeChecked();
+		await page.keyboard.press('Escape');
+		await expect(experiment).toBeHidden();
+		await expect(model).toBeFocused();
+		await sheet.demo();
+		await sheet.change('power', '175');
+		await model.click();
+		await expect(cycling).toBeChecked();
+		await expect(experiment.getByLabel('Power · W')).toHaveValue('175');
+	},
+);
+
+breakdown(
 	'the physics plot also works before opening a file',
 	async ({ page, sheet }) => {
 		await expect(sheet.result).toBeHidden();
-		await page.locator('#physics-only').click();
-		await expect(sheet.analysis.locator('.plot')).toBeVisible();
+		await page.locator('#speed-model').click();
+		await expect(sheet.experiment.locator('.plot')).toBeVisible();
 		await sheet.file.setInputFiles(route);
 		await expect(sheet.result).toBeVisible();
 		await expect(sheet.rows.last().locator('td').nth(5)).toHaveText('18:12:14');
@@ -72,7 +250,10 @@ plan(
 		await expect(page.locator('#summary dt')).toHaveText(['Total']);
 		await expect(page.locator('#summary dd')).toHaveText(['18 h 12 min']);
 		// An edited file can be chosen again under the same name.
-		await Promise.all([page.waitForEvent('filechooser'), file.click()]);
+		await Promise.all([
+			page.waitForEvent('filechooser'),
+			page.getByRole('button', { name: 'Open GPX' }).click(),
+		]);
 		await expect(file).toHaveValue('');
 		await expect(result).toBeVisible();
 		await page.getByLabel('From the start').check();
@@ -302,14 +483,94 @@ plan(
 );
 
 breakdown(
+	'the calculation guide shares the browser and restores the filtered route',
+	async ({ page, sheet }) => {
+		const browser = page.locator('#examples');
+		const toggle = page.locator('#guide-toggle');
+		const guide = page.locator('#calculation-guide');
+		const topic = guide.locator('article:visible');
+		const search = browser.getByRole('searchbox');
+		const start = browser.getByRole('button', { name: 'Start analysis' });
+		await expect(toggle).toBeVisible();
+		await expect(guide).toBeHidden();
+		const before = await box(browser);
+		await toggle.click();
+		await expect(browser).toBeHidden();
+		await expect(topic).toHaveAttribute('id', 'guide-surface');
+		const after = await box(guide);
+		expect(after.y).toBe(before.y);
+		expect(after.height).toBeLessThanOrEqual(before.height);
+		await page.addScriptTag({ path: 'node_modules/axe-core/axe.min.js' });
+		expect(await violations(page)).toEqual([]);
+		await page.locator('#browse').click();
+		await search.fill('MSR 2027');
+		await toggle.click();
+		await expect(topic).toHaveAttribute('id', 'guide-power');
+		await page.keyboard.press('Escape');
+		await expect(toggle).toBeFocused();
+		await expect(search).toHaveValue('MSR 2027');
+		await start.click();
+		await expect(page.locator('#name')).toHaveText('MSR 2027');
+		await sheet.change('power', '175');
+		await toggle.click();
+		await expect(topic).toHaveAttribute('id', 'guide-power');
+		await toggle.click();
+		await expect(guide).toBeHidden();
+		await expect(browser).toBeHidden();
+		await expect(page.locator('#value-power')).toHaveText('175 W');
+		await expect(page.locator('[data-view="Profile"]')).toHaveAttribute(
+			'aria-pressed',
+			'true',
+		);
+		await toggle.click();
+		await sheet.file.setInputFiles(route);
+		await expect(page.locator('#name')).toHaveText('Cutoffs and stops');
+		await expect(guide).toBeHidden();
+		await toggle.click();
+		await expect(topic).toHaveAttribute('id', 'guide-stops');
+		await page.locator('#speed-model').click();
+		await expect(guide).toBeHidden();
+		await expect(sheet.experiment.locator('.plot')).toBeVisible();
+	},
+);
+
+breakdown(
+	'the guide switches topics at narrow widths without widening the page',
+	async ({ page, sheet }) => {
+		await expect(sheet.result).toBeHidden();
+		await page.setViewportSize({ width: 390, height: 820 });
+		await page.locator('#guide-toggle').click();
+		const guide = page.locator('#calculation-guide');
+		const select = guide.getByRole('combobox');
+		for (const option of await select.locator('option').all()) {
+			const id = await option.getAttribute('value');
+			await select.selectOption(id!);
+			await expect(guide.locator('article:visible')).toHaveAttribute(
+				'id',
+				'guide-' + id,
+			);
+			expect(
+				await guide.evaluate((el) => el.scrollWidth <= el.clientWidth),
+			).toBe(true);
+		}
+		await page.setViewportSize({ width: 1024, height: 820 });
+		await expect(guide.locator('[aria-pressed=true]')).toHaveAttribute(
+			'aria-controls',
+			'guide-uphill',
+		);
+	},
+);
+
+breakdown(
 	'the data table can scroll without widening the page or the technical notes',
 	async ({ page, sheet }) => {
 		await sheet.file.setInputFiles(
 			'../Fixtures/waypoints/cutoffs-without-start.gpx',
 		);
 		await sheet.legs.check();
-		const notes = page.locator('#fatigue');
-		await expect(notes.locator('article').first()).toBeVisible();
+		await page.locator('#guide-toggle').click();
+		const notes = page.locator('#calculation-guide');
+		await notes.locator('[aria-controls="guide-power"]').click();
 		for (const width of [768, 809, 810, 1024, 1280]) {
 			await page.setViewportSize({ width, height: 800 });
 			const rect = await box(page.locator('#breakdown'));
@@ -319,14 +580,12 @@ breakdown(
 					() => document.documentElement.scrollWidth <= innerWidth,
 				),
 			).toBe(true);
-			for (const section of await notes.locator('section').all()) {
-				const title = await box(section.getByRole('heading', { level: 3 }));
-				const content = await box(section.locator('article').first());
-				expect(title.x + title.width).toBeLessThan(content.x);
-				expect(content.x + content.width).toBeLessThanOrEqual(
-					rect.x + rect.width,
-				);
-			}
+			const menu = await box(notes.locator('[data-topics]'));
+			const content = await box(notes.locator('article:visible'));
+			expect(menu.x + menu.width).toBeLessThanOrEqual(content.x);
+			expect(content.x + content.width).toBeLessThanOrEqual(
+				rect.x + rect.width,
+			);
 		}
 	},
 );
@@ -335,6 +594,9 @@ breakdown(
 	'fatigue examples match the demo route within half a minute',
 	async ({ page, sheet }) => {
 		await sheet.demo();
+		await page.locator('#guide-toggle').click();
+		await page.locator('[aria-controls="guide-offset"]').click();
+		await expect(page.locator('#example')).toBeVisible();
 		const examples = page.locator('#example tbody tr');
 		await expect(examples).toHaveCount(2);
 		for (const [index, percent] of ['1', '2'].entries()) {
@@ -349,6 +611,22 @@ breakdown(
 				).toBeLessThanOrEqual(30);
 			}
 		}
+	},
+);
+
+breakdown(
+	'the route profile applies the saved surface before the ascent limit',
+	async ({ sheet }) => {
+		await sheet.file.setInputFiles('../Fixtures/surface/running.gpx');
+		await sheet.view('Profile');
+		const slider = sheet.analysis.getByRole('slider');
+		await slider.press('End');
+		await slider.press('ArrowLeft');
+		const inspector = sheet.analysis.locator('.inspector');
+		await expect(inspector.locator('h3')).toHaveText('Stretch 5 of 6');
+		await expect(inspector).toContainText('dirt');
+		// On this flat stretch, 10 km/h times the dirt factor of 0.9.
+		await expect(inspector).toContainText('9.00 km/h');
 	},
 );
 
@@ -414,19 +692,19 @@ breakdown(
 );
 
 breakdown('physics applies the descent limit', async ({ sheet }) => {
-	const { demo, view, analysis, change } = sheet;
+	const { demo, view, experiment, change } = sheet;
 	await demo();
 	await change('fatigue', '2');
 	await change('offset', '0');
-	await view('Physics');
-	const descent = analysis.getByLabel('Descent · km/h');
+	await view('Speed model');
+	const descent = experiment.getByLabel('Descent · km/h');
 	await descent.fill('45');
 	await descent.press('Tab');
-	const slider = analysis.getByRole('slider');
+	const slider = experiment.getByRole('slider');
 	await slider.fill('120');
-	await expect(analysis.locator('.facts')).toContainText('45.00 km/h');
+	await expect(experiment.locator('.facts')).toContainText('45.00 km/h');
 	await slider.press('ArrowLeft');
-	await expect(analysis.locator('.facts')).toContainText('31.50 km/h');
+	await expect(experiment.locator('.facts')).toContainText('31.50 km/h');
 });
 
 breakdown(
@@ -545,5 +823,88 @@ breakdown(
 		await page.addScriptTag({ path: 'node_modules/axe-core/axe.min.js' });
 		await page.locator('#value-power').click();
 		expect(await violations(page)).toEqual([]);
+	},
+);
+
+breakdown(
+	'the mountain sample compares surface, cut-offs and fixed averages',
+	async ({ page, sheet }) => {
+		const { analysis, change, view } = sheet;
+		await page.locator('#examples [data-open]:visible').click();
+		await expect(page.locator('[data-view="Surface"]')).toHaveAttribute(
+			'aria-pressed',
+			'true',
+		);
+		await expect(analysis.locator('.facts').first()).toContainText('99.95%');
+		const tables = analysis.locator('table');
+		const totals = tables.first().locator('tbody tr');
+		// The two cycling runs have the same 70 minutes of planned stops.
+		await expect(totals.first()).toContainText('15:06:55');
+		await expect(totals.last()).toContainText('15:49:08');
+		await expect(analysis.locator('.facts').first()).toContainText('+0:42:13');
+		const station = tables.nth(1).locator('tbody tr').first();
+		expect((await cells(station)).slice(-2)).toEqual(['+0:00:44', '−0:01:26']);
+		await expect(station.locator('.changed')).toHaveCount(1);
+		await expect(tables.last().locator('tbody tr')).toHaveCount(4);
+		await view('Surface');
+		await expect(
+			analysis.getByRole('button', { name: 'Dirt', exact: true }),
+		).toBeVisible();
+		await analysis.getByRole('button', { name: 'Dirt', exact: true }).click();
+		await expect(analysis.locator('.selection').first()).toHaveAttribute(
+			'd',
+			/^M/,
+		);
+		await expect(analysis.getByRole('slider')).not.toHaveValue('0');
+		const group = analysis.getByLabel('Group by');
+		await group.selectOption('gradient');
+		await expect(tables.nth(2).locator('thead th')).toHaveCount(4);
+		await group.selectOption('sections');
+		await expect(tables.nth(2).locator('tbody tr')).toHaveCount(10);
+		const download = page.waitForEvent('download');
+		await analysis.getByRole('button', { name: 'Export surface' }).click();
+		const csv = readFileSync(await (await download).path(), 'utf8')
+			.trimEnd()
+			.split(/\r?\n/);
+		expect(csv).toHaveLength(2001);
+		expect(csv[0]).toContain('arrival_change_s');
+		await change('speed', '25');
+		await expect(
+			analysis.locator('.facts').first().locator('dd').last(),
+		).toHaveText('0:00:00');
+		await expect(station.locator('td').nth(2)).toHaveText('−0:02:17');
+		await expect(
+			tables.nth(1).locator('tbody tr').last().locator('td').nth(2),
+		).toHaveText('0:00:00');
+		await page.addScriptTag({ path: 'node_modules/axe-core/axe.min.js' });
+		expect(await violations(page)).toEqual([]);
+	},
+);
+
+breakdown(
+	'saved surface on foot, profile highlights and a switch to an unmatched route',
+	async ({ sheet }) => {
+		const { file, view, analysis } = sheet;
+		await file.setInputFiles('../Fixtures/surface/hiking.gpx');
+		await view('Surface');
+		await expect(analysis.locator('table')).toHaveCount(3);
+		await expect(
+			analysis.locator('.facts').last().locator('dd').first(),
+		).toHaveText('+0:00:13');
+		await view('Profile');
+		await analysis.getByLabel('Group by').selectOption('surface');
+		await analysis.getByRole('button', { name: 'Dirt', exact: true }).click();
+		await expect(analysis.locator('.inspector h3')).toHaveText(
+			'Stretch 5 of 6',
+		);
+		await view('Surface');
+		await expect(analysis.getByRole('slider')).toHaveValue('4');
+		await file.setInputFiles('../Fixtures/surface/running.gpx');
+		await view('Surface');
+		await expect(analysis.locator('table').first()).toContainText('min/km');
+		await file.setInputFiles(route);
+		await view('Surface');
+		await expect(analysis.locator('table')).toHaveCount(0);
+		await expect(analysis).toContainText('no usable surface matches');
 	},
 );

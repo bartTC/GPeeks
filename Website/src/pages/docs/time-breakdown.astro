@@ -1,7 +1,6 @@
 ---
 import '../../analysis/style.css';
-import sample from '../../assets/msr.gpx?url';
-import ReferenceList from '../../components/ReferenceList.astro';
+import { routes, guideGroups } from '../../analysis/examples';
 import TitleBand from '../../components/TitleBand.astro';
 import Base from '../../layouts/Base.astro';
 
@@ -14,7 +13,7 @@ const page = {
 const views = [
 	'Breakdown',
 	'Profile',
-	'Physics',
+	'Surface',
 	'Sensitivity',
 	'Comparison',
 	'Forecast',
@@ -60,38 +59,525 @@ const power = [
 ---
 
 <Base page={page} dark>
-	<TitleBand title={page.title} />
-	<div id="breakdown" data-sample={sample}>
-		<div class="page pt-16 pb-28 desktop:pb-36">
-			<div class="max-w-doc text-large">
-				<p>
-					The duration of a route is made up of moving time, fatigue, stopped
-					time per hour and planned breaks. The times on this page come from the
-					same code as in GPeeks Companion. The sport saved in the GPX file
-					selects the cycling, hiking or running model.
-				</p>
-			</div>
-			<div class="mt-8 flex flex-wrap items-end gap-8">
-				<label class="flex flex-col gap-2 font-medium text-ink">
-					GPX file
-					<input
-						id="file"
-						type="file"
-						accept=".gpx,application/gpx+xml,application/xml,text/xml"
-						class="text-base font-normal text-text file:mr-4 file:h-12 file:rounded-full file:border-0 file:bg-ink file:px-6 file:font-medium file:text-paper"
-					/>
-				</label>
+	<TitleBand title={page.title} compact />
+	<div id="breakdown">
+		<div class="page pt-8 pb-16">
+			<p class="text-large">
+				The time estimate uses the same cycling, hiking and running models as
+				GPeeks Companion.
+			</p>
+			<div
+				id="launcher"
+				class="scroll-mt-5 my-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-ink max-[46rem]:gap-x-3"
+			>
+				<input
+					id="file"
+					type="file"
+					hidden
+					accept=".gpx,application/gpx+xml,application/xml,text/xml"
+				/>
 				<button
-					id="sample"
+					id="open-file"
 					type="button"
-					class="h-12 cursor-pointer rounded-full border border-line px-6 font-medium text-ink hover:border-ink"
+					class="flex h-10 cursor-pointer items-center gap-2 rounded-full border border-line px-4 font-medium hover:border-ink hover:bg-panel"
 				>
-					Use the Companion demo route
+					<svg
+						width="18"
+						height="18"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.7"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path d="M3 19V5a1 1 0 0 1 1-1h5l2 3h8a1 1 0 0 1 1 1v2M3 19l3-9h16l-3 9z" />
+					</svg>
+					Open GPX…
 				</button>
-				<button id="physics-only" class="command" type="button">
-					Explore the speed model
+				<button
+					type="button"
+					id="browse"
+					aria-controls="examples"
+					aria-expanded="true"
+					class="flex items-center gap-2 font-medium"
+				>
+					<span class="max-[32rem]:hidden">Example routes</span>
+					<span class="min-[32rem]:hidden">Examples</span>
+					<span class="text-small text-muted">{routes.length}</span>
+					<svg
+						class="in-aria-expanded:rotate-180"
+						width="16"
+						height="16"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="2"
+						aria-hidden="true"
+					>
+						<path d="m6 9 6 6 6-6" />
+					</svg>
+				</button>
+				<button
+					type="button"
+					id="guide-toggle"
+					aria-controls="calculation-guide"
+					aria-expanded="false"
+					class="flex items-center gap-2 font-medium"
+				>
+					<svg
+						width="18"
+						height="18"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.7"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14" />
+					</svg>
+					<span class="max-[32rem]:hidden">Calculation guide</span>
+					<span class="min-[32rem]:hidden">Guide</span>
+				</button>
+				<button
+					id="speed-model"
+					type="button"
+					class="flex items-center gap-2 font-medium"
+					aria-expanded="false"
+					aria-controls="model-panel"
+				>
+					<svg
+						width="18"
+						height="18"
+						viewBox="0 0 24 24"
+						fill="none"
+						stroke="currentColor"
+						stroke-width="1.7"
+						stroke-linejoin="round"
+						aria-hidden="true"
+					>
+						<path d="M3 3v17h18M6 15l4-6 4 3 6-8" />
+					</svg>
+					Speed model
 				</button>
 			</div>
+			<div
+				id="examples"
+				class="grid grid-cols-1 border-y border-line min-[42rem]:grid-cols-[minmax(16rem,34%)_1fr]"
+			>
+				<div class="min-w-0 border-line max-[42rem]:border-b min-[42rem]:border-r">
+					<label class="flex h-12 items-center gap-3 border-b border-line px-4 text-muted">
+						<svg
+							width="18"
+							height="18"
+							viewBox="0 0 24 24"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="1.7"
+							aria-hidden="true"
+						>
+							<circle cx="10" cy="10" r="6.8" />
+							<path d="m15 15 6 6-6 6" />
+						</svg>
+						<input
+							type="search"
+							class="h-full min-w-0 grow text-ink placeholder:text-muted"
+							aria-label="Search examples"
+							placeholder="Find a route, sport or topic"
+							autocomplete="off"
+						/>
+					</label>
+					<div
+						id="routes"
+						class="max-h-87.5 overflow-y-auto max-[42rem]:max-h-52.5"
+					>
+						{routes.map((r, i) => (
+							<button
+								type="button"
+								data-route
+								aria-pressed={i === 0}
+								aria-controls={'route-' + i}
+								class="flex min-h-17.5 w-full items-center justify-between gap-2 border-b border-line px-4 py-2 text-left text-ink last:border-0 hover:bg-panel aria-pressed:bg-panel"
+							>
+								<span>
+									<span class="block leading-snug font-medium">{r.title}</span>
+									<span class="block text-small text-text">
+										{r.sport} · {r.distance} · {r.view}
+									</span>
+								</span>
+								<svg
+									class="shrink-0 text-muted"
+									width="16"
+									height="16"
+									viewBox="0 0 24 24"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="1.7"
+									aria-hidden="true"
+								>
+									<path d="m9 6 6 6-6 6" />
+								</svg>
+							</button>
+						))}
+					</div>
+				</div>
+				<div
+					class="min-w-0 py-6 min-[42rem]:px-6 desktop:px-12"
+					aria-live="polite"
+				>
+					<div id="no-examples" hidden>
+						No matching examples.{' '}
+						<button type="button" class="font-medium text-ink underline">
+							Clear search
+						</button>
+					</div>
+					{routes.map((r, i) => (
+						<div
+							id={'route-' + i}
+							data-preview
+							data-topic={r.topic}
+							hidden={i !== 0}
+						>
+							<p class="text-small text-muted">
+								{r.sport} · {r.distance} · {r.view}
+							</p>
+							<h2 class="mt-1 text-h3">{r.title}</h2>
+							<p class="mt-2">{r.description}</p>
+							<svg
+								class="my-4 h-17 w-full"
+								viewBox="0 0 500 68"
+								preserveAspectRatio="none"
+								role="img"
+								aria-label="Elevation profile"
+							>
+								<path
+									d={'M0 66 L' + r.points + ' L500 66Z'}
+									class="fill-panel"
+								/>
+								<polyline
+									points={r.points}
+									fill="none"
+									class="stroke-ink-soft"
+									stroke-linejoin="round"
+									stroke-width="1.5"
+									vector-effect="non-scaling-stroke"
+								/>
+								<path d="M0 66H500" class="stroke-line" />
+							</svg>
+							<div class="max-w-doc border-l-2 border-track pl-4">
+								<h3 class="text-base">What to look for</h3>
+								<p data-hint class="leading-normal">
+									{r.hint}
+								</p>
+							</div>
+							<div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+								<button
+									type="button"
+									class="flex h-11 cursor-pointer items-center gap-4 rounded-full bg-ink px-5 font-medium text-paper hover:bg-ink-soft"
+									data-open={r.url}
+									data-target={r.view}
+								>
+									Start analysis
+									<svg
+										width="18"
+										height="18"
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="2"
+										aria-hidden="true"
+									>
+										<path d="M3 12h17M14 5l7 7-7 7" />
+									</svg>
+								</button>
+								<span data-file class="text-small wrap-anywhere text-muted">
+									{r.file}
+								</span>
+							</div>
+						</div>
+					))}
+				</div>
+			</div>
+			<section
+				id="calculation-guide"
+				aria-labelledby="guide-toggle"
+				class="grid h-100 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] border-y border-line min-[42rem]:grid-cols-[minmax(16rem,34%)_1fr] min-[42rem]:grid-rows-1"
+				hidden
+			>
+				<div
+					data-topics
+					class="overflow-y-auto border-r border-line py-1 max-[42rem]:hidden"
+				>
+					{guideGroups.map((group) => (
+						<div class="border-b border-line pb-1 last:border-none">
+							<p class="px-4 pt-1 text-small font-medium text-muted">
+								{group.title}
+							</p>
+							{group.topics.map(([id, label]) => (
+								<button
+									type="button"
+									aria-controls={'guide-' + id}
+									aria-pressed="false"
+									class="flex min-h-8 w-full items-center justify-between gap-1 px-4 text-left leading-snug text-ink hover:bg-panel aria-pressed:bg-panel aria-pressed:font-medium"
+								>
+									{label}
+									<svg
+										class="shrink-0 text-muted"
+										width="15"
+										height="15"
+										viewBox="0 0 24 24"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="1.7"
+										aria-hidden="true"
+									>
+										<path d="m9 6 6 6-6 6" />
+									</svg>
+								</button>
+							))}
+						</div>
+					))}
+				</div>
+				<select
+					aria-label="Calculation topic"
+					class="my-3 h-10 min-w-0 border border-line bg-paper px-2 text-ink min-[42rem]:hidden"
+				>
+					{guideGroups.map((group) => (
+						<optgroup label={group.title}>
+							{group.topics.map(([id, label]) => (
+								<option value={id}>{label}</option>
+							))}
+						</optgroup>
+					))}
+				</select>
+				<div
+					class="min-w-0 overflow-y-auto py-3 min-[42rem]:px-6 min-[42rem]:py-5 desktop:px-12"
+					id="guide-reader"
+					tabindex="0"
+					aria-live="polite"
+				>
+					<p
+						id="guide-category"
+						class="mb-1 text-small text-muted max-[42rem]:hidden"
+					></p>
+					<article id="guide-stops" hidden>
+						<h2>Stopped time and planned breaks</h2>
+						<p class="formula">Duration = (R + F) × (1 + p / 60) + B</p>
+						<p>
+							R is riding time without fatigue, F the additional riding time, p
+							the minutes stopped per riding hour and B the sum of earlier
+							breaks. With 4 hours of fresh riding, 30 minutes added by fatigue
+							and 6 minutes stopped per hour, stopped time is 27 minutes. Three
+							of those minutes come from fatigue. One planned hour brings the
+							total to 5 hours 57 minutes.
+						</p>
+					</article>
+					<article id="guide-average" hidden>
+						<h2>A chosen moving average</h2>
+						<p>
+							If the model gives exactly 30 km/h and the entered average is 25
+							km/h, every riding time is multiplied by 30 / 25 = 1.2. A
+							ten-minute climb takes twelve minutes. A five-minute descent takes
+							six. The split between fresh riding and fatigue scales with them.
+							A planned break keeps its original length. Without a terrain-based
+							estimate, Companion instead uses the entered speed on every
+							stretch and adds only planned breaks.
+						</p>
+						<p>
+							<a class="underline" href="/docs/time-estimate/">
+								Time estimate
+							</a>{' '}
+							gives the bike coefficients and surface factors. The calculation
+							uses the surface saved in the GPX file. Unknown ground counts as
+							asphalt on a bike and firm ground on foot.
+						</p>
+					</article>
+
+					<article id="guide-surface" hidden>
+						<h2>Surface and arrival time</h2>
+						<p>
+							The saved surface changes the moving time. On a bike, the
+							comparison assumes asphalt throughout. On foot, it assumes firm
+							ground.
+						</p>
+						<p>
+							On the mountain course, the rider needs an extra 2 minutes 10
+							seconds to reach Station 1. That changes a small reserve into a
+							missed cut-off.
+						</p>
+						<table>
+							<thead>
+								<tr>
+									<th scope="col">Station 1</th>
+									<th scope="col">Margin</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<th scope="row">Asphalt only</th>
+									<td>+0:00:44</td>
+								</tr>
+								<tr>
+									<th scope="row">Saved surface</th>
+									<td>−0:01:26</td>
+								</tr>
+							</tbody>
+						</table>
+					</article>
+					<article id="guide-power" hidden>
+						<h2>Cycling power lost per riding hour</h2>
+						<p>
+							Fatigue is the power loss per hour in the settings. It takes a
+							fixed share of the starting power for each hour of riding. At
+							150&nbsp;W and 2&nbsp;% per hour, that is 3&nbsp;W every hour.
+							With compound interest, each hour would take 2&nbsp;% of the power
+							that is left.
+						</p>
+						<table>
+							<thead>
+								<tr>
+									<th scope="col">Riding time</th>
+									<th scope="col">Power</th>
+									<th scope="col">Share of the start</th>
+								</tr>
+							</thead>
+							<tbody>
+								{power.map(([hours, watts, share]) => (
+									<tr>
+										<th scope="row">{hours} h</th>
+										<td>{watts} W</td>
+										<td>{share} %</td>
+									</tr>
+								))}
+							</tbody>
+						</table>
+					</article>
+					<article id="guide-foot" hidden>
+						<h2>Hiking and running</h2>
+						<p>
+							On foot, fatigue reduces both the speed on flat ground and the
+							maximum ascent per hour. Both keep at least 60% of their initial
+							value. At 2% per moving hour, 5 km/h and 300 m/h become 4.5 km/h
+							and 270 m/h after five hours. The gradient then determines how
+							fast each stretch can be covered. The running model uses the same
+							gradient curve as hiking.
+						</p>
+						<p>
+							The settings use minutes and seconds per kilometre for running. A
+							pace of 6:00 min/km equals 10 km/h. The flat pace applies to level
+							ground, while the moving average includes all climbs and descents.
+						</p>
+					</article>
+					<article id="guide-floor" hidden>
+						<h2>The 60% floor</h2>
+						<p>
+							The power stops falling at 60&nbsp;% of the start. At 2&nbsp;% per
+							hour, that is after 20 hours of riding, at 1&nbsp;% after 40
+							hours. Only riding counts. Breaks and stopped time add no fatigue,
+							but they take none away either. The estimate does not restore
+							power after a night’s sleep.
+						</p>
+						<p class="formula">P(t) = P₀ × max(0.60, 1 − f × t / 100)</p>
+						<p>
+							Here t is riding time in hours at the start of a stretch and f is
+							the percentage lost per hour. With f greater than zero, the floor
+							is reached after 40 / f hours. A stretch that crosses this point
+							keeps its entry power to the end.
+						</p>
+					</article>
+					<article id="guide-loss" hidden>
+						<h2>Why the lost time grows faster</h2>
+						<p>
+							On the same gradient, each hour is slower than the one before, and
+							the delays add up. A slower rider also rides for longer, which
+							brings more fatigue. Twice the fatigue can therefore cost more
+							than twice the time. At 60&nbsp;% the rider gets no slower, but
+							every further hour still loses time.
+						</p>
+					</article>
+					<article id="guide-offset" hidden>
+						<h2>The correction after the speed calculation</h2>
+						<p>
+							The speed offset is added after the power has given a speed. A
+							negative offset is taken off in full even when fatigue has already
+							slowed the rider, so it makes the loss larger. If the offset was
+							chosen to match long rides, it may already contain fatigue, which
+							then counts twice.
+						</p>
+						<p>
+							Time lost to fatigue on MSR 2027 is shown in hours and minutes.
+						</p>
+						<table id="example">
+							<thead>
+								<tr>
+									<th scope="col">Fatigue</th>
+									<th scope="col">Offset −8&nbsp;km/h</th>
+									<th scope="col">No offset</th>
+								</tr>
+							</thead>
+							<tbody>
+								<tr>
+									<th scope="row">1&nbsp;% per hour</th>
+									<td>0:56</td>
+									<td>0:16</td>
+								</tr>
+								<tr>
+									<th scope="row">2&nbsp;% per hour</th>
+									<td>2:22</td>
+									<td>0:36</td>
+								</tr>
+							</tbody>
+						</table>
+					</article>
+					<article id="guide-uphill" hidden>
+						<h2>Why a correction costs more uphill</h2>
+						<p>
+							A kilometre at 30 km/h takes 120 seconds. At 28 km/h it takes
+							128.6 seconds. On a climb the same correction from 10 to 8 km/h
+							changes 360 seconds to 450. Once the corrected speed reaches 3.6
+							km/h, the model allows no further reduction.
+						</p>
+					</article>
+				</div>
+			</section>
+			<section
+				id="model-panel"
+				hidden
+				aria-labelledby="speed-model"
+				class="border-y border-line py-6"
+			>
+				<div class="flex flex-wrap items-center gap-x-6 gap-y-3">
+					<fieldset class="flex rounded-full bg-panel p-1">
+						<legend class="sr-only">Sport</legend>
+						{['Cycling', 'Hiking', 'Running'].map((sport) => (
+							<label class="relative">
+								<input
+									type="radio"
+									name="model-sport"
+									value={sport.toLowerCase()}
+									checked={sport === 'Cycling'}
+									class="peer absolute inset-0 cursor-pointer opacity-0"
+								/>
+								<span class="block rounded-full px-4 py-1.5 text-small font-medium text-ink peer-checked:bg-ink peer-checked:text-paper peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2">
+									{sport}
+								</span>
+							</label>
+						))}
+					</fieldset>
+					<p
+						id="model-source"
+						role="status"
+						class="text-small wrap-anywhere text-muted"
+					></p>
+				</div>
+				<div id="experiment" class="mt-5"></div>
+			</section>
+			<p
+				id="example-guide"
+				class="border-y border-line py-3 text-small empty:hidden"
+			></p>
 			<p
 				id="message"
 				class="mt-4 font-medium text-ink empty:hidden"
@@ -290,7 +776,7 @@ const power = [
 							At each position Companion adds the parts still ahead to the time
 							spent so far. Skipping stopped time or a break means the time so
 							far is shorter than planned. The duration shrinks and the margin
-							to a cut-off grows. The Companion demo leaves out both.
+							to a cut-off grows. The MSR 2027 demo leaves out both.
 						</p>
 						<div class="mt-6 flex flex-wrap items-center gap-8 text-ink">
 							<label class="flex items-center gap-3">
@@ -369,8 +855,8 @@ const power = [
 								a distance, both arrivals precede both breaks.
 							</p>
 							<p class="mt-4">
-								On the demo route the planned hour in Röbel is the only pause.
-								With both boxes clear the graph falls by exactly one hour as the
+								On MSR 2027 the planned hour in Röbel is the only pause. With
+								both boxes clear the graph falls by exactly one hour as the
 								rider passes Röbel. Taking the break keeps the duration level.
 							</p>
 						</div>
@@ -379,181 +865,13 @@ const power = [
 			</div>
 			<section id="analysis" class="analysis mt-12" hidden></section>
 		</div>
-		<section id="fatigue" class="pb-12">
-			<h2 class="page text-h1">Calculation in detail</h2>
-			<ReferenceList layout="side-headings" subsection stack={false}>
-				<Fragment slot="title">Fatigue</Fragment>
-				<Fragment slot="entries">
-					<article>
-						<h4 class="text-h4">Hiking and running</h4>
-						<p>
-							On foot, fatigue reduces both the speed on flat ground and the
-							maximum ascent per hour. Both keep at least 60% of their initial
-							value. At 2% per moving hour, 5 km/h and 300 m/h become 4.5 km/h
-							and 270 m/h after five hours. The gradient then determines how
-							fast each stretch can be covered. The running model uses the same
-							gradient curve as hiking.
-						</p>
-						<p>
-							The settings use minutes and seconds per kilometre for running. A
-							pace of 6:00 min/km equals 10 km/h. The flat pace applies to level
-							ground, while the moving average includes all climbs and descents.
-						</p>
-					</article>
-					<article>
-						<h4 class="text-h4">Cycling power lost per riding hour</h4>
-						<p>
-							Fatigue is the power loss per hour in the settings. It takes a
-							fixed share of the starting power for each hour of riding. At
-							150&nbsp;W and 2&nbsp;% per hour, that is 3&nbsp;W every hour.
-							With compound interest, each hour would take 2&nbsp;% of the power
-							that is left.
-						</p>
-						<table>
-							<thead>
-								<tr>
-									<th scope="col">Riding time</th>
-									<th scope="col">Power</th>
-									<th scope="col">Share of the start</th>
-								</tr>
-							</thead>
-							<tbody>
-								{power.map(([hours, watts, share]) => (
-									<tr>
-										<th scope="row">{hours} h</th>
-										<td>{watts} W</td>
-										<td>{share} %</td>
-									</tr>
-								))}
-							</tbody>
-						</table>
-					</article>
-					<article>
-						<h4 class="text-h4">The 60% floor</h4>
-						<p>
-							The power stops falling at 60&nbsp;% of the start. At 2&nbsp;% per
-							hour, that is after 20 hours of riding, at 1&nbsp;% after 40
-							hours. Only riding counts. Breaks and stopped time add no fatigue,
-							but they take none away either. The estimate does not restore
-							power after a night’s sleep.
-						</p>
-						<p class="formula">P(t) = P₀ × max(0.60, 1 − f × t / 100)</p>
-						<p>
-							Here t is riding time in hours at the start of a stretch and f is
-							the percentage lost per hour. With f greater than zero, the floor
-							is reached after 40 / f hours. A stretch that crosses this point
-							keeps its entry power to the end.
-						</p>
-					</article>
-					<article>
-						<h4 class="text-h4">Why the lost time grows faster</h4>
-						<p>
-							On the same gradient, each hour is slower than the one before, and
-							the delays add up. A slower rider also rides for longer, which
-							brings more fatigue. Twice the fatigue can therefore cost more
-							than twice the time. At 60&nbsp;% the rider gets no slower, but
-							every further hour still loses time.
-						</p>
-					</article>
-				</Fragment>
-			</ReferenceList>
-			<div class="bg-panel">
-				<ReferenceList layout="side-headings" subsection stack={false}>
-					<Fragment slot="title">Speed offset</Fragment>
-					<Fragment slot="entries">
-						<article>
-							<h4 class="text-h4">
-								The correction after the speed calculation
-							</h4>
-							<p>
-								The speed offset is added after the power has given a speed. A
-								negative offset is taken off in full even when fatigue has
-								already slowed the rider, so it makes the loss larger. If the
-								offset was chosen to match long rides, it may already contain
-								fatigue, which then counts twice.
-							</p>
-							<p>
-								Time lost to fatigue on the Companion demo route is shown in
-								hours and minutes.
-							</p>
-							<table id="example">
-								<thead>
-									<tr>
-										<th scope="col">Fatigue</th>
-										<th scope="col">Offset −8&nbsp;km/h</th>
-										<th scope="col">No offset</th>
-									</tr>
-								</thead>
-								<tbody>
-									<tr>
-										<th scope="row">1&nbsp;% per hour</th>
-										<td>0:56</td>
-										<td>0:16</td>
-									</tr>
-									<tr>
-										<th scope="row">2&nbsp;% per hour</th>
-										<td>2:22</td>
-										<td>0:36</td>
-									</tr>
-								</tbody>
-							</table>
-						</article>
-						<article>
-							<h4 class="text-h4">Why a correction costs more uphill</h4>
-							<p>
-								A kilometre at 30 km/h takes 120 seconds. At 28 km/h it takes
-								128.6 seconds. On a climb the same correction from 10 to 8 km/h
-								changes 360 seconds to 450. Once the corrected speed reaches 3.6
-								km/h, the model allows no further reduction.
-							</p>
-						</article>
-					</Fragment>
-				</ReferenceList>
-			</div>
-			<ReferenceList layout="side-headings" subsection stack={false}>
-				<Fragment slot="title">Duration</Fragment>
-				<Fragment slot="entries">
-					<article>
-						<h4 class="text-h4">Stopped time and planned breaks</h4>
-						<p class="formula">Duration = (R + F) × (1 + p / 60) + B</p>
-						<p>
-							R is riding time without fatigue, F the additional riding time, p
-							the minutes stopped per riding hour and B the sum of earlier
-							breaks. With 4 hours of fresh riding, 30 minutes added by fatigue
-							and 6 minutes stopped per hour, stopped time is 27 minutes. Three
-							of those minutes come from fatigue. One planned hour brings the
-							total to 5 hours 57 minutes.
-						</p>
-					</article>
-					<article>
-						<h4 class="text-h4">A chosen moving average</h4>
-						<p>
-							If the model gives exactly 30 km/h and the entered average is 25
-							km/h, every riding time is multiplied by 30 / 25 = 1.2. A
-							ten-minute climb takes twelve minutes. A five-minute descent takes
-							six. The split between fresh riding and fatigue scales with them.
-							A planned break keeps its original length. Without a terrain-based
-							estimate, Companion instead uses the entered speed on every
-							stretch and adds only planned breaks.
-						</p>
-						<p>
-							<a class="underline" href="/docs/time-estimate/">
-								Time estimate
-							</a>{' '}
-							gives the bike coefficients and the surface factors used on the
-							Mac. Companion has no surface map. All cycling calculations here
-							assume asphalt.
-						</p>
-					</article>
-				</Fragment>
-			</ReferenceList>
-		</section>
 	</div>
 	<Fragment slot="closing" />
 </Base>
 
 <script>
 	import { analysis } from '../../analysis/view';
+	import { routeBrowser, type Example } from '../../analysis/route-browser';
 	import { timeEstimate } from '../../../../Companion/src/lib/estimate.ts';
 	import { footDefaults, onFoot } from '../../../../Companion/src/lib/foot.ts';
 	import { defaults as cyclingDefaults } from '../../../../Companion/src/lib/cycling.ts';
@@ -787,6 +1105,7 @@ const power = [
 				'= ' + find('#value-speed').textContent;
 		find('#calculate').hidden = !own || !session.estimate;
 		find('#reset').hidden = state() === original;
+		find('#example-guide').classList.toggle('hidden', !find('#reset').hidden);
 	}
 	for (const field of fields) {
 		const button = find('#value-' + field.name);
@@ -827,6 +1146,7 @@ const power = [
 			...ride,
 			settings: { ...ride.settings, ...entered() },
 		});
+		updateModel(session.ride);
 		rested = restedEstimate(session);
 		if (!own) speed.value = calculated();
 		calculate();
@@ -1098,7 +1418,7 @@ const power = [
 		showValues();
 	}
 
-	async function open(load: () => Promise<File>) {
+	async function open(load: () => Promise<File>, example?: Example) {
 		const request = ++latest;
 		const message = find('#message');
 		message.textContent = '';
@@ -1111,7 +1431,9 @@ const power = [
 		// A later choice replaces a file that is still loading.
 		if (request !== latest) return;
 		updateAnalysis();
+		updateModel();
 		if (!ride?.hasLine) {
+			find('#example-guide').textContent = '';
 			find('#opened').hidden = true;
 			message.textContent =
 				ride === undefined
@@ -1135,6 +1457,10 @@ const power = [
 		applySettings();
 		original = state();
 		showValues();
+		routeOpened(example);
+		if (example)
+			find<HTMLButtonElement>(`[data-view="${example.view}"]`).click();
+		find('#launcher').scrollIntoView({ block: 'start' });
 	}
 
 	// Without this, choosing the same file again after an edit would not count as a change.
@@ -1145,13 +1471,14 @@ const power = [
 		const chosen = file.files?.[0];
 		if (chosen) open(async () => chosen);
 	});
-	find('#sample').addEventListener('click', () => {
+	find('#open-file').onclick = () => file.click();
+	const { routeOpened, updateModel } = routeBrowser(root, (example) => {
 		file.value = '';
 		open(async () => {
-			const response = await fetch(root.dataset.sample!);
+			const response = await fetch(example.url);
 			if (!response.ok) throw new Error(response.statusText);
-			return new File([await response.blob()], 'MSR 2027.gpx');
-		});
+			return new File([await response.blob()], example.filename);
+		}, example);
 	});
 	settings.addEventListener('input', (event) => {
 		if (event.target === speed) {
@@ -1181,7 +1508,48 @@ const power = [
 	@reference '../../styles/global.css';
 
 	#breakdown {
-		& input:is([type='radio'], [type='checkbox']) {
+		& #launcher {
+			font-size: 0.9375rem;
+			@media (width < 46rem) {
+				display: grid;
+				grid-template-columns: auto auto auto;
+				justify-content: space-between;
+				font-size: 0.875rem;
+				& #open-file {
+					grid-column: 1 / -1;
+					justify-self: start;
+				}
+			}
+			@media (width < 32rem) {
+				& button[aria-expanded] svg {
+					display: none;
+				}
+				& #browse .text-small {
+					display: none;
+				}
+			}
+		}
+		& :is(#speed-model, #browse, #guide-toggle, #no-examples button) {
+			@apply min-h-10 cursor-pointer hover:underline underline-offset-4;
+		}
+		& #launcher [aria-expanded='true'] {
+			@apply relative no-underline;
+			&::after {
+				@apply absolute inset-x-0 -bottom-4.5 h-0.75 bg-track;
+				content: '';
+			}
+		}
+		& :is([data-route], [data-topics] button) {
+			@apply cursor-pointer focus-visible:-outline-offset-3;
+		}
+		& :is([data-route], [data-topics] button)[aria-pressed='true'] {
+			box-shadow: inset 3px 0 var(--color-track);
+		}
+		& [name='model-sport'] {
+			width: 100%;
+			height: 100%;
+		}
+		& input:is([type='radio'], [type='checkbox']):not([name='model-sport']) {
 			@apply size-5 accent-ink;
 		}
 		& [aria-invalid] {
@@ -1220,23 +1588,27 @@ const power = [
 		& thead th:first-child {
 			@apply pl-3;
 		}
-		& #fatigue article {
-			@apply grid grid-cols-1 gap-y-2 py-5.25;
-		}
-		& #fatigue article p {
-			@apply max-w-[47.5rem];
-		}
-		& #fatigue article :is(table, .formula) {
-			@apply my-3;
-		}
-		& #fatigue .bg-panel table {
-			@apply bg-paper;
-		}
-		& #fatigue :is(td, th) {
-			@apply whitespace-normal;
-		}
-		& #fatigue tbody th {
-			@apply pl-3;
+		& #calculation-guide {
+			font-size: 0.9375rem;
+			line-height: 1.55;
+			& article h2 {
+				@apply mb-3 text-h4 leading-tight;
+			}
+			& article p {
+				@apply max-w-[76ch] text-pretty;
+			}
+			& article > * + * {
+				@apply mt-2.5;
+			}
+			& .formula {
+				@apply bg-panel px-3 py-2 font-medium text-ink;
+			}
+			& table {
+				@apply max-w-measure text-small leading-snug;
+			}
+			& :is(td, th) {
+				@apply px-2 py-1.5 whitespace-normal;
+			}
 		}
 		& #waypoints tbody th {
 			@apply max-w-72 min-w-40 pl-3 whitespace-normal;

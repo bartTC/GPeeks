@@ -21,7 +21,8 @@ import {
 	readActivity,
 	type Sample,
 } from './activity.ts';
-import { showPhysics, showProfile } from './profile.ts';
+import { showProfile } from './profile.ts';
+import { showSurface } from './surface-view.ts';
 import {
 	comparison,
 	sensitivity,
@@ -206,8 +207,6 @@ export function analysis(root: HTMLElement) {
 	const host = get('analysis');
 	let current = 'Breakdown',
 		index = 0;
-	// An imported route can have a sport even when it lacks a time estimate.
-	let route: Ride | undefined;
 	type Plan = { average?: number; rows: Row[]; estimated: boolean };
 	let plan: (Plan & { ride: Ride }) | undefined;
 	let data: Scenario | undefined,
@@ -219,11 +218,10 @@ export function analysis(root: HTMLElement) {
 	function render() {
 		const available = !!plan;
 		get('views').hidden = !available;
-		get('physics-only').hidden = available;
 		for (const button of buttons) {
 			button.disabled =
 				!plan?.estimated &&
-				!['Physics', 'Breakdown', 'Forecast'].includes(button.dataset.view!);
+				!['Breakdown', 'Forecast'].includes(button.dataset.view!);
 			button.setAttribute(
 				'aria-pressed',
 				String(button.dataset.view === current),
@@ -233,8 +231,7 @@ export function analysis(root: HTMLElement) {
 		get('forecast').hidden = current !== 'Forecast';
 		host.hidden = ['Breakdown', 'Forecast'].includes(current);
 		host.replaceChildren();
-		if (current === 'Physics') showPhysics(host, route?.settings);
-		if (!available || host.hidden || current === 'Physics') return;
+		if (!available || host.hidden) return;
 		const b = scenario();
 		if (!b.data.length) {
 			host.textContent =
@@ -243,6 +240,7 @@ export function analysis(root: HTMLElement) {
 		}
 		if (current === 'Profile')
 			showProfile(host, b.data, index, (i) => (index = i));
+		if (current === 'Surface') showSurface(host, b, index, (i) => (index = i));
 		if (current === 'Comparison')
 			comparison(host, b, a, () => {
 				a = b;
@@ -258,10 +256,6 @@ export function analysis(root: HTMLElement) {
 			current = button.dataset.view!;
 			render();
 		};
-	get('physics-only').onclick = () => {
-		current = 'Physics';
-		render();
-	};
 	get('export').onclick = () => {
 		if (!plan) return;
 		if (plan.estimated) {
@@ -301,7 +295,6 @@ export function analysis(root: HTMLElement) {
 		);
 	};
 	function update(ride?: Ride, next?: Plan) {
-		route = ride;
 		if (!ride) {
 			index = 0;
 			current = 'Breakdown';
@@ -310,10 +303,7 @@ export function analysis(root: HTMLElement) {
 		}
 		plan = ride && next ? { ride, ...next } : undefined;
 		data = undefined;
-		if (
-			!next?.estimated &&
-			!['Breakdown', 'Forecast', 'Physics'].includes(current)
-		)
+		if (!next?.estimated && !['Breakdown', 'Forecast'].includes(current))
 			current = 'Breakdown';
 		if (!next && current === 'Forecast') current = 'Breakdown';
 		get('export').textContent = next?.estimated

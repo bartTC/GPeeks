@@ -1,3 +1,4 @@
+import { surfaceImpact } from '../../src/analysis/surface.ts';
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import {
@@ -292,4 +293,93 @@ test('a kilometre in six minutes on level ground requires 10 km/h', () => {
 	assert.equal(solve(run, undefined, 360, 'flatSpeed').value, 10);
 	assert.equal(solve(run, 10, 360, 'flatSpeed').value, null);
 	assert.ok(Math.abs(experiment(run, { flatSpeed: 12 }).duration - 300) < 1e-6);
+});
+
+const mixed: Ride = {
+	...ride,
+	settings: { sport: 'hiking', flatSpeed: 3.6, fatigue: 0, pauseMinutes: 6 },
+	surface: [
+		'dirt',
+		'dirt',
+		'dirt',
+		'dirt',
+		'dirt',
+		'unknown',
+		'asphalt',
+		'asphalt',
+		'asphalt',
+		'asphalt',
+	],
+};
+
+test('a surface comparison needs matches and separates stops from ground', () => {
+	assert.equal(surfaceImpact(ride, profile(ride)), null);
+	const result = surfaceImpact(mixed, profile(mixed))!;
+	// 500 m at 0.9 m/s, 500 m at 1 m/s. Stops add 10%, and Lunch is identical.
+	const extra = 500 / 0.9 - 500;
+	assert.ok(Math.abs(result.direct - extra) < 1e-8);
+	assert.equal(result.fatigue, 0);
+	assert.ok(Math.abs(result.elapsed - extra * 1.1) < 1e-8);
+	assert.equal(result.coverage, 0.9);
+	assert.equal(result.bikes.length, 0);
+	assert.equal(result.runs.length, 1);
+	assert.equal(result.runs[0].end, 4);
+	assert.equal(result.bySurface[0].grades[1].distance, 500);
+	assert.equal(result.bySurface.at(-1)!.direct, 0);
+});
+
+test('a fixed average keeps the finish, even if it equals the rounded reference speed', () => {
+	const data = profile(mixed, 3.6);
+	const result = surfaceImpact(mixed, data, 3.6)!;
+	assert.equal(result.elapsed, 0);
+	assert.ok(Math.abs(result.reference - 1000) < 1e-8);
+	// The first 500 m account for 10/19 of the moving time.
+	assert.ok(
+		Math.abs(
+			result.elapsedDifference(500, data[4].moving_s) -
+				1100 * (10 / 19 - 1 / 2),
+		) < 1e-8,
+	);
+	assert.ok(result.direct > 0);
+});
+
+test('extra fatigue on later asphalt stays out of the direct effect', () => {
+	const tired = { ...mixed, settings: { ...mixed.settings, fatigue: 15 } };
+	const result = surfaceImpact(tired, profile(tired))!;
+	assert.ok(result.fatigue > 0);
+	assert.ok(
+		Math.abs((result.direct + result.fatigue) * 1.1 - result.elapsed) < 1e-8,
+	);
+	assert.equal(result.bySurface.find((b) => b.name === 'Asphalt')!.direct, 0);
+	assert.equal(result.runs.length, 1);
+});
+
+test('a speed limit can mask all direct surface effects', () => {
+	const uphill = {
+		...mixed,
+		points: [points[0], { ...points[1], elevation: 200 }],
+		settings: { ...mixed.settings, climbRate: 300 },
+	};
+	const result = surfaceImpact(uphill, profile(uphill))!;
+	assert.equal(result.runs.length, 0);
+	assert.equal(result.bySurface[0].grades[2].distance, 500);
+	assert.equal(result.direct, 0);
+	assert.equal(result.elapsed, 0);
+});
+
+test('separate dirt runs are ranked by time and limited to ten, keeping bike settings intact', () => {
+	const route: Ride = {
+		...ride,
+		surface: Array.from({ length: 24 }, (_, i) => (i % 2 ? 'asphalt' : 'dirt')),
+		totalDistance: 2400,
+		points: [points[0], { ...points[1], distance: 2400 }],
+	};
+	const data = profile(route);
+	const result = surfaceImpact(route, data)!;
+	assert.equal(result.runs.length, 10);
+	assert.ok(result.runs.every((r) => r.start === r.end));
+	assert.equal(result.bikes.length, 4);
+	assert.ok(result.bikes.every((b) => b.saved > b.plain));
+	assert.equal(route.settings!.bike, 'road');
+	assert.equal(groups(data, 'surface')[0].distance, 1200);
 });

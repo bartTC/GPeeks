@@ -73,6 +73,8 @@ breakdown(
 		await sheet.demo();
 		await first.finish();
 		await expect(page.locator('#message')).toBeEmpty();
+		await expect(sheet.analysis).toBeVisible();
+		await page.locator('[data-view="Breakdown"]').click();
 		await expect(sheet.result).toBeVisible();
 		await expect(page.locator('#clock')).toContainText('arrival 15:16');
 	},
@@ -290,8 +292,8 @@ flat(
 breakdown(
 	'power curve CSV changes the descent cap only below minus eight percent',
 	async ({ page, sheet }) => {
-		await page.locator('#physics-only').click();
-		const descent = sheet.analysis.getByLabel('Descent · km/h');
+		await page.locator('#speed-model').click();
+		const descent = sheet.experiment.getByLabel('Descent · km/h');
 		await descent.fill('45');
 		await descent.press('Tab');
 		const rows = await numbers(page, 'Export curves', 'power-curves');
@@ -376,9 +378,11 @@ breakdown(
 		await expect(sheet.average).toHaveText('= 4.5 km/h');
 		expect(await sheet.duration()).toBe(801);
 		await change('flatSpeed', '5');
-		await view('Physics');
-		await analysis.getByRole('slider').fill('500');
-		await expect(analysis.locator('.inspector')).toContainText('1.5 km/h');
+		await view('Speed model');
+		await sheet.experiment.getByRole('slider').fill('500');
+		await expect(sheet.experiment.locator('.inspector')).toContainText(
+			'1.5 km/h',
+		);
 		await view('Sensitivity');
 		await analysis.getByLabel('Columns').selectOption('climbRate');
 		await expect(
@@ -403,10 +407,10 @@ breakdown(
 		);
 		await expect(sheet.average).toBeVisible();
 		await expect(sheet.result).toBeHidden();
-		await page.locator('#physics-only').click();
-		await expect(sheet.analysis.getByLabel('Maximum ascent · m/h')).toHaveValue(
-			'600',
-		);
+		await page.locator('#speed-model').click();
+		await expect(
+			sheet.experiment.getByLabel('Maximum ascent · m/h'),
+		).toHaveValue('600');
 		await sheet.change('speed', '6:00');
 		await page.getByRole('button', { name: 'Breakdown', exact: true }).click();
 		expect(await sheet.duration()).toBe(360);

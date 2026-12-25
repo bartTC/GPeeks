@@ -11,7 +11,7 @@ import {
 	defaults,
 	type Balance,
 } from '../../../Companion/src/lib/cycling.ts';
-import type { RideSettings } from '../../../Companion/src/lib/types.ts';
+import type { Ride, RideSettings } from '../../../Companion/src/lib/types.ts';
 import {
 	action,
 	charts,
@@ -120,13 +120,14 @@ export function showProfile(
 					['At entry', km(s.from) + ' km'],
 					[
 						['Length', fmt(s.to - s.from, 3) + ' m'],
+						['Surface', s.surface],
 						['Height change', fmt((s.to - s.from) * s.slope, 3) + ' m'],
 						[
 							foot ? 'Model moving time' : 'Model riding time',
 							duration(s.start),
 						],
 						[
-							foot ? 'After gradient' : 'Equilibrium',
+							foot ? 'After gradient and surface' : 'Equilibrium',
 							fmt(s.equilibrium * 3.6) + ' km/h',
 						],
 						[
@@ -165,6 +166,7 @@ export function showProfile(
 	grid.append(plot.root, inspector);
 	const group = picker('Group by', {
 		gradient: 'Gradient',
+		surface: 'Surface',
 		hour: foot ? 'Moving hour' : 'Riding hour',
 		quarter: 'Route quarter',
 		climb: 'Ten costliest climbs',
@@ -225,7 +227,7 @@ export function showProfile(
 		el('h3', 'From GPX heights to seconds'),
 		el(
 			'p',
-			'Companion divides the horizontal distance into equal stretches. It rounds the number of 100 m stretches down, with a minimum of one and a maximum of 20,000. It interpolates heights between points with elevation and holds the nearest height beyond them. Each stretch uses the gradient between its endpoints. Surface is treated as asphalt.',
+			'Companion divides the horizontal distance into equal stretches. It rounds the number of 100 m stretches down, with a minimum of one and a maximum of 20,000. It interpolates heights between points with elevation and holds the nearest height beyond them. Each stretch uses the gradient between its endpoints. Saved surface matches adjust rolling resistance on a bike and speed on foot. Unknown ground counts as asphalt on a bike and firm ground on foot.',
 		),
 		el(
 			'p',
@@ -236,7 +238,48 @@ export function showProfile(
 	);
 }
 
-export function showPhysics(host: HTMLElement, settings?: RideSettings | null) {
+// The experiment is independent of the route analysis. Keep a separate set of
+// controls and a curve position for each sport until the next file opens.
+export function speedModel(panel: HTMLElement) {
+	const radios = panel.querySelectorAll<HTMLInputElement>('[name=model-sport]');
+	const source = panel.querySelector<HTMLElement>('#model-source')!;
+	const host = panel.querySelector<HTMLElement>('#experiment')!;
+	const experiments = new Map<string, HTMLElement>();
+	let route: Ride | undefined;
+	function render() {
+		const choice = panel.querySelector<HTMLInputElement>(
+			'[name=model-sport]:checked',
+		)!;
+		const sport = choice.value;
+		const seed =
+			sport === (route?.settings?.sport ?? 'cycling') ? route : undefined;
+		source.textContent = seed
+			? 'Starting values from ' + seed.name
+			: 'Starting with default values';
+		let experiment = experiments.get(sport);
+		if (!experiment) {
+			experiment = el('div', '', 'analysis');
+			showPhysics(experiment, seed?.settings ?? { sport });
+			experiments.set(sport, experiment);
+		}
+		host.replaceChildren(experiment);
+		return choice;
+	}
+	for (const radio of radios) radio.onchange = render;
+	function update(ride?: Ride) {
+		const sport = ride?.settings?.sport ?? 'cycling';
+		if (!ride || !route) {
+			experiments.clear();
+			host.replaceChildren();
+			for (const radio of radios) radio.checked = radio.value === sport;
+		} else experiments.delete(sport);
+		route = ride;
+		if (!panel.hidden) render();
+	}
+	return { render, update };
+}
+
+function showPhysics(host: HTMLElement, settings?: RideSettings | null) {
 	if (settings && onFoot(settings.sport))
 		return showFootPhysics(host, settings);
 	const s = settings ?? {};
@@ -334,10 +377,10 @@ export function showPhysics(host: HTMLElement, settings?: RideSettings | null) {
 		action('Export curves', () => download('power-curves', records)),
 	);
 	host.append(
-		el('h2', 'Speed on a constant gradient'),
+		el('h2', 'Cycling speed by gradient'),
 		el(
 			'p',
-			'These inputs apply only to this experiment. It starts with the current bike settings or a 90 kg system on a road bike. Power is the available crank power at the start of a stretch.',
+			'Changes apply only to this experiment. Power is the available crank power at the start of a stretch.',
 		),
 		tools,
 		view,
@@ -455,7 +498,12 @@ function showFootPhysics(host: HTMLElement, settings: RideSettings) {
 		action('Export curves', () => download('foot-curves', records)),
 	);
 	host.append(
-		el('h2', 'Speed on foot by gradient'),
+		el(
+			'h2',
+			settings.sport === 'running'
+				? 'Running speed by gradient'
+				: 'Hiking speed by gradient',
+		),
 		el(
 			'p',
 			'These inputs affect only this experiment. Speed peaks at a 5% descent. On a climb, the maximum ascent per hour can lower the speed further. At 300 m/h, a 20% climb allows at most 1.5 km/h before fatigue and offset.',
