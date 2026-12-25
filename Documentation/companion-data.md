@@ -20,6 +20,8 @@ missing moving average. A zero duration overrides a stop in the GPX. The GPX
 contains the coordinates of the planned route. Companion saves no history of raw
 GPS readings.
 
+The first unambiguous [on-track reading](companion-gps.md#off-track-positions)
+starts saved progress. Earlier off-track readings supply distances only.
 Ordinary progress is written at most once every 15 seconds. Arrival, departure,
 a change of target, the finish and hiding the page also trigger a write. The
 [forecast refresh](companion-timing.md) runs on a separate timer.

@@ -483,69 +483,6 @@ test('offline large file and damaged copy', async () => {
   await t.openRide('tracks/route.gpx');
 });
 
-test('resetting a finished ride keeps the plan and waits for a new start across reloads', async () => {
-  const page = t.page;
-  await t.mockRideLocation();
-  await t.openRide('waypoints/evening-ride.gpx');
-  await page.evaluate('sendFix(53.1455,13.09)');
-  await page.evaluate(() => {
-    const { app, location } = rideTest;
-    const session = app.currentSession;
-    location.editBreak(session.ride.waypoints[0], 1200);
-    session.applySpeed(21, { distance: 10000, now: Date.now() / 1000 });
-  });
-  await page.evaluate('sendFix(54.3155,13.09)');
-  await expect(page.locator('#location')).toHaveText('Ride finished');
-  const previous = await page.evaluate(
-    async () => (await rideTest.storage.loadRide()).file.id
-  );
-  await page.locator('#settings').tap();
-  const confirm = page.locator('#ride-reset');
-  await page.locator('#reset-ride').tap();
-  await confirm.getByRole('button', { name: 'Cancel' }).tap();
-  await expect(page.locator('#location')).toHaveText('Ride finished');
-  await page.locator('#reset-ride').tap();
-  await confirm.getByRole('button', { name: 'Reset ride' }).tap();
-  await expect(page.locator('#preferences')).toBeHidden();
-  // Neither a callback from the previous watch nor an old tab may restore the finish.
-  await page.evaluate('sendFix(54.3155,13.09)');
-  expect(
-    await page.evaluate(
-      (id) => rideTest.storage.updateRide(id, { progress: { finished: true } }),
-      previous
-    )
-  ).toBe(false);
-  expect(
-    await page.evaluate(() => rideTest.location.currentPosition.last)
-  ).toBeNull();
-  await page.reload();
-  await t.expectRide(page, 'evening-ride.gpx');
-  expect(await page.evaluate('typeof window.sendFix')).toBe('undefined');
-  expect(
-    await page.evaluate(() => {
-      const session = rideTest.app.currentSession;
-      return [
-        session.ride.waypoints[0].stop,
-        session.speed,
-        session.speedChanges[0].distance,
-        session.trail.length,
-        rideTest.location.currentPosition.index
-      ];
-    })
-  ).toEqual([1200, 21, 0, 0, 0]);
-  await page.locator('#timeline').tap();
-  await expect(page.locator('#here')).toContainText('30.0 km');
-  await page
-    .locator('#gps-notice')
-    .getByRole('button', { name: 'Enable' })
-    .tap();
-  await page.evaluate('sendFix(53.1455,13.09)');
-  await expect(page.locator('#here')).toContainText('20.0 km left');
-  await page.reload();
-  await t.expectRide(page, 'evening-ride.gpx');
-  await page.waitForFunction('typeof window.sendFix === "function"');
-});
-
 test('reset cannot replace a different ride saved in another tab', async () => {
   const page = t.page;
   await t.openRide('tracks/two-points.gpx');

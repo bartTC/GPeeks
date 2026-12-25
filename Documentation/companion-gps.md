@@ -42,9 +42,25 @@ radius of 12 m, candidates up to 20 m away remain in the comparison.
   lies more than 50 m along the route from the best remaining match, the reading
   is ambiguous. The last usable position stands.
 
-Beyond the track distance limit the distance to the target is a straight line.
-An off-track estimate is approximate. An off-track reading cannot confirm
-arrival or passage.
+## Off-track positions
+
+Beyond the track distance limit, the nearest segment gives the distance to the
+track. The distance to the next waypoint is a straight line from the GPS
+position. An off-track reading cannot confirm arrival or passage.
+
+Until the first unambiguous on-track reading, progress stays at zero. The first
+visible waypoint remains the target, or the finish if there are no intermediate
+waypoints. The approximate forecast counts from the start at the current time
+and includes the planned stops. It excludes the journey to the track.
+
+Once the ride has started, an off-track reading can move the estimated position
+within the current leg. It cannot change the target. The first on-track match
+and each return to the track can confirm passage of several waypoints at once.
+
+For example, a straight route has waypoints at 10, 20 and 30 km. A first reading
+300 m beside the 25 km mark leaves all three ahead. A reading on the track at 25
+km puts the first two behind the rider. Only the stop at 30 km can still delay
+the finish.
 
 ## Approaching and leaving a waypoint
 

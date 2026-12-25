@@ -196,8 +196,8 @@ export function useCompanion(): Companion {
     await t.page.addInitScript(`{
       Object.defineProperty(navigator, 'permissions', {value: {query: async () => ({state: 'granted'})}});
       Object.defineProperty(navigator, 'geolocation', {value: {
-        watchPosition(next) { window.sendFix = (lat, lon, accuracy=5, speed=null) => next({
-          timestamp: Date.now(), coords: {latitude: lat, longitude: lon, accuracy, speed}
+        watchPosition(next) { window.sendFix = (lat, lon, accuracy=5, speed=null, heading=null) => next({
+          timestamp: Date.now(), coords: {latitude: lat, longitude: lon, accuracy, speed, heading}
         }); return 0; },
         clearWatch() {}
       }});

@@ -117,6 +117,7 @@ GPeeks Companion:
 - [How Companion handles GPX files](Documentation/companion.md)
 - [Speed and moving time](Documentation/companion-speed.md)
 - [GPS positions and waypoint detection](Documentation/companion-gps.md)
+- [Ride progress and finish detection](Documentation/companion-progress.md)
 - [Arrival times, breaks and daylight](Documentation/companion-timing.md)
 - [Rendering and performance](Documentation/companion-performance.md)
 - [Alarm requests and iPhone shortcuts](Documentation/companion-alarms.md)

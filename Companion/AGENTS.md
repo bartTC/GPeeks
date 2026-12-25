@@ -61,6 +61,13 @@ to install WebKit. Choose the suite that covers the change.
 - For interface changes, use the [design checks](DESIGN.md#checks), including
   narrow screens, taps, scrolling and Home Screen safe areas.
 
+Keep the [ride progress tables](../Documentation/companion-progress.md) and
+[regression tests](tests/app/progress.test.ts) in sync. Each row headed by
+“Situation” needs one test named after its first cell under the matching section
+heading. Check current behaviour independently of the proposed outcomes. Run
+`just companion-test browser progress.test.ts` to check both the names and the
+behaviour.
+
 ### Testing the Companion interface
 
 These rules cover the rider interface on the phone and in the simulator,

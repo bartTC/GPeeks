@@ -230,40 +230,6 @@ test('position uses both boundaries in both directions for every waypoint radius
     ]);
 });
 
-test('returning to a break keeps the original departure across a reload', async () => {
-  const result = await t.positionScenario(
-    'waypoints/cutoffs-and-stops.gpx',
-    `
-      const lunch = ride.waypoints[1];
-      session.applySpeed(30, {distance: 0, now: 100});
-      move(lunch,-500,100);
-      const expected = gps.forecast(100).next.departure;
-      move(lunch,-98,150);
-      move(lunch,-160,750);
-      const back = gps.forecast(750);
-      const resumed = new RidePosition(session);
-      resumed.restore(gps.snapshot());
-      resumed.update(fix(lunch.lat-north(120), lunch.lon, 760),760);
-      const again = resumed.forecast(760);
-      resumed.update(fix(lunch.lat-north(98), lunch.lon, 770),770);
-      const wait = resumed.forecast(770).wait;
-      resumed.update(fix(lunch.lat-north(160), lunch.lon, 4000),4000);
-      const expired = resumed.forecast(4000);
-      return {expected,back,again,wait,expired};
-    `
-  );
-  for (const forecast of [result.back, result.again]) {
-    expect(forecast.next.departure).toBe(result.expected);
-    expectClose(
-      forecast.waypoints[1].stops,
-      result.expected - forecast.next.arrival
-    );
-  }
-  expect(result.wait).toBe(result.expected - 770);
-  expect(result.expired.next.departure).toBe(result.expired.next.arrival);
-  expect(result.expired.waypoints[1].stops).toBe(0);
-});
-
 test('returning to a stop first seen on arrival keeps the wait unknown', async () => {
   const result = await t.positionScenario(
     'waypoints/cutoffs-and-stops.gpx',
@@ -314,76 +280,6 @@ test('position custom radii and first check during stop', async () => {
   expect(result.unknown.approximate).toBeTruthy();
   expect(result.hold.at.name).toBe('Lunch');
   expect(result.leave.at).toBeNull();
-});
-
-test('position off track quality and finish', async () => {
-  const result = await t.positionScenario(
-    'waypoints/cutoffs-and-stops.gpx',
-    `
-            const lunch = ride.waypoints[1], end = ride.points.at(-1);
-            const east = m => lunch.lon + north(m) / Math.cos(lunch.lat * Math.PI / 180);
-            move(lunch,-500,100);
-            const initialMargin = gps.forecast(100).critical.margin;
-            const boundary = gps.update(fix(lunch.lat - north(500), east(90), 101),101);
-            const outside = gps.update(fix(lunch.lat + north(500), east(180), 110),110);
-            const rough = gps.forecast(110);
-            const bad = move(end,0,120,1000);
-            const stale = gps.update(fix(end.lat,end.lon,121),180);
-            const back = move(lunch,-500,580);
-            const eta = gps.forecast(580);
-            const done = move(end,0,20000);
-            return {initialMargin,boundary,outside,rough,bad,stale,back,eta,done,finish:gps.forecast(21000)};
-        `
-  );
-  expect(result.boundary.status).toBe('on-track');
-  const outside = result.outside;
-  expect(outside.status).toBe('off-track');
-  expect(outside.target.name).toBe('Lunch');
-  expectClose(outside.remaining, 531, { delta: 2 });
-  expect(result.rough.approximate).toBeTruthy();
-  expect(result.rough.next.id).toBe(outside.target.id);
-  expectClose(result.initialMargin - result.eta.critical.margin, 480);
-  expect(result.bad.status).toBe('inaccurate');
-  expect(result.stale.status).toBe('stale');
-  expect(result.bad.distance).toBe(outside.distance);
-  expect(result.back.status).toBe('on-track');
-  expect(result.done.status).toBe('finished');
-  expect(result.finish.finish.arrival).toBe(20000);
-});
-
-test('Further readings off track before joining', async () => {
-  const fixes = await t.positionScenario(
-    'waypoints/cutoffs-and-stops.gpx',
-    `
-    const [cp, lunch, , hotel] = ride.waypoints;
-    return [[hotel, 101], [lunch, 4000], [ride.points.at(-1), 1000000],
-      [cp, 200]].map(([point, east], i) => {
-      const time = 100 + i * 60;
-      const lon = point.lon + north(east) / Math.cos(point.lat * Math.PI / 180);
-      const state = gps.update(fix(point.lat, lon, time), time);
-      const forecast = gps.forecast(time);
-      return {state, saved: gps.snapshot(), next: forecast.next.id,
-        approximate: forecast.approximate, stops: forecast.finish.stops,
-        editable: gps.canEditBreak(cp)};
-    });
-  `
-  );
-  for (const fix of fixes) {
-    expect(fix.state).toMatchObject({
-      status: 'off-track',
-      distance: 0,
-      matched: 0,
-      at: null,
-      target: { name: 'CP1 easy' }
-    });
-    expect(fix.saved).toBeNull();
-    expect(fix.next).toBe(fix.state.target.id);
-    expect(fix.approximate).toBe(true);
-    expect(fix.stops).toBe((45 + 480) * 60);
-    expect(fix.editable).toBe(true);
-  }
-  expectClose(fixes[0].state.offset, 101, { delta: 0.01 });
-  expectClose(fixes[3].state.remaining, 200, { delta: 1 });
 });
 
 test('a saved provisional target from an older ride cannot pass a waypoint', async () => {

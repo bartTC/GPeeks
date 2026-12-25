@@ -33,6 +33,10 @@ each estimate.
   recorded points takes the first one at import. Live positions use a separate
   [matching rule](companion-gps.md). After a long gap the same coordinates can
   still identify several legs.
+- **Shared start and finish.** On a
+  [loop](companion-progress.md#loops-without-intermediate-waypoints), a reading
+  near the start can match the final approach and end the ride early. After a
+  gap, a genuine return to the same point can remain ambiguous.
 - **Unknown departure.** A first reading during a planned stop may leave the
   remaining wait unknown. A [forecast](companion-timing.md) marked ≈ can
   therefore be early by the time still spent at that stop.
