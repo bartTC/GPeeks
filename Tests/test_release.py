@@ -159,6 +159,8 @@ class ReleaseTests(unittest.TestCase):
             """Download **GPeeks.dmg** from “Assets” at the end of this page, open it and drag GPeeks into \
 your Applications folder. GPeeks runs on macOS 14 or later, on Apple silicon and Intel.
 
+GPeeks uses Apple Maps by default. See [Privacy](https://gpeeks.app/go/privacy) for details.
+
 <!-- gpeeks-update {"minimumMacOS":"14.0","reader":2,"writer":3} -->
 
 ## Changelog

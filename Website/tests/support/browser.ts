@@ -2,6 +2,18 @@ import { expect, webkit, type Locator, type Page } from '@playwright/test';
 import { inject, test as base } from 'vitest';
 
 export { expect };
+const mapKitScript = 'https://cdn.apple-mapkit.com/mk/6/mapkit.core.js';
+// Permit one mocked loader request only after the test opts in. Every
+// earlier external request, including in child frames, fails the test.
+const expectedLoaders = new WeakSet<Page>();
+export async function mockNextMapKit(page: Page, body: string) {
+	await page.route(
+		mapKitScript,
+		(route) => route.fulfill({ contentType: 'application/javascript', body }),
+		{ times: 1 },
+	);
+	expectedLoaders.add(page);
+}
 declare global {
 	interface Window {
 		axe: typeof import('axe-core');
@@ -19,10 +31,21 @@ export const test = base
 		const baseURL = inject('siteURL');
 		const page = await browser.newPage({ baseURL, locale: 'en-GB' });
 		page.setDefaultTimeout(10_000);
+		// Block unexpected loader requests before they reach Apple.
+		// The request listener below still records each attempt.
+		await page.route(mapKitScript, (route) => route.abort());
 		const errors: string[] = [];
 		page.on('pageerror', (error) => errors.push(String(error)));
 		page.on('request', (request) => {
 			const url = new URL(request.url());
+			if (
+				request.url() === mapKitScript &&
+				request.method() === 'GET' &&
+				request.resourceType() === 'script' &&
+				expectedLoaders.delete(page) &&
+				new URL(request.frame().url()).pathname === '/ride-demo/index.html'
+			)
+				return;
 			if (/^https?:$/.test(url.protocol) && url.origin !== baseURL)
 				errors.push(request.url());
 		});

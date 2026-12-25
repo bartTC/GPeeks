@@ -45,11 +45,12 @@ until Companion has an average.
 
 ### MapKit
 
-Both builds draw GPX tracks without credentials. For an Apple basemap, set
-`GPEEKS_MAPKIT_TOKEN` for the device build or `GPEEKS_SIM_MAPKIT_TOKEN` for the
-simulator in `Companion/.env.local` before building. See
-[.env.example](.env.example). Each bundle exposes its browser token. Restrict it
-to the intended domain and keep signing keys out of the build.
+Both builds draw GPX tracks without credentials. To offer the Apple Maps switch
+in Settings for the full map, set `GPEEKS_MAPKIT_TOKEN` for the device build or
+`GPEEKS_SIM_MAPKIT_TOKEN` for the simulator in `Companion/.env.local` before
+building. See [.env.example](.env.example). Each bundle exposes its browser
+token. Restrict it to the intended domain and keep signing keys out of the
+build.
 
 ## Source layout
 

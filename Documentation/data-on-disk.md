@@ -15,10 +15,17 @@ the next time it is needed.
 GPeeks requires no account. The GPX file stays on the Mac. Update checks request
 static files from gpeeks.app.
 
+Opening a route loads the map automatically, including when GPeeks starts with a
+route. The start window without an open route draws previews locally. Apple Maps
+is the default. GPeeks remembers the selected map style. The map provider
+receives the IP address and requests for the visible area. As the view moves
+along the route, those requests may reveal where the route runs. See the
+[privacy policy](https://gpeeks.app/go/privacy).
+
 | For                                                       | What is sent                                                                  | To                                                            |
 | --------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| The maps "OpenStreetMap" and "CyclOSM"                    | the numbers of the map tiles in view                                          | the tile servers of OpenStreetMap and of OpenStreetMap France |
-| The maps "Map", "Satellite" and "Hybrid"                  | what MapKit sends for the part in view                                        | Apple                                                         |
+| The maps "OpenStreetMap" and "CyclOSM"                    | IP address and the numbers of the map tiles in view                           | the tile servers of OpenStreetMap and of OpenStreetMap France |
+| The maps "Apple Maps", "Satellite" and "Hybrid"           | IP address and MapKit requests for the visible area                           | Apple                                                         |
 | Surface and supply                                        | which regions the track runs through, by downloading their extracts           | Geofabrik                                                     |
 | Heights                                                   | the numbers of the terrain tiles the track runs through, each about 6 km wide | Amazon S3                                                     |
 | The time zone                                             | the first point of the track, once for each area of half a degree             | Apple's geocoder                                              |

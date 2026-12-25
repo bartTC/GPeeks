@@ -2,6 +2,7 @@ import { once } from 'node:events';
 import { access } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import sirv from 'sirv';
+import { localRedirects } from '../../src/local-redirects.ts';
 import type { TestProject } from 'vitest/node';
 
 declare module 'vitest' {
@@ -17,7 +18,14 @@ export default async function setup(project: TestProject) {
 		return;
 	}
 	await access('dist/index.html');
-	const server = createServer(sirv('dist'));
+	const serve = sirv('dist');
+	const redirects = localRedirects('dist/_redirects');
+	const server = createServer((req, res) => {
+		const location = redirects.get(req.url?.split('?')[0] ?? '');
+		if (!location) return serve(req, res);
+		res.writeHead(302, { Location: location });
+		res.end();
+	});
 	server.listen(0, '127.0.0.1');
 	await once(server, 'listening');
 	const address = server.address();

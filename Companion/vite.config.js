@@ -98,7 +98,7 @@ function offlineWorker() {
  * The ordinary build is the installable app. The "demo" mode builds the
  * simulator: `#ride-runtime` is the simulator's, with no manifest, no service
  * worker and a separate, optional Maps token. The website embeds the same
- * simulator with the MSR route and always draws the track locally.
+ * simulator with the MSR route and passes its own token through the iframe.
  */
 export default defineConfig(({ mode }) => {
   const website = mode === 'website';

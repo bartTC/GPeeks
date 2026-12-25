@@ -26,6 +26,9 @@ Download the newest version from the
 `GPeeks.dmg` and drag GPeeks into your Applications folder. To build it
 yourself, see [Building it](#building-it).
 
+GPeeks uses Apple Maps by default. See the
+[privacy policy](https://gpeeks.app/go/privacy) for details.
+
 GPeeks is free. Its only official sources are [gpeeks.app](https://gpeeks.app)
 and this repository. A copy you paid for, or got anywhere else, is not from this
 project.

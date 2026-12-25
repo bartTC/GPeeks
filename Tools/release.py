@@ -5,7 +5,7 @@ release.py cut 1.0     what is under [Unreleased] of the Mac app, a summary and 
                        the section [1.0] of today, below a new, empty [Unreleased]; the links at the end
                        compare each with the one before; Info.plist gets the version 1.0. Companion and
                        the skill have no releases: their lists stay as they are.
-release.py notes 1.0   prints the text of the page of the release: how to install GPeeks, then the
+release.py notes 1.0   prints the text of the page of the release: how to install GPeeks, map privacy, then the
                        section [1.0] under "Changelog", without the dates of the changes. Refuses where the section is missing or has no
                        entry, or Info.plist has another version: a release whose three places disagree
                        is not made.
@@ -94,6 +94,11 @@ def notes(changelog: str, plist: str, version: str) -> str:
         "Download **GPeeks.dmg** from “Assets” at the end of this page, open it and drag GPeeks into "
         f"your Applications folder. GPeeks runs on macOS {system} or later, on Apple silicon and Intel."
     )
+    # Keep GitHub-only notices above the changelog imported by the website.
+    privacy = (
+        "GPeeks uses Apple Maps by default. "
+        "See [Privacy](https://gpeeks.app/go/privacy) for details."
+    )
     text = unwrap(found.group(1).strip())
     # When a change was made says nothing to somebody who gets them all with this version.
     text = re.sub(r"^- \[\d{4}-\d{2}-\d{2}\] ", "- ", text, flags=re.M)
@@ -105,7 +110,7 @@ def notes(changelog: str, plist: str, version: str) -> str:
     if not all(type(level) is int and 1 <= level <= 999999999 for level in levels.values()):
         fail("Missing or invalid GPX support levels in Info.plist")
     metadata = json.dumps({"minimumMacOS": minimum.group(1), **levels}, separators=(",", ":"))
-    return f"{install}\n\n<!-- gpeeks-update {metadata} -->\n\n## Changelog\n\n{text}\n"
+    return f"{install}\n\n{privacy}\n\n<!-- gpeeks-update {metadata} -->\n\n## Changelog\n\n{text}\n"
 
 
 def cut(text: str, version: str, today: str) -> str:

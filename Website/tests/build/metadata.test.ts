@@ -99,7 +99,7 @@ test('all site footers link to the legal notice and its privacy section', () => 
 		if (['styleguide/index.html', 'ride-demo/index.html'].includes(path))
 			continue;
 		const $ = load(read('dist/' + path));
-		for (const href of ['/legal-notice/', '/legal-notice/#privacy']) {
+		for (const href of ['/legal-notice/', '/go/privacy']) {
 			expect($('footer a[href="' + href + '"]').length, path).toBeGreaterThan(
 				0,
 			);
@@ -268,6 +268,11 @@ test('stable app links reach the documentation, skill, downloads and update file
 		return new URL(target, site);
 	}
 
+	const privacy = destination('/go/privacy');
+	expect(privacy.href).toBe(site + 'legal-notice/#privacy');
+	expect(
+		load(read(`dist${privacy.pathname}index.html`))(privacy.hash),
+	).toHaveLength(1);
 	const docs = destination('/go/docs');
 	expect(docs.href).toBe(site + 'docs/');
 	expect(pages.map((page) => page.url)).toContain(docs.href);
@@ -282,6 +287,17 @@ test('stable app links reach the documentation, skill, downloads and update file
 	expect(destination('/go/latest.dmg').href).toBe(
 		product.repository + '/releases/latest/download/GPeeks.dmg',
 	);
+});
+
+test('the Mac download, Companion and skill link to the privacy policy', () => {
+	for (const [page, area] of [
+		['download', 'main'],
+		['companion', '#example'],
+		['mcp', '#skill'],
+	]) {
+		const $ = load(read(`dist/${page}/index.html`));
+		expect($(area).find('a[href="/go/privacy"]'), page).toHaveLength(1);
+	}
 });
 
 test('the download page links to a Mac installer or the repository release list', () => {
@@ -322,4 +338,13 @@ test('the app receives a static history and the published download version', () 
 	expect($('article').first().attr('data-version')).toBe(feed.version);
 	expect($('article time').first().attr('datetime')).toBe(feed.published);
 	expect($('article p').first().text().trim()).not.toBe('');
+});
+
+test('inline links in the privacy policy stay separated from adjacent words', () => {
+	const $ = load(read('dist/legal-notice/index.html'));
+	for (const link of $('#privacy p a').toArray()) {
+		const next = link.nextSibling;
+		if (next?.type === 'text')
+			expect(next.data, $(link).text()).not.toMatch(/^[a-zA-Z]/);
+	}
 });

@@ -207,6 +207,10 @@ test('stage badges respect GPX overrides and do not require a deadline', async (
 
 async function mockAppleMaps() {
   await t.publish('apple');
+  // A controlling service worker bypasses WebKit's request interception on reload.
+  await t.page.addInitScript(() =>
+    Object.defineProperty(navigator, 'serviceWorker', { value: undefined })
+  );
   // Exercise the real loader and UI without an Apple account or remote requests.
   const sdk = `
             const script = document.currentScript;
@@ -246,6 +250,7 @@ async function mockAppleMaps() {
                 constructor(element, options) {
                   window.testMap = this;
                   this.options = options;
+                  this.colorScheme = options.colorScheme;
                   this.mapType = 'standard';
                   // MapKit adjusts the camera when it sees the new width.
                   // Its observer can run after the app's resize observer.
@@ -280,6 +285,70 @@ async function mockAppleMaps() {
   );
 }
 
+async function enableMaps(enabled = true) {
+  const page = t.page;
+  await page.getByRole('button', { name: 'Settings' }).click();
+  const toggle = page.getByRole('switch', { name: 'Apple Maps' });
+  await toggle.setChecked(enabled);
+  await page.getByRole('button', { name: 'Close settings' }).click();
+}
+
+test('no external requests before consent or on the dashboard, even with a saved preference', async () => {
+  await mockAppleMaps();
+  const page = t.page;
+  const requests: string[] = [];
+  t.context.on('request', (req) => {
+    const url = new URL(req.url());
+    if (url.protocol.startsWith('http') && url.origin !== t.origin)
+      requests.push(url.origin + url.pathname);
+  });
+  await t.openRide('waypoints/side-panel.gpx');
+  await t.showMapDialog(page);
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await page.getByRole('button', { name: 'Back to timeline' }).click();
+  await expect(page.locator('#map-slot #route-preview')).toBeVisible();
+  expect(requests).toEqual([]);
+  await enableMaps();
+  await page.reload();
+  await t.expectRide(page, 'side-panel.gpx');
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect(page.locator('#map-slot #route-preview')).toBeVisible();
+  expect(requests).toEqual([]);
+  await t.showMapDialog(page);
+  await expect(page.locator('#apple-map')).toBeVisible();
+  expect(requests).toEqual([
+    'https://cdn.apple-mapkit.com/mk/6/mapkit.core.js'
+  ]);
+  await page.getByRole('button', { name: 'Back to timeline' }).click();
+  await expect(page.locator('#map-slot #route-preview')).toBeVisible();
+  await enableMaps(false);
+  await page.reload();
+  await t.expectRide(page, 'side-panel.gpx');
+  await t.showMapDialog(page);
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect(page.locator('#map-view #route-preview')).toBeVisible();
+  expect(requests).toHaveLength(1);
+});
+
+test('revoking Apple Maps in another window restores the local map immediately', async () => {
+  await mockAppleMaps();
+  const page = t.page;
+  await t.openRide('waypoints/side-panel.gpx');
+  await enableMaps();
+  await t.showMapDialog(page);
+  await expect(page.locator('#apple-map')).toBeVisible();
+  const other = await t.context.newPage();
+  await other.goto(t.url);
+  await other.getByRole('button', { name: 'Settings' }).click();
+  const toggle = other.getByRole('switch', { name: 'Apple Maps' });
+  await expect(toggle).toBeChecked();
+  await toggle.uncheck();
+  await expect(page.locator('#map-view #route-preview')).toBeVisible();
+  expect(await page.evaluate('testMap.destroyed')).toBe(true);
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await expect(page.locator('#apple-map')).toBeHidden();
+});
+
 test.each(['Apple Maps', 'the offline map'])(
   'tapping the same pin after closing details reopens it on %s',
   async (renderer) => {
@@ -287,8 +356,9 @@ test.each(['Apple Maps', 'the offline map'])(
     const apple = renderer === 'Apple Maps';
     if (apple) await mockAppleMaps();
     await t.openRide('waypoints/side-panel.gpx');
-    if (apple) await expect(page.locator('#apple-map')).toBeVisible();
+    if (apple) await enableMaps();
     await t.showMapDialog(page);
+    if (apple) await expect(page.locator('#apple-map')).toBeVisible();
     const spring = "testMap.pins.find(pin => pin.title === 'Spring')";
     if (apple) await expect.poll(() => page.evaluate(`!!${spring}`)).toBe(true);
     const detail = page.locator('#map-detail');
@@ -317,8 +387,9 @@ test('MapKit failures keep the route usable and a later connection restores Appl
     request.url().includes('cdn.apple-mapkit.com')
   );
   await t.openRide('waypoints/side-panel.gpx');
-  await failed;
+  await enableMaps();
   await t.showMapDialog(page);
+  await failed;
   const apple = page.locator('#apple-map');
   const spring = page.getByRole('button', { name: 'Spring', exact: true });
   await expect(spring).toBeVisible();
@@ -363,22 +434,18 @@ test('map loads apple on demand and falls back offline', async () => {
   await page.goto(t.url);
   await expect(page.locator('script[data-token]')).toHaveCount(0);
   await t.openRide('waypoints/side-panel.gpx');
-  await expect(page.locator('#map-slot #apple-map')).toBeVisible();
-  expect(await page.evaluate('testMap.count')).toBe(1);
-  await checkRoute('#f23340');
-  expect(await page.evaluate('testMap.pins.length')).toBe(0);
+  await expect(page.locator('#map-slot #route-preview')).toBeVisible();
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.getByRole('radio', { name: 'Dark' }).check();
-  expect(await page.evaluate('testMap.colorScheme')).toBe('dark');
+  await page.getByRole('switch', { name: 'Apple Maps' }).check();
   await page.keyboard.press('Escape');
   await page.locator('#map-slot').tap();
   await expect(page.locator('#map-view')).toBeHidden();
-  expect(await page.evaluate('testMap.pins.length')).toBe(0);
-  await page.evaluate('window.cardMap = testMap');
+  await expect(page.locator('script[data-token]')).toHaveCount(0);
   await t.showMapDialog(page);
-  expect(await page.evaluate('testMap === cardMap')).toBeTruthy();
   await expect(page.locator('#apple-map')).toBeVisible();
   await expect(page.locator('#route-preview')).toBeHidden();
+  expect(await page.evaluate('testMap.colorScheme')).toBe('dark');
   expect(await page.evaluate('mapkit.token')).toBe('test-token');
   expect(await page.evaluate('testMap.count')).toBe(8);
   await checkRoute('#0678f9', 118, 86, 86);
@@ -433,17 +500,10 @@ test('map loads apple on demand and falls back offline', async () => {
   ).toBe('2');
   await page.evaluate('testMap.cameraDistance = 1200');
   await page.getByRole('button', { name: 'Back to timeline' }).tap();
-  await expect(page.locator('#map-slot #apple-map')).toBeVisible();
-  expect(await page.evaluate('testMap.pins.length')).toBe(0);
-  expect(await page.evaluate('testMap.padding')).toEqual({
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0
-  });
-  expect(await page.evaluate('testMap.count')).toBe(1);
-  await checkRoute('#f23340');
+  await expect(page.locator('#map-slot #route-preview')).toBeVisible();
+  expect(await page.evaluate('testMap.destroyed')).toBe(true);
   await t.showMapDialog(page);
+  await expect(page.locator('#apple-map')).toBeVisible();
   await expect(type).toHaveValue('hybrid');
   expect(await page.evaluate('testMap.pins.length')).toBe(7);
   await expect.poll(() => page.evaluate('testMap.cameraDistance')).toBe(1200);
@@ -468,9 +528,10 @@ test('map loads apple on demand and falls back offline', async () => {
   expect(await page.evaluate('testMap.count')).toBe(9);
   await page.evaluate('testMap.cameraDistance = 650');
   await page.getByRole('button', { name: 'Back to timeline' }).tap();
-  await expect(page.locator('#map-slot #apple-map')).toBeVisible();
+  await expect(page.locator('#map-slot #route-preview')).toBeVisible();
   await page.evaluate('sendFix(54.295, 13.09)');
   await t.showMapDialog(page);
+  await expect(page.locator('#apple-map')).toBeVisible();
   expect(await page.evaluate('testMap.center')).toEqual({
     lat: 54.295,
     lon: 13.09

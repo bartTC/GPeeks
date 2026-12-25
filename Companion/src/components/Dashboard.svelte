@@ -3,9 +3,10 @@
 The home screen. Without a ride it offers Open GPX; with one it shows the
 ride's name, activity, planned start, distance, ascent and waypoints, the
 map card, the elevation profile and the way into the timeline. At the bottom
-is the version line, which reloads into an update.
+are the version line, which reloads into an update, and the privacy link.
 -->
 <script lang="ts">
+  import { privacyURL } from '../lib/privacy.ts';
   import { MediaQuery } from 'svelte/reactivity';
   import { integer } from '../lib/numbers.ts';
   import { settings } from '../state/settings.svelte.ts';
@@ -377,6 +378,7 @@ is the version line, which reloads into an update.
       </button>
       <code id="revision" title="Running version">{revision}</code>
     {/if}
+    <a href={privacyURL} target="_blank" rel="noopener noreferrer">Privacy</a>
   </div>
 </main>
 
@@ -712,6 +714,16 @@ is the version line, which reloads into an update.
     color: var(--muted);
     font-size: var(--text-xs);
   }
+  #release a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
   #reload {
     display: flex;
     align-items: center;
@@ -733,7 +745,9 @@ is the version line, which reloads into an update.
     color: var(--orange);
   }
   #release.demo {
-    font-size: var(--text-base);
+    font-size: var(--text-sm);
+    text-align: center;
+    padding-inline: 8px;
   }
   #revision {
     letter-spacing: 0;

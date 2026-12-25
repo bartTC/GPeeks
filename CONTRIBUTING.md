@@ -337,8 +337,9 @@ The tag starts `.github/workflows/release.yml`, five jobs one after the other:
    to the Applications folder, and `just notarize GPeeks.dmg` does the same for
    the disk image.
 4. **publish**: the release `v1.0`, titled “GPeeks 1.0”, with `GPeeks.dmg` and
-   its text: a sentence on how to install GPeeks, then the section of the
-   changelog under “Changelog”. `just release-notes 1.0` prints that text.
+   its installation instructions, map privacy notice and version-specific
+   changelog. Keep the notice above “Changelog” so the website imports only the
+   changes. `just release-notes 1.0` prints that text.
 5. **website**: a deploy hook has Cloudflare build the website anew, so that
    what it says of the newest release is right. Without its secret the job only
    warns: the release is out by then.

@@ -299,6 +299,24 @@ test('only the dashboard background extends behind the browser bars', async () =
   }
 });
 
+test('Privacy opens the policy separately before and after a ride is loaded', async () => {
+  const page = t.page;
+  await page.setViewportSize({ width: 320, height: 480 });
+  await page.goto(t.url);
+  const privacy = page.getByRole('link', { name: 'Privacy', exact: true });
+  for (const loaded of [false, true]) {
+    if (loaded) await t.openRide('waypoints/side-panel.gpx');
+    await expect(privacy).toBeVisible({ timeout: 1500 });
+    await expect(privacy).toBeInViewport({ ratio: 1 });
+    await expect(privacy).toHaveAttribute(
+      'href',
+      'https://gpeeks.app/go/privacy'
+    );
+    await expect(privacy).toHaveAttribute('target', '_blank');
+    expect((await boxOf(privacy)).height).toBeGreaterThanOrEqual(44);
+  }
+});
+
 test('dashboard status stays at bottom with and without a ride', async () => {
   const page = t.page;
   await page.goto(t.url);

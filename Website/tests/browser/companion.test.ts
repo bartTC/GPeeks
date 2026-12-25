@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { load } from 'cheerio';
 import type { Locator, Page } from 'playwright';
-import { test, expect, box } from '../support/browser.ts';
+import { test, expect, box, mockNextMapKit } from '../support/browser.ts';
 
 declare global {
 	interface Window {
@@ -96,6 +96,17 @@ ride(
 		).toHaveAttribute('aria-current', 'page');
 		await expect(page.locator('footer a[href="/companion/"]')).toHaveCount(1);
 		await expect(page.locator('.chapter-nav a[href="#example"]')).toBeVisible();
+		const privacy = frame.getByRole('link', { name: 'Privacy', exact: true });
+		await expect(privacy).toBeVisible();
+		const policy = new URL(
+			await privacy.evaluate((link: HTMLAnchorElement) => link.href),
+		);
+		expect(policy.href).toBe(new URL('/go/privacy', page.url()).href);
+		const popup = page.waitForEvent('popup');
+		await privacy.click();
+		const notice = await popup;
+		await expect(notice.locator('#privacy')).toBeInViewport();
+		await notice.close();
 		const link = downloadLine.getByRole('link');
 		await expect(link).toHaveAttribute('download', 'MSR 2027.gpx');
 		const saving = page.waitForEvent('download');
@@ -524,4 +535,43 @@ test('the app and example download remain available without JavaScript', async (
 		plain.locator('#example a[download="MSR 2027.gpx"]'),
 	).toBeVisible();
 	await expect(plain.locator('#example noscript')).toBeVisible();
+});
+
+test('the demo only loads Apple Maps after opt-in and opening the full map', async ({
+	page,
+}) => {
+	await page.route('**/companion/', async (route) => {
+		const response = await route.fetch();
+		const body = (await response.text()).replace(
+			/<iframe[^>]*data-ride-demo[^>]*>/,
+			(tag) =>
+				tag
+					.replace(/ data-mapkit-token="[^"]*"/, '')
+					.replace('>', ' data-mapkit-token="website-test">'),
+		);
+		await route.fulfill({ response, body });
+	});
+	await page.goto('/companion/');
+	const phone = page.locator('#example iframe');
+	await phone.scrollIntoViewIfNeeded();
+	const frame = phone.contentFrame();
+	await expect(frame.locator('#ride-title')).toHaveText('MSR 2027');
+	const settings = frame.getByRole('button', { name: 'Settings' });
+	await settings.click();
+	const toggle = frame.getByRole('switch', { name: 'Apple Maps' });
+	await expect(toggle).not.toBeChecked();
+	await toggle.check();
+	await frame.getByRole('button', { name: 'Close settings' }).click();
+	await expect(frame.locator('#map-slot #route-preview')).toBeVisible();
+	await frame.locator('#timeline').click();
+	await frame.getByRole('button', { name: 'More', exact: true }).click();
+	await mockNextMapKit(page, '/* MapKit test */');
+	await frame.getByRole('button', { name: 'Map', exact: true }).click();
+	await expect(frame.locator('script[data-token="website-test"]')).toHaveCount(
+		1,
+	);
+	await page.reload();
+	await phone.scrollIntoViewIfNeeded();
+	await settings.click();
+	await expect(toggle).not.toBeChecked();
 });

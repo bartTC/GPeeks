@@ -23,6 +23,7 @@ card while this dialog is closed.
   $effect(() => {
     const session = ride.currentSession;
     const visible = points;
+    const appleMaps = settings.appleMaps;
     if (session)
       return untrack(() =>
         setRideMap(
@@ -30,7 +31,8 @@ card while this dialog is closed.
           visible,
           (point) => showDetails(session, point),
           mapLocation,
-          positionEvents
+          positionEvents,
+          appleMaps
         )
       );
   });
@@ -368,13 +370,6 @@ card while this dialog is closed.
       stroke-width: 3;
       filter: drop-shadow(0 1px 1px #082321);
     }
-    #map-slot #apple-map {
-      pointer-events: none;
-    }
-    #map-slot #apple-map a {
-      pointer-events: auto;
-    }
-
     .map-symbol {
       box-sizing: border-box;
     }

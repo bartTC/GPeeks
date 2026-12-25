@@ -406,6 +406,10 @@ release version:
             ;;
     esac
 
+# Check release notes and version changes in temporary copies.
+release-test:
+    @python3 -I Tests/test_release.py
+
 # Prints the text of a release's page on GitHub.
 release-notes version:
     @python3 -I Tools/release.py notes "{{ version }}"

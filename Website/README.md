@@ -19,6 +19,19 @@ Astro watches for changes. Keep the server running for live tests and watch
 mode. Stop it with Ctrl+C. Local builds use example contact details when both
 legal notice variables are unset.
 
+### Apple Maps
+
+For the Companion demo, copy [`.env.example`](.env.example) to
+`Website/.env.local` and set `GPEEKS_MAPKIT_TOKEN` to a public MapKit JS token
+for localhost. Reload the page after changing the local token. Set the same
+variable for the website domain in the build environment. The website reads its
+own token independently of Companion. The token makes Apple Maps available in
+the simulator settings. It is off by default.
+
+The token is visible in the generated HTML. Restrict it to the intended domains
+and never supply a signing key. Without a token or when Apple Maps is
+unavailable, the demo draws the track locally.
+
 ## Source layout
 
 **Path in `Website/`**
@@ -55,8 +68,9 @@ examples in `src/styleguide/Styleguide.astro`. When
 Cloudflare reads [`public/_redirects`](public/_redirects) from the static build.
 Keep the paths below stable across releases. Use temporary redirects (302) so
 that a browser can pick up a new destination when a page moves. Publish and
-check each new path before releasing a Mac app that uses it. Astro's local
-server does not apply the Cloudflare rules.
+check each new path before releasing a Mac app that uses it. The local
+development and test servers also apply the internal `/go/` redirects from this
+file.
 
 **Path**
 
@@ -65,6 +79,10 @@ server does not apply the Cloudflare rules.
 `/go/docs`
 
 : The documentation index.
+
+`/go/privacy`
+
+: The privacy policy in the legal notice.
 
 `/go/skill`
 
@@ -109,9 +127,9 @@ refresh the simulator while Astro is running, run
 `npm run demo --prefix Website`.
 
 The website build uses `src/assets/msr.gpx`, a copy of the MSR 2027 route from
-the home page with example waypoint notes. The public demo draws the route
-locally without a Maps token. Its generated files in `public/ride-demo/` stay
-out of Git.
+the home page with example waypoint notes. The embedding page supplies the
+website’s Maps token to the simulator. The generated files in
+`public/ride-demo/` stay out of Git.
 
 ### Documentation
 

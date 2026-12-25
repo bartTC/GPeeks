@@ -384,14 +384,17 @@ own row if they still do not fit or the available width falls below 16 rem.
 Show **GPX Loaded** with a green check and green text on a white pill in both
 themes. A 16 px inset and a 13 px pill radius follow the 29 px map corner.
 Centre the track without markers. If the badge would cover it, fit the track
-beside or below the badge. Keep the preview available for scrolling and leave
-Apple's attribution links accessible.
+beside or below the badge. Always draw the dashboard preview locally from the
+GPX track. Keep the preview available for scrolling.
 
 The waypoint count and chevron open the list. Distance, ascent and the elevation
 chart are read-only. Centre **Open timeline** within the card and **Replace
 GPX** below it. Leave 16 to 26 pixels between the bottom of the card and the
 start of the replacement button. On short screens, let the map shrink before
 reducing space between controls.
+
+Keep a **Privacy** link in the bottom row with and without a loaded ride. Open
+the shared privacy policy separately so the current ride stays open.
 
 Pin the version status above the bottom safe area. Let the dashboard scroll
 independently above it. Show **You are on the latest version** in muted text.
@@ -657,6 +660,10 @@ timeline actions. Keep the waypoint list on the dashboard. Leave out the
 ellipsis. Extend the map behind both Safari bars. Keep the controls and
 attribution in reach and fit the route and pins between the controls.
 
+Load Apple Maps only while the full map is open, the device is online and the
+rider has enabled Apple Maps in Settings. Release the map on close and keep the
+camera position and map type for the next visit.
+
 Show the whole route on first open. On return, keep the zoom and centre on the
 rider once. Let riders pan and zoom freely after that. A coloured symbol opens
 waypoint details. Match the Mac waypoint motifs on both the online and offline
@@ -781,11 +788,16 @@ location access and choose how the phone displays the ride without losing their
 place in it.
 
 In Settings, align **Dark**, **Light** and **Auto** to the right of
-**Appearance** in three equal segments. Directly below it, use the same width
-for **Units** with two equal segments, **Metric** and **Imperial**. Mark the
-selection with the same blue capsule used for waypoint breaks. Keep native radio
-controls for keyboard and screen reader access. Use a native dropdown on the
-right for each distance setting. Keep the text below it free for scrolling.
+**Appearance** in three equal segments. Use the same width for **Units** with
+two equal segments, **Metric** and **Imperial**. Mark the selection with the
+same blue capsule used for waypoint breaks. Keep native radio controls for
+keyboard and screen reader access. Use a native dropdown on the right for each
+distance setting. Keep the text below it free for scrolling.
+
+When a map token is available, put an **Apple Maps** switch below
+**Appearance**. Leave it off by default. Explain what Apple receives and link to
+**Privacy**. Remember the choice on the device. Keep it in memory only in the
+simulator.
 
 Write setting descriptions as direct statements. Explain what the selected value
 controls and include only details that help the rider choose a value. Avoid

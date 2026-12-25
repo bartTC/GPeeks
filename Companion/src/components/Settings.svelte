@@ -1,9 +1,10 @@
 <!--
 @component
-Settings for alarms, appearance, units and live location. Resetting the
+Settings for alarms, appearance, maps, units and live location. Resetting the
 ride requires confirmation in a separate dialog.
 -->
 <script lang="ts">
+  import { privacyURL } from '../lib/privacy.ts';
   import { onMount } from 'svelte';
   import { preferences } from '#ride-runtime';
   import { ride, resetRide } from '../state/ride.svelte.ts';
@@ -11,6 +12,9 @@ ride requires confirmation in a separate dialog.
     key,
     choices,
     settings,
+    appleMapsKey,
+    readAppleMaps,
+    storeAppleMaps,
     readLimits,
     storeLimits,
     storeUnits
@@ -22,7 +26,7 @@ ride requires confirmation in a separate dialog.
     applyLimits,
     refreshLocationUnits
   } from '../state/location.svelte.ts';
-  import { setMapTheme } from '../lib/map.ts';
+  import { setMapTheme, appleMapsToken } from '../lib/map.ts';
   import AlarmSetup from './AlarmSetup.svelte';
   import LocationButton from './LocationButton.svelte';
   import { bottomSheet } from './bottomSheet.ts';
@@ -141,9 +145,12 @@ ride requires confirmation in a separate dialog.
     storeLimits(next);
     applyLimits(next);
   }
-  /** Takes up distances changed in another window of the app. */
-  function syncLimits(event: StorageEvent) {
-    if (!preferences || (event.key !== key && event.key !== null)) return;
+  /** Honour a change in another window, including revocation and clearing storage. */
+  function syncSettings(event: StorageEvent) {
+    if (!preferences || event.storageArea !== preferences) return;
+    if (event.key === appleMapsKey || event.key === null)
+      settings.appleMaps = readAppleMaps();
+    if (event.key !== key && event.key !== null) return;
     settings.limits = readLimits();
     applyLimits(settings.limits);
   }
@@ -154,7 +161,7 @@ ride requires confirmation in a separate dialog.
   });
 </script>
 
-<svelte:window onstorage={syncLimits} />
+<svelte:window onstorage={syncSettings} />
 
 <dialog
   id="preferences"
@@ -215,6 +222,27 @@ ride requires confirmation in a separate dialog.
         {/each}
       </div>
     </div>
+    {#if appleMapsToken()}
+      <section id="map-settings">
+        <label>
+          Apple Maps
+          <input
+            type="checkbox"
+            role="switch"
+            aria-describedby="apple-help"
+            checked={settings.appleMaps}
+            onchange={(event) => storeAppleMaps(event.currentTarget.checked)}
+          />
+        </label>
+        <p id="apple-help"
+          >When you open the full map, Apple receives your IP address and
+          requests for map areas that may reveal your route.
+          <a href={privacyURL} target="_blank" rel="noopener noreferrer"
+            >Privacy</a
+          ></p
+        >
+      </section>
+    {/if}
     <div id="units" class="segments" role="group" aria-labelledby="units-label">
       <span id="units-label">Units</span>
       <div>
@@ -342,6 +370,55 @@ ride requires confirmation in a separate dialog.
 {/if}
 
 <style>
+  #map-settings {
+    margin-block: 8px;
+    padding-bottom: 10px;
+    border-block: 1px solid var(--line);
+  }
+  #map-settings label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    font-weight: 560;
+    cursor: pointer;
+  }
+  #map-settings input {
+    appearance: none;
+    width: 48px;
+    height: 29px;
+    flex: none;
+    padding: 3px;
+    margin: 0;
+    border-radius: 999px;
+    background: var(--muted);
+    cursor: pointer;
+  }
+  #map-settings input::before {
+    content: '';
+    display: block;
+    width: 23px;
+    height: 23px;
+    border-radius: 50%;
+    background: white;
+  }
+  #map-settings input:checked {
+    background: var(--blue);
+  }
+  #map-settings input:checked::before {
+    margin-left: auto;
+  }
+  #map-settings input:focus-visible {
+    outline: 3px solid var(--blue);
+    outline-offset: 3px;
+  }
+  #map-settings a {
+    color: var(--blue);
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    text-underline-offset: 0.15em;
+  }
   #position {
     margin-top: 6px;
     color: var(--orange);

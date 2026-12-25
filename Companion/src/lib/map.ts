@@ -1,11 +1,8 @@
 /**
  * Draws the ride on a map, on the dashboard card and in the full-screen map.
  *
- * Apple Maps (MapKit JS) is used when the build has a token and the phone is
- * online. Otherwise, and as soon as MapKit fails or the phone goes offline,
- * an SVG drawing of the GPX takes its place: the track, its ends, the
- * waypoints and the rider, without map tiles. The same map moves between
- * the card and the dialog instead of being built again each time.
+ * The dashboard always draws the GPX locally. The full-screen map can
+ * use MapKit JS after opt-in. The local drawing stays available offline.
  */
 import type { Ride, Waypoint, Coordinates } from './types.ts';
 import { mapPins, mapSymbol, riderDot, type MapPin } from './map-symbols.ts';
@@ -244,7 +241,6 @@ function drawPreview(
   return {
     fit,
     updateLocation,
-    aspect,
     destroy() {
       observer.disconnect();
       preview.onscroll = null;
@@ -274,26 +270,31 @@ function loadApple(token: string) {
   return loading;
 }
 
-/**
- * The online map with Apple Maps.
- *
- * The track is drawn in the dashboard colour on the card and in blue in the
- * full-screen map, which alone shows the waypoints and the rider.
- */
+/** Only the full-screen map connects to Apple, using its host's token. */
+export function appleMapsToken() {
+  return import.meta.env.MODE === 'website'
+    ? window.frameElement?.getAttribute('data-mapkit-token')
+    : __MAPKIT_TOKEN__;
+}
+
+interface Camera {
+  centre: object;
+  distance: number;
+  mapType: string;
+}
+
+/** The online map exists only while the full-screen dialog is open. */
 function drawApple(
   kit: MapKit,
   ride: Ride,
-  aspect: number,
   points: MapPin[],
   select: Select,
-  mapLocation: Location
+  mapLocation: Location,
+  camera?: Camera
 ) {
   const coordinate = (p: Coordinates) => new kit.Coordinate(p.lat, p.lon);
-  const dashboardColor = getComputedStyle(find('#map-slot'))
-    .getPropertyValue('--dashboard-track')
-    .trim();
   const style = new kit.Style({
-    strokeColor: dashboardColor,
+    strokeColor: '#0678f9',
     lineWidth: 4,
     lineCap: 'round',
     lineJoin: 'round'
@@ -335,12 +336,13 @@ function drawApple(
   const typeControl = find('#map-type');
   const typeSelect = typeControl.querySelector('select')!;
   typeControl.hidden = false;
+  if (camera) map.mapType = camera.mapType;
   typeSelect.value = map.mapType;
   typeSelect.onchange = () => {
     map.mapType = typeSelect.value;
   };
   map.addOverlays(lines);
-  let fullScreen = false;
+  if (pins.length) map.addAnnotations(pins);
   let rider: Annotation | null;
   function updateLocation() {
     const fix = view.open && mapLocation();
@@ -360,86 +362,48 @@ function drawApple(
       map.addAnnotations([rider]);
     }
   }
-  let camera: { centre: object; distance: number } | undefined;
-  let afterResize: 'route' | number | undefined;
-  let resizeFrame: number;
   let edge = 0;
   function insetControls() {
     // Keep Apple's attribution in the visible part of the full-screen map.
-    const next = view.open ? (view.clientHeight - innerHeight) / 2 : 0;
+    const next = (view.clientHeight - innerHeight) / 2;
     if (next === edge) return;
     edge = next;
     map.padding = new kit.Padding(edge, 0, edge, 0);
   }
   function fit(frame: Frame = 'route') {
-    const opening = view.open && !fullScreen;
-    if (opening) {
-      // A quick reopen can skip the card's resize entirely. Observe afresh
-      // so we still receive the full-screen size before restoring the zoom.
-      observer.unobserve(apple);
-      observer.observe(apple);
-    }
+    if (!view.open) return;
     insetControls();
     updateLocation();
-    if (view.open !== fullScreen) {
-      fullScreen = view.open;
-      for (const line of lines)
-        line.style.strokeColor = fullScreen ? '#0678f9' : dashboardColor;
-      if (pins.length) {
-        if (fullScreen) map.addAnnotations(pins);
-        else map.removeAnnotations(pins);
-      }
-    }
-    if (view.open && frame === 'resume' && camera) {
+    if (frame === 'resume' && camera) {
       map.center = rider?.coordinate ?? camera.centre;
-      if (opening) afterResize = camera.distance;
+      map.cameraDistance = camera.distance;
       return;
     }
-    cancelAnimationFrame(resizeFrame);
-    // MapKit still uses the card width until its first resize. Fit again at
-    // full size on first open, or restore the saved distance on return.
-    afterResize = opening ? 'route' : undefined;
-    const visible = view.open ? [...lines, ...pins] : lines;
+    const visible = [...lines, ...pins];
     if (frame === 'location' && rider) visible.push(rider);
     // A single MapKit padding argument sets only the top edge.
-    const { top, right, bottom, left } = view.open
-      ? mapInsets(points)
-      : dashboardInsets(apple.clientWidth, apple.clientHeight, aspect);
+    const { top, right, bottom, left } = mapInsets(points);
     map.showItems(visible, {
       animate: false,
       padding: new kit.Padding(top - edge, right, bottom - edge, left)
     });
   }
-  const observer = new ResizeObserver(() => {
-    insetControls();
-    if (view.open && fullScreen && afterResize !== undefined) {
-      const target = afterResize;
-      afterResize = undefined;
-      // MapKit's own resize observer can run after ours in the same frame.
-      resizeFrame = requestAnimationFrame(() => {
-        if (!view.open) return;
-        if (target === 'route') fit();
-        else map.cameraDistance = target;
-      });
-    } else if (!view.open && !fullScreen) {
-      cancelAnimationFrame(resizeFrame);
-      resizeFrame = requestAnimationFrame(() => {
-        if (!view.open) fit();
-      });
-    }
-  });
+  const observer = new ResizeObserver(insetControls);
   observer.observe(apple);
-  fit();
+  fit(camera ? 'resume' : 'route');
   return {
     map,
     saveCamera() {
-      camera = { centre: map.center, distance: map.cameraDistance };
+      return {
+        centre: map.center,
+        distance: map.cameraDistance,
+        mapType: map.mapType
+      };
     },
     fit,
     updateLocation,
     destroy() {
       typeSelect.onchange = null;
-      cancelAnimationFrame(resizeFrame);
       observer.disconnect();
       map.destroy();
     }
@@ -453,21 +417,15 @@ export function setMapTheme(theme: string) {
   if (onlineMap) onlineMap.map.colorScheme = theme;
 }
 
-/**
- * Shows the map of a ride and returns a function that removes it.
- *
- * The map moves between the dashboard card and the full-screen dialog as the
- * dialog opens and closes. It starts as the offline drawing and becomes the
- * Apple map once that has loaded. Only replacing the ride or losing
- * connectivity discards the Apple map; coming back online loads it again.
- * The rider's dot follows `positionEvents`.
- */
+/** Move the local drawing between the dashboard and the full-screen view.
+ * Keep the last camera, never a live Apple map, when closing the dialog. */
 export function setRideMap(
   ride: Ride,
   visible: Waypoint[],
   select: Select,
   mapLocation: Location,
-  positionEvents: EventTarget
+  positionEvents: EventTarget,
+  allowAppleMaps: boolean
 ) {
   const points = mapPins(ride, visible);
   view = find('#map-view');
@@ -476,7 +434,9 @@ export function setRideMap(
   locate = find('#map-locate');
   const stage = find('#map-stage');
   const slot = find('#map-slot');
-  let localMap: ReturnType<typeof drawPreview> | null;
+  let disposed = false;
+  let camera: Camera | undefined;
+  const localMap = drawPreview(ride, points, select, mapLocation);
   const renderer = () => onlineMap ?? localMap;
   let opened = false;
   let awaitingFix = false;
@@ -502,9 +462,11 @@ export function setRideMap(
       awaitingFix = opened && !mapLocation();
       renderer()?.fit(opened ? 'resume' : 'route');
       opened = true;
+      void connect();
     } else {
       preview.setAttribute('aria-hidden', 'true');
-      onlineMap?.saveCamera();
+      if (onlineMap) camera = onlineMap.saveCamera();
+      removeApple();
       slot.prepend(stage);
       renderer()?.fit();
     }
@@ -512,9 +474,6 @@ export function setRideMap(
   syncMapView();
   view.ontoggle = syncMapView;
 
-  localMap = drawPreview(ride, points, select, mapLocation);
-  const aspect = localMap.aspect;
-  let disposed = false;
   function removeApple() {
     window.mapkit?.removeEventListener('error', onMapError);
     onlineMap?.destroy();
@@ -526,8 +485,7 @@ export function setRideMap(
   function fallback() {
     if (apple.hidden) return;
     removeApple();
-    localMap?.destroy();
-    localMap = drawPreview(ride, points, select, mapLocation);
+    localMap.fit();
   }
   function onMapError() {
     console.warn(
@@ -536,22 +494,23 @@ export function setRideMap(
     fallback();
   }
   async function connect() {
-    if (!__MAPKIT_TOKEN__) {
-      if (__DEMO__)
-        console.info(
-          'MapKit disabled. Set GPEEKS_SIM_MAPKIT_TOKEN in Companion/.env.local to enable it.'
-        );
+    const token = appleMapsToken();
+    if (
+      !allowAppleMaps ||
+      !token ||
+      disposed ||
+      !view.open ||
+      !navigator.onLine ||
+      onlineMap
+    )
       return;
-    }
-    if (!navigator.onLine || onlineMap) return;
     try {
-      const kit = await loadApple(__MAPKIT_TOKEN__);
-      if (disposed || !navigator.onLine || onlineMap) return;
-      onlineMap = drawApple(kit, ride, aspect, points, select, mapLocation);
+      const kit = await loadApple(token);
+      // Closing the map, replacing the ride or revoking access can happen
+      // while the external script is still loading.
+      if (disposed || !view.open || !navigator.onLine || onlineMap) return;
+      onlineMap = drawApple(kit, ride, points, select, mapLocation, camera);
       kit.addEventListener('error', onMapError);
-      localMap?.destroy();
-      localMap = null;
-      preview.replaceChildren();
       find('#preview-tools').hidden = preview.hidden = true;
     } catch {
       if (disposed) return;
@@ -561,7 +520,6 @@ export function setRideMap(
       fallback();
     }
   }
-  connect();
   window.addEventListener('online', connect);
   window.addEventListener('offline', fallback);
   return () => {
@@ -571,7 +529,7 @@ export function setRideMap(
     disposed = true;
     window.removeEventListener('online', connect);
     window.removeEventListener('offline', fallback);
-    localMap?.destroy();
+    localMap.destroy();
     removeApple();
     positionEvents.removeEventListener('change', refresh);
     locate.onclick = find('#fit-route').onclick = null;

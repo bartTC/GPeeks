@@ -97,15 +97,17 @@ if (!preview) {
 			<div class="prose max-w-doc desktop:col-span-8">
 				<h3>Who is responsible</h3>
 				<p>
-					The person named in the legal notice above is responsible for this
-					website and for what happens to your data here (the controller under
-					the GDPR).
+					The person named in the legal notice above is responsible for the
+					GPeeks website, GPeeks for Mac and GPeeks Companion (the controller
+					under the GDPR).
 				</p>
 				<h3>This website</h3>
 				<p>
-					This website sets no cookies, stores nothing in your browser, runs no
-					script that counts or follows visitors, and loads nothing from another
-					server.
+					This website sets no cookies and runs no scripts to count or track
+					visitors. The{' '}
+					<a href={`${base}/companion/#example`}>Companion demo</a> reads GPX
+					files in your browser. It keeps the data in memory until you replace
+					the file or close or reload the page.
 				</p>
 				<p>
 					The pages are delivered by Cloudflare, Inc., 101 Townsend Street, San
@@ -124,6 +126,70 @@ if (!preview) {
 					</a>{' '}
 					includes the EU standard contractual clauses.
 				</p>
+				<h3>GPeeks for Mac</h3>
+				<p>
+					{product.name} requires no account. It checks this website for updates
+					at startup at most once a day by default. Automatic checks can be
+					disabled in Settings. Manual checks use the same service. When an
+					update is offered, the app requests release notes. Cloudflare handles
+					these requests as described above. They contain no route data, device
+					identifier or installed version.
+				</p>
+				<p>
+					GPeeks loads a map whenever it opens a route, including at startup. It
+					uses Apple Maps by default. You can also choose OpenStreetMap or
+					CyclOSM. The map provider receives your IP address and requests for
+					the area shown on screen. Your GPX file stays on your Mac.
+				</p>
+				<p>
+					The legal basis for these requests is my legitimate interest in
+					showing routes on a map (Art. 6(1)(f) GDPR). For a list of providers
+					and the data each receives, see{' '}
+					<a href={`${base}/docs/data-on-disk/#what-leaves-the-mac`}>
+						What leaves your Mac
+					</a>
+					.
+				</p>
+				<h3>GPeeks Companion</h3>
+				<p>
+					The standalone Companion app stores one GPX file, your ride progress
+					and settings on your device. It also saves a copy of the app for
+					offline use. With your permission, Companion uses your location while
+					the app is visible to work out where you are on the route. It does not
+					keep a history of GPS readings or upload your ride to GPeeks. See{' '}
+					<a href={`${base}/docs/companion-data/`}>
+						Local storage, offline use and external services
+					</a>
+					.
+				</p>
+				<h3>GPeeks skill</h3>
+				<p>
+					The <a href={`${base}/mcp/#skill`}>GPeeks skill</a> runs in the AI
+					assistant you choose. Its scripts read and edit the GPX files you
+					share with that assistant. The scripts do not send files to GPeeks.
+					The provider of your AI assistant may receive your files and messages.
+					How it uses and stores them depends on its privacy policy and your
+					account settings.
+				</p>
+				<h3>Apple Maps</h3>
+				<p>
+					GPeeks for Mac, GPeeks Companion and this website use Apple Maps. On
+					the Mac, Apple also supplies the Satellite and Hybrid styles.{' '}
+					<a href="https://companion.gpeeks.app/">GPeeks Companion</a> and the{' '}
+					<a href={`${base}/companion/#example`}>Companion demo</a> load Apple
+					Maps only if you turn it on. You can turn it off at any time.
+					Companion saves your choice on your device. The demo forgets it when
+					you reload or close the page.
+				</p>
+				<p>
+					Apple receives your IP address and requests for the areas shown on the
+					map. When the map follows your ride, those requests may reveal where
+					you rode. Loading the map does not upload your GPX file to Apple. See{' '}
+					<a href="https://www.apple.com/legal/privacy/data/en/apple-maps/">
+						Apple Maps &amp; Privacy
+					</a>
+					.
+				</p>
 				<h3>E-mail</h3>
 				<p>
 					If you write to me, I use your address and what you wrote to answer
@@ -134,24 +200,6 @@ if (!preview) {
 					in the United States. Google LLC is certified under the EU–U.S. Data
 					Privacy Framework, and Google’s data processing addendum includes the
 					EU standard contractual clauses.
-				</p>
-				<h3>The app</h3>
-				<p>
-					{product.name} requires no account. It checks this website for updates
-					at startup at most once a day by default. Automatic checks can be
-					disabled in Settings. Manual checks use the same service. When an
-					update is offered, the app requests release notes. Cloudflare handles
-					these requests as described above. They contain no route data, device
-					identifier or installed version.
-				</p>
-				<p>
-					The app never sends a GPX file anywhere. For maps, heights and
-					OpenStreetMap data the app fetches from servers that others run. Which
-					ones, and what each of them learns, is in{' '}
-					<a href={`${base}/docs/data-on-disk/#what-leaves-the-mac`}>
-						What leaves your Mac
-					</a>
-					.
 				</p>
 				<h3>Your rights</h3>
 				<p>

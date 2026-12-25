@@ -1,11 +1,33 @@
 /**
- * Settings shared across views: display units, GPS distances, the default alarm
+ * Settings shared across views: maps, units, GPS distances, the default alarm
  * duration and the state of the alarm shortcut guide. The distances are saved
  * in local storage and also work in memory.
  */
 import { preferences } from '#ride-runtime';
 import { metric, imperial, type DisplayUnits } from '../lib/numbers.ts';
 import { defaultLimits } from '../lib/position.ts';
+
+// A missing, inaccessible or unrecognised value never enables external maps.
+// Simulators have no preferences store and keep the choice in memory only.
+export const appleMapsKey = 'gpeeks-companion:apple-maps';
+/** Only an explicit saved opt-in enables the Apple basemap on startup. */
+export function readAppleMaps() {
+  try {
+    return preferences?.getItem(appleMapsKey) === 'enabled';
+  } catch {
+    return false;
+  }
+}
+/** Apply changes immediately, including when storage is unavailable. */
+export function storeAppleMaps(enabled: boolean) {
+  settings.appleMaps = enabled;
+  try {
+    if (enabled) preferences?.setItem(appleMapsKey, 'enabled');
+    else preferences?.removeItem(appleMapsKey);
+  } catch {
+    // The current session still honours the choice.
+  }
+}
 
 const unitKey = 'gpeeks-companion:units';
 
@@ -60,6 +82,7 @@ export function readLimits() {
  */
 export const settings = $state({
   guide: false,
+  appleMaps: readAppleMaps(),
   shortcutReady: false,
   units: readUnits(),
   limits: readLimits(),
