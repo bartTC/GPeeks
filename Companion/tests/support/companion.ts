@@ -79,7 +79,7 @@ export interface Companion {
   openRide(fixture: string): Promise<any>;
   expectRide(page: Page, filename: string): Promise<void>;
   showMapDialog(page: Page): Promise<void>;
-  /** Grants location and lets the page send fixes with window.sendFix(lat, lon, accuracy). */
+  /** Grants location and accepts fixes with optional accuracy (m) and speed (m/s). */
   mockRideLocation(): Promise<void>;
   /** Opens a ride and runs a script against a RidePosition of its session; see the helpers it gets. */
   positionScenario(fixture: string, scenario: string): Promise<any>;
@@ -196,8 +196,8 @@ export function useCompanion(): Companion {
     await t.page.addInitScript(`{
       Object.defineProperty(navigator, 'permissions', {value: {query: async () => ({state: 'granted'})}});
       Object.defineProperty(navigator, 'geolocation', {value: {
-        watchPosition(next) { window.sendFix = (lat, lon, accuracy=5) => next({
-          timestamp: Date.now(), coords: {latitude: lat, longitude: lon, accuracy}
+        watchPosition(next) { window.sendFix = (lat, lon, accuracy=5, speed=null) => next({
+          timestamp: Date.now(), coords: {latitude: lat, longitude: lon, accuracy, speed}
         }); return 0; },
         clearWatch() {}
       }});

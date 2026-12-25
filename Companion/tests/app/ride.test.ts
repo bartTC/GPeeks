@@ -9,12 +9,57 @@ import {
   useCompanion
 } from '../support/companion.ts';
 import { FIXTURES } from '../support/paths.ts';
+import { openSpeedRide, speedScenarios } from '../support/speed.ts';
 
 const t = useCompanion();
 
 function fixture(name: string) {
   return path.join(FIXTURES, name);
 }
+
+test.each(speedScenarios)(
+  'GPS fixes at $kmh km/h keep the saved 25 km/h forecast across a reload',
+  async ({ kmh, afterHalfHour, afterHour }) => {
+    const { page } = t;
+    await t.mockRideLocation();
+    await page.clock.setFixedTime('2027-07-23T09:00:00+02:00');
+    await page.goto(t.url);
+    const finish = await openSpeedRide(t);
+    const average = page.locator('#pace .speed');
+    const fix = async (km: number, arrival: string) => {
+      await page.waitForFunction(() => typeof window.sendFix === 'function');
+      await page.evaluate(
+        ({ km, kmh }) => {
+          sendFix(53 + (km * 1000) / 111195, 13, 5, kmh / 3.6);
+        },
+        { km, kmh }
+      );
+      await expect(page.locator('#here')).toContainText(
+        `${(56 - km).toFixed(1)} km left`
+      );
+      await expect(finish).toBeVisible();
+      await expect(finish).toHaveText(arrival);
+      await expect(average).toBeVisible();
+      await expect(average).toHaveText('Ø 25 km/h');
+    };
+    await fix(0, '11:14');
+    await page.clock.setFixedTime('2027-07-23T09:30:00+02:00');
+    await fix(kmh / 2, afterHalfHour);
+
+    // Reopen the saved ride with no intervening GPS readings.
+    await page.clock.setFixedTime('2027-07-23T10:00:00+02:00');
+    await page.reload();
+    await t.expectRide(page, '56km.gpx');
+    await page.locator('#timeline').tap();
+    await expect(average).toBeVisible();
+    await expect(average).toHaveText('Ø 25 km/h');
+    await fix(kmh, afterHour);
+    const saved = await page.evaluate(
+      async () => (await rideTest.storage.loadRide()).session.speed
+    );
+    expect(saved).toMatchObject({ speed: 25, distance: 0 });
+  }
+);
 
 test('one ride average preserves the climb and descent in the forecast', async () => {
   await t.openRide('waypoints/evening-ride.gpx');
