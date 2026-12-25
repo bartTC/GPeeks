@@ -1,0 +1,4 @@
+# Released apps keep these paths. Change only the targets when pages move.
+/go/skill       /mcp/#skill                                                           302
+/go/download    /download/                                                            302
+/go/latest.dmg  https://github.com/bartTC/GPeeks/releases/latest/download/GPeeks.dmg  302

@@ -50,6 +50,34 @@ examples in `src/styleguide/Styleguide.astro`. When
 [adding a component](DESIGN.md#adding-a-component), use the filename without
 `.astro` for both the heading and the slot name.
 
+### Stable links for installed apps
+
+Cloudflare reads [`public/_redirects`](public/_redirects) from the static build.
+Keep the paths below stable across releases. Use temporary redirects (302) so
+that a browser can pick up a new destination when a page moves. Publish and
+check each new path before releasing a Mac app that uses it. Astro's local
+server does not apply the Cloudflare rules.
+
+**Path**
+
+: **Destination**
+
+`/go/skill`
+
+: The page or section with the skill ZIP and installation instructions.
+
+`/go/download`
+
+: The Mac download page with the current version and release notes.
+
+`/go/latest.dmg`
+
+: The latest published Mac disk image.
+
+Reserve `/go/updates` for a future machine-readable update feed. Add the rule
+when the feed exists. Keep the download page and disk image links independent of
+the updater.
+
 ### Companion demo
 
 The website builds the Companion simulator before `npm run dev` and

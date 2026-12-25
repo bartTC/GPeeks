@@ -233,6 +233,29 @@ test.each(pages)(
 	},
 );
 
+test('stable app links reach the skill, download page and latest disk image', () => {
+	const rules = read('dist/_redirects')
+		.split(/\r?\n/)
+		.map((line) => line.trim().split(/\s+/));
+	function destination(source: string) {
+		const matches = rules.filter(([path]) => path === source);
+		expect(matches, source).toHaveLength(1);
+		const [, target, status] = matches[0];
+		expect(status).toBe('302');
+		return new URL(target, site);
+	}
+
+	const skill = destination('/go/skill');
+	expect(skill.origin).toBe(product.website);
+	const $ = load(read(`dist${skill.pathname}index.html`));
+	const section = skill.hash ? $(skill.hash) : $('main');
+	expect(section.find('a[download="gpeeks.zip"]')).toHaveLength(1);
+	expect(destination('/go/download').href).toBe(site + 'download/');
+	expect(destination('/go/latest.dmg').href).toBe(
+		product.repository + '/releases/latest/download/GPeeks.dmg',
+	);
+});
+
 test('the download page links to a Mac installer or the repository release list', () => {
 	const $ = load(read('dist/download/index.html'));
 	const releases = product.repository + '/releases';
