@@ -132,9 +132,9 @@ extension AllTests {
             let model = ViewerModel()
             let source = FixtureFilesTests.url("compatibility/future.gpx")
             let xml = try String(contentsOf: source, encoding: .utf8).replacingOccurrences(
-                of: #"minReader="2""#, with: #"minReader="7""#)
+                of: #"minReader="3""#, with: #"minReader="7""#)
             model.open(url: try Fixture.file(xml))
-            #expect(model.updateRequirements == GPXRequirements(reader: 7, writer: 2))
+            #expect(model.updateRequirements == GPXRequirements(reader: 7, writer: 3))
             model.errorMessage = nil
             #expect(model.updateRequirements == nil)
             var seen: GPXRequirements?
@@ -143,7 +143,7 @@ extension AllTests {
                 return false
             }
             model.open(url: FixtureFilesTests.url("compatibility/read-only.gpx"))
-            #expect(seen == GPXRequirements(reader: 1, writer: 2))
+            #expect(seen == GPXRequirements(reader: 1, writer: 3))
         }
     }
 }

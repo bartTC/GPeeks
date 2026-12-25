@@ -9,9 +9,9 @@ ride stay separate from the original file.
 
 Companion checks the [minimum reader level](file-format.md#file-compatibility)
 on import and on reopening a saved ride. It accepts a file without a declaration
-or with reader level 1. A higher level requires an update. A malformed or
-repeated declaration prevents import. A valid writer level of 2 still allows a
-ride at reader level 1 because Companion never rewrites the GPX.
+or with reader level 1 or 2. A higher level requires an update. A malformed or
+repeated declaration prevents import. A valid writer level of 3 still allows a
+ride at reader level 2 because Companion never rewrites the GPX.
 
 ## Tracks and routes
 
@@ -42,8 +42,10 @@ separately. The 3 m rule applies only to the ascent and descent totals.
 
 ## Waypoints and legs
 
-Each waypoint takes the distance of the nearest recorded track point. The first
-point wins a tie. A waypoint more than 1,000 m from its nearest point keeps its
+A valid [selected position](file-format.md#a-selected-position-along-the-track)
+sets the waypoint distance, even on a later pass. Otherwise the nearest recorded
+track point supplies the distance. The first point wins a tie. Without a
+selected position, a waypoint more than 1,000 m from its nearest point keeps its
 coordinates and notes but has no distance along the route. This import limit is
 independent of the [live GPS limits](companion-gps.md).
 

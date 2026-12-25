@@ -47,8 +47,11 @@ require a separate estimate of recovery at that waypoint.
 
 <!-- decision: waypoint-pass -->
 
-**A stop can fall on the wrong visit.** A route passes the same station at km 1
-and km 5. If both recorded points have the station's coordinates, GPeeks
+**A stop without a valid selected distance can fall on the wrong visit.** A
+route passes the same station at km 1 and km 5. Both recorded points have the
+station's coordinates. If the file lacks a
+[selected position](file-format.md#a-selected-position-along-the-track) or the
+position no longer matches the track, GPeeks
 [assigns the waypoint to the first pass](decisions.md#a-waypoint-belongs-to-one-pass).
 A 20-minute stop intended for km 5 then delays the planned arrival at km 3 by 20
 minutes. The total stop time at the finish is still correct.

@@ -112,10 +112,12 @@ no part in the size of the buffer.
 ### Matching a position to a waypoint
 
 A waypoint has coordinates of its own and a distance along the track. On import,
-Companion assigns it the distance of the nearest recorded track point, taking
-the first on a tie. The distance from the waypoint to that point is its
-**offset**. A shop 60 m down a side road can therefore have the same distance
-along the track as the junction.
+Companion uses the
+[selected position](file-format.md#a-selected-position-along-the-track) when
+valid. Otherwise it uses the nearest recorded track point, taking the first on a
+tie. The distance from the waypoint to the assigned position is its **offset**.
+A shop 60 m down a side road can therefore have the same distance along the
+track as the junction.
 
 Each usable GPS position gives two distances.
 

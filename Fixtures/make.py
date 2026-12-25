@@ -384,11 +384,21 @@ simple("waypoints", "odd-values.gpx", "Waypoints whose own values make no sense:
        + wpt(*along(3000), "Stop is a word", "Food", own='kind="food" stop="long"') + wpt(*along(4000), "Cut-off is a word", "Generic", own='kind="checkpoint" cutoff="tomorrow"')
        + wpt(*along(5000), "Height is a word", "Water", inner="    <ele>high</ele>\n") + wpt(*along(6000), None, None))
 
+# At the equator each 0.01 degree leg is 1111.949 m.
+simple("waypoints", "return-pass.gpx", "A food stop on the return along the same road.",
+       "Water at 1.112 km, the turn at 2.224 km and food at 3.336 km. The hidden stop is at 3 km.",
+       [(0, lon, 10) for lon in (0, 0.01, 0.02, 0.01, 0)],
+       wpt(0, 0.01, "Food on return", own='kind="food" distance="3335.85" stop="20"')
+       + wpt(0, 0.02, "Turn", own='kind="checkpoint"')
+       + wpt(0, 0.01, "Water", own='kind="water"'),
+       f'    <extensions>\n      <gpeeks:compatibility xmlns:gpeeks="urn:gpeeks:compatibility:1" minReader="2" minWriter="2"/>\n      <gpeeks:hidden {OWN} name="Rest" lat="0" lon="0.013020" kind="other" distance="3000"/>\n'
+       '    </extensions>\n')
+
 # The same one-kilometre line for all readers and both editing scripts.
 for name, attrs, look in [
     ("compatible", 'minReader="1" minWriter="1"', "Open and edit despite the newer writer."),
-    ("read-only", 'minReader="1" minWriter="2"', "Open in Companion and read-only on the Mac. Both scripts refuse edits."),
-    ("future", 'minReader="2" minWriter="2"', "Ask for an update. Keep the current ride and original file."),
+    ("read-only", 'minReader="1" minWriter="3"', "Open in Companion and read-only on the Mac. Both scripts refuse edits."),
+    ("future", 'minReader="3" minWriter="3"', "Ask for an update. Keep the current ride and original file."),
     ("invalid", 'minReader="1.5" minWriter="2"', "Report invalid requirements separately from a future format."),
     ("foreign", 'minReader="9" minWriter="9"', "Ignore the foreign namespace and keep the extension on save."),
 ]:

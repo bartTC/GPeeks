@@ -25,7 +25,7 @@ export type PointID = number | 'start' | 'finish';
 /**
  * A waypoint of the file, placed on the track.
  *
- * `distance` is the metres along the track to the nearest track point, or
+ * `distance` is the metres along the track to the chosen visit or nearest point, or
  * null when the waypoint lies farther from the track than the import limit;
  * `offset` is how far it lies from that point. A hidden waypoint stays off the
  * map and the timeline, but its stop still costs time in the forecast, as on

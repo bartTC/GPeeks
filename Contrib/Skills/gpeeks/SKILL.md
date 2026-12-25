@@ -32,11 +32,12 @@ Keep both scripts together with `compatibility.py` and `manifest.json`. Check
 the file with `set_settings.py route.gpx` before using its plan. With no changes
 requested this reads the file without saving it.
 
-Both scripts understand reader and writer level 1. They accept ordinary GPX and
-older plans without a declaration. Each edit writes one `gpeeks:compatibility`
-element in `metadata/extensions` with its own local namespace
-`urn:gpeeks:compatibility:1`, `minReader="1"`, `minWriter="1"` and the skill
-version in `createdWith`. Only the two minimum levels determine compatibility.
+Both scripts support reader and writer levels 1 and 2. They accept ordinary GPX
+and older plans without a declaration. Each edit writes one
+`gpeeks:compatibility` element in `metadata/extensions` with its own local
+namespace `urn:gpeeks:compatibility:1` and the skill version in `createdWith`.
+Adding a waypoint by `km` requires `minReader="2"` and `minWriter="2"`. Other
+edits keep existing requirements or use level 1 for an undeclared file.
 
 If the reader level is too high, stop and explain that the skill needs an
 update. If only the writer level is too high, the plan can still be inspected.
@@ -155,11 +156,10 @@ Working rules:
   look the place up; do not guess coordinates.
 - "km" in a road book is often measured on another version of the route. If the
   track's length differs from the road book's, say so, and prefer coordinates.
-- The file itself always has coordinates: a `km` is turned into the place on the
-  track when the script runs, and GPeeks works out the distance again from that
-  place. In GPeeks the user can still shift a waypoint along the track by typing
-  a kilometre into "Position" in its editor, so a position that is a little off
-  need not be redone here.
+- For a stop on a particular lap or on the return journey, use `km`. The script
+  saves the nearest recorded point along the route, including both its
+  coordinates and its distance from the start. Gaps between segments add
+  nothing. With coordinates alone, the first point wins a tie.
 
 ## Kinds
 
@@ -207,6 +207,9 @@ of the two missing, and the Karoo drops the waypoint on import (tested December
 - `gpeeks:waypoint` attributes, namespace `urn:gpeeks:gpx:1` declared on the
   element itself:
   - `kind`: required, from the table.
+  - `distance`: optional metres from the start, written to two decimal places.
+    Both apps check the selected position against the coordinates within 0.1 m.
+    An invalid or stale distance falls back to the nearest recorded point.
   - `cutoff`: ISO 8601 with offset, no fractional seconds.
   - `stop`: whole minutes.
   - `stage`: `"true"` or `"false"`: whether a stage ends at the waypoint in
@@ -222,9 +225,8 @@ of the two missing, and the Karoo drops the waypoint on import (tested December
   there is no suffix and no `label`.
 - `<cmt>` repeats cut-off and stop as text ("Cut-off <ISO>; Stop <n> min").
   GPeeks reads each of them from there only when the extension does not give it.
-- GPeeks works out kilometre, arrival time and buffer itself from the position;
-  none of that is stored in the GPX file. A stop shifts all later times of day.
-  What GPeeks works out is in no file, see below.
+- GPeeks calculates arrival times and margins from the assigned distances. A
+  stop shifts all later times of day.
 - To change a waypoint by hand, change the attribute **and** the name suffix,
   `label` and `<cmt>` together, or remove suffix and `label` both: GPeeks writes
   them again on its next save.
@@ -252,8 +254,8 @@ programs do not see it.
 
 - `lat`, `lon`, `name` and `kind` are required; `ele` and `desc` stand for
   `<ele>` and `<desc>`.
-- `cutoff`, `stop`, `stage` and `sym` are as in `gpeeks:waypoint`. `stage` is
-  kept and counts again once the waypoint is shown.
+- `distance`, `cutoff`, `stop`, `stage` and `sym` are as in `gpeeks:waypoint`.
+  `stage` is kept and counts again once the waypoint is shown.
 - The name is the plain one: no suffix, no `label`, and there is no `<cmt>`.
 - In an attribute, also write a line break as `&#10;`.
 - One element per hidden waypoint, each on one line and closed with `/>`.
@@ -323,7 +325,7 @@ each calculation stretch applies. The next span wins at a shared boundary. The
 rounded to millionths of a degree. See `saved_surface` in `set_settings.py`.
 Changing the geometry can invalidate the block. Duplicates, invalid spans, an
 unknown class name or a checksum mismatch discard all matches for the estimate.
-Reader and writer levels remain 1.
+Surface data alone requires only level 1.
 
 ## What GPeeks works out
 

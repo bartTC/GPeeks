@@ -108,15 +108,17 @@ sport of the route says which one it is:
 
 ## Waypoints along the track
 
-A waypoint's place along the track is the distance of the track point nearest to
-it, if that point is within the limit of the settings (100 m, 250 m, 500 m or 1
-km; 1 km unless changed). A waypoint further away is **off the track**: it has
-no kilometre and no times, and comes last.
+A [selected distance](file-format.md#a-selected-position-along-the-track)
+identifies a particular visit, even between recorded points. Without a valid
+selection, the nearest recorded track point supplies the distance if it lies
+within the limit in settings (100 m, 250 m, 500 m or 1 km, default 1 km). A
+waypoint further away is **off the track**: it has no kilometre and no times,
+and comes last.
 
 Two things follow from "the nearest point":
 
 - On a track that passes a place twice, the waypoint has one place along it:
-  that of the nearest point, whichever pass that is.
+  that of the nearest point. The first wins a tie.
 - Where the points of a track are far apart, as in a route of straight lines,
   the place can be off by up to half the distance between two points.
 

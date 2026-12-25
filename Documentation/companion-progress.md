@@ -54,13 +54,15 @@ difference falls to zero as the rider returns to the first stop.
 ## A waypoint at a figure-eight crossing
 
 An 8 km route passes the same feed station at km 1 and km 5. Both track points
-have the exact coordinates of the single GPX waypoint. On import, the
+have the exact coordinates of the single GPX waypoint. Without a saved distance,
+the
 [first track point wins the tie](companion-gps.md#matching-a-position-to-a-waypoint),
 so the planned stop belongs to km 1. Each GPS reading still has to identify
 which part of the track the rider is on.
 
 | Situation                                                                         | Route position                                                                      | Waypoint and forecast                                                             |
 | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Stop assigned to the second crossing at km 5                                      | The first crossing leaves 4 km to the station.                                      | Only the second crossing starts the 30-minute stop.                               |
 | First reading at the crossing, no heading                                         | Both visits fit. The position is unclear.                                           | No arrival or passage is confirmed.                                               |
 | First crossing after a clear approach from km 0.8, 25 seconds earlier             | The recent match identifies km 1.                                                   | The rider reaches the feed station.                                               |
 | Rider continues to km 1.2 on a straight road                                      | The rider is 200 m beyond the station in both measures.                             | With the default limits, passage is final. The finish is 6.8 km ahead.            |

@@ -70,7 +70,7 @@ def haversine(a, b):
     return 6371000 * 2 * math.asin(min(1, math.sqrt(h)))
 
 
-def profile(text):
+def measured_track(text):
     """Read the same valid segments, heights and optional surface as GPXLoader."""
     tracks, routes, path, spans = [], [], [], []
     point_paths = (["gpx", "trk", "trkseg", "trkpt"], ["gpx", "rte", "rtept"])
@@ -137,9 +137,14 @@ def profile(text):
             if previous:
                 distance += haversine(previous, place)
             previous = place
-            result.append((distance, place[2]))
+            result.append((distance, place))
     kinds = saved_surface(segments, distance, surface, spans) if surface and not invalid else []
     return result, kinds
+
+
+def profile(text):
+    points, kinds = measured_track(text)
+    return [(metres, place[2]) for metres, place in points], kinds
 
 
 def saved_surface(segments, distance, track_id, spans):

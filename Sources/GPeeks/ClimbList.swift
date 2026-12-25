@@ -685,6 +685,27 @@ struct WaypointEditor: View {
                             )
                             .frame(width: 100)
                             Text(verbatim: Units.current.distanceName)
+                            if let track = model.track {
+                                let visits = GPXLoader.visits(to: waypoint.coordinate, along: track.points)
+                                if visits.count > 1 {
+                                    Menu("Choose Pass") {
+                                        ForEach(visits.indices, id: \.self) { index in
+                                            let distance = visits[index].distance
+                                            Button {
+                                                model.choosePass(visits[index], for: id)
+                                            } label: {
+                                                let title = "\(index + 1) · " + Format.km(distance, digits: 2)
+                                                if waypoint.distance == distance {
+                                                    Label(title, systemImage: "checkmark")
+                                                } else {
+                                                    Text(verbatim: title)
+                                                }
+                                            }
+                                        }
+                                    }
+                                    .fixedSize()
+                                }
+                            }
                         }
                     }
                     HStack(spacing: 8) {

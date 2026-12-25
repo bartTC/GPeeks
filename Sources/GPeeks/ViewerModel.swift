@@ -1088,7 +1088,7 @@ final class ViewerModel: ObservableObject {
                 // The file is another one: nothing of its text belongs to these waypoints.
                 kept[index].source = nil
                 let hit = GPXLoader.nearest(to: kept[index].coordinate, in: loaded.points)
-                kept[index].distance = GPXLoader.distance(of: kept[index].coordinate, along: loaded.points)
+                kept[index].locate(on: loaded.points, selected: kept[index].selectedDistance)
                 // The height of the route where it has one; a route without heights takes none away.
                 if let distance = kept[index].distance,
                     let height = loaded.points[loaded.pointIndex(at: distance)].elevation
@@ -1597,7 +1597,8 @@ final class ViewerModel: ObservableObject {
         lastWaypointID = id
         var waypoint = Waypoint(
             id: id, name: name ?? kind.title, kind: kind, symbol: nil, coordinate: coordinate,
-            distance: known ?? GPXLoader.distance(of: coordinate, along: track.points))
+            distance: known ?? GPXLoader.distance(of: coordinate, along: track.points),
+            hasSelectedDistance: known != nil)
         if let distance = waypoint.distance {
             waypoint.elevation = track.points[track.pointIndex(at: distance)].elevation
         }
@@ -1617,7 +1618,7 @@ final class ViewerModel: ObservableObject {
     func moveWaypoint(_ id: Int, to coordinate: CLLocationCoordinate2D) {
         guard !readOnly, let track, let index = waypoints.firstIndex(where: { $0.id == id }) else { return }
         waypoints[index].coordinate = coordinate
-        waypoints[index].distance = GPXLoader.distance(of: coordinate, along: track.points)
+        waypoints[index].locate(on: track.points, selected: nil)
         waypoints[index].elevation = waypoints[index].distance.flatMap {
             track.points[track.pointIndex(at: $0)].elevation
         }
@@ -1626,18 +1627,29 @@ final class ViewerModel: ObservableObject {
         waypointsChanged()
     }
 
+    /// Keep the recorded point itself. At a gap, looking up only its distance could
+    /// move the waypoint to the last point of the previous segment.
+    func choosePass(_ point: TrackPoint, for id: Int) {
+        guard !readOnly, let index = waypoints.firstIndex(where: { $0.id == id }) else { return }
+        waypoints[index].coordinate = point.coordinate
+        waypoints[index].distance = point.distance
+        waypoints[index].hasSelectedDistance = true
+        waypoints[index].elevation = point.elevation
+        sortWaypoints()
+        record(L("Move Waypoint"))
+        waypointsChanged()
+    }
+
     /// Puts a waypoint onto the track at a distance from the start, as a road book gives it.
     /// The distance is kept as given: where the track passes a place twice, the nearest point
     /// could be on the other pass.
     func moveWaypoint(_ id: Int, toDistance metres: Double) {
-        guard !readOnly, let track, let index = waypoints.firstIndex(where: { $0.id == id }) else { return }
+        guard let track else { return }
         let distance = min(track.totalDistance, max(0, metres))
-        waypoints[index].coordinate = track.coordinate(at: distance)
-        waypoints[index].distance = distance
-        waypoints[index].elevation = track.points[track.pointIndex(at: distance)].elevation
-        waypoints.sort { ($0.distance ?? .infinity) < ($1.distance ?? .infinity) }
-        record(L("Move Waypoint"))
-        waypointsChanged()
+        choosePass(
+            TrackPoint(
+                coordinate: track.coordinate(at: distance),
+                elevation: track.points[track.pointIndex(at: distance)].elevation, distance: distance), for: id)
     }
 
     func deleteWaypoint(_ id: Int) {
@@ -1764,6 +1776,10 @@ final class ViewerModel: ObservableObject {
             waypoint.distance = along
         }
         if edit.coordinate != nil || along != nil {
+            // An MCP edit can give independent coordinates and a kilometre.
+            // Only a position on the track can be verified again on import.
+            waypoint.hasSelectedDistance =
+                GPXLoader.selectedDistance(along, at: waypoint.coordinate, along: track.points) != nil
             waypoint.elevation = waypoint.distance.flatMap { track.points[track.pointIndex(at: $0)].elevation }
         }
         if let cutoff = edit.cutoff { waypoint.cutoff = cutoff }
@@ -1778,7 +1794,8 @@ final class ViewerModel: ObservableObject {
     /// Whether two states of a waypoint are the same in all that an edit can set.
     private static func same(_ a: Waypoint, _ b: Waypoint) -> Bool {
         a.name == b.name && a.kind == b.kind && a.coordinate.latitude == b.coordinate.latitude
-            && a.coordinate.longitude == b.coordinate.longitude && a.distance == b.distance && a.cutoff == b.cutoff
+            && a.coordinate.longitude == b.coordinate.longitude && a.distance == b.distance
+            && a.hasSelectedDistance == b.hasSelectedDistance && a.cutoff == b.cutoff
             && a.stop == b.stop && a.note == b.note && a.hidden == b.hidden && a.stageEnd == b.stageEnd
     }
 
@@ -1994,7 +2011,8 @@ final class ViewerModel: ObservableObject {
         // undoing would bring back.
         func place(_ list: inout [Waypoint]) {
             for index in list.indices {
-                list[index].distance = GPXLoader.distance(of: list[index].coordinate, along: turned.points)
+                let reversed = list[index].selectedDistance.map { max(0, old.totalDistance - $0) }
+                list[index].locate(on: turned.points, selected: reversed)
             }
             list.sort { ($0.distance ?? .infinity) < ($1.distance ?? .infinity) }
         }
@@ -2945,7 +2963,7 @@ final class ViewerModel: ObservableObject {
             if let track, !waypoints.isEmpty {
                 func place(_ list: inout [Waypoint]) {
                     for index in list.indices {
-                        list[index].distance = GPXLoader.distance(of: list[index].coordinate, along: track.points)
+                        list[index].locate(on: track.points, selected: list[index].selectedDistance)
                     }
                     list.sort { ($0.distance ?? .infinity) < ($1.distance ?? .infinity) }
                 }

@@ -43,8 +43,8 @@ The minimum reader and writer levels are independent of the app release.
 | File | What it is | What to look at |
 | --- | --- | --- |
 | `compatibility/compatible.gpx` | A later writer with minReader="1" minWriter="1". | Open and edit despite the newer writer. |
-| `compatibility/read-only.gpx` | A later writer with minReader="1" minWriter="2". | Open in Companion and read-only on the Mac. Both scripts refuse edits. |
-| `compatibility/future.gpx` | A later writer with minReader="2" minWriter="2". | Ask for an update. Keep the current ride and original file. |
+| `compatibility/read-only.gpx` | A later writer with minReader="1" minWriter="3". | Open in Companion and read-only on the Mac. Both scripts refuse edits. |
+| `compatibility/future.gpx` | A later writer with minReader="3" minWriter="3". | Ask for an update. Keep the current ride and original file. |
 | `compatibility/invalid.gpx` | A later writer with minReader="1.5" minWriter="2". | Report invalid requirements separately from a future format. |
 | `compatibility/foreign.gpx` | A later writer with minReader="9" minWriter="9". | Ignore the foreign namespace and keep the extension on save. |
 
@@ -122,6 +122,7 @@ What waypoints can be like, on the 10 km line unless it says otherwise.
 | `waypoints/finish-at-the-top.gpx` | 10 km up at 5 % from 100 m to a finish at 600 m, the highest point, with a hotel there and a finish closing at 12:00. | In the profile the hotel's symbol stands at the top right, where the finish's cut-off is: the cut-off stands a row higher, with its line going on up to it, and the symbol does not lie on it. |
 | `waypoints/route-notes.gpx` | 10 km with a start time, a well and a checkpoint, and notes on the route as a whole: four lines and an empty one, with signs of XML and of Markdown. | The notes on the tab Route of the side panel, below what the estimate assumes; in the route plan below the figures, line by line; in the window of what the device shows, their row says that no device shows them. |
 | `waypoints/odd-values.gpx` | Waypoints whose own values make no sense: an unknown kind, a negative stop, a cut-off that is no date, no name. | Each is read as far as it makes sense; nothing crashes. |
+| `waypoints/return-pass.gpx` | A food stop on the return along the same road. | Water at 1.112 km, the turn at 2.224 km and food at 3.336 km. The hidden stop is at 3 km. |
 
 ## How the file is written
 

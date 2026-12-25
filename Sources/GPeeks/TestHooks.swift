@@ -26,7 +26,8 @@
             "scene  (what was set up by hand, as lines for Screenshots/scenes.txt)",
             "map zoomtest  (in and out ten times, animated)",
             "set <key> <value>  (a setting in UserDefaults)",
-            "waypoint add <metres> <kind>", "waypoint move <id> <metres>", "waypoint delete <id>",
+            "waypoint add <metres> <kind>", "waypoint move <id> <metres>", "waypoint pass <id> <number>",
+            "waypoint delete <id>",
             "waypoint hide <id>", "waypoint show <id>", "waypoint mark <id>", "waypoint edit <id>",
             "end edit start|finish|none  (the editor of the start or the finish, the first and last row of the list of waypoints)",
             "notes set <text>  (the notes of the route; \\n in the text is a line break, no text takes them away)",
@@ -237,6 +238,13 @@
                 guard model.waypoints.contains(where: { $0.id == id }) else { throw Problem(text: "no waypoint \(id)") }
                 switch what {
                 case "move": model.moveWaypoint(id, toDistance: try number(3))
+                case "pass":
+                    guard let waypoint = model.waypoints.first(where: { $0.id == id }) else { break }
+                    let visits = GPXLoader.visits(to: waypoint.coordinate, along: track.points)
+                    guard let pass = Int(try word(3)), pass > 0, pass <= visits.count else {
+                        throw Problem(text: "expected a pass from 1 to \(visits.count)")
+                    }
+                    model.choosePass(visits[pass - 1], for: id)
                 case "delete": model.deleteWaypoint(id)
                 case "hide": model.setHidden(true) { $0.id == id }
                 case "show": model.setHidden(false) { $0.id == id }

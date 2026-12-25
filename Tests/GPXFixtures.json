@@ -120,6 +120,7 @@
   "waypoints/odd-values.gpx": {"points": 101, "km": 10.0, "waypoints": 6, "kinds": ["water", "food", "food", "checkpoint", "water", "other"]},
   "waypoints/off-track.gpx": {"points": 101, "km": 10.0, "waypoints": 6, "waypointKm": [1, 2.5, null, null, null, null]},
   "waypoints/overlapping.gpx": {"points": 101, "km": 10.0, "waypoints": 12},
+  "waypoints/return-pass.gpx": {"points": 5, "km": 4.448, "waypoints": 4, "waypointKm": [1.112, 2.224, 3.0, 3.336], "kinds": ["water", "checkpoint", "other", "food"]},
   "waypoints/route-notes.gpx": {"points": 101, "km": 10.0, "waypoints": 2},
   "waypoints/side-panel.gpx": {"points": 151, "km": 15.0, "waypoints": 7, "waypointKm": [1.5, 2, 3, 4, 4.8, 5, null]},
   "waypoints/stages.gpx": {"points": 1001, "km": 100.0, "waypoints": 5}

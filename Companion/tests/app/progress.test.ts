@@ -446,7 +446,11 @@ describe('Progress along the route', () => {
 // Small routes near the equator. Coordinates are metres north and east
 // of the origin. A station refers to the index of a track point.
 type Point = [north: number, east: number];
-async function openRoute(points: Point[], stations: number[] = []) {
+async function openRoute(
+  points: Point[],
+  stations: number[] = [],
+  selected?: number
+) {
   const page = t.page;
   const start = Date.UTC(2027, 6, 23, 6);
   await page.clock.setFixedTime(new Date(start));
@@ -457,7 +461,7 @@ async function openRoute(points: Point[], stations: number[] = []) {
   const stops = stations
     .map(
       (i) => `<wpt ${coords(points[i])}><name>Station ${i}</name>
-    <extensions><g:waypoint xmlns:g="urn:gpeeks:gpx:1" kind="food" stop="30"/></extensions></wpt>`
+    <extensions><g:waypoint xmlns:g="urn:gpeeks:gpx:1" kind="food" stop="30"${selected === undefined ? '' : ' distance="' + selected + '" '}/></extensions></wpt>`
     )
     .join('');
   const track = points.map((point) => `<trkpt ${coords(point)}/>`).join('');
@@ -496,7 +500,7 @@ async function reopenRoute() {
 
 describe('A waypoint at a figure-eight crossing', () => {
   // The two visits to (0,0) run east and south respectively.
-  const eight = () =>
+  const eight = (selected?: number) =>
     openRoute(
       [
         [0, -1000],
@@ -509,7 +513,8 @@ describe('A waypoint at a figure-eight crossing', () => {
         [-1000, -1000],
         [0, -1000]
       ],
-      [1]
+      [1],
+      selected
     );
   async function firstPass() {
     const fix = await eight();
@@ -518,6 +523,20 @@ describe('A waypoint at a figure-eight crossing', () => {
     const after = await fix(50, 0, 200);
     return { fix, after };
   }
+  test('Stop assigned to the second crossing at km 5', async () => {
+    const fix = await eight(5000);
+    await fix(0, 0, -200);
+    const first = await fix(25, 0, 0);
+    expect(first).toMatchObject({ at: null, passed: 0 });
+    expectClose(first.remaining, 4000, { delta: 0.1 });
+    expect(await fix(50, 0, 200)).toMatchObject({ passed: 0 });
+    await fix(600, 200, 0);
+    expect(await fix(625, 0, 0)).toMatchObject({
+      at: { name: 'Station 1', stop: 1800 },
+      passed: 0
+    });
+  });
+
   test('First reading at the crossing, no heading', async () => {
     const fix = await eight();
     expect(await fix(0, 0, 0)).toMatchObject({

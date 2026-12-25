@@ -16,13 +16,13 @@ struct GPXRequirements: Equatable, Sendable {
 enum GPXCompatibility {
     static let namespace = "urn:gpeeks:compatibility:1"
     // The release tool publishes these same levels. SwiftPM has no app bundle.
-    static let reader = Bundle.main.object(forInfoDictionaryKey: "GPeeksReaderLevel") as? Int ?? 1
-    static let writer = Bundle.main.object(forInfoDictionaryKey: "GPeeksWriterLevel") as? Int ?? 1
+    static let reader = Bundle.main.object(forInfoDictionaryKey: "GPeeksReaderLevel") as? Int ?? 2
+    static let writer = Bundle.main.object(forInfoDictionaryKey: "GPeeksWriterLevel") as? Int ?? 2
 
-    static var element: String {
+    static func element(level: Int) -> String {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "development"
         return
-            #"<gpeeks:compatibility xmlns:gpeeks="\#(namespace)" createdWith="\#(version)" minReader="1" minWriter="1"/>"#
+            #"<gpeeks:compatibility xmlns:gpeeks="\#(namespace)" createdWith="\#(version)" minReader="\#(level)" minWriter="\#(level)"/>"#
     }
 
     /// Check the exact source text on both open and save. Another editor can change a file

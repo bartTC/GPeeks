@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="GPeeks fixtures" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>Return pass</name>
+    <desc>A food stop on the return along the same road.</desc>
+    <extensions>
+      <gpeeks:compatibility xmlns:gpeeks="urn:gpeeks:compatibility:1" minReader="2" minWriter="2"/>
+      <gpeeks:hidden xmlns:gpeeks="urn:gpeeks:gpx:1" name="Rest" lat="0" lon="0.013020" kind="other" distance="3000"/>
+    </extensions>
+  </metadata>
+  <wpt lat="0.000000" lon="0.010000">
+    <name>Food on return</name>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="food" distance="3335.85" stop="20"/>
+    </extensions>
+  </wpt>
+  <wpt lat="0.000000" lon="0.020000">
+    <name>Turn</name>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="checkpoint"/>
+    </extensions>
+  </wpt>
+  <wpt lat="0.000000" lon="0.010000">
+    <name>Water</name>
+    <extensions>
+      <gpeeks:waypoint xmlns:gpeeks="urn:gpeeks:gpx:1" kind="water"/>
+    </extensions>
+  </wpt>
+  <trk>
+    <name>Return pass</name>
+    <trkseg>
+      <trkpt lat="0.00000" lon="0.00000"><ele>10</ele></trkpt>
+      <trkpt lat="0.00000" lon="0.01000"><ele>10</ele></trkpt>
+      <trkpt lat="0.00000" lon="0.02000"><ele>10</ele></trkpt>
+      <trkpt lat="0.00000" lon="0.01000"><ele>10</ele></trkpt>
+      <trkpt lat="0.00000" lon="0.00000"><ele>10</ele></trkpt>
+    </trkseg>
+  </trk>
+</gpx>

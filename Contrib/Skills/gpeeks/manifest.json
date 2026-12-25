@@ -1,11 +1,11 @@
 {
-  "version": 7,
+  "version": 8,
   "updated": "2026-12-25",
   "files": {
     "LICENSE.txt": "2533afc75af91c322c96d9f8dca6ce3936090b1361e22838af6bb6ab2eea635b",
-    "SKILL.md": "127afa1639910c06c4b04cd34fbe5c6e27ab91b52a52df0364463128d1b9d279",
-    "add_waypoints.py": "6a6f3033687ab77738c92d477588c873e1e6fe384ccfa72b112f9458c1a3a7ac",
-    "compatibility.py": "9dc65b6fc88a76c2594548ea8abc1fd808017f97c821ba5d9ff0734d208e2257",
-    "set_settings.py": "eec4c9347b296282829dea93517433efc5c19c3f39bdd44b49d86c89658edfb9"
+    "SKILL.md": "298f70a3cb76da01e2de049d8bb7219811f7b629c8ca8d0830375a4ded6cdc60",
+    "add_waypoints.py": "b9b1288cc8ce090a19375068b43f111bf2e65b2d79557e48913987993abbaec2",
+    "compatibility.py": "320ac2993a9b2b2c79bc2546d38f0824796a54aa57e3d5332355700c7184ca43",
+    "set_settings.py": "df8913fe11d540bb160481349d1a13122a4afc5964110af6058a9cc130dec36b"
   }
 }

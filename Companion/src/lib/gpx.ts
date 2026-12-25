@@ -100,7 +100,7 @@ function checkCompatibility(root: Element) {
   const level = /^[1-9][0-9]{0,8}$/;
   if (entries.length !== 1 || !level.test(reader) || !level.test(writer))
     throw new GPXCompatibilityError('invalidCompatibility');
-  if (Number(reader) > 1) throw new GPXCompatibilityError('newerReader');
+  if (Number(reader) > 2) throw new GPXCompatibilityError('newerReader');
 }
 
 /**
@@ -229,8 +229,8 @@ function stopSeconds(value: string | null | undefined) {
  * is the saved kind, else what the file's `sym` and `type` suggest, else
  * what the name suggests.
  *
- * Returns null without valid coordinates. Id, distance and offset are filled
- * in later by `measureTrack`.
+ * Returns null without valid coordinates. `measureTrack` checks the saved distance
+ * and assigns the final distance, offset and id.
  */
 function waypoint(node: Element, hidden: boolean): Waypoint | null {
   const place = position(node, hidden);
@@ -264,7 +264,7 @@ function waypoint(node: Element, hidden: boolean): Waypoint | null {
   return {
     ...place,
     id: 0,
-    distance: null,
+    distance: number(get('distance'), 0),
     offset: 0,
     name,
     kind,

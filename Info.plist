@@ -15,8 +15,8 @@
     <key>CFBundleShortVersionString</key><string>1.0</string>
     <key>CFBundleVersion</key><string>1</string>
     <key>NSHumanReadableCopyright</key><string>Copyright © 2026 Martin Mahner</string>
-    <key>GPeeksReaderLevel</key><integer>1</integer>
-    <key>GPeeksWriterLevel</key><integer>1</integer>
+    <key>GPeeksReaderLevel</key><integer>2</integer>
+    <key>GPeeksWriterLevel</key><integer>2</integer>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSAppleEventsUsageDescription</key><string>GPeeks makes a note of the route plan in Notes.</string>

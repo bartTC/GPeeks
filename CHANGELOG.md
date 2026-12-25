@@ -7,6 +7,9 @@ the [skill](#skill) for assistants.
 
 ### [Unreleased]
 
+- [2026-12-25] Fixed waypoints moving to an earlier pass after saving by keeping
+  the selected distance in the GPX file.
+
 - [2026-12-25] Fixed map downloads starting without approval after a failed
   region lookup.
 
@@ -87,6 +90,9 @@ plan is saved in the GPX file itself.
 
 ## Companion
 
+- [2026-12-25] Fixed stops appearing on the first pass when the GPX specifies a
+  later visit.
+
 - [2026-12-25] Removed distances and planned times below passed waypoints on the
   timeline.
 
@@ -143,6 +149,9 @@ plan is saved in the GPX file itself.
   offline.
 
 ## Skill
+
+- [2026-12-25] Added support for saving the intended pass when placing a
+  waypoint by kilometre.
 
 - [2026-12-25] Added saved GPX surface data to moving time estimates and target
   speed calculations.

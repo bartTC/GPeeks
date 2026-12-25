@@ -23,8 +23,36 @@ export function distanceBetween(a: Coordinates, b: Coordinates) {
 }
 
 /**
- * Places a waypoint on the nearest recorded track point, taking the first on
- * a tie.
+ * Check a distance from the GPX against the current geometry, as in
+ * GPXLoader.selectedDistance. Centimetres can round either way at an endpoint.
+ * Check both ends of a segment gap before interpolating within a segment.
+ */
+function selectedPosition(waypoint: Waypoint, points: TrackPoint[]) {
+  const d = waypoint.distance;
+  const last = points[points.length - 1].distance;
+  if (d === null || d < 0 || d > last + 0.005) return;
+  for (let i = lowerBound(points, d - 0.005); i < points.length; i++) {
+    const point = points[i];
+    if (point.distance > d + 0.005) break;
+    if (Math.abs(point.distance - d) > 0.005) continue;
+    const offset = distanceBetween(waypoint, point);
+    if (offset <= 0.1) return { distance: point.distance, offset };
+  }
+  const i = lowerBound(points, d);
+  if (!i || d > last) return;
+  const a = points[i - 1],
+    b = points[i];
+  const fraction = (d - a.distance) / (b.distance - a.distance);
+  const offset = distanceBetween(waypoint, {
+    lat: a.lat + (b.lat - a.lat) * fraction,
+    lon: a.lon + (b.lon - a.lon) * fraction
+  });
+  if (offset <= 0.1) return { distance: d, offset };
+}
+
+/**
+ * Uses a valid selected visit, otherwise the nearest recorded track point,
+ * taking the first on a tie.
  *
  * The search compares squared offsets in degrees, with longitude scaled for
  * the waypoint's latitude, which is close enough at waypoint distances. It
@@ -34,6 +62,12 @@ export function distanceBetween(a: Coordinates, b: Coordinates) {
  * GPS tolerance.
  */
 function locate(waypoint: Waypoint, points: TrackPoint[], limit: number) {
+  const selected = selectedPosition(waypoint, points);
+  if (selected) {
+    waypoint.offset = selected.offset;
+    waypoint.distance = selected.distance;
+    return;
+  }
   const scale = Math.cos(waypoint.lat * radians);
   let best = Infinity;
   let nearest = points[0];

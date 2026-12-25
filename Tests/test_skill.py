@@ -169,6 +169,24 @@ class ScriptTests(unittest.TestCase):
         self.assertIn(TRACK, text)
         return ElementTree.fromstring(text)
 
+    def test_kilometre_skips_the_gap_between_segments(self):
+        gap = '</trkseg><trkseg><trkpt lat="0" lon="1"/><trkpt lat="0" lon="1.01"/>'
+        self.route.write_text(ROUTE.replace("</trkseg>", gap + "</trkseg>"))
+        self.add([{"name": "Stop", "km": 3.335}])
+        root = ElementTree.parse(self.route).getroot()
+        self.assertEqual(root.find("wpt", NS).get("lon"), "1.010000")
+        self.assertEqual(root.find("wpt/extensions/g:waypoint", NS).get("distance"), "3335.85")
+
+    def test_return_pass_survives_settings_edit(self):
+        self.route.write_text(ROUTE.replace("</trkseg>", '<trkpt lat="0" lon="0.01"/><trkpt lat="0" lon="0"/></trkseg>'))
+        self.add([{"name": "Food", "km": 3.34}, {"name": "Rest", "km": 3.34, "hidden": True}])
+        self.settings("--power", "180")
+        root = ElementTree.parse(self.route).getroot()
+        for path in ("wpt/extensions/g:waypoint", META + "g:hidden"):
+            self.assertEqual(root.find(path, NS).get("distance"), "3335.85")
+        entry = root.find(META + "{urn:gpeeks:compatibility:1}compatibility", NS)
+        self.assertEqual((entry.get("minReader"), entry.get("minWriter")), ("2", "2"))
+
     def test_format_compatibility(self):
         for name in ("future", "read-only", "invalid", "compatible", "foreign"):
             source = (ROOT / "Fixtures/compatibility" / f"{name}.gpx").read_bytes()
@@ -187,8 +205,8 @@ class ScriptTests(unittest.TestCase):
                         self.assertEqual(result.returncode, 0, result.stderr)
                         root = ElementTree.parse(self.route).getroot()
                         (entry,) = root.findall(META + "{urn:gpeeks:compatibility:1}compatibility", NS)
-                        self.assertEqual(entry.get("minReader"), "1")
-                        self.assertEqual(entry.get("minWriter"), "1")
+                        self.assertEqual(entry.get("minReader"), "2" if script == "waypoints" else "1")
+                        self.assertEqual(entry.get("minWriter"), "2" if script == "waypoints" else "1")
                         self.assertTrue(entry.get("createdWith", "").startswith("GPeeks skill "))
                         if name == "foreign":
                             self.assertIsNotNone(root.find(META + "{urn:other}compatibility", NS))
@@ -256,6 +274,7 @@ class ScriptTests(unittest.TestCase):
                 "stop": "75",
                 "stage": "false",
                 "label": label,
+                "distance": "1111.95",
             },
         )
 

@@ -57,9 +57,10 @@ Calculated times, climbs and suggested places of supply
 
 ## What is not in the file
 
-- **Calculated times and distances.** GPeeks recalculates waypoint distances,
-  arrivals, cut-off margins, stages, climbs and the time estimate on opening. An
-  assistant can request these results from the [MCP server](mcp-server.md).
+- **Calculated times and distances.** GPeeks recalculates unassigned waypoint
+  distances, arrivals, cut-off margins, stages, climbs and the time estimate on
+  opening. An assistant can request these results from the
+  [MCP server](mcp-server.md).
 - **No settings of the app.** Colours, the kind of map, what the map shows, the
   device waypoints are written for, the limit for "off the track" are in the
   app's settings and are the same for every file.
@@ -128,15 +129,16 @@ GPeeks, and on reading the third wins.
 
 ### `gpeeks:waypoint`
 
-| Attribute | Value                                          | Meaning                                                                                                                                  |
-| --------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `kind`    | one of the kinds below                         | what the waypoint is; always written                                                                                                     |
-| `cutoff`  | ISO 8601 with offset, no fractions of a second | the latest time to be through                                                                                                            |
-| `stop`    | whole minutes, above 0                         | the planned stay                                                                                                                         |
-| `stage`   | `true` or `false`                              | whether a stage ends here; left out where the kind decides (`checkpoint`, `food`, `lodging`, `camping`, `ferry` and `transport` end one) |
-| `sym`     | text                                           | the symbol the waypoint came with from another program                                                                                   |
-| `label`   | text                                           | exactly what was added to `<name>`, with the leading " · "; taken off the name on reading                                                |
-| `hidden`  | `true`                                         | the waypoint is hidden; only with "All, the hidden ones too", see below                                                                  |
+| Attribute  | Value                                          | Meaning                                                                                                                                  |
+| ---------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `kind`     | one of the kinds below                         | what the waypoint is; always written                                                                                                     |
+| `distance` | metres from the start, two decimal places      | the selected position on the route, including the intended pass on a repeated road                                                       |
+| `cutoff`   | ISO 8601 with offset, no fractions of a second | the latest time to be through                                                                                                            |
+| `stop`     | whole minutes, above 0                         | the planned stay                                                                                                                         |
+| `stage`    | `true` or `false`                              | whether a stage ends here; left out where the kind decides (`checkpoint`, `food`, `lodging`, `camping`, `ferry` and `transport` end one) |
+| `sym`      | text                                           | the symbol the waypoint came with from another program                                                                                   |
+| `label`    | text                                           | exactly what was added to `<name>`, with the leading " · "; taken off the name on reading                                                |
+| `hidden`   | `true`                                         | the waypoint is hidden; only with "All, the hidden ones too", see below                                                                  |
 
 Only `kind` is always there; each of the others is left out when it has nothing
 to say. A cut-off is written with the offset of the time zone the track is in.
@@ -145,6 +147,33 @@ Reading is forgiving: a `kind` GPeeks does not know, or a `<wpt>` without the
 element, gets its kind from `<sym>`, `<type>` and the name (`WaypointMapping`).
 A `cutoff` that is no such time and a `stop` that is no number above 0 count as
 not there. A `label` the name does not end with is ignored.
+
+### A selected position along the track
+
+A GPX `<wpt>` identifies a place. A distance chosen along the track also
+identifies the intended visit. For example, a route passes a shop at km 1 and
+km 5. With `distance="5000.00"`, a 20-minute stop at the shop delays arrival at
+km 6 but leaves arrival at km 3 unchanged.
+
+The Mac and Companion check the distance against the current track before
+sorting waypoints. The distance must be a finite, nonnegative decimal number.
+The check allows for rounding to centimetres and coordinates to six decimals.
+
+1. A recorded point within 0.005 m of the saved distance and 0.1 m of the
+   waypoint supplies its exact distance. Both limits are inclusive. At a gap,
+   the two ends share a distance, so either can match.
+2. Otherwise, a distance within the track length gives a position by linear
+   interpolation of latitude and longitude between adjacent points. The position
+   must lie within 0.1 m of the waypoint, inclusive.
+3. A missing, invalid or mismatched distance falls back to the
+   [nearest recorded point](distance-and-climbs.md#waypoints-along-the-track).
+   The first point wins a tie.
+
+The Mac writes `distance` for selected positions, including hidden waypoints. A
+position inferred from coordinates alone stays unassigned. Reversing the track
+changes a selected distance to the track length minus that distance. Replacing
+the track checks the position again. A different route that visits the same
+coordinates at the same distance can still pass the check.
 
 ### The kinds
 
@@ -190,8 +219,8 @@ So a hidden waypoint is no `<wpt>`:
   inherited namespace declarations. It preserves links, time stamps and foreign
   extensions while hidden. When shown again, this original is patched with the
   current GPeeks fields. Treat it as opaque data; it is not shown on a device.
-- `cutoff`, `stop`, `stage` and `sym` are as in `gpeeks:waypoint`. `stage` is
-  kept and counts again once the waypoint is shown.
+- `distance`, `cutoff`, `stop`, `stage` and `sym` are as in `gpeeks:waypoint`.
+  `stage` is kept and counts again once the waypoint is shown.
 - The name is the plain one: there is no suffix, no `label` and no `<cmt>`.
 - One element for each hidden waypoint. A line break in an attribute is written
   as `&#10;`, a tab as `&#9;`.
@@ -316,9 +345,9 @@ class. The last stretch supplies the class at the finish.
 
 Duplicate blocks, invalid spans, a different checksum, zero distance or only
 unknown matches leave the track without a saved surface. The rest of a
-well-formed GPX remains usable. This optional extension keeps the minimum reader
-and writer levels at 1. GPeeks 1.0 ignores the matches and can produce a
-different estimate. It preserves the block when editing settings or waypoints.
+well-formed GPX remains usable. Surface data alone requires only level 1. GPeeks
+1.0 ignores the matches and can produce a different estimate. It preserves the
+block when editing settings or waypoints.
 
 ## Heights
 
@@ -330,8 +359,14 @@ nothing in the file says where they came from.
 
 The Mac app and the skill record two minimum levels each time they save a GPX.
 The reader level covers understanding the plan. The writer level covers
-preserving it through an edit. Both products currently support level 1 for each.
-Companion supports reader level 1 and stores ride changes separately.
+preserving it through an edit. Both products support levels 1 and 2. Companion
+reads both levels and stores ride changes separately.
+
+A selected waypoint distance requires reader and writer level 2. A reader that
+ignores the distance could assign a stop to the wrong visit. A writer that
+discards it could change the plan on the next save. A plan with no selected
+positions needs only level 1. GPeeks 1.0 predates the compatibility check and
+can lose the selection on save.
 
 ```xml
 <gpeeks:compatibility xmlns:gpeeks="urn:gpeeks:compatibility:1"
@@ -347,8 +382,9 @@ version and the original `creator` stay unchanged.
 | -------------------------------- | -------------- | --------------- | --------------- | --------------- |
 | No declaration                   | No declaration | Read and edit   | Read            | Read and edit   |
 | 1                                | 1              | Read and edit   | Read            | Read and edit   |
-| 1                                | 2              | Read only       | Read            | Inspect only    |
-| 2                                | 2              | Update required | Update required | Update required |
+| 2                                | 2              | Read and edit   | Read            | Read and edit   |
+| 1 or 2                           | 3              | Read only       | Read            | Inspect only    |
+| 3                                | 3              | Update required | Update required | Update required |
 | Invalid or duplicate declaration | —              | Reject          | Reject          | Reject          |
 
 The file can contain one declaration directly under `gpx/metadata/extensions`.

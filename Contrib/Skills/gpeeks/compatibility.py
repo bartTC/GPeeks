@@ -10,7 +10,7 @@ from pathlib import Path
 from xml.parsers import expat
 
 NAMESPACE = "urn:gpeeks:compatibility:1"
-READER = WRITER = 1
+READER = WRITER = 2
 OPENING = re.compile(rb"""<(?:[^"'>]|"[^"]*"|'[^']*')*>""")
 
 
@@ -18,7 +18,7 @@ class Metadata:
     def __init__(self, text):
         self.data = text.encode("utf-8")
         self.entry = None
-        self.writer = 1
+        self.reader = self.writer = 1
         self.containers = {}
         parser = expat.ParserCreate()
         path = []
@@ -35,7 +35,7 @@ class Metadata:
                         sys.exit("Invalid GPeeks compatibility information.")
                     if int(reader) > READER:
                         sys.exit("This file requires a newer GPeeks skill to read it.")
-                    self.writer = int(writer)
+                    self.reader, self.writer = int(reader), int(writer)
                     self.entry = parser.CurrentByteIndex
             if len(path) <= 3 and path == ["gpx", "metadata", "extensions"][:len(path)]:
                 if name in self.containers:
@@ -76,11 +76,12 @@ class Metadata:
         if self.writer > WRITER:
             sys.exit("This file requires a newer GPeeks skill to save changes.")
 
-    def for_edit(self):
+    def for_edit(self, selected=False):
         self.require_writer()
+        reader, writer = (2, 2) if selected else (self.reader, self.writer)
         version = json.loads(Path(__file__).with_name("manifest.json").read_text())["version"]
         entry = (f'<gpeeks:compatibility xmlns:gpeeks="{NAMESPACE}" '
-                 f'createdWith="GPeeks skill {version}" minReader="1" minWriter="1"/>').encode()
+                 f'createdWith="GPeeks skill {version}" minReader="{reader}" minWriter="{writer}"/>').encode()
         if self.entry:
             start, end = self.entry
             return (self.data[:start] + entry + self.data[end:]).decode()

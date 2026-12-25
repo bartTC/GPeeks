@@ -139,7 +139,7 @@ extension AllTests {
         private func removingMatchesKeepsForeignExtensionsAndRespectsReadOnly() throws {
             let xml = try String(contentsOf: copy(), encoding: .utf8)
             let foreign = #"<other:surface xmlns:other="urn:other">Foreign</other:surface>"#
-            let locked = #"<c:compatibility xmlns:c="urn:gpeeks:compatibility:1" minReader="1" minWriter="2"/>"#
+            let locked = #"<c:compatibility xmlns:c="urn:gpeeks:compatibility:1" minReader="1" minWriter="3"/>"#
             let model = ViewerModel()
             let file = try Fixture.file(
                 xml.replacingOccurrences(of: "</gpeeks:surface>", with: "</gpeeks:surface>" + foreign))

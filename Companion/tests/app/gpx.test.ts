@@ -378,6 +378,29 @@ test('gpx parity missing heights and segment boundaries', async () => {
   expectClose(partial.ascent, 400, { delta: 10 });
 });
 
+test('a stale or invalid selected distance falls back to the first visit', async () => {
+  await t.page.goto(t.url);
+  const result = await t.page.evaluate(() => {
+    const stops = [
+      'NaN',
+      '-1',
+      '99999',
+      '2223.90',
+      '3336.1',
+      '0x1.a0fb333333333p+11'
+    ].map(
+      (d) =>
+        `<wpt lat="0" lon="0.01"><extensions><g:waypoint xmlns:g="urn:gpeeks:gpx:1" distance="${d}"/></extensions></wpt>`
+    );
+    const ride = (window as any).rideTest.gpx.parseGPX(
+      `<gpx>${stops.join('')}<trk><trkseg><trkpt lat="0" lon="0"/><trkpt lat="0" lon="0.01"/>
+      <trkpt lat="0" lon="0.02"/><trkpt lat="0" lon="0.01"/></trkseg></trk></gpx>`
+    );
+    return ride.waypoints.map((w: any) => Math.round(w.distance));
+  });
+  expect(result).toEqual([1112, 1112, 1112, 1112, 1112, 1112]);
+});
+
 test('waypoint extension precedence and foreign fields', async () => {
   await t.page.goto(t.url);
   const xml = `<gpx xmlns:x="urn:gpeeks:gpx:1">

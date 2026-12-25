@@ -2,8 +2,8 @@
 <gpx version="1.1" creator="GPeeks fixtures" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata>
     <name>Read only</name>
-    <desc>A later writer with minReader="1" minWriter="2".</desc>
-    <extensions><c:compatibility xmlns:c="urn:gpeeks:compatibility:1" createdWith="9.0" minReader="1" minWriter="2"/></extensions>
+    <desc>A later writer with minReader="1" minWriter="3".</desc>
+    <extensions><c:compatibility xmlns:c="urn:gpeeks:compatibility:1" createdWith="9.0" minReader="1" minWriter="3"/></extensions>
   </metadata>
   <trk>
     <name>Read only</name>

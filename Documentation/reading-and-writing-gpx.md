@@ -107,9 +107,11 @@ ownership.
 After XML parsing, `GPXCompatibility` checks the declaration in the original
 document. `GPXLoader` records whether the plan is read-only on the track. It
 then works out the distances, the stretches and the climbs, and places each
-waypoint along the track. A waypoint's `source` is the place of its `<wpt>` in
-the file; it is nil for a hidden waypoint and for one added in the app. The
-writer needs it to find the waypoint's text again.
+waypoint along the track. A
+[selected distance](file-format.md#a-selected-position-along-the-track) takes
+precedence when it matches the waypoint coordinates. A waypoint's `source` is
+the place of its `<wpt>` in the file; it is nil for a hidden waypoint and for
+one added in the app. The writer needs it to find the waypoint's text again.
 
 ## Writing
 

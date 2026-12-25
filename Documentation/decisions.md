@@ -38,9 +38,11 @@ establish recovery. Carrying fatigue forward can make both apps
 <!-- decision: waypoint-pass -->
 
 A GPX waypoint gives a location. Where the route visits it twice, the
-coordinates alone cannot identify the intended visit. Both apps use the nearest
-recorded track point and keep the first on a tie. This gives a single place for
-the stop and cut-off without counting the same break on every pass. The
+coordinates alone cannot identify the intended visit. A
+[selected distance](file-format.md#a-selected-position-along-the-track)
+preserves the choice. Without one, both apps use the nearest recorded track
+point and keep the first on a tie. This gives a single place for the stop and
+cut-off without counting the same break on every pass. The
 [planned stop](known-issues.md#repeated-roads) can fall on the wrong visit even
 when live GPS readings distinguish the two passes.
 

@@ -39,7 +39,7 @@ extension AllTests {
             init(from decoder: Decoder) throws {
                 let row = try decoder.container(keyedBy: Key.self)
                 switch try row.decodeIfPresent(Failure.self, forKey: .error) {
-                case .newerReader: self = .fails(.newerReader(.init(reader: 2, writer: 2)))
+                case .newerReader: self = .fails(.newerReader(.init(reader: 3, writer: 3)))
                 case .invalidCompatibility: self = .fails(.invalidCompatibility)
                 case .empty: self = .fails(.empty)
                 case .noPoints: self = .fails(.noPoints)

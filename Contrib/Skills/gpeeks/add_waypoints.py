@@ -25,14 +25,16 @@ left alone. The track is not changed; the text of the file is kept and the <wpt>
 inserted before the first <trk> or <rte>, the hidden waypoints into the <extensions> of
 <metadata>. Only the standard library is used.
 """
-import argparse, json, math, re, sys
+import argparse, json, re, sys
 from datetime import datetime
 from pathlib import Path
 from runpy import run_path
 from xml.sax.saxutils import escape
 
 # In isolated mode (-I) Python excludes the script directory from imports.
-Metadata = run_path(str(Path(__file__).with_name("compatibility.py")))["Metadata"]
+settings = run_path(str(Path(__file__).with_name("set_settings.py")))
+Metadata = settings["Metadata"]
+haversine = settings["haversine"]
 
 NAMESPACE = "urn:gpeeks:gpx:1"
 KINDS = ["food", "water", "shop", "toilet", "lodging", "camping", "checkpoint", "summit", "danger", "parking", "ferry", "transport", "fuel", "other"]
@@ -44,24 +46,6 @@ PLAIN = {"food": "Food", "water": "Water", "shop": "Convenience Store", "toilet"
          "parking": "Parking", "ferry": "Ferry", "transport": "Ground Transportation", "fuel": "Gas Station", "other": "Generic"}
 DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 DOT = " · "
-
-
-def haversine(a, b):
-    lat1, lon1, lat2, lon2 = map(math.radians, (a[0], a[1], b[0], b[1]))
-    h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
-    return 6371008.8 * 2 * math.asin(math.sqrt(h))
-
-
-def track_points(text):
-    points = []
-    # A <rte> beside a <trk> is the plan the track was made from: GPeeks leaves it out.
-    point = "trkpt" if re.search(r"<trkpt\b", text) else "rtept"
-    for tag in re.finditer(r"<" + point + r"\b([^>]*)>", text):
-        lat = re.search(r'\blat="([^"]+)"', tag.group(1))
-        lon = re.search(r'\blon="([^"]+)"', tag.group(1))
-        if lat and lon:
-            points.append((float(lat.group(1)), float(lon.group(1))))
-    return points
 
 
 def attribute(value):
@@ -81,7 +65,7 @@ def times(wp):
     return cutoff, when, int(round(wp.get("stop") or 0))
 
 
-def hidden_element(wp, lat, lon):
+def hidden_element(wp, lat, lon, distance):
     """A hidden waypoint: no <wpt>, which a device would show, but one element with all of it in attributes."""
     cutoff, _, stop = times(wp)
     own = '<gpeeks:hidden xmlns:gpeeks="%s" lat="%.6f" lon="%.6f" name="%s"' % (NAMESPACE, lat, lon, attribute(wp["name"]))
@@ -92,6 +76,8 @@ def hidden_element(wp, lat, lon):
         own += ' cutoff="%s"' % cutoff
     if stop > 0:
         own += ' stop="%d"' % stop
+    if distance is not None:
+        own += f' distance="{distance:.2f}"'
     if isinstance(wp.get("stage"), bool):
         own += ' stage="%s"' % ("true" if wp["stage"] else "false")
     return own + "/>"
@@ -101,7 +87,7 @@ def stop_text(minutes):
     return "%d min" % minutes if minutes < 60 else "%d:%02d h" % (minutes // 60, minutes % 60)
 
 
-def element(wp, lat, lon, target):
+def element(wp, lat, lon, target, distance):
     kind = wp.get("kind", "other")
     cutoff, when, stop = times(wp)
     parts = []
@@ -131,6 +117,8 @@ def element(wp, lat, lon, target):
         own += ' cutoff="%s"' % cutoff
     if stop > 0:
         own += ' stop="%d"' % stop
+    if distance is not None:
+        own += f' distance="{distance:.2f}"'
     if isinstance(wp.get("stage"), bool):
         own += ' stage="%s"' % ("true" if wp["stage"] else "false")
     if label:
@@ -152,12 +140,11 @@ def main():
     metadata = Metadata(text)
     with open(args.waypoints, encoding="utf-8") as f:
         wanted = json.load(f)
-    points = track_points(text)
+    measured, _ = settings["measured_track"](text)
+    points = [place[:2] for _, place in measured]
     if len(points) < 2:
         sys.exit("no track in %s" % args.route)
-    along = [0.0]
-    for a, b in zip(points, points[1:]):
-        along.append(along[-1] + haversine(a, b))
+    along = [metres for metres, _ in measured]
 
     blocks, hidden = [], []
     for wp in wanted:
@@ -187,14 +174,15 @@ def main():
             note = "  MORE THAN 1 km OFF THE TRACK: GPeeks lists it without a distance"
         elif off > 100:
             note = "  %d m off the track" % off
+        distance = along[index] if "km" in wp else None
         if wp.get("hidden") is True:
             note += "  hidden"
-            hidden.append(hidden_element(wp, lat, lon))
+            hidden.append(hidden_element(wp, lat, lon, distance))
         else:
-            blocks.append("  " + element(wp, lat, lon, args.target) + "\n")
+            blocks.append("  " + element(wp, lat, lon, args.target, distance) + "\n")
         print("%-34s km %7.1f%s" % (wp["name"][:34], along[index] / 1000, note))
 
-    text = metadata.for_edit()
+    text = metadata.for_edit(selected=any("km" in wp for wp in wanted))
     if hidden:
         text = Metadata(text).append(hidden)
     anchor = re.search(r"[ \t]*<(trk|rte)\b", text)

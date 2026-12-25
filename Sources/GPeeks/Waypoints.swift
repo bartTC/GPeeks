@@ -489,6 +489,7 @@ enum GPXWriter {
         if let stop = waypoint.stop, stop > 0 { text += " stop=\"\(Int((stop / 60).rounded()))\"" }
         // Only where hidden waypoints are written for the device too (WaypointExport.all).
         if waypoint.hidden { text += " hidden=\"true\"" }
+        if let metres = waypoint.selectedDistance { text += String(format: " distance=\"%.2f\"", metres) }
         if let stage = waypoint.stageEnd { text += " stage=\"\(stage)\"" }
         if let symbol = waypoint.symbol, !symbol.isEmpty { text += " sym=\"\(attribute(symbol))\"" }
         if let label = label(for: waypoint, in: zone, target: target) { text += " label=\"\(attribute(label))\"" }
@@ -515,6 +516,7 @@ enum GPXWriter {
         text += " kind=\"\(waypoint.kind.rawValue)\""
         if let cutoff = waypoint.cutoff { text += " cutoff=\"\(Self.text(for: cutoff, in: zone))\"" }
         if let stop = waypoint.stop, stop > 0 { text += " stop=\"\(Int((stop / 60).rounded()))\"" }
+        if let metres = waypoint.selectedDistance { text += String(format: " distance=\"%.2f\"", metres) }
         if let stage = waypoint.stageEnd { text += " stage=\"\(stage)\"" }
         if let symbol = waypoint.symbol, !symbol.isEmpty { text += " sym=\"\(attribute(symbol))\"" }
         if let original = waypoint.originalXML {
@@ -845,7 +847,8 @@ enum GPXWriter {
         if let surface {
             text = Self.text(text, own: "surface", elements: surface.elements)
         }
-        text = Self.text(text, own: "compatibility", elements: [GPXCompatibility.element])
+        let level = waypoints.contains { $0.selectedDistance != nil } ? 2 : 1
+        text = Self.text(text, own: "compatibility", elements: [GPXCompatibility.element(level: level)])
         // Only actual top-level waypoints are replaced. Commented examples stay byte-for-byte.
         let existing = XMLText.elements(in: text, path: ["gpx", "wpt"])
         let originals = existing.map { String(text[$0.range]) }

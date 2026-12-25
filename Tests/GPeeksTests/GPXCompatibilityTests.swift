@@ -91,7 +91,7 @@ extension AllTests {
             model.saveNow()
             #expect(model.hasUnsavedChanges)
             #expect(model.errorMessage != nil)
-            #expect(model.updateRequirements == GPXRequirements(reader: 1, writer: 2))
+            #expect(model.updateRequirements == GPXRequirements(reader: 1, writer: 3))
             #expect(try Data(contentsOf: url) == replacement)
         }
 
@@ -107,7 +107,7 @@ extension AllTests {
                 [.modificationDate: Date().addingTimeInterval(60)], ofItemAtPath: url.path)
             model.checkFile()
             model.checkFile()
-            let issue: GPXError = name == "future" ? .newerReader(.init(reader: 2, writer: 2)) : .invalidCompatibility
+            let issue: GPXError = name == "future" ? .newerReader(.init(reader: 3, writer: 3)) : .invalidCompatibility
             #expect(model.errorMessage == issue.localizedDescription)
             #expect(model.updateRequirements == issue.updateRequirements)
             #expect(model.trackName == previous)
@@ -122,7 +122,7 @@ extension AllTests {
             let source = try Fixture.file(Fixture.line())
             let target = try copy("future")
             let before = try Data(contentsOf: target)
-            #expect(throws: GPXError.newerReader(.init(reader: 2, writer: 2))) {
+            #expect(throws: GPXError.newerReader(.init(reader: 3, writer: 3))) {
                 try GPXWriter.write([], source: source, to: target)
             }
             #expect(try Data(contentsOf: target) == before)

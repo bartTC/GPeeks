@@ -40,9 +40,11 @@ struct Waypoint: Identifiable {
     /// The file's <sym> or <type>, if any.
     var symbol: String?
     var coordinate: CLLocationCoordinate2D
-    /// Metres along the track to the track point nearest to the waypoint; nil when the
-    /// waypoint lies further off the track than the settings allow (GPXLoader.offTrack).
+    /// Metres along the track, or nil beyond the import limit. A position chosen along
+    /// the route must survive a save even if another visit has identical coordinates.
     var distance: Double?
+    var hasSelectedDistance = false
+
     /// When the athlete has to be through here at the latest.
     var cutoff: Date?
     /// Seconds the athlete plans to stay here: a meal, a sleep.
@@ -67,6 +69,14 @@ struct Waypoint: Identifiable {
     /// The text of the file's cut-off where it could not be read, to be said; nil when there is
     /// none or it was read. Saving leaves it out.
     var unreadableCutoff: String?
+
+    var selectedDistance: Double? { hasSelectedDistance ? distance : nil }
+
+    mutating func locate(on points: [TrackPoint], selected: Double?) {
+        let saved = GPXLoader.selectedDistance(selected, at: coordinate, along: points)
+        hasSelectedDistance = saved != nil
+        distance = saved ?? GPXLoader.distance(of: coordinate, along: points)
+    }
 
     /// The kinds of waypoint a stage ends at unless the waypoint says otherwise: where the
     /// athlete has to be by some time, eats or stays for long, or waits for a ferry, a train or
@@ -180,26 +190,29 @@ struct GPXTrack {
 
     /// Index of the track point nearest to a distance along the track.
     func pointIndex(at distance: Double) -> Int {
-        guard points.count > 1 else { return 0 }
+        var lo = Self.lowerBound(distance, in: points)
+        if lo > 0, abs(points[lo - 1].distance - distance) < abs(points[lo].distance - distance) { lo -= 1 }
+        return lo
+    }
+
+    static func lowerBound(_ distance: Double, in points: [TrackPoint]) -> Int {
         var lo = 0
         var hi = points.count - 1
         while lo < hi {
             let mid = (lo + hi) / 2
             if points[mid].distance < distance { lo = mid + 1 } else { hi = mid }
         }
-        if lo > 0, abs(points[lo - 1].distance - distance) < abs(points[lo].distance - distance) { lo -= 1 }
         return lo
     }
 
     /// The position at a distance along the track, interpolated between track points.
     func coordinate(at distance: Double) -> CLLocationCoordinate2D {
+        Self.coordinate(at: distance, in: points)
+    }
+
+    static func coordinate(at distance: Double, in points: [TrackPoint]) -> CLLocationCoordinate2D {
         guard let first = points.first else { return CLLocationCoordinate2D() }
-        var lo = 0
-        var hi = points.count - 1
-        while lo < hi {
-            let mid = (lo + hi) / 2
-            if points[mid].distance < distance { lo = mid + 1 } else { hi = mid }
-        }
+        let lo = lowerBound(distance, in: points)
         guard lo > 0 else { return first.coordinate }
         let a = points[lo - 1]
         let b = points[lo]
@@ -530,9 +543,49 @@ enum GPXLoader {
         return points[hit.index].distance
     }
 
+    /// Distances round to centimetres, coordinates to six decimals. Check the place
+    /// before trusting a saved visit on a track another editor may have changed.
+    static func selectedDistance(_ metres: Double?, at place: CLLocationCoordinate2D, along points: [TrackPoint])
+        -> Double?
+    {
+        guard let metres, let last = points.last, metres >= 0, metres <= last.distance + 0.005 else { return nil }
+        // At a segment boundary either endpoint can have the same route distance.
+        var index = GPXTrack.lowerBound(metres - 0.005, in: points)
+        while index < points.count, points[index].distance <= metres + 0.005 {
+            let point = points[index]
+            if abs(point.distance - metres) <= 0.005, haversine(place, point.coordinate) <= 0.1 {
+                return point.distance
+            }
+            index += 1
+        }
+        guard metres <= last.distance, haversine(place, GPXTrack.coordinate(at: metres, in: points)) <= 0.1 else {
+            return nil
+        }
+        return metres
+    }
+
+    /// Every recorded visit at the precision of a saved waypoint, in route order.
+    static func visits(to place: CLLocationCoordinate2D, along points: [TrackPoint]) -> [TrackPoint] {
+        var visits: [TrackPoint] = []
+        for point in points where abs(point.coordinate.latitude - place.latitude) <= 0.000001 {
+            if visits.last?.distance != point.distance, haversine(place, point.coordinate) <= 0.1 {
+                visits.append(point)
+            }
+        }
+        return visits
+    }
+
     /// Finds each waypoint's place along the track.
     fileprivate static func waypoints(_ raw: [ParserDelegate.RawWaypoint], along points: [TrackPoint]) -> [Waypoint] {
-        let located = raw.map { ($0, distance(of: $0.coordinate, along: points)) }
+        let located = raw.map { item in
+            let field = item.own?["distance"]?.trimmingCharacters(in: .whitespacesAndNewlines)
+            // Double also accepts hexadecimal floats, outside the GPX decimal syntax.
+            let metres = field.flatMap { value in
+                value.allSatisfy { "0123456789.+-eE".contains($0) } ? Double(value) : nil
+            }
+            let saved = selectedDistance(metres, at: item.coordinate, along: points)
+            return (item, saved ?? distance(of: item.coordinate, along: points), saved != nil)
+        }
         return
             located
             .sorted { ($0.1 ?? .infinity) < ($1.1 ?? .infinity) }
@@ -552,7 +605,7 @@ enum GPXLoader {
                     kind: entry.0.own?["kind"].flatMap(WaypointKind.init(rawValue:))
                         ?? WaypointMapping.kind(hints: entry.0.hints, name: name),
                     symbol: entry.0.own?["sym"] ?? entry.0.symbol,
-                    coordinate: entry.0.coordinate, distance: entry.1,
+                    coordinate: entry.0.coordinate, distance: entry.1, hasSelectedDistance: entry.2,
                     cutoff: cutoff,
                     stop: entry.0.own?["stop"].flatMap(Double.init).flatMap { $0 > 0 && $0.isFinite ? $0 * 60 : nil }
                         ?? entry.0.comment.flatMap(GPXWriter.stop(fromComment:)),
