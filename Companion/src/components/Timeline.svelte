@@ -176,7 +176,6 @@ top, with the rider between two waypoints and daylight behind the route.
             {trip.remaining}{#if trip.off}<span>{' direct'}</span>{/if}
           </div>
           {#if trip.visit}<div class="visit">{trip.visit}</div>{/if}
-          {#if trip.off}<small>Times are approximate</small>{/if}
           <button
             id="pace"
             type="button"

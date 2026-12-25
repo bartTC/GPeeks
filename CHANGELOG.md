@@ -87,6 +87,8 @@ plan is saved in the GPX file itself.
 
 ## Companion
 
+- [2026-12-25] Removed “Times are approximate” from the off-track timeline.
+
 - [2026-12-25] Made Apple Maps optional on the full map and added a privacy link
   to the dashboard.
 

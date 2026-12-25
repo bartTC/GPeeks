@@ -1770,7 +1770,10 @@ test('timeline live leg break off track and finish', async () => {
   await expect(view.locator('.late').first()).toBeAttached();
   await page.evaluate('sendFix(53.0555, 13.093)');
   await expect(focus).toContainText('Off track');
-  await expect(focus).toContainText('Times are approximate');
+  await expect(focus).toBeVisible();
+  const arrival = focus.locator('.target .timing');
+  await expect(arrival).toBeVisible();
+  await expect(arrival).toHaveText(/^≈ \d{2}:\d{2}$/);
   await expect(focus).toContainText('direct');
   await tapRider(page);
   await expect(
@@ -1781,6 +1784,7 @@ test('timeline live leg break off track and finish', async () => {
   await expect(page.locator('#map-detail')).toBeHidden();
   await page.evaluate('sendFix(53.0555, 13.09)');
   await expect(focus).not.toContainText('Off track');
+  await expect(arrival).toHaveText(/^\d{2}:\d{2}$/);
   await view.locator('#pace').tap();
   await page
     .getByRole('spinbutton', { name: 'Whole km/h' })

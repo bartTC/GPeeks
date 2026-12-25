@@ -103,7 +103,7 @@ test('position distant repeated road shows off track in timeline', async () => {
     'Off track by 600.3 km'
   );
   await expect(here).toContainText('605.3 km direct');
-  await expect(here).toContainText('Times are approximate');
+  await expect(here).toBeVisible();
   await expect(notice).toBeHidden();
   await page.evaluate('sendFix(54.2795, 13.09)');
   await expect(notice).toContainText('Route position unclear');
