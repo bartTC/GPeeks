@@ -15,6 +15,51 @@ const date = new Intl.DateTimeFormat('en-GB', {
 	timeZone: 'UTC',
 });
 
+// Published versions carry their own capabilities. Only 1.0 predates this metadata.
+function updateInfo(version: string, published: string, body: string) {
+	const number = /^\d+\.\d+(?:\.\d+)?$/;
+	if (!number.test(version)) return null;
+	const match = body.match(/^<!-- gpeeks-update (.+) -->\r?$/m);
+	const date = published.slice(0, 10);
+	try {
+		const info = match
+			? JSON.parse(match[1])
+			: version === '1.0'
+				? { minimumMacOS: '14.0', reader: 1, writer: 1 }
+				: null;
+		if (
+			!info ||
+			typeof info.minimumMacOS !== 'string' ||
+			!number.test(info.minimumMacOS)
+		)
+			return null;
+		const { minimumMacOS, reader, writer } = info;
+		if (
+			![reader, writer].every(
+				(n) => Number.isInteger(n) && n >= 1 && n <= 999999999,
+			)
+		)
+			return null;
+		return { version, published: date, minimumMacOS, reader, writer };
+	} catch {
+		return null;
+	}
+}
+
+// Plain text only. The embedded history has no links or external resources.
+function firstParagraph(notes: string) {
+	const tokens = markdown.parse(notes, {});
+	if (tokens[0]?.type !== 'paragraph_open') return '';
+	return (tokens[1].children ?? [])
+		.map((token) =>
+			token.type === 'softbreak' || token.type === 'hardbreak'
+				? ' '
+				: token.content,
+		)
+		.join('')
+		.trim();
+}
+
 function parseRelease(release: GitHubRelease, repository: string) {
 	const { tag_name: tag, published_at: published } = release;
 	if (release.draft || release.prerelease || !published) return;
@@ -26,8 +71,11 @@ function parseRelease(release: GitHubRelease, repository: string) {
 	const notes = (release.body ?? '')
 		.replace(/^[\s\S]*?^## Changelog[ \t]*\r?$/im, '')
 		.trim();
+	const version = tag.replace(/^v/, '');
 	return {
-		version: tag.replace(/^v/, ''),
+		version,
+		update: updateInfo(version, published, release.body ?? ''),
+		summary: firstParagraph(notes),
 		published,
 		date: date.format(new Date(published)),
 		href: dmg.browser_download_url,

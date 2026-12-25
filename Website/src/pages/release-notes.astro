@@ -1,0 +1,79 @@
+---
+import { published } from '../published';
+
+const recent = (await published).slice(0, 5);
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="robots" content="noindex" />
+		<meta
+			http-equiv="Content-Security-Policy"
+			content="default-src 'none'; style-src 'unsafe-inline'"
+		/>
+		<title>GPeeks release notes</title>
+		<style is:inline>
+			:root {
+				color-scheme: light dark;
+				font:
+					13px/1.5 system-ui,
+					sans-serif;
+			}
+			body {
+				margin: 0 auto;
+				max-width: 46em;
+				padding: 14px 16px;
+			}
+			article + article {
+				border-top: 1px solid light-dark(#ddd, #464646);
+				margin-top: 14px;
+				padding-top: 14px;
+			}
+			header {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: baseline;
+				justify-content: space-between;
+				gap: 2px 12px;
+			}
+			h1 {
+				position: absolute;
+				width: 1px;
+				height: 1px;
+				overflow: hidden;
+				clip-path: inset(50%);
+			}
+			h2 {
+				font-size: 15px;
+				margin: 0;
+			}
+			time {
+				font-size: 12px;
+				color: light-dark(#575757, #bdbdbd);
+			}
+			p {
+				margin: 6px 0 0;
+			}
+		</style>
+	</head>
+	<body>
+		<main>
+			<h1>GPeeks release notes</h1>
+			{recent.map((release) => (
+				<article data-version={release.version}>
+					<header>
+						<h2>GPeeks {release.version}</h2>
+						<time datetime={release.published.slice(0, 10)}>
+							{release.date}
+						</time>
+					</header>
+					{release.summary && <p>{release.summary}</p>}
+				</article>
+			))}
+			{!recent.length && <p>Release notes are currently unavailable.</p>}
+		</main>
+	</body>
+</html>

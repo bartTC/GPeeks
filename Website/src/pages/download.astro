@@ -4,16 +4,10 @@ import icon from '../assets/app-icon.png';
 import Button from '../components/Button.astro';
 import TitleBand from '../components/TitleBand.astro';
 import Base from '../layouts/Base.astro';
-import { releases } from '../releases';
+import { published } from '../published';
 import { product, requirement, sections, sourceURL } from '../site';
 
-const [latest, ...older] = await releases(sourceURL).catch((error) => {
-	console.warn(
-		'Using the GitHub releases link instead of the release list.',
-		error,
-	);
-	return [];
-});
+const [latest, ...older] = await published;
 
 // Show sample history only while the project has a single release.
 const preview = import.meta.env.DEV && latest && older.length === 0;

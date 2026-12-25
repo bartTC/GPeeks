@@ -18,7 +18,10 @@ const setting = (key: string) =>
 		.filter((_, el) => plist(el).text() === key)
 		.next('string')
 		.text();
-const indices = globSync('**/index.html', { cwd: 'dist' }).sort();
+// The in-app release notes have no site navigation or social metadata.
+const indices = globSync('**/index.html', { cwd: 'dist' })
+	.filter((path) => path !== 'release-notes/index.html')
+	.sort();
 const pages = indices
 	.filter(
 		(path) =>
@@ -245,6 +248,8 @@ test('stable app links reach the skill, download page and latest disk image', ()
 		return new URL(target, site);
 	}
 
+	expect(destination('/go/updates').href).toBe(site + 'updates.json');
+	expect(destination('/go/changelog').href).toBe(site + 'release-notes/');
 	const skill = destination('/go/skill');
 	expect(skill.origin).toBe(product.website);
 	const $ = load(read(`dist${skill.pathname}index.html`));
@@ -272,4 +277,26 @@ test('the download page links to a Mac installer or the repository release list'
 				link.endsWith('/GPeeks.dmg')),
 	);
 	expect(downloads).toHaveLength(1);
+});
+
+test('the app receives a static history and the published download version', () => {
+	const $ = load(read('dist/release-notes/index.html'));
+	const feed = JSON.parse(read('dist/updates.json'));
+	const headers = read('dist/_headers').split(/(?=^\/)/m);
+	expect(headers.find((rule) => rule.startsWith('/updates.json\n'))).toMatch(
+		/^[ \t]+X-Robots-Tag: noindex$/m,
+	);
+	expect($('script, a, img, link, nav, iframe, form')).toHaveLength(0);
+	expect($('meta[name=robots]').attr('content')).toBe('noindex');
+	expect($('article').length).toBeLessThanOrEqual(5);
+	const download = load(read('dist/download/index.html'));
+	if (download('main a[href$="/releases"]').length) {
+		expect(feed).toBeNull();
+		return;
+	}
+	expect(feed.version).toMatch(/^\d+\.\d+(?:\.\d+)?$/);
+	expect(download('main h2').first().text()).toContain(feed.version);
+	expect($('article').first().attr('data-version')).toBe(feed.version);
+	expect($('article time').first().attr('datetime')).toBe(feed.published);
+	expect($('article p').first().text().trim()).not.toBe('');
 });

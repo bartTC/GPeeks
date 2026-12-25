@@ -74,9 +74,27 @@ server does not apply the Cloudflare rules.
 
 : The latest published Mac disk image.
 
-Reserve `/go/updates` for a future machine-readable update feed. Add the rule
-when the feed exists. Keep the download page and disk image links independent of
-the updater.
+`/go/updates`
+
+: The latest published Mac version and its requirements as JSON.
+
+`/go/changelog`
+
+: Up to five Mac release summaries in a standalone HTML document.
+
+### Mac update checks
+
+The download page and both update files share the published releases from
+`src/published.ts`. Keep the feed independent of preview data and the current
+branch's `Info.plist`. The release tool places the minimum macOS version and GPX
+support levels in a hidden comment in each GitHub release. Version 1.0 predates
+that comment. A missing release or invalid metadata for a later version produces
+JSON `null`, which the app treats as a failed check.
+
+Keep the JSON fields compatible with shipped readers. The app compares versions
+and file requirements locally. The HTML has no scripts or linked resources. The
+download action belongs to the Mac app. Publish and verify the two redirects
+before distributing the first Mac release with update checks.
 
 ### Companion demo
 

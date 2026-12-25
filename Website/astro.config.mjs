@@ -10,11 +10,13 @@ import { description, tableBox, title } from './src/markdown.mjs';
 export default defineConfig({
 	// For addresses that must be absolute (a canonical link, a sitemap); links within the site stay relative to its root.
 	site: product.website,
-	// Both pages are built with the site but kept out of search results.
+	// These pages are built with the site but kept out of search results.
 	integrations: [
 		sitemap({
 			filter: (page) =>
-				!page.includes('/styleguide/') && !page.includes('/legal-notice/'),
+				!page.includes('/release-notes/') &&
+				!page.includes('/styleguide/') &&
+				!page.includes('/legal-notice/'),
 		}),
 	],
 	markdown: {

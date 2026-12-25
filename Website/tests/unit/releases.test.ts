@@ -83,3 +83,49 @@ test('a failed second page rejects the incomplete release list', async () => {
 	vi.stubGlobal('fetch', fetch);
 	await assert.rejects(releases(repository), /503/);
 });
+
+test('the update feed and first paragraph describe the published DMG', async () => {
+	const current = {
+		...release(3),
+		tag_name: 'v1.10.2',
+		body: 'Install it.\n\n<!-- gpeeks-update {"minimumMacOS":"15.2","reader":2,"writer":3} -->\n\n## Changelog\n\nA **new** route with [links](https://example.org)\nand <script>.\n\nExtra details.\n\n### All changes in detail\n- Item',
+	};
+	vi.stubGlobal('fetch', async () =>
+		Response.json([
+			current,
+			{ ...release(4), prerelease: true },
+			{ ...release(2), tag_name: 'v1.0' },
+		]),
+	);
+	const [latest, original] = await releases(repository);
+	assert.deepEqual(latest.update, {
+		version: '1.10.2',
+		published: '2026-12-03',
+		minimumMacOS: '15.2',
+		reader: 2,
+		writer: 3,
+	});
+	assert.equal(latest.summary, 'A new route with links and <script>.');
+	assert.equal(original.update?.reader, 1);
+	assert.equal(original.update?.minimumMacOS, '14.0');
+});
+
+test('missing or broken release metadata cannot advertise an update', async () => {
+	vi.stubGlobal('fetch', async () =>
+		Response.json([
+			{
+				...release(3),
+				tag_name: 'v1.3',
+				body: '<!-- gpeeks-update {invalid} -->',
+			},
+			{ ...release(2), tag_name: 'v1.2' },
+			{
+				...release(1),
+				tag_name: 'v1.1',
+				body: '<!-- gpeeks-update {"minimumMacOS":"14.0","reader":0,"writer":1} -->',
+			},
+		]),
+	);
+	for (const item of await releases(repository))
+		assert.equal(item.update, null);
+});
