@@ -134,21 +134,21 @@ taps and Escape local to the open menu, including when the timeline is modal.
       {#if interval}
         <dl class="interval">
           <div>
-            <dt>{interval.arrival.key}</dt>
+            <dt>{interval.from.key}</dt>
             <dd
-              ><b>{interval.arrival.value}</b>
-              <span class="day">{interval.arrival.day}</span></dd
+              ><b>{interval.from.value}</b>
+              <span class="day">{interval.from.day}</span></dd
             >
           </div>
           <div class={['gap', interval.state]}>
-            <dt>{interval.state === 'late' ? 'Late' : 'Margin'}</dt>
-            <dd><b>{interval.margin}</b></dd>
+            <dt>{interval.label}</dt>
+            <dd><b>{interval.span}</b></dd>
           </div>
           <div>
-            <dt>{interval.deadline.key}</dt>
+            <dt>{interval.to.key}</dt>
             <dd
-              ><b>{interval.deadline.value}</b>
-              <span class="day">{interval.deadline.day}</span></dd
+              ><b>{interval.to.value}</b>
+              <span class="day">{interval.to.day}</span></dd
             >
           </div>
         </dl>
@@ -362,6 +362,9 @@ taps and Escape local to the open menu, including when the timeline is modal.
     --tone: var(--green);
     text-align: center;
     padding-inline: 4px;
+  }
+  .gap.plan {
+    --tone: var(--blue);
   }
   .gap.tight {
     --tone: var(--orange);

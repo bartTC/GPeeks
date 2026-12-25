@@ -3,6 +3,7 @@ import type { RideSession, Timing } from '../lib/forecast.ts';
 import type { Waypoint } from '../lib/types.ts';
 import { currentPosition } from './location.svelte.ts';
 import { duration, offsetMinutes, shortDuration } from '../lib/time.ts';
+import { routeRows } from '../lib/route-rows.ts';
 import { settings } from './settings.svelte.ts';
 import { clock as rideClock } from '#ride-runtime';
 
@@ -11,6 +12,16 @@ interface DetailField {
   key: string;
   value: string;
   day?: string;
+}
+
+/** Two times with the span between them: a cut-off margin or the planned time. */
+interface Interval {
+  from: DetailField;
+  to: DetailField;
+  label: string;
+  span: string;
+  /** The colour of the span: `plan`, or how close the cut-off is. */
+  state: string | null;
 }
 
 /** Keep the same waypoint object as the tracker and the timeline. */
@@ -80,6 +91,52 @@ export function clock(
   return day + (relative ? ' at ' : ', ') + value;
 }
 
+/**
+ * The planned ride from start to finish, for the details of the start.
+ *
+ * It stays the plan during the ride. The finish has the live forecast.
+ */
+function routePlan({ ride, plan }: RideSession) {
+  const finish = plan?.finish;
+  const cutoff = routeRows(ride).at(-1)!.point.cutoff;
+  const start = ride.settings?.start;
+  const zone = start || cutoff;
+  const fields: DetailField[] = [];
+  const from = start
+    ? { key: 'Start', ...clockParts(Date.parse(start) / 1000, zone) }
+    : null;
+  const interval: Interval | null =
+    from && finish?.arrival != null
+      ? {
+          from,
+          to: { key: 'Arrival', ...clockParts(finish.arrival, zone) },
+          label: 'Planned time',
+          span: shortDuration(finish.elapsed),
+          state: 'plan'
+        }
+      : null;
+  if (!interval) {
+    if (from) fields.push(from);
+    if (finish)
+      fields.push({
+        key: 'Time to finish',
+        value: shortDuration(finish.elapsed)
+      });
+  }
+  fields.push({
+    key: 'Distance',
+    value: settings.units.distanceText(ride.totalDistance)
+  });
+  if (ride.hasElevation)
+    fields.push({ key: 'Ascent', value: settings.units.short(ride.ascent) });
+  if (cutoff)
+    fields.push({
+      key: 'Finish cut-off',
+      ...clockParts(Date.parse(cutoff) / 1000, zone)
+    });
+  return { interval, fields };
+}
+
 /** Build the details from the latest position, or the plan before the first fix. */
 export function pointDetails(
   session: RideSession,
@@ -120,19 +177,25 @@ export function pointDetails(
   const deadline = cutoff
     ? { key: 'Cut-off', ...clockParts(Date.parse(cutoff) / 1000, zone) }
     : null;
-  const interval =
+  let interval: Interval | null =
     arrival && deadline && time?.margin != null
       ? {
-          arrival,
-          deadline,
-          state: time.state,
-          margin: rough + shortDuration(Math.abs(time.margin))
+          from: arrival,
+          to: deadline,
+          label: time.state === 'late' ? 'Late' : 'Margin',
+          span: rough + shortDuration(Math.abs(time.margin)),
+          state: time.state
         }
       : null;
   if (!interval) {
     if (arrival) fields.push(arrival);
     else if (time) field('From start', duration(time.elapsed));
     if (deadline) fields.push(deadline);
+  }
+  if (point.id === 'start') {
+    const route = routePlan(session);
+    interval = route.interval;
+    fields.push(...route.fields);
   }
   if (point.unreadableCutoff) field('Invalid cut-off', point.unreadableCutoff);
   const editable = currentPosition?.canEditBreak(point) ?? false;
@@ -152,6 +215,7 @@ export function pointDetails(
     q: name
   });
   const here = state?.distance;
+  const atStart = point.id === 'start' && !here;
   let position = 'Off track';
   if (distance !== null) {
     if (
@@ -166,7 +230,7 @@ export function pointDetails(
     else position = settings.units.distanceText(here - distance) + ' ago';
   }
   return {
-    kind: label + ' · ' + position,
+    kind: atStart ? label : label + ' · ' + position,
     interval,
     fields,
     editable,

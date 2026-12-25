@@ -678,6 +678,12 @@ Put the day beneath each clock. Centre the margin or lateness between the times,
 with a dotted line and a short vertical mark at each end. If only one time is
 known, show it beside its label and omit the line.
 
+For **Start**, use the same line in blue for the planned time between the start
+on the left and the arrival on the right. Below it, list the distance, the
+ascent and the cut-off at the finish. Without a start time or an average, list
+whichever of the start and the time to the finish is known and omit the line.
+Keep showing the plan during the ride.
+
 In details, keep the map links behind one button beside Close. Show **Add
 break** for an editable waypoint without a break. Repeat the stripes on the
 editable duration once set. Offer **Undo** in details after removal. Split the

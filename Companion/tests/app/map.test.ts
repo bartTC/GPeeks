@@ -1,10 +1,13 @@
 // The route map of the Companion in WebKit: the dashboard preview, the map
 // dialog with Apple's map or the fallback, its pins, the rider and the names.
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import { expect } from '@playwright/test';
 import type { Locator } from 'playwright';
 import { test } from 'vitest';
 import { expectClose } from '../support/assert.ts';
 import { useCompanion } from '../support/companion.ts';
+import { FIXTURES } from '../support/paths.ts';
 
 const t = useCompanion();
 
@@ -727,6 +730,125 @@ test('waypoint details put the margin between arrival and cut-off across midnigh
     }
     await page.keyboard.press('Escape');
   }
+});
+
+test('start details show the plan to the finish with whatever the file supplies', async () => {
+  const page = t.page;
+  await page.clock.setFixedTime('2027-07-23T14:30:00Z');
+  await page.goto(t.url);
+  const fixture = (name: string) =>
+    readFile(path.join(FIXTURES, name + '.gpx'), 'utf8');
+  // 3 km at 5 km/h take 36 minutes. Add 6 min/h and stops of 15 and 5 minutes.
+  const hike = await fixture('timing/hiking-midnight');
+  const flat = await fixture('tracks/no-elevation');
+  const finishCutoff = ' cutoff="2027-07-24T01:10:00+02:00"';
+  const start = '2027-07-23T23:40:00+02:00';
+  const plan = [
+    ['Start', '23:40 Today'],
+    ['Planned time', '1 h'],
+    ['Arrival', '00:40 Tomorrow'],
+    ['Distance', '3.0 km'],
+    ['Ascent', '0 m']
+  ];
+  const cases = {
+    'plan.gpx': [hike, [...plan, ['Finish cut-off', 'Tomorrow 01:10']]],
+    'no-cutoff.gpx': [hike.replace(finishCutoff, ''), plan],
+    'no-start.gpx': [
+      hike.replace(` start="${start}"`, ''),
+      [
+        ['Time to finish', '1 h'],
+        ['Distance', '3.0 km'],
+        ['Ascent', '0 m'],
+        ['Finish cut-off', 'Tomorrow 01:10']
+      ]
+    ],
+    'no-average.gpx': [
+      flat.replace(
+        '</metadata>',
+        `<extensions><gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" start="${start}"/></extensions></metadata>`
+      ),
+      [
+        ['Start', 'Today 23:40'],
+        ['Distance', '10.0 km']
+      ]
+    ],
+    // 5 km at 7 %, down the same road and up again.
+    'track-only.gpx': [
+      await fixture('tracks/same-climb-twice'),
+      [
+        ['Distance', '15.0 km'],
+        ['Ascent', '700 m']
+      ]
+    ],
+    // The cut-off belongs to the last waypoint, not to the route.
+    'waypoint-cutoff.gpx': [
+      await fixture('waypoints/evening-ride'),
+      [
+        ['Start', '17:00 Today'],
+        ['Planned time', '6 h 7 min'],
+        ['Arrival', '23:07 Today'],
+        ['Distance', '140.1 km'],
+        ['Ascent', '1,491 m'],
+        ['Finish cut-off', 'Tomorrow 00:30']
+      ]
+    ]
+  } as const;
+  const data = page.locator('#point-data');
+  for (const [name, [gpx, rows]] of Object.entries(cases)) {
+    await page.setInputFiles('#file', {
+      name,
+      mimeType: 'application/gpx+xml',
+      buffer: Buffer.from(gpx)
+    });
+    await t.expectRide(page, name);
+    // The waypoint list needs waypoints. The map has a start pin for any track.
+    await t.showMapDialog(page);
+    await page
+      .locator('#map-view')
+      .getByRole('button', { name: 'Start', exact: true })
+      .tap();
+    await expect(page.locator('#point-kind'), name).toHaveText('Start');
+    await expect(data.locator('dt'), name).toHaveText(rows.map(([key]) => key));
+    await expect(data.locator('dd'), name).toHaveText(
+      rows.map(([, value]) => value)
+    );
+    await expect(data.locator('.interval'), name).toHaveCount(
+      rows.some(([key]) => key === 'Planned time') ? 1 : 0
+    );
+    if (name !== 'waypoint-cutoff.gpx') {
+      await page.keyboard.press('Escape');
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#dashboard')).toBeVisible();
+    }
+  }
+  for (const width of [402, 320]) {
+    await page.setViewportSize({ width, height: 720 });
+    const [left, middle, right] = await Promise.all(
+      (await data.locator('.interval b').all()).map(boxOf)
+    );
+    expect(left.x + left.width).toBeLessThan(middle.x);
+    expect(middle.x + middle.width).toBeLessThan(right.x);
+    expectClose(middle.x + middle.width / 2, width / 2, { delta: 2 });
+  }
+});
+
+test('start details keep the plan while the rider moves on', async () => {
+  const page = t.page;
+  await page.clock.setFixedTime('2027-07-23T22:10:00Z');
+  await t.mockRideLocation();
+  await t.openRide('timing/hiking-midnight.gpx');
+  await page.evaluate('sendFix(54.2975, 13.09)');
+  await page.locator('#ride-points').tap();
+  await page
+    .locator('#map-list')
+    .getByRole('button', { name: 'Start', exact: true })
+    .tap();
+  await expect(page.locator('#point-kind')).toHaveText('Start · 1.0 km ago');
+  await expect(page.locator('#point-data .interval b')).toHaveText([
+    '23:40',
+    '1 h',
+    '00:40'
+  ]);
 });
 
 test('waypoint cut-offs use the ride day across midnight in the start offset', async () => {

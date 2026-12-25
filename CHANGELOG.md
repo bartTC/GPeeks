@@ -60,6 +60,9 @@ plan is saved in the GPX file itself.
 
 ## Companion
 
+- [2026-12-25] Added the planned start, arrival and total time, the distance,
+  the ascent and the finish cut-off to the details of Start.
+
 - [2026-12-25] Fixed the distance from the track to show kilometres or miles
   instead of metres or feet when the rider is far off track.
 
