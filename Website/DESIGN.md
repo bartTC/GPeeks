@@ -1084,8 +1084,7 @@ with `.prose` in Text large at up to 800 px, starting in column five on desktop.
   and the skill. Show published Mac versions with their dates, the summary and
   the list of changes under “All changes in detail”. Group Companion and skill
   changes by month and year. Use a standard bulleted list with a short date at
-  the start of each item. Use only versions or months in the contents. Mark
-  sample sections in development.
+  the start of each item. Use only versions or months in the contents.
 - **Headings.** Use Heading 2 for `##`, Heading 4 for `###` and Label for
   `####`. Leave 64, 40 and 32 px above them respectively.
 - **Contents.** When there are at least two `##` or `###` headings, use the

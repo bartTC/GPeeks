@@ -89,11 +89,11 @@ server does not apply the Cloudflare rules.
 ### Mac update checks
 
 The download page and both update files share the published releases from
-`src/published.ts`. Keep the feed independent of preview data and the current
-branch's `Info.plist`. The release tool places the minimum macOS version and GPX
-support levels in a hidden comment in each GitHub release. Version 1.0 predates
-that comment. A missing release or invalid metadata for a later version produces
-JSON `null`, which the app treats as a failed check.
+`src/published.ts`. Keep the feed independent of the current branch's
+`Info.plist`. The release tool places the minimum macOS version and GPX support
+levels in a hidden comment in each GitHub release. Version 1.0 predates that
+comment. A missing release or invalid metadata for a later version produces JSON
+`null`, which the app treats as a failed check.
 
 Keep the JSON fields compatible with shipped readers. The app compares versions
 and file requirements locally. The HTML has no scripts or linked resources. The
@@ -124,11 +124,7 @@ overrides the opening sentence. List a page that is no article by its full
 address, as Time breakdown is.
 
 The first three links point into [CHANGELOG.md](../CHANGELOG.md). Their
-descriptions for search engines are in [src/docs.ts](src/docs.ts). In
-development, [src/data/changelog-preview.md](src/data/changelog-preview.md) adds
-sample entries while the Mac has only one release or Companion or the skill has
-only one month of history. Each preview ends independently. The static build
-uses only real entries.
+descriptions for search engines are in [src/docs.ts](src/docs.ts).
 
 ### Product and website metadata
 

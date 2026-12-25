@@ -104,13 +104,11 @@ test('what cannot be read stops the build', () => {
 		assert.throws(() => parseChangelog(source.replace(from, to)), message);
 });
 
-test('the changelog of the repository and the sample can be read', () => {
-	for (const path of [
-		'../../../CHANGELOG.md',
-		'../../src/data/changelog-preview.md',
-	]) {
-		const text = readFileSync(new URL(path, import.meta.url), 'utf8');
-		const { mac, companion, skill } = parseChangelog(text);
-		assert.ok(mac.length && companion.length && skill.length, path);
-	}
+test('all three changelogs in the repository can be read', () => {
+	const text = readFileSync(
+		new URL('../../../CHANGELOG.md', import.meta.url),
+		'utf8',
+	);
+	const { mac, companion, skill } = parseChangelog(text);
+	assert.ok(mac.length && companion.length && skill.length);
 });

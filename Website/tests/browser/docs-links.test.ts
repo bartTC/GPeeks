@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { parseChangelog } from '../../src/changelog.ts';
 import { test, expect, box } from '../support/browser.ts';
 
 test('decorative documentation marks preserve accessible names and link destinations', async ({
@@ -51,6 +53,16 @@ test('MCP links follow the card text and line up on desktop', async ({
 	}
 });
 
+test('every previous version links to a downloadable disk image', async ({
+	plain,
+}) => {
+	const response = await plain.goto('/download/');
+	expect(response?.ok()).toBe(true);
+	for (const version of await plain.locator('#previous details').all()) {
+		await expect(version.locator('a[href$="/GPeeks.dmg"]')).toHaveCount(1);
+	}
+});
+
 test('the documentation index and changelogs keep their navigation at narrow widths', async ({
 	page,
 }) => {
@@ -77,9 +89,11 @@ test('the documentation index and changelogs keep their navigation at narrow wid
 		first.locator('li a > span:first-child > span + span'),
 	).toHaveCount(0);
 	await expect(page.locator('main a[href="/features/"]')).toHaveCount(0);
-	const changelogs = ['mac', 'companion', 'skill'].map(
-		(app) => '/docs/' + app + '-changelog/',
+	const published = parseChangelog(
+		readFileSync(new URL('../../../CHANGELOG.md', import.meta.url), 'utf8'),
 	);
+	const apps = ['mac', 'companion', 'skill'] as const;
+	const changelogs = apps.map((app) => '/docs/' + app + '-changelog/');
 	for (const [index, path] of changelogs.entries()) {
 		await first.locator('a').nth(index).click();
 		await expect(page).toHaveURL(path);
@@ -122,9 +136,11 @@ test('the documentation index and changelogs keep their navigation at narrow wid
 				await article.locator('li').count(),
 			);
 		}
-		// Development builds can show preview entries.
-		if (!process.env.SITE_URL)
-			await expect(article.locator('h2 span')).toHaveCount(0);
+		expect(
+			await article
+				.locator('h2')
+				.evaluateAll((headings) => headings.map((h) => h.id)),
+		).toEqual(published[apps[index]].map((section) => section.slug));
 		for (const width of [320, 810, 1280]) {
 			await page.setViewportSize({ width, height: 800 });
 			expect(

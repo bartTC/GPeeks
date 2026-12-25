@@ -7,13 +7,7 @@ import Base from '../layouts/Base.astro';
 import { published } from '../published';
 import { product, requirement, sections, sourceURL } from '../site';
 
-const [latest, ...older] = await published;
-
-// Show sample history only while the project has a single release.
-const preview = import.meta.env.DEV && latest && older.length === 0;
-const history = preview
-	? (await import('../data/release-preview')).samples
-	: older;
+const [latest, ...history] = await published;
 ---
 
 <Base dark page="download">
@@ -65,17 +59,10 @@ const history = preview
 				id="previous"
 				class="mt-12 grid items-start gap-x-6 gap-y-6 border-t border-line pt-10 tablet:mt-16 tablet:grid-cols-12"
 			>
-				<div class="tablet:col-span-5">
-					<h2>Previous versions</h2>
-					{preview && (
-						<p class="mt-2 text-small text-muted">
-							Sample releases · Downloads disabled
-						</p>
-					)}
-				</div>
+				<h2 class="tablet:col-span-5">Previous versions</h2>
 				<div class="tablet:col-span-7 tablet:-mt-3">
-					{history.map((release, index) => (
-						<details open={preview && index === 0} class="border-b border-line">
+					{history.map((release) => (
+						<details class="border-b border-line">
 							<summary class="flex min-h-16 items-center gap-3 py-3 text-ink">
 								<span class="mr-auto text-label font-medium">
 									GPeeks {release.version}
@@ -89,17 +76,9 @@ const history = preview
 							</summary>
 							<div class="notes pb-5" set:html={release.notes} />
 							<div class="mb-6 flex flex-wrap items-center gap-3">
-								{release.href ? (
-									<Button kind="secondary" href={release.href}>Download{' '}
-										{release.version} ↓</Button>
-								) : (
-									<button
-										disabled
-										class="h-12 rounded-full border border-line px-5 text-label font-medium text-muted tablet:px-7"
-									>
-										Download {release.version} ↓
-									</button>
-								)}
+								<Button kind="secondary" href={release.href}>
+									Download {release.version} ↓
+								</Button>
 								<span class="text-small text-muted">DMG · {release.size}</span>
 							</div>
 						</details>
