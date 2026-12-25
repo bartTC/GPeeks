@@ -33,18 +33,13 @@ and margin, with its planned break on the right.
   const inlineTimes = $derived(
     !row.note && (passed || (target && times.length === 1))
   );
-  const arrivalText = $derived(
-    row.arrivalLabel === 'From start'
-      ? row.arrival + ' from start'
-      : [row.arrivalLabel, row.arrival].filter(Boolean).join(' ')
-  );
 </script>
 
 {#snippet waypointTimes()}
   {#if passed}
-    <small class="timing">{
-      [row.ago, arrivalText].filter(Boolean).join(' · ')
-    }</small>
+    {#if row.endpoint === 'start' && row.arrival}
+      <small class="timing">{row.arrival}</small>
+    {/if}
     {#if row.deadline}<small class="deadline">Cut-off {row.deadline}</small>
     {:else if row.invalidCutoff}<small class="deadline"
         >Invalid cut-off</small
@@ -379,7 +374,7 @@ and margin, with its planned break on the right.
     margin-top: 7px;
   }
   .note-preview + .times,
-  .note-preview + .timing {
+  .note-preview + .deadline {
     margin-top: 12px;
   }
   .note {

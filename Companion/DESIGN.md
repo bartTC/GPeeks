@@ -526,6 +526,10 @@ Keep **Margin** as the heading on either side of the cut-off. Show spare time
 with a plus sign in green, turning orange below 20 minutes. Show a missed
 cut-off with a minus sign in red, as in **−18 min**.
 
+After passage, keep the waypoint name, any note, planned break and cut-off. Omit
+the distance back to the waypoint and its planned time. The plan does not record
+when the rider actually passed the waypoint.
+
 When the rider reaches a planned stop on track, call out the upcoming waypoint
 with the smallest margin when it falls below 20 minutes. Name the waypoint in
 the warning. See

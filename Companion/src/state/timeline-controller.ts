@@ -116,7 +116,6 @@ export function openTimeline(
       metres,
       reached: false,
       label: '',
-      ago: '',
       arrivalLabel: '',
       arrival: '',
       deadline: '',
@@ -155,8 +154,8 @@ export function openTimeline(
   }
 
   /**
-   * The arrival, cut-off, margin and departure texts of every row. A passed
-   * row shows how far back it is and the plan; an upcoming one the forecast.
+   * Keep the plan for waypoint details. On the timeline a planned arrival
+   * at a passed waypoint could be mistaken for an observed passage time.
    */
   function updateRows(
     index: number,
@@ -191,19 +190,15 @@ export function openTimeline(
       row.reached =
         (passed && state.distance != null) || (target && stationary);
       const approx = predicted ? rough : '';
-      row.ago =
-        passed && state.distance != null
-          ? settings.units.distanceText(state.distance - point.distance) +
-            ' ago'
-          : '';
       let arrival = '';
       let arrivalLabel = '';
-      if (i === 0) arrival = start ? time(Date.parse(start) / 1000) : '';
-      else if (timing?.arrival != null) {
-        const planned = passed || !predicted || state.distance == null;
+      if (i === 0)
+        arrival = !row.reached && start ? time(Date.parse(start) / 1000) : '';
+      else if (!passed && timing?.arrival != null) {
+        const planned = !predicted || state.distance == null;
         arrivalLabel = planned ? 'Plan' : 'Arrival';
         arrival = (planned ? '' : approx) + time(timing.arrival);
-      } else if (timing) {
+      } else if (!passed && timing) {
         arrivalLabel = 'From start';
         arrival = duration(timing.elapsed);
       }

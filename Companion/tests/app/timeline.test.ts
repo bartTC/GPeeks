@@ -114,7 +114,6 @@ test('timeline rider stays on start while progress rounds to zero', async () => 
     expect(await centre(rider)).toEqual(await centre(start));
     await expect(start).toBeHidden();
     await expect(start).not.toHaveText('✓');
-    await expect(page.locator('.start')).not.toContainText('ago');
   }
 
   await tapRider(page);
@@ -133,7 +132,7 @@ test('timeline rider stays on start while progress rounds to zero', async () => 
   await move(51);
   await expect(start).toBeVisible();
   await expect(start).toHaveText('✓');
-  await expect(page.locator('.start')).toContainText('51 m ago');
+  await expect(page.locator('.start')).toHaveText('✓ Start');
   expect((await centre(rider))[1]).toBeLessThan((await centre(start))[1]);
 });
 
@@ -207,6 +206,19 @@ async function rideMidway(
   };
   return { page, ride, measure, rider, expectBetween };
 }
+
+test('a passed waypoint keeps its name and the leg length beside the track', async () => {
+  const { page, ride } = await rideMidway();
+  await setSpeed(page, 25);
+  await expect(page.locator('.target dd')).toHaveText('12 min');
+  await ride(6000);
+  const previous = page.locator('.previous');
+  await expect(previous).toBeVisible();
+  await expect(previous).toHaveText('✓ Mid');
+  const leg = page.locator('#leg-labels .leg').first();
+  await expect(leg).toBeVisible();
+  await expect(leg).toHaveText('5.0');
+});
 
 test.each([
   { metres: 0, pin: 'previous', name: 'Start' },
@@ -1731,6 +1743,8 @@ test('timeline live daylight without a planned start', async () => {
     'From start',
     'Cut-off'
   ]);
+  // Without a start time the cut-off follows the phone's time zone.
+  const cutoff = await page.locator('.target .deadline').innerText();
   const layer = page.locator('#daylight');
   await expect(layer).toHaveCSS('background-image', 'none');
   await page.evaluate('sendFix(54.2264, 13.09)');
@@ -1745,6 +1759,9 @@ test('timeline live daylight without a planned start', async () => {
   await expect(layer).not.toHaveCSS('background-image', 'none');
   await page.evaluate('sendFix(54.3155, 13.09)');
   await expect(layer).toHaveCSS('background-image', 'none');
+  const first = page.locator('#passed .waypoint').filter({ hasText: 'CP1' });
+  await expect(first).toBeVisible();
+  await expect(first).toHaveText('✓ CP1 Cut-off ' + cutoff);
 });
 
 test('timeline live leg break off track and finish', async () => {
@@ -1764,6 +1781,9 @@ test('timeline live leg break off track and finish', async () => {
   await expect(focus.locator('.target .break-plan')).toContainText('45 min');
   await expect(focus.locator('.target .split dt')).toHaveText('Arrival');
   await expect(focus.locator('#here')).toContainText('10.0 km left');
+  const checkpoint = focus.locator('.previous');
+  await expect(checkpoint).toBeVisible();
+  await expect(checkpoint).toHaveText('✓ CP1 easy Cut-off 12:00');
   await expect(view.locator('.finish .timing')).toContainText('+1');
   await expect(view.locator('.night-edge')).toHaveCount(1);
   await expect(view.locator('.solar[aria-label^="Sunset"]')).toHaveCount(0);
