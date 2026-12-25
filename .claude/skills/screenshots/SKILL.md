@@ -70,7 +70,7 @@ Write the copy to `Screenshots/<name>.gpx`, for example
 `Screenshots/hiking.gpx`. Check it with `xmllint --noout` and with
 `GPeeks.app/Contents/MacOS/GPeeks --stats <file>`: the distance, the climbing
 and the number of waypoints must be those of the original. Add a scene to
-`scenes.txt` that so far has only its name and `file <name>.gpx`, and commit.
+`scenes.txt` that so far has only its name and `file <name>.gpx`.
 
 Tell the user exactly what was changed, with the numbers (how many times
 removed, which values before and after), and what was left as it is.

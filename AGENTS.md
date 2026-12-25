@@ -162,9 +162,13 @@ feature once for each app.
 
 ## Git
 
-Commit each requested change separately as soon as the relevant checks in the
-project guides pass, unless the user asks to leave it uncommitted. This also
-applies to website changes. Do not collect changes or wait to be asked.
+Commit only when the user asks. Then run the relevant checks in the project
+guides and look at whether the uncommitted work should be split by context into
+several commits:
+
+- If it belongs together, commit it.
+- If it should be several commits, list them with their titles and the files or
+  changes in each, and ask the user to confirm. Commit nothing before that.
 
 If a change turns out wrong or the user does not want it, either amend the
 commit (a correction to what was just committed) or revert it (the change is to
