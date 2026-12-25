@@ -18,7 +18,10 @@ export default defineConfig({
 		}),
 	],
 	markdown: {
-		processor: satteri({ hastPlugins: [title, description, tableBox] }),
+		processor: satteri({
+			features: { definitionList: true },
+			hastPlugins: [title, description, tableBox],
+		}),
 		shikiConfig: { theme: 'github-light-high-contrast' },
 	},
 	vite: {

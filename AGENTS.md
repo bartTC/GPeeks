@@ -123,6 +123,29 @@ to work out how the app arrived at a result without reading the source. Use
   and examples against the implementation. Keep source names in a short code
   reference where useful.
 
+### Definition lists and tables
+
+In every Markdown file, use a definition list for a key/value structure: a term
+and what it means, such as a recipe, a folder or a setting and its description.
+Use a table only for true tabular data, where several columns are compared
+across rows. Two columns of a name and its description are a definition list.
+
+Leave a blank line between the term and its definition. Without it, the
+formatter joins the two into one line. Keep each term on one line.
+
+Give the list a heading by making the first entry bold, both the term and the
+definition. The website renders that entry like the header of a table.
+
+```markdown
+**Recipe**
+
+: **What it does**
+
+`just build`
+
+: Only builds `GPeeks.app`.
+```
+
 ### Keeping documentation current
 
 `README.md` lists the documents. `CONTRIBUTING.md` lists the related changes to

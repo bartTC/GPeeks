@@ -169,6 +169,53 @@ test('the skill link reaches the download and its comparison opens with the keyb
 	}
 });
 
+test('definition lists keep each term beside its definition and fit narrow screens', async ({
+	page,
+}) => {
+	await page.goto('/docs/contributing/');
+	const list = page.locator('article dl').first();
+	for (const width of [320, 810, 1280]) {
+		await page.setViewportSize({ width, height: 800 });
+		const term = await box(list.locator('dt').first());
+		const definition = await box(list.locator('dd').first());
+		expect(Math.abs(term.y - definition.y)).toBeLessThan(1);
+		expect(definition.x).toBeGreaterThanOrEqual(term.x + term.width - 1);
+		expect(
+			await page.evaluate(
+				() => document.documentElement.scrollWidth <= innerWidth,
+			),
+		).toBe(true);
+	}
+});
+
+test('a definition list entry with a bold term and definition looks like a table head', async ({
+	page,
+}) => {
+	await page.goto('/docs/contributing/');
+	const list = page.locator('article dl').first();
+	const background = (selector: string, index: number) =>
+		list
+			.locator(selector)
+			.nth(index)
+			.evaluate((node) => getComputedStyle(node).backgroundColor);
+	const plain = await background('dt', 1);
+	const head = await background('dt', 0);
+	expect(head).not.toBe(plain);
+	expect(await background('dd', 0)).toBe(head);
+	expect(await background('dd', 1)).toBe(plain);
+	// A bold term alone is an ordinary entry.
+	await list
+		.locator('dt')
+		.nth(1)
+		.evaluate((node) => {
+			const strong = document.createElement('strong');
+			strong.append(...node.childNodes);
+			node.append(strong);
+		});
+	expect(await background('dt', 1)).toBe(plain);
+	expect(await background('dd', 1)).toBe(plain);
+});
+
 test('article navigation scrolls to the heading and respects reduced motion and direct links', async ({
 	page,
 }) => {

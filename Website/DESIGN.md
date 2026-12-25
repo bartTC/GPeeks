@@ -1103,6 +1103,14 @@ Keep **three or more columns** at their natural widths, with headings on one
 line. Every table has a focusable `.table-box` so a wide table scrolls within
 the article without widening the page.
 
+#### Definition lists
+
+Write a term on its own line, then a blank line and the definition after `: `.
+Set the list like a two-column table, with the same text size, padding and
+hairlines. The terms take the width they need, up to 40% of the list. Allow long
+code strings to wrap. An entry whose term and definition are both bold is the
+heading: give it the grey background and medium weight of a table header.
+
 ### Legal notice
 
 Title the page Legal notice. Head its two parts Legal notice (Impressum) and
