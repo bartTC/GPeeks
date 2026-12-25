@@ -319,6 +319,31 @@ skill-zip:
 fixtures-reset:
     git checkout -- Fixtures
 
+# Creates .worktrees/<name> on the branch <name>, with all it needs to start.
+[positional-arguments]
+worktree name:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # The main checkout, also when this is run inside another worktree.
+    cd "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
+    dir=".worktrees/$1"
+    if git show-ref --quiet --verify "refs/heads/$1"; then
+        git worktree add "$dir" "$1"
+    else
+        git worktree add -b "$1" "$dir" main
+    fi
+    # check-ignore keeps to files git ignores; it exits with 1 when there are none.
+    git ls-files -z --others --ignored --exclude-from=.worktreeinclude \
+        | { git check-ignore -z --stdin || [ $? = 1 ]; } \
+        | while IFS= read -r -d '' file; do
+            mkdir -p "$dir/$(dirname "$file")"
+            cp -p "$file" "$dir/$file"
+        done
+    cd "$dir"
+    just _companion-install _site-install
+    echo
+    echo "Ready: cd $PWD"
+
 # Removes what the builds made.
 clean:
     rm -rf .build GPeeks.app GPeeksTest.app GPeeks.dmg Website/dist Website/.astro

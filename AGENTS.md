@@ -189,6 +189,34 @@ title and the whole text in the conversation and create nothing until the user
 has read it and said yes, even when they asked for it. A change they ask for is
 shown again before it goes up.
 
+### Worktrees
+
+Work in the checkout the session was started in. Create a worktree when the user
+asks for a branch or a worktree, or when another session is working in the same
+checkout. Each session gets its own.
+
+```sh
+just worktree surface-fix   # .worktrees/surface-fix on the branch surface-fix
+cd .worktrees/surface-fix
+```
+
+- Use the recipe, not `git worktree add` or a worktree feature of your own tool.
+  It copies the ignored files listed in `.worktreeinclude` and installs the npm
+  packages. Add a file there when a new worktree cannot do without it.
+- A new branch starts from the last commit on the local `main`. Uncommitted
+  changes in the main checkout are not in it; say so when the work needs them.
+- Edit, test and commit inside the worktree. Leave the files of the main
+  checkout and of other worktrees alone.
+- Port 4321 of the website, port 8767 of Companion and the settings of
+  `GPeeksTest.app` are shared by all worktrees. When one is in use, do not stop
+  what another session started.
+- When the user wants the branch on `main`, run `git rebase main` in the
+  worktree, then `git merge --ff-only <name>` in the main checkout. No merge
+  commits.
+- Remove a worktree only when the user asks, with
+  `git worktree remove .worktrees/<name>`. This also deletes the copied ignored
+  files, so first name any that were changed there.
+
 ## GitHub Actions
 
 The user starts every run. Do not start or rerun one (`gh run rerun`,

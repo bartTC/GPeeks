@@ -1,0 +1,5 @@
+# Files that git ignores and a new worktree needs, copied from the main checkout
+# by `just worktree` and `claude --worktree`. Patterns as in .gitignore.
+/Companion/.env.local
+/Fixtures/large/
+/Screenshots/*.gpx

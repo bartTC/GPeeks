@@ -1,4 +1,5 @@
 .wrangler/cache
+.worktrees/
 .build/
 GPeeks.app/
 GPeeksTest.app/
