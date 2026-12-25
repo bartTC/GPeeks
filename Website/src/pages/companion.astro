@@ -1,5 +1,6 @@
 ---
 import { websiteMapsToken } from '../mapkit';
+import CompanionPhone from '../components/CompanionPhone.astro';
 import sample from '../assets/msr.gpx?url';
 import Button from '../components/Button.astro';
 import ChapterNav from '../components/ChapterNav.astro';
@@ -276,42 +277,7 @@ const care = [
 				</p>
 			</div>
 			<figure class="mx-auto w-full max-w-[25rem]">
-				<div class="phone">
-					<div class="relative flex h-10 items-center justify-between px-4 max-[375px]:px-3">
-						<div class="flex items-center gap-1.5 whitespace-nowrap">
-							<time class="text-base font-bold tabular-nums"></time>
-							<span
-								data-date
-								class="text-[12px] leading-none font-medium"
-							></span>
-						</div>
-						<span
-							aria-hidden="true"
-							class="absolute left-1/2 h-6 w-1/4 max-w-[calc(100%_-_14.5rem)] -translate-x-1/2 rounded-full bg-black"
-						></span>
-						<svg
-							viewBox="0 0 69 14"
-							width="69"
-							height="14"
-							fill="currentColor"
-							aria-hidden="true"
-						>
-							<path d="M0 9h3v4H0zm5-2h3v6H5zm5-3h3v9h-3zm5-3h3v12h-3z" />
-							<path d="M22 4q8-7 16 0l-2 2q-6-5-12 0zm3 3q5-4.5 10 0l-2 2q-3-2.5-6 0zm3 3.2q2-2 4 0L30 13z" />
-							<rect
-								x="43"
-								y="1.5"
-								width="22"
-								height="11"
-								rx="3"
-								stroke="currentColor"
-								fill="none"
-								opacity=".55"
-							/>
-							<rect x="45" y="3.5" width="16" height="7" rx="1.5" />
-							<path d="M67 5q3 2 0 4z" />
-						</svg>
-					</div>
+				<CompanionPhone>
 					<iframe
 						data-ride-demo
 						data-mapkit-token={websiteMapsToken()}
@@ -321,7 +287,7 @@ const care = [
 						title="GPeeks Companion simulator with the MSR 2027 ride"
 						allow="geolocation 'none'"
 					></iframe>
-				</div>
+				</CompanionPhone>
 				<noscript>The interactive demo requires JavaScript.</noscript>
 				<figcaption class="mt-4 text-center text-small">
 					The demo uses a simulated clock and GPS position. GPX files stay in
@@ -494,17 +460,6 @@ const care = [
 </script>
 
 <style>
-	.phone {
-		overflow: hidden;
-		border: 0.5rem solid var(--color-ink);
-		border-radius: 2rem;
-		color-scheme: light dark;
-		background: light-dark(white, #161719);
-		color: light-dark(black, white);
-	}
-	.phone iframe {
-		height: clamp(32rem, 76svh, 46rem);
-	}
 	#position {
 		--track-height: 6px;
 		--thumb-size: 1.125rem;
@@ -579,7 +534,6 @@ const care = [
 		display: none;
 	}
 	@media (scripting: none) {
-		.phone,
 		#playback {
 			display: none;
 		}

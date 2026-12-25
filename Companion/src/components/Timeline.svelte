@@ -185,13 +185,16 @@ top, with the rider between two waypoints and daylight behind the route.
             aria-label={
               trip.speed
                 ? [
-                    trip.estimate && 'About ' + trip.estimate,
-                    'Average ' + measure + ' ' + trip.speed,
-                    trip.gain && trip.gain + ' gain',
-                    'Set average ' + measure
+                    trip.estimate
+                      ? 'About ' + trip.estimate
+                      : 'Average ' + measure,
+                    'Ø ' + trip.speed,
+                    trip.estimate && trip.gain && trip.gain + ' gain'
                   ]
                     .filter(Boolean)
-                    .join('. ')
+                    .join(' ') +
+                  '. Set average ' +
+                  measure
                 : undefined
             }
             aria-haspopup="dialog"

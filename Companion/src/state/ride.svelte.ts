@@ -195,6 +195,10 @@ async function restore() {
 export async function startup() {
   if (__DEMO__) {
     if (!demoRide) throw new Error('Missing simulator runtime');
+    if (demoRide.replay)
+      return demoRide.openReplay((route) =>
+        activate(new RideSession(route), null)
+      );
     const sample = await readGPX(demoRide.file);
     if (!sample) throw new Error('Missing sample ride');
     activate(new RideSession(sample), null);

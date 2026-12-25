@@ -11,6 +11,7 @@ import { mount } from 'svelte';
 import { localTime, nextAlarm } from '../lib/alarm.ts';
 import { offsetMinutes } from '../lib/time.ts';
 import type { RideSession } from '../lib/forecast.ts';
+import type { Ride } from '../lib/types.ts';
 import type { Reading } from '../lib/position.ts';
 import type { DisplayUnits } from '../lib/numbers.ts';
 import Simulator from './Simulator.svelte';
@@ -90,8 +91,10 @@ export const locationSource = {
     watchPosition(success: Watch['success'], failure: Watch['failure']) {
       const watch = { success, failure };
       watches.add(watch);
+      const initial = reading;
       queueMicrotask(() => {
-        if (watches.has(watch)) deliver(watch);
+        if (reading && watches.has(watch) && initial === reading)
+          deliver(watch);
       });
       return watch;
     },
@@ -106,14 +109,25 @@ export const preferences = null;
 let controls: ReturnType<typeof Simulator> | undefined;
 /** The simulator's control over the clock and the fixes, for its controls and for `ride.svelte.ts`. */
 export const demoRide = {
+  replay: window.frameElement?.hasAttribute('data-replay') ?? false,
+  replayPlaying: false,
+  async openReplay(activate: (route: Ride) => void) {
+    const { connect } = await import('./replay.ts');
+    connect(activate);
+  },
   get playing(): boolean {
-    return controls?.isPlaying() ?? false;
+    return controls?.isPlaying() ?? demoRide.replayPlaying;
   },
   load(
     session: RideSession,
     restart: () => void,
     getUnits: () => DisplayUnits
   ) {
+    if (demoRide.replay) {
+      demoRide.resetClock(session.ride.settings?.start);
+      restart();
+      return;
+    }
     // Only the simulator build mounts controls inside the timeline dialog.
     controls ??= mount(Simulator, {
       target: document.querySelector('#ride-timeline')!,

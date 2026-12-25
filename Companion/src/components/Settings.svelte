@@ -6,7 +6,7 @@ ride requires confirmation in a separate dialog.
 <script lang="ts">
   import { privacyURL } from '../lib/privacy.ts';
   import { onMount } from 'svelte';
-  import { preferences } from '#ride-runtime';
+  import { demoRide, preferences } from '#ride-runtime';
   import { ride, resetRide } from '../state/ride.svelte.ts';
   import {
     key,
@@ -302,7 +302,7 @@ ride requires confirmation in a separate dialog.
         >Reset distances</button
       >
     </section>
-    {#if ride.currentSession}
+    {#if ride.currentSession && !demoRide?.replay}
       <button
         id="reset-ride"
         type="button"

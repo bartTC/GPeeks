@@ -43,7 +43,9 @@ export const test = base
 				request.method() === 'GET' &&
 				request.resourceType() === 'script' &&
 				expectedLoaders.delete(page) &&
-				new URL(request.frame().url()).pathname === '/ride-demo/index.html'
+				['/ride-demo/index.html', '/docs/companion-replay/'].includes(
+					new URL(request.frame().url()).pathname,
+				)
 			)
 				return;
 			if (/^https?:$/.test(url.protocol) && url.origin !== baseURL)

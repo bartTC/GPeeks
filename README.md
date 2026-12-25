@@ -124,6 +124,7 @@ GPeeks Companion:
 - [Rendering and performance](Documentation/companion-performance.md)
 - [Alarm requests and iPhone shortcuts](Documentation/companion-alarms.md)
 - [Local storage, offline use and external services](Documentation/companion-data.md)
+- [Companion replay](https://gpeeks.app/docs/companion-replay/)
 
 Decisions and limitations:
 

@@ -90,6 +90,9 @@ plan is saved in the GPX file itself.
 - [2026-12-25] Made Apple Maps optional on the full map and added a privacy link
   to the dashboard.
 
+- [2026-12-25] Fixed the accessible name of the average speed and pace button to
+  match the values it displays.
+
 - [2026-12-25] Added a strip and legend below the elevation profile in the ride
   overview to show the surfaces ahead.
 

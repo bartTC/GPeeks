@@ -7,6 +7,7 @@ import CallBand from '../components/CallBand.astro';
 import CallToAction from '../components/CallToAction.astro';
 import Card from '../components/Card.astro';
 import ChapterNav from '../components/ChapterNav.astro';
+import CompanionPhone from '../components/CompanionPhone.astro';
 import ConversationDemo from '../components/ConversationDemo.astro';
 import DarkBand from '../components/DarkBand.astro';
 import DemoSection from '../components/DemoSection.astro';
@@ -130,6 +131,11 @@ const estimate =
 			{...sizes}
 		/>
 	</SplitSection>
+	<div slot="CompanionPhone" class="mx-auto max-w-[25rem]">
+		<CompanionPhone>
+			<div class="grid h-64 place-items-center">GPeeks Companion</div>
+		</CompanionPhone>
+	</div>
 	<DemoSection slot="DemoSection" id="sample-demo">
 		<Fragment slot="title">Lorem ipsum dolor sit amet</Fragment>
 		<PictureSteps frames={stops} {...sizes} />

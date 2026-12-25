@@ -5,5 +5,10 @@
 		"noUnusedLocals": true,
 		"noUnusedParameters": true
 	},
-	"include": ["**/*.ts", "../vitest.config.ts", "../src/analysis/*.ts"]
+	"include": [
+		"**/*.ts",
+		"../vitest.config.ts",
+		"../src/analysis/*.ts",
+		"../src/replay.ts"
+	]
 }

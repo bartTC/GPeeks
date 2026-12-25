@@ -340,6 +340,27 @@ test('the app receives a static history and the published download version', () 
 	expect($('article p').first().text().trim()).not.toBe('');
 });
 
+test('only the two Companion pages configure the optional Apple basemap', () => {
+	const demo = load(read('dist/companion/index.html'));
+	const replay = load(read('dist/docs/companion-replay/index.html'));
+	const token = demo('iframe[data-ride-demo]').attr('data-mapkit-token');
+	expect(
+		replay('iframe[data-replay]').attr('data-mapkit-token') === token,
+	).toBe(true);
+	expect(replay('#apple-maps').attr('data-token') === token).toBe(true);
+	expect(replay('#apple-maps').is('[hidden]')).toBe(!token);
+	for (const path of indices) {
+		const $ = load(read('dist/' + path));
+		expect($('script[src*="apple-mapkit.com"]')).toHaveLength(0);
+		if (
+			!['companion/index.html', 'docs/companion-replay/index.html'].includes(
+				path,
+			)
+		)
+			expect($('[data-mapkit-token]')).toHaveLength(0);
+	}
+});
+
 test('inline links in the privacy policy stay separated from adjacent words', () => {
 	const $ = load(read('dist/legal-notice/index.html'));
 	for (const link of $('#privacy p a').toArray()) {

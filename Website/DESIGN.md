@@ -503,6 +503,13 @@ the panel needs its own heading. For time estimates, use the chapter heading
 alone. Centre the explanation vertically beside the picture and stack it first
 on smaller screens.
 
+#### CompanionPhone
+
+Frame the embedded Companion simulator with its own clock and date.
+
+Keep the status bar above the frame. Use simulated time and decorative signal
+and battery icons. The surrounding page owns the playback controls.
+
 #### DemoSection
 
 Give one demonstration a full-width background and its own heading.
@@ -1240,6 +1247,32 @@ Group the calculation notes below the tool in the same side-heading reference
 lists as Companion. Use the entries slot for articles with worked examples,
 tables or formulas. Keep the topic on the left and its calculations on the
 right.
+
+### Companion replay
+
+Place the FIT recording and the GPX route above the elapsed time slider. Use the
+speed profile to locate stops and label the cursor with the ride clock. Keep the
+FIT fix beside the position and forecast returned by Companion. On desktop the
+phone stays to the right of both. Stack the phone below on narrow screens. Each
+file stays in memory. Play switches to Pause while the recording runs. Pause
+holds the current time and position. Reset keeps both files and starts a fresh
+simulator.
+
+Accept a single FIT and GPX pair anywhere in Ride files. Validate both before
+replacing the open ride. Keep separate file pickers for a single change.
+
+Data and Map share the same playback position. Draw the complete GPX in ink and
+the recorded FIT up to the latest fix in orange on the same coordinates. Keep
+the GPX wide enough to show on both sides of a matching recording. Follow
+centres on the latest fix. Fit all includes both files. Draw the grid, scale and
+waypoint names locally without requesting map tiles.
+
+When a website token is configured, offer an **Enable Apple Maps** switch below
+the replay map legend. Leave it off by default. State what Apple receives next
+to the switch and link to **Privacy**. The embedded Companion uses its own Apple
+Maps setting in both the demo and replay. Keep both choices in memory only. Keep
+both tracks visible on a grid if the background is unavailable. Explain the map
+requests in the shared privacy policy.
 
 ## Implementation
 

@@ -21,16 +21,17 @@ legal notice variables are unset.
 
 ### Apple Maps
 
-For the Companion demo, copy [`.env.example`](.env.example) to
+For the Companion demo and replay, copy [`.env.example`](.env.example) to
 `Website/.env.local` and set `GPEEKS_MAPKIT_TOKEN` to a public MapKit JS token
 for localhost. Reload the page after changing the local token. Set the same
 variable for the website domain in the build environment. The website reads its
 own token independently of Companion. The token makes Apple Maps available in
-the simulator settings. It is off by default.
+the simulator settings and as a separate switch on the replay map. Both are off
+by default.
 
 The token is visible in the generated HTML. Restrict it to the intended domains
 and never supply a signing key. Without a token or when Apple Maps is
-unavailable, the demo draws the track locally.
+unavailable, both pages draw the tracks locally.
 
 ## Source layout
 

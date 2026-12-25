@@ -9,6 +9,9 @@ export interface Sample {
 	lon: number;
 	time: number;
 	watts?: number;
+	speed?: number;
+	distance?: number;
+	accuracy?: number;
 	part?: number;
 }
 export async function readActivity(file: File): Promise<Sample[]> {
@@ -22,6 +25,9 @@ export async function readActivity(file: File): Promise<Sample[]> {
 			lon: r.position_long ?? NaN,
 			time: (r.timestamp?.getTime() ?? NaN) / 1000,
 			watts: r.power,
+			speed: r.enhanced_speed ?? r.speed,
+			distance: r.distance,
+			accuracy: r.gps_accuracy,
 		}));
 	}
 	const doc = new DOMParser().parseFromString(

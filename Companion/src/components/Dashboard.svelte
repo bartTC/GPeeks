@@ -7,6 +7,7 @@ are the version line, which reloads into an update, and the privacy link.
 -->
 <script lang="ts">
   import { privacyURL } from '../lib/privacy.ts';
+  import { demoRide } from '#ride-runtime';
   import { MediaQuery } from 'svelte/reactivity';
   import { integer } from '../lib/numbers.ts';
   import { settings } from '../state/settings.svelte.ts';
@@ -319,6 +320,7 @@ are the version line, which reloads into an update, and the privacy link.
         </article>
         <button
           id="replace"
+          hidden={demoRide?.replay}
           type="button"
           onclick={chooseFile}
           disabled={opening || updating}
@@ -351,7 +353,7 @@ are the version line, which reloads into an update, and the privacy link.
   </div>
   <div id="release" class={{ demo }}>
     {#if demo}
-      Simulator · Open timeline to play
+      Simulator · {demoRide?.replay ? 'FIT replay' : 'Open timeline to play'}
     {:else}
       <button
         type="button"
