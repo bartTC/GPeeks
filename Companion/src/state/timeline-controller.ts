@@ -646,7 +646,7 @@ export function openTimeline(
       index === 1 &&
       state.distance != null &&
       !state.at &&
-      !off &&
+      (!off || state.distance === 0) &&
       !done &&
       state.distance < 50;
     Object.assign(trip, { index, done, atStart, off });

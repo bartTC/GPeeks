@@ -232,7 +232,7 @@ test('adding a break on arrival keeps the elapsed time after returning and reloa
   });
 });
 
-test('a break set on a waypoint behind the rider changes no time ahead', async () => {
+test('only a confirmed passage removes earlier breaks from the forecast', async () => {
   const result = await t.positionScenario(
     fixture,
     `
@@ -240,8 +240,9 @@ test('a break set on a waypoint behind the rider changes no time ahead', async (
  const now=Date.parse('2027-07-23T12:00:00Z')/1000;
  const lat=lunch.lat+north(5000);
  const results={};
- for (const [name,east] of [['far off track',1000000],['passed on track',0]]) {
+ for (const [name,east] of [['far off track',1000000],['passed on track',0],['detour',1000000]]) {
   const rider=new RidePosition(session);
+  if(name==='detour') rider.update(fix(lat,lunch.lon,now-60),now-60);
   const lon=lunch.lon+north(east)/Math.cos(lat*Math.PI/180);
   const state=rider.update(fix(lat,lon,now),now);
   // Around the editor, which refuses a waypoint passed on the track.
@@ -255,6 +256,7 @@ test('a break set on a waypoint behind the rider changes no time ahead', async (
   results[name]={
    status:state.status,
    target:state.target.name,
+   editable:rider.canEditBreak(lunch),
    before:rider.forecast(now),
    added:after(cp,3600),
    extended:after(lunch,7200),
@@ -265,17 +267,24 @@ test('a break set on a waypoint behind the rider changes no time ahead', async (
  return results;
  `
   );
-  expect(result['far off track'].status).toBe('off-track');
+  const first = result['far off track'];
+  expect(first).toMatchObject({
+    status: 'off-track',
+    target: 'CP1 easy',
+    editable: true
+  });
+  expect(first.before.finish.stops).toBe(8 * 3600 + 2700);
+  expect(first.added.finish.stops).toBe(9 * 3600 + 2700);
+  expect(first.extended.finish.stops).toBe(10 * 3600);
+  expect(first.removed.finish.stops).toBe(8 * 3600);
   expect(result['passed on track'].status).toBe('on-track');
-  for (const {
-    target,
-    before,
-    added,
-    extended,
-    removed,
-    ahead
-  } of Object.values<any>(result)) {
+  expect(result.detour.status).toBe('off-track');
+  for (const { target, editable, before, added, extended, removed, ahead } of [
+    result['passed on track'],
+    result.detour
+  ]) {
     expect(target).toBe('CP2 tight');
+    expect(editable).toBe(false);
     // Only the eight hours at the hotel are still ahead, not lunch.
     expect(before.finish.stops).toBe(8 * 3600);
     expect(before.wait).toBe(0);

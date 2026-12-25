@@ -256,6 +256,8 @@ export class RidePosition {
   index = 0;
   last: Located | null = null;
   anchor: Located | null = null;
+  // An off-track reading supplies distances even before the first route match.
+  private started = false;
   state!: PositionState;
   limits = defaultLimits;
   expectedStop?: PointID;
@@ -287,14 +289,14 @@ export class RidePosition {
   }
 
   /**
-   * The route position to save, or null before the first usable fix.
+   * The route position to save, or null before the first on-track fix.
    *
    * It is one position along the route and the ids of its targets, never the
    * incoming coordinates or a trail. A planned departure is kept only for the
    * stop the rider was heading for.
    */
   snapshot() {
-    if (!this.last) return null;
+    if (!this.started || !this.last) return null;
     const { distance, timestamp, target, at, status } = this.last;
     return {
       distance,
@@ -321,10 +323,12 @@ export class RidePosition {
     const index = this.targets.findIndex(
       (point) => point.id === saved.confirmed
     );
-    const target = this.targets.find((point) => point.id === saved.target);
+    const target = this.targets[index];
+    // Older versions could save a provisional target ahead of the confirmed
+    // one on a first off-track reading. Such a ride has no progress to resume.
     if (
       !target ||
-      index < 0 ||
+      target.id !== saved.target ||
       !Number.isFinite(distance) ||
       distance < 0 ||
       distance > target.distance ||
@@ -336,6 +340,7 @@ export class RidePosition {
         (target.id !== 'finish' || distance !== target.distance))
     )
       return;
+    this.started = true;
     this.index = index;
     if (saved.at || saved.visited) {
       const arrival =
@@ -426,8 +431,7 @@ export class RidePosition {
     const { off } = hit;
     // Keep progress stable when the same road occurs twice in the GPX.
     if (hit.tied && this.last) hit.distance = this.last.distance;
-    let index =
-      off && this.last ? this.targets.indexOf(this.last.target) : this.index;
+    let index = this.index;
     let target = this.targets[index];
     let direct = distanceBetween(fix, target);
     let at = this.last?.at ?? null;
@@ -436,18 +440,17 @@ export class RidePosition {
     // Both directions require separation on the route and in a straight line.
     const radius = limits.arrivalRadiusMeters;
     const leave = departureRadius(radius) + epsilon;
-    while (target.id !== 'finish') {
+    while (!off && target.id !== 'finish') {
       const progress = hit.distance - target.distance;
-      if ((!off || !this.last) && progress > leave && direct > leave) {
+      if (progress > leave && direct > leave) {
         target = this.targets[++index];
         direct = distanceBetween(fix, target);
         at = null;
         continue;
       }
-      if (!off && progress < -leave && direct > leave) {
+      if (progress < -leave && direct > leave) {
         at = null;
       } else if (
-        !off &&
         direct <= radius + epsilon &&
         Math.abs(progress) <= radius + target.offset + epsilon
       ) {
@@ -470,13 +473,12 @@ export class RidePosition {
       target.id === 'finish' &&
       direct <= radius + epsilon &&
       target.distance - hit.distance <= radius + epsilon;
-    // Keep an off-track estimate on the current leg. It must not consume
-    // a stop just because a different part of the track is closer.
-    // A first off-track estimate is provisional. It cannot confirm passage.
-    if (!off) this.index = index;
+    // Until the first match, the nearest edge only gives the track offset.
+    // Later off-track estimates stay within the confirmed leg.
     const from = this.targets[index - 1]?.distance ?? 0;
     let distance = Math.max(from, hit.distance);
-    if (finished) distance = target.distance;
+    if (off && !this.started) distance = 0;
+    else if (finished) distance = target.distance;
     else if (at) distance = at.distance;
     else distance = Math.min(distance, target.distance);
 
@@ -491,9 +493,12 @@ export class RidePosition {
       at,
       remaining: off ? direct : Math.max(0, target.distance - distance)
     };
-    if (!off) this.anchor = located;
-    // An off-track distance is a guess, and not where the rider has been.
-    if (!off) this.session.pass(distance, time);
+    if (!off) {
+      this.started = true;
+      this.index = index;
+      this.anchor = located;
+      this.session.pass(distance, time);
+    }
     this.state = this.last = located;
     this.updateDeparture(time);
     return this.state;

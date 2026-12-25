@@ -351,25 +351,108 @@ test('position off track quality and finish', async () => {
   expect(result.finish.finish.arrival).toBe(20000);
 });
 
-test('position first fix far off track is provisional', async () => {
+test('Further readings off track before joining', async () => {
   const fixes = await t.positionScenario(
     'waypoints/cutoffs-and-stops.gpx',
     `
-            const lunch = ride.waypoints[1];
-            const off = (time, metres) => gps.update(fix(lunch.lat - north(500),
-                lunch.lon + north(metres) / Math.cos(lunch.lat * Math.PI / 180), time, 15), time);
-            const first = off(100, 200);
-            const second = off(110, 210);
-            const distant = off(120, 4000);
-            const back = move(ride.waypoints[0], -1000, 3600);
-            return [first, second, distant, back];
-        `
+    const [cp, lunch, , hotel] = ride.waypoints;
+    return [[hotel, 101], [lunch, 4000], [ride.points.at(-1), 1000000],
+      [cp, 200]].map(([point, east], i) => {
+      const time = 100 + i * 60;
+      const lon = point.lon + north(east) / Math.cos(point.lat * Math.PI / 180);
+      const state = gps.update(fix(point.lat, lon, time), time);
+      const forecast = gps.forecast(time);
+      return {state, saved: gps.snapshot(), next: forecast.next.id,
+        approximate: forecast.approximate, stops: forecast.finish.stops,
+        editable: gps.canEditBreak(cp)};
+    });
+  `
   );
-  for (const fix of fixes.slice(0, 3)) {
-    expect(fix.status).toBe('off-track');
-    expect(fix.target.name).toBe('Lunch');
+  for (const fix of fixes) {
+    expect(fix.state).toMatchObject({
+      status: 'off-track',
+      distance: 0,
+      matched: 0,
+      at: null,
+      target: { name: 'CP1 easy' }
+    });
+    expect(fix.saved).toBeNull();
+    expect(fix.next).toBe(fix.state.target.id);
+    expect(fix.approximate).toBe(true);
+    expect(fix.stops).toBe((45 + 480) * 60);
+    expect(fix.editable).toBe(true);
   }
-  expect(fixes[3].target.name).toBe('CP1 easy');
+  expectClose(fixes[0].state.offset, 101, { delta: 0.01 });
+  expectClose(fixes[3].state.remaining, 200, { delta: 1 });
+});
+
+test('a saved provisional target from an older ride cannot pass a waypoint', async () => {
+  const result = await t.positionScenario(
+    'waypoints/cutoffs-and-stops.gpx',
+    `
+      const [cp, lunch] = ride.waypoints;
+      gps.restore({confirmed: cp.id, target: lunch.id, distance: lunch.distance - 500,
+        timestamp: 100, at: false, finished: false});
+      const saved = gps.snapshot();
+      const off = gps.update(fix(lunch.lat, lunch.lon + 1, 200), 200);
+      return {saved, off};
+    `
+  );
+  expect(result.saved).toBeNull();
+  expect(result.off.distance).toBe(0);
+  expect(result.off.target.name).toBe('CP1 easy');
+});
+
+test('the timeline and break editor agree before joining and after skipping stops', async () => {
+  const page = t.page;
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await t.mockRideLocation();
+  await t.openRide('waypoints/cutoffs-and-stops.gpx');
+  const fix = (lat: number, lon: number) =>
+    page.evaluate(([lat, lon]) => sendFix(lat, lon), [lat, lon]);
+  const target = page.locator('#leg-focus .target strong');
+  const checks = page.locator('.waypoint-pin').filter({ hasText: '✓' });
+  const here = page.locator('#here');
+  const lunch = page.getByRole('button', { name: 'Lunch', exact: true });
+  const editor = page.locator('#map-detail .break-field');
+
+  // Nearest to Hotel, a hundred kilometres past the first checkpoint.
+  await fix(53.7755, 13.11);
+  await page.locator('#timeline').tap();
+  await expect(here).toBeVisible();
+  await expect(here).toContainText('Off track');
+  await expect(here).toContainText('1.3 km from track');
+  await expect(here).toContainText('100.1 km direct');
+  await expect(target).toBeVisible();
+  await expect(target).toHaveText('CP1 easy');
+  await expect(checks).toHaveCount(0);
+  await expect(page.locator('.start .waypoint-pin')).toBeHidden();
+  await expect(page.locator('#rider')).toBeVisible();
+  const start = (await page.locator('.start .waypoint-pin').boundingBox())!;
+  const rider = (await page.locator('#rider').boundingBox())!;
+  expectClose(rider.y, start.y, { delta: 1 });
+  await lunch.tap();
+  await expect(editor).toBeVisible();
+  await page.getByRole('button', { name: 'Close details' }).tap();
+
+  // Join between CP1 and Lunch. A detour near Finish cannot pass Lunch.
+  await fix(53.0555, 13.09);
+  await expect(target).toHaveText('Lunch');
+  await expect(here).not.toContainText('Off track');
+  await fix(54.3155, 13.11);
+  await expect(here).toContainText('Off track');
+  await expect(target).toHaveText('Lunch');
+  await expect(checks).toHaveCount(2); // Start and CP1
+  await fix(53.55, 13.09);
+  await expect(target).toHaveText('Hotel');
+  await expect(here).not.toContainText('Off track');
+  await expect(checks).toHaveCount(4); // Start, CP1, Lunch, CP2
+  await expect(lunch).toBeVisible();
+  await expect(lunch).toHaveText('✓');
+  await lunch.tap();
+  await expect(page.locator('#point-title')).toBeVisible();
+  await expect(page.locator('#point-title')).toHaveText('Lunch');
+  await expect(editor).toBeHidden();
 });
 
 test('position track limit and uncertainty', async () => {

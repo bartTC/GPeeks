@@ -60,6 +60,9 @@ plan is saved in the GPX file itself.
 
 ## Companion
 
+- [2026-12-25] Fixed waypoints appearing as passed when a ride first opens off
+  track.
+
 - [2026-12-25] Fixed long cut-off margins to wrap with their label below the
   arrival and cut-off times.
 

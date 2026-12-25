@@ -466,6 +466,10 @@ For example, with 5.7 km left on a 26.2 km leg, the left label still reads
 details read **Water · in 36.5 km**. For remaining distances below one
 kilometre, switch to metres. In imperial units, switch to feet below one mile.
 
+Until the first on-track match, keep the arrow on Start when off track. Leave
+all waypoints ahead and their breaks editable. On joining or rejoining the
+track, mark every confirmed passage and make the corresponding breaks read-only.
+
 Off track, label the large value **direct** and show the distance **from track**
 separately. Both switch between metres and kilometres, or feet and miles, like
 the remaining distances. Mark approximate arrivals with **≈**. A fixed cut-off

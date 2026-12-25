@@ -310,6 +310,42 @@ test('offline one ride survives failed replacement', async () => {
   ).toEqual([]);
 });
 
+test('only the first on-track fix starts saved progress, even within 15 seconds', async () => {
+  const page = t.page;
+  await page.clock.setFixedTime('2027-07-23T12:00:00Z');
+  await t.mockRideLocation();
+  await t.openRide('waypoints/cutoffs-and-stops.gpx');
+  const progress = () =>
+    page.evaluate(
+      async () => (await rideTest.storage.loadRide()).session.progress
+    );
+  const reopen = async () => {
+    await page.reload();
+    await t.expectRide(page, 'cutoffs-and-stops.gpx');
+    await page.waitForFunction(() => typeof window.sendFix === 'function');
+  };
+  await page.evaluate(() => sendFix(54.3155, 13.11));
+  expect(await progress()).toBeNull();
+  await reopen();
+  expect(
+    await page.evaluate(() => rideTest.location.currentPosition.last)
+  ).toBeNull();
+  await page.evaluate(() => sendFix(52.6055, 13.11));
+  expect(await progress()).toBeNull();
+  await page.clock.setFixedTime('2027-07-23T12:00:01Z');
+  await page.evaluate(() => sendFix(52.6055, 13.09));
+  expect((await progress()).distance).toBeCloseTo(10008, 0);
+  await reopen();
+  await page.evaluate(() => sendFix(53.55, 13.09));
+  const joined = await progress();
+  expect(joined.target).toBe(joined.confirmed);
+  await reopen();
+  await page.evaluate(() => sendFix(54.3155, 13.11));
+  await page.locator('#timeline').tap();
+  await expect(page.locator('.target strong')).toHaveText('Hotel');
+  await expect(page.locator('#here')).toContainText('Off track');
+});
+
 test('offline progress resumes with a fresh location', async () => {
   const page = t.page;
   await t.mockLocationRestart();

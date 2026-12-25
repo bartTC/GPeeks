@@ -234,12 +234,14 @@ export function editBreak(point: Waypoint, seconds: number) {
 }
 
 /**
- * Saves the route position, at most every 15 seconds while the target and
- * the waypoint the rider is at stay the same, unless `force`d.
+ * The first route match must be saved even if an off-track reading just
+ * enabled location. Throttle subsequent progress on the same leg.
  */
 function save(force = false) {
   if (!currentPosition) return;
-  const fix = currentPosition.last;
+  const progress = currentPosition.snapshot();
+  const fix = progress ? currentPosition.last : null;
+  if (!force && !fix) return;
   if (
     !force &&
     savedFix &&
@@ -250,7 +252,7 @@ function save(force = false) {
     return;
   savedFix = fix;
   saveProgress?.({
-    progress: currentPosition.snapshot(),
+    progress,
     liveLocation: previouslyLive,
     awaitingStart
   });
