@@ -60,6 +60,9 @@ plan is saved in the GPX file itself.
 
 ## Companion
 
+- [2026-12-25] Fixed the distance from the track to show kilometres or miles
+  instead of metres or feet when the rider is far off track.
+
 - [2026-12-24] Added a menu to choose between waypoint details and the ride
   overview when the position arrow covers a pin, including Start and Finish.
 

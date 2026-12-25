@@ -130,7 +130,7 @@ function display(position: PositionState) {
   if (status === 'off-track') {
     text =
       'Off track by ' +
-      settings.units.short(offset!) +
+      settings.units.distanceText(offset!) +
       precision +
       '\n' +
       distance +

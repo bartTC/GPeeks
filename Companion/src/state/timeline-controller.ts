@@ -290,7 +290,7 @@ export function openTimeline(
     let estimate = '';
     trip.visit = '';
     if (off) {
-      trip.visit = settings.units.short(state.offset!) + ' from track';
+      trip.visit = settings.units.distanceText(state.offset!) + ' from track';
     } else if (done)
       trip.visit =
         settings.units.distance(ride.totalDistance) +

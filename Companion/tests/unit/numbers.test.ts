@@ -10,6 +10,8 @@ test('route distances switch from feet to miles and lose decimals at 100 miles',
   expect(imperial.fromStart(0)).toBe('0 mi');
   expect(metric.fromStart(0)).toBe('0 km');
   expect(metric.distanceText(500)).toBe('500 m');
+  expect(metric.distanceText(999)).toBe('999 m');
+  expect(metric.distanceText(1000)).toBe(metric.distance(1000) + ' km');
 });
 
 test('every speed survives an unchanged picker and every mph setting round trips', () => {

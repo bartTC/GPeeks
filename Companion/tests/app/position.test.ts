@@ -85,17 +85,21 @@ test('position distant repeated road shows off track in timeline', async () => {
   const page = t.page;
   await t.mockRideLocation();
   await t.openRide('tracks/same-climb-twice.gpx');
-  // A point 600 km south of the repeated base of the climb. Both
-  // visits are equally near, but neither is within the track limit.
+  // A point 600.26 km south of the repeated base of the climb, so that the
+  // distance has to be rounded up to 600.3 km. The top is another 5.004 km
+  // away. Both visits are equally near, but neither is within the track limit.
   await page.evaluate(
-    'sendFix(54.2705 - 600000 * 180 / (Math.PI * 6371000), 13.09)'
+    'sendFix(54.2705 - 600260 * 180 / (Math.PI * 6371000), 13.09)'
   );
   await page.locator('#timeline').tap();
   const here = page.locator('#leg-focus #here');
   const notice = page.locator('#gps-notice');
   await expect(here).toContainText('Off track', { timeout: 1500 });
-  await expect(here).toContainText('600,000 m from track');
-  await expect(here).toContainText('605.0 km direct');
+  await expect(here).toContainText('600.3 km from track');
+  await expect(page.locator('#position')).toContainText(
+    'Off track by 600.3 km'
+  );
+  await expect(here).toContainText('605.3 km direct');
   await expect(here).toContainText('Times are approximate');
   await expect(notice).toBeHidden();
   await page.evaluate('sendFix(54.2795, 13.09)');

@@ -467,10 +467,11 @@ details read **Water · in 36.5 km**. For remaining distances below one
 kilometre, switch to metres. In imperial units, switch to feet below one mile.
 
 Off track, label the large value **direct** and show the distance **from track**
-separately. Mark approximate arrivals with **≈**. A fixed cut-off always keeps
-its exact time. At a waypoint, replace the remaining distance with **Reached**
-and name the next waypoint. At the finish, show **Finished!** and the total
-distance.
+separately. Both switch between metres and kilometres, or feet and miles, like
+the remaining distances. Mark approximate arrivals with **≈**. A fixed cut-off
+always keeps its exact time. At a waypoint, replace the remaining distance with
+**Reached** and name the next waypoint. At the finish, show **Finished!** and
+the total distance.
 
 Give the remaining distance the largest type in the active leg. Group the
 duration, speed setting and ascent beneath it in one tap target. Separate the

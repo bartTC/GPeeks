@@ -63,7 +63,7 @@ test('numbers follow the device region', async () => {
     );
     await page.evaluate('sendFix()');
     await expect(page.locator('#here'), locale).toContainText(
-      `1${group}111${group}949 m from track`
+      `1${group}111${decimal}9 km from track`
     );
     await expect(page.locator('#here'), locale).toContainText(
       `2${group}223${decimal}9 km direct`
