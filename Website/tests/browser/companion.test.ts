@@ -502,9 +502,8 @@ ride(
 			);
 		}
 		await frame.locator('#timeline').click();
-		await frame.locator('#pace').click();
 		await frame.locator('#speed-whole').pressSequentially('21');
-		await frame.getByRole('button', { name: 'Apply from here' }).click();
+		await frame.getByRole('button', { name: 'Use 21 km/h' }).click();
 		await expect(play).toBeEnabled();
 		await expect(note).toBeHidden();
 		await reset.click();

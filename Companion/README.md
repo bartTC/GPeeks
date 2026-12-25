@@ -33,6 +33,16 @@ reproduce waypoint arrivals, poor accuracy or a lost signal. Replacement files
 and settings last until reload. Test permissions, persistence, alarms and
 service worker updates in the device build.
 
+The purple panel shows the simulated speed or pace and Companion's moving
+average. Select the pencil to try a different speed. **Sync with App** follows
+Companion's average again. Both changes apply from the current position, so
+seeking back still shows the earlier speed and time.
+
+Without an average in Companion, playback defaults to 25 km/h for cycling, 4.5
+km/h for hiking or 6:00 min/km for running. **Use default** restores that value.
+These speeds drive the simulated GPS and clock only. The forecast stays empty
+until Companion has an average.
+
 ### MapKit
 
 Both builds draw GPX tracks without credentials. For an Apple basemap, set

@@ -9,6 +9,7 @@ import {
   useCompanion
 } from '../support/companion.ts';
 import { FIXTURES } from '../support/paths.ts';
+import { openSpeedRide, speedScenarios } from '../support/speed.ts';
 
 const t = useCompanion();
 
@@ -1042,6 +1043,124 @@ test('simulator reset at night shades the start before moving without an ETA', a
   await expect(layer).toBeEmpty();
 });
 
+/** Set an independent speed in the standalone simulator. */
+async function rideAt(kmh: number) {
+  await t.publish('sim');
+  const page = t.page;
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto(t.origin + '/demo/');
+  const finish = await openSpeedRide(t);
+  const toggle = page.locator('#sim-toggle');
+  await toggle.tap();
+  const speed = page.locator('#sim-speed');
+  const app = page.locator('#sim-app-speed');
+  const sync = page.getByRole('button', { name: 'Sync with App' });
+  await expect(speed).toBeVisible();
+  await expect(speed).toHaveText('25 km/h');
+  await expect(app).toBeVisible();
+  await expect(app).toHaveText('25 km/h');
+  await speed.tap();
+  const picker = page.getByRole('dialog', { name: 'Simulated speed' });
+  await expect(picker).toBeVisible();
+  await picker
+    .getByRole('spinbutton', { name: 'Whole km/h' })
+    .pressSequentially(String(kmh));
+  await picker.getByRole('button', { name: `Use ${kmh} km/h` }).tap();
+  await expect(speed).toHaveText(`${kmh} km/h`);
+  await expect(sync).toBeVisible();
+  await expect(app).toHaveText('25 km/h');
+  const move = (km: number) =>
+    page.locator('#sim-distance').evaluate((input, km) => {
+      (input as HTMLInputElement).value = String(km * 1000);
+      input.dispatchEvent(new Event('input'));
+    }, km);
+  return { page, move, finish, toggle, app, speed, sync };
+}
+
+test.each(speedScenarios)(
+  'simulator rides at $kmh km/h while Companion forecasts at 25',
+  async ({ kmh, afterHalfHour, afterHour }) => {
+    const { page, move, finish, app, speed } = await rideAt(kmh);
+    await move(kmh / 2);
+    await expect(page.locator('#sim-clock')).toHaveText('09:30');
+    await expect(finish).toHaveText(afterHalfHour);
+    await move(kmh);
+    await expect(page.locator('#sim-clock')).toHaveText('10:00');
+    await expect(finish).toHaveText(afterHour);
+    await expect(speed).toHaveText(`${kmh} km/h`);
+    await expect(app).toHaveText('25 km/h');
+    await expect(page.locator('#pace .speed')).toHaveText('Ø 25 km/h');
+  }
+);
+
+test('syncing the simulator changes only the ride from here on', async () => {
+  const { page, move, toggle, app, speed, sync } = await rideAt(28);
+  await move(28);
+  await expect(page.locator('#sim-clock')).toHaveText('10:00');
+  await page.locator('#sim-close').tap();
+  await page.locator('#pace').tap();
+  await page.locator('#speed-whole').pressSequentially('20');
+  await page.getByRole('button', { name: 'Apply from here' }).tap();
+  await toggle.tap();
+  await expect(app).toHaveText('20 km/h');
+  await expect(speed).toHaveText('28 km/h');
+  await move(42);
+  await expect(page.locator('#sim-clock')).toHaveText('10:30');
+  await sync.tap();
+  await expect(speed).toHaveText('20 km/h');
+  await expect(page.locator('.sim-link')).toContainText('Synced');
+  await expect(page.locator('#sim-clock')).toHaveText('10:30');
+  await move(52);
+  await expect(page.locator('#sim-clock')).toHaveText('11:00');
+  await move(14);
+  await expect(speed).toHaveText('28 km/h');
+  await expect(page.locator('#sim-clock')).toHaveText('09:30');
+  await move(52);
+  await expect(speed).toHaveText('20 km/h');
+  await expect(page.locator('#sim-clock')).toHaveText('11:00');
+  await page.locator('#sim-reset').tap();
+  await expect(app).toHaveText('Not set');
+  await expect(speed).toHaveText('25 km/h');
+});
+
+test('simulator plays without inventing an app average or finish time', async () => {
+  await t.publish('sim');
+  const page = t.page;
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await page.goto(t.origin + '/demo/');
+  await page.setInputFiles('#file', fixture('tracks/no-elevation.gpx'));
+  await t.expectRide(page, 'no-elevation.gpx');
+  await openTimelineWithoutTimes(page);
+  const play = page.locator('#sim-play');
+  await expect(play).toBeEnabled();
+  await play.tap();
+  await page.waitForFunction(
+    'Number(document.querySelector("#sim-distance").value)>0'
+  );
+  await play.tap();
+  await page.locator('#sim-toggle').tap();
+  await expect(page.locator('#sim-speed')).toHaveText('25 km/h');
+  await expect(page.locator('#sim-app-speed')).toHaveText('Not set');
+  await expect(page.locator('#sim-distance')).toBeEnabled();
+  await expect(page.locator('#sim-next')).toBeEnabled();
+  await page.locator('#sim-speed').tap();
+  await page
+    .getByRole('spinbutton', { name: 'Whole km/h' })
+    .pressSequentially('28');
+  await page.getByRole('button', { name: 'Use 28 km/h' }).tap();
+  await expect(page.locator('#sim-speed')).toHaveText('28 km/h');
+  await expect(page.locator('#sim-app-speed')).toHaveText('Not set');
+  await expect(page.locator('#pace')).toHaveText(
+    'Set average speed for an estimate'
+  );
+  await expect(page.locator('.finish .timing:not(:empty)')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Use default' }).tap();
+  await expect(page.locator('#sim-speed')).toHaveText('25 km/h');
+  await expect(page.locator('#sim-app-speed')).toHaveText('Not set');
+  await page.locator('#sim-next').tap();
+  await expect(page.locator('#here')).toContainText('Finished!');
+});
+
 test('simulator custom file rewind and drag', async () => {
   await t.publish('sim');
   const page = t.page;
@@ -1053,7 +1172,7 @@ test('simulator custom file rewind and drag', async () => {
   await chooser.setFiles(fixture('tracks/no-elevation.gpx'));
   await t.expectRide(page, 'no-elevation.gpx');
   await openTimelineWithoutTimes(page);
-  await expect(page.locator('#sim-play')).toBeDisabled();
+  await expect(page.locator('#sim-play')).toBeEnabled();
   await page.locator('#pace').tap();
   await page.locator('#speed-whole').pressSequentially('21');
   await page.getByRole('button', { name: 'Apply from here' }).tap();
@@ -1078,8 +1197,6 @@ test('simulator custom file rewind and drag', async () => {
   });
   await expect(page.locator('#sim-play')).toBeEnabled();
   await expect(page.locator('#here .remaining')).toContainText('km left');
-  await page.setViewportSize({ width: 320, height: 500 });
-  await expect(panel).toBeInViewport({ ratio: 1 });
   await page.keyboard.press('Escape');
   await expect(panel).toBeHidden();
   await expect(page.locator('#ride-timeline')).toBeVisible();
@@ -1236,4 +1353,12 @@ test('simulator follows a running plan without a manual speed', async () => {
   await page.locator('#sim-next').tap();
   // The first waypoint is 2 km away on the flat, just over ten minutes.
   await expect(page.locator('#sim-clock')).toHaveText('06:10');
+  await speed.tap();
+  const picker = page.getByRole('dialog', { name: 'Simulated pace' });
+  await picker.getByRole('spinbutton', { name: 'Minutes per km' }).press('6');
+  await picker.getByRole('spinbutton', { name: 'Seconds' }).press('Home');
+  await picker.getByRole('button', { name: 'Use 6:00 min/km' }).tap();
+  await expect(speed).toHaveText('6:00 min/km');
+  await expect(page.locator('#sim-app-speed')).toHaveText(shown);
+  await expect(pace).toHaveText('Ø ' + shown);
 });

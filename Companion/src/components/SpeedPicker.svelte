@@ -5,7 +5,7 @@ the rider, preview the finish, remaining breaks and next waypoint.
 -->
 <script lang="ts">
   import { flushSync } from 'svelte';
-  import { footDefaults, onFoot } from '../lib/foot.ts';
+  import { defaultSpeed } from '../lib/foot.ts';
   import { settings } from '../state/settings.svelte.ts';
   import { integer, decimalSeparator } from '../lib/numbers.ts';
   import { shortDuration } from '../lib/time.ts';
@@ -19,14 +19,20 @@ the rider, preview the finish, remaining breaks and next waypoint.
     breaks: number;
     next: { name: string; timing: Timing } | null;
   };
-  /** Preview speeds in km/h against the current ride and commit only on Apply. */
+  let { prefix = 'speed' }: { prefix?: string } = $props();
+
+  /** The timeline can preview a change. A standalone picker only returns km/h. */
   type Context = {
     sport?: string;
-    prompt: boolean;
-    project: (speed?: number) => Preview | null;
-    time: (seconds: number) => string;
     apply: (speed: number) => void;
-  };
+  } & (
+    | { heading: string }
+    | {
+        prompt: boolean;
+        project: (speed?: number) => Preview | null;
+        time: (seconds: number) => string;
+      }
+  );
 
   let sheet: HTMLDialogElement;
   let context = $state.raw<Context>();
@@ -34,9 +40,17 @@ the rider, preview the finish, remaining breaks and next waypoint.
   let fraction = $state(0);
   const units = $derived(settings.units);
   let original = $state<number | null>(null);
-  const prompt = $derived(context?.prompt);
+  const timeline = $derived(context && 'project' in context ? context : null);
+  const prompt = $derived(timeline?.prompt);
+  const preview = $derived(timeline && !prompt ? timeline : null);
   const running = $derived(context?.sport === 'running');
-  const heading = $derived(running ? 'Set average pace' : 'Set average speed');
+  const heading = $derived(
+    context && 'heading' in context
+      ? context.heading
+      : running
+        ? 'Set average pace'
+        : 'Set average speed'
+  );
   const max = $derived(units.speedTenths(99.9));
   const maxWhole = $derived(
     running ? Math.floor(units.paceSeconds(0.1) / 60) : Math.floor(max / 10)
@@ -54,9 +68,9 @@ the rider, preview the finish, remaining breaks and next waypoint.
     whole = value;
     fraction = Math.min(fraction, maxFraction);
   }
-  const result = $derived(!prompt && speed ? context?.project(speed) : null);
-  const canApply = $derived(prompt ? speed > 0 : !!result);
-  const before = $derived(context?.project());
+  const result = $derived(speed ? preview?.project(speed) : null);
+  const canApply = $derived(preview ? !!result : speed > 0);
+  const before = $derived(preview?.project());
   const delta = $derived(
     result && before
       ? Math.round((result.finish.elapsed - before.finish.elapsed) / 60)
@@ -67,23 +81,21 @@ the rider, preview the finish, remaining breaks and next waypoint.
   export function open(current: number | null, options: Context) {
     original = current;
     context = options;
-    const kmh =
-      current ??
-      (onFoot(options.sport) ? footDefaults(options.sport).flatSpeed : 25);
+    const kmh = current ?? defaultSpeed(options.sport);
     const initial = running ? units.paceSeconds(kmh) : units.speedTenths(kmh);
     const base = running ? 60 : 10;
     whole = Math.floor(initial / base);
     fraction = initial % base;
     // Let assistive technology read the question when the sheet opens.
-    if (prompt) flushSync();
+    if (!preview) flushSync();
     sheet.showModal();
-    if (prompt) sheet.focus({ preventScroll: true });
+    if (!preview) sheet.focus({ preventScroll: true });
   }
 
   function show(row: Timing) {
     return row.arrival == null
       ? shortDuration(row.elapsed)
-      : context?.time(row.arrival);
+      : preview?.time(row.arrival);
   }
   function submit(event: SubmitEvent) {
     event.preventDefault();
@@ -113,7 +125,7 @@ the rider, preview the finish, remaining breaks and next waypoint.
       </span>
       {#if row.cutoff != null && row.margin != null}
         <span class="deadline">
-          <span class="cutoff">Cut-off {context?.time(row.cutoff)}</span>
+          <span class="cutoff">Cut-off {preview?.time(row.cutoff)}</span>
           <span class={['margin', row.state]}>
             {shortDuration(Math.abs(row.margin))}
             {row.margin < 0 ? 'late' : 'margin'}
@@ -133,16 +145,16 @@ the rider, preview the finish, remaining breaks and next waypoint.
 {/snippet}
 
 <dialog
-  id="speed-sheet"
-  class="map-sheet detail-sheet"
+  id={prefix + '-sheet'}
+  class="map-sheet detail-sheet speed-sheet"
   {@attach bottomSheet}
-  aria-labelledby="speed-heading"
+  aria-labelledby={prefix + '-heading'}
   aria-describedby={prompt ? 'speed-reason' : undefined}
   bind:this={sheet}
   onclose={() => (context = undefined)}
 >
   <header>
-    <h2 id="speed-heading">{heading}</h2>
+    <h2 id={prefix + '-heading'}>{heading}</h2>
     <button
       class="round"
       aria-label={running ? 'Close pace' : 'Close speed'}
@@ -174,7 +186,7 @@ the rider, preview the finish, remaining breaks and next waypoint.
     {/if}
     <div class="speed-picker">
       <NumberWheel
-        id="speed-whole"
+        id={prefix + '-whole'}
         label={
           running
             ? 'Minutes per ' + units.distanceUnit
@@ -183,11 +195,11 @@ the rider, preview the finish, remaining breaks and next waypoint.
         max={maxWhole}
         bind:value={() => whole, setWhole}
       />
-      <span id="speed-decimal" aria-hidden="true">{
+      <span class="decimal" id={prefix + '-decimal'} aria-hidden="true">{
         running ? ':' : decimalSeparator
       }</span>
       <NumberWheel
-        id="speed-tenths"
+        id={prefix + '-tenths'}
         label={running ? 'Seconds' : 'Tenths'}
         clock={running}
         max={maxFraction}
@@ -197,13 +209,15 @@ the rider, preview the finish, remaining breaks and next waypoint.
         running ? units.paceUnit : units.speedUnit
       }</span>
     </div>
-    {#if prompt}
+    {#if !preview}
       <button type="submit" class="primary capsule" disabled={!canApply}>
         {speed ? 'Use ' + units.speedText(speed, context?.sport) : heading}
       </button>
-      <button type="button" class="skip" onclick={() => sheet.close()}
-        >Continue without times</button
-      >
+      {#if prompt}
+        <button type="button" class="skip" onclick={() => sheet.close()}
+          >Continue without times</button
+        >
+      {/if}
     {:else}
       <output id="speed-forecast" aria-atomic="true">
         {#if result}
@@ -252,6 +266,9 @@ the rider, preview the finish, remaining breaks and next waypoint.
   .sheet:has(.skip) {
     padding-bottom: max(0.625rem, env(safe-area-inset-bottom));
   }
+  .speed-picker :global(.wheel:first-child) {
+    text-align: right;
+  }
   .speed-picker {
     margin-block: 0.75rem;
   }
@@ -259,7 +276,7 @@ the rider, preview the finish, remaining breaks and next waypoint.
     display: block;
     border-radius: 999px;
   }
-  #speed-decimal {
+  .decimal {
     position: absolute;
     pointer-events: none;
   }
@@ -400,7 +417,7 @@ the rider, preview the finish, remaining breaks and next waypoint.
     }
   }
   @media (max-height: 720px) {
-    #speed-sheet {
+    .speed-sheet {
       max-height: calc(100dvh - 48px);
     }
     .speed-picker {

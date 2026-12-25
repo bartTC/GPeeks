@@ -63,8 +63,14 @@ to install WebKit. Choose the suite that covers the change.
 
 ### Testing the Companion interface
 
-These rules cover the phone app and simulator, including the interface inside an
-embedded simulator frame.
+These rules cover the rider interface on the phone and in the simulator,
+including the embedded website demo.
+
+The purple playback panel in the standalone simulator is an internal tool for
+Companion developers. Assume an iPhone or a desktop browser with room for the
+panel. Test its behaviour at a typical size. Limited space on smaller displays
+is acceptable. Skip separate small-screen layout checks and workarounds for this
+panel. Keep testing the rider interface at narrow widths.
 
 - In WebKit, check that riders can see the correct labels, values, warnings and
   instructions in each relevant state. Pair `toHaveText` or `toContainText` with

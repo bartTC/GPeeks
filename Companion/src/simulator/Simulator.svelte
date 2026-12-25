@@ -8,7 +8,9 @@ Each change sends a simulated fix through `demoRide`.
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
-  import type { RideSession, SpeedChange } from '../lib/forecast.ts';
+  import SpeedPicker from '../components/SpeedPicker.svelte';
+  import { defaultSpeed } from '../lib/foot.ts';
+  import type { RideSession } from '../lib/forecast.ts';
   import type { TrackPoint } from '../lib/types.ts';
   import type { demoRide } from './demo.ts';
   import { lowerBound } from '../lib/track.ts';
@@ -176,8 +178,11 @@ Each change sends a simulated fix through `demoRide`.
   let session: RideSession, restart: () => void;
   let sport = $state<string>();
   let distance = $state(0),
-    pace = $state<number | null>(null),
     total = $state(0);
+  let speedPicker = $state<SpeedPicker>();
+  let appSpeed = $state<number | null>(null);
+  let independent = $state(false);
+  const linkedSpeed = $derived(appSpeed ?? defaultSpeed(sport));
   let signal = $state('track'),
     accuracy = $state('6'),
     rate = $state('60');
@@ -192,13 +197,11 @@ Each change sends a simulated fix through `demoRide`.
   let timeError = $state('');
   // A manual time at a particular point in the simulated ride.
   let manual: { elapsed: number; time: number } | undefined;
-  /**
-   * The stretches of moving time from the start: each from a distance on, at
-   * the speed set there or by the estimate (null), with the moving time up
-   * to it. A speed set on the way starts one, so it changes no time before.
-   */
-  let stretches: { from: number; moving: number; speed: number | null }[] = [];
-  let lastChange: SpeedChange | undefined;
+  // Keep the average and accumulated moving time at each change, so seeking
+  // back through an earlier stretch reproduces its clock and GPS speed.
+  type Stretch = { from: number; moving: number; speed: number };
+  let stretches = $state.raw<Stretch[]>([]);
+  const pace = $derived(stretchAt(distance)?.speed ?? linkedSpeed);
   /** The breaks taken with the break button: where, and how long in seconds. */
   let breaks: { distance: number; seconds: number }[] = [];
   let breakLength = $state('1800');
@@ -208,10 +211,33 @@ Each change sends a simulated fix through `demoRide`.
     toggle: HTMLButtonElement;
   const finished = $derived(distance >= total);
 
+  /** Apply future corrections from Companion only while linked. */
   function updatePace() {
-    sport = session.ride.settings?.sport;
-    pace = session.speed;
+    if (appSpeed === session.speed) return;
+    appSpeed = session.speed;
+    if (!independent) changeSpeed(linkedSpeed);
   }
+
+  /** Change only the simulated ride, starting at its current position. */
+  function editSpeed() {
+    pause();
+    speedPicker?.open(pace, {
+      sport,
+      heading: sport === 'running' ? 'Simulated pace' : 'Simulated speed',
+      apply(speed) {
+        independent = true;
+        changeSpeed(speed);
+        emit();
+      }
+    });
+  }
+
+  function syncSpeed() {
+    independent = false;
+    changeSpeed(linkedSpeed);
+    emit();
+  }
+
   /**
    * Minutes of a Unix time in the offset of the planned start, as the
    * timeline shows its times, or in the device's zone without a start.
@@ -249,7 +275,7 @@ Each change sends a simulated fix through `demoRide`.
       source.fix({
         ...coordinates(session.ride.points, distance, signal === 'off'),
         accuracy: Number(accuracy),
-        speed: pace == null ? null : pace / 3.6
+        speed: pace / 3.6
       });
     if (finished) pause();
   }
@@ -273,8 +299,10 @@ Each change sends a simulated fix through `demoRide`.
     startDay = Math.floor(minutes(startTime) / 1440);
     if (clearSpeed) session.speedChanges.length = 0;
     session.trail.length = 0;
-    lastChange = session.speedChanges.at(-1);
-    stretches = [{ from: 0, moving: 0, speed: lastChange?.speed ?? null }];
+    sport = ride.settings?.sport;
+    appSpeed = session.speed;
+    independent = false;
+    stretches = [{ from: 0, moving: 0, speed: linkedSpeed }];
     breaks = [];
     distance = 0;
     total = ride.totalDistance;
@@ -306,34 +334,32 @@ Each change sends a simulated fix through `demoRide`.
       seek(placeAt(time));
     }, 120);
   }
-  /** Starts a stretch where the rider set a new speed, at the current place. */
-  function followSpeed() {
-    const change = session.speedChanges.at(-1);
-    if (change === lastChange) return;
-    lastChange = change;
-    if (!change) return;
-    const moving = movingAt(distance);
-    stretches = stretches.filter((stretch) => stretch.from < distance);
-    stretches.push({ from: distance, moving, speed: change.speed });
+  function stretchAt(metres: number) {
+    return stretches.findLast((s) => s.from <= metres) ?? stretches[0];
   }
-  /**
-   * The moving time from the start to a distance, in seconds: in each
-   * stretch use the same terrain profile and average as the forecast.
-   * Planned stops add nothing: they are a note of the plan, not a halt.
-   */
+
+  /** Preserve all elapsed time and replace any future changes after a rewind. */
+  function changeSpeed(speed: number) {
+    const moving = movingAt(distance);
+    stretches = [
+      ...stretches.filter((stretch) => stretch.from < distance),
+      { from: distance, moving, speed }
+    ];
+  }
+
+  /** Keep the terrain profile when scaling a stretch to the simulator average. */
   function movingAt(metres: number) {
-    const stretch = stretches.findLast((s) => s.from <= metres) ?? stretches[0];
-    const { from, moving, speed } = stretch;
+    const { from, moving, speed } = stretchAt(metres);
     const profile = session.estimate;
     if (profile)
       return (
         moving + profile.movingAt(metres, speed) - profile.movingAt(from, speed)
       );
-    return speed ? moving + ((metres - from) * 3.6) / speed : moving;
+    return moving + ((metres - from) * 3.6) / speed;
   }
   /** Moving time and the breaks taken up to this distance. */
   function elapsedAt(metres: number) {
-    followSpeed();
+    updatePace();
     let paused = 0;
     for (const b of breaks) if (b.distance <= metres) paused += b.seconds;
     return movingAt(metres) + paused;
@@ -459,7 +485,7 @@ Each change sends a simulated fix through `demoRide`.
           ' ' +
           units.distanceUnit,
         rate,
-        canMove: !!pace
+        canMove: !!appSpeed
       },
       location.origin
     );
@@ -489,7 +515,7 @@ Each change sends a simulated fix through `demoRide`.
       if (rates.includes(value)) rate = value;
       return;
     }
-    if (!pace) return;
+    if (!appSpeed) return;
     if (action === 'play' && !finished) play();
     else if (action === 'seek' && Number.isFinite(value)) jump(value * total);
     else if (action === 'break' && !finished) takeBreak();
@@ -543,7 +569,7 @@ Each change sends a simulated fix through `demoRide`.
     <button
       id="sim-play"
       onclick={play}
-      disabled={finished || !pace}
+      disabled={finished}
       type="button"
       aria-label={timer === null ? 'Play' : 'Pause'}
     >
@@ -597,13 +623,47 @@ Each change sends a simulated fix through `demoRide`.
       <span id="sim-km"
         >{units.distance(distance)} / {units.distance(total)}
         {units.distanceUnit}</span
-      ><span id="sim-speed">{
-        pace
-          ? units.speedText(pace, sport)
-          : sport === 'running'
-            ? 'Set average pace'
-            : 'Set average speed'
-      }</span>
+      >
+      <button
+        id="sim-speed"
+        type="button"
+        aria-haspopup="dialog"
+        aria-label={
+          (sport === 'running' ? 'Simulated pace' : 'Simulated speed') +
+          ', ' +
+          units.speedText(pace, sport)
+        }
+        onclick={editSpeed}
+      >
+        {units.speedText(pace, sport)}
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M4 16 16 4l4 4L8 20l-5 1zM13 7l4 4" />
+        </svg>
+      </button>
+    </div>
+    <div class="sim-link">
+      <span
+        >App
+        <b id="sim-app-speed">{
+          appSpeed == null ? 'Not set' : units.speedText(appSpeed, sport)
+        }</b></span
+      >
+      {#if independent || pace !== linkedSpeed}
+        <button type="button" onclick={syncSpeed}>{
+          appSpeed == null ? 'Use default' : 'Sync with App'
+        }</button>
+      {:else}
+        <span>{appSpeed == null ? 'Default' : 'Synced'}</span>
+      {/if}
     </div>
     <!-- Made anew for each length of route: a range whose value was never
     written takes the middle of its new maximum, and 0 km is never written
@@ -611,7 +671,7 @@ Each change sends a simulated fix through `demoRide`.
     {#key total}
       <input
         id="sim-distance"
-        disabled={!pace}
+        disabled={!total}
         max={total}
         aria-valuetext={units.distance(distance) + ' ' + units.distanceUnit}
         bind:value={() => distance, (n: number) => jump(n)}
@@ -627,7 +687,7 @@ Each change sends a simulated fix through `demoRide`.
         <button
           id="sim-next"
           onclick={next}
-          disabled={finished || !pace}
+          disabled={finished}
           type="button"
           aria-label="Next waypoint"
           >Next ▸</button
@@ -705,6 +765,9 @@ Each change sends a simulated fix through `demoRide`.
     </div>
   </section>
 </div>
+{#if !embedded}
+  <SpeedPicker bind:this={speedPicker} prefix="sim-speed" />
+{/if}
 
 <style>
   /* This layer lives inside the timeline so native sheets stay above it. */
@@ -808,7 +871,27 @@ Each change sends a simulated fix through `demoRide`.
     margin-right: auto;
   }
   #sim-speed {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--wash);
+    padding-inline: 10px;
+    border-radius: 12px;
+  }
+  .sim-link {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 44px;
+    gap: 0 6px;
     color: var(--muted);
+    font-size: var(--text-sm);
+  }
+  .sim-link b {
+    color: var(--ink);
+    margin-left: 4px;
+    font-weight: 580;
   }
   #sim-distance {
     display: block;

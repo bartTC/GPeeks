@@ -16,6 +16,11 @@ export function onFoot(sport?: string) {
   return sport === 'hiking' || sport === 'running';
 }
 
+/** Initial moving average in km/h for the wheels and standalone simulator. */
+export function defaultSpeed(sport?: string) {
+  return onFoot(sport) ? footDefaults(sport).flatSpeed : 25;
+}
+
 /** Speeds in m/s before and after the ascent limit, for the website's profile. */
 export interface FootBalance {
   sport: string;

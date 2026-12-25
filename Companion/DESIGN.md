@@ -783,6 +783,11 @@ route without activating its buttons. Keep the settings panel beside the pill
 and within the safe area. Closing the panel preserves the scroll position and
 playback. Hiding the page pauses playback.
 
+In the standalone panel, put the editable simulated speed or pace beside the
+distance. Show Companion's average below it. Use **Sync with App** to follow
+that average again, or **Use default** when Companion has no average. Keep the
+playback multiplier separate from the speed along the route.
+
 Use the real timeline for simulated positions. A rider testing an approach
 should see the same pin movement and warnings as on the phone. Keep simulation
 controls separate from the actions that edit a ride. See the
