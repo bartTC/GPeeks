@@ -17,13 +17,10 @@ below, followed by surface and display problems.
 
 ## Surface
 
-- **The same GPX file can give different travel times on two Macs.** Even with
-  **Show surface** off, GPeeks uses [surface matches](surface.md) saved on the
-  Mac or works them out from previously downloaded map data. This background
-  lookup requires no network connection. GPeeks updates the time estimate as
-  soon as the matches are available. Where the surface is unknown, it assumes
-  asphalt for cycling and firm ground for hiking and running. The GPX file does
-  not include the matches.
+- **A file without saved surface matches can give different travel times on two
+  Macs.** Even with **Show Surface** off, GPeeks checks the local cache and
+  downloaded maps. A [saved surface](surface.md) takes precedence. It can be out
+  of date if the ground has changed since the match.
 - **The surface of a stretch can be that of a neighbouring way.** A stretch gets
   the surface of the nearest way of OpenStreetMap that runs the same direction
   within 30 m. At crossings, and where a cycle path runs beside a road, that can

@@ -301,13 +301,35 @@ Tyres 40 mm &amp; mudguards, lights charged</gpeeks:notes>
 - It is not the `<desc>` of `<metadata>`, which is the description another
   program gave the file: leave that as it is.
 
+## Saved surface
+
+Keep the optional `gpeeks:surface` in `metadata/extensions` when editing
+waypoints, notes or settings. Both scripts preserve it. Only the Mac matches a
+route to map data. Never invent matches from the sport or the bike type.
+
+```xml
+<gpeeks:surface xmlns:gpeeks="urn:gpeeks:gpx:1" unit="m" track="edab355d">
+  <gpeeks:span from="0" to="100" kind="asphalt"/>
+  <gpeeks:span from="100" to="200" kind="dirt"/>
+</gpeeks:surface>
+```
+
+The parent declares its prefix locally. Its 1 to 20,000 direct `span` children
+use the same prefix and namespace. They cover the track in increasing whole
+metres from zero to the rounded length (at least one metre), without gaps or
+overlaps. Each boundary has 1 to 15 decimal digits. The class at the midpoint of
+each calculation stretch applies. The next span wins at a shared boundary. The
+`track` checksum covers segment lengths in points and the ordered coordinates
+rounded to millionths of a degree. See `saved_surface` in `set_settings.py`.
+Changing the geometry can invalidate the block. Duplicates, invalid spans, an
+unknown class name or a checksum mismatch discard all matches for the estimate.
+Reader and writer levels remain 1.
+
 ## What GPeeks works out
 
-GPeeks works out from the route and its settings what is in no GPX file: when
-the athlete is where, where it is dark, the stages, the climbs, the surface, and
-the places of supply along the track. None of it is written anywhere, and the
-scripts here do not work it out; `set_settings.py` prints the time in motion
-over the whole route and nothing more.
+GPeeks calculates arrivals, daylight, stages, climbs and places of supply from
+the route, settings and local data. The file carries no calculated times.
+`set_settings.py` estimates moving time for the whole route.
 
 If the tools of GPeeks are among your tools (`list_routes`, `get_overview`,
 `get_waypoints`, `find_supply` and the others), GPeeks is connected and the
@@ -331,8 +353,8 @@ Without them, work on the file, and do not guess what only GPeeks knows:
   part of the route in the night are not to be had from the file. Say so when a
   plan depends on them, and that GPeeks shows them once the route is open there.
 
-- The script does not know the surface; see below for what that does to its
-  time.
+- The script prints `using saved matches` when the GPX supplies usable surface
+  data. Otherwise the Mac may know more about the ground from local maps.
 
 ### Places of supply
 
@@ -411,7 +433,8 @@ is about the bike, one number:
   attribute of the estimate is filled with what was last used in the app;
   without `start` the file has no start.
 - `add_waypoints.py` leaves this element alone. Keep it, and the `gpeeks:hidden`
-  and `gpeeks:notes` elements next to it, when editing a file by hand.
+  `gpeeks:notes` and `gpeeks:surface` elements next to it, when editing a file
+  by hand.
 
 ### Use `set_settings.py` for them
 
@@ -527,12 +550,12 @@ running, no breaks and 1 % fatigue. `--speed` looks for a `flatspeed` between
 0.5 and 40 km/h and writes it rounded up to a hundredth; `--pace` writes km/h to
 a thousandth.
 
-The script does not know the surface. GPeeks does, where it has OpenStreetMap's
-data for the region, and lets rougher ground roll harder: on a route that is
-mostly gravel its own moving time is longer than the one printed here (about a
-tenth on Unbound Gravel), and a power found with `--speed` gives a lower average
-there. Say so when the route is not on asphalt. On foot the surface matters
-less: GPeeks takes a twentieth of the speed on gravel and a tenth on dirt.
+The estimate and `--speed` both use the saved surface. Cycling multiplies
+rolling resistance by 1.3 for `compacted`, 1.7 for `gravel`, 1.8 for `cobbles`
+and 2.5 for `dirt`. On foot, multiply speed by 0.95 for `gravel` or 0.90 for
+`dirt` before applying the climb limit. All other supported classes, including
+`asphalt` and `unknown`, have factor 1. Without matches, assume asphalt on a
+bike and firm ground on foot.
 
 ### From what the user says to the options
 

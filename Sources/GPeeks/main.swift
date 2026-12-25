@@ -165,6 +165,8 @@ struct FileCommands: Commands {
             // Asks first: it is no step to undo.
             Button("Replace Elevation Data…") { ViewerModel.front?.askToReplaceElevation() }
                 .disabled(!canEdit)
+            Button("Remove Surface Data") { ViewerModel.front?.removeSurface() }
+                .disabled(!canEdit || focused?.canRemoveSurface != true)
             // No question and no step to undo: doing it again turns the track back.
             Button("Reverse Track") { ViewerModel.front?.reverseTrack() }
                 .disabled(!canEdit)
@@ -207,7 +209,7 @@ struct FileCommands: Commands {
             Divider()
             Button("Save") { ViewerModel.front?.save() }
                 .keyboardShortcut("s")
-                .disabled(!canEdit || focused?.hasUnsavedChanges != true)
+                .disabled(!canEdit || focused?.canSave != true)
             Button("Save As…") { ViewerModel.front?.save(choosingFile: true) }
                 .keyboardShortcut("s", modifiers: [.command, .shift])
                 .disabled(!canEdit)
@@ -380,9 +382,19 @@ if let flag = arguments.firstIndex(of: "--benchmark-file"), arguments.count > fl
         exit(1)
     }
 } else if let flag = arguments.firstIndex(of: "--surface"), arguments.count > flag + 1 {
-    // `GPeeks --surface file.gpx` fetches the surface along the track and prints the shares.
+    // Print the saved shares, or match the route against map data if needed.
+    @Sendable func printShares(_ kinds: [SurfaceKind]) {
+        for kind in SurfaceKind.allCases {
+            let n = kinds.filter { $0 == kind }.count
+            print(String(format: "%5.1f %%  ", Double(n) / Double(max(1, kinds.count)) * 100) + "\(kind)")
+        }
+    }
     do {
         let t = try GPXLoader.load(url: URL(fileURLWithPath: arguments[flag + 1]))
+        if !t.savedSurface.isEmpty {
+            printShares(t.savedSurface)
+            exit(0)
+        }
         let samples = SurfaceLoader.samples(for: t)
         print("stretches=\(t.stretchCount) samples=\(samples.count)")
         let done = DispatchSemaphore(value: 0)
@@ -406,10 +418,7 @@ if let flag = arguments.firstIndex(of: "--benchmark-file"), arguments.count > fl
                 ) { _ in }
                 print(String(format: "read in %.1f s", Date().timeIntervalSince(reading)))
                 SurfaceLoader.store(kinds, for: t)
-                for kind in SurfaceKind.allCases {
-                    let n = kinds.filter { $0 == kind }.count
-                    print(String(format: "%5.1f %%  ", Double(n) / Double(max(1, kinds.count)) * 100) + "\(kind)")
-                }
+                printShares(kinds)
             } catch {
                 print("error: \(error.localizedDescription)")
             }
@@ -511,7 +520,7 @@ if let flag = arguments.firstIndex(of: "--benchmark-file"), arguments.count > fl
             "climbs=\(climbs.count) descents=\(descents.count) waypoints=\(t.waypoints.count) sport=\((t.settings ?? .defaults).sport.rawValue) moving=\(estimate.map { Format.duration($0.movingTime) } ?? "-")"
         )
         // With the surface, where it was found before: what rougher ground adds.
-        if let surface = SurfaceLoader.cached(for: t),
+        if let surface = t.savedSurface.isEmpty ? SurfaceLoader.cached(for: t) : t.savedSurface,
             let rough = TimeEstimate(track: t, settings: (t.settings ?? .defaults).pace, surface: surface)
         {
             let shares = SurfaceKind.allCases.map { kind in

@@ -19,7 +19,6 @@ struct ContentView: View {
     @AppStorage(ViewerModel.showWaypointsKey) private var showWaypoints = true
     /// Whether the panel below the map, with profile and stages, is there at all.
     @AppStorage(ElevationPanel.showKey) private var showProfilePanel = true
-    @AppStorage(ViewerModel.showSurfaceKey) private var showSurface = false
     // Read here so that the map follows what the supply's panel chooses.
     @AppStorage(SupplySettings.showKey) private var showSupply = false
     @AppStorage(SupplySettings.kindsKey) private var supplyKinds = SupplySettings.defaultKinds
@@ -176,12 +175,12 @@ struct ContentView: View {
         _ = (supplyKinds, supplyReach, supplyOpenOnly)
         let byGrade = gradeColoured(track)
         return TrackMapView(
-            track: track, loadCount: model.loadCount, fitCount: model.fitCount, kind: mapKind, units: model.units,
+            track: track, loadCount: model.mapRevision, fitCount: model.fitCount, kind: mapKind, units: model.units,
             timeZone: model.timeZone,
             colorByGrade: byGrade,
             gradeSpans: byGrade
                 ? model.gradeSpans(detail: !averageColor, climbs: colorClimbs, descents: colorDescents) : [],
-            surfaceSpans: showSurface ? model.surfaceSpans : [],
+            surfaceSpans: model.showsSurface ? model.surfaceSpans : [],
             climbs: (showClimbPins ? model.climbs : []) + (showDescentPins ? model.descents : []),
             waypoints: showWaypoints ? model.shownWaypoints : [],
             waypointVersion: model.waypointVersion,
@@ -246,7 +245,10 @@ struct ContentView: View {
         VStack(alignment: .leading, spacing: 7) {
             Text("Colors").fontWeight(.semibold)
             // The surface first: it is the ground the colours of the gradient lie on.
-            option("Show surface", isOn: $showSurface)
+            Toggle(isOn: Binding(get: { model.showsSurface }, set: { model.showSurface($0) })) {
+                Text(model.surfaceControlTitle).frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .disabled(track.totalDistance <= 0)
             if track.hasElevation {
                 option("Color climbs", isOn: $colorClimbs)
                 option("Color descents", isOn: $colorDescents)
@@ -280,10 +282,11 @@ struct ContentView: View {
     private func legends(_ track: GPXTrack) -> some View {
         let grade = gradeColoured(track)
         let shares =
-            showSurface && model.surfaceState == .idle ? model.surfaceShares(in: model.zoom ?? track.fullRange) : []
+            model.showsSurface && model.surfaceState == .idle
+            ? model.surfaceShares(in: model.zoom ?? track.fullRange) : []
         // Until the surface is there, its place is taken by what is going on with the map data:
         // the question for the download, the progress, a failure.
-        let fetching = showSurface && model.surfaceState != .idle
+        let fetching = model.showsSurface && model.surfaceState != .idle
         if fetching {
             MapDataStatus()
                 .frame(width: 230, alignment: .leading)
@@ -413,7 +416,7 @@ struct MapDataStatus: View {
                             ? " (" + ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file) + ")" : "")
                 )
                 .fixedSize(horizontal: false, vertical: true)
-                Button("Download") { model.fetchMapData() }.controlSize(.small)
+                Button("Download") { model.fetchMapData(download: true) }.controlSize(.small)
             }
             .font(.caption)
         case .loading:

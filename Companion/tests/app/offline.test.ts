@@ -8,6 +8,42 @@ import { FIXTURES } from '../support/paths.ts';
 
 const t = useCompanion();
 
+test('a saved surface shapes the offline plan until a different GPX replaces it', async () => {
+  const page = await t.openControlledPage();
+  await t.openRide('surface/hiking.gpx');
+  await expect(page.locator('#storage')).toContainText(
+    'Route available offline'
+  );
+  await t.context.setOffline(true);
+  await page.reload();
+  await t.expectRide(page, 'hiking.gpx');
+  const times = await page.evaluate(() => {
+    const { estimate } = rideTest.app.currentSession;
+    const d = rideTest.app.currentRide.totalDistance;
+    return [
+      estimate.movingAt(d),
+      estimate.movingAt(d, 9),
+      estimate.movingAt(d / 2, 9)
+    ];
+  });
+  const step = (6371000 * Math.PI * 0.0009) / 180;
+  const factor = 4 + 1 / 0.95 + 1 / 0.9;
+  expect(times[0]).toBeCloseTo((step * factor) / 1.25, 4);
+  expect(times[1]).toBeCloseTo((6 * step) / 2.5, 4);
+  expect(times[2]).toBeCloseTo((times[1] * (2 + 1 / 0.95)) / factor, 4);
+  await page.locator('#settings').tap();
+  await page.locator('#reset-ride').tap();
+  await page.locator('#ride-reset .capsule').tap();
+  await expect(page.locator('#ride-reset')).toBeHidden();
+  expect(
+    await page.evaluate(() => rideTest.app.currentSession.plan.finish.moving)
+  ).toBeCloseTo((step * factor) / 1.25, 4);
+  await t.openRide('surface/stale.gpx');
+  expect(
+    await page.evaluate(() => rideTest.app.currentRide.surface ?? [])
+  ).toEqual([]);
+});
+
 // Abort after IndexedDB accepts the write, before the transaction commits.
 async function abortNextSessionWrite() {
   await t.page.evaluate(() => {

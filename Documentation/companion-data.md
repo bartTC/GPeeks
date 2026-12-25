@@ -2,7 +2,9 @@
 
 Companion keeps one ride on the device. Opening the ride offline requires two
 independent pieces of data, the saved GPX file and a complete local copy of the
-application. Neither includes Apple's background map.
+application. On each load Companion rebuilds the surface of each stretch from
+the [saved GPX matches](file-format.md#saved-surface). Apple's background map is
+separate.
 
 ## Data on the device
 

@@ -25,8 +25,8 @@ numbers of its own: a change of sport takes those of the other sport out of the 
 bike the script then finds the power that gives this average on this route, with the mass,
 bike and the other settings as given, and writes that power. On foot it finds the speed on the
 flat (--flatspeed) that gives it. --pace is --flatspeed said as the time a kilometre takes on the
-flat, as runners say it: 6:00 is 10 km/h. It uses the same model as GPeeks, but without the surface:
-on gravel and dirt GPeeks itself is slower than this.
+flat, as runners say it: 6:00 is 10 km/h. Both estimates and --speed use the saved surface.
+Without matches the model assumes asphalt on a bike and firm ground on foot.
 
 --notes is the text the user has written down about the route as a whole, plain text with its line
 breaks; it takes the place of the notes the file has, and none takes them out. No device shows them.
@@ -40,14 +40,15 @@ from datetime import datetime
 from pathlib import Path
 from runpy import run_path
 from html import unescape
+from xml.parsers import expat
 
 # In isolated mode (-I) Python excludes the script directory from imports.
 Metadata = run_path(str(Path(__file__).with_name("compatibility.py")))["Metadata"]
 
 NAMESPACE = "urn:gpeeks:gpx:1"
-# Drag area in m2 and rolling resistance, as in GPeeks (RideModel.swift). GPeeks also makes
-# the rolling resistance larger on rough surfaces, where it knows the surface from
-# OpenStreetMap; this script does not know it, so on gravel GPeeks' own time is longer.
+# Drag area in m² and rolling resistance on asphalt, as in RideModel.swift.
+ROLLING = {"compacted": 1.3, "gravel": 1.7, "cobbles": 1.8, "dirt": 2.5}
+ON_FOOT = {"gravel": 0.95, "dirt": 0.90}
 BIKES = {"road": (0.32, 0.005), "gravel": (0.38, 0.007), "loaded": (0.50, 0.008), "mountain": (0.48, 0.012)}
 # What GPeeks assumes when neither the file nor the user has said anything, for each sport.
 DEFAULTS = {
@@ -66,35 +67,108 @@ NOTES = re.compile(r"[ \t]*<([A-Za-z0-9_]+):notes\b[^>]*" + re.escape(NAMESPACE)
 def haversine(a, b):
     lat1, lon1, lat2, lon2 = map(math.radians, (a[0], a[1], b[0], b[1]))
     h = math.sin((lat2 - lat1) / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin((lon2 - lon1) / 2) ** 2
-    return 6371008.8 * 2 * math.asin(math.sqrt(h))
+    return 6371000 * 2 * math.asin(min(1, math.sqrt(h)))
 
 
 def profile(text):
-    """(metres from the start, elevation or None) for every track point; segments are not joined."""
-    # A <rte> beside a <trk> is the plan the track was made from: GPeeks leaves it out.
-    kind = "trk" if re.search(r"<trkpt\b", text) else "rte"
-    starts = [m.start() for m in re.finditer(r"<(?:trkseg|rte)\b", text) if (m.group(0) == "<rte") == (kind == "rte")]
-    point = "trkpt" if kind == "trk" else "rtept"
-    result, distance, previous, segment = [], 0.0, None, -1
-    for m in re.finditer(r"<(" + point + r")\b([^>]*?)(?:/>|>(.*?)</\1\s*>)", text, re.S):
-        lat = re.search(r'\blat="([^"]+)"', m.group(2))
-        lon = re.search(r'\blon="([^"]+)"', m.group(2))
-        if not (lat and lon):
-            continue
-        here = sum(1 for s in starts if s < m.start())
-        if here != segment:
-            segment, previous = here, None
-        place = (float(lat.group(1)), float(lon.group(1)))
-        if previous:
-            distance += haversine(previous, place)
-        previous = place
-        ele = re.search(r"<ele>\s*([^<\s]+)\s*</ele>", m.group(3) or "")
-        try:
-            height = float(ele.group(1)) if ele else None
-        except ValueError:
-            height = None
-        result.append((distance, height))
-    return result
+    """Read the same valid segments, heights and optional surface as GPXLoader."""
+    tracks, routes, path, spans = [], [], [], []
+    point_paths = (["gpx", "trk", "trkseg", "trkpt"], ["gpx", "rte", "rtept"])
+    point = surface = prefix = None
+    invalid = False
+    height = []
+    parser = expat.ParserCreate()
+
+    def start(name, attrs):
+        nonlocal point, surface, prefix, invalid
+        path.append(name)
+        if path == ["gpx", "trk", "trkseg"]:
+            tracks.append([])
+        elif path == ["gpx", "rte"]:
+            routes.append([])
+        elif path in point_paths:
+            point = None
+            try:
+                lat, lon = float(attrs["lat"]), float(attrs["lon"])
+            except (ValueError, KeyError):
+                return
+            if abs(lat) <= 90 and abs(lon) <= 180:
+                point = [lat, lon, None]
+                (tracks if name == "trkpt" else routes)[-1].append(point)
+        elif name == "ele" and point is not None and path[:-1] in point_paths:
+            height.clear()
+        elif path == ["gpx", "metadata", "extensions", name]:
+            tag, _, local = name.partition(":")
+            if local == "surface" and attrs.get("xmlns:" + tag) == NAMESPACE:
+                if surface is not None or attrs.get("unit") != "m":
+                    invalid = True
+                surface, prefix = attrs.get("track", ""), tag
+        elif prefix and not invalid:
+            if (len(path) != 5 or name != prefix + ":span" or len(spans) >= 20000
+                    or attrs.get("xmlns:" + prefix, NAMESPACE) != NAMESPACE):
+                invalid = True
+            else:
+                spans.append(attrs)
+
+    def end(name):
+        nonlocal point, prefix
+        if name == "ele" and point is not None and path[:-1] in point_paths:
+            try:
+                value = float("".join(height))
+                point[2] = value if -500 <= value <= 9000 else None
+            except ValueError:
+                point[2] = None
+        if path in point_paths:
+            point = None
+        if len(path) == 4:
+            prefix = None
+        path.pop()
+
+    # Metadata has already checked the XML and rejected document type declarations.
+    parser.StartElementHandler = start
+    parser.EndElementHandler = end
+    parser.CharacterDataHandler = lambda data: height.append(data) if point and path[-1] == "ele" else None
+    parser.Parse(text, True)
+    segments = [s for s in (tracks if any(tracks) else routes) if s]
+    result, distance = [], 0.0
+    for segment in segments:
+        previous = None
+        for place in segment:
+            if previous:
+                distance += haversine(previous, place)
+            previous = place
+            result.append((distance, place[2]))
+    kinds = saved_surface(segments, distance, surface, spans) if surface and not invalid else []
+    return result, kinds
+
+
+def saved_surface(segments, distance, track_id, spans):
+    """Match GPXSurface.swift. Reject the entire block on a gap, overlap or stale geometry."""
+    if not spans or distance <= 0:
+        return []
+    value = 2166136261
+    for segment in segments:
+        value = ((value ^ len(segment)) * 16777619) & 0xffffffff
+        for lat, lon, _ in segment:
+            for coordinate in (lat, lon):
+                value = ((value ^ math.floor(coordinate * 1e6 + 0.5)) * 16777619) & 0xffffffff
+    if track_id != f"{value:08x}":
+        return []
+    count = max(1, min(20000, int(distance / 100)))
+    step = distance / count
+    result, end = [], 0
+    for span in spans:
+        if not all(re.fullmatch(r"[0-9]{1,15}", span.get(k, "")) for k in ("from", "to")):
+            return []
+        kind = span.get("kind")
+        if kind not in ("unknown", "asphalt", "gravel", "compacted", "cobbles", "dirt"):
+            return []
+        if int(span["from"]) != end or int(span["to"]) <= end:
+            return []
+        end = int(span["to"])
+        while len(result) < count and (len(result) + 0.5) * step < end:
+            result.append(kind)
+    return result if end == max(1, math.floor(distance + 0.5)) and any(k != "unknown" for k in result) else []
 
 
 def grades(points):
@@ -137,9 +211,10 @@ def ascent(points, threshold=3):
     return up
 
 
-def speed(grade, power, s):
+def speed(grade, power, s, ground):
     """Metres per second on a gradient: where the power balances gravity, rolling and air."""
     area, rolling = BIKES[s["bike"]]
+    rolling *= ROLLING.get(ground, 1)
     slope = grade / 100
     drag = 0.5 * 1.2 * area
     resist = s["mass"] * 9.81 * (slope + rolling) / math.sqrt(1 + slope * slope)
@@ -158,12 +233,12 @@ def speed(grade, power, s):
     return max(1.0, min(lo, s["maxspeed"] / 3.6 * (0.7 if grade < -8 else 1)) + offset)
 
 
-def foot_speed(grade, share, s):
+def foot_speed(grade, share, s, ground):
     """Metres per second on foot, as in GPeeks (FootModel in RideModel.swift): the speed on the
     flat times the shape of Tobler's hiking function, which is fastest at 5 % downhill; uphill
     no more than the height gained in an hour (climbrate, metres) allows."""
     factor = math.exp(-3.5 * abs(grade / 100 + 0.05)) / math.exp(-3.5 * 0.05)
-    v = s["flatspeed"] / 3.6 * share * factor
+    v = s["flatspeed"] / 3.6 * share * factor * ON_FOOT.get(ground, 1)
     if grade > 0:
         v = min(v, s["climbrate"] / 3600 * share / (grade / 100))
     return max(0.25, v + s.get("offset", 0.0) / 3.6)
@@ -172,12 +247,12 @@ def foot_speed(grade, share, s):
 def moving_seconds(stretches, step, s):
     """Seconds in motion. Fatigue takes a share of the power on a bike, of the speed on foot."""
     seconds = 0.0
-    for grade in stretches:
+    for grade, ground in stretches:
         left = max(0.6, 1 - s["fatigue"] / 100 * seconds / 3600)
         if s["sport"] == "cycling":
-            seconds += step / speed(grade, s["power"] * left, s)
+            seconds += step / speed(grade, s["power"] * left, s, ground)
         else:
-            seconds += step / foot_speed(grade, left, s)
+            seconds += step / foot_speed(grade, left, s, ground)
     return seconds
 
 
@@ -243,7 +318,7 @@ def main():
     with open(args.route, encoding="utf-8") as f:
         text = f.read()
     metadata = Metadata(text)
-    points = profile(text)
+    points, surface = profile(text)
     if len(points) < 2:
         sys.exit("no track in %s" % args.route)
 
@@ -304,7 +379,10 @@ def main():
         sys.exit("unknown bike %r in the file; one of: %s" % (ride["bike"], ", ".join(sorted(BIKES))))
 
     total = points[-1][0]
-    stretches, step = grades(points)
+    slopes, step = grades(points)
+    stretches = list(zip(slopes, surface or ["unknown"] * len(slopes)))
+    if surface:
+        print("surface   using saved matches")
     print("track     %.1f km, %d m of climbing" % (total / 1000, round(ascent(points))))
 
     if args.speed is not None:

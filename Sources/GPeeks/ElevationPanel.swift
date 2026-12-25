@@ -15,7 +15,6 @@ struct ElevationPanel: View {
     /// switches and buttons, which only a window draws and nobody can press in a picture.
     var forPicture = false
     static let showKey = "showProfilePanel"
-    @AppStorage(ViewerModel.showSurfaceKey) private var showSurface = false
     @AppStorage(ElevationPanel.showSpeedKey) private var showSpeed = false
     static let showSpeedKey = "showSpeedLine"
     @AppStorage(ViewerModel.averageColorKey) private var averageColor = false
@@ -406,7 +405,9 @@ struct ElevationPanel: View {
         var parts = [Format.km(p.distance)]
         if let elevation = p.elevation { parts.append(Format.metres(elevation)) }
         if let grade = track.grade(at: p.distance) { parts.append(Format.percent(grade, signed: true)) }
-        if showSurface, let kind = model.surfaceKind(at: p.distance), kind != .unknown { parts.append(kind.title) }
+        if model.showsSurface, let kind = model.surfaceKind(at: p.distance), kind != .unknown {
+            parts.append(kind.title)
+        }
         if showSpeed, let speed = speed(at: p.distance) { parts.append(Format.speed(speed)) }
         if axis == .elapsed, let elapsed = model.elapsed(at: p.distance) {
             parts.append(String(format: L("after %@"), Format.duration(elapsed)))
@@ -665,7 +666,7 @@ struct ElevationPanel: View {
     }
 
     /// Whether the profile has the colours of the surface: when that is shown and known.
-    private var colorBySurface: Bool { showSurface && !model.surfaceSpans.isEmpty }
+    private var colorBySurface: Bool { model.showsSurface && !model.surfaceSpans.isEmpty }
 
     /// What the profile is filled with, as the line on the map: the surface, the gradient of the
     /// climbs and descents that are coloured on it, and plain where neither is.

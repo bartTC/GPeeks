@@ -2,11 +2,20 @@
  * The cycling time estimate: how long the bike model takes for each stretch
  * of the track.
  *
- * The model and its numbers match RideModel.swift and TimeEstimate.swift for
- * a track without a surface map. The Companion has no OpenStreetMap data, so
- * every stretch counts as asphalt.
+ * The model and its numbers match RideModel.swift and TimeEstimate.swift.
+ * Unknown ground has the same rolling resistance as asphalt.
  */
 import type { RideSettings } from './types.ts';
+import type { Surface } from './surface.ts';
+
+const resistanceFactor = {
+  asphalt: 1,
+  unknown: 1,
+  compacted: 1.3,
+  gravel: 1.7,
+  cobbles: 1.8,
+  dirt: 2.5
+};
 
 /** What the estimate takes for a setting that is missing in the file. */
 export const defaults = {
@@ -63,11 +72,12 @@ export function speedOnSlope(
   hours: number,
   settings: RideSettings,
   physics?: Physics,
-  inspect?: (balance: Balance) => void
+  inspect?: (balance: Balance) => void,
+  ground: Surface = 'unknown'
 ) {
   const bike = bikes[settings.bike!];
   const area = physics?.area ?? bike[0];
-  const rolling = physics?.crr ?? bike[1];
+  const rolling = (physics?.crr ?? bike[1]) * resistanceFactor[ground];
   const drag = 0.5 * (physics?.density ?? 1.2) * area;
   const resistance =
     (settings.mass! * 9.81 * (slope + rolling)) / Math.sqrt(1 + slope * slope);

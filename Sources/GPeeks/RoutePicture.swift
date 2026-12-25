@@ -161,12 +161,12 @@ enum RoutePicture {
         let width = defaults.object(forKey: ViewerModel.lineWidthKey) as? Double ?? ViewerModel.defaultLineWidth
         let dark = NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
         return TrackMapView(
-            track: track, loadCount: model.loadCount, kind: kind, units: model.units, timeZone: model.timeZone,
+            track: track, loadCount: model.mapRevision, kind: kind, units: model.units, timeZone: model.timeZone,
             colorByGrade: byGrade,
             gradeSpans: byGrade
                 ? model.gradeSpans(detail: !DisplaySetting.averageGradient.isOn(), climbs: climbs, descents: descents)
                 : [],
-            surfaceSpans: DisplaySetting.surface.isOn() ? model.surfaceSpans : [],
+            surfaceSpans: model.showsSurface ? model.surfaceSpans : [],
             climbs: (DisplaySetting.climbs.isOn() ? model.climbs : [])
                 + (DisplaySetting.descents.isOn() ? model.descents : []),
             waypoints: DisplaySetting.waypoints.isOn() ? model.shownWaypoints : [],

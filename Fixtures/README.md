@@ -8,6 +8,34 @@ GPeeks is to make of it.
 Open one with `open -a "$PWD/GPeeks.app" Fixtures/waypoints/overlapping.gpx`. With autosave
 on, GPeeks writes into the file: `git checkout Fixtures` brings it back.
 
+## Saved surface data
+
+Compare the three sports offline. Invalid matches leave the track intact.
+
+| File | What it is | What to look at |
+| --- | --- | --- |
+| `surface/cycling.gpx` | Three points and six different surfaces on a flat track. | Check the stop halfway and the slower gravel and dirt stretches without regional data. |
+| `surface/hiking.gpx` | Three points and six different surfaces on a flat track. | Check the stop halfway and the slower gravel and dirt stretches without regional data. |
+| `surface/running.gpx` | Three points and six different surfaces on a flat track. | Check the stop halfway and the slower gravel and dirt stretches without regional data. |
+| `surface/short.gpx` | A 50 m path without heights. | One gravel stretch, no estimate. |
+| `surface/segments.gpx` | Two 100 m segments separated by a gap. | The second starts on dirt. |
+| `surface/gap.gpx` | Unusable surface data (gap). | Read the entire route without using any saved surface. |
+| `surface/overlap.gpx` | Unusable surface data (overlap). | Read the entire route without using any saved surface. |
+| `surface/incomplete.gpx` | Unusable surface data (incomplete). | Read the entire route without using any saved surface. |
+| `surface/invalid-number.gpx` | Unusable surface data (invalid-number). | Read the entire route without using any saved surface. |
+| `surface/missing.gpx` | Unusable surface data (missing). | Read the entire route without using any saved surface. |
+| `surface/other-kind.gpx` | Unusable surface data (other-kind). | Read the entire route without using any saved surface. |
+| `surface/duplicate.gpx` | Unusable surface data (duplicate). | Read the entire route without using any saved surface. |
+| `surface/foreign.gpx` | Unusable surface data (foreign). | Read the entire route without using any saved surface. |
+| `surface/stale.gpx` | Unusable surface data (stale). | Read the entire route without using any saved surface. |
+| `surface/nested.gpx` | Unusable surface data (nested). | Read the entire route without using any saved surface. |
+| `surface/mountains-cycling.gpx` | 200 km with 4,320 m of climbing, five stops and an evening start. | Check 97 surface spans and compare the five cut-off margins with the plain course. |
+| `surface/mountains-cycling-plain.gpx` | 200 km with 4,320 m of climbing, five stops and an evening start. | Same course and plan without saved surface matches. |
+| `surface/mountains-hiking.gpx` | 200 km with 4,320 m of climbing, five stops and an evening start. | Check 97 surface spans and compare the five cut-off margins with the plain course. |
+| `surface/mountains-hiking-plain.gpx` | 200 km with 4,320 m of climbing, five stops and an evening start. | Same course and plan without saved surface matches. |
+| `surface/mountains-running.gpx` | 200 km with 4,320 m of climbing, five stops and an evening start. | Check 97 surface spans and compare the five cut-off margins with the plain course. |
+| `surface/mountains-running-plain.gpx` | 200 km with 4,320 m of climbing, five stops and an evening start. | Same course and plan without saved surface matches. |
+
 ## GPeeks format compatibility
 
 The minimum reader and writer levels are independent of the app release.

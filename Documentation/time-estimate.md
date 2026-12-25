@@ -10,9 +10,9 @@ ascent per hour.
 
 The result is a planning estimate. The models have not been checked against
 recorded rides, walks or runs. Wind, technical terrain and other conditions can
-make the actual time differ. Unknown surface is treated as asphalt; the estimate
-can change after surface data loads. GPeeks works out the surface without being
-asked wherever the map data is on the Mac already, see [Surface](surface.md).
+make the actual time differ. [Saved surface matches](surface.md) apply from the
+first estimate. Without them, the estimate can change when local matches become
+available. Unknown ground counts as asphalt on a bike and firm ground on foot.
 
 ## Settings of the estimate
 
@@ -241,9 +241,8 @@ factor:
   checked against a ride.
 - Only the rolling resistance changes. That a rider also descends more slowly on
   loose ground is not in the model.
-- A track whose surface is not known, or not yet loaded, is estimated as asphalt
-  throughout. The surface is read after the file is opened, so the times of a
-  track on rough ground change once it is there.
+- A stretch without a known surface uses the asphalt value. When a file contains
+  no usable matches, a later local match can increase the riding time.
 - The surface of a stretch is that of the nearest way in OpenStreetMap that runs
   the same direction; where a way has no `surface` tag it is guessed from the
   kind of road. Wrong there, it is wrong here.
@@ -310,9 +309,9 @@ The settings have these limits:
 All the numbers are in one file, `Sources/GPeeks/RideModel.swift`: `RideModel`
 for the bike, `FootModel` for hiking and running. The model itself is
 `TimeEstimate` in `Sources/GPeeks/TimeEstimate.swift`.
-`Contrib/Skills/gpeeks/set_settings.py` has both models once more, without the
-surface; a number changed in `RideModel.swift` is to be changed there and in
-this document too.
+`Contrib/Skills/gpeeks/set_settings.py` and Companion implement both models,
+including the saved surface factors. Changes to the constants in
+`RideModel.swift` also apply to both implementations and this document.
 
 The time in motion is called moving time in the code (`movingTime`) and in what
 an assistant is answered (`moving_s`) whatever the sport. The interface says

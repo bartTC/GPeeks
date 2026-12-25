@@ -23,6 +23,18 @@ installed reader recognise a future requirement without a list of future app
 versions or a network request. The declaration must reach readers before the
 first incompatible change.
 
+## Surface matches travel with the plan
+
+The same route can take longer on rough ground. Saving the matched classes lets
+Companion reproduce the Mac estimate offline without regional maps. A track can
+have no recorded point on a calculation stretch. Ranges in metres cover those
+stretches and keep long runs of the same class short in the file.
+
+A [track checksum](file-format.md#saved-surface) catches changes such as an
+older editor reversing a loop without updating its surface. The length and
+endpoints alone could still match. Heights are independent of the ground, so
+replacing elevations keeps the saved matches.
+
 ## Update checks stay separate from installation
 
 Every installation requests the same static version file. The Mac compares the

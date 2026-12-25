@@ -4,12 +4,13 @@
  * Like GPXLoader on the Mac, it keeps only what it uses: the track segments,
  * or the route points when the file has no track, the waypoints, the name,
  * and GPeeks' own elements in the `urn:gpeeks:gpx:1` namespace (route
- * settings, waypoint details, hidden waypoints and notes). Every value is
+ * settings, waypoint details, hidden waypoints, surface and notes). Every value is
  * checked as it is read, so a malformed one becomes null instead of a wrong
  * number.
  */
 import type { RideSettings, Waypoint } from './types.ts';
 import { measureTrack } from './track.ts';
+import { savedSurface } from './surface.ts';
 import { endsStage, waypointKind } from './waypoints.ts';
 
 const namespace = 'urn:gpeeks:gpx:1';
@@ -338,16 +339,23 @@ export function parseGPX(
       name = text(node, 'name') ?? name;
     }
   }
+  const measured = measureTrack(
+    segments,
+    waypoints.filter((p) => p !== null),
+    waypointLimit
+  );
+  const surface = savedSurface(
+    children(root, 'metadata').flatMap((node) => own(node, 'surface')),
+    segments,
+    measured.totalDistance
+  );
   return {
     filename,
     name: name?.trim() || filename.replace(/\.[^.]+$/, ''),
     kind: tracks.length ? 'track' : 'route',
     notes: notes ?? '',
     settings: settings(plan),
-    ...measureTrack(
-      segments,
-      waypoints.filter((p) => p !== null),
-      waypointLimit
-    )
+    ...(surface.length ? { surface } : {}),
+    ...measured
   };
 }

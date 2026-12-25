@@ -269,9 +269,12 @@ enum SurfaceLoader {
         guard let first = track.points.first, let last = track.points.last,
             let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first
         else { return nil }
-        let name = String(
+        var name = String(
             format: "%d-%.0f-%.5f-%.5f-%.5f-%.5f", track.points.count, track.totalDistance,
             first.coordinate.latitude, first.coordinate.longitude, last.coordinate.latitude, last.coordinate.longitude)
+        // A reversed loop has the same endpoints and length. Its cached matches
+        // must never be embedded in the forward plan.
+        if folder == "surface" { name += "-" + GPXSurface.trackID(track.segments) }
         return caches.appendingPathComponent("GPeeks/" + folder, isDirectory: true).appendingPathComponent(
             name + ".json")
     }

@@ -67,9 +67,8 @@ enum RouteInfo {
 
     /// For an assistant, where the surface is not known: why, and what the user can do about it.
     static let surfaceHint =
-        "The surface is not known: the OpenStreetMap data of this region is not on this Mac. "
-        + "The estimate takes asphalt everywhere. To have it, choose Surface among the colours "
-        + "in GPeeks' toolbar and agree to download the map data."
+        "No surface matches are active. The estimate assumes asphalt on a bike and firm ground on foot. "
+        + "Choose Load Surface Data in GPeeks to match the route against OpenStreetMap."
 
     static func name(_ state: CutoffState) -> String {
         switch state {

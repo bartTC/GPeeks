@@ -168,6 +168,7 @@ struct GPXTrack {
     /// The notes on the route as a whole, as the file carries them in an element of GPeeks' own
     /// (GPXWriter.notesElement); empty where it has none.
     var notes = ""
+    var savedSurface: [SurfaceKind] = []
     var requirements = GPXRequirements(reader: 1, writer: 1)
     var readOnly: Bool { requirements.readOnly }
 
@@ -416,7 +417,7 @@ enum GPXLoader {
         let elevations = points.compactMap(\.elevation)
         let (ascent, descent) = climb(elevations)
         let name = delegate.name?.trimmingCharacters(in: .whitespacesAndNewlines)
-        return GPXTrack(
+        var track = GPXTrack(
             name: (name?.isEmpty == false ? name! : url.deletingPathExtension().lastPathComponent),
             segments: raw.map { $0.map(\.coordinate) },
             points: points,
@@ -431,6 +432,8 @@ enum GPXLoader {
             settings: delegate.settings.map(FileSettings.init(attributes:)),
             notes: delegate.notes ?? "", requirements: requirements
         )
+        track.savedSurface = delegate.surface.matches(track)
+        return track
     }
 
     /// The place that the texts of lat and lon give, if it is one on Earth. The writer asks
@@ -470,7 +473,8 @@ enum GPXLoader {
             ascent: ascent, descent: descent, minElevation: elevations.min(), maxElevation: elevations.max(),
             stretches: stretches,
             runs: runs(points, segmentLengths: segments.map(\.count), grades: stretches, totalDistance: distance),
-            waypoints: track.waypoints, settings: track.settings, notes: track.notes, requirements: track.requirements)
+            waypoints: track.waypoints, settings: track.settings, notes: track.notes,
+            savedSurface: Array(track.savedSurface.reversed()), requirements: track.requirements)
     }
 
     /// The same track with a height for every point, once the heights were found elsewhere
@@ -489,7 +493,8 @@ enum GPXLoader {
             runs: runs(
                 points, segmentLengths: track.segments.map(\.count), grades: stretches,
                 totalDistance: track.totalDistance),
-            waypoints: track.waypoints, settings: track.settings, notes: track.notes, requirements: track.requirements)
+            waypoints: track.waypoints, settings: track.settings, notes: track.notes, savedSurface: track.savedSurface,
+            requirements: track.requirements)
     }
 
     /// The track point nearest to a place, and how far away it is in metres.
@@ -816,6 +821,8 @@ private final class ParserDelegate: NSObject, XMLParserDelegate {
     var notes: String?
     /// True between the start and the end of that element.
     private var inNotes = false
+    var surface = GPXSurface.Reader()
+    private var inSurface = false
     var name: String?
     private var waypoint: RawWaypoint?
 
@@ -845,6 +852,17 @@ private final class ParserDelegate: NSObject, XMLParserDelegate {
     ) {
         path.append(element)
         text = ""
+        if inSurface {
+            surface.child(element, depth: path.count, attributes: attributes)
+            return
+        }
+        if path == ["gpx", "metadata", "extensions", element],
+            GPXWriter.isOwn(element, attributes: attributes, named: "surface")
+        {
+            surface.begin(element, attributes)
+            inSurface = true
+            return
+        }
         switch element {
         case "trkseg", "rte":
             if path == ["gpx", "trk", "trkseg"] || path == ["gpx", "rte"] {
@@ -900,6 +918,10 @@ private final class ParserDelegate: NSObject, XMLParserDelegate {
         qualifiedName: String?
     ) {
         defer { path.removeLast() }
+        if inSurface {
+            if path.count == 4 { inSurface = false }
+            return
+        }
         switch element {
         case "ele":
             if isPointPath(child: "ele") {

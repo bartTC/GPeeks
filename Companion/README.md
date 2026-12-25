@@ -158,10 +158,12 @@ Filter browser or watch runs by file or name, e.g.
 Run `just companion-test parity` on macOS to compare WebKit and Swift. Both read
 the same [fixtures](../Fixtures/README.md) and check the imports against
 [shared expectations](../Tests/GPXFixtures.json). The test pins the initial
-settings for missing fields and uses no surface data. WebKit passes a temporary
-report to Swift. Moving times every 50 m and at the finish, total elapsed time,
-waypoint arrivals and cut-off margins must agree within 0.01 seconds. The first
-differing sample identifies the file and distance.
+settings for missing fields and uses only surface matches saved in each file.
+WebKit also imports fresh Swift exports of the valid surface fixtures offline
+and checks the matches. WebKit passes a temporary report to Swift. Moving times
+every 50 m and at the finish, total elapsed time, waypoint arrivals and cut-off
+margins must agree within 0.01 seconds. The first differing sample identifies
+the file and distance.
 
 The [timing cases](../Fixtures/README.md#time-estimates-on-foot) pair hikes and
 runs on the same terrain. [The WebKit tests](tests/app/timing.test.ts) also

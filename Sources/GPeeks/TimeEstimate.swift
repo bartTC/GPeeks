@@ -273,15 +273,17 @@ struct TimeEstimate {
 
     /// surface: what each stretch of the track is made of, where that is known; rougher ground
     /// rolls harder. Without it, or with one that does not fit the track, all is asphalt.
-    init?(track: GPXTrack, settings: RideSettings, surface: [SurfaceKind] = []) {
+    init?(track: GPXTrack, settings: RideSettings, surface: [SurfaceKind]? = nil) {
         self.init(track: track, settings: .cycling(settings), surface: surface)
     }
 
-    init?(track: GPXTrack, settings: PaceSettings, surface: [SurfaceKind] = []) {
+    init?(track: GPXTrack, settings: PaceSettings, surface: [SurfaceKind]? = nil) {
         guard !track.stretches.isEmpty, track.totalDistance > 0 else { return nil }
         step = track.totalDistance / Double(track.stretches.count)
         var seconds = [0.0]
         seconds.reserveCapacity(track.stretches.count + 1)
+        // An explicitly empty list previews a removal before the next save.
+        let surface = surface ?? track.savedSurface
         let known = surface.count == track.stretches.count
         for (index, stretch) in track.stretches.enumerated() {
             let hours = seconds.last! / 3600

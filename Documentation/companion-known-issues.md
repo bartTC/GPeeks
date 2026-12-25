@@ -9,12 +9,12 @@ be recovered after a gap and the integrations available on each platform.
 
 : **Effect in Companion**
 
-Surface data on the Mac
+Surface matches available only on the Mac
 
-: The [Mac estimate](known-issues.md#surface) can account for rough ground even
-with **Show surface** off. The GPX file omits these matches, so Companion
-assumes asphalt for cycling and firm ground on foot. A manual average applies to
-the whole ride.
+: The [Mac estimate](known-issues.md#surface) can include matches found after
+the last save. Without a usable
+[saved surface](companion-speed.md#saved-surface), Companion assumes asphalt for
+cycling and firm ground on foot. GPeeks 1.0 ignores saved matches.
 
 GPX without a usable time estimate
 

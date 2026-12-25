@@ -4,11 +4,11 @@ What GPeeks keeps on the Mac, where, how large it gets and how to be rid of it;
 and what leaves the Mac. The services themselves and their terms are in
 [External services](external-services.md).
 
-The plan is kept in the GPX file, and in nothing beside it. Downloaded maps and
-calculated surface and supply results are caches. **Settings > Storage** shows
-their size and clears them; deleting caches leaves the plan in the GPX file
-intact. Regional map data is not updated automatically: once it is deleted
-there, newer data is downloaded the next time it is needed.
+The GPX file holds the plan, including any [saved surface matches](surface.md).
+Downloaded maps and local copies of surface and supply results are caches.
+Clearing those caches leaves the matches in the GPX intact. Regional map data is
+not updated automatically: once it is deleted there, newer data is downloaded
+the next time it is needed.
 
 ## What leaves the Mac
 
@@ -28,8 +28,8 @@ static files from gpeeks.app.
 | "Open in Google Maps"                                     | the place and name of that one waypoint, when the user chooses it             | Google, in the browser                                        |
 
 Nothing is fetched for the surface, the supply and the heights until the user
-asks for it. The surface of a route is worked out without being asked for, but
-only from map data that is on the Mac already.
+asks for it. Without saved surface matches, GPeeks automatically checks the
+local cache and map data already on the Mac.
 
 With "Enable MCP server" (Settings › AI Integration, off by default), an
 assistant on this Mac that the user has set up for it, such as Claude Desktop,
@@ -67,9 +67,11 @@ itself. To get newer data, delete the map data in the settings; it is downloaded
 again when the surface or the supply is next wanted. The settings show how much
 room it takes and for how many regions.
 
-**Surface and supply of a track** are kept under a name made of the number of
-the track's points, its length and its first and last point, not of the file's
-name or path. They are not worked out again while they are there.
+**Surface and supply** cache names include the number of points, track length
+and first and last points. Surface cache names also include the
+[track checksum](file-format.md#saved-surface). This distinguishes a loop from
+the same loop in reverse. Older surface cache files without the checksum are
+ignored. Downloaded regional maps remain usable.
 
 ### Settings: UserDefaults, `app.gpeeks.GPeeks`
 

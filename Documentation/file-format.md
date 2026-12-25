@@ -1,14 +1,15 @@
 # The GPeeks file format
 
-GPeeks stores a plan in a GPX 1.1 file. Four extensions describe the plan. A
+GPeeks stores a plan in a GPX 1.1 file. Five extensions describe the plan. A
 separate declaration records the minimum support needed to read or change that
 plan. Other GPX readers can ignore these extensions.
 
 For ordinary use, the GPX file itself is what to save and share: it carries the
-waypoints, route settings and notes. Hidden waypoints are stored in GPeeks
-extensions that other programs may discard; hiding a waypoint also loses extra
-data added to it by other programs. [Known issues](known-issues.md) lists what
-matters before a plan is moved between tools.
+waypoints, route settings, notes and any known surface matches. Hidden waypoints
+are stored in GPeeks extensions that other programs may discard; hiding a
+waypoint also loses extra data added to it by other programs.
+[Known issues](known-issues.md) lists what matters before a plan is moved
+between tools.
 
 ## In short
 
@@ -32,6 +33,10 @@ The notes on the route
 
 : `gpeeks:notes` in the `<extensions>` of `<metadata>`
 
+The matched surface along the route
+
+: `gpeeks:surface` in the `<extensions>` of `<metadata>`
+
 The minimum reader and writer levels
 
 : `gpeeks:compatibility` in the `<extensions>` of `<metadata>`
@@ -46,24 +51,23 @@ Direction of the track
 : the order of the `<trkpt>`, or of the `<rtept>` in a file without a track,
 turned round after Reverse Track
 
-What GPeeks works out, and the suggested places of supply
+Calculated times, climbs and suggested places of supply
 
 : in no file: see [What is not in the file](#what-is-not-in-the-file)
 
 ## What is not in the file
 
-- **Nothing GPeeks works out.** Kilometre of a waypoint, arrival, buffer,
-  stages, climbs, the time estimate, the surface: all of it is worked out again
-  from the track at every opening. An assistant that wants these numbers asks
-  the running app for them: see
-  [GPeeks and an AI assistant: the MCP server](mcp-server.md).
+- **Calculated times and distances.** GPeeks recalculates waypoint distances,
+  arrivals, cut-off margins, stages, climbs and the time estimate on opening. An
+  assistant can request these results from the [MCP server](mcp-server.md).
 - **No settings of the app.** Colours, the kind of map, what the map shows, the
   device waypoints are written for, the limit for "off the track" are in the
   app's settings and are the same for every file.
 - **No state of the window.** Zoom, selection and undo are gone when the file is
   closed.
-- **No OpenStreetMap data.** Surfaces and places of supply are read from the
-  extracts on the Mac; only a suggestion taken over becomes a waypoint.
+- **Regional maps and individual ways.** Only the surface classes travel with
+  the plan. A suggested place of supply enters the file when it becomes a
+  waypoint.
 
 ## What GPeeks leaves alone
 
@@ -274,6 +278,47 @@ GPeeks shows in the side panel and puts into the route plan.
   program gave the file, and it stays as it is; why the notes are kept apart
   from it is in [Decisions](decisions.md).
 
+## Saved surface
+
+A single optional `gpeeks:surface` records the [matched ground](surface.md) in
+metres along the track. GPeeks joins adjacent stretches of the same class and
+rounds each boundary to the nearest metre, with halves rounded up.
+
+```xml
+<gpeeks:surface xmlns:gpeeks="urn:gpeeks:gpx:1" unit="m" track="edab355d">
+  <gpeeks:span from="0" to="100" kind="asphalt"/>
+  <gpeeks:span from="100" to="200" kind="dirt"/>
+</gpeeks:surface>
+```
+
+For example, two track segments of 100.075 m each give 200.15 m in total. The
+gap between them adds no distance. The calculation uses two equal stretches.
+Their midpoints at about 50 m and 150 m give Asphalt and Dirt. Each span
+includes `from` and excludes `to`. A midpoint on a boundary takes the next
+class. The last stretch supplies the class at the finish.
+
+- `unit` must be `m`. There must be 1 to 20,000 direct `span` children with no
+  child elements. Each boundary has 1 to 15 ASCII decimal digits. The first span
+  starts at zero. Each span has positive length and starts at the previous end.
+  The final end must equal the rounded track length, at least 1 m.
+- `kind` is `asphalt`, `compacted`, `gravel`, `cobbles`, `dirt` or `unknown`.
+  Each calculation stretch takes the class at its midpoint. The number of
+  stretches is the distance in metres divided by 100, rounded down and limited
+  to 1 through 20,000.
+- `track` is an eight-digit lowercase hexadecimal checksum. Starting at
+  2166136261, process each nonempty segment in route order. Take its point
+  count, then the latitude and longitude of each accepted point in order.
+  Convert each coordinate to `floor(degrees × 1,000,000 + 0.5)`. For each count
+  or coordinate, XOR the current value with the low 32 bits of that integer,
+  multiply by 16777619 and keep the low 32 bits. Heights do not enter the
+  checksum. Small coordinate changes or a checksum collision can go undetected.
+
+Duplicate blocks, invalid spans, a different checksum, zero distance or only
+unknown matches leave the track without a saved surface. The rest of a
+well-formed GPX remains usable. This optional extension keeps the minimum reader
+and writer levels at 1. GPeeks 1.0 ignores the matches and can produce a
+different estimate. It preserves the block when editing settings or waypoints.
+
 ## Heights
 
 GPeeks writes `<ele>` into the track only when heights were fetched: for a file
@@ -319,7 +364,7 @@ declaration. Other programs may also discard it when saving a GPX.
 
 ## The namespace
 
-The four plan elements are in the namespace `urn:gpeeks:gpx:1`. GPeeks writes
+The five plan elements are in the namespace `urn:gpeeks:gpx:1`. GPeeks writes
 them with the prefix `gpeeks` and declares the namespace on each element itself,
 not on `<gpx>`, so that an element can be copied or removed without touching the
 rest of the file.
@@ -331,9 +376,12 @@ rest of the file.
   declared on that element with the namespace above. The prefix need not be
   `gpeeks`; an unrelated attribute merely containing the namespace does not
   count. `waypoint` must be a direct child of the waypoint's `<extensions>`;
-  `settings`, `hidden` and `notes` must be direct children of
+  `settings`, `hidden`, `notes` and `surface` must be direct children of
   `<metadata><extensions>`. Lookalikes nested inside a foreign element are not
   GPeeks data.
+- Direct `span` children use the prefix of `surface` and may inherit its
+  namespace. Redeclaring the prefix with a different namespace invalidates the
+  block.
 - GPeeks rewrites its own elements on save. An unknown attribute can be lost. A
   new attribute that must survive an edit requires a higher writer level unless
   older writers already preserve it.

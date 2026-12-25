@@ -2,11 +2,13 @@
 import type { Ride, TrackPoint } from './types.ts';
 import { speedOnSlope, type Balance, type Physics } from './cycling.ts';
 import { footSpeed, onFoot, type FootBalance } from './foot.ts';
+import { stretchCount, type Surface } from './surface.ts';
 
 /** One integration step, in metres, seconds, m/s and watts. */
 export type Stretch = (Balance | FootBalance) & {
   from: number;
   to: number;
+  surface: Surface;
   height: number;
   slope: number;
   start: number;
@@ -41,10 +43,7 @@ export function timeEstimate(
       point.elevation !== null
   );
   if (profile.length < 2 || ride.totalDistance <= 0) return null;
-  const count = Math.max(
-    1,
-    Math.min(20000, Math.floor(ride.totalDistance / 100))
-  );
+  const count = stretchCount(ride.totalDistance);
   const step = ride.totalDistance / count;
   let index = 0;
   function elevation(distance: number) {
@@ -71,18 +70,21 @@ export function timeEstimate(
   for (let i = 0; i < count; i++) {
     const height = elevation((i + 1) * step);
     const slope = (height - previous) / step;
+    const ground = ride.surface?.[i];
     const speed = foot
-      ? footSpeed(slope, seconds[i] / 3600, settings, inspect)
+      ? footSpeed(slope, seconds[i] / 3600, settings, inspect, ground)
       : speedOnSlope(
           slope,
           seconds[i] / 3600,
           settings,
           options?.physics,
-          inspect
+          inspect,
+          ground
         );
     if (options?.trace)
       options.trace({
         ...balance,
+        surface: ground ?? 'unknown',
         from: i * step,
         to: (i + 1) * step,
         height: previous,

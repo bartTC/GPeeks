@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="GPeeks fixtures" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>Overlap</name>
+    <desc>Unusable surface data (overlap).</desc>
+    <extensions>
+      <gpeeks:surface xmlns:gpeeks="urn:gpeeks:gpx:1" unit="m" track="d4540506">
+        <gpeeks:span from="0" to="100" kind="asphalt"/>
+        <gpeeks:span from="99" to="200" kind="compacted"/>
+        <gpeeks:span from="200" to="300" kind="gravel"/>
+        <gpeeks:span from="300" to="400" kind="cobbles"/>
+        <gpeeks:span from="400" to="500" kind="dirt"/>
+        <gpeeks:span from="500" to="600" kind="unknown"/>
+      </gpeeks:surface>
+    </extensions>
+  </metadata>
+  <trk>
+    <name>Overlap</name>
+    <trkseg>
+      <trkpt lat="0.00000" lon="0.00000"><ele>10</ele></trkpt>
+      <trkpt lat="0.00000" lon="0.00270"><ele>10</ele></trkpt>
+      <trkpt lat="0.00000" lon="0.00540"><ele>10</ele></trkpt>
+    </trkseg>
+  </trk>
+</gpx>

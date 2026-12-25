@@ -104,6 +104,7 @@ test('gpx parity with mac', async () => {
               )
             },
             points: t.points.length,
+            surface: t.surface ?? [],
             waypoints: t.waypoints.length,
             kind: t.kind,
             hasLine: t.hasLine,
@@ -124,6 +125,7 @@ test('gpx parity with mac', async () => {
   );
   expect(results.length).toBe(paths.length);
   const plans: Record<string, unknown> = {};
+  const surfaces = new Map<string, string[]>();
   paths.forEach((file, index) => {
     const [name, summary] = results[index] as [string, any];
     const message = `file=${file}`;
@@ -138,6 +140,15 @@ test('gpx parity with mac', async () => {
     expect(summary, message).not.toBeNull();
     plans[file] = summary.plan;
     expect(summary.points, message).toBe(row.points);
+    if (row.surfaceCounts) {
+      const counts: Record<string, number> = {};
+      for (const kind of summary.surface)
+        counts[kind] = (counts[kind] ?? 0) + 1;
+      expect(counts, message).toEqual(row.surfaceCounts);
+    } else {
+      expect(summary.surface, message).toEqual(row.surface ?? []);
+    }
+    if (summary.surface.length) surfaces.set(file, summary.surface);
     expect(summary.waypoints, message).toBe(row.waypoints ?? 0);
     expect(summary.kind, message).toBe(row.kind ?? 'track');
     expect(summary.hasLine, message).toBe(row.hasLine ?? true);
@@ -176,6 +187,22 @@ test('gpx parity with mac', async () => {
         env: { ...process.env, GPEEKS_COMPANION_TIMES: report },
         stdio: 'inherit'
       });
+      // Reopen the files written by the Mac, with the network unavailable.
+      await t.context.setOffline(true);
+      for (const [file, original] of surfaces) {
+        await files.setInputFiles(path.join(directory, path.basename(file)));
+        const saved = await files.evaluate(async (input: HTMLInputElement) => {
+          const ride = await rideTest.gpx.readGPX(input.files![0]);
+          const session = new rideTest.forecast.RideSession(ride!);
+          return {
+            surface: ride?.surface,
+            moving: session.plan?.finish.moving
+          };
+        });
+        expect(saved.surface, file).toEqual(original);
+        const plan = plans[file] as { moving: number } | null;
+        if (plan) expectClose(saved.moving!, plan.moving, { delta: 0.01 });
+      }
     } finally {
       rmSync(directory, { recursive: true, force: true });
     }

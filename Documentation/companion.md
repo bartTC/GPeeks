@@ -53,10 +53,14 @@ but a planned stop there still delays later arrivals.
 
 ## Ride settings and missing data
 
-Companion reads settings, notes and waypoint details in the
-[`urn:gpeeks:gpx:1` extensions](file-format.md). For a waypoint without a usable
-stop or cut-off in the extension, it also recognises the corresponding
+Companion reads settings, notes, saved surface matches and waypoint details in
+the [`urn:gpeeks:gpx:1` extensions](file-format.md). For a waypoint without a
+usable stop or cut-off in the extension, it also recognises the corresponding
 `Stop … min` and `Cut-off …` entries in the GPX comment.
+
+A [saved surface](file-format.md#saved-surface) changes the
+[moving time](companion-speed.md#saved-surface) of individual stretches. It
+cannot supply missing heights or cycling settings.
 
 **Available data**
 

@@ -262,9 +262,10 @@ and for a picture that is to show one thing and not everything.
   conversation. The description of the tool says to set back what was changed
   only for a picture, to `before` in the answer, and to leave what the user
   asked to see.
-- **The surface** is shown as by its switch: where it is not known yet GPeeks
-  works it out, and asks the user in its window before it downloads map data.
-  The tool downloads none.
+- **The surface** comes from saved matches or local maps. A route whose matches
+  were explicitly removed skips automatic lookup for the rest of the session.
+  The display setting alone does not restore those matches. Missing regional
+  maps require approval before download.
 - **A picture is drawn as the display says**, though not in the window: the map
   of a picture has the kind of map and the switches as they are when it is
   taken. After a change to another kind of map it waits for those tiles, about

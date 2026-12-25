@@ -34,6 +34,7 @@
             "hover stage <row>|none  (a row of the table of stages, from 1)",
             "hover waypoint <id>|none [list|profile]  (its row in the side panel, or its symbol above the profile)",
             "climb <key> [click]  (zooms to a climb, c1, or a descent, d1, as a double click on it does; with click it is marked and shown in the list, as one click on its flag does)",
+            "surface remove|on|off  (remove matches or toggle surface display)",
             "undo",
             "redo", "save", "rename <name>  (gives the track that name)",
             "rename  (opens the panel that asks for the name)",
@@ -291,6 +292,14 @@
             case "rename":
                 let name = String(line.dropFirst(6)).trimmingCharacters(in: .whitespaces)
                 if name.isEmpty { try model.askForName() } else { try model.rename(to: name) }
+            case "surface":
+                let model = try model
+                switch try word(1) {
+                case "remove": model.removeSurface()
+                case "on": model.showSurface(true)
+                case "off": model.showSurface(false)
+                default: throw Problem(text: "surface remove|on|off")
+                }
             case "undo": try model.undo()
             case "redo": try model.redo()
             case "save": try model.saveNow()
@@ -462,6 +471,11 @@
             if case .loading = model.supplyState { busy.append("supply") }
             if case .loading = model.elevationState { busy.append("elevation") }
             state["busy"] = busy
+            state["surface"] =
+                [
+                    "label": model.surfaceControlTitle, "shown": model.showsSurface,
+                    "spans": model.surfaceSpans.count, "canRemove": model.canRemoveSurface,
+                ] as [String: Any]
             state["file"] = model.fileURL?.path
             state["error"] = model.errorMessage
             state["notice"] = model.notice?.text

@@ -27,6 +27,8 @@ extension AllTests {
                 let descent: Double?
                 let waypointKm: [Double?]?
                 let kinds: [String]?
+                let surface: [String]?
+                let surfaceCounts: [String: Int]?
             }
 
             private enum Key: CodingKey { case error, line }
@@ -99,6 +101,12 @@ extension AllTests {
                     if let ascent = row.ascent { #expect(abs(track.ascent - ascent) < 0.01) }
                     if let descent = row.descent { #expect(abs(track.descent - descent) < 0.01) }
                     if let kinds = row.kinds { #expect(track.waypoints.map(\.kind.rawValue) == kinds) }
+                    let surface = track.savedSurface.map(\.gpxName)
+                    if let counts = row.surfaceCounts {
+                        #expect(Dictionary(grouping: surface, by: { $0 }).mapValues(\.count) == counts)
+                    } else {
+                        #expect(surface == (row.surface ?? []))
+                    }
                     if let positions = row.waypointKm {
                         #expect(track.waypoints.count == positions.count)
                         for (waypoint, km) in zip(track.waypoints, positions) {
@@ -152,7 +160,8 @@ extension AllTests {
             TrackMapView(
                 track: track, loadCount: 1, kind: .standard, timeZone: model.timeZone, colorByGrade: true,
                 gradeSpans: model.gradeSpans(detail: true, climbs: true, descents: true),
-                surfaceSpans: [], climbs: model.climbs + model.descents, waypoints: model.shownWaypoints,
+                surfaceSpans: model.surfaceSpans, climbs: model.climbs + model.descents,
+                waypoints: model.shownWaypoints,
                 waypointVersion: 1, activeWaypoint: nil, hoveredWaypoint: nil, showKmMarkers: true, zoom: nil,
                 hoverIndex: 0, lineWidth: 3.5, darkMode: true,
                 highlight: track.totalDistance > 0 ? track.fullRange : nil,
@@ -172,6 +181,7 @@ extension AllTests {
             model.saveNow()
             let back = try GPXLoader.load(url: copy)
             #expect(back.points.count == track.points.count)
+            #expect(back.savedSurface == track.savedSurface)
             #expect(back.name == track.name)
             #expect(model.errorMessage == nil)
             #expect(!model.hasUnsavedChanges)
@@ -181,7 +191,7 @@ extension AllTests {
         // A temporary WebKit report from just companion-test parity. Keep the fixture assertions
         // above independent, so both readers cannot silently agree on a wrong expectation.
         @Test(.enabled(if: ProcessInfo.processInfo.environment["GPEEKS_COMPANION_TIMES"] != nil))
-        func companionTimes() throws {
+        func companionTimes() async throws {
             struct Plan: Decodable {
                 let movingEvery50m: [Double]
                 let moving: Double
@@ -219,6 +229,19 @@ extension AllTests {
                 let browser = try #require(plans[path], "Missing WebKit result for \(path)")
                 let track = try load(path)
                 let settings = track.settings ?? .defaults
+                // Give WebKit a fresh Mac export, including newly grouped and rounded ranges.
+                if !track.savedSurface.isEmpty {
+                    let target = URL(fileURLWithPath: file).deletingLastPathComponent()
+                        .appendingPathComponent(Self.url(path).lastPathComponent)
+                    if path == "surface/hiking.gpx" {
+                        let refreshed = try await SavedSurfaceTests.refreshedHike(needsDownload: true)
+                        try FileManager.default.copyItem(at: refreshed, to: target)
+                    } else {
+                        try GPXWriter.write(
+                            track.waypoints, settings: settings, source: Self.url(path), to: target, in: .gmt,
+                            surface: GPXSurface(track, kinds: track.savedSurface))
+                    }
+                }
                 guard let estimate = TimeEstimate(track: track, settings: settings.pace) else {
                     #expect(browser == nil, "\(path)")
                     continue

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="GPeeks fixtures" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata>
+    <name>Short</name>
+    <desc>A 50 m path without heights.</desc>
+    <extensions>
+      <gpeeks:surface xmlns:gpeeks="urn:gpeeks:gpx:1" unit="m" track="5d5ef7af">
+        <gpeeks:span from="0" to="50" kind="gravel"/>
+      </gpeeks:surface>
+    </extensions>
+  </metadata>
+  <trk>
+    <name>Short</name>
+    <trkseg>
+      <trkpt lat="0.00000" lon="0.00000"></trkpt>
+      <trkpt lat="0.00000" lon="0.00045"></trkpt>
+    </trkseg>
+  </trk>
+</gpx>

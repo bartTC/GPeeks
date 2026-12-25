@@ -235,6 +235,11 @@ content during saves.
 
 : `GPXLoader` and what it returns: track, points, stretches, climbs, waypoints.
 
+`GPXSurface.swift`
+
+: Validates the track checksum and surface spans, maps them to calculation
+stretches and combines adjacent matches for saving and sharing.
+
 `GPXCompatibility.swift`
 
 : Checks the minimum reader and writer levels and supplies the declaration on

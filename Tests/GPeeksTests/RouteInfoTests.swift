@@ -215,9 +215,6 @@ extension AllTests {
         /// everywhere and an assistant was told nothing of the surface. Now it is worked out from
         /// what is on the Mac whether shown or not; here that is gravel all along.
         @Test func theSurfaceComesFromTheMacWithoutBeingShown() async throws {
-            var pinned = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
-            pinned[ViewerModel.surfaceOnDiskKey] = true
-            UserDefaults.standard.setVolatileDomain(pinned, forName: UserDefaults.argumentDomain)
             let asphalt = try opened()
             let model = ViewerModel()
             model.surfaceOnDisk = { track in Array(repeating: .gravel, count: track.stretchCount) }
@@ -236,9 +233,6 @@ extension AllTests {
         /// Without map data on the Mac nothing is downloaded and nothing asked: the surface stays
         /// unknown, and the assistant is told what the user can do about it.
         @Test func withoutMapDataTheAssistantIsToldHowToGetTheSurface() async throws {
-            var pinned = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
-            pinned[ViewerModel.surfaceOnDiskKey] = true
-            UserDefaults.standard.setVolatileDomain(pinned, forName: UserDefaults.argumentDomain)
             let model = ViewerModel()
             let tries = Tries()
             model.surfaceOnDisk = { _ in

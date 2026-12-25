@@ -569,9 +569,121 @@ for sport, speed, rate, pause in [("hiking", 5, 200, 6), ("running", 12, 400, 12
            ['stop="15" cutoff="2027-07-23T21:55:00Z"', 'stop="5" cutoff="2027-07-24T00:10:00+02:00"'])
 
 
+# ---------------------------------------------------------------- saved surfaces
+
+def surface(track_id, spans):
+    rows = "".join(f'        <gpeeks:span from="{a}" to="{b}" kind="{kind}"/>\n' for a, b, kind in spans)
+    return f'      <gpeeks:surface {OWN} unit="m" track="{track_id}">\n{rows}      </gpeeks:surface>\n'
+
+
+# Three equatorial points, about 600.45 m. The six midpoints are near 50, 150, ... 550 m.
+flat = [(0, x, 10) for x in (0, 0.0027, 0.0054)]
+mixed = surface("d4540506", [(i * 100, i * 100 + 100, kind) for i, kind in
+                             enumerate(["asphalt", "compacted", "gravel", "cobbles", "dirt", "unknown"])])
+checkpoint = wpt(0, 0.0027, "Water", own='kind="water" stop="2" cutoff="2027-07-23T09:00:00Z"')
+for sport, pace in [("cycling", 'power="150" mass="90" bike="road"'), ("hiking", 'flatspeed="4.5"'),
+                    ("running", 'flatspeed="10"')]:
+    plan = (f'      <gpeeks:settings {OWN} sport="{sport}" {pace} fatigue="0" pause="5" '
+            'start="2027-07-23T08:00:00Z" cutoff="2027-07-23T10:00:00Z"/>\n')
+    simple("surface", sport + ".gpx", "Three points and six different surfaces on a flat track.",
+           "Check the stop halfway and the slower gravel and dirt stretches without regional data.", flat,
+           checkpoint, '    <extensions>\n' + plan + mixed + '    </extensions>\n')
+
+simple("surface", "short.gpx", "A 50 m path without heights.", "One gravel stretch, no estimate.",
+       [(0, 0, None), (0, 0.00045, None)],
+       metadata='    <extensions>\n' + surface("5d5ef7af", [(0, 50, "gravel")]) + '    </extensions>\n')
+add("surface", "segments.gpx", "Two 100 m segments separated by a gap.", "The second starts on dirt.",
+    gpx("Gap", "The gap adds no distance.", track([(0, 0, 10), (0, 0.0009, 10)]) +
+        track([(0, 0.0018, 10), (0, 0.0027, 10)]),
+        metadata='    <extensions>\n' + surface("edab355d", [(0, 100, "asphalt"), (100, 200, "dirt")]) + '    </extensions>\n'))
+
+for name, block in [
+    ("gap", mixed.replace('from="100"', 'from="101"')),
+    ("overlap", mixed.replace('from="100"', 'from="99"')),
+    ("incomplete", mixed.replace('to="600"', 'to="599"')),
+    ("invalid-number", mixed.replace('to="100"', 'to="NaN"')),
+    ("missing", mixed.replace('kind="gravel"', '')),
+    ("other-kind", mixed.replace('kind="gravel"', 'kind="other"')),
+    ("duplicate", mixed + mixed),
+    ("foreign", mixed.replace("urn:gpeeks:gpx:1", "urn:other")),
+    ("stale", mixed.replace("d4540506", "00000000")),
+    ("nested", '<other>' + mixed + '</other>'),
+]:
+    simple("surface", name + ".gpx", "Unusable surface data (" + name + ").",
+           "Read the entire route without using any saved surface.", flat, metadata='    <extensions>\n' + block + '    </extensions>\n')
+
+
+# A fictional mountain course. Only the approximate surface mix, number of
+# runs and range of run lengths reflect a long mixed-terrain ride. All runs
+# below are invented and measured in calculation stretches of about 100 m.
+mountain_runs = [
+    ("gravel", 2), ("asphalt", 24), ("cobbles", 3), ("asphalt", 42), ("cobbles", 2),
+    ("asphalt", 55), ("gravel", 25), ("asphalt", 6), ("gravel", 28), ("asphalt", 10),
+    ("gravel", 3), ("asphalt", 22), ("cobbles", 3), ("gravel", 16), ("compacted", 13),
+    ("asphalt", 12), ("dirt", 4), ("asphalt", 8), ("dirt", 11), ("gravel", 49),
+    ("asphalt", 1), ("dirt", 119), ("asphalt", 65), ("cobbles", 7), ("asphalt", 3),
+    ("cobbles", 10), ("asphalt", 16), ("dirt", 16), ("gravel", 7), ("compacted", 11),
+    ("cobbles", 12), ("asphalt", 32), ("dirt", 24), ("cobbles", 4), ("gravel", 38),
+    ("asphalt", 26), ("gravel", 4), ("dirt", 20), ("asphalt", 5), ("dirt", 9),
+    ("gravel", 9), ("dirt", 7), ("gravel", 26), ("asphalt", 14), ("cobbles", 3),
+    ("asphalt", 34), ("gravel", 8), ("asphalt", 17), ("gravel", 1), ("asphalt", 10),
+    ("gravel", 23), ("asphalt", 80), ("gravel", 14), ("asphalt", 16), ("dirt", 30),
+    ("asphalt", 9), ("unknown", 1), ("gravel", 22), ("cobbles", 2), ("asphalt", 68),
+    ("gravel", 11), ("asphalt", 1), ("gravel", 12), ("asphalt", 20), ("gravel", 43),
+    ("asphalt", 4), ("gravel", 19), ("cobbles", 5), ("asphalt", 18), ("gravel", 73),
+    ("cobbles", 2), ("gravel", 10), ("asphalt", 2), ("gravel", 58), ("cobbles", 2),
+    ("gravel", 108), ("dirt", 40), ("asphalt", 36), ("gravel", 55), ("asphalt", 7),
+    ("gravel", 21), ("asphalt", 13), ("gravel", 17), ("asphalt", 15), ("gravel", 33),
+    ("asphalt", 23), ("gravel", 6), ("asphalt", 19), ("gravel", 15), ("asphalt", 6),
+    ("gravel", 1), ("asphalt", 12), ("gravel", 20), ("asphalt", 30), ("gravel", 13),
+    ("asphalt", 39), ("gravel", 30),
+]
+
+# Ten 20 km sections, each with a 370 m and a 170 m climb before scaling.
+# The factors sum to 8, giving 4,320 m of ascent and descent. The 1 km
+# spacing deliberately leaves most surface changes between recorded points.
+relief = [0, 0, 70, 190, 350, 370, 310, 200, 50, 0, 0, 35, 110, 170, 140, 80, 20, 0, 0, 0]
+heights = [100 + h * scale // 100 for scale in (100, 60, 120, 80, 40, 80, 120, 40, 60, 100)
+           for h in relief] + [100]
+# On the equator 1.799 degrees give 200,039.67 m. Round the longitude
+# explicitly to the precision of trkpt so the waypoint coordinates agree.
+mountain = [(0, -((i * 8995 + 5) // 10) / 100000, h) for i, h in enumerate(heights)]
+spans = []
+end = 0
+for kind, count in mountain_runs:
+    start_index = end
+    end += count
+    spans.append((round(start_index * 200039.67 / 2000), round(end * 200039.67 / 2000), kind))
+assert end == 2000
+terrain = surface("636f26cc", spans)
+
+# Use the same input for each pair apart from the optional surface block.
+for sport, pace, hours in [
+    ("cycling", 'power="165" mass="95" bike="gravel" maxspeed="45"', (2, 5, 8, 12, 16, 18)),
+    ("hiking", 'flatspeed="5" climbrate="300"', (7, 18, 30, 45, 59, 70)),
+    ("running", 'flatspeed="10" climbrate="600"', (3, 8, 14, 21, 28, 32)),
+]:
+    def deadline(elapsed):
+        day, hour = divmod(18 + elapsed, 24)
+        return f"2027-07-{23 + day}T{hour:02}:00:00Z"
+
+    stops = "".join(wpt(*mountain[i][:2], f"Station {n}", own=f'kind="water" stop="{minutes}" cutoff="{deadline(hour)}"')
+                    for n, (i, minutes, hour) in enumerate(zip((25, 65, 103, 145, 180), (5, 20, 10, 30, 5), hours), 1))
+    settings = (f'      <gpeeks:settings {OWN} sport="{sport}" {pace} fatigue="2" pause="5" '
+                f'start="2027-07-23T18:00:00Z" cutoff="{deadline(hours[-1])}"/>\n')
+    title = f"Mountain course ({sport})"
+    about = "200 km with 4,320 m of climbing, five stops and an evening start."
+    for suffix, block in [("", terrain), ("-plain", "")]:
+        look = ("Check 97 surface spans and compare the five cut-off margins with the plain course."
+                if block else "Same course and plan without saved surface matches.")
+        add("surface", f"mountains-{sport}{suffix}.gpx", about, look,
+            gpx(title, about, track(mountain, title), stops, '    <extensions>\n' + settings + block + '    </extensions>\n'))
+
+
 # ---------------------------------------------------------------- write
 
 TITLES = {
+    "surface": ("Saved surface data", "Compare the three sports offline. Invalid matches leave the track intact."),
     "compatibility": ("GPeeks format compatibility", "The minimum reader and writer levels are independent of the app release."),
     "tracks": ("Tracks", "What the track itself can be like."),
     "timing": ("Time estimates on foot", "Compare hiking and running on the same profiles. Distances are approximate."),

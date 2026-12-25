@@ -448,9 +448,6 @@ extension AllTests {
 
         /// The first 4 km of the line are asphalt, the other 6 gravel: 100 stretches of 100 m.
         @Test func theSurfaceInStretchesAndShares() async throws {
-            var pinned = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
-            pinned[ViewerModel.surfaceOnDiskKey] = true
-            UserDefaults.standard.setVolatileDomain(pinned, forName: UserDefaults.argumentDomain)
             let model = ViewerModel()
             model.surfaceOnDisk = { track in
                 (0..<track.stretchCount).map { $0 < track.stretchCount * 4 / 10 ? .asphalt : .gravel }

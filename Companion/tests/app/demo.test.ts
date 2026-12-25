@@ -1330,6 +1330,20 @@ test('Reset ride returns the simulator to the start with its chosen speed', asyn
   await expect(page.locator('#here')).toContainText('30.0 km left');
 });
 
+test('simulator uses the pace of the saved mixed surface', async () => {
+  await t.publish('sim');
+  const page = t.page;
+  await page.goto(t.origin + '/demo/');
+  await page.setInputFiles('#file', fixture('surface/running.gpx'));
+  await t.expectRide(page, 'running.gpx');
+  await page.locator('#timeline').tap();
+  await page.locator('#sim-toggle').tap();
+  // Six equal lengths at 6:00 min/km, one at 95% speed and one at 90%.
+  // 360 × (4 + 1/0.95 + 1/0.90) / 6 = 369.82 seconds per km.
+  await expect(page.locator('#sim-speed')).toHaveText('6:10 min/km');
+  await expect(page.locator('#pace .speed')).toHaveText('Ø 6:10 min/km');
+});
+
 test('simulator follows a running plan without a manual speed', async () => {
   await t.publish('sim');
   const page = t.page;

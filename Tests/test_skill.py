@@ -1,5 +1,6 @@
 """Check the downloadable GPeeks skill and exercise both scripts as a user would."""
 
+from collections import Counter
 import hashlib
 import json
 import re
@@ -322,6 +323,35 @@ class ScriptTests(unittest.TestCase):
         before = self.route.read_bytes()
         self.assertIn("5:00 min/km", self.settings().stdout)
         self.assertEqual(self.route.read_bytes(), before)
+
+    def test_surface_matches_the_shared_fixtures(self):
+        model = runpy.run_path(str(SKILL / "set_settings.py"))
+        for name, row in json.loads((ROOT / "Tests/GPXFixtures.json").read_text()).items():
+            if "surface" in row or "surfaceCounts" in row:
+                with self.subTest(name=name):
+                    points, kinds = model["profile"]((ROOT / "Fixtures" / name).read_text())
+                    self.assertEqual(len(points), row["points"])
+                    if "surfaceCounts" in row:
+                        self.assertEqual(Counter(kinds), row["surfaceCounts"])
+                    else:
+                        self.assertEqual(kinds, row["surface"])
+
+    def test_saved_dirt_affects_speed_and_survives_both_editors(self):
+        block = ('<g:surface xmlns:g="urn:gpeeks:gpx:1" unit="m" track="8c233272">'
+                 '<g:span from="0" to="2224" kind="dirt"/></g:surface>')
+        for sport in ("cycling", "hiking", "running"):
+            with self.subTest(sport=sport):
+                self.route.write_text(ROUTE.replace(TRACK, f"<metadata><extensions>{block}</extensions></metadata>" + TRACK))
+                self.add([{"name": "First", "km": 0}])
+                if sport == "cycling":
+                    # 24 W drag plus 61.3125 W rolling, divided by 0.97.
+                    self.settings("--speed", "18", "--mass", "100", "--bike", "road", "--fatigue", "0")
+                    self.assertEqual(self.read_route().find(META + "g:settings", NS).get("power"), "88")
+                else:
+                    self.assertIn("9.0 km/h", self.settings("--sport", sport, "--flatspeed", "10", "--fatigue", "0").stdout)
+                    self.settings("--speed", "4", "--sport", sport)
+                    self.assertEqual(self.read_route().find(META + "g:settings", NS).get("flatspeed"), "4.45")
+                self.assertEqual(self.route.read_text().count(block), 1)
 
     def test_flat_road_speed_sets_cycling_power(self):
         # At 5 m/s, drag takes 24 W and rolling resistance 24.525 W.

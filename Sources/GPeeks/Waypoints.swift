@@ -326,6 +326,7 @@ struct SharedGPX: Transferable {
     let elevations: [Double]?
     let reversed: Bool
     let zone: TimeZone
+    var surface: GPXSurface? = nil
 
     static var transferRepresentation: some TransferRepresentation {
         FileRepresentation(exportedContentType: UTType(filenameExtension: "gpx") ?? .xml) { item in
@@ -348,7 +349,7 @@ struct SharedGPX: Transferable {
         // Cut-offs are written with the offset of the track's time zone.
         try GPXWriter.write(
             waypoints, settings: settings, notes: notes, elevations: elevations, reversed: reversed, source: source,
-            to: target, in: zone)
+            to: target, in: zone, surface: surface)
         return target
     }
 }
@@ -815,7 +816,7 @@ enum GPXWriter {
         source: URL,
         to target: URL,
         in zone: TimeZone = Format.timeZone,
-        device: WaypointTarget = .current, export: WaypointExport = .current
+        device: WaypointTarget = .current, export: WaypointExport = .current, surface: GPXSurface? = nil
     ) throws {
         let data = try Data(contentsOf: source)
         var text = try documentText(data)
@@ -841,6 +842,9 @@ enum GPXWriter {
         if let settings { text = Self.text(text, with: settings, in: zone) }
         if let notes { text = Self.text(text, withNotes: notes) }
         if let name { text = Self.text(text, withName: name) }
+        if let surface {
+            text = Self.text(text, own: "surface", elements: surface.elements)
+        }
         text = Self.text(text, own: "compatibility", elements: [GPXCompatibility.element])
         // Only actual top-level waypoints are replaced. Commented examples stay byte-for-byte.
         let existing = XMLText.elements(in: text, path: ["gpx", "wpt"])

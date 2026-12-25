@@ -25,6 +25,7 @@ enum TestDefaults {
                 // The time zones at the start of Fixture.line and of the tracks in Fixtures, by the
                 // half degree: otherwise they are asked for over the network.
                 "trackTimeZones": [
+                    "0.0,0.0": "UTC",
                     "53.5,13.0": "Europe/Berlin", "54.0,13.0": "Europe/Berlin", "54.5,13.0": "Europe/Berlin",
                     "52.5,13.0": "Europe/Berlin", "49.0,13.0": "Europe/Berlin", "53.5,11.5": "Europe/Berlin",
                     "-17.0,180.0": "Pacific/Fiji", "-43.5,171.0": "Pacific/Auckland",

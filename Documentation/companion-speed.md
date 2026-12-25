@@ -7,10 +7,10 @@ replaces it.
 
 ## Cycling model
 
-Companion uses the Mac's [cycling model](time-estimate.md) for a route with
-unknown surface. It calculates the time for each stretch from the heights and
-settings in the [GPX file](companion.md). The settings describe the rider and
-bike for this particular ride.
+Companion uses the Mac's [cycling model](time-estimate.md). It calculates the
+time for each stretch from the heights, surface and settings in the
+[GPX file](companion.md). The settings describe the rider and bike for this
+particular ride.
 
 **Input**
 
@@ -63,9 +63,9 @@ the slower stretch.
 
 The GPX sport selects the
 [Mac model for hiking and running](time-estimate.md#hiking-and-running-gradient-and-ascent-limit).
-The route uses the same stretches as cycling. Companion assumes firm ground. It
-uses the following initial values for missing or invalid fields. The Mac can
-remember different personal settings.
+The route uses the same stretches as cycling. It uses the following initial
+values for missing or invalid fields. The Mac can remember different personal
+settings.
 
 | Setting                      | Hiking             | Running               |
 | ---------------------------- | ------------------ | --------------------- |
@@ -89,18 +89,31 @@ ground without fatigue. A correction to 6:30 min/km corresponds to 390 seconds
 per kilometre. Companion keeps the full precision of the conversion. Confirming
 the displayed pace unchanged preserves the original estimate.
 
-## Surface and the difference from the Mac
+## Saved surface
 
-The Mac can match the track to [surface data](surface.md) from OpenStreetMap.
-Those matches are separate from the GPX file. Companion uses the selected bike's
-rolling resistance on asphalt for every stretch. Selecting a gravel bike changes
-the bike parameters. It says nothing about which parts of the route are gravel.
+Companion reads [surface matches](file-format.md#saved-surface) from the GPX and
+uses the class at the midpoint of each stretch. It downloads no map data for
+this calculation. A missing or invalid block has the same effect as unknown
+ground throughout the route.
 
-With the same sport and settings and no surface data on the Mac, the two
-calculations use the same assumptions. For the test routes, the difference
-between the two calculations must be less than 0.01 seconds for times and
-margins. This tolerance measures agreement between implementations. Wind, ground
-conditions and actual effort can make both estimates wrong.
+| Surface            | Rolling resistance on a bike | Speed on foot before the ascent limit |
+| ------------------ | ---------------------------: | ------------------------------------: |
+| Asphalt or unknown |                          × 1 |                                   × 1 |
+| Compacted          |                        × 1.3 |                                   × 1 |
+| Gravel             |                        × 1.7 |                                × 0.95 |
+| Cobbles and paving |                        × 1.8 |                                   × 1 |
+| Dirt               |                        × 2.5 |                                × 0.90 |
+
+For example, a flat kilometre at 10 km/h takes 6 minutes on firm ground. On dirt
+the speed falls to 9 km/h, giving 6 minutes 40 seconds without fatigue or a
+speed correction. Choosing a gravel bike changes the bike parameters
+independently of the surface.
+
+With the same sport, settings and matches, the Mac and Companion calculations
+use the same assumptions. For the test routes, the difference between the two
+calculations must be less than 0.01 seconds for times and margins. This
+tolerance measures agreement between implementations. Wind, ground conditions
+and actual effort can make both estimates wrong.
 
 ## Manual correction during a ride
 

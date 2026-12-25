@@ -202,9 +202,9 @@ enum MCPTools {
             description: """
                 What the athlete rides or walks on: `shares_pct`, how much of the route or of a part of it \
                 is asphalt, cobbles, compacted, gravel, dirt or unknown, in per cent; and `surface`, the \
-                stretches of one surface each in route order. The surface is from OpenStreetMap data on this \
-                Mac; where that is missing, `surface_known` is false and a hint says what the user can do. \
-                A part with more than \(rowLimit) stretches gets the shares only: ask for a shorter part.
+                stretches of one surface each in route order. GPeeks uses matches saved in the GPX or calculated \
+                from local OpenStreetMap data. Without matches, `surface_known` is false and a hint says how to load them. \
+                A part with more than \(rowLimit) stretches gets the shares only. Ask for a shorter part.
                 """,
             arguments: [route, from, to]),
         Definition(

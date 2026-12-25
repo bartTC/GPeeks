@@ -14,11 +14,12 @@ struct DocumentSave {
     let zone: TimeZone
     let device: WaypointTarget
     let export: WaypointExport
+    var surface: GPXSurface? = nil
 
     func write() throws {
         try GPXWriter.write(
             waypoints, settings: settings, notes: notes, elevations: elevations, name: name, reversed: reversed,
-            source: source, to: target, in: zone, device: device, export: export)
+            source: source, to: target, in: zone, device: device, export: export, surface: surface)
     }
 }
 

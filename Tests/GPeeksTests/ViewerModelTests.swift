@@ -1320,9 +1320,6 @@ extension AllTests {
         /// The surface of the stretches as parts of one kind along the track, and what share of a
         /// part of the track each kind has: here asphalt for the first 40 stretches, gravel after.
         @Test func surfaceAlongTheTrack() async throws {
-            var pinned = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
-            pinned[ViewerModel.surfaceOnDiskKey] = true
-            UserDefaults.standard.setVolatileDomain(pinned, forName: UserDefaults.argumentDomain)
             let model = ViewerModel()
             model.surfaceOnDisk = { track in
                 (0..<track.stretchCount).map { $0 < 40 ? .asphalt : .gravel }
@@ -1359,9 +1356,6 @@ extension AllTests {
         /// its surface where that is shown, and with neither it is plain. The line climbs from 2
         /// to 7 km and goes down at 5 % from 7 to 10 km; the first 4 km are asphalt, the rest gravel.
         @Test func theGradientLiesOnTheSurface() async throws {
-            var pinned = UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain)
-            pinned[ViewerModel.surfaceOnDiskKey] = true
-            UserDefaults.standard.setVolatileDomain(pinned, forName: UserDefaults.argumentDomain)
             let model = ViewerModel()
             model.surfaceOnDisk = { track in
                 (0..<track.stretchCount).map { $0 < 40 ? .asphalt : .gravel }

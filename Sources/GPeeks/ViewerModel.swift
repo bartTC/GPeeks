@@ -138,6 +138,7 @@ final class ViewerModel: ObservableObject {
     private func invalidateFileWork() {
         finishBackgroundSave()
         loadCount += 1
+        mapRevision += 1
         readGeneration += 1
         openTask?.cancel()
         openTask = nil
@@ -260,8 +261,10 @@ final class ViewerModel: ObservableObject {
     @Published var notice: Notice?
     /// Index into track.points of the point under the mouse in the elevation profile.
     @Published var hoverIndex: Int?
-    /// Changes whenever a new file is loaded, so the map can zoom to the new track.
-    @Published var loadCount = 0
+    /// Work tied to a file remains valid when only the heights change.
+    private(set) var loadCount = 0
+    /// The map also redraws the track when it gets new heights.
+    @Published private(set) var mapRevision = 0
 
     /// The part of the track shown in the elevation profile and on the map, in metres from the
     /// start; nil for the whole track.
@@ -595,21 +598,76 @@ final class ViewerModel: ObservableObject {
     }
 
     nonisolated static let showSurfaceKey = "showSurface"
+
+    /// Removing the matches affects only this route until it is opened again.
+    /// An explicit reload bypasses the old match cache and uses the regional maps.
+    private enum SurfaceMode { case automatic, removed, refresh }
+    @Published private var surfaceMode = SurfaceMode.automatic
+
+    private let surfaceDefaults: UserDefaults?
+    @Published private var surfaceEnabled: Bool
+    var showsSurface: Bool { surfaceMode != .removed && surfaceEnabled }
+
+    var surfaceControlTitle: String {
+        if !surface.isEmpty { return L("Show Surface") }
+        if case .loading = surfaceState { return L("Loading Surface Data…") }
+        if surfaceDiskTask != nil { return L("Loading Surface Data…") }
+        if case .needsData = surfaceState { return L("Load Surface Data…") }
+        return L("Load Surface Data")
+    }
+
+    func showSurface(_ enabled: Bool) {
+        if enabled && surfaceMode == .removed { surfaceMode = .refresh }
+        if surfaceEnabled != enabled {
+            surfaceEnabled = enabled
+            surfaceDefaults?.set(enabled, forKey: Self.showSurfaceKey)
+        }
+        updateSurface()
+    }
+
+    var canRemoveSurface: Bool { !readOnly && !surface.isEmpty }
+
+    func removeSurface() {
+        guard canRemoveSurface else { return }
+        endEditing()
+        recorded.surface = surface
+        restoreSurface([])
+        record(L("Remove Surface Data"))
+        fileChanged()
+    }
+
+    private func restoreSurface(_ kinds: [SurfaceKind]) {
+        surfaceTask?.cancel()
+        surfaceTask = nil
+        surfaceDiskTask?.cancel()
+        surfaceDiskTask = nil
+        surfaceState = .idle
+        surfaceMode = kinds.isEmpty ? .removed : .automatic
+        setSurface(kinds)
+    }
+
     /// Whether the surface is worked out from what is on this Mac while it is not shown. On,
     /// but for the tests, which look for nothing in map data.
     nonisolated static let surfaceOnDiskKey = "surfaceOnDisk"
     /// Finds the surface from what is on this Mac alone (SurfaceLoader.onDisk). A test puts
     /// its own in place.
-    var surfaceOnDisk: @Sendable (GPXTrack) async throws -> [SurfaceKind]? = { try await SurfaceLoader.onDisk(for: $0) }
+    var surfaceOnDisk: (@Sendable (GPXTrack) async throws -> [SurfaceKind]?)? = {
+        try await SurfaceLoader.onDisk(for: $0)
+    }
     /// Working out the surface from what is on this Mac, while it is not shown.
-    private(set) var surfaceDiskTask: Task<Void, Never>?
+    @Published private(set) var surfaceDiskTask: Task<Void, Never>?
     /// Whether that was tried for the open file: once is enough, until map data comes.
     private var surfaceDiskTried = false
     /// The surface along the track, once fetched; empty before.
     @Published private(set) var surfaceSpans: [SurfaceSpan] = []
     @Published private(set) var surfaceState = SurfaceState.idle
     private var surface: [SurfaceKind] = []
-    private var surfaceTask: Task<Void, Never>?
+    private(set) var surfaceTask: Task<Void, Never>?
+    // Tests supply regional maps and results without touching the network or the user's cache.
+    var prepareSurfaceMaps = MapDataLoader.prepare
+    var readSurface = SurfaceLoader.load
+    var cachedSurface = SurfaceLoader.cached
+    var storeSurface = SurfaceLoader.store
 
     /// The file the track came from, or was last saved to.
     @Published private(set) var fileURL: URL?
@@ -669,7 +727,13 @@ final class ViewerModel: ObservableObject {
     private var settingsObserver: NSObjectProtocol?
     private var resignObserver: NSObjectProtocol?
 
-    init() {
+    init(surfaceDefaults: UserDefaults? = .standard) {
+        // A nil store lets a test exercise the switch without starting lookups in other windows.
+        self.surfaceDefaults = surfaceDefaults
+        surfaceEnabled = surfaceDefaults?.bool(forKey: Self.showSurfaceKey) ?? false
+        // Keep the lookup local to this window. A test supplying matches for
+        // one route must not start map reads in other open windows.
+        if UserDefaults.standard.object(forKey: Self.surfaceOnDiskKey) as? Bool == false { surfaceOnDisk = nil }
         // Scrolling moves a label or a row away from under the mouse without the mouse
         // leaving it, so nothing says that it is no longer pointed at.
         scrollMonitor = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel, .magnify]) { [weak self] event in
@@ -783,7 +847,9 @@ final class ViewerModel: ObservableObject {
                     && $0.elevation == $1.elevation
             }
         if loaded.readOnly && !readOnly && !askReadOnly(loaded.requirements) { return }
-        guard sameRoute && track.requirements == loaded.requirements else {
+        guard sameRoute, track.segments.map(\.count) == loaded.segments.map(\.count),
+            track.savedSurface == loaded.savedSurface, track.requirements == loaded.requirements
+        else {
             show(loaded, waypoints: loaded.waypoints, from: url)
             return
         }
@@ -794,6 +860,15 @@ final class ViewerModel: ObservableObject {
         savedName = loaded.name
         notes = loaded.notes
         savedNotes = loaded.notes
+        // The disk snapshots can agree even when a removal or its undo is still unsaved.
+        if hasUnsavedChanges && surface != loaded.savedSurface {
+            restoreSurface(loaded.savedSurface)
+            if surface.isEmpty {
+                surfaceMode = .automatic
+                surfaceDiskTried = false
+                updateSurface()
+            }
+        }
         estimate = TimeEstimate(track: track, settings: settings, surface: surface)
         waypoints = loaded.waypoints
         editingWaypoint = edited.flatMap { old in
@@ -963,11 +1038,10 @@ final class ViewerModel: ObservableObject {
         fileURL = url
         saveURL = nil
         hoverIndex = nil
-        estimate = TimeEstimate(track: loaded, settings: settings, surface: surface)
+        surfaceMode = .automatic
+        setSurface(loaded.savedSurface, newTrack: true)
         detectClimbs()
-        updateDaylight()
         setZoom(nil)
-        setSurface([])
         surfaceState = .idle
         updateSurface()
         resetSupply()
@@ -1129,7 +1203,7 @@ final class ViewerModel: ObservableObject {
         switch supplyState {
         case .loading: return
         case .failed where !retry: return
-        case .needsData where !download: return
+        case .needsData where !retry && !download: return
         default: break
         }
         if let cached = SupplyLoader.cached(for: track) {
@@ -1183,7 +1257,7 @@ final class ViewerModel: ObservableObject {
                 self.supplyLoaded = true
                 self.supplyState = .idle
                 // The surface was waiting for the same map data; not shown, it can be worked out now.
-                if case .needsData = self.surfaceState { self.updateSurface(download: true) }
+                if case .needsData = self.surfaceState { self.updateSurface(retry: true) }
                 if self.surface.isEmpty {
                     self.surfaceDiskTried = false
                     self.updateSurface()
@@ -1219,7 +1293,7 @@ final class ViewerModel: ObservableObject {
     /// has something to say, else the supply's. Both read the same files, and there is one
     /// place in the window that shows it and asks for the download.
     var mapDataState: SurfaceState {
-        if UserDefaults.standard.bool(forKey: Self.showSurfaceKey), surfaceState != .idle { return surfaceState }
+        if showsSurface, surfaceState != .idle { return surfaceState }
         guard SupplySettings.shown else { return .idle }
         switch supplyState {
         case .idle: return .idle
@@ -1230,17 +1304,20 @@ final class ViewerModel: ObservableObject {
     }
 
     var mapDataProgress: SurfaceProgress {
-        UserDefaults.standard.bool(forKey: Self.showSurfaceKey) && surfaceState != .idle
+        showsSurface && surfaceState != .idle
             ? surfaceProgress : supplyProgress
     }
 
-    /// The user agreed to the download, or wants another try. Only one of the two fetches
-    /// the files; the other one follows when they are there.
-    func fetchMapData() {
-        if UserDefaults.standard.bool(forKey: Self.showSurfaceKey), surfaceState != .idle {
-            updateSurface(retry: true, download: true)
+    /// Only the Download button grants consent. A retry or a lookup following
+    /// another lookup checks again for missing regions before fetching anything.
+    func fetchMapData(download: Bool = false) {
+        if download {
+            guard case .needsData = mapDataState else { return }
+        }
+        if showsSurface, surfaceState != .idle {
+            updateSurface(retry: true, download: download)
         } else {
-            updateSupply(retry: true, download: true)
+            updateSupply(retry: true, download: download)
         }
     }
 
@@ -1314,9 +1391,9 @@ final class ViewerModel: ObservableObject {
     /// it is worked out only from what is on this Mac, for the time estimate and for what an
     /// assistant asks: nothing is downloaded, nothing is asked, and nothing is said when it is not there.
     func updateSurface(retry: Bool = false, download: Bool = false) {
-        guard let track, track.totalDistance > 0, surface.isEmpty else { return }
-        guard UserDefaults.standard.bool(forKey: Self.showSurfaceKey) else {
-            findSurfaceOnDisk(track)
+        guard let track, track.totalDistance > 0, surface.isEmpty, surfaceMode != .removed else { return }
+        guard showsSurface else {
+            if surfaceMode == .automatic { findSurfaceOnDisk(track) }
             return
         }
         // Shown, the surface is fetched as usual; what was being worked out unasked gives way.
@@ -1325,10 +1402,10 @@ final class ViewerModel: ObservableObject {
         switch surfaceState {
         case .loading: return
         case .failed where !retry: return
-        case .needsData where !download: return
+        case .needsData where !retry && !download: return
         default: break
         }
-        if let kinds = SurfaceLoader.cached(for: track) {
+        if surfaceMode == .automatic, let kinds = cachedSurface(track) {
             setSurface(kinds)
             surfaceState = .idle
             return
@@ -1337,6 +1414,8 @@ final class ViewerModel: ObservableObject {
         let count = track.stretchCount
         let load = loadCount
         guard !samples.isEmpty else { return }
+        let prepare = prepareSurfaceMaps
+        let read = readSurface
         startSurfacePhase(L("Looking up the region …"), at: 0)
         surfaceTask = Task { [weak self] in
             do {
@@ -1344,7 +1423,7 @@ final class ViewerModel: ObservableObject {
                 let places = stride(from: 0, to: samples.count, by: 30).map {
                     (latitude: samples[$0].latitude, longitude: samples[$0].longitude)
                 }
-                let prepared = try await MapDataLoader.prepare(places: places, download: download) {
+                let prepared = try await prepare(places, download) {
                     [weak self] phase, text, value in
                     Task { @MainActor [weak self] in
                         guard let self, self.loadCount == load, case .loading = self.surfaceState,
@@ -1364,30 +1443,32 @@ final class ViewerModel: ObservableObject {
                 }
                 let label = L("Reading the map data …")
                 self?.startSurfacePhase(label, at: 0)
-                let kinds = try await SurfaceLoader.load(
-                    samples: samples, stretchCount: count, files: extracts.map(\.file)
-                ) { [weak self] value in
+                let kinds = try await read(samples, count, extracts.map(\.file)) { [weak self] value in
                     Task { @MainActor [weak self] in self?.setSurfaceProgress(label, label, value, load) }
                 }
                 guard let self, self.loadCount == load, !Task.isCancelled, let track = self.track else { return }
-                SurfaceLoader.store(kinds, for: track)
+                self.storeSurface(kinds, track)
                 self.setSurface(kinds)
+                self.surfaceMode = .automatic
                 self.surfaceState = .idle
                 // The supply was waiting for the same map data.
-                if case .needsData = self.supplyState { self.updateSupply(download: true) }
+                if case .needsData = self.supplyState { self.updateSupply(retry: true) }
             } catch {
-                guard let self, self.loadCount == load, !Task.isCancelled, !(error is CancellationError) else { return }
-                self.surfaceState = .failed(error.localizedDescription)
+                guard let self, self.loadCount == load, !Task.isCancelled else { return }
+                if error is CancellationError || (error as? URLError)?.code == .cancelled {
+                    self.surfaceState = .idle
+                    if self.surfaceMode == .refresh { self.surfaceMode = .removed }
+                } else {
+                    self.surfaceState = .failed(error.localizedDescription)
+                }
             }
         }
     }
 
     private func findSurfaceOnDisk(_ track: GPXTrack) {
-        let wanted = UserDefaults.standard.object(forKey: Self.surfaceOnDiskKey) as? Bool ?? true
-        guard wanted, !surfaceDiskTried, surfaceDiskTask == nil, surfaceState == .idle else { return }
+        guard let find = surfaceOnDisk, !surfaceDiskTried, surfaceDiskTask == nil, surfaceState == .idle else { return }
         surfaceDiskTried = true
         let load = loadCount
-        let find = surfaceOnDisk
         surfaceDiskTask = Task { [weak self] in
             let kinds = try? await find(track)
             guard let self, self.loadCount == load, !Task.isCancelled else { return }
@@ -1420,8 +1501,8 @@ final class ViewerModel: ObservableObject {
         surfaceState = .loading(label, value)
     }
 
-    private func setSurface(_ kinds: [SurfaceKind]) {
-        let changed = kinds != surface
+    private func setSurface(_ kinds: [SurfaceKind], newTrack: Bool = false) {
+        let changed = newTrack || kinds != surface
         surface = kinds
         // Rougher ground rolls harder: the times are worked out anew with what is known now.
         if changed, let track {
@@ -1783,12 +1864,25 @@ final class ViewerModel: ObservableObject {
     /// Whether the track runs the other way round than in the file on disk: saving turns it there too.
     private(set) var reversedSinceSave = false
 
+    private var surfaceForSave: GPXSurface? {
+        guard let track else { return nil }
+        if let matches = GPXSurface(track, kinds: surface) { return matches }
+        return surfaceMode != .automatic || !track.savedSurface.isEmpty ? .remove : nil
+    }
+
+    /// A completed local match enables Save without dirtying a file just by opening it.
+    var canSave: Bool {
+        if hasUnsavedChanges { return true }
+        if case .matches = surfaceForSave { return track?.savedSurface.isEmpty == true }
+        return false
+    }
+
     /// What the share button hands on: the file as saving would write it now.
     var shared: SharedGPX? {
         guard !readOnly, track != nil, let source = fileURL else { return nil }
         return SharedGPX(
             source: source, waypoints: waypoints, settings: fileSettings, notes: notes, elevations: loadedElevations,
-            reversed: reversedSinceSave, zone: timeZone)
+            reversed: reversedSinceSave, zone: timeZone, surface: surfaceForSave)
     }
 
     private func resetElevation() {
@@ -1879,7 +1973,7 @@ final class ViewerModel: ObservableObject {
         detectClimbs()
         setZoom(nil)
         // The map draws the track anew, now with its colours.
-        loadCount += 1
+        mapRevision += 1
         updateSurface()
         waypointsChanged()
     }
@@ -1905,7 +1999,10 @@ final class ViewerModel: ObservableObject {
             list.sort { ($0.distance ?? .infinity) < ($1.distance ?? .infinity) }
         }
         place(&waypoints)
-        changeSnapshots { place(&$0.waypoints) }
+        changeSnapshots { snapshot in
+            place(&snapshot.waypoints)
+            snapshot.surface?.reverse()
+        }
         // The stretches are as many and as long as before: the surface is the same, backwards.
         // What is still being worked out for the old order is of no use.
         surfaceTask?.cancel()
@@ -1914,10 +2011,7 @@ final class ViewerModel: ObservableObject {
         surfaceDiskTask = nil
         surfaceDiskTried = false
         if case .loading = surfaceState { surfaceState = .idle }
-        let kinds = Array(surface.reversed())
-        surface = []
-        setSurface(kinds)
-        estimate = TimeEstimate(track: turned, settings: settings, surface: surface)
+        setSurface(Array(surface.reversed()), newTrack: true)
         detectClimbs()
         selectedSection = nil  // the numbering has changed
         hoveredClimb = nil
@@ -1939,6 +2033,9 @@ final class ViewerModel: ObservableObject {
         var settings: FileSettings
         var name = ""
         var notes = ""
+        // Only a surface edit restores matches. Undoing a note or waypoint
+        // must never roll back a lookup that completed in the meantime.
+        var surface: [SurfaceKind]?
     }
 
     /// The state as it is now.
@@ -2045,17 +2142,23 @@ final class ViewerModel: ObservableObject {
         }
     }
 
+    private func inverse(of step: Step) -> Step {
+        var before = recorded
+        if step.before.surface != nil { before.surface = surface }
+        return Step(before: before, name: step.name)
+    }
+
     func undo() {
         endEditing()
         guard track != nil, let step = undoStack.popLast() else { return }
-        redoStack.append(Step(before: recorded, name: step.name))
+        redoStack.append(inverse(of: step))
         restore(step.before)
     }
 
     func redo() {
         endEditing()
         guard track != nil, let step = redoStack.popLast() else { return }
-        undoStack.append(Step(before: recorded, name: step.name))
+        undoStack.append(inverse(of: step))
         restore(step.before)
     }
 
@@ -2074,7 +2177,8 @@ final class ViewerModel: ObservableObject {
         trackName = snapshot.name
         notes = snapshot.notes
         restoring = false
-        recorded = snapshot
+        if let kinds = snapshot.surface { restoreSurface(kinds) }
+        recorded = self.snapshot
         lastChange = nil
         let ids = Set(waypoints.map(\.id))
         if let id = editingWaypoint, !ids.contains(id) { editingWaypoint = nil }
@@ -2160,7 +2264,7 @@ final class ViewerModel: ObservableObject {
             waypoints: waypoints, settings: fileSettings, notes: notes, elevations: loadedElevations,
             name: trackName == savedName ? nil : trackName, reversed: reversedSinceSave, source: source,
             target: saveURL ?? source,
-            zone: timeZone, device: .current, export: .current)
+            zone: timeZone, device: .current, export: .current, surface: surfaceForSave)
         saveSequence += 1
         let sequence = saveSequence
         pendingSave = DocumentSaveJob(request: request, revision: documentRevision) { [weak self] in
@@ -2180,6 +2284,9 @@ final class ViewerModel: ObservableObject {
             let request = job.request
             if loadedElevations == request.elevations { loadedElevations = nil }
             if request.reversed { reversedSinceSave.toggle() }
+            if let snapshot = request.surface {
+                track?.savedSurface = reversedSinceSave ? Array(snapshot.kinds.reversed()) : snapshot.kinds
+            }
             savedSettings = request.settings
             savedNotes = request.notes
             if let name = request.name { savedName = name }
@@ -2209,7 +2316,8 @@ final class ViewerModel: ObservableObject {
             try GPXWriter.write(
                 waypoints, settings: fileSettings, notes: notes, elevations: loadedElevations,
                 name: trackName == savedName ? nil : trackName, reversed: reversedSinceSave, source: source,
-                to: target, in: timeZone)
+                to: target, in: timeZone, surface: surfaceForSave)
+            if let snapshot = surfaceForSave { track?.savedSurface = snapshot.kinds }
             loadedElevations = nil
             reversedSinceSave = false
             savedSettings = fileSettings
@@ -2266,7 +2374,8 @@ final class ViewerModel: ObservableObject {
             try GPXWriter.write(
                 waypoints, settings: fileSettings, notes: notes, elevations: loadedElevations,
                 name: trackName == savedName ? nil : trackName, reversed: reversedSinceSave, source: source,
-                to: target, in: timeZone)
+                to: target, in: timeZone, surface: surfaceForSave)
+            if let snapshot = surfaceForSave { track?.savedSurface = snapshot.kinds }
             loadedElevations = nil
             reversedSinceSave = false
             savedSettings = fileSettings
@@ -2816,6 +2925,9 @@ final class ViewerModel: ObservableObject {
     private var offTrack = GPXLoader.offTrack
 
     private func settingsChanged() {
+        if let preference = surfaceDefaults?.bool(forKey: Self.showSurfaceKey), preference != surfaceEnabled {
+            surfaceEnabled = preference
+        }
         let auto = UserDefaults.standard.bool(forKey: Self.autosaveKey)
         if auto != autosaveOn {
             autosaveOn = auto

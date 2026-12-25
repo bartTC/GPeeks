@@ -2,7 +2,9 @@
 
 The plan counts from the start of the route at the start time in the GPX. The
 live forecast counts from the current route position at the current time. Both
-use the same [moving times](companion-speed.md) and planned stops.
+use the same [moving times](companion-speed.md) and planned stops. Saved surface
+matches affect the moving time on each stretch and therefore the arrival and
+cut-off margin at every later waypoint.
 
 ## Time to a destination
 

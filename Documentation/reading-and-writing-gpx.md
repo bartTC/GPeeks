@@ -4,10 +4,10 @@ How GPeeks reads a GPX file and how it writes one. What the elements and
 attributes mean is not repeated here: that is in
 [The GPeeks file format](file-format.md).
 
-Opening reads the route and plan; saving updates waypoints, route settings and
-the notes on the route while preserving the original track and unrelated data.
-Heights and the track name change only when requested. What it still gets wrong
-is in [Known issues](known-issues.md).
+Saving updates waypoints, route settings, notes and available surface matches
+while preserving the original track and unrelated data. Heights and the track
+name change only when requested. What it still gets wrong is in
+[Known issues](known-issues.md).
 
 The [file compatibility check](file-format.md#file-compatibility) runs before
 the route replaces the open one. A higher writer requirement still allows
@@ -75,6 +75,11 @@ place among the file's `<wpt>` elements, counted from 0
 `gpeeks:notes` in `<metadata>`
 
 : its text, the notes on the route; of several the first
+
+`gpeeks:surface` in `<metadata>`
+
+: [Surface spans](file-format.md#saved-surface) checked against the parsed track
+before the first estimate.
 
 `<name>` of `<trk>`, `<rte>` or `<metadata>`
 
@@ -154,16 +159,20 @@ The steps, in this order:
    the file has no such element afterwards.
 7. **The name of the track**, if it was changed (File > Rename…, or a double
    click on the name in the toolbar): see below.
-8. **Compatibility** records the release and the minimum reader and writer
+8. **Surface** replaces the previous block when matches are available. Explicit
+   removal deletes the block while preserving unrelated extensions. Reversing
+   the track also reverses the matches and updates the checksum. Replacing
+   heights preserves the matches.
+9. **Compatibility** records the release and the minimum reader and writer
    levels in a single declaration.
-9. **Waypoints**: all `<wpt>` elements are cut out of the text and their texts
-   kept. Then one block of `<wpt>` elements is put before the first `<trk>` or
-   `<rte>`, in the order of the waypoints in the app.
-10. **Write** the text as UTF-8 with `.atomic`: to a temporary file that then
+10. **Waypoints**: all `<wpt>` elements are cut out of the text and their texts
+    kept. Then one block of `<wpt>` elements is put before the first `<trk>` or
+    `<rte>`, in the order of the waypoints in the app.
+11. **Write** the text as UTF-8 with `.atomic`: to a temporary file that then
     takes the place of the target, so there is never half a file.
 
-For steps 4 to 6 and 8, `<metadata>` and its `<extensions>` are made where the
-file has none, and an `<extensions>` left empty is removed.
+For steps 4 to 6, 8 and 9, `<metadata>` and its `<extensions>` are made where
+the file has none, and an `<extensions>` left empty is removed.
 
 ### The name of the track
 

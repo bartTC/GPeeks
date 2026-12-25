@@ -32,3 +32,10 @@
 "Skip This Version" = "Skip This Version";
 "Remind Me Later" = "Remind Me Later";
 "Download…" = "Download…";
+
+/* Surface */
+"Show Surface" = "Show Surface";
+"Load Surface Data" = "Load Surface Data";
+"Load Surface Data…" = "Load Surface Data…";
+"Loading Surface Data…" = "Loading Surface Data…";
+"Remove Surface Data" = "Remove Surface Data";

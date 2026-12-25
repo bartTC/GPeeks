@@ -7,6 +7,21 @@ the [skill](#skill) for assistants.
 
 ### [Unreleased]
 
+- [2026-12-25] Fixed map downloads starting without approval after a failed
+  region lookup.
+
+- [2026-12-25] Fixed surface lookups getting stuck when a download was cancelled
+  or the elevation data changed.
+
+- [2026-12-25] Added Remove Surface Data and a display switch that shows when
+  surface data needs loading.
+
+- [2026-12-25] Added surface data to saved and shared GPX files so the same
+  estimate works offline.
+
+- [2026-12-25] Fixed reversed loops reusing surface matches in the original
+  direction.
+
 - [2026-12-25] Added links to the documentation, GPeeks website and download
   page in the Help menu.
 
@@ -72,6 +87,9 @@ plan is saved in the GPX file itself.
 
 ## Companion
 
+- [2026-12-25] Added support for saved GPX surface data in cycling, hiking and
+  running forecasts.
+
 - [2026-12-25] Added an update notice when a GPX needs a newer reader, keeping
   the saved ride intact.
 
@@ -111,6 +129,9 @@ plan is saved in the GPX file itself.
   offline.
 
 ## Skill
+
+- [2026-12-25] Added saved GPX surface data to moving time estimates and target
+  speed calculations.
 
 - [2026-12-25] Added GPX compatibility checks to both scripts to prevent edits
   that could discard newer plan data.
