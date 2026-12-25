@@ -101,6 +101,7 @@ How the numbers come about:
 - [Elevation data](Documentation/elevation-data.md)
 - [Surface](Documentation/surface.md)
 - [Places of supply and opening hours](Documentation/supply.md)
+- [Time breakdown of routes](https://gpeeks.app/docs/time-breakdown/)
 
 The file, the Mac and the network:
 

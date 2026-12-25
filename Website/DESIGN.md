@@ -1162,10 +1162,10 @@ start.
 ### Time breakdown
 
 `/docs/time-breakdown/` splits the duration of a GPX route into riding, fatigue,
-stopped time per hour and planned breaks. It is an internal page for now. It is
-in the sitemap, but no page links to it. It uses the available window width.
-Keep the desktop columns in narrower windows and let wide data tables scroll
-horizontally within the page. There is no separate phone layout.
+stopped time per hour and planned breaks. The documentation index links to it
+under “How the numbers come about”. It uses the available window width. Keep the
+desktop columns in narrower windows and let wide data tables scroll horizontally
+within the page. There is no separate phone layout.
 
 The settings have the names and the order of the Mac app. Each value is text
 with a dotted underline and turns into a field on a click. Return and leaving

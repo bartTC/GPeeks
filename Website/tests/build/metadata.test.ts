@@ -82,6 +82,15 @@ test('the simulator cannot be installed and private pages stay out of search res
 		).toBeGreaterThan(0);
 });
 
+test('a full address of this site in the README is a link within the documentation index', () => {
+	const $ = load(read('dist/docs/index.html'));
+	const link = $('main section li a[href="/docs/time-breakdown/"]');
+	expect(link).toHaveLength(1);
+	expect(link.text()).toContain('→');
+	expect($('main a[href*="/blob/main/http"]')).toHaveLength(0);
+	expect(indices).toContain('docs/time-breakdown/index.html');
+});
+
 test('all site footers link to the legal notice and its privacy section', () => {
 	for (const path of [...indices, '404.html']) {
 		if (['styleguide/index.html', 'ride-demo/index.html'].includes(path))
