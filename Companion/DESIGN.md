@@ -508,11 +508,12 @@ At the active and upcoming waypoints, show a single time beside its label. When
 several values are available, group the columns on the left at their natural
 widths. Put labels above the times and separate the columns with thin vertical
 rules. Raise the day offset beside the clock. Give arrival the largest type in
-both tables. On narrow screens, keep both clocks side by side and put the margin
-on its own line. Omit missing columns. Keep **Margin** as the heading on either
-side of the cut-off. Show spare time with a plus sign in green, turning orange
-below 20 minutes. Show a missed cut-off with a minus sign in red, as in **−18
-min**.
+both tables. On narrow screens or when the three columns do not fit, keep both
+clocks side by side. Put **Margin** and its value together on the next line,
+aligned with the first clock and without a leading rule. Omit missing columns.
+Keep **Margin** as the heading on either side of the cut-off. Show spare time
+with a plus sign in green, turning orange below 20 minutes. Show a missed
+cut-off with a minus sign in red, as in **−18 min**.
 
 When the rider reaches a planned stop on track, call out the upcoming waypoint
 with the smallest margin when it falls below 20 minutes. Name the waypoint in

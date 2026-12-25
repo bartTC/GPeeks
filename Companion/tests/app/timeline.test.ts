@@ -933,6 +933,49 @@ test('upcoming waypoints keep signed times below a duration-only break', async (
   await expect(page.locator('#map-detail .leave')).toBeVisible();
 });
 
+test('a long margin wraps beside its label at both active and upcoming waypoints', async () => {
+  const page = t.page;
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  // The cut-offs are over three months old. Both arrivals are tomorrow.
+  await page.clock.setFixedTime('2027-10-27T23:10:00+02:00');
+  await t.mockRideLocation();
+  await t.openRide('waypoints/evening-ride.gpx');
+  await page.evaluate(() => sendFix(53.0555, 13.1));
+  await page.locator('#timeline').tap();
+  for (const selector of ['#leg-focus .target', '#upcoming .finish']) {
+    const times = page.locator(selector + ' .times');
+    await expect(times).toBeVisible();
+    await expect(times.locator('.timing')).toContainText(/^≈ .*\+1$/);
+    await expect(times.locator('.margin')).toContainText(/^≈ −2,\d{3} h/);
+    for (const width of [402, 460, 320]) {
+      await page.setViewportSize({ width, height: 874 });
+      const { arrival, cutoff, margin, label } = await times.evaluate(
+        (table) => {
+          const box = (query: string) =>
+            table.querySelector(query)!.getBoundingClientRect().toJSON();
+          return {
+            arrival: box('.timing'),
+            cutoff: box('.deadline'),
+            margin: box('.margin'),
+            label: box('div:last-child dt')
+          };
+        }
+      );
+      expect(cutoff.top).toBe(arrival.top);
+      if (width === 460) {
+        expect(margin.top).toBe(arrival.top);
+        expect(label.bottom).toBeLessThanOrEqual(margin.top);
+      } else {
+        expect(label.top).toBeGreaterThan(arrival.bottom);
+        expect(label.left).toBe(arrival.left);
+        expect(label.right).toBeLessThanOrEqual(margin.left);
+        expect(label.top).toBeLessThan(margin.bottom);
+        expect(margin.top).toBeLessThan(label.bottom);
+      }
+    }
+  }
+});
+
 test('waypoints keep the same minimum gap after notes and cut-offs', async () => {
   const page = t.page;
   await page.goto(t.url);

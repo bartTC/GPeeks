@@ -282,15 +282,42 @@ and margin, with its planned break on the right.
     letter-spacing: -0.035em;
   }
   .times {
+    container-type: inline-size;
     display: flex;
     flex-wrap: wrap;
-    row-gap: 6px;
+    gap: 6px 13px;
     margin: 12px 0 0;
+    overflow-x: clip;
   }
+  /* A separator in the gap falls outside the table at the start of a line. */
   .times > div + div {
-    margin-left: 6px;
+    position: relative;
+  }
+  .times > div + div::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 -7px;
     border-left: 1px solid color-mix(in srgb, var(--blue) 22%, var(--tint));
-    padding-left: 6px;
+  }
+  .times > div:nth-child(3) {
+    flex-grow: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    row-gap: 3px;
+  }
+  /* Let the value determine whether the column fits. Beside the clocks
+     the label takes its own line. After wrapping, the column fills the
+     table, so reserve just "Margin" and a small gap. Allow a pixel for
+     rounding when comparing the column with the table. */
+  .times > div:nth-child(3) dt {
+    width: 0;
+    white-space: nowrap;
+    flex-basis: 100%;
+    flex-basis: max(3.75em, 100% * sign(100cqi - 100% - 1px));
+  }
+  .times > div:nth-child(3) dd {
+    margin-top: 0;
   }
   dt {
     font-size: var(--text-xs);
@@ -394,7 +421,7 @@ and margin, with its planned break on the right.
   .upcoming .times.single {
     margin-top: 6px;
   }
-  .upcoming .times > div + div {
+  .upcoming .times > div + div::before {
     border-color: color-mix(in srgb, var(--muted) 32%, transparent);
   }
   .upcoming dd {
@@ -411,17 +438,8 @@ and margin, with its planned break on the right.
       grid-template-columns: 1fr 1fr;
       row-gap: 7px;
     }
-    .waypoint .times > div:nth-child(3) {
+    .times > div:nth-child(3) {
       grid-column: 1 / -1;
-      display: flex;
-      align-items: baseline;
-      gap: 8px;
-      border: 0;
-      margin-left: 0;
-      padding-left: 0;
-    }
-    .times dd.margin {
-      margin-top: 0;
     }
   }
   @media (max-height: 740px) {
