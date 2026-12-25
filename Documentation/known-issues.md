@@ -1,11 +1,11 @@
 # Known issues
 
-What GPeeks is known to get wrong or to leave out, as of 24 December 2026. An
+What GPeeks is known to get wrong or to leave out, as of 25 December 2026. An
 issue is taken off this list when it is fixed.
 
 **Check file compatibility before saving a plan through another tool.** Other
 programs may discard hidden waypoints altogether. These file issues come first
-below, followed by surface and display problems.
+below, followed by limitations of the time estimate, surface data and display.
 
 ## Waypoints and the file
 
@@ -14,6 +14,27 @@ below, followed by surface and display problems.
 - **A file whose elements carry a prefix is not read.** XML allows `<gpx:trkpt>`
   in place of `<trkpt>`; GPeeks then finds no track and says that the file has
   no track or route points.
+
+## Time estimate
+
+**Fatigue carries over after an overnight stop.** If the athlete recovers during
+sleep, GPeeks can overestimate the time needed for later stages. The
+[time estimate](time-estimate.md) calculates fatigue from moving time since the
+start of the route. Breaks and planned stops add to elapsed time but leave
+fatigue unchanged.
+
+Consider two plans for the same climb after 15 hours of riding. The rider starts
+at 200 W and loses 1% of the starting power per riding hour, or 2 W. In the
+first plan the rider climbs straight away at 170 W. In the second, the rider
+sleeps for 8 hours at the foot of the climb. GPeeks still assumes 170 W, so the
+climb takes just as long and arrival at the summit is exactly 8 hours later. A
+rider who regains some power overnight could climb faster.
+
+The duration of a stop alone gives no reliable measure of recovery. The same 8
+hours could include a full night's sleep or a long wait for repairs. Accounting
+for recovery would require a separate assumption about how much fatigue the
+athlete expects to lose at that waypoint. The plan records only the duration of
+the stop.
 
 ## Surface
 

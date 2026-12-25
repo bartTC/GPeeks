@@ -24,6 +24,26 @@ the file contains timestamps.
 The [speed calculation](companion-speed.md) describes the assumptions behind
 each estimate.
 
+## Overnight stops
+
+**The forecast carries fatigue into the next stage.** If the athlete recovers
+overnight, Companion can overestimate the remaining moving time and understate
+the margin before a cut-off. The [speed model](companion-speed.md) uses moving
+time from the start of the route to reduce power on the bike or flat speed and
+maximum ascent per hour on foot.
+
+For example, at 200 W and a loss of 1% of starting power per riding hour, the
+model allows 170 W after 15 hours of riding. The rider stops for 8 hours as
+planned. At departure the [live forecast](companion-timing.md) has no waiting
+time left to count, but it still assumes 170 W for the start of the next climb.
+If the rider can sustain 180 W after sleeping, the climb can take less time than
+forecast.
+
+Even when the arrival and departure times are known, an 8-hour stop could mean
+sleep or a night spent waiting for repairs. GPS positions cannot tell how much
+power the rider regained. The plan would need a separate value for the recovery
+expected at that waypoint.
+
 ## Gaps and ambiguous positions
 
 - **Background operation.** Location readings stop while the page is hidden. The
