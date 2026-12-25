@@ -68,6 +68,20 @@ test('demo uses no device location or saved ride', async () => {
   await expect(page.locator('#replace')).toBeVisible();
 });
 
+test('the simulator starts with a mix of surfaces in the ride overview', async () => {
+  await t.publish('sim');
+  const page = t.page;
+  await page.goto(t.origin + '/demo/');
+  await page.locator('#timeline').tap();
+  await page.locator('#rider').tap();
+  await page.getByRole('button', { name: 'Ride overview ETA and stops' }).tap();
+  const surface = page.getByRole('img', { name: /^Route surface/ });
+  await expect(surface).toBeVisible();
+  await expect(surface).toHaveAccessibleName(
+    'Route surface ahead. Asphalt 82.1 km, gravel 23.0 km, dirt 14.0 km, compacted 17.0 km, cobbles 3.0 km, unknown 1.0 km'
+  );
+});
+
 test('after reload the alarm shows focus only on keyboard navigation', async () => {
   await t.publish('sim');
   const page = t.page;
@@ -326,20 +340,22 @@ test('simulator jumps move the clock at the forecast speed', async () => {
   expect(await clock()).toBeCloseTo(atCp1, 3);
   await expect(shown).toHaveText('18:26');
   await move(5000);
-  expect(await clock()).toBeCloseTo(start + 5635.872, 2);
+  // At CP1 + 5 km, 82.0761 of the course's 367.1178 moving minutes
+  // have elapsed. Scale that share to 140.1056 km at 20 km/h.
+  expect(await clock()).toBeCloseTo(start + 5638.187, 2);
   // Back and forth, as a finger drags, ends where it began.
   for (const metres of [-5000, 3000, -3000, 5000, -5000]) await move(metres);
   expect(await clock()).toBeCloseTo(atCp1, 3);
   await expect(shown).toHaveText('18:26');
   await move(-10_000);
-  expect(await clock()).toBeCloseTo(start + 4182.77, 2);
-  await expect(shown).toHaveText('18:10');
+  expect(await clock()).toBeCloseTo(start + 4143.652, 2);
+  await expect(shown).toHaveText('18:09');
   await setSpeed(5);
   await move(100_000);
-  await expect(shown).toHaveText('14:15 +1');
-  await expect(page.locator('#sim-now')).toHaveValue('14:15');
+  await expect(shown).toHaveText('14:13 +1');
+  await expect(page.locator('#sim-now')).toHaveValue('14:13');
   await move(-100_000);
-  await expect(shown).toHaveText('18:10');
+  await expect(shown).toHaveText('18:09');
   await page.locator('#sim-reset').tap();
   await expect(shown).toHaveText('17:00');
   // Riding by the estimate with no speed set reaches CP1 at its planned
@@ -819,7 +835,7 @@ test('simulator: the road ridden is coloured by when the rider was there', async
     (el as HTMLInputElement).value = '95000';
     el.dispatchEvent(new Event('input'));
   });
-  await expect(page.locator('#sim-clock')).toHaveText('20:55');
+  await expect(page.locator('#sim-clock')).toHaveText('20:56');
   await page.locator('#sim-close').tap();
   await page.waitForTimeout(1200);
   view = await daylightView();
@@ -845,7 +861,7 @@ test('simulator: the road ridden is coloured by when the rider was there', async
 });
 
 // At 17.2 km, moving the start from 19:00 to 21:30 puts the rider at
-// 22:26. The ride now started in twilight, with nightfall on the road
+// 22:25. The ride now started in twilight, with nightfall on the road
 // behind. Waiting 2 h 30 min here gives the same clock but a different sky.
 test('simulator: night behind the rider after a late start or a long break', async () => {
   await t.publish('sim');
@@ -863,9 +879,9 @@ test('simulator: night behind the rider after a late start or a long break', asy
     }, metres);
   await start.fill('19:00');
   await move(17200);
-  await expect(shown).toHaveText('19:56');
+  await expect(shown).toHaveText('19:55');
   await start.fill('21:30');
-  await expect(shown).toHaveText('22:26');
+  await expect(shown).toHaveText('22:25');
   await expect(page.locator('#daylight .solar')).toHaveCount(1);
   await expect(page.locator('#daylight .solar')).toHaveAttribute(
     'aria-label',
@@ -878,13 +894,13 @@ test('simulator: night behind the rider after a late start or a long break', asy
   expect(night.y).toBeLessThan(late.start);
 
   await start.fill('19:00');
-  await expect(shown).toHaveText('19:56');
+  await expect(shown).toHaveText('19:55');
   await expect(page.locator('#daylight .solar')).toHaveCount(2);
   await page.locator('#sim-break').selectOption('7200');
   await page.locator('#sim-take-break').tap();
   await page.locator('#sim-break').selectOption('1800');
   await page.locator('#sim-take-break').tap();
-  await expect(shown).toHaveText('22:26');
+  await expect(shown).toHaveText('22:25');
   await expect(page.locator('#leg-focus .target .timing')).toContainText(
     '22:45'
   );

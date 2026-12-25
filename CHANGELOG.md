@@ -87,6 +87,9 @@ plan is saved in the GPX file itself.
 
 ## Companion
 
+- [2026-12-25] Added a strip and legend below the elevation profile in the ride
+  overview to show the surfaces ahead.
+
 - [2026-12-25] Added support for saved GPX surface data in cycling, hiking and
   running forecasts.
 

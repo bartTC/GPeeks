@@ -4,7 +4,34 @@
     <name>Evening ride</name>
     <desc>140 km from 17:00 into the night with no planned stops: checkpoints whose cut-off is easy, tight and missed, water, and a finish after nightfall. No pause per hour, so the plan is the moving time.</desc>
     <extensions>
-      <gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" start="2027-07-23T17:00:00+02:00" daynight="true" power="150" mass="90" bike="gravel" maxspeed="45" pause="0" fatigue="1"/>
+      <gpeeks:settings xmlns:gpeeks="urn:gpeeks:gpx:1" start="2027-07-23T17:00:00+02:00" daynight="true" power="160" mass="90" bike="gravel" maxspeed="45" pause="0" fatigue="1"/>
+      <gpeeks:surface xmlns:gpeeks="urn:gpeeks:gpx:1" unit="m" track="30ae0768">
+        <gpeeks:span from="0" to="6000" kind="asphalt"/>
+        <gpeeks:span from="6000" to="11000" kind="gravel"/>
+        <gpeeks:span from="11000" to="19000" kind="asphalt"/>
+        <gpeeks:span from="19000" to="23000" kind="dirt"/>
+        <gpeeks:span from="23000" to="31000" kind="asphalt"/>
+        <gpeeks:span from="31000" to="39000" kind="compacted"/>
+        <gpeeks:span from="39000" to="46000" kind="asphalt"/>
+        <gpeeks:span from="46000" to="52000" kind="gravel"/>
+        <gpeeks:span from="52000" to="61000" kind="asphalt"/>
+        <gpeeks:span from="61000" to="69000" kind="gravel"/>
+        <gpeeks:span from="69000" to="74000" kind="asphalt"/>
+        <gpeeks:span from="74000" to="76000" kind="cobbles"/>
+        <gpeeks:span from="76000" to="83000" kind="asphalt"/>
+        <gpeeks:span from="83000" to="84000" kind="unknown"/>
+        <gpeeks:span from="84000" to="91000" kind="asphalt"/>
+        <gpeeks:span from="91000" to="97000" kind="dirt"/>
+        <gpeeks:span from="97000" to="105000" kind="asphalt"/>
+        <gpeeks:span from="105000" to="109000" kind="gravel"/>
+        <gpeeks:span from="109000" to="120000" kind="asphalt"/>
+        <gpeeks:span from="120000" to="129000" kind="compacted"/>
+        <gpeeks:span from="129000" to="132000" kind="asphalt"/>
+        <gpeeks:span from="132000" to="133000" kind="cobbles"/>
+        <gpeeks:span from="133000" to="135000" kind="asphalt"/>
+        <gpeeks:span from="135000" to="139000" kind="dirt"/>
+        <gpeeks:span from="139000" to="140106" kind="asphalt"/>
+      </gpeeks:surface>
     </extensions>
   </metadata>
   <wpt lat="53.325500" lon="13.090000">

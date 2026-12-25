@@ -5,6 +5,7 @@ segment. Omit it when the file has no usable elevations.
 -->
 <script lang="ts">
   import type { Ride } from '../lib/types.ts';
+  import SurfaceStrip from './SurfaceStrip.svelte';
   let { ride, covered }: { ride: Ride; covered?: number } = $props();
 
   // Sample by distance, keeping the drawing bounded even for large GPX files.
@@ -111,6 +112,13 @@ segment. Omit it when the file has no usable elevations.
       />
     {/if}
   </svg>
+  {#if covered != null && ride.surface?.length}
+    <SurfaceStrip
+      surface={ride.surface}
+      distance={ride.totalDistance}
+      {covered}
+    />
+  {/if}
 {/if}
 
 <style>

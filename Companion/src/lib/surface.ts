@@ -12,6 +12,45 @@ const kinds = [
 /** Ground under one calculation stretch. */
 export type Surface = (typeof kinds)[number];
 
+type Bands = Map<Surface, { from: number; to: number }[]>;
+
+/** Join neighbouring matches once. Each interval is in metres from the start. */
+export function surfaceBands(surface: Surface[], distance: number): Bands {
+  const bands: Bands = new Map();
+  for (let i = 0; i < surface.length;) {
+    const kind = surface[i];
+    let end = i + 1;
+    while (surface[end] === kind) end++;
+    const ranges = bands.get(kind) ?? [];
+    ranges.push({
+      from: (distance * i) / surface.length,
+      to: (distance * end) / surface.length
+    });
+    bands.set(kind, ranges);
+    i = end;
+  }
+  return bands;
+}
+
+/** Keep small matches in the profile. Label a kind when its remaining
+ * stretches together occupy at least 1% of the full distance axis. */
+export function surfaceAhead(bands: Bands, covered: number, distance: number) {
+  const result = [];
+  for (const [kind, ranges] of bands) {
+    let metres = 0;
+    for (const { from, to } of ranges) {
+      if (to > covered) metres += to - Math.max(from, covered);
+    }
+    if (metres > 0)
+      result.push({
+        kind,
+        metres,
+        showInLegend: kind !== 'unknown' && metres >= distance / 100
+      });
+  }
+  return result;
+}
+
 /** The shared grid for grades and surfaces, including routes without heights. */
 export function stretchCount(distance: number) {
   return Math.max(1, Math.min(20000, Math.floor(distance / 100)));

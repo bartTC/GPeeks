@@ -628,6 +628,18 @@ ascent left. Without a forecast, show where to set the average. After arrival,
 replace ETA with **Arrival** from the final reading and omit the time remaining
 and the prompt to set an average.
 
+When the ride has an elevation profile and saved surface matches ahead, draw an
+8 px strip below the profile. Keep the same distance scale and leave the part
+behind the rider blank. Use solid grey for asphalt, horizontal lines for
+compacted ground, dots for gravel, blocks for cobbles and diagonal lines for
+dirt. Leave unknown stretches blank.
+
+Right-align the legend below the strip in the smallest text size. Keep each
+sample and its label together when wrapping. Label a surface when its remaining
+stretches add up to at least 1% of the full route, about 3 px on a phone. Keep
+shorter stretches in the strip. Give screen readers the remaining distance on
+each surface, including unknown ground.
+
 Below the three figures, align hours and minutes in a sum ending with **Time
 remaining**. Leave out zero hours. Show the rate beside **Stop allowance** and
 combine the wait still to come with **Upcoming planned breaks**. Omit unused

@@ -15,6 +15,135 @@ async function openOverviewAtStart(page: Page, activity: string) {
     .tap();
 }
 
+test('all five surface labels fit between the profile and forecast on narrow screens', async () => {
+  const page = t.page;
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.emulateMedia({ reducedMotion: 'reduce', colorScheme: 'dark' });
+  await t.mockRideLocation();
+  await t.openRide('surface/cycling.gpx');
+  const strip = page.getByRole('img', { name: /^Route surface/ });
+  await expect(strip).toHaveCount(0);
+  await page.locator('#timeline').tap();
+  await page.evaluate('sendFix(0,0)');
+  await openOverviewAtStart(page, 'Ride');
+  await expect(strip).toBeVisible();
+  await expect(strip).toHaveAccessibleName(
+    'Route surface ahead. Asphalt 100 m, compacted 100 m, gravel 100 m, cobbles 100 m, dirt 100 m, unknown 100 m'
+  );
+  const profile = (await page.locator('#overview-profile').boundingBox())!;
+  const bar = (await strip.boundingBox())!;
+  const eta = (await page.getByText('ETA', { exact: true }).boundingBox())!;
+  expect(bar.x).toBeCloseTo(profile.x);
+  expect(bar.width).toBeCloseTo(profile.width);
+  expect(bar.y).toBeGreaterThan(profile.y + profile.height);
+  expect(bar.y + bar.height).toBeLessThan(eta.y);
+  const legend = page.locator('.surface-legend');
+  await expect(legend).toBeVisible();
+  await expect(legend.locator('span')).toHaveText([
+    'Asphalt',
+    'Compacted',
+    'Gravel',
+    'Cobbles',
+    'Dirt'
+  ]);
+  for (const width of [320, 375, 390]) {
+    await page.setViewportSize({ width, height: 568 });
+    const bounds = (await strip.boundingBox())!;
+    const table = (await page.getByText('ETA', { exact: true }).boundingBox())!;
+    for (const entry of await legend.locator('span').all()) {
+      await expect(entry).toBeInViewport({ ratio: 1 });
+      const box = (await entry.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(bounds.x);
+      expect(box.x + box.width).toBeLessThanOrEqual(
+        bounds.x + bounds.width + 0.1
+      );
+      expect(box.y + box.height).toBeLessThanOrEqual(table.y - 10);
+    }
+    const last = (await legend.locator('span').last().boundingBox())!;
+    expect(last.x + last.width).toBeCloseTo(bounds.x + bounds.width, 0);
+  }
+  await page.setViewportSize({ width: 320, height: 568 });
+  // Six equal stretches. The last is unknown and must stay blank.
+  const marks = await strip.locator('path[data-surface]').evaluateAll((paths) =>
+    paths.map((path) => {
+      const box = path.getBoundingClientRect();
+      return {
+        kind: path.getAttribute('data-surface'),
+        x: box.x,
+        width: box.width
+      };
+    })
+  );
+  expect(marks.map((mark) => mark.kind)).toEqual([
+    'asphalt',
+    'compacted',
+    'gravel',
+    'cobbles',
+    'dirt'
+  ]);
+  for (const [i, mark] of marks.entries()) {
+    expect(mark.x).toBeCloseTo(bar.x + (i * bar.width) / 6, 0);
+    expect(mark.width).toBeCloseTo(bar.width / 6, 0);
+  }
+  await expect(
+    page.getByRole('table', { name: 'Time remaining to the finish' })
+  ).toBeVisible();
+  // 195 m in, only five metres of compacted ground remain on the 600 m ride.
+  await page.evaluate('sendFix(0,0.001755)');
+  await expect(legend.locator('span')).toHaveText([
+    'Gravel',
+    'Cobbles',
+    'Dirt'
+  ]);
+  await expect(strip).toHaveAccessibleName(/Compacted 5 m, gravel 100 m/);
+  await page.evaluate('sendFix(0,0.0054)');
+  await expect(strip).toHaveCount(0);
+  await expect(legend).toHaveCount(0);
+});
+
+test('repeated matches keep their place as the rider moves along the profile', async () => {
+  const page = t.page;
+  await t.mockRideLocation();
+  await t.openRide('surface/mountains-cycling.gpx');
+  await page.locator('#timeline').tap();
+  await page.evaluate('sendFix(0,-0.30583)');
+  await page.locator('#rider').tap();
+  const strip = page.getByRole('img', { name: /^Route surface/ });
+  await expect(strip).toBeVisible();
+  // 820 of 2,000 stretches are gravel, all on the same 320-unit axis.
+  await expect(strip).toHaveAccessibleName(/^Route surface ahead/);
+  const gravel = strip.locator('[data-surface="gravel"]');
+  await expect(gravel).toHaveCount(1);
+  const path = await gravel.getAttribute('d');
+  expect(
+    await gravel.evaluate((el) => (el as SVGPathElement).getTotalLength())
+  ).toBeCloseTo((320 * 820) / 2000, 2);
+  const covered = () =>
+    strip.evaluate((el) =>
+      parseFloat(getComputedStyle(el).clipPath.match(/([\d.]+)%/)![1])
+    );
+  expect(await covered()).toBeCloseTo(17, 1);
+  await page.evaluate('sendFix(0,-0.35980)');
+  await expect(page.getByText('40.0 km covered')).toBeVisible();
+  expect(await covered()).toBeCloseTo(20, 1);
+  expect(await gravel.getAttribute('d')).toBe(path);
+});
+
+test('saved surface without elevations leaves the overview free of charts', async () => {
+  const page = t.page;
+  await t.mockRideLocation();
+  await t.openRide('surface/short.gpx');
+  await openTimelineWithoutTimes(page);
+  await page.evaluate('sendFix(0,0.00045)');
+  await page.locator('#rider').tap();
+  await page
+    .getByRole('button', { name: 'Ride overview Arrival and settings' })
+    .tap();
+  const sheet = page.getByRole('dialog', { name: 'Ride overview' });
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByRole('img')).toHaveCount(0);
+});
+
 test('the arrow shows a live sum of moving time, hourly allowance and remaining breaks', async () => {
   const page = t.page;
   await page.setViewportSize({ width: 320, height: 568 });
@@ -32,6 +161,9 @@ test('the arrow shows a live sum of moving time, hourly allowance and remaining 
   await expect(
     sheet.getByRole('img', { name: 'Elevation profile' })
   ).toBeVisible();
+  await expect(sheet.getByRole('img', { name: /^Route surface/ })).toHaveCount(
+    0
+  );
   const sum = sheet.locator('tr');
   // 3 km at 5 km/h, 6 min/h and 15 + 5 minutes at two waypoints.
   await expect(sum).toHaveText([

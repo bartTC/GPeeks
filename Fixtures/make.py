@@ -98,6 +98,11 @@ def hill(index):
     return 100 if index <= 20 else 100 + (index - 20) * 8 if index <= 70 else 500 - (index - 70) * 5
 
 
+def surface(track_id, spans):
+    rows = "".join(f'        <gpeeks:span from="{a}" to="{b}" kind="{kind}"/>\n' for a, b, kind in spans)
+    return f'      <gpeeks:surface {OWN} unit="m" track="{track_id}">\n{rows}      </gpeeks:surface>\n'
+
+
 def simple(folder, name, about, look, points, waypoints="", metadata="", **more):
     title = name.replace(".gpx", "").replace("-", " ").capitalize()
     add(folder, name, about, look, gpx(title, about, track(points, title), waypoints, metadata, **more))
@@ -243,15 +248,31 @@ simple("waypoints", "cutoffs-and-stops.gpx", "200 km with a start time: checkpoi
        + wpt(*along(200000, count=2001), "Finish", "Generic", own='kind="checkpoint" cutoff="2027-07-24T20:00:00+02:00"'),
        SETTINGS)
 EVENING_START = "2027-07-23T17:00:00+02:00"
+# The simulator crosses different ground on each leg. At 160 W the mixed
+# course keeps the original 22.9 km/h average and checkpoint times to the minute.
+evening_spans = []
+previous = 0
+for first, last, kind in [
+    (6, 11, "gravel"), (19, 23, "dirt"),
+    (31, 39, "compacted"), (46, 52, "gravel"),
+    (61, 69, "gravel"), (74, 76, "cobbles"), (83, 84, "unknown"),
+    (91, 97, "dirt"), (105, 109, "gravel"),
+    (120, 129, "compacted"), (132, 133, "cobbles"), (135, 139, "dirt"),
+]:
+    evening_spans.append((previous, first * 1000, "asphalt"))
+    evening_spans.append((first * 1000, last * 1000, kind))
+    previous = last * 1000
+evening_spans.append((previous, 140106, "asphalt"))
+evening_settings = SETTINGS.replace(f'start="{START}"', f'start="{EVENING_START}"').replace('pause="5"', 'pause="0"').replace('power="150"', 'power="160"')
 simple("waypoints", "evening-ride.gpx", "140 km from 17:00 into the night with no planned stops: checkpoints whose cut-off is easy, tight and missed, water, and a finish after nightfall. No pause per hour, so the plan is the moving time.",
-       "The sample of the Companion's simulator: the reserve at each checkpoint and its colour while riding, sunset and nightfall on the way, the clock of the simulator matching the plan.",
+       "In the simulator, check the cut-off margins, sunset, nightfall and the clock against the plan. The overview shows five surfaces with a gap from km 83 to 84.",
        north(1401, rolling),
        wpt(*along(30000, count=1401), "CP1 easy", "Generic", own='kind="checkpoint" cutoff="2027-07-23T20:00:00+02:00"')
        + wpt(*along(55000, count=1401), "Water", "Water", own='kind="water"')
        + wpt(*along(85000, count=1401), "CP2 tight", "Generic", own='kind="checkpoint" cutoff="2027-07-23T20:50:00+02:00"')
        + wpt(*along(115000, count=1401), "CP3 missed", "Generic", own='kind="checkpoint" cutoff="2027-07-23T21:45:00+02:00"')
        + wpt(*along(140000, count=1401), "Finish", "Generic", own='kind="checkpoint" cutoff="2027-07-24T00:30:00+02:00"'),
-       SETTINGS.replace(f'start="{START}"', f'start="{EVENING_START}"').replace('pause="5"', 'pause="0"'))
+       evening_settings.replace('    </extensions>', surface("30ae0768", evening_spans) + '    </extensions>'))
 simple("waypoints", "stages.gpx", "100 km with waypoints that end a stage by their kind, and some set by hand the other way.",
        "The table of stages: water set to end a stage does, a checkpoint set not to does not.",
        north(1001, rolling),
@@ -570,11 +591,6 @@ for sport, speed, rate, pause in [("hiking", 5, 200, 6), ("running", 12, 400, 12
 
 
 # ---------------------------------------------------------------- saved surfaces
-
-def surface(track_id, spans):
-    rows = "".join(f'        <gpeeks:span from="{a}" to="{b}" kind="{kind}"/>\n' for a, b, kind in spans)
-    return f'      <gpeeks:surface {OWN} unit="m" track="{track_id}">\n{rows}      </gpeeks:surface>\n'
-
 
 # Three equatorial points, about 600.45 m. The six midpoints are near 50, 150, ... 550 m.
 flat = [(0, x, 10) for x in (0, 0.0027, 0.0054)]
