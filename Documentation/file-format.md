@@ -6,11 +6,11 @@ in the places GPX has for such things, and a few rules for the standard elements
 of a waypoint. Any program that reads GPX reads the file; what it does not know,
 it skips.
 
-For ordinary use, save and share the GPX file itself: it carries your waypoints,
-route settings and notes. Hidden waypoints are stored in GPeeks extensions that
-other programs may discard; hiding a waypoint also loses extra data added to it
-by other programs. See [Known issues](known-issues.md) before moving a plan
-between tools.
+For ordinary use, the GPX file itself is what to save and share: it carries the
+waypoints, route settings and notes. Hidden waypoints are stored in GPeeks
+extensions that other programs may discard; hiding a waypoint also loses extra
+data added to it by other programs. [Known issues](known-issues.md) lists what
+matters before a plan is moved between tools.
 
 ## In short
 

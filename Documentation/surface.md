@@ -1,10 +1,10 @@
 # Surface
 
-GPeeks shows the estimated surface along your route, using roads and paths from
+GPeeks shows the estimated surface along the route, using roads and paths from
 OpenStreetMap. Surface also affects the [time estimate](time-estimate.md): rough
 ground usually makes the estimated journey longer.
 
-The track stays on your Mac. GPeeks asks before downloading missing regional map
+The track stays on the Mac. GPeeks asks before downloading missing regional map
 data, showing the regions and their sizes. Once downloaded, this data can be
 used again without another download.
 

@@ -145,7 +145,7 @@ For what leaves the Mac and how to clear downloaded data, see
   out, should an operator block it:
   [maps from a service that needs a key, with a key of the user's own](https://github.com/bartTC/GPeeks/issues/10)
   and
-  [surface and supply data from a server of our own, in tiles along the route](https://github.com/bartTC/GPeeks/issues/7).
+  [surface and supply data from a server for GPeeks, in tiles along the route](https://github.com/bartTC/GPeeks/issues/7).
 
 ## Code reference
 

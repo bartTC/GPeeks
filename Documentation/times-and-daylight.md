@@ -1,9 +1,9 @@
 # Times of day, daylight and stages
 
-Set a start time to see when you are expected at each waypoint, how much reserve
-remains before a cut-off, and which parts of the route fall in daylight,
-twilight or night. Without a start time, GPeeks shows elapsed time instead of
-clock times.
+With a start time, GPeeks shows when the athlete is expected at each waypoint,
+how much reserve remains before a cut-off, and which parts of the route fall in
+daylight, twilight or night. Without one, it shows elapsed time instead of clock
+times.
 
 Arrival includes movement time, regular breaks and earlier planned stops. All
 clock times use the time zone at the start of the route, even when the route

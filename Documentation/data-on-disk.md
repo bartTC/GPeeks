@@ -4,11 +4,11 @@ What GPeeks keeps on the Mac, where, how large it gets and how to be rid of it;
 and what leaves the Mac. The services themselves and their terms are in
 [External services](external-services.md).
 
-Your plan is kept in the GPX file, and in nothing beside it. Downloaded maps and
-calculated surface and supply results are caches. Use **Settings > Storage** to
-see their size and clear them; deleting caches leaves your GPX plan intact.
-Regional map data is not updated automatically: delete it there to download
-newer data next time it is needed.
+The plan is kept in the GPX file, and in nothing beside it. Downloaded maps and
+calculated surface and supply results are caches. **Settings > Storage** shows
+their size and clears them; deleting caches leaves the plan in the GPX file
+intact. Regional map data is not updated automatically: once it is deleted
+there, newer data is downloaded the next time it is needed.
 
 ## What leaves the Mac
 

@@ -1,18 +1,18 @@
 # Places of supply and opening hours
 
-Find water, shops, food and lodging along your route, and check whether they are
-expected to be open when you arrive. Choose the kinds of places and how far from
-the track to search in the supply panel; water, shops and gas stations are
+GPeeks finds water, shops, food and lodging along the route and says whether
+they are expected to be open on arrival. The supply panel sets the kinds of
+places and how far from the track to search; water, shops and gas stations are
 selected initially.
 
-Places are **suggestions**. They become part of your GPX file only when you take
-them over as waypoints. Their distance from the track is a straight line, not a
+Places are **suggestions**. They become part of the GPX file only when they are
+taken over as waypoints. Their distance from the track is a straight line, not a
 detour route: a nearby shop may be across a river.
 
-Set a start time to see arrival times and opening status. **Unknown** does not
-mean open, and “Only open on arrival” keeps places whose status is unknown.
-Missing or outdated OpenStreetMap data can affect both places and hours; public
-holidays are not checked.
+Arrival times and opening status need a start time. **Unknown** does not mean
+open, and “Only open on arrival” keeps places whose status is unknown. Missing
+or outdated OpenStreetMap data can affect both places and hours; public holidays
+are not checked.
 
 First come the distances, gaps and opening status used for planning. The later
 sections describe data selection, supported opening-hour rules and what an

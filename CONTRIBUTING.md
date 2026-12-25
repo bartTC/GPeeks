@@ -307,8 +307,8 @@ Run `just release 1.0` on `main` with nothing uncommitted. It turns what is
 under `[Unreleased]` in `CHANGELOG.md` into the section `[1.0]` of today, sets
 the version 1.0 in `Info.plist`, commits both as “GPeeks 1.0” and tags that
 commit `v1.0`. It then shows the page of the release and what GitHub will do,
-and asks whether to push `main` and the tag. If you decline, the commit and tag
-stay local. The recipe prints the commands to push or undo them later.
+and asks whether to push `main` and the tag. If the answer is no, the commit and
+tag stay local. The recipe prints the commands to push or undo them later.
 
 So one commit holds the version in all its places, and nothing is committed
 after it.

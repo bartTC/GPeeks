@@ -41,7 +41,7 @@ final position reading in place of **ETA** and omits the time remaining.
 **ETA** is the forecast arrival at the finish. **Stop allowance** applies the
 GPX rate to the moving time left. **Upcoming planned breaks** includes the
 remaining wait at the current waypoint and the planned stops still ahead. Once a
-waypoint is behind you, the time spent there has no separate entry.
+waypoint is behind the rider, the time spent there has no separate entry.
 
 The overview rounds each subtotal to the nearest minute and shows how much each
 step adds. For example, 8 h 01 min of moving time at 2 min per moving hour adds
@@ -77,9 +77,9 @@ A return at 15:10 adds none.
 
 ## Stop allowance during playback
 
-The simulator assumes continuous movement unless you take a break. Its clock
-counts moving time and the breaks you take. The forecast applies the hourly stop
-allowance to the moving time left. Adding that allowance to the clock would
+The simulator assumes continuous movement unless the rider takes a break. Its
+clock counts moving time and the breaks taken. The forecast applies the hourly
+stop allowance to the moving time left. Adding that allowance to the clock would
 count stops the rider never took.
 
 For example, a ride starts at 08:00 with 10 hours of moving time, 2 minutes of

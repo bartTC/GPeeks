@@ -140,17 +140,17 @@ after that work finished.
 
 ### Measurement conditions
 
-On 23 December 2026 we measured a release build of `6b485c3` in Safari 26.4 on
+A release build of `6b485c3` was measured on 23 December 2026 in Safari 26.4 on
 the iOS 26.4 iPhone 17 Pro simulator running on an Apple M3 Max. The viewport
-was 402 × 714 CSS pixels with animations enabled. We supplied GPS positions and
-clock times to the live location code. MapKit, update checks and the separate
+was 402 × 714 CSS pixels with animations enabled. GPS positions and clock times
+were supplied to the live location code. MapKit, update checks and the separate
 15-second refresh were off.
 
-We measured the five cases in the table twice, reversing their order on the
-second pass. Each pass included 16 warm-up readings per route followed by 140
-measured readings about 120 ms apart. Each reading advanced the ride by one
-second and 6.35 m. Safari's timer resolved 1 ms. Fractions of a millisecond in
-the table are averages.
+The five cases in the table were measured twice, in reverse order on the second
+pass. Each pass included 16 warm-up readings per route followed by 140 measured
+readings about 120 ms apart. Each reading advanced the ride by one second and
+6.35 m. Safari's timer resolved 1 ms. Fractions of a millisecond in the table
+are averages.
 
 At one reading per second, a separate run of 32 readings on the original 140 km
 route averaged 5.06 ms per update. P95 was 7 ms at both rates.

@@ -5,9 +5,9 @@ changes of at least 3 m to reduce recording noise. These rules can give
 different totals from another app.
 
 A climb normally needs at least 500 m of length and 100 m of ascent, with an
-average gradient of 3 % for cycling or 5 % on foot. You can change the minimum
-ascent and gradient in the settings. The steepest gradient shown for a climb is
-its steepest 200 m, rather than a single point.
+average gradient of 3 % for cycling or 5 % on foot. The settings can change the
+minimum ascent and gradient. The steepest gradient shown for a climb is its
+steepest 200 m, rather than a single point.
 
 The sections below explain the displayed values and waypoint distances first.
 The exact subdivision and climb search follow as a reference.

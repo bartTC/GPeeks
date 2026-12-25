@@ -99,6 +99,10 @@ to work out how the app arrived at a result without reading the source. Use
   explain. “How Companion handles GPX files” covers which points count, which
   settings the file supplies and what can be calculated when data is missing.
   Avoid task headings such as “Open a ride” and first-person FAQ questions.
+- Write without “you”, “your”, “we” and “our”. Make the app, the file, the route
+  or the value the subject, and call people the athlete, the rider or the user.
+  Leave out asides, invitations and praise. Quoted questions to an assistant
+  keep their words.
 - Omit onboarding, step-by-step instructions, support FAQs and troubleshooting
   checklists. Describe a setting by its effect on the result. For a known
   limitation, give the conditions that trigger it and the observable

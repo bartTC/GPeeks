@@ -1,21 +1,20 @@
 # Time estimate
 
-The time estimate tells you how long you are expected to be **in motion** along
-a route: riding, walking or running. Breaks and planned stops are added
-separately to work out your arrival times.
+The time estimate is the time an athlete is expected to be **in motion** along a
+route: riding, walking or running. Breaks and planned stops are added separately
+to work out the arrival times.
 
-Choose the route's sport and adjust its settings on the **Route** tab of the
-side panel. Cycling uses power, weight and bike type; hiking and running use
-your speed on flat ground and your maximum ascent per hour.
+The sport of the route and its settings are on the **Route** tab of the side
+panel. Cycling uses power, weight and bike type; hiking and running use the
+speed on flat ground and the maximum ascent per hour.
 
-Treat the result as a planning estimate. The models have not been checked
-against recorded rides, walks or runs. Wind, technical terrain and other
-conditions can make the actual time differ. Unknown surface is treated as
-asphalt; the estimate can change after surface data loads. GPeeks works out the
-surface without being asked wherever the map data is on the Mac already, see
-[Surface](surface.md).
+The result is a planning estimate. The models have not been checked against
+recorded rides, walks or runs. Wind, technical terrain and other conditions can
+make the actual time differ. Unknown surface is treated as asphalt; the estimate
+can change after surface data loads. GPeeks works out the surface without being
+asked wherever the map data is on the Mac already, see [Surface](surface.md).
 
-## What you can adjust
+## Settings of the estimate
 
 ### Cycling
 
@@ -23,18 +22,17 @@ surface without being asked wherever the map data is on the Mac already, see
   gradient.
 - **Fatigue** reduces the available power as riding time passes.
 - **Maximum speed** limits downhill speed; steep descents reduce it further.
-- **Offset** adds your own correction in km/h to the speed on every stretch.
+- **Offset** adds a correction in km/h to the speed on every stretch.
 
 ### Hiking and running
 
-- **Speed on flat, firm ground** is your starting speed. For hiking you enter
-  km/h; for running you enter a pace, in minutes and seconds per kilometre or
-  mile.
-- **Maximum ascent per hour** limits how quickly you gain height uphill. It is a
-  ceiling, not the average ascent rate of the whole route: gentle sections can
+- **Speed on flat, firm ground** is the starting speed. For hiking it is set in
+  km/h, for running as a pace, in minutes and seconds per kilometre or mile.
+- **Maximum ascent per hour** limits how quickly height is gained uphill. It is
+  a ceiling, not the average ascent rate of the whole route: gentle sections can
   keep the average below it.
 - **Fatigue** reduces both speed and maximum ascent per hour over time.
-- **Offset** adds your own correction in km/h to the speed on every stretch.
+- **Offset** adds a correction in km/h to the speed on every stretch.
 
 What a route on foot starts from until the user sets something, and then from
 what was last set for that sport in any file:
@@ -100,10 +98,9 @@ crossings.
 
 ### Hiking and running: gradient and ascent limit
 
-Both sports use the same gradient rule, scaled to your speed on flat ground.
-Gentle downhill is faster than flat ground; steeper slopes slow you down in
-either direction. Uphill, the maximum ascent per hour can lower the speed
-further.
+Both sports use the same gradient rule, scaled to the speed on flat ground.
+Gentle downhill is faster than flat ground; steeper slopes are slower in either
+direction. Uphill, the maximum ascent per hour can lower the speed further.
 
 For example, with a maximum ascent of 300 m per hour, a 20 % uphill stretch
 allows at most 1.5 km/h before fatigue and offset. The rule below first
@@ -158,9 +155,9 @@ On foot it leaves out weight, packs and technical difficulty such as scrambling.
 Surface comes from OpenStreetMap and can be assigned to the wrong nearby way;
 see [Surface](surface.md).
 
-The factors and default settings are assumptions, rather than measurements of
-your own performance. The following comparisons show the effect of the model;
-they are not validation against recorded activity.
+The factors and default settings are assumptions, rather than measurements of a
+particular athlete. The following comparisons show the effect of the model; they
+are not validation against recorded activity.
 
 ### Hiking example: the ascent limit on the Zugspitze
 

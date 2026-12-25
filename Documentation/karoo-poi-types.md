@@ -9,10 +9,11 @@ December 2026, found by trying them. Hammerhead has documented none of it and
 can change it at any time: when the Karoo behaves otherwise, try again and bring
 this document up to date.
 
-For planning, start with the GPeeks-to-Karoo mapping below: shops and gas
-stations appear as Food; checkpoints, toilets and ferries as Generic. Keep your
-original GPX file: the dashboard’s export loses waypoints and heights. These are
-recorded observations from the date above, not a compatibility guarantee.
+For planning, the GPeeks-to-Karoo mapping below is the one that matters: shops
+and gas stations appear as Food; checkpoints, toilets and ferries as Generic.
+The dashboard’s export loses waypoints and heights, so it does not replace the
+original GPX file. These are recorded observations from the date above, not a
+compatibility guarantee.
 
 ## From GPeeks to the Karoo
 

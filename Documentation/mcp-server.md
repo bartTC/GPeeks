@@ -1,17 +1,17 @@
 # GPeeks and an AI assistant: the MCP server
 
-Let an assistant such as Claude work on the routes you have open: ask it where
-the night begins, which shop is open when you get there, or to put the
-checkpoints of an event in as waypoints, and watch the map follow. For that
-GPeeks is a server of the
+An assistant such as Claude can work on the routes open in GPeeks: say where the
+night begins or which shop is open on arrival, or put the checkpoints of an
+event in as waypoints, while the map follows. For that GPeeks is a server of the
 [Model Context Protocol](https://modelcontextprotocol.io) (MCP). It is off until
-you turn it on.
+the user turns it on.
 
-For ordinary use: turn on **Enable MCP server** in Settings › AI Integration,
-add GPeeks to the assistant with the button below it, and keep GPeeks open
-beside the conversation. What the assistant changes shows in the window at once,
-and each change is one step of Undo. The assistant never saves: GPeeks saves by
-itself where its setting says so, and otherwise you do.
+For ordinary use, **Enable MCP server** is turned on in Settings › AI
+Integration, GPeeks is added to the assistant with the button below it, and
+GPeeks stays open beside the conversation. What the assistant changes shows in
+the window at once, and each change is one step of Undo. The assistant never
+saves: GPeeks saves by itself where its setting says so, and otherwise the user
+does.
 
 GPeeks sends nothing anywhere for this. What the assistant reads goes where that
 assistant sends it: see
@@ -24,7 +24,7 @@ document describes the tools and the protocol for whoever works on them.
 
 Everything for it is in Settings › AI Integration.
 
-- **Enable MCP server** turns it on. It is off unless you turn it on.
+- **Enable MCP server** turns it on. It is off by default.
 
 - **Add to Claude Desktop…** makes an extension for Claude Desktop and opens it
   there, where Claude Desktop asks whether to install it. The extension holds no
@@ -71,20 +71,20 @@ changes:
 - "Show me the third climb on the CyclOSM map, with the surface."
 
 The assistant sees which routes are open and which window is in front, so "this
-route" is the one you are looking at.
+route" is the one in the front window.
 
 ## A report on a route
 
 Besides the tools GPeeks gives the assistant a prompt, **Route report**
-(`route_report`): a text you pick in the assistant instead of typing it, where
+(`route_report`): a text to pick in the assistant instead of typing it, where
 the assistant lists what its servers offer, such as a menu at the message field
 or a slash command. With it the assistant reads the route in front and writes a
 report to keep and take along: the figures of the route, what matters on it, the
 stages, the way with every waypoint, the climbs, the night, the surface, and
 where water and food are far apart.
 
-What you write beside the prompt comes first: which route, which parts, how
-long, and where the report is to go, such as a notes app. Without that it is
+What the user writes beside the prompt comes first: which route, which parts,
+how long, and where the report is to go, such as a notes app. Without that it is
 Markdown, in the language and the units of GPeeks.
 
 The report is the assistant's text: it reads the figures from GPeeks and writes
