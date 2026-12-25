@@ -1548,12 +1548,19 @@ test('active leg keeps the three times and the compact ride data in their own ro
         )
       )
     ).toBe(true);
-    for (const cells of [
-      target.locator('dd'),
-      estimate.locator(':scope > span')
-    ]) {
-      const tops = await cells.evaluateAll((nodes) =>
-        nodes.map((node) => Math.round(node.getBoundingClientRect().top))
+    // The times share a top edge. The speed capsule is taller than the values
+    // beside it, so the ride data shares its centre line.
+    for (const [cells, part] of [
+      [target.locator('dd'), 0],
+      [estimate.locator(':scope > span'), 0.5]
+    ] as const) {
+      const tops = await cells.evaluateAll(
+        (nodes, part) =>
+          nodes.map((node) => {
+            const { top, height } = node.getBoundingClientRect();
+            return Math.round(top + part * height);
+          }),
+        part
       );
       expect(tops).toHaveLength(3);
       expect(tops[1]).toBe(tops[0]);

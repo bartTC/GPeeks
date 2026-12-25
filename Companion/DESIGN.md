@@ -242,6 +242,12 @@ least 36 px high, the selected capsule at least 32 px high and the labels at
 least 16 px. Each option needs a touch target of at least 44 × 44 px. Extend the
 target above and below the visible capsule.
 
+Blue text alone does not read as an action where headings and values are blue
+too, as in the active leg. Put an action there in the small raised capsule
+`.inline-action`, a quiet version of the floating actions. It is about 32 px
+high. The button around it supplies the 44 px target. Blue text without a
+capsule is a value in that place.
+
 ### Touch targets and gestures
 
 - Give each action one visible control. Keep cards, map previews, row text,
@@ -485,13 +491,14 @@ always keeps its exact time. At a waypoint, replace the remaining distance with
 the total distance.
 
 Give the remaining distance the largest type in the active leg. Group the
-duration, speed setting and ascent beneath it in one tap target. Separate the
-values on the same line with dots. On narrow screens, omit the duration icon
-first, then move ascent to its own line with its icon. Show the ride average
-with **Ø** in blue. Keep it steady as the terrain changes. When the file lacks
-the inputs for an estimate, use the same blue tap target to ask for the average.
-Keep this control in the active leg, including at a stop, and leave the header
-free for the filename and alarm. Show low GPS accuracy in the location banner.
+duration, speed setting and ascent beneath it in one tap target. On narrow
+screens, omit the duration icon first, then move ascent to its own line with its
+icon. Show the ride average with **Ø** in an
+[inline capsule](#buttons-and-controls) between them. Keep it steady as the
+terrain changes. When the file lacks the inputs for an estimate, use the same
+capsule to ask for the average. Keep this control in the active leg, including
+at a stop, and leave the header free for the filename and alarm. Show low GPS
+accuracy in the location banner.
 
 #### Waypoints and notes
 

@@ -90,6 +90,9 @@ plan is saved in the GPX file itself.
 
 ## Companion
 
+- [2026-12-25] Changed the average speed or pace on the timeline to look like a
+  button.
+
 - [2026-12-25] Fixed stops appearing on the first pass when the GPX specifies a
   later visit.
 

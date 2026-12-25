@@ -194,6 +194,21 @@
     font-weight: 655;
     text-align: center;
   }
+  /* A quiet action among values that share its blue, as in the active leg.
+     Put it on a span and let the button around it supply the 44px target. */
+  .inline-action {
+    display: inline-block;
+    padding: 5px 13px;
+    border-radius: 18px;
+    background: light-dark(#fff, #2b3f55);
+    color: var(--blue);
+    font-size: var(--text-sm);
+    font-weight: 650;
+    line-height: 1.375;
+    box-shadow:
+      0 1px 3px #0002,
+      inset 0 0 0 1px light-dark(#24293625, #ffffff25);
+  }
   #ride-timeline,
   #map-view {
     --action-size: 48px;

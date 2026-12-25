@@ -212,9 +212,11 @@ top, with the rider between two waypoints and daylight behind the route.
               <span class="pace-label">Average {measure}</span>
             {/if}
             {#if trip.speed}
-              <span class="speed">Ø {trip.speed}</span>
+              <span class="speed inline-action">Ø {trip.speed}</span>
             {:else}
-              Set average {measure} for an estimate
+              <span class="inline-action"
+                >Set average {measure} for an estimate</span
+              >
             {/if}
             {#if trip.estimate && trip.gain}
               <span class="gain">
@@ -531,12 +533,10 @@ top, with the rider between two waypoints and daylight behind the route.
     letter-spacing: -0.02em;
   }
   .estimate {
-    --gap: 5px;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 7px calc(2 * var(--gap) + 3px);
-    overflow: clip;
+    gap: 7px 9px;
     margin-top: 5px;
     max-width: 100%;
     text-align: left;
@@ -549,21 +549,13 @@ top, with the rider between two waypoints and daylight behind the route.
   .remaining + .estimate {
     align-content: flex-start;
   }
-  .estimate span {
+  .estimate span:not(.inline-action) {
     display: inline-flex;
     align-items: center;
     gap: 3px;
-    white-space: nowrap;
-    position: relative;
   }
-  .estimate span + span::before {
-    content: '';
-    position: absolute;
-    right: calc(100% + var(--gap));
-    width: 3px;
-    height: 3px;
-    border-radius: 50%;
-    background: var(--muted);
+  .estimate :is(.duration, .speed, .gain) {
+    white-space: nowrap;
   }
   .estimate svg {
     width: 16px;
@@ -581,15 +573,16 @@ top, with the rider between two waypoints and daylight behind the route.
     color: var(--muted);
     font-weight: 500;
   }
-  .speed {
-    font-weight: 680;
-  }
   .gain {
     color: color-mix(in srgb, var(--blue) 45%, var(--ink));
   }
-  @media (max-width: 390px) {
+  /* The three values and the capsule need 409px with the icon. */
+  @media (max-width: 410px) {
     .estimate {
-      --gap: 4px;
+      column-gap: 6px;
+    }
+    .estimate .speed {
+      padding-inline: 9px;
     }
     .estimate svg {
       width: 14px;
