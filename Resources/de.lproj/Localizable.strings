@@ -408,6 +408,11 @@
 "Open Read-Only" = "Schreibgeschützt öffnen";
 "Check for Updates…" = "Nach Updates suchen …";
 
+/* Help menu */
+"GPeeks Documentation" = "GPeeks-Dokumentation";
+"GPeeks Website" = "GPeeks-Website";
+"Download Page" = "Downloadseite";
+
 /* Software updates */
 "Automatically check for updates" = "Automatisch nach Updates suchen";
 "GPeeks is up to date" = "GPeeks ist auf dem neuesten Stand";

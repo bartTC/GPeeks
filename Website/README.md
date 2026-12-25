@@ -62,6 +62,10 @@ server does not apply the Cloudflare rules.
 
 : **Destination**
 
+`/go/docs`
+
+: The documentation index.
+
 `/go/skill`
 
 : The page or section with the skill ZIP and installation instructions.

@@ -50,7 +50,7 @@
             "toolbar done  (closes it, as its button does)",
             "toolbar insert <identifier> <index>  (as dragging an item in does; NSToolbarSpaceItem and NSToolbarFlexibleSpaceItem are the spaces)",
             "toolbar remove <index>",
-            "shortcuts  (every entry of the menu bar that has a key, with its menu and the key as the menu shows it)",
+            "shortcuts [all]  (menu entries with a key, or all entries including those without a key)",
             "device  (opens the window that says what the device shows)",
             "sport <cycling|hiking|running>  (sets what the route is for, as the tab Route of the side panel does)",
             "windows  (the numbers of the windows there are to see, the file's first, and where that is on the screen)",
@@ -415,6 +415,7 @@
                 ]
             case "shortcuts":
                 func keys(_ item: NSMenuItem) -> String {
+                    guard !item.keyEquivalent.isEmpty else { return "" }
                     let marks: [(NSEvent.ModifierFlags, String)] = [
                         (.control, "⌃"), (.option, "⌥"), (.shift, "⇧"), (.command, "⌘"),
                     ]
@@ -424,7 +425,8 @@
                 func entries(_ menu: NSMenu) -> [[String: String]] {
                     menu.items.flatMap { item -> [[String: String]] in
                         let own = ["menu": menu.title, "title": item.title, "keys": keys(item)]
-                        return (item.keyEquivalent.isEmpty ? [] : [own]) + (item.submenu.map(entries) ?? [])
+                        let include = !item.keyEquivalent.isEmpty || (words.last == "all" && !item.isSeparatorItem)
+                        return (include ? [own] : []) + (item.submenu.map(entries) ?? [])
                     }
                 }
                 return ["shortcuts": entries(NSApp.mainMenu ?? NSMenu())]

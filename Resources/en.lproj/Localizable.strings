@@ -9,6 +9,11 @@
 "Open Read-Only" = "Open Read-Only";
 "Check for Updates…" = "Check for Updates…";
 
+/* Help menu */
+"GPeeks Documentation" = "GPeeks Documentation";
+"GPeeks Website" = "GPeeks Website";
+"Download Page" = "Download Page";
+
 /* Software updates */
 "Automatically check for updates" = "Automatically check for updates";
 "GPeeks is up to date" = "GPeeks is up to date";

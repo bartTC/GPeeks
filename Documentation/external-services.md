@@ -23,16 +23,17 @@ For what leaves the Mac and how to clear downloaded data, see
 | Google Maps                       | "Open in Google Maps" for a waypoint or a place of supply        | `https://www.google.com/maps/search/…`                                          | A link opened in the browser                       | Not used as data                                                        |
 | [GPeeks skill](../Contrib/Skills) | "Get the skill" in Settings › AI Integration                     | `https://gpeeks.app/go/skill`                                                   | A link opened in the browser                       | Not used as data                                                        |
 | GPeeks updates                    | Version check and release summaries                              | `https://gpeeks.app/go/updates` and `https://gpeeks.app/go/changelog`           | HTTPS, no account                                  | GPeeks release information                                              |
+| GPeeks website                    | Home page and documentation                                      | `https://gpeeks.app/` and `https://gpeeks.app/go/docs`                          | A link opened in the browser                       | Not used as data                                                        |
 | GPeeks downloads                  | Mac download page                                                | [Mac downloads](https://gpeeks.app/go/download)                                 | A link opened in the browser                       | Not used as data                                                        |
 | GNU licence text                  | The licence in About GPeeks                                      | `https://www.gnu.org/licenses/gpl-3.0.html`                                     | A link opened in the browser                       | Not used as data                                                        |
 | Legal notice                      | The legal notice in About GPeeks                                 | `https://gpeeks.app/legal-notice/`                                              | A link opened in the browser                       | Not used as data                                                        |
 
-## Skill and Mac downloads
+## Website links
 
-The browser opens the skill instructions or the Mac download page only on
-request. The links go through gpeeks.app so they can follow a page to a new
-address. Neither link carries route data. The Mac disk image is hosted on
-GitHub.
+The browser opens the home page, documentation, skill instructions or Mac
+download page only on request. The links carry no route data. The addresses
+under `/go/` redirect to the current pages so that links in older releases keep
+working when a page moves. GitHub hosts the Mac disk image.
 
 ## Software updates
 

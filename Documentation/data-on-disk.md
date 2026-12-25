@@ -24,7 +24,7 @@ static files from gpeeks.app.
 | The time zone                                             | the first point of the track, once for each area of half a degree             | Apple's geocoder                                              |
 | "Get the skill"                                           | a request for the skill page, without route data                              | gpeeks.app, in the browser                                    |
 | [Software updates](external-services.md#software-updates) | A request for version data and, for an available update, the release notes    | gpeeks.app                                                    |
-| Mac download                                              | A request for the download page on the user's initiative                      | gpeeks.app, in the browser                                    |
+| Website, documentation and Mac downloads                  | A request for the selected page without route data                            | gpeeks.app, in the browser                                    |
 | "Open in Google Maps"                                     | the place and name of that one waypoint, when the user chooses it             | Google, in the browser                                        |
 
 Nothing is fetched for the surface, the supply and the heights until the user

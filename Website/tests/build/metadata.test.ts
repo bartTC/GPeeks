@@ -236,7 +236,7 @@ test.each(pages)(
 	},
 );
 
-test('stable app links reach the skill, download page and latest disk image', () => {
+test('stable app links reach the documentation, skill, downloads and update files', () => {
 	const rules = read('dist/_redirects')
 		.split(/\r?\n/)
 		.map((line) => line.trim().split(/\s+/));
@@ -248,6 +248,9 @@ test('stable app links reach the skill, download page and latest disk image', ()
 		return new URL(target, site);
 	}
 
+	const docs = destination('/go/docs');
+	expect(docs.href).toBe(site + 'docs/');
+	expect(pages.map((page) => page.url)).toContain(docs.href);
 	expect(destination('/go/updates').href).toBe(site + 'updates.json');
 	expect(destination('/go/changelog').href).toBe(site + 'release-notes/');
 	const skill = destination('/go/skill');

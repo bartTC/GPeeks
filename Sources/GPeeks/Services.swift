@@ -32,7 +32,10 @@ enum Services {
     /// Google Maps' search, opened in the browser; what is searched for follows.
     static let googleMapsSearch = "https://www.google.com/maps/search/"
 
+    static let website = URL(string: "https://gpeeks.app/")!
+
     /// Website/public/_redirects keeps these links usable when the pages move.
+    static let documentation = URL(string: "https://gpeeks.app/go/docs")!
     static let skillPage = "https://gpeeks.app/go/skill"
 
     static let updates = URL(string: "https://gpeeks.app/go/updates")!

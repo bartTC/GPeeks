@@ -117,6 +117,13 @@ struct FileCommands: Commands {
             Button("About GPeeks") { Credits.showAbout() }
             Button("Check for Updates…") { AppUpdates.shared.check(.manual) }
         }
+        CommandGroup(replacing: .help) {
+            Button("GPeeks Documentation") { NSWorkspace.shared.open(Services.documentation) }
+                .keyboardShortcut("?")
+            Divider()
+            Button("GPeeks Website") { NSWorkspace.shared.open(Services.website) }
+            Button("Download Page") { NSWorkspace.shared.open(Services.releases) }
+        }
         CommandGroup(replacing: .newItem) {
             Button("New Window") { openWindow(id: "main") }
                 .keyboardShortcut("n")
