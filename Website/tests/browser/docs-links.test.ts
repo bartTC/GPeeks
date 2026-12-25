@@ -161,6 +161,9 @@ test('the skill link reaches the download and its comparison opens with the keyb
 	await expect(article.locator('a[href="../data-on-disk/"]')).toBeVisible();
 	await article.locator('a[href$="/mcp/#skill"]').click();
 	await expect(page).toHaveURL('/mcp/#skill');
+	// WebKit clears the focus when it jumps to #skill, which can be as late as
+	// the load. A key pressed before that is lost.
+	await page.waitForLoadState();
 	await expect(page.locator('#skill a[download="gpeeks.zip"]')).toBeVisible();
 	const comparison = page.locator('#skill details');
 	const table = comparison.locator('table');
