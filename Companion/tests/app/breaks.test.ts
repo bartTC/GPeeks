@@ -232,6 +232,61 @@ test('adding a break on arrival keeps the elapsed time after returning and reloa
   });
 });
 
+test('a break set on a waypoint behind the rider changes no time ahead', async () => {
+  const result = await t.positionScenario(
+    fixture,
+    `
+ const [cp,lunch,next]=ride.waypoints;
+ const now=Date.parse('2027-07-23T12:00:00Z')/1000;
+ const lat=lunch.lat+north(5000);
+ const results={};
+ for (const [name,east] of [['far off track',1000000],['passed on track',0]]) {
+  const rider=new RidePosition(session);
+  const lon=lunch.lon+north(east)/Math.cos(lat*Math.PI/180);
+  const state=rider.update(fix(lat,lon,now),now);
+  // Around the editor, which refuses a waypoint passed on the track.
+  const after=(point,seconds)=>{
+   const prior=point.stop??0;
+   session.setBreak(point,seconds);
+   const forecast=rider.forecast(now);
+   session.setBreak(point,prior);
+   return forecast;
+  };
+  results[name]={
+   status:state.status,
+   target:state.target.name,
+   before:rider.forecast(now),
+   added:after(cp,3600),
+   extended:after(lunch,7200),
+   removed:after(lunch,0),
+   ahead:after(next,3600)
+  };
+ }
+ return results;
+ `
+  );
+  expect(result['far off track'].status).toBe('off-track');
+  expect(result['passed on track'].status).toBe('on-track');
+  for (const {
+    target,
+    before,
+    added,
+    extended,
+    removed,
+    ahead
+  } of Object.values<any>(result)) {
+    expect(target).toBe('CP2 tight');
+    // Only the eight hours at the hotel are still ahead, not lunch.
+    expect(before.finish.stops).toBe(8 * 3600);
+    expect(before.wait).toBe(0);
+    for (const forecast of [added, extended, removed])
+      expect(forecast).toEqual(before);
+    // The same hour at the next waypoint does count.
+    expect(ahead.finish.stops).toBe(9 * 3600);
+    expect(ahead.finish.arrival).toBeCloseTo(before.finish.arrival + 3600);
+  }
+});
+
 test('the break wheels use the available height above three cut-offs', async () => {
   const page = t.page;
   await page.setViewportSize({ width: 402, height: 660 });
