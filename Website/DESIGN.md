@@ -1115,7 +1115,9 @@ with `.prose` in Text large at up to 800 px, starting in column five on desktop.
 Use the browser's automatic column layout. Set body cells in Text with tabular
 numbers, align them at the top and separate rows with hairlines. Give the header
 a grey background and medium weight. Use 12 px vertical and 16 px horizontal
-padding. Leave the outside edges open.
+padding. Leave the outside edges open. Balance short lines in documentation
+tables and definition lists so a single word or number is less likely to sit
+alone on the last line.
 
 In **two-column tables**, a long description can squeeze a command into several
 lines. Reserve at least `12ch` for the key. Give the body cells `max-width`

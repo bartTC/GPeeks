@@ -169,6 +169,34 @@ test('the skill link reaches the download and its comparison opens with the keyb
 	}
 });
 
+test('short table cells and definitions avoid a lone number on the last line', async ({
+	page,
+}) => {
+	await page.goto('/docs/companion-progress/');
+	const lines = await page.locator('article').evaluate(async (article) => {
+		await document.fonts.ready;
+		// At this width an ordinary line fits everything except the number.
+		const sample = 'The recent match identifies km 1.';
+		const probe = document.createElement('div');
+		probe.innerHTML = `<table style="width:264px"><tbody><tr><td>${sample}</td></tr></tbody></table>
+			<dl style="grid-template-columns:264px 264px"><dt>${sample}</dt><dd><p>${sample}</p></dd></dl>`;
+		article.append(probe);
+		return Array.from(
+			probe.querySelectorAll<HTMLElement>('td, dt, dd p'),
+			(cell) => {
+				const range = document.createRange();
+				range.selectNodeContents(cell);
+				const widths = Array.from(range.getClientRects(), (rect) => rect.width);
+				return { cell: cell.tagName, widths };
+			},
+		);
+	});
+	for (const { cell, widths } of lines) {
+		expect(widths, cell).toHaveLength(2);
+		expect(widths[1], cell).toBeGreaterThan(widths[0] / 2);
+	}
+});
+
 test('definition lists keep each term beside its definition and fit narrow screens', async ({
 	page,
 }) => {
