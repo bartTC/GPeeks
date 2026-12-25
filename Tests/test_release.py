@@ -15,6 +15,8 @@ PLIST = """<plist version="1.0">
 <dict>
     <key>CFBundleShortVersionString</key><string>{version}</string>
     <key>CFBundleVersion</key><string>1</string>
+    <key>GPeeksReaderLevel</key><integer>2</integer>
+    <key>GPeeksWriterLevel</key><integer>3</integer>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
 </dict>
 </plist>
@@ -90,6 +92,16 @@ class ReleaseTests(unittest.TestCase):
             text=True,
         )
 
+    def test_release_requires_valid_gpx_support_levels(self):
+        for level in ("0", "1000000000", "-1"):
+            with self.subTest(level=level):
+                root = self.folder(SECOND, version="1.0")
+                path = root / "Info.plist"
+                path.write_text(path.read_text().replace("<integer>2</integer>", f"<integer>{level}</integer>"))
+                result = self.run_script(root, "notes", "1.0")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("GPX support levels", result.stderr)
+
     def test_the_first_release_takes_what_was_unreleased(self):
         root = self.folder(FIRST)
         self.assertEqual(self.run_script(root, "cut", "1.0").returncode, 0)
@@ -146,6 +158,8 @@ class ReleaseTests(unittest.TestCase):
             result.stdout,
             """Download **GPeeks.dmg** from “Assets” at the end of this page, open it and drag GPeeks into \
 your Applications folder. GPeeks runs on macOS 14 or later, on Apple silicon and Intel.
+
+<!-- gpeeks-update {"minimumMacOS":"14.0","reader":2,"writer":3} -->
 
 ## Changelog
 

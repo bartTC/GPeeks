@@ -7,6 +7,9 @@ the [skill](#skill) for assistants.
 
 ### [Unreleased]
 
+- [2026-12-25] Added optional update notifications and a manual check that can
+  tell whether a newer version supports a GPX file.
+
 - [2026-12-25] Changed “Get the skill” to open the skill download and
   installation instructions on gpeeks.app.
 

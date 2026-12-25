@@ -8,3 +8,22 @@
 "Open this route as read-only?" = "Open this route as read-only?";
 "Open Read-Only" = "Open Read-Only";
 "Check for Updates…" = "Check for Updates…";
+
+/* Software updates */
+"Automatically check for updates" = "Automatically check for updates";
+"GPeeks is up to date" = "GPeeks is up to date";
+"You’re using GPeeks %@." = "You’re using GPeeks %@.";
+"The latest release cannot open this file." = "The latest release cannot open this file.";
+"The latest release cannot save changes to this file." = "The latest release cannot save changes to this file.";
+"No compatible update available" = "No compatible update available";
+"A newer macOS is required" = "A newer macOS is required";
+"GPeeks %@ requires macOS %@ or later." = "GPeeks %@ requires macOS %@ or later.";
+"Could not check for updates" = "Could not check for updates";
+"Check your internet connection and try again later." = "Check your internet connection and try again later.";
+"Software Update" = "Software Update";
+"A new version of GPeeks is available" = "A new version of GPeeks is available";
+"GPeeks %@ is available. You’re using version %@." = "GPeeks %@ is available. You’re using version %@.";
+"This update can open the file in read-only mode." = "This update can open the file in read-only mode.";
+"Skip This Version" = "Skip This Version";
+"Remind Me Later" = "Remind Me Later";
+"Download…" = "Download…";

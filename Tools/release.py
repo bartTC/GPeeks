@@ -16,8 +16,10 @@ copies. Tests/test_release.py holds what is expected.
 """
 
 import datetime
+import json
 import os
 import pathlib
+import plistlib
 import re
 import sys
 
@@ -97,7 +99,13 @@ def notes(changelog: str, plist: str, version: str) -> str:
     text = re.sub(r"^- \[\d{4}-\d{2}-\d{2}\] ", "- ", text, flags=re.M)
     # The website has the same heading between the two (Website/src/changelog.ts).
     text = re.sub(r"^- ", "### All changes in detail\n\n- ", text, count=1, flags=re.M)
-    return f"{install}\n\n## Changelog\n\n{text}\n"
+    # Freeze these values at the tag. A later website build may be on a different version.
+    info = plistlib.loads(plist.encode())
+    levels = {"reader": info.get("GPeeksReaderLevel"), "writer": info.get("GPeeksWriterLevel")}
+    if not all(type(level) is int and 1 <= level <= 999999999 for level in levels.values()):
+        fail("Missing or invalid GPX support levels in Info.plist")
+    metadata = json.dumps({"minimumMacOS": minimum.group(1), **levels}, separators=(",", ":"))
+    return f"{install}\n\n<!-- gpeeks-update {metadata} -->\n\n## Changelog\n\n{text}\n"
 
 
 def cut(text: str, version: str, today: str) -> str:

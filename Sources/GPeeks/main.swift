@@ -19,6 +19,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if !driven { NSApp.activate(ignoringOtherApps: true) }
         AgentAccess.follow()
         TileCache.shared.prune()
+        if !driven { AppUpdates.shared.check(.automatic) }
         // No panel that asks for a file: the empty window offers to open one, and lists the
         // files opened last.
         // For test runs: -replaceWith <file> replaces the track once the first file is open.
@@ -114,6 +115,7 @@ struct FileCommands: Commands {
     var body: some Commands {
         CommandGroup(replacing: .appInfo) {
             Button("About GPeeks") { Credits.showAbout() }
+            Button("Check for Updates…") { AppUpdates.shared.check(.manual) }
         }
         CommandGroup(replacing: .newItem) {
             Button("New Window") { openWindow(id: "main") }

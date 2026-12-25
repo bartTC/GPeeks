@@ -313,6 +313,12 @@ tag stay local. The recipe prints the commands to push or undo them later.
 So one commit holds the version in all its places, and nothing is committed
 after it.
 
+Keep `GPeeksReaderLevel` and `GPeeksWriterLevel` in `Info.plist` in sync with
+the GPX features supported by the Mac app. The release notes carry those levels
+and the minimum macOS version in a hidden `gpeeks-update` comment. Preserve it
+when editing a release. The [update feed](Website/README.md#mac-update-checks)
+uses the values from the published release.
+
 The tag starts `.github/workflows/release.yml`, five jobs one after the other:
 
 1. **check**: the tag, `Info.plist` and the changelog must name the same

@@ -35,7 +35,10 @@ enum Services {
     /// Website/public/_redirects keeps these links usable when the pages move.
     static let skillPage = "https://gpeeks.app/go/skill"
 
-    /// Release notes and downloads, opened only on request.
+    static let updates = URL(string: "https://gpeeks.app/go/updates")!
+    static let releaseNotes = URL(string: "https://gpeeks.app/go/changelog")!
+
+    /// The download page opens in the browser only on request.
     static let releases = URL(string: "https://gpeeks.app/go/download")!
 
     /// The text of the licence GPeeks is under.

@@ -12,19 +12,20 @@ there, newer data is downloaded the next time it is needed.
 
 ## What leaves the Mac
 
-GPeeks has no server of its own, no account, and collects nothing. The GPX file
-is never sent anywhere.
+GPeeks requires no account. The GPX file stays on the Mac. Update checks request
+static files from gpeeks.app.
 
-| For                                      | What is sent                                                                  | To                                                            |
-| ---------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| The maps "OpenStreetMap" and "CyclOSM"   | the numbers of the map tiles in view                                          | the tile servers of OpenStreetMap and of OpenStreetMap France |
-| The maps "Map", "Satellite" and "Hybrid" | what MapKit sends for the part in view                                        | Apple                                                         |
-| Surface and supply                       | which regions the track runs through, by downloading their extracts           | Geofabrik                                                     |
-| Heights                                  | the numbers of the terrain tiles the track runs through, each about 6 km wide | Amazon S3                                                     |
-| The time zone                            | the first point of the track, once for each area of half a degree             | Apple's geocoder                                              |
-| "Get the skill"                          | a request for the skill page, without route data                              | gpeeks.app, in the browser                                    |
-| "Check for Updates"                      | a request for the download page, without the file or its name                 | gpeeks.app, in the browser                                    |
-| "Open in Google Maps"                    | the place and name of that one waypoint, when the user chooses it             | Google, in the browser                                        |
+| For                                                       | What is sent                                                                  | To                                                            |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| The maps "OpenStreetMap" and "CyclOSM"                    | the numbers of the map tiles in view                                          | the tile servers of OpenStreetMap and of OpenStreetMap France |
+| The maps "Map", "Satellite" and "Hybrid"                  | what MapKit sends for the part in view                                        | Apple                                                         |
+| Surface and supply                                        | which regions the track runs through, by downloading their extracts           | Geofabrik                                                     |
+| Heights                                                   | the numbers of the terrain tiles the track runs through, each about 6 km wide | Amazon S3                                                     |
+| The time zone                                             | the first point of the track, once for each area of half a degree             | Apple's geocoder                                              |
+| "Get the skill"                                           | a request for the skill page, without route data                              | gpeeks.app, in the browser                                    |
+| [Software updates](external-services.md#software-updates) | A request for version data and, for an available update, the release notes    | gpeeks.app                                                    |
+| Mac download                                              | A request for the download page on the user's initiative                      | gpeeks.app, in the browser                                    |
+| "Open in Google Maps"                                     | the place and name of that one waypoint, when the user chooses it             | Google, in the browser                                        |
 
 Nothing is fetched for the surface, the supply and the heights until the user
 asks for it. The surface of a route is worked out without being asked for, but
@@ -78,6 +79,10 @@ installation has it.
 
 - The settings of the app: units, kind of map, what is shown and coloured, what
   counts as a climb, the device, the limits.
+- **Software updates**. The automatic check setting, the time of the last
+  attempt and the version skipped, if any. The comparison uses the installed
+  version, macOS version and any GPX requirements locally.
+
 - **The files opened lately**, as paths, up to 100. A file that is gone is not
   offered but stays in the list, since a drive may only not be connected. The
   whole list or a single file can be removed.

@@ -57,10 +57,10 @@ extension AllTests {
             let old = try Fixture.file(Fixture.line())
             let file = try copy("read-only")
             model.open(url: old)
-            model.askReadOnly = { false }
+            model.askReadOnly = { _ in false }
             await model.openInBackground(url: file)?.value
             #expect(model.fileURL == old)
-            model.askReadOnly = { true }
+            model.askReadOnly = { _ in true }
             await model.openInBackground(url: file)?.value
             #expect(model.readOnly)
             #expect(model.fileURL == file)
@@ -91,7 +91,7 @@ extension AllTests {
             model.saveNow()
             #expect(model.hasUnsavedChanges)
             #expect(model.errorMessage != nil)
-            #expect(model.offersUpdate)
+            #expect(model.updateRequirements == GPXRequirements(reader: 1, writer: 2))
             #expect(try Data(contentsOf: url) == replacement)
         }
 
@@ -107,9 +107,9 @@ extension AllTests {
                 [.modificationDate: Date().addingTimeInterval(60)], ofItemAtPath: url.path)
             model.checkFile()
             model.checkFile()
-            let issue: GPXError = name == "future" ? .newerReader : .invalidCompatibility
+            let issue: GPXError = name == "future" ? .newerReader(.init(reader: 2, writer: 2)) : .invalidCompatibility
             #expect(model.errorMessage == issue.localizedDescription)
-            #expect(model.offersUpdate == (name == "future"))
+            #expect(model.updateRequirements == issue.updateRequirements)
             #expect(model.trackName == previous)
             model.errorMessage = nil
             model.checkFile()
@@ -122,7 +122,9 @@ extension AllTests {
             let source = try Fixture.file(Fixture.line())
             let target = try copy("future")
             let before = try Data(contentsOf: target)
-            #expect(throws: GPXError.newerReader) { try GPXWriter.write([], source: source, to: target) }
+            #expect(throws: GPXError.newerReader(.init(reader: 2, writer: 2))) {
+                try GPXWriter.write([], source: source, to: target)
+            }
             #expect(try Data(contentsOf: target) == before)
         }
 

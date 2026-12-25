@@ -819,7 +819,7 @@ enum GPXWriter {
     ) throws {
         let data = try Data(contentsOf: source)
         var text = try documentText(data)
-        guard try !GPXCompatibility.isReadOnly(text) else { throw GPXError.newerWriter }
+        try GPXCompatibility.requirements(text).requireWriter()
         if let declaration = declaration(in: text) {
             let utf8 = text[declaration].replacingOccurrences(
                 of: #"(?i)encoding\s*=\s*["'][^"']*["']"#, with: "encoding=\"UTF-8\"", options: .regularExpression)
@@ -884,7 +884,7 @@ enum GPXWriter {
         text.insert(contentsOf: block, at: at)
         if target != source, FileManager.default.fileExists(atPath: target.path) {
             let existing = try documentText(Data(contentsOf: target))
-            guard try !GPXCompatibility.isReadOnly(existing) else { throw GPXError.newerWriter }
+            try GPXCompatibility.requirements(existing).requireWriter()
         }
         try Data(text.utf8).write(to: target, options: .atomic)
     }

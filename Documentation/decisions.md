@@ -23,6 +23,19 @@ installed reader recognise a future requirement without a list of future app
 versions or a network request. The declaration must reach readers before the
 first incompatible change.
 
+## Update checks stay separate from installation
+
+Every installation requests the same static version file. The Mac compares the
+release with the installed version, operating system and any GPX requirements. A
+file can still be checked offline, and the website never needs to know which
+file or version triggered the request. A newer release may still lack the reader
+or writer the plan needs.
+
+The website builds a short history from the same published releases as the
+download page. The Mac displays that document with JavaScript disabled and keeps
+the download action in native code. Opening the download page leaves the
+decision to fetch and install the disk image with the user.
+
 ## The settings of a route are in its file
 
 Start time, day and night, the sport, rider and bike are saved in the GPX file

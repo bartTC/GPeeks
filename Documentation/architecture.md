@@ -370,6 +370,16 @@ the pictures and the quality of the JPEG are set there.
 
 : The settings window.
 
+`UpdateCheck.swift`
+
+: Local version, macOS and GPX comparisons, the 24-hour interval and skipped
+releases.
+
+`AppUpdates.swift`
+
+: Fetches the update feed and release summaries and presents the Mac update
+window.
+
 `Services.swift`
 
 : Addresses of other servers, and the credits.

@@ -407,3 +407,22 @@
 "Open this route as read-only?" = "Diese Strecke schreibgeschützt öffnen?";
 "Open Read-Only" = "Schreibgeschützt öffnen";
 "Check for Updates…" = "Nach Updates suchen …";
+
+/* Software updates */
+"Automatically check for updates" = "Automatisch nach Updates suchen";
+"GPeeks is up to date" = "GPeeks ist auf dem neuesten Stand";
+"You’re using GPeeks %@." = "Du verwendest GPeeks %@.";
+"The latest release cannot open this file." = "Auch die neueste Version kann diese Datei nicht öffnen.";
+"The latest release cannot save changes to this file." = "Auch die neueste Version kann Änderungen an dieser Datei nicht speichern.";
+"No compatible update available" = "Kein kompatibles Update verfügbar";
+"A newer macOS is required" = "Eine neuere macOS-Version ist erforderlich";
+"GPeeks %@ requires macOS %@ or later." = "GPeeks %@ benötigt macOS %@ oder neuer.";
+"Could not check for updates" = "Suche nach Updates fehlgeschlagen";
+"Check your internet connection and try again later." = "Prüfe deine Internetverbindung und versuche es später erneut.";
+"Software Update" = "Softwareupdate";
+"A new version of GPeeks is available" = "Eine neue Version von GPeeks ist verfügbar";
+"GPeeks %@ is available. You’re using version %@." = "GPeeks %@ ist verfügbar. Du verwendest Version %@.";
+"This update can open the file in read-only mode." = "Mit diesem Update lässt sich die Datei schreibgeschützt öffnen.";
+"Skip This Version" = "Version überspringen";
+"Remind Me Later" = "Später erinnern";
+"Download…" = "Laden …";

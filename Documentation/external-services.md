@@ -4,8 +4,8 @@ Every server GPeeks talks to, what it sends there, and under which terms the
 service and its data may be used. Checked on 9 December 2026 against the pages
 linked below; terms change, so check again before GPeeks is published.
 
-GPeeks has no server of its own, no account and no API key. Everything below is
-fetched by the app on the user's Mac.
+GPeeks requires no account or API key. The Mac requests static update files from
+gpeeks.app and uses the services below for route data.
 
 For what leaves the Mac and how to clear downloaded data, see
 [Data on the Mac and on the network](data-on-disk.md).
@@ -22,7 +22,8 @@ For what leaves the Mac and how to clear downloaded data, see
 | Apple geocoder (`CLGeocoder`)     | Time zone at the start of a track                                | Apple's servers, through the system                                             | Free with macOS, no key, rate limited              | Proprietary, Apple's terms                                              |
 | Google Maps                       | "Open in Google Maps" for a waypoint or a place of supply        | `https://www.google.com/maps/search/…`                                          | A link opened in the browser                       | Not used as data                                                        |
 | [GPeeks skill](../Contrib/Skills) | "Get the skill" in Settings › AI Integration                     | `https://gpeeks.app/go/skill`                                                   | A link opened in the browser                       | Not used as data                                                        |
-| GPeeks downloads                  | "Check for Updates" when opening a newer plan                    | [Mac downloads](https://gpeeks.app/go/download)                                 | A link opened in the browser                       | Not used as data                                                        |
+| GPeeks updates                    | Version check and release summaries                              | `https://gpeeks.app/go/updates` and `https://gpeeks.app/go/changelog`           | HTTPS, no account                                  | GPeeks release information                                              |
+| GPeeks downloads                  | Mac download page                                                | [Mac downloads](https://gpeeks.app/go/download)                                 | A link opened in the browser                       | Not used as data                                                        |
 | GNU licence text                  | The licence in About GPeeks                                      | `https://www.gnu.org/licenses/gpl-3.0.html`                                     | A link opened in the browser                       | Not used as data                                                        |
 | Legal notice                      | The legal notice in About GPeeks                                 | `https://gpeeks.app/legal-notice/`                                              | A link opened in the browser                       | Not used as data                                                        |
 
@@ -33,9 +34,40 @@ request. The links go through gpeeks.app so they can follow a page to a new
 address. Neither link carries route data. The Mac disk image is hosted on
 GitHub.
 
-GPeeks checks file compatibility locally. It cannot verify that an update is
-available. If the download page is unreachable, the same file restrictions
-apply.
+## Software updates
+
+An update notification means that a newer published Mac release runs on the
+installed macOS version. GPeeks never downloads or installs a disk image. The
+download page opens in the browser on request.
+
+Automatic checks are enabled by default. GPeeks checks at startup if at least 24
+hours have passed since the last attempt. A check at 08:00 on Monday allows
+another automatic check from 08:00 on Tuesday. Skipping a version suppresses
+automatic reminders for that release. Choosing a later reminder clears a
+previous skip and starts a new 24-hour interval. A manual check always runs,
+including for a skipped release and with automatic checks off.
+
+The first request fetches version information as JSON. The latest published Mac
+release with a disk image supplies the version, publication date, minimum macOS
+version and supported GPX reader and writer levels. Drafts and prereleases are
+excluded. Version numbers compare one component at a time, so 1.10 is newer than
+1.9 and 1.9 equals 1.9.0. Only an offered update triggers a second request for
+the last five release summaries. If those are unavailable, the update can still
+be downloaded. A failed version check gives no automatic notification. A manual
+check reports the failure.
+
+Both requests use HTTPS and identify the app as `GPeeks`. Cloudflare receives
+the IP address, request time and requested path as for other requests to
+[the website](https://gpeeks.app/legal-notice/#privacy). The requests include no
+installed version, device identifier, GPX filename, coordinates or file
+requirements. The comparison takes place on the Mac.
+
+[GPX compatibility](file-format.md#file-compatibility) works offline. A check
+requested for an incompatible file also compares its minimum levels with the
+published release. For example, a plan requiring reader 2 and writer 3 can open
+read-only with a release supporting 2 and 2. A reader at level 1 still cannot
+open it. If the file already opens read-only, only a release that can also save
+it qualifies. A check never changes the open plan or its write protection.
 
 ## OpenStreetMap standard tiles
 

@@ -224,31 +224,31 @@ final class ViewerModel: ObservableObject {
     }
 
     /// The plan is readable, but writing any part of it could discard newer data.
-    var askReadOnly: () -> Bool = {
+    var askReadOnly: (GPXRequirements) -> Bool = { required in
         if UserDefaults.standard.bool(forKey: ViewerModel.unattendedKey) { return true }
         let alert = NSAlert()
         alert.messageText = L("Open this route as read-only?")
-        alert.informativeText = GPXError.newerWriter.localizedDescription
+        alert.informativeText = GPXError.newerWriter(required).localizedDescription
         alert.addButton(withTitle: L("Open Read-Only"))
         alert.addButton(withTitle: L("Cancel")).keyEquivalent = "\u{1b}"
         alert.addButton(withTitle: L("Check for Updates…"))
         let choice = alert.runModal()
-        if choice == .alertThirdButtonReturn { NSWorkspace.shared.open(Services.releases) }
+        if choice == .alertThirdButtonReturn { AppUpdates.shared.check(.file(required)) }
         return choice == .alertFirstButtonReturn
     }
 
-    @Published private var failure: (message: String, offersUpdate: Bool)?
+    @Published private var failure: (message: String, requirements: GPXRequirements?)?
     var errorMessage: String? {
         get { failure?.message }
-        set { failure = newValue.map { ($0, false) } }
+        set { failure = newValue.map { ($0, nil) } }
     }
-    var offersUpdate: Bool { failure?.offersUpdate == true }
+    var updateRequirements: GPXRequirements? { failure?.requirements }
 
     private func reportFileError(_ error: Error, saving: Bool = false) {
         let issue = error as? GPXError
         let message =
             saving ? String(format: L("Saving failed: %@"), error.localizedDescription) : error.localizedDescription
-        failure = (message, issue == .newerReader || issue == .newerWriter)
+        failure = (message, issue?.updateRequirements)
     }
 
     /// Something to tell that is no error, under a heading of its own. The window shows it;
@@ -740,7 +740,7 @@ final class ViewerModel: ObservableObject {
         case .failure(let error):
             // Incomplete XML can still be in the middle of a write. Only report
             // a complete document with unsupported or invalid requirements.
-            if let issue = error as? GPXError, issue == .newerReader || issue == .invalidCompatibility {
+            if let issue = error as? GPXError, issue.updateRequirements != nil || issue == .invalidCompatibility {
                 reportFileError(issue)
             }
             return
@@ -782,8 +782,8 @@ final class ViewerModel: ObservableObject {
                 $0.coordinate.latitude == $1.coordinate.latitude && $0.coordinate.longitude == $1.coordinate.longitude
                     && $0.elevation == $1.elevation
             }
-        if loaded.readOnly && !readOnly && !askReadOnly() { return }
-        guard sameRoute && readOnly == loaded.readOnly else {
+        if loaded.readOnly && !readOnly && !askReadOnly(loaded.requirements) { return }
+        guard sameRoute && track.requirements == loaded.requirements else {
             show(loaded, waypoints: loaded.waypoints, from: url)
             return
         }
@@ -838,7 +838,7 @@ final class ViewerModel: ObservableObject {
                 }
                 // Edits made while the read was in flight still need a discard decision.
                 guard self.documentRevision == revision || self.confirmDiscard() else { return }
-                guard !loaded.readOnly || self.askReadOnly() else { return }
+                guard !loaded.readOnly || self.askReadOnly(loaded.requirements) else { return }
                 self.autosaveFailed = false
                 self.show(loaded, waypoints: loaded.waypoints, from: url)
             } catch {
@@ -885,7 +885,7 @@ final class ViewerModel: ObservableObject {
         autosaveFailed = false
         do {
             let loaded = try GPXLoader.load(url: url)
-            guard !loaded.readOnly || askReadOnly() else { return }
+            guard !loaded.readOnly || askReadOnly(loaded.requirements) else { return }
             show(loaded, waypoints: loaded.waypoints, from: url)
         } catch {
             reportFileError(error)
@@ -1007,7 +1007,7 @@ final class ViewerModel: ObservableObject {
         if autosaveOn { saveNow() }
         do {
             let loaded = try GPXLoader.load(url: url)
-            guard !loaded.readOnly else { throw GPXError.newerWriter }
+            try loaded.requirements.requireWriter()
             var kept = waypoints
             var astray = 0
             for index in kept.indices {

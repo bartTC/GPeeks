@@ -112,8 +112,8 @@ struct ContentView: View {
                 set: { if !$0 { model.errorMessage = nil } }
             )
         ) {
-            if model.offersUpdate {
-                Button("Check for Updates…") { NSWorkspace.shared.open(Services.releases) }
+            if let required = model.updateRequirements {
+                Button("Check for Updates…") { AppUpdates.shared.check(.file(required)) }
             }
             Button("OK", role: .cancel) {}
         } message: {

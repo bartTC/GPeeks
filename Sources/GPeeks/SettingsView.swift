@@ -13,6 +13,7 @@ struct SettingsView: View {
     @AppStorage(TileCache.limitKey) private var limitMB = TileCache.defaultLimitMB
     @AppStorage(ViewerModel.autosaveKey) private var autosave = false
     @AppStorage(ViewerModel.autoreloadKey) private var autoreload = false
+    @AppStorage(UpdateCheck.automaticKey) private var automaticUpdates = true
     @AppStorage(AgentAccess.key) private var agentAccess = false
     @AppStorage(ElevationPanel.nightShadeKey) private var nightShade = ElevationPanel.defaultNightShade
     @AppStorage(WaypointTarget.key) private var target = WaypointTarget.karoo.rawValue
@@ -29,6 +30,7 @@ struct SettingsView: View {
         TabView(selection: $tab) {
             Form {
                 Section {
+                    Toggle("Automatically check for updates", isOn: $automaticUpdates)
                     Picker("Units", selection: $units) {
                         ForEach(Units.allCases) { Text($0.title).tag($0.rawValue) }
                     }

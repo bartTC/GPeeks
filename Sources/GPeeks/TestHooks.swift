@@ -38,6 +38,7 @@
             "redo", "save", "rename <name>  (gives the track that name)",
             "rename  (opens the panel that asks for the name)",
             "click <x> <y> [count]", "drag <x1> <y1> <x2> <y2>", "scroll <x> <y> <dx> <dy>",
+            "update <notes.html> [read-only]  (preview the update window with local release notes)",
             "about  (opens About GPeeks and answers the number of its window, for `shot`)",
             "settings <general|display|waypoints|storage|agents>  (opens the settings on that tab and answers the number of their window, for `shot`; 0 while it is still opening: ask again)",
             "window size <width> <height>",
@@ -353,6 +354,11 @@
             case "mask": try mask(screen: try word(1), window: try word(2), out: try word(3))
             case "close": try model.closeFile()
             case "replace": try model.replaceTrack(with: URL(fileURLWithPath: String(line.dropFirst(8))))
+            case "update":
+                let data = try Data(contentsOf: URL(fileURLWithPath: word(1)))
+                let release = AppRelease(version: "1.1", minimumMacOS: "14.0", reader: 2, writer: 2)
+                let panel = AppUpdates.shared.show(release, readOnly: words.last == "read-only", notes: data)
+                return ["number": panel.windowNumber]
             case "about":
                 let before = Set(NSApp.windows.map(\.windowNumber))
                 Credits.showAbout()
