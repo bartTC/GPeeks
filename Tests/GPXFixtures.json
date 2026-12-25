@@ -48,6 +48,7 @@
   "replace/planned.gpx": {"points": 101, "km": 10.0, "waypoints": 4},
   "replace/shortened-5km.gpx": {"points": 51, "km": 5.0},
   "replace/with-waypoints.gpx": {"points": 101, "km": 10.0, "waypoints": 3},
+  "replay/skipped-blocks.gpx": {"points": 369, "km": 9.2, "waypoints": 3, "waypointKm": [1.575, 3.825, 6.5], "kinds": ["food", "food", "food"], "ascent": 0, "descent": 0},
   "surface/cycling.gpx": {"points": 3, "km": 0.6, "waypoints": 1, "surface": ["asphalt", "compacted", "gravel", "cobbles", "dirt", "unknown"]},
   "surface/duplicate.gpx": {"points": 3, "km": 0.6, "surface": []},
   "surface/foreign.gpx": {"points": 3, "km": 0.6, "surface": []},

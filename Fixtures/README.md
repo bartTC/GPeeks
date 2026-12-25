@@ -167,6 +167,15 @@ One file to open and others whose route takes the place of its own: what becomes
 | `replace/with-waypoints.gpx` | The line with waypoints of its own, by another program: the water of planned.gpx again 20 m away, a shop at km 5, a summit at km 7. | The water is there once, as planned.gpx had it; shop and summit are added; the summit and CP1 are two waypoints at one place. |
 | `replace/other-gpeeks-file.gpx` | The line as another file of GPeeks: a checkpoint at km 1 with a cut-off, a hotel at km 8 with a stop of 6 hours, and settings with another start and 210 W. | Its waypoints come with cut-off and stop; start time and power stay those of planned.gpx. |
 
+## Replay
+
+A planned route and a recorded ride to open together in the [Companion replay](https://gpeeks.app/docs/companion-replay/). The tests open only the route.
+
+| File | What it is | What to look at |
+| --- | --- | --- |
+| `replay/skipped-blocks.gpx` | A straight road of 8 km with detours around three square blocks of 50, 150 and 400 m. Each has a food stop of 10 minutes in the middle of its far side. | 9.2 km with stops at 1.575, 3.825 and 6.5 km. Replay it with skipped-blocks.fit. |
+| `replay/skipped-blocks.fit` | The ride for skipped-blocks.gpx: straight on at 25.2 km/h past all three detours, a position every second for 19 minutes. | The 50 m block counts as reached, as the ride comes within 100 m of its stop. At 150 m Companion stays on track and at 400 m it reports off track. After each block the next waypoint is the target, and the finish no longer includes the missed stop. |
+
 ## Broken files
 
 Files that cannot be opened, or that have something impossible in them.

@@ -12,6 +12,8 @@ is to make of it.
 
 import math
 import random
+import struct
+from datetime import datetime
 from pathlib import Path
 
 HERE = Path(__file__).parent
@@ -706,6 +708,71 @@ for sport, pace, hours in [
             gpx(title, about, track(mountain, title), stops, '    <extensions>\n' + settings + block + '    </extensions>\n'))
 
 
+# ---------------------------------------------------------------- replay
+
+RIDE_LENGTH, RIDE_SPEED = 8000, 7  # metres, and metres a second
+BLOCKS = [(1500, 50), (3500, 150), (5500, 400)]  # (metres from the start, side of the square)
+
+
+def eastwards(x, y):
+    """A place x m along the straight road, which ends in Stralsund, and y m north of it."""
+    return HOME + y / 111_195, LON - (RIDE_LENGTH - x) / (111_195 * math.cos(math.radians(HOME)))
+
+
+def around_blocks():
+    """The road with a detour around three sides of each block, a point every 25 m."""
+    corners = [(0, 0)]
+    for x, side in BLOCKS:
+        corners += [(x, 0), (x, side), (x + side, side), (x + side, 0)]
+    corners.append((RIDE_LENGTH, 0))
+    points = [(*eastwards(0, 0), 10)]
+    for (x, y), (to_x, to_y) in zip(corners, corners[1:]):
+        steps = round(math.hypot(to_x - x, to_y - y) / 25)
+        points += [(*eastwards(x + (to_x - x) * i / steps, y + (to_y - y) * i / steps), 10) for i in range(1, steps + 1)]
+    return points
+
+
+def fit(began, places, speed):
+    """A FIT activity with one GPS position a second at a steady speed in m/s."""
+    def crc(data):
+        value = 0
+        for byte in data:
+            value ^= byte
+            for _ in range(8):
+                value = value >> 1 ^ (0xA001 if value & 1 else 0)
+        return struct.pack("<H", value)
+
+    def define(local, message, *fields):
+        return struct.pack("<BBBHB", 0x40 | local, 0, 0, message, len(fields)) + b"".join(map(bytes, fields))
+
+    def semicircles(degrees):
+        return round(degrees * 2**31 / 180)
+
+    # FIT counts seconds from 1989-12-31 UTC.
+    first = int(datetime.fromisoformat(began).timestamp()) - 631_065_600
+    # Each field is (number, size, base type). file_id: type, manufacturer, product, time created.
+    data = define(0, 0, (0, 1, 0x00), (1, 2, 0x84), (2, 2, 0x84), (4, 4, 0x86))
+    data += struct.pack("<BBHHI", 0, 4, 255, 0, first)
+    # record: time, latitude, longitude, distance in cm, speed in mm/s, GPS accuracy in m.
+    data += define(1, 20, (253, 4, 0x86), (0, 4, 0x85), (1, 4, 0x85), (5, 4, 0x86), (6, 2, 0x84), (31, 1, 0x02))
+    for second, (lat, lon) in enumerate(places):
+        data += struct.pack("<BIiiIHB", 1, first + second, semicircles(lat), semicircles(lon), second * speed * 100, speed * 1000, 6)
+    header = struct.pack("<BBHI4s", 14, 0x20, 2132, len(data), b".FIT")
+    whole = header + crc(header) + data
+    return whole + crc(whole)
+
+
+simple("replay", "skipped-blocks.gpx", "A straight road of 8 km with detours around three square blocks of 50, 150 and 400 m. Each has a food stop of 10 minutes in the middle of its far side.",
+       "9.2 km with stops at 1.575, 3.825 and 6.5 km. Replay it with skipped-blocks.fit.",
+       around_blocks(),
+       "".join(wpt(*eastwards(x + side / 2, side), f"Block {side} m", "Food", own='kind="food" stop="10"') for x, side in BLOCKS),
+       SETTINGS.replace('pause="5"', 'pause="0"').replace('daynight="true"', 'daynight="false"'))
+add("replay", "skipped-blocks.fit", "The ride for skipped-blocks.gpx: straight on at 25.2 km/h past all three detours, a position every second for 19 minutes.",
+    "The 50 m block counts as reached, as the ride comes within 100 m of its stop. At 150 m Companion stays on track and at 400 m it reports off track. "
+    "After each block the next waypoint is the target, and the finish no longer includes the missed stop.",
+    fit(START, [eastwards(x, 0) for x in range(0, RIDE_LENGTH + 1, RIDE_SPEED)], RIDE_SPEED))
+
+
 # ---------------------------------------------------------------- write
 
 TITLES = {
@@ -716,12 +783,13 @@ TITLES = {
     "waypoints": ("Waypoints", "What waypoints can be like, on the 10 km line unless it says otherwise."),
     "files": ("How the file is written", "The same route, a 10 km line with two waypoints, written in different ways."),
     "replace": ("Replace Track", "One file to open and others whose route takes the place of its own: what becomes of the waypoints and the settings."),
+    "replay": ("Replay", "A planned route and a recorded ride to open together in the [Companion replay](https://gpeeks.app/docs/companion-replay/). The tests open only the route."),
     "broken": ("Broken files", "Files that cannot be opened, or that have something impossible in them."),
 }
 
 for folder in TITLES:
     (HERE / folder).mkdir(exist_ok=True)
-    for old in (HERE / folder).glob("*.gpx"):
+    for old in [*(HERE / folder).glob("*.gpx"), *(HERE / folder).glob("*.fit")]:
         old.unlink()
 for folder, name, about, look, data in files:
     (HERE / folder / name).write_bytes(data)
