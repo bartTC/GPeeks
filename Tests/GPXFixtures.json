@@ -99,7 +99,7 @@
   "tracks/two-segments-apart.gpx": {"points": 82, "km": 8.0, "segments": [41, 41]},
   "tracks/two-segments.gpx": {"points": 82, "km": 8.0, "segments": [41, 41], "ascent": 400, "descent": 150},
   "tracks/two-tracks.gpx": {"points": 82, "km": 8.0, "segments": [41, 41]},
-  "waypoints/all-kinds.gpx": {"points": 101, "km": 10.0, "waypoints": 14},
+  "waypoints/all-kinds.gpx": {"points": 101, "km": 10.0, "waypoints": 14, "kinds": ["food", "water", "shop", "toilet", "lodging", "camping", "checkpoint", "summit", "danger", "parking", "ferry", "transport", "fuel", "other"]},
   "waypoints/at-the-ends.gpx": {"points": 101, "km": 10.0, "waypoints": 4, "waypointKm": [0, 0, 10, 10]},
   "waypoints/crowded.gpx": {"points": 101, "km": 10.0, "waypoints": 80},
   "waypoints/cutoffs-and-stops.gpx": {"points": 2001, "km": 200.0, "waypoints": 6, "waypointKm": [40, 70, 100, 140, 170, 200]},
