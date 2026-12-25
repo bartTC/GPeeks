@@ -60,6 +60,9 @@ plan is saved in the GPX file itself.
 
 ## Companion
 
+- [2026-12-25] Added a one-time request for a missing average speed or pace when
+  the timeline first opens.
+
 - [2026-12-25] Added the planned start, arrival and total time, the distance,
   the ascent and the finish cut-off to the details of Start.
 

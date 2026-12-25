@@ -751,9 +751,10 @@ export function openTimeline(
       }
     },
     alarm: () => openAlarm(session),
-    speed() {
+    speed(mode: 'prompt' | 'edit' = 'edit') {
       const last = rows.at(-1)!;
       speedPicker.open(session.speed, {
+        prompt: mode === 'prompt',
         sport: session.ride.settings?.sport,
         project(value) {
           const forecast = currentPosition!.forecastOrPlan(value);

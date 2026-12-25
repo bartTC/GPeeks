@@ -3,7 +3,11 @@
 import path from 'node:path';
 import { expect } from '@playwright/test';
 import { test } from 'vitest';
-import { openTimelineAlarm, useCompanion } from '../support/companion.ts';
+import {
+  openTimelineAlarm,
+  openTimelineWithoutTimes,
+  useCompanion
+} from '../support/companion.ts';
 import { FIXTURES } from '../support/paths.ts';
 
 const t = useCompanion();
@@ -1025,7 +1029,7 @@ test('simulator reset at night shades the start before moving without an ETA', a
   ]);
   await chooser.setFiles(fixture('tracks/no-elevation.gpx'));
   await t.expectRide(page, 'no-elevation.gpx');
-  await page.locator('#timeline').tap();
+  await openTimelineWithoutTimes(page);
   await page.locator('#sim-toggle').tap();
   const layer = page.locator('#daylight');
   await page.locator('#sim-break').selectOption('28800');
@@ -1048,7 +1052,7 @@ test('simulator custom file rewind and drag', async () => {
   ]);
   await chooser.setFiles(fixture('tracks/no-elevation.gpx'));
   await t.expectRide(page, 'no-elevation.gpx');
-  await page.locator('#timeline').tap();
+  await openTimelineWithoutTimes(page);
   await expect(page.locator('#sim-play')).toBeDisabled();
   await page.locator('#pace').tap();
   await page.locator('#speed-whole').pressSequentially('21');

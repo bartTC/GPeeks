@@ -1,6 +1,9 @@
 import { expect, type Page } from '@playwright/test';
 import { test } from 'vitest';
-import { useCompanion } from '../support/companion.ts';
+import {
+  openTimelineWithoutTimes,
+  useCompanion
+} from '../support/companion.ts';
 
 const t = useCompanion();
 
@@ -91,7 +94,7 @@ test('a route without elevation or speed shows progress without inventing a fore
   const page = t.page;
   await t.mockRideLocation();
   await t.openRide('tracks/no-elevation.gpx');
-  await page.locator('#timeline').tap();
+  await openTimelineWithoutTimes(page);
   await page.evaluate('sendFix(54.2705,13.09)');
   await page.locator('#rider').tap();
   const sheet = page.getByRole('dialog', { name: 'Ride overview' });
@@ -290,7 +293,9 @@ test.each([
     await t.mockRideLocation();
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await t.openRide(file);
-    await page.locator('#timeline').tap();
+    if (file === 'tracks/no-elevation.gpx')
+      await openTimelineWithoutTimes(page);
+    else await page.locator('#timeline').tap();
     await page.evaluate((latitude) => sendFix(latitude, 13.09), lat);
     await expect(page.locator('#rider')).toBeVisible();
     if (file.startsWith('waypoints/')) {

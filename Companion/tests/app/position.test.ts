@@ -2,7 +2,10 @@
 import { expect } from '@playwright/test';
 import { test } from 'vitest';
 import { expectClose } from '../support/assert.ts';
-import { useCompanion } from '../support/companion.ts';
+import {
+  openTimelineWithoutTimes,
+  useCompanion
+} from '../support/companion.ts';
 
 const t = useCompanion();
 
@@ -91,7 +94,7 @@ test('position distant repeated road shows off track in timeline', async () => {
   await page.evaluate(
     'sendFix(54.2705 - 600260 * 180 / (Math.PI * 6371000), 13.09)'
   );
-  await page.locator('#timeline').tap();
+  await openTimelineWithoutTimes(page);
   const here = page.locator('#leg-focus #here');
   const notice = page.locator('#gps-notice');
   await expect(here).toContainText('Off track', { timeout: 1500 });

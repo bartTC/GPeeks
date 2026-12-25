@@ -46,6 +46,13 @@ export async function waitUntil(
   }
 }
 
+/** Open a fresh import without an estimate and leave its average unset. */
+export async function openTimelineWithoutTimes(page: Page) {
+  await page.locator('#timeline').click();
+  await page.getByRole('button', { name: 'Continue without times' }).click();
+  await expect(page.locator('#speed-sheet')).toBeHidden();
+}
+
 /** Open the general alarm from the capsule or its menu. */
 export async function openTimelineAlarm(page: Page) {
   if (await page.getByRole('button', { name: 'Ride notes' }).isVisible())

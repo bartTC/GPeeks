@@ -2,7 +2,10 @@
 import path from 'node:path';
 import { expect } from '@playwright/test';
 import { test } from 'vitest';
-import { useCompanion } from '../support/companion.ts';
+import {
+  openTimelineWithoutTimes,
+  useCompanion
+} from '../support/companion.ts';
 import { FIXTURES } from '../support/paths.ts';
 
 const t = useCompanion();
@@ -47,7 +50,7 @@ test('first import asks once and replacement uses fresh location', async () => {
   await page.getByRole('button', { name: 'Stop live location' }).tap();
   await t.openRide('tracks/line-10km.gpx');
   expect(await page.evaluate('callbacks.length')).toBe(2);
-  await page.locator('#timeline').tap();
+  await openTimelineWithoutTimes(page);
   await page.locator('#gps-notice button').tap();
   expect(await page.evaluate('callbacks.length')).toBe(3);
   await page.keyboard.press('Escape');

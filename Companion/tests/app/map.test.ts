@@ -6,7 +6,10 @@ import { expect } from '@playwright/test';
 import type { Locator } from 'playwright';
 import { test } from 'vitest';
 import { expectClose } from '../support/assert.ts';
-import { useCompanion } from '../support/companion.ts';
+import {
+  openTimelineWithoutTimes,
+  useCompanion
+} from '../support/companion.ts';
 import { FIXTURES } from '../support/paths.ts';
 
 const t = useCompanion();
@@ -505,7 +508,7 @@ test('timeline uses map motifs and keeps ride colours', async () => {
     .evaluateAll(shapes);
   expect(Object.keys(expected).length).toBe(14);
   await page.getByRole('button', { name: 'Back to timeline' }).tap();
-  await page.locator('#timeline').tap();
+  await openTimelineWithoutTimes(page);
   const pins = page.locator('.waypoint:not(.endpoint) .waypoint-pin');
   expect(await pins.evaluateAll(shapes)).toEqual(expected);
   const warning = page.locator('.waypoint-pin[aria-label="Danger"]');

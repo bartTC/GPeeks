@@ -17,6 +17,8 @@ import type { SpeedChange } from './forecast.ts';
  */
 export interface SavedRide {
   speed?: SpeedChange;
+  /** Once per import, even if the rider continued without times. */
+  speedPromptShown?: boolean;
   breaks?: Record<number, number>;
   progress?: Snapshot | null;
   liveLocation?: boolean;

@@ -6,7 +6,10 @@ import { expect } from '@playwright/test';
 import type { Locator } from 'playwright';
 import { test } from 'vitest';
 import { expectClose } from '../support/assert.ts';
-import { useCompanion } from '../support/companion.ts';
+import {
+  openTimelineWithoutTimes,
+  useCompanion
+} from '../support/companion.ts';
 import { FIXTURES } from '../support/paths.ts';
 
 const t = useCompanion();
@@ -266,7 +269,7 @@ test('insecure preview avoids misleading permission prompt', async () => {
             Object.defineProperty(navigator, 'permissions', {value: {query: async () => ({state: 'denied'})}});
         }`);
   await t.openRide('tracks/line-10km.gpx');
-  await page.locator('#timeline').tap();
+  await openTimelineWithoutTimes(page);
   const banner = page.locator('#gps-notice');
   await expect(banner).toContainText('HTTPS', { timeout: 1200 });
   await expect(banner).not.toContainText('blocked');
@@ -513,7 +516,7 @@ test('dashboard small screen and filename fallback', async () => {
   await expect(
     page.getByRole('button', { name: 'Open timeline' })
   ).toBeVisible();
-  await page.locator('#timeline').click();
+  await openTimelineWithoutTimes(page);
   await expect(page.locator('#ride-timeline .endpoint')).toHaveCount(2);
   await page.keyboard.press('Escape');
   await page.setInputFiles(

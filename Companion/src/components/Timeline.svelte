@@ -10,7 +10,7 @@ top, with the rider between two waypoints and daylight behind the route.
     timeline as trip,
     type WaypointRow
   } from '../state/timeline.svelte.ts';
-  import { ride } from '../state/ride.svelte.ts';
+  import { ride, takeSpeedPrompt } from '../state/ride.svelte.ts';
   import { settings } from '../state/settings.svelte.ts';
   import PositionMenu from './PositionMenu.svelte';
   import RideOverview from './RideOverview.svelte';
@@ -54,13 +54,9 @@ top, with the rider between two waypoints and daylight behind the route.
   }
   /** Opens the timeline of the open ride. */
   export function open() {
-    if (ride.currentSession)
-      controls = openTimeline(
-        view,
-        ride.currentSession,
-        speedPicker,
-        openAlarm
-      );
+    if (!ride.currentSession) return;
+    controls = openTimeline(view, ride.currentSession, speedPicker, openAlarm);
+    if (!trip.done && takeSpeedPrompt()) controls.speed('prompt');
   }
   function close() {
     controls?.close();

@@ -699,12 +699,21 @@ in **Set average pace**. Keep the saved speed unchanged when the wheels still
 show the original value. Show how much earlier or later they would arrive. A
 speed change applies to the remaining ride.
 
-Open **Set average speed** in the same bottom sheet as waypoint details. Read
-the preview upwards like the timeline. Put the finish at the top and the next
-waypoint at the bottom. Show **Total planned breaks** on a striped row between
-them only while break time remains. On the final leg show the finish once. Keep
-the wheels steady as the values change. Tapping outside or closing the sheet
-discards the preview. Only **Apply from here** saves the speed.
+On the first timeline visit after import, ask for the average if the ride has
+neither a calculated nor a saved one. Skip finished rides and routes of zero
+length. Use the same wheels with one sentence explaining why the average is
+needed. Omit the forecast. Name the selected value in the confirmation button,
+such as **Use 25 km/h**. **Continue without times** and dismissal leave the
+average unset and the hint on the active leg available. Remember that the
+question was shown across reloads and resets of the same import.
+
+When the rider opens **Set average speed** from the active leg, show the full
+editor in the same bottom sheet as waypoint details. Read the preview upwards
+like the timeline. Put the finish at the top and the next waypoint at the
+bottom. Show **Total planned breaks** on a striped row between them only while
+break time remains. On the final leg show the finish once. Keep the wheels
+steady as the values change. Tapping outside or closing the sheet discards the
+preview. In this editor, **Apply from here** saves the speed.
 
 ### Break editor
 

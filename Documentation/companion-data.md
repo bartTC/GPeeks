@@ -15,9 +15,10 @@ application. Neither includes Apple's background map.
 
 The saved session contains the last confirmed speed change, break edits by
 waypoint, the position along the route, its time, the target and the state of
-the current stop. A zero duration overrides a stop in the GPX. The GPX contains
-the coordinates of the planned route. Companion saves no history of raw GPS
-readings.
+the current stop. It also records whether Companion has already asked for a
+missing moving average. A zero duration overrides a stop in the GPX. The GPX
+contains the coordinates of the planned route. Companion saves no history of raw
+GPS readings.
 
 Ordinary progress is written at most once every 15 seconds. Arrival, departure,
 a change of target, the finish and hiding the page also trigger a write. The

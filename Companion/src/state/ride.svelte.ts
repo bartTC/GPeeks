@@ -47,6 +47,17 @@ class ActiveRide {
 export const ride = new ActiveRide();
 
 let activeId: string | null;
+let speedPromptShown = false;
+
+/** Offer a missing average once for this import, including across reloads. */
+export function takeSpeedPrompt() {
+  const session = ride.currentSession;
+  if (speedPromptShown || !session?.ride.totalDistance || session.speed != null)
+    return false;
+  speedPromptShown = true;
+  void saveChanges(activeId, { speedPromptShown });
+  return true;
+}
 
 /**
  * Whether reloading may go ahead: always, unless the open ride is not saved and
@@ -82,6 +93,21 @@ async function checkOffline(id: string) {
   }
 }
 
+async function saveChanges(id: string | null, changes: SavedRide) {
+  if (__DEMO__ || !id || id !== activeId) return;
+  try {
+    if (!(await updateRide(id, changes)) && id === activeId) {
+      activeId = null;
+      ride.notice(
+        'This ride was replaced in another window. Changes here will not be saved.'
+      );
+    }
+  } catch {
+    if (id === activeId)
+      ride.notice('Could not save your latest progress. Check device storage.');
+  }
+}
+
 /**
  * Makes a session the open ride and starts following it.
  *
@@ -92,22 +118,8 @@ function activate(session: RideSession, id: string | null, saved?: SavedRide) {
   ride.currentSession = session;
   activeId = id;
   ride.notice('');
-  async function save(changes: SavedRide) {
-    if (__DEMO__ || !id || id !== activeId) return;
-    try {
-      if (!(await updateRide(id, changes)) && id === activeId) {
-        activeId = null;
-        ride.notice(
-          'This ride was replaced in another window. Changes here will not be saved.'
-        );
-      }
-    } catch {
-      if (id === activeId)
-        ride.notice(
-          'Could not save your latest progress. Check device storage.'
-        );
-    }
-  }
+  speedPromptShown = saved?.speedPromptShown === true;
+  const save = (changes: SavedRide) => saveChanges(id, changes);
   if (__DEMO__)
     demoRide!.load(
       session,
@@ -127,6 +139,7 @@ export async function resetRide() {
   const saved: SavedRide = {
     breaks: next.breaks,
     speed: next.speedChanges.at(-1),
+    speedPromptShown,
     awaitingStart: true
   };
   let id = activeId;

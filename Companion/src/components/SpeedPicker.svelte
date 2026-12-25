@@ -1,9 +1,10 @@
 <!--
 @component
-Preview the finish, remaining breaks and next waypoint at a new moving
-average. Only applying the speed changes the ride.
+Ask for a missing average on the first timeline visit. When opened by
+the rider, preview the finish, remaining breaks and next waypoint.
 -->
 <script lang="ts">
+  import { flushSync } from 'svelte';
   import { footDefaults, onFoot } from '../lib/foot.ts';
   import { settings } from '../state/settings.svelte.ts';
   import { integer, decimalSeparator } from '../lib/numbers.ts';
@@ -21,6 +22,7 @@ average. Only applying the speed changes the ride.
   /** Preview speeds in km/h against the current ride and commit only on Apply. */
   type Context = {
     sport?: string;
+    prompt: boolean;
     project: (speed?: number) => Preview | null;
     time: (seconds: number) => string;
     apply: (speed: number) => void;
@@ -32,7 +34,9 @@ average. Only applying the speed changes the ride.
   let fraction = $state(0);
   const units = $derived(settings.units);
   let original = $state<number | null>(null);
+  const prompt = $derived(context?.prompt);
   const running = $derived(context?.sport === 'running');
+  const heading = $derived(running ? 'Set average pace' : 'Set average speed');
   const max = $derived(units.speedTenths(99.9));
   const maxWhole = $derived(
     running ? Math.floor(units.paceSeconds(0.1) / 60) : Math.floor(max / 10)
@@ -50,7 +54,8 @@ average. Only applying the speed changes the ride.
     whole = value;
     fraction = Math.min(fraction, maxFraction);
   }
-  const result = $derived(speed ? context?.project(speed) : null);
+  const result = $derived(!prompt && speed ? context?.project(speed) : null);
+  const canApply = $derived(prompt ? speed > 0 : !!result);
   const before = $derived(context?.project());
   const delta = $derived(
     result && before
@@ -69,7 +74,10 @@ average. Only applying the speed changes the ride.
     const base = running ? 60 : 10;
     whole = Math.floor(initial / base);
     fraction = initial % base;
+    // Let assistive technology read the question when the sheet opens.
+    if (prompt) flushSync();
     sheet.showModal();
+    if (prompt) sheet.focus({ preventScroll: true });
   }
 
   function show(row: Timing) {
@@ -79,7 +87,7 @@ average. Only applying the speed changes the ride.
   }
   function submit(event: SubmitEvent) {
     event.preventDefault();
-    if (!result) return;
+    if (!canApply) return;
     sheet.close();
     context?.apply(speed);
   }
@@ -129,13 +137,12 @@ average. Only applying the speed changes the ride.
   class="map-sheet detail-sheet"
   {@attach bottomSheet}
   aria-labelledby="speed-heading"
+  aria-describedby={prompt ? 'speed-reason' : undefined}
   bind:this={sheet}
   onclose={() => (context = undefined)}
 >
   <header>
-    <h2 id="speed-heading">{
-      running ? 'Set average pace' : 'Set average speed'
-    }</h2>
+    <h2 id="speed-heading">{heading}</h2>
     <button
       class="round"
       aria-label={running ? 'Close pace' : 'Close speed'}
@@ -156,6 +163,15 @@ average. Only applying the speed changes the ride.
     </button>
   </header>
   <form class="sheet" onsubmit={submit}>
+    {#if prompt}
+      <p id="speed-reason">{
+        running
+          ? 'Companion uses your average pace to calculate running times.'
+          : context?.sport === 'hiking'
+            ? 'Companion uses your average speed to calculate hiking times.'
+            : 'Companion uses your average speed to calculate riding times.'
+      }</p>
+    {/if}
     <div class="speed-picker">
       <NumberWheel
         id="speed-whole"
@@ -181,39 +197,61 @@ average. Only applying the speed changes the ride.
         running ? units.paceUnit : units.speedUnit
       }</span>
     </div>
-    <output id="speed-forecast" aria-atomic="true">
-      {#if result}
-        {@render point('Finish', result.finish, true)}
-        {#if result.breaks > 0}
-          <span class="stop">
-            <span class="pin clock" aria-hidden="true">
-              <svg viewBox="0 0 24 24">
-                <circle cx="12" cy="12" r="9" />
-                <path d="M12 7v5l3 2" />
-              </svg>
+    {#if prompt}
+      <button type="submit" class="primary capsule" disabled={!canApply}>
+        {speed ? 'Use ' + units.speedText(speed, context?.sport) : heading}
+      </button>
+      <button type="button" class="skip" onclick={() => sheet.close()}
+        >Continue without times</button
+      >
+    {:else}
+      <output id="speed-forecast" aria-atomic="true">
+        {#if result}
+          {@render point('Finish', result.finish, true)}
+          {#if result.breaks > 0}
+            <span class="stop">
+              <span class="pin clock" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 2" />
+                </svg>
+              </span>
+              <span class="break-total">
+                Total planned breaks
+                <b id="speed-stops">{shortDuration(result.breaks)}</b>
+              </span>
             </span>
-            <span class="break-total">
-              Total planned breaks
-              <b id="speed-stops">{shortDuration(result.breaks)}</b>
-            </span>
-          </span>
+          {/if}
+          {#if result.next}
+            {@render point(result.next.name, result.next.timing, false)}
+          {/if}
+        {:else}
+          {running
+            ? 'Choose a valid average pace.'
+            : 'Choose your average speed.'}
         {/if}
-        {#if result.next}
-          {@render point(result.next.name, result.next.timing, false)}
-        {/if}
-      {:else}
-        {running
-          ? 'Choose a valid average pace.'
-          : 'Choose your average speed.'}
-      {/if}
-    </output>
-    <button type="submit" class="primary capsule" disabled={!result}
-      >Apply from here</button
-    >
+      </output>
+      <button type="submit" class="primary capsule" disabled={!canApply}
+        >Apply from here</button
+      >
+    {/if}
   </form>
 </dialog>
 
 <style>
+  #speed-reason {
+    margin-top: 1rem;
+    color: var(--ink);
+  }
+  .skip {
+    display: block;
+    margin: 0.25rem auto 0;
+    color: var(--blue);
+    font-size: var(--text-sm);
+  }
+  .sheet:has(.skip) {
+    padding-bottom: max(0.625rem, env(safe-area-inset-bottom));
+  }
   .speed-picker {
     margin-block: 0.75rem;
   }

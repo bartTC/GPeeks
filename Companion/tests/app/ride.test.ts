@@ -4,7 +4,10 @@ import path from 'node:path';
 import { expect } from '@playwright/test';
 import { test } from 'vitest';
 import { expectClose, nulls } from '../support/assert.ts';
-import { useCompanion } from '../support/companion.ts';
+import {
+  openTimelineWithoutTimes,
+  useCompanion
+} from '../support/companion.ts';
 import { FIXTURES } from '../support/paths.ts';
 
 const t = useCompanion();
@@ -58,7 +61,7 @@ test('a new file never inherits speed or invents missing rider settings', async 
   ]) {
     await t.openRide(file);
     const page = t.page;
-    await page.locator('#timeline').tap();
+    await openTimelineWithoutTimes(page);
     await expect(page.locator('#pace')).toHaveText(
       'Set average speed for an estimate'
     );
@@ -354,7 +357,7 @@ test('long filename is plain text and stays on screen', async () => {
     6001
   );
   await expect(page.locator('#ride-points b')).toHaveText('0');
-  await page.locator('#timeline').tap();
+  await openTimelineWithoutTimes(page);
   await page.getByRole('button', { name: 'Ride notes' }).tap();
   await expect(page.locator('#ride-notes strong')).toHaveText(name);
   expect(
