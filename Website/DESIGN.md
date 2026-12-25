@@ -1064,14 +1064,14 @@ Use the Documentation section of `README.md` for groups, order and descriptions.
 The changelogs go without a description, since their titles say enough.
 `src/docs.ts` matches each source path to its article. Keep article links on the
 site, including Working on GPeeks. A link to a repository file outside the
-collection goes to GitHub. Missing articles or unlisted documents stop the
-build.
+collection goes to GitHub. A full address is kept as it is, and one of this site
+opens within it. Missing articles or unlisted documents stop the build.
 
 On desktop, group headings occupy four columns and lists start in column five.
 Stack the group name above its list on smaller screens. Leave 64 px between
 groups, 100 px on desktop. Give each row a title in Heading 4, an optional
-description in Text and an arrow at the right. Use → for an article and ↗ for a
-repository file.
+description in Text and an arrow at the right. Use → for a page of this site and
+↗ for a repository file or another site.
 
 ### Documentation articles
 

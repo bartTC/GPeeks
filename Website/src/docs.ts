@@ -3,6 +3,7 @@ import { getCollection, render } from 'astro:content';
 import changelog from '../../CHANGELOG.md?raw';
 import readme from '../../README.md?raw';
 import { parseChangelog } from './changelog';
+import { docTarget } from './doc-target';
 
 // Join wrapped list items once so the index and each article use the same summary.
 const section = readme.split(/^## Documentation$/m)[1]?.split(/^## /m)[0];
@@ -128,7 +129,7 @@ export interface DocLink {
 	href: string;
 	// What the README says about it after its link, if anything.
 	about?: string;
-	// A file of the repository that is no page of this site.
+	// A file of the repository or a page of another site.
 	external: boolean;
 }
 
@@ -140,11 +141,12 @@ export interface DocGroup {
 // The documents in the groups and the order of the README: its section "Documentation" is the
 // one list of them, and the site reads it instead of keeping a second one. A line that is no
 // item of a list is the title of a group; an item names one document or two, with a link to
-// each, and may continue on indented lines. A document the README does not
-// list stops the build, so that none is forgotten there.
+// each, and may continue on indented lines. A full address is taken as it is. A document the
+// README does not list stops the build, so that none is forgotten there.
 export async function docGroups(
 	base: string,
-	sourceURL: string,
+	website: string,
+	repository: string,
 ): Promise<DocGroup[]> {
 	const docs = await allDocs();
 	const groups: DocGroup[] = [];
@@ -169,9 +171,8 @@ export async function docGroups(
 					throw new Error(`README.md links to ${target}, which is not there`);
 				group.links.push({
 					title: text,
-					href: `${sourceURL}/blob/main/${target}`,
 					about,
-					external: true,
+					...docTarget(target, { base, website, repository }),
 				});
 				continue;
 			}

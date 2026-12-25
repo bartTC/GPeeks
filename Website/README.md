@@ -70,7 +70,8 @@ Astro reads [Documentation](../Documentation/) and
 [documentation index](../README.md#documentation) in the root README. The build
 checks the links and uses the same groups and order on the site. The first
 heading supplies the article title. A summary after the link in the index
-overrides the opening sentence.
+overrides the opening sentence. List a page that is no article by its full
+address, as Time breakdown is.
 
 The first three links point into [CHANGELOG.md](../CHANGELOG.md). Their
 descriptions for search engines are in [src/docs.ts](src/docs.ts). In
