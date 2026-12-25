@@ -276,7 +276,8 @@ GPeeks shows in the side panel and puts into the route plan.
 - No device shows the notes: a device does not read the element.
 - It is not the `<desc>` of `<metadata>`. That is the description another
   program gave the file, and it stays as it is; why the notes are kept apart
-  from it is in [Decisions](decisions.md).
+  from it is in
+  [Decisions](decisions.md#route-notes-preserve-the-original-description).
 
 ## Saved surface
 

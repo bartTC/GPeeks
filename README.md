@@ -110,7 +110,6 @@ The file, the Mac and the network:
 - [Data on the Mac and on the network](Documentation/data-on-disk.md)
 - [GPeeks and an AI assistant: the MCP server](Documentation/mcp-server.md)
 - [External services](Documentation/external-services.md) and their terms
-- [Known issues](Documentation/known-issues.md)
 
 GPeeks Companion:
 
@@ -122,7 +121,13 @@ GPeeks Companion:
 - [Rendering and performance](Documentation/companion-performance.md)
 - [Alarm requests and iPhone shortcuts](Documentation/companion-alarms.md)
 - [Local storage, offline use and external services](Documentation/companion-data.md)
-- [Known limitations of Companion](Documentation/companion-known-issues.md)
+
+Decisions and limitations:
+
+- [Decisions](Documentation/decisions.md): why GPeeks and Companion handle route
+  data, time estimates and privacy the way they do.
+- [Known issues](Documentation/known-issues.md): how limitations in the Mac app
+  and Companion affect plans, forecasts and GPS positions.
 
 Devices:
 
@@ -134,8 +139,6 @@ For working on the code:
   for a change.
 - [Architecture](Documentation/architecture.md): how the code is laid out and
   why.
-- [Decisions](Documentation/decisions.md): what was decided against, and the
-  reason.
 - [Glossary](Documentation/glossary.md): the words the code and the interface
   use, and what they mean.
 - [Translating](Documentation/translating.md): how texts are translated and how

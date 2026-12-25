@@ -165,13 +165,44 @@ definition. The website renders that entry like the header of a table.
 make. Use `Documentation/glossary.md` for terminology. Update the relevant
 article whenever a threshold, a list of tags or a calculation changes.
 
-`Documentation/decisions.md` is for decisions about the apps: what they do, how
-they work and why. Reasons for the changelog, releases, the website, tooling or
-how we work belong in the commit message.
+### Recording decisions
 
-Record known limitations in [Mac known issues](Documentation/known-issues.md) or
-[Companion known issues](Documentation/companion-known-issues.md) and remove
-them when fixed. Track open work in GitHub issues. There is no `TODO.md`.
+Write `Documentation/decisions.md` for people who plan, ride, walk or share
+routes. Include a choice only if knowing the reason helps someone interpret a
+result, understand a limitation or decide what to expect from the app. Name the
+goal or trade-off in the heading. Lead with the reason for the choice, then
+explain the alternative considered, why it fell short and what the chosen
+approach costs. For example, protecting route privacy justifies downloading
+whole regions for local searches. Saying only that the Mac reads OpenStreetMap
+data leaves the decision unexplained.
+
+Keep the entry short. Link to the relevant article for current behaviour,
+calculations and examples. If the text only describes how the app works, move it
+there. Explain implementation choices in a comment beside the code, especially
+when a future maintainer might undo a workaround. Use
+`Documentation/architecture.md` for relationships across components. Check the
+rationale against the code, history or an explicit decision. Never invent a
+reason or a rejected alternative. Reasons for the changelog, releases, the
+website, tooling or how we work belong in the commit message. Leave release
+steps, build instructions and test procedures in `CONTRIBUTING.md`. Keep small
+interface choices such as key assignments and which lists start collapsed beside
+the code that implements them.
+
+### Known issues
+
+Use [Known issues](Documentation/known-issues.md) for both apps. Record a shared
+limitation once, with the effects on each app in the same section. Give a worked
+example when the result is surprising. A straightforward display defect can stay
+brief. Remove resolved limitations. Track open work in GitHub issues. There is
+no `TODO.md`.
+
+In both Decisions and Known issues, start each level-two section with **Mac**,
+**Companion** or **Mac & Companion** on its own line. When a decision explains a
+limitation, use the same label and a stable marker such as
+`<!-- decision: overnight-recovery -->` below it in both sections. Link the
+sections in both directions. Unrelated entries need no marker. Run
+`just site-test fast decisions.test.ts` to check the scope, markers and links.
+Review the meaning and numbers across the articles by hand.
 
 ## Changelog
 

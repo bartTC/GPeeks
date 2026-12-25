@@ -47,9 +47,9 @@ just screenshots        # takes the pictures Screenshots/scenes.txt describes, i
 ## Architecture
 
 All the code is in `Sources/GPeeks`, one flat folder.
-`Documentation/architecture.md` has the whole of it for people, with a table of
-the files; `Documentation/decisions.md` has the reasons. What follows is what to
-keep to.
+`Documentation/architecture.md` describes the components and lists the files.
+Explain technical choices beside the code. Keep `Documentation/decisions.md` for
+choices that matter to people using the apps.
 
 - **One model for each window.** `ViewerModel` (`@MainActor`,
   `ObservableObject`) holds the open file, the track, the waypoints, undo, and
@@ -62,7 +62,7 @@ keep to.
   `@AppStorage` and `UserDefaults` alike.
 - **The toolbar is AppKit's.** `WindowToolbar` (`Toolbar.swift`) is the delegate
   of an `NSToolbar`; SwiftUI's `.toolbar` is not used, since it drops the spaces
-  a user drags in (`Documentation/decisions.md`). An item is a case of
+  a user drags in (see the comment on `WindowToolbar`). An item is a case of
   `WindowToolbar.Item`; no item is held in its place, and both kinds of space
   are allowed. `ToolbarTests` holds that.
 - **Two places for settings.** Those of the app are in UserDefaults
@@ -184,10 +184,10 @@ no network and read none of the app's settings.
   be worked out from their description: in `Fixture.swift` what a single test
   needs, in `Fixtures/` the archive. Tests must run without local screenshot
   routes. Open a temporary copy whenever the app could save changes.
-- What `Documentation/known-issues.md` lists is in `KnownIssuesTests.swift` as a
-  test of how it should be, inside `withKnownIssue`. Such a test fails once the
-  issue is fixed: then it moves to the suite it belongs to and the issue leaves
-  the list.
+- Each Mac issue in `Documentation/known-issues.md`, including those shared with
+  Companion, belongs in `KnownIssuesTests.swift` as a test of how it should be,
+  inside `withKnownIssue`. Such a test fails once the issue is fixed: then it
+  moves to the suite it belongs to and the issue leaves the list.
 
 Keep the
 [surface tables](../../Documentation/surface.md#surface-data-in-an-open-plan)

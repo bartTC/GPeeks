@@ -236,6 +236,26 @@ test.each(pages)(
 	},
 );
 
+test('old Companion bookmarks reach the shared known issues article', () => {
+	const rules = read('dist/_redirects')
+		.split(/\r?\n/)
+		.map((line) => line.trim().split(/\s+/));
+	for (const path of [
+		'/docs/companion-known-issues',
+		'/docs/companion-known-issues/',
+	])
+		expect(rules).toContainEqual([path, '/docs/known-issues/', '301']);
+	expect(indices).not.toContain('docs/companion-known-issues/index.html');
+	const $ = load(read('dist/docs/known-issues/index.html'));
+	for (const id of [
+		'differences-from-the-mac',
+		'overnight-stops',
+		'gaps-and-ambiguous-positions',
+		'device-and-browser-limits',
+	])
+		expect($(`article #${id}`), id).toHaveLength(1);
+});
+
 test('stable app links reach the documentation, skill, downloads and update files', () => {
 	const rules = read('dist/_redirects')
 		.split(/\r?\n/)

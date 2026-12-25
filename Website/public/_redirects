@@ -5,3 +5,7 @@
 /go/latest.dmg  https://github.com/bartTC/GPeeks/releases/latest/download/GPeeks.dmg  302
 /go/updates     /updates.json                                                         302
 /go/changelog   /release-notes/                                                       302
+
+# Preserve bookmarks to the former Companion article, including section links.
+/docs/companion-known-issues   /docs/known-issues/  301
+/docs/companion-known-issues/  /docs/known-issues/  301

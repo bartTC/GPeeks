@@ -1,7 +1,8 @@
 # Architecture
 
-How the code of GPeeks is laid out, and the rules it keeps. Why some things are
-not done the usual way is in [Decisions](decisions.md).
+The Mac app shares a route model between the window, the file on disk and the
+tools available to an assistant. [Decisions](decisions.md) explains the choices
+that affect planning and following a route.
 
 GPeeks is a Swift package with one executable target (`Sources/GPeeks`, one flat
 folder), one test target and no dependencies. The interface is SwiftUI, with

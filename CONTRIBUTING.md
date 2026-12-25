@@ -117,9 +117,12 @@ a text in the interface
 : its line in every translation,
 `Resources/<language>.lproj/Localizable.strings`
 
-something GPeeks is known to get wrong
+something GPeeks or Companion is known to get wrong
 
-: `Documentation/known-issues.md` and `KnownIssuesTests.swift`
+: [Known issues](Documentation/known-issues.md) and the affected app's tests.
+When a [decision](Documentation/decisions.md) explains the limitation, link the
+two sections and check their product labels and markers with
+`just site-test fast decisions.test.ts`.
 
 a word for a thing
 
@@ -184,10 +187,10 @@ settings.
   so that no test waits at a dialog nobody answers.
 - The suites run one after the other, inside `AllTests`: they share what is
   global in the app (`Format.timeZone`, UserDefaults).
-- What `Documentation/known-issues.md` lists is in `KnownIssuesTests.swift` as a
-  test of how it should be, inside `withKnownIssue`. Such a test fails once the
-  issue is fixed: then it moves to the suite it belongs to, and the issue leaves
-  the list.
+- Each Mac issue in `Documentation/known-issues.md`, including those shared with
+  Companion, belongs in `KnownIssuesTests.swift` as a test of how it should be,
+  inside `withKnownIssue`. Such a test fails once the issue is fixed: then it
+  moves to the suite it belongs to, and the issue leaves the list.
 
 ### Fixtures
 

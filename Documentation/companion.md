@@ -103,8 +103,8 @@ in the [arrival calculation](companion-timing.md).
 A new import replaces the [saved ride](companion-data.md). Resuming that ride
 reapplies local changes to the average and planned stops. Neither operation
 writes back to the file. An [alarm request](companion-alarms.md) has no effect
-on the plan. [Known limitations](companion-known-issues.md) lists the
-differences from the Mac and the limits of the device integrations.
+on the plan. The [known issues](known-issues.md) include differences from the
+Mac and limits of the device integrations.
 
 ## Code reference
 
