@@ -11,7 +11,7 @@ popovers, the windows.
 Start with the file-to-window flow to follow a feature. Changes to behaviour
 belong in the window’s `ViewerModel`; views read it and call it. Route settings
 travel in the GPX file, app preferences stay on the Mac, and map updates reuse
-unchanged objects. The source-file table at the end helps locate each
+unchanged objects. The list of source files at the end helps locate each
 implementation.
 
 ## From a file to the window
@@ -188,47 +188,199 @@ it does so itself (the edge above the profile in `ContentView.swift`).
 
 ## The files
 
-| File                                                          | What is in it                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| ------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `main.swift`                                                  | The app, its windows and menus, and the command line modes.                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `ViewerModel.swift`                                           | The model of a window: file, track, waypoints, undo, saving, and what is loaded for them.                                                                                                                                                                                                                                                                                                                                                                       |
-| `ContentView.swift`                                           | The window: map, the panels around it.                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `Toolbar.swift`                                               | The toolbar of a window: an `NSToolbar` whose items read the model and call it.                                                                                                                                                                                                                                                                                                                                                                                 |
-| `Dashboard.swift`                                             | The window without a file: the recently opened files as cards.                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `DocumentReader.swift`, `DocumentSave.swift`                  | Background file reads and automatic writes, with immutable save requests.                                                                                                                                                                                                                                                                                                                                                                                       |
-| `MapDataLoader.swift`                                         | Shared map-region lookup, consent and downloads.                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `FileBenchmark.swift`                                         | Repeatable timings for GPX reading and writing without a window.                                                                                                                                                                                                                                                                                                                                                                                                |
-| `XMLText.swift`                                               | Original-text XML element boundaries for preserving comments and foreign content during saves.                                                                                                                                                                                                                                                                                                                                                                  |
-| `GPX.swift`                                                   | `GPXLoader` and what it returns: track, points, stretches, climbs, waypoints.                                                                                                                                                                                                                                                                                                                                                                                   |
-| `Waypoints.swift`                                             | `WaypointKind`, `FileSettings`, the devices, and `GPXWriter`.                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `WaypointMapping.swift`                                       | The words by which the kind of a waypoint from another program is guessed.                                                                                                                                                                                                                                                                                                                                                                                      |
-| `DeviceTable.swift`                                           | What becomes of each waypoint, and of the notes on the route, on the device the file is written for.                                                                                                                                                                                                                                                                                                                                                            |
-| `RideModel.swift`, `TimeEstimate.swift`                       | The numbers of the time estimate (`RideModel` for a bike, `FootModel` on foot), and the model; also `Sport`, `RideSettings`, `FootSettings` and `ClimbSettings`.                                                                                                                                                                                                                                                                                                |
-| `Sun.swift`                                                   | Where the sun stands.                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `DaylightPlan.swift`, `PlannedStops.swift`                    | Daylight spans and sun crossings, with cumulative planned-stop times for repeated arrival queries.                                                                                                                                                                                                                                                                                                                                                              |
-| `RouteTimes.swift`                                            | When the athlete is where, for one set of settings: time since the start, time of day, the reserve before a cut-off, moving time at night. The window has those of the file's settings; an assistant asks for others.                                                                                                                                                                                                                                           |
-| `Stages.swift`                                                | The stages, and their table.                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `Elevation.swift`                                             | `ElevationLoader`: heights from terrain tiles.                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `OSMData.swift`                                               | The Geofabrik extracts and the PBF parser.                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `Surface.swift`                                               | `SurfaceKind` and `SurfaceLoader`.                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `Supply.swift`                                                | `SupplyLoader` and the panel.                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `RouteInfo.swift`                                             | What GPeeks works out for a route as rows of JSON: what the tools for an assistant answer with.                                                                                                                                                                                                                                                                                                                                                                 |
-| `MCPServer.swift`, `MCPTools.swift`, `MCPPrompts.swift`       | GPeeks as a server of the Model Context Protocol for an assistant: the protocol and `GPeeks --mcp`, which the assistant starts; the tools, with what each answers from the routes open in the windows and what it changes there; and the prompts, the texts a user picks in the assistant.                                                                                                                                                                      |
-| `AgentSetup.swift`                                            | How an assistant is told to start GPeeks: the extension for Claude Desktop (`.mcpb`), made for the app where it lies, and the entry for a configuration by hand.                                                                                                                                                                                                                                                                                                |
-| `LineSocket.swift`                                            | The socket in the file system by which `GPeeks --mcp` reaches the running app, and `Tools/uitest` the test app.                                                                                                                                                                                                                                                                                                                                                 |
-| `OpeningHours.swift`                                          | OpenStreetMap's `opening_hours`, as far as GPeeks reads it.                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `MapView.swift`                                               | The map: tiles, annotations, overlays, `updateNSView`.                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `TileCache.swift`                                             | The folder of map tiles and its size limit.                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `ElevationPanel.swift`                                        | The panel below the map: figures, and the elevation profile.                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `ClimbList.swift`                                             | The side panel: the route as a whole (what the estimate assumes, and the notes), climbs, descents and waypoints, and the editor of a waypoint.                                                                                                                                                                                                                                                                                                                  |
-| `WaypointMenu.swift`                                          | The menu of a waypoint, the same on the map, in the profile, in the table of stages and in the list.                                                                                                                                                                                                                                                                                                                                                            |
-| `ClimbMenu.swift`                                             | The menu of a climb or descent, the same on its flag on the map, on its number above the profile and in the list.                                                                                                                                                                                                                                                                                                                                               |
-| `SpeedPanel.swift`                                            | The sport and what its estimate assumes: rider and bike, or a speed on foot. Shown on the Route tab of the side panel.                                                                                                                                                                                                                                                                                                                                          |
-| `RoutePlan.swift`                                             | The route as a text.                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `RoutePicture.swift`                                          | The route as a picture, which an assistant asks for and the athlete saves from the File menu (Save Picture): the map, a map of its own at a fixed size in a window that never comes onto the screen, once it has loaded and drawn, or the elevation profile drawn anew; the file it is written to, a JPEG for the map and a PNG for the profile, which goes back with the answer as it is. The sizes of the pictures and the quality of the JPEG are set there. |
-| `SettingsView.swift`                                          | The settings window.                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `Services.swift`                                              | Addresses of other servers, and the credits.                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `Format.swift`                                                | `L()`, units, and how numbers, times and dates are written.                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `GradePalette.swift`, `TrackColors.swift`                     | The colours of the gradient, and of the track on each kind of map.                                                                                                                                                                                                                                                                                                                                                                                              |
-| `StepField.swift`, `StopField.swift`, `WaypointCallout.swift` | Small views.                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `TestHooks.swift`                                             | What `GPeeksTest.app` can be told and asked; only in builds with `TESTHOOKS`.                                                                                                                                                                                                                                                                                                                                                                                   |
+**File**
+
+: **What is in it**
+
+`main.swift`
+
+: The app, its windows and menus, and the command line modes.
+
+`ViewerModel.swift`
+
+: The model of a window: file, track, waypoints, undo, saving, and what is
+loaded for them.
+
+`ContentView.swift`
+
+: The window: map, the panels around it.
+
+`Toolbar.swift`
+
+: The toolbar of a window: an `NSToolbar` whose items read the model and call
+it.
+
+`Dashboard.swift`
+
+: The window without a file: the recently opened files as cards.
+
+`DocumentReader.swift`, `DocumentSave.swift`
+
+: Background file reads and automatic writes, with immutable save requests.
+
+`MapDataLoader.swift`
+
+: Shared map-region lookup, consent and downloads.
+
+`FileBenchmark.swift`
+
+: Repeatable timings for GPX reading and writing without a window.
+
+`XMLText.swift`
+
+: Original-text XML element boundaries for preserving comments and foreign
+content during saves.
+
+`GPX.swift`
+
+: `GPXLoader` and what it returns: track, points, stretches, climbs, waypoints.
+
+`Waypoints.swift`
+
+: `WaypointKind`, `FileSettings`, the devices, and `GPXWriter`.
+
+`WaypointMapping.swift`
+
+: The words by which the kind of a waypoint from another program is guessed.
+
+`DeviceTable.swift`
+
+: What becomes of each waypoint, and of the notes on the route, on the device
+the file is written for.
+
+`RideModel.swift`, `TimeEstimate.swift`
+
+: The numbers of the time estimate (`RideModel` for a bike, `FootModel` on
+foot), and the model; also `Sport`, `RideSettings`, `FootSettings` and
+`ClimbSettings`.
+
+`Sun.swift`
+
+: Where the sun stands.
+
+`DaylightPlan.swift`, `PlannedStops.swift`
+
+: Daylight spans and sun crossings, with cumulative planned-stop times for
+repeated arrival queries.
+
+`RouteTimes.swift`
+
+: When the athlete is where, for one set of settings: time since the start, time
+of day, the reserve before a cut-off, moving time at night. The window has those
+of the file's settings; an assistant asks for others.
+
+`Stages.swift`
+
+: The stages, and their table.
+
+`Elevation.swift`
+
+: `ElevationLoader`: heights from terrain tiles.
+
+`OSMData.swift`
+
+: The Geofabrik extracts and the PBF parser.
+
+`Surface.swift`
+
+: `SurfaceKind` and `SurfaceLoader`.
+
+`Supply.swift`
+
+: `SupplyLoader` and the panel.
+
+`RouteInfo.swift`
+
+: What GPeeks works out for a route as rows of JSON: what the tools for an
+assistant answer with.
+
+`MCPServer.swift`, `MCPTools.swift`, `MCPPrompts.swift`
+
+: GPeeks as a server of the Model Context Protocol for an assistant: the
+protocol and `GPeeks --mcp`, which the assistant starts; the tools, with what
+each answers from the routes open in the windows and what it changes there; and
+the prompts, the texts a user picks in the assistant.
+
+`AgentSetup.swift`
+
+: How an assistant is told to start GPeeks: the extension for Claude Desktop
+(`.mcpb`), made for the app where it lies, and the entry for a configuration by
+hand.
+
+`LineSocket.swift`
+
+: The socket in the file system by which `GPeeks --mcp` reaches the running app,
+and `Tools/uitest` the test app.
+
+`OpeningHours.swift`
+
+: OpenStreetMap's `opening_hours`, as far as GPeeks reads it.
+
+`MapView.swift`
+
+: The map: tiles, annotations, overlays, `updateNSView`.
+
+`TileCache.swift`
+
+: The folder of map tiles and its size limit.
+
+`ElevationPanel.swift`
+
+: The panel below the map: figures, and the elevation profile.
+
+`ClimbList.swift`
+
+: The side panel: the route as a whole (what the estimate assumes, and the
+notes), climbs, descents and waypoints, and the editor of a waypoint.
+
+`WaypointMenu.swift`
+
+: The menu of a waypoint, the same on the map, in the profile, in the table of
+stages and in the list.
+
+`ClimbMenu.swift`
+
+: The menu of a climb or descent, the same on its flag on the map, on its number
+above the profile and in the list.
+
+`SpeedPanel.swift`
+
+: The sport and what its estimate assumes: rider and bike, or a speed on foot.
+Shown on the Route tab of the side panel.
+
+`RoutePlan.swift`
+
+: The route as a text.
+
+`RoutePicture.swift`
+
+: The route as a picture, which an assistant asks for and the athlete saves from
+the File menu (Save Picture): the map, a map of its own at a fixed size in a
+window that never comes onto the screen, once it has loaded and drawn, or the
+elevation profile drawn anew; the file it is written to, a JPEG for the map and
+a PNG for the profile, which goes back with the answer as it is. The sizes of
+the pictures and the quality of the JPEG are set there.
+
+`SettingsView.swift`
+
+: The settings window.
+
+`Services.swift`
+
+: Addresses of other servers, and the credits.
+
+`Format.swift`
+
+: `L()`, units, and how numbers, times and dates are written.
+
+`GradePalette.swift`, `TrackColors.swift`
+
+: The colours of the gradient, and of the track on each kind of map.
+
+`StepField.swift`, `StopField.swift`, `WaypointCallout.swift`
+
+: Small views.
+
+`TestHooks.swift`
+
+: What `GPeeksTest.app` can be told and asked; only in builds with `TESTHOOKS`.

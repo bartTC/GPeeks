@@ -47,17 +47,50 @@ to editing the XML by hand.
    ]
    ```
 
-   | key          | meaning                                                                                                                                                                                                                                                  |
-   | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-   | `name`       | required; the plain name, without times                                                                                                                                                                                                                  |
-   | `kind`       | one of the kinds below; default `other`                                                                                                                                                                                                                  |
-   | `km`         | distance along the track; the waypoint is put on the track there                                                                                                                                                                                         |
-   | `lat`, `lon` | instead of `km`: the place itself, kept as given                                                                                                                                                                                                         |
-   | `cutoff`     | latest time to be through, ISO 8601 **with UTC offset**                                                                                                                                                                                                  |
-   | `stop`       | planned stay in **minutes** (sleep, meal)                                                                                                                                                                                                                |
-   | `note`       | free text, goes to `<desc>`                                                                                                                                                                                                                              |
-   | `hidden`     | `true`: GPeeks lists the waypoint greyed and does not draw it on the map or in the elevation profile, and no stage ends at it. It is not written as a `<wpt>`, so no device shows it (see "Hidden waypoints"); default `false`                           |
-   | `stage`      | `true` or `false`: whether a row of GPeeks' table of stages ends here. Leave it out to go by the kind: checkpoints, food, lodging, camping, ferries and transport end a stage, the others do not. A hidden waypoint ends no stage, whatever `stage` says |
+   **key**
+
+   : **meaning**
+
+   `name`
+
+   : required; the plain name, without times
+
+   `kind`
+
+   : one of the kinds below; default `other`
+
+   `km`
+
+   : distance along the track; the waypoint is put on the track there
+
+   `lat`, `lon`
+
+   : instead of `km`: the place itself, kept as given
+
+   `cutoff`
+
+   : latest time to be through, ISO 8601 **with UTC offset**
+
+   `stop`
+
+   : planned stay in **minutes** (sleep, meal)
+
+   `note`
+
+   : free text, goes to `<desc>`
+
+   `hidden`
+
+   : `true`: GPeeks lists the waypoint greyed and does not draw it on the map or
+   in the elevation profile, and no stage ends at it. It is not written as a
+   `<wpt>`, so no device shows it (see "Hidden waypoints"); default `false`
+
+   `stage`
+
+   : `true` or `false`: whether a row of GPeeks' table of stages ends here.
+   Leave it out to go by the kind: checkpoints, food, lodging, camping, ferries
+   and transport end a stage, the others do not. A hidden waypoint ends no
+   stage, whatever `stage` says
 
 2. Run it. It writes the waypoints into the route file itself and changes
    nothing else of it: the track, the waypoints it has and GPeeks' settings stay
@@ -378,24 +411,87 @@ python3 -I <this directory>/set_settings.py race.gpx --sport running --speed 8  
 # written into route.gpx itself;  --out FILE writes a copy instead
 ```
 
-| option               | meaning                                                                                                                                                                         |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--start`            | planned start, ISO 8601 **with UTC offset** of the place and date; turns day and night on                                                                                       |
-| `--daynight on\|off` | whether day and night are shaded in the profile (needs a start)                                                                                                                 |
-| `--cutoff`           | when the finish closes, ISO 8601 **with UTC offset**; `--cutoff none` takes it out                                                                                              |
-| `--sport`            | `cycling`, `hiking` or `running`. A change of sport takes the numbers of the other sport out of the file, `pause`, `fatigue` and `offset` too: give them anew                   |
-| `--power`            | cycling: average power while riding, in watts, at the start of the ride                                                                                                         |
-| `--flatspeed`        | on foot: the speed on flat, firm ground, in km/h, at the start                                                                                                                  |
-| `--climbrate`        | on foot: the most height gained in an hour, in metres (hikers know this figure: "I do 400 metres an hour")                                                                      |
-| `--pace`             | on foot, instead of `--flatspeed`: the same as the time a kilometre takes, `M:SS`. GPeeks shows a runner's speed on the flat this way; the file has km/h either way             |
-| `--speed`            | instead of `--power` or `--flatspeed`: the average **while moving**, in km/h, that the user expects over this route; the power, or on foot the speed on the flat, is worked out |
-| `--mass`             | cycling: system weight in kg: rider, bike and luggage together                                                                                                                  |
-| `--bike`             | cycling: `road`, `gravel`, `loaded` (touring bike, bikepacking), `mountain`: sets air drag and rolling resistance                                                               |
-| `--maxspeed`         | cycling: fastest the rider lets the bike run downhill, km/h (beyond −8 % GPeeks takes 70 % of it)                                                                               |
-| `--pause`            | minutes stopped per hour in motion, on top of the stops planned at waypoints                                                                                                    |
-| `--fatigue`          | per cent of the starting power, on foot of the starting speed, lost per hour in motion, down to 60 % at most                                                                    |
-| `--offset`           | km/h added to the speed on every stretch, e.g. `-1` when the estimate runs a little fast; `--offset=-1` for a negative one                                                      |
-| `--notes`            | the notes on the route as a whole, plain text, in place of those the file has; `--notes none` takes them out. Not a setting of the estimate: see "Notes on the route"           |
+**option**
+
+: **meaning**
+
+`--start`
+
+: planned start, ISO 8601 **with UTC offset** of the place and date; turns day
+and night on
+
+`--daynight on|off`
+
+: whether day and night are shaded in the profile (needs a start)
+
+`--cutoff`
+
+: when the finish closes, ISO 8601 **with UTC offset**; `--cutoff none` takes it
+out
+
+`--sport`
+
+: `cycling`, `hiking` or `running`. A change of sport takes the numbers of the
+other sport out of the file, `pause`, `fatigue` and `offset` too: give them anew
+
+`--power`
+
+: cycling: average power while riding, in watts, at the start of the ride
+
+`--flatspeed`
+
+: on foot: the speed on flat, firm ground, in km/h, at the start
+
+`--climbrate`
+
+: on foot: the most height gained in an hour, in metres (hikers know this
+figure: "I do 400 metres an hour")
+
+`--pace`
+
+: on foot, instead of `--flatspeed`: the same as the time a kilometre takes,
+`M:SS`. GPeeks shows a runner's speed on the flat this way; the file has km/h
+either way
+
+`--speed`
+
+: instead of `--power` or `--flatspeed`: the average **while moving**, in km/h,
+that the user expects over this route; the power, or on foot the speed on the
+flat, is worked out
+
+`--mass`
+
+: cycling: system weight in kg: rider, bike and luggage together
+
+`--bike`
+
+: cycling: `road`, `gravel`, `loaded` (touring bike, bikepacking), `mountain`:
+sets air drag and rolling resistance
+
+`--maxspeed`
+
+: cycling: fastest the rider lets the bike run downhill, km/h (beyond −8 %
+GPeeks takes 70 % of it)
+
+`--pause`
+
+: minutes stopped per hour in motion, on top of the stops planned at waypoints
+
+`--fatigue`
+
+: per cent of the starting power, on foot of the starting speed, lost per hour
+in motion, down to 60 % at most
+
+`--offset`
+
+: km/h added to the speed on every stretch, e.g. `-1` when the estimate runs a
+little fast; `--offset=-1` for a negative one
+
+`--notes`
+
+: the notes on the route as a whole, plain text, in place of those the file has;
+`--notes none` takes them out. Not a setting of the estimate: see "Notes on the
+route"
 
 What it does not get stays as the file has it; as with the waypoints, the user's
 own file is written, and what is said there about a route open in GPeeks holds

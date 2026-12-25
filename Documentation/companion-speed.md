@@ -12,15 +12,41 @@ unknown surface. It calculates the time for each stretch from the heights and
 settings in the [GPX file](companion.md). The settings describe the rider and
 bike for this particular ride.
 
-| Input                                  | Effect on moving time                                                                                       |
-| -------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Average power (`power`, W)             | Power available at the start. The drivetrain transmits 97% of the available power.                          |
-| System weight (`mass`, kg)             | Rider, bike and luggage together. Mass affects both gravity and rolling resistance.                         |
-| Bike type (`bike`)                     | Determines aerodynamic drag and rolling resistance. The four types are road, gravel, loaded and mountain.   |
-| Elevation (`ele`, m)                   | The change in height divided by the length of the stretch gives its gradient.                               |
-| Fatigue (`fatigue`, % per moving hour) | Reduces available power linearly to a minimum of 60% of the initial power. The default loss is 1% per hour. |
-| Downhill limit (`maxspeed`, km/h)      | Defaults to 45 km/h. On descents steeper than 8% the limit drops by 30%.                                    |
-| Speed correction (`offset`, km/h)      | Added on each stretch after the downhill limit. The default is zero.                                        |
+**Input**
+
+: **Effect on moving time**
+
+Average power (`power`, W)
+
+: Power available at the start. The drivetrain transmits 97% of the available
+power.
+
+System weight (`mass`, kg)
+
+: Rider, bike and luggage together. Mass affects both gravity and rolling
+resistance.
+
+Bike type (`bike`)
+
+: Determines aerodynamic drag and rolling resistance. The four types are road,
+gravel, loaded and mountain.
+
+Elevation (`ele`, m)
+
+: The change in height divided by the length of the stretch gives its gradient.
+
+Fatigue (`fatigue`, % per moving hour)
+
+: Reduces available power linearly to a minimum of 60% of the initial power. The
+default loss is 1% per hour.
+
+Downhill limit (`maxspeed`, km/h)
+
+: Defaults to 45 km/h. On descents steeper than 8% the limit drops by 30%.
+
+Speed correction (`offset`, km/h)
+
+: Added on each stretch after the downhill limit. The default is zero.
 
 The route is divided into equal stretches of about 100 m, with at least one and
 at most 20,000 stretches. Companion interpolates heights at their boundaries and

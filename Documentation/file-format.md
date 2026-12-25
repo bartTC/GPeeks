@@ -14,15 +14,39 @@ between tools.
 
 ## In short
 
-| What                                                      | Where in the file                                                                                                                        |
-| --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| A waypoint                                                | `<wpt>`, with `gpeeks:waypoint` in its `<extensions>`                                                                                    |
-| A hidden waypoint                                         | `gpeeks:hidden` in the `<extensions>` of `<metadata>`                                                                                    |
-| The settings of the route                                 | `gpeeks:settings` in the `<extensions>` of `<metadata>`                                                                                  |
-| The notes on the route                                    | `gpeeks:notes` in the `<extensions>` of `<metadata>`                                                                                     |
-| Heights of the track                                      | `<ele>` of each `<trkpt>`, or of each `<rtept>` in a file without a track, only after Replace Elevation Data or for a file that had none |
-| Direction of the track                                    | the order of the `<trkpt>`, or of the `<rtept>` in a file without a track, turned round after Reverse Track                              |
-| What GPeeks works out, and the suggested places of supply | in no file: see [What is not in the file](#what-is-not-in-the-file)                                                                      |
+**What**
+
+: **Where in the file**
+
+A waypoint
+
+: `<wpt>`, with `gpeeks:waypoint` in its `<extensions>`
+
+A hidden waypoint
+
+: `gpeeks:hidden` in the `<extensions>` of `<metadata>`
+
+The settings of the route
+
+: `gpeeks:settings` in the `<extensions>` of `<metadata>`
+
+The notes on the route
+
+: `gpeeks:notes` in the `<extensions>` of `<metadata>`
+
+Heights of the track
+
+: `<ele>` of each `<trkpt>`, or of each `<rtept>` in a file without a track,
+only after Replace Elevation Data or for a file that had none
+
+Direction of the track
+
+: the order of the `<trkpt>`, or of the `<rtept>` in a file without a track,
+turned round after Reverse Track
+
+What GPeeks works out, and the suggested places of supply
+
+: in no file: see [What is not in the file](#what-is-not-in-the-file)
 
 ## What is not in the file
 

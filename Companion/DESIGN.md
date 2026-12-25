@@ -444,11 +444,22 @@ round those over 10 km or 10 mi to whole units. Hide a leg label if less than
 
 Keep the three distance readings distinct.
 
-| Where                              | What the rider reads                                                                                    |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Left of the line                   | The full length of that leg. It stays fixed as the rider moves.                                         |
-| Large number in the active leg     | The remaining distance to the next waypoint.                                                            |
-| Above the name in waypoint details | The waypoint type and its position relative to the rider. Before the first fix, measure from the start. |
+**Where**
+
+: **What the rider reads**
+
+Left of the line
+
+: The full length of that leg. It stays fixed as the rider moves.
+
+Large number in the active leg
+
+: The remaining distance to the next waypoint.
+
+Above the name in waypoint details
+
+: The waypoint type and its position relative to the rider. Before the first
+fix, measure from the start.
 
 For example, with 5.7 km left on a 26.2 km leg, the left label still reads
 **26.2 km**. If a water stop is another 30.8 km beyond the next waypoint, its
@@ -768,15 +779,37 @@ controls separate from the actions that edit a ride. See the
 Paths start in `Companion/`. Use the [source layout](README.md#source-layout) to
 find the code behind a screen. Start with the decision that is changing.
 
-| Change                                                 | Where to look                                                          |
-| ------------------------------------------------------ | ---------------------------------------------------------------------- |
-| Shared colours, type and controls                      | `src/app.css`                                                          |
-| Screen structure and local layout                      | `src/components/` and the screen's scoped styles                       |
-| Presentation of the active leg, daylight and scrolling | `src/state/timeline-controller.ts` and `src/state/timeline.svelte.ts`  |
-| Shared interaction with a sheet or menu                | `src/components/bottomSheet.ts`, `dismissOutside.ts` and `openMenu.ts` |
-| Units, durations and clock labels                      | `src/lib/numbers.ts` and `src/lib/time.ts`                             |
-| Simulated positions and playback controls              | `src/simulator/`                                                       |
-| Checks on a built phone view                           | `tests/app/`                                                           |
+**Change**
+
+: **Where to look**
+
+Shared colours, type and controls
+
+: `src/app.css`
+
+Screen structure and local layout
+
+: `src/components/` and the screen's scoped styles
+
+Presentation of the active leg, daylight and scrolling
+
+: `src/state/timeline-controller.ts` and `src/state/timeline.svelte.ts`
+
+Shared interaction with a sheet or menu
+
+: `src/components/bottomSheet.ts`, `dismissOutside.ts` and `openMenu.ts`
+
+Units, durations and clock labels
+
+: `src/lib/numbers.ts` and `src/lib/time.ts`
+
+Simulated positions and playback controls
+
+: `src/simulator/`
+
+Checks on a built phone view
+
+: `tests/app/`
 
 ### Styling conventions
 
@@ -876,14 +909,50 @@ focus stays visible and returns to a useful place.
 
 ### Ride scenarios
 
-| Try                                            | What to look for                                                                                              |
-| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Open a ride with location blocked.             | The plan remains readable and the message offers a way to check access.                                       |
-| Move off track, then return.                   | The **direct** distance and the offset are distinct. The cut-off stays fixed as the arrival changes.          |
-| Tap the arrow as it covers a waypoint.         | Both destinations open from the menu. The waypoint name still opens details directly.                         |
-| Open the overview and pass a planned stop.     | The sum drops the unused wait and keeps the hourly allowance for the moving time left.                        |
-| Approach a planned stop, then ride through it. | The pins turn gold together. The passed stop keeps its muted plan and the forecast drops the unused wait.     |
-| Preview a longer lunch break near a cut-off.   | The later arrival and signed margin change together. Closing without applying restores the original forecast. |
-| Set a speed on the last leg.                   | The preview shows the finish once. The wheels stay still as the comparison changes.                           |
-| Stay through twilight or cross midnight.       | A whole twilight at one stop has a stripe. Day offsets remain legible beside the clocks.                      |
-| Finish the ride.                               | **Finished!** and the total distance replace the remaining distance. Live location stops.                     |
+**Try**
+
+: **What to look for**
+
+Open a ride with location blocked.
+
+: The plan remains readable and the message offers a way to check access.
+
+Move off track, then return.
+
+: The **direct** distance and the offset are distinct. The cut-off stays fixed
+as the arrival changes.
+
+Tap the arrow as it covers a waypoint.
+
+: Both destinations open from the menu. The waypoint name still opens details
+directly.
+
+Open the overview and pass a planned stop.
+
+: The sum drops the unused wait and keeps the hourly allowance for the moving
+time left.
+
+Approach a planned stop, then ride through it.
+
+: The pins turn gold together. The passed stop keeps its muted plan and the
+forecast drops the unused wait.
+
+Preview a longer lunch break near a cut-off.
+
+: The later arrival and signed margin change together. Closing without applying
+restores the original forecast.
+
+Set a speed on the last leg.
+
+: The preview shows the finish once. The wheels stay still as the comparison
+changes.
+
+Stay through twilight or cross midnight.
+
+: A whole twilight at one stop has a stripe. Day offsets remain legible beside
+the clocks.
+
+Finish the ride.
+
+: **Finished!** and the total distance replace the remaining distance. Live
+location stops.

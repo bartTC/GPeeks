@@ -18,11 +18,22 @@ The URL contains no date, UTC offset, waypoint name or coordinates. The shortcut
 on the device determines what happens to the text. Companion expects three
 actions in order.
 
-| Shortcuts action     | Input and result                                                                                            |
-| -------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Get Dates from Input | Interprets the time in **Shortcut Input**.                                                                  |
-| Create Alarm         | Creates one enabled, non-repeating alarm labelled **GPeeks** at that time. Existing alarms remain in place. |
-| Open Tab             | Opens the Alarms tab in Clock, where the actual result is visible.                                          |
+**Shortcuts action**
+
+: **Input and result**
+
+Get Dates from Input
+
+: Interprets the time in **Shortcut Input**.
+
+Create Alarm
+
+: Creates one enabled, non-repeating alarm labelled **GPeeks** at that time.
+Existing alarms remain in place.
+
+Open Tab
+
+: Opens the Alarms tab in Clock, where the actual result is visible.
 
 ## Departure and device time
 

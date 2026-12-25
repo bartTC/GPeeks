@@ -13,15 +13,41 @@ usable reading as it arrives. The timeline collects pending changes for the next
 frame, so two readings before that frame can advance the ride twice and produce
 a single redraw.
 
-| Trigger                                         | Work on the visible timeline                                                                       |
-| ----------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Opening the timeline or returning from the map  | Lay out the forecast from the current position, or the plan if there is no position yet.           |
-| New position                                    | Match the rider to the track, update the active leg and forecast the remaining ride.               |
-| GPS error or 30 seconds without a fresh reading | Update the location status.                                                                        |
-| Clock tick                                      | Every 15 seconds, refresh the forecast from the last known position while the ride is unfinished.  |
-| Change of speed or planned break                | Preview the revised times. Applying the change updates the timeline.                               |
-| Change of window or header size                 | Measure the new layout and reposition the rider and daylight bands.                                |
-| Scrolling                                       | Check whether the timeline still follows the rider. Scrolling alone leaves the forecast unchanged. |
+**Trigger**
+
+: **Work on the visible timeline**
+
+Opening the timeline or returning from the map
+
+: Lay out the forecast from the current position, or the plan if there is no
+position yet.
+
+New position
+
+: Match the rider to the track, update the active leg and forecast the remaining
+ride.
+
+GPS error or 30 seconds without a fresh reading
+
+: Update the location status.
+
+Clock tick
+
+: Every 15 seconds, refresh the forecast from the last known position while the
+ride is unfinished.
+
+Change of speed or planned break
+
+: Preview the revised times. Applying the change updates the timeline.
+
+Change of window or header size
+
+: Measure the new layout and reposition the rider and daylight bands.
+
+Scrolling
+
+: Check whether the timeline still follows the rider. Scrolling alone leaves the
+forecast unchanged.
 
 For a planned departure at 15:05, each tick during the stop reduces the
 remaining wait. The predicted finish stays the same until 15:05. At 15:10, if

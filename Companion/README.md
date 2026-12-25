@@ -43,12 +43,26 @@ to the intended domain and keep signing keys out of the build.
 
 ## Source layout
 
-| Path in `Companion/` | Responsibility                                                                                       |
-| -------------------- | ---------------------------------------------------------------------------------------------------- |
-| `src/components/`    | Svelte screens and controls                                                                          |
-| `src/state/`         | Ride state, location, settings and displayed values. Keep full GPX geometry out of reactive proxies. |
-| `src/lib/`           | GPX parsing, forecasts, GPS matching, storage and maps                                               |
-| `src/simulator/`     | Simulated clock, positions and playback controls                                                     |
+**Path in `Companion/`**
+
+: **Responsibility**
+
+`src/components/`
+
+: Svelte screens and controls
+
+`src/state/`
+
+: Ride state, location, settings and displayed values. Keep full GPX geometry
+out of reactive proxies.
+
+`src/lib/`
+
+: GPX parsing, forecasts, GPS matching, storage and maps
+
+`src/simulator/`
+
+: Simulated clock, positions and playback controls
 
 Run `just format-companion` to format the code with oxfmt.
 

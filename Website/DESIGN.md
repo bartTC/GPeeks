@@ -98,14 +98,38 @@ and give it a live example.
 
 ### What goes where
 
-| Page                                       | What to show                                                                                                     |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| [Home](#the-home-page) · `/`               | Introduce the planner, follow waypoints from the Mac to a bike computer and link to Features.                    |
-| [Features](#features) · `/features/`       | Show terrain, time estimates, stops, daylight, cut-offs, assistant planning and GPX files.                       |
-| [Companion](#companion) · `/companion/`    | Show the original waypoints and notes in a simulated ride. Give the limits as much space as the features.        |
-| [MCP](#the-mcp-server) · `/mcp/`           | Show the built-in server and an example with an open route before setup. Describe the optional skill at the end. |
-| [Download](#download) · `/download/`       | List the latest DMG and its changes, followed by earlier versions.                                               |
-| [Documentation](#documentation) · `/docs/` | Introduce the technical reference and link to the articles maintained with the code.                             |
+**Page**
+
+: **What to show**
+
+[Home](#the-home-page) · `/`
+
+: Introduce the planner, follow waypoints from the Mac to a bike computer and
+link to Features.
+
+[Features](#features) · `/features/`
+
+: Show terrain, time estimates, stops, daylight, cut-offs, assistant planning
+and GPX files.
+
+[Companion](#companion) · `/companion/`
+
+: Show the original waypoints and notes in a simulated ride. Give the limits as
+much space as the features.
+
+[MCP](#the-mcp-server) · `/mcp/`
+
+: Show the built-in server and an example with an open route before setup.
+Describe the optional skill at the end.
+
+[Download](#download) · `/download/`
+
+: List the latest DMG and its changes, followed by earlier versions.
+
+[Documentation](#documentation) · `/docs/`
+
+: Introduce the technical reference and link to the articles maintained with the
+code.
 
 Give each detailed example one home. Link directly to it from the other pages.
 The concepts behind GPeeks belong beside the features they explain. The optional
@@ -1188,22 +1212,66 @@ below start in `Website/`.
 App screenshots, skills and Markdown sources live in the repository alongside
 the app.
 
-| File                                                         | Responsibility                                                                        |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
-| `src/layouts/Base.astro`                                     | Shared header, footer, lightbox, font, stylesheet and Alpine startup                  |
-| `../Product.json`                                            | Project name, description, website, repository, category and free access              |
-| `src/data/metadata.json`                                     | Navigation order, titles and descriptions of the main sections                        |
-| `src/site.ts`                                                | Product validation, links and minimum macOS version from `../Info.plist`              |
-| `src/metadata.ts`                                            | Search descriptions, social previews and Schema.org JSON-LD                           |
-| `src/social.ts`, `src/pages/social/`                         | The picture a shared link shows, one for each section, made at build time             |
-| `src/styles/global.css`                                      | Tailwind 4 theme, type, spacing, links, focus, motion, screenshots and article styles |
-| `src/components/`                                            | Shared layouts, controls and interaction behaviour                                    |
-| `src/styleguide/Styleguide.astro`                            | Live examples for the development server                                              |
-| `src/styleguide/design.ts`, `src/styleguide/Catalogue.astro` | Component documentation, relationships and filters                                    |
-| `src/styleguide/Foundations.astro`                           | Theme colours, type samples, spacing and the responsive grid                          |
-| `src/pages/`                                                 | Page order, copy, destinations and examples                                           |
-| `src/features.ts`                                            | Comparison frames, captions, alt text and topics for The Basics                       |
-| `src/content.config.ts`, `src/markdown.mjs`, `src/docs.ts`   | Article sources, titles, tables, contents, groups and links                           |
+**File**
+
+: **Responsibility**
+
+`src/layouts/Base.astro`
+
+: Shared header, footer, lightbox, font, stylesheet and Alpine startup
+
+`../Product.json`
+
+: Project name, description, website, repository, category and free access
+
+`src/data/metadata.json`
+
+: Navigation order, titles and descriptions of the main sections
+
+`src/site.ts`
+
+: Product validation, links and minimum macOS version from `../Info.plist`
+
+`src/metadata.ts`
+
+: Search descriptions, social previews and Schema.org JSON-LD
+
+`src/social.ts`, `src/pages/social/`
+
+: The picture a shared link shows, one for each section, made at build time
+
+`src/styles/global.css`
+
+: Tailwind 4 theme, type, spacing, links, focus, motion, screenshots and article
+styles
+
+`src/components/`
+
+: Shared layouts, controls and interaction behaviour
+
+`src/styleguide/Styleguide.astro`
+
+: Live examples for the development server
+
+`src/styleguide/design.ts`, `src/styleguide/Catalogue.astro`
+
+: Component documentation, relationships and filters
+
+`src/styleguide/Foundations.astro`
+
+: Theme colours, type samples, spacing and the responsive grid
+
+`src/pages/`
+
+: Page order, copy, destinations and examples
+
+`src/features.ts`
+
+: Comparison frames, captions, alt text and topics for The Basics
+
+`src/content.config.ts`, `src/markdown.mjs`, `src/docs.ts`
+
+: Article sources, titles, tables, contents, groups and links
 
 Use the product description for the home page. Each article takes its title from
 the first Markdown heading and its summary from the README entry when available.

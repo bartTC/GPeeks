@@ -5,10 +5,21 @@ be recovered after a gap and the integrations available on each platform.
 
 ## Differences from the Mac
 
-| Input                              | Effect in Companion                                                                                                                                                                                                                                      |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Surface data on the Mac            | The [Mac estimate](known-issues.md#surface) can account for rough ground even with **Show surface** off. The GPX file omits these matches, so Companion assumes asphalt for cycling and firm ground on foot. A manual average applies to the whole ride. |
-| GPX without a usable time estimate | Distance remains available. A time estimate requires a manual speed even when the file contains timestamps.                                                                                                                                              |
+**Input**
+
+: **Effect in Companion**
+
+Surface data on the Mac
+
+: The [Mac estimate](known-issues.md#surface) can account for rough ground even
+with **Show surface** off. The GPX file omits these matches, so Companion
+assumes asphalt for cycling and firm ground on foot. A manual average applies to
+the whole ride.
+
+GPX without a usable time estimate
+
+: Distance remains available. A time estimate requires a manual speed even when
+the file contains timestamps.
 
 The [speed calculation](companion-speed.md) describes the assumptions behind
 each estimate.
