@@ -85,11 +85,12 @@ created by script. See [Styling conventions](DESIGN.md#styling-conventions).
 
 ### Comments in code
 
-Document modules, exports and components. Explain units, side effects, errors
-and edge cases. Name the matching Swift file for shared rules. Use `/** … */`
-for TypeScript and JavaScript and `<!-- @component … -->` for Svelte components.
-Use a `//` module header when the first declaration is an export. Avoid `/*!`,
-`@license` and `@preserve` in source comments because the minifier keeps them.
+Document modules, exports and components where the name and types don't say
+enough. Explain units, side effects, errors and edge cases. Name the matching
+Swift file for shared rules. Use `/** … */` for TypeScript and JavaScript and
+`<!-- @component … -->` for Svelte components. Use a `//` module header when the
+first declaration is an export. Avoid `/*!`, `@license` and `@preserve` in
+source comments because the minifier keeps them.
 
 ### Display units
 

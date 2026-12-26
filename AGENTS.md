@@ -82,6 +82,69 @@ the files and index, then record the expected import result by hand in
 `Tests/GPXFixtures.json`. Run `just companion-test parity` to compare both
 suites. Keep the optional large examples separate.
 
+## Code comments
+
+Comments are read by someone opening this file months from now, with no
+knowledge of this conversation or of what the code looked like before. Write
+only comments that help that reader. If the code is self-explanatory, add no
+comment.
+
+### What a comment is for
+
+A comment explains why the code is the way it is when that isn't obvious from
+the code itself: a constraint, an invariant, a workaround, a non-obvious
+tradeoff. Describe the code as it is now, in present tense.
+
+### What stays out of the code
+
+Anything about how we got here belongs in the reply to the user or in the commit
+message, never in a comment. That includes: what was changed, fixed, added, or
+removed; what the previous version did; what the user asked for; what was tried
+first; and references to "the issue", "the new approach", or "as requested".
+
+### How to write one
+
+When a comment explains a choice, write it as one plain statement: what was
+chosen, then the constraint that forces it. Name things exactly ("GitHub's macOS
+runners", "Ubuntu 24.04's packaged just") instead of alluding to them. Don't
+narrate a sequence of events, and don't use pronouns or shorthand whose meaning
+depends on the conversation rather than on the code. Write idiomatic English,
+even if the conversation is in another language.
+
+### Check before saving
+
+Reread each comment you added and ask: would this make sense to someone who
+never saw this conversation, and does it tell them something the code doesn't?
+If not, delete it or rewrite it.
+
+### Examples
+
+Bad (history of the change):
+
+```text
+// Fixed: now using a Map instead of the array to avoid the O(n²) bug
+// Changed per user request to retry 3 times
+// New helper function for the refactor
+```
+
+Bad (right content, told as a story):
+
+```text
+# Linux, because a Mac at GitHub is often not to be had. The job then
+# ends without a single test, and a broken one goes unnoticed.
+```
+
+Good:
+
+```text
+// Map lookup keeps this O(n); the list can reach ~50k entries.
+// Retries cover the upstream API's transient 503s during deploys.
+# Linux rather than macOS: GitHub's macOS runners are often unavailable,
+# and the job then ends without running any tests, which hides breakage.
+# Ubuntu 24.04's packaged just is too old for our Justfile, so install
+# it from Homebrew, which is on the runner image but not on PATH.
+```
+
 ## Writing documentation
 
 The public articles in `Documentation/` are a technical reference for GPeeks and
