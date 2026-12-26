@@ -194,7 +194,8 @@ test('60× playback lets the active box finish moving while fixes keep coming', 
 test('playback leaves a fully visible leg in place after a small scroll', async () => {
   await t.publish('sim');
   const page = t.page;
-  await page.setViewportSize({ width: 402, height: 714 });
+  // The page has to be at least 30 px taller than the viewport for the scroll below.
+  await page.setViewportSize({ width: 402, height: 640 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(t.origin + '/demo/');
   await page.locator('#timeline').tap();

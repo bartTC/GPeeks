@@ -46,6 +46,43 @@ export async function waitUntil(
   }
 }
 
+/**
+ * Waits until the app's first service worker is active.
+ *
+ * The limit is 20 seconds because the worker downloads the whole app before it
+ * activates, which can take more than five seconds on GitHub's macOS runners.
+ *
+ * On a timeout the error carries the registration. `installing` means the
+ * download is still running. `registered: false` means the install was
+ * rejected, or has not started if the version line says "Checking…".
+ */
+export async function waitForWorker(page: Page) {
+  try {
+    await waitUntil(
+      page,
+      async () =>
+        (await navigator.serviceWorker.getRegistration())?.active?.state ===
+        'activated',
+      undefined,
+      20_000
+    );
+  } catch (error) {
+    const found = await page.evaluate(async () => {
+      const worker = await navigator.serviceWorker.getRegistration();
+      return {
+        registered: !!worker,
+        installing: worker?.installing?.state,
+        waiting: worker?.waiting?.state,
+        active: worker?.active?.state,
+        version: document.querySelector('#reload')?.textContent?.trim()
+      };
+    });
+    throw new Error(`No active service worker: ${JSON.stringify(found)}`, {
+      cause: error
+    });
+  }
+}
+
 /** Open a fresh import without an estimate and leave its average unset. */
 export async function openTimelineWithoutTimes(page: Page) {
   await page.locator('#timeline').click();
@@ -227,12 +264,7 @@ export function useCompanion(): Companion {
     // The first visit installs the worker. A new navigation uses it.
     const first = t.page;
     await first.goto(t.url);
-    await waitUntil(
-      first,
-      async () =>
-        (await navigator.serviceWorker.getRegistration())?.active?.state ===
-        'activated'
-    );
+    await waitForWorker(first);
     await first.evaluate(async () => {
       await navigator.serviceWorker.ready;
     });

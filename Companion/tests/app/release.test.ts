@@ -2,7 +2,11 @@
 // visit, and how a failed or deferred release is kept out until it is whole.
 import { expect } from '@playwright/test';
 import { test } from 'vitest';
-import { useCompanion, waitUntil } from '../support/companion.ts';
+import {
+  useCompanion,
+  waitUntil,
+  waitForWorker
+} from '../support/companion.ts';
 import { FIXTURES } from '../support/paths.ts';
 import path from 'node:path';
 
@@ -49,12 +53,7 @@ test('first visit without worker recovers when online', async () => {
 
   t.server.files.set('/ride/sw.js', worker);
   await page.evaluate("window.dispatchEvent(new Event('online'))");
-  await waitUntil(
-    page,
-    async () =>
-      (await navigator.serviceWorker.getRegistration())?.active?.state ===
-      'activated'
-  );
+  await waitForWorker(page);
   await expect(page.locator('#ride-title')).toHaveText('Two points');
 });
 
