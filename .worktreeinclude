@@ -2,6 +2,7 @@
 # by `just worktree` and `claude --worktree`. Patterns as in .gitignore.
 /CLAUDE.local.md
 /AGENTS.override.md
+/Justfile.local
 /Companion/.env.local
 /Website/.env.local
 /Fixtures/large/
