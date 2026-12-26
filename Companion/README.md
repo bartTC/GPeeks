@@ -147,8 +147,13 @@ just companion-test fast     # static checks, builds, unit and preview tests
 just companion-test setup    # install Playwright WebKit once
 just companion-test browser  # run the built app in WebKit
 just companion-test watch    # rerun affected tests while editing
+just companion-test mac      # the QR code and GPX parity, which need Swift
 just companion-test          # static checks and all Vitest tests
 ```
+
+GitHub runs the suite on Linux and only `just companion-test mac` on a Mac.
+WebKit differs slightly between the two, e.g. in the comma of a British date.
+Tests have to pass on both.
 
 Put calculation tests in `tests/unit/` and browser scenarios in `tests/app/`.
 Filter browser or watch runs by file or name, e.g.

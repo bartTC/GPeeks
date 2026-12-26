@@ -29,6 +29,34 @@ concurrency:
 
 jobs:
   companion:
+    # Linux rather than macOS: GitHub's macOS runners are often unavailable, and
+    # the job then ends without running any tests, which hides breakage.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Companion/package-lock.json
+
+      # Ubuntu 24.04's packaged just is too old for the Justfile, so install it
+      # from Homebrew, which is on the runner image but not on PATH.
+      - name: just
+        run: |
+          /home/linuxbrew/.linuxbrew/bin/brew install just
+          echo /home/linuxbrew/.linuxbrew/bin >> "$GITHUB_PATH"
+
+      - name: Install WebKit
+        run: just companion-test setup
+
+      - name: Build, preview and app tests
+        run: just companion-test
+
+  mac:
     # The parity check runs FixtureFilesTests with the same Xcode as Test App.
     runs-on: xcode-27
     timeout-minutes: 20
@@ -48,8 +76,5 @@ jobs:
           brew install just
           just companion-test setup
 
-      - name: Build, preview and app tests
-        run: just companion-test
-
-      - name: GPX parity with the Mac app
-        run: just companion-test parity
+      - name: QR code and GPX parity with the Mac app
+        run: just companion-test mac

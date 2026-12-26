@@ -266,8 +266,9 @@ just ui stop
   and the tests again at each push and pull request, and opens every fixture in
   the app as `just smoke` does in [Test App](.github/workflows/test-app.yml).
 - [Test Companion](.github/workflows/test-companion.yml) runs the
-  [Companion tests](Companion/README.md#tests) and compares GPX results with the
-  Mac app. The app release calls only Test App.
+  [Companion tests](Companion/README.md#tests) on Linux. A second job on a Mac
+  checks the QR code and compares GPX results with the Mac app. The app release
+  calls only Test App.
 - [Test Website](.github/workflows/test-website.yml) builds the site and checks
   release history, metadata, interactions and accessibility. Run
   `just site-test` locally with [WebKit installed](Website/README.md#tests).
