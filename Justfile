@@ -161,6 +161,11 @@ companion-build mode="": _companion-install
       *) echo "Usage: just companion-build [sim]" >&2; exit 2 ;;
     esac
 
+# Takes pictures of Companion on se, pro (default), pro-max; words pick scenes.
+[positional-arguments]
+companion-screenshots *device_and_words: _companion-install
+    node Tools/companion-screenshots.mjs "$@"
+
 # Run all Companion tests or choose fast, browser, setup or watch.
 [positional-arguments]
 companion-test *args: _companion-install

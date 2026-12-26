@@ -160,6 +160,31 @@ Filter browser or watch runs by file or name, e.g.
 `just companion-test browser -t location`. For device checks, see
 [Design checks](DESIGN.md#checks).
 
+### Screenshots
+
+`just companion-screenshots` takes a picture of every screen and state of
+Companion and opens a page with all of them, to look through after a change to
+the interface. Each is taken in WebKit, light and dark, at the size and pixel
+density of an iPhone Pro. The names of devices and scenes can be given in any
+order:
+
+```sh
+just companion-screenshots              # every scene on an iPhone Pro
+just companion-screenshots se           # iPhone SE; also pro and pro-max
+just companion-screenshots se timeline  # only scenes with this word in the name
+just companion-screenshots stage        # waypoints from a bare name to everything
+```
+
+Each device has its own folder in `Companion/screenshots/`, which git ignores.
+The page shows the devices that have pictures. A picture is what the app opened
+from the Home Screen shows, without the bars of Safari. The lightbox adds the
+status bar of iOS above it.
+
+The scenes are listed in
+[companion-screenshots.mjs](../Tools/companion-screenshots.mjs). Each can name a
+text that has to be on the screen. The run fails when a scene no longer reaches
+its state.
+
 ### GPX parity
 
 `just parity` checks that the Mac app and Companion come to the same result for

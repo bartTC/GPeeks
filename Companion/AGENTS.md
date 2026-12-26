@@ -11,6 +11,7 @@ just companion [ngrok] [sim]  # local preview with optional tunnel or simulated 
 just companion-build [sim]    # build dist/ or the isolated simulator in dist-demo/
 just format-companion         # format with oxfmt using the repository settings
 just companion-test           # static checks and all tests
+just companion-screenshots    # pictures of every screen, on one page
 ```
 
 See [Run Companion](README.md#run-companion) for setup. Keep tunnel URLs

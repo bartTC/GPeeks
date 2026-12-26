@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width" />
+  <title>Companion screenshots</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      /* One pixel of the page is one of the phone, unless Fit is chosen. */
+      --scale: 1;
+      --page: light-dark(#f2f4f7, #101215);
+      --track: light-dark(#e1e5eb, #24282e);
+      --chosen: light-dark(#fff, #48505a);
+      --muted: light-dark(#5b6570, #a3acb8);
+      --line: light-dark(#d6dbe2, #2f343b);
+      font:
+        15px/1.4 system-ui,
+        sans-serif;
+      color: light-dark(#14171c, #f4f5f7);
+      background: var(--page);
+    }
+    body {
+      margin: 0 24px 60px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px 16px;
+      margin-inline: -24px;
+      padding: 16px 24px 14px;
+      border-bottom: 1px solid var(--line);
+      background: color-mix(in srgb, var(--page) 35%, transparent);
+      -webkit-backdrop-filter: blur(20px) saturate(1.6);
+      backdrop-filter: blur(20px) saturate(1.6);
+    }
+    h1 {
+      margin: 0 auto 0 0;
+      font-size: 27px;
+      font-weight: 720;
+      letter-spacing: -0.03em;
+      line-height: 1.15;
+    }
+    h1 small {
+      margin-left: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 400;
+      letter-spacing: 0;
+    }
+    fieldset {
+      display: flex;
+      margin: 0;
+      padding: 3px;
+      border: 0;
+      border-radius: 11px;
+      background: var(--track);
+    }
+    label {
+      padding: 6px 14px;
+      border-radius: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    label:has(:checked) {
+      color: inherit;
+      background: var(--chosen);
+      box-shadow: 0 1px 3px #0003;
+    }
+    label:has(:focus-visible) {
+      outline: 2px solid #0a6cdf;
+    }
+    label:has(:disabled) {
+      opacity: 0.45;
+      cursor: help;
+    }
+    label input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+    h2 {
+      font-size: 22px;
+      margin: 28px 0 12px;
+    }
+    h3 {
+      font-size: 14px;
+      font-weight: 600;
+      margin: 0 0 6px;
+    }
+    h3::first-letter {
+      text-transform: uppercase;
+    }
+    .scenes {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      gap: 24px 28px;
+    }
+    [data-size='fit'] {
+      --scale: 0.5;
+    }
+    section > div {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    a {
+      display: block;
+      width: calc(var(--width) * var(--scale));
+      box-shadow: 0 1px 6px #0004;
+    }
+    a img,
+    .screen img {
+      display: block;
+      width: 100%;
+    }
+    /* Only the lightbox shows the status bar, in a copy. */
+    a .status {
+      display: none;
+    }
+    /* The status bar of iOS. The pictures hold only the app below it. */
+    .status {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-sizing: border-box;
+      height: var(--status-height);
+      padding: 4px 9px 0 7px;
+      --bar: white;
+      color: black;
+      background: var(--finish, var(--bar));
+      font:
+        17px system-ui,
+        sans-serif;
+    }
+    .dark .status {
+      --bar: #1e1e1e;
+      color: white;
+    }
+    .status span {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+      width: 132px;
+    }
+    .status b {
+      font-weight: 600;
+    }
+    .status svg {
+      width: 20px;
+      height: 13px;
+      fill: currentColor;
+    }
+    .status .wifi {
+      width: 18px;
+    }
+    .status .battery {
+      width: 28px;
+      height: 14px;
+    }
+    .status .arrow {
+      width: 13px;
+    }
+    .iphone-se .status {
+      padding: 0 6px;
+      font-size: 12px;
+    }
+    .iphone-se .status span {
+      zoom: 0.8;
+      width: 100px;
+      justify-content: start;
+    }
+    .iphone-se .status span:last-child {
+      justify-content: end;
+    }
+    body:not([data-device='iphone-se']) a.iphone-se,
+    body:not([data-device='iphone-pro']) a.iphone-pro,
+    body:not([data-device='iphone-pro-max']) a.iphone-pro-max,
+    [data-theme='light'] a.dark,
+    [data-theme='dark'] a.light {
+      display: none;
+    }
+    dialog {
+      width: 100vw;
+      height: 100vh;
+      max-width: none;
+      max-height: none;
+      box-sizing: border-box;
+      border: 0;
+      outline: 0;
+      margin: 0;
+      padding: 24px;
+      background: black;
+      color: #aaa;
+      overflow: auto;
+    }
+    /* Centred both ways; a phone taller than the window scrolls from its top. */
+    dialog[open] {
+      display: flex;
+      gap: 48px;
+    }
+    html:has(dialog[open]) {
+      overflow: hidden;
+    }
+    dialog p {
+      position: fixed;
+      top: 14px;
+      left: 20px;
+      margin: 0;
+    }
+    /* A drawn iPhone around the picture. The screen has the size of the real one
+       in CSS pixels, and a picture of a whole page scrolls inside it. */
+    .phone {
+      position: relative;
+      flex: none;
+      width: var(--width);
+      margin-block: auto;
+      padding: 11px;
+      border-radius: 66px;
+      background: #0b0b0c;
+      box-shadow:
+        inset 0 0 0 2px #2c2c2f,
+        0 0 0 3px #77777c,
+        0 0 0 4px #3a3a3d;
+    }
+    .phone:first-of-type {
+      margin-left: auto;
+    }
+    .phone:last-of-type {
+      margin-right: auto;
+    }
+    .glass {
+      display: flex;
+      flex-direction: column;
+      height: var(--height);
+      border-radius: 55px;
+      overflow: hidden;
+    }
+    .glass .status {
+      flex: none;
+    }
+    .screen {
+      flex: 1;
+      min-height: 0;
+      overflow: hidden auto;
+      scrollbar-width: none;
+    }
+    .scrolled .status {
+      background: var(--bar);
+    }
+    /* Only here, so that a short picture still scrolls a phone that is taller
+       than the window. */
+    .screen.long {
+      overscroll-behavior: contain;
+    }
+    /* How far a long picture is scrolled, to the right of the last phone. */
+    .position {
+      position: absolute;
+      left: calc(100% + 44px);
+      top: 15%;
+      height: 70%;
+      width: 1px;
+      background: #242427;
+    }
+    .position i {
+      position: absolute;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      translate: -3px -50%;
+      background: #85858b;
+    }
+    .phone:not(:has(.long)) .position,
+    .phone:not(:last-of-type) .position {
+      display: none;
+    }
+    /* The Dynamic Island and the Home indicator, which cover the picture. */
+    .island,
+    .home {
+      position: absolute;
+      left: 50%;
+      translate: -50% 0;
+      border-radius: 19px;
+      background: black;
+    }
+    .island {
+      top: 25px;
+      width: 126px;
+      height: 37px;
+    }
+    .home {
+      bottom: 19px;
+      width: 140px;
+      height: 5px;
+    }
+    .phone.dark .home {
+      background: white;
+    }
+    .iphone-se .island,
+    .iphone-se .home {
+      display: none;
+    }
+    .iphone-se .phone {
+      padding: 92px 16px;
+      border-radius: 58px;
+    }
+    .iphone-se .glass {
+      border-radius: 0;
+    }
+    /* The speaker and the Home button of the iPhone SE. */
+    .iphone-se .phone::before,
+    .iphone-se .phone::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      translate: -50% 0;
+      border-radius: 99px;
+    }
+    .iphone-se .phone::before {
+      top: 44px;
+      width: 58px;
+      height: 6px;
+      background: #2c2c2f;
+    }
+    .iphone-se .phone::after {
+      bottom: 17px;
+      width: 54px;
+      height: 54px;
+      border: 2px solid #55555a;
+    }
+  </style>
+  <header>
+    <h1
+      >Companion screens <small><!-- taken --></small></h1
+    >
+    <fieldset aria-label="Device">
+      <!-- devices -->
+    </fieldset>
+    <fieldset aria-label="Appearance">
+      <label
+        ><input type="radio" name="theme" value="light" checked />Light</label
+      >
+      <label><input type="radio" name="theme" value="dark" />Dark</label>
+      <label><input type="radio" name="theme" value="both" />Both</label>
+    </fieldset>
+    <fieldset aria-label="Size">
+      <label><input type="radio" name="size" value="fit" checked />Fit</label>
+      <label
+        ><input type="radio" name="size" value="original" />Original size</label
+      >
+    </fieldset>
+  </header>
+  <!-- scenes -->
+  <svg hidden>
+    <symbol id="signal" viewBox="0 0 20 13">
+      <rect y="8" width="3.4" height="5" rx="1" />
+      <rect x="5.4" y="5.5" width="3.4" height="7.5" rx="1" />
+      <rect x="10.8" y="3" width="3.4" height="10" rx="1" />
+      <rect x="16.2" width="3.4" height="13" rx="1" />
+    </symbol>
+    <symbol id="wifi" viewBox="0 0 18 13">
+      <path
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.3"
+        d="M1 4.8a11.4 11.4 0 0 1 16 0M4 8a7.1 7.1 0 0 1 10 0"
+      />
+      <path d="M9 13 6.3 10.2a3.9 3.9 0 0 1 5.4 0z" />
+    </symbol>
+    <symbol id="battery" viewBox="0 0 28 14">
+      <rect width="25" height="14" rx="4.3" />
+      <path d="M26.2 4.6c1.1.4 1.8 1.3 1.8 2.4s-.7 2-1.8 2.4z" />
+    </symbol>
+    <symbol id="arrow" viewBox="0 0 13 13">
+      <path
+        d="M12.8.9 8 12.4c-.3.8-1.4.7-1.5-.2L6 7 .8 6.5C-.1 6.4-.2 5.3.6 5L12.1.2c.5-.2.9.2.7.7z"
+      />
+    </symbol>
+  </svg>
+  <dialog></dialog>
+  <template>
+    <div class="phone">
+      <div class="glass">
+        <div class="screen"><img alt="" /></div>
+      </div>
+      <span class="island"></span>
+      <span class="home"></span>
+      <span class="position"><i></i></span>
+    </div>
+  </template>
+  <script>
+    // Browsers can keep the choice of a form over a reload, so it is read from the
+    // form and not assumed to be the default.
+    const choose = () => {
+      for (const { name, value } of document.querySelectorAll(':checked'))
+        document.body.dataset[name] = value;
+    };
+    document.querySelector('header').addEventListener('change', choose);
+    choose();
+    const dialog = document.querySelector('dialog');
+    /** The pictures of a scene that are shown: one, or a light and a dark one. */
+    const visible = (scene) =>
+      [...scene.querySelectorAll('a')].filter((link) => link.offsetParent);
+    let shown;
+
+    function showPosition(screen) {
+      const dot = screen.closest('.phone').querySelector('.position i');
+      const length = screen.scrollHeight - screen.clientHeight;
+      // Safari reports positions beyond both ends while the picture bounces.
+      const part = Math.min(1, Math.max(0, screen.scrollTop / length));
+      dot.style.top = part * 100 + '%';
+      // The app keeps the light at the finish at the top for the first 14 px.
+      screen.parentElement.classList.toggle('scrolled', screen.scrollTop >= 14);
+    }
+
+    function phone(link) {
+      const element = document
+        .querySelector('template')
+        .content.firstElementChild.cloneNode(true);
+      element.classList.add(...link.classList);
+      element.style.cssText = link.style.cssText;
+      const screen = element.querySelector('.screen');
+      const image = element.querySelector('img');
+      // The timeline runs upwards, so a long picture begins at its lower edge.
+      image.onload = () => {
+        if (screen.scrollHeight <= screen.clientHeight) return;
+        screen.classList.add('long');
+        screen.scrollTop = screen.scrollHeight;
+        showPosition(screen);
+        dialog.scrollTop = dialog.scrollHeight;
+      };
+      image.src = link.href;
+      screen.before(link.querySelector('.status').cloneNode(true));
+      return element;
+    }
+
+    function show(scene) {
+      if (!scene) return;
+      shown = scene;
+      const links = visible(scene);
+      const title = document.createElement('p');
+      title.textContent =
+        links.length > 1
+          ? links[0].title.replace(/ · light$/, '')
+          : links[0].title;
+      dialog.className = links[0].className;
+      dialog.style.cssText = links[0].style.cssText;
+      dialog.replaceChildren(title, ...links.map(phone));
+      if (!dialog.open) dialog.showModal();
+      dialog.scrollTo(0, 0);
+      // Two long pictures scroll together, to compare the same place.
+      const screens = [...dialog.querySelectorAll('.screen')];
+      for (const screen of screens)
+        screen.onscroll = () => {
+          for (const other of screens) other.scrollTop = screen.scrollTop;
+          showPosition(screen);
+        };
+    }
+
+    document.addEventListener('click', (event) => {
+      const link = event.target.closest('a');
+      if (!link || event.metaKey || event.ctrlKey) {
+        if (dialog.open) dialog.close();
+        return;
+      }
+      event.preventDefault();
+      show(link.closest('section'));
+    });
+    document.addEventListener('keydown', (event) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+      if (!step || !dialog.open) return;
+      event.preventDefault();
+      const scenes = [...document.querySelectorAll('section')].filter(
+        (scene) => visible(scene).length
+      );
+      show(scenes[scenes.indexOf(shown) + step]);
+    });
+  </script>
+</html>
