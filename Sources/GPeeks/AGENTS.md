@@ -194,7 +194,7 @@ Keep the
 and [SavedSurfaceTests](../../Tests/GPeeksTests/SavedSurfaceTests.swift) in
 sync. Each “Situation” has one scenario with the same label. Run
 `just test --filter SavedSurfaceTests` for the names and behaviour and
-`just companion-test parity` for the recalculated hiking plan in WebKit.
+`just parity` for the recalculated hiking plan in WebKit.
 
 ### Trying it in the app
 

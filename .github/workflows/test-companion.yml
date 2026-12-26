@@ -1,38 +1,31 @@
-# Tests of Companion, the phone app, and its comparison with the Mac app.
+# Tests of Companion, the phone app. Whether it agrees with the Mac app is checked
+# by test-parity.yml.
 #
 # Overview
 # ========
 #
-#     ┌────────────────────────────────────────────────────────────────┐
-#     │  Push to main, pull request   if `paths` match                 │
-#     │  Run by hand                  always                           │
-#     └──────────────┬──────────────────────────────────┬──────────────┘
-#                    ▼                                  ▼
-#     ┌──────────────────────────────┐  ┌──────────────────────────────┐
-#     │  companion (Linux)           │  │  mac (Mac)                   │
-#     │                              │  │                              │
-#     │  just companion-test         │  │  just companion-test mac     │
-#     │  ├─ type checks              │  │  ├─ QR code, drawn by Swift  │
-#     │  ├─ build and preview server │  │  └─ GPX parity: Companion    │
-#     │  ├─ unit tests in Node       │  │     and the Mac app read the │
-#     │  └─ app tests in WebKit      │  │     same files alike         │
-#     └──────────────────────────────┘  └──────────────────────────────┘
+#     ┌────────────────────────────────────────────────┐
+#     │  Push to main, pull request   if `paths` match │
+#     │  Run by hand                  always           │
+#     └───────────────────────┬────────────────────────┘
+#                             ▼
+#     ┌────────────────────────────────────────────────┐
+#     │  companion (Linux)                             │
+#     │                                                │
+#     │  just companion-test                           │
+#     │  ├─ type checks                                │
+#     │  ├─ build and preview server                   │
+#     │  ├─ unit tests in Node                         │
+#     │  └─ app tests in WebKit                        │
+#     └────────────────────────────────────────────────┘
 #
-# The jobs do not wait for each other: without a Mac runner the run fails, but the
-# results of the Linux job are there.
-#
-# What needs Swift
-# ================
-# - QR code:    skipped on Linux.
-# - GPX parity: on Linux these tests check Companion alone. The mac job also runs
-#               the Mac app's FixtureFilesTests and compares the results, which is
-#               why the Swift sources are in `paths`.
+# The test of the QR code is skipped here, since it needs Swift. It runs with
+# `just companion-test` on a Mac.
 #
 # Run it locally
 # ==============
 # - just companion-test setup: installs WebKit
-# - just companion-test:       everything but the comparison with the Mac app
-# - just companion-test mac:   the mac job
+# - just companion-test:       the same tests, and the one of the QR code
 name: Test Companion
 
 on:
@@ -44,13 +37,10 @@ on:
       - Shared/Artwork/**
       - Shared/Icons/**
       - Justfile
-      - Tools/companion-qr.swift
       - Tests/GPXFixtures.json
       - Fixtures/**
-      # The Mac implementation and its fixture tests are the reference for parity.
-      - Package.swift
-      - Sources/**
-      - Tests/GPeeksTests/**
+      # progress.test.ts compares its cases with the tables in this article.
+      - Documentation/companion-progress.md
   pull_request:
     paths: *inputs
   workflow_dispatch:
@@ -90,26 +80,3 @@ jobs:
 
       - name: Build, preview and app tests
         run: just companion-test
-
-  mac:
-    # The parity check runs FixtureFilesTests with the same Xcode as Test App.
-    runs-on: xcode-27
-    timeout-minutes: 20
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
-      HOMEBREW_NO_AUTO_UPDATE: 1
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: Companion/package-lock.json
-
-      - name: Install tools and WebKit
-        run: |
-          brew install just
-          just companion-test setup
-
-      - name: QR code and GPX parity with the Mac app
-        run: just companion-test mac
