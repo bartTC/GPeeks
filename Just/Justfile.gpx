@@ -1,0 +1,105 @@
+# Manage fixtures, inspect GPX files and compare results.
+[positional-arguments]
+[script("uv", "run", "--quiet", "--script", "Tools/just-menu.py")]
+gpx *args:
+    [Inspection.stats]
+    recipe = "stats"
+    args = "<file>"
+    help = "Print the Mac app's GPX parser results without opening a window."
+
+    [Fixtures.list]
+    recipe = "fixture"
+    help = "List the available GPX fixtures."
+
+    [Fixtures.open]
+    recipe = "fixture"
+    args = "<name>"
+    help = "Open a temporary copy of the first matching fixture in GPeeks."
+
+    [Fixtures.generate]
+    recipe = "fixtures"
+    help = "Regenerate the standard GPX files and their index in Fixtures/."
+
+    [Fixtures.large]
+    recipe = "fixture-large"
+    help = "Write a 3,262 km test route to Fixtures/large/monster.gpx."
+
+    [Fixtures.reset]
+    recipe = "fixtures-reset"
+    help = "Discard unstaged edits to tracked fixtures and restore them from Git."
+
+    [Parity.parity]
+    recipe = "parity"
+    help = "Generate both reports and compare the Mac and Companion results."
+
+    [Parity."parity swift"]
+    recipe = "parity swift"
+    help = "Generate the Swift report on a Mac."
+
+    [Parity."parity companion"]
+    recipe = "parity companion"
+    help = "Generate the Companion report in WebKit."
+
+    [Parity."parity compare"]
+    recipe = "parity compare"
+    help = "Compare the two existing reports."
+
+# The copy is in its own folder in TMPDIR, so saving leaves Fixtures alone.
+[private]
+fixture name="":
+    #!/bin/sh
+    set -eu
+    if [ -z {{ quote(name) }} ]; then
+        ls Fixtures/*/*.gpx
+        exit 0
+    fi
+    file=$(ls Fixtures/*/*.gpx | grep -i -- {{ quote(name) }} | head -1)
+    if [ -z "$file" ]; then
+        echo "no fixture named like" {{ quote(name) }} >&2
+        exit 1
+    fi
+    tmp="${TMPDIR:-/tmp}"
+    copies="${tmp%/}/GPeeks fixtures"
+    mkdir -p "$copies"
+    copy="$copies/$(basename "$file")"
+    cp "$file" "$copy"
+    echo "$file → $copy"
+    open -a "{{ app }}" "$copy"
+
+[private]
+stats file:
+    "{{ app }}/Contents/MacOS/GPeeks" --stats {{ quote(file) }}
+
+[private]
+[positional-arguments]
+parity step="":
+    #!/usr/bin/env bash
+    set -eu
+    report=Companion/parity-report
+    case "$1" in
+      "") just parity swift; just parity companion; just parity compare ;;
+      # Apart from _companion-install: the macOS job in test-parity.yml has no Node set up.
+      swift)
+        rm -rf "$report/swift"
+        mkdir -p "$report/swift"
+        GPEEKS_PARITY_REPORT="$PWD/$report/swift" swift test --filter ParityReportTests
+        # A filter that matches no test succeeds too.
+        [ -f "$report/swift/swift.json" ] || { echo "The Mac app wrote no report." >&2; exit 1; } ;;
+      companion|compare)
+        just _companion-install
+        if [ "$1" = companion ]; then rm -rf "$report/companion"; test=report; else test=compare; fi
+        cd Companion && node_modules/.bin/vitest run --config vitest.parity.config.ts "$test.test" ;;
+      *) echo "Usage: just parity [swift|companion|compare]" >&2; exit 2 ;;
+    esac
+
+[private]
+fixtures:
+    python3 Fixtures/make.py
+
+[private]
+fixture-large:
+    python3 Fixtures/large.py
+
+[private]
+fixtures-reset:
+    git checkout -- Fixtures

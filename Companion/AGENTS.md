@@ -7,11 +7,14 @@ repository root.
 ## Commands
 
 ```sh
-just companion [ngrok] [sim]  # local preview with optional tunnel or simulated GPS
-just companion-build [sim]    # build dist/ or the isolated simulator in dist-demo/
-just format-companion         # format with oxfmt using the repository settings
-just companion-test           # static checks and all tests
-just companion-screenshots    # pictures of every screen, on one page
+just companion                # show all commands and arguments
+just companion run [ngrok]    # local preview with an optional HTTPS tunnel
+just companion sim [ngrok]    # simulated GPS
+just companion fonts [ngrok]  # adjust font sizes in the simulator
+just companion build [sim]    # build dist/ or the isolated simulator in dist-demo/
+just companion format         # format with oxfmt using the repository settings
+just companion test           # static checks and all tests
+just companion screenshots    # pictures of every screen, on one page
 ```
 
 See [Run Companion](README.md#run-companion) for setup. Keep tunnel URLs
@@ -48,13 +51,13 @@ status messages when they help the rider act or judge a value.
 
 ## Tests
 
-Use [Vitest and WebKit](README.md#tests). Run `just companion-test setup` once
+Use [Vitest and WebKit](README.md#tests). Run `just companion test setup` once
 to install WebKit. Choose the suite that covers the change.
 
-- `just companion-test fast` covers static checks, builds, unit tests and the
+- `just companion test fast` covers static checks, builds, unit tests and the
   preview server. Test pure calculations in `tests/unit/`.
-- `just companion-test browser` runs the built app in WebKit. Add interactions
-  and offline checks to `tests/app/`. Use `just companion-test watch` while
+- `just companion test browser` runs the built app in WebKit. Add interactions
+  and offline checks to `tests/app/`. Use `just companion test watch` while
   iterating.
 - For GPX changes, follow the
   [shared fixture rules](../AGENTS.md#shared-gpx-fixtures) and
@@ -66,7 +69,7 @@ Keep the [ride progress tables](../Documentation/companion-progress.md) and
 [regression tests](tests/app/progress.test.ts) in sync. Each row headed by
 “Situation” needs one test named after its first cell under the matching section
 heading. Check current behaviour independently of the proposed outcomes. Run
-`just companion-test browser progress.test.ts` to check both the names and the
+`just companion test browser progress.test.ts` to check both the names and the
 behaviour.
 
 ### Testing the Companion interface

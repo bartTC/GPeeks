@@ -1,9 +1,9 @@
 /**
  * Pictures of every screen of Companion, to look through at a glance.
  *
- *   just companion-screenshots                every scene on an iPhone Pro
- *   just companion-screenshots se             on another device: se, pro, pro-max
- *   just companion-screenshots se timeline    scenes whose name contains a word
+ *   just companion screenshots                every scene on an iPhone Pro
+ *   just companion screenshots se             on another device: se, pro, pro-max
+ *   just companion screenshots se timeline    scenes whose name contains a word
  *
  * Builds the app, opens a made-up tour and takes each scene below, light and
  * dark. The pictures go to a folder per device in Companion/screenshots/, which
@@ -1015,7 +1015,7 @@ const choices = Object.entries(DEVICES)
         ? 'checked'
         : '';
     const title =
-      state === 'disabled' ? `just companion-screenshots ${word}` : '';
+      state === 'disabled' ? `just companion screenshots ${word}` : '';
     return `<label title="${title}"><input type="radio" name="device" value="${device.folder}" ${state}>${device.name}</label>`;
   })
   .join('');

@@ -66,8 +66,11 @@ async function serve(server: Server, preferred = 0) {
   return { port, origin: 'http://' + host + ':' + port };
 }
 
-test('local and tunnel modes accept simulator options in either order and reject duplicates', () => {
-  expect(options([])).toEqual({ mode: 'device', tunnel: false });
+test('local and tunnel modes accept preview options in either order and reject duplicates', () => {
+  expect(options(['run'])).toEqual({ mode: 'device', tunnel: false });
+  expect(options(['run', 'ngrok'])).toEqual({ mode: 'device', tunnel: true });
+  expect(() => options(['run', 'sim'])).toThrow('run');
+  expect(() => options(['fonts', 'run'])).toThrow('run');
   expect(options(['ngrok'])).toEqual({ mode: 'device', tunnel: true });
   for (const mode of ['sim', 'fonts']) {
     expect(options([mode])).toEqual({ mode, tunnel: false });
@@ -76,7 +79,13 @@ test('local and tunnel modes accept simulator options in either order and reject
     expect(() => options([mode, mode])).toThrow('Usage');
   }
   expect(options(['sim', 'fonts'])).toEqual({ mode: 'fonts', tunnel: false });
-  for (const args of [['unknown'], ['sim', 'sim'], ['ngrok', 'ngrok']])
+  expect(() => options(['run', 'unknown'])).toThrow(
+    'Unknown preview option "unknown"'
+  );
+  for (const args of [
+    ['sim', 'sim'],
+    ['ngrok', 'ngrok']
+  ])
     expect(() => options(args)).toThrow('at most once');
 });
 

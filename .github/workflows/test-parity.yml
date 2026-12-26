@@ -71,6 +71,8 @@ on:
     paths: &inputs
       - .github/workflows/test-parity.yml
       - Justfile
+      - Just/Justfile.gpx
+      - Just/Justfile.companion
       - Fixtures/**
       - Package.swift
       - Sources/**

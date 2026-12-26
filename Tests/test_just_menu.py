@@ -1,0 +1,280 @@
+"""Run the Justfile menus in a temporary project with no app or npm packages."""
+
+import os
+import shutil
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class MenuTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        project = tempfile.TemporaryDirectory()
+        cls.addClassCleanup(project.cleanup)
+        cls.base = Path(project.name)
+        (cls.base / "Tools").mkdir()
+        shutil.copy(ROOT / "Tools/just-menu.py", cls.base / "Tools")
+        shutil.copytree(ROOT / "Just", cls.base / "Just")
+        # Print the arguments that would reach each recipe, including spaces in filters.
+        recipes = (
+            "_companion-preview",
+            "companion-build",
+            "companion-test",
+            "companion-screenshots",
+            "format-companion",
+            "run-language",
+            "test-app",
+            "screenshot-window",
+            "site-test",
+            "fixture",
+            "parity",
+            "skill-zip",
+            "worktree",
+            "dmg-window",
+            "_release-publish",
+            "clean",
+        )
+        stubs = "".join(
+            f'\n[positional-arguments]\n{name} *args:\n    @printf "%s\\n" {name} "$@"\n'
+            for name in recipes
+        )
+        (cls.base / "Justfile").write_text(
+            "set allow-duplicate-recipes\n" + (ROOT / "Justfile").read_text() + stubs
+        )
+
+    def menu(
+        self, *args, width=120, color=False, status=0, command="companion", cwd=None
+    ):
+        env = dict(os.environ, COLUMNS=str(width), TERM="xterm-256color")
+        for key in ("COLORTERM", "NO_COLOR", "FORCE_COLOR", "TTY_COMPATIBLE"):
+            env.pop(key, None)
+        if color:
+            env["FORCE_COLOR"] = "1"
+        if color == "disabled":
+            env["NO_COLOR"] = "1"
+        result = subprocess.run(
+            ["just", *([command] if command else []), *args],
+            cwd=cwd or self.base,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+        self.assertEqual(result.returncode, status, result.stderr)
+        return result.stderr if status else result.stdout
+
+    def test_help_without_app(self):
+        help_text = self.menu()
+        for arg in ("help", "-h", "--help"):
+            self.assertEqual(self.menu(arg), help_text)
+        self.assertNotIn("\033", help_text)
+        for name in (
+            "run",
+            "sim",
+            "fonts",
+            "ngrok",
+            "build",
+            "test fast",
+            "test browser",
+            "test watch",
+            "test setup",
+            "screenshots",
+            "format",
+        ):
+            self.assertIn("just companion " + name, help_text)
+
+    def test_terminal_colors(self):
+        output = self.menu(color=True)
+        self.assertIn("\033[1;36mrun\033", output)
+        self.assertIn("\033[38;5;248mStart the phone app", output)
+        self.assertIn("[ngrok]", output)
+        self.assertEqual(self.menu(color="disabled"), self.menu())
+
+    def test_groups(self):
+        headings = [
+            line.split(" ─")[0] for line in self.menu().splitlines() if " ─" in line
+        ]
+        self.assertEqual(
+            headings, ["Preview", "Build", "Tests", "Screenshots", "Code Quality"]
+        )
+        build = self.menu("help", "build")
+        self.assertIn("just companion build sim", build)
+        self.assertNotIn("just companion format", build)
+        self.assertNotIn("just companion run", build)
+
+    def test_wrapping_and_paragraphs(self):
+        for width in (48, 112, 240):
+            with self.subTest(width=width):
+                lines = self.menu(width=width).splitlines()
+                self.assertLessEqual(max(map(len, lines)), width)
+                first = next(
+                    i for i, line in enumerate(lines) if "Start the phone app" in line
+                )
+                end = next(
+                    i for i, line in enumerate(lines) if "just companion sim " in line
+                )
+                column = lines[first].index("Start")
+                self.assertEqual(column, 4 if width == 48 else 51)
+                self.assertIn("", lines[first:end])
+                for line in lines[first + 1 : end]:
+                    if line:
+                        self.assertEqual(len(line) - len(line.lstrip()), column)
+                self.assertIn("Ctrl+C", " ".join(lines[first:end]))
+                if width == 240:
+                    longest = max(
+                        len(line[column:]) for line in lines if line.startswith(" ")
+                    )
+                    self.assertTrue(70 < longest <= 80)
+
+    def test_errors_show_help(self):
+        for args in [
+            ("typo",),
+            ("help", "typo"),
+            ("format", "typo"),
+            ("build", "typo"),
+        ]:
+            error = self.menu(*args, status=2)
+            self.assertIn("typo", error)
+            self.assertIn("just companion run", error)
+
+    def test_forwarding(self):
+        for command, recipe, *args in [
+            ("run", "_companion-preview", "ngrok"),
+            ("sim", "_companion-preview"),
+            ("fonts", "_companion-preview", "ngrok"),
+            ("ngrok", "_companion-preview", "sim"),
+            ("ngrok", "_companion-preview", "sim", "fonts"),
+            ("fonts", "_companion-preview", "ngrok", "sim"),
+            ("sim", "_companion-preview", "fonts", "ngrok"),
+            ("build", "companion-build", "sim"),
+            ("test", "companion-test", "browser", "-t", "two words"),
+            ("screenshots", "companion-screenshots", "se", "timeline"),
+            ("format", "format-companion"),
+        ]:
+            prefix = [recipe, command] if recipe == "_companion-preview" else [recipe]
+            self.assertEqual(self.menu(command, *args).splitlines(), prefix + args)
+
+    def test_overview_and_tree(self):
+        overview = self.menu(command="")
+        tree = self.menu(command="help")
+        self.assertIn("just help", overview)
+        self.assertNotIn("just default", overview)
+        self.assertNotIn("test browser", overview)
+        for group in ("Applications", "Development", "Distribution"):
+            self.assertIn(group, overview)
+            self.assertIn(group, tree)
+        for name, example in [
+            ("mac", "benchmark file <file>"),
+            ("companion", "fonts [ngrok]"),
+            ("site", "test live [filters...]"),
+            ("gpx", "open <name>"),
+            ("skill", "zip"),
+            ("repo", "worktree <name>"),
+            ("release", "publish <version>"),
+        ]:
+            self.assertIn("just " + name, overview)
+            self.assertIn("just " + name, tree)
+            self.assertIn(example, tree)
+            self.assertIn(f"just {name} {example}", self.menu(command=name))
+        self.assertNotIn("_companion-preview", tree)
+        self.assertNotIn("companion-build", tree)
+        self.assertIn("├", tree)
+        self.assertNotIn("\033", tree)
+        self.assertIn("\033", self.menu(command="help", color=True))
+
+    def test_other_menus(self):
+        self.assertIn("just release publish", self.menu(command="release"))
+        cases = [
+            (
+                "mac",
+                ("run-language", "de", "My ride.gpx"),
+                ["run-language", "de", "My ride.gpx"],
+            ),
+            ("mac", ("build", "test"), ["test-app"]),
+            ("mac", ("screenshots", "window", "map"), ["screenshot-window", "map"]),
+            (
+                "site",
+                ("test", "live", "-t", "two words"),
+                ["site-test", "live", "-t", "two words"],
+            ),
+            ("gpx", ("list",), ["fixture"]),
+            ("gpx", ("parity", "swift"), ["parity", "swift"]),
+            ("skill", ("zip",), ["skill-zip"]),
+            ("repo", ("worktree", "example"), ["worktree", "example"]),
+            ("release", ("dmg", "window"), ["dmg-window"]),
+            ("release", ("publish", "1.2.3"), ["_release-publish", "1.2.3"]),
+            ("release", ("1.2",), ["_release-publish", "1.2"]),
+        ]
+        for name, args, expected in cases:
+            with self.subTest(name=name, args=args):
+                self.assertEqual(self.menu(*args, command=name).splitlines(), expected)
+
+    def test_invalid_arguments_never_start_another_recipe(self):
+        for name, args in [
+            ("mac", ("run-language",)),
+            ("mac", ("run-language", "de", "file.gpx", "clean")),
+            ("gpx", ("open",)),
+            ("release", ("publish",)),
+            ("release", ("publish", "1.2", "clean")),
+            ("release", ("typo",)),
+        ]:
+            with self.subTest(name=name, args=args):
+                self.assertIn(
+                    "Unknown command", self.menu(*args, command=name, status=2)
+                )
+
+    def test_swift_filter_reaches_the_tool_as_one_argument(self):
+        swift = self.base / "swift"
+        swift.write_text('#!/bin/sh\nprintf "%s\\n" "$@"\n')
+        swift.chmod(0o755)
+        env = dict(os.environ, PATH=f"{self.base}:{os.environ['PATH']}")
+        result = subprocess.run(
+            ["just", "mac", "test", "--filter", "two words"],
+            cwd=self.base,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=30,
+        )
+        self.assertEqual(result.stdout.splitlines(), ["test", "--filter", "two words"])
+
+    def test_imported_menu_in_another_project(self):
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            shutil.copy(ROOT / "Tools/just-menu.py", base / "menu.py")
+            (base / "Justfile").write_text("import 'Just/Justfile.docs'\n")
+            (base / "Just").mkdir()
+            (base / "Just/Justfile.docs").write_text(
+                """[positional-arguments]
+[script("uv", "run", "--quiet", "--script", "menu.py")]
+docs *args:
+    [Local.build]
+    recipe = "render html"
+    help = "Build the manual."
+
+    [Local."build pdf"]
+    recipe = "render pdf"
+    help = "Create a PDF."
+
+[private]
+render kind:
+    @echo {{kind}}
+"""
+            )
+            help_text = self.menu(command="docs", cwd=base)
+            self.assertIn("just docs build pdf", help_text)
+            self.assertIn("Create a PDF.", help_text)
+            self.assertEqual(self.menu("build", command="docs", cwd=base), "html\n")
+            self.assertEqual(
+                self.menu("build", "pdf", command="docs", cwd=base), "pdf\n"
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()

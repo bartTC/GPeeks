@@ -1,0 +1,19 @@
+# Test and package the GPeeks skill.
+[positional-arguments]
+[script("uv", "run", "--quiet", "--script", "Tools/just-menu.py")]
+skill *args:
+    [Development.test]
+    recipe = "skill-test"
+    help = "Check both GPX scripts and the downloadable package without changing it."
+
+    [Distribution.zip]
+    recipe = "skill-zip"
+    help = "Rebuild gpeeks.zip and the version manifest for the website."
+
+[private]
+skill-test:
+    @python3 -I Tests/test_skill.py
+
+[private]
+skill-zip:
+    @python3 -I Tools/skill-zip.py Contrib/Skills

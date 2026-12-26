@@ -1,0 +1,82 @@
+# Manage worktrees, formatting and repository checks.
+[positional-arguments]
+[script("uv", "run", "--quiet", "--script", "Tools/just-menu.py")]
+repo *args:
+    [Workspace.worktree]
+    recipe = "worktree"
+    args = "<name>"
+    help = "Create .worktrees/<name> from main or an existing branch and install dependencies."
+
+    [Workspace.clean]
+    recipe = "clean"
+    help = "Remove Mac and website build output, including the disk image."
+
+    ["Code Quality".hooks]
+    recipe = "hooks"
+    help = "Run every pre-commit hook across the repository."
+
+    ["Code Quality"."format docs"]
+    recipe = "format-docs"
+    help = "Format tracked Markdown files outside Fixtures/."
+
+    ["Shared Assets".icons]
+    recipe = "icons"
+    help = "Export the shared Apple touch icon for Companion and the website."
+
+    [Tooling."test menu"]
+    recipe = "menu-test"
+    help = "Check command help, the tree and argument forwarding in an isolated project."
+
+[private]
+icons:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    # iOS rounds the corners itself, so the icon goes in square and without its own
+    # rounded edge: exported larger and cut to 180 px from the middle.
+    "/Applications/Icon Composer.app/Contents/Executables/ictool" Shared/Mac/AppIcon.icon \
+        --export-image --output-file "$tmp/icon.png" --platform iOS --rendition Default \
+        --width 216 --height 216 --scale 1 >/dev/null
+    sips -c 180 180 "$tmp/icon.png" --out Shared/Icons/apple-touch-icon.png >/dev/null
+
+[private]
+menu-test:
+    @python3 -I Tests/test_just_menu.py
+
+[private]
+format-docs:
+    pre-commit run oxfmt-markdown --all-files
+
+[private]
+hooks:
+    pre-commit run --all-files
+
+[private]
+[positional-arguments]
+worktree name:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    # The main checkout, also when this is run inside another worktree.
+    cd "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
+    dir=".worktrees/$1"
+    if git show-ref --quiet --verify "refs/heads/$1"; then
+        git worktree add "$dir" "$1"
+    else
+        git worktree add -b "$1" "$dir" main
+    fi
+    # check-ignore keeps to files git ignores; it exits with 1 when there are none.
+    git ls-files -z --others --ignored --exclude-from=.worktreeinclude \
+        | { git check-ignore -z --stdin || [ $? = 1 ]; } \
+        | while IFS= read -r -d '' file; do
+            mkdir -p "$dir/$(dirname "$file")"
+            cp -p "$file" "$dir/$file"
+        done
+    cd "$dir"
+    just _companion-install _site-install
+    echo
+    echo "Ready: cd $PWD"
+
+[private]
+clean:
+    rm -rf .build GPeeks.app GPeeksTest.app GPeeks.dmg Website/dist Website/.astro

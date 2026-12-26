@@ -62,6 +62,7 @@ on:
       - Fixtures/**
       - Info.plist
       - Justfile
+      - Just/Justfile.mac
       - Package.swift
       - Resources/**
       - Shared/Mac/**

@@ -3,7 +3,7 @@
 How to build, try and test GPeeks, and what a change has to bring with it. See
 [Architecture](Documentation/architecture.md) for how the code is organised.
 
-For a first run: install the tools below, then use `just run`. For a change:
+For a first run: install the tools below, then use `just mac run`. For a change:
 find the relevant code, make the change with its tests and documentation, and
 run the checks before committing. Use `GPeeksTest.app` for automated UI checks
 so the user's app and settings are left alone. The complete recipe and
@@ -16,8 +16,8 @@ command-line references are at the end.
 - [`just`](https://just.systems) for the recipes and
   [`pre-commit`](https://pre-commit.com) for the hooks:
   `brew install just pre-commit`, then once `pre-commit install`.
-- [`uv`](https://docs.astral.sh/uv/) for the translation recipes, which show
-  their tables with Rich and fetch it themselves: `brew install uv`.
+- [`uv`](https://docs.astral.sh/uv/) for the command menus and translation
+  tables. Install it with `brew install uv`. It fetches Rich on the first run.
 
 There is nothing else to install: the package has no dependencies.
 
@@ -122,7 +122,7 @@ something GPeeks or Companion is known to get wrong
 : [Known issues](Documentation/known-issues.md) and the affected app's tests.
 When a [decision](Documentation/decisions.md) explains the limitation, link the
 two sections and check their product labels and markers with
-`just site-test fast decisions.test.ts`.
+`just site test fast decisions.test.ts`.
 
 a word for a thing
 
@@ -202,12 +202,12 @@ in `Fixtures/` the archive.
 `Fixtures/README.md` says what each file is and what to look at;
 `FixtureFilesTests` opens every one, all the way to the map, and says what
 GPeeks is to make of it. A situation that showed a bug, or that was tried by
-hand, becomes a file there: add it to `make.py`, run `just fixtures`, and say in
-the test what is expected.
+hand, becomes a file there: add it to `make.py`, run `just gpx generate`, and
+say in the test what is expected.
 
-`just fixture` opens a copy in a folder of its own, so that what GPeeks saves
-does not go into `Fixtures/`. A fixture opened some other way is written into
-like any file: `just fixtures-reset` brings the files back.
+`just gpx open <name>` opens a copy in a folder of its own, so that what GPeeks
+saves does not go into `Fixtures/`. A fixture opened some other way is written
+into like any file: `just gpx reset` brings the files back.
 
 ### The map
 
@@ -227,15 +227,15 @@ a swipe) is tried in `GPeeksTest.app`. It is the same code built with
 one command per line and answers in JSON.
 
 ```sh
-just test-app && just ui start file.gpx
-just ui map pan 0.5 0      # or: map zoom 0.5, drag, scroll, click, zoom, waypoint add …
-just ui state              # what the model and the map hold, as JSON
-just ui shot out.png       # a picture of its window
-just ui stop
+just mac build test && just mac ui start file.gpx
+just mac ui map pan 0.5 0      # or: map zoom 0.5, drag, scroll, click, zoom, waypoint add …
+just mac ui state              # what the model and the map hold, as JSON
+just mac ui shot out.png       # a picture of its window
+just mac ui stop
 ```
 
-- `just ui help` lists the commands. A check that needs something the app cannot
-  be told or asked yet gets a new command in `TestHooks.swift`.
+- `just mac ui help` lists the commands. A check that needs something the app
+  cannot be told or asked yet gets a new command in `TestHooks.swift`.
 - The test app is another app to the system (`app.gpeeks.GPeeks.test`): it has
   settings of its own, which every start resets, it stays in the background, and
   its mouse events go into its own queue. It is started unattended and asks no
@@ -264,20 +264,23 @@ just ui stop
 - `swift format` with the rules in `.swift-format` formats the code; the hooks
   run it, the linter and the tests at each commit.
   [Test App](.github/workflows/test-app.yml) runs the linter and the tests again
-  on GitHub and opens every fixture in the app as `just smoke` does, at each
+  on GitHub and opens every fixture in the app as `just mac smoke` does, at each
   push and pull request that changes a file they read. Add a file outside the
   app to its `paths` when a test starts to read it.
+- [Test command menus](.github/workflows/test-menu.yml) checks the menus in a
+  temporary project without building any app.
 - [Test Companion](.github/workflows/test-companion.yml) runs the
   [Companion tests](Companion/README.md#tests) on Linux.
 - [Test Parity](.github/workflows/test-parity.yml) checks that both apps read
-  the same GPX files alike, as [`just parity`](Companion/README.md#gpx-parity)
-  does. The app release calls only Test App.
+  the same GPX files alike, as
+  [`just gpx parity`](Companion/README.md#gpx-parity) does. The app release
+  calls only Test App.
 - [Test Website](.github/workflows/test-website.yml) builds the site and checks
   release history, metadata, interactions and accessibility. Run
-  `just site-test` locally with [WebKit installed](Website/README.md#tests).
+  `just site test` locally with [WebKit installed](Website/README.md#tests).
 - [Test Skill](.github/workflows/test-skill.yml) checks the ZIP, versioning and
-  both GPX scripts with Python. Run `just skill-zip` after editing the skill,
-  then `just skill-test` to check the download.
+  both GPX scripts with Python. Run `just skill zip` after editing the skill,
+  then `just skill test` to check the download.
 - A comment says why something is so, or what cannot be seen from the code.
   `/housekeeping` (`.claude/skills/housekeeping`) is the clean-up pass that
   keeps naming, structure and comments alike.
@@ -305,17 +308,19 @@ The name and the icon are no part of this: see
 ## Releasing
 
 First write the [summary of the release](#changelog) and commit it. Without one,
-`just release` stops before it changes anything. The GitHub release notes have
-the summary and the list of the Mac app, without the dates. The heading “All
-changes in detail” between the two is added on GitHub and on the website and is
-not in the file. What is new in Companion and the skill never appears there.
+`just release publish` stops before it changes anything. The GitHub release
+notes have the summary and the list of the Mac app, without the dates. The
+heading “All changes in detail” between the two is added on GitHub and on the
+website and is not in the file. What is new in Companion and the skill never
+appears there.
 
-Run `just release 1.0` on `main` with nothing uncommitted. It turns what is
-under `[Unreleased]` in `CHANGELOG.md` into the section `[1.0]` of today, sets
-the version 1.0 in `Info.plist`, commits both as “GPeeks 1.0” and tags that
-commit `v1.0`. It then shows the page of the release and what GitHub will do,
-and asks whether to push `main` and the tag. If the answer is no, the commit and
-tag stay local. The recipe prints the commands to push or undo them later.
+Run `just release publish 1.0` on `main` with nothing uncommitted. The shorter
+`just release 1.0` still runs the same recipe. It turns what is under
+`[Unreleased]` in `CHANGELOG.md` into the section `[1.0]` of today, sets the
+version 1.0 in `Info.plist`, commits both as “GPeeks 1.0” and tags that commit
+`v1.0`. It then shows the page of the release and what GitHub will do, and asks
+whether to push `main` and the tag. If the answer is no, the commit and tag stay
+local. The recipe prints the commands to push or undo them later.
 
 So one commit holds the version in all its places, and nothing is committed
 after it.
@@ -329,9 +334,9 @@ uses the values from the published release.
 The tag starts `.github/workflows/release.yml`, five jobs one after the other:
 
 1. **check**: the tag, `Info.plist` and the changelog must name the same
-   version, and the tag must be on `main`. A tag pushed without `just release`,
-   with the changelog or `Info.plist` forgotten, ends the run here, within
-   seconds.
+   version, and the tag must be on `main`. A tag pushed without
+   `just release publish`, with the changelog or `Info.plist` forgotten, ends
+   the run here, within seconds.
 2. **tests**: the workflow Test App (`test-app.yml`), whatever files changed:
    the tests, the linter, and every fixture in the app.
 3. **build**: `just release-build` builds `GPeeks.app` for Apple silicon and
@@ -343,7 +348,7 @@ The tag starts `.github/workflows/release.yml`, five jobs one after the other:
 4. **publish**: the release `v1.0`, titled “GPeeks 1.0”, with `GPeeks.dmg` and
    its installation instructions, map privacy notice and version-specific
    changelog. Keep the notice above “Changelog” so the website imports only the
-   changes. `just release-notes 1.0` prints that text.
+   changes. `just release notes 1.0` prints that text.
 5. **website**: a deploy hook has Cloudflare build the website anew, so that
    what it says of the newest release is right. Without its secret the job only
    warns: the release is out by then.
@@ -389,136 +394,196 @@ key must be in the same keychain, or the `.p12` format cannot be chosen.
 Settings › Builds › Deploy Hooks. The address is the password; a hook that
 leaked is deleted there and made anew.
 
-`just release-build` and `just dmg` work on a Mac whose keychain holds the
-Developer ID too; `just notarize` there needs `APPLE_ID`, `APPLE_TEAM_ID` and
-`APPLE_APP_PASSWORD` in the environment. `Tests/test_release.py` holds what
-`Tools/release.py` makes of a changelog and `Info.plist`; GitHub runs it with
-the tests.
+`just release build` and `just release dmg` work on a Mac whose keychain holds
+the Developer ID too; `just release notarize` there needs `APPLE_ID`,
+`APPLE_TEAM_ID` and `APPLE_APP_PASSWORD` in the environment.
+`Tests/test_release.py` holds what `Tools/release.py` makes of a changelog and
+`Info.plist`; GitHub runs it with the tests.
 
 ## The recipes
 
-Everything is run with `just`; `just` alone lists the recipes of the `Justfile`.
-A helper that is needed again and again becomes a recipe there.
+Run `just` for the main menus or `just help` for the whole command tree. Each
+menu opens its own help when called without arguments. For example, `just mac`
+shows Mac commands and `just mac help tests` shows only the Tests group. Group
+names are case-insensitive. Use `just --help` for just itself.
+
+### Grouping related commands
+
+The [Justfile](Justfile) defines the overview and imports one file per menu from
+[Just/](Just/). Each file keeps the TOML menu and the recipes it calls together.
+For example, [Just/Justfile.companion](Just/Justfile.companion) defines
+`just companion`. The tree reads the menu bodies from `just --dump` without
+running their targets. Keep the menu bodies literal TOML.
+
+The original recipes remain callable for scripts and CI. For example,
+`just test-app` builds the same test app as `just mac build test`. The direct
+recipe skips the menu and its Python environment. Use
+`just --list --include-private` to see these recipes.
+
+To use the same menu in another project, copy
+[Tools/just-menu.py](Tools/just-menu.py) and add a recipe like this to its
+Justfile. The script declares Rich for uv.
+
+```just
+[positional-arguments]
+[script("uv", "run", "--quiet", "--script", "Tools/just-menu.py")]
+docs *args:
+    [Local.build]
+    recipe = "docs-build"
+    help = "Build the manual."
+
+    [Local."test browser"]
+    recipe = "docs-test browser"
+    args = "[filters...]"
+    help = "Run browser tests."
+```
+
+Each table names a group and a command. Quote names containing spaces. The
+longest matching command wins. In `args`, use one space-separated label per
+argument, such as `<language> [file]`. Angle brackets mark required values,
+square brackets mark optional ones and `[filters...]` allows any number of
+values. Only use an ellipsis with a variadic recipe. Mark target recipes
+`[private]` to keep them callable without listing them twice.
+
+For a separate file per app, put the menu and its target recipes together in
+`Just/Justfile.docs` and add `import 'Just/Justfile.docs'` to the root Justfile.
+Paths still start at the repository root. The command stays `just docs`. To
+include it in the overview and tree, add a table for `docs` to the `default`
+recipe as in the [Justfile](Justfile).
+
+Use triple quotes for multiline help and blank lines between paragraphs. Rich
+wraps descriptions at 80 columns or less. Set `NO_COLOR=1` for plain output. Run
+`just repo test menu` to test the menus without building the apps.
+
+### Recipe reference
 
 **Recipe**
 
 : **What it does**
 
-`just run [file.gpx]`
+`just mac run [file.gpx]`
 
 : Builds and signs `GPeeks.app` in the root of the repository, quits the running
 one and opens the new one, with the file given or the one opened last.
 
-`just run-language en`
+`just mac run-language en`
 
 : The same, with the app in that language, for this start only.
 
-`just translation-check`
+`just mac translation check`
 
 : Shows every text of the source beside its translations, a column for each
-language: all of them, or those named (`just translation-check de fr`). Marks
-with ✗ what is missing, left over or has other placeholders than the English
-text, and says last of each language whether it is complete. The texts are in
-the order of the source; `--asc` or `--desc` sorts them by the English text.
+language: all of them, or those named (`just mac translation check de fr`).
+Marks with ✗ what is missing, left over or has other placeholders than the
+English text, and says last of each language whether it is complete. The texts
+are in the order of the source; `--asc` or `--desc` sorts them by the English
+text.
 
-`just translation-new fr`
+`just mac translation new fr`
 
 : Starts a language: `Resources/fr.lproj` with every text of the source, in
 English, to be translated.
 
-`just build`
+`just mac build`
 
 : Only builds `GPeeks.app` (`Tools/build.sh`).
 
-`just fixture <name>`
+`just gpx open <name>`
 
-: Opens a copy of a fixture by a part of its name; without a name, lists them.
+: Opens a copy of a fixture by part of its name. Use `just gpx list` to see the
+available files.
 
-`just benchmark-calculations`
+`just mac benchmark calculations`
 
 : Measures climbs and daylight on the UI actor in the isolated release test app,
 using a temporary generated plan; stops the app afterwards.
 
-`just benchmark-file file.gpx`
+`just mac benchmark file file.gpx`
 
 : Measures GPX reading, writing and height replacement in a release build,
 without changing the input.
 
-`just stats file.gpx`
+`just gpx stats file.gpx`
 
 : What the parser makes of a file, without a window.
 
-`just test [args]`
+`just mac test [args]`
 
-: The tests; arguments go to `swift test`, as in `just test --filter MapUpdate`.
+: The tests; arguments go to `swift test`, as in
+`just mac test --filter MapUpdate`.
 
-`just coverage [html]`
+`just mac coverage [html]`
 
 : Runs the tests and prints how much of each source file they ran; with `html`,
 writes a page with every line marked and opens it.
 
-`just test-app`
+`just mac build test`
 
 : Builds `GPeeksTest.app`, the build a test can drive.
 
-`just ui <command>`
+`just mac ui <command>`
 
 : Drives `GPeeksTest.app` (`Tools/uitest`).
 
-`just screenshot-window [scene]`
+`just mac screenshots window [scene]`
 
 : Opens the English test app for a manual screenshot. The default `map` scene
-shows Iceland at 1160 × 770 points. Use `just screenshot-window climbs` for
-another scene. Close it with `just ui stop`.
+shows Iceland at 1160 × 770 points. Use `just mac screenshots window climbs` for
+another scene. Close it with `just mac ui stop`.
 
-`just screenshots [scene …]`
+`just mac screenshots [scene …]`
 
 : Takes the pictures of GPeeks that `Screenshots/scenes.txt` describes, in
 English and with numbers and dates as its region writes them, into
 `Screenshots/en` (`Tools/screenshots`). Each is taken in `GPeeksTest.app`,
-started anew, and from the screen; `just ui scene` prints a scene for what was
-set up by hand in the app: the app comes to the front and takes the keyboard
+started anew, and from the screen; `just mac ui scene` prints a scene for what
+was set up by hand in the app: the app comes to the front and takes the keyboard
 meanwhile.
 
-`just companion-screenshots [se|pro|pro-max] [word …]`
+`just companion`
+
+: Lists Companion commands and arguments. `just companion run` starts the phone
+preview. See [Run Companion](Companion/README.md#run-companion).
+
+`just companion screenshots [se|pro|pro-max] [word …]`
 
 : Takes pictures of Companion's screens on an iPhone Pro or the device named,
 all or those with a word in their name, into `Companion/screenshots` and opens a
 page with all of them (`Tools/companion-screenshots.mjs`). Not in git.
 
-`just site-start`, `just site-build`, `just site-preview`
+`just site start`, `just site build`, `just site preview`
 
 : Serves the website in `Website` for working on it; builds it into
 `Website/dist`; builds it and serves what was built.
 
-`just smoke`
+`just mac smoke`
 
 : Opens every fixture in `GPeeksTest.app`: it must still answer after each.
 
-`just format`, `just lint`
+`just mac format`, `just mac lint`
 
 : `swift format` by the rules in `.swift-format`, and what the formatter cannot
 fix.
 
-`just format-docs`, `just format-companion`, `just format-website`
+`just repo format docs`, `just companion format`, `just site format`
 
 : Run Oxfmt on Markdown, Companion code or website code. The hooks use the same
 settings.
 
-`just hooks`
+`just repo hooks`
 
 : Every pre-commit hook, over all files.
 
-`just check`
+`just mac check`
 
 : Format, lint, tests and smoke: before a commit that is more than a line.
 
-`just fixtures`, `just fixtures-reset`
+`just gpx generate`, `just gpx reset`
 
 : Writes the fixtures anew from `Fixtures/make.py`; brings them back as they are
 in git.
 
-`just fixture-large`
+`just gpx large`
 
 : Writes `Fixtures/large/monster.gpx`, a route of 3,262 km for trying a large
 file by hand; not in git, not tested.
@@ -528,45 +593,45 @@ file by hand; not in git, not tested.
 : Not a recipe but a file for recipes of one's own. The `Justfile` imports it
 when it is there, and git ignores it.
 
-`just worktree <name>`
+`just repo worktree <name>`
 
 : Creates `.worktrees/<name>` on the branch `<name>`, new from `main` or the one
 there is, copies the ignored files listed in `.worktreeinclude` and installs the
 npm packages. `git worktree remove .worktrees/<name>` removes it; the branch
 stays.
 
-`just clean`
+`just repo clean`
 
 : Removes what the builds made.
 
-`just release 1.0`
+`just release publish 1.0`
 
 : Turns `[Unreleased]` in the changelog into `[1.0]`, sets the version in
 `Info.plist`, commits and tags `v1.0`, and asks whether to push; the pushed tag
 publishes the release. See [Releasing](#releasing).
 
-`just release-notes 1.0`
+`just release notes 1.0`
 
 : Prints the page of the release 1.0: how to install GPeeks and the section
 `[1.0]` of the changelog, after checking that `Info.plist` has that version.
 
-`just release-build`
+`just release build`
 
 : Builds `GPeeks.app` as it is published: both architectures, the number of
 commits as build number, the Developer ID and the hardened runtime.
 
-`just dmg`
+`just release dmg`
 
 : Packs that build into `GPeeks.dmg`, beside a link to the Applications folder,
 with the window of `Shared/Mac/dmg`, and signs the disk image.
 
-`just dmg-window`
+`just release dmg window`
 
 : Makes `Shared/Mac/dmg` anew, after the picture or the layout of that window
 changed: draws the picture and has the Finder arrange the window of a throwaway
 image, which shows on the screen for a moment.
 
-`just notarize GPeeks.app`
+`just release notarize GPeeks.app`
 
 : Has Apple notarize the app or `GPeeks.dmg` and staples the ticket to it.
 
@@ -628,7 +693,7 @@ app, and prints nothing for a person. See
 
 ## Measuring route calculations
 
-`just benchmark-calculations` generates a temporary stress plan with 20,001
+`just mac benchmark calculations` generates a temporary stress plan with 20,001
 points and 1,000 planned stops, opens it in `GPeeksTest.app`, and reports median
 times from seven recalculations of climbs and daylight on the main actor. It
 then stops the test app and removes the plan. The user's GPeeks settings and
@@ -639,8 +704,8 @@ total UI latency or frame rendering. Compare the same input and build
 configuration before and after a change; the stress plan is not a typical route
 and the timings are not test thresholds. Its gentle gradients primarily stress
 daylight and planned stops; use a route with qualifying climbs and repeated laps
-to measure repeat matching. For another file, use `just ui start file.gpx`,
-`just ui timings`, then `just ui stop` after building the test app.
+to measure repeat matching. For another file, use `just mac ui start file.gpx`,
+`just mac ui timings`, then `just mac ui stop` after building the test app.
 
 The file benchmark also reports `write_heights`, a separate temporary write
 replacing each point's height with its existing value (or zero when missing).

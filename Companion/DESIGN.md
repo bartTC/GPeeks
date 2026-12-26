@@ -934,7 +934,7 @@ the forecast.
 ## Checks
 
 Choose checks for the screen or interaction that changed. Use
-`just companion-test browser` from the repository root for the built app in
+`just companion test browser` from the repository root for the built app in
 WebKit. Use `just companion sim` to repeat the same approach, stop or change of
 leg. Check Safari and Home Screen behaviour on a phone.
 

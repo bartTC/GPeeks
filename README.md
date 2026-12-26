@@ -72,14 +72,15 @@ decide, and you are responsible for your route and your safety.
 
 GPeeks needs macOS 14 or later. It is a Swift package with no dependencies and
 builds with the Xcode command line tools alone (`xcode-select --install`); there
-is no Xcode project. The recipes are run with [`just`](https://just.systems)
-(`brew install just`).
+is no Xcode project. The command menus use [just](https://just.systems) and
+[uv](https://docs.astral.sh/uv/) (`brew install just uv`).
 
 ```sh
-just run              # builds GPeeks.app, and opens it
-just run route.gpx    # the same, with a file
-just test             # the tests
-just                  # lists every recipe
+just                     # show the main menus
+just help                # show the complete command tree
+just mac run             # build and open GPeeks.app
+just mac run route.gpx   # open a particular file
+just mac test            # run Swift tests
 ```
 
 Without `just`: `Tools/build.sh`, then `open GPeeks.app`. The app icon is only

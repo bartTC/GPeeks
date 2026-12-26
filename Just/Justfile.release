@@ -1,0 +1,117 @@
+# Prepare, build, sign and publish a Mac release.
+[positional-arguments]
+[script("uv", "run", "--quiet", "--script", "Tools/just-menu.py")]
+release *args:
+    [Preparation.test]
+    recipe = "release-test"
+    help = "Check release notes and version changes in temporary copies."
+
+    [Preparation.notes]
+    recipe = "release-notes"
+    args = "<version>"
+    help = "Print the GitHub release text for the version in Info.plist."
+
+    [Build.build]
+    recipe = "release-build"
+    help = "Build the universal Mac app signed with the Developer ID."
+
+    [Build.dmg]
+    recipe = "dmg"
+    help = "Package the release build as a signed GPeeks.dmg."
+
+    [Build."dmg window"]
+    recipe = "dmg-window"
+    help = "Regenerate the disk image background and Finder layout."
+
+    [Signing.notarize]
+    recipe = "notarize"
+    args = "<file>"
+    help = "Submit the app or disk image to Apple and staple its notarization ticket."
+
+    [Publishing.publish]
+    recipe = "_release-publish"
+    args = "<version>"
+    shorthand = '\d+\.\d+(?:\.\d+)?'
+    help = "On a clean main branch, update the changelog and Info.plist, commit and tag the release. Ask before pushing to GitHub for publication."
+
+[private]
+[positional-arguments]
+_release-publish version:
+    #!/bin/sh
+    set -eu
+    version="$1"
+    if [ -n "$(git status --porcelain)" ]; then
+        echo "the tree has changes: commit them first" >&2
+        exit 1
+    fi
+    if [ "$(git branch --show-current)" != main ]; then
+        echo "a release is made on main" >&2
+        exit 1
+    fi
+    if git rev-parse -q --verify "refs/tags/v${version}" >/dev/null; then
+        echo "the tag v${version} is there already" >&2
+        exit 1
+    fi
+    # A push that GitHub refuses would leave the commit and the tag here, to be taken back by hand.
+    git fetch -q origin main
+    if ! git merge-base --is-ancestor origin/main HEAD; then
+        echo "main on GitHub has commits that are not here: git pull --rebase first" >&2
+        exit 1
+    fi
+    python3 -I Tools/release.py cut "${version}"
+    git commit -q CHANGELOG.md Info.plist -m "GPeeks ${version}" -m "What was under Unreleased in CHANGELOG.md is now the section of ${version}, and Info.plist has that version. The tag v${version} on this commit makes GitHub build, notarize and publish it (.github/workflows/release.yml)."
+    git tag -a "v${version}" -m "GPeeks ${version}"
+
+    echo
+    echo "GPeeks ${version}, build $(git rev-list --count HEAD), commit $(git rev-parse --short HEAD), tag v${version}"
+    echo
+    echo "The page of the release, from CHANGELOG.md:"
+    echo
+    python3 -I Tools/release.py notes "${version}" | sed 's/^/    /'
+    echo
+    echo "Pushed, the tag starts the workflow Release on GitHub, which:"
+    echo "  1. checks that the tag, Info.plist and the changelog name the same version"
+    echo "  2. runs the tests, the linter and every fixture in the app"
+    echo "  3. builds GPeeks.app for Apple silicon and Intel, signed with the Developer ID"
+    echo "  4. has Apple notarize the app, packs GPeeks.dmg and has that notarized"
+    echo "  5. publishes the release v${version} with GPeeks.dmg and the text above"
+    echo "  6. has Cloudflare build the website anew"
+    echo
+    printf "Push main and v${version} to GitHub now? [y/N] "
+    read -r answer
+    case "$answer" in
+        y | Y | yes | j | J | ja)
+            git push --atomic origin main:refs/heads/main "refs/tags/v${version}"
+            echo
+            echo "Pushed. The run: https://github.com/bartTC/GPeeks/actions/workflows/release.yml"
+            ;;
+        *)
+            echo
+            echo "Not pushed. Later:  git push --atomic origin main:refs/heads/main refs/tags/v${version}"
+            echo "Or take it back:    git tag -d v${version} && git reset --hard HEAD~1"
+            ;;
+    esac
+
+[private]
+release-test:
+    @python3 -I Tests/test_release.py
+
+[private]
+release-notes version:
+    @python3 -I Tools/release.py notes {{ quote(version) }}
+
+[private]
+release-build:
+    Tools/build.sh --release "$(git rev-list --count HEAD)"
+
+[private]
+dmg:
+    Tools/dmg.sh
+
+[private]
+dmg-window:
+    Tools/dmg-window.sh
+
+[private]
+notarize file:
+    Tools/notarize.sh {{ quote(file) }}

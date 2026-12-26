@@ -16,16 +16,21 @@ import { serveFiles } from './server.ts';
 
 const root = resolve(import.meta.dirname, '../..');
 const run = promisify(execFile);
-const usage = 'Usage: just companion [ngrok] [sim] [fonts]';
+const usage =
+  'Usage: just companion run|sim|fonts [ngrok]\nRun "just companion" to see all commands.';
 type Mode = 'device' | 'sim' | 'fonts';
 
 /** The font editor always previews a simulated ride. */
 export function options(args: string[]) {
-  if (
-    new Set(args).size !== args.length ||
-    args.some((a) => !['ngrok', 'sim', 'fonts'].includes(a))
-  )
-    throw new Error(usage + '\nUse each option at most once.');
+  const unknown = args.find(
+    (a) => !['run', 'ngrok', 'sim', 'fonts'].includes(a)
+  );
+  if (unknown !== undefined)
+    throw new Error(`Unknown preview option "${unknown}".\n${usage}`);
+  if (new Set(args).size !== args.length)
+    throw new Error('Use each option at most once.\n' + usage);
+  if (args.includes('run') && (args.includes('sim') || args.includes('fonts')))
+    throw new Error('Choose either run or a simulator mode.\n' + usage);
   const mode: Mode = args.includes('fonts')
     ? 'fonts'
     : args.includes('sim')

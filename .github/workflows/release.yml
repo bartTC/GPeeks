@@ -89,6 +89,7 @@ on:
   pull_request:
     paths:
       - .github/workflows/release.yml
+      - Just/Justfile.release
       - Shared/Mac/dmg/**
       - GPeeks.entitlements
       - Tools/build.sh

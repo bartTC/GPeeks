@@ -6,15 +6,23 @@ and [interface](DESIGN.md).
 
 ## Run Companion
 
-Use Node.js 22.23.4 or newer, npm and [just](https://just.systems). Run commands
-from the repository root. The first build installs dependencies. After a
-lockfile change, run `npm ci --prefix Companion`.
+Use [uv](https://docs.astral.sh/uv/), Node.js 22.23.4 or newer, npm and
+[just](https://just.systems). The command menu uses Rich, which uv installs on
+the first run. Run commands from the repository root. The first build installs
+dependencies. After a lockfile change, run `npm ci --prefix Companion`.
 
 ```sh
-just companion         # http://localhost:8766/
+just companion         # list commands and arguments
+just companion run     # http://localhost:8766/
 just companion sim     # http://localhost:8767/sim/
 just companion fonts   # http://localhost:8768/sim/?fonts
 ```
+
+[Just/Justfile.companion](../Just/Justfile.companion) defines the commands and
+their help. `just companion`, `just companion help` and `just companion --help`
+print the same menu. Use `just companion help preview` to see only the preview
+commands. The existing recipes `companion-build`, `companion-test`,
+`companion-screenshots` and `format-companion` remain available for scripts.
 
 [The preview server](tools/preview.ts) serves the last successful build and
 rebuilds on changes. Use the printed URL if the port is busy. Ctrl+C stops the
@@ -84,7 +92,7 @@ out of reactive proxies.
 
 : Simulated clock, positions and playback controls
 
-Run `just format-companion` to format the code with oxfmt.
+Run `just companion format` to format the code with oxfmt.
 
 ### Styles
 
@@ -118,8 +126,8 @@ See [Storage and recovery](../Documentation/companion-data.md).
 
 | Command                    | Runtime selected by [Vite](vite.config.js) | Output                 |
 | -------------------------- | ------------------------------------------ | ---------------------- |
-| `just companion-build`     | `src/lib/device.ts`                        | `Companion/dist/`      |
-| `just companion-build sim` | `src/simulator/demo.ts`                    | `Companion/dist-demo/` |
+| `just companion build`     | `src/lib/device.ts`                        | `Companion/dist/`      |
+| `just companion build sim` | `src/simulator/demo.ts`                    | `Companion/dist-demo/` |
 
 The [deployment configuration](wrangler.jsonc) serves only the device build.
 Vite resolves `#ride-runtime` at build time and copies the
@@ -152,12 +160,12 @@ placeholders. The build replaces the first occurrence of each placeholder.
 ## Tests
 
 ```sh
-just companion-test fast     # static checks, builds, unit and preview tests
-just companion-test setup    # install Playwright WebKit once
-just companion-test browser  # run the built app in WebKit
-just companion-test watch    # rerun affected tests while editing
-just companion-test          # static checks and all Vitest tests
-just parity                  # compare Companion with the Mac app, on a Mac
+just companion test fast     # static checks, builds, unit and preview tests
+just companion test setup    # install Playwright WebKit once
+just companion test browser  # run the built app in WebKit
+just companion test watch    # rerun affected tests while editing
+just companion test          # static checks and all Vitest tests
+just gpx parity                  # compare Companion with the Mac app, on a Mac
 ```
 
 GitHub runs the suite on Linux. WebKit differs slightly between Linux and macOS,
@@ -166,22 +174,22 @@ QR code needs Swift and runs only on a Mac, so GitHub skips it.
 
 Put calculation tests in `tests/unit/` and browser scenarios in `tests/app/`.
 Filter browser or watch runs by file or name, e.g.
-`just companion-test browser -t location`. For device checks, see
+`just companion test browser -t location`. For device checks, see
 [Design checks](DESIGN.md#checks).
 
 ### Screenshots
 
-`just companion-screenshots` takes a picture of every screen and state of
+`just companion screenshots` takes a picture of every screen and state of
 Companion and opens a page with all of them, to look through after a change to
 the interface. Each is taken in WebKit, light and dark, at the size and pixel
 density of an iPhone Pro. The names of devices and scenes can be given in any
 order:
 
 ```sh
-just companion-screenshots              # every scene on an iPhone Pro
-just companion-screenshots se           # iPhone SE; also pro and pro-max
-just companion-screenshots se timeline  # only scenes with this word in the name
-just companion-screenshots stage        # waypoints from a bare name to everything
+just companion screenshots              # every scene on an iPhone Pro
+just companion screenshots se           # iPhone SE, also pro and pro-max
+just companion screenshots se timeline  # only scenes with this word in the name
+just companion screenshots stage        # waypoints from a bare name to everything
 ```
 
 Each device has its own folder in `Companion/screenshots/`, which git ignores.
@@ -196,10 +204,10 @@ its state.
 
 ### GPX parity
 
-`just parity` checks that the Mac app and Companion come to the same result for
-every file in [Fixtures](../Fixtures/README.md). It has three steps, which
-`just parity swift`, `just parity companion` and `just parity compare` run
-singly:
+`just gpx parity` checks that the Mac app and Companion come to the same result
+for every file in [Fixtures](../Fixtures/README.md). It has three steps, which
+`just gpx parity swift`, `just gpx parity companion` and
+`just gpx parity compare` run singly:
 
 1. **swift**: the Mac app
    ([ParityReportTests](../Tests/GPeeksTests/ParityReportTests.swift)) reads the
@@ -231,5 +239,5 @@ on the same terrain. [The WebKit tests](tests/app/timing.test.ts) check their
 times independently, including the 60% fatigue floor and cut-offs across
 midnight.
 
-For new fixtures, edit `Fixtures/make.py`, run `just fixtures` and calculate the
-expected values by hand.
+For new fixtures, edit `Fixtures/make.py`, run `just gpx generate` and calculate
+the expected values by hand.

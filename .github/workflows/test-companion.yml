@@ -34,12 +34,12 @@
 #     └────────────────────────────────────────────────┘
 #
 # The test of the QR code is skipped here, since it needs Swift. It runs with
-# `just companion-test` on a Mac.
+# `just companion test` on a Mac.
 #
 # Run it locally
 # ==============
-# - just companion-test setup: installs WebKit
-# - just companion-test:       the same tests, and the one of the QR code
+# - just companion test setup: installs WebKit
+# - just companion test:       the same tests, and the one of the QR code
 name: Test Companion
 
 on:
@@ -51,6 +51,7 @@ on:
       - Shared/Artwork/**
       - Shared/Icons/**
       - Justfile
+      - Just/Justfile.companion
       - Tests/GPXFixtures.json
       - Fixtures/**
       # progress.test.ts compares its cases with the tables in this article.

@@ -1,0 +1,203 @@
+# Build, run and test the macOS app.
+[positional-arguments]
+[script("uv", "run", "--quiet", "--script", "Tools/just-menu.py")]
+mac *args:
+    [Development.run]
+    recipe = "run"
+    args = "[file]"
+    help = "Build and open GPeeks with a GPX file or the last route."
+
+    [Development.run-language]
+    recipe = "run-language"
+    args = "<language> [file]"
+    help = "Launch in another language for this session, e.g. de route.gpx."
+
+    [Development.build]
+    recipe = "build"
+    help = "Build and sign GPeeks.app without launching it."
+
+    [Tests.test]
+    recipe = "test"
+    args = "[args...]"
+    help = "Run Swift tests. Pass --filter MapUpdate to select tests by name."
+
+    [Tests.coverage]
+    recipe = "coverage"
+    args = "[report|html]"
+    help = "Measure Swift test coverage. Print a summary or open the HTML report."
+
+    [Tests.smoke]
+    recipe = "smoke"
+    help = "Open each standard fixture in the test app and check that it responds."
+
+    [Tests.check]
+    recipe = "check"
+    help = "Format and lint Swift, run the tests and open the fixtures in the test app."
+
+    ["UI Automation"."build test"]
+    recipe = "test-app"
+    help = "Build GPeeksTest.app with the hooks for UI automation."
+
+    ["UI Automation".ui]
+    recipe = "ui"
+    args = "<command...>"
+    help = "Drive the test app. Use ui help to list commands or ui start route.gpx to begin."
+
+    [Screenshots.screenshots]
+    recipe = "screenshots"
+    args = "[scenes...]"
+    help = "Capture all scenes in Screenshots/scenes.txt or only the scenes named."
+
+    [Screenshots."screenshots window"]
+    recipe = "screenshot-window"
+    args = "[scene]"
+    help = "Open the English test app for a manual screenshot. The default scene is map."
+
+    [Performance."benchmark file"]
+    recipe = "benchmark-file"
+    args = "<file>"
+    help = "Time GPX reading and writing without modifying the input."
+
+    [Performance."benchmark calculations"]
+    recipe = "benchmark-calculations"
+    help = "Measure calculations on the UI actor with a large temporary plan."
+
+    [Translations."translation check"]
+    recipe = "translation-check"
+    args = "[languages...]"
+    help = "Compare translations with the English source. Pass e.g. de fr or sort with --asc or --desc."
+
+    [Translations."translation new"]
+    recipe = "translation-new"
+    args = "<language>"
+    help = "Create files with the English source text for a new translation."
+
+    ["Code Quality".format]
+    recipe = "format"
+    help = "Format Swift sources and tests using .swift-format."
+
+    ["Code Quality".lint]
+    recipe = "lint"
+    help = "Check Swift formatting and report remaining violations."
+
+[private]
+build:
+    Tools/build.sh
+
+[private]
+run file="": build
+    @just _open {{ quote(file) }}
+
+[private]
+run-language language file="": build
+    @just _open {{ quote(file) }} {{ quote(language) }}
+
+# Quits GPeeks and opens the build, with a file and a language or none.
+[private]
+_open file="" language="":
+    #!/bin/sh
+    set -eu
+    file={{ quote(file) }}
+    if [ -z "$file" ]; then
+        file=$(defaults export app.gpeeks.GPeeks - | plutil -extract recentFiles.0 raw -o - - 2>/dev/null || true)
+    fi
+    osascript -e 'tell application id "app.gpeeks.GPeeks" to quit' >/dev/null 2>&1 || true
+    sleep 1
+    set --
+    if [ -n "$file" ] && [ -f "$file" ]; then
+        set -- "$file"
+    fi
+    if [ -n {{ quote(language) }} ]; then
+        set -- "$@" --args -AppleLanguages "({{ language }})"
+    fi
+    open -a "{{ app }}" "$@"
+
+[private]
+benchmark-file file:
+    swift run -c release GPeeks --benchmark-file {{ quote(file) }}
+
+[private]
+benchmark-calculations: test-app
+    python3 Tools/benchmark-plan.py
+
+[private]
+[positional-arguments]
+test *args:
+    swift test "$@"
+
+[private]
+coverage format="report":
+    #!/bin/sh
+    set -eu
+    swift test --enable-code-coverage
+    dir=$(swift build --show-bin-path)
+    binary="$dir/GPeeksTests.xctest/Contents/MacOS/GPeeksTests"
+    profile="$dir/codecov/default.profdata"
+    ignore='(Tests|\.build)/'
+    case {{ quote(format) }} in
+        report)
+            xcrun llvm-cov export "$binary" -instr-profile="$profile" -ignore-filename-regex="$ignore" -summary-only \
+                | Tools/coverage.py ;;
+        html)
+            out="$dir/codecov/html"
+            xcrun llvm-cov show "$binary" -instr-profile="$profile" -ignore-filename-regex="$ignore" -format=html -output-dir="$out"
+            open "$out/index.html" ;;
+        *) echo "coverage: expected report or html" >&2; exit 1 ;;
+    esac
+
+[private]
+test-app:
+    Tools/build.sh --test-hooks
+
+[private]
+smoke: test-app
+    #!/bin/sh
+    set -eu
+    Tools/uitest start
+    trap 'Tools/uitest stop >/dev/null 2>&1 || true' EXIT
+    for file in Fixtures/*/*.gpx; do
+        case "$file" in Fixtures/large/*) continue ;; esac
+        Tools/uitest "open $PWD/$file" >/dev/null
+        sleep 0.7
+        if ! Tools/uitest state 2>/dev/null | grep -q '"ok":true'; then
+            echo "no answer after $file: has it crashed?" >&2
+            trap - EXIT
+            exit 1
+        fi
+        echo "ok  $file"
+    done
+
+[private]
+[positional-arguments]
+ui *command:
+    Tools/uitest "$@"
+
+[private]
+check: format lint test smoke
+
+[private]
+[positional-arguments]
+screenshots *scenes: test-app
+    Tools/screenshots "$@"
+
+[private]
+[positional-arguments]
+screenshot-window scene="map": test-app
+    Tools/screenshots --open "$1"
+
+[private]
+format:
+    swift format format --in-place --recursive Sources Tests
+
+[private]
+lint:
+    swift format lint --strict --recursive Sources Tests
+
+[private]
+[positional-arguments]
+translation-check *languages:
+    @uv run --quiet --script Tools/check-translation.py check "$@"
+
+[private]
+translation-new language:
+    @uv run --quiet --script Tools/check-translation.py new {{ quote(language) }}

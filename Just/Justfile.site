@@ -1,0 +1,136 @@
+# Develop, build and test the website.
+[positional-arguments]
+[script("uv", "run", "--quiet", "--script", "Tools/just-menu.py")]
+site *args:
+    ["Development Server".start]
+    recipe = "site-start"
+    help = "Start the development server at http://localhost:4321 with live updates."
+
+    ["Development Server".status]
+    recipe = "site-status"
+    help = "Check whether Astro is serving the site and show its address."
+
+    ["Development Server".logs]
+    recipe = "site-logs"
+    args = "[lines]"
+    help = "Print the latest server log entries. Defaults to 50 lines."
+
+    ["Development Server".stop]
+    recipe = "site-stop"
+    help = "Stop the background development server."
+
+    [Build.build]
+    recipe = "site-build"
+    help = "Build the static site in Website/dist/."
+
+    [Build.preview]
+    recipe = "site-preview"
+    help = "Build and serve the production output at http://localhost:4321."
+
+    [Tests."test setup"]
+    recipe = "site-test setup"
+    help = "Install WebKit for browser tests."
+
+    [Tests.test]
+    recipe = "site-test"
+    args = "[all] [filters...]"
+    help = "Check test types, build the site and run unit, build and WebKit tests. Use all before filters."
+
+    [Tests."test unit"]
+    recipe = "site-test unit"
+    args = "[filters...]"
+    help = "Run unit tests without building the site."
+
+    [Tests."test fast"]
+    recipe = "site-test fast"
+    args = "[filters...]"
+    help = "Check test types and run unit and build tests without WebKit."
+
+    [Tests."test browser"]
+    recipe = "site-test browser"
+    args = "[filters...]"
+    help = "Build the site and test it in WebKit. Filter by filename or use -t to match names."
+
+    [Tests."test live"]
+    recipe = "site-test live"
+    args = "[filters...]"
+    help = "Run unit and browser tests against the running server at SITE_URL or localhost:4321."
+
+    [Tests."test watch"]
+    recipe = "site-test watch"
+    args = "[filters...]"
+    help = "Rerun unit and browser tests on edits using the running server."
+
+    [Analysis.time-analysis]
+    recipe = "time-analysis"
+    help = "Check the time model and interactive analysis against the running site."
+
+    ["Code Quality".format]
+    recipe = "format-website"
+    help = "Format website code, including Astro templates."
+
+[private]
+site-start: _site-install
+    cd Website && npm run dev
+
+[private]
+site-status:
+    cd Website && npx astro dev status
+
+[private]
+site-logs lines="50":
+    cd Website && npx astro dev logs | tail -n {{ quote(lines) }}
+
+[private]
+site-stop:
+    cd Website && npx astro dev stop
+
+[private]
+site-build: _site-install
+    cd Website && npm run build
+
+[private]
+[positional-arguments]
+site-test *args: _site-install
+    #!/usr/bin/env bash
+    set -eu
+    suite="${1:-all}"
+    if (( $# )); then shift; fi
+    case "$suite" in
+      setup) exec Website/node_modules/.bin/playwright install webkit ;;
+      unit) set -- --project unit "$@" ;;
+      all|fast|browser)
+        just site-build
+        unset SITE_URL
+        case "$suite" in
+          all|fast) npm run check:tests --prefix Website ;;
+        esac
+        case "$suite" in
+          fast) set -- --project unit --project build "$@" ;;
+          browser) set -- --project browser "$@" ;;
+        esac ;;
+      live|watch)
+        export SITE_URL="${SITE_URL:-http://localhost:4321}"
+        set -- --project unit --project browser "$@" ;;
+      *) echo "Usage: just site-test [unit|fast|browser|live|watch|setup] [filters...]" >&2; exit 2 ;;
+    esac
+    cd Website
+    if [[ "$suite" == watch ]]; then exec node_modules/.bin/vitest --watch "$@"; fi
+    exec node_modules/.bin/vitest run "$@"
+
+[private]
+site-preview: site-build
+    cd Website && npm run preview
+
+# Installs what the website needs, where it is not there yet.
+[private]
+_site-install:
+    cd Website && { [ -x node_modules/.bin/astro ] && [ -x node_modules/.bin/vitest ] && [ -x node_modules/.bin/playwright ] || npm ci; }
+
+[private]
+format-website:
+    pre-commit run oxfmt-website --all-files
+
+[private]
+time-analysis:
+    just site-test live analysis.test.ts time-breakdown
