@@ -517,6 +517,11 @@ in git.
 : Writes `Fixtures/large/monster.gpx`, a route of 3,262 km for trying a large
 file by hand; not in git, not tested.
 
+`Justfile.local`
+
+: Not a recipe but a file for recipes of one's own. The `Justfile` imports it
+when it is there, and git ignores it.
+
 `just worktree <name>`
 
 : Creates `.worktrees/<name>` on the branch `<name>`, new from `main` or the one

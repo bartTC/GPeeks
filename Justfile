@@ -1,5 +1,8 @@
 # What is done again and again in this repository. `just` alone lists it.
 
+# Private recipes of one checkout. Git ignores the file, and it can be missing.
+import? 'Justfile.local'
+
 app := justfile_directory() / "GPeeks.app"
 
 # Lists the recipes.
