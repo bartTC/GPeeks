@@ -25,7 +25,8 @@
 #     ┌────────────────────────────────────────────────────────────────┐
 #     │  compare (Linux)                                               │
 #     │                                                                │
-#     │  - swift.json and companion.json have the same values          │
+#     │  - swift.json and companion.json have the same waypoints,      │
+#     │    surface and times                                           │
 #     │  - Companion opens saved/*.gpx: same surface, same time        │
 #     └────────────────────────────────────────────────────────────────┘
 #

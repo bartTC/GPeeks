@@ -1,7 +1,25 @@
 // The comparison `just parity` makes, on small reports made up here.
 import { expect, test } from 'vitest';
 import { compareReports } from '../parity/compare.ts';
-import type { Entry, Report } from '../parity/report.ts';
+import type { Entry, Place, Report } from '../parity/report.ts';
+
+function place(): Place {
+  return {
+    name: 'Spring',
+    kind: 'water',
+    symbol: 'Water',
+    note: null,
+    lat: 53.6,
+    lon: 13.2,
+    elevation: 100,
+    distance: 60,
+    stop: 300,
+    cutoff: 1800000000,
+    unreadableCutoff: null,
+    hidden: false,
+    endsStage: false
+  };
+}
 
 /** 120 m in 24 s, a waypoint with a cut-off and a finish without one. */
 function entry(): Entry {
@@ -9,6 +27,7 @@ function entry(): Entry {
     status: 'read',
     sport: 'cycling',
     surface: ['gravel'],
+    waypoints: [place()],
     plan: {
       movingEvery50m: [10, 20],
       moving: 24,
@@ -23,6 +42,7 @@ const refused: Entry = {
   status: 'refused',
   sport: null,
   surface: null,
+  waypoints: null,
   plan: null
 };
 
@@ -38,6 +58,7 @@ test('equal reports have no differences and are counted', () => {
   const files = { 'a.gpx': entry(), 'b.gpx': refused };
   expect(compareReports({ files }, { files }, ['a.gpx', 'b.gpx'])).toEqual({
     differences: [],
+    waypoints: 1,
     plans: { cycling: 1 },
     samples: 2
   });
@@ -54,6 +75,52 @@ test('only the first differing moving time along a route is reported', () => {
   expect(differences((e) => (e.plan!.movingEvery50m = [11, 21]))).toEqual([
     'a.gpx: moving time at 50 m: Swift 10 s, Companion 11 s'
   ]);
+});
+
+const others: Partial<Place> = {
+  name: 'Well',
+  kind: 'food',
+  symbol: null,
+  note: 'Cold',
+  lat: 53.7,
+  lon: 13.3,
+  elevation: null,
+  distance: 61,
+  stop: null,
+  cutoff: 1800000001,
+  unreadableCutoff: 'noon',
+  hidden: true,
+  endsStage: true
+};
+
+test.each(Object.entries(others))(
+  'another %s of a waypoint is a difference',
+  (field, value) => {
+    const before = JSON.stringify(place()[field as keyof Place]);
+    expect(
+      differences((e) => Object.assign(e.waypoints![0], { [field]: value }))
+    ).toEqual([
+      `a.gpx: waypoint 1: ${field}: Swift ${before}, Companion ${JSON.stringify(value)}`
+    ]);
+  }
+);
+
+test('a waypoint may lie less than 0.01 m further along the track', () => {
+  expect(differences((e) => (e.waypoints![0].distance = 60.009))).toEqual([]);
+  expect(differences((e) => (e.waypoints![0].distance = null))).toEqual([
+    'a.gpx: waypoint 1: distance: Swift 60, Companion null'
+  ]);
+});
+
+test('a missing waypoint or a field left out of one is a difference', () => {
+  expect(differences((e) => e.waypoints!.pop())).toEqual([
+    'a.gpx: number of waypoints: Swift 1, Companion 0'
+  ]);
+  expect(
+    differences((e) => {
+      delete (e.waypoints![0] as Partial<Place>).note;
+    })
+  ).toEqual(['a.gpx: waypoint 1: Companion has no note']);
 });
 
 test('a missing sample, arrival or margin is a difference', () => {
@@ -116,6 +183,7 @@ test('a file the Mac app is known to misread is not compared', () => {
   const companion = { files: { 'a.gpx': entry() } };
   expect(compareReports(swift as Report, companion, ['a.gpx'])).toEqual({
     differences: [],
+    waypoints: 0,
     plans: {},
     samples: 0
   });

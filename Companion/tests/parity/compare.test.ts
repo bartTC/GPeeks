@@ -23,7 +23,7 @@ function report(file: string): Report {
 }
 
 test('both apps read and calculate the same', () => {
-  const { differences, plans, samples } = compareReports(
+  const { differences, waypoints, plans, samples } = compareReports(
     report(SWIFT_REPORT),
     report(COMPANION_REPORT),
     fixtures()
@@ -32,7 +32,9 @@ test('both apps read and calculate the same', () => {
     throw new Error(`The apps differ:\n${differences.join('\n')}`);
   expect(Object.keys(plans).sort()).toEqual(['cycling', 'hiking', 'running']);
   const total = Object.values(plans).reduce((sum, count) => sum + count, 0);
-  console.log(`Compared ${total} route plans and ${samples} moving times.`);
+  console.log(
+    `Compared ${waypoints} waypoints, ${total} route plans and ${samples} moving times.`
+  );
 });
 
 test('Companion reads the files saved by the Mac app', async () => {

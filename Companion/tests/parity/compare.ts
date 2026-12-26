@@ -1,10 +1,34 @@
 // Compares the reports of the two apps. Neither side is taken as the right one.
-import type { Entry, Plan, Report } from './report.ts';
+import type { Entry, Place, Plan, Report } from './report.ts';
 
 /** Times have to agree within this many seconds. */
 const TOLERANCE = 0.01;
 
-const entryFields = ['status', 'sport', 'surface', 'plan'] as const;
+/** Positions along the track have to agree within this many metres. */
+const DISTANCE_TOLERANCE = 0.01;
+
+const entryFields = [
+  'status',
+  'sport',
+  'surface',
+  'waypoints',
+  'plan'
+] as const;
+const placeFields = [
+  'name',
+  'kind',
+  'symbol',
+  'note',
+  'lat',
+  'lon',
+  'elevation',
+  'distance',
+  'stop',
+  'cutoff',
+  'unreadableCutoff',
+  'hidden',
+  'endsStage'
+] as const;
 const planFields = [
   'movingEvery50m',
   'moving',
@@ -16,6 +40,8 @@ const planFields = [
 export interface Comparison {
   /** One line per difference, with the file, the field and both values. */
   differences: string[];
+  /** Compared waypoints. */
+  waypoints: number;
   /** Compared plans by sport. */
   plans: Record<string, number>;
   /** Compared moving times along the routes. */
@@ -28,7 +54,12 @@ export function compareReports(
   companion: Report,
   paths: string[]
 ): Comparison {
-  const result: Comparison = { differences: [], plans: {}, samples: 0 };
+  const result: Comparison = {
+    differences: [],
+    waypoints: 0,
+    plans: {},
+    samples: 0
+  };
   const known = new Set(paths);
   for (const [app, report] of [
     ['Swift', swift],
@@ -59,6 +90,8 @@ function compareEntry(
   if (!hasFields(file, entryFields, mac, web, differences)) return;
   for (const field of ['status', 'sport', 'surface'] as const)
     same(`${file}: ${field}`, mac[field], web[field], differences);
+  if (mac.waypoints && web.waypoints)
+    comparePlaces(file, mac.waypoints, web.waypoints, result);
   if (!mac.plan || !web.plan) {
     if (mac.plan !== web.plan)
       differences.push(
@@ -71,6 +104,32 @@ function compareEntry(
   comparePlan(file, mac.plan, web.plan, differences);
   result.plans[mac.sport!] = (result.plans[mac.sport!] ?? 0) + 1;
   result.samples += mac.plan.movingEvery50m.length;
+}
+
+function comparePlaces(
+  file: string,
+  mac: Place[],
+  web: Place[],
+  result: Comparison
+) {
+  const { differences } = result;
+  if (mac.length !== web.length) {
+    same(`${file}: number of waypoints`, mac.length, web.length, differences);
+    return;
+  }
+  mac.forEach((place, i) => {
+    const where = `${file}: waypoint ${i + 1}`;
+    if (!hasFields(where, placeFields, place, web[i], differences)) return;
+    for (const field of placeFields) {
+      if (
+        field === 'distance' &&
+        close(place.distance, web[i].distance, DISTANCE_TOLERANCE)
+      )
+        continue;
+      same(`${where}: ${field}`, place[field], web[i][field], differences);
+    }
+  });
+  result.waypoints += mac.length;
 }
 
 function comparePlan(
@@ -125,9 +184,9 @@ function hasFields(
   return differences.length === before;
 }
 
-function close(a: number | null, b: number | null) {
+function close(a: number | null, b: number | null, tolerance = TOLERANCE) {
   if (a === null || b === null) return a === b;
-  return Math.abs(a - b) < TOLERANCE;
+  return Math.abs(a - b) < tolerance;
 }
 
 function time(

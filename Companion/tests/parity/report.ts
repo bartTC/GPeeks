@@ -22,8 +22,33 @@ export interface Entry {
   status: 'read' | 'refused' | 'knownIssue';
   sport: string | null;
   surface: string[] | null;
+  /** In route order, those off the track last. */
+  waypoints: Place[] | null;
   /** Null without a time estimate. */
   plan: Plan | null;
+}
+
+/** Null for what the file does not say or the app could not read. */
+export interface Place {
+  /** With the number both apps give to a waypoint without a name. */
+  name: string;
+  kind: string;
+  symbol: string | null;
+  note: string | null;
+  lat: number;
+  lon: number;
+  /** Metres. */
+  elevation: number | null;
+  /** Metres along the track, null beyond 250 m from it. */
+  distance: number | null;
+  /** Seconds. */
+  stop: number | null;
+  /** Seconds since 1970. */
+  cutoff: number | null;
+  /** The text of a cut-off that is no time. */
+  unreadableCutoff: string | null;
+  hidden: boolean;
+  endsStage: boolean;
 }
 
 /** All times in seconds. */

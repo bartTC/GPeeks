@@ -29,6 +29,7 @@ test('writes the report', async () => {
         status: 'refused',
         sport: null,
         surface: null,
+        waypoints: null,
         plan: null
       };
       const entries: any[] = [];
@@ -67,6 +68,22 @@ test('writes the report', async () => {
           status: 'read',
           sport,
           surface: ride.surface ?? [],
+          waypoints: ride.waypoints.map((w: any) => ({
+            name: w.name,
+            kind: w.kind,
+            symbol: w.symbol,
+            note: w.note,
+            lat: w.lat,
+            lon: w.lon,
+            elevation: w.elevation,
+            distance: w.distance,
+            stop: w.stop,
+            // Companion keeps the text of the file, the Mac app a date.
+            cutoff: w.cutoff && Date.parse(w.cutoff) / 1000,
+            unreadableCutoff: w.unreadableCutoff,
+            hidden: w.hidden,
+            endsStage: w.endsStage
+          })),
           plan: plan && {
             movingEvery50m: samples,
             moving: plan.finish.moving,
