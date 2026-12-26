@@ -86,6 +86,9 @@ test('after reload the alarm shows focus only on keyboard navigation', async () 
   await t.publish('sim');
   const page = t.page;
   await page.goto(t.origin + '/demo/');
+  // Reloading while the app reads the sample file raises an unhandled
+  // NotReadableError in WebKit, which fails the test.
+  await expect(page.locator('#ride-title')).not.toBeEmpty();
   await page.reload();
   await page.locator('#timeline').tap();
   const timeline = page.locator('#ride-timeline');

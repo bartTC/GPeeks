@@ -158,7 +158,7 @@ companion-build mode="": _companion-install
       *) echo "Usage: just companion-build [sim]" >&2; exit 2 ;;
     esac
 
-# Run all Companion tests or choose fast, browser, parity, setup or watch.
+# Run all Companion tests or choose fast, browser, parity, mac, setup or watch.
 [positional-arguments]
 companion-test *args: _companion-install
     #!/usr/bin/env bash
@@ -170,12 +170,15 @@ companion-test *args: _companion-install
       exit 2
     fi
     case "$suite" in
-      all|fast|browser|parity|setup|watch) ;;
-      *) echo "Usage: just companion-test [fast|browser|parity|setup|watch]" >&2; exit 2 ;;
+      all|fast|browser|parity|mac|setup|watch) ;;
+      *) echo "Usage: just companion-test [fast|browser|parity|mac|setup|watch]" >&2; exit 2 ;;
     esac
     bin=Companion/node_modules/.bin
     case "$suite" in
-      setup) exec "$bin/playwright" install webkit ;;
+      setup)
+        # Playwright's WebKit depends on system libraries that Ubuntu does not preinstall.
+        if [[ "$(uname)" == Linux ]]; then exec "$bin/playwright" install --with-deps webkit; fi
+        exec "$bin/playwright" install webkit ;;
       watch) cd Companion && exec node_modules/.bin/vitest "$@" ;;
     esac
     if [[ "$suite" == all || "$suite" == fast ]]; then
@@ -186,6 +189,11 @@ companion-test *args: _companion-install
       fast) cd Companion && node_modules/.bin/vitest run --project build --project unit ;;
       browser) cd Companion && node_modules/.bin/vitest run --project app "$@" ;;
       parity) cd Companion && COMPANION_COMPARE_SWIFT=1 node_modules/.bin/vitest run --project app -t 'gpx parity' ;;
+      # Only the tests that need Swift, for the macOS job in test-companion.yml.
+      mac)
+        cd Companion
+        node_modules/.bin/vitest run --project build -t 'Swift QR'
+        COMPANION_COMPARE_SWIFT=1 node_modules/.bin/vitest run --project app -t 'gpx parity' ;;
     esac
 
 [private]

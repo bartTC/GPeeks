@@ -258,7 +258,10 @@ test('an interrupted tunnel reaps a child that ignores termination', async () =>
   }
 }, 10000);
 
-test('the Swift QR has a white margin and three finder patterns', async () => {
+test('the Swift QR has a white margin and three finder patterns', async ({
+  skip
+}) => {
+  skip(process.platform !== 'darwin', 'needs Swift and Core Image');
   const code = await renderQR('http://10.0.0.36:8765/', 120000);
   const pixels = code
     .trimEnd()

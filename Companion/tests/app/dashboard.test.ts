@@ -35,9 +35,10 @@ test.each([
     await expect(label.locator('svg[aria-hidden="true"]')).toBeVisible();
     const start = page.locator('#ride-date');
     await expect(start).toBeVisible();
-    await expect(start).toHaveText('Fri, 23 July 2027 · 06:00');
+    // The comma is optional: WebKit on Linux formats en-GB dates without it.
+    await expect(start).toHaveText(/^Fri,? 23 July 2027 · 06:00$/);
     await page.setViewportSize({ width: 320, height: 640 });
-    await expect(start).toHaveText('Fri, 23 Jul 2027 · 06:00');
+    await expect(start).toHaveText(/^Fri,? 23 Jul 2027 · 06:00$/);
     await expect(label).toBeInViewport({ ratio: 1 });
     await expect(start).toBeInViewport({ ratio: 1 });
   }

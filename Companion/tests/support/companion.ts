@@ -210,7 +210,15 @@ export function useCompanion(): Companion {
   t.openRide = async (fixture) => {
     const page = t.page;
     if (page.url() !== t.url) await page.goto(t.url);
+    // Compare ride objects, not only filenames: a test can reopen the same file.
+    const previous = await page.evaluateHandle(
+      () => (window as any).rideTest?.app.currentRide
+    );
     await page.setInputFiles('#file', path.join(FIXTURES, fixture));
+    await page.waitForFunction(
+      (ride) => (window as any).rideTest?.app.currentRide !== ride,
+      previous
+    );
     await t.expectRide(page, path.basename(fixture));
     return nulls(
       await page.evaluate(async () => {
