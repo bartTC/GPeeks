@@ -1,17 +1,74 @@
-# A tag v1.0 pushed to GitHub makes the release of GPeeks 1.0. `just release 1.0` makes the commit and the
-# tag: the section [1.0] in CHANGELOG.md and the version 1.0 in Info.plist.
+# Builds, notarizes and publishes a release of GPeeks. `just release 1.0` makes
+# the commit, with the section [1.0] in CHANGELOG.md and the version 1.0 in
+# Info.plist, and the tag v1.0. Pushing the tag starts this workflow.
 #
-#   check    the tag, Info.plist and the changelog name the same version, and the tag is on main;
-#            otherwise the run ends here, before a Mac is started
-#   tests    the workflow Test App (test-app.yml), once
-#   build    GPeeks.app for Apple silicon and Intel, signed with the Developer ID and notarized, and
-#            GPeeks.dmg with it, signed and notarized too
-#   publish  the page of the release, with GPeeks.dmg and the section of the changelog
-#   website  Cloudflare builds the website anew, so that what it says of the newest release is right
+# Overview
+# ========
 #
-# A pull request that changes what builds a release, or a run by hand of a branch (Actions › Release ›
-# Run workflow), is a rehearsal: only build runs, with the version of Info.plist, and GPeeks.dmg is kept as an artifact
-# of the run. The tests of a pull request are run by Test App itself.
+#     ┌──────────────────────────────┐  ┌──────────────────────────────┐
+#     │  RELEASE                     │  │  REHEARSAL                   │
+#     │  Push of a tag v*            │  │  Pull request that changes   │
+#     │                              │  │  what builds a release, or   │
+#     │                              │  │  run by hand of a branch     │
+#     └──────────────┬───────────────┘  └──────────────┬───────────────┘
+#                    ▼                                 │
+#     ┌──────────────────────────────┐                 │
+#     │  check (Linux)               │                 │
+#     │  - Tag, Info.plist and       │                 │
+#     │    changelog agree           │                 │
+#     │  - Tag is on main            │                 │
+#     └──────────────┬───────────────┘                 │
+#                    ▼                                 │
+#     ┌──────────────────────────────┐                 │
+#     │  tests (Mac)                 │                 │
+#     │  - calls test-app.yml        │                 │
+#     └──────────────┬───────────────┘                 │
+#                    ▼                                 ▼
+#     ┌────────────────────────────────────────────────────────────────┐
+#     │  build (Mac)                                                   │
+#     │                                                                │
+#     │  1. GPeeks.app for Apple silicon and Intel, signed with the    │
+#     │     Developer ID                                               │
+#     │  2. GPeeks.app ──▶ Apple's notary service ──▶ ticket stapled   │
+#     │  3. GPeeks.dmg with the app in it, signed too                  │
+#     │  4. GPeeks.dmg ──▶ Apple's notary service ──▶ ticket stapled   │
+#     └──────────────┬─────────────────────────────────┬───────────────┘
+#                    ▼                                 ▼
+#     ┌──────────────────────────────┐  ┌──────────────────────────────┐
+#     │  publish (Linux)             │  │  End: GPeeks.dmg stays an    │
+#     │  - Release on GitHub with    │  │  artifact of the run,        │
+#     │    GPeeks.dmg and the notes  │  │  nothing is published        │
+#     └──────────────┬───────────────┘  └──────────────────────────────┘
+#                    ▼
+#     ┌──────────────────────────────┐
+#     │  website (Linux)             │
+#     │  - Cloudflare builds the     │
+#     │    site for the new release  │
+#     └──────────────────────────────┘
+#
+# A tag that fails check ends the run there, before a Mac is started.
+#
+# Rehearsal
+# =========
+# - By hand: Actions › Release › Run workflow, with a branch selected.
+# - The version is the one in Info.plist.
+# - The tests are not part of it. For a pull request Test App runs them, if a
+#   file in its own `paths` changed; a run by hand has none.
+# - A pull request from a fork skips build, since it gets no secrets.
+#
+# Artifacts
+# =========
+# - notes:  notes.md, the text of the release page, from check to publish
+# - GPeeks: GPeeks.dmg, from build to publish
+#
+# Secrets
+# =======
+# - APPLE_CERTIFICATE_BASE64, APPLE_CERTIFICATE_PASSWORD: sign the app and
+#   the disk image
+# - APPLE_ID, APPLE_TEAM_ID, APPLE_APP_SPECIFIC_PASSWORD: notarize
+# - CLOUDFLARE_DEPLOY_HOOK: starts the build of the website; without it the job
+#   website only warns
+# CONTRIBUTING.md, section Releasing, says where each comes from.
 name: Release
 
 on:

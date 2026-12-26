@@ -1,3 +1,38 @@
+# Tests of Companion, the phone app, and its comparison with the Mac app.
+#
+# Overview
+# ========
+#
+#     ┌────────────────────────────────────────────────────────────────┐
+#     │  Push to main, pull request   if `paths` match                 │
+#     │  Run by hand                  always                           │
+#     └──────────────┬──────────────────────────────────┬──────────────┘
+#                    ▼                                  ▼
+#     ┌──────────────────────────────┐  ┌──────────────────────────────┐
+#     │  companion (Linux)           │  │  mac (Mac)                   │
+#     │                              │  │                              │
+#     │  just companion-test         │  │  just companion-test mac     │
+#     │  ├─ type checks              │  │  ├─ QR code, drawn by Swift  │
+#     │  ├─ build and preview server │  │  └─ GPX parity: Companion    │
+#     │  ├─ unit tests in Node       │  │     and the Mac app read the │
+#     │  └─ app tests in WebKit      │  │     same files alike         │
+#     └──────────────────────────────┘  └──────────────────────────────┘
+#
+# The jobs do not wait for each other: without a Mac runner the run fails, but the
+# results of the Linux job are there.
+#
+# What needs Swift
+# ================
+# - QR code:    skipped on Linux.
+# - GPX parity: on Linux these tests check Companion alone. The mac job also runs
+#               the Mac app's FixtureFilesTests and compares the results, which is
+#               why the Swift sources are in `paths`.
+#
+# Run it locally
+# ==============
+# - just companion-test setup: installs WebKit
+# - just companion-test:       everything but the comparison with the Mac app
+# - just companion-test mac:   the mac job
 name: Test Companion
 
 on:
