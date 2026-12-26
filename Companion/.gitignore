@@ -1,6 +1,7 @@
 dist/
 dist-demo/
 parity-report/
+screenshots/
 node_modules/
 .env
 .env.*

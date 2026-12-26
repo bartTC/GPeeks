@@ -480,6 +480,12 @@ started anew, and from the screen; `just ui scene` prints a scene for what was
 set up by hand in the app: the app comes to the front and takes the keyboard
 meanwhile.
 
+`just companion-screenshots [se|pro|pro-max] [word …]`
+
+: Takes pictures of Companion's screens on an iPhone Pro or the device named,
+all or those with a word in their name, into `Companion/screenshots` and opens a
+page with all of them (`Tools/companion-screenshots.mjs`). Not in git.
+
 `just site-start`, `just site-build`, `just site-preview`
 
 : Serves the website in `Website` for working on it; builds it into
