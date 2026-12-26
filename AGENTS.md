@@ -318,10 +318,15 @@ it takes:
 The log has commits that are one line of many hundreds of characters. They are
 no model: do not take the shape of a message from the commits before it.
 
-**Issues, pull requests and comments on GitHub are shown first.** Write out the
-title and the whole text in the conversation and create nothing until the user
-has read it and said yes, even when they asked for it. A change they ask for is
-shown again before it goes up.
+**Issues and comments on GitHub are shown first.** Write out the title and the
+whole text in the conversation and create nothing until the user has read it and
+said yes, even when they asked for it. A change they ask for is shown again
+before it goes up.
+
+**A pull request is opened as soon as the user asks for one.** Push the branch
+and open it without showing the text first. Then give the link, the title and
+the text. Update the title and the text without asking when later commits make
+them wrong. Open none unasked, and leave merging to the user.
 
 ### Worktrees
 
