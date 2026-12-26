@@ -6,7 +6,8 @@ import { test } from 'vitest';
 import { expectClose, nulls } from '../support/assert.ts';
 import {
   openTimelineWithoutTimes,
-  useCompanion
+  useCompanion,
+  rideSaved
 } from '../support/companion.ts';
 import { FIXTURES } from '../support/paths.ts';
 import { openSpeedRide, speedScenarios } from '../support/speed.ts';
@@ -48,6 +49,7 @@ test.each(speedScenarios)(
 
     // Reopen the saved ride with no intervening GPS readings.
     await page.clock.setFixedTime('2027-07-23T10:00:00+02:00');
+    await rideSaved(page);
     await page.reload();
     await t.expectRide(page, '56km.gpx');
     await page.locator('#timeline').tap();
@@ -459,6 +461,7 @@ test('the mph wheels preserve the ride plan and convert a changed speed once', a
   await submit.tap();
   await expect(page.locator('#pace .speed')).toHaveText('Ø 18 mph');
   expect(await page.evaluate(() => rideTest.app.currentSession.speed)).toBe(29);
+  await rideSaved(page);
   await page.reload();
   await page.locator('#settings').tap();
   await page.getByRole('radio', { name: 'Metric' }).check();

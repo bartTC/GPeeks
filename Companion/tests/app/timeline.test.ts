@@ -5,7 +5,8 @@ import { test } from 'vitest';
 import { expectClose } from '../support/assert.ts';
 import {
   openTimelineWithoutTimes,
-  useCompanion
+  useCompanion,
+  rideSaved
 } from '../support/companion.ts';
 import { FIXTURES } from '../support/paths.ts';
 
@@ -1270,6 +1271,7 @@ test('the first timeline visit asks for speed once per import and keeps the manu
   await page.keyboard.press('Escape');
   await timeline.tap();
   await expect(sheet).toBeHidden();
+  await rideSaved(page);
   await page.reload();
   await timeline.tap();
   await expect(sheet).toBeHidden();
@@ -1281,6 +1283,7 @@ test('the first timeline visit asks for speed once per import and keeps the manu
   await sheet.getByRole('button', { name: 'Close speed' }).tap();
   await expect(sheet).toBeHidden();
   await expect(hint).toBeVisible();
+  await rideSaved(page);
   await page.reload();
   await timeline.tap();
   await expect(sheet).toBeHidden();
@@ -1303,6 +1306,7 @@ test('the initial speed applies only on confirmation and survives a reload', asy
   await expect(page.locator('#pace .speed')).toBeVisible();
   await expect(page.locator('#pace .speed')).toHaveText('Ø 20 km/h');
   await expect(page.locator('.finish dd')).toHaveText('30 min');
+  await rideSaved(page);
   await page.reload();
   await page.locator('#timeline').tap();
   await expect(sheet).toBeHidden();
@@ -1476,6 +1480,7 @@ test('timeline notes plan and manual speed', async () => {
   await expect(fraction).toHaveAttribute('aria-valuenow', '5');
   await page.getByRole('button', { name: 'Apply from here' }).tap();
   await expect(view.locator('#pace .speed')).toHaveText('Ø 28.5 km/h');
+  await rideSaved(page);
   await page.reload();
   await expect(page.locator('#ride-title')).toHaveText('Route notes');
   await page.locator('#timeline').tap();
@@ -1966,6 +1971,7 @@ test('a run without heights asks for pace in miles and restores it on reload', a
   await seconds.press('ArrowUp');
   await prompt.getByRole('button', { name: 'Use 9:40 min/mi' }).tap();
   await expect(pace).toContainText('9:40 min/mi');
+  await rideSaved(page);
   await page.reload();
   await page.locator('#timeline').tap();
   await expect(pace).toBeVisible();

@@ -68,11 +68,15 @@ test('the loaded GPX badge leaves the whole track visible', async () => {
   });
   const line = page.locator('#map-slot polyline');
   await expect(line).toBeVisible();
-  const badge = await boxOf(page.locator('#map-heading'));
-  const track = await boxOf(line);
-  const map = await boxOf(page.locator('#map-slot'));
-  expect(track.y).toBeGreaterThan(badge.y + badge.height);
-  expect(track.y + track.height).toBeLessThan(map.y + map.height);
+  // The dashboard is centred and moves up when the offline status appears below
+  // it, so a single reading of the boxes can mix positions from before and after.
+  await expect(async () => {
+    const badge = await boxOf(page.locator('#map-heading'));
+    const track = await boxOf(line);
+    const map = await boxOf(page.locator('#map-slot'));
+    expect(track.y).toBeGreaterThan(badge.y + badge.height);
+    expect(track.y + track.height).toBeLessThan(map.y + map.height);
+  }).toPass({ timeout: 5000 });
 });
 
 test('the map extends under both bars while the route and controls stay clear', async () => {
@@ -383,8 +387,10 @@ test('MapKit failures keep the route usable and a later connection restores Appl
     (route) => route.abort(),
     { times: 1 }
   );
-  const failed = page.waitForEvent('requestfailed', (request) =>
-    request.url().includes('cdn.apple-mapkit.com')
+  // The warning rather than Playwright's requestfailed event: the app ignores
+  // a new connection until its own handler has seen the script fail.
+  const failed = page.waitForEvent('console', (message) =>
+    message.text().includes('MapKit could not start')
   );
   await t.openRide('waypoints/side-panel.gpx');
   await enableMaps();
@@ -540,6 +546,7 @@ test('map loads apple on demand and falls back offline', async () => {
   await page.evaluate("testMap.pins.find(pin => pin.title === 'Spring').tap()");
   await expect(page.locator('#point-title')).toHaveText('Spring');
   await page.getByRole('button', { name: 'Close details' }).click();
+  await expect(page.locator('#map-detail')).toHaveCount(0);
   await t.context.setOffline(true);
   await expect(page.locator('#apple-map')).toBeHidden();
   await expect(type).toBeHidden();
