@@ -1,5 +1,19 @@
-# Tests of Companion, the phone app. Whether it agrees with the Mac app is checked
-# by test-parity.yml.
+# Checks Companion, the phone app, on its own: that it builds, calculates
+# correctly and works in the browser.
+#
+# - The type checks cover the app and its tests.
+# - The build tests check what is published: the files of the app, its icons and
+#   the list of files it keeps for offline use. They also cover the preview
+#   server.
+# - The unit tests check single calculations in Node, such as speed, daylight
+#   and the time that is left.
+# - The app tests open the built app in WebKit, the engine of Safari on the
+#   iPhone, at the size of a phone. They import GPX files, simulate a ride with
+#   made-up positions, go offline, reload and update the app. The files in
+#   Fixtures are held to values worked out by hand, in Tests/GPXFixtures.json.
+#
+# Whether Companion agrees with the Mac app is checked by Test Parity, which
+# needs a Mac. This workflow needs none.
 #
 # Overview
 # ========

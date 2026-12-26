@@ -1,4 +1,16 @@
-# Checks the skill that people download for Claude, and its two GPX scripts.
+# Checks the GPeeks skill for Claude, which people download as gpeeks.zip. With
+# it, Claude can add waypoints to a GPX file and change the settings of a route
+# without the Mac app.
+#
+# - The ZIP has to match its sources in Contrib/Skills/gpeeks, so that a change
+#   to the skill is not left out of the download. The manifest and the version
+#   have to match as well.
+# - The two scripts, add_waypoints.py and set_settings.py, are run on GPX files
+#   as Claude would run them. They must leave everything else in a file alone,
+#   refuse a file they cannot edit safely, and read the surface as the shared
+#   fixtures say.
+#
+# The skill needs only Python and nothing of the apps, so the job takes seconds.
 #
 # Overview
 # ========
