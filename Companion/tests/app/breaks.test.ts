@@ -4,7 +4,7 @@ import path from 'node:path';
 import { FIXTURES } from '../support/paths.ts';
 import { expect } from '@playwright/test';
 import { test } from 'vitest';
-import { useCompanion } from '../support/companion.ts';
+import { useCompanion, rideSaved } from '../support/companion.ts';
 
 const t = useCompanion();
 const fixture = 'waypoints/cutoffs-and-stops.gpx';
@@ -95,6 +95,7 @@ test('a break changes later times and survives a reload until the file is replac
   await apply.tap();
   await expect(page.locator('.target .break-plan')).toContainText('8 h break');
   expect(await plan()).toEqual([arrival, lunch + 28800, finish + 28800]);
+  await rideSaved(page);
   await page.reload();
   await t.expectRide(page, 'cutoffs-and-stops.gpx');
   expect(await plan()).toEqual([arrival, lunch + 28800, finish + 28800]);
@@ -147,6 +148,7 @@ test('outside taps dismiss one layer and a removed GPX break stays removed', asy
   await page.touchscreen.tap(6, 5);
   await expect(sheet).toBeHidden();
   await expect(page.locator('#ride-timeline')).toBeVisible();
+  await rideSaved(page);
   await page.reload();
   await t.expectRide(page, 'cutoffs-and-stops.gpx');
   await page.locator('#timeline').tap();

@@ -3,7 +3,7 @@ import path from 'node:path';
 import { expect } from '@playwright/test';
 import type { Request } from 'playwright';
 import { test } from 'vitest';
-import { useCompanion } from '../support/companion.ts';
+import { useCompanion, rideSaved } from '../support/companion.ts';
 import { FIXTURES } from '../support/paths.ts';
 
 const t = useCompanion();
@@ -305,6 +305,7 @@ test('offline one ride survives failed replacement', async () => {
             const { currentSession } = window.rideTest.app;
             currentSession.applySpeed(28.5, {distance: 500, now: 3000});
         })()`);
+  await rideSaved(page);
   await page.setInputFiles('#file', []);
   await page.setInputFiles(
     '#file',
@@ -328,6 +329,7 @@ test('offline one ride survives failed replacement', async () => {
   await page.setInputFiles('#file', path.join(FIXTURES, 'tracks/route.gpx'));
   await expect(page.getByRole('dialog')).toContainText('storage');
   await t.expectRide(page, 'utf16.gpx');
+  await rideSaved(page);
   await page.reload();
   await t.expectRide(page, 'utf16.gpx');
   expect(
@@ -337,6 +339,7 @@ test('offline one ride survives failed replacement', async () => {
         })()`)
   ).toEqual(['Umlauts äöü', 28.5]);
   await t.openRide('tracks/route.gpx');
+  await rideSaved(page);
   await page.reload();
   await t.expectRide(page, 'route.gpx');
   expect(
@@ -388,6 +391,7 @@ test('offline progress resumes with a fresh location', async () => {
   await page.evaluate('fix()');
   await expect(page.locator('#position')).toContainText('Lunch');
   // A browser can report prompt even when the new watch succeeds immediately.
+  await rideSaved(page);
   await page.reload();
   await expect(page.locator('#position')).toContainText('Last fix');
   await page.waitForFunction('active.size === 1', undefined, { timeout: 1500 });
@@ -411,6 +415,7 @@ test('offline progress resumes with a fresh location', async () => {
   await page.getByRole('button', { name: 'Settings' }).click();
   await page.locator('#location').click();
   await page.getByRole('button', { name: 'Stop live location' }).click();
+  await rideSaved(page);
   await page.reload();
   await t.expectRide(page, 'cutoffs-and-stops.gpx');
   expect(await page.evaluate('watches')).toBe(0);

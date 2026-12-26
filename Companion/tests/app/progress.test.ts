@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { expect } from '@playwright/test';
 import { describe, test } from 'vitest';
 import { expectClose } from '../support/assert.ts';
-import { useCompanion } from '../support/companion.ts';
+import { useCompanion, rideSaved } from '../support/companion.ts';
 import { ROOT } from '../support/paths.ts';
 
 // Compare Vitest's collected tests with the article, independently of the
@@ -363,6 +363,7 @@ describe('Progress along the route', () => {
       rideTest.location.editBreak(gps.session.ride.waypoints[3], 1200);
       return gps.state.distance;
     });
+    await rideSaved(t.page);
     await t.page.reload();
     await t.expectRide(t.page, 'cutoffs-and-stops.gpx');
     const saved = await t.page.evaluate(() => {
@@ -414,6 +415,7 @@ describe('Progress along the route', () => {
     expect(
       await page.evaluate(() => rideTest.location.currentPosition.last)
     ).toBeNull();
+    await rideSaved(page);
     await page.reload();
     await t.expectRide(page, 'evening-ride.gpx');
     expect(await page.evaluate('typeof window.sendFix')).toBe('undefined');
@@ -437,6 +439,7 @@ describe('Progress along the route', () => {
       .tap();
     await page.evaluate('sendFix(53.1455,13.09)');
     await expect(page.locator('#here')).toContainText('20.0 km left');
+    await rideSaved(page);
     await page.reload();
     await t.expectRide(page, 'evening-ride.gpx');
     await page.waitForFunction('typeof window.sendFix === "function"');
@@ -493,6 +496,8 @@ async function openRoute(
 }
 
 async function reopenRoute() {
+  await rideSaved(t.page);
+  await rideSaved(t.page);
   await t.page.reload();
   await t.expectRide(t.page, 'route.gpx');
   await t.page.waitForFunction(() => typeof window.sendFix === 'function');

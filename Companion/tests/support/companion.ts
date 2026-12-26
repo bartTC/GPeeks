@@ -83,6 +83,20 @@ export async function waitForWorker(page: Page) {
   }
 }
 
+/**
+ * Waits until the app's saves so far are stored. Call it before reloading or
+ * leaving a page whose changes the test expects to find again.
+ *
+ * The app shows a change before its IndexedDB transaction commits, and leaving
+ * the page aborts the transaction. A read queues behind earlier writes to the
+ * same store, so it returns only once they have ended.
+ */
+export async function rideSaved(page: Page) {
+  await page.evaluate(async () => {
+    await (window as any).rideTest.storage.loadRide();
+  });
+}
+
 /** Open a fresh import without an estimate and leave its average unset. */
 export async function openTimelineWithoutTimes(page: Page) {
   await page.locator('#timeline').click();

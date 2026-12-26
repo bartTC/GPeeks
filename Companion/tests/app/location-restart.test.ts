@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
 import { test } from 'vitest';
-import { useCompanion } from '../support/companion.ts';
+import { useCompanion, rideSaved } from '../support/companion.ts';
 
 const t = useCompanion();
 
@@ -41,12 +41,14 @@ test('location restore needs prior access and respects denial', async () => {
   await banner.locator('button').tap();
   await page.evaluate('fix()');
   await expect(banner).toBeHidden();
+  await rideSaved(page);
   await page.goto(t.url + '?pending');
   await expect(page.locator('#ride-title')).toHaveText('Cutoffs and stops');
   expect(await page.evaluate('watches')).toBe(0);
   await page.evaluate("permission.state = 'denied'; resolveQuery()");
   await expect(page.locator('#location')).toHaveText('Location blocked');
   expect(await page.evaluate('watches')).toBe(0);
+  await rideSaved(page);
   await page.goto(t.url);
   await expect(page.locator('#ride-title')).toHaveText('Cutoffs and stops');
   expect(await page.evaluate('watches')).toBe(0);
@@ -57,6 +59,7 @@ test('location restarts after poor fix without permission api', async () => {
   await t.mockLocationRestart();
   await page.evaluate('fix(120)');
   await expect(page.locator('#position')).toContainText('Low accuracy');
+  await rideSaved(page);
   await page.goto(t.url + '?unknown');
   await expect(page.locator('#ride-title')).toHaveText('Cutoffs and stops');
   await page.waitForFunction('active.size === 1', undefined, { timeout: 1500 });
@@ -67,6 +70,7 @@ test('location restarts after poor fix without permission api', async () => {
   await expect(page.locator('#location')).toHaveText('Location blocked', {
     timeout: 1000
   });
+  await rideSaved(page);
   await page.reload();
   await expect(page.locator('#ride-title')).toHaveText('Cutoffs and stops');
   expect(await page.evaluate('watches')).toBe(0);
@@ -81,12 +85,14 @@ test('location legacy progress and finished ride', async () => {
             const {file} = await storage.loadRide();
             await storage.updateRide(file.id, {liveLocation: undefined});
         })()`);
+  await rideSaved(page);
   await page.reload();
   await page.waitForFunction('active.size === 1', undefined, { timeout: 1500 });
   await page.evaluate(`sendFix({timestamp: Date.now(),
             coords: {latitude:54.3155, longitude:13.09, accuracy:8}})`);
   await expect(page.locator('#position')).toContainText('Finished!');
   expect(await page.evaluate('active.size')).toBe(0);
+  await rideSaved(page);
   await page.reload();
   await expect(page.locator('#position')).toContainText('Finished!');
   expect(await page.evaluate('watches')).toBe(0);
