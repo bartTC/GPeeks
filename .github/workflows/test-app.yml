@@ -1,5 +1,19 @@
-# Tests, linter and smoke test of the Mac app. A release has to pass them before
-# anything is built.
+# Checks the Mac app on its own: that it builds, calculates correctly and opens
+# every kind of file without a crash.
+#
+# - The tests in Tests/GPeeksTests cover reading and saving GPX files, the time
+#   estimate, climbs, waypoints and what the views show. They open no window.
+#   The files in Fixtures are held to values worked out by hand, in
+#   Tests/GPXFixtures.json.
+# - The linter holds the code to the rules in .swift-format.
+# - The test of the release script covers what Tools/release.py makes of the
+#   changelog and Info.plist, so that a mistake shows before a release needs it.
+# - The smoke test starts the real app, as GPeeksTest.app, and opens one fixture
+#   after the other. The app has to answer after each. This finds crashes that
+#   only happen in a window.
+#
+# A release calls this workflow first and builds nothing if it fails. Companion
+# has its own workflow, Test Companion, and Test Parity compares the two apps.
 #
 # Overview
 # ========

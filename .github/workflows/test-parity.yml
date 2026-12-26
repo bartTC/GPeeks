@@ -1,6 +1,23 @@
-# Compares the Mac app with Companion: both read the same GPX files and have to
-# come to the same result. Whether that result is right is checked by Test App and
-# Test Companion.
+# Checks that the Mac app and Companion, the phone app, come to the same result
+# for the same GPX file.
+#
+# Each app has code of its own to read a file and calculate the times: the Mac
+# app in Swift, Companion in TypeScript. An athlete plans on the Mac and follows
+# the plan on the phone, so both have to show the same waypoints, surface and
+# times. A rule changed in one app and forgotten in the other makes them drift
+# apart, while the tests of each app may still pass.
+#
+# Here both apps read every file in Fixtures and write down what they make of
+# it: the waypoints with all their fields, the surface, the moving time every 50
+# m, the arrivals and the time left before each cut-off. The two reports are
+# then compared value by value. The Mac app also saves the files that have a
+# surface, and Companion opens them, as it does with a plan that comes from the
+# Mac. It has to find the same surface and moving time.
+#
+# The reports are made anew in every run, and neither app counts as the right
+# one. A green run says that the apps agree, not that the result is correct. For
+# that, Test App and Test Companion hold each app to values worked out by hand,
+# in Tests/GPXFixtures.json.
 #
 # Overview
 # ========

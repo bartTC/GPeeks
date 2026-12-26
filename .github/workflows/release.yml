@@ -1,6 +1,18 @@
-# Builds, notarizes and publishes a release of GPeeks. `just release 1.0` makes
-# the commit, with the section [1.0] in CHANGELOG.md and the version 1.0 in
-# Info.plist, and the tag v1.0. Pushing the tag starts this workflow.
+# Builds, notarizes and publishes a release of the Mac app. Companion and the
+# skill have no releases: they are live once they are on main.
+#
+# `just release 1.0` starts a release on the Mac of the maintainer. It turns
+# [Unreleased] in CHANGELOG.md into the section [1.0], sets the version 1.0 in
+# Info.plist, commits both and tags the commit v1.0. Pushing that tag starts
+# this workflow, which does the rest without another step by hand.
+#
+# The app is signed with the Developer ID and notarized by Apple. Without both,
+# macOS warns people who download it or does not open it at all. The disk image
+# is signed and notarized too, since it is what people download.
+#
+# Signing and notarizing depend on certificates, passwords and a service of
+# Apple, and can fail for reasons no test finds. A change to these steps can
+# therefore be tried in a rehearsal, which does all of it and publishes nothing.
 #
 # Overview
 # ========

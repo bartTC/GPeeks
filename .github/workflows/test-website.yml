@@ -1,5 +1,21 @@
-# Builds the website and tests it. It publishes nothing: Cloudflare builds and
-# deploys the site by itself.
+# Checks the website, gpeeks.app: that it builds from everything it is made of
+# and that its pages work.
+#
+# - The unit tests check calculations, the release history read from
+#   CHANGELOG.md and the data of the newest release.
+# - The build tests read the finished pages: titles and descriptions, sitemap,
+#   images, links to the downloads, and that Decisions and Known issues refer to
+#   each other.
+# - The browser tests open the built site in WebKit. They use the menus, the
+#   pictures, the time breakdown and the Companion simulator as a visitor would,
+#   and check the pages for accessibility.
+#
+# The site shows content from the whole repository, such as the documentation,
+# the changelog, the screenshots and Companion itself. A change outside Website/
+# can therefore break it, and starts this workflow too.
+#
+# Nothing is published here. Cloudflare builds and deploys the site by itself,
+# and does not wait for this workflow.
 #
 # Overview
 # ========
