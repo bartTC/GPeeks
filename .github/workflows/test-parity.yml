@@ -123,8 +123,6 @@ jobs:
   companion:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    env:
-      HOMEBREW_NO_AUTO_UPDATE: 1
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v6
@@ -133,12 +131,9 @@ jobs:
           cache: npm
           cache-dependency-path: Companion/package-lock.json
 
-      # Ubuntu 24.04's packaged just is too old for the Justfile, so install it
-      # from Homebrew, which is on the runner image but not on PATH.
+      # From npm, since Ubuntu 24.04's packaged just is too old for the Justfile.
       - name: just
-        run: |
-          /home/linuxbrew/.linuxbrew/bin/brew install just
-          echo /home/linuxbrew/.linuxbrew/bin >> "$GITHUB_PATH"
+        run: npm install --global rust-just
 
       - name: Install WebKit
         run: just companion-test setup
@@ -156,8 +151,6 @@ jobs:
     needs: [swift, companion]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    env:
-      HOMEBREW_NO_AUTO_UPDATE: 1
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v6
@@ -167,9 +160,7 @@ jobs:
           cache-dependency-path: Companion/package-lock.json
 
       - name: just
-        run: |
-          /home/linuxbrew/.linuxbrew/bin/brew install just
-          echo /home/linuxbrew/.linuxbrew/bin >> "$GITHUB_PATH"
+        run: npm install --global rust-just
 
       - name: Install WebKit
         run: just companion-test setup
