@@ -147,13 +147,13 @@ just companion-test fast     # static checks, builds, unit and preview tests
 just companion-test setup    # install Playwright WebKit once
 just companion-test browser  # run the built app in WebKit
 just companion-test watch    # rerun affected tests while editing
-just companion-test mac      # the QR code and GPX parity, which need Swift
 just companion-test          # static checks and all Vitest tests
+just parity                  # compare Companion with the Mac app, on a Mac
 ```
 
-GitHub runs the suite on Linux and only `just companion-test mac` on a Mac.
-WebKit differs slightly between the two, e.g. in the comma of a British date.
-Tests have to pass on both.
+GitHub runs the suite on Linux. WebKit differs slightly between Linux and macOS,
+e.g. in the comma of a British date. Tests have to pass on both. The test of the
+QR code needs Swift and runs only on a Mac, so GitHub skips it.
 
 Put calculation tests in `tests/unit/` and browser scenarios in `tests/app/`.
 Filter browser or watch runs by file or name, e.g.
@@ -162,20 +162,37 @@ Filter browser or watch runs by file or name, e.g.
 
 ### GPX parity
 
-Run `just companion-test parity` on macOS to compare WebKit and Swift. Both read
-the same [fixtures](../Fixtures/README.md) and check the imports against
-[shared expectations](../Tests/GPXFixtures.json). The test pins the initial
-settings for missing fields and uses only surface matches saved in each file.
-WebKit also imports fresh Swift exports of the valid surface fixtures offline
-and checks the matches. WebKit passes a temporary report to Swift. Moving times
-every 50 m and at the finish, total elapsed time, waypoint arrivals and cut-off
-margins must agree within 0.01 seconds. The first differing sample identifies
-the file and distance.
+`just parity` checks that the Mac app and Companion come to the same result for
+every file in [Fixtures](../Fixtures/README.md). It has three steps, which
+`just parity swift`, `just parity companion` and `just parity compare` run
+singly:
 
-The [timing cases](../Fixtures/README.md#time-estimates-on-foot) pair hikes and
-runs on the same terrain. [The WebKit tests](tests/app/timing.test.ts) also
-check the times independently, including the 60% fatigue floor and cut-offs
-across midnight. These checks run in `just companion-test` too.
+1. **swift**: the Mac app
+   ([ParityReportTests](../Tests/GPeeksTests/ParityReportTests.swift)) reads the
+   fixtures and writes `swift.json`. It also saves those with surface matches
+   again.
+2. **companion**: Companion ([report.test.ts](tests/parity/report.test.ts))
+   reads the same fixtures in WebKit and writes `companion.json`.
+3. **compare**: [compare.test.ts](tests/parity/compare.test.ts) compares the two
+   reports. Then Companion opens the files saved by the Mac app offline and has
+   to find the same surface and moving time.
+
+The reports are written anew by each run, to `Companion/parity-report/`. Both
+apps have to refuse the same files and agree on the sport and the surface.
+Moving times every 50 m and at the finish, total elapsed time, waypoint arrivals
+and cut-off margins must agree within 0.01 seconds. Both use the same initial
+settings for missing fields and only the surface matches saved in each file.
+Files the Mac app is known to misread are left out.
+
+On GitHub, [Test Parity](../.github/workflows/test-parity.yml) runs each step as
+a job of its own.
+
+Parity does not say whether a result is right. Both apps check their imports
+against [shared expectations](../Tests/GPXFixtures.json) in their own tests. The
+[timing cases](../Fixtures/README.md#time-estimates-on-foot) pair hikes and runs
+on the same terrain. [The WebKit tests](tests/app/timing.test.ts) check their
+times independently, including the 60% fatigue floor and cut-offs across
+midnight.
 
 For new fixtures, edit `Fixtures/make.py`, run `just fixtures` and calculate the
 expected values by hand.

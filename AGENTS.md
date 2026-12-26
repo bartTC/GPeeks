@@ -79,8 +79,8 @@ commands.
 
 For each new case, edit `Fixtures/make.py`, run `just fixtures` to regenerate
 the files and index, then record the expected import result by hand in
-`Tests/GPXFixtures.json`. Run `just companion-test parity` to compare both
-suites. Keep the optional large examples separate.
+`Tests/GPXFixtures.json`. Run `just parity` to compare both apps. Keep the
+optional large examples separate.
 
 ## Code comments
 

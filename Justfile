@@ -158,7 +158,7 @@ companion-build mode="": _companion-install
       *) echo "Usage: just companion-build [sim]" >&2; exit 2 ;;
     esac
 
-# Run all Companion tests or choose fast, browser, parity, mac, setup or watch.
+# Run all Companion tests or choose fast, browser, setup or watch.
 [positional-arguments]
 companion-test *args: _companion-install
     #!/usr/bin/env bash
@@ -170,8 +170,8 @@ companion-test *args: _companion-install
       exit 2
     fi
     case "$suite" in
-      all|fast|browser|parity|mac|setup|watch) ;;
-      *) echo "Usage: just companion-test [fast|browser|parity|mac|setup|watch]" >&2; exit 2 ;;
+      all|fast|browser|setup|watch) ;;
+      *) echo "Usage: just companion-test [fast|browser|setup|watch]" >&2; exit 2 ;;
     esac
     bin=Companion/node_modules/.bin
     case "$suite" in
@@ -188,12 +188,28 @@ companion-test *args: _companion-install
       all) cd Companion && node_modules/.bin/vitest run ;;
       fast) cd Companion && node_modules/.bin/vitest run --project build --project unit ;;
       browser) cd Companion && node_modules/.bin/vitest run --project app "$@" ;;
-      parity) cd Companion && COMPANION_COMPARE_SWIFT=1 node_modules/.bin/vitest run --project app -t 'gpx parity' ;;
-      # Only the tests that need Swift, for the macOS job in test-companion.yml.
-      mac)
-        cd Companion
-        node_modules/.bin/vitest run --project build -t 'Swift QR'
-        COMPANION_COMPARE_SWIFT=1 node_modules/.bin/vitest run --project app -t 'gpx parity' ;;
+    esac
+
+# Compare the Mac app with Companion, or one step: swift, companion, compare.
+[positional-arguments]
+parity step="":
+    #!/usr/bin/env bash
+    set -eu
+    report=Companion/parity-report
+    case "$1" in
+      "") just parity swift; just parity companion; just parity compare ;;
+      # Apart from _companion-install: the macOS job in test-parity.yml has no Node set up.
+      swift)
+        rm -rf "$report/swift"
+        mkdir -p "$report/swift"
+        GPEEKS_PARITY_REPORT="$PWD/$report/swift" swift test --filter ParityReportTests
+        # A filter that matches no test succeeds too.
+        [ -f "$report/swift/swift.json" ] || { echo "The Mac app wrote no report." >&2; exit 1; } ;;
+      companion|compare)
+        just _companion-install
+        if [ "$1" = companion ]; then rm -rf "$report/companion"; test=report; else test=compare; fi
+        cd Companion && node_modules/.bin/vitest run --config vitest.parity.config.ts "$test.test" ;;
+      *) echo "Usage: just parity [swift|companion|compare]" >&2; exit 2 ;;
     esac
 
 [private]

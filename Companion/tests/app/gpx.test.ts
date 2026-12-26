@@ -1,42 +1,21 @@
-// Reading GPX files in WebKit, checked against what the Mac app reads.
-import { execFileSync } from 'node:child_process';
-import {
-  mkdtempSync,
-  readFileSync,
-  readdirSync,
-  rmSync,
-  writeFileSync
-} from 'node:fs';
-import os from 'node:os';
+// Reading GPX files in WebKit. `just parity` compares the results with the Mac app.
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect } from '@playwright/test';
 import { test } from 'vitest';
+import { fixtures } from '../parity/report.ts';
 import { expectClose, nulls } from '../support/assert.ts';
 import { useCompanion } from '../support/companion.ts';
 import { FIXTURES, ROOT } from '../support/paths.ts';
 
 const t = useCompanion();
 
-/** `just companion-test parity` also hands the plans to the Swift fixture tests. */
-const compareSwift = process.env.COMPANION_COMPARE_SWIFT === '1';
-
-function fixtures(folder: string, prefix = ''): string[] {
-  return readdirSync(folder, { withFileTypes: true }).flatMap((entry) =>
-    entry.isDirectory()
-      ? fixtures(path.join(folder, entry.name), prefix + entry.name + '/')
-      : entry.name.endsWith('.gpx')
-        ? [prefix + entry.name]
-        : []
-  );
-}
-
-test('gpx parity with mac', async () => {
+// FixtureFilesTests holds the Mac app to the same hand-written expectations.
+test('every fixture is read as expected', async () => {
   const expected = JSON.parse(
     readFileSync(path.join(ROOT, 'Tests/GPXFixtures.json'), 'utf8')
   );
-  const paths = fixtures(FIXTURES)
-    .filter((file) => file.split('/')[0] !== 'large')
-    .sort();
+  const paths = fixtures();
   expect(paths).toEqual(Object.keys(expected).sort());
   await t.page.goto(t.url);
   // Pass original bytes through the browser's File API, including BOMs and binary files.
@@ -49,9 +28,8 @@ test('gpx parity with mac', async () => {
   const files = t.page.locator('input[multiple]');
   await files.setInputFiles(paths.map((file) => path.join(FIXTURES, file)));
   const results = nulls(
-    await files.evaluate(async (input: HTMLInputElement, sampleTimes) => {
+    await files.evaluate(async (input: HTMLInputElement) => {
       const { readGPX } = (window as any).rideTest.gpx;
-      const { RideSession } = (window as any).rideTest.forecast;
       const rows = [];
       for (const file of input.files!) {
         // The Swift fixture suite pins the same waypoint limit.
@@ -67,42 +45,9 @@ test('gpx parity with mac', async () => {
           ]);
           continue;
         }
-        // The Mac parity harness explicitly supplies these factory values
-        // for missing fields. Only use them here to compare the two models.
-        const session =
-          t &&
-          new RideSession({
-            ...t,
-            settings:
-              t.settings?.sport && t.settings.sport !== 'cycling'
-                ? t.settings
-                : {
-                    ...t.settings,
-                    power: t.settings?.power ?? 150,
-                    mass: t.settings?.mass ?? 90,
-                    bike: t.settings?.bike ?? 'gravel'
-                  }
-          });
-        const plan = session?.plan;
-        // The two models can agree at the finish even if earlier errors cancel.
-        // Sample at fixed distances, independent of either model's stretch boundaries.
-        const samples: number[] = [];
-        if (sampleTimes && plan) {
-          for (let metres = 50; metres <= t.totalDistance; metres += 50)
-            samples.push(session.estimate.movingAt(metres));
-        }
         rows.push([
           file.name,
           t && {
-            plan: plan && {
-              movingEvery50m: samples,
-              moving: plan.finish.moving,
-              elapsed: plan.finish.elapsed,
-              arrivals: plan.waypoints.map((w: any) => w.elapsed),
-              margins: [...plan.waypoints, plan.finish].map(
-                (w: any) => w.margin
-              )
-            },
             points: t.points.length,
             surface: t.surface ?? [],
             waypoints: t.waypoints.length,
@@ -121,11 +66,9 @@ test('gpx parity with mac', async () => {
         ]);
       }
       return rows;
-    }, compareSwift)
+    })
   );
   expect(results.length).toBe(paths.length);
-  const plans: Record<string, unknown> = {};
-  const surfaces = new Map<string, string[]>();
   paths.forEach((file, index) => {
     const [name, summary] = results[index] as [string, any];
     const message = `file=${file}`;
@@ -138,7 +81,6 @@ test('gpx parity with mac', async () => {
       return;
     }
     expect(summary, message).not.toBeNull();
-    plans[file] = summary.plan;
     expect(summary.points, message).toBe(row.points);
     if (row.surfaceCounts) {
       const counts: Record<string, number> = {};
@@ -148,7 +90,6 @@ test('gpx parity with mac', async () => {
     } else {
       expect(summary.surface, message).toEqual(row.surface ?? []);
     }
-    if (summary.surface.length) surfaces.set(file, summary.surface);
     expect(summary.waypoints, message).toBe(row.waypoints ?? 0);
     expect(summary.kind, message).toBe(row.kind ?? 'track');
     expect(summary.hasLine, message).toBe(row.hasLine ?? true);
@@ -167,49 +108,9 @@ test('gpx parity with mac', async () => {
       });
     }
   });
+});
 
-  if (compareSwift) {
-    // Compare the two implementations directly, without storing generated expectations.
-    const directory = mkdtempSync(path.join(os.tmpdir(), 'companion-times-'));
-    try {
-      const report = path.join(directory, 'times.json');
-      // Like Python's allow_nan=False: JSON.stringify would turn NaN into null without a word.
-      writeFileSync(
-        report,
-        JSON.stringify(plans, (key, value) => {
-          if (typeof value === 'number' && !Number.isFinite(value))
-            throw new Error(`${key} is ${value}`);
-          return value;
-        })
-      );
-      execFileSync('just', ['test', '--filter', 'FixtureFilesTests'], {
-        cwd: ROOT,
-        env: { ...process.env, GPEEKS_COMPANION_TIMES: report },
-        stdio: 'inherit'
-      });
-      // Reopen the files written by the Mac, with the network unavailable.
-      await t.context.setOffline(true);
-      for (const [file, original] of surfaces) {
-        await files.setInputFiles(path.join(directory, path.basename(file)));
-        const saved = await files.evaluate(async (input: HTMLInputElement) => {
-          const ride = await rideTest.gpx.readGPX(input.files![0]);
-          const session = new rideTest.forecast.RideSession(ride!);
-          return {
-            surface: ride?.surface,
-            moving: session.plan?.finish.moving
-          };
-        });
-        expect(saved.surface, file).toEqual(original);
-        const plan = plans[file] as { moving: number } | null;
-        if (plan) expectClose(saved.moving!, plan.moving, { delta: 0.01 });
-      }
-    } finally {
-      rmSync(directory, { recursive: true, force: true });
-    }
-  }
-}, 600_000);
-
-test('gpx parity text and encodings', async () => {
+test('GPX text and encodings', async () => {
   for (const name of [
     'latin1',
     'utf16',
@@ -235,7 +136,7 @@ test('gpx parity text and encodings', async () => {
   expect(names[10].name).toBe('x'.repeat(300));
 });
 
-test('gpx parity xml boundaries', async () => {
+test('GPX XML boundaries', async () => {
   const ride = await t.openRide('files/xml-route-names.gpx');
   expect(ride.name).toBe('Example </name> text');
   expect(
@@ -251,7 +152,7 @@ test('gpx parity xml boundaries', async () => {
     expect(first[field], field).toBeNull();
 });
 
-test('gpx parity plan', async () => {
+test('GPX plan', async () => {
   let ride = await t.openRide('files/settings.gpx');
   expect(ride.notes).toBe('');
   const plan = ride.settings;
@@ -322,7 +223,7 @@ test('gpx parity plan', async () => {
   ]);
 });
 
-test('gpx parity legs', async () => {
+test('GPX legs', async () => {
   const ride = await t.openRide('waypoints/side-panel.gpx');
   const [spring, hidden, bench, oak, summitPass, top, shop] = ride.waypoints;
   expect(ride.waypoints.length).toBe(7);
@@ -359,7 +260,7 @@ test('gpx parity legs', async () => {
   expect(off.legs.length).toBe(5); // The Mac default includes the first four.
 });
 
-test('gpx parity missing heights and segment boundaries', async () => {
+test('GPX missing heights and segment boundaries', async () => {
   // The second segment starts at the same track distance, 160 m higher.
   const ride = await t.openRide('tracks/two-segments.gpx');
   const boundary = await t.page.evaluate(async () => {
@@ -437,7 +338,7 @@ test('waypoint extension precedence and foreign fields', async () => {
   expect([warning.stop, warning.kind]).toEqual([720, 'danger']);
 });
 
-test('gpx parity planned times', async () => {
+test('GPX planned times', async () => {
   await t.openRide('waypoints/cutoffs-and-stops.gpx');
   const plan = nulls(
     await t.page.evaluate(

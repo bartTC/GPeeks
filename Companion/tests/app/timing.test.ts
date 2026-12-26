@@ -1,4 +1,4 @@
-// Independent checks for the GPX files compared with Swift by gpx.test.ts.
+// Times worked out by hand, for some of the files `just parity` compares with Swift.
 import { expect, test } from 'vitest';
 import type { Forecast } from '../../src/lib/forecast.ts';
 import { useCompanion } from '../support/companion.ts';
@@ -18,7 +18,7 @@ async function plan(name: string): Promise<Forecast> {
 for (const sport of ['hiking', 'running']) {
   const hike = sport === 'hiking';
 
-  test(`gpx parity ${sport} defaults on both sides of the fastest descent`, async () => {
+  test(`${sport} defaults on both sides of the fastest descent`, async () => {
     const { waypoints, finish } = await plan(sport + '-grades');
     const [flat, gentle, steeper, summit, rise] = waypoints.map(
       (w) => w.moving
@@ -35,7 +35,7 @@ for (const sport of ['hiking', 'running']) {
     expect(rise - summit).toBeLessThan((summit - steeper) / 2);
   });
 
-  test(`gpx parity ${sport} applies both offsets after the ascent limit`, async () => {
+  test(`${sport} applies both offsets after the ascent limit`, async () => {
     const faster = await plan(sport + '-positive-offset');
     const slower = await plan(sport + '-negative-offset');
     const climb = (p: Forecast) =>
@@ -51,7 +51,7 @@ for (const sport of ['hiking', 'running']) {
     );
   });
 
-  test(`gpx parity ${sport} keeps 60% of both speeds after an hour in motion`, async () => {
+  test(`${sport} keeps 60% of both speeds after an hour in motion`, async () => {
     const { waypoints, finish } = await plan(sport + '-fatigue');
     const [stop, base, top] = waypoints;
     expect(base.moving - stop.moving).toBeGreaterThan(stop.moving);
@@ -70,7 +70,7 @@ for (const sport of ['hiking', 'running']) {
     );
   });
 
-  test(`gpx parity ${sport} counts each break once across midnight`, async () => {
+  test(`${sport} counts each break once across midnight`, async () => {
     const { waypoints, finish } = await plan(sport + '-midnight');
     // 12 minutes plus 10%, or 6 minutes plus 20%, per kilometre.
     const leg = km * (hike ? 792 : 432);

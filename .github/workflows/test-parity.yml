@@ -1,0 +1,165 @@
+# Compares the Mac app with Companion: both read the same GPX files and have to
+# come to the same result. Whether that result is right is checked by Test App and
+# Test Companion.
+#
+# Overview
+# ========
+#
+#     ┌────────────────────────────────────────────────────────────────┐
+#     │  Push to main, pull request   if `paths` match                 │
+#     │  Run by hand                  always                           │
+#     └──────────────┬──────────────────────────────────┬──────────────┘
+#                    ▼                                  ▼
+#     ┌──────────────────────────────┐  ┌──────────────────────────────┐
+#     │  swift (Mac)                 │  │  companion (Linux)           │
+#     │                              │  │                              │
+#     │  - reads the files in        │  │  - reads the files in        │
+#     │    Fixtures, plans the times │  │    Fixtures, plans the times │
+#     │  - saves those with a        │  │    in WebKit                 │
+#     │    surface again             │  │                              │
+#     └──────────────┬───────────────┘  └──────────────┬───────────────┘
+#                    │ swift.json                      │ companion.json
+#                    │ saved/*.gpx                     │
+#                    └────────────────┬────────────────┘
+#                                     ▼
+#     ┌────────────────────────────────────────────────────────────────┐
+#     │  compare (Linux)                                               │
+#     │                                                                │
+#     │  - swift.json and companion.json have the same values          │
+#     │  - Companion opens saved/*.gpx: same surface, same time        │
+#     └────────────────────────────────────────────────────────────────┘
+#
+# Which job failed
+# ================
+# - swift, companion: that app could not write its report, or no Mac was free.
+# - compare:          the apps differ. The log names the file, the field and both
+#                     values. The reports are artifacts of the run.
+#
+# Paths
+# =====
+# `paths` lists what reads GPX files and calculates in both apps. For Companion
+# that is Companion/src/lib. Code of that kind in another folder has to be added.
+#
+# Run it locally
+# ==============
+# - just companion-test setup: installs WebKit
+# - just parity:               all three steps on a Mac
+# - just parity swift, just parity companion, just parity compare: one step
+name: Test Parity
+
+on:
+  push:
+    branches: [main]
+    paths: &inputs
+      - .github/workflows/test-parity.yml
+      - Justfile
+      - Fixtures/**
+      - Package.swift
+      - Sources/**
+      - Tests/GPXFixtures.json
+      - Tests/GPeeksTests/Fixture.swift
+      - Tests/GPeeksTests/FixtureFilesTests.swift
+      - Tests/GPeeksTests/ParityReportTests.swift
+      - Tests/GPeeksTests/SavedSurfaceTests.swift
+      - Companion/package.json
+      - Companion/package-lock.json
+      - Companion/vite.config.js
+      - Companion/vitest.parity.config.ts
+      - Companion/src/lib/**
+      - Companion/tests/parity/**
+      - Companion/tests/support/**
+  pull_request:
+    paths: *inputs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  swift:
+    # Xcode 27: the Swift of Xcode 26 cannot type-check the toolbar in ContentView in time.
+    runs-on: xcode-27
+    timeout-minutes: 20
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      HOMEBREW_NO_AUTO_UPDATE: 1
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: just
+        run: brew install just
+
+      - name: Report of the Mac app
+        run: just parity swift
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: swift
+          path: Companion/parity-report/swift
+          if-no-files-found: error
+
+  companion:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Companion/package-lock.json
+
+      # Ubuntu 24.04's packaged just is too old for the Justfile, so install it
+      # from Homebrew, which is on the runner image but not on PATH.
+      - name: just
+        run: |
+          /home/linuxbrew/.linuxbrew/bin/brew install just
+          echo /home/linuxbrew/.linuxbrew/bin >> "$GITHUB_PATH"
+
+      - name: Install WebKit
+        run: just companion-test setup
+
+      - name: Report of Companion
+        run: just parity companion
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: companion
+          path: Companion/parity-report/companion
+          if-no-files-found: error
+
+  compare:
+    needs: [swift, companion]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: 1
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Companion/package-lock.json
+
+      - name: just
+        run: |
+          /home/linuxbrew/.linuxbrew/bin/brew install just
+          echo /home/linuxbrew/.linuxbrew/bin >> "$GITHUB_PATH"
+
+      - name: Install WebKit
+        run: just companion-test setup
+
+      # Each artifact goes into the folder of its name, swift or companion.
+      - uses: actions/download-artifact@v8
+        with:
+          path: Companion/parity-report
+
+      - name: Compare the reports and open the saved files
+        run: just parity compare

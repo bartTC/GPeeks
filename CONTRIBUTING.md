@@ -268,9 +268,10 @@ just ui stop
   push and pull request that changes a file they read. Add a file outside the
   app to its `paths` when a test starts to read it.
 - [Test Companion](.github/workflows/test-companion.yml) runs the
-  [Companion tests](Companion/README.md#tests) on Linux. A second job on a Mac
-  checks the QR code and compares GPX results with the Mac app. The app release
-  calls only Test App.
+  [Companion tests](Companion/README.md#tests) on Linux.
+- [Test Parity](.github/workflows/test-parity.yml) checks that both apps read
+  the same GPX files alike, as [`just parity`](Companion/README.md#gpx-parity)
+  does. The app release calls only Test App.
 - [Test Website](.github/workflows/test-website.yml) builds the site and checks
   release history, metadata, interactions and accessibility. Run
   `just site-test` locally with [WebKit installed](Website/README.md#tests).

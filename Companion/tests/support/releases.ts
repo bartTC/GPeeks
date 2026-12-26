@@ -94,21 +94,28 @@ async function buildRelease(
   }
 }
 
-async function buildAll(folder: string) {
+async function buildAll(folder: string, versions: Release[]) {
   await Promise.all(
-    Object.entries(releases).map(async ([version, options]) => {
+    versions.map(async (version) => {
       await rm(path.join(folder, version), { recursive: true, force: true });
-      await buildRelease(folder, version, options);
+      await buildRelease(folder, version, releases[version]);
     })
   );
 }
 
-export default async function setup(project: TestProject) {
+/** Builds the named releases for the tests of a project and removes them afterwards. */
+export async function provideReleases(
+  project: TestProject,
+  versions: Release[]
+) {
   const folder = await mkdtemp(path.join(os.tmpdir(), 'companion-releases-'));
-  await buildAll(folder);
+  await buildAll(folder, versions);
   project.provide('releases', folder);
   // In watch mode a change to src reruns the tests (forceRerunTriggers in
   // vitest.config.ts); they must then see the changed app, not the first build.
-  project.onTestsRerun(() => buildAll(folder));
+  project.onTestsRerun(() => buildAll(folder, versions));
   return () => rm(folder, { recursive: true, force: true });
 }
+
+export default (project: TestProject) =>
+  provideReleases(project, Object.keys(releases) as Release[]);
