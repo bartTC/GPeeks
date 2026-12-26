@@ -90,6 +90,9 @@ plan is saved in the GPX file itself.
 
 ## Companion
 
+- [2026-12-26] Changed the font to Mona Sans, so Companion looks the same on
+  iPhone and Android.
+
 - [2026-12-25] Changed the average speed or pace on the timeline to look like a
   button.
 

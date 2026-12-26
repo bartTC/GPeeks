@@ -208,7 +208,6 @@ alarm never edits a break or forecasts a departure.
     font-size: var(--text-sm);
     line-height: 1.15;
     font-weight: 550;
-    font-variant-numeric: tabular-nums;
   }
   .tomorrow,
   .date-warning {

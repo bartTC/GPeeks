@@ -128,10 +128,15 @@ the pin colour.
 Design for one quick glance at a phone outdoors. Read the screen at arm’s
 length. A large tap target still needs a legible label.
 
-Use the system font and keep the root at the browser’s default text size. The
-dashboard, timeline, sheets and simulator share the scale in `src/app.css`.
-Inherit the surrounding size where possible. When a role needs a different size,
-use one of these variables. The pixel equivalents assume a 16 px root.
+Use Mona Sans, which Companion brings along, so that text is equally wide on
+every device. Its digits of equal width have a slashed zero, the others do not.
+`body` therefore sets `tabular-nums` for all text. Do not set another font or
+digit style in a component.
+
+Keep the root at the browser’s default text size. The dashboard, timeline,
+sheets and simulator share the scale in `src/app.css`. Inherit the surrounding
+size where possible. When a role needs a different size, use one of these
+variables. The pixel equivalents assume a 16 px root.
 
 | Variable      | Size     | At default | Examples                                                               |
 | ------------- | -------- | ---------- | ---------------------------------------------------------------------- |
@@ -147,8 +152,8 @@ use one of these variables. The pixel equivalents assume a 16 px root.
   secondary markers such as the vertical distance labels. Keep essential
   instructions readable in muted colours in both light and dark mode.
 - Give paragraphs a line height around 1.4. Align labels left and times right.
-  Use tabular digits so the numbers stay aligned as the estimate changes. Give
-  the difference from the previous estimate its own line.
+  Tabular digits keep the numbers aligned as the estimate changes. Give the
+  difference from the previous estimate its own line.
 - Keep the same reading size on compact phones. Let sentences wrap, reduce empty
   space and allow vertical scrolling. Keep controls steady as values change.
   Check long values and larger text settings for clipping.

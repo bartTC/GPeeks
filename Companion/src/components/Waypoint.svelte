@@ -356,7 +356,6 @@ and margin, with its planned break on the right.
   .margin {
     font-size: var(--text-sm);
     font-weight: 660;
-    font-variant-numeric: tabular-nums;
     color: var(--green);
   }
   .tight {
@@ -446,13 +445,12 @@ and margin, with its planned break on the right.
       padding-top: calc(10px + var(--finish-inset));
     }
   }
-  /* The next title starts 2px below the top of its line box. Count that
-     inset and the next row's padding towards the visible gap. */
+  /* Count the next row's padding towards the visible gap. */
   :global(#upcoming) .waypoint,
   :global(#passed) .waypoint:not(.start) {
     --waypoint-gap: 32px;
     min-height: 69px;
-    padding-bottom: calc(var(--waypoint-gap) - var(--row-padding) - 2px);
+    padding-bottom: calc(var(--waypoint-gap) - var(--row-padding));
   }
   :global(#upcoming) .waypoint:last-child {
     padding-bottom: var(--waypoint-gap);

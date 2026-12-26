@@ -274,7 +274,6 @@ taps and Escape local to the open menu, including when the timeline is modal.
     --sky: light-dark(#eaf4ff, #152c43);
     font-size: var(--text-base);
     line-height: 1.35;
-    font-variant-numeric: tabular-nums;
   }
   #point-kind {
     margin-bottom: 3px;

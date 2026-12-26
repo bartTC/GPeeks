@@ -833,7 +833,6 @@ Each change sends a simulated fix through `demoRide`.
     text-align: center;
     font-size: var(--text-base);
     font-weight: 650;
-    font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
   #sim-panel {

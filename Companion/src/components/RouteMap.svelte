@@ -280,7 +280,6 @@ card while this dialog is closed.
       color: #141414;
       font-size: var(--text-xs);
       font-weight: 650;
-      font-variant-numeric: tabular-nums;
       white-space: nowrap;
       box-shadow: 0 1px 5px #0003;
     }

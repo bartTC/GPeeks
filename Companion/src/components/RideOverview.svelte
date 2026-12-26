@@ -135,7 +135,6 @@ The profile and remaining climb only need computing while the sheet is open.
 <style>
   dialog {
     max-height: calc(100dvh - max(24px, env(safe-area-inset-top)));
-    font-variant-numeric: tabular-nums;
   }
   header div {
     min-width: 0;

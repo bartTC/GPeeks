@@ -330,7 +330,6 @@ top, with the rider between two waypoints and daylight behind the route.
     overflow: visible;
     box-shadow: none;
     border-radius: 0;
-    font-variant-numeric: tabular-nums;
   }
   #ride-timeline[open] {
     display: flex;
