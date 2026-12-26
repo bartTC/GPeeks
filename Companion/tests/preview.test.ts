@@ -66,22 +66,23 @@ async function serve(server: Server, preferred = 0) {
   return { port, origin: 'http://' + host + ':' + port };
 }
 
-test('local and tunnel modes accept sim in either order and reject duplicates', () => {
-  expect(options([])).toEqual({ sim: false, tunnel: false });
-  expect(options(['sim'])).toEqual({ sim: true, tunnel: false });
-  expect(options(['ngrok'])).toEqual({ sim: false, tunnel: true });
-  for (const args of [
-    ['ngrok', 'sim'],
-    ['sim', 'ngrok']
-  ])
-    expect(options(args)).toEqual({ sim: true, tunnel: true });
+test('local and tunnel modes accept simulator options in either order and reject duplicates', () => {
+  expect(options([])).toEqual({ mode: 'device', tunnel: false });
+  expect(options(['ngrok'])).toEqual({ mode: 'device', tunnel: true });
+  for (const mode of ['sim', 'fonts']) {
+    expect(options([mode])).toEqual({ mode, tunnel: false });
+    expect(options(['ngrok', mode])).toEqual({ mode, tunnel: true });
+    expect(options([mode, 'ngrok'])).toEqual({ mode, tunnel: true });
+    expect(() => options([mode, mode])).toThrow('Usage');
+  }
+  expect(options(['sim', 'fonts'])).toEqual({ mode: 'fonts', tunnel: false });
   for (const args of [['unknown'], ['sim', 'sim'], ['ngrok', 'ngrok']])
     expect(() => options(args)).toThrow('at most once');
 });
 
 test('a failed rebuild keeps the entire previous release until the next success', async () => {
   const { base, app } = fixture();
-  const preview = new Preview(false, base);
+  const preview = new Preview('device', base);
   const { signal } = new AbortController();
   await preview.build(signal);
   const first = preview.files;
@@ -100,7 +101,7 @@ test('simulator inputs and public paths stay separate from the installed app', a
   mkdirSync(join(base, 'Fixtures/waypoints'), { recursive: true });
   writeFileSync(join(base, 'Fixtures/waypoints/evening-ride.gpx'), 'route');
   symlinkSync(join(app, 'src/index.html'), join(app, 'public/icon.svg'));
-  const preview = new Preview(true, base);
+  const preview = new Preview('sim', base);
   await preview.build(new AbortController().signal);
   expect([...preview.files.keys()].sort()).toEqual([
     '/sim/',
@@ -118,6 +119,19 @@ test('simulator inputs and public paths stay separate from the installed app', a
   expect(
     sources(base, true).has('../Fixtures/waypoints/evening-ride.gpx')
   ).toBe(true);
+});
+
+test('font controls open around the ordinary simulator on a separate port', async () => {
+  const { base } = fixture();
+  const preview = new Preview('fonts', base);
+  await preview.build(new AbortController().signal);
+  expect(preview.port).toBe(8768);
+  expect(preview.landing).toBe('/sim/?fonts');
+  const { origin } = await serve(previewServer(preview));
+  for (const url of [preview.landing, '/sim/']) {
+    const response = await fetch(origin + url);
+    expect(await response.text()).toBe('first');
+  }
 });
 
 test('the Vite QR uses the first LAN URL and the actual port', () => {
@@ -303,7 +317,7 @@ test('the preview serves only the package, including HEAD and manifest requests'
   writeFileSync(join(app, 'src/sw.js'), 'const version = "test";');
   writeFileSync(join(app, 'README.md'), 'private');
   writeFileSync(join(app, 'DESIGN.md'), 'private');
-  const preview = new Preview(false, base);
+  const preview = new Preview('device', base);
   await preview.build(new AbortController().signal);
   const { origin } = await serve(previewServer(preview));
   const manifest = await fetch(origin + '/manifest.webmanifest?v=1');
@@ -332,7 +346,7 @@ test('the preview serves only the package, including HEAD and manifest requests'
 
 test('the watcher publishes new bundles without restarting the server', async () => {
   const { base, app } = fixture();
-  const preview = new Preview(false, base);
+  const preview = new Preview('device', base);
   const controller = new AbortController();
   await preview.build(controller.signal);
   const { origin } = await serve(previewServer(preview));

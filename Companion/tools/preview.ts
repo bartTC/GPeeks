@@ -16,16 +16,22 @@ import { serveFiles } from './server.ts';
 
 const root = resolve(import.meta.dirname, '../..');
 const run = promisify(execFile);
-const usage = 'Usage: just companion [ngrok] [sim]';
+const usage = 'Usage: just companion [ngrok] [sim] [fonts]';
+type Mode = 'device' | 'sim' | 'fonts';
 
-/** Accept either option order, rejecting mistakes before building. */
+/** The font editor always previews a simulated ride. */
 export function options(args: string[]) {
   if (
     new Set(args).size !== args.length ||
-    args.some((a) => a !== 'ngrok' && a !== 'sim')
+    args.some((a) => !['ngrok', 'sim', 'fonts'].includes(a))
   )
-    throw new Error(usage + '\nUse ngrok and sim at most once each.');
-  return { sim: args.includes('sim'), tunnel: args.includes('ngrok') };
+    throw new Error(usage + '\nUse each option at most once.');
+  const mode: Mode = args.includes('fonts')
+    ? 'fonts'
+    : args.includes('sim')
+      ? 'sim'
+      : 'device';
+  return { mode, tunnel: args.includes('ngrok') };
 }
 
 /** Watch inputs only, following the public artwork links to their targets. */
@@ -61,15 +67,21 @@ export function sources(base: string, sim: boolean) {
 export class Preview {
   base: string;
   sim: boolean;
+  port: number;
   landing: string;
   files = new Map<string, Buffer>();
   private previous: Map<string, bigint>;
 
-  constructor(sim: boolean, base = root) {
+  constructor(mode: Mode, base = root) {
     this.base = base;
-    this.sim = sim;
-    this.landing = sim ? '/sim/' : '/';
-    this.previous = sources(base, sim);
+    this.sim = mode !== 'device';
+    this.port = { device: 8766, sim: 8767, fonts: 8768 }[mode];
+    this.landing = mode === 'fonts' ? '/sim/?fonts' : this.path;
+    this.previous = sources(base, this.sim);
+  }
+
+  private get path() {
+    return this.sim ? '/sim/' : '/';
   }
 
   /** Keep serving the last successful snapshot while dist is empty. */
@@ -80,11 +92,11 @@ export class Preview {
     const files = new Map<string, Buffer>();
     for (const file of readdirSync(dir, { withFileTypes: true })) {
       if (file.isFile())
-        files.set(this.landing + file.name, readFileSync(join(dir, file.name)));
+        files.set(this.path + file.name, readFileSync(join(dir, file.name)));
     }
-    const index = files.get(this.landing + 'index.html');
+    const index = files.get(this.path + 'index.html');
     if (!index) throw new Error('Missing index.html in ' + dir);
-    files.set(this.landing, index);
+    files.set(this.path, index);
     this.files = files;
   }
 
@@ -242,22 +254,22 @@ export async function monitorTunnel(
 
 async function main(args: string[]) {
   if (args.includes('--help') || args.includes('-h')) return console.log(usage);
-  const { sim, tunnel } = options(args);
+  const { mode, tunnel } = options(args);
   const controller = new AbortController();
   const { signal } = controller;
   const stop = () => controller.abort();
   process.once('SIGINT', stop);
   process.once('SIGTERM', stop);
-  const preview = new Preview(sim);
+  const preview = new Preview(mode);
   const ticket = tunnel ? randomBytes(18).toString('base64url') : undefined;
   const server = previewServer(preview, ticket);
   let watcher: Promise<void> | undefined;
   try {
-    console.log('Building Companion' + (sim ? ' simulator' : '') + '…');
+    console.log('Building Companion' + (preview.sim ? ' simulator' : '') + '…');
     await preview.build(signal);
     const port = ticket
       ? await listen(server, '127.0.0.1', 0)
-      : await listen(server, '0.0.0.0', sim ? 8767 : 8766);
+      : await listen(server, '0.0.0.0', preview.port);
     if (signal.aborted) return;
     watcher = preview.watch(signal);
     if (ticket) {
@@ -279,7 +291,7 @@ async function main(args: string[]) {
     } else {
       const { local, phone } = localUrls(port, preview.landing);
       console.log('Local → ' + local);
-      if (!sim)
+      if (!preview.sim)
         console.log(
           'For iPhone GPS and offline testing, use just companion ngrok.'
         );

@@ -144,7 +144,7 @@ screenshot-window scene="map": test-app
 
 # --- Companion
 
-# Run Companion with automatic builds. Options: ngrok and sim, in either order.
+# Run Companion with automatic builds. Options: ngrok, sim and fonts.
 [positional-arguments]
 companion *options:
     @node Companion/tools/preview.ts "$@"

@@ -123,6 +123,7 @@ test('demo build keeps the device and test route separate', async () => {
   ).join('');
   expect(script).toContain('Evening ride');
   expect(script).toContain('sim-panel');
+  expect(script).toContain('Copy CSS');
   expect(script).not.toContain('production-token-marker');
   expect(script).not.toContain('rideTest');
   for (const api of [
@@ -136,6 +137,7 @@ test('demo build keeps the device and test route separate', async () => {
     const text = await readFile(file, 'utf8');
     expect(text).not.toContain('Evening ride');
     expect(text).not.toContain('sim-panel');
+    expect(text).not.toContain('Copy CSS');
   }
 });
 

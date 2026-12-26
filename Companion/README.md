@@ -11,8 +11,9 @@ from the repository root. The first build installs dependencies. After a
 lockfile change, run `npm ci --prefix Companion`.
 
 ```sh
-just companion       # http://localhost:8766/
-just companion sim   # http://localhost:8767/sim/
+just companion         # http://localhost:8766/
+just companion sim     # http://localhost:8767/sim/
+just companion fonts   # http://localhost:8768/sim/?fonts
 ```
 
 [The preview server](tools/preview.ts) serves the last successful build and
@@ -42,6 +43,14 @@ Without an average in Companion, playback defaults to 25 km/h for cycling, 4.5
 km/h for hiking or 6:00 min/km for running. **Use default** restores that value.
 These speeds drive the simulated GPS and clock only. The forecast stays empty
 until Companion has an average.
+
+### Font sizes
+
+`just companion fonts` opens the simulator with a slider for each
+[text size](DESIGN.md#typography) in `src/app.css`. The sliders use pixels at
+the default 16 px root size. **Show defaults** switches between the original and
+edited sizes without restarting the ride. **Reset all** discards the edits.
+**Copy CSS** copies all seven declarations in rem. Reloading clears the edits.
 
 ### MapKit
 
