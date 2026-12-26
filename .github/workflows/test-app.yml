@@ -1,6 +1,42 @@
-# The Mac app's tests, linter and smoke test, for pushes and pull requests that
-# change what they read. A release calls this workflow before it builds anything
-# (release.yml); the path filter does not apply to that call.
+# Tests, linter and smoke test of the Mac app. A release has to pass them before
+# anything is built.
+#
+# Overview
+# ========
+#
+#     ┌──────────────────────────────┐  ┌──────────────────────────────┐
+#     │  Push to main, pull request  │  │  Call from release.yml       │
+#     │                              │  │  Run by hand                 │
+#     │  only if `paths` match       │  │  always, whatever changed    │
+#     └──────────────┬───────────────┘  └──────────────┬───────────────┘
+#                    └────────────────┬────────────────┘
+#                                     ▼
+#     ┌────────────────────────────────────────────────────────────────┐
+#     │  test (Mac)                                                    │
+#     │                                                                │
+#     │  ├─ swift build, swift test  ──▶ Tests/GPeeksTests             │
+#     │  ├─ swift format lint        ──▶ Sources, Tests                │
+#     │  ├─ Tests/test_release.py    ──▶ Tools/release.py              │
+#     │  │                                                             │
+#     │  │  These two also run after a failed step above:              │
+#     │  ├─ just test-app            ──▶ builds GPeeksTest.app         │
+#     │  └─ just smoke               ──▶ opens the fixtures in it      │
+#     └───────────────────────────────┬────────────────────────────────┘
+#                                     │ if a step failed
+#                                     ▼
+#     ┌────────────────────────────────────────────────────────────────┐
+#     │  Crash reports of the tests and GPeeksTest.app, in the log     │
+#     └────────────────────────────────────────────────────────────────┘
+#
+# Paths
+# =====
+# The job also reads files outside the app. When a test starts to read another
+# one, add it to `paths`.
+#
+# Run it locally
+# ==============
+# - just test, just lint, just release-test, just smoke
+# - just check: formats the code, then runs all of these but release-test
 name: Test App
 
 on:

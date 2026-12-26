@@ -1,3 +1,26 @@
+# Checks the skill that people download for Claude, and its two GPX scripts.
+#
+# Overview
+# ========
+#
+#     ┌────────────────────────────────────────────────┐
+#     │  Push to main, pull request   if `paths` match │
+#     │  Run by hand                  always           │
+#     └───────────────────────┬────────────────────────┘
+#                             ▼
+#     ┌────────────────────────────────────────────────┐
+#     │  skill (Linux)                                 │
+#     │                                                │
+#     │  Tests/test_skill.py                           │
+#     │  ├─ gpeeks.zip matches its sources, manifest   │
+#     │  │  and version                                │
+#     │  └─ both GPX scripts, run as a user would      │
+#     └────────────────────────────────────────────────┘
+#
+# Run it locally
+# ==============
+# - just skill-zip:  packs gpeeks.zip anew after a change to the skill
+# - just skill-test: runs the same checks
 name: Test Skill
 
 on:

@@ -1,3 +1,43 @@
+# Builds the website and tests it. It publishes nothing: Cloudflare builds and
+# deploys the site by itself.
+#
+# Overview
+# ========
+#
+#     ┌────────────────────────────────────────────────┐
+#     │  Push to main, pull request   if `paths` match │
+#     │  Run by hand                  always           │
+#     └───────────────────────┬────────────────────────┘
+#                             ▼
+#     ┌────────────────────────────────────────────────┐
+#     │  website (Linux)                               │
+#     │                                                │
+#     │  1. Types of the tests, unit tests             │
+#     │  2. Build                                      │
+#     │     ├─ Companion simulator (npm run demo)      │
+#     │     └─ Astro site ──▶ Website/dist             │
+#     │  3. Build tests: metadata, sitemap, images     │
+#     │  4. Browser tests in WebKit: pages,            │
+#     │     interactions, accessibility                │
+#     └────────────────────────────────────────────────┘
+#
+# A failed step ends the job, so the browser tests only see a site that builds.
+#
+# Paths
+# =====
+# The site is made of more than Website/, so `paths` also has:
+# - Companion:             the simulator embedded in the site
+# - Documentation, *.md:   the documentation pages and release history
+# - Info.plist, Resources: the minimum macOS version and the languages
+# - Product.json:          the name and addresses of the product
+# - Screenshots, Shared:   pictures and icons
+# - Contrib/Skills:        the download of the skill
+# - Fixtures:              example routes of the site and files the tests read
+#
+# Run it locally
+# ==============
+# - just site-test setup: installs WebKit
+# - just site-test:       the same checks
 name: Test Website
 
 on:
