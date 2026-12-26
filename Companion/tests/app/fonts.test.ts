@@ -1,7 +1,9 @@
 // The font controls must stay usable while the simulator has a modal open.
+import path from 'node:path';
 import { expect } from '@playwright/test';
 import { test } from 'vitest';
 import { useCompanion } from '../support/companion.ts';
+import { FIXTURES } from '../support/paths.ts';
 
 const t = useCompanion();
 
@@ -10,9 +12,19 @@ test('the midpoint of every font slider selects 30 px', async () => {
   const page = t.page;
   await page.setViewportSize({ width: 1100, height: 900 });
   await page.goto(t.origin + '/demo/?fonts');
+  for (const group of [
+    'Ride progress',
+    'Planned breaks',
+    'Dashboard',
+    'Sheets'
+  ]) {
+    await page.getByText(group, { exact: true }).click();
+  }
   const sliders = page.getByRole('slider');
-  await expect(sliders).toHaveCount(7);
+  await expect(page.getByRole('slider', { name: 'Time labels' })).toBeVisible();
+  await expect(page.getByRole('slider', { name: /^--text-/ })).toHaveCount(0);
   for (const slider of await sliders.all()) {
+    await slider.scrollIntoViewIfNeeded();
     await slider.click();
     await expect(slider).toHaveValue('30');
     await expect(slider).toHaveAttribute('min', '8');
@@ -20,75 +32,106 @@ test('the midpoint of every font slider selects 30 px', async () => {
   }
 });
 
-test('a warning marks each size that is equal to or smaller than any earlier size', async () => {
+test('waypoint sizes follow the active leg as the rider passes a stop', async () => {
   await t.publish('sim');
   const page = t.page;
   await page.setViewportSize({ width: 1100, height: 900 });
   await page.goto(t.origin + '/demo/?fonts');
-  const xs = page.getByRole('slider', { name: '--text-xs' });
-  const sm = page.getByRole('slider', { name: '--text-sm' });
-  const base = page.getByRole('slider', { name: '--text-base' });
-  const warnings = page.getByRole('img');
-  await expect(xs).toBeVisible();
-  await expect(warnings).toHaveCount(0);
+  const app = page.frameLocator('iframe');
+  const slider = (name: string) =>
+    page.getByRole('slider', { name, exact: true });
+  await expect(slider('Active waypoint')).toHaveValue('24');
+  await expect(slider('Past waypoints')).toHaveValue('18');
+  await expect(slider('Upcoming waypoints')).toHaveValue('18');
+  await slider('Active waypoint').fill('27');
+  await slider('Past waypoints').fill('15');
+  await slider('Upcoming waypoints').fill('21');
+  await app.locator('#timeline').tap();
+  const active = app.locator('.target strong');
+  const previous = app.locator('.previous strong');
+  await expect(active).toBeVisible();
+  await expect(active).toHaveText('CP1 easy');
+  await expect(active).toHaveCSS('font-size', '27px');
+  await expect(previous).toHaveCSS('font-size', '15px');
+  await expect(app.locator('.upcoming strong').last()).toHaveCSS(
+    'font-size',
+    '21px'
+  );
+  await app.locator('#sim-toggle').tap();
+  await app.locator('#sim-distance').fill('40000');
+  await expect(active).toHaveText('Water');
+  await expect(active).toHaveCSS('font-size', '27px');
+  await expect(previous).toHaveText('CP1 easy');
+  await expect(previous).toHaveCSS('font-size', '15px');
+  await expect(app.locator('#passed .start strong')).toHaveCSS(
+    'font-size',
+    '15px'
+  );
+  await expect(app.locator('.finish strong')).toHaveCSS('font-size', '21px');
+});
 
-  await xs.fill('16');
-  const warning = page.getByRole('img', {
-    name: 'Use a size larger than --text-xs (16 px).'
-  });
-  await expect(warning).toBeVisible();
-  await expect(warning).toHaveText('⚠︎');
-  await expect(sm).toHaveAccessibleDescription(
-    'Use a size larger than --text-xs (16 px).'
+test('time labels, clock values and leg distances can be sized independently', async () => {
+  await t.publish('sim');
+  const page = t.page;
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await page.goto(t.origin + '/demo/?fonts');
+  const app = page.frameLocator('iframe');
+  await app.locator('#timeline').tap();
+  const label = app.locator('.target dt').first();
+  const arrival = app.locator('.target dd.timing');
+  const leg = app.locator('.leg.current');
+  await expect(label).toBeVisible();
+  await expect(label).toHaveCSS('font-size', '14px');
+  await page
+    .getByRole('slider', { name: 'Time labels', exact: true })
+    .fill('19');
+  await expect(label).toHaveCSS('font-size', '19px');
+  await expect(arrival).toHaveCSS('font-size', '20px');
+  await expect(leg).toHaveCSS('font-size', '14px');
+  await page.getByRole('slider', { name: 'Arrival times' }).fill('23');
+  await expect(arrival).toHaveCSS('font-size', '23px');
+  await expect(app.locator('.target dd.deadline')).toHaveCSS(
+    'font-size',
+    '18px'
   );
-  await xs.fill('19');
-  await expect(sm).toHaveAccessibleDescription(
-    'Use a size larger than --text-xs (19 px).'
-  );
-  await base.fill('15');
-  await expect(warnings).toHaveCount(2);
-  await base.fill('17');
-  await expect(warnings).toHaveCount(2);
-  await xs.fill('15');
-  await expect(warnings).toHaveCount(0);
-  await expect(sm).toHaveAccessibleDescription('');
-  await sm.fill('17');
-  await expect(warnings).toHaveCount(1);
+  await expect(app.locator('.target dd.margin')).toHaveCSS('font-size', '16px');
+  await expect(app.locator('html')).toHaveCSS('--text-xs', /^0?\.875rem$/);
+});
+
+test('notes and planned breaks keep their sizes when their groups close', async () => {
+  await t.publish('sim');
+  const page = t.page;
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await page.goto(t.origin + '/demo/?fonts');
+  const app = page.frameLocator('iframe');
+  await expect(app.locator('#ride-title')).toHaveText('Evening ride');
+  await app
+    .locator('#file')
+    .setInputFiles(path.join(FIXTURES, 'waypoints/side-panel.gpx'));
+  await expect(app.locator('#ride-title')).toHaveText('Side panel');
+  await app.locator('#timeline').tap();
+  const note = app.locator('.target .note');
+  const duration = app.locator('.target .break-plan .duration');
+  await expect(note).toBeVisible();
+  await expect(note).toHaveText('Tap behind the chapel');
+  await expect(duration).toBeVisible();
+  await expect(duration).toHaveText('10 min break');
+  await page.getByRole('slider', { name: 'Active note' }).fill('20');
+  await page.getByText('Waypoints', { exact: true }).click();
+  await page.getByText('Planned breaks', { exact: true }).click();
+  await page.getByRole('slider', { name: 'Active break' }).fill('17');
+  await page.getByText('Planned breaks', { exact: true }).click();
+  await expect(note).toHaveCSS('font-size', '20px');
+  await expect(duration).toHaveCSS('font-size', '17px');
+  await expect(app.locator('.target strong')).toHaveCSS('font-size', '24px');
+  await expect(app.locator('#pace .duration')).toHaveCSS('font-size', '16px');
   await page.getByRole('button', { name: 'Reset all' }).click();
-  await expect(warnings).toHaveCount(0);
+  await expect(note).toHaveCSS('font-size', '24px');
+  await expect(duration).toHaveCSS('font-size', '18px');
 });
 
-test('all later sizes must exceed the largest earlier font size', async () => {
-  await t.publish('sim');
-  const page = t.page;
-  await page.setViewportSize({ width: 1100, height: 900 });
-  await page.goto(t.origin + '/demo/?fonts');
-  const slider = (role: string) =>
-    page.getByRole('slider', { name: '--text-' + role, exact: true });
-  await slider('lg').fill('43');
-  await slider('2xl').fill('29');
-  await slider('3xl').fill('30');
-  const warnings = page.getByRole('img');
-  await expect(warnings).toHaveCount(3);
-  for (const role of ['xl', '2xl', '3xl']) {
-    await expect(slider(role)).toHaveAccessibleDescription(
-      'Use a size larger than --text-lg (43 px).'
-    );
-  }
-  await slider('3xl').fill('43');
-  await expect(warnings).toHaveCount(3);
-  await slider('3xl').fill('44');
-  await expect(warnings).toHaveCount(2);
-  await slider('xl').fill('45');
-  await expect(slider('3xl')).toHaveAccessibleDescription(
-    'Use a size larger than --text-xl (45 px).'
-  );
-  await slider('xl').fill('24');
-  await slider('lg').fill('20');
-  await expect(warnings).toHaveCount(0);
-});
-
-test('font sliders use the shared scale and update the live ride and open sheets', async () => {
+test('font sliders update the dashboard and open sheets independently', async () => {
   await t.publish('sim');
   const page = t.page;
   await page.setViewportSize({ width: 1100, height: 900 });
@@ -97,34 +140,18 @@ test('font sliders use the shared scale and update the live ride and open sheets
   const title = app.locator('#ride-title');
   await expect(title).toBeVisible();
   await expect(title).toHaveText('Evening ride');
-  const defaults = {
-    xs: 14,
-    sm: 16,
-    base: 18,
-    lg: 20,
-    xl: 24,
-    '2xl': 28,
-    '3xl': 38
-  };
-  for (const [size, pixels] of Object.entries(defaults)) {
-    const slider = page.getByRole('slider', {
-      name: '--text-' + size,
-      exact: true
-    });
-    await expect(slider).toHaveValue(String(pixels));
-    await slider.press('ArrowRight');
-    await expect(app.locator('html')).toHaveCSS(
-      '--text-' + size,
-      (pixels + 1) / 16 + 'rem'
-    );
-  }
+  await page.getByText('Dashboard', { exact: true }).click();
+  const rideTitle = page.getByRole('slider', { name: 'Ride title' });
+  await expect(rideTitle).toHaveValue('38');
+  await rideTitle.press('ArrowRight');
   await expect(title).toHaveCSS('font-size', '39px');
   await app.locator('#settings').tap();
   const heading = app.locator('#settings-title');
   await expect(heading).toBeVisible();
   await expect(heading).toHaveText('Settings');
-  const xl = page.getByRole('slider', { name: '--text-xl', exact: true });
-  await xl.fill('28');
+  await page.getByText('Sheets', { exact: true }).click();
+  const titles = page.getByRole('slider', { name: 'Sheet titles' });
+  await titles.fill('28');
   await expect(heading).toHaveCSS('font-size', '28px');
   const compare = page.getByRole('button', { name: 'Show defaults' });
   await compare.click();
@@ -134,7 +161,7 @@ test('font sliders use the shared scale and update the live ride and open sheets
   await page.getByRole('button', { name: 'Reset all' }).click();
   await expect(heading).toBeVisible();
   await expect(heading).toHaveCSS('font-size', '24px');
-  await expect(xl).toHaveValue('24');
+  await expect(titles).toHaveValue('24');
   await expect(title).toHaveCSS('font-size', '38px');
 });
 
@@ -144,7 +171,8 @@ test('dashboard numbers grow back after a large size forced them to shrink', asy
   await page.setViewportSize({ width: 1100, height: 900 });
   await page.goto(t.origin + '/demo/?fonts');
   const number = page.frameLocator('iframe').locator('.ride-stats b').first();
-  const slider = page.getByRole('slider', { name: '--text-2xl' });
+  await page.getByText('Dashboard', { exact: true }).click();
+  const slider = page.getByRole('slider', { name: 'Dashboard numbers' });
   await expect(number).toHaveCSS('font-size', '28px');
   await slider.fill('42');
   await expect(number).toHaveCSS('font-size', '24px');
@@ -173,13 +201,18 @@ test('font changes can be copied in rem and disappear on reload', async () => {
   });
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
   await page.goto(t.origin + '/demo/?fonts');
-  const slider = page.getByRole('slider', { name: '--text-base' });
+  const slider = page.getByRole('slider', { name: 'Past waypoints' });
+  const copy = page.getByRole('button', { name: 'Copy CSS' });
+  await expect(copy).toBeDisabled();
   await slider.fill('19');
-  await page.getByRole('button', { name: 'Copy CSS' }).tap();
+  await copy.tap();
   await expect(page.locator('body')).toHaveAttribute(
     'data-copied',
-    /--text-base: 1\.1875rem;/
+    /^#timeline-track .*strong \{ font-size: 1\.1875rem; \}$/
   );
+  await slider.fill('18');
+  await expect(copy).toBeDisabled();
+  await slider.fill('16');
   await page.reload();
   await expect(slider).toHaveValue('18');
 });
@@ -193,12 +226,13 @@ test('the phone preview offers selectable CSS when clipboard access is unavailab
   });
   await page.goto(t.origin + '/demo/?fonts');
   await expect(page.frameLocator('iframe').locator('#portrait')).toBeHidden();
-  await page.getByRole('slider', { name: '--text-3xl' }).fill('40');
+  await page.getByText('Dashboard', { exact: true }).tap();
+  await page.getByRole('slider', { name: 'Ride title' }).fill('40');
   await page.getByRole('button', { name: 'Copy CSS' }).tap();
   const css = page.getByRole('textbox', { name: 'CSS to copy' });
   await expect(css).toBeVisible();
   await expect(css).toBeInViewport({ ratio: 0.9 });
-  await expect(css).toHaveValue(/--text-3xl: 2\.5rem;/);
+  await expect(css).toHaveValue(/#ride-title .*font-size: 2\.5rem;/);
   const selection = () =>
     css.evaluate(
       (el: HTMLTextAreaElement) => el.selectionEnd - el.selectionStart
