@@ -18,7 +18,40 @@ extension AllTests {
             var status: Status
             @Null var sport: String? = nil
             @Null var surface: [String]? = nil
+            @Null var waypoints: [Place]? = nil
             @Null var plan: Plan? = nil
+        }
+
+        struct Place: Encodable {
+            let name: String
+            let kind: String
+            @Null var symbol: String?
+            @Null var note: String?
+            let lat: Double
+            let lon: Double
+            @Null var elevation: Double?
+            @Null var distance: Double?
+            @Null var stop: Double?
+            @Null var cutoff: Double?
+            @Null var unreadableCutoff: String?
+            let hidden: Bool
+            let endsStage: Bool
+
+            init(_ waypoint: Waypoint) {
+                name = waypoint.name
+                kind = waypoint.kind.rawValue
+                symbol = waypoint.symbol
+                note = waypoint.note
+                lat = waypoint.coordinate.latitude
+                lon = waypoint.coordinate.longitude
+                elevation = waypoint.elevation
+                distance = waypoint.distance
+                stop = waypoint.stop
+                cutoff = waypoint.cutoff?.timeIntervalSince1970
+                unreadableCutoff = waypoint.unreadableCutoff
+                hidden = waypoint.hidden
+                endsStage = waypoint.endsStage
+            }
         }
 
         struct Plan: Encodable {
@@ -73,7 +106,7 @@ extension AllTests {
                 let settings = track.settings ?? .defaults
                 files[path] = Entry(
                     status: .read, sport: settings.sport.rawValue, surface: track.savedSurface.map(\.gpxName),
-                    plan: Self.plan(track, settings))
+                    waypoints: track.waypoints.map(Place.init), plan: Self.plan(track, settings))
                 if !track.savedSurface.isEmpty {
                     try await Self.save(track, path, to: folder.appendingPathComponent("saved/" + path))
                 }

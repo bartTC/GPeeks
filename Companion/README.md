@@ -178,11 +178,14 @@ singly:
    to find the same surface and moving time.
 
 The reports are written anew by each run, to `Companion/parity-report/`. Both
-apps have to refuse the same files and agree on the sport and the surface.
-Moving times every 50 m and at the finish, total elapsed time, waypoint arrivals
-and cut-off margins must agree within 0.01 seconds. Both use the same initial
-settings for missing fields and only the surface matches saved in each file.
-Files the Mac app is known to misread are left out.
+apps have to refuse the same files and agree on the sport, the surface and the
+waypoints in their order: name, kind, symbol, note, coordinates, elevation,
+stop, cut-off, whether one is hidden and whether a stage ends there. Positions
+along the track may differ by less than 0.01 m. Moving times every 50 m and at
+the finish, total elapsed time, waypoint arrivals and cut-off margins must agree
+within 0.01 seconds. Both use the same initial settings for missing fields and
+only the surface matches saved in each file. Files the Mac app is known to
+misread are left out.
 
 On GitHub, [Test Parity](../.github/workflows/test-parity.yml) runs each step as
 a job of its own.
