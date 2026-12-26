@@ -416,7 +416,6 @@ and remembers when the rider marks the shortcut as working. `onenter` and
   }
   #shortcut #test-time {
     color: var(--blue);
-    font-variant-numeric: tabular-nums;
   }
   #shortcut #forget-shortcut {
     color: var(--muted);

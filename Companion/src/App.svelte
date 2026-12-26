@@ -175,10 +175,9 @@ to turn upright.
     box-shadow: none;
     background: transparent;
     color: light-dark(#121419, #fafafa);
-    font:
-      600 var(--text-base)/1.3 -apple-system,
-      system-ui,
-      sans-serif;
+    font-size: var(--text-base);
+    font-weight: 600;
+    line-height: 1.3;
     text-align: center;
   }
   #portrait::backdrop {

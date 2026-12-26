@@ -4,6 +4,7 @@
  * one component uses. The style blocks of the components are not in a layer,
  * so a rule there wins over both without needing a stronger selector.
  */
+@import '@fontsource-variable/mona-sans';
 @layer base, components;
 
 /*
@@ -60,8 +61,7 @@
     --text-2xl: 1.75rem;
     --text-3xl: 2.375rem;
     font:
-      100%/1.4 -apple-system,
-      BlinkMacSystemFont,
+      100%/1.4 'Mona Sans Variable',
       system-ui,
       sans-serif;
     letter-spacing: -0.015em;
@@ -84,6 +84,10 @@
   }
   body {
     font-size: var(--text-base);
+    /* For all text, since Mona Sans draws its digits of equal width differently,
+       with a slashed zero. Not beside `font` in :root: the CSS minifier moves it
+       in front, and `font` then resets it. */
+    font-variant-numeric: tabular-nums;
   }
   small {
     font-size: var(--text-xs);
@@ -256,6 +260,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 0.75rem;
     padding: 0.75rem 0.75rem 0.625rem 1.25rem;
   }
   dialog header .round {
@@ -303,7 +308,6 @@
     list-style: none;
     font-size: var(--text-base);
     line-height: 1.28;
-    font-variant-numeric: tabular-nums;
   }
   .stop-list > li {
     position: relative;
@@ -400,7 +404,6 @@
     justify-content: center;
     font-size: var(--text-3xl);
     font-weight: 500;
-    font-variant-numeric: tabular-nums;
   }
   .speed-picker::before {
     content: '';

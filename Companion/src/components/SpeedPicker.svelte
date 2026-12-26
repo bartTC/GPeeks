@@ -294,7 +294,6 @@ the rider, preview the finish, remaining breaks and next waypoint.
     --tint: light-dark(#edf6ff, #132a41);
     display: block;
     font-size: var(--text-base);
-    font-variant-numeric: tabular-nums;
     line-height: 1.35;
   }
   .stop {
@@ -413,7 +412,8 @@ the rider, preview the finish, remaining breaks and next waypoint.
   }
   @media (max-width: 360px) {
     .break-total {
-      padding-inline: 8px;
+      /* The label wraps here. Less padding keeps the button in view. */
+      padding: 4px 8px;
     }
   }
   @media (max-height: 720px) {

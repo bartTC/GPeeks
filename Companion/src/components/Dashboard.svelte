@@ -808,6 +808,13 @@ are the version line, which reloads into an update, and the privacy link.
     }
   }
   @container (max-width: 21rem) {
+    /* The full name has to stay on one line beside the settings button. */
+    .home-header {
+      font-size: var(--text-lg);
+    }
+    .home-header span {
+      font-size: var(--text-base);
+    }
     .ride-info {
       padding-inline: clamp(10px, 50cqw - 139px, 18px);
     }

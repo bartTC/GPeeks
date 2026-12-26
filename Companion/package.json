@@ -12,6 +12,7 @@
     "preview": "vite preview"
   },
   "devDependencies": {
+    "@fontsource-variable/mona-sans": "^6.0.0",
     "@playwright/test": "1.65.2",
     "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "@types/node": "24.19.5",
