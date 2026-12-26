@@ -54,11 +54,14 @@ until Companion has an average.
 
 ### Font sizes
 
-`just companion fonts` opens the simulator with a slider for each
-[text size](DESIGN.md#typography) in `src/app.css`. The sliders use pixels at
-the default 16 px root size. **Show defaults** switches between the original and
-edited sizes without restarting the ride. **Reset all** discards the edits.
-**Copy CSS** copies all seven declarations in rem. Reloading clears the edits.
+`just companion fonts` opens the simulator with separate sliders for labels such
+as waypoint names, time labels and arrival times. Each name follows the size for
+upcoming, active or past waypoints as the ride advances.
+
+The sliders show pixels at the default 16 px root size. **Show defaults**
+switches between the original and edited sizes without restarting the ride.
+**Copy CSS** copies only the changed rules in rem. **Reset all** and reloading
+clear the edits.
 
 ### MapKit
 

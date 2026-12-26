@@ -88,7 +88,7 @@ are the version line, which reloads into an update, and the privacy link.
     // no longer resizes any cell. Retry the full scale on each edit.
     const scale =
       import.meta.env.MODE === 'demo' ? new MutationObserver(fit) : null;
-    scale?.observe(document.documentElement, { attributeFilter: ['style'] });
+    scale?.observe(document.head, { childList: true, subtree: true });
     return () => {
       cancelAnimationFrame(frame);
       resize.disconnect();

@@ -1,56 +1,36 @@
 <!--
 @component
-Edit the shared type scale in a live simulator. A separate document keeps
+Adjust individual labels in a live simulator. A separate document keeps
 the controls usable even when a native dialog covers the ride.
 -->
 <script lang="ts">
   import { tick } from 'svelte';
+  import { fontGroups } from './fontLabels.ts';
 
-  const examples = {
-    xs: 'Time labels, leg lengths',
-    sm: 'Units, ride estimates',
-    base: 'Body text, buttons',
-    lg: 'Arrival times, speed',
-    xl: 'Active waypoint, sheet titles',
-    '2xl': 'Dashboard numbers',
-    '3xl': 'Ride title, distance left'
-  };
-
-  // Use the design guide's 16 px reference so the exported rem values
-  // still respect a different default font size on the rider's phone.
-  const styles = getComputedStyle(document.documentElement);
-  let sizes = $state(
-    Object.entries(examples).map(([role, example]) => {
-      const name = '--text-' + role;
-      const initial = parseFloat(styles.getPropertyValue(name)) * 16;
-      return { name, example, initial, value: initial };
-    })
-  );
+  const groups = $state(fontGroups);
+  const sizes = groups.flatMap((group) => group.labels);
   let frame: HTMLIFrameElement;
   let output = $state<HTMLTextAreaElement>();
-  let root = $state<HTMLElement>();
+  let preview = $state<HTMLStyleElement>();
   let original = $state(false);
   let copy = $state<'ready' | 'copied' | 'manual'>('ready');
-  const changed = $derived(sizes.some((size) => size.value !== size.initial));
-  const warnings = $derived.by(() => {
-    let largest: (typeof sizes)[number] | undefined;
-    return sizes.map((size) => {
-      if (largest && size.value <= largest.value)
-        return `Use a size larger than ${largest.name} (${largest.value} px).`;
-      largest = size;
-      return undefined;
-    });
-  });
   const css = $derived(
-    sizes.map(({ name, value }) => name + ': ' + value / 16 + 'rem;').join('\n')
+    sizes
+      .filter((size) => size.value !== size.initial)
+      .map(
+        ({ selector, property, value }) =>
+          `${selector} { ${property}: ${value / 16}rem; }`
+      )
+      .join('\n')
   );
 
+  function attachPreview() {
+    const doc = frame.contentDocument;
+    if (doc) preview = doc.head.appendChild(doc.createElement('style'));
+  }
+
   $effect(() => {
-    if (!root) return;
-    for (const { name, initial, value } of sizes) {
-      if (original || value === initial) root.style.removeProperty(name);
-      else root.style.setProperty(name, value / 16 + 'rem');
-    }
+    if (preview) preview.textContent = original ? '' : css;
   });
 
   function edit() {
@@ -87,58 +67,50 @@ the controls usable even when a native dialog covers the ride.
     title="Companion simulator"
     src="./"
     bind:this={frame}
-    onload={() => (root = frame.contentDocument?.documentElement)}
+    onload={attachPreview}
   ></iframe>
   <section aria-labelledby="fonts-title">
     <header>
       <h1 id="fonts-title">Font sizes</h1>
-      <button type="button" disabled={!changed} onclick={reset}
-        >Reset all</button
-      >
+      <button type="button" disabled={!css} onclick={reset}>Reset all</button>
     </header>
-    <div>
-      {#each sizes as size, index (size.name)}
-        {const warning = $derived(warnings[index])}
-        <label>
-          <span>
-            <code>{size.name}</code>
-            <small>{size.example}</small>
-          </span>
-          <b class={{ edited: size.value !== size.initial }}>
-            {#if warning}
-              <span
-                id="warning-{index}"
-                role="img"
-                aria-label={warning}
-                title={warning}
-                >⚠︎</span
-              >
-            {/if}
-            {size.value} px
-          </b>
-          <input
-            type="range"
-            min="8"
-            max="52"
-            step="1"
-            aria-label={size.name}
-            aria-describedby={warning ? 'warning-' + index : undefined}
-            aria-valuetext={size.value + ' pixels'}
-            bind:value={size.value}
-            oninput={edit}
-          />
-        </label>
-      {/each}
-    </div>
+    {#each groups as group, index (group.title)}
+      <details open={index < 2}>
+        <summary>{group.title}</summary>
+        {#each group.labels as size (size.name)}
+          <label>
+            {size.name}
+            <b class={{ edited: size.value !== size.initial }}
+              >{size.value} px</b
+            >
+            <input
+              type="range"
+              min="8"
+              max="52"
+              step="1"
+              aria-label={size.name}
+              aria-valuetext={size.value + ' pixels'}
+              bind:value={size.value}
+              oninput={edit}
+            />
+          </label>
+        {/each}
+      </details>
+    {/each}
     <footer>
       <button
         type="button"
-        disabled={!changed}
+        disabled={!css}
         aria-pressed={original}
         onclick={() => (original = !original)}
         >Show defaults</button
       >
-      <button type="button" onclick={copyCSS} aria-live="polite">
+      <button
+        type="button"
+        disabled={!css}
+        onclick={copyCSS}
+        aria-live="polite"
+      >
         {copy === 'copied' ? 'Copied' : 'Copy CSS'}
       </button>
     </footer>
@@ -174,17 +146,19 @@ the controls usable even when a native dialog covers the ride.
     background: var(--paper);
     box-shadow: 0 12px 36px #1613350c;
     width: 100%;
+    height: min(844px, 100dvh - 48px);
   }
   iframe {
-    height: min(844px, 100dvh - 48px);
     border: none;
     box-shadow:
       0 0 0 5px #292933,
       0 18px 48px #16133526;
   }
   section {
-    max-height: calc(100dvh - 48px);
     overflow: auto;
+    display: flex;
+    flex-direction: column;
+    scroll-padding-block: 74px 80px;
     padding-inline: 24px;
     font-variant-numeric: tabular-nums;
     font-size: var(--text-sm);
@@ -209,6 +183,7 @@ the controls usable even when a native dialog covers the ride.
     letter-spacing: -0.035em;
   }
   button,
+  details:has(.edited) summary,
   .edited {
     color: var(--accent);
   }
@@ -216,27 +191,20 @@ the controls usable even when a native dialog covers the ride.
     display: grid;
     grid-template-columns: 1fr auto;
     align-items: center;
-    padding-top: 10px;
+    padding-top: 6px;
+    font-weight: 550;
   }
-  code {
-    font-weight: 600;
-    font-size: var(--text-sm);
+  details + details {
+    border-top: 1px solid var(--line);
   }
-  small {
-    margin-left: 8px;
+  summary {
+    cursor: pointer;
+    line-height: 48px;
+    font-weight: 650;
     color: var(--muted);
-  }
-  b {
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-    gap: 6px;
-    min-width: 4.5rem;
-  }
-  b span {
-    color: var(--orange);
-    font-size: var(--text-lg);
-    line-height: 1;
+    font-size: var(--text-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.055em;
   }
   input {
     grid-column: 1 / -1;
@@ -247,6 +215,7 @@ the controls usable even when a native dialog covers the ride.
     cursor: pointer;
   }
   footer {
+    margin-top: auto;
     bottom: 0;
     padding-block: 18px;
     border-top: 1px solid var(--line);
@@ -262,6 +231,7 @@ the controls usable even when a native dialog covers the ride.
     color: var(--paper);
   }
   textarea {
+    flex: none;
     width: 100%;
     margin-bottom: 18px;
     font-size: var(--text-sm);
@@ -283,6 +253,7 @@ the controls usable even when a native dialog covers the ride.
     }
     section {
       padding-inline: 14px;
+      scroll-padding-block: 54px;
     }
     header,
     footer {

@@ -20,7 +20,7 @@ companion *args:
     [Preview.fonts]
     recipe = "_companion-preview fonts"
     args = "[ngrok] [sim]"
-    help = "Adjust all seven text sizes in the simulator on port 8768. Compare with the defaults and copy the CSS."
+    help = "Adjust font sizes by label in the simulator on port 8768. Compare with the defaults and copy the CSS."
 
     [Preview.ngrok]
     recipe = "_companion-preview ngrok"
