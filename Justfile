@@ -35,6 +35,11 @@ default *args:
 help:
     @just default --tree
 
+# Print shell completions or install automatic Fish completion.
+[positional-arguments]
+completions *args:
+    @just default --completions "$@"
+
 app := justfile_directory() / "GPeeks.app"
 
 import 'Just/Justfile.mac'

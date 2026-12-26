@@ -39,7 +39,7 @@ class MenuTests(unittest.TestCase):
             "clean",
         )
         stubs = "".join(
-            f'\n[positional-arguments]\n{name} *args:\n    @printf "%s\\n" {name} "$@"\n'
+            f'\n[private]\n[positional-arguments]\n{name} *args:\n    @printf "%s\\n" {name} "$@"\n'
             for name in recipes
         )
         (cls.base / "Justfile").write_text(
@@ -163,6 +163,7 @@ class MenuTests(unittest.TestCase):
         overview = self.menu(command="")
         tree = self.menu(command="help")
         self.assertIn("just help", overview)
+        self.assertIn("just completions <fish|zsh>", overview)
         self.assertNotIn("just default", overview)
         self.assertNotIn("test browser", overview)
         for group in ("Applications", "Development", "Distribution"):
@@ -186,6 +187,227 @@ class MenuTests(unittest.TestCase):
         self.assertIn("├", tree)
         self.assertNotIn("\033", tree)
         self.assertIn("\033", self.menu(command="help", color=True))
+
+    def test_completion_scripts(self):
+        for shell in ("fish", "zsh"):
+            script = self.menu(shell, command="completions")
+            self.assertIn("Run all checks except the WebKit browser tests.", script)
+            self.assertNotIn("_companion-preview", script)
+            self.assertNotIn("companion-build", script)
+        error = self.menu("unknown", command="completions", status=2)
+        self.assertIn("fish", error)
+        self.assertIn("zsh", error)
+
+    def assert_root_completions(self, output, separator):
+        root, rest = output.split("---\n", 1)
+        self.assertCountEqual(
+            [line.split(separator, 1)[0] for line in root.splitlines()],
+            [
+                "mac",
+                "companion",
+                "site",
+                "gpx",
+                "skill",
+                "repo",
+                "release",
+                "help",
+                "completions",
+            ],
+        )
+        self.assertIn("Build, run and test the macOS app.", root)
+        return rest
+
+    @unittest.skipUnless(shutil.which("fish"), "Fish is not installed")
+    def test_fish_completion(self):
+        script = self.menu("fish", command="completions")
+        with tempfile.TemporaryDirectory() as other:
+            (Path(other) / "Justfile").write_text("elsewhere:\n    @echo elsewhere\n")
+            result = subprocess.run(
+                ["fish", "--no-config"],
+                cwd=self.base,
+                env=dict(os.environ, OTHER=other),
+                input=script
+                + r"""
+complete -C 'just '
+echo ---
+complete -C 'just compa'
+complete -C 'just --vers'
+complete -C 'just mac run Justf'
+cd Tools
+complete -C 'just companion test '
+complete -C 'just mac help co'
+complete -C 'just mac coverage h'
+complete -C 'just companion sim ngrok '
+complete -C 'just companion format co'
+complete -C 'just companion run ngrok co'
+complete -C 'just mac coverage html co'
+complete -C 'just completions z'
+cd "$OTHER"
+complete -C 'just else'
+complete -C 'just companion test bro'
+""",
+                text=True,
+                capture_output=True,
+                check=True,
+                timeout=15,
+            )
+        self.assertEqual(result.stderr, "")
+        self.assertIn(
+            "fast\tRun all checks except the WebKit browser tests.", result.stdout
+        )
+        rest = self.assert_root_completions(result.stdout, "\t")
+        values = [line.split("\t")[0] for line in rest.splitlines()]
+        self.assertCountEqual(
+            values,
+            [
+                "companion",
+                "--version",
+                "Justfile",
+                "all",
+                "browser",
+                "fast",
+                "setup",
+                "watch",
+                "code quality",
+                "html",
+                "fonts",
+                "zsh",
+                "elsewhere",
+            ],
+        )
+
+    @unittest.skipUnless(shutil.which("fish"), "Fish is not installed")
+    def test_fish_autoload(self):
+        with tempfile.TemporaryDirectory() as folder:
+            home = Path(folder)
+            other = home / "other checkout"
+            other.mkdir()
+            shutil.copy(self.base / "Justfile", other)
+            shutil.copytree(self.base / "Just", other / "Just")
+            mac = other / "Just/Justfile.mac"
+            mac.write_text(
+                mac.read_text().replace("[Development.run]", "[Development.launch]")
+            )
+            # Only the installed reader is trusted. The other checkout has no Python helper.
+            env = dict(
+                os.environ,
+                XDG_DATA_HOME=str(home / "data"),
+                XDG_CONFIG_HOME=str(home / "config"),
+                OTHER=str(other),
+            )
+            # Changing Fish's data directory also redirects mise's uv shim.
+            for kind, fallback in (("DATA", ".local/share"), ("CONFIG", ".config")):
+                base = os.environ.get(f"XDG_{kind}_HOME") or Path.home() / fallback
+                env.setdefault(f"MISE_{kind}_DIR", str(Path(base) / "mise"))
+
+            def install(action):
+                return subprocess.run(
+                    ["just", "completions", "fish", action],
+                    cwd=self.base,
+                    env=env,
+                    text=True,
+                    capture_output=True,
+                    timeout=30,
+                    check=False,
+                )
+
+            def fresh_shell(commands):
+                result = subprocess.run(
+                    ["fish", "-c", commands],
+                    cwd=self.base,
+                    env=env,
+                    text=True,
+                    capture_output=True,
+                    timeout=15,
+                    check=True,
+                )
+                self.assertEqual(result.stderr, "")
+                return [line.split("\t")[0] for line in result.stdout.splitlines()]
+
+            result = install("--install")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(install("--install").returncode, 0)
+            self.assertCountEqual(
+                fresh_shell('complete -C "just "'),
+                [
+                    "mac",
+                    "companion",
+                    "site",
+                    "gpx",
+                    "skill",
+                    "repo",
+                    "release",
+                    "help",
+                    "completions",
+                ],
+            )
+            self.assertEqual(
+                fresh_shell('complete -C "just mac ru"'), ["run", "run-language"]
+            )
+            self.assertEqual(
+                fresh_shell(r"""
+complete -C 'just companion test br'
+complete -C 'just --vers'
+complete -C 'just mac run Justf'
+complete -C 'just companion format co'
+cd "$OTHER/Just"
+complete -C 'just mac lau'
+string replace '[Development.launch]' '[Development.startup]' < Justfile.mac > edited
+mv edited Justfile.mac
+complete -C 'just mac sta'
+cd ../..
+echo 'other-project:' > Justfile
+complete -C 'just other-pro'
+"""),
+                [
+                    "browser",
+                    "--version",
+                    "Justfile",
+                    "launch",
+                    "startup",
+                    "other-project",
+                ],
+            )
+            self.assertEqual(install("--uninstall").returncode, 0)
+            target = home / "data/fish/vendor_completions.d/just.fish"
+            self.assertFalse(target.exists())
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text("# existing completion\n")
+            self.assertNotEqual(install("--install").returncode, 0)
+            self.assertEqual(target.read_text(), "# existing completion\n")
+
+    @unittest.skipUnless(shutil.which("zsh"), "Zsh is not installed")
+    def test_zsh_completion(self):
+        script = self.menu("zsh", command="completions")
+        result = subprocess.run(
+            ["zsh", "-f"],
+            cwd=self.base,
+            input="autoload -Uz compinit; compinit -D\n"
+            + script
+            + r"""
+_describe() { print -rl -- "${(@P)2}" }
+cd Tools
+words=(just ''); CURRENT=2
+${_comps[just]}
+print -r -- ---
+words=(just site test ''); CURRENT=4
+${_comps[just]}
+words=(just companion build ''); CURRENT=4
+${_comps[just]}
+words=(just mac help ''); CURRENT=4
+${_comps[just]}
+""",
+            text=True,
+            capture_output=True,
+            check=True,
+            timeout=15,
+        )
+        self.assertEqual(result.stderr, "")
+        self.assert_root_completions(result.stdout, ":")
+        self.assertIn("live:Run unit and browser tests", result.stdout)
+        self.assertIn("sim:Build the standalone simulator", result.stdout)
+        self.assertIn("ui automation:", result.stdout)
+        self.assertNotIn("publish:", result.stdout)
 
     def test_other_menus(self):
         self.assertIn("just release publish", self.menu(command="release"))

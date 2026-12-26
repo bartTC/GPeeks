@@ -4,7 +4,7 @@
 companion *args:
     [Preview.run]
     recipe = "_companion-preview run"
-    args = "[ngrok]"
+    flags = ["ngrok"]
     help = """
     Start the phone app on port 8766. Open the local link on your Mac or scan the QR code with a phone on the same Wi-Fi network.
 
@@ -14,17 +14,17 @@ companion *args:
 
     [Preview.sim]
     recipe = "_companion-preview sim"
-    args = "[ngrok] [fonts]"
+    flags = ["ngrok", "fonts"]
     help = "Simulate a ride on port 8767. Open the timeline to control playback, time and GPS reception."
 
     [Preview.fonts]
     recipe = "_companion-preview fonts"
-    args = "[ngrok] [sim]"
+    flags = ["ngrok", "sim"]
     help = "Adjust all seven text sizes in the simulator on port 8768. Compare with the defaults and copy the CSS."
 
     [Preview.ngrok]
     recipe = "_companion-preview ngrok"
-    args = "[sim] [fonts]"
+    flags = ["sim", "fonts"]
     help = "Use a private HTTPS tunnel for GPS and offline tests. Requires a configured ngrok CLI. Keep the link and QR code private."
 
     [Build.build]
@@ -41,7 +41,7 @@ companion *args:
 
     [Tests.test]
     recipe = "companion-test"
-    args = "[all]"
+    flags = ["all"]
     help = "Run static checks, builds, unit tests, preview server tests and browser tests."
 
     [Tests."test fast"]
