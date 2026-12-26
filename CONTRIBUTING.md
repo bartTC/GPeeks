@@ -407,6 +407,24 @@ menu opens its own help when called without arguments. For example, `just mac`
 shows Mac commands and `just mac help tests` shows only the Tests group. Group
 names are case-insensitive. Use `just --help` for just itself.
 
+### Tab completion
+
+Run `just completions fish --install` once from a trusted checkout. In a new
+Fish session, try Tab after `just companion test ` or `just mac help `. Fish
+reads the current project's `just --dump` on demand. It reuses the suggestions
+until the dump changes, including when switching worktrees. It runs no project
+recipes. Other projects, file arguments and just options use native just
+completion.
+
+The installer puts `fish/vendor_completions.d/just.fish` and
+`just-menu/just-menu.py` under `$XDG_DATA_HOME` (usually `~/.local/share`). It
+leaves startup files alone. Run the installer again to update the reader, or
+`just completions fish --uninstall` to remove both files.
+
+For a snapshot in the current session only, run `just completions fish | source`
+or, in Zsh after `compinit`, `source <(just completions zsh)`. Reload a snapshot
+after a menu change or when switching worktrees.
+
 ### Grouping related commands
 
 The [Justfile](Justfile) defines the overview and imports one file per menu from
@@ -444,6 +462,11 @@ argument, such as `<language> [file]`. Angle brackets mark required values,
 square brackets mark optional ones and `[filters...]` allows any number of
 values. Only use an ellipsis with a variadic recipe. Mark target recipes
 `[private]` to keep them callable without listing them twice.
+
+For optional literal words such as `ngrok`, set `flags = ["ngrok"]`. The menu
+displays `[ngrok]` and offers the word on Tab. For alternatives in the first
+argument use `args = "[report|html]"`. Completions and the tree read the same
+menu definitions.
 
 For a separate file per app, put the menu and its target recipes together in
 `Just/Justfile.docs` and add `import 'Just/Justfile.docs'` to the root Justfile.

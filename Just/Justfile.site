@@ -33,7 +33,8 @@ site *args:
 
     [Tests.test]
     recipe = "site-test"
-    args = "[all] [filters...]"
+    flags = ["all"]
+    args = "[filters...]"
     help = "Check test types, build the site and run unit, build and WebKit tests. Use all before filters."
 
     [Tests."test unit"]
