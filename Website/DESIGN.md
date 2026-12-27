@@ -1111,11 +1111,11 @@ a page of this site and ↗ for a repository file or another site.
 
 ### Documentation articles
 
-Render `Documentation/*.md` and the repository's `CONTRIBUTING.md` in place. The
-latter appears at `/docs/contributing/` under its own heading, “Working on
-GPeeks”. Keep the dark band compact with “Documentation” and a link back to all
-articles. Use the first heading once, above the article on white. Set the text
-in `.prose` in Text large at up to 800 px.
+Render `Documentation/*.md` except `Documentation/AGENTS.md` in place. The
+repository's `CONTRIBUTING.md` appears at `/docs/contributing/` under its own
+heading, “Working on GPeeks”. Keep the dark band compact with “Documentation”
+and a link back to all articles. Use the first heading once, above the article
+on white. Set the text in `.prose` in Text large at up to 800 px.
 
 Use [ArticleNav](#articlenav) on the left from tablet width. Keep the same order
 as the overview and include only links within `/docs/`. When switching articles

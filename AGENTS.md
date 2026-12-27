@@ -20,13 +20,15 @@ affects, even when working from the repository root or in a shared directory.
   Companion tests.
 - [Website](Website/AGENTS.md) covers Astro pages, the style guide, website
   tests, documentation rendering and the development server.
+- [Documentation](Documentation/AGENTS.md) covers writing and maintaining
+  articles, decisions, known issues and device references.
 
-For shared GPX changes, read both app guides. For work in `Documentation/`, read
-the guide for the product being documented. Paths in commands are relative to
-the repository root.
-
-Before drafting or revising public documentation for GPeeks or Companion, read
-and follow [Writing documentation](#writing-documentation).
+For shared GPX changes, read both app guides. Before writing or revising public
+documentation, read the documentation guide and the guide for the product being
+documented. The
+[rules for definition lists and tables](Documentation/AGENTS.md#definition-lists-and-tables)
+apply to every Markdown file. Paths in commands are relative to the repository
+root.
 
 ## Language
 
@@ -147,128 +149,6 @@ Good:
 # Ubuntu 24.04's packaged just is too old for our Justfile, so install
 # it from Homebrew, which is on the runner image but not on PATH.
 ```
-
-## Writing documentation
-
-The public articles in `Documentation/` are a technical reference for GPeeks and
-Companion. Write in plain English. A reader who knows the route should be able
-to work out how the app arrived at a result without reading the source. Use
-[Surface](Documentation/surface.md),
-[Time estimate](Documentation/time-estimate.md) and
-[Speed and moving time](Documentation/companion-speed.md) as models.
-
-- Describe how the system works, not how the interface looks or is used. This
-  holds for the Mac app and Companion alike. The interface has to explain
-  itself. Leave out which view shows a value, what a click or tap opens, and
-  colours, symbols and animations. The label of a setting or value may be used
-  as its name. Rules for the interface of Companion belong in
-  [DESIGN.md](Companion/DESIGN.md). A change to the interface alone needs no
-  documentation. Only an article about rendering, such as
-  [Rendering and performance](Documentation/companion-performance.md), describes
-  how a view is drawn.
-- Keep each article focused on the product it documents. Mention another product
-  only when its data or behaviour affects the result being explained. Keep
-  website demos and the settings of their sample GPX files on the website. Make
-  worked examples self-contained by stating the inputs in the article.
-- Name articles and sections after the data, calculation or behaviour they
-  explain. “How Companion handles GPX files” covers which points count, which
-  settings the file supplies and what can be calculated when data is missing.
-  Avoid task headings such as “Open a ride” and first-person FAQ questions.
-- Write without “you”, “your”, “we” and “our”. Make the app, the file, the route
-  or the value the subject, and call people the athlete, the rider or the user.
-  Leave out asides, invitations and praise. Quoted questions to an assistant
-  keep their words.
-- Omit onboarding, step-by-step instructions, support FAQs and troubleshooting
-  checklists. Describe a setting by its effect on the result. For a known
-  limitation, give the conditions that trigger it and the observable
-  consequence.
-- Start with what the result means and what it affects. Then follow the data
-  from its source through the calculation to the result. Give the reason for a
-  rule where it helps explain the outcome.
-- For an external service or device integration, state what triggers a request,
-  what data crosses the boundary, what the app can verify and what happens when
-  the service is unavailable.
-- Use the words in the [glossary](Documentation/glossary.md) and the labels in
-  the app. Explain a technical term when it first occurs.
-- Give the units, defaults and exact thresholds. Say what happens at the
-  boundary. For example, with a waypoint radius of 100 m, a rider who has
-  reached the waypoint is still there at 150 m. On a straight road the next leg
-  has begun at 151 m past it.
-- Use a worked example with numbers the reader can check. A short formula, table
-  or diagram can make a rule easier to follow. Explain what each quantity or
-  mark means. Leave out diagrams of the interface.
-- Distinguish measurements, estimates and assumptions. Say where the result can
-  be wrong and what the app does with missing or ambiguous data. Check the rules
-  and examples against the implementation. Keep source names in a short code
-  reference where useful.
-
-### Definition lists and tables
-
-In every Markdown file, use a definition list for a key/value structure: a term
-and what it means, such as a recipe, a folder or a setting and its description.
-Use a table only for true tabular data, where several columns are compared
-across rows. Two columns of a name and its description are a definition list.
-
-Leave a blank line between the term and its definition. Without it, the
-formatter joins the two into one line. Keep each term on one line.
-
-Give the list a heading by making the first entry bold, both the term and the
-definition. The website renders that entry like the header of a table.
-
-```markdown
-**Recipe**
-
-: **What it does**
-
-`just mac build`
-
-: Only builds `GPeeks.app`.
-```
-
-### Keeping documentation current
-
-`README.md` lists the documents. `CONTRIBUTING.md` lists the related changes to
-make. Use `Documentation/glossary.md` for terminology. Update the relevant
-article whenever a threshold, a list of tags or a calculation changes.
-
-### Recording decisions
-
-Write `Documentation/decisions.md` for people who plan, ride, walk or share
-routes. Include a choice only if knowing the reason helps someone interpret a
-result, understand a limitation or decide what to expect from the app. Name the
-goal or trade-off in the heading. Lead with the reason for the choice, then
-explain the alternative considered, why it fell short and what the chosen
-approach costs. For example, protecting route privacy justifies downloading
-whole regions for local searches. Saying only that the Mac reads OpenStreetMap
-data leaves the decision unexplained.
-
-Keep the entry short. Link to the relevant article for current behaviour,
-calculations and examples. If the text only describes how the app works, move it
-there. Explain implementation choices in a comment beside the code, especially
-when a future maintainer might undo a workaround. Use
-`Documentation/architecture.md` for relationships across components. Check the
-rationale against the code, history or an explicit decision. Never invent a
-reason or a rejected alternative. Reasons for the changelog, releases, the
-website, tooling or how we work belong in the commit message. Leave release
-steps, build instructions and test procedures in `CONTRIBUTING.md`. Keep small
-interface choices such as key assignments and which lists start collapsed beside
-the code that implements them.
-
-### Known issues
-
-Use [Known issues](Documentation/known-issues.md) for both apps. Record a shared
-limitation once, with the effects on each app in the same section. Give a worked
-example when the result is surprising. A straightforward display defect can stay
-brief. Remove resolved limitations. Track open work in GitHub issues. There is
-no `TODO.md`.
-
-In both Decisions and Known issues, start each level-two section with **Mac**,
-**Companion** or **Mac & Companion** on its own line. When a decision explains a
-limitation, use the same label and a stable marker such as
-`<!-- decision: overnight-recovery -->` below it in both sections. Link the
-sections in both directions. Unrelated entries need no marker. Run
-`just website test fast decisions.test.ts` to check the scope, markers and
-links. Review the meaning and numbers across the articles by hand.
 
 ## Changelog
 

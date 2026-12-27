@@ -6,7 +6,11 @@ import { glob } from 'astro/loaders';
 const docs = defineCollection({
 	loader: glob({
 		base: '..',
-		pattern: ['Documentation/*.md', 'CONTRIBUTING.md'],
+		pattern: [
+			'Documentation/*.md',
+			'!Documentation/AGENTS.md',
+			'CONTRIBUTING.md',
+		],
 		// Both locations share the flat /docs/<name>/ URL space.
 		generateId: ({ entry }) => basename(entry, '.md').toLowerCase(),
 	}),

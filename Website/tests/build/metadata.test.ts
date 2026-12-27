@@ -44,6 +44,7 @@ function locations(path: string) {
 }
 
 test('robots and the sitemap include exactly the public pages', () => {
+	expect(indices).not.toContain('docs/agents/index.html');
 	expect(setting('CFBundleDisplayName')).toBe(product.name);
 	expect(read('dist/robots.txt')).toContain(
 		'Sitemap: ' + site + 'sitemap-index.xml',

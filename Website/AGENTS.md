@@ -73,7 +73,8 @@ user.
 Keep the website's Node dependencies and `package.json` in `Website/`.
 `Website/src/content.config.ts` reads articles directly from `Documentation/`.
 The first heading supplies the title. Follow the
-[writing guidelines](../AGENTS.md#writing-documentation) for article changes.
+[writing guidelines](../Documentation/AGENTS.md#writing-documentation) for
+article changes.
 
 Use [DESIGN.md](DESIGN.md) for pages, components and screenshots. Record new
 design decisions there and keep shared values in
