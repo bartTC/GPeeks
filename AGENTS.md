@@ -18,8 +18,8 @@ affects, even when working from the repository root or in a shared directory.
 - [Companion](Companion/AGENTS.md) covers the phone app, simulator, preview
   server in `Companion/tools/`, QR generator and screenshots in `Tools/` and
   Companion tests.
-- [Website](Website/AGENTS.md) covers Astro pages, the style guide, site tests,
-  documentation rendering and the development server.
+- [Website](Website/AGENTS.md) covers Astro pages, the style guide, website
+  tests, documentation rendering and the development server.
 
 For shared GPX changes, read both app guides. For work in `Documentation/`, read
 the guide for the product being documented. Paths in commands are relative to
@@ -267,8 +267,8 @@ In both Decisions and Known issues, start each level-two section with **Mac**,
 limitation, use the same label and a stable marker such as
 `<!-- decision: overnight-recovery -->` below it in both sections. Link the
 sections in both directions. Unrelated entries need no marker. Run
-`just site test fast decisions.test.ts` to check the scope, markers and links.
-Review the meaning and numbers across the articles by hand.
+`just website test fast decisions.test.ts` to check the scope, markers and
+links. Review the meaning and numbers across the articles by hand.
 
 ## Changelog
 

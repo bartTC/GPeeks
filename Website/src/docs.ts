@@ -47,14 +47,14 @@ function changelogDocs() {
 			id: 'mac-changelog',
 			source: 'CHANGELOG.md',
 			title: 'Mac Changelog',
-			description: 'What’s new in the Mac app, by version.',
+			description: 'What’s new in GPeeks for Mac, by version.',
 			contents: mac,
 		},
 		{
 			id: 'companion-changelog',
 			source: 'CHANGELOG.md#companion',
 			title: 'Companion Changelog',
-			description: 'What’s new in the phone app, by month.',
+			description: 'What’s new in Companion, by month.',
 			contents: companion,
 		},
 		{

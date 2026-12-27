@@ -28,7 +28,7 @@ class MenuTests(unittest.TestCase):
             "test-app",
             "ui",
             "screenshot-window",
-            "site-test",
+            "website-test",
             "fixture",
             "parity",
             "skill-zip",
@@ -138,7 +138,7 @@ class MenuTests(unittest.TestCase):
     def test_terminal_colors(self):
         output = self.menu(color=True)
         self.assertIn("\033[1;36mrun\033", output)
-        self.assertIn("\033[38;5;248mStart the phone app", output)
+        self.assertIn("\033[38;5;248mStart Companion", output)
         self.assertIn("[ngrok]", output)
         self.assertEqual(self.menu(color="disabled"), self.menu())
 
@@ -160,7 +160,7 @@ class MenuTests(unittest.TestCase):
                 lines = self.menu(width=width).splitlines()
                 self.assertLessEqual(max(map(len, lines)), width)
                 first = next(
-                    i for i, line in enumerate(lines) if "Start the phone app" in line
+                    i for i, line in enumerate(lines) if "Start Companion" in line
                 )
                 end = next(
                     i for i, line in enumerate(lines) if "just companion sim " in line
@@ -222,7 +222,7 @@ class MenuTests(unittest.TestCase):
         for name, example in [
             ("mac", "run-language <language> [file]"),
             ("companion", "fonts [ngrok]"),
-            ("site", "test live [filters...]"),
+            ("website", "test live [filters...]"),
             ("gpx", "open <name>"),
             ("skill", "zip"),
             ("repo", "worktree <name>"),
@@ -257,7 +257,7 @@ class MenuTests(unittest.TestCase):
             [
                 "mac",
                 "companion",
-                "site",
+                "website",
                 "gpx",
                 "skill",
                 "repo",
@@ -266,7 +266,7 @@ class MenuTests(unittest.TestCase):
                 "completions",
             ],
         )
-        self.assertIn("Build, run and test the macOS app.", root)
+        self.assertIn("Build, run and test GPeeks for Mac.", root)
         return rest
 
     @unittest.skipUnless(shutil.which("fish"), "Fish is not installed")
@@ -384,7 +384,7 @@ complete -C 'just companion test bro'
                 [
                     "mac",
                     "companion",
-                    "site",
+                    "website",
                     "gpx",
                     "skill",
                     "repo",
@@ -446,7 +446,7 @@ cd Just
 words=(just ''); CURRENT=2
 ${_comps[just]}
 print -r -- ---
-words=(just site test ''); CURRENT=4
+words=(just website test ''); CURRENT=4
 ${_comps[just]}
 words=(just companion build ''); CURRENT=4
 ${_comps[just]}
@@ -478,9 +478,9 @@ ${_comps[just]}
             ("mac", ("ui", "commands"), ["ui", "help"]),
             ("mac", ("screenshots", "window", "map"), ["screenshot-window", "map"]),
             (
-                "site",
+                "website",
                 ("test", "live", "-t", "two words"),
-                ["site-test", "live", "-t", "two words"],
+                ["website-test", "live", "-t", "two words"],
             ),
             ("gpx", ("list",), ["fixture"]),
             ("gpx", ("parity", "swift"), ["parity", "swift"]),

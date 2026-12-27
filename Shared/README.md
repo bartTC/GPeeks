@@ -31,8 +31,8 @@ export in the repository.
 - `icon-192.png` and `icon-512.png` are the 192 and 512 px PNG exports for the
   [Companion manifest](../Companion/public/manifest.webmanifest).
 
-After replacing the exports, run `just site test` and `just companion test`. The
-build watch paths are listed in the
+After replacing the exports, run `just website test` and `just companion test`.
+The build watch paths are listed in the
 [website README](../Website/README.md#build-watch-paths) and
 [Companion README](../Companion/README.md#build-watch-paths).
 

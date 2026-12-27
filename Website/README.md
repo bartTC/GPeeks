@@ -13,8 +13,8 @@ repository root. The first start or build installs dependencies. After a
 lockfile change, run `npm ci --prefix Website`.
 
 ```sh
-just site start    # http://localhost:4321/
-just site status   # check the server from another terminal
+just website start    # http://localhost:4321/
+just website status   # check the server from another terminal
 ```
 
 Astro watches for changes. Keep the server running for live tests and watch
@@ -57,7 +57,7 @@ unavailable, both pages draw the tracks locally.
 
 : Tailwind theme and shared styles
 
-Run `just site format` for Astro, TypeScript, JavaScript, CSS and JSON. Run
+Run `just website format` for Astro, TypeScript, JavaScript, CSS and JSON. Run
 `just repo format docs` for Markdown. Both use the shared Oxfmt configuration.
 
 Check the [local style guide](http://localhost:4321/styleguide/) before adding a
@@ -162,8 +162,8 @@ social previews and structured data.
 ## Build for distribution
 
 ```sh
-just site build     # write Website/dist/ without starting a server
-just site preview   # rebuild and serve the static output
+just website build     # write Website/dist/ without starting a server
+just website preview   # rebuild and serve the static output
 ```
 
 The download page fetches public GitHub releases at build time. If the request
@@ -220,12 +220,12 @@ including accessibility checks with axe. Run the same checks from the repository
 root.
 
 ```sh
-just site test setup        # install WebKit once per Playwright version
-just site test              # type-check tests, build and run all three projects
-just site test unit         # unit tests without a build
-just site test fast         # type-check tests, build and run unit and build tests
-just site test browser      # build and run WebKit tests
-just site test browser lightbox  # filter by test filename
+just website test setup        # install WebKit once per Playwright version
+just website test              # type-check tests, build and run all three projects
+just website test unit         # unit tests without a build
+just website test fast         # type-check tests, build and run unit and build tests
+just website test browser      # build and run WebKit tests
+just website test browser lightbox  # filter by test filename
 ```
 
 The [test server](tests/support/server.ts) serves one build of `Website/dist/`
@@ -234,14 +234,15 @@ to the shared GPX fixtures also trigger the website workflow.
 
 ### Live tests
 
-With `just site start` already running, use `just site test live styleguide` for
-a single check or `just site test watch picture-steps` to rerun tests on
-changes. Both commands accept Vitest filters. Without a filter they run the unit
-and browser projects. Set `SITE_URL` if the server uses a different address. The
-accessibility suite takes its list of pages from `Website/dist/`, so it needs a
-current `just site build` even in live mode.
+With `just website start` already running, use
+`just website test live styleguide` for a single check or
+`just website test watch picture-steps` to rerun tests on changes. Both commands
+accept Vitest filters. Without a filter they run the unit and browser projects.
+Set `SITE_URL` if the server uses a different address. The accessibility suite
+takes its list of pages from `Website/dist/`, so it needs a current
+`just website build` even in live mode.
 
-`just site time-analysis` runs the model tests and the interactive time
+`just website time-analysis` runs the model tests and the interactive time
 breakdown against the running site.
 
 See [Design checks](DESIGN.md#checks) for responsive layouts, keyboard access

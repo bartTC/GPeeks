@@ -73,7 +73,7 @@ worktree name:
             cp -p "$file" "$dir/$file"
         done
     cd "$dir"
-    just _companion-install _site-install
+    just _companion-install _website-install
     echo
     echo "Ready: cd $PWD"
 

@@ -1,4 +1,4 @@
-# Preview, build and test the phone app and simulator.
+# Build and test Companion and its simulator.
 [positional-arguments]
 [script("just-more")]
 companion *args:
@@ -6,7 +6,7 @@ companion *args:
     recipe = "_companion-preview run"
     flags = ["ngrok"]
     help = """
-    Start the phone app on port 8766. Open the local link on your Mac or scan the QR code with a phone on the same Wi-Fi network.
+    Start Companion on port 8766. Open the local link on your Mac or scan the QR code with a phone on the same Wi-Fi network.
 
     The preview rebuilds when you edit a file. Reload the page to see the changes. If a build fails, the last working version stays available.
     Press Ctrl+C to stop the server.
@@ -29,7 +29,7 @@ companion *args:
 
     [Build.build]
     recipe = "companion-build"
-    help = "Build the installable phone app in Companion/dist/ without starting a server."
+    help = "Build Companion in Companion/dist/ without starting a server."
 
     [Build."build sim"]
     recipe = "companion-build sim"

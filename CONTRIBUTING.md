@@ -65,7 +65,7 @@ taken of, and the pictures themselves, in `en`: they are taken in English only.
 
 `Website`
 
-: The website, an Astro site; everything of Node is in this folder.
+: The Astro website, including its Node.js dependencies.
 
 `Contrib/Skills`
 
@@ -127,7 +127,7 @@ something GPeeks or Companion is known to get wrong
 : [Known issues](Documentation/known-issues.md) and the affected app's tests.
 When a [decision](Documentation/decisions.md) explains the limitation, link the
 two sections and check their product labels and markers with
-`just site test fast decisions.test.ts`.
+`just website test fast decisions.test.ts`.
 
 a word for a thing
 
@@ -268,7 +268,7 @@ just mac ui stop
 
 - `swift format` with the rules in `.swift-format` formats the code; the hooks
   run it, the linter and the tests at each commit.
-  [Test App](.github/workflows/test-app.yml) runs the linter and the tests again
+  [Test Mac](.github/workflows/test-app.yml) runs the linter and the tests again
   on GitHub and opens every fixture in the app as `just mac smoke` does, at each
   push and pull request that changes a file they read. Add a file outside the
   app to its `paths` when a test starts to read it.
@@ -279,10 +279,10 @@ just mac ui stop
 - [Test Parity](.github/workflows/test-parity.yml) checks that both apps read
   the same GPX files alike, as
   [`just gpx parity`](Companion/README.md#gpx-parity) does. The app release
-  calls only Test App.
-- [Test Website](.github/workflows/test-website.yml) builds the site and checks
-  release history, metadata, interactions and accessibility. Run
-  `just site test` locally with [WebKit installed](Website/README.md#tests).
+  calls only Test Mac.
+- [Test Website](.github/workflows/test-website.yml) builds the website and
+  checks release history, metadata, interactions and accessibility. Run
+  `just website test` locally with [WebKit installed](Website/README.md#tests).
 - [Test Skill](.github/workflows/test-skill.yml) checks the ZIP, versioning and
   both GPX scripts with Python. Run `just skill zip` after editing the skill,
   then `just skill test` to check the download.
@@ -342,7 +342,7 @@ The tag starts `.github/workflows/release.yml`, five jobs one after the other:
    version, and the tag must be on `main`. A tag pushed without
    `just release publish`, with the changelog or `Info.plist` forgotten, ends
    the run here, within seconds.
-2. **tests**: the workflow Test App (`test-app.yml`), whatever files changed:
+2. **tests**: the workflow Test Mac (`test-app.yml`), whatever files changed:
    the tests, the linter, and every fixture in the app.
 3. **build**: `just release build` builds `GPeeks.app` for Apple silicon and
    Intel, with the number of commits as its build number, the hardened runtime
@@ -549,7 +549,7 @@ preview. See [Run Companion](Companion/README.md#run-companion).
 all or those with a word in their name, into `Companion/screenshots` and opens a
 page with all of them (`Tools/companion-screenshots.mjs`). Not in git.
 
-`just site start`, `just site build`, `just site preview`
+`just website start`, `just website build`, `just website preview`
 
 : Serves the website in `Website` for working on it; builds it into
 `Website/dist`; builds it and serves what was built.
@@ -563,7 +563,7 @@ page with all of them (`Tools/companion-screenshots.mjs`). Not in git.
 : `swift format` by the rules in `.swift-format`, and what the formatter cannot
 fix.
 
-`just repo format docs`, `just companion format`, `just site format`
+`just repo format docs`, `just companion format`, `just website format`
 
 : Run Oxfmt on Markdown, Companion code or website code. The hooks use the same
 settings.

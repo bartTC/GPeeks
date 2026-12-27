@@ -64,7 +64,7 @@
 # =========
 # - By hand: Actions › Release › Run workflow, with a branch selected.
 # - The version is the one in Info.plist.
-# - The tests are not part of it. For a pull request Test App runs them, if a
+# - The tests are not part of it. For a pull request Test Mac runs them, if a
 #   file in its own `paths` changed; a run by hand has none.
 # - A pull request from a fork skips build, since it gets no secrets.
 #

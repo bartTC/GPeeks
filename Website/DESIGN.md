@@ -1391,7 +1391,7 @@ the live style guide.
    `src/styleguide/Styleguide.astro`. Use the component name as the fragment in
    a direct link, for example
    [PictureSteps](http://localhost:4321/styleguide/#PictureSteps).
-4. With the development server running, run `just site test live styleguide`
+4. With the development server running, run `just website test live styleguide`
    from the repository root to check the catalogue and interactions.
 
 ### Open decisions
@@ -1401,9 +1401,9 @@ appearance with dark contour bands.
 
 ## Checks
 
-Choose checks for the layout or interaction that changed. Run `just site build`
-from the repository root. The browser checks below use the development server
-the user runs with `just site start`.
+Choose checks for the layout or interaction that changed. Run
+`just website build` from the repository root. The browser checks below use the
+development server the user runs with `just website start`.
 
 ### Responsive layout
 
@@ -1423,7 +1423,7 @@ the user runs with `just site start`.
 - Check the first view without JavaScript. Follow the links and read the initial
   caption. With reduced motion enabled, check the still versions of the waypoint
   menu and assistant conversation.
-- Run `just site test browser accessibility`. Check the
+- Run `just website test browser accessibility`. Check the
   [accessibility rules](#accessibility) in the affected examples by hand too.
 
 ### Content and pictures
@@ -1438,11 +1438,12 @@ the user runs with `just site start`.
   as in the page. Switch steps quickly and verify that the final picture and
   caption belong together.
 - Follow each reference to its intended section. For changes to documentation
-  links, run `just site test live docs-links`.
+  links, run `just website test live docs-links`.
 
 ### Component catalogue
 
 Open the [local style guide](http://localhost:4321/styleguide/). Find the
 component by group and by page. Check the summary, expanded rules and live
-example against the place where it is used. Run `just site test live styleguide`
-after changing the catalogue or a shared component.
+example against the place where it is used. Run
+`just website test live styleguide` after changing the catalogue or a shared
+component.

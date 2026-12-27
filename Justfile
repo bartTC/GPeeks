@@ -5,14 +5,14 @@
 default *args:
     [Applications.mac]
     recipe = "mac"
-    help = "Build, run and test the macOS app."
+    help = "Build, run and test GPeeks for Mac."
 
     [Applications.companion]
     recipe = "companion"
-    help = "Preview, build and test the phone app and simulator."
+    help = "Build and test Companion and its simulator."
 
-    [Applications.site]
-    recipe = "site"
+    [Applications.website]
+    recipe = "website"
     help = "Develop, build and test the website."
 
     [Development.gpx]
@@ -44,7 +44,7 @@ app := justfile_directory() / "GPeeks.app"
 
 import 'Just/Justfile.mac'
 import 'Just/Justfile.companion'
-import 'Just/Justfile.site'
+import 'Just/Justfile.website'
 import 'Just/Justfile.gpx'
 import 'Just/Justfile.skill'
 import 'Just/Justfile.repo'

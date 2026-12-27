@@ -24,27 +24,28 @@ warn the user before proceeding and suggest a compliant alternative.
 
 ## Development server
 
-The user starts the website with `just site start` in their own terminal. Do not
-start, stop or restart it, or start an Astro server in the background
+The user starts the website with `just website start` in their own terminal. Do
+not start, stop or restart it, or start an Astro server in the background
 (`astro dev --background`, `astro preview`). Check whether it is running with
-`just site status`. Ask the user for logs from their terminal if needed. To view
-a page, use the running server. If it is stopped, ask the user to start it.
+`just website status`. Ask the user for logs from their terminal if needed. To
+view a page, use the running server. If it is stopped, ask the user to start it.
 
-Use `just site logs` for logs from a background instance. Leave
-`just site start`, `just site stop` and `just site preview` to the user.
+Use `just website logs` for logs from a background instance. Leave
+`just website start`, `just website stop` and `just website preview` to the
+user.
 
 ## Building and testing
 
-- Use `just site format` for website code and `just repo format docs` for
-  Markdown. Run `just site test` to check a static build independently of the
+- Use `just website format` for website code and `just repo format docs` for
+  Markdown. Run `just website test` to check a static build independently of the
   development server.
-- Run `just site build` before committing website changes. It builds
+- Run `just website build` before committing website changes. It builds
   `Website/dist/` without starting a server.
 - Run `just repo icons` to export the iOS home screen icon after the app icon
   changes.
 - Use [Vitest and WebKit](README.md#tests). Put calculations in `tests/unit/`,
   checks of generated files in `tests/build/` and interactions in
-  `tests/browser/`. Use `just site test setup` to install WebKit.
+  `tests/browser/`. Use `just website test setup` to install WebKit.
 - Check the relevant tests in `Website/tests/`. For a new component, follow
   [Adding a component](DESIGN.md#adding-a-component) and check the catalogue and
   interactions with the user's running server.
@@ -69,7 +70,7 @@ Use `just site logs` for logs from a background instance. Leave
 
 ## Pages and components
 
-Keep the site's Node dependencies and `package.json` in `Website/`.
+Keep the website's Node dependencies and `package.json` in `Website/`.
 `Website/src/content.config.ts` reads articles directly from `Documentation/`.
 The first heading supplies the title. Follow the
 [writing guidelines](../AGENTS.md#writing-documentation) for article changes.

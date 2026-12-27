@@ -1,4 +1,4 @@
-# Build, run and test the macOS app.
+# Build, run and test GPeeks for Mac.
 [positional-arguments]
 [script("just-more")]
 mac *args:

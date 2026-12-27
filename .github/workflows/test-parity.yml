@@ -16,7 +16,7 @@
 #
 # The reports are made anew in every run, and neither app counts as the right
 # one. A green run says that the apps agree, not that the result is correct. For
-# that, Test App and Test Companion hold each app to values worked out by hand,
+# that, Test Mac and Test Companion hold each app to values worked out by hand,
 # in Tests/GPXFixtures.json.
 #
 # Overview

@@ -6,7 +6,7 @@ in bold on the next line. For a limitation tied to a decision, copy its marker
 and product from decisions.md and link both sections. Explain the effect on
 each app here and the rationale there. Keep existing anchors for bookmarks.
 Website/tests/build/decisions.test.ts checks the pairing and links.
-Run just site test fast decisions.test.ts.
+Run just website test fast decisions.test.ts.
 -->
 
 Known bugs and limitations are grouped by topic. Each section explains when a

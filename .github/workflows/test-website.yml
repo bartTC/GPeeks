@@ -52,8 +52,8 @@
 #
 # Run it locally
 # ==============
-# - just site test setup: installs WebKit
-# - just site test:       the same checks
+# - just website test setup: installs WebKit
+# - just website test:       the same checks
 name: Test Website
 
 on:
@@ -117,7 +117,7 @@ jobs:
           npm run check:tests
           npm test -- --project unit
 
-      - name: Build the site and check metadata
+      - name: Build the website and check metadata
         run: |
           npm run build
           npm test -- --project build

@@ -51,7 +51,7 @@
 # ==============
 # - just mac test, just mac lint, just release test, just mac smoke
 # - just mac check: formats the code, then runs all of these except just release test
-name: Test App
+name: Test Mac
 
 on:
   push:
