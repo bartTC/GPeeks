@@ -3,7 +3,7 @@ name: screenshots
 description:
   Takes the pictures of GPeeks for the website and the README - retakes the ones
   there are, adds a new scene, or brings in a new route for a new kind of
-  picture - with `just screenshots`, `Screenshots/scenes.txt` and
+  picture - with `just mac screenshots`, `Screenshots/scenes.txt` and
   GPeeksTest.app, and says how the work is shared with the user, who arranges
   the app by hand. Use when asked for screenshots or pictures of the app
   ("Screenshots", "Bilder", "neue Szene", "take the pictures again"), or to add
@@ -14,7 +14,7 @@ description:
 
 The pictures are not taken by hand. `Screenshots/scenes.txt` describes each one
 as a scene: a route, the size of the window, and the commands that bring the app
-to what the picture shows. `just screenshots` starts GPeeksTest.app anew for
+to what the picture shows. `just mac screenshots` starts GPeeksTest.app anew for
 each scene, in English, tells it those commands and takes the picture from the
 screen, into `Screenshots/en/<scene>.png`. So a picture can be taken again at
 any time after the app has changed. There are no pictures in German.
@@ -28,8 +28,8 @@ reference, and this skill does not repeat them.
 ## Which of the three is asked for
 
 1. **The pictures there are, again** (the app looks different now):
-   `just screenshots`, or `just screenshots overview stages` for some of them.
-   Nothing else changes. Go to "Taking the pictures".
+   `just mac screenshots`, or `just mac screenshots overview stages` for some of
+   them. Nothing else changes. Go to "Taking the pictures".
 2. **A new scene of a route that is there**: go to "Arranging a scene with the
    user".
 3. **A new kind of picture**, of a topic no route in `Screenshots` shows well
@@ -81,13 +81,13 @@ removed, which values before and after), and what was left as it is.
    can work in it:
 
    ```sh
-   just test-app
-   just ui start Screenshots/touring.gpx
-   just ui window size 1440 900
-   just ui activate
+   just mac build test
+   just mac ui start Screenshots/touring.gpx
+   just mac ui window size 1440 900
+   just mac ui activate
    ```
 
-   Check with `just ui state` that the file is open (`file`, `track`,
+   Check with `just mac ui state` that the file is open (`file`, `track`,
    `waypoints`). A missing file leaves an empty window.
 
 2. Tell the user it is open, in what state (size of the window, what is switched
@@ -101,8 +101,8 @@ removed, which values before and after), and what was left as it is.
 4. Read what they arranged, before anything else touches the app:
 
    ```sh
-   just ui scene     # the lines for scenes.txt
-   just ui state     # what the model and the map hold
+   just mac ui scene     # the lines for scenes.txt
+   just mac ui state     # what the model and the map hold
    ```
 
 5. Write the lines into the scene, below its `file` line. Compare them with what
@@ -110,10 +110,10 @@ removed, which values before and after), and what was left as it is.
    window and the place of the map. What is open only for the moment is not
    always in it. A popover or panel the user wants open gets its own line
    (`supply panel on`) before the `wait`; so does something set off as under the
-   mouse (`hover stage 2`, `hover waypoint 3 list`). `just ui help`, with the
-   app running, lists what the app can be told.
+   mouse (`hover stage 2`, `hover waypoint 3 list`). `just mac ui commands`,
+   with the app running, lists what the app can be told.
 
-6. `just ui stop`. Never leave the test app open.
+6. `just mac ui stop`. Never leave the test app open.
 
 A picture that needs something the app cannot be told yet (a panel with no
 command, a state `scene` does not print) gets a new command in
@@ -124,7 +124,7 @@ That is a change to the app: build, test and commit it by the rules of
 ## Taking the pictures
 
 ```sh
-just screenshots supply      # or without a name: all of them
+just mac screenshots supply      # or without a name: all of them
 ```
 
 - This is the one thing here that takes the screen and the keyboard:

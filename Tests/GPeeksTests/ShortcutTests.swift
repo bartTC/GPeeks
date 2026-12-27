@@ -5,7 +5,7 @@ import Testing
 
 extension AllTests {
     /// The keys of the numbered entries of the View menu, as the menu is given them. That the
-    /// menu bar carries them, and no key twice, is tried in the test app (`just ui shortcuts`).
+    /// menu bar carries them, and no key twice, is tried in the test app (`just mac ui shortcuts`).
     @MainActor @Suite struct ShortcutTests {
         /// ⌘1 to ⌘3 show and hide the three panels, in the order of the View menu: the panel
         /// on the map, the one beside it, the one below it. They had no key, ⌃⌘I and ⌥⌘P.

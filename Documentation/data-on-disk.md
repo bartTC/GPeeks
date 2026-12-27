@@ -139,5 +139,5 @@ shares the caches folder with GPeeks. While it runs, its socket is in
 `$TMPDIR/gpeeks-uitest`; its socket for assistants is
 `app.gpeeks.GPeeks.test.sock`, beside that of GPeeks.
 
-The tests (`just test`) write to none of this. They use no network and pin the
-settings they depend on for the length of the run.
+The tests (`just mac test`) write to none of this. They use no network and pin
+the settings they depend on for the length of the run.

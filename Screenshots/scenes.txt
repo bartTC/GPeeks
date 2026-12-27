@@ -1,4 +1,4 @@
-# The pictures of GPeeks for the website: `just screenshots` takes them all anew.
+# The pictures of GPeeks for the website: `just mac screenshots` takes them all anew.
 # Keep the GPX files locally in this folder. Git ignores them.
 #
 # Before the first scene, what holds for all of them:
@@ -10,13 +10,13 @@
 #   size <w> <h>        the size of the window, in points; a picture has twice as many pixels
 #   settle <seconds>    how long the map gets to draw before the picture
 # Then the scenes: `scene <name>`, and below it what the app is told, one command a line.
-# The commands are those of `just ui help`; `wait <seconds>` waits.
+# The commands are those of `just mac ui commands`; `wait <seconds>` waits.
 # A final `picture profile` exports the elevation profile instead of capturing the window.
 # `route <tool> <json>` calls a tool with the open route. In update_waypoints
 # give the waypoint's unique name as "match" in place of its temporary id.
 #
-# A scene need not be written by hand: `just ui start <file>`, set the app up with the mouse
-# (panels, the part of the map, the zoom of the profile, a waypoint), and `just ui scene`
+# A scene need not be written by hand: `just mac ui start <file>`, set the app up with the mouse
+# (panels, the part of the map, the zoom of the profile, a waypoint), and `just mac ui scene`
 # prints the lines that bring it there again.
 
 file cycling.gpx

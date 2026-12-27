@@ -7,7 +7,7 @@ describe name and each first-column label as one test name, verbatim.
 Add, rename or remove both together. The check compares names only.
 Work out expected results independently from the current rules. Proposed
 outcomes and the table of proposed states are outside the regression suite.
-Run just companion-test browser progress.test.ts from the repository root.
+Run just companion test browser progress.test.ts from the repository root.
 -->
 
 Companion can confirm that the rider has reached the finish without a GPS

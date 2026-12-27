@@ -12,7 +12,7 @@ a known limitation, put a unique decision marker below the product and
 repeat both in the matching section of known-issues.md. Link the sections
 in both directions. Keep the rationale here and the consequences there.
 Website/tests/build/decisions.test.ts checks
-the markers, products and links with just site-test fast decisions.test.ts.
+the markers, products and links with just site test fast decisions.test.ts.
 -->
 
 ## Stop duration cannot predict recovery

@@ -80,11 +80,11 @@ def unwrap(text: str) -> str:
 def notes(changelog: str, plist: str, version: str) -> str:
     found = section(changelog, version)
     if not found:
-        fail(f"CHANGELOG.md has no section [{version}]: was the tag set without just release?")
+        fail(f"CHANGELOG.md has no section [{version}]: was the tag set without just release publish?")
     if not re.search(r"^- ", found.group(1), re.M):
         fail(f"The section [{version}] of CHANGELOG.md has no entry")
     if plist_version(plist) != version:
-        fail(f"Info.plist has the version {plist_version(plist)}, not {version}: was the tag set without just release?")
+        fail(f"Info.plist has the version {plist_version(plist)}, not {version}: was the tag set without just release publish?")
     minimum = PLIST_MINIMUM.search(plist)
     if not minimum:
         fail("Info.plist has no LSMinimumSystemVersion on one line")

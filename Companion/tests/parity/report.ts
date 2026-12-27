@@ -1,5 +1,5 @@
 /**
- * What `just parity` compares: the same report written by the Mac app
+ * What `just gpx parity` compares: the same report written by the Mac app
  * (Tests/GPeeksTests/ParityReportTests.swift) and by Companion
  * (report.test.ts), with one entry per file in Fixtures.
  */

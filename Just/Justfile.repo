@@ -1,6 +1,6 @@
 # Manage worktrees, formatting and repository checks.
 [positional-arguments]
-[script("uv", "run", "--quiet", "--script", "Tools/just-menu.py")]
+[script("just-more")]
 repo *args:
     [Workspace.worktree]
     recipe = "worktree"

@@ -202,4 +202,4 @@ On the generated release benchmark (20,001 points, 20,000 stretches, 1,000
 stops), median daylight calculation time fell from about 66.6 ms to 6.2 ms on 10
 December 2026. This is a local calculation measurement, excluding drawing and
 file I/O, not a guarantee of total UI response time.
-`just benchmark-calculations` reproduces the input and measurement.
+`just mac benchmark calculations` reproduces the input and measurement.

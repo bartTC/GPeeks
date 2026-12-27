@@ -2,7 +2,7 @@ import Foundation
 
 /// The text in the user's language: English as written here, or its translation from the
 /// app's Localizable.strings. A `LocalizationValue`, not a `String`, so that the compiler
-/// lists every text given to it, as it lists those of SwiftUI (`just translation-check`).
+/// lists every text given to it, as it lists those of SwiftUI (`just mac translation check`).
 func L(_ english: String.LocalizationValue) -> String {
     String(localized: english)
 }

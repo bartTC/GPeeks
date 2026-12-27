@@ -6,23 +6,23 @@ relative to the repository root.
 ## Commands
 
 ```sh
-just run                # builds and signs GPeeks.app in the repo root, quits the running one and
-                        # opens the new one with the file opened last; `just run file.gpx` with that file
-just run-language en    # the same, with the app in that language
-just build              # only builds GPeeks.app (Tools/build.sh)
-just test-app           # builds GPeeksTest.app instead, with the code under #if TESTHOOKS
-just ui start file.gpx  # starts GPeeksTest.app in the background, to drive and look at (Tools/uitest)
-just smoke              # opens every fixture in GPeeksTest.app
-just test               # the tests in Tests/GPeeksTests; they also run at each commit
-just coverage           # the tests, and how much of each source file they ran; `just coverage html` marks every line
-just format             # format, by the rules in .swift-format
-just lint               # what the formatter cannot fix
-just check              # format, lint, tests and every fixture in the app
-just fixture <name>     # opens a copy of a fixture in GPeeks.app
-just fixture-large      # writes Fixtures/large/monster.gpx, 3,262 km, for trying a large file by hand
-just translation-check  # every text beside its translations, all languages or `de fr`
-just translation-new fr # starts a language: every text of the source, in English, to translate
-just screenshots        # takes the pictures Screenshots/scenes.txt describes, in English
+just mac run                 # builds and signs GPeeks.app in the repo root, quits the running one and
+                             # opens the new one with the file opened last; `just mac run file.gpx` with that file
+just mac run-language en     # the same, with the app in that language
+just mac build               # only builds GPeeks.app (Tools/build.sh)
+just mac build test          # builds GPeeksTest.app instead, with the code under #if TESTHOOKS
+just mac ui start file.gpx   # starts GPeeksTest.app in the background, to drive and look at (Tools/uitest)
+just mac smoke               # opens every fixture in GPeeksTest.app
+just mac test                # the tests in Tests/GPeeksTests; they also run at each commit
+just mac coverage            # the tests, and how much of each source file they ran; `just mac coverage html` marks every line
+just mac format              # format, by the rules in .swift-format
+just mac lint                # what the formatter cannot fix
+just mac check               # format, lint, tests and every fixture in the app
+just gpx open <name>         # opens a copy of a fixture in GPeeks.app
+just gpx large               # writes Fixtures/large/monster.gpx, 3,262 km, for trying a large file by hand
+just mac translation check   # every text beside its translations, all languages or `de fr`
+just mac translation new fr  # starts a language: every text of the source, in English, to translate
+just mac screenshots         # takes the pictures Screenshots/scenes.txt describes, in English
 ```
 
 - A Swift package with one executable target, one test target and no
@@ -35,8 +35,8 @@ just screenshots        # takes the pictures Screenshots/scenes.txt describes, i
   `--edit-test`, `--settings-test`, `--elevation-test` (the last four take
   `in.gpx out.gpx`). They are at the end of `Sources/GPeeks/main.swift`, each
   with a comment that says what it does.
-- After an app change, run `just run` before committing. It builds, quits the
-  running app and opens the new one with the file that was open.
+- After an app change, run `just mac run` before committing. It builds, quits
+  the running app and opens the new one with the file that was open.
 - The build should not print concurrency warnings from `ViewerModel.swift`.
 - `/housekeeping` (`.claude/skills/housekeeping`) is the clean-up pass over the
   code.
@@ -193,8 +193,8 @@ Keep the
 [surface tables](../../Documentation/surface.md#surface-data-in-an-open-plan)
 and [SavedSurfaceTests](../../Tests/GPeeksTests/SavedSurfaceTests.swift) in
 sync. Each “Situation” has one scenario with the same label. Run
-`just test --filter SavedSurfaceTests` for the names and behaviour and
-`just parity` for the recalculated hiking plan in WebKit.
+`just mac test --filter SavedSurfaceTests` for the names and behaviour and
+`just gpx parity` for the recalculated hiking plan in WebKit.
 
 ### Trying it in the app
 
@@ -203,15 +203,16 @@ a swipe) is tried in `GPeeksTest.app`, not in the user's GPeeks and not with the
 mouse:
 
 ```sh
-just test-app && just ui start file.gpx
-just ui map pan 0.5 0           # or: map zoom 0.5, drag, scroll, click, zoom, waypoint add …
-just ui state                   # what the model and the map hold, as JSON
-just ui shot out.png            # a picture of its window
-just ui stop
+just mac build test && just mac ui start file.gpx
+just mac ui map pan 0.5 0    # or: map zoom 0.5, drag, scroll, click, zoom, waypoint add …
+just mac ui state                   # what the model and the map hold, as JSON
+just mac ui shot out.png            # a picture of its window
+just mac ui stop
 ```
 
-- `just ui help` lists the commands; they are in `TestHooks.swift`. A check that
-  needs something the app cannot be told or asked yet gets a new command there.
+- `just mac ui commands` lists the commands; they are in `TestHooks.swift`. A
+  check that needs something the app cannot be told or asked yet gets a new
+  command there.
 - The test app is another app to the system (`app.gpeeks.GPeeks.test`): it has
   settings of its own, which every start resets, it stays in the background, and
   its mouse events go into its own queue. It is started unattended and asks no
@@ -219,10 +220,10 @@ just ui stop
   answer, and every command after it would wait. Never send clicks, keys or
   scrolls to the screen (System Events, CGEvent posted to the system): they land
   in whatever the user is working in.
-- `just screenshots` is the one exception: its pictures are taken from the
+- `just mac screenshots` is the one exception: its pictures are taken from the
   screen, so that they show the colours of an active app and the glass of a
-  popover, and for that the test app comes to the front (`just ui activate`,
-  `just ui screen out.png`). Only when pictures are asked for.
+  popover, and for that the test app comes to the front (`just mac ui activate`,
+  `just mac ui screen out.png`). Only when pictures are asked for.
 - Stop it when the check is done. Do not leave it open for the user to find.
 - MapKit draws neither map nor track while a window is wholly covered; `state`
   says whether the window is visible. A picture of a covered window proves

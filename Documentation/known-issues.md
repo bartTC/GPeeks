@@ -6,7 +6,7 @@ in bold on the next line. For a limitation tied to a decision, copy its marker
 and product from decisions.md and link both sections. Explain the effect on
 each app here and the rationale there. Keep existing anchors for bookmarks.
 Website/tests/build/decisions.test.ts checks the pairing and links.
-Run just site-test fast decisions.test.ts.
+Run just site test fast decisions.test.ts.
 -->
 
 A plan can put a stop on the wrong visit to a waypoint or overestimate riding

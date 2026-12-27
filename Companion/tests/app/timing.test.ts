@@ -1,4 +1,4 @@
-// Times worked out by hand, for some of the files `just parity` compares with Swift.
+// Times worked out by hand, for some of the files `just gpx parity` compares with Swift.
 import { expect, test } from 'vitest';
 import type { Forecast } from '../../src/lib/forecast.ts';
 import { useCompanion } from '../support/companion.ts';

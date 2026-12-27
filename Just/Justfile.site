@@ -1,6 +1,6 @@
 # Develop, build and test the website.
 [positional-arguments]
-[script("uv", "run", "--quiet", "--script", "Tools/just-menu.py")]
+[script("just-more")]
 site *args:
     ["Development Server".start]
     recipe = "site-start"
@@ -113,7 +113,7 @@ site-test *args: _site-install
       live|watch)
         export SITE_URL="${SITE_URL:-http://localhost:4321}"
         set -- --project unit --project browser "$@" ;;
-      *) echo "Usage: just site-test [unit|fast|browser|live|watch|setup] [filters...]" >&2; exit 2 ;;
+      *) echo "Usage: just site test [all|unit|fast|browser|live|watch|setup] [filters...]" >&2; exit 2 ;;
     esac
     cd Website
     if [[ "$suite" == watch ]]; then exec node_modules/.bin/vitest --watch "$@"; fi

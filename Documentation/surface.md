@@ -186,8 +186,8 @@ of these: `proposed`, `construction`, `platform`, `steps`, `corridor`,
 Each first-column label under "Situation" names exactly one Scenario in
 Tests/GPeeksTests/SavedSurfaceTests.swift. Add, rename or remove both together.
 The test compares the labels and checks for duplicates. Assert the results
-independently in Swift. Run just test --filter SavedSurfaceTests from the
-repository root and just parity for the exported hiking plan.
+independently in Swift. Run just mac test --filter SavedSurfaceTests from the
+repository root and just gpx parity for the exported hiking plan.
 -->
 
 A plan can have surface matches in memory before they are saved. The estimate

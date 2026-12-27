@@ -1,6 +1,6 @@
 # Preview, build and test the phone app and simulator.
 [positional-arguments]
-[script("uv", "run", "--quiet", "--script", "Tools/just-menu.py")]
+[script("just-more")]
 companion *args:
     [Preview.run]
     recipe = "_companion-preview run"
@@ -82,7 +82,7 @@ companion-build mode="": _companion-install
     case "$1" in
       "") npm run build ;;
       sim) npm run build -- --mode demo ;;
-      *) echo "Usage: just companion-build [sim]" >&2; exit 2 ;;
+      *) echo "Usage: just companion build [sim]" >&2; exit 2 ;;
     esac
 
 # Takes pictures of Companion on se, pro (default), pro-max; words pick scenes.

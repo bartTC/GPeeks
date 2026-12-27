@@ -49,8 +49,8 @@
 #
 # Run it locally
 # ==============
-# - just test, just lint, just release-test, just smoke
-# - just check: formats the code, then runs all of these but release-test
+# - just mac test, just mac lint, just release test, just mac smoke
+# - just mac check: formats the code, then runs all of these except just release test
 name: Test App
 
 on:

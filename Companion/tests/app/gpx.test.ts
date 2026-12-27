@@ -1,4 +1,4 @@
-// Reading GPX files in WebKit. `just parity` compares the results with the Mac app.
+// Reading GPX files in WebKit. `just gpx parity` compares the results with the Mac app.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect } from '@playwright/test';

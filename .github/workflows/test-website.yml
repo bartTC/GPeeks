@@ -52,8 +52,8 @@
 #
 # Run it locally
 # ==============
-# - just site-test setup: installs WebKit
-# - just site-test:       the same checks
+# - just site test setup: installs WebKit
+# - just site test:       the same checks
 name: Test Website
 
 on:

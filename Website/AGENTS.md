@@ -24,27 +24,27 @@ warn the user before proceeding and suggest a compliant alternative.
 
 ## Development server
 
-The user starts the website with `just site-start` in their own terminal. Do not
+The user starts the website with `just site start` in their own terminal. Do not
 start, stop or restart it, or start an Astro server in the background
 (`astro dev --background`, `astro preview`). Check whether it is running with
-`just site-status`. Ask the user for logs from their terminal if needed. To view
+`just site status`. Ask the user for logs from their terminal if needed. To view
 a page, use the running server. If it is stopped, ask the user to start it.
 
-Use `just site-logs` for logs from a background instance. Leave
-`just site-start`, `just site-stop` and `just site-preview` to the user.
+Use `just site logs` for logs from a background instance. Leave
+`just site start`, `just site stop` and `just site preview` to the user.
 
 ## Building and testing
 
-- Use `just format-website` for website code and `just format-docs` for
-  Markdown. Run `just site-test` to check a static build independently of the
+- Use `just site format` for website code and `just repo format docs` for
+  Markdown. Run `just site test` to check a static build independently of the
   development server.
-- Run `just site-build` before committing website changes. It builds
+- Run `just site build` before committing website changes. It builds
   `Website/dist/` without starting a server.
-- Run `just icons` to export the iOS home screen icon after the app icon
+- Run `just repo icons` to export the iOS home screen icon after the app icon
   changes.
 - Use [Vitest and WebKit](README.md#tests). Put calculations in `tests/unit/`,
   checks of generated files in `tests/build/` and interactions in
-  `tests/browser/`. Use `just site-test setup` to install WebKit.
+  `tests/browser/`. Use `just site test setup` to install WebKit.
 - Check the relevant tests in `Website/tests/`. For a new component, follow
   [Adding a component](DESIGN.md#adding-a-component) and check the catalogue and
   interactions with the user's running server.

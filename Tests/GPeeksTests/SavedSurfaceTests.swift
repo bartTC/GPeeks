@@ -39,7 +39,7 @@ extension AllTests {
 
         // Each entry is one Situation in Documentation/surface.md. Change both
         // labels together. Expectations come from the rules, never from the prose.
-        // Run from the repository root with just test --filter SavedSurfaceTests.
+        // Run from the repository root with just mac test --filter SavedSurfaceTests.
         struct Scenario: Sendable, CustomTestStringConvertible {
             let testDescription: String
             let check: @MainActor @Sendable (SavedSurfaceTests) async throws -> Void

@@ -1,6 +1,6 @@
 # Build, run and test the macOS app.
 [positional-arguments]
-[script("uv", "run", "--quiet", "--script", "Tools/just-menu.py")]
+[script("just-more")]
 mac *args:
     [Development.run]
     recipe = "run"
@@ -41,7 +41,11 @@ mac *args:
     ["UI Automation".ui]
     recipe = "ui"
     args = "<command...>"
-    help = "Drive the test app. Use ui help to list commands or ui start route.gpx to begin."
+    help = "Drive the test app. Start it with just mac ui start route.gpx."
+
+    ["UI Automation"."ui commands"]
+    recipe = "ui help"
+    help = "List the commands supported by the running test app."
 
     [Screenshots.screenshots]
     recipe = "screenshots"

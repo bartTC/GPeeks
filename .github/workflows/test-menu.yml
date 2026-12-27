@@ -7,7 +7,6 @@ on:
       - .github/workflows/test-menu.yml
       - Justfile
       - Just/**
-      - Tools/just-menu.py
       - Tests/test_just_menu.py
   pull_request:
     paths: *inputs
@@ -23,8 +22,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@v7
-      # Ubuntu 24.04's packaged just is too old for script recipes.
+      # just-more requires just 1.60 or later.
       - run: npm install --global rust-just
+      - run: uv tool install just-more==0.3.0
       - name: Install shells for the completion tests
         run: sudo apt-get update && sudo apt-get install -y fish zsh
       - run: just menu-test

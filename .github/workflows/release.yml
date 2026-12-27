@@ -1,7 +1,7 @@
 # Builds, notarizes and publishes a release of the Mac app. Companion and the
 # skill have no releases: they are live once they are on main.
 #
-# `just release 1.0` starts a release on the Mac of the maintainer. It turns
+# `just release publish 1.0` starts a release on the Mac of the maintainer. It turns
 # [Unreleased] in CHANGELOG.md into the section [1.0], sets the version 1.0 in
 # Info.plist, commits both and tags the commit v1.0. Pushing that tag starts
 # this workflow, which does the rest without another step by hand.
@@ -111,7 +111,7 @@ jobs:
           # Every branch: the tag has to be on main.
           fetch-depth: 0
 
-      # As `just release-notes` does. Fails where CHANGELOG.md has no section of the version, or
+      # As `just release notes` does. Fails where CHANGELOG.md has no section of the version, or
       # Info.plist another version: a tag set by hand, with one of the two forgotten.
       - name: The tag, Info.plist and the changelog agree
         run: |
