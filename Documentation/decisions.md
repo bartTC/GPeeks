@@ -1,9 +1,8 @@
 # Decisions
 
-An overnight stop can add eight hours to a plan without restoring any power. A
-waypoint on a loop can count just once even when the route passes it twice. Both
-decisions depend on what the route and the recorded positions can reliably
-establish.
+This page explains the design decisions behind GPeeks for Mac and Companion.
+Each section describes the problem, why one approach was chosen over another and
+what that choice means for people who plan, follow or share routes.
 
 <!--
 Each level-two heading starts one decision. Put the product on the next

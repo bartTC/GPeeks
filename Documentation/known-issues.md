@@ -9,10 +9,8 @@ Website/tests/build/decisions.test.ts checks the pairing and links.
 Run just site test fast decisions.test.ts.
 -->
 
-A plan can put a stop on the wrong visit to a waypoint or overestimate riding
-time after a night of sleep. Companion also has to account for gaps between GPS
-readings, which can leave the time of a stop or even the completion of a loop
-uncertain.
+Known bugs and limitations are grouped by topic. Each section explains when a
+problem occurs and how it affects GPeeks for Mac, Companion or both.
 
 ## Time estimate
 
