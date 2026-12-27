@@ -1269,10 +1269,10 @@ waypoint names locally without requesting map tiles.
 
 When a website token is configured, offer an **Enable Apple Maps** switch below
 the replay map legend. Leave it off by default. State what Apple receives next
-to the switch and link to **Privacy**. The embedded Companion uses its own Apple
-Maps setting in both the demo and replay. Keep both choices in memory only. Keep
-both tracks visible on a grid if the background is unavailable. Explain the map
-requests in the shared privacy policy.
+to the switch and link to **Privacy Policy**. The embedded Companion uses its
+own Apple Maps setting in both the demo and replay. Keep both choices in memory
+only. Keep both tracks visible on a grid if the background is unavailable.
+Explain the map requests in the shared privacy policy.
 
 ## Implementation
 

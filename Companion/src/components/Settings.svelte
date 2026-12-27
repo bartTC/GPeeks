@@ -222,7 +222,7 @@ ride asks for confirmation in `RideReset`.
           >When you open the full map, Apple receives your IP address and
           requests for map areas that may reveal your route.
           <a href={privacyURL} target="_blank" rel="noopener noreferrer"
-            >Privacy</a
+            >Privacy Policy</a
           ></p
         >
       </section>

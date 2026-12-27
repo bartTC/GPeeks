@@ -815,8 +815,8 @@ distance setting. Keep the text below it free for scrolling.
 
 When a map token is available, put an **Apple Maps** switch below
 **Appearance**. Leave it off by default. Explain what Apple receives and link to
-**Privacy**. Remember the choice on the device. Keep it in memory only in the
-simulator.
+**Privacy Policy**. Remember the choice on the device. Keep it in memory only in
+the simulator.
 
 Write setting descriptions as direct statements. Explain what the selected value
 controls and include only details that help the rider choose a value. Avoid

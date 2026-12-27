@@ -445,7 +445,7 @@ export const fontGroups = [
       ),
       label('Unit choices', '#units label span', 'sm', 'Metric Imperial'),
       label('Apple Maps switch', '#map-settings label', 'base'),
-      label('Apple Maps explanation', '#apple-help', 'base', 'Privacy'),
+      label('Apple Maps explanation', '#apple-help', 'base', 'Privacy Policy'),
       label(
         'Distance settings',
         '#distances .limit-choice > span',
