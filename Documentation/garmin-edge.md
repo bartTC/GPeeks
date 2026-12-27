@@ -96,24 +96,42 @@ preserves the original values or calculates new ones is unknown.
 
 ## Cut-offs and planned stops
 
+Garmin Connect has no planned start and no clock times for a course. A cut-off
+is a countdown and a planned stop is a rest timer, and Connect stores both as
+durations. A cut-off planned as a time of day therefore holds only for a ride
+that starts at the planned time.
+
 [Garmin Course Planner](https://support.garmin.com/en-US/?faq=aisqGZTLwH5LvbExSdO6L6)
 supports a countdown to a cut-off and a rest timer on compatible devices. Garmin
 Connect reads both as separate values from FIT. Their operation on the Edge 1050
 remains unverified.
 
-### Planned start and waypoint cut-offs
+### Planned start
 
-The planned start is 06:00 on Friday, 23 July 2027 (UTC+02:00). The cut-off at
-`BACK` is 07:00. The [FIT timer](#fit-timer-fields) stores the 60 minutes
-between those times. A later departure leaves less time to meet the original
-deadline. Whether Connect uses the planned start is unverified.
+The start of a course in Garmin Connect has a distance, an elevation and a note,
+but no time. A FIT file carries the planned start as the timestamp of its first
+track point. Connect shows no start time after import, and its
+[FIT export](#fit-courses-transferred-through-garmin-connect) has no valid
+timestamps.
+
+### Waypoint cut-offs
+
+Connect takes a cut-off as hours, minutes and seconds and sets up a countdown by
+whose end the waypoint has to be reached. It has no field for the time of day at
+which a waypoint closes.
+
+With a planned start at 06:00 and a cut-off of 07:00 at `BACK`, the
+[FIT timer](#fit-timer-fields) stores the 60 minutes between those times and
+Connect shows `01:00:00`. If the countdown begins when the ride starts, a
+departure at 06:20 lets it run until 07:20, 20 minutes after the waypoint has
+closed. When the Edge 1050 starts the countdown is unverified.
 
 ### Finish cut-off
 
 The finish closes at 07:15, 75 minutes after the planned start. Connect shows
-`01:15:00` on the automatic finish. This cut-off belongs to the course. A
-cut-off attached to a waypoint applies only to that waypoint, even if it
-coincides with the finish.
+`01:15:00` on the automatic finish, a countdown like the one at a waypoint. This
+cut-off belongs to the course. A cut-off attached to a waypoint applies only to
+that waypoint, even if it coincides with the finish.
 
 ### Planned stops
 
@@ -125,6 +143,9 @@ Connect shows `03:00` at `OUT` and keeps the separate `01:00:00` cut-off at
 
 - **GPX and FIT import.** Stops on the return leg can move to the outbound leg
   and waypoints beside the track can disappear.
+- **Clock times.** A cut-off reaches Connect as a countdown without a time of
+  day, and a course has no planned start. After a late departure the countdown
+  can end later than the cut-off.
 - **GPX export.** Connect exports waypoint coordinates, elevation, name and
   type. It omits the rest break and waypoint cut-off. The FIT export retains
   both timers.
